@@ -97,6 +97,8 @@ pub struct ScenarioDemands {
     pub contract_pressure_anchors: Vec<PressureSlackHint>,
     /// Enveloppes pression `.scn` sur boundaries à Q nominé (hors slack).
     pub pressure_envelopes: Vec<ScenarioPressureEnvelope>,
+    /// Nœuds déclarés `type="entry"` dans le `.scn` (y compris à Q = 0), triés.
+    pub entry_ids: Vec<String>,
 }
 
 /// Applique les enveloppes pression scénario au réseau (intersection avec bornes `.net`).
@@ -739,6 +741,12 @@ pub fn parse_scenario_demands_from_str(xml: &str) -> Result<ScenarioDemands> {
         })
         .collect();
 
+    let mut entry_ids: Vec<String> = nodes
+        .iter()
+        .filter(|node| node.node_type.as_deref() == Some("entry"))
+        .map(|node| node.id.clone())
+        .collect();
+    entry_ids.sort();
     let pressure_slack = detect_pressure_slack(nodes);
     let slack_id_owned = pressure_slack.as_ref().map(|s| s.node_id.clone());
     let pressure_envelopes =
@@ -756,6 +764,7 @@ pub fn parse_scenario_demands_from_str(xml: &str) -> Result<ScenarioDemands> {
         contract_flow_relaxed: initial_contract_flow_relaxed(nodes),
         contract_pressure_anchors: Vec::new(),
         pressure_envelopes,
+        entry_ids,
     })
 }
 
@@ -1906,6 +1915,7 @@ mod tests {
             zero_flow_boundary_anchors: Vec::new(),
             contract_flow_relaxed: Vec::new(),
             contract_pressure_anchors: Vec::new(),
+            entry_ids: Vec::new(),
             pressure_envelopes: Vec::new(),
         };
 
@@ -1992,6 +2002,7 @@ mod tests {
             zero_flow_boundary_anchors: Vec::new(),
             contract_flow_relaxed: Vec::new(),
             contract_pressure_anchors: Vec::new(),
+            entry_ids: Vec::new(),
             pressure_envelopes: Vec::new(),
         };
         let adjusted = effective_solver_demands(&demands, &scenario);
@@ -2013,6 +2024,7 @@ mod tests {
             zero_flow_boundary_anchors: Vec::new(),
             contract_flow_relaxed: vec!["sink_24".into()],
             contract_pressure_anchors: Vec::new(),
+            entry_ids: Vec::new(),
             pressure_envelopes: Vec::new(),
         };
         let adjusted = effective_solver_demands(&demands, &scenario);
@@ -2037,6 +2049,7 @@ mod tests {
             zero_flow_boundary_anchors: Vec::new(),
             contract_flow_relaxed: Vec::new(),
             contract_pressure_anchors: Vec::new(),
+            entry_ids: Vec::new(),
             pressure_envelopes: Vec::new(),
         };
         let mut pressures = HashMap::new();
@@ -2077,6 +2090,7 @@ mod tests {
             zero_flow_boundary_anchors: Vec::new(),
             contract_flow_relaxed: Vec::new(),
             contract_pressure_anchors: Vec::new(),
+            entry_ids: Vec::new(),
             pressure_envelopes: Vec::new(),
         };
         let mut pressures = HashMap::new();
@@ -2156,6 +2170,7 @@ mod tests {
             zero_flow_boundary_anchors: Vec::new(),
             contract_flow_relaxed: Vec::new(),
             contract_pressure_anchors: Vec::new(),
+            entry_ids: Vec::new(),
             pressure_envelopes: vec![ScenarioPressureEnvelope {
                 node_id: "sink_24".into(),
                 lower_bar: Some(40.0),

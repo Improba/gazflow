@@ -98,6 +98,17 @@ paths:
         changer le dataset actif de l'UI. Réponse : `run_id` pour relire le run
         (`GET /api/nova/runs/{id}`) ou hydrater la carte (`GET .../state`,
         `POST .../apply`, query UI `?run=`).
+
+        `pressure_reference` optionnel `{ node_id, pressure_bar }` (bar absolus) :
+        condition aux limites explicite sur une entrée ou sortie de la
+        nomination, qui devient l'unique nœud à pression imposée (débit
+        calculé, ancrages automatiques retirés). `report_boundaries: true`
+        ajoute `boundaries` (pression, injection, bornes et marges aux
+        entrées/sorties) et `compressors` (aspiration, refoulement, rapport,
+        débit). Toujours renvoyés : `iterations`, `residual_m3s`,
+        `balancing_nodes`, `mass_balance` et le tampon `model` (version,
+        SHA-256 réseau/fichier/nomination, unités, gaz, loi de frottement,
+        réglages solveur).
   /api/nova/runs:
     get:
       summary: Liste des runs NoVa récents (verdicts compacts, sans P/Q)

@@ -65,6 +65,12 @@ Ne réactiver ce test qu'après l'une de ces deux voies :
 cargo test --lib test_gaslib_11_vs_reference_solution -- --ignored
 ```
 
+## Mise à jour novembre 2026 (GazFlow 0.2.0)
+
+- La loi de perte de charge était sous-estimée d'un facteur 2 000 à 4 000 (débit normal combiné à la densité en ligne, voir `docs/science/equations.md` §1.2b). Les pressions de la référence interne et des diagnostics ci-dessus (75,6 bar, « compresseur qui porte tout ») venaient de ce défaut autant que du problème sous-déterminé ; elles ne sont plus représentatives.
+- Le problème reste sous-déterminé sans pression imposée. `POST /api/nova/validate` accepte désormais `pressure_reference` (une entrée tenue à une pression déclarée, débit calculé). Avec `entry02` à 60 bar et l'alimentation qui suit la demande, GasLib-11 nominal est faisable sous bornes strictes (sorties 49,8 / 52,8 / 54,4 bar) ; à demande ×1,5 les trois sorties passent sous 40 bar (test `gaslib11_pressure_reference_balances_and_moves_pressures`).
+- Le test de référence reste en quarantaine : la référence CSV doit être régénérée avec une condition de pression déclarée avant toute réactivation.
+
 ## Contexte projet
 
 Le statut 582 (`nomination_mild_618`) est solide et indépendant de cette quarantaine :

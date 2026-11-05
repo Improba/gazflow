@@ -361,6 +361,7 @@ mod tests {
             zero_flow_boundary_anchors: Vec::new(),
             contract_flow_relaxed: Vec::new(),
             contract_pressure_anchors: Vec::new(),
+            entry_ids: Vec::new(),
             pressure_envelopes: vec![crate::gaslib::ScenarioPressureEnvelope {
                 node_id: sink_id.to_string(),
                 lower_bar: Some(lower),

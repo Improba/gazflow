@@ -342,6 +342,7 @@ mod tests {
             zero_flow_boundary_anchors: Vec::new(),
             contract_flow_relaxed: Vec::new(),
             contract_pressure_anchors: Vec::new(),
+            entry_ids: Vec::new(),
             pressure_envelopes: vec![ScenarioPressureEnvelope {
                 node_id: "sink".to_string(),
                 lower_bar: Some(80.0),

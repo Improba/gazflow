@@ -50,6 +50,8 @@ After a current NoVa verdict, **StudyNextSteps** proposes three equal-weight fol
 
 The demo selects **pointe** and runs validation, then opens the map. Do not describe pointe as “higher demand”: only the contractual pressure bound changes.
 
+> **Since 0.2.0 (corrected pipe friction):** these two nominations fix no entry pressure, so GazFlow anchors the zero-flow `entry03` at its 40 bar lower bound and both nominations now show a pressure deficit (exits at 34 to 37 bar). With an explicit boundary condition (`pressure_reference`, e.g. `entry02` at 60 bar, `POST /api/nova/validate`) jour holds and pointe misses on `exit01`. The UI demo does not send a pressure reference yet; see `docs/science/limitations.md` §2.2.
+
 ## What GazFlow does (business vision)
 
 GazFlow simulates gas flow in transport and distribution networks. Beyond the original GasLib steady-state workflow, it supports **real network import**, **multi-component gas**, **regulation equipment**, **hourly demand scenarios**, **N-1 contingency analysis**, **SCADA calibration**, **topological editing with scenario compare**, and a **transient** mode (quasi-steady or 1D PDE MVP on simple topologies).

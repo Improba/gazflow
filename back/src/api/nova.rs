@@ -502,6 +502,14 @@ pub(super) struct ValidateNominationRequest {
     /// Dataset cible (défaut : dataset actif). Ne mute pas l'état global.
     #[serde(default)]
     pub dataset_id: Option<String>,
+    /// Condition aux limites explicite : pression imposée (bar absolus) sur une entrée ou une
+    /// sortie de la nomination. Ce nœud devient l'unique nœud d'équilibre (débit calculé) ;
+    /// les ancrages de pression automatiques sont retirés.
+    #[serde(default)]
+    pub pressure_reference: Option<super::nova_report::PressureReference>,
+    /// Ajoute pressions et débits aux entrées/sorties et l'état des stations de compression.
+    #[serde(default)]
+    pub report_boundaries: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -535,6 +543,23 @@ pub(super) struct NovaValidateResponse {
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub applied_overrides: HashMap<String, f64>,
     pub limitations: Vec<String>,
+    /// Itérations Newton du point retenu.
+    pub iterations: usize,
+    /// Résidu de bilan nodal final (Nm³/s, norme infinie).
+    pub residual_m3s: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pressure_reference: Option<super::nova_report::PressureReference>,
+    /// Nœuds à pression imposée et leur injection calculée.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub balancing_nodes: Vec<super::nova_report::BalancingNode>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mass_balance: Option<super::nova_report::MassBalance>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub boundaries: Vec<super::nova_report::BoundaryResult>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub compressors: Vec<super::nova_report::CompressorResult>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<super::nova_report::ModelStamp>,
 }
 
 fn nova_cause_label(cause: crate::solver::NovaCause) -> &'static str {
@@ -654,6 +679,14 @@ fn compact_validate_response(
         deficit_details,
         applied_overrides,
         limitations,
+        iterations: outcome.iterations,
+        residual_m3s: outcome.residual,
+        pressure_reference: None,
+        balancing_nodes: Vec::new(),
+        mass_balance: None,
+        boundaries: Vec::new(),
+        compressors: Vec::new(),
+        model: None,
     }
 }
 
@@ -936,7 +969,7 @@ pub(super) async fn post_nova_validate(
     let scenario_id = payload.scenario_id.trim().to_string();
     let (dataset_id, network) =
         resolve_request_network(&state, payload.dataset_id.as_deref())?;
-    let _xml = super::resolve_scenario_xml(&state, &dataset_id, &scenario_id).ok_or_else(
+    let scenario_xml = super::resolve_scenario_xml(&state, &dataset_id, &scenario_id).ok_or_else(
         || {
             api_error(
                 StatusCode::NOT_FOUND,
@@ -962,12 +995,25 @@ pub(super) async fn post_nova_validate(
         payload.demands.as_ref(),
     )
     .map_err(|err| api_error(StatusCode::UNPROCESSABLE_ENTITY, err))?;
-    let Some(scenario) = scenario else {
+    let Some(mut scenario) = scenario else {
         return Err(api_error(
             StatusCode::UNPROCESSABLE_ENTITY,
             "scénario NoVa introuvable après résolution",
         ));
     };
+    let mut demands = demands;
+    let mut network_for_solve = (*network).clone();
+    if let Some(reference) = payload.pressure_reference.as_ref() {
+        super::nova_report::apply_pressure_reference(
+            &mut network_for_solve,
+            &mut scenario,
+            &mut demands,
+            reference,
+        )
+        .map_err(|err| api_error(StatusCode::BAD_REQUEST, err))?;
+    }
+    let network_for_report = network_for_solve.clone();
+    let scenario_for_report = scenario.clone();
 
     let permit = state
         .simulation_slots
@@ -982,7 +1028,6 @@ pub(super) async fn post_nova_validate(
 
     let pool = state.rayon_pool.clone();
     let state_for_mode = state.clone();
-    let network_for_solve = (*network).clone();
     let demands_for_store = demands.clone();
     let join = tokio::task::spawn_blocking(move || {
         let _permit = permit;
@@ -1046,7 +1091,24 @@ pub(super) async fn post_nova_validate(
         ),
     );
 
-    Ok(Json(compact_validate_response(
+    let report = super::nova_report::boundary_report(
+        &network_for_report,
+        &scenario_for_report,
+        &outcome.pressures,
+        &outcome.flows,
+        payload.pressure_reference.as_ref(),
+    );
+    let network_file = std::fs::read(state.data_dir.join(format!("{dataset_id}.net"))).ok();
+    let model = super::nova_report::model_stamp(super::nova_report::StampInputs {
+        network: &network_for_report,
+        network_file: network_file.as_deref(),
+        scenario_xml: &scenario_xml,
+        gas,
+        max_iter,
+        tolerance_m3s: tolerance,
+        robust_mode: robust,
+    });
+    let mut response = compact_validate_response(
         run_id,
         dataset_id,
         scenario_id,
@@ -1055,7 +1117,16 @@ pub(super) async fn post_nova_validate(
         outcome.demand_scale_achieved,
         &outcome.solver_signature,
         outcome.solver_established,
-    )))
+    );
+    response.pressure_reference = payload.pressure_reference.clone();
+    response.balancing_nodes = report.balancing_nodes;
+    response.mass_balance = report.mass_balance;
+    if payload.report_boundaries {
+        response.boundaries = report.boundaries;
+        response.compressors = report.compressors;
+    }
+    response.model = Some(model);
+    Ok(Json(response))
 }
 
 fn collect_scenarios(base: &Path, dir: &Path, out: &mut Vec<NovaScenarioSummary>) {
@@ -1957,4 +2028,131 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&tmp);
     }
+
+    async fn post_validate_json(
+        app: &axum::Router,
+        body: serde_json::Value,
+    ) -> (axum::http::StatusCode, serde_json::Value) {
+        use axum::body::{Body, to_bytes};
+        use axum::http::Request;
+        use tower::ServiceExt;
+
+        let req = Request::builder()
+            .method("POST")
+            .uri("/api/nova/validate")
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        let resp = app.clone().oneshot(req).await.unwrap();
+        let status = resp.status();
+        let v: serde_json::Value =
+            serde_json::from_slice(&to_bytes(resp.into_body(), usize::MAX).await.unwrap()).unwrap();
+        (status, v)
+    }
+
+    #[tokio::test]
+    async fn validate_rejects_pressure_reference_outside_the_nomination() {
+        use std::collections::HashMap;
+        let tmp = scratch_dir_for("pressure-reference-reject");
+        let app = crate::api::create_router_with_runtime_limits_and_datasets(
+            micro_network(),
+            HashMap::new(),
+            "test".to_string(),
+            vec!["test".to_string()],
+            tmp.clone(),
+            2,
+            1,
+        );
+        let id = import_nomination_xml(&app, "nom.scn", &scn_xml("10.00")).await;
+        for reference in [
+            serde_json::json!({ "node_id": "nowhere", "pressure_bar": 60.0 }),
+            serde_json::json!({ "node_id": "entry01", "pressure_bar": 0.5 }),
+        ] {
+            let (status, v) = post_validate_json(
+                &app,
+                serde_json::json!({ "scenario_id": id, "pressure_reference": reference }),
+            )
+            .await;
+            assert_eq!(status, axum::http::StatusCode::BAD_REQUEST, "{v}");
+        }
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// GasLib-11 (données ZIB non versionnées, test sauté si absentes) : entrée de référence à
+    /// pression imposée, alimentation qui suit la demande, bilan fermé et pressions qui baissent
+    /// quand la demande monte.
+    #[tokio::test]
+    async fn gaslib11_pressure_reference_balances_and_moves_pressures() {
+        use std::collections::HashMap;
+        let dat = std::path::Path::new("dat");
+        let net_path = dat.join("GasLib-11.net");
+        let scn_path = dat.join("GasLib-11-v1-20211130.scn");
+        if !net_path.exists() || !scn_path.exists() {
+            eprintln!("skip: GasLib-11 data not found");
+            return;
+        }
+        let base = crate::gaslib::load_network(&net_path).expect("network");
+        let mut scenario = crate::gaslib::load_scenario_demands(&scn_path).expect("scenario");
+        let network = crate::gaslib::prepare_transport_scenario(&base, &mut scenario);
+        let app = crate::api::create_router_with_runtime_limits_and_datasets(
+            network,
+            HashMap::new(),
+            "GasLib-11".to_string(),
+            vec!["GasLib-11".to_string()],
+            dat.to_path_buf(),
+            2,
+            1,
+        );
+        let k = 1000.0 / 3600.0;
+        let mut min_exit_pressure = Vec::new();
+        for scale in [1.0_f64, 1.2] {
+            let demands = serde_json::json!({
+                "entry01": 160.0 * k * scale,
+                "entry03": 0.0,
+                "exit01": -100.0 * k * scale,
+                "exit02": -120.0 * k * scale,
+                "exit03": -80.0 * k * scale,
+            });
+            let (status, v) = post_validate_json(
+                &app,
+                serde_json::json!({
+                    "scenario_id": "GasLib-11-v1-20211130",
+                    "demands": demands,
+                    "pressure_reference": { "node_id": "entry02", "pressure_bar": 60.0 },
+                    "report_boundaries": true,
+                    "max_iter": 80,
+                }),
+            )
+            .await;
+            assert_eq!(status, axum::http::StatusCode::OK, "{v}");
+            assert_eq!(v["solver_established"], true, "{v}");
+            assert_eq!(v["feasible"], true, "{v}");
+            let balancing = v["balancing_nodes"].as_array().expect("balancing nodes");
+            assert_eq!(balancing.len(), 1, "single pressure condition: {v}");
+            assert_eq!(balancing[0]["node_id"], "entry02");
+            let entry02 = balancing[0]["injection_m3s"].as_f64().unwrap();
+            assert!((entry02 - 140.0 * k * scale).abs() < 1e-3, "entry02 = {entry02}");
+            let imbalance = v["mass_balance"]["imbalance_m3s"].as_f64().unwrap();
+            assert!(imbalance.abs() < 1e-3, "imbalance {imbalance}");
+            let exits: Vec<f64> = v["boundaries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|b| b["kind"] == "exit")
+                .map(|b| b["pressure_bar"].as_f64().unwrap())
+                .collect();
+            assert_eq!(exits.len(), 3, "{v}");
+            assert!(exits.iter().all(|p| *p > 40.0 && *p < 60.0), "{exits:?}");
+            assert_eq!(v["compressors"].as_array().unwrap().len(), 2);
+            assert_eq!(v["model"]["pressure_basis"], "bar_absolute");
+            assert_eq!(v["model"]["network_file_sha256"].as_str().unwrap().len(), 64);
+            min_exit_pressure.push(exits.iter().copied().fold(f64::INFINITY, f64::min));
+        }
+        // +20 % de débit : la perte de charge croît (≈ Q²), la pression livrée baisse de plusieurs bar.
+        assert!(
+            min_exit_pressure[0] - min_exit_pressure[1] > 3.0,
+            "pressures must move with demand: {min_exit_pressure:?}"
+        );
+    }
+
 }

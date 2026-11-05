@@ -29,6 +29,7 @@ mod compressor;
 mod network_edit;
 mod nova;
 mod nova_finalize;
+mod nova_report;
 mod nova_runs;
 mod scenarios;
 mod ws;
@@ -2656,6 +2657,7 @@ mod tests {
             zero_flow_boundary_anchors: Vec::new(),
             contract_flow_relaxed: Vec::new(),
             contract_pressure_anchors: Vec::new(),
+            entry_ids: Vec::new(),
             pressure_envelopes: vec![gaslib::ScenarioPressureEnvelope {
                 node_id: "sink".to_string(),
                 lower_bar: Some(80.0),
