@@ -16,6 +16,7 @@ pipes:
   from_field: from
   to_field: to
   length_field: length_m
+  length_unit: m
   diameter_field: diameter_mm
   diameter_unit: mm
   roughness_field: roughness_mm

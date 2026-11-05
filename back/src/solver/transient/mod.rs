@@ -1126,6 +1126,11 @@ fn build_pipe_contexts(
         } else {
             0.0
         };
+        let sink_fixed_pressure =
+            fixed_pressure_nodes.contains(pipe.to.as_str()) || demand_to.abs() <= 1e-12;
+        let seed = || {
+            TransientPipeState::steady_profile(&mesh, p_from, p_to, approx_q, sink_fixed_pressure)
+        };
         let state = if let Some(prev_ctx) = prev_by_id.get(pipe_id.as_str()) {
             if pipe_geometry_matches(&prev_ctx.pipe, &pipe, prev_ctx.mesh.n_cells, mesh.n_cells) {
                 TransientPipeState {
@@ -1133,13 +1138,13 @@ fn build_pipe_contexts(
                     flows: prev_ctx.state.flows.clone(),
                 }
             } else {
-                TransientPipeState::from_endpoint_pressures(&mesh, p_from, p_to, approx_q)
+                seed()
             }
         } else {
-            TransientPipeState::from_endpoint_pressures(&mesh, p_from, p_to, approx_q)
+            seed()
         };
 
-        let sink = if fixed_pressure_nodes.contains(pipe.to.as_str()) || demand_to.abs() <= 1e-12 {
+        let sink = if sink_fixed_pressure {
             SinkBoundary::fixed_pressure(p_to)
         } else {
             SinkBoundary::fixed_flow(demand_to)

@@ -6,30 +6,32 @@ See also: `docs/science/limitations.md` for known limits of the model.
 
 ### 1.1 Darcy-Weisbach equation (gas form)
 
-For a compressible gas in steady-state isothermal flow, the relation between upstream and downstream pressures in a pipe is:
+For a compressible gas in steady-state isothermal flow, the relation between upstream and downstream pressures in a pipe, written with the **standard** volumetric flow $Q_n$, is:
 
 $$
-P_1^2 - P_2^2 = \frac{f \cdot L \cdot \rho_n \cdot Z \cdot T}{D \cdot A^2 \cdot 2} \cdot Q_n \cdot |Q_n|
+P_1^2 - P_2^2 = \frac{f \cdot L \cdot \rho_n \cdot p_n \cdot Z \cdot T}{Z_n \cdot T_n \cdot D \cdot A^2} \cdot Q_n \cdot |Q_n|
 $$
 
 Where:
 
-- $P_1$, $P_2$: upstream and downstream pressures (Pa)
+- $P_1$, $P_2$: upstream and downstream **absolute** pressures (Pa)
 - $f$: Darcy friction factor (dimensionless)
 - $L$: pipe length (m)
 - $D$: inner diameter (m)
 - $A = \pi D^2 / 4$: cross-section (m²)
-- $\rho_n$: gas density at standard conditions (~0.73 kg/m³ for CH₄)
-- $Z$: compressibility factor
-- $T$: absolute temperature (K)
+- $\rho_n$: gas density at standard conditions ($p_n$ = 1.01325 bar, $T_n$ = 288.15 K)
+- $Z$, $Z_n$: compressibility factor at line and standard conditions
+- $T$: absolute gas temperature (K)
 - $Q_n$: volumetric flow at standard conditions (Nm³/s)
+
+Derivation: $P_1^2 - P_2^2 = 2 P_{\text{moy}} \Delta P$ with Darcy $\Delta P = f \frac{L}{D} \frac{\rho v^2}{2}$ and the line velocity $v = Q_n \rho_n / (\rho A)$, so $P_1^2 - P_2^2 = f L \rho_n^2 P_{\text{moy}} Q_n^2 / (D A^2 \rho(P_{\text{moy}}))$; the gas law $\rho = P \rho_n Z_n T_n / (p_n Z T)$ gives the form above.
 
 ### 1.2 Simplified form
 
 Defining the **hydraulic resistance** of the pipe:
 
 $$
-K = \frac{f \cdot L}{2 \cdot D \cdot A^2}
+K = \frac{f \cdot L \cdot \rho_n \cdot p_n \cdot Z \cdot T}{Z_n \cdot T_n \cdot D \cdot A^2}
 $$
 
 We get:
@@ -66,19 +68,21 @@ The divisor is $10^{5}$ (not $10^{10}$) because $(P_{\text{bar}})^2 = (P_{\text{
 
 ($\rho$ at mean pipe pressure, $g = 9.80665$ m/s²). **Status:** ✅ `gravity_dp_sq_bar()`, `pipe_flow_with_gravity()`.
 
-### 1.2b Unit conversion in code — `pipe_resistance()`
+### 1.2b Unit conversion in code: `pipe_resistance_*()`
 
-In the code (`solver/steady_state.rs`), resistance $K$ is expressed in **bar²·s²/m⁶** (so that $P_1^2 - P_2^2$ is directly in bar²). The conversion from SI form is:
+In the code (`solver/steady_state.rs`), resistance $K$ is expressed in **bar²·s²/m⁶** (so that $P_1^2 - P_2^2$ is directly in bar², with $Q$ in Nm³/s). `pipe_resistance_with_density()` evaluates $f L \rho_{\text{eff}} / (2 D A^2 \cdot 10^{10})$ and the callers pass the effective density of the standard-flow law (`standard_flow_effective_density()`):
 
 $$
-K_{\text{bar}^2} = \frac{f \cdot L \cdot \rho(P_{\text{moy}})}{2 \cdot D \cdot A^2 \cdot 10^{10}}
+\rho_{\text{eff}} = \frac{2\, \rho_n^2\, P_{\text{moy}}[\text{Pa}]}{\rho(P_{\text{moy}})}
+\quad\Rightarrow\quad
+K_{\text{bar}^2} = \frac{f \cdot L \cdot \rho_n^2 \cdot P_{\text{moy}}}{D \cdot A^2 \cdot \rho(P_{\text{moy}}) \cdot 10^{10}}
 $$
 
-Detail of the $10^{10}$ factor: $1\ \text{bar}^2 = (10^5\ \text{Pa})^2 = 10^{10}\ \text{Pa}^2$.
+which equals §1.2 exactly ($\rho_n$ and $\rho(P)$ from the same Papay + composition law). $K$ is then nearly independent of pressure (it follows $Z(P)$), as expected for a standard-flow formulation. Test: `test_pressure_drop_dimension_consistency` (DN500, 55 km, 160 000 m³/h at 70 bar → 3 to 6 bar loss).
 
-**Convention de débit (important)** : $Q$ dans le solveur et les scénarios GasLib est le **débit normal** (Nm³/s à 15 °C / 1,01325 bar). La résistance utilise $\rho(P_{\text{moy}})$ — densité réelle au col moyen du tronçon (Papay + composition), pas $\rho_n$ seul. Cette formulation P² avec densité in situ est la forme opérationnelle standard des solveurs réseau HP (Osiadacz, GasLib) : elle couple correctement pressions et débits normaux lorsque $\rho(P_{\text{moy}})$ est cohérent avec la loi d'état. La forme SI §1.1 avec $\rho_n$ explicite est équivalente après chaîne de conversion $Q_n \leftrightarrow \dot{m} \leftrightarrow Q_{\text{ligne}}$ ; le code la compresse en $\rho(P_{\text{moy}})$.
+**Correction (November 2026).** Until GazFlow 0.1.0 the code used $\rho_{\text{eff}} = \rho(P_{\text{moy}})$, i.e. the line density with the standard flow. That mixes line and standard volumes and treats Pa as Pa²: pressure losses were **2 000 to 4 000 times too small** at 40–70 bar (a 55 km DN500 pipe carrying 160 000 m³/h lost about 0.002 bar instead of 4–6 bar). Every pressure computed before 0.2.0 on a real transport network is therefore not physically meaningful; scenario comparisons that relied on it must be rerun.
 
-Historique MVP : $\rho_{\text{eff}} = 50\ \text{kg/m}^3$ fixe (~70 bar CH₄). **Implémentation actuelle** : $\rho(P,T)$ dynamique via Papay + composition ; Re dynamique via `pipe_resistance_hydraulic()` quand $|Q|>0$ ; Newton garde $Re = 10^7$ au Jacobian ($Q=0$) pour stabilité numérique.
+**Friction regime.** The steady solver, IPOPT and the PDE transient share the same law with a turbulent plateau $Re = 10^7$ (Swamee-Jain at $Q = 0$ in the Newton Jacobian). On transport pipes ($Re \approx 10^6$–$10^7$) this underestimates $f$ by at most a few percent; on small, low-flow pipes the error is larger (see `docs/science/limitations.md`).
 
 ### 1.3 Friction factor — Swamee-Jain approximation
 

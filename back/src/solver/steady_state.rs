@@ -6,8 +6,8 @@ use serde::Serialize;
 use crate::graph::{ConnectionKind, GasNetwork, Pipe};
 use crate::solver::config::SteadyStateConfig;
 use crate::solver::gas_properties::{
-    DEFAULT_GAS_TEMPERATURE_K, GasComposition, gas_density_kg_per_m3,
-    gas_density_kg_per_m3_with_composition,
+    DEFAULT_GAS_TEMPERATURE_K, GasComposition, STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K,
+    gas_density_kg_per_m3, gas_density_kg_per_m3_with_composition,
 };
 
 /// Résultat d'une simulation en régime permanent.
@@ -115,18 +115,40 @@ pub(crate) fn darcy_friction(roughness_mm: f64, diameter_mm: f64, reynolds: f64)
 /// Résistance hydraulique K d'un tuyau, telle que :
 ///   P_in² - P_out² = K · Q · |Q|   (bar², Q en Nm³/s)
 ///
-/// **Convention scientifique (réseaux HP)** : K intègre ρ(P_moy) à la pression
-/// moyenne du tronçon (Papay + composition). Cette formulation P² avec densité
-/// « in situ » est la forme opérationnelle utilisée par les solveurs de type
-/// GasLib/Osiadacz pour les réseaux de transport : Q et les demandes sont en
-/// débit normal (Nm³/s, unités GasLib `1000m_cube_per_hour`), cohérents entre
-/// eux. Voir `docs/science/equations.md` §1.2b pour le lien avec la forme SI §1.1.
+/// Forme isotherme avec débit normal (Osiadacz, GasLib) :
+///   P_in² - P_out² = f · L · ρ_n² · P_moy / (D · A² · ρ(P_moy)) · Q_n · |Q_n|   (Pa²)
+/// soit, avec la loi d'état ρ(P) = P / (Z r T), la forme classique
+///   f · L · ρ_n · p_n · Z · T / (Z_n · T_n · D · A²) · Q_n · |Q_n|.
+/// Le terme ρ_n² · P_moy / ρ(P_moy) convertit le débit normal en débit ligne ; sans lui la
+/// perte de charge serait sous-estimée d'un facteur ~2 000 à 4 000 en transport HP.
+/// Voir `docs/science/equations.md` §1.2b.
 #[allow(dead_code)]
 pub(crate) fn pipe_resistance(length_km: f64, diameter_mm: f64, roughness_mm: f64) -> f64 {
-    // Compat MVP historique: rho_eff fixe, Re turbulent établi.
-    pipe_resistance_with_density(length_km, diameter_mm, roughness_mm, 50.0, 1e7)
+    // Raccourci de test : CH₄ à 70 bar, 288 K, Re turbulent établi.
+    pipe_resistance_at_pressure(
+        length_km,
+        diameter_mm,
+        roughness_mm,
+        70.0,
+        DEFAULT_GAS_TEMPERATURE_K,
+    )
 }
 
+/// Densité effective [kg/m³] à passer à [`pipe_resistance_with_density`] pour un débit normal :
+/// `2 · ρ_n² · P_moy(Pa) / ρ(P_moy)`. Le facteur 2 compense le `2` du dénominateur Darcy
+/// (P_in² − P_out² = 2 · P_moy · ΔP).
+pub(crate) fn standard_flow_effective_density(
+    line_density_kg_per_m3: f64,
+    standard_density_kg_per_m3: f64,
+    average_pressure_bar: f64,
+) -> f64 {
+    let rho_line = line_density_kg_per_m3.max(1e-9);
+    let p_pa = average_pressure_bar.max(0.0) * 1e5;
+    2.0 * standard_density_kg_per_m3 * standard_density_kg_per_m3 * p_pa / rho_line
+}
+
+/// K = f · L · ρ_eff / (2 · D · A² · 10¹⁰) [bar²·s²/m⁶] pour une densité effective donnée.
+/// Pour un débit normal, `density_kg_per_m3` doit venir de [`standard_flow_effective_density`].
 pub(crate) fn pipe_resistance_with_density(
     length_km: f64,
     diameter_mm: f64,
@@ -151,9 +173,7 @@ pub(crate) fn reynolds_for_standard_flow(
     diameter_mm: f64,
     viscosity_pa_s: f64,
 ) -> f64 {
-    use super::gas_properties::{
-        STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K, reynolds_from_standard_flow,
-    };
+    use super::gas_properties::reynolds_from_standard_flow;
     if flow_m3s_at_standard.abs() <= 1e-9 {
         return DEFAULT_TURBULENT_REYNOLDS;
     }
@@ -167,6 +187,7 @@ pub(crate) fn pipe_resistance_hydraulic(
     length_km: f64,
     diameter_mm: f64,
     roughness_mm: f64,
+    average_pressure_bar: f64,
     density_kg_per_m3: f64,
     viscosity_pa_s: f64,
     gas_composition: GasComposition,
@@ -178,7 +199,12 @@ pub(crate) fn pipe_resistance_hydraulic(
         diameter_mm,
         viscosity_pa_s,
     );
-    pipe_resistance_with_density(length_km, diameter_mm, roughness_mm, density_kg_per_m3, re)
+    let rho_eff = standard_flow_effective_density(
+        density_kg_per_m3,
+        gas_composition.density_kg_per_m3(STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K),
+        average_pressure_bar,
+    );
+    pipe_resistance_with_density(length_km, diameter_mm, roughness_mm, rho_eff, re)
 }
 
 pub(crate) fn pipe_resistance_at_pressure(
@@ -189,7 +215,9 @@ pub(crate) fn pipe_resistance_at_pressure(
     temperature_k: f64,
 ) -> f64 {
     let rho = gas_density_kg_per_m3(average_pressure_bar, temperature_k);
-    pipe_resistance_with_density(length_km, diameter_mm, roughness_mm, rho, 1e7)
+    let rho_std = gas_density_kg_per_m3(STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K);
+    let rho_eff = standard_flow_effective_density(rho, rho_std, average_pressure_bar);
+    pipe_resistance_with_density(length_km, diameter_mm, roughness_mm, rho_eff, 1e7)
 }
 
 pub(crate) fn pipe_resistance_at_pressure_with_composition(
@@ -211,6 +239,7 @@ pub(crate) fn pipe_resistance_at_pressure_with_composition(
         length_km,
         diameter_mm,
         roughness_mm,
+        average_pressure_bar,
         rho,
         mu,
         gas_composition,
@@ -1707,8 +1736,9 @@ mod tests {
             to: "sink".into(),
             kind: ConnectionKind::Pipe,
             is_open: true,
-            length_km: 150.0,
-            diameter_mm: 150.0,
+            // DN600 sur 100 km : 50 Nm³/s (180 000 m³/h) y perdent quelques bar à 70 bar.
+            length_km: 100.0,
+            diameter_mm: 600.0,
             roughness_mm: 0.012,
             compressor_ratio_max: None,
             flow_min_m3s: None,
@@ -2356,8 +2386,8 @@ mod tests {
         let comp = GasComposition::pure_ch4();
         let rho = comp.density_kg_per_m3(70.0, DEFAULT_GAS_TEMPERATURE_K);
         let mu = comp.dynamic_viscosity_pa_s(70.0, DEFAULT_GAS_TEMPERATURE_K);
-        let k_low = pipe_resistance_hydraulic(100.0, 500.0, 0.012, rho, mu, comp, 1.0);
-        let k_high = pipe_resistance_hydraulic(100.0, 500.0, 0.012, rho, mu, comp, 80.0);
+        let k_low = pipe_resistance_hydraulic(100.0, 500.0, 0.012, 70.0, rho, mu, comp, 1.0);
+        let k_high = pipe_resistance_hydraulic(100.0, 500.0, 0.012, 70.0, rho, mu, comp, 80.0);
         assert!(
             (k_low - k_high).abs() > 1e-14,
             "Re dynamique doit modifier K: low={k_low}, high={k_high}"
@@ -2397,13 +2427,25 @@ mod tests {
     }
 
     #[test]
-    fn test_pipe_resistance_at_pressure_increases_with_pressure() {
+    fn test_pipe_resistance_at_pressure_follows_compressibility() {
+        // Avec débit normal, K ∝ Z(P)·T : quasi indépendant de P, légèrement décroissant (Z < 1).
         let low = pipe_resistance_at_pressure(100.0, 500.0, 0.012, 30.0, DEFAULT_GAS_TEMPERATURE_K);
         let high =
             pipe_resistance_at_pressure(100.0, 500.0, 0.012, 70.0, DEFAULT_GAS_TEMPERATURE_K);
+        let z_low = crate::solver::gas_properties::compressibility_factor_papay(
+            30.0,
+            DEFAULT_GAS_TEMPERATURE_K,
+        );
+        let z_high = crate::solver::gas_properties::compressibility_factor_papay(
+            70.0,
+            DEFAULT_GAS_TEMPERATURE_K,
+        );
+        assert!(high < low, "K doit suivre Z(P): low={low}, high={high}");
+        let ratio = high / low;
+        let expected = z_high / z_low;
         assert!(
-            high > low,
-            "pipe resistance should increase with pressure-dependent density: low={low}, high={high}"
+            (ratio - expected).abs() / expected < 1e-6,
+            "K(70)/K(30) = {ratio}, Z(70)/Z(30) = {expected}"
         );
     }
 
@@ -3193,9 +3235,14 @@ mod tests {
 
     #[test]
     fn test_pressure_drop_dimension_consistency() {
+        // Forme classique isotherme (débit normal Q_n) :
+        //   P1² − P2² = f · L · ρ_n · p_n · Z · T / (Z_n · T_n · D · A²) · Q_n²   [Pa²]
+        use crate::solver::gas_properties::compressibility_factor_papay;
         let length_km = 55.0;
         let diameter_mm = 500.0;
         let roughness_mm = 0.1;
+        let p_bar = 70.0;
+        let t = DEFAULT_GAS_TEMPERATURE_K;
 
         let k_from_code = pipe_resistance(length_km, diameter_mm, roughness_mm);
 
@@ -3203,14 +3250,25 @@ mod tests {
         let l = length_km * 1e3;
         let area = std::f64::consts::PI * d * d / 4.0;
         let f = darcy_friction(roughness_mm, diameter_mm, 1e7);
-        let rho_eff = 50.0;
-        let k_pa2 = f * l * rho_eff / (2.0 * d * area * area);
+        let rho_n = gas_density_kg_per_m3(STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K);
+        let z = compressibility_factor_papay(p_bar, t);
+        let z_n = compressibility_factor_papay(STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K);
+        let p_n = STANDARD_PRESSURE_BAR * 1e5;
+        let k_pa2 = f * l * rho_n * p_n * z * t / (z_n * STANDARD_TEMPERATURE_K * d * area * area);
         let k_bar2 = k_pa2 / 1e10;
 
         let rel = ((k_from_code - k_bar2) / k_bar2).abs();
         assert!(
-            rel < 1e-12,
+            rel < 1e-9,
             "dimension consistency failed: code={k_from_code}, expected={k_bar2}, rel={rel}"
+        );
+        // Ordre de grandeur : DN500, 55 km, 160 000 m³/h (44,4 Nm³/s) à 70 bar → 3 à 6 bar de perte.
+        let q = 160_000.0 / 3600.0;
+        let p_out = (p_bar * p_bar - k_from_code * q * q).sqrt();
+        assert!(
+            (3.0..6.0).contains(&(p_bar - p_out)),
+            "perte de charge DN500/55 km hors ordre de grandeur: {}",
+            p_bar - p_out
         );
     }
 

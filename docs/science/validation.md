@@ -7,7 +7,7 @@
 **Configuration:**
 - Node A (source): fixed pressure at 70 bar
 - Node B (sink): withdrawn flow of 50 Nm³/s (standard conditions)
-- Pipe: L = 150 km, D = 150 mm, ε = 0.012 mm
+- Pipe: L = 100 km, D = 600 mm, ε = 0.012 mm (50 Nm³/s from 70 bar: a few bar of loss)
 
 **Analytical solution:**
 
@@ -15,7 +15,7 @@ $$
 P_B = \sqrt{P_A^2 - K \cdot Q \cdot |Q|}
 $$
 
-With $K = f \cdot L / (2 \cdot D \cdot A^2)$ and $f$ from Swamee-Jain at **Re = 10⁷** (plateau turbulent, `flow_m3s=0` in the solver Jacobian path).
+With $K = f L \rho_n p_n Z T / (Z_n T_n D A^2)$ (`equations.md` §1.2) and $f$ from Swamee-Jain at **Re = 10⁷** (plateau turbulent, `flow_m3s=0` in the solver Jacobian path).
 
 **Criterion:** Solver vs analytical difference < **0.05 bar** (or 5 % of ΔP, whichever is larger). Test requires ΔP > 1 bar (non-trivial).
 

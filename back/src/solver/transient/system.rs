@@ -33,6 +33,8 @@ pub(crate) fn segment_conductance(
     composition: &GasComposition,
     q_prev: f64,
 ) -> f64 {
+    // Même loi de frottement que le régime permanent (plateau turbulent Re = 10⁷, Q = 0) :
+    // l'état initial issu du Newton reste alors un point fixe exact du schéma PDE.
     let resistance = pipe_resistance_at_pressure_with_composition(
         segment_length_km,
         pipe.diameter_mm,
@@ -40,7 +42,7 @@ pub(crate) fn segment_conductance(
         pressure_bar.max(1.0),
         DEFAULT_GAS_TEMPERATURE_K,
         *composition,
-        q_prev,
+        0.0,
     )
     .max(1e-18);
     const EPS_FLOW: f64 = 1e-3;
@@ -473,7 +475,7 @@ mod tests {
             p_ref,
             DEFAULT_GAS_TEMPERATURE_K,
             composition,
-            q,
+            0.0, // plateau Re = 10⁷, comme le régime permanent
         );
         let g = segment_conductance(&pipe, p_ref, segment_km, &composition, q);
         let g_expected = 2.0 * p_ref / (resistance * q.abs());
@@ -497,7 +499,7 @@ mod tests {
             p_ref,
             DEFAULT_GAS_TEMPERATURE_K,
             composition,
-            q,
+            0.0, // plateau Re = 10⁷, comme le régime permanent
         );
         let g = segment_conductance(&pipe, p_ref, segment_km, &composition, q);
         let delta_p = resistance * q * q / (2.0 * p_ref);

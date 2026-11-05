@@ -40,6 +40,32 @@ impl TransientPipeState {
         }
     }
 
+    /// Profil permanent isotherme cohérent avec le schéma de conductances du PDE : P² décroît
+    /// linéairement d'un tronçon `dx` à l'autre. La cellule `i` est à `i + 1` tronçons de la
+    /// source ; un puits à pression imposée ajoute un dernier tronçon jusqu'au nœud aval.
+    pub fn steady_profile(
+        mesh: &PipeMesh,
+        pressure_from_bar: f64,
+        pressure_to_bar: f64,
+        flow_m3s: f64,
+        sink_fixed_pressure: bool,
+    ) -> Self {
+        let n = mesh.n_cells;
+        let segments = if sink_fixed_pressure { n + 1 } else { n }.max(1) as f64;
+        let from_sq = pressure_from_bar * pressure_from_bar;
+        let drop_sq = from_sq - pressure_to_bar * pressure_to_bar;
+        let pressures = (0..n)
+            .map(|i| {
+                let frac = (i as f64 + 1.0) / segments;
+                (from_sq - frac * drop_sq).max(1e-6).sqrt()
+            })
+            .collect();
+        Self {
+            pressures,
+            flows: vec![flow_m3s; n + 1],
+        }
+    }
+
     pub fn linepack_kg(
         &self,
         mesh: &PipeMesh,

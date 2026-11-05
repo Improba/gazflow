@@ -18,6 +18,7 @@ pipes:
   from_field: NOEUD_AMONT
   to_field: NOEUD_AVAL
   length_field: LONGUEUR_M
+  length_unit: m
   diameter_field: DIAMETRE_MM
   diameter_unit: mm
   roughness_field: RUGOSITE_MM

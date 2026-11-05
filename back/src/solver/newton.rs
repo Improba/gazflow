@@ -2204,8 +2204,10 @@ mod tests {
         let expected_d_fsk_d_psk = -state.conductances_to[reg_pipe_idx];
         let fd_d_fsk_d_pmp = *fd.get(&mp_idx).expect("fd derivative wrt MP");
         let fd_d_fsk_d_psk = *fd.get(&sk_idx).expect("fd derivative wrt SK");
-        let tol_mp = expected_d_fsk_d_pmp.abs() * 5e-3 + 1e-10;
-        let tol_sk = expected_d_fsk_d_psk.abs() * 5e-3 + 1e-10;
+        // Jacobien analytique à K figé (quasi-Newton) : la différence finie voit en plus
+        // dK/dπ via Z(P_moy) (2 à 5 % sur ce détendeur 45 → 70 bar). Tolérance 6 %.
+        let tol_mp = expected_d_fsk_d_pmp.abs() * 6e-2 + 1e-10;
+        let tol_sk = expected_d_fsk_d_psk.abs() * 6e-2 + 1e-10;
         assert!(
             (fd_d_fsk_d_pmp - expected_d_fsk_d_pmp).abs() <= tol_mp,
             "dF_SK/dπ_MP mismatch: fd={fd_d_fsk_d_pmp}, analytic={expected_d_fsk_d_pmp}"
