@@ -28,6 +28,28 @@ reconstitué. Un organe actif dont les ports sont déjà dans le même groupe
 porte un débit nul et est signalé.
 [Lois locales des organes](03-elements.md)
 
+Une station à l'arrêt retire le lien du graphe passant et annule les deux
+flux de frontière. Son by-pass garde un clapet directionnel dans le système.
+La commande d'une station retenue occupe la ligne de son débit d'entrée.
+Les inconnues et équations internes de la configuration sont numérotées après
+les débits réseau. Leur structure CSC reste fixe lorsque la loi change de
+branche. Les dérivées locales sont calculées par blocs duals de huit voies.
+Le bilan d'aspiration compte le débit d'entrée et celui de refoulement le débit
+de sortie. Lorsque le combustible est fourni à un troisième nœud, son débit
+est compté à ce nœud. La reconstruction des débits contractés emploie les
+mêmes contributions. Les débits publiés dans le tableau des liens restent
+orientés et correspondent au port d'entrée d'une station. Son rapport
+détaille les deux ports et le combustible. Un chemin externe sans perte qui
+place les ports dans le même groupe fait rejeter une compression active ou
+un by-pass de débit indéterminé. Si la pression prescrite sur ce groupe
+impose l'arrêt automatique d'une station sans by-pass interne, le débit
+passe par le chemin externe. La dernière Jacobienne en forme stationnaire
+est vérifiée avant de restituer un point avec station. Un contrôle des sens de
+variation autorisés par les clapets détecte les circulations impliquant un
+by-pass de station à pressions égales, y compris si tous les débits calculés
+sont nuls à la frontière entre deux modes.
+[Commandes et bilans de station](04-station-control.md)
+
 La référence de pression est la plus grande pression prescrite. La référence
 de débit est le plus grand module d'injection parmi les groupes contractés,
 avec un plancher de 1 kg/s. Les pressions et débits sont divisés par ces

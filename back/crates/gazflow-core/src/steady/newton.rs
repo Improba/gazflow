@@ -68,6 +68,14 @@ pub(super) fn solve(
         attempt = solver.stage(None, options.max_iterations);
     }
     let report = solver.globalize(attempt)?;
+    if system.has_retained_station() {
+        // A zero residual by itself can certify an arbitrary flow split when a
+        // station and another active path impose the same pressure equation.
+        solver.direction().map_err(|reason| Failure {
+            reason: format!("final stationary Jacobian at station operating point: {reason}"),
+            report: report.clone(),
+        })?;
+    }
     Ok((solver.state, report, solver.floating))
 }
 
@@ -100,7 +108,7 @@ impl Newton<'_, '_> {
         let links = self.system.active_connectivity(&self.state, tolerance)?;
         let mut partition = Partition::new(points.len());
         for link in &links {
-            if !link.flow_normalized.is_finite() {
+            if !link.flow_normalized.is_finite() || !link.discharge_flow_normalized.is_finite() {
                 return Err(format!(
                     "{}: nonfinite mass flow on an active connection",
                     link.id
@@ -139,9 +147,12 @@ impl Newton<'_, '_> {
             let to = point_island[link.to];
             islands[from].has_pressure_reference |= link.upstream_pressure_anchor;
             islands[to].has_pressure_reference |= link.downstream_pressure_anchor;
-            if from != to && link.flow_normalized.abs() > tolerance {
-                islands[from].has_mass_transfer = true;
-                islands[to].has_mass_transfer = true;
+            if from != to {
+                islands[from].has_mass_transfer |= link.flow_normalized.abs() > tolerance;
+                islands[to].has_mass_transfer |= link.discharge_flow_normalized.abs() > tolerance;
+            }
+            if let Some((point, fuel)) = link.fuel {
+                islands[point_island[point]].has_mass_transfer |= fuel.abs() > tolerance;
             }
         }
         self.floating.anchors = islands

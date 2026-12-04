@@ -159,6 +159,8 @@ pub struct TableClosure {
 #[derive(Clone, Debug, Serialize)]
 pub struct SteadyResult {
     pub element_modes: BTreeMap<String, crate::elements::active::ActiveMode>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub compressor_stations: BTreeMap<String, crate::elements::station::law::StationReport>,
     pub closure: SteadyClosure,
     pub pressure_pa_abs: BTreeMap<String, f64>,
     pub mass_flow_kg_s: BTreeMap<String, f64>,
@@ -275,6 +277,17 @@ fn solve_impl(
             report: report.clone(),
             model_stamp: Box::new(stamp.clone()),
         })?;
+    if let Some(objects) =
+        system.station_bypass_circulation(&state, &values, stamp.solver_options())
+    {
+        return Err(ill_posed(
+            format!(
+                "indeterminate circulation through station bypass and check paths: {}",
+                objects.join(", ")
+            ),
+            objects,
+        ));
+    }
     structure
         .check_solution_parallel_sharing(
             network,

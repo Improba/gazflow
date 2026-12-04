@@ -5,7 +5,9 @@ use std::ops::Range;
 
 use rayon::prelude::*;
 
-use crate::assembly::structure::{FloatingState, PassiveStructure, structural_rank};
+use crate::assembly::structure::{
+    FloatingState, PassiveStructure, StationTransfer, structural_rank,
+};
 use crate::elements::active::{ActiveDevice, ActiveMode, prepare_active};
 use crate::elements::check_valve::CheckValveMode;
 use crate::elements::complementarity::{NcpMethod, Scales};
@@ -13,15 +15,20 @@ use crate::elements::cv_valve::{CvResult, CvValve, PortState};
 use crate::elements::passive::PassiveElement;
 use crate::elements::pipe::{ElementError, IsothermalGas, PipeCell, PipeFriction};
 use crate::elements::regulator::RegulatorMode;
+use crate::elements::station::law::{StationLaw, StationMode, StationScales};
 use crate::gas::eos::Eos;
 use crate::linalg::CscPattern;
-use crate::network::{Element, Network, SimulationConditions};
-use crate::options::ModelOptions;
+use crate::network::{Element, Network, SimulationConditions, StationControl};
+use crate::options::{ModelOptions, SolverOptions};
 use crate::real::{Dual, Real};
 use crate::result::ConvergenceReport;
 use crate::steady::{
     AssemblyMode, PipeCellResult, SteadyClosure, SteadyConfig, SteadyResult, TableClosure,
 };
+
+mod station;
+
+use station::{StationBlock, StationEvaluation};
 
 const MIN_FLOW_SCALE_KG_S: f64 = 1.0;
 const MASS_NORM_FLOOR: f64 = 1e-3;
@@ -71,12 +78,15 @@ pub(crate) struct ActiveLink {
     pub upstream_pressure_anchor: bool,
     pub downstream_pressure_anchor: bool,
     pub flow_normalized: f64,
+    pub discharge_flow_normalized: f64,
+    pub fuel: Option<(usize, f64)>,
 }
 
 enum Law {
     Pipe(PipeCell),
     Resistance(PassiveElement),
     Active(ActiveDevice),
+    Station(Box<StationBlock>),
 }
 
 impl Law {
@@ -89,6 +99,7 @@ impl Law {
         derivatives: bool,
     ) -> Result<R, ElementError> {
         match self {
+            Self::Station(_) => unreachable!("station contributes a residual block"),
             Self::Pipe(pipe) => pipe.residual(state, gas),
             Self::Resistance(resistor) => resistor.residual(state, gas, flow_ref),
             Self::Active(ActiveDevice::Check(valve)) => valve.residual(state, method),
@@ -118,7 +129,7 @@ impl Law {
                 flow_ref * flow_ref
             }
             Self::Active(ActiveDevice::Cv { .. }) => flow_ref,
-            Self::Active(_) => 1.0,
+            Self::Active(_) | Self::Station(_) => 1.0,
         }
     }
 }
@@ -217,6 +228,7 @@ pub(crate) struct System<'a> {
     cells: Vec<Cell>,
     pub cell_ranges: Vec<(usize, Range<usize>)>,
     active_without_cells: BTreeMap<usize, ActiveDevice>,
+    stopped_stations: BTreeMap<usize, StationLaw>,
     has_retained_active: bool,
     pub pressure_count: usize,
     labels: Vec<String>,
@@ -234,6 +246,7 @@ struct Local {
 
 pub(crate) struct Evaluation {
     local: Vec<Result<Local, String>>,
+    station: Vec<StationEvaluation>,
     pub residual: Vec<f64>,
     pub jacobian: Vec<f64>,
     throughflow: Vec<f64>,
@@ -312,6 +325,8 @@ impl<'a> System<'a> {
         let scales = Scales::new(flow_ref, pressure_ref)
             .map_err(|error| PreparationError::new(error, vec![]))?;
         let mut active_without_cells = BTreeMap::new();
+        let mut stopped_stations = BTreeMap::new();
+        let mut station_laws = BTreeMap::new();
         for (index, element) in network.elements.iter().enumerate() {
             if matches!(
                 element,
@@ -321,6 +336,24 @@ impl<'a> System<'a> {
                 let law = prepare_active(element, conditions.regulation.get(id), scales)
                     .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
                 active_without_cells.insert(index, law);
+            } else if matches!(element, Element::CompressorStation { .. }) {
+                let id = &element.link().id;
+                let control = if structure.closed.contains(&index) {
+                    &StationControl::Stopped
+                } else {
+                    conditions.stations.get(id).ok_or_else(|| {
+                        PreparationError::new("missing station command", vec![id.clone()])
+                    })?
+                };
+                let station_scales = StationScales::new(pressure_ref, flow_ref)
+                    .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
+                let law = StationLaw::prepare(element, control, station_scales)
+                    .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
+                if matches!(control, StationControl::Stopped) {
+                    stopped_stations.insert(index, law);
+                } else {
+                    station_laws.insert(index, law);
+                }
             }
         }
         for &element in &structure.retained {
@@ -417,6 +450,18 @@ impl<'a> System<'a> {
                         slots: CellSlots::default(),
                     });
                 }
+                Element::CompressorStation { .. } => {
+                    let law = station_laws.remove(&element).expect("prepared station");
+                    let fuel_node = law.fuel_node_id().map(|id| nodes[id]);
+                    cells.push(Cell {
+                        element,
+                        local_index: 0,
+                        from: start,
+                        to: end,
+                        law: Law::Station(Box::new(StationBlock::new(law, fuel_node))),
+                        slots: CellSlots::default(),
+                    });
+                }
                 _ => {
                     return Err(PreparationError::new(
                         "unsupported retained element",
@@ -426,25 +471,48 @@ impl<'a> System<'a> {
             }
             cell_ranges.push((element, first..cells.len()));
         }
-        let has_retained_active = cells.iter().any(|cell| matches!(cell.law, Law::Active(_)));
+        let has_retained_active = cells
+            .iter()
+            .any(|cell| matches!(cell.law, Law::Active(_) | Law::Station(_)));
         let pressure_count = labels.len();
-        let columns = pressure_count + cells.len();
-        let mut rows = vec![BTreeSet::new(); columns];
-        let unknowns: Vec<_> = points
+        let mut unknowns: Vec<_> = points
             .iter()
             .filter_map(|point| point.column.map(|_| format!("pressure at {}", point.id)))
-            .chain(cells.iter().map(|cell| {
-                format!(
-                    "flow in {}[{}]",
-                    network.elements[cell.element].link().id,
-                    cell.local_index + 1
-                )
-            }))
             .collect();
-        for (index, cell) in cells.iter().enumerate() {
-            let flow = pressure_count + index;
+        for cell in &cells {
             let name = &network.elements[cell.element].link().id;
-            labels.push(format!("momentum at {name}[{}]", cell.local_index + 1));
+            unknowns.push(format!("flow in {name}[{}]", cell.local_index + 1));
+            labels.push(match cell.law {
+                Law::Station(_) => format!("station command at {name}"),
+                _ => format!("momentum at {name}[{}]", cell.local_index + 1),
+            });
+        }
+        let mut station_index = 0;
+        for (index, cell) in cells.iter_mut().enumerate() {
+            if let Law::Station(station) = &mut cell.law {
+                let name = &network.elements[cell.element].link().id;
+                station.index = station_index;
+                station_index += 1;
+                station.configure(
+                    [points[cell.from].column, points[cell.to].column],
+                    pressure_count + index,
+                    station
+                        .fuel_node
+                        .and_then(|node| points[structure.node_group[node]].column),
+                    &mut labels,
+                    &mut unknowns,
+                    name,
+                );
+            }
+        }
+        let columns = labels.len();
+        let mut rows = vec![BTreeSet::new(); columns];
+        for (index, cell) in cells.iter().enumerate() {
+            if let Law::Station(station) = &cell.law {
+                station.add_dependencies(&mut rows);
+                continue;
+            }
+            let flow = pressure_count + index;
             // The prescribed fixed-loss branch has no stationary derivative with respect to flow.
             if !cell.law.is_fixed_loss() {
                 rows[flow].insert(flow);
@@ -495,6 +563,7 @@ impl<'a> System<'a> {
                 cells,
                 cell_ranges,
                 active_without_cells,
+                stopped_stations,
                 has_retained_active,
                 pressure_count,
                 labels,
@@ -530,6 +599,10 @@ impl<'a> System<'a> {
         };
         let storage_slots = (0..pressure_count).map(|row| slot(row, row)).collect();
         for (index, cell) in cells.iter_mut().enumerate() {
+            if let Law::Station(station) = &mut cell.law {
+                station.bind_slots(&slot);
+                continue;
+            }
             let row = pressure_count + index;
             let from = points[cell.from].column;
             let to = points[cell.to].column;
@@ -558,6 +631,7 @@ impl<'a> System<'a> {
             cells,
             cell_ranges,
             active_without_cells,
+            stopped_stations,
             has_retained_active,
             pressure_count,
             labels,
@@ -576,6 +650,12 @@ impl<'a> System<'a> {
         self.has_retained_active
     }
 
+    pub fn has_retained_station(&self) -> bool {
+        self.cells
+            .iter()
+            .any(|cell| matches!(cell.law, Law::Station(_)))
+    }
+
     pub fn active_connectivity(
         &self,
         state: &[f64],
@@ -591,13 +671,35 @@ impl<'a> System<'a> {
                         .cells
                         .get(index + 1)
                         .is_some_and(|next| next.element == cell.element);
-                let (upstream, downstream) = if matches!(cell.law, Law::Active(_)) {
-                    let [a, b, _] = self.local(index, state, NcpMethod::Min, true)?.gradient;
-                    let floor = a.abs().max(b.abs()) * tolerance;
-                    (a.abs() > floor, b.abs() > floor)
-                } else {
-                    (true, true)
+                let flow = state[self.pressure_count + index];
+                let mut discharge = flow;
+                let mut fuel = None;
+                let gradient = match &cell.law {
+                    Law::Active(_) => {
+                        let [a, b, _] = self.local(index, state, NcpMethod::Min, true)?.gradient;
+                        [a, b]
+                    }
+                    Law::Station(station) => {
+                        let mut evaluation = StationEvaluation::new(station);
+                        self.evaluate_station(
+                            index,
+                            station,
+                            state,
+                            NcpMethod::Min,
+                            true,
+                            &mut evaluation,
+                        )?;
+                        discharge = evaluation.discharge;
+                        fuel = station
+                            .fuel_node
+                            .map(|node| (self.structure.node_group[node], evaluation.fuel));
+                        evaluation.pressure_dependencies()
+                    }
+                    _ => [1.0, -1.0],
                 };
+                let [a, b] = gradient;
+                let floor = a.abs().max(b.abs()) * tolerance;
+                let (upstream, downstream) = (a.abs() > floor, b.abs() > floor);
                 Ok(ActiveLink {
                     from: cell.from,
                     to: cell.to,
@@ -609,7 +711,9 @@ impl<'a> System<'a> {
                     passing: upstream && downstream,
                     upstream_pressure_anchor: upstream && !downstream,
                     downstream_pressure_anchor: downstream && !upstream,
-                    flow_normalized: state[self.pressure_count + index],
+                    flow_normalized: flow,
+                    discharge_flow_normalized: discharge,
+                    fuel,
                 })
             })
             .collect()
@@ -619,6 +723,14 @@ impl<'a> System<'a> {
         Evaluation {
             local: (0..self.cells.len())
                 .map(|_| Ok(Local::default()))
+                .collect(),
+            station: self
+                .cells
+                .iter()
+                .filter_map(|cell| match &cell.law {
+                    Law::Station(station) => Some(StationEvaluation::new(station)),
+                    _ => None,
+                })
                 .collect(),
             residual: vec![0.0; self.dimension()],
             jacobian: vec![0.0; self.pattern.as_ref().map_or(0, CscPattern::nnz)],
@@ -666,6 +778,50 @@ impl<'a> System<'a> {
                     cell.local_index + 1
                 )
             })
+    }
+
+    fn evaluate_station(
+        &self,
+        index: usize,
+        station: &StationBlock,
+        state: &[f64],
+        method: NcpMethod,
+        derivatives: bool,
+        output: &mut StationEvaluation,
+    ) -> Result<(), String> {
+        let cell = &self.cells[index];
+        let input = station.input(
+            self.local_state(index, cell, state),
+            state,
+            self.pressure_ref,
+            self.flow_ref,
+        );
+        station
+            .evaluate(
+                &input,
+                &self.gas,
+                method,
+                [self.pressure_ref, self.flow_ref],
+                derivatives,
+                output,
+            )
+            .map_err(|error| format!("{}: {error}", self.network.elements[cell.element].link().id))
+    }
+
+    pub fn seed_stations(&self, state: &mut [f64]) {
+        for (index, cell) in self.cells.iter().enumerate() {
+            if let Law::Station(station) = &cell.law {
+                station.seed(
+                    self.local_state(index, cell, state),
+                    [self.pressure_ref, self.flow_ref],
+                    state,
+                );
+            }
+        }
+    }
+
+    pub fn base_dimension(&self) -> usize {
+        self.pressure_count + self.cells.len()
     }
 
     fn local(
@@ -756,7 +912,9 @@ impl<'a> System<'a> {
             .as_ref()
             .map_or(NcpMethod::Min, |selection| selection.method);
         let solve_cell = |(index, value): (usize, &mut Result<Local, String>)| {
-            *value = if active.is_none() && matches!(self.cells[index].law, Law::Active(_)) {
+            *value = if matches!(self.cells[index].law, Law::Station(_))
+                || (active.is_none() && matches!(self.cells[index].law, Law::Active(_)))
+            {
                 // The linear initializer replaces this row without requiring a trial mode.
                 Ok(Local::default())
             } else {
@@ -775,6 +933,23 @@ impl<'a> System<'a> {
         }
         for (index, cell) in self.cells.iter().enumerate() {
             let row = self.pressure_count + index;
+            if let Law::Station(station) = &cell.law {
+                let evaluated = &mut output.station[station.index];
+                if active.is_some() {
+                    self.evaluate_station(index, station, state, method, derivatives, evaluated)?;
+                } else {
+                    evaluated.transparent(state[row]);
+                }
+                station.scatter(
+                    evaluated,
+                    state[row],
+                    derivatives,
+                    &mut output.residual,
+                    &mut output.jacobian,
+                    &mut output.throughflow,
+                );
+                continue;
+            }
             let local = output.local[index].as_ref().map_err(Clone::clone)?;
             output.residual[row] = local.residual;
             if derivatives {
@@ -842,6 +1017,10 @@ impl<'a> System<'a> {
         for (index, cell) in self.cells.iter().enumerate() {
             let row = self.pressure_count + index;
             let [a, b, flow] = self.local_state(index, cell, seed);
+            if let Law::Station(station) = &cell.law {
+                station.initialize_linear([a, b, flow], output);
+                continue;
+            }
             if matches!(cell.law, Law::Active(_)) {
                 // Give the linear initializer a positive conductance before a branch is chosen.
                 output.residual[row] = a - b - flow;
@@ -965,6 +1144,8 @@ impl<'a> System<'a> {
             })
             .collect();
         let mut flows = vec![0.0; self.network.elements.len()];
+        let mut compressor_stations = BTreeMap::new();
+        let mut station_transfers = BTreeMap::new();
         let mut pipe_cells = BTreeMap::new();
         let mut pipe_internal_pressure_pa_abs = BTreeMap::new();
         let mut warnings = Vec::new();
@@ -977,6 +1158,33 @@ impl<'a> System<'a> {
         for (element, range) in &self.cell_ranges {
             let id = &self.network.elements[*element].link().id;
             flows[*element] = state[self.pressure_count + range.start] * self.flow_ref;
+            let cell = &self.cells[range.start];
+            if let Law::Station(station) = &cell.law {
+                let inputs = station.input(
+                    self.local_state(range.start, cell, state),
+                    state,
+                    self.pressure_ref,
+                    self.flow_ref,
+                );
+                let report = station
+                    .law
+                    .report(
+                        station::ports(&inputs),
+                        &inputs[3..],
+                        &self.gas,
+                        mode_tolerance,
+                    )
+                    .map_err(|error| format!("{id}: {error}"))?;
+                station_transfers.insert(
+                    *element,
+                    StationTransfer {
+                        discharge: report.m_out_kg_s,
+                        external_fuel: station.fuel_node.map(|node| (node, report.fuel_kg_s)),
+                    },
+                );
+                compressor_stations.insert(id.clone(), report);
+                continue;
+            }
             let mut diagnostics = Vec::new();
             let mut internal = Vec::new();
             for index in range.clone() {
@@ -1029,9 +1237,18 @@ impl<'a> System<'a> {
                 pipe_internal_pressure_pa_abs.insert(id.clone(), internal);
             }
         }
+        for (&index, law) in &self.stopped_stations {
+            let link = self.network.elements[index].link();
+            let ports =
+                station::ports(&[pressure_pa_abs[&link.from], pressure_pa_abs[&link.to], 0.0]);
+            let result = law
+                .report(ports, &[], &self.gas, mode_tolerance)
+                .map_err(|error| format!("{}: {error}", link.id))?;
+            compressor_stations.insert(link.id.clone(), result);
+        }
         let injections = self
             .structure
-            .recover_flows(self.network, conditions, &mut flows)
+            .recover_flows_with_stations(self.network, conditions, &mut flows, &station_transfers)
             .map_err(|error| error.to_string())?;
         for &index in &self.structure.zero_active {
             warnings.push(format!(
@@ -1137,8 +1354,67 @@ impl<'a> System<'a> {
             pipe_internal_pressure_pa_abs,
             floating_pressure_anchors_pa_abs: BTreeMap::new(),
             element_modes,
+            compressor_stations,
             pipe_cells,
             warnings,
+        })
+    }
+
+    /// Find a reversible redistribution through ideal clapets involving a station.
+    pub fn station_bypass_circulation(
+        &self,
+        state: &[f64],
+        values: &SteadyResult,
+        options: &SolverOptions,
+    ) -> Option<Vec<String>> {
+        if !values.compressor_stations.values().any(|station| {
+            matches!(
+                station.mode,
+                StationMode::Bypass | StationMode::BypassCoincident
+            )
+        }) {
+            return None;
+        }
+        let mut graph = station::CirculationGraph::new(self.points.len());
+        let tolerance = options.continuity_tolerance * self.flow_ref;
+        for cell in &self.cells {
+            let link = self.network.elements[cell.element].link();
+            let is_station = matches!(cell.law, Law::Station(_));
+            let ideal_check = if is_station {
+                matches!(
+                    values.compressor_stations.get(&link.id).map(|s| s.mode),
+                    Some(StationMode::Bypass | StationMode::BypassCoincident)
+                )
+            } else {
+                matches!(cell.law, Law::Active(ActiveDevice::Check(_)))
+            };
+            if !ideal_check
+                || cell.from == cell.to
+                || (self.pressure(cell.from, state) - self.pressure(cell.to, state)).abs()
+                    > options.relative_tolerance
+            {
+                continue;
+            }
+
+            // At equal pressure a clapet can admit more forward flow. If it
+            // already carries flow it can also donate that flow to another path.
+            let flow = values.mass_flow_kg_s[&link.id];
+            let bounds = &link.mass_flow_bounds_kg_s;
+            if bounds
+                .max
+                .is_none_or(|max| max.kg_per_second() - flow > tolerance)
+            {
+                graph.add(cell.from, cell.to, cell.element, is_station);
+            }
+            if flow - bounds.min.map_or(0.0, |min| min.kg_per_second().max(0.0)) > tolerance {
+                graph.add(cell.to, cell.from, cell.element, is_station);
+            }
+        }
+        graph.cycle().map(|elements| {
+            elements
+                .into_iter()
+                .map(|index| self.network.elements[index].link().id.clone())
+                .collect()
         })
     }
 

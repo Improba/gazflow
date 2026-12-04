@@ -16,6 +16,7 @@ pub(super) fn initial_state(
     if let Some(warm) = warm {
         let mut complete = state.clone();
         if apply_warm(system, &mut complete, warm) {
+            system.seed_stations(&mut complete);
             return complete;
         }
     }
@@ -42,11 +43,12 @@ pub(super) fn initial_state(
     if let Some(warm) = warm {
         apply_warm(system, &mut state, warm);
     }
+    system.seed_stations(&mut state);
     state
 }
 
 fn apply_warm(system: &System<'_>, state: &mut [f64], warm: &WarmStart) -> bool {
-    let mut seen = vec![false; state.len()];
+    let mut seen = vec![false; system.base_dimension()];
     let floor = system.pressure_floor() * system.pressure_ref;
     for (group, nodes) in system.structure.groups.iter().enumerate() {
         let Some(column) = system.points[group].column else {

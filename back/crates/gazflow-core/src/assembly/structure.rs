@@ -4,8 +4,10 @@ use std::collections::{BTreeMap, VecDeque};
 
 use crate::elements::active::ActiveMode;
 use crate::elements::regulator::{PressureBranch, RegulatorMode};
+use crate::elements::station::law::outlet_setpoint_below_suction;
 use crate::network::{
     Element, Network, NetworkError, RegulationControl, Resistance, SimulationConditions,
+    StationControl,
 };
 use thiserror::Error;
 
@@ -97,6 +99,11 @@ fn with_forced_closures(conditions: &SimulationConditions) -> Cow<'_, Simulation
             effective.to_mut().closed_elements.insert(id.clone());
         }
     }
+    for (id, command) in &conditions.stations {
+        if matches!(command, StationControl::Stopped) && !conditions.closed_elements.contains(id) {
+            effective.to_mut().closed_elements.insert(id.clone());
+        }
+    }
     effective
 }
 
@@ -173,7 +180,12 @@ pub fn build(
             } else {
                 zero_circulation.push(i);
             }
-        } else if active(e) || matches!(e, Element::Pipe { .. } | Element::Resistor { .. }) {
+        } else if active(e)
+            || matches!(
+                e,
+                Element::Pipe { .. } | Element::Resistor { .. } | Element::CompressorStation { .. }
+            )
+        {
             retained.push(i);
         } else {
             return Err(StructureError::IllPosed {
@@ -216,6 +228,40 @@ pub fn build(
             }
         }
     }
+    for &index in &retained {
+        let element = &n.elements[index];
+        let Element::CompressorStation { link, limits, .. } = element else {
+            continue;
+        };
+        let (from, to) = endpoints[index];
+        let (from_group, to_group) = (node_group[from], node_group[to]);
+        let id = &link.id;
+        let command = c.stations.get(id);
+        let bypass = matches!(command, Some(StationControl::ForcedBypass));
+        let stopped_below_suction = limits.internal_bypass_required != Some(true)
+            && matches!(command, Some(StationControl::InService(service))
+                if fixed_pressure_pa.get(&from_group).is_some_and(|&p|
+                    outlet_setpoint_below_suction(&service.setpoint, p)));
+        if from_group == to_group && !stopped_below_suction {
+            return Err(StructureError::IllPosed {
+                objects: vec![id.clone()],
+                reason: if bypass {
+                    "indeterminate station bypass circulation across an external lossless path"
+                } else {
+                    "active station ports take the same pressure in a contracted group"
+                },
+            });
+        }
+        if bypass
+            && let Some(from_pressure) = fixed_pressure_pa.get(&from_group)
+            && fixed_pressure_pa.get(&to_group) == Some(from_pressure)
+        {
+            return Err(StructureError::IllPosed {
+                objects: vec![id.clone()],
+                reason: "indeterminate bypass flow between separately fixed equal pressures",
+            });
+        }
+    }
     let mut zero_active = Vec::new();
     retained.retain(|&index| {
         let (from, to) = endpoints[index];
@@ -242,6 +288,12 @@ pub fn build(
     };
     structure.check_free_parallel_sharing(n, &c)?;
     Ok(structure)
+}
+
+/// Non-symmetric mass contributions of a retained station, in kg/s.
+pub(crate) struct StationTransfer {
+    pub discharge: f64,
+    pub external_fuel: Option<(usize, f64)>,
 }
 
 impl PassiveStructure {
@@ -416,6 +468,16 @@ impl PassiveStructure {
         c: &SimulationConditions,
         flows: &mut [f64],
     ) -> Result<Vec<f64>, StructureError> {
+        self.recover_flows_with_stations(n, c, flows, &BTreeMap::new())
+    }
+
+    pub(crate) fn recover_flows_with_stations(
+        &self,
+        n: &Network,
+        c: &SimulationConditions,
+        flows: &mut [f64],
+        stations: &BTreeMap<usize, StationTransfer>,
+    ) -> Result<Vec<f64>, StructureError> {
         if flows.len() != self.endpoints.len()
             || self.retained.iter().any(|&i| !flows[i].is_finite())
         {
@@ -425,7 +487,14 @@ impl PassiveStructure {
         for &i in &self.retained {
             let (a, b) = self.endpoints[i];
             external[a] += flows[i];
-            external[b] -= flows[i];
+            if let Some(station) = stations.get(&i) {
+                external[b] -= station.discharge;
+                if let Some((fuel_node, mass)) = station.external_fuel {
+                    external[fuel_node] += mass;
+                }
+            } else {
+                external[b] -= flows[i];
+            }
         }
         for &i in self
             .closed
