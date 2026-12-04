@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use super::composition::{Component, Composition};
+use crate::real::Real;
 use crate::units::Temperature;
 
 // Exact values fixed by the BIPM SI Brochure (9th ed.), §2.2.
@@ -51,7 +52,17 @@ impl ViscosityModel {
         density_kg_m3: f64,
         composition: &Composition,
     ) -> Result<f64, TransportError> {
-        if !density_kg_m3.is_finite() || density_kg_m3 <= 0.0 {
+        self.evaluate_real(temperature, density_kg_m3, composition)
+    }
+
+    /// Same viscosity law with automatic differentiation through the mass density.
+    pub(crate) fn evaluate_real<R: Real>(
+        self,
+        temperature: Temperature,
+        density_kg_m3: R,
+        composition: &Composition,
+    ) -> Result<R, TransportError> {
+        if !density_kg_m3.value().is_finite() || density_kg_m3.value() <= 0.0 {
             return Err(TransportError::InvalidDensity);
         }
         let mass = composition.molar_mass_kg_mol();
@@ -65,7 +76,7 @@ impl ViscosityModel {
             }
             Self::LennardJones => lennard_jones(temperature, mass, density_kg_m3, composition)?,
         };
-        if value.is_finite() && value > 0.0 {
+        if value.value().is_finite() && value.value() > 0.0 {
             Ok(value)
         } else {
             Err(TransportError::InvalidViscosity)
@@ -73,25 +84,25 @@ impl ViscosityModel {
     }
 }
 
-fn lee_gonzalez_eakin(temperature: f64, molar_mass_kg_mol: f64, density_kg_m3: f64) -> f64 {
+fn lee_gonzalez_eakin<R: Real>(temperature: f64, molar_mass_kg_mol: f64, density_kg_m3: R) -> R {
     // Lee, Gonzalez and Eakin, JPT (1966), DOI 10.2118/1340-PA. The unrounded coefficient
     // set is reproduced in the SPE reservoir-fluid appendix, eq. A-29, and in
     // DOI 10.1016/j.petrol.2018.05.029 (eqs 19–22).
     let t = temperature * (9.0 / 5.0); // K to Rankine, exact unit ratio.
     let m = molar_mass_kg_mol * 1000.0;
-    let rho = density_kg_m3 / 1000.0; // kg/m³ to g/cm³.
+    let rho = density_kg_m3 / R::from_f64(1000.0); // kg/m³ to g/cm³.
     let k = (9.379 + 0.01607 * m) * t.powf(1.5) / (209.2 + 19.26 * m + t);
     let x = 3.448 + 986.4 / t + 0.01009 * m;
     let y = 2.447 - 0.2224 * x;
-    1e-7 * k * (x * rho.powf(y)).exp() // LGE 10⁻⁴ cP to Pa·s.
+    R::from_f64(1e-7 * k) * (R::from_f64(x) * rho.powf(y)).exp() // LGE 10⁻⁴ cP to Pa·s.
 }
 
-fn lennard_jones(
+fn lennard_jones<R: Real>(
     temperature: f64,
     molar_mass_kg_mol: f64,
-    density_kg_m3: f64,
+    density_kg_m3: R,
     composition: &Composition,
-) -> Result<f64, TransportError> {
+) -> Result<R, TransportError> {
     let mut parameters = [(0.0, 0.0, 0.0); super::composition::COMPONENT_COUNT];
     let mut count = 0;
     for component in Component::ALL {
@@ -120,7 +131,7 @@ fn lennard_jones(
     let epsilon_over_k = energy_volume / sigma_cubed;
     let mass_per_molecule = molar_mass_kg_mol / AVOGADRO_PER_MOL;
     let t = temperature / epsilon_over_k;
-    let rho = density_kg_m3 * sigma_cubed / mass_per_molecule;
+    let rho = density_kg_m3 * R::from_f64(sigma_cubed / mass_per_molecule);
     // Neufeld, Janzen & Aziz, DOI 10.1063/1.1678363, Ω(2,2), as transcribed
     // in Owuna et al. (2025), Eq. 6. Both exponential terms are linear in T*.
     let omega = 1.16145 * t.powf(-0.14874)
@@ -128,11 +139,13 @@ fn lennard_jones(
         + 2.16178 * (-2.43787 * t).exp();
     // Owuna et al., DOI 10.1021/acs.jced.5c00401, Eq. 22–28. Eq. 27 uses A_c = 0.95.
     let dilute = (5.0 * 0.95 / 16.0) / omega * (t / core::f64::consts::PI).sqrt();
-    let residual = 0.062692 * (4.09557 * rho).exp_m1() - 8.743269e-6 * (11.12492 * rho).exp_m1()
-        + 2.542477e-6 / (t * t) * (14.86398 * rho).exp_m1();
+    let residual = R::from_f64(0.062692) * (R::from_f64(4.09557) * rho).exp_m1()
+        - R::from_f64(8.743269e-6) * (R::from_f64(11.12492) * rho).exp_m1()
+        + R::from_f64(2.542477e-6 / (t * t)) * (R::from_f64(14.86398) * rho).exp_m1();
     let epsilon_joule = epsilon_over_k * BOLTZMANN_J_K;
     let sigma = sigma_cubed.cbrt();
-    Ok((dilute + residual) * (mass_per_molecule * epsilon_joule).sqrt() / (sigma * sigma))
+    Ok((R::from_f64(dilute) + residual)
+        * R::from_f64((mass_per_molecule * epsilon_joule).sqrt() / (sigma * sigma)))
 }
 
 fn lj_parameters(component: Component) -> Option<(f64, f64)> {

@@ -1,0 +1,42 @@
+# Conduites et organes passifs isothermes
+
+Les inconnues locales sont les pressions absolues aux deux extrémités, en Pa, et le débit massique signé `ṁ`, en kg/s. Le signe positif suit l’orientation du lien. L’assemblage stationnaire utilise une maille par conduite par défaut. Un raffinement répartit la longueur et le dénivelé entre les mailles et conserve un débit uniforme. [Plan noyau v2, §4.2, §4.3 et §5.1](../../plans/plan-noyau-v2.md)
+
+## Quantité de mouvement dans une maille
+
+La densité est évaluée à la pression moyenne
+
+```text
+p_m = (2/3) · [p₁ + p₂ − p₁p₂ / (p₁ + p₂)].
+χ = p_m / ρ(p_m, T, composition) = Z_m R_s T.
+```
+
+La formule reste définie pour deux pressions égales et positives. Le terme gravitaire est intégré sur la pente de la maille avec `χ` constant. En notant `A = πD²/4`, le résidu en Pa² est
+
+```text
+F = p₁² − exp(s)p₂² − χ L_e g(ṁ) ṁ / (D A² η²),
+s = 2 g_0 (h₂ − h₁) / χ,
+L_e = L expm1(s)/s.
+```
+
+Le code forme `p₁² − p₂²` comme `(p₁−p₂)(p₁+p₂)` et calcule le complément gravitaire avec `expm1`. Une série jusqu’au terme d’ordre quatre donne `expm1(s)/s` pour `|s| < 10⁻⁶`, y compris sa limite 1 à pente nulle. À débit nul, `p₂ = p₁ exp(−s/2)`. Les mailles se composent exactement à `χ` et frottement constants, donc notamment avec le gaz idéal à température et viscosité fixes pour une pente uniforme. Avec un gaz réel, chaque maille réévalue ses propriétés. [Accélération conventionnelle de la pesanteur, 3e CGPM](https://www.bipm.org/en/committees/cg/cgpm/3-1901/resolution-2)
+
+## Frottement, viscosité et sorties
+
+Le frottement de Darcy est évalué sous la forme `g(ṁ) = λ|ṁ|`. Jusqu’à `Re = 2000`, `g = 16πDμ` découle de Hagen-Poiseuille. Le produit `gṁ` est donc exactement linéaire et dérivable au voisinage du débit nul. Entre `Re = 2000` et 4000, le raccord quintique `6t⁵ − 15t⁴ + 10t³` mélange les valeurs laminaire et turbulente de `g`. Le poids, sa pente et sa courbure se raccordent aux deux extrémités. L’efficacité `η` divise le coefficient par `η²`. [Plan noyau v2, §4.2](../../plans/plan-noyau-v2.md#42-conduite-régime-permanent)
+
+Dans la branche turbulente, Colebrook-White utilise cinq itérations de Newton en `1/√λ` initialisées par Hofer. Hofer peut aussi servir de fermeture explicite. Nikuradse utilise la limite pleinement rugueuse de Colebrook, qui demande une rugosité positive. La variante de recoupement pandapipes 0.12.0 ajoute à `64/Re` le terme gaz `[2 log₁₀(D/k) + 1,14]⁻²`. Le facteur de Darcy constant est disponible pour les références analytiques. [Colebrook](https://doi.org/10.1680/ijoti.1939.13150) · [Pambour et al., équations 8 et 9](https://pure.rug.nl/ws/portalfiles/portal/38988366/An_integrated_transient_model_for_simulating_the_operation_of_natural_gas_transport_systems.pdf#page=6) · [Source de pandapipes 0.12.0](https://github.com/e2nIEE/pandapipes/blob/v0.12.0/src/pandapipes/pf/derivative_toolbox.py#L75-L81)
+
+Les tests comparent la solution au résidu implicite de Colebrook et aux deux lectures graphiques publiées par Moody. Ils vérifient séparément les dérivées aux deux raccords. [Moody, exemples 1 et 2](https://ocw.camins.upc.edu/materials_guia/250336/2020/MoodyLFpaper1944.pdf#page=4)
+
+L’évaluation dérivable de la viscosité utilise la densité de l’EOS. En évaluation directe, Newton utilise la dérivée de densité renvoyée par l’EOS. L’évaluation d’ordre deux d’une EOS externe approxime la courbure à partir de cette dérivée, par différences centrées sur `p_m ± p_m·ε_machine^(1/3)`. Elle demande deux états supplémentaires dans le domaine. Une table configurée fournit la pente et la courbure de son interpolant avec la composition correspondante. [Modèles gaz et transport](01-gas.md)
+
+Les diagnostics de maille donnent la densité, la viscosité, le Reynolds, le facteur de Darcy effectif, la vitesse signée et le Mach absolu. À débit exactement nul, le facteur singulier des modèles dynamiques est absent. Le produit de frottement et le résidu restent finis.
+
+## Organes à état fixé
+
+Une vanne ouverte et un shortPipe imposent la même pression aux deux extrémités. Une vanne fermée impose un débit nul. Leurs états sont fournis à l’assemblage.
+
+Pour un coefficient de traînée sans dimension `ζ`, la chute locale est `ζṁ√(ṁ²+ε²)/(2ρ_amont A²)`. L’amont suit le signe du débit. Le lissage utilise `ε = 10⁻¹⁰ ṁ_ref`. À `|ṁ| ≥ 10⁻⁶ ṁ_ref`, la variation relative du module est au plus `5 × 10⁻⁹`. La perte vaut exactement zéro quand `ṁ = 0`.
+
+La perte fixe GasLib a pour module la pression déclarée `ξ`, en Pa. Elle suit le sens de l’écoulement. À débit nul, les deux signes de chute sont admissibles et le résidu sélectionne la branche du signe de la différence de pression courante. Une pression égale de part et d’autre satisfait cette loi seulement si `ξ = 0`. [Description GasLib des résistances](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=10) · [Tasseff et al., équations 10a et 10b](https://doi.org/10.1016/j.compchemeng.2022.108032)

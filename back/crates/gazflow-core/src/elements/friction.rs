@@ -1,0 +1,148 @@
+//! Darcy friction in the regular form λ |ṁ|.
+
+use std::f64::consts::{LN_10, PI};
+
+use serde::Serialize;
+use thiserror::Error;
+
+use crate::options::FrictionLaw;
+use crate::real::Real;
+
+/// Friction closure selected for a conduit cell.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PipeFriction {
+    /// Physical Darcy model, with the L4 laminar and transitional regimes.
+    Dynamic(FrictionLaw),
+    /// Fixed Darcy factor for closed-form verification and reproduction of published cases.
+    Constant(f64),
+    /// pandapipes 0.12.0 gas comparison law: laminar term plus fully rough term.
+    PandapipesNikuradse,
+}
+
+/// Invalid input to the friction closure.
+#[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
+pub enum FrictionError {
+    #[error("invalid friction parameter: {0}")]
+    InvalidParameter(&'static str),
+    #[error("nonfinite Darcy flow weight")]
+    InvalidWeight,
+}
+
+// Plan noyau v2 §4.2 (uses the C² raccord required in L4).
+const LAMINAR_END: f64 = 2000.0;
+const TURBULENT_START: f64 = 4000.0;
+
+/// Actual Reynolds number for a circular conduit at the supplied viscosity.
+pub fn reynolds<R: Real>(mass_flow_kg_s: R, diameter_m: f64, viscosity_pa_s: R) -> R {
+    R::from_f64(4.0 / (PI * diameter_m)) * mass_flow_kg_s.abs() / viscosity_pa_s
+}
+
+/// Returns the product λ |ṁ| in kg/s, before applying conduit efficiency.
+///
+/// At zero flow, the physical models return the finite laminar limit 16πDμ.
+pub fn darcy_mass_weight<R: Real>(
+    mass_flow_kg_s: R,
+    diameter_m: f64,
+    roughness_m: f64,
+    viscosity_pa_s: R,
+    law: PipeFriction,
+) -> Result<R, FrictionError> {
+    for (parameter, value) in [
+        ("diameter_m", diameter_m),
+        ("viscosity_pa_s", viscosity_pa_s.value()),
+    ] {
+        if !value.is_finite() || value <= 0.0 {
+            return Err(FrictionError::InvalidParameter(parameter));
+        }
+    }
+    let relative_roughness = roughness_m / diameter_m;
+    if !(0.0..1.0).contains(&relative_roughness) {
+        return Err(FrictionError::InvalidParameter("roughness_m"));
+    }
+    if !mass_flow_kg_s.value().is_finite() {
+        return Err(FrictionError::InvalidParameter("mass_flow_kg_s"));
+    }
+    let abs_flow = mass_flow_kg_s.abs();
+    let laminar = R::from_f64(16.0 * PI * diameter_m) * viscosity_pa_s;
+    if !laminar.value().is_finite() {
+        return Err(FrictionError::InvalidWeight);
+    }
+    let weight = match law {
+        PipeFriction::Constant(lambda) => {
+            if !lambda.is_finite() || lambda <= 0.0 {
+                return Err(FrictionError::InvalidParameter("constant Darcy factor"));
+            }
+            R::from_f64(lambda) * abs_flow
+        }
+        PipeFriction::PandapipesNikuradse => {
+            // pandapipes v0.12.0, derivative_toolbox.py, calc_lambda_nikuradse_comp_np.
+            let rough_term = (-2.0 * relative_roughness.log10() + 1.14).powi(-2);
+            laminar + R::from_f64(rough_term) * abs_flow
+        }
+        PipeFriction::Dynamic(law) => {
+            let re = reynolds(mass_flow_kg_s, diameter_m, viscosity_pa_s);
+            if re.value() <= LAMINAR_END {
+                return Ok(laminar);
+            }
+            let lambda = match law {
+                FrictionLaw::ColebrookWhite => colebrook(re, relative_roughness),
+                FrictionLaw::Hofer => hofer(re, relative_roughness),
+                FrictionLaw::Nikuradse => fully_rough(relative_roughness)?,
+            };
+            let turbulent = lambda * abs_flow;
+            if re.value() >= TURBULENT_START {
+                turbulent
+            } else {
+                let t =
+                    (re - R::from_f64(LAMINAR_END)) / R::from_f64(TURBULENT_START - LAMINAR_END);
+                // Quintic interpolant with value, slope and curvature matched at both ends.
+                let blend = t.powi(3)
+                    * (R::from_f64(10.0) + t * (R::from_f64(-15.0) + R::from_f64(6.0) * t));
+                laminar + blend * (turbulent - laminar)
+            }
+        }
+    };
+    if weight.value().is_finite() {
+        Ok(weight)
+    } else {
+        Err(FrictionError::InvalidWeight)
+    }
+}
+
+fn colebrook<R: Real>(re: R, roughness: f64) -> R {
+    // Colebrook (1939), DOI 10.1680/ijoti.1939.13150, equation in x = 1/√λ.
+    // Fixed Newton steps from the Hofer approximation, with no derivative-dependent stop.
+    let a = R::from_f64(roughness / 3.7);
+    let b = R::from_f64(2.51) / re;
+    let c = R::from_f64(2.0 / LN_10);
+    let mut x = hofer_inverse_sqrt(re, roughness);
+    for _ in 0..5 {
+        let argument = a + b * x;
+        x = x - (x + c * argument.ln()) / (R::from_f64(1.0) + c * b / argument);
+    }
+    x.powi(-2)
+}
+
+fn hofer<R: Real>(re: R, roughness: f64) -> R {
+    hofer_inverse_sqrt(re, roughness).powi(-2)
+}
+
+fn hofer_inverse_sqrt<R: Real>(re: R, roughness: f64) -> R {
+    // Hofer (1973), as transcribed by Pambour et al. (2016), Eq. 8.
+    let arg = R::from_f64(4.518 / LN_10) * (re / R::from_f64(7.0)).ln() / re
+        + R::from_f64(roughness / 3.71);
+    R::from_f64(-2.0 / LN_10) * arg.ln()
+}
+
+fn fully_rough<R: Real>(relative_roughness: f64) -> Result<R, FrictionError> {
+    if relative_roughness == 0.0 {
+        return Err(FrictionError::InvalidParameter(
+            "positive roughness required by the fully rough law",
+        ));
+    }
+    // Fully rough limit of Colebrook.
+    Ok(R::from_f64(
+        (-2.0 * (relative_roughness / 3.7).log10()).powi(-2),
+    ))
+}

@@ -175,7 +175,7 @@ impl Network {
         Ok(())
     }
 
-    fn components(
+    pub(crate) fn components(
         &self,
         index: &HashMap<&str, usize>,
         closed: &BTreeSet<String>,

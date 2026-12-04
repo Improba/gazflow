@@ -1,5 +1,9 @@
 //! Local element equations for simulation and constraints for nonlinear optimization.
 
+pub mod friction;
+pub mod passive;
+pub mod pipe;
+
 use crate::real::Real;
 
 /// One row of an element's constraint form.

@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use serde::Serialize;
 use thiserror::Error;
 
 use super::composition::{COMPONENT_COUNT, Composition, MOLE_FRACTION_SUM_TOLERANCE};
@@ -39,7 +40,7 @@ pub enum TableError {
 }
 
 /// Uniform sampling axis. Pressure is in Pa and temperature is in K.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct GridAxis {
     low: f64,
     high: f64,
@@ -99,7 +100,8 @@ impl GridAxis {
 }
 
 /// Temperature dependence of a table.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum TemperatureGrid {
     /// One temperature, with no tabulated temperature derivative.
     Isothermal(Temperature),
@@ -108,7 +110,7 @@ pub enum TemperatureGrid {
 }
 
 /// Full construction and cache key for one EOS table.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct TableSpec {
     pub pressure: GridAxis,
     pub temperature: TemperatureGrid,
@@ -223,6 +225,21 @@ impl GasTable {
             simplex,
             coefficients,
         })
+    }
+
+    /// The immutable table specification, including its axes and source recipes.
+    pub fn specification(&self) -> &TableSpec {
+        &self.spec
+    }
+
+    /// Validated gas composition that the table evaluates at these source fractions.
+    pub(crate) fn composition_at(
+        &self,
+        temperature: Temperature,
+        source_fractions: &[f64],
+    ) -> Result<Composition, TableError> {
+        let weights = self.check_point(temperature, source_fractions)?;
+        combined_composition(&self.spec.sources, weights)
     }
 
     /// Table regime for `ModelStamp`.

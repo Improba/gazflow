@@ -1,0 +1,285 @@
+//! One cell of the isothermal pipe momentum equation in SI units.
+
+use std::f64::consts::PI;
+
+use thiserror::Error;
+
+use crate::gas::composition::{Composition, MOLE_FRACTION_SUM_TOLERANCE};
+use crate::gas::eos::{Eos, EosError, EosValues};
+use crate::gas::table::{GasTable, TableError};
+use crate::gas::transport::{TransportError, ViscosityModel};
+use crate::real::Real;
+use crate::units::{Pressure, Temperature};
+
+pub use super::friction::PipeFriction;
+use super::friction::{FrictionError, darcy_mass_weight, reynolds};
+
+// Standard acceleration of gravity, 3rd CGPM (1901), BIPM declaration.
+const STANDARD_GRAVITY_M_S2: f64 = 9.80665;
+
+/// Failure of local parameter validation or physical state evaluation.
+#[derive(Clone, Copy, Debug, Error, PartialEq)]
+pub enum ElementError {
+    #[error("invalid element parameter or state: {0}")]
+    InvalidParameter(&'static str),
+    #[error(transparent)]
+    EquationOfState(#[from] EosError),
+    #[error(transparent)]
+    PropertyTable(#[from] TableError),
+    #[error(transparent)]
+    Transport(#[from] TransportError),
+    #[error(transparent)]
+    Friction(#[from] FrictionError),
+}
+
+/// Fixed gas composition and temperature for one isothermal calculation.
+pub struct IsothermalGas<'a, E: Eos + ?Sized> {
+    eos: &'a E,
+    composition: &'a Composition,
+    temperature: Temperature,
+    viscosity: ViscosityModel,
+    constant_viscosity_pa_s: Option<f64>,
+    table: Option<(&'a GasTable, &'a [f64])>,
+}
+
+impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
+    /// Uses the selected EOS and the core transport model for this composition.
+    pub fn new(eos: &'a E, composition: &'a Composition, temperature: Temperature) -> Self {
+        Self {
+            eos,
+            composition,
+            temperature,
+            viscosity: ViscosityModel::from_composition(composition),
+            constant_viscosity_pa_s: None,
+            table: None,
+        }
+    }
+
+    /// Holds viscosity at a prescribed value, for analytical and differential references.
+    pub fn with_constant_viscosity(mut self, mu_pa_s: f64) -> Result<Self, ElementError> {
+        validate_positive(mu_pa_s, "constant viscosity, Pa·s")?;
+        self.constant_viscosity_pa_s = Some(mu_pa_s);
+        Ok(self)
+    }
+
+    /// Selects one fixed table interpolant, with its exact density derivatives.
+    pub fn with_table(
+        mut self,
+        table: &'a GasTable,
+        fractions: &'a [f64],
+    ) -> Result<Self, ElementError> {
+        let composition = table.composition_at(self.temperature, fractions)?;
+        if composition
+            .fractions()
+            .iter()
+            .zip(self.composition.fractions())
+            .any(|(a, b)| (a - b).abs() > MOLE_FRACTION_SUM_TOLERANCE)
+        {
+            return Err(ElementError::InvalidParameter("table gas composition"));
+        }
+        self.table = Some((table, fractions));
+        Ok(self)
+    }
+
+    pub(super) fn density<R: Real>(&self, pressure: R) -> Result<(R, EosValues), ElementError> {
+        let p = absolute_pressure(pressure.value())?;
+        if let Some((table, fractions)) = self.table {
+            let point = table.evaluate(p, self.temperature, fractions)?;
+            let rho = pressure.map_unary(
+                point.values.density_kg_m3,
+                point.density.pressure,
+                point.density.pressure_pressure,
+            );
+            return Ok((rho, point.values));
+        }
+        let state = self.eos.evaluate(p, self.temperature, self.composition)?;
+        let rho = pressure.try_map_unary_with_curvature(
+            state.values.density_kg_m3,
+            state.density_gradient.pressure,
+            || {
+                // For an external EOS, differentiate its analytic dρ/dp. A centered
+                // difference has O(h² + ε/h) relative error at a smooth interior point.
+                let h = p.pascals() * f64::EPSILON.cbrt();
+                let low = absolute_pressure(p.pascals() - h)?;
+                let high = absolute_pressure(p.pascals() + h)?;
+                let slope = |p| {
+                    self.eos
+                        .evaluate(p, self.temperature, self.composition)
+                        .map(|state| state.density_gradient.pressure)
+                };
+                Ok::<f64, ElementError>(
+                    (slope(high)? - slope(low)?) / (high.pascals() - low.pascals()),
+                )
+            },
+        )?;
+        Ok((rho, state.values))
+    }
+
+    fn dynamic_viscosity<R: Real>(&self, density_kg_m3: R) -> Result<R, ElementError> {
+        match self.constant_viscosity_pa_s {
+            Some(mu) => Ok(R::from_f64(mu)),
+            None => Ok(self.viscosity.evaluate_real(
+                self.temperature,
+                density_kg_m3,
+                self.composition,
+            )?),
+        }
+    }
+}
+
+/// Geometry and friction closure of one pipe cell.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PipeCell {
+    /// Cell length along the pipe, in m.
+    pub length_m: f64,
+    /// Inner diameter, in m.
+    pub diameter_m: f64,
+    /// Absolute roughness, in m.
+    pub roughness_m: f64,
+    /// Terminal elevation minus initial elevation, in m.
+    pub elevation_change_m: f64,
+    /// Hydraulic efficiency η in (0, 1], with λ_eff = λ/η².
+    pub efficiency: f64,
+    /// Darcy closure used by this cell.
+    pub friction: PipeFriction,
+}
+
+/// Line state and dimensionless indicators reported at the cell's mean pressure.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PipeDiagnostics {
+    pub mean_pressure_pa: f64,
+    pub density_kg_m3: f64,
+    pub viscosity_pa_s: f64,
+    pub reynolds: f64,
+    /// Effective Darcy factor, including efficiency. A singular zero-flow value is absent.
+    pub darcy_factor: Option<f64>,
+    /// Velocity with the sign of the mass flow in the chosen orientation.
+    pub velocity_m_s: f64,
+    /// Magnitude of velocity divided by the EOS speed of sound.
+    pub mach: f64,
+}
+
+impl PipeCell {
+    /// Evaluates the stationary limit of the exponentially fitted cell in Pa².
+    ///
+    /// The local state contains absolute initial pressure, absolute terminal
+    /// pressure (Pa), and signed mass flow (kg/s).
+    pub fn residual<R: Real, E: Eos + ?Sized>(
+        &self,
+        state: &[R; 3],
+        gas: &IsothermalGas<'_, E>,
+    ) -> Result<R, ElementError> {
+        let (mean, rho, mu, _) = self.gas_state(state, gas)?;
+        let [p_from, p_to, mass] = *state;
+        let chi = mean / rho; // At the evaluated state, p/ρ = Z R_s T.
+        let s = R::from_f64(2.0 * STANDARD_GRAVITY_M_S2 * self.elevation_change_m) / chi;
+        let length_effective = R::from_f64(self.length_m) * exprel(s);
+        let area = cross_section(self.diameter_m);
+        let g = darcy_mass_weight(mass, self.diameter_m, self.roughness_m, mu, self.friction)?;
+        let friction = chi * length_effective * g * mass
+            / R::from_f64(self.diameter_m * (area * self.efficiency).powi(2));
+        // Use the factored square difference and exp_m1 to preserve small pressure drops.
+        let residual = (p_from - p_to) * (p_from + p_to) - s.exp_m1() * p_to.powi(2) - friction;
+        if !residual.value().is_finite() {
+            return Err(ElementError::InvalidParameter("nonfinite pipe residual"));
+        }
+        Ok(residual)
+    }
+
+    /// Evaluates the same pipe and gas models for output diagnostics.
+    pub fn diagnostics<E: Eos + ?Sized>(
+        &self,
+        state: &[f64; 3],
+        gas: &IsothermalGas<'_, E>,
+    ) -> Result<PipeDiagnostics, ElementError> {
+        let (mean_pressure_pa, density_kg_m3, viscosity_pa_s, values) =
+            self.gas_state(state, gas)?;
+        let mass = state[2];
+        let re = reynolds(mass, self.diameter_m, viscosity_pa_s);
+        let weight = darcy_mass_weight(
+            mass,
+            self.diameter_m,
+            self.roughness_m,
+            viscosity_pa_s,
+            self.friction,
+        )?;
+        let darcy_factor = if let PipeFriction::Constant(lambda) = self.friction {
+            Some(lambda / self.efficiency.powi(2))
+        } else if mass != 0.0 {
+            Some(weight / (mass.abs() * self.efficiency.powi(2)))
+        } else {
+            None
+        };
+        let velocity_m_s = mass / (density_kg_m3 * cross_section(self.diameter_m));
+        let mach = velocity_m_s.abs() / values.speed_of_sound_m_s;
+        if !mach.is_finite() || !re.is_finite() || darcy_factor.is_some_and(|x| !x.is_finite()) {
+            return Err(ElementError::InvalidParameter("nonfinite pipe diagnostic"));
+        }
+        Ok(PipeDiagnostics {
+            mean_pressure_pa,
+            density_kg_m3,
+            viscosity_pa_s,
+            reynolds: re,
+            darcy_factor,
+            velocity_m_s,
+            mach,
+        })
+    }
+
+    fn gas_state<R: Real, E: Eos + ?Sized>(
+        &self,
+        state: &[R; 3],
+        gas: &IsothermalGas<'_, E>,
+    ) -> Result<(R, R, R, EosValues), ElementError> {
+        validate_positive(self.length_m, "pipe length")?;
+        validate_positive(self.diameter_m, "pipe diameter")?;
+        if !self.elevation_change_m.is_finite() || self.elevation_change_m.abs() > self.length_m {
+            return Err(ElementError::InvalidParameter("pipe elevation change"));
+        }
+        if !(0.0 < self.efficiency && self.efficiency <= 1.0) {
+            return Err(ElementError::InvalidParameter("pipe efficiency"));
+        }
+        validate_state(state)?;
+        let [p_from, p_to, _] = *state;
+        let mean = R::from_f64(2.0 / 3.0) * (p_from + p_to - p_from * p_to / (p_from + p_to));
+        let (density, values) = gas.density(mean)?;
+        let viscosity = gas.dynamic_viscosity(density)?;
+        Ok((mean, density, viscosity, values))
+    }
+}
+
+fn exprel<R: Real>(s: R) -> R {
+    if s.value().abs() < 1e-6 {
+        R::from_f64(1.0)
+            + s * (R::from_f64(0.5)
+                + s * (R::from_f64(1.0 / 6.0)
+                    + s * (R::from_f64(1.0 / 24.0) + s * R::from_f64(1.0 / 120.0))))
+    } else {
+        s.exp_m1() / s
+    }
+}
+
+fn absolute_pressure(pa: f64) -> Result<Pressure, ElementError> {
+    Pressure::from_pascals(pa).map_err(|_| ElementError::InvalidParameter("absolute pressure"))
+}
+
+pub(super) fn validate_positive(value: f64, parameter: &'static str) -> Result<(), ElementError> {
+    if value.is_finite() && value > 0.0 {
+        Ok(())
+    } else {
+        Err(ElementError::InvalidParameter(parameter))
+    }
+}
+
+pub(super) fn validate_state<R: Real>(state: &[R; 3]) -> Result<(), ElementError> {
+    validate_positive(state[0].value(), "initial absolute pressure")?;
+    validate_positive(state[1].value(), "terminal absolute pressure")?;
+    if !state[2].value().is_finite() {
+        return Err(ElementError::InvalidParameter("mass flow"));
+    }
+    Ok(())
+}
+
+pub(super) fn cross_section(diameter: f64) -> f64 {
+    PI * diameter.powi(2) / 4.0
+}

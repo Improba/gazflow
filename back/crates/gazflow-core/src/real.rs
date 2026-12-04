@@ -26,6 +26,18 @@ pub trait Real:
     /// Applies a unary function's value, first derivative and second derivative at `self`.
     fn map_unary(self, value: f64, first: f64, second: f64) -> Self;
 
+    /// Lifts an external unary function whose curvature may require extra evaluations.
+    ///
+    /// The primal and first-order implementations skip the second derivative.
+    fn try_map_unary_with_curvature<E>(
+        self,
+        value: f64,
+        first: f64,
+        curvature: impl FnOnce() -> Result<f64, E>,
+    ) -> Result<Self, E> {
+        Ok(self.map_unary(value, first, curvature()?))
+    }
+
     /// Composes an external function using its local value and both orders of partial derivatives.
     fn compose_external<const M: usize>(
         value: f64,
@@ -185,6 +197,15 @@ impl Real for f64 {
         value
     }
 
+    fn try_map_unary_with_curvature<E>(
+        self,
+        value: f64,
+        _first: f64,
+        _curvature: impl FnOnce() -> Result<f64, E>,
+    ) -> Result<Self, E> {
+        Ok(value)
+    }
+
     fn compose_external<const M: usize>(
         value: f64,
         _partials: &[f64; M],
@@ -266,6 +287,15 @@ impl<const N: usize> Real for Dual<N> {
             value,
             gradient: self.gradient.map(|entry| first * entry),
         }
+    }
+
+    fn try_map_unary_with_curvature<E>(
+        self,
+        value: f64,
+        first: f64,
+        _curvature: impl FnOnce() -> Result<f64, E>,
+    ) -> Result<Self, E> {
+        Ok(self.map_unary(value, first, 0.0))
     }
 
     fn compose_external<const M: usize>(

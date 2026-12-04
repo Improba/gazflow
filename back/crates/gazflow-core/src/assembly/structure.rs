@@ -1,0 +1,392 @@
+//! Structural reduction for the stationary passive model (D13).
+use std::collections::{BTreeMap, VecDeque};
+
+use crate::network::{Element, Network, NetworkError, Resistance, SimulationConditions};
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum StructureError {
+    #[error(transparent)]
+    Network(#[from] NetworkError),
+    #[error("{objects:?}: {reason}")]
+    IllPosed {
+        objects: Vec<String>,
+        reason: &'static str,
+    },
+    #[error("flow reconstruction requires one finite retained flow per retained element")]
+    InvalidFlow,
+}
+
+impl StructureError {
+    pub fn objects(&self) -> Vec<String> {
+        match self {
+            Self::Network(e) => vec![e.object.clone()],
+            Self::IllPosed { objects, .. } => objects.clone(),
+            Self::InvalidFlow => Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct PassiveStructure {
+    pub groups: Vec<Vec<usize>>,
+    pub node_group: Vec<usize>,
+    pub retained: Vec<usize>,
+    pub contracted: Vec<usize>,
+    pub closed: Vec<usize>,
+    pub fixed_pressure_pa: BTreeMap<usize, f64>,
+    pub injection_kg_s: Vec<f64>,
+    /// Non-tree lossless edges. Only their independent circulation is undetermined.
+    pub zero_circulation: Vec<usize>,
+    endpoints: Vec<(usize, usize)>,
+    tree: Vec<Vec<(usize, usize)>>,
+    anchor: Vec<Option<usize>>,
+}
+
+struct Partition(Vec<usize>);
+
+impl Partition {
+    fn new(n: usize) -> Self {
+        Self((0..n).collect())
+    }
+    fn root(&mut self, mut x: usize) -> usize {
+        while self.0[x] != x {
+            self.0[x] = self.0[self.0[x]];
+            x = self.0[x];
+        }
+        x
+    }
+    fn join(&mut self, x: usize, y: usize) -> bool {
+        let a = self.root(x);
+        let b = self.root(y);
+        self.0[b] = a;
+        a != b
+    }
+}
+
+fn lossless(e: &Element) -> bool {
+    match e {
+        Element::Valve { .. } | Element::ShortPipe { .. } => true,
+        Element::Resistor { resistance, .. } => match resistance {
+            Resistance::Drag { zeta, .. } => *zeta == 0.0,
+            Resistance::FixedLoss { pressure_loss_pa } => *pressure_loss_pa == 0.0,
+        },
+        _ => false,
+    }
+}
+
+pub fn build(n: &Network, c: &SimulationConditions) -> Result<PassiveStructure, StructureError> {
+    n.validate_simulation(c)?;
+    let count = n.nodes.len();
+    let ids: BTreeMap<_, _> = n
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, node)| (node.id.as_str(), i))
+        .collect();
+    let mut partition = Partition::new(count);
+    let mut tree = vec![vec![]; count];
+    let mut retained = Vec::new();
+    let mut closed = Vec::new();
+    let mut contracted = Vec::new();
+    let mut zero_circulation = Vec::new();
+    let endpoints: Vec<_> = n
+        .elements
+        .iter()
+        .map(|e| (ids[e.link().from.as_str()], ids[e.link().to.as_str()]))
+        .collect();
+    // Select the spanning tree by stable element ID, also after input permutations.
+    let mut order: Vec<_> = (0..n.elements.len()).collect();
+    order.sort_by_key(|&i| &n.elements[i].link().id);
+    for i in order {
+        let e = &n.elements[i];
+        let (a, b) = endpoints[i];
+        if c.closed_elements.contains(&e.link().id) {
+            closed.push(i);
+        } else if lossless(e) {
+            contracted.push(i);
+            if partition.join(a, b) {
+                tree[a].push((b, i));
+                tree[b].push((a, i));
+            } else {
+                zero_circulation.push(i);
+            }
+        } else if matches!(e, Element::Pipe { .. } | Element::Resistor { .. }) {
+            retained.push(i);
+        } else {
+            return Err(StructureError::IllPosed {
+                objects: vec![e.link().id.clone()],
+                reason: "element requires the active hydraulic model",
+            });
+        }
+    }
+    let mut by_root: BTreeMap<_, Vec<usize>> = BTreeMap::new();
+    for i in 0..count {
+        by_root.entry(partition.root(i)).or_default().push(i);
+    }
+    let groups: Vec<_> = by_root.into_values().collect();
+    let mut node_group = vec![0; count];
+    let mut anchor: Vec<Option<usize>> = vec![None; groups.len()];
+    let mut fixed_pressure_pa = BTreeMap::new();
+    let mut injection_kg_s = vec![0.0; groups.len()];
+    for (group, nodes) in groups.iter().enumerate() {
+        for &idx in nodes {
+            let id = &n.nodes[idx].id;
+            node_group[idx] = group;
+            if let Some(p) = c.pressure_pa_abs.get(id) {
+                if c.mass_injection_kg_s.contains_key(id) {
+                    return Err(StructureError::IllPosed {
+                        objects: vec![id.clone()],
+                        reason: "fixed pressure and fixed injection on the same node",
+                    });
+                }
+                if let Some(previous) = anchor[group] {
+                    return Err(StructureError::IllPosed {
+                        objects: vec![n.nodes[previous].id.clone(), id.clone()],
+                        reason: "multiple fixed pressures on a contracted group",
+                    });
+                }
+                anchor[group] = Some(idx);
+                fixed_pressure_pa.insert(group, p.pascals());
+            }
+            if let Some(q) = c.mass_injection_kg_s.get(id) {
+                injection_kg_s[group] += q.kg_per_second();
+            }
+        }
+    }
+    Ok(PassiveStructure {
+        groups,
+        node_group,
+        retained,
+        contracted,
+        closed,
+        fixed_pressure_pa,
+        injection_kg_s,
+        zero_circulation,
+        endpoints,
+        tree,
+        anchor,
+    })
+}
+
+impl PassiveStructure {
+    /// Recover lossless flows from nodal balances, signed in each edge's stored orientation.
+    pub fn recover_flows(
+        &self,
+        n: &Network,
+        c: &SimulationConditions,
+        flows: &mut [f64],
+    ) -> Result<Vec<f64>, StructureError> {
+        if flows.len() != self.endpoints.len()
+            || self.retained.iter().any(|&i| !flows[i].is_finite())
+        {
+            return Err(StructureError::InvalidFlow);
+        }
+        let mut external = vec![0.0; self.node_group.len()];
+        for &i in &self.retained {
+            let (a, b) = self.endpoints[i];
+            external[a] += flows[i];
+            external[b] -= flows[i];
+        }
+        for &i in self.closed.iter().chain(&self.contracted) {
+            flows[i] = 0.0;
+        }
+        let mut injection: Vec<_> = n
+            .nodes
+            .iter()
+            .map(|node| {
+                c.mass_injection_kg_s
+                    .get(&node.id)
+                    .map_or(0.0, |q| q.kg_per_second())
+            })
+            .collect();
+        let mut balance: Vec<_> = injection
+            .iter()
+            .zip(&external)
+            .map(|(q, e)| q - e)
+            .collect();
+        let mut visited = vec![false; n.nodes.len()];
+        for (g, nodes) in self.groups.iter().enumerate() {
+            let root = self.anchor[g].unwrap_or(nodes[0]);
+            visited[root] = true;
+            let mut queue = VecDeque::from([root]);
+            let mut edges = Vec::new();
+            while let Some(parent) = queue.pop_front() {
+                for &(child, i) in &self.tree[parent] {
+                    if !visited[child] {
+                        visited[child] = true;
+                        queue.push_back(child);
+                        edges.push((parent, child, i));
+                    }
+                }
+            }
+            for (p, s, i) in edges.into_iter().rev() {
+                flows[i] = if self.endpoints[i].0 == s {
+                    balance[s]
+                } else {
+                    -balance[s]
+                };
+                balance[p] += balance[s];
+            }
+            if self.anchor[g].is_some() {
+                injection[root] -= balance[root];
+            }
+        }
+        Ok(injection)
+    }
+}
+
+/// Dulmage-Mendelsohn deficient blocks of a bipartite row/column dependency graph.
+#[derive(Debug, PartialEq, Eq)]
+pub struct RankDiagnostic {
+    pub rank: usize,
+    pub free_columns: Vec<usize>,
+    pub excess_rows: Vec<usize>,
+    pub underdetermined_columns: Vec<usize>,
+    pub overdetermined_rows: Vec<usize>,
+}
+
+/// Compute a maximum matching and alternating reachable deficient blocks.
+/// Row lists contain zero-based column offsets into the supplied matrix.
+///
+/// # Panics
+/// If an internal dependency index does not belong to the matrix.
+pub fn structural_rank(rows: &[Vec<usize>], columns: usize) -> RankDiagnostic {
+    let mut row_match = vec![None; rows.len()];
+    let mut col_match = vec![None; columns];
+    for start in 0..rows.len() {
+        // Fast path for the common structurally diagonal case.
+        if let Some(&j) = rows[start].iter().find(|&&j| col_match[j].is_none()) {
+            row_match[start] = Some(j);
+            col_match[j] = Some(start);
+            continue;
+        }
+        let mut via = vec![None; columns];
+        let mut queue = VecDeque::from([start]);
+        'search: while let Some(i) = queue.pop_front() {
+            for &j in &rows[i] {
+                if via[j].is_some() || row_match[i] == Some(j) {
+                    continue;
+                }
+                via[j] = Some(i);
+                if let Some(next) = col_match[j] {
+                    queue.push_back(next);
+                } else {
+                    let mut current = j;
+                    loop {
+                        let row = via[current].expect("visited column");
+                        let previous = row_match[row].replace(current);
+                        col_match[current] = Some(row);
+                        let Some(p) = previous else { break };
+                        current = p;
+                    }
+                    break 'search;
+                }
+            }
+        }
+    }
+    let unmatched = |m: &[Option<usize>]| {
+        m.iter()
+            .enumerate()
+            .filter_map(|(i, x)| x.is_none().then_some(i))
+            .collect::<Vec<_>>()
+    };
+    let excess_rows = unmatched(&row_match);
+    let free_columns = unmatched(&col_match);
+    let deficient = |graph: &[Vec<usize>],
+                     cross: &[Option<usize>],
+                     matched: &[Option<usize>],
+                     starts: &[usize]| {
+        let mut seen = vec![false; graph.len()];
+        let mut queue = VecDeque::new();
+        for &i in starts {
+            queue.push_back(i);
+            seen[i] = true;
+        }
+        while let Some(i) = queue.pop_front() {
+            for &j in &graph[i] {
+                if matched[i] != Some(j)
+                    && let Some(next) = cross[j]
+                    && !seen[next]
+                {
+                    seen[next] = true;
+                    queue.push_back(next);
+                }
+            }
+        }
+        seen.iter()
+            .enumerate()
+            .filter_map(|(i, &found)| found.then_some(i))
+            .collect()
+    };
+    let mut cols = vec![vec![]; columns];
+    for (i, row) in rows.iter().enumerate() {
+        for &j in row {
+            cols[j].push(i);
+        }
+    }
+    RankDiagnostic {
+        rank: rows.len() - excess_rows.len(),
+        overdetermined_rows: deficient(rows, &col_match, &row_match, &excess_rows),
+        underdetermined_columns: deficient(&cols, &row_match, &col_match, &free_columns),
+        free_columns,
+        excess_rows,
+    }
+}
+
+/// Boundary conditions immediately after a prescribed topology change. A previous
+/// equilibrium supplies one pressure datum per isolated, quiescent island (D13).
+/// An initial solve must use `build` directly and supply every pressure boundary.
+pub fn continue_after_event(
+    network: &Network,
+    conditions: &SimulationConditions,
+    previous: &BTreeMap<String, f64>,
+) -> Result<(SimulationConditions, Vec<String>), StructureError> {
+    use crate::units::Pressure;
+    network.validate()?;
+    let ids = network
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, node)| (node.id.as_str(), i))
+        .collect();
+    let mut next = conditions.clone();
+    let mut frozen = Vec::new();
+    for component in network.components(&ids, &conditions.closed_elements) {
+        let mut names: Vec<_> = component
+            .iter()
+            .map(|&i| network.nodes[i].id.as_str())
+            .collect();
+        if names
+            .iter()
+            .any(|id| conditions.pressure_pa_abs.contains_key(*id))
+        {
+            continue;
+        }
+        names.sort_unstable();
+        if names.iter().any(|id| {
+            conditions
+                .mass_injection_kg_s
+                .get(*id)
+                .is_some_and(|q| q.kg_per_second() != 0.0)
+        }) {
+            return Err(StructureError::IllPosed {
+                objects: names.into_iter().map(str::to_owned).collect(),
+                reason: "isolated component has prescribed nonzero flow and no fixed pressure",
+            });
+        }
+        let id = names[0];
+        let reference = previous
+            .get(id)
+            .and_then(|&p| Pressure::from_pascals(p).ok())
+            .ok_or_else(|| StructureError::IllPosed {
+                objects: vec![id.to_owned()],
+                reason: "isolated component needs a previous positive pressure",
+            })?;
+        next.mass_injection_kg_s.remove(id);
+        next.pressure_pa_abs.insert(id.into(), reference);
+        frozen.extend(names.into_iter().map(str::to_owned));
+    }
+    network.validate_simulation(&next)?;
+    Ok((next, frozen))
+}
