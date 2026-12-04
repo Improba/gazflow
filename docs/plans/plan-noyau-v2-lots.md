@@ -788,7 +788,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | L7a | accepté sur les essais locaux, en vérification CI | [#17](https://github.com/Improba/gazflow/pull/17) | 2026-12-04 | [Couplage enthalpie et hydraulique](../science/model/05-thermal.md), détente contre CoolProp, changement de sens et bilan des stations. |
 | L7b | attend le transport de L8b | | | |
 | L8a | essais stationnaires vérifiés localement, qualification en cours | [#18](https://github.com/Improba/gazflow/pull/18) | 2026-12-04 | [Mélange, références de comptage et nominations en énergie](../science/model/06-quality-energy.md). |
-| L8b | transport en développement | | 2026-12-04 | Tranches par conduite en coordonnée de masse. |
+| L8b | implémenté et testé | [#19](https://github.com/Improba/gazflow/pull/19) | 2026-12-04 | Tranches en coordonnée de masse, bilan molaire, EOS décalée, reprise et calendrier de recettes. Onze essais qualité et quinze régressions hydrauliques réussis dans Docker. |
 | L9 | à faire | | | |
 | L10 | à faire | | | |
 | L11 | contrats en revue | [#12](https://github.com/Improba/gazflow/pull/12) | 2026-12-04 | OpenAPI et exemples validés en CI. |

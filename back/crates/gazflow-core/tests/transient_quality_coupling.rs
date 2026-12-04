@@ -11,7 +11,7 @@ use gazflow_core::{
     options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
     quality::QualityInput,
     result::{EosEvaluation, Fingerprint, ModelStamp},
-    steady::{self, SteadyConfig},
+    steady::{self, AssemblyMode, SteadyConfig},
     transient::{
         BoundaryKnot, BoundarySchedule, TransientConfig, TransientResult, TransientState,
         Transition, initial_state,
@@ -165,7 +165,8 @@ fn injector_change_reaches_the_eos_one_step_later_and_survives_restart() {
     let (network, conditions) = fixture();
     let methane = Composition::pure(Component::Methane);
     let hydrogen = Composition::pure(Component::Hydrogen);
-    let eos = IdealGas::new(2200.0).unwrap();
+    // The test requires a mass heat capacity above the specific gas constant of hydrogen.
+    let eos = IdealGas::new(5000.0).unwrap();
     let mut config = config(&eos, &methane);
     let mut input = quality_input();
     input.injection_composition.insert("a".into(), hydrogen);
@@ -212,7 +213,12 @@ fn injector_change_reaches_the_eos_one_step_later_and_survives_restart() {
     let restart: TransientState =
         serde_json::from_slice(&serde_json::to_vec(&first.state).unwrap()).unwrap();
     let second = euler(&first.state, transient_stamp.clone());
-    let resumed = euler(&restart, transient_stamp);
+    let mut parallel = TransientConfig::new(config.hydraulic.clone());
+    parallel.hydraulic.assembly = AssemblyMode::Parallel;
+    let resumed = step_euler(&network, &conditions, &parallel, &restart, 60.0, transient_stamp)
+        .unwrap()
+        .values()
+        .clone();
     let second_densities = &second.state.pipe_cell_density_kg_m3["p"];
     assert!(second_densities[0][1] < 0.95 * second_densities[1][0]);
     for (a, b) in second_densities
@@ -232,7 +238,8 @@ fn tr_bdf2_transport_weights_the_old_and_reversed_boundary_flows_separately() {
     let (network, conditions) = fixture();
     let methane = Composition::pure(Component::Methane);
     let hydrogen = Composition::pure(Component::Hydrogen);
-    let eos = IdealGas::new(2200.0).unwrap();
+    // The test requires a mass heat capacity above the specific gas constant of hydrogen.
+    let eos = IdealGas::new(5000.0).unwrap();
     let mut config = config(&eos, &methane);
     let control = StepControl::default();
     let steady = steady::solve(
@@ -283,7 +290,8 @@ fn adaptive_tr_bdf2_commits_both_half_steps_with_their_own_quality_history() {
     let (network, conditions) = fixture();
     let methane = Composition::pure(Component::Methane);
     let hydrogen = Composition::pure(Component::Hydrogen);
-    let eos = IdealGas::new(2200.0).unwrap();
+    // The test requires a mass heat capacity above the specific gas constant of hydrogen.
+    let eos = IdealGas::new(5000.0).unwrap();
     let mut config = config(&eos, &methane);
     let control = StepControl {
         adaptive: true,
@@ -469,14 +477,13 @@ fn scheduled_recipe_pulse_has_two_sharp_fronts_and_analytical_breakthrough() {
                 .iter()
                 .all(|b| b.composition == methane || b.composition == hydrogen)
         );
-        if let [head, pulse, tail] = parcels.as_slice() {
-            if head.composition == methane
-                && tail.composition == methane
-                && pulse.composition == hydrogen
-            {
-                saw_leading_and_trailing_fronts = true;
-                assert!((pulse.mass_kg - 40.0).abs() < 1e-8);
-            }
+        if let [head, pulse, tail] = parcels.as_slice()
+            && head.composition == methane
+            && tail.composition == methane
+            && pulse.composition == hydrogen
+        {
+            saw_leading_and_trailing_fronts = true;
+            assert!((pulse.mass_kg - 40.0).abs() < 1e-8);
         }
         assert_conservative(&sample.values);
         prior = time;
