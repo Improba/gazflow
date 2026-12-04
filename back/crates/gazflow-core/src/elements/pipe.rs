@@ -343,6 +343,9 @@ impl PipeCell {
         state: &[f64; 3],
         gas: &IsothermalGas<'_, E>,
     ) -> Result<PipeDiagnostics, ElementError> {
+        if !(0.0 < self.efficiency && self.efficiency <= 1.0) {
+            return Err(ElementError::InvalidParameter("pipe efficiency"));
+        }
         let (mean_pressure_pa, density_kg_m3, viscosity_pa_s, values) =
             self.gas_state(state, gas)?;
         let mass = state[2];
@@ -386,9 +389,6 @@ impl PipeCell {
         validate_positive(self.diameter_m, "pipe diameter")?;
         if !self.elevation_change_m.is_finite() || self.elevation_change_m.abs() > self.length_m {
             return Err(ElementError::InvalidParameter("pipe elevation change"));
-        }
-        if !(0.0 < self.efficiency && self.efficiency <= 1.0) {
-            return Err(ElementError::InvalidParameter("pipe efficiency"));
         }
         validate_state(state)?;
         let [p_from, p_to, _] = *state;
