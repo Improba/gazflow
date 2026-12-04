@@ -1,0 +1,77 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v4_pandapipes_gaslib11",
+  "provenance": {
+    "tool": "pandapipes",
+    "version": "0.12.0",
+    "generated_on": "2026-12-04",
+    "command": "back/oracles/run.sh pandapipes v4_pandapipes_gaslib11 --generated-on 2026-12-04",
+    "input_sha256": "1aadbe92ca603dce5ddd79ff1ecfd7e52dba069b4552a10f71597af1426c950d"
+  },
+  "results": {
+    "nodes": {
+      "N01": {
+        "pressure_pa_abs": 5595211.12351956
+      },
+      "N02": {
+        "pressure_pa_abs": 5086405.6338653965
+      },
+      "N03": {
+        "pressure_pa_abs": 5595211.12351956
+      },
+      "N04": {
+        "pressure_pa_abs": 5032377.514222432
+      },
+      "N05": {
+        "pressure_pa_abs": 5183348.839649106
+      },
+      "entry01": {
+        "pressure_pa_abs": 6000000.0
+      },
+      "entry02": {
+        "pressure_pa_abs": 6022974.607823486
+      },
+      "entry03": {
+        "pressure_pa_abs": 5432243.809242291
+      },
+      "exit01": {
+        "pressure_pa_abs": 4830660.776050112
+      },
+      "exit02": {
+        "pressure_pa_abs": 4818239.554349253
+      },
+      "exit03": {
+        "pressure_pa_abs": 5024298.133879471
+      }
+    },
+    "edges": {
+      "V01_N01_N03": {
+        "mass_flow_kg_s": 2.9643768177034833
+      },
+      "pipe01_entry01_entry03": {
+        "mass_flow_kg_s": 34.888888888888914
+      },
+      "pipe02_N01_N02": {
+        "mass_flow_kg_s": 31.92451207118542
+      },
+      "pipe03_entry02_N03": {
+        "mass_flow_kg_s": 30.52777777777778
+      },
+      "pipe04_N02_exit01": {
+        "mass_flow_kg_s": 21.80555555555557
+      },
+      "pipe05_N02_N04": {
+        "mass_flow_kg_s": 10.118956515629849
+      },
+      "pipe06_N03_N04": {
+        "mass_flow_kg_s": 33.49215459548127
+      },
+      "pipe07_N05_exit02": {
+        "mass_flow_kg_s": 26.166666666666657
+      },
+      "pipe08_N05_exit03": {
+        "mass_flow_kg_s": 17.44444444444443
+      }
+    }
+  }
+}

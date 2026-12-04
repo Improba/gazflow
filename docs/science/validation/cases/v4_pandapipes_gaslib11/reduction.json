@@ -1,0 +1,68 @@
+{
+  "source_sha256": {
+    "GasLib-11.net": "80b97b511e67446d0c4c5a349177702bd1ad17986864b31434f8e2816752b2b4",
+    "GasLib-11.scn": "5d3d0de103ec2a227ff83e140776c83b54de096a39a4c4ad0a2648930af3002b"
+  },
+  "scenario_id": "GasLib_11_scenario",
+  "original_elevation_m": 0.0,
+  "reference_pressure_pa_abs": {
+    "entry01": 6000000.0
+  },
+  "reference_mass_injection_kg_s": {
+    "entry02": 30.527777777777782,
+    "entry03": 0.0,
+    "exit01": -21.805555555555557,
+    "exit02": -26.16666666666667,
+    "exit03": -17.444444444444446
+  },
+  "nominated_injection_at_reference_pressure_nodes_kg_s": {
+    "entry01": 34.88888888888889
+  },
+  "oracle_injection_at_reference_pressure_nodes_kg_s": {
+    "entry01": 34.8888888888889
+  },
+  "oracle_injection_at_passive_pressure_nodes_kg_s": {
+    "N01": 34.8888888888889,
+    "N05": 43.611111111111086,
+    "entry01": 34.888888888888914
+  },
+  "cut_devices": [
+    {
+      "id": "CS01_entry03_N01",
+      "from": "entry03",
+      "to": "N01",
+      "kind": "compressorStation",
+      "declares_internal_bypass": false,
+      "pressure_ratio": 1.03,
+      "oracle_flow_kg_s": 34.88888888888893,
+      "oracle_upstream_pressure_pa_abs": 5432243.809242291,
+      "oracle_downstream_pressure_pa_abs": 5595211.12351956
+    },
+    {
+      "id": "CS02_N04_N05",
+      "from": "N04",
+      "to": "N05",
+      "kind": "compressorStation",
+      "declares_internal_bypass": false,
+      "pressure_ratio": 1.03,
+      "oracle_flow_kg_s": 43.611111111111114,
+      "oracle_upstream_pressure_pa_abs": 5032377.514222432,
+      "oracle_downstream_pressure_pa_abs": 5183348.839649105
+    }
+  ],
+  "isolated_component_anchors": [],
+  "flow_constraints_removed_at_pressure_nodes_kg_s": {},
+  "full_model_pressure_pa_abs": {
+    "N01": 5595211.12351956,
+    "N02": 5086405.6338653965,
+    "N03": 5595211.12351956,
+    "N04": 5032377.514222432,
+    "N05": 5183348.839649105,
+    "entry01": 6000000.0,
+    "entry02": 6022974.607823486,
+    "entry03": 5432243.809242291,
+    "exit01": 4830660.776050112,
+    "exit02": 4818239.554349252,
+    "exit03": 5024298.13387947
+  }
+}

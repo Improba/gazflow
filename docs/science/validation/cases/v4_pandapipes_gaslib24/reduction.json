@@ -1,0 +1,106 @@
+{
+  "source_sha256": {
+    "GasLib-24.net": "02e1ebdfa797e37bb032c676b7a084194a478baeab99077b97ea5c00b5de1e41",
+    "GasLib-24.scn": "c0066053c01cc86d969b735fa52c657b75e338f20122f151d487881563b8b5e6"
+  },
+  "scenario_id": "GasLib_24_scenario",
+  "original_elevation_m": 200.0,
+  "reference_pressure_pa_abs": {
+    "entry01": 4000000.0
+  },
+  "reference_mass_injection_kg_s": {
+    "entry02": 29.90631944444445,
+    "entry03": 39.37211111111112,
+    "exit01": -21.805555555555557,
+    "exit02": -21.805555555555557,
+    "exit03": -26.63810277777778,
+    "exit04": -26.63810277777778,
+    "exit05": -21.805555555555557
+  },
+  "nominated_injection_at_reference_pressure_nodes_kg_s": {
+    "entry01": 49.414441666666676
+  },
+  "oracle_injection_at_reference_pressure_nodes_kg_s": {
+    "entry01": 49.41444166666644
+  },
+  "oracle_injection_at_passive_pressure_nodes_kg_s": {
+    "N05": 118.69287222222202,
+    "N09": 75.08176111111106,
+    "N12": 21.805555555555543,
+    "N16": 53.27620555555552,
+    "entry01": 49.414441666666484
+  },
+  "cut_devices": [
+    {
+      "id": "CS1",
+      "from": "N04",
+      "to": "N05",
+      "kind": "compressorStation",
+      "declares_internal_bypass": false,
+      "pressure_ratio": 1.03,
+      "oracle_flow_kg_s": 118.69287222222205,
+      "oracle_upstream_pressure_pa_abs": 3982775.6346506895,
+      "oracle_downstream_pressure_pa_abs": 4102258.9036902105
+    },
+    {
+      "id": "CS2",
+      "from": "N08",
+      "to": "N09",
+      "kind": "compressorStation",
+      "declares_internal_bypass": false,
+      "pressure_ratio": 1.03,
+      "oracle_flow_kg_s": 75.08176111111104,
+      "oracle_upstream_pressure_pa_abs": 3688788.6915037427,
+      "oracle_downstream_pressure_pa_abs": 3799452.352248855
+    },
+    {
+      "id": "CS3",
+      "from": "N13",
+      "to": "N16",
+      "kind": "compressorStation",
+      "declares_internal_bypass": false,
+      "pressure_ratio": 1.03,
+      "oracle_flow_kg_s": 53.27620555555552,
+      "oracle_upstream_pressure_pa_abs": 3711712.2238479946,
+      "oracle_downstream_pressure_pa_abs": 3823063.590563434
+    },
+    {
+      "id": "CV01",
+      "from": "N11",
+      "to": "N12",
+      "kind": "controlValve",
+      "outlet_pressure_pa_abs": 3500000.0,
+      "oracle_flow_kg_s": 21.805555555555518,
+      "oracle_upstream_pressure_pa_abs": 3718999.3437612485,
+      "oracle_downstream_pressure_pa_abs": 3500000.0
+    }
+  ],
+  "isolated_component_anchors": [],
+  "flow_constraints_removed_at_pressure_nodes_kg_s": {},
+  "full_model_pressure_pa_abs": {
+    "N01": 3982776.323841993,
+    "N04": 3982775.6346506895,
+    "N05": 4102258.9036902105,
+    "N05a": 3941271.2944081463,
+    "N05b": 3871482.038570078,
+    "N05c": 3906532.51561384,
+    "N05d": 3892823.5078306436,
+    "N06": 3758384.742484151,
+    "N08": 3688788.6915037427,
+    "N09": 3799452.352248855,
+    "N10": 3741187.576262142,
+    "N101": 3983334.245579159,
+    "N11": 3718999.3437612485,
+    "N12": 3500000.0,
+    "N13": 3711712.2238479946,
+    "N16": 3823063.590563434,
+    "entry01": 4000000.0,
+    "entry02": 3982776.323841993,
+    "entry03": 3993369.8774637193,
+    "exit01": 3752553.965716315,
+    "exit02": 3367711.4730682815,
+    "exit03": 3817997.4563060035,
+    "exit04": 3817997.4563060035,
+    "exit05": 3889488.473144651
+  }
+}

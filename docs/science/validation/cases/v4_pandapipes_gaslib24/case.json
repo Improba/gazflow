@@ -1,0 +1,677 @@
+{
+  "schema": "validation-case/v1",
+  "id": "v4_pandapipes_gaslib24",
+  "level": "V4",
+  "kind": "steady",
+  "input": {
+    "network": {
+      "nodes": [
+        {
+          "id": "N01",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N04",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N05",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N05a",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N05b",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N05c",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N05d",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N06",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N08",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N09",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N10",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N101",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N11",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N12",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N13",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "N16",
+          "kind": "interior",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "entry01",
+          "kind": "entry",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "entry02",
+          "kind": "entry",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "entry03",
+          "kind": "entry",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "exit01",
+          "kind": "exit",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "exit02",
+          "kind": "exit",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 2000000.0,
+            "max": 3500000.0
+          }
+        },
+        {
+          "id": "exit03",
+          "kind": "exit",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "exit04",
+          "kind": "exit",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        },
+        {
+          "id": "exit05",
+          "kind": "exit",
+          "elevation_m": 0,
+          "pressure_bounds_pa_abs": {
+            "min": 3000000.0,
+            "max": 7000000.0
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "Conn01",
+          "from": "entry02",
+          "to": "N01",
+          "kind": "short_pipe"
+        },
+        {
+          "id": "L01",
+          "from": "entry01",
+          "to": "N101",
+          "kind": "pipe",
+          "length_m": 50000.0,
+          "diameter_m": 1.1,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L04",
+          "from": "N01",
+          "to": "N04",
+          "kind": "pipe",
+          "length_m": 10.0,
+          "diameter_m": 2.1,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L07a",
+          "from": "N05",
+          "to": "N05a",
+          "kind": "pipe",
+          "length_m": 30000.0,
+          "diameter_m": 0.9,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L07b",
+          "from": "N05a",
+          "to": "N05c",
+          "kind": "pipe",
+          "length_m": 30000.0,
+          "diameter_m": 0.9,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L07c",
+          "from": "N05a",
+          "to": "N05d",
+          "kind": "pipe",
+          "length_m": 30000.0,
+          "diameter_m": 0.9,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L07d",
+          "from": "N05c",
+          "to": "N05b",
+          "kind": "pipe",
+          "length_m": 30000.0,
+          "diameter_m": 0.9,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L07e",
+          "from": "N05d",
+          "to": "N05b",
+          "kind": "pipe",
+          "length_m": 30000.0,
+          "diameter_m": 0.9,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L07f",
+          "from": "N05b",
+          "to": "N06",
+          "kind": "pipe",
+          "length_m": 30000.0,
+          "diameter_m": 0.9,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L08",
+          "from": "N06",
+          "to": "exit01",
+          "kind": "pipe",
+          "length_m": 30000.0,
+          "diameter_m": 0.9,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L09",
+          "from": "N06",
+          "to": "N08",
+          "kind": "pipe",
+          "length_m": 30000.0,
+          "diameter_m": 0.9,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L101",
+          "from": "entry03",
+          "to": "entry02",
+          "kind": "pipe",
+          "length_m": 50000.0,
+          "diameter_m": 1.1,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L102",
+          "from": "N05d",
+          "to": "exit05",
+          "kind": "pipe",
+          "length_m": 50000.0,
+          "diameter_m": 1.1,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L12",
+          "from": "N09",
+          "to": "N10",
+          "kind": "pipe",
+          "length_m": 100000.0,
+          "diameter_m": 0.9,
+          "roughness_m": 1.2e-05
+        },
+        {
+          "id": "L13",
+          "from": "N10",
+          "to": "N13",
+          "kind": "pipe",
+          "length_m": 50000.0,
+          "diameter_m": 0.9,
+          "roughness_m": 1.2e-05
+        },
+        {
+          "id": "L14",
+          "from": "N09",
+          "to": "N11",
+          "kind": "pipe",
+          "length_m": 100000.0,
+          "diameter_m": 0.85,
+          "roughness_m": 1.2e-05
+        },
+        {
+          "id": "L15",
+          "from": "N11",
+          "to": "N13",
+          "kind": "pipe",
+          "length_m": 50000.0,
+          "diameter_m": 0.85,
+          "roughness_m": 1.2e-05
+        },
+        {
+          "id": "L16",
+          "from": "N12",
+          "to": "exit02",
+          "kind": "pipe",
+          "length_m": 30000.0,
+          "diameter_m": 0.5,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L19",
+          "from": "N16",
+          "to": "exit03",
+          "kind": "pipe",
+          "length_m": 50000.0,
+          "diameter_m": 1.1,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "L20",
+          "from": "N16",
+          "to": "exit04",
+          "kind": "pipe",
+          "length_m": 50000.0,
+          "diameter_m": 1.1,
+          "roughness_m": 1e-05
+        },
+        {
+          "id": "re01",
+          "from": "N101",
+          "to": "N01",
+          "kind": "resistor",
+          "resistance": {
+            "model": "drag",
+            "zeta": 5.40999984741211,
+            "diameter_m": 0.9
+          }
+        }
+      ]
+    },
+    "gas": {
+      "eos": "ideal",
+      "temperature_k": 288.15,
+      "specific_gas_constant_j_kg_k": 472.5478056782688,
+      "dynamic_viscosity_pa_s": 1e-05
+    },
+    "closure": {
+      "friction_law": "pandapipes_0_12_nikuradse_gas",
+      "convective_momentum": false
+    },
+    "boundary_conditions": {
+      "pressure_pa_abs": {
+        "entry01": 4000000.0,
+        "N05": 4102258.9036902105,
+        "N09": 3799452.352248855,
+        "N16": 3823063.590563434,
+        "N12": 3500000.0
+      },
+      "mass_injection_kg_s": {
+        "entry02": 29.90631944444445,
+        "entry03": 39.37211111111112,
+        "exit01": -21.805555555555557,
+        "exit02": -21.805555555555557,
+        "exit03": -26.63810277777778,
+        "exit04": -26.63810277777778,
+        "exit05": -21.805555555555557,
+        "N04": -118.69287222222205,
+        "N08": -75.08176111111104,
+        "N13": -53.27620555555552,
+        "N11": -21.805555555555518
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "path": "/nodes/N01/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N04/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N05/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N05a/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N05b/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N05c/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N05d/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N06/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N08/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N09/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N10/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N101/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N11/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N12/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N13/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/N16/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/entry01/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/entry02/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/entry03/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/exit01/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/exit02/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/exit03/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/exit04/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/nodes/exit05/pressure_pa_abs",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/edges/Conn01/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L01/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L04/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L07a/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L07b/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L07c/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L07d/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L07e/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L07f/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L08/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L09/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L101/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L102/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L12/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L13/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L14/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L15/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L16/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L19/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/L20/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "path": "/edges/re01/mass_flow_kg_s",
+      "relative_tolerance": 0.001,
+      "absolute_tolerance": 1e-09
+    }
+  ]
+}

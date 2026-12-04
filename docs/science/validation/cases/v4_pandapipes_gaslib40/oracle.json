@@ -1,0 +1,254 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v4_pandapipes_gaslib40",
+  "provenance": {
+    "tool": "pandapipes",
+    "version": "0.12.0",
+    "generated_on": "2026-12-04",
+    "command": "back/oracles/run.sh pandapipes v4_pandapipes_gaslib40 --generated-on 2026-12-04",
+    "input_sha256": "06f109e501c92561810512066445d9656cfc9f2b9610df01486b01d0f3ee11fc"
+  },
+  "results": {
+    "nodes": {
+      "innode_1": {
+        "pressure_pa_abs": 7858816.782886715
+      },
+      "innode_2": {
+        "pressure_pa_abs": 7990056.25312592
+      },
+      "innode_3": {
+        "pressure_pa_abs": 7984968.987024965
+      },
+      "innode_4": {
+        "pressure_pa_abs": 8101325.0
+      },
+      "innode_5": {
+        "pressure_pa_abs": 8098085.225970308
+      },
+      "innode_6": {
+        "pressure_pa_abs": 7675471.021566046
+      },
+      "innode_7": {
+        "pressure_pa_abs": 8101325.0
+      },
+      "innode_8": {
+        "pressure_pa_abs": 8051594.016210166
+      },
+      "sink_1": {
+        "pressure_pa_abs": 5677884.276677565
+      },
+      "sink_10": {
+        "pressure_pa_abs": 7861691.6781728845
+      },
+      "sink_11": {
+        "pressure_pa_abs": 7858816.782886713
+      },
+      "sink_12": {
+        "pressure_pa_abs": 2564800.4579791813
+      },
+      "sink_13": {
+        "pressure_pa_abs": 7682619.714359411
+      },
+      "sink_14": {
+        "pressure_pa_abs": 7686842.739854465
+      },
+      "sink_15": {
+        "pressure_pa_abs": 7696257.495114007
+      },
+      "sink_16": {
+        "pressure_pa_abs": 7849120.883906018
+      },
+      "sink_17": {
+        "pressure_pa_abs": 6393496.930168894
+      },
+      "sink_18": {
+        "pressure_pa_abs": 5835190.240764055
+      },
+      "sink_19": {
+        "pressure_pa_abs": 7990056.253125921
+      },
+      "sink_2": {
+        "pressure_pa_abs": 7699945.869808363
+      },
+      "sink_20": {
+        "pressure_pa_abs": 6498006.629326536
+      },
+      "sink_21": {
+        "pressure_pa_abs": 2728490.762864978
+      },
+      "sink_22": {
+        "pressure_pa_abs": 5691822.834280106
+      },
+      "sink_23": {
+        "pressure_pa_abs": 8050068.996207208
+      },
+      "sink_24": {
+        "pressure_pa_abs": 2748181.0885942457
+      },
+      "sink_25": {
+        "pressure_pa_abs": 7675471.021566048
+      },
+      "sink_26": {
+        "pressure_pa_abs": 6557484.399169998
+      },
+      "sink_27": {
+        "pressure_pa_abs": 8058905.803845744
+      },
+      "sink_28": {
+        "pressure_pa_abs": 7750919.733004579
+      },
+      "sink_29": {
+        "pressure_pa_abs": 7753758.827131777
+      },
+      "sink_3": {
+        "pressure_pa_abs": 8051594.016210164
+      },
+      "sink_4": {
+        "pressure_pa_abs": 6453654.1069696825
+      },
+      "sink_5": {
+        "pressure_pa_abs": 6222162.869324246
+      },
+      "sink_6": {
+        "pressure_pa_abs": 5718896.316705959
+      },
+      "sink_7": {
+        "pressure_pa_abs": 5711897.476537268
+      },
+      "sink_8": {
+        "pressure_pa_abs": 6411193.399762982
+      },
+      "sink_9": {
+        "pressure_pa_abs": 6062873.899636052
+      },
+      "source_1": {
+        "pressure_pa_abs": 8101325.0
+      },
+      "source_2": {
+        "pressure_pa_abs": 8101325.0
+      },
+      "source_3": {
+        "pressure_pa_abs": 8101325.0
+      }
+    },
+    "edges": {
+      "pipe_1": {
+        "mass_flow_kg_s": 162.52791910885645
+      },
+      "pipe_10": {
+        "mass_flow_kg_s": -29.32822552031334
+      },
+      "pipe_11": {
+        "mass_flow_kg_s": 74.36306857288372
+      },
+      "pipe_12": {
+        "mass_flow_kg_s": -129.81958577552305
+      },
+      "pipe_13": {
+        "mass_flow_kg_s": 25.300568572883748
+      },
+      "pipe_14": {
+        "mass_flow_kg_s": 32.70833333333336
+      },
+      "pipe_15": {
+        "mass_flow_kg_s": 49.06250000000004
+      },
+      "pipe_16": {
+        "mass_flow_kg_s": 16.35416666666667
+      },
+      "pipe_17": {
+        "mass_flow_kg_s": 32.70833333333336
+      },
+      "pipe_18": {
+        "mass_flow_kg_s": 16.35416666666667
+      },
+      "pipe_19": {
+        "mass_flow_kg_s": -40.11609809378293
+      },
+      "pipe_2": {
+        "mass_flow_kg_s": 16.354166666666657
+      },
+      "pipe_20": {
+        "mass_flow_kg_s": -56.47026476044956
+      },
+      "pipe_21": {
+        "mass_flow_kg_s": -47.14121278779686
+      },
+      "pipe_22": {
+        "mass_flow_kg_s": -25.683218639319307
+      },
+      "pipe_23": {
+        "mass_flow_kg_s": 16.354166666666686
+      },
+      "pipe_24": {
+        "mass_flow_kg_s": -42.03738530598592
+      },
+      "pipe_25": {
+        "mass_flow_kg_s": 87.71977749296595
+      },
+      "pipe_26": {
+        "mass_flow_kg_s": -85.0768856633266
+      },
+      "pipe_27": {
+        "mass_flow_kg_s": -57.72349225561757
+      },
+      "pipe_28": {
+        "mass_flow_kg_s": 16.354166666666686
+      },
+      "pipe_29": {
+        "mass_flow_kg_s": 60.06172674104236
+      },
+      "pipe_3": {
+        "mass_flow_kg_s": -46.7701952278168
+      },
+      "pipe_30": {
+        "mass_flow_kg_s": 43.70756007437568
+      },
+      "pipe_31": {
+        "mass_flow_kg_s": -150.49355232999332
+      },
+      "pipe_32": {
+        "mass_flow_kg_s": 69.6902676913556
+      },
+      "pipe_33": {
+        "mass_flow_kg_s": 63.49853232070325
+      },
+      "pipe_34": {
+        "mass_flow_kg_s": 91.55909420312807
+      },
+      "pipe_35": {
+        "mass_flow_kg_s": -91.55909420312805
+      },
+      "pipe_36": {
+        "mass_flow_kg_s": 75.20492753646137
+      },
+      "pipe_37": {
+        "mass_flow_kg_s": 32.70833333333333
+      },
+      "pipe_38": {
+        "mass_flow_kg_s": -65.04249624044677
+      },
+      "pipe_39": {
+        "mass_flow_kg_s": -63.49853232070325
+      },
+      "pipe_4": {
+        "mass_flow_kg_s": -63.12436189448343
+      },
+      "pipe_5": {
+        "mass_flow_kg_s": -79.47852856115006
+      },
+      "pipe_6": {
+        "mass_flow_kg_s": 157.5927225070338
+      },
+      "pipe_7": {
+        "mass_flow_kg_s": 107.07140190621698
+      },
+      "pipe_8": {
+        "mass_flow_kg_s": 90.71723523955038
+      },
+      "pipe_9": {
+        "mass_flow_kg_s": 34.16715393415013
+      }
+    }
+  }
+}
