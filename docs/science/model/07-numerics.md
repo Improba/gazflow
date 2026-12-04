@@ -47,7 +47,10 @@ L'initialisation froide linéarise les équations de perte autour de la pression
 de référence avec une variable de pression au carré. La résistance au débit
 est issue d'une sécante symétrique aux débits de référence opposés, avec une
 pente minimale adimensionnelle de `1e-8`. Elle reste définie pour une loi
-strictement quadratique ou une perte fixe. Une estimation négative de
+strictement quadratique ou une perte fixe. Pour une perte fixe, la sécante
+est centrée à l'origine afin que l'initialiseur à débit nul et pressions égales
+n'impose aucun signe arbitraire. Newton évalue ensuite la loi exacte de
+la chute signée. Une estimation négative de
 pression au carré ramène la variable à la pression de référence. Les
 pressions et débits d'une étude voisine peuvent être fournis par identifiant.
 Les données manquantes reprennent l'état froid et les pressions prescrites
@@ -60,6 +63,10 @@ jusqu'à 32 fois. Un pas décroissant en pression garde 1 % de marge avant le
 plancher. Celui-ci vaut le dixième du minimum entre 10 Pa et la plus petite
 pression prescrite. Les évaluations qui sortent du domaine du gaz sont
 rejetées par la recherche linéaire.
+
+Newton utilise le budget d'itérations de la requête. Une recherche linéaire
+en échec ou trois pas consécutifs qui réduisent le carré de la norme du résidu
+de moins de 0,1 % déclenchent la continuation si le budget le permet.
 
 La continuation ajoute aux bilans des nœuds libres un stockage fictif
 `(p* − p*ancien) / Δτ`, avec pression normalisée `p*` et pas numérique

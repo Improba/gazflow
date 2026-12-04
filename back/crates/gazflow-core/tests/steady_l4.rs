@@ -374,3 +374,28 @@ fn fixed_drop_between_pressure_boundaries_reports_named_free_flow() {
     };
     assert!(objects.iter().any(|label| label == "flow in main[1]"));
 }
+
+#[test]
+fn fixed_drop_uses_the_physical_sign_after_the_linear_initializer() {
+    let (mut network, mut conditions) = fixture();
+    network.elements[0] = serde_json::from_value(json!({
+        "kind":"resistor", "id":"main", "from":"source", "to":"sink",
+        "resistance":{"model":"fixed_loss","pressure_loss_pa":50000.0}
+    }))
+    .unwrap();
+    let gas = IdealGas::new(2200.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
+    for forward_flow in [-1.0, 1.0] {
+        let injection = gazflow_core::units::MassFlow::from_kg_per_second(-forward_flow).unwrap();
+        conditions
+            .mass_injection_kg_s
+            .insert("sink".into(), injection);
+        let output = solve(&network, &conditions, &config, None, stamp()).unwrap();
+        let delta =
+            output.values().pressure_pa_abs["source"] - output.values().pressure_pa_abs["sink"];
+        relative(delta, 50_000.0 * forward_flow);
+        relative(output.values().mass_flow_kg_s["main"], forward_flow);
+        assert!(delta * output.values().mass_flow_kg_s["main"] > 0.0);
+    }
+}

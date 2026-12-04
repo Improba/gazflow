@@ -1,6 +1,9 @@
 //! Loads external GasLib topologies through the normal importer before timing the steady solve.
 
-use std::{collections::BTreeMap, hint::black_box};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    hint::black_box,
+};
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use gazflow_core::{
@@ -128,6 +131,16 @@ fn run(c: &mut Criterion) {
         },
     )
     .unwrap();
+    if let Ok(case) = std::env::var("GAZFLOW_L4_STEADY_DIAGNOSTIC") {
+        let anchor_link = match case.as_str() {
+            "4197" => None,
+            "4197-pipe" => Some("pipe_1708"),
+            "4197-resistor" => Some("resistor_20"),
+            _ => panic!("unknown steady diagnostic: {case}"),
+        };
+        diagnose_4197(&composition, temperature, &table, &fractions, anchor_link);
+        return;
+    }
     for name in ["GasLib-135", "GasLib-582", "GasLib-4197"] {
         let (network, conditions) = pressure_case(name);
         let mut group = c.benchmark_group(name);
@@ -196,6 +209,138 @@ fn run(c: &mut Criterion) {
             }
         }
         group.finish();
+    }
+}
+
+// Separate controlled diagnostic. The timed fixture keeps its original injections.
+fn diagnose_4197(
+    composition: &Composition,
+    temperature: Temperature,
+    table: &GasTable,
+    fractions: &[f64],
+    anchor_link: Option<&str>,
+) {
+    let (mut network, mut original) = pressure_case("GasLib-4197");
+    if let Some(link) = anchor_link {
+        keep_component(&mut network, &mut original, link);
+        eprintln!(
+            "component of {link}: {} nodes, {} edges",
+            network.nodes.len(),
+            network.elements.len()
+        );
+    }
+    let mut direct = SteadyConfig::new(&Gerg2008, composition, temperature);
+    direct.assembly = AssemblyMode::Parallel;
+    let mut tabulated = SteadyConfig::new(&Gerg2008, composition, temperature);
+    tabulated.assembly = AssemblyMode::Parallel;
+    tabulated.table = Some((table, fractions));
+    for (name, config, evaluation) in [
+        ("gerg_direct", &direct, EosEvaluation::Direct),
+        ("gerg_pressure_table", &tabulated, table.evaluation()),
+    ] {
+        let mut previous = None;
+        for multiplier in [0.0, 0.01, 0.1, 0.25, 0.5, 1.0] {
+            let mut conditions = original.clone();
+            for injection in conditions.mass_injection_kg_s.values_mut() {
+                *injection =
+                    MassFlow::from_kg_per_second(injection.kg_per_second() * multiplier).unwrap();
+            }
+            let template = stamp(&network, &conditions, evaluation);
+            let start = std::time::Instant::now();
+            let cold = solve(&network, &conditions, config, None, template.clone());
+            describe_probe(name, multiplier, "cold", start.elapsed(), &cold);
+            let mut warm = None;
+            if let Some(state) = previous.as_ref() {
+                let start = std::time::Instant::now();
+                let result = solve(&network, &conditions, config, Some(state), template);
+                describe_probe(name, multiplier, "warm", start.elapsed(), &result);
+                warm = Some(result);
+            }
+            if let Some(converged) = cold.ok().or_else(|| warm.and_then(Result::ok)) {
+                previous = Some(WarmStart::from(converged.values()));
+            }
+        }
+    }
+}
+
+fn keep_component(network: &mut Network, conditions: &mut SimulationConditions, link_id: &str) {
+    let link = network
+        .elements
+        .iter()
+        .find(|element| element.link().id == link_id)
+        .unwrap()
+        .link();
+    let mut neighbors = BTreeMap::<_, Vec<_>>::new();
+    for element in &network.elements {
+        let link = element.link();
+        neighbors
+            .entry(link.from.as_str())
+            .or_default()
+            .push(link.to.as_str());
+        neighbors
+            .entry(link.to.as_str())
+            .or_default()
+            .push(link.from.as_str());
+    }
+    let mut stack = vec![link.from.as_str()];
+    let mut seen = BTreeSet::from([link.from.as_str()]);
+    while let Some(node) = stack.pop() {
+        for &next in &neighbors[node] {
+            if seen.insert(next) {
+                stack.push(next);
+            }
+        }
+    }
+    let nodes: BTreeSet<_> = seen.into_iter().map(str::to_owned).collect();
+    network.nodes.retain(|node| nodes.contains(&node.id));
+    network
+        .elements
+        .retain(|element| nodes.contains(&element.link().from));
+    network.gas_sources.retain(|node, _| nodes.contains(node));
+    conditions
+        .pressure_pa_abs
+        .retain(|node, _| nodes.contains(node));
+    conditions
+        .mass_injection_kg_s
+        .retain(|node, _| nodes.contains(node));
+}
+
+fn describe_probe(
+    name: &str,
+    multiplier: f64,
+    initialization: &str,
+    elapsed: std::time::Duration,
+    result: &Result<
+        gazflow_core::result::Solution<gazflow_core::steady::SteadyResult>,
+        gazflow_core::result::SolveError,
+    >,
+) {
+    match result {
+        Ok(solution) => {
+            let values = solution.values();
+            let minimum = values
+                .pressure_pa_abs
+                .values()
+                .copied()
+                .fold(f64::INFINITY, f64::min);
+            let maximum = values.pressure_pa_abs.values().copied().fold(0.0, f64::max);
+            let maximum_flow = values
+                .mass_flow_kg_s
+                .values()
+                .copied()
+                .map(f64::abs)
+                .fold(0.0, f64::max);
+            eprintln!(
+                "{name} factor={multiplier} {initialization}: {elapsed:?}, {} iterations, p=[{minimum:.3e}, {maximum:.3e}] Pa, max |q|={maximum_flow:.3e} kg/s",
+                solution.report().iterations
+            );
+        }
+        Err(gazflow_core::result::SolveError::NotConverged { reason, report, .. }) => eprintln!(
+            "{name} factor={multiplier} {initialization}: {elapsed:?}, {reason}, {report:?}"
+        ),
+        Err(error) => {
+            eprintln!("{name} factor={multiplier} {initialization}: {elapsed:?}, {error}")
+        }
     }
 }
 
