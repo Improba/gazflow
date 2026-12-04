@@ -15,6 +15,14 @@ vérifie les bornes sur le résultat de simulation pour le verdict de faisabilit
 du certificat contrôle donc la préparation du scénario borné. Les équations et le verdict
 de convergence du solveur stationnaire restent inchangés.
 
+La [sentinelle autonome](../../../../../back/crates/gazflow-io/tests/steady_bench_conditions.rs)
+reproduit la préparation initiale avec le véritable corpus et vérifie le rejet avant
+chronométrage, sans appliquer le patch d'énumération.
+
+```sh
+cargo test --locked --offline -p gazflow-io --test steady_bench_conditions
+```
+
 ## Cycle analytique
 
 Deux nœuds A et B sont reliés par deux résistances de 0,5 bar, orientées A → B et B → A.

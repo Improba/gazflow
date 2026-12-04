@@ -172,7 +172,7 @@ Dans la composante de `resistor_20` (776 nœuds, 826 liens), les 64 branches de
 pression orientées convergent dans une préparation auxiliaire. Tous les
 points obtenus violent la direction du débit d'au moins une résistance et
 des plafonds nodaux. La recherche ne démontre pas l'infaisabilité hydraulique
-de la composante. [Certificat et résultats des 64 branches](../validation/cases/gaslib4197-fixed-loss-branches/README.md)
+de la composante. [Certificat et résultats des 64 branches](../validation/diagnostics/gaslib4197-fixed-loss-branches/README.md)
 
 Pour reproduire le diagnostic, ajouter `GAZFLOW_L4_STEADY_DIAGNOSTIC=4197`
 à l'environnement du banc dans Docker. Les valeurs `4197-pipe` et
