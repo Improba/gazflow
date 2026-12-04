@@ -29,7 +29,9 @@ mod transient;
 
 use station::{StationBlock, StationEvaluation};
 
-use crate::transient::{TransientConfig, TransientState, mesh::PipeMesh, pipe::PipeForcing};
+use crate::transient::{
+    TransientConfig, TransientState, mesh::PipeMesh, pipe::PipeForcing, quality::GasField,
+};
 use transient::{BoxLayout, TransientPreparation};
 
 const MIN_FLOW_SCALE_KG_S: f64 = 1.0;
@@ -257,6 +259,7 @@ pub(crate) struct System<'a> {
     pub structure: &'a PassiveStructure,
     gas: Gas<'a>,
     cell_gases: Vec<Vec<Gas<'a>>>,
+    node_composition: Option<&'a BTreeMap<String, crate::gas::composition::Composition>>,
     assembly: AssemblyMode,
     pub points: Vec<Point>,
     cells: Vec<Cell>,
@@ -309,6 +312,7 @@ impl<'a> System<'a> {
         options: &ModelOptions,
         conditions: &SimulationConditions,
         previous: &TransientState,
+        quality: Option<&'a GasField<'a>>,
     ) -> Result<Self, PreparationError> {
         let previous_pressure_ref = previous
             .pressure_pa_abs
@@ -326,6 +330,7 @@ impl<'a> System<'a> {
                 previous_pressure_ref,
                 quasi_steady_below_m: config.quasi_steady_below_m,
                 convective: options.convective_term,
+                quality,
             }),
         )
     }
@@ -336,7 +341,7 @@ impl<'a> System<'a> {
         config: &'a SteadyConfig<'a>,
         options: &ModelOptions,
         conditions: &SimulationConditions,
-        transient_setup: Option<TransientPreparation>,
+        transient_setup: Option<TransientPreparation<'a>>,
     ) -> Result<Self, PreparationError> {
         let pressure_ref = structure
             .fixed_pressure_pa
@@ -376,10 +381,26 @@ impl<'a> System<'a> {
         };
         let gas = gas_at(config.temperature, None)
             .map_err(|error| PreparationError::new(error, vec![]))?;
+        let transient_quality = transient_setup.and_then(|setup| setup.quality);
+        let node_composition = transient_quality
+            .map(|field| field.nodes)
+            .or_else(|| config.quality_field.map(|field| field.nodes));
         let mut cell_gases = Vec::new();
-        if config.cell_temperature.is_some() || config.quality_field.is_some() {
+        if config.cell_temperature.is_some()
+            || config.quality_field.is_some()
+            || transient_quality.is_some()
+        {
             for element in &network.elements {
                 let id = &element.link().id;
+                if let Some(field) = transient_quality {
+                    let gases = field.elements[id]
+                        .iter()
+                        .map(|local| gas_at(config.temperature, Some(local)))
+                        .collect::<Result<Vec<_>, _>>()
+                        .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
+                    cell_gases.push(gases);
+                    continue;
+                }
                 let local = config.quality_field.map(|field| &field.elements[id]);
                 let fallback = [config.temperature];
                 let temperatures = if let Some(field) = config.cell_temperature {
@@ -457,9 +478,8 @@ impl<'a> System<'a> {
                 let mut law = StationLaw::prepare(element, control, station_scales)
                     .map_err(|error| PreparationError::new(error, vec![id.clone()]))?
                     .with_bypass_direction(conditions.bypass_directions.get(id).copied());
-                if let Some(fuel_mix) = config
-                    .quality_field
-                    .and_then(|field| law.fuel_node_id().map(|fuel_node| &field.nodes[fuel_node]))
+                if let Some(fuel_mix) = node_composition
+                    .and_then(|nodes| law.fuel_node_id().map(|fuel_node| &nodes[fuel_node]))
                 {
                     law.set_local_fuel_composition(fuel_mix);
                 }
@@ -685,11 +705,11 @@ impl<'a> System<'a> {
                 objects,
             ));
         }
-        if config.cell_temperature.is_some() {
+        if config.cell_temperature.is_some() || transient_quality.is_some() {
             for cell in &cells {
                 if cell.local_index >= cell_gases[cell.element].len() {
                     return Err(PreparationError::new(
-                        "missing cell temperature",
+                        "missing local gas properties for cell",
                         vec![network.elements[cell.element].link().id.clone()],
                     ));
                 }
@@ -701,6 +721,7 @@ impl<'a> System<'a> {
                 structure,
                 gas,
                 cell_gases,
+                node_composition,
                 assembly: config.assembly,
                 points,
                 cells,
@@ -779,6 +800,7 @@ impl<'a> System<'a> {
             structure,
             gas,
             cell_gases,
+            node_composition,
             assembly: config.assembly,
             points,
             cells,
@@ -1609,11 +1631,10 @@ impl<'a> System<'a> {
                 .map_err(|error| format!("normal-volume reference density: {error}"))
         };
         let rho_normal = normal_density(config.composition)?;
-        let local_density = config
-            .quality_field
-            .map(|field| {
-                field
-                    .nodes
+        let local_density = self
+            .node_composition
+            .map(|nodes| {
+                nodes
                     .iter()
                     .map(|(id, mix)| normal_density(mix).map(|rho| (id, rho)))
                     .collect::<Result<BTreeMap<_, _>, _>>()
@@ -1624,15 +1645,33 @@ impl<'a> System<'a> {
             .elements
             .iter()
             .zip(&flows)
-            .map(|(element, flow)| {
+            .enumerate()
+            .map(|(index, (element, flow))| {
                 let link = element.link();
-                let upstream = if *flow < 0.0 { &link.to } else { &link.from };
+                let (upstream, port_cell) = if *flow < 0.0 {
+                    (
+                        &link.to,
+                        self.cell_gases
+                            .get(index)
+                            .map_or(0, |gases| gases.len().saturating_sub(1)),
+                    )
+                } else {
+                    (&link.from, 0)
+                };
                 let density = local_density
                     .as_ref()
                     .map_or(rho_normal, |density| density[upstream]);
-                (link.id.clone(), flow / density)
+                let density = if options.quality
+                    && self.transient.is_some()
+                    && matches!(element, Element::Pipe { .. })
+                {
+                    normal_density(self.gas_at(index, port_cell).composition())?
+                } else {
+                    density
+                };
+                Ok((link.id.clone(), flow / density))
             })
-            .collect();
+            .collect::<Result<_, String>>()?;
         let mass_flow_kg_s = self
             .network
             .elements
@@ -1916,6 +1955,7 @@ mod tests {
             &options,
             &conditions,
             &previous,
+            None,
         )
         .unwrap();
         let (mut perturbation, history) = system.transient_seed(&previous).unwrap();

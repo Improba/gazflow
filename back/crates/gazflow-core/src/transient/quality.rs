@@ -1,0 +1,439 @@
+//! Coupling the conservative hydraulic quadrature to plug flow in mass coordinates.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    elements::pipe::{IsothermalGas, cross_section},
+    gas::{
+        calorific,
+        composition::{Component, Composition},
+    },
+    network::{Element, Network},
+    options::SolverOptions,
+    quality::{
+        LocalComposition, NodeQuality, QualityInput,
+        batches::BatchColumn,
+        table_basis,
+        transport::{FuelWithdrawal, TransportBalance, TransportFlows, TransportState},
+    },
+    steady::{SteadyConfig, SteadyResult},
+};
+
+use super::{PipePointState, TransientState};
+
+/// Restartable quality history at an accepted hydraulic instant.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TransientQualityState {
+    pub transport: TransportState,
+    /// Realized endpoint, boundary and fuel rates for the oldest TR-BDF2 quadrature term.
+    pub flows: TransportFlows,
+    /// Signed stock uncertainty from the accepted discrete integration.
+    pub pipe_linepack_error_kg: BTreeMap<String, f64>,
+}
+
+/// Integrated constituent balance and quality at the end of the accepted interval.
+#[derive(Clone, Debug, Serialize)]
+pub struct TransientQualityResult {
+    pub balance: TransportBalance,
+    pub node_properties: BTreeMap<String, NodeQuality>,
+    /// Stored parcel mass minus hydraulic linepack, by pipe, in kilograms.
+    pub pipe_linepack_error_kg: BTreeMap<String, f64>,
+}
+
+pub(crate) struct GasField<'a> {
+    pub nodes: &'a BTreeMap<String, Composition>,
+    pub elements: BTreeMap<String, Vec<LocalComposition>>,
+}
+
+fn local_composition(
+    config: &SteadyConfig<'_>,
+    mixture: Composition,
+) -> Result<LocalComposition, String> {
+    let table_fractions = config
+        .table
+        .map(|(table, base)| {
+            if &mixture == config.composition {
+                Ok(base.to_vec())
+            } else {
+                table_basis::fractions(&table.specification().sources, &mixture)
+            }
+        })
+        .transpose()
+        .map_err(str::to_owned)?;
+    Ok(LocalComposition {
+        mixture,
+        table_fractions,
+    })
+}
+
+pub(super) fn initial_pipe_gas<'a>(
+    config: &'a SteadyConfig<'a>,
+    local: &'a LocalComposition,
+) -> Result<IsothermalGas<'a, dyn crate::gas::eos::Eos + Sync + 'a>, String> {
+    let mut gas = IsothermalGas::new(config.eos, &local.mixture, config.temperature);
+    if let Some((table, _)) = config.table {
+        gas = gas
+            .with_table(
+                table,
+                local.table_fractions.as_deref().expect("table weights"),
+            )
+            .map_err(|why| why.to_string())?;
+    }
+    Ok(gas)
+}
+
+pub(super) fn stationary_pipe_mixture(
+    config: &SteadyConfig<'_>,
+    stationary: &SteadyResult,
+    id: &str,
+) -> Result<LocalComposition, String> {
+    let mixture = stationary
+        .quality
+        .as_ref()
+        .and_then(|quality| quality.element_composition.get(id))
+        .copied()
+        .unwrap_or(stationary.closure.composition);
+    local_composition(config, mixture)
+}
+
+fn cell_stocks(state: &TransientState, element: &Element) -> Result<Vec<f64>, String> {
+    let Element::Pipe {
+        link,
+        length_m,
+        diameter_m,
+        ..
+    } = element
+    else {
+        unreachable!("linepack is defined only for pipes");
+    };
+    let id = &link.id;
+    let points = state
+        .pipes
+        .get(id)
+        .filter(|points| points.len() >= 2)
+        .ok_or_else(|| format!("{id}: missing pipe state"))?;
+    let densities = state
+        .pipe_cell_density_kg_m3
+        .get(id)
+        .filter(|densities| densities.len() + 1 == points.len())
+        .ok_or_else(|| format!("{id}: missing cell-side densities for quality"))?;
+    let volume = cross_section(diameter_m.metres()) * (length_m.metres() / densities.len() as f64);
+    densities
+        .iter()
+        .map(|&[left, right]| {
+            let mass = volume * (0.5 * left + 0.5 * right);
+            if left.is_finite()
+                && right.is_finite()
+                && left > 0.
+                && right > 0.
+                && mass.is_finite()
+                && mass > 0.
+            {
+                Ok(mass)
+            } else {
+                Err(format!("{id}: invalid cell density or linepack"))
+            }
+        })
+        .collect()
+}
+
+pub(super) fn field<'a>(
+    network: &Network,
+    config: &SteadyConfig<'_>,
+    state: &'a TransientState,
+) -> Result<Option<GasField<'a>>, String> {
+    let Some(quality) = &state.quality else {
+        if config.quality.is_some() || !state.pipe_cell_density_kg_m3.is_empty() {
+            return Err("quality requires a complete initialized pipe and node history".into());
+        }
+        return Ok(None);
+    };
+    if config.quality.is_none() {
+        return Err("transient quality history requires quality to be enabled".into());
+    }
+    quality.transport.validate(network)?;
+    if state.pipe_cell_density_kg_m3.len() != quality.transport.columns().len()
+        || quality.pipe_linepack_error_kg.len() != quality.transport.columns().len()
+    {
+        return Err("restart pipe cell densities do not match the quality columns".into());
+    }
+    let nodes = quality.transport.nodes();
+    let elements = network
+        .elements
+        .iter()
+        .map(|element| {
+            let link = element.link();
+            let id = &link.id;
+            let convert =
+                |mix| local_composition(config, mix).map_err(|why| format!("{id}: {why}"));
+            let cells = if matches!(element, Element::Pipe { .. }) {
+                let masses = cell_stocks(state, element)?;
+                let batches = &quality.transport.columns()[id];
+                let linepack = masses.iter().sum::<f64>();
+                let mass = batches.mass_kg();
+                let recorded = quality
+                    .pipe_linepack_error_kg
+                    .get(id)
+                    .copied()
+                    .filter(|v| v.is_finite())
+                    .ok_or_else(|| format!("{id}: missing restart inventory balance"))?;
+                if (mass - linepack - recorded).abs() > 64.0 * f64::EPSILON * linepack {
+                    return Err(format!(
+                        "{id}: restart parcel inventory does not match hydraulic history"
+                    ));
+                }
+                let saved_ports = quality.flows.element_ports_kg_s.get(id);
+                let historical_ports = pipe_ports(&state.pipes[id]);
+                if saved_ports.is_none_or(|saved| {
+                    saved.iter().zip(historical_ports).any(|(&q_old, q)| {
+                        (q_old - q).abs() > 8.0 * f64::EPSILON * q.abs() || !q_old.is_finite()
+                    })
+                }) {
+                    return Err(format!(
+                        "{id}: restart transport flux does not match hydraulic history"
+                    ));
+                }
+                if !(linepack.is_finite() && mass.is_finite() && mass > 0.0) {
+                    return Err(format!("{id}: invalid restart inventory"));
+                }
+                // Identify cell boundaries on the column's mass coordinate without
+                // changing either the trusted hydraulic densities or the parcel inventory.
+                let mut cumulative = 0.0;
+                let mut left = 0.0;
+                let mut cells = Vec::with_capacity(masses.len());
+                for stock in masses {
+                    cumulative += stock;
+                    let right = (cumulative / linepack) * mass;
+                    cells.push(convert(batches.mean_between(left, right)?)?);
+                    left = right;
+                }
+                cells
+            } else {
+                let flow = state
+                    .element_inlet_flow_kg_s
+                    .get(id)
+                    .copied()
+                    .unwrap_or_default();
+                let upstream = if flow < 0. { &link.to } else { &link.from };
+                vec![convert(nodes[upstream])?]
+            };
+            Ok((id.clone(), cells))
+        })
+        .collect::<Result<_, String>>()?;
+    Ok(Some(GasField { nodes, elements }))
+}
+
+fn pipe_ports(points: &[PipePointState]) -> [f64; 2] {
+    [
+        points
+            .first()
+            .expect("validated pipe points")
+            .mass_flow_kg_s,
+        points.last().expect("validated pipe points").mass_flow_kg_s,
+    ]
+}
+
+pub(super) fn flow_snapshot(
+    network: &Network,
+    state: &TransientState,
+    hydraulic: &SteadyResult,
+    options: &SolverOptions,
+    flow_ref: f64,
+) -> TransportFlows {
+    let element_ports_kg_s = network
+        .elements
+        .iter()
+        .map(|element| {
+            let id = &element.link().id;
+            let inlet = hydraulic.mass_flow_kg_s[id];
+            let ports = if let Some(points) = state.pipes.get(id) {
+                pipe_ports(points)
+            } else if let Some(station) = hydraulic.compressor_stations.get(id) {
+                [inlet, station.m_out_kg_s]
+            } else {
+                [inlet; 2]
+            };
+            (id.clone(), ports)
+        })
+        .collect();
+    let fuel_kg_s = network
+        .elements
+        .iter()
+        .filter_map(|element| {
+            let link = element.link();
+            let station = hydraulic.compressor_stations.get(&link.id)?;
+            (station.fuel_kg_s > 0.0).then(|| {
+                (
+                    link.id.clone(),
+                    FuelWithdrawal {
+                        node_id: station
+                            .fuel_node_id
+                            .clone()
+                            .unwrap_or_else(|| link.from.clone()),
+                        mass_flow_kg_s: station.fuel_kg_s,
+                    },
+                )
+            })
+        })
+        .collect();
+    let relative_mass_balance_tolerance = options.continuity_tolerance;
+    TransportFlows {
+        element_ports_kg_s,
+        external_kg_s: hydraulic.net_injection_kg_s.clone(),
+        fuel_kg_s,
+        relative_mass_balance_tolerance,
+        absolute_mass_balance_tolerance_kg_s: flow_ref * relative_mass_balance_tolerance * 1e-3,
+    }
+}
+
+pub(super) fn initialize(
+    network: &Network,
+    state: &TransientState,
+    stationary: &SteadyResult,
+    options: &SolverOptions,
+) -> Result<TransientQualityState, String> {
+    let base = stationary.closure.composition;
+    let columns = network
+        .elements
+        .iter()
+        .filter(|element| matches!(element, Element::Pipe { .. }))
+        .map(|element| {
+            let id = &element.link().id;
+            let mixture = stationary
+                .quality
+                .as_ref()
+                .map_or(base, |quality| quality.element_composition[id]);
+            BatchColumn::uniform(cell_stocks(state, element)?.iter().sum(), mixture)
+                .map(|column| (id.clone(), column))
+        })
+        .collect::<Result<_, _>>()?;
+    let nodes = network
+        .nodes
+        .iter()
+        .map(|node| {
+            let mixture = stationary.quality.as_ref().map_or(base, |quality| {
+                quality.node_properties[&node.id].composition
+            });
+            (node.id.clone(), mixture)
+        })
+        .collect();
+    let pipe_linepack_error_kg = network
+        .elements
+        .iter()
+        .filter(|element| matches!(element, Element::Pipe { .. }))
+        .map(|element| (element.link().id.clone(), 0.0))
+        .collect();
+    Ok(TransientQualityState {
+        transport: TransportState::new(network, columns, nodes)?,
+        pipe_linepack_error_kg,
+        flows: flow_snapshot(
+            network,
+            state,
+            stationary,
+            options,
+            stationary
+                .net_injection_kg_s
+                .values()
+                .map(|q| q.abs())
+                .fold(1.0, f64::max),
+        ),
+    })
+}
+
+pub(super) fn advance(
+    state: &mut TransientState,
+    network: &Network,
+    previous: &TransientQualityState,
+    config: &SteadyConfig<'_>,
+    flows: TransportFlows,
+    forcing: TransportQuadrature<'_>,
+) -> Result<TransientQualityResult, String> {
+    let mut transport = previous.transport.clone();
+    let recipes = forcing.recipes;
+    let mut stages = forcing
+        .auxiliary
+        .iter()
+        .copied()
+        .chain([(forcing.final_seconds, &flows)]);
+    let (seconds, first) = stages.next().expect("final quadrature term");
+    let mut balance = transport.advance(first, recipes, seconds)?;
+    for (seconds, flow) in stages {
+        balance.accumulate(transport.advance(flow, recipes, seconds)?);
+    }
+    let pipe_linepack_error_kg: BTreeMap<_, _> = network
+        .elements
+        .iter()
+        .filter(|element| matches!(element, Element::Pipe { .. }))
+        .map(|pipe| {
+            let id = &pipe.link().id;
+            let stocks = cell_stocks(state, pipe)?;
+            let previous_stocks = cell_stocks(forcing.initial, pipe)?;
+            let linepack = stocks.iter().sum::<f64>();
+            let previous_linepack = previous_stocks.iter().sum::<f64>();
+            let current_mass = transport.columns()[id].mass_kg();
+            let previous_mass = previous.transport.columns()[id].mass_kg();
+            let mismatch = current_mass - linepack;
+            let prior_mismatch = previous_mass - previous_linepack;
+            let roundoff = 64.0 * f64::EPSILON
+                * (linepack.max(previous_linepack))
+                * stocks.len() as f64;
+            let tolerance = roundoff + forcing.cell_residual_kg * stocks.len() as f64;
+            if !mismatch.is_finite() || (mismatch - prior_mismatch).abs() > tolerance {
+                return Err(format!("{id}: parcel mass differs from hydraulic linepack by {mismatch} kg (prior {prior_mismatch} kg, step tolerance {tolerance} kg)"));
+            }
+            Ok((id.clone(), mismatch))
+        })
+        .collect::<Result<_, String>>()?;
+    let input = config.quality.expect("quality input");
+    let node_properties = node_properties(input, config, transport.nodes());
+    state.quality = Some(TransientQualityState {
+        transport,
+        flows,
+        pipe_linepack_error_kg: pipe_linepack_error_kg.clone(),
+    });
+    Ok(TransientQualityResult {
+        balance,
+        node_properties,
+        pipe_linepack_error_kg,
+    })
+}
+
+pub(super) struct TransportQuadrature<'a> {
+    pub initial: &'a TransientState,
+    pub auxiliary: &'a [(f64, &'a TransportFlows)],
+    pub final_seconds: f64,
+    pub cell_residual_kg: f64,
+    pub recipes: &'a BTreeMap<String, Composition>,
+}
+
+fn node_properties(
+    input: &QualityInput,
+    config: &SteadyConfig<'_>,
+    nodes: &BTreeMap<String, Composition>,
+) -> BTreeMap<String, NodeQuality> {
+    nodes
+        .iter()
+        .map(|(id, &composition)| {
+            let values = calorific::calculate(
+                &composition,
+                input.combustion_temperature,
+                input.metering_temperature,
+            );
+            (
+                id.clone(),
+                NodeQuality {
+                    composition,
+                    temperature_k: config.temperature,
+                    hydrogen_mole_fraction: composition.fraction(Component::Hydrogen),
+                    pcs_j_mol: values.gross_j_mol,
+                    pcs_j_kg: values.gross_j_kg,
+                    pcs_j_m3: values.volume.map(|v| v.gross_j_m3),
+                    gross_wobbe_j_m3: values.volume.map(|v| v.gross_wobbe_j_m3),
+                    relative_density: values.volume.map(|v| v.relative_density),
+                },
+            )
+        })
+        .collect()
+}

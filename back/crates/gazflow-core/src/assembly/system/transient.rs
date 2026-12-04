@@ -23,10 +23,11 @@ use crate::{
 use super::{Cell, Evaluation, Law, Point, System};
 
 #[derive(Clone, Copy)]
-pub(super) struct TransientPreparation {
+pub(super) struct TransientPreparation<'a> {
     pub previous_pressure_ref: f64,
     pub quasi_steady_below_m: Option<f64>,
     pub convective: bool,
+    pub quality: Option<&'a crate::transient::quality::GasField<'a>>,
 }
 
 pub(super) struct BoxLayout {
@@ -54,7 +55,7 @@ impl BoxLayout {
         network: &Network,
         columns: (&mut Vec<String>, &mut Vec<String>),
         pressure_count: usize,
-        preparation: TransientPreparation,
+        preparation: TransientPreparation<'_>,
     ) -> Self {
         let (labels, unknowns) = columns;
         let mut storage: Vec<_> = (0..cells.len()).map(|_| None).collect();
@@ -163,13 +164,14 @@ impl BoxCell {
                 cell.local_index + 1
             )
         };
+        let gas = system.gas_at(cell.element, cell.local_index);
         // Build derivatives of the normalized rows in the local four-column stencil.
         if derivatives {
             let seed = input.map(Dual::<4>::from_f64);
             let dual: [Dual<4>; 4] = std::array::from_fn(|i| seed[i] + Dual::variable(0.0, i));
             let ports = scaled_ports(dual, system.pressure_ref, system.flow_ref);
             let result =
-                box_with_forcing(pipe, ports, forcing, &system.gas, self.model).map_err(compute)?;
+                box_with_forcing(pipe, ports, forcing, gas, self.model).map_err(compute)?;
             evaluation.throughflow[self.rows[1]] = result.continuity_scale_kg_s / system.flow_ref;
             evaluation.dynamic_throughflow[self.rows[1]] =
                 result.dynamic_scale_kg_s / system.flow_ref;
@@ -193,7 +195,7 @@ impl BoxCell {
                 pipe,
                 scaled_ports(input, system.pressure_ref, system.flow_ref),
                 forcing,
-                &system.gas,
+                gas,
                 self.model,
             )
             .map_err(compute)?;
@@ -272,7 +274,7 @@ impl System<'_> {
                                 mass_flow_kg_s: old_state.mass_flow_kg_s,
                             },
                             old_state,
-                            &self.gas,
+                            self.gas_at(*element, local),
                             box_cell.model,
                         )
                         .map_err(|error| format!("{id}[{}]: {error}", local + 1))?;
@@ -359,8 +361,13 @@ impl System<'_> {
                     cell.local_index + 1
                 )
             };
-            let minimum = inverse_cfl_bound_seconds(pipe, ports, &self.gas, box_cell.model)
-                .map_err(|error| format!("{}: {error}", name()))?;
+            let minimum = inverse_cfl_bound_seconds(
+                pipe,
+                ports,
+                self.gas_at(cell.element, cell.local_index),
+                box_cell.model,
+            )
+            .map_err(|error| format!("{}: {error}", name()))?;
             if minimum > 0.0 && worst.as_ref().is_none_or(|(last, _)| minimum > *last) {
                 worst = Some((minimum, name()));
             }
@@ -396,15 +403,19 @@ impl System<'_> {
             let id = &self.network.elements[*edge].link().id;
             for (index, pair) in range.clone().zip(previous.pipes[id].windows(2)) {
                 let cell = &self.cells[index];
-                for (port, point) in [cell.from, cell.to].into_iter().zip(pair) {
+                for ((port, point), stored_density) in [cell.from, cell.to]
+                    .into_iter()
+                    .zip(pair)
+                    .zip(previous.cell_densities(id, cell.local_index, pair))
+                {
                     let expected = self.pressure(port, seed) * self.pressure_ref;
                     pressure = pressure.max(relative(expected, point.pressure_pa_abs));
                     let expected = self
-                        .gas
+                        .gas_at(*edge, cell.local_index)
                         .density(point.pressure_pa_abs)
                         .map_err(|error| format!("{id}: {error}"))?
                         .0;
-                    density = density.max(relative(expected, point.density_kg_m3));
+                    density = density.max(relative(expected, stored_density));
                 }
             }
         }
@@ -458,7 +469,7 @@ impl System<'_> {
             for ((index, pair), position) in range.clone().zip(points.windows(2)).zip(0..) {
                 let [first, second] = [pair[0], pair[1]];
                 let [left, right] = [first.pressure_pa_abs, second.pressure_pa_abs];
-                let densities = [first.density_kg_m3, second.density_kg_m3];
+                let densities = previous.cell_densities(id, position, pair);
                 let flows = [first.mass_flow_kg_s, second.mass_flow_kg_s];
                 if ![left, right]
                     .into_iter()
@@ -504,6 +515,7 @@ impl System<'_> {
     ) -> Result<(TransientState, f64, f64), String> {
         let layout = self.transient.as_ref().expect("transient system");
         let mut pipes: BTreeMap<String, Vec<PipePointState>> = BTreeMap::new();
+        let mut pipe_cell_density_kg_m3 = BTreeMap::new();
         let mut total = 0.0;
         let mut change = 0.0;
         for (element, range) in &self.cell_ranges {
@@ -512,27 +524,31 @@ impl System<'_> {
             }
             let id = &self.network.elements[*element].link().id;
             let mut points = Vec::with_capacity(range.len() + 1);
-            let at = |point, column| -> Result<_, String> {
-                let pressure_pa_abs = self.pressure(point, state) * self.pressure_ref;
-                let density_kg_m3 = self
-                    .gas
-                    .density(pressure_pa_abs)
-                    .map_err(|error| format!("{id}: {error}"))?
-                    .0;
-                Ok(PipePointState {
-                    pressure_pa_abs,
-                    density_kg_m3,
-                    mass_flow_kg_s: state[column] * self.flow_ref,
-                })
-            };
+            let mut cell_densities = Vec::new();
             for index in range.clone() {
                 let cell = &self.cells[index];
                 let Law::Pipe(pipe) = &cell.law else {
                     unreachable!("pipe box");
                 };
                 let layout = layout.cells[index].as_ref().expect("prepared box");
-                let first = if let Some(last) = points.last() {
-                    *last
+                let gas = self.gas_at(*element, cell.local_index);
+                let at = |point, column: usize| -> Result<_, String> {
+                    let pressure_pa_abs = self.pressure(point, state) * self.pressure_ref;
+                    let density_kg_m3 = gas
+                        .density(pressure_pa_abs)
+                        .map_err(|error| format!("{id}: {error}"))?
+                        .0;
+                    Ok(PipePointState {
+                        pressure_pa_abs,
+                        density_kg_m3,
+                        mass_flow_kg_s: state[column] * self.flow_ref,
+                    })
+                };
+                let first = if self.node_composition.is_none() {
+                    points
+                        .last()
+                        .copied()
+                        .map_or_else(|| at(cell.from, layout.rows[0]), Ok)?
                 } else {
                     at(cell.from, layout.rows[0])?
                 };
@@ -545,6 +561,9 @@ impl System<'_> {
                     density_kg_m3: [first.density_kg_m3, second.density_kg_m3],
                     mass_flow_kg_s: [first.mass_flow_kg_s, second.mass_flow_kg_s],
                 };
+                if self.node_composition.is_some() {
+                    cell_densities.push(current.density_kg_m3);
+                }
                 let past = old[layout.old_index];
                 total += linepack(pipe, current)?;
                 // Sum each density difference before applying the half-volume.
@@ -555,6 +574,9 @@ impl System<'_> {
                         + (current.density_kg_m3[1] - past.density_kg_m3[1]));
             }
             pipes.insert(id.clone(), points);
+            if !cell_densities.is_empty() {
+                pipe_cell_density_kg_m3.insert(id.clone(), cell_densities);
+            }
         }
         if !total.is_finite() || !change.is_finite() {
             return Err("nonfinite network linepack".into());
@@ -567,6 +589,8 @@ impl System<'_> {
                 cumulative_boundary_mass_kg: 0.0,
                 cumulative_balance_error_kg: 0.0,
                 pipes,
+                pipe_cell_density_kg_m3,
+                quality: None,
             },
             total,
             change,

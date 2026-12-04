@@ -72,11 +72,28 @@ pub fn simulate(
             .then_some(link.id.as_str())
         })
         .collect();
+    let stepper = TransientStepper::new(network, config);
+    let lagged_quality = if let Some(quality) = &initial.quality {
+        let reference = config.hydraulic.composition;
+        let recipes = stepper.recipes(&initial_conditions, &stamp)?;
+        recipes
+            .values()
+            .chain(quality.transport.nodes().values())
+            .any(|x| x != reference)
+            || quality.transport.columns().values().any(|column| {
+                column
+                    .parcels()
+                    .any(|batch| &batch.composition != reference)
+            })
+    } else {
+        false
+    };
     let mut study = ScheduledStepper {
-        stepper: TransientStepper::new(network, config),
+        stepper,
         schedule,
         stamp: &stamp,
         controls,
+        lagged_quality,
         algebraic_momentum,
     };
     let mut samples: Vec<TimedSample> = Vec::new();
@@ -164,7 +181,9 @@ pub fn simulate(
             let trial = study.trial(time, end, previous, method, restart);
             match trial {
                 Ok(Trial::Accepted(values, error)) => {
-                    let growth = error.map_or(1.0, |error| resize_factor(error, method, controls));
+                    let growth = error.map_or(1.0, |error| {
+                        resize_factor(error, method, lagged_quality, controls)
+                    });
                     proposed = (seconds * growth).min(controls.max_seconds);
                     if !controls.adaptive && !restart {
                         proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
@@ -189,7 +208,7 @@ pub fn simulate(
                     rejected_steps += 1;
                     let smaller = fit_interval(
                         remaining,
-                        seconds * resize_factor(error, method, controls),
+                        seconds * resize_factor(error, method, lagged_quality, controls),
                         limits,
                         physical_minimum,
                     )
@@ -255,15 +274,16 @@ fn fit_interval(
     }
 }
 
-fn resize_factor(error: f64, method: Integrator, controls: StepControl) -> f64 {
-    let exponent = -1.0 / (order(method) + 1.0);
+fn resize_factor(error: f64, method: Integrator, quality: bool, controls: StepControl) -> f64 {
+    let exponent = -1.0 / (order(method, quality) + 1.0);
     (0.9 * error.powf(exponent)).clamp(controls.max_step_ratio.recip(), controls.max_step_ratio)
 }
 
-fn order(method: Integrator) -> f64 {
-    match method {
-        Integrator::ImplicitEuler => 1.0,
-        Integrator::TrBdf2 => 2.0,
+fn order(method: Integrator, quality: bool) -> f64 {
+    match (method, quality) {
+        (Integrator::TrBdf2, false) => 2.0,
+        // The lagged composition coupling brings the coupled method to order one.
+        _ => 1.0,
     }
 }
 
@@ -278,6 +298,7 @@ struct ScheduledStepper<'a, 'study> {
     schedule: &'a BoundarySchedule,
     stamp: &'a ModelStamp,
     controls: StepControl,
+    lagged_quality: bool,
     algebraic_momentum: BTreeSet<&'a str>,
 }
 
@@ -308,9 +329,15 @@ impl ScheduledStepper<'_, '_> {
             &second.state,
             self.controls,
             &self.algebraic_momentum,
-        ) / (2_f64.powf(order(method)) - 1.0);
+        ) / (2_f64.powf(order(method, self.lagged_quality)) - 1.0);
         if error > 1.0 {
             return Ok(Trial::Rejected(error));
+        }
+        if let Some((mut initial, final_quality)) = first.quality.zip(second.quality.as_mut()) {
+            initial
+                .balance
+                .accumulate(std::mem::take(&mut final_quality.balance));
+            final_quality.balance = initial.balance;
         }
         second.linepack_change_kg += first.linepack_change_kg;
         second.net_boundary_mass_kg += first.net_boundary_mass_kg;
@@ -372,16 +399,18 @@ fn error_estimate(
     };
     let mut max_error: f64 = 0.0;
     for (id, points) in &full.pipes {
-        for (a, b) in points.windows(2).zip(halves.pipes[id].windows(2)) {
-            let density = |points: &[super::PipePointState]| {
-                0.5 * (points[0].density_kg_m3 + points[1].density_kg_m3)
-            };
+        for (index, (a, b)) in points
+            .windows(2)
+            .zip(halves.pipes[id].windows(2))
+            .enumerate()
+        {
+            let density = |[left, right]: [f64; 2]| 0.5 * (left + right);
             let flow = |points: &[super::PipePointState]| {
                 0.5 * (points[0].mass_flow_kg_s + points[1].mass_flow_kg_s)
             };
             max_error = max_error.max(scaled_error(
-                density(a),
-                density(b),
+                density(full.cell_densities(id, index, a)),
+                density(halves.cell_densities(id, index, b)),
                 control.absolute_density_kg_m3,
             ));
             if !algebraic_momentum.contains(id.as_str()) {

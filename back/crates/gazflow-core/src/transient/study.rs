@@ -15,6 +15,7 @@ use crate::{
     },
     network::{Element, Network, SimulationConditions},
     options::Integrator,
+    quality::transport::TransportFlows,
     result::{ConvergenceReport, ModelStamp, Solution, SolveError},
     steady::{
         self, SteadyConfig, SteadyResult,
@@ -26,6 +27,7 @@ use super::{
     integrator::{IMPLICIT_WEIGHT, StageScheme, tr_bdf2_mass_weights},
     mesh::PipeMesh,
     pipe::PipeForcing,
+    quality::{self, GasField, TransientQualityResult, TransientQualityState, TransportQuadrature},
 };
 
 /// Hydraulic closures shared with the stationary study and the optional short-pipe reduction.
@@ -78,12 +80,33 @@ pub struct TransientState {
     pub pressure_pa_abs: BTreeMap<String, f64>,
     pub pipes: BTreeMap<String, Vec<PipePointState>>,
     pub element_inlet_flow_kg_s: BTreeMap<String, f64>,
+    /// Cell-side density pairs. At a shared pressure point, adjacent mixtures can have distinct densities.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pipe_cell_density_kg_m3: BTreeMap<String, Vec<[f64; 2]>>,
+    /// Conservative parcel and transport history, when gas quality is tracked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<TransientQualityState>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub modes: Option<ModeSnapshot>,
     #[serde(default)]
     pub cumulative_boundary_mass_kg: f64,
     #[serde(default)]
     pub cumulative_balance_error_kg: f64,
+}
+
+impl TransientState {
+    pub(crate) fn cell_densities(
+        &self,
+        id: &str,
+        cell: usize,
+        points: &[PipePointState],
+    ) -> [f64; 2] {
+        self.pipe_cell_density_kg_m3
+            .get(id)
+            .and_then(|values| values.get(cell))
+            .copied()
+            .unwrap_or_else(|| [points[0].density_kg_m3, points[1].density_kg_m3])
+    }
 }
 
 /// Residual summary over all pipe continuity rows of the accepted method stages.
@@ -113,6 +136,8 @@ pub struct TransientResult {
     pub cell_balance: CellBalance,
     pub numeric_factorizations: u32,
     pub inverse_cfl: Option<InverseCourantFloor>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quality: Option<TransientQualityResult>,
 }
 
 pub(super) fn ill_posed(
@@ -145,6 +170,8 @@ pub(super) fn initial_equilibrium(
     stamp: &ModelStamp,
 ) -> Result<InitialEquilibrium, SolveError> {
     let report_error = |reason| ill_posed(stamp, reason, vec![]);
+    validate_config(config, stamp, stamp.model_options().quality)?;
+    let quality = quality::field(network, &config.hydraulic, state).map_err(report_error)?;
     let topology = structure::build_transient(network, conditions)
         .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
     let system = System::prepare_transient(
@@ -154,6 +181,7 @@ pub(super) fn initial_equilibrium(
         stamp.model_options(),
         conditions,
         state,
+        quality.as_ref(),
     )
     .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
     let (seed, old) = system.transient_seed(state).map_err(report_error)?;
@@ -200,10 +228,15 @@ pub fn initial_state(
     network
         .validate_fields()
         .map_err(|error| ill_posed(stamp, &error, vec![error.object.clone()]))?;
-    config
-        .hydraulic
-        .validate(stamp.model_options(), stamp.eos_evaluation())
-        .map_err(|error| ill_posed(stamp, error, vec![]))?;
+    let track_quality = config.hydraulic.quality.is_some();
+    if stamp.model_options().quality && !track_quality {
+        return Err(ill_posed(
+            stamp,
+            "a stationary quality result requires transient quality inputs",
+            vec![],
+        ));
+    }
+    validate_config(config, stamp, track_quality)?;
     let mut gas = IsothermalGas::new(
         config.hydraulic.eos,
         config.hydraulic.composition,
@@ -220,6 +253,7 @@ pub fn initial_state(
         .map(|node| (&node.id, node.elevation_m))
         .collect();
     let mut pipes = BTreeMap::new();
+    let mut pipe_cell_density_kg_m3 = BTreeMap::new();
     for element in &network.elements {
         let Element::Pipe { link, length_m, .. } = element else {
             continue;
@@ -251,6 +285,16 @@ pub fn initial_state(
         if inside.len() + 2 != mesh.point_count() {
             return Err(report_error("stationary and transient pipe meshes differ"));
         }
+        let local = track_quality
+            .then(|| quality::stationary_pipe_mixture(&config.hydraulic, stationary, &link.id))
+            .transpose()
+            .map_err(|why| ill_posed(stamp, why, vec![link.id.clone()]))?;
+        let local_gas = local
+            .as_ref()
+            .map(|local| quality::initial_pipe_gas(&config.hydraulic, local))
+            .transpose()
+            .map_err(|why| ill_posed(stamp, why, vec![link.id.clone()]))?;
+        let gas = local_gas.as_ref().unwrap_or(&gas);
         let points = std::iter::once(from)
             .chain(inside.iter().copied())
             .chain(std::iter::once(to))
@@ -266,16 +310,34 @@ pub fn initial_state(
                 })
             })
             .collect::<Result<Vec<_>, SolveError>>()?;
+        if track_quality {
+            pipe_cell_density_kg_m3.insert(
+                link.id.clone(),
+                points
+                    .windows(2)
+                    .map(|p| [p[0].density_kg_m3, p[1].density_kg_m3])
+                    .collect(),
+            );
+        }
         pipes.insert(link.id.clone(), points);
     }
-    Ok(TransientState {
+    let mut state = TransientState {
         pressure_pa_abs: stationary.pressure_pa_abs.clone(),
         pipes,
         element_inlet_flow_kg_s: stationary.mass_flow_kg_s.clone(),
         modes: Some(ModeSnapshot::from_hydraulics(stationary)),
         cumulative_boundary_mass_kg: 0.0,
         cumulative_balance_error_kg: 0.0,
-    })
+        pipe_cell_density_kg_m3,
+        quality: None,
+    };
+    if track_quality {
+        state.quality = Some(
+            quality::initialize(network, &state, stationary, stamp.solver_options())
+                .map_err(|why| ill_posed(stamp, why, vec![]))?,
+        );
+    }
+    Ok(state)
 }
 
 /// Advances a succession of steps on one network while reusing compatible sparse factors.
@@ -314,9 +376,31 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             seconds,
             &stamp,
         )?;
-        let stage = self.solve_stage(conditions, previous, seconds, StageScheme::Euler, &stamp)?;
+        let error = |why| ill_posed(&stamp, why, vec![]);
+        let gas = quality::field(self.network, &self.config.hydraulic, previous).map_err(error)?;
+        let recipes = self.recipes(conditions, &stamp)?;
+        let mut stage = self.solve_stage(
+            conditions,
+            previous,
+            seconds,
+            StageScheme::Euler,
+            &stamp,
+            gas.as_ref(),
+        )?;
         let net_boundary_mass = seconds * stage.boundary_flow;
-        finish(stage, previous, net_boundary_mass, stamp)
+        let residual = seconds * stage.balances.max_error_kg_s;
+        let quality = self.transport(
+            &mut stage,
+            &stamp,
+            TransportQuadrature {
+                initial: previous,
+                auxiliary: &[],
+                final_seconds: seconds,
+                cell_residual_kg: residual,
+                recipes: &recipes,
+            },
+        )?;
+        finish(stage, previous, net_boundary_mass, quality, stamp)
     }
 
     /// Advances one TR-BDF2 step. The intermediate conditions are at `t + γ Δt`.
@@ -336,6 +420,9 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
                 vec![],
             ));
         }
+        let error = |why| ill_posed(&stamp, why, vec![]);
+        let gas = quality::field(self.network, &self.config.hydraulic, previous).map_err(error)?;
+        let recipes = self.recipes(final_conditions, &stamp)?;
         let stage_seconds = IMPLICIT_WEIGHT * seconds;
         let intermediate = self.solve_stage(
             intermediate_conditions,
@@ -343,6 +430,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             stage_seconds,
             StageScheme::Trapezoidal,
             &stamp,
+            gas.as_ref(),
         )?;
         let mut last = self.solve_stage(
             final_conditions,
@@ -350,6 +438,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             stage_seconds,
             StageScheme::Bdf { initial: previous },
             &stamp,
+            gas.as_ref(),
         )?;
         let previous_boundary: f64 = previous
             .pipes
@@ -368,6 +457,30 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             * (weights[0] * previous_boundary
                 + weights[1] * intermediate.boundary_flow
                 + weights[2] * last.boundary_flow);
+        let auxiliary = previous
+            .quality
+            .as_ref()
+            .zip(intermediate.quality_flows.as_ref())
+            .map(|(start, middle)| {
+                [
+                    (weights[0] * seconds, &start.flows),
+                    (weights[1] * seconds, middle),
+                ]
+            });
+        let residual = seconds
+            * (weights[0] * intermediate.balances.max_error_kg_s
+                + weights[2] * last.balances.max_error_kg_s);
+        let quality = self.transport(
+            &mut last,
+            &stamp,
+            TransportQuadrature {
+                initial: previous,
+                auxiliary: auxiliary.as_ref().map_or(&[], |terms| terms.as_slice()),
+                final_seconds: weights[2] * seconds,
+                cell_residual_kg: residual,
+                recipes: &recipes,
+            },
+        )?;
         last.change += intermediate.change;
         last.report.iterations = last
             .report
@@ -382,7 +495,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             .balances
             .max_relative_to_dynamic_terms
             .max(intermediate.balances.max_relative_to_dynamic_terms);
-        finish(last, previous, net_boundary_mass, stamp)
+        finish(last, previous, net_boundary_mass, quality, stamp)
     }
 }
 
@@ -445,11 +558,44 @@ fn validate_step(
     {
         return Err(ill_posed(stamp, "invalid cumulative mass history", vec![]));
     }
+    validate_config(config, stamp, stamp.model_options().quality)
+}
+
+fn validate_config(
+    config: &TransientConfig<'_>,
+    stamp: &ModelStamp,
+    quality: bool,
+) -> Result<(), SolveError> {
     let mut options = *stamp.model_options();
     options.convective_term = false;
+    options.quality = quality;
+    if !quality {
+        return config
+            .hydraulic
+            .validate(&options, stamp.eos_evaluation())
+            .map_err(|why| ill_posed(stamp, why, vec![]));
+    }
+    if options.thermal || config.hydraulic.thermal.is_some() {
+        return Err(ill_posed(
+            stamp,
+            "this solve requires isothermal inputs",
+            vec![],
+        ));
+    }
+    if config
+        .hydraulic
+        .quality
+        .is_some_and(|input| !input.energy_withdrawal_w.is_empty())
+    {
+        return Err(ill_posed(
+            stamp,
+            "transient gas quality requires mass-based boundaries",
+            vec![],
+        ));
+    }
     config
         .hydraulic
-        .validate(&options, stamp.eos_evaluation())
+        .validate_steady(&options, stamp.eos_evaluation())
         .map_err(|error| ill_posed(stamp, error, vec![]))
 }
 
@@ -463,9 +609,58 @@ struct AcceptedStage {
     linepack: f64,
     change: f64,
     boundary_flow: f64,
+    quality_flows: Option<TransportFlows>,
 }
 
 impl TransientStepper<'_, '_> {
+    pub(super) fn recipes(
+        &self,
+        conditions: &SimulationConditions,
+        stamp: &ModelStamp,
+    ) -> Result<BTreeMap<String, crate::gas::composition::Composition>, SolveError> {
+        let Some(input) = self.config.hydraulic.quality else {
+            return Ok(BTreeMap::new());
+        };
+        let mut recipes = input
+            .sources(self.network, conditions)
+            .map_err(|why| ill_posed(stamp, why, vec![]))?;
+        for node in &self.network.nodes {
+            recipes
+                .entry(node.id.clone())
+                .or_insert(*self.config.hydraulic.composition);
+        }
+        Ok(recipes)
+    }
+
+    fn transport(
+        &self,
+        stage: &mut AcceptedStage,
+        stamp: &ModelStamp,
+        forcing: TransportQuadrature<'_>,
+    ) -> Result<Option<TransientQualityResult>, SolveError> {
+        let Some(previous) = &forcing.initial.quality else {
+            return Ok(None);
+        };
+        let flows = stage
+            .quality_flows
+            .take()
+            .expect("quality stage flow history");
+        quality::advance(
+            &mut stage.state,
+            self.network,
+            previous,
+            &self.config.hydraulic,
+            flows,
+            forcing,
+        )
+        .map(Some)
+        .map_err(|reason| SolveError::NotConverged {
+            reason,
+            report: stage.report.clone(),
+            model_stamp: Box::new(stamp.clone()),
+        })
+    }
+
     fn solve_stage(
         &mut self,
         conditions: &SimulationConditions,
@@ -473,6 +668,7 @@ impl TransientStepper<'_, '_> {
         seconds: f64,
         scheme: StageScheme<'_>,
         stamp: &ModelStamp,
+        quality: Option<&GasField<'_>>,
     ) -> Result<AcceptedStage, SolveError> {
         let report_error = |reason| ill_posed(stamp, reason, vec![]);
         let topology = structure::build_transient(self.network, conditions)
@@ -484,6 +680,7 @@ impl TransientStepper<'_, '_> {
             stamp.model_options(),
             conditions,
             previous,
+            quality,
         )
         .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
         let (seed, historical) = system.transient_seed(previous).map_err(report_error)?;
@@ -557,6 +754,15 @@ impl TransientStepper<'_, '_> {
         if !boundary_flow.is_finite() {
             return Err(failure("nonfinite net boundary flow".into()));
         }
+        let quality_flows = quality.map(|_| {
+            quality::flow_snapshot(
+                self.network,
+                &state,
+                &hydraulics,
+                stamp.solver_options(),
+                system.flow_ref,
+            )
+        });
         Ok(AcceptedStage {
             state,
             hydraulics,
@@ -567,6 +773,7 @@ impl TransientStepper<'_, '_> {
             linepack,
             change,
             boundary_flow,
+            quality_flows,
         })
     }
 }
@@ -575,6 +782,7 @@ fn finish(
     stage: AcceptedStage,
     previous: &TransientState,
     net_boundary_mass_kg: f64,
+    quality: Option<TransientQualityResult>,
     stamp: ModelStamp,
 ) -> Result<Solution<TransientResult>, SolveError> {
     let mut state = stage.state;
@@ -609,6 +817,7 @@ fn finish(
         cell_balance: stage.balances,
         numeric_factorizations: stage.numeric_factorizations,
         inverse_cfl: stage.inverse_cfl,
+        quality,
     };
     Solution::checked(values, stamp, stage.report)
 }

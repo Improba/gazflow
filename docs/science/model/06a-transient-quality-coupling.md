@@ -1,0 +1,73 @@
+# Couplage hydraulique de la qualité transitoire
+
+Le maillage hydraulique décrit une conduite par les pressions et débits de
+ses points. La file de lots suit la matière le long de la conduite, dans
+son orientation déclarée et en coordonnée de masse. Sur chaque maille,
+le solveur calcule la composition moyenne en intégrant les concentrations
+molaires des lots entre ses deux bornes de masse. Pour la maille `j`,
+l'intervalle de masse commence à la somme des stocks hydrauliques des
+mailles précédentes. Les bornes sont ramenées à la masse totale de la
+file pour tenir compte de l'écart de résolution déclaré. Cette mise à
+l'échelle des bornes ne modifie aucun lot.
+
+## Composition et stocks hydrauliques
+
+Les deux étages d'un pas TR-BDF2 emploient la même composition de maille
+tirée du dernier état accepté. L'Euler implicite utilise le même décalage
+d'un pas. Les densités et coefficients de la loi de conduite viennent de
+cette composition, de la température isotherme et de l'équation d'état
+sélectionnée. Une table est utilisable si les compositions de maille
+appartiennent au simplexe de sources déclaré. Un élément algébrique utilise
+la composition du nœud amont selon le débit précédent.
+
+Sur une interface, deux mailles de compositions différentes ont une
+pression et un débit communs et chacune une masse volumique côté maille.
+Le stock hydraulique de la maille est
+`A Δx (ρ_gauche + ρ_droite) / 2`. Les deux densités sont conservées dans
+l'état sauvegardé. Le pas suivant conserve ces valeurs historiques dans
+son équation de continuité, même lorsqu'il emploie la nouvelle composition
+de la maille. Les masses volumiques associées aux points d'interface dans
+la vue `pipes` sont celles de la maille qui précède le point dans
+l'orientation de la conduite. `pipe_cell_density_kg_m3` fournit les deux
+valeurs de chaque maille.
+
+L'initialisation depuis une solution stationnaire reprend les compositions
+des conduites et des nœuds. Pour une solution stationnaire homogène, elle
+utilise la composition stationnaire pour tous les lots initiaux. Cela
+permet d'étudier un changement de recette à partir d'une conduite déjà
+en service. Pour les injections, une recette explicite prime sur la
+composition importée. À défaut, l'injection résolue reçoit la composition
+de référence du calcul. Les frontières transitoires sont spécifiées en
+débit massique ou en pression. Les nominations en énergie appartiennent
+au couplage stationnaire.
+
+## Quadrature conservative et pas adaptatif
+
+Euler transporte les lots avec les flux aux ports du schéma boîte en
+fin de pas pendant tout `Δt`. Pour TR-BDF2, avec
+`γ = 2 − √2`, `a = γ/2` et
+`β = −(1 − γ)²/[γ(2 − γ)]`, les flux aux trois états évalués sont
+appliqués dans l'ordre `t`, `t + γΔt` et `t + Δt`, pendant
+respectivement `(1 − β)aΔt`, `(1 − β)aΔt` et `aΔt`. Ces durées sont
+les poids de la quadrature de masse, en secondes. Elles conservent
+l'intégrale signée du flux d'extrémité de chaque conduite, y compris si
+le sens varie au cours du pas. Les mêmes poids s'appliquent aux flux
+des organes, aux frontières et au combustible. Les trois états d'évaluation
+sont des approximations des flux au cours du pas. Un épuisement non
+physique du stock lors de cette reconstruction conduit au rejet du pas.
+
+Le bilan de la file est comparé au stock hydraulique de chaque conduite.
+L'écart toléré provient du résidu de continuité des mailles et de
+l'arrondi flottant. L'écart signé figure dans le résultat et l'état de
+reprise. À la reprise, la file, les densités côté maille et les flux
+précédents sont contrôlés ensemble. Le bilan en moles cumule les
+injections, les soutirages et le combustible sur l'intervalle accepté.
+
+Le contrôleur compare l'hydraulique d'un pas entier et de deux demi-pas.
+Chaque demi-pas transporte ses propres lots et le deuxième suit la
+composition produite par le premier. Le résultat accepté cumule les
+deux bilans et conserve les lots du deuxième demi-pas. Le décalage de
+composition ramène l'ordre nominal du couplage à un, y compris avec
+TR-BDF2 hydraulique. Si les recettes et l'état initial sont uniformes,
+le contrôleur conserve l'ordre de la méthode hydraulique. Les essais rejetés n'affectent ni la file ni le bilan
+de l'état accepté. [Essais du couplage transitoire](../../../back/crates/gazflow-core/tests/transient_quality_coupling.rs)

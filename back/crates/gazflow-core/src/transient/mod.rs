@@ -3,11 +3,13 @@
 pub mod integrator;
 pub mod mesh;
 pub mod pipe;
+pub(crate) mod quality;
 
 mod schedule;
 mod step_control;
 mod study;
 
+pub use quality::{TransientQualityResult, TransientQualityState};
 pub use schedule::{BoundaryKnot, BoundarySchedule, ScheduleError, Transition};
 pub use step_control::{TimedSample, TransientSeries, simulate};
 pub use study::{
