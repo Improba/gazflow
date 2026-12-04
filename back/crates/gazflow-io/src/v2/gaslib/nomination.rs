@@ -23,6 +23,9 @@ use super::{
 #[derive(Clone, Debug, Serialize)]
 pub struct Nomination {
     pub id: String,
+    /// GasLib Scenario.xsd, scenarioProbabilityType: probability of occurrence in [0,1].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub probability: Option<f64>,
     pub boundaries: BTreeMap<String, BoundaryNomination>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub pipes: BTreeMap<String, PipeNomination>,
@@ -213,8 +216,12 @@ pub fn parse_nomination_with_options(
     let soil_temperature_k = optional(id, scenario, "soilTemperature", Quantity::Temperature)?
         .map(|value| temperature(id, "soilTemperature", value))
         .transpose()?;
+    let probability = optional(id, scenario, "scenarioProbability", Quantity::Ratio)?;
+    if probability.is_some_and(|p| !(0.0..=1.0).contains(&p)) {
+        return Err(ImportError::new(id, "scenarioProbability", "probability outside [0,1]"));
+    }
     for tag in &scenario.children {
-        if tag.name == "soilTemperature" {
+        if matches!(tag.name.as_str(), "soilTemperature" | "scenarioProbability") {
             continue;
         }
         if tag.name == "pipe" {
@@ -361,6 +368,7 @@ pub fn parse_nomination_with_options(
     }
     Ok(Nomination {
         id: id.into(),
+        probability,
         boundaries,
         pipes,
         soil_temperature_k,

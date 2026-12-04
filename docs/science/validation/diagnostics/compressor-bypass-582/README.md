@@ -19,3 +19,17 @@ Le même relevé distingue le débit brut de station et l'entrée utilisée pour
 ## Reproduction
 
 Dans une copie de `45037d4`, appliquer le patch, préparer le corpus GasLib-582 avec la nomination indiquée et monter un répertoire inscriptible sur `/evidence` dans le conteneur de calcul. Fixer `GAZFLOW_582_BENCH_OUT=/evidence/report.json`. Exécuter le bench nominal une première fois puis dans un second répertoire de résultats avec `AUDIT_EXTERNAL_BYPASSES=closed`. Le patch enregistre les attributs des branches, leurs pressions et leurs débits bruts dans `/evidence/iterate.json`. Les deux comparaisons utilisent la même compilation release.
+
+## Étude stationnaire v2 à commandes fixées
+
+Le [rapport v2](v2-fixed-commands.json) porte sur les 582 nœuds, les 609 branches et les débits de `nomination_mild_618` à l'échelle 1. La source 14 fixe la pression à sa borne supérieure de 86,01325 bar absolus. Sa nomination de 0 kg/s est conservée pour comparaison et son débit d'ancrage est libre. L'étude déclare le mélange Gaz H, GERG-2008 à 288,15 K et la masse volumique normale de la source 14 (0,82 kg/m³) pour les terminaux sans donnée propre. La probabilité du scénario est une métadonnée statistique. Elle ne pondère aucun débit.
+
+Les cinq stations reçoivent une consigne de refoulement de 55 bar absolus. Les stations 1 à 4 utilisent `config_1`, la station 5 utilise `config_2`. Les détendeurs disposant d'un by-pass déclaré sont placés en by-pass, les autres en service à 35 bar absolus. Les commandes choisies ici ne constituent pas une recherche de faisabilité de la nomination.
+
+| Variante | Statut | Diagnostic |
+|---|---|---|
+| Chemins externes ouverts | `ill_posed` | Les deux ports de la station 1 appartiennent au même groupe de pression contracté. |
+| Même étude, détendeur 1 fermé | `ill_posed` | Même conflit à la station 1. |
+| Détendeur 1 et cinq vannes externes fermés | `not_converged` | Échec de factorisation, puis limite d'itérations du pseudo-transitoire. Pire équation au dernier itéré : bilan de masse à `innode_10`. Résidu adimensionné 0,88894, déséquilibre relatif 1. |
+
+Aucun point de fonctionnement ni limite active n'est certifié dans ces trois essais. Pour reproduire le relevé, monter les fichiers GasLib-582 et le répertoire `Nominations-582-v2-20211129`, puis exécuter `cargo run --locked -p gazflow-io --example diagnose_gaslib582` dans le conteneur backend. Chaque variante porte ses propres empreintes de conditions.
