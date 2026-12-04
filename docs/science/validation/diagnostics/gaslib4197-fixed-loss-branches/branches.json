@@ -1,0 +1,3211 @@
+{
+  "network": "GasLib-4197",
+  "baseline_commit": "6a7853b",
+  "gaslib_net_sha256": "fc7b6837dd0ea2189df97f1c6b580299811ebae5f46f529a578ae016b6c694b1",
+  "gaslib_cs_sha256": "f52af22b29a790480f7ca8e291dd5de7f0f4bbed0094cf6e2e2c88d2b43ca338",
+  "full_case_certificate": {
+    "node": "sink_178",
+    "removed_last_link": "controlValve_28",
+    "prescribed_pressure_pa_abs": 6000000,
+    "max_pressure_pa_abs": 4701325
+  },
+  "component": {
+    "nodes": 776,
+    "links": 826,
+    "fixed_pressures": 1,
+    "fixed_withdrawals": 205
+  },
+  "normal_density_fallback_kg_m3": 0.7174442221,
+  "branch_bits_positive": [
+    "resistor_1",
+    "resistor_2",
+    "resistor_13",
+    "resistor_16",
+    "resistor_19",
+    "resistor_20"
+  ],
+  "pressures_bounds_pa_abs": {
+    "sink_7": [
+      2101325.0,
+      3631325.0
+    ],
+    "sink_8": [
+      2101325.0,
+      3631325.0
+    ],
+    "sink_42": [
+      2101325.0,
+      3629325.0
+    ],
+    "sink_672": [
+      1601325.0,
+      3629325.0
+    ],
+    "sink_673": [
+      2101325.0,
+      3631325.0
+    ],
+    "sink_674": [
+      2101325.0,
+      3631325.0
+    ],
+    "sink_675": [
+      2101325.0,
+      3701325.0
+    ],
+    "sink_677": [
+      2401325.0,
+      3629325.0
+    ],
+    "sink_678": [
+      2101325.0,
+      3631325.0
+    ],
+    "sink_679": [
+      2101325.0,
+      3631325.0
+    ],
+    "sink_680": [
+      2101325.0,
+      3631325.0
+    ]
+  },
+  "branches": [
+    {
+      "branch": 0,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.79718371e-16,
+      "max_mass_imbalance_kg_s": 5.169475958e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600339093,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660339093,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_20": -83016.95467
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 1,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.79718371e-16,
+      "max_mass_imbalance_kg_s": 5.169475958e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600339093,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660339093,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_20": -83016.95467
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 2,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.79718371e-16,
+      "max_mass_imbalance_kg_s": 5.169475958e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600339093,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660339093,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_20": -83016.95467
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 3,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.79718371e-16,
+      "max_mass_imbalance_kg_s": 5.169475958e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600339093,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660339093,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_20": -83016.95467
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 4,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.79718371e-16,
+      "max_mass_imbalance_kg_s": 5.169475958e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600339093,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660339093,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_20": -83016.95467
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 5,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.79718371e-16,
+      "max_mass_imbalance_kg_s": 5.169475958e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600339093,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660339093,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_20": -83016.95467
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 6,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.79718371e-16,
+      "max_mass_imbalance_kg_s": 5.169475958e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600339093,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660339093,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_20": -83016.95467
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 7,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.79718371e-16,
+      "max_mass_imbalance_kg_s": 5.169475958e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600339093,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660339093,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_20": -83016.95467
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 8,
+      "iterations": 6,
+      "max_scaled_equation_residual": 8.138391597e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600331679,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660331679,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_20": -83016.58397
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 9,
+      "iterations": 6,
+      "max_scaled_equation_residual": 8.138391597e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600331679,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660331679,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_20": -83016.58397
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 10,
+      "iterations": 6,
+      "max_scaled_equation_residual": 8.138391597e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600331679,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660331679,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_20": -83016.58397
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 11,
+      "iterations": 6,
+      "max_scaled_equation_residual": 8.138391597e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600331679,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660331679,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_20": -83016.58397
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 12,
+      "iterations": 6,
+      "max_scaled_equation_residual": 8.138391597e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600331679,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660331679,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_20": -83016.58397
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 13,
+      "iterations": 6,
+      "max_scaled_equation_residual": 8.138391597e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600331679,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660331679,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_20": -83016.58397
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 14,
+      "iterations": 6,
+      "max_scaled_equation_residual": 8.138391597e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600331679,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660331679,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_20": -83016.58397
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 15,
+      "iterations": 6,
+      "max_scaled_equation_residual": 8.138391597e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.600331679,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.660331679,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_20": -83016.58397
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 16,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.745178623e-16,
+      "max_mass_imbalance_kg_s": 1.776356839e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.5797862,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.6397862,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -978989.3101,
+        "resistor_20": -981989.3101
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 17,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.745178623e-16,
+      "max_mass_imbalance_kg_s": 1.776356839e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.5797862,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.6397862,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -978989.3101,
+        "resistor_20": -981989.3101
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 18,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.745178623e-16,
+      "max_mass_imbalance_kg_s": 1.776356839e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.5797862,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.6397862,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -978989.3101,
+        "resistor_20": -981989.3101
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 19,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.745178623e-16,
+      "max_mass_imbalance_kg_s": 1.776356839e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.5797862,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.6397862,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -978989.3101,
+        "resistor_20": -981989.3101
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 20,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.745178623e-16,
+      "max_mass_imbalance_kg_s": 1.776356839e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.5797862,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.6397862,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -978989.3101,
+        "resistor_20": -981989.3101
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 21,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.745178623e-16,
+      "max_mass_imbalance_kg_s": 1.776356839e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.5797862,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.6397862,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -978989.3101,
+        "resistor_20": -981989.3101
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 22,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.745178623e-16,
+      "max_mass_imbalance_kg_s": 1.776356839e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.5797862,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.6397862,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -978989.3101,
+        "resistor_20": -981989.3101
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 23,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.745178623e-16,
+      "max_mass_imbalance_kg_s": 1.776356839e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.5797862,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.6397862,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -978989.3101,
+        "resistor_20": -981989.3101
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 24,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.63984604e-16,
+      "max_mass_imbalance_kg_s": 1.33226763e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.74780388,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.80780388,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -987390.194,
+        "resistor_20": -990390.194
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 25,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.63984604e-16,
+      "max_mass_imbalance_kg_s": 1.33226763e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.74780388,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.80780388,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -987390.194,
+        "resistor_20": -990390.194
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 26,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.63984604e-16,
+      "max_mass_imbalance_kg_s": 1.33226763e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.74780388,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.80780388,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -987390.194,
+        "resistor_20": -990390.194
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 27,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.63984604e-16,
+      "max_mass_imbalance_kg_s": 1.33226763e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.74780388,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.80780388,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -987390.194,
+        "resistor_20": -990390.194
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 28,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.63984604e-16,
+      "max_mass_imbalance_kg_s": 1.33226763e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.74780388,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.80780388,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -987390.194,
+        "resistor_20": -990390.194
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 29,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.63984604e-16,
+      "max_mass_imbalance_kg_s": 1.33226763e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.74780388,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.80780388,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -987390.194,
+        "resistor_20": -990390.194
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 30,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.63984604e-16,
+      "max_mass_imbalance_kg_s": 1.33226763e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.74780388,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.80780388,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -987390.194,
+        "resistor_20": -990390.194
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 31,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.63984604e-16,
+      "max_mass_imbalance_kg_s": 1.33226763e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -19.74780388,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 19.80780388,
+          "pressure_drop_pa": -50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -987390.194,
+        "resistor_20": -990390.194
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 32,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.292274978e-16,
+      "max_mass_imbalance_kg_s": 8.881784197e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.72137243,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.66137243,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -786068.6215,
+        "resistor_20": -783068.6215
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 33,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.292274978e-16,
+      "max_mass_imbalance_kg_s": 8.881784197e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.72137243,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.66137243,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -786068.6215,
+        "resistor_20": -783068.6215
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 34,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.292274978e-16,
+      "max_mass_imbalance_kg_s": 8.881784197e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.72137243,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.66137243,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -786068.6215,
+        "resistor_20": -783068.6215
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 35,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.292274978e-16,
+      "max_mass_imbalance_kg_s": 8.881784197e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.72137243,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.66137243,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -786068.6215,
+        "resistor_20": -783068.6215
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 36,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.292274978e-16,
+      "max_mass_imbalance_kg_s": 8.881784197e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.72137243,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.66137243,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -786068.6215,
+        "resistor_20": -783068.6215
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 37,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.292274978e-16,
+      "max_mass_imbalance_kg_s": 8.881784197e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.72137243,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.66137243,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -786068.6215,
+        "resistor_20": -783068.6215
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 38,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.292274978e-16,
+      "max_mass_imbalance_kg_s": 8.881784197e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.72137243,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.66137243,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -786068.6215,
+        "resistor_20": -783068.6215
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 39,
+      "iterations": 6,
+      "max_scaled_equation_residual": 5.292274978e-16,
+      "max_mass_imbalance_kg_s": 8.881784197e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.72137243,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.66137243,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -786068.6215,
+        "resistor_20": -783068.6215
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 40,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.639837762e-16,
+      "max_mass_imbalance_kg_s": 2.62984079e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.89028741,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.83028741,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -794514.3704,
+        "resistor_20": -791514.3704
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 41,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.639837762e-16,
+      "max_mass_imbalance_kg_s": 2.62984079e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.89028741,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.83028741,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -794514.3704,
+        "resistor_20": -791514.3704
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 42,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.639837762e-16,
+      "max_mass_imbalance_kg_s": 2.62984079e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.89028741,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.83028741,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -794514.3704,
+        "resistor_20": -791514.3704
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 43,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.639837762e-16,
+      "max_mass_imbalance_kg_s": 2.62984079e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.89028741,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.83028741,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -794514.3704,
+        "resistor_20": -791514.3704
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 44,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.639837762e-16,
+      "max_mass_imbalance_kg_s": 2.62984079e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.89028741,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.83028741,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -794514.3704,
+        "resistor_20": -791514.3704
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 45,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.639837762e-16,
+      "max_mass_imbalance_kg_s": 2.62984079e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.89028741,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.83028741,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -794514.3704,
+        "resistor_20": -791514.3704
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 46,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.639837762e-16,
+      "max_mass_imbalance_kg_s": 2.62984079e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.89028741,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.83028741,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -794514.3704,
+        "resistor_20": -791514.3704
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 47,
+      "iterations": 6,
+      "max_scaled_equation_residual": 7.639837762e-16,
+      "max_mass_imbalance_kg_s": 2.62984079e-15,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": 15.89028741,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": -15.83028741,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -794514.3704,
+        "resistor_20": -791514.3704
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 48,
+      "iterations": 6,
+      "max_scaled_equation_residual": 4.899212557e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.598434751,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.658434751,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -79921.73754
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 49,
+      "iterations": 6,
+      "max_scaled_equation_residual": 4.899212557e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.598434751,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.658434751,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -79921.73754
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 50,
+      "iterations": 6,
+      "max_scaled_equation_residual": 4.899212557e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.598434751,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.658434751,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -79921.73754
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 51,
+      "iterations": 6,
+      "max_scaled_equation_residual": 4.899212557e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.598434751,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.658434751,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -79921.73754
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 52,
+      "iterations": 6,
+      "max_scaled_equation_residual": 4.899212557e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.598434751,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.658434751,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -79921.73754
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 53,
+      "iterations": 6,
+      "max_scaled_equation_residual": 4.899212557e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.598434751,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.658434751,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -79921.73754
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 54,
+      "iterations": 6,
+      "max_scaled_equation_residual": 4.899212557e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.598434751,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.658434751,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -79921.73754
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 55,
+      "iterations": 6,
+      "max_scaled_equation_residual": 4.899212557e-16,
+      "max_mass_imbalance_kg_s": 4.440892099e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.598434751,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.658434751,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_19": -79921.73754
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 5916373.098,
+        "sink_8": 5913109.214,
+        "sink_42": 5914390.17,
+        "sink_672": 5935355.448,
+        "sink_673": 5915690.901,
+        "sink_674": 5914390.17,
+        "sink_675": 5909570.342,
+        "sink_677": 5935358.506,
+        "sink_678": 5919638.392,
+        "sink_679": 5918818.364,
+        "sink_680": 5917513.679
+      }
+    },
+    {
+      "branch": 56,
+      "iterations": 6,
+      "max_scaled_equation_residual": 6.256887896e-16,
+      "max_mass_imbalance_kg_s": 4.267419751e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.59845734,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.65845734,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -79922.86702
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 57,
+      "iterations": 6,
+      "max_scaled_equation_residual": 6.256887896e-16,
+      "max_mass_imbalance_kg_s": 4.267419751e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.59845734,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.65845734,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -79922.86702
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 58,
+      "iterations": 6,
+      "max_scaled_equation_residual": 6.256887896e-16,
+      "max_mass_imbalance_kg_s": 4.267419751e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.59845734,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.65845734,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -79922.86702
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 59,
+      "iterations": 6,
+      "max_scaled_equation_residual": 6.256887896e-16,
+      "max_mass_imbalance_kg_s": 4.267419751e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.59845734,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.65845734,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -79922.86702
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 60,
+      "iterations": 6,
+      "max_scaled_equation_residual": 6.256887896e-16,
+      "max_mass_imbalance_kg_s": 4.267419751e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.59845734,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.65845734,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -79922.86702
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 61,
+      "iterations": 6,
+      "max_scaled_equation_residual": 6.256887896e-16,
+      "max_mass_imbalance_kg_s": 4.267419751e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.59845734,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.65845734,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -79922.86702
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 62,
+      "iterations": 6,
+      "max_scaled_equation_residual": 6.256887896e-16,
+      "max_mass_imbalance_kg_s": 4.267419751e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": -50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.59845734,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.65845734,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -79922.86702
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    },
+    {
+      "branch": 63,
+      "iterations": 6,
+      "max_scaled_equation_residual": 6.256887896e-16,
+      "max_mass_imbalance_kg_s": 4.267419751e-16,
+      "fixed_losses": {
+        "resistor_1": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_2": {
+          "flow_kg_s": 0.0,
+          "pressure_drop_pa": 200000.0
+        },
+        "resistor_13": {
+          "flow_kg_s": -0.0,
+          "pressure_drop_pa": 100000.0
+        },
+        "resistor_16": {
+          "flow_kg_s": -4.0,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_19": {
+          "flow_kg_s": -1.59845734,
+          "pressure_drop_pa": 50000.0
+        },
+        "resistor_20": {
+          "flow_kg_s": 1.65845734,
+          "pressure_drop_pa": 50000.0
+        }
+      },
+      "failed_direction_products_kg_pa_s": {
+        "resistor_16": -200000.0,
+        "resistor_19": -79922.86702
+      },
+      "failed_pressures_pa_abs": {
+        "sink_7": 6015872.952,
+        "sink_8": 6012547.396,
+        "sink_42": 6013853.453,
+        "sink_672": 6035213.681,
+        "sink_673": 6015178.942,
+        "sink_674": 6013853.453,
+        "sink_675": 6008943.856,
+        "sink_677": 6035216.684,
+        "sink_678": 6019199.977,
+        "sink_679": 6018362.569,
+        "sink_680": 6017033.165
+      }
+    }
+  ]
+}
