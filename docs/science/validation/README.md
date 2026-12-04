@@ -34,3 +34,25 @@ Le [protocole historique](../validation.md) décrit les seuils de non-régressio
 | Tables pression, pression-température et simplexe | V2, différentiel | GERG évalué directement sur des grilles fines indépendantes | `1e-6` relatif sur Z. Écarts maximaux `3,46e-10`, `1,29e-8`, `4,59e-8` | `gas_tables` |
 | [Propriétés calorifiques](../model/calorific-iso6976.md) | V2 | Classeur de l'annexe D d'ISO 6976:2016, trois recettes | `2e-12` relatif au calcul du classeur, seuil satisfait | `calorific::annex_d_dry_and_wet_gases` |
 | Coût de GERG direct et tabulé | T10 | Criterion, méthane pur, mélange à cinq et mélange à 21 constituants | Mesures du banc `gas_eos` | `cargo bench -p gazflow-core --bench gas_eos` |
+
+## Comparaisons des cas neutres
+
+Chaque fiche relie la donnée d'entrée, la sortie indépendante et la commande de régénération. V1 désigne une solution analytique, V2 une propriété de gaz, V3 une référence de la littérature ou une série expérimentale et V4 un second logiciel. Avant la comparaison, vérifier que les lois de frottement, l'équation d'état, les conditions de référence, l'orientation et les unités sont identiques. Une observation calculée avec une autre fermeture doit faire l'objet d'un recoupement distinct.
+
+Le rapport compare chaque champ selon son pointeur JSON. Le rapport écart/seuil vaut zéro si les valeurs coïncident et dépasse un en cas d'échec. Les cellules concernant un futur solveur conservent leur état en attente ou en échec. La comparaison analytique du réseau pandapipes vérifie l'oracle indépendamment du solveur GazFlow.
+
+<!-- validation-matrix:start -->
+| Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |
+|---|---|---|---|---|---|---|---|
+| [v1_horizontal](cases/v1_horizontal/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_incline](cases/v1_incline/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_laminar](cases/v1_laminar/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_loop](cases/v1_loop/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_parallel](cases/v1_parallel/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_series](cases/v1_series/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_zero_branch](cases/v1_zero_branch/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v2_coolprop_heos](cases/v2_coolprop_heos/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | n/d | En attente | observation GazFlow attendue |
+| [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 0.000e0 | Réussi | 5/5 conformes |
+| [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | GazFlow | pandapipes | voir le cas | n/d | En attente | observation GazFlow attendue |
+
+<!-- validation-matrix:end -->

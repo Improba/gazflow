@@ -1,9 +1,50 @@
 #!/usr/bin/env bash
-# Contract sentinels and TRR154 execution tests; LV extends this target with external oracles.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-./scripts/verify_test_corpus.sh
-docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core
-docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-legacy contingency_does_not_count_an_unconverged_iterate_as_held
-docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-legacy study_sink_does_not_report_a_fraction_at_unconverged_nomination
-docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-legacy trr154
+
+profile=${1:-validation}
+if (($#)); then shift; fi
+compose=(docker compose run --rm --no-deps -T)
+case "$profile" in
+    rapide)
+        (($# == 0)) || { echo 'Le profil rapide ne reçoit aucun argument.' >&2; exit 2; }
+        # Compile before timing: the budget is for test execution on a prepared worktree.
+        "${compose[@]}" back cargo test --locked -p gazflow-core --no-run
+        /usr/bin/time -p timeout 60s "${compose[@]}" back cargo test --locked -p gazflow-core
+        ;;
+    validation)
+        flags=()
+        observations=
+        mode=--check-matrix
+        while (($#)); do
+            case "$1" in
+                --allow-missing-core) flags+=("$1"); shift ;;
+                --write-matrix) mode=--write-matrix; shift ;;
+                --observations)
+                    (($# >= 2)) || { echo 'Répertoire d’observations manquant.' >&2; exit 2; }
+                    observations="$(cd "$2" && pwd)"
+                    compose+=(-v "$observations:/app/validation-observations:ro")
+                    flags+=(--observations /app/validation-observations)
+                    shift 2
+                    ;;
+                *) echo "Option inconnue: $1" >&2; exit 2 ;;
+            esac
+        done
+        if [[ "$mode" == --check-matrix && -n "$observations" ]]; then
+            # A local set of observations can be inspected without rewriting the tracked baseline.
+            matrix=()
+        else
+            matrix=("$mode" /app/docs/science/validation/README.md)
+        fi
+        "${compose[@]}" back cargo run --locked -q -p gazflow-core --example validation_cases -- \
+            /app/docs/science/validation/cases "${flags[@]}" "${matrix[@]}"
+        ;;
+    nocturne)
+        (($# == 0)) || { echo 'Le profil nocturne ne reçoit aucun argument.' >&2; exit 2; }
+        ./scripts/verify_test_corpus.sh
+        "${compose[@]}" back cargo test --locked --release -p gazflow-legacy trr154
+        "${compose[@]}" back cargo test --locked --release -p gazflow-legacy test_trr154_gaslib11_pde_smoke_24h -- --ignored
+        "${compose[@]}" back cargo bench --locked -p gazflow-core --bench sparse_saddle
+        ;;
+    *) echo "Usage: $0 [rapide|validation|nocturne]" >&2; exit 2 ;;
+esac

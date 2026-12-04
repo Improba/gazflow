@@ -3,6 +3,8 @@ name: GazFlow
 on:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
 
 concurrency:
   group: gazflow-${{ github.workflow }}-${{ github.ref }}
@@ -13,6 +15,7 @@ permissions:
 
 jobs:
   docker:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -25,6 +28,7 @@ jobs:
         run: ./scripts/ci.sh
 
   validation:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,10 +36,19 @@ jobs:
       - run: ./scripts/fetch_test_corpus.sh
       - run: ./scripts/verify_test_corpus.sh
       - run: docker compose build back
+      - name: Suite rapide (60 s après compilation)
+        run: ./scripts/validation.sh rapide
       - name: Cas de validation disponibles
-        run: ./scripts/validation.sh
+        run: ./scripts/validation.sh validation --allow-missing-core > validation-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-${{ github.sha }}
+          path: validation-report.json
+          if-no-files-found: warn
 
   bench:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -64,3 +77,14 @@ jobs:
           name: criterion-${{ github.sha }}
           path: ${{ runner.temp }}/bench/
           if-no-files-found: warn
+
+  nocturne:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/fetch_gaslib.sh GasLib-11
+      - run: ./scripts/fetch_test_corpus.sh
+      - run: docker compose build back
+      - run: ./scripts/validation.sh nocturne

@@ -1,0 +1,32 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v1_zero_branch",
+  "provenance": {
+    "tool": "closed_form",
+    "version": "1",
+    "generated_on": "2026-12-04",
+    "command": "back/oracles/run.sh analytical v1_zero_branch --generated-on 2026-12-04",
+    "input_sha256": "d8bf57aa615a0c2a886d3ca6ee90a4fee559bd5b9fe88d036a6cbf21f972cebf"
+  },
+  "results": {
+    "nodes": {
+      "a": {
+        "pressure_pa_abs": 5000000
+      },
+      "b": {
+        "pressure_pa_abs": 4904091.547203527
+      },
+      "c": {
+        "pressure_pa_abs": 4904091.547203527
+      }
+    },
+    "edges": {
+      "ab": {
+        "mass_flow_kg_s": 10
+      },
+      "bc": {
+        "mass_flow_kg_s": 0
+      }
+    }
+  }
+}

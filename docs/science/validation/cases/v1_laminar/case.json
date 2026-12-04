@@ -1,0 +1,68 @@
+{
+  "schema": "validation-case/v1",
+  "id": "v1_laminar",
+  "level": "V1",
+  "kind": "steady",
+  "input": {
+    "network": {
+      "nodes": [
+        {
+          "id": "a",
+          "elevation_m": 0,
+          "kind": "entry"
+        },
+        {
+          "id": "b",
+          "elevation_m": 0,
+          "kind": "exit"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ab",
+          "from": "a",
+          "to": "b",
+          "kind": "pipe",
+          "length_m": 50000,
+          "diameter_m": 0.05,
+          "roughness_m": 0
+        }
+      ]
+    },
+    "gas": {
+      "eos": "ideal",
+      "temperature_k": 300,
+      "specific_gas_constant_j_kg_k": 500,
+      "dynamic_viscosity_pa_s": 1e-05
+    },
+    "closure": {
+      "friction_law": "laminar_64_re",
+      "convective_momentum": false
+    },
+    "boundary_conditions": {
+      "pressure_pa_abs": {
+        "a": 200000
+      },
+      "mass_injection_kg_s": {
+        "b": -0.0001
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "path": "/nodes/a/pressure_pa_abs",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 1e-08
+    },
+    {
+      "path": "/nodes/b/pressure_pa_abs",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 1e-08
+    },
+    {
+      "path": "/edges/ab/mass_flow_kg_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 1e-08
+    }
+  ]
+}
