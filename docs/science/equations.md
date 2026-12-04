@@ -78,7 +78,7 @@ $$
 K_{\text{bar}^2} = \frac{f \cdot L \cdot \rho_n^2 \cdot P_{\text{moy}}}{D \cdot A^2 \cdot \rho(P_{\text{moy}}) \cdot 10^{10}}
 $$
 
-which equals §1.2 exactly ($\rho_n$ and $\rho(P)$ from the same Papay + composition law). $K$ is then nearly independent of pressure (it follows $Z(P)$), as expected for a standard-flow formulation. Test: `test_pressure_drop_dimension_consistency` (DN500, 55 km, 160 000 m³/h at 70 bar → 3 to 6 bar loss).
+which equals §1.2 exactly ($\rho_n$ and $\rho(P)$ from GERG-2008 at the same composition). $K$ is then nearly independent of pressure (it follows $Z(P)$), as expected for a standard-flow formulation. Test: `test_pressure_drop_dimension_consistency` (DN500, 55 km, 160 000 m³/h at 70 bar → 3 to 6 bar loss).
 
 **Correction (November 2026).** Until GazFlow 0.1.0 the code used $\rho_{\text{eff}} = \rho(P_{\text{moy}})$, i.e. the line density with the standard flow. That mixes line and standard volumes and treats Pa as Pa²: pressure losses were **2 000 to 4 000 times too small** at 40–70 bar (a 55 km DN500 pipe carrying 160 000 m³/h lost about 0.002 bar instead of 4–6 bar). Every pressure computed before 0.2.0 on a real transport network is therefore not physically meaningful; scenario comparisons that relied on it must be rerun.
 
@@ -116,7 +116,7 @@ where $\rho_n$ is density at standard conditions (not line density).
 
 ## 2. Gas properties
 
-### 2.1 Equation of state (Kay and Papay by default)
+### 2.1 Equation of state (GERG-2008)
 
 **Status:** ✅ Implemented (MVP+): $\rho(P,T)$ computed in `solver/gas_properties.rs` and injected into pipe resistances (Newton/Jacobi) via segment mean pressure.
 
@@ -128,31 +128,26 @@ $$
 
 Where:
 
-- $M$ = molar mass of gas (16.04 g/mol for pure CH₄)
-- $R$ = 8.314 J/(mol·K)
+- $M$ = molar mass of gas (16.04246 g/mol for pure CH₄ on the GERG basis)
+- $R$ = gas constant on the GERG-2008 reference basis
 - $Z(P, T)$ = compressibility factor
 
 ### 2.2 Compressibility factor Z
 
-Papay approximation (simple, sufficient for MVP+):
-
-$$
-Z = 1 - \frac{3.52 \cdot P_r}{10^{0.9813 \cdot T_r}} + \frac{0.274 \cdot P_r^2}{10^{0.8157 \cdot T_r}}
-$$
-
-With $P_r = P / P_c$ and $T_r = T / T_c$ (pseudo-criticals from **Kay's mixing rule** on les composants, puis Papay). Pour CH₄ pur : $P_c = 46.0$ bar, $T_c = 190.6$ K.
-
-At 70 bar and 288 K: $Z \approx 0.87$.
+The legacy solver obtains $Z$ and $\rho$ directly from the core GERG-2008 implementation
+at the specified absolute temperature, pressure and mole fractions. The adapter maps
+the five legacy constituents to the core component order, with zero fractions for
+the other constituents. The same equation is used across the hydrogen range.
+At 70 bar and 288 K, NIST gives $Z \approx 0.871031$ for pure methane and
+$Z \approx 0.931013$ for 80 % methane and 20 % hydrogen.
+[GERG-2008 model and domain](model/01-gas.md) · [NIST grid](validation/cases/gerg-nist-grid/oracle.json)
 
 ### 2.3 Dynamic viscosity
 
-Lee-Gonzalez-Eakin correlation:
-
-$$
-\mu = 10^{-4} \cdot K_\mu \cdot \exp\left(X_\mu \cdot \rho^{Y_\mu}\right)
-$$
-
-`gas_properties.rs::lee_gonzalez_eakin_viscosity_pa_s()` evaluates the Lee-Gonzalez-Eakin correlation (SPE-1340-PA) using gas temperature, density and molar mass. The implementation uses temperature in °R, $Y = 2.4 - 0.2X$ and a conversion factor of $10^{-4}$. It uses the dilute-gas limit for $\rho < 0.1\ \text{kg/m}^3$.
+Where the hydraulic law evaluates dynamic Reynolds, the gas adapter uses the core
+viscosity model at the GERG-2008 density. The model uses Lee-Gonzalez-Eakin for gas
+without hydrogen and the one-fluid Lennard-Jones mixture correlation for positive
+hydrogen fractions. [Viscosity methods and experimental checks](model/01-gas.md)
 
 ### 2.4 Reference states (hydraulics vs calorific values)
 
@@ -161,13 +156,15 @@ Two reference states coexist in the solver; they must not be conflated:
 | Quantity | Reference state | Use |
 |----------|-----------------|-----|
 | Normal flow $Q_n$ (Nm³/s, Nm³/h) | **15 °C**, 1,01325 bar | Hydraulic solver, GasLib, demand profiles |
-| Line density $\rho(P_{\text{moy}})$ | Papay + Kay at **288,15 K** (isothermal network) | Pipe resistance, linepack $M = \sum \rho A L$ |
-| PCS / PCI (MJ/Nm³) | **0 °C**, 101,325 kPa (ISO 6976 component tables, ideal mixing) | Energy indicators, interchangeability |
-| Wobbe index | PCS at 0 °C; relative density $d = M_{\text{gas}}/M_{\text{air}}$ at **15 °C** (EN 437) | Burner interchangeability |
+| Line density $\rho(P_{\text{moy}})$ | GERG-2008 at **288,15 K** (isothermal network) | Pipe resistance, linepack $M = \sum \rho A L$ |
+| PCS / PCI (MJ/Nm³) | **0 °C**, 101,325 kPa (ISO 6976, combustion and metering at 0 °C) | Energy indicators, interchangeability |
+| Wobbe index | PCS and relative density at **0 °C** (ISO 6976) | Burner interchangeability |
 
 Hydraulic and calorific quantities are therefore reported at different standard temperatures by design. Comparing PCS (0 °C basis) with a volumetric delivery forecast (15 °C basis) requires an explicit conversion if energy balances are needed.
 
-**H₂ blends:** Papay + Kay for classical natural gas (H₂ ≲ 15 %). On $H_2\in[15\,\%,\,25\,\%]$ the solver applies an **engineering C¹ blend** of $Z_{\mathrm{Papay}}$ and $Z_{\mathrm{PR78}}$ (smoothstep weight) so $\rho(H_2)$ stays continuous — **not** a thermodynamic mixing rule. Above 25 % H₂: **PR-78**; above ~50 % H₂: **GERG-2008** (`aga8` / NIST port, 5 GazFlow components mapped into the 21-component mixture, unused species at 0) with PR-78 fallback if the density iteration fails. The API returns an informational warning on the active EOS / blend band.
+The volumetric ISO 6976 indicators are unavailable when the metering compression factor
+is at or below 0.9. The API reports this condition with a warning.
+[Calorific calculation and applicability](model/calorific-iso6976.md)
 
 At fixed normal flow $Q_n$, gas composition changes the resistance in §1.2b through $\rho_n$, $Z$ and $Z_n$. The active solve paths hold Reynolds fixed as described in §1.4.
 
@@ -492,7 +489,7 @@ investigation (see `docs/science/validation.md`).
 
 | Feature                           | Status        | Notes |
 | --------------------------------- | ------------- | ----- |
-| Compressibility Z (Papay)         | ✅ implemented | Kay pseudo-criticals + Papay |
+| Compressibility Z (GERG-2008)     | ✅ implemented | NIST reference model through the core |
 | Density $\rho(P,T)$               | ✅ implemented | Gas composition and selected EOS |
 | Dynamic viscosity (Lee-Gonzalez)  | ✅ implemented | SPE-1340-PA |
 | Flow-dependent Re                 | Helper only | Available in `pipe_resistance_hydraulic` with a nonzero flow |

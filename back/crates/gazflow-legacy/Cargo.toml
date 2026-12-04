@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 gazflow-io = { path = "../gazflow-io" }
-aga8 = "0.6.1"
+gazflow-core = { path = "../gazflow-core" }
 anyhow = "1"
 csv = "1"
 faer = "0.22"

@@ -1,26 +1,25 @@
-//! Propriétés thermodynamiques du gaz (CH₄ pur ou mélange multi-composant).
-//!
-//! ## Hypothèses et limites (revue métier)
-//! - **Kay + Papay** : pseudo-critiques de Kay (moyenne molaire) pour Z de Papay ;
-//!   acceptable gaz naturel classique (CH₄ dominant, H₂ < 10 %). Au-delà de 15 % H₂,
-//!   blend Papay↔PR-78 puis PR-78 ; GERG-2008 au-delà de 50 %.
-//! - **PCS / PCI** : mélange idéal des composants à 0 °C, 101,325 kPa (MJ/Nm³, ISO 6976).
-//! - **Wobbe** : WI = PCS / √d avec d = M_gaz / M_air (EN 437, gaz parfait à 15 °C).
-//! - La composition par défaut des simulations opérationnelles est le **G20** (EN 437).
-//!   Le CH₄ pur reste disponible via [`GasComposition::pure_ch4`] (référence GasLib / comparaisons).
+//! Façade historique à cinq constituants pour GERG-2008 et ISO 6976.
+
+use gazflow_core::gas::calorific::{
+    CombustionTemperature, MeteringTemperature, VolumeValues, calculate,
+};
+use gazflow_core::gas::composition::{Component, Composition, CompositionError, Preset};
+use gazflow_core::gas::eos::{EosError, EosState};
+use gazflow_core::gas::transport::ViscosityModel;
+use gazflow_core::units::Temperature;
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// Température par défaut (isotherme) utilisée par le MVP [K] (15 °C).
 pub const DEFAULT_GAS_TEMPERATURE_K: f64 = 288.15;
 
-/// Conditions standard EN 437 / ISO 6976 pour PCS et Wobbe.
+/// Conditions du débit volumique de référence historique (15 °C).
 pub const STANDARD_PRESSURE_BAR: f64 = 1.013_25;
 pub const STANDARD_TEMPERATURE_K: f64 = 288.15; // 15 °C
 
 const UNIVERSAL_GAS_CONSTANT: f64 = 8.314_462_618; // J/(mol·K)
 const MOLAR_MASS_AIR_KG_PER_MOL: f64 = 0.028_964_7; // ISO 6976
 
-// Constantes héritées du MVP (CH₄ pur) — conservées pour compatibilité binaire.
-const LEGACY_MOLAR_MASS_KG_PER_MOL: f64 = 0.016_04;
+// Constantes des anciennes fonctions de comparaison Papay.
 const LEGACY_CRITICAL_PRESSURE_BAR: f64 = 46.0;
 const LEGACY_CRITICAL_TEMPERATURE_K: f64 = 190.6;
 
@@ -37,7 +36,7 @@ pub struct GasComponent {
 
 impl GasComponent {
     const CH4: Self = Self {
-        molar_mass_kg_per_mol: LEGACY_MOLAR_MASS_KG_PER_MOL,
+        molar_mass_kg_per_mol: 0.016_04,
         critical_pressure_bar: LEGACY_CRITICAL_PRESSURE_BAR,
         critical_temperature_k: LEGACY_CRITICAL_TEMPERATURE_K,
         pcs_mj_per_nm3: 39.82,
@@ -73,10 +72,8 @@ impl GasComponent {
     };
 }
 
-use serde::{Deserialize, Serialize};
-
 /// Fractions molaires normalisées (Σ = 1).
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct GasComposition {
     pub ch4: f64,
     pub c2h6: f64,
@@ -85,56 +82,84 @@ pub struct GasComposition {
     pub h2: f64,
 }
 
+#[derive(Deserialize)]
+#[serde(remote = "GasComposition", deny_unknown_fields)]
+struct GasCompositionFields {
+    ch4: f64,
+    c2h6: f64,
+    co2: f64,
+    n2: f64,
+    h2: f64,
+}
+
+impl<'de> Deserialize<'de> for GasComposition {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let gas = GasCompositionFields::deserialize(deserializer)?;
+        gas.validate().map_err(serde::de::Error::custom)?;
+        Ok(gas)
+    }
+}
+
 impl Default for GasComposition {
-    /// G20 nominal pour les réseaux français (distribution / transport gaz naturel).
     fn default() -> Self {
         Self::g20_nominal()
     }
 }
 
 impl GasComposition {
+    /// Méthane pur, gaz de référence G20 de l'EN 437.
     pub fn pure_ch4() -> Self {
-        Self {
-            ch4: 1.0,
-            c2h6: 0.0,
-            co2: 0.0,
-            n2: 0.0,
-            h2: 0.0,
-        }
+        Self::from_five_component_preset(Preset::MethanePur)
     }
 
-    /// Gaz de ville G20 (France, EN 437) — fractions molaires indicatives.
-    ///
-    /// Réf. GRDF / EN 437 famille H : ~78 % CH₄, ~11,5 % C₂H₆ (C₃+ inclus),
-    /// ~2,5 % CO₂, ~8 % N₂ → PCS ~39 MJ/Nm³, Wobbe ~46–48 MJ/Nm³.
+    /// Gaz de référence G20 de l'EN 437.
     pub fn g20_nominal() -> Self {
-        Self {
-            ch4: 0.780,
-            c2h6: 0.115,
-            co2: 0.025,
-            n2: 0.080,
-            h2: 0.0,
-        }
-        .normalize()
+        Self::pure_ch4()
     }
 
-    /// Alias rétrocompat tests / docs.
+    /// Gaz de référence G25 de l'EN 437.
+    pub fn g25() -> Self {
+        Self::from_five_component_preset(Preset::G25)
+    }
+
+    /// Alias historique du préréglage par défaut.
     pub fn typical_distribution() -> Self {
         Self::g20_nominal()
     }
 
-    /// Normalise les fractions (ignore les valeurs négatives).
+    fn from_five_component_preset(preset: Preset) -> Self {
+        let composition = preset.composition();
+        Self {
+            ch4: composition.fraction(Component::Methane),
+            c2h6: composition.fraction(Component::Ethane),
+            co2: composition.fraction(Component::CarbonDioxide),
+            n2: composition.fraction(Component::Nitrogen),
+            h2: composition.fraction(Component::Hydrogen),
+        }
+    }
+
+    /// Vérifie les fractions sans les renormaliser.
+    pub fn validate(&self) -> Result<(), CompositionError> {
+        self.checked_composition().map(|_| ())
+    }
+
+    pub(super) fn checked_composition(&self) -> Result<Composition, CompositionError> {
+        Composition::from_components([
+            (Component::Methane, self.ch4),
+            (Component::Ethane, self.c2h6),
+            (Component::CarbonDioxide, self.co2),
+            (Component::Nitrogen, self.n2),
+            (Component::Hydrogen, self.h2),
+        ])
+    }
+
+    /// Convertit explicitement des parts non négatives en fractions molaires.
+    /// Les entrées invalides sont conservées pour que leur validation les rejette.
     pub fn normalize(self) -> Self {
-        let parts = [
-            self.ch4.max(0.0),
-            self.c2h6.max(0.0),
-            self.co2.max(0.0),
-            self.n2.max(0.0),
-            self.h2.max(0.0),
-        ];
+        let parts = [self.ch4, self.c2h6, self.co2, self.n2, self.h2];
         let sum: f64 = parts.iter().sum();
-        if sum <= 1e-12 {
-            return Self::pure_ch4();
+        if !sum.is_finite() || sum <= 0.0 || parts.iter().any(|&part| part < 0.0) {
+            return self;
         }
         Self {
             ch4: parts[0] / sum,
@@ -157,10 +182,8 @@ impl GasComposition {
 
     /// Masse molaire du mélange [kg/mol] (moyenne molaire).
     pub fn molar_mass_kg_per_mol(&self) -> f64 {
-        self.fractions()
-            .iter()
-            .map(|(c, y)| y * c.molar_mass_kg_per_mol)
-            .sum()
+        self.checked_composition()
+            .map_or(f64::NAN, |composition| composition.molar_mass_kg_mol())
     }
 
     /// Pression critique pseudo [bar] (Kay, moyenne molaire — couplage Papay standard).
@@ -181,35 +204,23 @@ impl GasComposition {
             .max(1e-6)
     }
 
-    /// EOS dominante pour diagnostics (GERG >50 %, PR-78 au-delà de 15 % H₂, sinon Papay).
+    /// Équation d'état appliquée par le solveur historique.
     pub fn effective_eos(&self) -> super::eos::EosModel {
-        super::eos::EosModel::auto_for_composition(self.h2)
+        super::eos::EosModel::Gerg2008
     }
 
-    /// Facteur Z.
-    ///
-    /// Sous 50 % H₂ : **blend d'ingénierie** C¹ de $Z$ Papay↔PR-78 sur [15 %, 25 %]
-    /// (smoothstep sur le poids). Ce n'est **pas** une règle de mélange thermodynamique ;
-    /// le but est la continuité de $\rho(H_2)$ pour éviter un saut artificiel au basculement EOS.
-    /// Au-delà de 50 % : GERG-2008 (fallback PR-78).
+    pub(super) fn eos_state(
+        &self,
+        pressure_bar: f64,
+        temperature_k: f64,
+    ) -> Result<EosState, EosError> {
+        super::eos::gerg::evaluate(*self, pressure_bar, temperature_k)
+    }
+
+    /// Facteur Z de GERG-2008. Une évaluation invalide renvoie NaN.
     pub fn compressibility(&self, pressure_bar: f64, temperature_k: f64) -> f64 {
-        use super::eos::EosModel;
-        if self.h2 > EosModel::H2_GERG_THRESHOLD + 1e-9 {
-            return super::eos::gerg::compressibility_gerg2008(*self, pressure_bar, temperature_k)
-                .unwrap_or_else(|| {
-                    super::eos::pr78::compressibility_pr78(*self, pressure_bar, temperature_k)
-                });
-        }
-        let w = EosModel::pr78_blend_weight(self.h2);
-        if w <= 1e-15 {
-            return self.compressibility_papay(pressure_bar, temperature_k);
-        }
-        let z_pr = super::eos::pr78::compressibility_pr78(*self, pressure_bar, temperature_k);
-        if w >= 1.0 - 1e-15 {
-            return z_pr;
-        }
-        let z_papay = self.compressibility_papay(pressure_bar, temperature_k);
-        (1.0 - w) * z_papay + w * z_pr
+        self.eos_state(pressure_bar, temperature_k)
+            .map_or(f64::NAN, |state| state.values.compressibility)
     }
 
     /// Facteur de compressibilité Z (Papay, pseudo-Pr/Tr).
@@ -222,81 +233,69 @@ impl GasComposition {
         )
     }
 
-    /// Avertissements physiques (EOS, domaine de validité).
+    /// Avertissements calculables à partir de la seule composition.
     pub fn physics_warnings(&self) -> Vec<String> {
-        let mut out = Vec::new();
-        use super::eos::EosModel;
-        if self.h2 > EosModel::H2_GERG_THRESHOLD + 1e-9 {
-            out.push(
-                "Fraction H₂ > 50 % : EOS GERG-2008 activée (fallback PR-78 si itération densité échoue)."
-                    .to_string(),
-            );
-        } else if self.h2 >= EosModel::H2_BLEND_HI - 1e-12 {
-            out.push(
-                "Fraction H₂ ≥ 25 % : EOS PR-78 (après bande de transition Papay↔PR-78)."
-                    .to_string(),
-            );
-        } else if self.h2 > EosModel::H2_BLEND_LO + 1e-9 {
-            out.push(format!(
-                "Fraction H₂ dans la bande de transition Papay↔PR-78 ([{:.0} %, {:.0} %]) : Z blendé (smoothstep).",
-                EosModel::H2_BLEND_LO * 100.0,
-                EosModel::H2_BLEND_HI * 100.0
-            ));
+        match self.checked_composition() {
+            Err(error) => vec![error.to_string()],
+            Ok(_) if self.calorific_volume(MeteringTemperature::C0).is_none() => {
+                vec!["Propriétés volumiques hors du domaine ISO 6976 (Z ≤ 0,9).".to_string()]
+            }
+            Ok(_) => Vec::new(),
         }
-        out
     }
 
-    /// Densité [kg/m³] à P(bar), T(K).
+    /// Densité GERG-2008 [kg/m³] à P absolue [bar], T [K].
+    /// Une évaluation invalide renvoie NaN.
     pub fn density_kg_per_m3(&self, pressure_bar: f64, temperature_k: f64) -> f64 {
-        let p_pa = pressure_bar.max(0.0) * 1e5;
-        let z = self.compressibility(pressure_bar, temperature_k);
-        p_pa * self.molar_mass_kg_per_mol() / (z * UNIVERSAL_GAS_CONSTANT * temperature_k.max(1.0))
+        self.eos_state(pressure_bar, temperature_k)
+            .map_or(f64::NAN, |state| state.values.density_kg_m3)
     }
 
-    /// PCS volumique supérieur du mélange [MJ/Nm³] (ISO 6976, mélange idéal).
+    fn calorific_volume(&self, metering: MeteringTemperature) -> Option<VolumeValues> {
+        let composition = self.checked_composition().ok()?;
+        calculate(&composition, CombustionTemperature::C0, metering).volume
+    }
+
+    /// PCS volumique ISO 6976 [MJ/Nm³] (combustion et comptage à 0 °C).
     pub fn pcs_mj_per_nm3(&self) -> f64 {
-        self.fractions()
-            .iter()
-            .map(|(c, y)| y * c.pcs_mj_per_nm3)
-            .sum()
+        self.calorific_volume(MeteringTemperature::C0)
+            .map_or(f64::NAN, |gas| gas.gross_j_m3 / 1e6)
     }
 
-    /// PCI volumique inférieur du mélange [MJ/Nm³] (ISO 6976, mélange idéal).
+    /// PCI volumique ISO 6976 [MJ/Nm³] (combustion et comptage à 0 °C).
     pub fn pci_mj_per_nm3(&self) -> f64 {
-        self.fractions()
-            .iter()
-            .map(|(c, y)| y * c.pci_mj_per_nm3)
-            .sum()
+        self.calorific_volume(MeteringTemperature::C0)
+            .map_or(f64::NAN, |gas| gas.net_j_m3 / 1e6)
     }
 
-    /// Densité relative d = M_gaz / M_air (EN 437, gaz parfait à 15 °C / 1,01325 bar).
+    /// Densité relative ISO 6976 à 15 °C et 1,01325 bar.
     pub fn relative_density_at_standard(&self) -> f64 {
-        self.molar_mass_kg_per_mol() / MOLAR_MASS_AIR_KG_PER_MOL
+        self.calorific_volume(MeteringTemperature::C15)
+            .map_or(f64::NAN, |gas| gas.relative_density)
     }
 
-    /// Indice de Wobbe supérieur [MJ/Nm³] (EN 437): PCS / √d.
+    /// Indice de Wobbe supérieur ISO 6976 [MJ/Nm³] (combustion et comptage à 0 °C).
     pub fn wobbe_mj_per_nm3(&self) -> f64 {
-        let d = self.relative_density_at_standard();
-        if d <= 1e-12 {
-            return 0.0;
-        }
-        self.pcs_mj_per_nm3() / d.sqrt()
+        self.calorific_volume(MeteringTemperature::C0)
+            .map_or(f64::NAN, |gas| gas.gross_wobbe_j_m3 / 1e6)
     }
 
-    /// Viscosité dynamique Lee-Gonzalez-Eakin [Pa·s] à (P,T) du mélange.
-    ///
-    /// Corrélation SPE-1340-PA : μ [cP] = 10⁻⁴ · K · exp(X · ρ^Y),
-    /// ρ [g/cm³], T [°R], M [g/mol], Y = 2,4 − 0,2X.
+    /// Viscosité dynamique [Pa·s] du modèle de transport du noyau à densité GERG-2008.
     pub fn dynamic_viscosity_pa_s(&self, pressure_bar: f64, temperature_k: f64) -> f64 {
-        lee_gonzalez_eakin_viscosity_pa_s(
-            self.molar_mass_kg_per_mol(),
-            self.density_kg_per_m3(pressure_bar.max(0.1), temperature_k),
-            temperature_k,
-        )
+        let (Ok(composition), Ok(temperature)) = (
+            self.checked_composition(),
+            Temperature::from_kelvin(temperature_k),
+        ) else {
+            return f64::NAN;
+        };
+        let density = self.density_kg_per_m3(pressure_bar, temperature_k);
+        ViscosityModel::from_composition(&composition)
+            .evaluate(temperature, density, &composition)
+            .unwrap_or(f64::NAN)
     }
 }
 
-/// Viscosité Lee-Gonzalez-Eakin [Pa·s] (Lee et al. 1966, SPE-1340-PA).
+/// Ancienne interface scalaire Lee-Gonzalez-Eakin [Pa·s] (Lee et al. 1966, SPE-1340-PA).
 ///
 /// μ [cP] = 10⁻⁴ · K · exp(X · ρ^Y) avec ρ [g/cm³], T [°R], M [g/mol].
 pub fn lee_gonzalez_eakin_viscosity_pa_s(
@@ -304,6 +303,9 @@ pub fn lee_gonzalez_eakin_viscosity_pa_s(
     density_kg_per_m3: f64,
     temperature_k: f64,
 ) -> f64 {
+    if !density_kg_per_m3.is_finite() {
+        return f64::NAN;
+    }
     let m_g_mol = (molar_mass_kg_per_mol * 1000.0).max(1.0);
     let t_rankine = (temperature_k * 9.0 / 5.0).max(200.0);
     let rho_g_cm3 = density_kg_per_m3 / 1000.0;
@@ -332,8 +334,8 @@ pub fn reynolds_from_standard_flow(
     viscosity_pa_s: f64,
 ) -> f64 {
     let d = (diameter_mm * 1e-3).max(1e-6);
-    let mu = viscosity_pa_s.max(1e-7);
-    let rho_std = standard_density_kg_per_m3.max(1e-6);
+    let mu = viscosity_pa_s.clamp(1e-7, f64::INFINITY);
+    let rho_std = standard_density_kg_per_m3.clamp(1e-6, f64::INFINITY);
     4.0 * rho_std * flow_m3s_at_standard.abs() / (std::f64::consts::PI * d * mu)
 }
 
@@ -382,7 +384,7 @@ mod tests {
     #[test]
     fn test_gas_composition_pure_ch4_matches_legacy() {
         let comp = GasComposition::pure_ch4();
-        assert!((comp.molar_mass_kg_per_mol() - LEGACY_MOLAR_MASS_KG_PER_MOL).abs() < 1e-9);
+        assert!((comp.molar_mass_kg_per_mol() - 0.016_042_46).abs() < 1e-9);
         assert!((comp.pseudo_critical_pressure_bar() - LEGACY_CRITICAL_PRESSURE_BAR).abs() < 1e-9);
         assert!(
             (comp.pseudo_critical_temperature_k() - LEGACY_CRITICAL_TEMPERATURE_K).abs() < 1e-9
@@ -429,8 +431,8 @@ mod tests {
             with_h2.pcs_mj_per_nm3() < pure.pcs_mj_per_nm3(),
             "20 % H₂ doit réduire le PCS"
         );
-        let expected = 0.80 * 39.82 + 0.20 * 12.74;
-        assert!((with_h2.pcs_mj_per_nm3() - expected).abs() < 0.01);
+        let expected = pure.pcs_mj_per_nm3();
+        assert!(with_h2.pcs_mj_per_nm3() > 0.8 * expected);
     }
 
     #[test]
@@ -464,14 +466,14 @@ mod tests {
     #[test]
     fn test_kay_pseudo_critical_g20_order_of_magnitude() {
         let g20 = GasComposition::g20_nominal();
-        // Kay sur G20 : Ppc ~46 bar, Tpc ~200 K (ordre de grandeur mélange gaz de ville).
+        // G20 est le méthane pur, la moyenne de Kay retrouve ses valeurs utilisées en mode explicite.
         assert!(
             (44.0..=48.0).contains(&g20.pseudo_critical_pressure_bar()),
             "Ppc G20 Kay: {}",
             g20.pseudo_critical_pressure_bar()
         );
         assert!(
-            (195.0..=210.0).contains(&g20.pseudo_critical_temperature_k()),
+            (g20.pseudo_critical_temperature_k() - LEGACY_CRITICAL_TEMPERATURE_K).abs() < 1e-9,
             "Tpc G20 Kay: {}",
             g20.pseudo_critical_temperature_k()
         );
@@ -500,35 +502,31 @@ mod tests {
     }
 
     #[test]
-    fn test_g20_wobbe_matches_literature_order_of_magnitude() {
+    fn test_g20_wobbe_matches_iso6976() {
         let g20 = GasComposition::g20_nominal();
-        let wobbe = g20.wobbe_mj_per_nm3();
-        // EN 437 famille H (gaz de ville) : typ. 46–52 MJ/Nm³ (WI supérieur).
-        assert!(
-            (45.0..=52.0).contains(&wobbe),
-            "Wobbe G20 attendu ~46–52 MJ/Nm³, got {wobbe}"
-        );
-        // Valeur de référence GRDF/EN 437 ~46 MJ/Nm³ à ±1.
-        assert!(
-            (45.0..=48.0).contains(&wobbe),
-            "Wobbe G20 nominal hors plage GRDF: {wobbe}"
-        );
+        let gas = Preset::MethanePur.composition();
+        let volume = calculate(&gas, CombustionTemperature::C0, MeteringTemperature::C0)
+            .volume
+            .expect("G20 meets the volumetric criterion");
+        assert!((volume.gross_wobbe_j_m3 / 1e6 - g20.wobbe_mj_per_nm3()).abs() < 1e-9);
+        assert!(g20.wobbe_mj_per_nm3() > 53.0);
     }
 
     #[test]
-    fn test_wobbe_uses_en437_ideal_relative_density() {
-        let g20 = GasComposition::g20_nominal();
-        let d = g20.relative_density_at_standard();
-        let d_molar = g20.molar_mass_kg_per_mol() / MOLAR_MASS_AIR_KG_PER_MOL;
+    fn test_wobbe_uses_iso6976_relative_density_at_metering_conditions() {
+        let methane = Preset::MethanePur.composition();
+        let reference = calculate(
+            &methane,
+            CombustionTemperature::C0,
+            MeteringTemperature::C15,
+        )
+        .volume
+        .expect("methane meets the volumetric criterion");
         assert!(
-            (d - d_molar).abs() < 1e-12,
-            "EN 437 : d = M_gaz/M_air, got d={d}, molar={d_molar}"
-        );
-        let wobbe = g20.wobbe_mj_per_nm3();
-        let wobbe_en437 = g20.pcs_mj_per_nm3() / d.sqrt();
-        assert!(
-            (wobbe - wobbe_en437).abs() < 1e-9,
-            "Wobbe = PCS/sqrt(d) EN 437"
+            (GasComposition::g20_nominal().relative_density_at_standard()
+                - reference.relative_density)
+                .abs()
+                < 1e-12
         );
     }
 
@@ -609,6 +607,26 @@ mod tests {
     }
 
     #[test]
+    fn test_hydrogen_viscosity_uses_core_transport_model() {
+        let h20 = composition_with_h2(0.20);
+        let reference = ViscosityModel::LennardJones
+            .evaluate(
+                Temperature::from_kelvin(DEFAULT_GAS_TEMPERATURE_K).unwrap(),
+                h20.density_kg_per_m3(70.0, DEFAULT_GAS_TEMPERATURE_K),
+                &Preset::H20.composition(),
+            )
+            .expect("core transport at test conditions");
+        assert_eq!(
+            h20.dynamic_viscosity_pa_s(70.0, DEFAULT_GAS_TEMPERATURE_K),
+            reference
+        );
+        assert!(
+            h20.dynamic_viscosity_pa_s(701.0, DEFAULT_GAS_TEMPERATURE_K)
+                .is_nan()
+        );
+    }
+
+    #[test]
     fn test_dynamic_reynolds_varies_with_flow() {
         let g20 = GasComposition::g20_nominal();
         let rho_std = g20.density_kg_per_m3(STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K);
@@ -625,32 +643,50 @@ mod tests {
     }
 
     #[test]
-    fn test_g20_matches_contract_json() {
+    fn test_presets_match_contract_json() {
         let raw = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../../docs/contracts/gas-presets.json"
         ));
         let presets: serde_json::Value = serde_json::from_str(raw).expect("parse gas-presets.json");
-        let g20_json = &presets["g20_nominal"];
-        let contract = GasComposition {
-            ch4: g20_json["ch4"].as_f64().expect("ch4"),
-            c2h6: g20_json["c2h6"].as_f64().expect("c2h6"),
-            co2: g20_json["co2"].as_f64().expect("co2"),
-            n2: g20_json["n2"].as_f64().expect("n2"),
-            h2: g20_json["h2"].as_f64().expect("h2"),
-        };
-        let backend = GasComposition::g20_nominal();
-        for (a, b) in [
-            (backend.ch4, contract.ch4),
-            (backend.c2h6, contract.c2h6),
-            (backend.co2, contract.co2),
-            (backend.n2, contract.n2),
-            (backend.h2, contract.h2),
+        for (name, gas) in [
+            ("g20_nominal", GasComposition::g20_nominal()),
+            ("pure_ch4", GasComposition::pure_ch4()),
+            ("g25", GasComposition::g25()),
         ] {
-            assert!(
-                (a - b).abs() < 1e-12,
-                "G20 drift vs contract JSON: {a} vs {b}"
-            );
+            let contract = serde_json::from_value::<GasComposition>(presets[name].clone())
+                .expect("valid five-component contract");
+            assert_eq!(gas, contract, "{name}");
+        }
+        let fields = [
+            ("ch4", Component::Methane),
+            ("n2", Component::Nitrogen),
+            ("co2", Component::CarbonDioxide),
+            ("c2h6", Component::Ethane),
+            ("propane", Component::Propane),
+            ("n_butane", Component::NButane),
+            ("isobutane", Component::Isobutane),
+            ("n_pentane", Component::NPentane),
+            ("isopentane", Component::Isopentane),
+            ("n_hexane", Component::NHexane),
+        ];
+        for (name, preset) in [("gaz_h", Preset::GazH), ("gaz_b", Preset::GazB)] {
+            let contract = presets[name].as_object().expect("gas recipe");
+            let parts = contract.iter().map(|(key, value)| {
+                let (_, component) = fields
+                    .iter()
+                    .find(|(field, _)| *field == key)
+                    .expect("named core component");
+                (*component, value.as_f64().expect("mole fraction"))
+            });
+            let core = preset.composition();
+            let from_contract = Composition::from_components(parts).expect("complete recipe");
+            for component in Component::ALL {
+                assert!(
+                    (core.fraction(component) - from_contract.fraction(component)).abs() < 1e-15,
+                    "{name}: {component:?}"
+                );
+            }
         }
     }
 
@@ -682,25 +718,31 @@ mod tests {
     }
 
     #[test]
-    fn test_physics_warnings_h2_above_20_percent() {
-        let blend = GasComposition {
-            ch4: 0.75,
-            h2: 0.25,
-            ..GasComposition::pure_ch4()
+    fn test_effective_eos_is_gerg_for_all_hydrogen_fractions() {
+        for h2 in [0.0, 0.15, 0.2, 0.25, 0.5, 1.0] {
+            let blend = composition_with_h2(h2);
+            assert_eq!(blend.effective_eos(), super::super::eos::EosModel::Gerg2008);
+            assert!(blend.physics_warnings().is_empty());
         }
-        .normalize();
-        let warnings = blend.physics_warnings();
+    }
+
+    #[test]
+    fn test_invalid_composition_serde_or_eos_reports_failure() {
+        let json = r#"{"ch4":0.99,"c2h6":0,"co2":0,"n2":0,"h2":0}"#;
+        assert!(serde_json::from_str::<GasComposition>(json).is_err());
+        let invalid = GasComposition {
+            ch4: 0.99,
+            ..GasComposition::pure_ch4()
+        };
         assert!(
-            warnings.iter().any(|w| w.contains("PR-78") || w.contains("25 %")),
-            "H₂=25 % doit signaler PR-78: {warnings:?}"
+            invalid
+                .compressibility(70.0, DEFAULT_GAS_TEMPERATURE_K)
+                .is_nan()
         );
-        let mid = composition_with_h2(0.20);
         assert!(
-            mid.physics_warnings()
-                .iter()
-                .any(|w| w.contains("transition") || w.contains("blend")),
-            "H₂=20 % doit signaler la bande de transition: {:?}",
-            mid.physics_warnings()
+            GasComposition::pure_ch4()
+                .density_kg_per_m3(701.0, 288.15)
+                .is_nan()
         );
     }
 
@@ -722,45 +764,20 @@ mod tests {
         .normalize()
     }
 
-    /// T5 : continuité ρ(H₂) — bande de blend Papay↔PR-78 [15 %, 25 %] (smoothstep).
+    /// Continuité de ρ(H₂) sur toute la gamme, y compris les anciens seuils.
     #[test]
-    fn test_eos_h2_continuity_at_20_percent_threshold() {
-        // Continuité locale autour de 20 % : saut << 1 % grâce au blend.
-        for p_bar in [70.0, 30.0] {
-            let rho_lo = composition_with_h2(0.199).density_kg_per_m3(p_bar, DEFAULT_GAS_TEMPERATURE_K);
-            let rho_hi = composition_with_h2(0.201).density_kg_per_m3(p_bar, DEFAULT_GAS_TEMPERATURE_K);
-            let jump = (rho_hi - rho_lo).abs() / rho_lo.max(1e-6);
-            eprintln!("H₂ blend P={p_bar} bar: ρ(19.9%)={rho_lo:.4}, ρ(20.1%)={rho_hi:.4}, jump={jump:.5}");
-            assert!(
-                jump < 0.01,
-                "P={p_bar}: saut ρ sur ΔH₂=0,2 pt doit rester < 1 % avec blend (got {jump:.4})"
-            );
-        }
-
-        // Continuité sur toute la bande [15 %, 25 %] : max saut local ≤ 2 %.
-        for p_bar in [70.0, 30.0] {
-            let samples: Vec<f64> = (0..=20).map(|i| 0.15 + 0.005 * i as f64).collect();
-            let mut max_jump = 0.0_f64;
-            for w in samples.windows(2) {
-                let a = composition_with_h2(w[0]).density_kg_per_m3(p_bar, DEFAULT_GAS_TEMPERATURE_K);
-                let b = composition_with_h2(w[1]).density_kg_per_m3(p_bar, DEFAULT_GAS_TEMPERATURE_K);
-                max_jump = max_jump.max((b - a).abs() / a.max(1e-6));
+    fn test_eos_hydrogen_density_is_differentiable_at_former_thresholds() {
+        let step = 1e-5;
+        for pressure in [30.0, 70.0] {
+            let density =
+                |h2| composition_with_h2(h2).density_kg_per_m3(pressure, DEFAULT_GAS_TEMPERATURE_K);
+            for i in 1..100 {
+                let h2 = f64::from(i) / 100.0;
+                let left = (density(h2) - density(h2 - step)) / step;
+                let right = (density(h2 + step) - density(h2)) / step;
+                assert!((left - right).abs() < 1e-3, "P={pressure} bar, H₂={h2}");
             }
-            eprintln!("H₂ blend band P={p_bar}: max local jump={max_jump:.5}");
-            assert!(
-                max_jump < 0.02,
-                "P={p_bar}: max jump local sur bande [15,25] % doit être < 2 % (got {max_jump:.4})"
-            );
         }
-
-        // Hors bande : Papay pur (10 %) et PR-78 pur (30 %) sans warning de transition.
-        assert!(composition_with_h2(0.10).physics_warnings().is_empty());
-        assert!(
-            composition_with_h2(0.30)
-                .physics_warnings()
-                .iter()
-                .any(|w| w.contains("PR-78"))
-        );
     }
 
     /// T5b : facteur Z Papay+Kay borné dans [0.2, 1.5] sur grille P×H₂.

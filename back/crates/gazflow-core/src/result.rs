@@ -72,6 +72,11 @@ impl ModelStamp {
             eos_evaluation,
         })
     }
+    /// Equation-of-state evaluation regime actually selected before solving.
+    pub fn eos_evaluation(&self) -> EosEvaluation {
+        self.eos_evaluation
+    }
+
     pub fn model_options(&self) -> &ModelOptions {
         &self.model_options
     }

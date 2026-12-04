@@ -1,0 +1,424 @@
+{
+  "coolprop": "7.1.0",
+  "backend": "HEOS",
+  "input_sha256": "1f59046253bbeba3c32396839a6dd1cdf1cf0ae4e9c2a0a6d5b0ddd7ca9c06c9",
+  "nist_output_sha256": "ccf14f458d7835222cd29a1a591ed726eb609033c40fd7cec2ac4a87595b1cc9",
+  "mixtures": {
+    "methane": {
+      "evaluated": 42,
+      "unavailable": {},
+      "max_errors": {
+        "compressibility": {
+          "error": 0.0002893676254616333,
+          "point": "methane-p150-t250",
+          "heos": 0.6428282676362768,
+          "nist": 0.643014335167582
+        },
+        "density_kg_m3": {
+          "error": 0.00030607953172764207,
+          "point": "methane-p150-t250",
+          "heos": 180.09422786407794,
+          "nist": 180.0391215740539
+        },
+        "cp_j_kg_k": {
+          "error": 0.0019985283221442235,
+          "point": "methane-p100-t250",
+          "heos": 4168.4810196322205,
+          "nist": 4160.166808440707
+        },
+        "cv_j_kg_k": {
+          "error": 0.0018999332580776007,
+          "point": "methane-p100-t250",
+          "heos": 1819.8686374876195,
+          "nist": 1816.4175653446648
+        },
+        "speed_of_sound_m_s": {
+          "error": 0.0011643814375886421,
+          "point": "methane-p200-t250",
+          "heos": 580.4413380494796,
+          "nist": 581.1179810396511
+        },
+        "isentrope_exponent": {
+          "error": 0.0021216572815772904,
+          "point": "methane-p200-t250",
+          "heos": 3.7604293611215724,
+          "nist": 3.7684246667558705
+        },
+        "joule_thomson_k_pa": {
+          "error": 1.1800281685438649e-08,
+          "point": "methane-p1-t250",
+          "heos": 6.192317873632015e-06,
+          "nist": 6.204118155317454e-06
+        },
+        "drho_dp_kg_m3_pa": {
+          "error": 0.0014169963592639773,
+          "point": "methane-p100-t250",
+          "heos": 1.4889569101696521e-05,
+          "nist": 1.4868500490633579e-05
+        },
+        "drho_dt_kg_m3_k": {
+          "error": 0.0018280229942220676,
+          "point": "methane-p100-t250",
+          "heos": -1.3296666653364826,
+          "nist": -1.3272404392945907
+        }
+      }
+    },
+    "gas-h-nist1": {
+      "evaluated": 42,
+      "unavailable": {},
+      "max_errors": {
+        "compressibility": {
+          "error": 0.0002453732854919546,
+          "point": "gas-h-nist1-p150-t275",
+          "heos": 0.7225143855415828,
+          "nist": 0.7226917147820366
+        },
+        "density_kg_m3": {
+          "error": 0.00026622123840864436,
+          "point": "gas-h-nist1-p150-t275",
+          "heos": 152.53329337231537,
+          "nist": 152.49269657778416
+        },
+        "cp_j_kg_k": {
+          "error": 0.002373935356572899,
+          "point": "gas-h-nist1-p100-t250",
+          "heos": 4368.810842105761,
+          "nist": 4358.464130007183
+        },
+        "cv_j_kg_k": {
+          "error": 0.0019380629213651805,
+          "point": "gas-h-nist1-p100-t250",
+          "heos": 1803.8073658387243,
+          "nist": 1800.3182358192255
+        },
+        "speed_of_sound_m_s": {
+          "error": 0.0011509068011625867,
+          "point": "gas-h-nist1-p200-t250",
+          "heos": 585.167725767949,
+          "nist": 585.8419752817073
+        },
+        "isentrope_exponent": {
+          "error": 0.002122196793685667,
+          "point": "gas-h-nist1-p200-t250",
+          "heos": 4.094127076126634,
+          "nist": 4.102834097493359
+        },
+        "joule_thomson_k_pa": {
+          "error": 1.3083672049820772e-08,
+          "point": "gas-h-nist1-p1-t250",
+          "heos": 6.514327416259706e-06,
+          "nist": 6.527411088309527e-06
+        },
+        "drho_dp_kg_m3_pa": {
+          "error": 0.0017612521953261156,
+          "point": "gas-h-nist1-p100-t250",
+          "heos": 1.6819127388467355e-05,
+          "nist": 1.6789556744792038e-05
+        },
+        "drho_dt_kg_m3_k": {
+          "error": 0.0024559671026379765,
+          "point": "gas-h-nist1-p100-t250",
+          "heos": -1.6233326057192456,
+          "nist": -1.6193555218301556
+        }
+      }
+    },
+    "gas-b-gu1": {
+      "evaluated": 42,
+      "unavailable": {},
+      "max_errors": {
+        "compressibility": {
+          "error": 0.00022083625955707757,
+          "point": "gas-b-gu1-p150-t250",
+          "heos": 0.6678567871832106,
+          "nist": 0.6680043067556826
+        },
+        "density_kg_m3": {
+          "error": 0.00023760176014256217,
+          "point": "gas-b-gu1-p150-t250",
+          "heos": 201.50178366120784,
+          "nist": 201.4539178557377
+        },
+        "cp_j_kg_k": {
+          "error": 0.0013303795107036788,
+          "point": "gas-b-gu1-p100-t250",
+          "heos": 3473.2088052888444,
+          "nist": 3468.5942585563166
+        },
+        "cv_j_kg_k": {
+          "error": 0.0014580135868625073,
+          "point": "gas-b-gu1-p150-t250",
+          "heos": 1594.1367006928308,
+          "nist": 1591.8158116117183
+        },
+        "speed_of_sound_m_s": {
+          "error": 0.0008942714734134632,
+          "point": "gas-b-gu1-p200-t250",
+          "heos": 533.2694466223716,
+          "nist": 533.7467611248724
+        },
+        "isentrope_exponent": {
+          "error": 0.0016034341968631104,
+          "point": "gas-b-gu1-p200-t250",
+          "heos": 3.5628762273883283,
+          "nist": 3.568598239840955
+        },
+        "joule_thomson_k_pa": {
+          "error": 8.816807934114188e-09,
+          "point": "gas-b-gu1-p1-t250",
+          "heos": 6.159952147462793e-06,
+          "nist": 6.168768955396907e-06
+        },
+        "drho_dp_kg_m3_pa": {
+          "error": 0.0010368542219057139,
+          "point": "gas-b-gu1-p100-t250",
+          "heos": 1.6274942573429766e-05,
+          "nist": 1.6258085309036988e-05
+        },
+        "drho_dt_kg_m3_k": {
+          "error": 0.001314448676641517,
+          "point": "gas-b-gu1-p100-t250",
+          "heos": -1.417296011125693,
+          "nist": -1.4154354938139777
+        }
+      }
+    },
+    "h10": {
+      "evaluated": 42,
+      "unavailable": {},
+      "max_errors": {
+        "compressibility": {
+          "error": 0.001066671123477947,
+          "point": "h10-p150-t250",
+          "heos": 0.7264763128046151,
+          "nist": 0.7272520515675123
+        },
+        "density_kg_m3": {
+          "error": 0.0010898639712874564,
+          "point": "h10-p150-t250",
+          "heos": 145.42527288524997,
+          "nist": 145.2669516684078
+        },
+        "cp_j_kg_k": {
+          "error": 0.002740721563615917,
+          "point": "h10-p150-t250",
+          "heos": 4251.823182796929,
+          "nist": 4240.201969824146
+        },
+        "cv_j_kg_k": {
+          "error": 0.0013754798124650256,
+          "point": "h10-p150-t250",
+          "heos": 1924.542894046514,
+          "nist": 1921.8993602748665
+        },
+        "speed_of_sound_m_s": {
+          "error": 0.00031774879722917235,
+          "point": "h10-p100-t250",
+          "heos": 421.923874690731,
+          "nist": 422.0579831072243
+        },
+        "isentrope_exponent": {
+          "error": 0.0010631868093525561,
+          "point": "h10-p250-t250",
+          "heos": 3.5827735504092395,
+          "nist": 3.5789684383744707
+        },
+        "joule_thomson_k_pa": {
+          "error": 6.624688634162399e-09,
+          "point": "h10-p25-t250",
+          "heos": 5.104663243929681e-06,
+          "nist": 5.098038555295518e-06
+        },
+        "drho_dp_kg_m3_pa": {
+          "error": 0.0017393627683966989,
+          "point": "h10-p150-t250",
+          "heos": 9.775405607435114e-06,
+          "nist": 9.75843215386875e-06
+        },
+        "drho_dt_kg_m3_k": {
+          "error": 0.003898296917822836,
+          "point": "h10-p150-t250",
+          "heos": -1.3872720035993262,
+          "nist": -1.3818850055414384
+        }
+      }
+    },
+    "h20": {
+      "evaluated": 42,
+      "unavailable": {},
+      "max_errors": {
+        "compressibility": {
+          "error": 0.0011120515210096742,
+          "point": "h20-p200-t250",
+          "heos": 0.8202211684010803,
+          "nist": 0.8211343120617618
+        },
+        "density_kg_m3": {
+          "error": 0.0011349903272078804,
+          "point": "h20-p200-t250",
+          "heos": 155.2844777320605,
+          "nist": 155.1084311630221
+        },
+        "cp_j_kg_k": {
+          "error": 0.002647857358992849,
+          "point": "h20-p150-t250",
+          "heos": 4022.7333867571533,
+          "nist": 4012.109892054389
+        },
+        "cv_j_kg_k": {
+          "error": 0.0008907994940622919,
+          "point": "h20-p250-t350",
+          "heos": 2196.9148749624856,
+          "nist": 2198.873630480024
+        },
+        "speed_of_sound_m_s": {
+          "error": 0.00046988676706747213,
+          "point": "h20-p250-t250",
+          "heos": 630.4667648178333,
+          "nist": 630.1706559656009
+        },
+        "isentrope_exponent": {
+          "error": 0.0019330289985081842,
+          "point": "h20-p250-t250",
+          "heos": 2.918687929342069,
+          "nist": 2.91305690586872
+        },
+        "joule_thomson_k_pa": {
+          "error": 1.0415324897962539e-08,
+          "point": "h20-p25-t250",
+          "heos": 4.206519123353922e-06,
+          "nist": 4.1961037984559595e-06
+        },
+        "drho_dp_kg_m3_pa": {
+          "error": 0.0020909996421756517,
+          "point": "h20-p150-t250",
+          "heos": 8.058172452456728e-06,
+          "nist": 8.04135797580671e-06
+        },
+        "drho_dt_kg_m3_k": {
+          "error": 0.004484788210395292,
+          "point": "h20-p150-t250",
+          "heos": -0.9527023283132552,
+          "nist": -0.9484487366011819
+        }
+      }
+    },
+    "h50": {
+      "evaluated": 0,
+      "unavailable": {
+        "h50-p1-t250": "No density solutions for T=250,p=100000,z=[ 0.253186666565, 0.746813333435 ]",
+        "h50-p1-t275": "One stationary point (not good) for T=275,p=100000,z=[ 0.319583643428, 0.680416356572 ]",
+        "h50-p1-t288": "One stationary point (not good) for T=288,p=100000,z=[ 0.352394137232, 0.647605862768 ]",
+        "h50-p1-t300": "One stationary point (not good) for T=300,p=100000,z=[ 0.381303966251, 0.618696033749 ]",
+        "h50-p1-t325": "One stationary point (not good) for T=325,p=100000,z=[ 0.5, 0.5 ]",
+        "h50-p1-t350": "One stationary point (not good) for T=350,p=100000,z=[ 0.514273459971, 0.485726540029 ]",
+        "h50-p25-t250": "No density solutions for T=250,p=2.5e+06,z=[ 0.253186666565, 0.746813333435 ]",
+        "h50-p25-t275": "One stationary point (not good) for T=275,p=2.5e+06,z=[ 0.319583643428, 0.680416356572 ]",
+        "h50-p25-t288": "One stationary point (not good) for T=288,p=2.5e+06,z=[ 0.352394137232, 0.647605862768 ]",
+        "h50-p25-t300": "One stationary point (not good) for T=300,p=2.5e+06,z=[ 0.381303966251, 0.618696033749 ]",
+        "h50-p25-t325": "One stationary point (not good) for T=325,p=2.5e+06,z=[ 0.5, 0.5 ]",
+        "h50-p25-t350": "One stationary point (not good) for T=350,p=2.5e+06,z=[ 0.514273459971, 0.485726540029 ]",
+        "h50-p70-t250": "No density solutions for T=250,p=7e+06,z=[ 0.253186666565, 0.746813333435 ]",
+        "h50-p70-t275": "One stationary point (not good) for T=275,p=7e+06,z=[ 0.319583643428, 0.680416356572 ]",
+        "h50-p70-t288": "One stationary point (not good) for T=288,p=7e+06,z=[ 0.352394137232, 0.647605862768 ]",
+        "h50-p70-t300": "No density solutions for T=300,p=7e+06,z=[ 0.5, 0.5 ]",
+        "h50-p70-t325": "One stationary point (not good) for T=325,p=7e+06,z=[ 0.5, 0.5 ]",
+        "h50-p70-t350": "One stationary point (not good) for T=350,p=7e+06,z=[ 0.514273459971, 0.485726540029 ]",
+        "h50-p100-t250": "No density solutions for T=250,p=1e+07,z=[ 0.253186666565, 0.746813333435 ]",
+        "h50-p100-t275": "One stationary point (not good) for T=275,p=1e+07,z=[ 0.319583643428, 0.680416356572 ]",
+        "h50-p100-t288": "No density solutions for T=288,p=1e+07,z=[ 0.515200008093, 0.484799991907 ]",
+        "h50-p100-t300": "No density solutions for T=300,p=1e+07,z=[ 0.5, 0.5 ]",
+        "h50-p100-t325": "One stationary point (not good) for T=325,p=1e+07,z=[ 0.5, 0.5 ]",
+        "h50-p100-t350": "One stationary point (not good) for T=350,p=1e+07,z=[ 0.514273459971, 0.485726540029 ]",
+        "h50-p150-t250": "No density solutions for T=250,p=1.5e+07,z=[ 0.253186666565, 0.746813333435 ]",
+        "h50-p150-t275": "One stationary point (not good) for T=275,p=1.5e+07,z=[ 0.319583643428, 0.680416356572 ]",
+        "h50-p150-t288": "One stationary point (not good) for T=288,p=1.5e+07,z=[ 0.352394137232, 0.647605862768 ]",
+        "h50-p150-t300": "No density solutions for T=300,p=1.5e+07,z=[ 0.5, 0.5 ]",
+        "h50-p150-t325": "One stationary point (not good) for T=325,p=1.5e+07,z=[ 0.5, 0.5 ]",
+        "h50-p150-t350": "One stationary point (not good) for T=350,p=1.5e+07,z=[ 0.514273459971, 0.485726540029 ]",
+        "h50-p200-t250": "No density solutions for T=250,p=2e+07,z=[ 0.253186666565, 0.746813333435 ]",
+        "h50-p200-t275": "One stationary point (not good) for T=275,p=2e+07,z=[ 0.319583643428, 0.680416356572 ]",
+        "h50-p200-t288": "No density solutions for T=288,p=2e+07,z=[ 0.505249387253, 0.494750612747 ]",
+        "h50-p200-t300": "No density solutions for T=300,p=2e+07,z=[ 0.5, 0.5 ]",
+        "h50-p200-t325": "One stationary point (not good) for T=325,p=2e+07,z=[ 0.5, 0.5 ]",
+        "h50-p200-t350": "One stationary point (not good) for T=350,p=2e+07,z=[ 0.514273459971, 0.485726540029 ]",
+        "h50-p250-t250": "No density solutions for T=250,p=2.5e+07,z=[ 0.253186666565, 0.746813333435 ]",
+        "h50-p250-t275": "One stationary point (not good) for T=275,p=2.5e+07,z=[ 0.319583643428, 0.680416356572 ]",
+        "h50-p250-t288": "One stationary point (not good) for T=288,p=2.5e+07,z=[ 0.352394137232, 0.647605862768 ]",
+        "h50-p250-t300": "No density solutions for T=300,p=2.5e+07,z=[ 0.5, 0.5 ]",
+        "h50-p250-t325": "One stationary point (not good) for T=325,p=2.5e+07,z=[ 0.5, 0.5 ]",
+        "h50-p250-t350": "One stationary point (not good) for T=350,p=2.5e+07,z=[ 0.514273459971, 0.485726540029 ]"
+      },
+      "max_errors": {}
+    },
+    "h100": {
+      "evaluated": 42,
+      "unavailable": {},
+      "max_errors": {
+        "compressibility": {
+          "error": 0.0004180798317893005,
+          "point": "h100-p250-t250",
+          "heos": 1.1785655536221853,
+          "nist": 1.1780730250500369
+        },
+        "density_kg_m3": {
+          "error": 0.0004179051145386943,
+          "point": "h100-p250-t250",
+          "heos": 20.571987765838582,
+          "nist": 20.580588499032544
+        },
+        "cp_j_kg_k": {
+          "error": 0.00200092504896681,
+          "point": "h100-p250-t250",
+          "heos": 14706.995575881867,
+          "nist": 14736.482172193862
+        },
+        "cv_j_kg_k": {
+          "error": 0.0005902799692501103,
+          "point": "h100-p150-t250",
+          "heos": 10071.911019283798,
+          "nist": 10077.859778043688
+        },
+        "speed_of_sound_m_s": {
+          "error": 0.0005204296367489438,
+          "point": "h100-p250-t350",
+          "heos": 1623.0126378725797,
+          "nist": 1623.8577415671555
+        },
+        "isentrope_exponent": {
+          "error": 0.0008203914456564237,
+          "point": "h100-p250-t325",
+          "heos": 1.6275946690728993,
+          "nist": 1.6289310301556033
+        },
+        "joule_thomson_k_pa": {
+          "error": 1.8695158533582807e-08,
+          "point": "h100-p1-t250",
+          "heos": -1.8777683984258978e-07,
+          "nist": -1.6908168130900698e-07
+        },
+        "drho_dp_kg_m3_pa": {
+          "error": 0.0012080573179551117,
+          "point": "h100-p250-t250",
+          "heos": 6.88684736433985e-07,
+          "nist": 6.895177133534614e-07
+        },
+        "drho_dt_kg_m3_k": {
+          "error": 0.0037862969127491534,
+          "point": "h100-p250-t250",
+          "heos": -0.07276092709216188,
+          "nist": -0.07303746863416644
+        }
+      }
+    }
+  },
+  "one_point_homogeneous_gas_branch": {
+    "point": "h50-p1-t250",
+    "nist_density_kg_m3": 0.43464465219211856,
+    "heos_gas_density_kg_m3": 0.4346442563925739,
+    "heos_dp_drho_t": 229940.0598329449,
+    "heos_cv_j_kg_k": 2545.8828380709215,
+    "heos_pressure_at_nist_mass_density_pa": 100000.09101017092
+  }
+}

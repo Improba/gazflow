@@ -6,7 +6,7 @@
 //! limited-memory (L-BFGS) — aucun Hessian à fournir. Les résidus et le
 //! Jacobien sont évalués par l'oracle `pressure_nlp_eval` qui réutilise
 //! `evaluate_state` : le modèle résout est donc **strictement** le modèle in-repo
-//! (ρ dynamique Papay, gravité, aliasing ShortPipe, couplage compresseur cuit),
+//! (ρ dynamique GERG-2008, gravité, aliasing ShortPipe, couplage compresseur cuit),
 //! sans la pénalité (bornes dures sur x au lieu de pénalités molles).
 //!
 //! Limite méthodologique (ZIB) : IPOPT est un solveur local ; il ne peut pas

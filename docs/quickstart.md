@@ -26,6 +26,9 @@ Fastest way to run a GazFlow simulation locally.
 
 The app opens on **Tableau de bord** (`/`), titled **Étude**. The other study entry is **Tenue pression** (`/map`). N-1, SCADA calibration, Transient, Workspace, Import, Exports, and Batch are under **Outils**.
 
+In the simulation panel, use **G20 (CH₄ pur)** or **G25** as a reference gas, or
+enter five mole fractions whose sum is 1, then click **Appliquer**.
+
 ## 4) Validate a nomination (NoVa)
 
 1. On the dashboard or on an empty map, click **Démo nomination** (or load a network and pick a `.scn`).

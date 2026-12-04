@@ -22,3 +22,15 @@ Le [protocole historique](../validation.md) décrit les seuils de non-régressio
 | Isolement du calcul | Bibliothèque sans accès à l’environnement d’exécution, au stockage et au web | `gazflow-core --test architecture` |
 | Dérivation locale et absence d’allocation | Polynômes à gradient et hessien fermés | Tests `real`, `elements` et `ad_no_alloc` |
 | LU creuse sur une selle de 100 000 inconnues | Résidu du système, remplissage, médianes de la base Git | Banc Criterion `sparse_saddle` |
+
+## Propriétés du gaz L2
+
+| Cas | Niveau | Référence | Tolérance et écart | Test |
+|---|---|---|---|---|
+| [Grille GERG](cases/gerg-nist-grid/README.md) | V2 | NIST AGA8 Partie 2 en C++, 294 états et 10 grandeurs | `1e-6` relatif par grandeur et par état, seuil satisfait | `gas_validation::nist_gerg_grid_replaces_legacy_pr78_and_threshold` |
+| [Recoupement GERG et HEOS](cases/gerg-nist-grid/recoupement-heos.md) | V2, recoupement | CoolProp HEOS | Diagnostic distinct, 42 états où le flash libre HEOS échoue conservés | Cas NIST et sortie HEOS séparée |
+| Continuité de ρ en H₂ | T2 | Dérivées unilatérales du même GERG, à 70 bar et 288,15 K | Limites gauche et droite en accord sur la grille au pas de 1 % | `gas_validation::gerg_density_has_no_blend_breakpoints_in_hydrogen` |
+| [Viscosité des mélanges H₂/CH₄](cases/viscosity-owuna/README.md) | V2 | 15 mesures de viscosimètre capillaire, Owuna et al. (2024) | Incertitude élargie et dispersion de la corrélation, écart maximal 4,04 % | `gas_transport::viscosity_matches_independent_capillary_measurements` |
+| Tables pression, pression-température et simplexe | V2, différentiel | GERG évalué directement sur des grilles fines indépendantes | `1e-6` relatif sur Z. Écarts maximaux `3,46e-10`, `1,29e-8`, `4,59e-8` | `gas_tables` |
+| [Propriétés calorifiques](../model/calorific-iso6976.md) | V2 | Classeur de l'annexe D d'ISO 6976:2016, trois recettes | `2e-12` relatif au calcul du classeur, seuil satisfait | `calorific::annex_d_dry_and_wet_gases` |
+| Coût de GERG direct et tabulé | T10 | Criterion, méthane pur, mélange à cinq et mélange à 21 constituants | Mesures du banc `gas_eos` | `cargo bench -p gazflow-core --bench gas_eos` |

@@ -383,7 +383,7 @@ pub(super) fn model_stamp(inputs: StampInputs<'_>) -> ModelStamp {
         gas_standard_density_kg_per_m3: inputs
             .gas
             .density_kg_per_m3(STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K),
-        pipe_flow_law: "isothermal P2 law, Darcy-Weisbach friction (Swamee-Jain), Papay compressibility",
+        pipe_flow_law: "isothermal P2 law, Darcy-Weisbach friction (Swamee-Jain), GERG-2008 compressibility",
         pipe_roughness_mm,
         compressor_model: "fixed pressure ratio per station (1.08 when the network sets none)",
         max_iter: inputs.max_iter,

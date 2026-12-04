@@ -9,7 +9,6 @@ Les résultats du moteur 0.2.x sont indicatifs. L'[audit scientifique](audit-202
 - **A-C1**. Le régulateur transforme son aval en nœud à pression imposée qui peut fournir ou absorber du gaz en rompant le bilan de masse.
 - **A-C2**. Le calcul stationnaire impose un débit plancher de signe arbitraire aux éléments quasi transparents, y compris à différence de pression nulle.
 - **A-C4**. Le modèle transitoire parabolique omet l'inertie, ce qui empêche la propagation acoustique.
-- **A-C8**. L'implémentation de Peng-Robinson omet le carré dans $\alpha(T)$.
 - **A-M2**. Le parseur interprète le coefficient de perte singulière `dragFactor` des résistances GasLib comme une rugosité de conduite en millimètres.
 - **A-M7**. Le parseur ignore les propriétés du gaz déclarées par GasLib. L'API impose du méthane pur pour ces jeux de données.
 - **A-M13**. Le modèle de station autorise le débit inverse et la jacobienne omet la dérivée du coefficient en régime plafonné.
@@ -21,14 +20,14 @@ Les résultats du moteur 0.2.x sont indicatifs. L'[audit scientifique](audit-202
   - `quasi_steady`: re-solves steady-state at each step (MVP, no wave propagation between steps).
   - `pde` uses a parabolic, 1D isothermal diffusion model advanced by implicit Euler on meshable pipes (Pipe/ShortPipe/Valve/Resistor). Trees use a leaf-to-root flow sweep, and cycles use a spanning tree and chord Dirichlet conditions. Regulators and compressors are algebraic links (P_set / r·P_in). Disconnected networks and missing pressure anchors trigger a quasi-steady fallback.
 - Isothermal assumption (uniform gas temperature 288.15 K in pipes; outdoor $T_{\mathrm{ext}}$ affects demand only).
-- **EOS**: Kay pseudo-criticals + Papay Z by default; **smooth blend Papay↔PR-78** on H₂ ∈ [15 %, 25 %] (smoothstep C¹); **PR-78** above 25 %; **GERG-2008 auto** when H₂ > 50 % (`solver/eos/gerg.rs`, crate `aga8` / NIST), with PR-78 fallback if density iteration fails.
-- Lee-Gonzalez-Eakin viscosity; G20 or custom composition via `PATCH /api/network/gas-composition`.
+- **EOS**: homogeneous GERG-2008 states evaluated by the core across the hydrogen range. [Model and domain](model/01-gas.md)
+- When dynamic Reynolds is evaluated, the core applies Lee-Gonzalez-Eakin without H₂ and a one-fluid Lennard-Jones correlation with H₂. The gas composition form and `PATCH /api/network/gas-composition` accept five constituents, with G20 (pure methane) and G25 as reference presets.
 - Gravity included (`ρ g Δz` in the P² equation); altitude from import/GasLib.
 - **Pipe friction (corrected in 0.2.0)**: standard-flow P² law with $K = f L \rho_n p_n Z T/(Z_n T_n D A^2)$ (`equations.md` §1.2b). Before 0.2.0 the losses were 2 000 to 4 000 times too small; results produced with 0.1.0 on real networks are not physically meaningful.
 - Friction factor on the turbulent plateau $Re = 10^7$ in the steady solver, IPOPT and the PDE transient (same law everywhere). `pipe_resistance_hydraulic` with dynamic Reynolds exists but is not used on the solve path. At $Re \approx 10^6$ this underestimates $f$ by up to ~20 % on smooth pipes; transport pipes at $Re \ge 5\cdot10^6$ are within a few percent.
 - Newton Jacobian freezes $K$ (no $dK/d\pi$ through $Z(P)$): quasi-Newton, a few percent on the derivative, no effect on the converged point.
 - Compressors: simplified pressure-lift MVP (ratio P² coefficient, not full enthalpic balance). Optional **`.cs` performance maps** (measurement / biquadratic modes): outer loop updates `compressor_ratio_max` from head/speed search; **in-Newton recoupling** (`GAZFLOW_NEWTON_COMPRESSOR_MAP`, default on in map modes) evaluates map ratio each Newton iteration (semi-implicit Jacobian). Operating ratio from catalogue (~1,08/stage); pressure cap from `.net` (e.g. 4,09 transport) stored separately (`compressor_pressure_cap_ratio`); **dynamic outlet cap** `pressureOutMax / P_in` (Phase VI) bounds the map target so hard coupling `P_out = r·P_in` respects the physical outlet limit. Legacy blend fallback remains for networks without `.cs`.
-- Flow variable: normal volumetric flow (Nm³/s) at **15 °C / 1,01325 bar**; PCS/PCI/Wobbe at **ISO 6976 0 °C** basis — see `equations.md` §2.4.
+- Flow variable: normal volumetric flow (Nm³/s) at **15 °C / 1,01325 bar**; PCS/PCI/Wobbe use the **ISO 6976 0 °C / 0 °C** basis. The volumetric result requires a metering compression factor above 0.9. [Reference conditions](equations.md#24-reference-states-hydraulics-vs-calorific-values)
 - **P8 regulators**: outer loop + downstream slack; bypass with hysteresis; isothermal expansion (no Joule–Thomson). Hydrostatic threshold uses $\rho(P_{\text{consigne}}, T_{\text{défaut}})$ from gas composition (not a fixed $\rho = 50\ \text{kg/m}^3$). Control valves: **effective diameter** from $C_v$ and opening (not full ISA gas choking). Regulator Jacobian: finite-difference row coupling (not fully analytic).
 - **P9 demand**: quasi-steady hourly timeseries (no linepack coupling between hourly steps); scalar $T_{\mathrm{ext}}$ per step; weather CSV with unique hours; weekday/weekend profiles; $\bar m_h = 1$ when all $w_h \ge 0$.
 - **P13 calibration**: residuals $r_i = y_i - \hat y_i$; LM on global roughness and up to **5 parameters** (roughness + `DemandScale`); per-pipe strategy uses grid search for many pipes.
@@ -89,20 +88,12 @@ Les résultats du moteur 0.2.x sont indicatifs. L'[audit scientifique](audit-202
 - PDE transient: monotonicity on single pipe; Y-tree / cycles / regulator; adaptive_dt; **optional external nodal IC** (`initial_pressures` on API/WS) ; optional **`picard_relax`** on API/WS ∈ (0, 1] (défaut solveur 0,35) ; **CI spatiale conduites** (`initial_pipe_states` / TRR154 `edgedata`) = Rust/corpus only (HTTP passe `None`) ; **TRR154 GasLib-11** :
   - The corpus smoke tests cover input parsing, initial-state handling, steady snapshots and short- and long-duration stability. They use $\rho_*\approx 1.02$ fitted to recover the `exit01` scenario flow and project compressor outlet pressures onto GazFlow's catalogue ratios. The cause of the historical pressure gap remains open (audit A-H3). See [TRR154 smoke criteria](validation.md#trr154-gaslib-11-p11-smoke-tests).
 
-### 3.2 EOS H₂ — bande de transition [15 %, 25 %] (juillet 2026)
+### 3.2 Domaine de la composition historique
 
-Le basculement brutal Papay+Kay → PR-78 à H₂ = 20 % a été remplacé par un **blend d'ingénierie C¹**
-(smoothstep) de $Z$ sur $H_2 \in [15\,\%,\,25\,\%]$ (`EosModel::pr78_blend_weight`).
-Ce n'est **pas** une EOS physique de mélange : on interpolé linéairement $Z$ pour assurer la
-continuité de $\rho(H_2)$ à $P,T$ fixés. Au-delà de 25 % : PR-78 pur ; au-delà de 50 % : GERG-2008.
-
-Le test `test_eos_h2_continuity_at_20_percent_threshold` vérifie :
-
-- saut ρ local autour de 20 % **&lt; 1 %** (ΔH₂ = 0,2 pt) ;
-- max saut local sur la bande [15 %, 25 %] **&lt; 2 %** (pas de 0,5 pt H₂) ;
-- avertissements `physics_warnings` distincts (transition vs PR-78 ≥ 25 %).
-
-Cible ultérieure : GERG (ou PR-78) unique sur toute la plage, sans blend.
+La façade permet de saisir CH₄, C₂H₆, CO₂, N₂ et H₂ en fractions molaires. Les recettes
+de référence gaz H et gaz B à davantage de constituants sont disponibles dans le noyau
+et dans le contrat des préréglages. Le solveur de refonte et sa façade partagent GERG-2008.
+[Modèle gaz](model/01-gas.md) · [Contrat des préréglages](../contracts/gas-presets.json)
 
 ### 3.1 GasLib-582 `nomination_mild_618` (Phase VIII, July 2026)
 

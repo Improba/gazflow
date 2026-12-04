@@ -147,7 +147,7 @@
           <p class="text-subtitle2 text-grey-8 q-mb-xs q-mt-md">Périmètre et limites</p>
           <ul class="about-limits q-ma-none q-pl-md">
             <li>Régime permanent et quasi-stationnaire horaire. Transitoire dynamique (arbres, cycles, organes) ; repli pas à pas si le calcul dynamique ne tient pas.</li>
-            <li>Hypothèse isotherme. EOS Papay, PR-78 ou mélange selon H₂. Modèle d'organes simplifié.</li>
+            <li>Hypothèse isotherme. Équation d’état GERG-2008. Modèle d'organes simplifié.</li>
             <li>Calage indicatif sur mesures importées : ne remplace pas une validation terrain certifiée.</li>
             <li>Décisions sécurité, contractuelles ou conduite en temps réel : vérification complémentaire obligatoire.</li>
           </ul>

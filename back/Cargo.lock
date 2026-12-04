@@ -978,6 +978,7 @@ dependencies = [
 name = "gazflow-core"
 version = "0.1.0"
 dependencies = [
+ "aga8",
  "criterion",
  "dyn-stack",
  "faer",
@@ -1012,12 +1013,12 @@ dependencies = [
 name = "gazflow-legacy"
 version = "0.2.0"
 dependencies = [
- "aga8",
  "anyhow",
  "approx",
  "criterion",
  "csv",
  "faer",
+ "gazflow-core",
  "gazflow-io",
  "petgraph",
  "rayon",

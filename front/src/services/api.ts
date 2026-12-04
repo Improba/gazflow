@@ -12,9 +12,9 @@ export interface GasCompositionDto {
 
 export interface GasPropertiesDto {
   composition: GasCompositionDto;
-  pcs_mj_per_nm3: number;
-  pci_mj_per_nm3: number;
-  wobbe_mj_per_nm3: number;
+  pcs_mj_per_nm3: number | null;
+  pci_mj_per_nm3: number | null;
+  wobbe_mj_per_nm3: number | null;
   warnings?: string[];
 }
 
@@ -638,15 +638,6 @@ export interface ExportSummary {
   kind: ExportKind;
 }
 
-/** Doit rester aligné sur `GasComposition::g20_nominal()` et `docs/contracts/gas-presets.json`. */
-export const G20_NOMINAL: GasCompositionDto = {
-  ch4: 0.78,
-  c2h6: 0.115,
-  co2: 0.025,
-  n2: 0.08,
-  h2: 0,
-};
-
 /** Doit rester aligné sur `GasComposition::pure_ch4()` et `docs/contracts/gas-presets.json`. */
 export const PURE_CH4: GasCompositionDto = {
   ch4: 1,
@@ -655,6 +646,11 @@ export const PURE_CH4: GasCompositionDto = {
   n2: 0,
   h2: 0,
 };
+
+export const G20_NOMINAL: GasCompositionDto = { ...PURE_CH4 };
+
+/** Préréglage EN 437. Doit rester aligné sur le contrat des préréglages. */
+export const G25: GasCompositionDto = { ...PURE_CH4, ch4: 0.86, n2: 0.14 };
 
 /** Retourne un message d'erreur si la composition est invalide côté client. */
 export function validateGasComposition(composition: GasCompositionDto): string | null {
@@ -666,13 +662,13 @@ export function validateGasComposition(composition: GasCompositionDto): string |
     ['h2', composition.h2],
   ];
   for (const [key, value] of entries) {
-    if (!Number.isFinite(value) || value < 0) {
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
       return `Fraction ${key} invalide (${value})`;
     }
   }
   const sum = entries.reduce((acc, [, value]) => acc + value, 0);
-  if (Math.abs(sum - 1) > 0.02) {
-    return `Les fractions doivent sommer à 1 (actuel : ${sum.toFixed(3)})`;
+  if (Math.abs(sum - 1) > 1e-12) {
+    return `Les fractions doivent sommer à 1 (actuel : ${sum})`;
   }
   return null;
 }

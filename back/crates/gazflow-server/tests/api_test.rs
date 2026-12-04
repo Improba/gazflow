@@ -128,15 +128,39 @@ async fn test_api_patch_gas_composition() {
         .get("pcs_mj_per_nm3")
         .and_then(Value::as_f64)
         .expect("pcs");
+    // ISO 6976:2016 Annex D, methane row, combustion and metering at 0 °C.
     assert!(
-        (pcs - 39.82).abs() < 0.05,
-        "pure CH4 PCS expected ~39.82, got {pcs}"
+        (pcs - 39.932_990_122_421_955).abs() < 1e-8,
+        "pure CH4 PCS expected 39.93299 MJ/Nm³, got {pcs}"
     );
     let ch4 = gas
         .pointer("/composition/ch4")
         .and_then(Value::as_f64)
         .expect("ch4");
     assert!((ch4 - 1.0).abs() < 1e-9);
+
+    let rejected = client
+        .patch(&url)
+        .json(&serde_json::json!({
+            "gas_composition": { "ch4": 0.99, "c2h6": 0.0, "co2": 0.0, "n2": 0.0, "h2": 0.0 }
+        }))
+        .send()
+        .await
+        .expect("patch invalid gas");
+    assert_eq!(rejected.status(), 422);
+
+    let network: Value = client
+        .get(format!("http://{addr}/api/network"))
+        .send()
+        .await
+        .expect("get network")
+        .json()
+        .await
+        .expect("network json");
+    assert_eq!(
+        network.pointer("/gas/composition/ch4").and_then(Value::as_f64),
+        Some(1.0)
+    );
 }
 
 #[tokio::test]

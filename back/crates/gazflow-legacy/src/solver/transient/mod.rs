@@ -402,6 +402,9 @@ fn simulate_transient_pde_progress(
     let picard_relax = config.picard_relax.unwrap_or(DEFAULT_PICARD_RELAX);
 
     let mut previous_linepack = total_pde_linepack(&pipe_contexts, &config.gas_composition);
+    if !previous_linepack.is_finite() {
+        bail!("GERG-2008 evaluation failed in the transient linepack calculation");
+    }
     let (initial_flows_in, initial_flows_out) =
         snapshot_pipe_boundary_flows(&pipe_contexts, &pde_seed.flows);
     // CI externe : pressions nodales après projection organes (= état intégré).
@@ -599,6 +602,9 @@ fn simulate_transient_pde_progress(
 
         // Linepack après rebuild éventuel → cohérent avec pressures/flows du step.
         let linepack = total_pde_linepack(&pipe_contexts, &config.gas_composition);
+        if !linepack.is_finite() {
+            bail!("GERG-2008 evaluation failed in the transient linepack calculation");
+        }
         let linepack_delta = linepack - previous_linepack;
         previous_linepack = linepack;
 
@@ -1352,6 +1358,7 @@ fn snapshot_pipe_boundary_flows(
 }
 
 fn validate_config(config: &TransientConfig) -> Result<()> {
+    config.gas_composition.validate()?;
     if !config.duration_s.is_finite() || config.duration_s <= 0.0 {
         bail!("duration_s must be finite and positive");
     }

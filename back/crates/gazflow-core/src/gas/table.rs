@@ -1,0 +1,638 @@
+//! Cached cubic splines of gas properties and optional Bernstein interpolation on a source simplex.
+
+use std::sync::Arc;
+
+use thiserror::Error;
+
+use super::composition::{COMPONENT_COUNT, Composition, MOLE_FRACTION_SUM_TOLERANCE};
+use super::eos::{Eos, EosError, EosValues};
+use crate::real::{Dual2, Real};
+use crate::result::EosEvaluation;
+use crate::units::{Pressure, Temperature};
+
+const MAX_SOURCES: usize = 3;
+const MAX_DEGREE: u8 = 16;
+const MAX_COEFFICIENTS: usize = 1_000_000;
+type Fields = [f64; 8];
+
+/// Errors that prevent construction or evaluation of a valid gas table.
+#[derive(Clone, Copy, Debug, Error, PartialEq)]
+pub enum TableError {
+    #[error("a spline axis needs at least five distinct positive finite points")]
+    InvalidAxis,
+    #[error(
+        "a table supports one to three sources and a simplex degree from 1 through 16 for mixtures"
+    )]
+    InvalidSimplex,
+    #[error("requested axes and simplex exceed the table memory limit")]
+    TableTooLarge,
+    #[error("requested source fractions are outside the table simplex")]
+    InvalidFractions,
+    #[error("temperature differs from the isothermal table reference")]
+    TemperatureMismatch,
+    #[error("the simplex collocation matrix is singular")]
+    SingularSimplex,
+    #[error("interpolated state has a nonfinite or unstable property")]
+    InvalidState,
+    #[error(transparent)]
+    Eos(#[from] EosError),
+}
+
+/// Uniform sampling axis. Pressure is in Pa and temperature is in K.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GridAxis {
+    low: f64,
+    high: f64,
+    nodes: usize,
+}
+
+impl GridAxis {
+    /// Constructs an axis from its endpoints and node count (endpoints included).
+    pub fn new(low: f64, high: f64, nodes: usize) -> Result<Self, TableError> {
+        if low.is_finite() && high.is_finite() && low > 0.0 && high > low && nodes >= 5 {
+            let axis = Self { low, high, nodes };
+            if axis.at(1) > low {
+                return Ok(axis);
+            }
+        }
+        Err(TableError::InvalidAxis)
+    }
+
+    fn width(self) -> f64 {
+        (self.high - self.low) / (self.nodes - 1) as f64
+    }
+
+    fn at(self, node: usize) -> f64 {
+        if node == self.nodes - 1 {
+            self.high
+        } else {
+            self.low + node as f64 * self.width()
+        }
+    }
+
+    fn stencil<R: Real>(self, coordinate: R) -> Stencil<R> {
+        let last = self.nodes - 2;
+        let scaled = (coordinate - R::from_f64(self.low)) / R::from_f64(self.width());
+        let segment = (scaled.value().floor() as usize).min(last);
+        let local = scaled - R::from_f64(segment as f64);
+        let weights = if coordinate.value() < self.low || coordinate.value() > self.high {
+            let upper = coordinate.value() > self.high;
+            let endpoint = usize::from(upper);
+            let u = R::from_f64(endpoint as f64);
+            let offset = local - u;
+            let derivative = if upper {
+                [0.0, -0.5, 0.0, 0.5]
+            } else {
+                [-0.5, 0.0, 0.5, 0.0]
+            };
+            let values = spline_basis(u);
+            std::array::from_fn(|i| values[i] + offset * R::from_f64(derivative[i]))
+        } else {
+            spline_basis(local)
+        };
+        Stencil {
+            start: segment,
+            weights,
+            count: 4,
+        }
+    }
+}
+
+/// Temperature dependence of a table.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TemperatureGrid {
+    /// One temperature, with no tabulated temperature derivative.
+    Isothermal(Temperature),
+    /// A cubic spline along a temperature axis in kelvin.
+    Thermal(GridAxis),
+}
+
+/// Full construction and cache key for one EOS table.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TableSpec {
+    pub pressure: GridAxis,
+    pub temperature: TemperatureGrid,
+    pub sources: Vec<Composition>,
+    /// Total polynomial degree. Degree zero denotes a single source.
+    pub simplex_degree: u8,
+}
+
+/// Derivatives of one interpolated property. The last two coordinates are the
+/// independent fractions of sources 1 and 2, using source 0 as the balance.
+/// Unused mixture coordinates are zero. Isothermal tables have no temperature derivatives.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TableDerivatives {
+    pub pressure: f64,
+    pub temperature: Option<f64>,
+    pub mixture: [f64; 2],
+    pub pressure_pressure: f64,
+    pub pressure_temperature: Option<f64>,
+    pub temperature_temperature: Option<f64>,
+    pub pressure_mixture: [f64; 2],
+    pub temperature_mixture: Option<[f64; 2]>,
+    pub mixture_mixture: [[f64; 2]; 2],
+}
+
+impl TableDerivatives {
+    fn from_dual(value: &Dual2<4>, thermal: bool) -> Self {
+        let g = value.gradient();
+        let h = value.hessian();
+        Self {
+            pressure: g[0],
+            temperature: thermal.then_some(g[1]),
+            mixture: [g[2], g[3]],
+            pressure_pressure: h[0][0],
+            pressure_temperature: thermal.then_some(h[0][1]),
+            temperature_temperature: thermal.then_some(h[1][1]),
+            pressure_mixture: [h[0][2], h[0][3]],
+            temperature_mixture: thermal.then_some([h[1][2], h[1][3]]),
+            mixture_mixture: [[h[2][2], h[2][3]], [h[3][2], h[3][3]]],
+        }
+    }
+}
+
+/// One gas state and the pressure, temperature and composition derivatives of its hydraulic values.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TablePoint {
+    pub values: EosValues,
+    pub compressibility: TableDerivatives,
+    pub density: TableDerivatives,
+}
+
+/// An immutable gas table for one or more compositions.
+#[derive(Debug)]
+pub struct GasTable {
+    spec: TableSpec,
+    simplex: Vec<[u8; MAX_SOURCES]>,
+    coefficients: Vec<Vec<Fields>>,
+}
+
+impl GasTable {
+    /// Samples an EOS and builds an immutable interpolant before solving.
+    pub fn build(eos: &impl Eos, spec: &TableSpec) -> Result<Self, TableError> {
+        let k = spec.sources.len();
+        let d = spec.simplex_degree;
+        if !(1..=MAX_SOURCES).contains(&k)
+            || (k == 1 && d != 0)
+            || (k > 1 && !(1..=MAX_DEGREE).contains(&d))
+        {
+            return Err(TableError::InvalidSimplex);
+        }
+        let simplex = simplex_indices(k, d);
+        let temperature_controls = match spec.temperature {
+            TemperatureGrid::Isothermal(_) => 1,
+            TemperatureGrid::Thermal(axis) => axis.nodes.saturating_add(2),
+        };
+        if simplex
+            .len()
+            .saturating_mul(temperature_controls)
+            .saturating_mul(spec.pressure.nodes.saturating_add(2))
+            > MAX_COEFFICIENTS
+        {
+            return Err(TableError::TableTooLarge);
+        }
+
+        let mut samples = Vec::with_capacity(simplex.len());
+        for &index in &simplex {
+            let weights = coordinates(index, d);
+            let composition = combined_composition(&spec.sources, weights)?;
+            samples.push(sample_splines(eos, spec, &composition)?);
+        }
+        let coefficients = if k == 1 {
+            samples
+        } else {
+            fit_simplex(&simplex, d, &samples)?
+        };
+        Ok(Self {
+            spec: spec.clone(),
+            simplex,
+            coefficients,
+        })
+    }
+
+    /// Table regime for `ModelStamp`.
+    pub fn evaluation(&self) -> EosEvaluation {
+        if self.spec.sources.len() > 1 {
+            EosEvaluation::CompositionTable
+        } else if matches!(self.spec.temperature, TemperatureGrid::Thermal(_)) {
+            EosEvaluation::PressureTemperatureTable
+        } else {
+            EosEvaluation::PressureTable
+        }
+    }
+
+    /// Evaluates properties and analytic derivatives of the interpolant at this point.
+    /// The table is extended with the tangent along each thermal axis outside its fitted range.
+    pub fn evaluate(
+        &self,
+        pressure: Pressure,
+        temperature: Temperature,
+        source_fractions: &[f64],
+    ) -> Result<TablePoint, TableError> {
+        let weights = self.check_point(temperature, source_fractions)?;
+        let pressure = pressure.pascals();
+        let temperature = temperature.kelvin();
+        let fields =
+            self.interpolate::<f64, 8>(pressure, temperature, weights, [0, 1, 2, 3, 4, 5, 6, 7]);
+        let seed = |index: usize| {
+            if index < self.spec.sources.len() {
+                Dual2::variable(weights[index], index + 1)
+            } else {
+                Dual2::from_f64(0.0)
+            }
+        };
+        let w1 = seed(1);
+        let w2 = seed(2);
+        let w0 = Dual2::from_f64(weights[0])
+            - (w1 - Dual2::from_f64(weights[1]))
+            - (w2 - Dual2::from_f64(weights[2]));
+        let [z, density] = self.interpolate(
+            Dual2::<4>::variable(pressure, 0),
+            Dual2::variable(temperature, 1),
+            [w0, w1, w2],
+            [0, 1],
+        );
+        let thermal = matches!(self.spec.temperature, TemperatureGrid::Thermal(_));
+        let [
+            compressibility,
+            density_kg_m3,
+            cp_j_kg_k,
+            cv_j_kg_k,
+            joule_thomson_k_pa,
+            speed_of_sound_m_s,
+            isentrope_exponent,
+            enthalpy_j_kg,
+        ] = fields;
+        let values = EosValues {
+            compressibility,
+            density_kg_m3,
+            cp_j_kg_k,
+            cv_j_kg_k,
+            joule_thomson_k_pa,
+            speed_of_sound_m_s,
+            isentrope_exponent,
+            enthalpy_j_kg,
+        };
+        if !fields.into_iter().all(f64::is_finite)
+            || [
+                fields[0], fields[1], fields[2], fields[3], fields[5], fields[6],
+            ]
+            .into_iter()
+            .any(|value| value <= 0.0)
+        {
+            return Err(TableError::InvalidState);
+        }
+        Ok(TablePoint {
+            values,
+            compressibility: TableDerivatives::from_dual(&z, thermal),
+            density: TableDerivatives::from_dual(&density, thermal),
+        })
+    }
+
+    /// Evaluates the table's compressibility alone without constructing derivative lanes.
+    pub fn compressibility(
+        &self,
+        pressure: Pressure,
+        temperature: Temperature,
+        source_fractions: &[f64],
+    ) -> Result<f64, TableError> {
+        let weights = self.check_point(temperature, source_fractions)?;
+        let [z] = self.interpolate(pressure.pascals(), temperature.kelvin(), weights, [0]);
+        if !z.is_finite() || z <= 0.0 {
+            return Err(TableError::InvalidState);
+        }
+        Ok(z)
+    }
+
+    fn check_point(
+        &self,
+        temperature: Temperature,
+        fractions: &[f64],
+    ) -> Result<[f64; MAX_SOURCES], TableError> {
+        if let TemperatureGrid::Isothermal(fixed) = self.spec.temperature
+            && fixed != temperature
+        {
+            return Err(TableError::TemperatureMismatch);
+        }
+        if fractions.len() != self.spec.sources.len()
+            || fractions.iter().any(|x| !(0.0..=1.0).contains(x))
+            || (fractions.iter().sum::<f64>() - 1.0).abs() > MOLE_FRACTION_SUM_TOLERANCE
+        {
+            return Err(TableError::InvalidFractions);
+        }
+        let mut result = [0.0; MAX_SOURCES];
+        result[..fractions.len()].copy_from_slice(fractions);
+        Ok(result)
+    }
+
+    fn interpolate<R: Real, const N: usize>(
+        &self,
+        pressure: R,
+        temperature: R,
+        fractions: [R; MAX_SOURCES],
+        fields: [usize; N],
+    ) -> [R; N] {
+        let zero = R::from_f64(0.0);
+        let p = self.spec.pressure.stencil(pressure);
+        let t = match self.spec.temperature {
+            TemperatureGrid::Isothermal(_) => Stencil {
+                start: 0,
+                weights: [R::from_f64(1.0), zero, zero, zero],
+                count: 1,
+            },
+            TemperatureGrid::Thermal(axis) => axis.stencil(temperature),
+        };
+        let row_width = self.spec.pressure.nodes + 2;
+        let mut result = [zero; N];
+        for (&index, grid) in self.simplex.iter().zip(&self.coefficients) {
+            let fraction_weight = bernstein(index, fractions, self.spec.simplex_degree);
+            for i in 0..t.count {
+                let offset = (t.start + i) * row_width + p.start;
+                let thermal_weight = fraction_weight * t.weights[i];
+                for j in 0..p.count {
+                    let weight = thermal_weight * p.weights[j];
+                    for (value, field) in result.iter_mut().zip(fields) {
+                        *value = *value + weight * R::from_f64(grid[offset + j][field]);
+                    }
+                }
+            }
+        }
+        result
+    }
+}
+
+/// On-demand cache of immutable tables for a single EOS instance.
+pub struct GasTableCache<E> {
+    eos: E,
+    tables: Vec<Arc<GasTable>>,
+}
+
+impl<E: Eos> GasTableCache<E> {
+    /// Constructs an empty cache. Every distinct specification is built at most once while cached.
+    pub fn new(eos: E) -> Self {
+        Self {
+            eos,
+            tables: Vec::new(),
+        }
+    }
+
+    /// Looks up a table or captures a newly sampled immutable table.
+    pub fn get_or_build(&mut self, spec: &TableSpec) -> Result<Arc<GasTable>, TableError> {
+        if let Some(table) = self.tables.iter().find(|table| table.spec == *spec) {
+            return Ok(Arc::clone(table));
+        }
+        let table = Arc::new(GasTable::build(&self.eos, spec)?);
+        self.tables.push(Arc::clone(&table));
+        Ok(table)
+    }
+
+    /// Selects direct evaluation before the study if more than three sources are active.
+    /// A returned table stays fixed for the duration of a solve.
+    pub fn for_study(&mut self, spec: &TableSpec) -> Result<Option<Arc<GasTable>>, TableError> {
+        if spec.sources.len() > MAX_SOURCES {
+            return Ok(None);
+        }
+        self.get_or_build(spec).map(Some)
+    }
+
+    /// Number of successfully constructed entries.
+    pub fn len(&self) -> usize {
+        self.tables.len()
+    }
+
+    /// Whether this cache contains any entries.
+    pub fn is_empty(&self) -> bool {
+        self.tables.is_empty()
+    }
+}
+
+struct Stencil<R> {
+    start: usize,
+    weights: [R; 4],
+    count: usize,
+}
+
+fn spline_basis<R: Real>(u: R) -> [R; 4] {
+    let one = R::from_f64(1.0);
+    let three = R::from_f64(3.0);
+    let four = R::from_f64(4.0);
+    let six = R::from_f64(6.0);
+    let u2 = u * u;
+    let u3 = u2 * u;
+    [
+        (one - u).powi(3) / six,
+        (three * u3 - six * u2 + four) / six,
+        (-three * u3 + three * u2 + three * u + one) / six,
+        u3 / six,
+    ]
+}
+
+fn sample_splines(
+    eos: &impl Eos,
+    spec: &TableSpec,
+    composition: &Composition,
+) -> Result<Vec<Fields>, TableError> {
+    let p = spec.pressure;
+    let (nt, thermal) = match spec.temperature {
+        TemperatureGrid::Isothermal(fixed) => (1, Err(fixed)),
+        TemperatureGrid::Thermal(axis) => (axis.nodes, Ok(axis)),
+    };
+    let row_width = p.nodes + 2;
+    let mut along_p = Vec::with_capacity(nt * row_width);
+    for i in 0..nt {
+        let temperature = match thermal {
+            Ok(axis) => {
+                Temperature::from_kelvin(axis.at(i)).map_err(|_| TableError::InvalidAxis)?
+            }
+            Err(fixed) => fixed,
+        };
+        let mut line = Vec::with_capacity(p.nodes);
+        for j in 0..p.nodes {
+            let pressure = Pressure::from_pascals(p.at(j)).map_err(|_| TableError::InvalidAxis)?;
+            let v = eos.evaluate(pressure, temperature, composition)?.values;
+            line.push([
+                v.compressibility,
+                v.density_kg_m3,
+                v.cp_j_kg_k,
+                v.cv_j_kg_k,
+                v.joule_thomson_k_pa,
+                v.speed_of_sound_m_s,
+                v.isentrope_exponent,
+                v.enthalpy_j_kg,
+            ]);
+        }
+        along_p.extend(spline_controls(&line));
+    }
+    if thermal.is_err() {
+        return Ok(along_p);
+    }
+    let mut along_t = vec![[0.0; 8]; (nt + 2) * row_width];
+    for j in 0..row_width {
+        let line: Vec<_> = (0..nt).map(|i| along_p[i * row_width + j]).collect();
+        for (i, coefficient) in spline_controls(&line).into_iter().enumerate() {
+            along_t[i * row_width + j] = coefficient;
+        }
+    }
+    Ok(along_t)
+}
+
+fn spline_controls(values: &[Fields]) -> Vec<Fields> {
+    let n = values.len();
+    // The clamped end slopes below use the fourth-order five-point one-sided formula
+    // (B. Fornberg, Math. Comput. 51, 1988, DOI 10.1090/S0025-5718-1988-0935077-0).
+    // Slopes are multiplied by twice the grid step, as required by the end equations.
+    let weights = [-25.0, 48.0, -36.0, 16.0, -3.0];
+    let start: Fields = std::array::from_fn(|j| {
+        weights
+            .iter()
+            .enumerate()
+            .map(|(i, w)| w * values[i][j])
+            .sum::<f64>()
+            / 6.0
+    });
+    let end: Fields = std::array::from_fn(|j| {
+        -weights
+            .iter()
+            .enumerate()
+            .map(|(i, w)| w * values[n - 1 - i][j])
+            .sum::<f64>()
+            / 6.0
+    });
+    // f_i = (c_(i-1) + 4c_i + c_(i+1))/6, with ghost controls eliminated using the slopes.
+    let mut upper = vec![0.0; n];
+    let mut controls = vec![[0.0; 8]; n + 2];
+    for i in 0..n {
+        let lower = if i == n - 1 { 2.0 } else { 1.0 };
+        let diagonal = if i == 0 {
+            4.0
+        } else {
+            4.0 - lower * upper[i - 1]
+        };
+        upper[i] = if i == 0 {
+            2.0 / diagonal
+        } else {
+            1.0 / diagonal
+        };
+        for j in 0..8 {
+            let rhs = 6.0 * values[i][j]
+                + if i == 0 {
+                    start[j]
+                } else if i == n - 1 {
+                    -end[j]
+                } else {
+                    0.0
+                };
+            controls[i + 1][j] = (rhs - lower * controls[i][j]) / diagonal;
+        }
+    }
+    for i in (0..n - 1).rev() {
+        for j in 0..8 {
+            controls[i + 1][j] -= upper[i] * controls[i + 2][j];
+        }
+    }
+    for j in 0..8 {
+        controls[0][j] = controls[2][j] - start[j];
+        controls[n + 1][j] = controls[n - 1][j] + end[j];
+    }
+    controls
+}
+
+fn simplex_indices(k: usize, degree: u8) -> Vec<[u8; MAX_SOURCES]> {
+    match k {
+        1 => vec![[0, 0, 0]],
+        2 => (0..=degree).map(|i| [degree - i, i, 0]).collect(),
+        _ => (0..=degree)
+            .flat_map(|i| (0..=degree - i).map(move |j| [degree - i - j, i, j]))
+            .collect(),
+    }
+}
+
+fn coordinates(index: [u8; MAX_SOURCES], degree: u8) -> [f64; MAX_SOURCES] {
+    if degree == 0 {
+        [1.0, 0.0, 0.0]
+    } else {
+        index.map(|i| f64::from(i) / f64::from(degree))
+    }
+}
+
+fn combined_composition(
+    sources: &[Composition],
+    fractions: [f64; MAX_SOURCES],
+) -> Result<Composition, TableError> {
+    let fractions: [f64; COMPONENT_COUNT] = std::array::from_fn(|i| {
+        sources
+            .iter()
+            .zip(fractions)
+            .map(|(source, weight)| source.fractions()[i] * weight)
+            .sum()
+    });
+    Composition::new(fractions).map_err(|_| TableError::InvalidFractions)
+}
+
+fn bernstein<R: Real>(index: [u8; MAX_SOURCES], coordinates: [R; MAX_SOURCES], degree: u8) -> R {
+    fn factorial(value: u8) -> f64 {
+        (1..=value).map(f64::from).product()
+    }
+    let coefficient = factorial(degree) / index.into_iter().map(factorial).product::<f64>();
+    index
+        .into_iter()
+        .zip(coordinates)
+        .fold(R::from_f64(coefficient), |value, (i, x)| {
+            value * x.powi(i32::from(i))
+        })
+}
+
+fn fit_simplex(
+    indices: &[[u8; MAX_SOURCES]],
+    degree: u8,
+    samples: &[Vec<Fields>],
+) -> Result<Vec<Vec<Fields>>, TableError> {
+    let n = indices.len();
+    let mut augmented: Vec<Vec<f64>> = indices
+        .iter()
+        .enumerate()
+        .map(|(i, &point)| {
+            let weights = coordinates(point, degree);
+            indices
+                .iter()
+                .map(|&basis| bernstein(basis, weights, degree))
+                .chain((0..n).map(|j| if i == j { 1.0 } else { 0.0 }))
+                .collect()
+        })
+        .collect();
+    // Invert the small Bernstein collocation matrix once per table using partial pivoting.
+    for c in 0..n {
+        let pivot = (c..n)
+            .max_by(|&i, &j| augmented[i][c].abs().total_cmp(&augmented[j][c].abs()))
+            .unwrap();
+        augmented.swap(c, pivot);
+        let diagonal = augmented[c][c];
+        if diagonal.abs() <= f64::EPSILON {
+            return Err(TableError::SingularSimplex);
+        }
+        for v in &mut augmented[c][c..] {
+            *v /= diagonal;
+        }
+        let pivot = augmented[c].clone();
+        for (i, row) in augmented.iter_mut().enumerate() {
+            if i == c {
+                continue;
+            }
+            let factor = row[c];
+            for (value, basis) in row[c..].iter_mut().zip(&pivot[c..]) {
+                *value -= factor * basis;
+            }
+        }
+    }
+    let mut result = vec![vec![[0.0; 8]; samples[0].len()]; n];
+    for (row, inverse) in result.iter_mut().zip(augmented) {
+        for (&weight, source) in inverse[n..].iter().zip(samples) {
+            for (coefficients, sample) in row.iter_mut().zip(source) {
+                for (value, input) in coefficients.iter_mut().zip(sample) {
+                    *value += weight * input;
+                }
+            }
+        }
+    }
+    Ok(result)
+}

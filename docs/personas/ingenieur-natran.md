@@ -83,6 +83,8 @@ Le parcours NoVa Camille est livré sur `main`, recentré **étude de tenue pres
 - **Enregistrer nomination réduite** : `POST /api/nova/nominations/reduced` (entries mass-balance à débit fixe).
 - **N-1** : CTA et page d'analyse exigent que la nomination active soit celle du dernier run validé.
 - **Dossier d'étude** exportable (impression / PDF / JSON). C'est un dossier d'étude, pas un agrément.
+- **Composition du gaz** dans le panneau de simulation. Les préréglages G20 (méthane pur) et G25 peuvent servir de point de départ pour saisir cinq fractions molaires.
+
 - **Vocabulaire métier** NoVa (nomination, soutirages, réglages équipements, écart de convergence).
 
 ### Limites restantes

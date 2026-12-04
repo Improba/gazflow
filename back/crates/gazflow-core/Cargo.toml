@@ -6,6 +6,7 @@ rust-version = "1.88"
 license-file = "../../../LICENSE"
 
 [dependencies]
+aga8 = "0.6.1"
 dyn-stack = "0.13"
 faer = "0.22.6"
 serde = { version = "1", features = ["derive"] }
@@ -19,4 +20,8 @@ serde_json = "1"
 
 [[bench]]
 name = "sparse_saddle"
+harness = false
+
+[[bench]]
+name = "gas_eos"
 harness = false

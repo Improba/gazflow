@@ -44,11 +44,11 @@ pub(crate) fn segment_conductance(
         *composition,
         0.0,
     )
-    .max(1e-18);
+    .clamp(1e-18, f64::INFINITY);
     const EPS_FLOW: f64 = 1e-3;
     let p_ref = pressure_bar.max(1.0);
     let q_reg = (q_prev * q_prev + EPS_FLOW * EPS_FLOW).sqrt();
-    (2.0 * p_ref / (resistance * q_reg)).max(1e-18)
+    (2.0 * p_ref / (resistance * q_reg)).clamp(1e-18, f64::INFINITY)
 }
 
 /// Assemble le pas implicite Euler pour la continuité isotherme.
@@ -270,12 +270,8 @@ fn density_derivative_kg_per_m3_bar(
     pressure_bar: f64,
     temperature_k: f64,
 ) -> f64 {
-    let eps = 1e-4;
-    let p_lo = (pressure_bar - eps).max(0.0);
-    let p_hi = pressure_bar + eps;
-    let rho_lo = composition.density_kg_per_m3(p_lo, temperature_k);
-    let rho_hi = composition.density_kg_per_m3(p_hi, temperature_k);
-    (rho_hi - rho_lo) / (p_hi - p_lo).max(eps)
+    composition.eos_state(pressure_bar, temperature_k)
+        .map_or(f64::NAN, |state| state.density_gradient.pressure * 1e5)
 }
 
 /// Met à jour les débits aux interfaces après résolution des pressions.

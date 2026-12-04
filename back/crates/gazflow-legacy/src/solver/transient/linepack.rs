@@ -5,7 +5,7 @@ use crate::solver::gas_properties::{DEFAULT_GAS_TEMPERATURE_K, GasComposition};
 
 /// Masse de gaz emmagasinée [kg] : $M = \sum_{\text{conduites actives}} \rho(P_{\mathrm{moy}})\, A\, L$.
 ///
-/// $\rho$ via Papay + composition à $T = 288{,}15$ K (réseau isotherme). Conduites
+/// $\rho$ via GERG-2008 à $T = 288{,}15$ K (réseau isotherme). Conduites
 /// fermées ou vannes à 0 % sont exclues.
 pub fn compute_linepack(
     network: &GasNetwork,
