@@ -41,6 +41,17 @@ de référence du calcul. Les frontières transitoires sont spécifiées en
 débit massique ou en pression. Les nominations en énergie appartiennent
 au couplage stationnaire.
 
+Dans `simulate`, le calendrier accepte les ruptures de recette
+`injection_composition_knots`. Chaque carte remplace entièrement les
+surcharges précédentes. Les nœuds omis utilisent leur recette de base
+et une carte vide restaure toutes les recettes de base. La carte est
+constante jusqu'à la rupture suivante et la valeur publique à la date
+de rupture est la nouvelle recette. Le dernier pas avant la rupture
+utilise la recette à gauche jusqu'à sa fin. Le premier pas qui suit
+repart en Euler avec la recette à droite. Une impulsion finie se
+décrit donc avec une carte contenant l'injection au début, puis une
+carte vide à la fin.
+
 ## Quadrature conservative et pas adaptatif
 
 Euler transporte les lots avec les flux aux ports du schéma boîte en

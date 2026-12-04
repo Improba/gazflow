@@ -1157,8 +1157,12 @@ impl<'a> System<'a> {
             }
         } else {
             match self.assembly {
-                AssemblyMode::Sequential => output.local.iter_mut().enumerate().for_each(solve_cell),
-                AssemblyMode::Parallel => output.local.par_iter_mut().enumerate().for_each(solve_cell),
+                AssemblyMode::Sequential => {
+                    output.local.iter_mut().enumerate().for_each(solve_cell)
+                }
+                AssemblyMode::Parallel => {
+                    output.local.par_iter_mut().enumerate().for_each(solve_cell)
+                }
             }
         }
         for point in &self.points {
@@ -1172,7 +1176,9 @@ impl<'a> System<'a> {
             if let Some((layout, _)) = box_step
                 && let Some(pipe) = &layout.cells[index]
             {
-                let evaluated = *output.box_evaluations[index].as_ref().map_err(Clone::clone)?;
+                let evaluated = *output.box_evaluations[index]
+                    .as_ref()
+                    .map_err(Clone::clone)?;
                 pipe.scatter(&evaluated, output, derivatives);
                 continue;
             }
@@ -1678,16 +1684,7 @@ impl<'a> System<'a> {
             .enumerate()
             .map(|(index, (element, flow))| {
                 let link = element.link();
-                let (upstream, port_cell) = if *flow < 0.0 {
-                    (
-                        &link.to,
-                        self.cell_gases
-                            .get(index)
-                            .map_or(0, |gases| gases.len().saturating_sub(1)),
-                    )
-                } else {
-                    (&link.from, 0)
-                };
+                let upstream = if *flow < 0.0 { &link.to } else { &link.from };
                 let density = local_density
                     .as_ref()
                     .map_or(rho_normal, |density| density[upstream]);
@@ -1695,7 +1692,7 @@ impl<'a> System<'a> {
                     && self.transient.is_some()
                     && matches!(element, Element::Pipe { .. })
                 {
-                    normal_density(self.gas_at(index, port_cell).composition())?
+                    normal_density(self.gas_at(index, 0).composition())?
                 } else {
                     density
                 };

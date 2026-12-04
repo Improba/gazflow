@@ -13,6 +13,7 @@ use crate::{
         pipe::IsothermalGas,
         station::law::{StationEquation, StationMode},
     },
+    gas::composition::Composition,
     network::{Element, Network, SimulationConditions},
     options::Integrator,
     quality::transport::TransportFlows,
@@ -370,6 +371,18 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         seconds: f64,
         stamp: ModelStamp,
     ) -> Result<Solution<TransientResult>, SolveError> {
+        let recipes = self.recipes(conditions, &stamp)?;
+        self.euler_with_recipes(conditions, previous, seconds, &recipes, stamp)
+    }
+
+    pub(super) fn euler_with_recipes(
+        &mut self,
+        conditions: &SimulationConditions,
+        previous: &TransientState,
+        seconds: f64,
+        recipes: &BTreeMap<String, Composition>,
+        stamp: ModelStamp,
+    ) -> Result<Solution<TransientResult>, SolveError> {
         validate_step(
             Integrator::ImplicitEuler,
             self.config,
@@ -379,7 +392,6 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         )?;
         let error = |why| ill_posed(&stamp, why, vec![]);
         let gas = quality::field(self.network, &self.config.hydraulic, previous).map_err(error)?;
-        let recipes = self.recipes(conditions, &stamp)?;
         let mut stage = self.solve_stage(
             conditions,
             previous,
@@ -398,11 +410,18 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
                 auxiliary: &[],
                 final_seconds: seconds,
                 cell_residual_kg: residual,
-                recipes: &recipes,
+                recipes,
             },
         )?;
         let mode_changed = modes_changed(previous, &stage.state);
-        finish(stage, previous, net_boundary_mass, quality, mode_changed, stamp)
+        finish(
+            stage,
+            previous,
+            net_boundary_mass,
+            quality,
+            mode_changed,
+            stamp,
+        )
     }
 
     /// Advances one TR-BDF2 step. The intermediate conditions are at `t + γ Δt`.
@@ -412,6 +431,26 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         final_conditions: &SimulationConditions,
         previous: &TransientState,
         seconds: f64,
+        stamp: ModelStamp,
+    ) -> Result<Solution<TransientResult>, SolveError> {
+        let recipes = self.recipes(final_conditions, &stamp)?;
+        self.tr_bdf2_with_recipes(
+            intermediate_conditions,
+            final_conditions,
+            previous,
+            seconds,
+            &recipes,
+            stamp,
+        )
+    }
+
+    pub(super) fn tr_bdf2_with_recipes(
+        &mut self,
+        intermediate_conditions: &SimulationConditions,
+        final_conditions: &SimulationConditions,
+        previous: &TransientState,
+        seconds: f64,
+        recipes: &BTreeMap<String, Composition>,
         stamp: ModelStamp,
     ) -> Result<Solution<TransientResult>, SolveError> {
         validate_step(Integrator::TrBdf2, self.config, previous, seconds, &stamp)?;
@@ -424,7 +463,6 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         }
         let error = |why| ill_posed(&stamp, why, vec![]);
         let gas = quality::field(self.network, &self.config.hydraulic, previous).map_err(error)?;
-        let recipes = self.recipes(final_conditions, &stamp)?;
         let stage_seconds = IMPLICIT_WEIGHT * seconds;
         let intermediate = self.solve_stage(
             intermediate_conditions,
@@ -480,7 +518,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
                 auxiliary: auxiliary.as_ref().map_or(&[], |terms| terms.as_slice()),
                 final_seconds: weights[2] * seconds,
                 cell_residual_kg: residual,
-                recipes: &recipes,
+                recipes,
             },
         )?;
         last.change += intermediate.change;
@@ -499,7 +537,14 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             .max(intermediate.balances.max_relative_to_dynamic_terms);
         let mode_changed = modes_changed(previous, &intermediate.state)
             || modes_changed(&intermediate.state, &last.state);
-        finish(last, previous, net_boundary_mass, quality, mode_changed, stamp)
+        finish(
+            last,
+            previous,
+            net_boundary_mass,
+            quality,
+            mode_changed,
+            stamp,
+        )
     }
 }
 
@@ -621,7 +666,7 @@ impl TransientStepper<'_, '_> {
         &self,
         conditions: &SimulationConditions,
         stamp: &ModelStamp,
-    ) -> Result<BTreeMap<String, crate::gas::composition::Composition>, SolveError> {
+    ) -> Result<BTreeMap<String, Composition>, SolveError> {
         let Some(input) = self.config.hydraulic.quality else {
             return Ok(BTreeMap::new());
         };

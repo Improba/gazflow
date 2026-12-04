@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::{
+    gas::composition::Composition,
     network::{
         RegulationControl, SimulationConditions, StationControl, StationSetpoint,
         regulation::ServiceControl,
@@ -31,13 +32,41 @@ pub struct BoundaryKnot {
     pub transition: Transition,
 }
 
+/// A held replacement of the injection recipe overrides at this physical instant.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InjectionCompositionKnot {
+    pub time_s: f64,
+    /// Omitted nodes keep their base input recipe. An empty map restores every base recipe.
+    pub injection_composition: BTreeMap<String, Composition>,
+}
+
 #[derive(Clone, Debug, Error)]
 #[error("{0}")]
 pub struct ScheduleError(String);
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(try_from = "ScheduleInput")]
 pub struct BoundarySchedule {
     knots: Vec<BoundaryKnot>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    injection_composition_knots: Vec<InjectionCompositionKnot>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ScheduleInput {
+    knots: Vec<BoundaryKnot>,
+    #[serde(default)]
+    injection_composition_knots: Vec<InjectionCompositionKnot>,
+}
+
+impl TryFrom<ScheduleInput> for BoundarySchedule {
+    type Error = ScheduleError;
+
+    fn try_from(input: ScheduleInput) -> Result<Self, Self::Error> {
+        Self::new(input.knots)?.with_injection_composition(input.injection_composition_knots)
+    }
 }
 
 impl BoundarySchedule {
@@ -58,7 +87,59 @@ impl BoundarySchedule {
                 })?;
             }
         }
-        Ok(Self { knots })
+        Ok(Self {
+            knots,
+            injection_composition_knots: Vec::new(),
+        })
+    }
+
+    /// Adds right-continuous recipe overrides, held until the next composition knot.
+    pub fn with_injection_composition(
+        mut self,
+        knots: Vec<InjectionCompositionKnot>,
+    ) -> Result<Self, ScheduleError> {
+        if knots
+            .iter()
+            .any(|knot| !(knot.time_s.is_finite() && knot.time_s >= 0.0))
+            || knots
+                .windows(2)
+                .any(|pair| pair[0].time_s >= pair[1].time_s)
+        {
+            return Err(ScheduleError(
+                "injection composition times must be finite, nonnegative and strictly increasing"
+                    .into(),
+            ));
+        }
+        self.injection_composition_knots = knots;
+        Ok(self)
+    }
+
+    /// The injection recipe overrides at a physical instant, including a knot at that instant.
+    pub fn sample_injection_composition(
+        &self,
+        time_s: f64,
+    ) -> Result<Option<&BTreeMap<String, Composition>>, ScheduleError> {
+        check_time(time_s)?;
+        Ok(self.injection_composition_side(time_s, false))
+    }
+
+    pub(crate) fn interval_end_injection_composition(
+        &self,
+        time_s: f64,
+    ) -> Option<&BTreeMap<String, Composition>> {
+        self.injection_composition_side(time_s, true)
+    }
+
+    fn injection_composition_side(
+        &self,
+        time_s: f64,
+        left_limit: bool,
+    ) -> Option<&BTreeMap<String, Composition>> {
+        let next = self
+            .injection_composition_knots
+            .partition_point(|knot| knot.time_s < time_s || (!left_limit && knot.time_s == time_s));
+        next.checked_sub(1)
+            .map(|index| &self.injection_composition_knots[index].injection_composition)
     }
 
     /// The right-continuous schedule, including extrapolation of the final held value.
@@ -75,9 +156,7 @@ impl BoundarySchedule {
         time_s: f64,
         left_limit: bool,
     ) -> Result<SimulationConditions, ScheduleError> {
-        if !time_s.is_finite() || time_s < 0.0 {
-            return Err(ScheduleError("invalid boundary sampling time".into()));
-        }
+        check_time(time_s)?;
         let next = self
             .knots
             .partition_point(|knot| knot.time_s < time_s || (!left_limit && knot.time_s == time_s));
@@ -99,22 +178,50 @@ impl BoundarySchedule {
 
     pub(crate) fn next_break(&self, time_s: f64) -> Option<f64> {
         let next = self.knots.partition_point(|knot| knot.time_s <= time_s);
-        self.knots.get(next).map(|knot| knot.time_s)
+        let next_composition = self
+            .injection_composition_knots
+            .partition_point(|knot| knot.time_s <= time_s);
+        self.knots
+            .get(next)
+            .map(|knot| knot.time_s)
+            .into_iter()
+            .chain(
+                self.injection_composition_knots
+                    .get(next_composition)
+                    .map(|knot| knot.time_s),
+            )
+            .reduce(f64::min)
     }
 
     pub(crate) fn jumps_at(&self, time_s: f64) -> bool {
         let next = self.knots.partition_point(|knot| knot.time_s < time_s);
-        next > 0
+        let hydraulic_jump = next > 0
             && self.knots.get(next).is_some_and(|knot| {
                 knot.time_s == time_s
                     && knot.transition == Transition::Hold
                     && knot.conditions != self.knots[next - 1].conditions
-            })
+            });
+        let recipe = |left_limit| {
+            self.injection_composition_side(time_s, left_limit)
+                .filter(|overrides| !overrides.is_empty())
+        };
+        hydraulic_jump || (time_s > 0.0 && recipe(true) != recipe(false))
+    }
+
+    pub(crate) fn injection_composition_knots(&self) -> &[InjectionCompositionKnot] {
+        &self.injection_composition_knots
     }
 
     pub(crate) fn knots(&self) -> &[BoundaryKnot] {
         &self.knots
     }
+}
+
+fn check_time(time_s: f64) -> Result<(), ScheduleError> {
+    if !time_s.is_finite() || time_s < 0.0 {
+        return Err(ScheduleError("invalid boundary sampling time".into()));
+    }
+    Ok(())
 }
 
 fn blend(

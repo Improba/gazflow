@@ -10,7 +10,9 @@ mod step_control;
 mod study;
 
 pub use quality::{TransientQualityResult, TransientQualityState};
-pub use schedule::{BoundaryKnot, BoundarySchedule, ScheduleError, Transition};
+pub use schedule::{
+    BoundaryKnot, BoundarySchedule, InjectionCompositionKnot, ScheduleError, Transition,
+};
 pub use step_control::{TimedSample, TransientSeries, simulate};
 pub use study::{
     CellBalance, InitialEquilibrium, InverseCourantFloor, ModeSnapshot, PipePointState,

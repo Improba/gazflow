@@ -1,8 +1,9 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
 use crate::{
+    gas::composition::Composition,
     network::{Element, Network},
     options::{Integrator, StepControl},
     result::{ModelStamp, SolveError},
@@ -73,12 +74,37 @@ pub fn simulate(
         })
         .collect();
     let stepper = TransientStepper::new(network, config);
+    let recipes = stepper.recipes(&initial_conditions, &stamp)?;
+    let scheduled_compositions = schedule.injection_composition_knots();
+    if !scheduled_compositions.is_empty() && initial.quality.is_none() {
+        return Err(ill_posed(
+            &stamp,
+            "scheduled injection compositions require quality tracking",
+            vec![],
+        ));
+    }
+    for id in scheduled_compositions
+        .iter()
+        .flat_map(|knot| knot.injection_composition.keys())
+    {
+        if !recipes.contains_key(id) {
+            return Err(ill_posed(
+                &stamp,
+                "unknown scheduled injection node",
+                vec![id.clone()],
+            ));
+        }
+    }
     let lagged_quality = if let Some(quality) = &initial.quality {
         let reference = config.hydraulic.composition;
-        let recipes = stepper.recipes(&initial_conditions, &stamp)?;
         recipes
             .values()
             .chain(quality.transport.nodes().values())
+            .chain(
+                scheduled_compositions
+                    .iter()
+                    .flat_map(|knot| knot.injection_composition.values()),
+            )
             .any(|x| x != reference)
             || quality.transport.columns().values().any(|column| {
                 column
@@ -92,6 +118,7 @@ pub fn simulate(
         stepper,
         half_stepper: TransientStepper::new(network, config),
         schedule,
+        recipes,
         stamp: &stamp,
         controls,
         lagged_quality,
@@ -306,6 +333,7 @@ struct ScheduledStepper<'a, 'study> {
     stepper: TransientStepper<'a, 'study>,
     half_stepper: TransientStepper<'a, 'study>,
     schedule: &'a BoundarySchedule,
+    recipes: BTreeMap<String, Composition>,
     stamp: &'a ModelStamp,
     controls: StepControl,
     lagged_quality: bool,
@@ -329,6 +357,7 @@ impl ScheduledStepper<'_, '_> {
         let full = Self::advance(
             &mut self.stepper,
             self.schedule,
+            &self.recipes,
             self.stamp,
             time..end,
             previous,
@@ -344,6 +373,7 @@ impl ScheduledStepper<'_, '_> {
         let first = Self::advance(
             &mut self.half_stepper,
             self.schedule,
+            &self.recipes,
             self.stamp,
             time..middle,
             previous,
@@ -352,6 +382,7 @@ impl ScheduledStepper<'_, '_> {
         let mut second = Self::advance(
             &mut self.half_stepper,
             self.schedule,
+            &self.recipes,
             self.stamp,
             middle..end,
             &first.state,
@@ -399,6 +430,7 @@ impl ScheduledStepper<'_, '_> {
     fn advance(
         stepper: &mut TransientStepper<'_, '_>,
         schedule: &BoundarySchedule,
+        base_recipes: &BTreeMap<String, Composition>,
         stamp: &ModelStamp,
         interval: std::ops::Range<f64>,
         previous: &TransientState,
@@ -409,13 +441,31 @@ impl ScheduledStepper<'_, '_> {
         let final_conditions = schedule
             .interval_end(interval.end)
             .map_err(|error| ill_posed(&stamp, error, vec![]))?;
+        let recipes = schedule
+            .interval_end_injection_composition(interval.end)
+            .filter(|overrides| !overrides.is_empty())
+            .map(|overrides| {
+                let mut recipes = base_recipes.clone();
+                recipes.extend(overrides.iter().map(|(id, mix)| (id.clone(), *mix)));
+                recipes
+            });
+        let recipes = recipes.as_ref().unwrap_or(base_recipes);
         let solution = match method {
-            Integrator::ImplicitEuler => stepper.euler(&final_conditions, previous, seconds, stamp),
+            Integrator::ImplicitEuler => {
+                stepper.euler_with_recipes(&final_conditions, previous, seconds, recipes, stamp)
+            }
             Integrator::TrBdf2 => {
                 let intermediate = schedule
                     .sample(interval.start + TR_BDF2_GAMMA * seconds)
                     .map_err(|error| ill_posed(&stamp, error, vec![]))?;
-                stepper.tr_bdf2(&intermediate, &final_conditions, previous, seconds, stamp)
+                stepper.tr_bdf2_with_recipes(
+                    &intermediate,
+                    &final_conditions,
+                    previous,
+                    seconds,
+                    recipes,
+                    stamp,
+                )
             }
         }?;
         Ok(solution.into_values())

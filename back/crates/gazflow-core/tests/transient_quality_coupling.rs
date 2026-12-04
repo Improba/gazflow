@@ -356,3 +356,131 @@ fn adaptive_tr_bdf2_commits_both_half_steps_with_their_own_quality_history() {
     assert!((actual_balance.injected_mass_kg - expected_injected).abs() < 1e-8);
     assert_conservative(&sample.values);
 }
+
+#[test]
+fn scheduled_recipe_pulse_has_two_sharp_fronts_and_analytical_breakthrough() {
+    use gazflow_core::{network::Element, transient::InjectionCompositionKnot, units::Length};
+
+    let (mut network, conditions) = fixture();
+    let Element::Pipe {
+        length_m,
+        diameter_m,
+        ..
+    } = &mut network.elements[0]
+    else {
+        unreachable!("one-pipe fixture");
+    };
+    *length_m = Length::from_metres(50.0).unwrap();
+    *diameter_m = Length::from_metres(0.3).unwrap();
+    let methane = Composition::pure(Component::Methane);
+    let hydrogen = Composition::pure(Component::Hydrogen);
+    // Keep density and Darcy factor composition-independent to obtain a constant-velocity oracle.
+    let eos = IdealGas::with_specific_gas_constant(2200.0, 500.0).unwrap();
+    let mut config = config(&eos, &methane);
+    let control = StepControl {
+        adaptive: false,
+        min_seconds: 1.0,
+        max_seconds: 20.0,
+        ..Default::default()
+    };
+    let steady = steady::solve(
+        &network,
+        &conditions,
+        &config.hydraulic,
+        None,
+        stamp(
+            &network,
+            &conditions,
+            false,
+            Integrator::ImplicitEuler,
+            control,
+        ),
+    )
+    .unwrap();
+    let input = quality_input();
+    config.hydraulic.quality = Some(&input);
+    let initial = initial_state(&network, &config, &steady).unwrap();
+    let stock = initial.quality.as_ref().unwrap().transport.columns()["p"].mass_kg();
+    assert!(stock > 40.0 && stock < 80.0);
+
+    let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+        time_s: 0.0,
+        transition: Transition::Hold,
+        conditions: conditions.clone(),
+    }])
+    .unwrap()
+    .with_injection_composition(vec![
+        InjectionCompositionKnot {
+            time_s: 20.0,
+            injection_composition: [("a".into(), hydrogen)].into(),
+        },
+        InjectionCompositionKnot {
+            time_s: 40.0,
+            injection_composition: Default::default(),
+        },
+    ])
+    .unwrap();
+    let schedule: BoundarySchedule =
+        serde_json::from_slice(&serde_json::to_vec(&schedule).unwrap()).unwrap();
+    assert_eq!(
+        schedule
+            .sample_injection_composition(20.0)
+            .unwrap()
+            .unwrap()["a"],
+        hydrogen
+    );
+    let series = simulate(
+        &network,
+        &schedule,
+        &config,
+        &initial,
+        100.0,
+        stamp(&network, &conditions, true, Integrator::TrBdf2, control),
+    )
+    .unwrap();
+    let index = Component::Hydrogen as usize;
+    let per_kg = hydrogen.molar_concentrations_mol_kg()[index];
+    let mut cumulative_delivered = 0.0;
+    let mut prior = 0.0;
+    let mut saw_leading_and_trailing_fronts = false;
+    for sample in series.samples {
+        let quality = sample.values.quality.as_ref().unwrap();
+        let parcels = sample
+            .values
+            .state
+            .quality
+            .as_ref()
+            .unwrap()
+            .transport
+            .columns()["p"]
+            .parcels()
+            .collect::<Vec<_>>();
+        let time = sample.time_s;
+        if prior == 20.0 || prior == 40.0 {
+            assert_eq!(sample.integrator, Integrator::ImplicitEuler);
+        }
+        let injected = 2.0 * ((time - 20.0).clamp(0.0, 20.0) - (prior - 20.0_f64).clamp(0.0, 20.0));
+        assert!((quality.balance.injected_moles[index] / per_kg - injected).abs() < 1e-8);
+        cumulative_delivered += quality.balance.withdrawn_moles[index] / per_kg;
+        let analytical_delivered = (2.0 * (time - 20.0) - stock).clamp(0.0, 40.0);
+        assert!((cumulative_delivered - analytical_delivered).abs() < 1e-8);
+        assert!(
+            parcels
+                .iter()
+                .all(|b| b.composition == methane || b.composition == hydrogen)
+        );
+        if let [head, pulse, tail] = parcels.as_slice() {
+            if head.composition == methane
+                && tail.composition == methane
+                && pulse.composition == hydrogen
+            {
+                saw_leading_and_trailing_fronts = true;
+                assert!((pulse.mass_kg - 40.0).abs() < 1e-8);
+            }
+        }
+        assert_conservative(&sample.values);
+        prior = time;
+    }
+    assert!(saw_leading_and_trailing_fronts);
+    assert!((cumulative_delivered - 40.0).abs() < 1e-8);
+}
