@@ -31,6 +31,10 @@ Le rapport compare chaque champ selon son pointeur JSON. Le rapport écart/seuil
 
 Les [références transitoires](transient/README.md) précisent quelles pressions et quels débits existent pour Cha09, TRR154 et le triangle d’Osiadacz. Une valeur initiale seule permet de tester l’initialisation.
 
+| Référence documentaire | Niveau | Statut | Suite au lot L6 |
+|---|---|---|---|
+| [Triangle d’Osiadacz](transient/osiadacz_triangle/README.md) | V4 | Référence partielle | Pressions graphiques Osiadacz, débits graphiques Pambour et SIMONE, paramètres de fermeture et base massique à documenter avant une comparaison qualifiante. |
+
 Le profil rapide Rust a pris 0,74 s, lancement du conteneur compris, sur le poste local après compilation le 4 décembre 2026. La CI mesure de nouveau sa durée avec un plafond de 60 s.
 
 <!-- validation-matrix:start -->
