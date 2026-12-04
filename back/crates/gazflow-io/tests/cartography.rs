@@ -169,3 +169,31 @@ assert ds is not None
             .contains("conflicts")
     );
 }
+
+#[test]
+fn named_diagnostics_for_mixed_geojson_topology_corpus() {
+    let dir = gazflow_io::workspace::docs_dir().join("testing/corpus/synthetic/topo-errors");
+    let config = parse(&json!({"format":"geojson",
+        "nodes":{"crs":"EPSG:4326","fields":{
+            "id":{"field":"ID_NOEUD"},"kind":{"field":"TYPE","values":{"ALIM":"entry","LIVR":"exit","JONC":"interior"}},
+            "elevation":{"field":"ALTITUDE_M","unit":"m"},"pressure":{"field":"P_CONSIGNE_BAR","unit":"bar_abs","optional":true}}},
+        "edges":{"crs":"EPSG:4326","fields":{"id":{"field":"ID_CANA"},"kind":{"default":"pipe"},
+            "from":{"field":"NOEUD_AMONT"},"to":{"field":"NOEUD_AVAL"},"length":{"field":"LONGUEUR_M","unit":"m"},
+            "roughness":{"field":"RUGOSITE_MM","unit":"mm"},"diameter":{"field":"DIAMETRE_MM","unit":"mm"}}}}));
+    for (name, expected) in [("orphan-node", "ORPHAN"), ("disconnected", "S2")] {
+        let path = dir.join(format!("{name}.geojson"));
+        let error = import(&path, &path, &config).unwrap_err();
+        assert_eq!(
+            (error.object.as_str(), error.field.as_str()),
+            (expected, "connectivity")
+        );
+    }
+    let path = dir.join("no-slack.geojson");
+    let out = import(&path, &path, &config).unwrap();
+    let error = out
+        .network
+        .validate_simulation(&out.conditions)
+        .unwrap_err();
+    assert_eq!(error.object, "A");
+    assert!(error.message.contains("explicit fixed pressure"));
+}

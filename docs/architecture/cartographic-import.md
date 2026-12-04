@@ -39,3 +39,5 @@ edges:
 - **Conditions.** `pressure` et `injection` représentent des conditions de simulation. Une colonne de condition ou de borne déclarée avec `optional: true` peut être vide pour les nœuds sans cette condition. `min_pressure`, `max_pressure`, `min_flow`, `max_flow` représentent des bornes. Un réseau topologiquement valide peut encore nécessiter une condition de pression avant sa simulation.
 
 La lecture des shapefiles utilise GDAL. La reprojection et la longueur géodésique utilisent PROJ par pyproj. Les dépendances sont installées dans les images backend du dépôt. [GDAL Shapefile](https://gdal.org/en/stable/drivers/vector/shapefile.html) · [Calcul géodésique PROJ](https://proj.org/en/stable/geodesic.html)
+
+Pour une collection GeoJSON mixte, passer le même fichier en argument nœuds et éléments. Le lecteur répartit les points et les lignes selon leur type géométrique. Les trois collections de `docs/testing/corpus/synthetic/topo-errors` exercent le diagnostic d'un nœud isolé, de composantes disjointes et d'une composante sans pression imposée.

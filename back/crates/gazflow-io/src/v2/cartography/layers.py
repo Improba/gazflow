@@ -58,7 +58,7 @@ def records(path, layout, fmt):
         raise ValueError(f"unknown format {fmt}")
 
 
-def layer(path, cfg, fmt, layer_kind):
+def layer(path, cfg, fmt, layer_kind, mixed):
     declared = cfg.get("crs")
     source = CRS.from_user_input(declared) if declared else None
     if fmt == "shapefile":
@@ -84,6 +84,9 @@ def layer(path, cfg, fmt, layer_kind):
             row = {"properties": props}
             if geom is not None:
                 typ, coords = geom["type"], geom["coordinates"]
+                if mixed and ((layer_kind == "nodes" and typ in ("LineString", "MultiLineString"))
+                              or (layer_kind == "edges" and typ == "Point")):
+                    continue
                 if layer_kind == "nodes" and typ == "Point":
                     row["position"] = position(coords)
                 elif layer_kind == "edges" and typ in ("LineString", "MultiLineString"):
@@ -107,9 +110,10 @@ if __name__ == "__main__":
         gdal.UseExceptions()
         config = json.load(sys.stdin)
         output = {}
+        mixed = config["format"] == "geojson" and Path(sys.argv[1]).samefile(sys.argv[2])
         for role, name in zip(("nodes", "edges"), sys.argv[1:]):
             output[role], output[role + "_crs"] = layer(Path(name), config[role],
-                                                       config["format"], role)
+                                                       config["format"], role, mixed)
         json.dump(output, sys.stdout, allow_nan=False, separators=(",", ":"))
     except Exception as exc:
         sys.exit(str(exc))
