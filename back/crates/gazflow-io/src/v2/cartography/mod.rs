@@ -230,40 +230,13 @@ impl<'a> Row<'a> {
             .or_else(|| v.as_str()?.parse().ok())
             .filter(|v| v.is_finite())
             .ok_or_else(|| err(&self.id, key, "expected a finite number"))?;
-        let unit = self.layout.fields[key]
-            .unit
-            .as_deref()
-            .ok_or_else(|| err(&self.id, key, "unit required"))?;
-        let si = match (dim, unit) {
-            ("length", "m")
-            | ("pressure", "Pa_abs")
-            | ("delta", "Pa")
-            | ("mass", "kg/s")
-            | ("scalar", "1")
-            | ("cv", "US_gpm/sqrt_psi")
-            | ("heat", "W/(m2.K)") => value,
-            ("length", "km") => value * 1000.0,
-            ("length", "mm") => value / 1000.0,
-            ("pressure", "bar_abs") | ("delta", "bar") => value * 1e5,
-            ("pressure", "kPa_abs") | ("delta", "kPa") => value * 1000.0,
-            ("pressure", "bar_g") | ("pressure", "Pa_g") => {
-                let atm = self
-                    .atmosphere
-                    .filter(|v| v.is_finite() && *v > 0.0)
-                    .ok_or_else(|| {
-                        err(&self.id, key, "gauge pressure requires atmosphere_pa_abs")
-                    })?;
-                value * if unit == "bar_g" { 1e5 } else { 1.0 } + atm
-            }
-            ("mass", "kg/h") => value / 3600.0,
-            _ => {
-                return Err(err(
-                    &self.id,
-                    key,
-                    format!("unsupported {dim} unit {unit:?}"),
-                ));
-            }
-        };
+        let (scale, offset) = scale_offset(
+            dim,
+            self.layout.fields[key].unit.as_deref(),
+            self.atmosphere,
+        )
+        .map_err(|why| err(&self.id, key, why))?;
+        let si = value * scale + offset;
         if !si.is_finite() {
             return Err(err(&self.id, key, "conversion overflow"));
         }
@@ -293,10 +266,61 @@ impl<'a> Row<'a> {
     }
 }
 
-fn check_layout(layout: &Layer, keys: &[&str]) -> Result<()> {
+fn scale_offset(
+    dim: &str,
+    unit: Option<&str>,
+    atm: Option<f64>,
+) -> std::result::Result<(f64, f64), String> {
+    let unit = unit.ok_or("unit required")?;
+    let scale = match (dim, unit) {
+        ("length", "m")
+        | ("pressure", "Pa_abs")
+        | ("delta", "Pa")
+        | ("mass", "kg/s")
+        | ("scalar", "1")
+        | ("cv", "US_gpm/sqrt_psi")
+        | ("heat", "W/(m2.K)") => 1.0,
+        ("length", "km") | ("pressure", "kPa_abs") | ("delta", "kPa") => 1000.0,
+        ("length", "mm") => 0.001,
+        ("pressure", "bar_abs") | ("delta", "bar") => 100_000.0,
+        ("mass", "kg/h") => 1.0 / 3600.0,
+        ("pressure", "bar_g" | "Pa_g") => {
+            let atmosphere = atm
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .ok_or("gauge pressure requires atmosphere_pa_abs")?;
+            return Ok((if unit == "bar_g" { 100_000.0 } else { 1.0 }, atmosphere));
+        }
+        _ => return Err(format!("unsupported {dim} unit {unit:?}")),
+    };
+    Ok((scale, 0.0))
+}
+
+fn dimensional_field(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "length" | "elevation" | "roughness" | "diameter" => "length",
+        "min_pressure" | "max_pressure" | "pressure" => "pressure",
+        "pressure_loss" | "max_differential" => "delta",
+        "min_flow" | "max_flow" | "injection" => "mass",
+        "heat_transfer" => "heat",
+        "zeta" => "scalar",
+        "cv" => "cv",
+        _ => return None,
+    })
+}
+
+fn check_layout(layout: &Layer, keys: &[&str], atm: Option<f64>) -> Result<()> {
     for (key, spec) in &layout.fields {
         if !keys.contains(&key.as_str()) {
             return Err(err("mapping", key, "unknown field"));
+        }
+        if let Some(dim) = dimensional_field(key) {
+            scale_offset(dim, spec.unit.as_deref(), atm).map_err(|why| err("mapping", key, why))?;
+        } else if spec.unit.is_some() {
+            return Err(err(
+                "mapping",
+                key,
+                "identifier or label cannot have a physical unit",
+            ));
         }
         if spec.field.is_none() && spec.default.is_none() {
             return Err(err("mapping", key, "field or default required"));
@@ -326,6 +350,7 @@ pub fn import(nodes: &Path, edges: &Path, mapping: &Mapping) -> Result<Cartograp
             "pressure",
             "injection",
         ],
+        mapping.atmosphere_pa_abs,
     )?;
     check_layout(
         &mapping.edges,
@@ -346,6 +371,7 @@ pub fn import(nodes: &Path, edges: &Path, mapping: &Mapping) -> Result<Cartograp
             "pressure_loss",
             "cv",
         ],
+        mapping.atmosphere_pa_abs,
     )?;
     let layers = read_layers(nodes, edges, mapping)?;
     let mut result = CartographicImport {

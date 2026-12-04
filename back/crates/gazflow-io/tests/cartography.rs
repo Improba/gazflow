@@ -87,7 +87,10 @@ fn csv_preserves_id_and_reports_geometry_and_defaults() {
         .unwrap()
         .remove("unit");
     let e = import(&nodes, &edges, &parse(&m)).unwrap_err();
-    assert_eq!((e.object.as_str(), e.field.as_str()), ("e", "diameter"));
+    assert_eq!(
+        (e.object.as_str(), e.field.as_str()),
+        ("mapping", "diameter")
+    );
     m["edges"]["fields"]["diameter"]["unit"] = json!("mm");
     m.as_object_mut().unwrap().remove("atmosphere_pa_abs");
     assert_eq!(
