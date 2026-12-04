@@ -12,7 +12,7 @@ use gazflow_core::{
     network::{Element, Network, NodeKind, SimulationConditions},
     options::{ModelOptions, SolverOptions},
     result::{EosEvaluation, Fingerprint, ModelStamp},
-    steady::{SteadyConfig, WarmStart, solve},
+    steady::{AssemblyMode, SteadyConfig, WarmStart, solve},
     units::{MassFlow, Pressure, Temperature},
 };
 use gazflow_io::{
@@ -31,9 +31,12 @@ fn pressure_case(name: &str) -> (Network, SimulationConditions) {
             .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     }
     let dir = workspace::data_dir();
-    let mut network = gaslib::load_network(&dir.join(format!("{name}.net")), None)
-        .unwrap_or_else(|error| panic!("{name}: {error}"))
-        .network;
+    let mut network = gaslib::load_network(
+        &dir.join(format!("{name}.net")),
+        Some(&dir.join(format!("{name}.cs"))),
+    )
+    .unwrap_or_else(|error| panic!("{name}: {error}"))
+    .network;
     // Keep passive physical geometry and remove all active links for this timing fixture.
     network.elements.retain(|element| {
         matches!(
@@ -128,8 +131,10 @@ fn run(c: &mut Criterion) {
     for name in ["GasLib-135", "GasLib-582", "GasLib-4197"] {
         let (network, conditions) = pressure_case(name);
         let mut group = c.benchmark_group(name);
-        let direct = SteadyConfig::new(&Gerg2008, &composition, temperature);
+        let mut direct = SteadyConfig::new(&Gerg2008, &composition, temperature);
+        direct.assembly = AssemblyMode::Parallel;
         let mut tabulated = SteadyConfig::new(&Gerg2008, &composition, temperature);
+        tabulated.assembly = AssemblyMode::Parallel;
         tabulated.table = Some((&table, &fractions));
         for (regime, config, evaluation) in [
             ("gerg_direct", &direct, EosEvaluation::Direct),
@@ -226,7 +231,7 @@ fn mesh_comparison(
                 to.id.clone()
             } else {
                 let mut interior = from.clone();
-                interior.id = format!("__mesh_{}_{index}", link.id);
+                interior.id = format!("__mesh_node_{}_{index}", link.id);
                 interior.kind = NodeKind::Interior;
                 interior.elevation_m = from.elevation_m
                     + (to.elevation_m - from.elevation_m) * f64::from(index + 1) / 32.0;
@@ -258,7 +263,8 @@ fn mesh_comparison(
             prior = next;
         }
     }
-    let config = SteadyConfig::new(&Gerg2008, composition, temperature);
+    let mut config = SteadyConfig::new(&Gerg2008, composition, temperature);
+    config.assembly = AssemblyMode::Parallel;
     let fine = solve(
         &fine_network,
         conditions,

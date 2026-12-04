@@ -19,6 +19,15 @@ use crate::options::ModelOptions;
 use crate::result::{EosEvaluation, ModelStamp, Solution, SolveError};
 use crate::units::Temperature;
 
+/// Local equation evaluation policy. Sparse scattering order is identical in both modes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AssemblyMode {
+    #[default]
+    Sequential,
+    Parallel,
+}
+
 /// Isothermal gas input and optional passive discretization and benchmark closures.
 pub struct SteadyConfig<'a> {
     pub eos: &'a (dyn Eos + Sync),
@@ -29,6 +38,7 @@ pub struct SteadyConfig<'a> {
     pub max_cell_length_m: Option<f64>,
     pub velocity_warning_m_s: Option<f64>,
     pub table: Option<(&'a GasTable, &'a [f64])>,
+    pub assembly: AssemblyMode,
 }
 
 impl<'a> SteadyConfig<'a> {
@@ -47,6 +57,7 @@ impl<'a> SteadyConfig<'a> {
             max_cell_length_m: None,
             velocity_warning_m_s: None,
             table: None,
+            assembly: AssemblyMode::default(),
         }
     }
 
@@ -119,6 +130,7 @@ pub struct SteadyClosure {
     pub max_cell_length_m: Option<f64>,
     pub velocity_warning_m_s: Option<f64>,
     pub table: Option<TableClosure>,
+    pub assembly: AssemblyMode,
 }
 
 /// Grid and fixed source weights used for table interpolation throughout the solve.

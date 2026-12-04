@@ -4,7 +4,7 @@ use gazflow_core::gas::eos::{Eos, IdealGas};
 use gazflow_core::network::{Network, SimulationConditions};
 use gazflow_core::options::{EosModel, ModelOptions, SolverOptions};
 use gazflow_core::result::{EosEvaluation, Fingerprint, ModelStamp, SolveStatus};
-use gazflow_core::steady::{SteadyConfig, WarmStart, solve};
+use gazflow_core::steady::{AssemblyMode, SteadyConfig, WarmStart, solve};
 use gazflow_core::units::Temperature;
 use serde_json::json;
 
@@ -203,34 +203,73 @@ fn numerically_infeasible_demand_is_not_published() {
 
 #[test]
 fn parallel_local_evaluation_is_bit_reproducible() {
+    use gazflow_core::gas::eos::{EosError, EosState};
+    use gazflow_core::units::Pressure;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct RecordingGas {
+        gas: IdealGas,
+        workers: AtomicUsize,
+    }
+
+    impl Eos for RecordingGas {
+        fn evaluate(
+            &self,
+            pressure: Pressure,
+            temperature: Temperature,
+            composition: &Composition,
+        ) -> Result<EosState, EosError> {
+            if let Some(worker) = rayon::current_thread_index() {
+                self.workers.fetch_or(1 << worker, Ordering::Relaxed);
+                for _ in 0..128 {
+                    std::hint::spin_loop();
+                }
+            }
+            self.gas.evaluate(pressure, temperature, composition)
+        }
+    }
+
     let (network, conditions) = fixture();
-    let gas = IdealGas::new(2200.0).unwrap();
     let composition = Composition::pure(Component::Methane);
-    let mut config =
-        SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
-    config.max_cell_length_m = Some(50.0);
-    let execute = |workers| {
-        rayon::ThreadPoolBuilder::new()
+    let execute = |assembly, workers| {
+        let gas = RecordingGas {
+            gas: IdealGas::new(2200.0).unwrap(),
+            workers: AtomicUsize::new(0),
+        };
+        let mut config =
+            SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
+        config.max_cell_length_m = Some(50.0);
+        config.assembly = assembly;
+        let result = rayon::ThreadPoolBuilder::new()
             .num_threads(workers)
             .build()
             .unwrap()
-            .install(|| solve(&network, &conditions, &config, None, stamp()).unwrap())
+            .install(|| solve(&network, &conditions, &config, None, stamp()).unwrap());
+        (result, gas.workers.into_inner().count_ones())
     };
-    let serial = execute(1);
-    let parallel = execute(3);
-    assert_eq!(serial.report(), parallel.report());
-    assert_eq!(
-        serial.values().pressure_pa_abs,
-        parallel.values().pressure_pa_abs
+    let (serial, serial_workers) = execute(AssemblyMode::Sequential, 1);
+    let (rayon_single, single_workers) = execute(AssemblyMode::Parallel, 1);
+    let (rayon_parallel, parallel_workers) = execute(AssemblyMode::Parallel, 3);
+    assert_eq!((serial_workers, single_workers), (1, 1));
+    assert!(
+        parallel_workers > 1,
+        "the parallel evaluation must use several workers"
     );
-    assert_eq!(
-        serial.values().mass_flow_kg_s,
-        parallel.values().mass_flow_kg_s
-    );
-    assert_eq!(
-        serial.values().pipe_internal_pressure_pa_abs,
-        parallel.values().pipe_internal_pressure_pa_abs
-    );
+    for parallel in [rayon_single, rayon_parallel] {
+        assert_eq!(serial.report(), parallel.report());
+        assert_eq!(
+            serial.values().pressure_pa_abs,
+            parallel.values().pressure_pa_abs
+        );
+        assert_eq!(
+            serial.values().mass_flow_kg_s,
+            parallel.values().mass_flow_kg_s
+        );
+        assert_eq!(
+            serial.values().pipe_internal_pressure_pa_abs,
+            parallel.values().pipe_internal_pressure_pa_abs
+        );
+    }
 }
 
 proptest::proptest! {
@@ -261,4 +300,77 @@ proptest::proptest! {
         prop_assert!((flows["dead_leg"] + flows["chord"] + injection).abs() <= 1e-10);
         prop_assert!(result.report().relative_mass_imbalance <= 1e-10);
     }
+}
+
+#[test]
+fn tabulated_closure_is_recorded_and_must_match_the_model_stamp() {
+    use gazflow_core::gas::table::{GasTable, GridAxis, TableSpec, TemperatureGrid};
+
+    let (network, conditions) = fixture();
+    let gas = IdealGas::new(2200.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let temperature = Temperature::from_kelvin(288.0).unwrap();
+    let mut config = SteadyConfig::new(&gas, &composition, temperature);
+    let table = GasTable::build(
+        &gas,
+        &TableSpec {
+            pressure: GridAxis::new(4.0e6, 8.0e6, 9).unwrap(),
+            temperature: TemperatureGrid::Isothermal(temperature),
+            sources: vec![composition],
+            simplex_degree: 0,
+        },
+    )
+    .unwrap();
+    config.table = Some((&table, &[1.0]));
+    config.constant_viscosity_pa_s = Some(1e-5);
+    config.friction = Some(PipeFriction::Constant(0.01));
+    assert_eq!(
+        solve(&network, &conditions, &config, None, stamp())
+            .unwrap_err()
+            .status(),
+        SolveStatus::IllPosed
+    );
+    let direct = stamp();
+    let tabulated = ModelStamp::new(
+        *direct.model_options(),
+        *direct.solver_options(),
+        Fingerprint::from_bytes(b"fixture network"),
+        Fingerprint::from_bytes(b"fixture conditions"),
+        EosEvaluation::PressureTable,
+    )
+    .unwrap();
+    let output = solve(&network, &conditions, &config, None, tabulated).unwrap();
+    let closure = &output.values().closure;
+    assert_eq!(closure.friction, PipeFriction::Constant(0.01));
+    assert_eq!(closure.constant_viscosity_pa_s, Some(1e-5));
+    assert_eq!(closure.table.as_ref().unwrap().source_fractions, [1.0]);
+    assert_eq!(
+        closure.table.as_ref().unwrap().specification,
+        *table.specification()
+    );
+}
+
+#[test]
+fn fixed_drop_between_pressure_boundaries_reports_named_free_flow() {
+    use gazflow_core::result::SolveError;
+    use gazflow_core::units::Pressure;
+
+    let (mut network, mut conditions) = fixture();
+    network.elements[0] = serde_json::from_value(json!({
+        "kind":"resistor", "id":"main", "from":"source", "to":"sink",
+        "resistance":{"model":"fixed_loss","pressure_loss_pa":10000.0}
+    }))
+    .unwrap();
+    conditions.mass_injection_kg_s.clear();
+    conditions
+        .pressure_pa_abs
+        .insert("sink".into(), Pressure::from_pascals(5_990_000.0).unwrap());
+    let gas = IdealGas::new(2200.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
+    let failure = solve(&network, &conditions, &config, None, stamp()).unwrap_err();
+    let SolveError::IllPosed { objects, .. } = failure else {
+        panic!("{failure:?}");
+    };
+    assert!(objects.iter().any(|label| label == "flow in main[1]"));
 }

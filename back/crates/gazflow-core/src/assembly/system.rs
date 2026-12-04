@@ -14,12 +14,12 @@ use crate::network::{Element, Network, SimulationConditions};
 use crate::options::ModelOptions;
 use crate::real::{Dual, Real};
 use crate::result::ConvergenceReport;
-use crate::steady::{PipeCellResult, SteadyClosure, SteadyConfig, SteadyResult, TableClosure};
+use crate::steady::{
+    AssemblyMode, PipeCellResult, SteadyClosure, SteadyConfig, SteadyResult, TableClosure,
+};
 
-const MAX_CELLS: usize = 1_000_000;
 const MIN_FLOW_SCALE_KG_S: f64 = 1.0;
 const MASS_NORM_FLOOR: f64 = 1e-3;
-const PARALLEL_CELL_THRESHOLD: usize = 512;
 
 #[derive(Debug)]
 pub(crate) struct PreparationError {
@@ -105,6 +105,7 @@ pub(crate) struct System<'a> {
     pub network: &'a Network,
     pub structure: &'a PassiveStructure,
     gas: Gas<'a>,
+    assembly: AssemblyMode,
     pub points: Vec<Point>,
     cells: Vec<Cell>,
     pub cell_ranges: Vec<(usize, Range<usize>)>,
@@ -216,12 +217,11 @@ impl<'a> System<'a> {
                         .max_cell_length_m
                         .map_or(1, |limit| (length / limit).ceil() as usize);
                     let count = count.max(1);
-                    if cells.len().saturating_add(count) > MAX_CELLS {
-                        return Err(PreparationError::new(
-                            "passive model exceeds the cell limit",
-                            vec![link.id.clone()],
-                        ));
-                    }
+                    cells
+                        .try_reserve(count)
+                        .and_then(|()| points.try_reserve(count - 1))
+                        .and_then(|()| labels.try_reserve(count - 1))
+                        .map_err(|error| PreparationError::new(error, vec![link.id.clone()]))?;
                     let mut from = start;
                     for index in 0..count {
                         let to = if index + 1 == count {
@@ -347,6 +347,7 @@ impl<'a> System<'a> {
                 network,
                 structure,
                 gas,
+                assembly: config.assembly,
                 points,
                 cells,
                 cell_ranges,
@@ -407,6 +408,7 @@ impl<'a> System<'a> {
             network,
             structure,
             gas,
+            assembly: config.assembly,
             points,
             cells,
             cell_ranges,
@@ -513,10 +515,9 @@ impl<'a> System<'a> {
         let solve_cell = |(index, value): (usize, &mut Result<Local, String>)| {
             *value = self.local(index, state, derivatives);
         };
-        if self.cells.len() >= PARALLEL_CELL_THRESHOLD {
-            output.local.par_iter_mut().enumerate().for_each(solve_cell);
-        } else {
-            output.local.iter_mut().enumerate().for_each(solve_cell);
+        match self.assembly {
+            AssemblyMode::Sequential => output.local.iter_mut().enumerate().for_each(solve_cell),
+            AssemblyMode::Parallel => output.local.par_iter_mut().enumerate().for_each(solve_cell),
         }
         for point in &self.points {
             if let Some(row) = point.column {
@@ -769,6 +770,7 @@ impl<'a> System<'a> {
             constant_viscosity_pa_s: config.constant_viscosity_pa_s,
             max_cell_length_m: config.max_cell_length_m,
             velocity_warning_m_s: config.velocity_warning_m_s,
+            assembly: config.assembly,
             table: config.table.map(|(table, source_fractions)| TableClosure {
                 specification: table.specification().clone(),
                 source_fractions: source_fractions.to_vec(),

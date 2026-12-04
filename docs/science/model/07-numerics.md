@@ -29,7 +29,8 @@ La structure utilise un appariement équations-inconnues avant la
 factorisation. La Jacobienne est stockée en colonnes comprimées. Les
 dérivées hydrauliques utilisent trois voies duales locales, pression d'origine,
 pression de destination et débit. Les bilans linéaires utilisent leurs
-coefficients d'incidence exacts. L'évaluation parallèle des mailles écrit dans
+coefficients d'incidence exacts. La requête choisit un assemblage séquentiel
+par défaut ou parallèle. L'évaluation parallèle des mailles écrit dans
 des emplacements individuels, puis les contributions sont sommées dans le même
 ordre pour tous les nombres de fils. L'analyse symbolique COLAMD de la LU
 creuse est réutilisée par l'initialiseur, Newton et la continuation. Une
@@ -75,7 +76,8 @@ Seules les équations sans stockage fictif certifient l'état publié.
 L'estampille contient les tolérances, le modèle et le régime EOS. La fiche de
 fermeture du résultat enregistre la composition, la température, le frottement
 effectif, la viscosité prescrite le cas échéant, le réglage de maillage, le
-seuil d'avertissement de vitesse et les paramètres de la table utilisée.
+seuil d'avertissement de vitesse, le mode d'assemblage et les paramètres de
+la table utilisée.
 
 - Le maximum des résidus hydrauliques mis à l'échelle respecte `1e-8` par défaut.
 - Le bilan d'un nœud libre est rapporté à la somme du module de son injection
@@ -103,3 +105,32 @@ Les tests comparent la Jacobienne complète aux différences finies, vérifient
 la positivité du pas, le résidu après continuation, la reproductibilité
 parallèle, l'invariance d'orientation et le bilan de 1 000 petits réseaux
 maillés. [Tests stationnaires](../../../back/crates/gazflow-core/tests/steady_l4.rs)
+
+## Bancs GasLib
+
+Le banc `steady_gaslib` charge les topologies avant la mesure et chronomètre la
+résolution complète, y compris la préparation structurelle, l'analyse symbolique
+et la production des diagnostics. Il compare un calcul à froid et un calcul
+voisin avec les débits de sortie augmentés de 1 % et l'état froid en
+initialisation. La température vaut 288,15 K. Le gaz est du méthane pur évalué
+par GERG direct ou par une table en pression construite hors mesure, de 1 à
+250 bar absolus avec 121 nœuds. Le frottement est Colebrook-White dans les deux
+régimes. Le banc de performance utilise ainsi ses propres fermetures pour
+GasLib-135, dont il reprend la topologie réduite et les conditions du cas V4.
+
+Pour GasLib-582 et GasLib-4197, les fichiers de réseau et de stations sont
+chargés puis seuls les organes passifs sont conservés. Une pression de 60 bar
+absolus est imposée par composante, à la première entrée par identifiant ou au
+premier nœud si la composante est sans entrée. Chaque sortie non ancrée
+prélève 0,02 kg/s. Ces conditions synthétiques rendent la taille et la
+géométrie reproductibles. Les trois bancs sélectionnent explicitement
+l'assemblage parallèle avec quatre fils Rayon sur un Intel Core Ultra 7 155H
+(x86-64), sous Rust 1.88 dans Docker.
+
+```sh
+RAYON_NUM_THREADS=4 cargo bench --locked --offline -p gazflow-io --bench steady_gaslib -- \
+  --noplot --warm-up-time 0.1 --measurement-time 0.5 --sample-size 10
+```
+
+[Cas GasLib-135 réduit](../validation/cases/v4_pandapipes_gaslib135/README.md)
+[Procédure et cas du banc](../../../back/crates/gazflow-io/benches/steady_gaslib.rs)
