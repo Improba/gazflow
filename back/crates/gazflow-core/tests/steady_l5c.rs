@@ -73,6 +73,17 @@ fn run_with_nodes(
     injections: Value,
     command: Value,
 ) -> Result<Solution<SteadyResult>, SolveError> {
+    run_with_directions(nodes, elements, pressures, injections, command, json!({}))
+}
+
+fn run_with_directions(
+    nodes: &[&str],
+    elements: Vec<Value>,
+    pressures: Value,
+    injections: Value,
+    command: Value,
+    bypass_directions: Value,
+) -> Result<Solution<SteadyResult>, SolveError> {
     let nodes: Vec<_> = nodes
         .iter()
         .map(|id| json!({"id":id, "kind":"interior", "elevation_m":0.0}))
@@ -85,7 +96,8 @@ fn run_with_nodes(
     let c: SimulationConditions = serde_json::from_value(json!({
         "pressure_pa_abs": pressures,
         "mass_injection_kg_s": injections,
-        "stations": {"station": command}
+        "stations": {"station": command},
+        "bypass_directions": bypass_directions
     }))
     .unwrap();
     let stamp = ModelStamp::new(
@@ -502,4 +514,139 @@ fn single_bypass_at_zero_flow_and_equal_pressure_is_coincident() {
     close(station.m_out_kg_s, 0.0);
     close(result.pressure_pa_abs["b"], 3e6);
     assert!(result.floating_pressure_anchors_pa_abs.contains_key("b"));
+}
+
+fn gaslib_bypass(lower: f64) -> Value {
+    let mut equipment = piston_equipment();
+    equipment["bypass_characteristic"] = json!("gas_lib_open_valve");
+    let mut element = station(equipment, true);
+    element["mass_flow_bounds_kg_s"] = json!({"min":lower,"max":40.0});
+    element
+}
+
+#[test]
+fn gaslib_open_valve_carries_reverse_flow_in_forced_and_automatic_bypass() {
+    for command in [json!({"command":"forced_bypass"}), service(2.5e6)] {
+        let solution = run_with_directions(
+            &["a", "b"],
+            vec![gaslib_bypass(-30.0)],
+            json!({"a":3e6}),
+            json!({"b":23.31}),
+            command,
+            json!({"station":"backward"}),
+        )
+        .unwrap();
+        let result = solution.values();
+        let bypass = &result.compressor_stations["station"];
+        assert_eq!(bypass.mode, StationMode::Bypass);
+        close(result.pressure_pa_abs["b"], 3e6);
+        close(bypass.m_in_kg_s, -23.31);
+        close(bypass.m_out_kg_s, -23.31);
+        close(bypass.fuel_kg_s, 0.0);
+        close(result.net_injection_kg_s["a"], -23.31);
+        assert!(bypass.machines.is_empty());
+    }
+}
+
+#[test]
+fn native_check_valve_still_refuses_reverse_flow_despite_signed_link_bounds() {
+    let mut native = station(piston_equipment(), true);
+    native["mass_flow_bounds_kg_s"] = json!({"min":-30.0,"max":40.0});
+    let result = run(
+        vec![native],
+        json!({"a":3e6}),
+        json!({"b":23.31}),
+        json!({"command":"forced_bypass"}),
+    );
+    assert!(
+        matches!(result, Err(SolveError::NotConverged { .. })),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn gaslib_bypass_direction_or_link_bound_can_disallow_reverse_flow() {
+    for (lower, direction) in [(-30.0, "forward"), (-20.0, "backward")] {
+        let candidate = run_with_directions(
+            &["a", "b"],
+            vec![gaslib_bypass(lower)],
+            json!({"a":3e6}),
+            json!({"b":23.31}),
+            json!({"command":"forced_bypass"}),
+            json!({"station":direction}),
+        )
+        .unwrap();
+        let station = &candidate.values().compressor_stations["station"];
+        assert_eq!(station.mode, StationMode::OutsideEnvelope);
+        assert!(
+            station
+                .violated_limits
+                .iter()
+                .any(|m| m.equation == StationEquation::MinimumInletFlow)
+        );
+    }
+}
+
+#[test]
+fn gaslib_bypass_with_conflicting_fixed_port_pressures_cannot_behave_as_a_clapet() {
+    let result = run(
+        vec![gaslib_bypass(-30.0)],
+        json!({"a":3e6,"b":4e6}),
+        json!({}),
+        json!({"command":"forced_bypass"}),
+    );
+    let error = result.unwrap_err();
+    assert!(matches!(error, SolveError::IllPosed { .. }), "{error:?}");
+    let reason = error.to_string();
+    assert!(
+        reason.contains("station") && reason.contains("equal port pressures"),
+        "{reason}"
+    );
+}
+
+#[test]
+fn reverse_cdf_selection_does_not_reverse_the_compression_branch() {
+    let discharge_pa = 3e6 * 1.1_f64.powf(3.5);
+    let solution = run_with_directions(
+        &["a", "b"],
+        vec![gaslib_bypass(-30.0)],
+        json!({"a":3e6}),
+        json!({"b":-8.0}),
+        service(discharge_pa),
+        json!({"station":"backward"}),
+    )
+    .unwrap();
+    let result = solution.values();
+    let station = &result.compressor_stations["station"];
+    assert_eq!(station.mode, StationMode::Compression);
+    close(result.pressure_pa_abs["b"], discharge_pa);
+    close(station.m_in_kg_s, 8.0);
+    close(station.m_out_kg_s, 8.0);
+}
+
+#[test]
+fn signed_bypass_circulation_depends_on_actual_cdf_directions() {
+    let candidate = |direction| {
+        run_with_directions(
+            &["a", "b"],
+            vec![
+                gaslib_bypass(-30.0),
+                json!({"kind":"check_valve","id":"parallel","from":"a","to":"b"}),
+            ],
+            json!({"a":3e6}),
+            json!({}),
+            json!({"command":"forced_bypass"}),
+            json!({"station":direction}),
+        )
+    };
+    let forward = candidate("forward").unwrap();
+    close(forward.values().mass_flow_kg_s["station"], 0.0);
+    close(forward.values().mass_flow_kg_s["parallel"], 0.0);
+    let error = candidate("backward").unwrap_err();
+    assert!(matches!(error, SolveError::IllPosed { .. }), "{error:?}");
+    let reason = error.to_string();
+    assert!(
+        reason.contains("station") && reason.contains("parallel") && reason.contains("circulation"),
+        "{reason}"
+    );
 }

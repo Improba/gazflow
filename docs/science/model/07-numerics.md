@@ -29,7 +29,12 @@ porte un débit nul et est signalé.
 [Lois locales des organes](03-elements.md)
 
 Une station à l'arrêt retire le lien du graphe passant et annule les deux
-flux de frontière. Son by-pass garde un clapet directionnel dans le système.
+flux de frontière. Le by-pass natif garde un clapet directionnel. La vanne
+ouverte du catalogue GasLib impose l'égalité des pressions et admet un débit
+signé dans les bornes du lien et du sens sélectionné par le CDF. Un état
+hydraulique qui dépasse ces bornes est marqué `OutsideEnvelope`. Les deux
+passages restent dans le système pour restituer leur débit et vérifier les
+partages.
 La commande d'une station retenue occupe la ligne de son débit d'entrée.
 Les inconnues et équations internes de la configuration sont numérotées après
 les débits réseau. Leur structure CSC reste fixe lorsque la loi change de
@@ -45,9 +50,9 @@ un by-pass de débit indéterminé. Si la pression prescrite sur ce groupe
 impose l'arrêt automatique d'une station sans by-pass interne, le débit
 passe par le chemin externe. La dernière Jacobienne en forme stationnaire
 est vérifiée avant de restituer un point avec station. Un contrôle des sens de
-variation autorisés par les clapets détecte les circulations impliquant un
-by-pass de station à pressions égales, y compris si tous les débits calculés
-sont nuls à la frontière entre deux modes.
+variation autorisés par les clapets et les vannes ouvertes de station détecte
+les circulations impliquant un by-pass à pressions égales, y compris si tous
+les débits calculés sont nuls à la frontière entre deux modes.
 [Commandes et bilans de station](04-station-control.md)
 
 La référence de pression est la plus grande pression prescrite. La référence

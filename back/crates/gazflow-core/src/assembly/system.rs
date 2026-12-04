@@ -348,7 +348,8 @@ impl<'a> System<'a> {
                 let station_scales = StationScales::new(pressure_ref, flow_ref)
                     .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
                 let law = StationLaw::prepare(element, control, station_scales)
-                    .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
+                    .map_err(|error| PreparationError::new(error, vec![id.clone()]))?
+                    .with_bypass_direction(conditions.bypass_directions.get(id).copied());
                 if matches!(control, StationControl::Stopped) {
                     stopped_stations.insert(index, law);
                 } else {
@@ -1396,17 +1397,26 @@ impl<'a> System<'a> {
                 continue;
             }
 
-            // At equal pressure a clapet can admit more forward flow. If it
-            // already carries flow it can also donate that flow to another path.
+            // Use the effective signed interval from the station law or the
+            // nonnegative interval from the native check valve.
             let flow = values.mass_flow_kg_s[&link.id];
-            let bounds = &link.mass_flow_bounds_kg_s;
-            if bounds
-                .max
-                .is_none_or(|max| max.kg_per_second() - flow > tolerance)
-            {
+            let [minimum, maximum] = if let Law::Station(station) = &cell.law {
+                station.law.bypass_bounds_kg_s()
+            } else {
+                let bounds = &link.mass_flow_bounds_kg_s;
+                [
+                    Some(
+                        bounds
+                            .min
+                            .map_or(0.0, |minimum| minimum.kg_per_second().max(0.0)),
+                    ),
+                    bounds.max.map(|maximum| maximum.kg_per_second()),
+                ]
+            };
+            if maximum.is_none_or(|max| max - flow > tolerance) {
                 graph.add(cell.from, cell.to, cell.element, is_station);
             }
-            if flow - bounds.min.map_or(0.0, |min| min.kg_per_second().max(0.0)) > tolerance {
+            if minimum.is_none_or(|min| flow - min > tolerance) {
                 graph.add(cell.to, cell.from, cell.element, is_station);
             }
         }

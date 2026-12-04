@@ -7,7 +7,7 @@ use crate::elements::regulator::{PressureBranch, RegulatorMode};
 use crate::elements::station::law::outlet_setpoint_below_suction;
 use crate::network::{
     Element, Network, NetworkError, RegulationControl, Resistance, SimulationConditions,
-    StationControl,
+    StationBypassCharacteristic, StationControl,
 };
 use thiserror::Error;
 
@@ -230,18 +230,26 @@ pub fn build(
     }
     for &index in &retained {
         let element = &n.elements[index];
-        let Element::CompressorStation { link, limits, .. } = element else {
+        let Element::CompressorStation {
+            link,
+            limits,
+            equipment,
+            ..
+        } = element
+        else {
             continue;
         };
         let (from, to) = endpoints[index];
         let (from_group, to_group) = (node_group[from], node_group[to]);
         let id = &link.id;
         let command = c.stations.get(id);
-        let bypass = matches!(command, Some(StationControl::ForcedBypass));
-        let stopped_below_suction = limits.internal_bypass_required != Some(true)
-            && matches!(command, Some(StationControl::InService(service))
-                if fixed_pressure_pa.get(&from_group).is_some_and(|&p|
-                    outlet_setpoint_below_suction(&service.setpoint, p)));
+        let suction = fixed_pressure_pa.get(&from_group).copied();
+        let below_suction = matches!(command, Some(StationControl::InService(service))
+            if suction.is_some_and(|p| outlet_setpoint_below_suction(&service.setpoint, p)));
+        let has_bypass = limits.internal_bypass_required == Some(true);
+        let bypass =
+            matches!(command, Some(StationControl::ForcedBypass)) || (below_suction && has_bypass);
+        let stopped_below_suction = below_suction && !has_bypass;
         if from_group == to_group && !stopped_below_suction {
             return Err(StructureError::IllPosed {
                 objects: vec![id.clone()],
@@ -253,13 +261,23 @@ pub fn build(
             });
         }
         if bypass
-            && let Some(from_pressure) = fixed_pressure_pa.get(&from_group)
-            && fixed_pressure_pa.get(&to_group) == Some(from_pressure)
+            && let Some(suction) = suction
+            && let Some(&discharge) = fixed_pressure_pa.get(&to_group)
         {
-            return Err(StructureError::IllPosed {
-                objects: vec![id.clone()],
-                reason: "indeterminate bypass flow between separately fixed equal pressures",
-            });
+            if suction == discharge {
+                return Err(StructureError::IllPosed {
+                    objects: vec![id.clone()],
+                    reason: "indeterminate bypass flow between separately fixed equal pressures",
+                });
+            }
+            if equipment.as_ref().is_some_and(|equipment| {
+                equipment.bypass_characteristic == StationBypassCharacteristic::GasLibOpenValve
+            }) {
+                return Err(StructureError::IllPosed {
+                    objects: vec![id.clone()],
+                    reason: "GasLib open bypass requires equal port pressures",
+                });
+            }
         }
     }
     let mut zero_active = Vec::new();
