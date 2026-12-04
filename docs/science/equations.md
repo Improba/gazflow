@@ -1,6 +1,6 @@
 # Physical equations — GazFlow
 
-Les équations stationnaires du noyau v2 sont décrites dans [le modèle de conduite](model/02-pipe.md) et [la résolution numérique](model/07-numerics.md).
+Le [modèle de conduite du noyau v2](model/02-pipe.md) décrit les équations stationnaires et la maille boîte transitoire. La [résolution numérique](model/07-numerics.md) présente l’assemblage stationnaire.
 
 See also: `docs/science/limitations.md` for known limits of the model.
 

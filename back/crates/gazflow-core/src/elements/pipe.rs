@@ -222,6 +222,12 @@ pub struct PipeDiagnostics {
     pub mach: f64,
 }
 
+pub(crate) struct FittedMomentum<R> {
+    pub residual_pa_squared: R,
+    pub effective_length_m: R,
+    pub area_m2: f64,
+}
+
 impl PipeCell {
     /// Evaluates the stationary limit of the exponentially fitted cell in Pa².
     ///
@@ -232,21 +238,49 @@ impl PipeCell {
         state: &[R; 3],
         gas: &IsothermalGas<'_, E>,
     ) -> Result<R, ElementError> {
-        let (mean, rho, mu, _) = self.gas_state(state, gas)?;
         let [p_from, p_to, mass] = *state;
+        Ok(self
+            .fitted_momentum([p_from, p_to], mass, None, gas)?
+            .residual_pa_squared)
+    }
+
+    /// The stationary momentum terms, with either uniform flow or separate port flows.
+    pub(crate) fn fitted_momentum<R: Real, E: Eos + ?Sized>(
+        &self,
+        [p_from, p_to]: [R; 2],
+        inlet: R,
+        outlet: Option<R>,
+        gas: &IsothermalGas<'_, E>,
+    ) -> Result<FittedMomentum<R>, ElementError> {
+        let (mean, rho, mu, _) = self.gas_state(&[p_from, p_to, inlet], gas)?;
         let chi = mean / rho; // At the evaluated state, p/ρ = Z R_s T.
         let s = R::from_f64(2.0 * STANDARD_GRAVITY_M_S2 * self.elevation_change_m) / chi;
-        let length_effective = R::from_f64(self.length_m) * exprel(s);
-        let area = cross_section(self.diameter_m);
-        let g = darcy_mass_weight(mass, self.diameter_m, self.roughness_m, mu, self.friction)?;
-        let friction = chi * length_effective * g * mass
-            / R::from_f64(self.diameter_m * (area * self.efficiency).powi(2));
+        let effective_length_m = R::from_f64(self.length_m) * exprel(s);
+        let area_m2 = cross_section(self.diameter_m);
+        let friction_numerator = |mass: R| {
+            darcy_mass_weight(mass, self.diameter_m, self.roughness_m, mu, self.friction)
+                .map(|weight| chi * effective_length_m * weight * mass)
+        };
+        let mut numerator = friction_numerator(inlet)?;
+        if let Some(outlet) = outlet {
+            if !outlet.value().is_finite() {
+                return Err(ElementError::InvalidParameter("terminal mass flow"));
+            }
+            numerator = R::from_f64(0.5) * (numerator + friction_numerator(outlet)?);
+        }
+        let friction =
+            numerator / R::from_f64(self.diameter_m * (area_m2 * self.efficiency).powi(2));
         // Use the factored square difference and exp_m1 to preserve small pressure drops.
-        let residual = (p_from - p_to) * (p_from + p_to) - s.exp_m1() * p_to.powi(2) - friction;
-        if !residual.value().is_finite() {
+        let residual_pa_squared =
+            (p_from - p_to) * (p_from + p_to) - s.exp_m1() * p_to.powi(2) - friction;
+        if !residual_pa_squared.value().is_finite() {
             return Err(ElementError::InvalidParameter("nonfinite pipe residual"));
         }
-        Ok(residual)
+        Ok(FittedMomentum {
+            residual_pa_squared,
+            effective_length_m,
+            area_m2,
+        })
     }
 
     /// Evaluates the same pipe and gas models for output diagnostics.
@@ -266,12 +300,11 @@ impl PipeCell {
             viscosity_pa_s,
             self.friction,
         )?;
-        let darcy_factor = if let PipeFriction::Constant(lambda) = self.friction {
-            Some(lambda / self.efficiency.powi(2))
-        } else if mass != 0.0 {
-            Some(weight / (mass.abs() * self.efficiency.powi(2)))
-        } else {
-            None
+        let darcy_factor = match self.friction {
+            PipeFriction::Constant(lambda) => Some(lambda / self.efficiency.powi(2)),
+            PipeFriction::Frictionless => Some(0.0),
+            _ if mass != 0.0 => Some(weight / (mass.abs() * self.efficiency.powi(2))),
+            _ => None,
         };
         let velocity_m_s = mass / (density_kg_m3 * cross_section(self.diameter_m));
         let mach = velocity_m_s.abs() / values.speed_of_sound_m_s;
@@ -343,6 +376,6 @@ pub(super) fn validate_state<R: Real>(state: &[R; 3]) -> Result<(), ElementError
     Ok(())
 }
 
-pub(super) fn cross_section(diameter: f64) -> f64 {
+pub(crate) fn cross_section(diameter: f64) -> f64 {
     PI * diameter.powi(2) / 4.0
 }

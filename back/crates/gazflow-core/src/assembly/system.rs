@@ -30,6 +30,8 @@ mod station;
 
 use station::{StationBlock, StationEvaluation};
 
+use crate::transient::mesh::PipeMesh;
+
 const MIN_FLOW_SCALE_KG_S: f64 = 1.0;
 const MASS_NORM_FLOOR: f64 = 1e-3;
 
@@ -404,11 +406,13 @@ impl<'a> System<'a> {
                     roughness_m,
                     ..
                 } => {
-                    let length = length_m.metres();
-                    let count = config
-                        .max_cell_length_m
-                        .map_or(1, |limit| (length / limit).ceil() as usize);
-                    let count = count.max(1);
+                    let mesh = PipeMesh::new(
+                        length_m.metres(),
+                        network.nodes[b].elevation_m - network.nodes[a].elevation_m,
+                        config.max_cell_length_m,
+                    )
+                    .map_err(|error| PreparationError::new(error, vec![link.id.clone()]))?;
+                    let count = mesh.cell_count();
                     cells
                         .try_reserve(count)
                         .and_then(|()| points.try_reserve(count - 1))
@@ -436,12 +440,10 @@ impl<'a> System<'a> {
                             from,
                             to,
                             law: Law::Pipe(PipeCell {
-                                length_m: length / count as f64,
+                                length_m: mesh.cell_length_m(),
                                 diameter_m: diameter_m.metres(),
                                 roughness_m: roughness_m.metres(),
-                                elevation_change_m: (network.nodes[b].elevation_m
-                                    - network.nodes[a].elevation_m)
-                                    / count as f64,
+                                elevation_change_m: mesh.cell_elevation_change_m(),
                                 efficiency: 1.0,
                                 friction: config
                                     .friction
