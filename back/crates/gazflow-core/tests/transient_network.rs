@@ -672,3 +672,106 @@ fn the_controller_accounts_for_the_half_step_inverse_courant_floor() {
             .is_some_and(|error| error <= 1.0)
     );
 }
+
+#[test]
+fn the_adaptive_full_and_half_steps_keep_their_own_numeric_factors() {
+    use gazflow_core::transient::{BoundaryKnot, BoundarySchedule, Transition, simulate};
+    let (n, c) = fixture(false);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let steady = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let initial = initial_state(&n, &config, &steady).unwrap();
+    let mut end = c.clone();
+    end.mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(-2.02).unwrap());
+    let schedule = BoundarySchedule::new(vec![
+        BoundaryKnot {
+            time_s: 0.0,
+            conditions: c,
+            transition: Transition::Hold,
+        },
+        BoundaryKnot {
+            time_s: 86_400.0,
+            conditions: end,
+            transition: Transition::Linear,
+        },
+    ])
+    .unwrap();
+    let model = ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        SolverOptions {
+            integrator: Integrator::TrBdf2,
+            ..Default::default()
+        },
+        Fingerprint::from_bytes(b"fixture"),
+        Fingerprint::from_bytes(b"24h ramp"),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    let run = simulate(&n, &schedule, &config, &initial, 86_400.0, model).unwrap();
+    let factors: u32 = run
+        .samples
+        .iter()
+        .map(|sample| sample.values.numeric_factorizations)
+        .sum();
+    assert_eq!(run.rejected_steps, 0);
+    assert_eq!(run.samples.len(), 288);
+    assert!(
+        factors > 0 && (factors as f64) < 0.3 * run.samples.len() as f64,
+        "{factors} factorizations"
+    );
+}
+
+#[test]
+fn parallel_box_evaluation_keeps_the_assembled_transient_bit_reproducible() {
+    use gazflow_core::steady::AssemblyMode;
+    let (n, c) = fixture(false);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let mut config = config(&eos, &mixture);
+    config.hydraulic.max_cell_length_m = Some(25.0);
+    let steady = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let initial = initial_state(&n, &config, &steady).unwrap();
+    let mut forcing = c.clone();
+    forcing
+        .mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(-7.0).unwrap());
+    let provenance = integrator_stamp(&n, &forcing, Integrator::TrBdf2);
+    let run = |config: &TransientConfig<'_>| {
+        step_tr_bdf2(
+            &n,
+            &forcing,
+            &forcing,
+            config,
+            &initial,
+            20.0,
+            provenance.clone(),
+        )
+        .unwrap()
+    };
+    let sequential = run(&config);
+    config.hydraulic.assembly = AssemblyMode::Parallel;
+    for threads in [1, 3] {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap();
+        let parallel = pool.install(|| run(&config));
+        assert_eq!(sequential.report(), parallel.report());
+        let seq = sequential.values();
+        let par = parallel.values();
+        for (a, b) in seq.state.pipes["p"].iter().zip(&par.state.pipes["p"]) {
+            assert_eq!(a.pressure_pa_abs.to_bits(), b.pressure_pa_abs.to_bits());
+            assert_eq!(a.density_kg_m3.to_bits(), b.density_kg_m3.to_bits());
+            assert_eq!(a.mass_flow_kg_s.to_bits(), b.mass_flow_kg_s.to_bits());
+        }
+        assert_eq!(
+            seq.linepack_balance_error_kg.to_bits(),
+            par.linepack_balance_error_kg.to_bits()
+        );
+    }
+}

@@ -31,7 +31,7 @@ Les tests comparent la solution au résidu implicite de Colebrook et aux deux le
 
 L’évaluation dérivable de la viscosité utilise la densité de l’EOS. En évaluation directe, Newton utilise la dérivée de densité renvoyée par l’EOS. L’évaluation d’ordre deux d’une EOS externe approxime la courbure à partir de cette dérivée, par différences centrées sur `p_m ± p_m·ε_machine^(1/3)`. Elle demande deux états supplémentaires dans le domaine. Une table configurée fournit la pente et la courbure de son interpolant avec la composition correspondante. [Modèles gaz et transport](01-gas.md)
 
-Les diagnostics de maille donnent la densité, la viscosité, le Reynolds, le facteur de Darcy effectif, la vitesse signée et le Mach absolu. À débit exactement nul, le facteur singulier des modèles dynamiques est absent. Le produit de frottement et le résidu restent finis.
+Les diagnostics de maille donnent la densité, la viscosité, le Reynolds, le facteur de Darcy effectif, la vitesse signée et le Mach absolu. Le facteur singulier des modèles dynamiques est absent à débit nul et lorsque sa divergence près de zéro dépasse la capacité de représentation numérique. Le produit de frottement et le résidu restent finis.
 
 ## Organes à état fixé
 

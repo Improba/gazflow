@@ -337,3 +337,11 @@ Le contrôleur utilise le plancher inverse de Courant du dernier état
 accepté pour choisir le prochain pas. Il tient compte de la plus
 petite durée implicite utilisée par l'estimateur. Au sein de chaque
 étape, la borne est aussi réévaluée avant Newton et après convergence.
+
+Les essais au pas entier et au demi-pas conservent leurs facteurs
+séparément. Chaque série reste ainsi dans le voisinage du pas qui a
+déterminé sa factorisation, y compris au rapport deux du doublement
+de pas. Un changement de mode ou de topologie invalide les deux
+caches.
+
+Les [mesures de 24 h sur les trois réseaux GasLib](../validation/transient/l6-gaslib-performance.md) donnent les paramètres de l’estimateur, les temps, la dérive de masse et le nombre de factorisations.

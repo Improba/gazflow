@@ -30,7 +30,7 @@ impl PipeHistory {
     ) -> Result<Self, ElementError> {
         let [left, right] = ports.pressure_pa_abs;
         let history = Self {
-            density_kg_m3: [gas.density(left)?.0, gas.density(right)?.0],
+            density_kg_m3: [gas.density_only(left)?, gas.density_only(right)?],
             mass_flow_kg_s: ports.mass_flow_kg_s,
         };
         history.validate()?;
@@ -110,7 +110,7 @@ pub fn inverse_cfl_bound_seconds(
         .into_iter()
         .zip(current.mass_flow_kg_s)
     {
-        let density = gas.density(Dual::<1>::variable(pressure, 0))?.0;
+        let density = gas.density_only(Dual::<1>::variable(pressure, 0))?;
         let sound_speed = density.gradient()[0].recip().sqrt();
         let velocity = flow.abs() / (area * density.value());
         if !(sound_speed.is_finite() && sound_speed > velocity) {
@@ -302,7 +302,7 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
     }
     let [p_in, p_out] = current.pressure_pa_abs;
     let [m_in, m_out] = current.mass_flow_kg_s;
-    let density = [gas.density(p_in)?.0, gas.density(p_out)?.0];
+    let density = [gas.density_only(p_in)?, gas.density_only(p_out)?];
     let (spatial, inertia, area) = spatial_momentum(cell, current, density, gas, model)?;
     let density_change = forcing.density_change(
         current.pressure_pa_abs,
