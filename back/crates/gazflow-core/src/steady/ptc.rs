@@ -18,6 +18,7 @@ pub(super) fn recover(
     };
     let mut step = INITIAL_STEP;
     let mut rejected = 0;
+    let mut rejection_reason = None;
     while rejected < MAX_REJECTIONS && solver.iteration < solver.options.max_iterations {
         let old = solver.state.clone();
         let pseudo = PseudoTime {
@@ -31,6 +32,7 @@ pub(super) fn recover(
         {
             baseline = next;
             rejected = 0;
+            rejection_reason = None;
             step = (step * 4.0).min(1e12);
             match solver.stage(None, STAGE_ITERATIONS) {
                 Ok(report) => return Ok(report),
@@ -43,6 +45,10 @@ pub(super) fn recover(
             }
         } else {
             solver.state = old;
+            rejection_reason = Some(stage.err().map_or_else(
+                || "fictitious step did not improve the undamped residual".into(),
+                |failure| failure.reason,
+            ));
             rejected += 1;
             step *= 0.25;
         }
@@ -50,8 +56,9 @@ pub(super) fn recover(
     if let Some((_, report)) = solver.steady_residual() {
         failure.report = report;
     }
+    let detail = rejection_reason.unwrap_or_else(|| "iteration budget exhausted".into());
     failure.reason = format!(
-        "{}; pseudo-transient continuation did not converge",
+        "{}; pseudo-transient continuation did not converge: {detail}",
         failure.reason
     );
     Err(failure)

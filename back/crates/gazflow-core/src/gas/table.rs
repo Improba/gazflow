@@ -11,6 +11,10 @@ use crate::real::{Dual2, Real};
 use crate::result::EosEvaluation;
 use crate::units::{Pressure, Temperature};
 
+mod simplex;
+
+use simplex::SimplexKernel;
+
 const MAX_SOURCES: usize = 3;
 const MAX_DEGREE: u8 = 16;
 const MAX_COEFFICIENTS: usize = 1_000_000;
@@ -208,8 +212,10 @@ pub struct TablePoint {
 #[derive(Debug)]
 pub struct GasTable {
     spec: TableSpec,
+    #[cfg(test)]
     simplex: Vec<BernsteinTerm>,
     coefficients: Vec<Vec<Fields>>,
+    mixture: Option<SimplexKernel>,
 }
 
 impl GasTable {
@@ -252,10 +258,22 @@ impl GasTable {
         } else {
             fit_simplex(&simplex, d, &samples)?
         };
+        let mixture =
+            (k > 1).then(|| SimplexKernel::new(k, d, spec.pressure.nodes + 2, &coefficients));
+        // The packed kernel owns the mixture coefficients. Retain the former
+        // grid layout only in tests, to compare against the original Dual2 oracle.
+        #[cfg(not(test))]
+        let coefficients = if mixture.is_some() {
+            Vec::new()
+        } else {
+            coefficients
+        };
         Ok(Self {
             spec: spec.clone(),
+            #[cfg(test)]
             simplex,
             coefficients,
+            mixture,
         })
     }
 
@@ -297,7 +315,7 @@ impl GasTable {
         let pressure = pressure.pascals();
         let temperature = temperature.kelvin();
         let fields =
-            self.interpolate::<f64, 8>(pressure, temperature, weights, [0, 1, 2, 3, 4, 5, 6, 7]);
+            self.interpolate_values(pressure, temperature, weights, [0, 1, 2, 3, 4, 5, 6, 7]);
         let [
             compressibility,
             density_kg_m3,
@@ -397,25 +415,42 @@ impl GasTable {
                 .map(|value| TableDerivatives::from_dual(value, false));
         }
 
-        let seed = |index: usize| {
-            if index < self.spec.sources.len() {
-                Dual2::variable(weights[index], index + 1)
-            } else {
-                Dual2::from_f64(0.0)
-            }
-        };
-        let w1 = seed(1);
-        let w2 = seed(2);
-        let w0 = Dual2::from_f64(weights[0])
-            - (w1 - Dual2::from_f64(weights[1]))
-            - (w2 - Dual2::from_f64(weights[2]));
-        self.interpolate(
-            Dual2::<4>::variable(pressure, 0),
-            Dual2::variable(temperature, 1),
-            [w0, w1, w2],
+        self.mixture.as_ref().unwrap().hydraulics(
+            self.spec.pressure,
+            self.thermal_axis(),
+            pressure,
+            temperature,
+            weights,
             fields,
         )
-        .map(|value| TableDerivatives::from_dual(value, thermal))
+    }
+
+    fn interpolate_values<const N: usize>(
+        &self,
+        pressure: f64,
+        temperature: f64,
+        fractions: [f64; MAX_SOURCES],
+        fields: [usize; N],
+    ) -> [f64; N] {
+        if let Some(mixture) = &self.mixture {
+            mixture.values(
+                self.spec.pressure,
+                self.thermal_axis(),
+                pressure,
+                temperature,
+                fractions,
+                fields,
+            )
+        } else {
+            self.interpolate(pressure, temperature, fractions, fields)
+        }
+    }
+
+    fn thermal_axis(&self) -> Option<GridAxis> {
+        match self.spec.temperature {
+            TemperatureGrid::Isothermal(_) => None,
+            TemperatureGrid::Thermal(axis) => Some(axis),
+        }
     }
 
     /// Evaluates compressibility and the exact gradient and Hessian of its table interpolant.
@@ -442,7 +477,7 @@ impl GasTable {
         source_fractions: &[f64],
     ) -> Result<f64, TableError> {
         let weights = self.check_point(temperature, source_fractions)?;
-        let [z] = self.interpolate(pressure.pascals(), temperature.kelvin(), weights, [0]);
+        let [z] = self.interpolate_values(pressure.pascals(), temperature.kelvin(), weights, [0]);
         if !z.is_finite() || z <= 0.0 {
             return Err(TableError::InvalidState);
         }
@@ -474,7 +509,7 @@ impl GasTable {
         &self,
         pressure: R,
         temperature: R,
-        fractions: [R; MAX_SOURCES],
+        _fractions: [R; MAX_SOURCES],
         fields: [usize; N],
     ) -> [R; N] {
         let zero = R::from_f64(0.0);
@@ -488,19 +523,11 @@ impl GasTable {
             TemperatureGrid::Thermal(axis) => axis.stencil(temperature),
         };
         let mut result = [zero; N];
-        let degree = usize::from(self.spec.simplex_degree);
-        if degree == 0 {
-            self.accumulate_grid(
-                &mut result,
-                fields,
-                &p,
-                &t,
-                R::from_f64(1.0),
-                &self.coefficients[0],
-            );
-        } else {
+        #[cfg(test)]
+        if self.spec.simplex_degree > 0 {
+            let degree = usize::from(self.spec.simplex_degree);
             // Powers are shared by all basis terms and stay defined at simplex faces.
-            let powers = fractions.map(|fraction| {
+            let powers = _fractions.map(|fraction| {
                 let mut powers = [R::from_f64(1.0); MAX_DEGREE as usize + 1];
                 for exponent in 1..=degree {
                     powers[exponent] = powers[exponent - 1] * fraction;
@@ -513,7 +540,16 @@ impl GasTable {
                 let weight = weight * R::from_f64(term.coefficient);
                 self.accumulate_grid(&mut result, fields, &p, &t, weight, grid);
             }
+            return result;
         }
+        self.accumulate_grid(
+            &mut result,
+            fields,
+            &p,
+            &t,
+            R::from_f64(1.0),
+            &self.coefficients[0],
+        );
         result
     }
 
@@ -833,6 +869,139 @@ mod derivative_kernel_tests {
     use super::*;
     use crate::gas::composition::Component;
     use crate::gas::eos::Gerg2008;
+
+    #[test]
+    fn mixture_kernel_matches_dual_values_and_every_derivative_on_the_simplex() {
+        let sources = [
+            Composition::pure(Component::Methane),
+            Composition::pure(Component::Hydrogen),
+            Composition::pure(Component::Nitrogen),
+        ];
+        let iso = Temperature::from_kelvin(288.15).unwrap();
+        let p_axis = GridAxis::new(1e5, 9e6, 6).unwrap();
+        let t_axis = GridAxis::new(255.0, 340.0, 5).unwrap();
+        for (n, degree, thermal) in [(2, 1, false), (2, 5, true), (3, 5, false), (3, 14, true)] {
+            let table = GasTable::build(
+                &Gerg2008,
+                &TableSpec {
+                    pressure: p_axis,
+                    temperature: if thermal {
+                        TemperatureGrid::Thermal(t_axis)
+                    } else {
+                        TemperatureGrid::Isothermal(iso)
+                    },
+                    sources: sources[..n].to_vec(),
+                    simplex_degree: degree,
+                },
+            )
+            .unwrap();
+            let mixtures: &[[f64; 3]] = if n == 2 {
+                &[
+                    [1.0, 0.0, 0.0],
+                    [1e-14, 1.0 - 1e-14, 0.0],
+                    [0.17, 0.83, 0.0],
+                    [0.0, 1.0, 0.0],
+                ]
+            } else {
+                &[
+                    [1.0, 0.0, 0.0],
+                    [0.0, 1.0, 0.0],
+                    [0.0, 0.0, 1.0],
+                    [0.0, 0.37, 0.63],
+                    [0.26, 0.0, 0.74],
+                    [0.79, 0.21, 0.0],
+                    [1e-14, 0.73, 0.27 - 1e-14],
+                    [0.42, 0.23, 0.35],
+                ]
+            };
+            for &fractions in mixtures {
+                for (p, t) in [
+                    (0.8e5, 254.0),
+                    (1e5, 255.0),
+                    (4.39e6, 302.5),
+                    (9e6, 340.0),
+                    (9.5e6, 351.0),
+                ] {
+                    let t = if thermal { t } else { iso.kelvin() };
+                    let pressure = Dual2::<4>::variable(p, 0);
+                    let temperature = Dual2::<4>::variable(t, 1);
+                    let x1 = Dual2::variable(fractions[1], 2);
+                    let x2 = if n == 3 {
+                        Dual2::variable(fractions[2], 3)
+                    } else {
+                        Dual2::from_f64(0.0)
+                    };
+                    let x0 = Dual2::from_f64(fractions[0])
+                        - (x1 - Dual2::from_f64(fractions[1]))
+                        - (x2 - Dual2::from_f64(fractions[2]));
+                    let expected = table.interpolate(pressure, temperature, [x0, x1, x2], [0, 1]);
+                    let actual = table.interpolate_hydraulics(p, t, fractions, [0, 1]);
+                    let scales = [1e6, 100.0, 1.0, 1.0];
+                    let equal = |a: f64, b: f64, scale: f64| {
+                        assert!(
+                            ((a - b) * scale).abs() <= 2e-10 * (b * scale).abs().max(1.0),
+                            "n={n} d={degree} x={fractions:?} p={p} t={t}: {a} vs {b} (scale {scale})"
+                        );
+                    };
+                    for ((value, d), oracle) in actual.into_iter().zip(expected) {
+                        equal(value, oracle.value(), 1.0);
+                        let gradient = [
+                            d.pressure,
+                            d.temperature.unwrap_or(0.0),
+                            d.mixture[0],
+                            d.mixture[1],
+                        ];
+                        let tx = d.temperature_mixture.unwrap_or([0.0; 2]);
+                        let hessian = [
+                            [
+                                d.pressure_pressure,
+                                d.pressure_temperature.unwrap_or(0.0),
+                                d.pressure_mixture[0],
+                                d.pressure_mixture[1],
+                            ],
+                            [
+                                d.pressure_temperature.unwrap_or(0.0),
+                                d.temperature_temperature.unwrap_or(0.0),
+                                tx[0],
+                                tx[1],
+                            ],
+                            [
+                                d.pressure_mixture[0],
+                                tx[0],
+                                d.mixture_mixture[0][0],
+                                d.mixture_mixture[0][1],
+                            ],
+                            [
+                                d.pressure_mixture[1],
+                                tx[1],
+                                d.mixture_mixture[1][0],
+                                d.mixture_mixture[1][1],
+                            ],
+                        ];
+                        assert_eq!(d.temperature.is_some(), thermal);
+                        assert_eq!(d.pressure_temperature.is_some(), thermal);
+                        assert_eq!(d.temperature_temperature.is_some(), thermal);
+                        assert_eq!(d.temperature_mixture.is_some(), thermal);
+                        for (i, &scale) in scales.iter().enumerate() {
+                            equal(gradient[i], oracle.gradient()[i], scale);
+                            for (j, &other_scale) in scales.iter().enumerate() {
+                                equal(hessian[i][j], oracle.hessian()[i][j], scale * other_scale);
+                            }
+                        }
+                    }
+                    // Exercise the standalone scalar kernel for all eight properties.
+                    let fields = [0, 1, 2, 3, 4, 5, 6, 7];
+                    let primal = table.interpolate_values(p, t, fractions, fields);
+                    for (value, oracle) in primal
+                        .into_iter()
+                        .zip(table.interpolate(p, t, fractions, fields))
+                    {
+                        equal(value, oracle, 1.0);
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn bicubic_tensor_derivatives_match_independent_dual_evaluation() {

@@ -9,7 +9,8 @@ use super::{WarmStart, init, ptc};
 
 const ARMIJO: f64 = 1e-4;
 const MAX_BACKTRACKS: usize = 32;
-const FIRST_STAGE_ITERATIONS: u32 = 15;
+const STAGNANT_PROGRESS: f64 = 1e-3;
+const MAX_STAGNANT_STEPS: u32 = 3;
 
 pub(super) struct Failure {
     pub reason: String,
@@ -51,10 +52,10 @@ pub(super) fn solve(
         trial_eval: system.evaluation(),
         trial_state: vec![0.0; system.dimension()],
     };
-    let mut attempt = solver.stage(None, FIRST_STAGE_ITERATIONS);
+    let mut attempt = solver.stage(None, options.max_iterations);
     if attempt.is_err() && warm.is_some() && solver.iteration < options.max_iterations {
         solver.state = init::initial_state(system, solver.symbolic.as_ref(), None);
-        attempt = solver.stage(None, FIRST_STAGE_ITERATIONS);
+        attempt = solver.stage(None, options.max_iterations);
     }
     let report = match attempt {
         Ok(report) => report,
@@ -73,6 +74,7 @@ impl Newton<'_, '_> {
         limit: u32,
     ) -> Result<ConvergenceReport, Failure> {
         let mut scaled_step = 0.0;
+        let mut stagnant_steps = 0;
         let final_iteration = self
             .iteration
             .saturating_add(limit)
@@ -123,6 +125,27 @@ impl Newton<'_, '_> {
             scaled_step = step_norm(&self.state, &direction, alpha);
             std::mem::swap(&mut self.state, &mut self.trial_state);
             self.iteration += 1;
+            if pseudo.is_none() {
+                let previous = squared_norm(&self.eval.residual);
+                let current = squared_norm(&self.trial_eval.residual);
+                stagnant_steps = if current >= previous * (1.0 - STAGNANT_PROGRESS) {
+                    stagnant_steps + 1
+                } else {
+                    0
+                };
+                if stagnant_steps == MAX_STAGNANT_STEPS {
+                    let report = self
+                        .system
+                        .report(&self.trial_eval, self.iteration, scaled_step);
+                    if converged(&report, self.options) {
+                        return Ok(report);
+                    }
+                    return Err(Failure {
+                        reason: "Newton merit function stalled".into(),
+                        report,
+                    });
+                }
+            }
         }
     }
 

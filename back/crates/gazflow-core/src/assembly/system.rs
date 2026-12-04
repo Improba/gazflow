@@ -70,6 +70,15 @@ impl Law {
         }
     }
 
+    fn is_fixed_loss(&self) -> bool {
+        matches!(
+            self,
+            Self::Resistance(PassiveElement::Resistor(
+                crate::network::Resistance::FixedLoss { .. }
+            ))
+        )
+    }
+
     fn reference(&self, pressure_ref: f64) -> f64 {
         match self {
             Self::Pipe(_) => pressure_ref * pressure_ref,
@@ -296,14 +305,7 @@ impl<'a> System<'a> {
             let name = &network.elements[cell.element].link().id;
             labels.push(format!("momentum at {name}[{}]", cell.local_index + 1));
             // The prescribed fixed-loss branch has no stationary derivative with respect to flow.
-            let fixed_loss = matches!(
-                network.elements[cell.element],
-                Element::Resistor {
-                    resistance: crate::network::Resistance::FixedLoss { .. },
-                    ..
-                }
-            );
-            if !fixed_loss {
+            if !cell.law.is_fixed_loss() {
                 rows[flow].insert(flow);
             }
             let from = points[cell.from].column;
@@ -585,7 +587,14 @@ impl<'a> System<'a> {
                         fallback
                     }
                 });
-            output.residual[row] = self.residual(cell, [a, b, 0.0])? + slope * flow;
+            let zero_flow_residual = if cell.law.is_fixed_loss() {
+                // Use the secant through the origin for the initializer only. Picking
+                // either exact offset at q = Δp = 0 would create a spurious pressure source.
+                a - b
+            } else {
+                self.residual(cell, [a, b, 0.0])?
+            };
+            output.residual[row] = zero_flow_residual + slope * flow;
             let mut locations = cell.slots.equation[..2].iter().flatten();
             if let Some(first) = locations.next() {
                 output.jacobian[*first] = 0.0;
@@ -810,6 +819,35 @@ mod tests {
     use crate::gas::composition::{Component, Composition};
     use crate::gas::eos::IdealGas;
     use crate::units::Temperature;
+
+    #[test]
+    fn initializer_has_no_arbitrary_fixed_loss_at_equal_reference_pressures() {
+        let (network, conditions): (Network, SimulationConditions) =
+            serde_json::from_value(json!([{
+                "nodes": [
+                    {"id":"source", "kind":"entry", "elevation_m":0.0},
+                    {"id":"exit", "kind":"exit", "elevation_m":0.0}
+                ],
+                "edges": [
+                    {"kind":"resistor", "id":"a", "from":"source", "to":"exit",
+                     "resistance":{"model":"fixed_loss","pressure_loss_pa":50000.0}}
+                ]
+            }, {
+                "pressure_pa_abs":{"source":6000000.0},
+                "mass_injection_kg_s":{"exit":-1.0}
+            }]))
+            .unwrap();
+        let structure = structure::build(&network, &conditions).unwrap();
+        let gas = IdealGas::new(2200.0).unwrap();
+        let composition = Composition::pure(Component::Methane);
+        let config =
+            SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
+        let system =
+            System::prepare(&network, &structure, &config, &ModelOptions::default()).unwrap();
+        let mut linear = system.evaluation();
+        system.initializer_system(&[1.0, 0.0], &mut linear).unwrap();
+        assert_eq!(linear.residual[1], 0.0);
+    }
 
     #[test]
     fn stationary_and_pseudo_time_csc_match_finite_differences() {

@@ -13,5 +13,5 @@ docker compose run --rm --no-deps -T \
     back cargo bench --locked -p gazflow-core --bench sparse_saddle --bench gas_eos -- --noplot
 
 docker compose run --rm --no-deps -T \
-    -e CRITERION_HOME=/measurements -v "$destination:/measurements" \
+    -e RAYON_NUM_THREADS=4 -e CRITERION_HOME=/measurements -v "$destination:/measurements" \
     back cargo bench --locked -p gazflow-io --bench steady_gaslib -- --noplot
