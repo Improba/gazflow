@@ -308,6 +308,7 @@ fn connection(
                 min: delta("pressureDifferentialMin")?,
                 max: delta("pressureDifferentialMax")?,
             },
+            pressure_set_pa_abs: optional_pressure(id, tag, "pressureSet", options)?,
             gas_preheater_existing: boolean(id, tag, "gasPreheaterExisting")?,
         },
         "compressorStation" => Element::CompressorStation {

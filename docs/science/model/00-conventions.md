@@ -47,3 +47,7 @@ La référence atmosphérique de conversion de `barg` est un paramètre distinct
 Les valeurs du contrôleur sont des paramètres numériques initiaux. Leur validation pour un régime physique donné appartient à L6. Les options utilisées sont présentes en entier dans l’estampille de chaque calcul. L’estampille porte aussi la version de la caisse de calcul, le mode d’évaluation de l’EOS et deux empreintes SHA-256 distinctes. L’appelant fournit les octets canoniques du réseau et des conditions aux limites.
 
 Un résultat `Solution` porte les trois normes de convergence, le nombre d’itérations et l’équation la plus éloignée de sa cible. Une norme non finie, négative ou supérieure à son seuil produit `NotConverged`. Une topologie ou une condition aux limites mal posée produit `IllPosed` avec les objets concernés. Les tests de ces contrats se trouvent dans `back/crates/gazflow-core/tests/foundations.rs`.
+
+### Consigne locale de régulateur GasLib
+
+Dans `Gas.xsd`, le type `controlValveType` permet un régulateur local avec `pressureSet` ou un régulateur commandé dans un intervalle de différentiels. L’import conserve la consigne locale dans `pressure_set_pa_abs`. Une valeur en barg emploie la référence atmosphérique de l’import. La présence simultanée d’une consigne locale et de bornes différentielles déclenche une erreur qui nomme le régulateur. [Schémas GasLib](https://gaslib.zib.de/format.html)
