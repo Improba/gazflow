@@ -102,3 +102,22 @@ fn free_and_fixed_command_forms_respect_the_declared_cv_range() {
     assert!(valve.evaluate(port(1e6), port(8e5), 0.0, 110.0).is_err());
     assert!(InstalledFactors::new(0.85, 0.6, 1.0).is_err());
 }
+
+#[test]
+fn effective_cv_scales_mass_flow_in_both_sizing_regimes() {
+    let valve = fixture();
+    for downstream_pa in [900_000.0, 100_000.0] {
+        let capacity = |cv| {
+            valve
+                .evaluate(port(1e6), port(downstream_pa), 0.0, cv)
+                .unwrap()
+                .mass_flow_capacity_kg_s
+        };
+        // At fixed port states and installed factors IEC §7 is linear in effective Cv.
+        // The audit of the historical geometry surrogate measured 0.16874 for Cv25/Cv100.
+        let rated = capacity(100.0);
+        for cv in [1.0, 25.0, 50.0] {
+            assert!((capacity(cv) / rated - cv / 100.0).abs() < 1e-14);
+        }
+    }
+}
