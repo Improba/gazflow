@@ -1,0 +1,45 @@
+--- a/back/crates/gazflow-legacy/src/calibration/mod.rs
++++ b/back/crates/gazflow-legacy/src/calibration/mod.rs
+@@ -225,0 +226,42 @@
++    fn a_m30_timestamps_select_distinct_predictions() {
++        let network = two_node_network(0.012);
++        let first = HashMap::from([(String::from("sink"), -12.0)]);
++        let second = HashMap::from([(String::from("sink"), -18.0)]);
++        let pressure_at = |demands| {
++            solver::solve_steady_state_with_composition(
++                &network,
++                demands,
++                solver::GasComposition::default(),
++                1000,
++                5e-4,
++            )
++            .unwrap()
++            .pressures["sink"]
++        };
++        let observed = [pressure_at(&first), pressure_at(&second)];
++        assert!((observed[0] - observed[1]).abs() > 0.1);
++        let rows: Vec<_> = observed.into_iter().enumerate().map(|(i, value)| {
++            ScadaMeasurement {
++                id: "sink".into(),
++                measurement_type: MeasurementType::Pressure,
++                value,
++                timestamp: Some(format!("2026-12-04T1{i}:00:00Z")),
++                uncertainty: Some(0.003),
++            }
++        }).collect();
++        let predictions = super::objective::compute_measurement_predictions(
++            &network,
++            &first,
++            &rows,
++            &CalibrationParameter::GlobalRoughnessFactor { factor: 1.0 },
++        );
++        assert_eq!(predictions.len(), 2);
++        let [first_prediction, second_prediction] = [predictions[0].1, predictions[1].1];
++        eprintln!("observed={observed:?} predicted={:?}", [first_prediction, second_prediction]);
++        assert!(
++            (first_prediction - second_prediction).abs() > 0.1,
++            "legacy calibration selects the same operating point for both timestamps"
++        );
++    }
++
++    #[test]

@@ -35,8 +35,8 @@ fn timestamp(text: &str) -> Result<i128, String> {
 }
 
 fn normalize(row: &Measurement, config: &SteadyConfig<'_>) -> Result<(Sensor, f64, f64), String> {
-    let std = row.standard_deviation.ok_or("missing standard deviation")?;
-    if !(std > 0.0 && std.is_finite() && row.value.is_finite()) {
+    let input_sigma = row.standard_deviation.ok_or("missing standard deviation")?;
+    if !(input_sigma > 0.0 && input_sigma.is_finite() && row.value.is_finite()) {
         return Err("measurement and strictly positive standard deviation must be finite".into());
     }
     let unit = row.unit.ok_or("missing measurement unit")?;
@@ -99,7 +99,7 @@ fn normalize(row: &Measurement, config: &SteadyConfig<'_>) -> Result<(Sensor, f6
         }
     };
     let value = row.value * factor + offset;
-    let sigma = std * factor;
+    let sigma = input_sigma * factor;
     if !(value.is_finite() && sigma.is_finite() && sigma > 0.0)
         || (matches!(sensor, Sensor::Pressure) && value <= 0.0)
     {

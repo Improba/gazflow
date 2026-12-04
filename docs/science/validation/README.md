@@ -100,6 +100,16 @@ Les [études de nomination](nominations/) publient les deux scénarios de démon
 
 La suite `nova_verify` couvre le débit de l’ancre, les bornes, la monotonie et les indisponibilités sur réseaux synthétiques. [Cas et interprétation](../model/08-nova.md)
 
+La suite `calibration_l10` couvre les critères du lot L10, qui évaluent un ajustement sur plusieurs états.
+
+| Essai de calibration | Critère | Résultat dans Docker |
+|---|---|---|
+| Expérience jumelle à six mesures | Les deux rugosités connues appartiennent à leur intervalle, quatre lignes refusées sont tracées. | Rang 2/2, conditionnement 1,5594, les deux intervalles couvrent les valeurs de référence. |
+| Une mesure de pression | Signaler un manque d’information pour estimer deux rugosités. | Rang 1/2, covariance et intervalles absents. |
+| Rendement d’une conduite horizontale | Retrouver 0,86 à 10⁻⁶ près et reconnaître une borne supérieure. | Rendement dans la tolérance. La borne à 0,80 est active, covariance et intervalle absents. |
+
+[Cas, données et interprétation](../model/09-calibration.md#validation).
+
 <!-- validation-matrix:start -->
 | Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |
 |---|---|---|---|---|---|---|---|

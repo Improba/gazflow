@@ -732,18 +732,34 @@ pub fn calibrate(
             "active parameter bound: unconstrained confidence intervals are not reported".into(),
         );
     }
-    let covariance = if converged && identifiable && !at_bound {
+    let mut published_covariance = None;
+    if converged && identifiable && !at_bound {
         let covariance = covariance(&svd, &sigma, &estimates);
         // 97.5th percentile of the standard normal, NIST/SEMATECH e-Handbook §1.3.6.7.1.
         const CENTRAL_95_NORMAL_QUANTILE: f64 = 1.959_963_984_540_054;
-        for (i, (p, &z)) in estimates.iter_mut().zip(&x).enumerate() {
-            let spread = CENTRAL_95_NORMAL_QUANTILE * covariance[i][i].sqrt() / p.value;
-            p.confidence_interval = Some([(z - spread).exp(), (z + spread).exp()]);
+        let intervals: Vec<_> = estimates
+            .iter()
+            .zip(&x)
+            .enumerate()
+            .map(|(i, (p, &z))| {
+                let spread = CENTRAL_95_NORMAL_QUANTILE * covariance[i][i].sqrt() / p.value;
+                [(z - spread).exp(), (z + spread).exp()]
+            })
+            .collect();
+        if covariance.iter().flatten().all(|v| v.is_finite())
+            && intervals
+                .iter()
+                .flatten()
+                .all(|v| v.is_finite() && *v > 0.0)
+        {
+            for (p, interval) in estimates.iter_mut().zip(intervals) {
+                p.confidence_interval = Some(interval);
+            }
+            published_covariance = Some(covariance);
+        } else {
+            warnings.push("the local uncertainty exceeds representable parameter values".into());
         }
-        Some(covariance)
-    } else {
-        None
-    };
+    }
     let mut residuals = current.residuals;
     residuals.sort_by_key(|row| row.row);
     Ok(CalibrationResult {
@@ -753,7 +769,7 @@ pub fn calibrate(
             CalibrationStatus::NotConverged
         },
         estimates,
-        covariance,
+        covariance: published_covariance,
         condition_number,
         identifiability,
         rank,
