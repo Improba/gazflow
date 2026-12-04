@@ -67,6 +67,7 @@ The tool computes hydraulic operating points (nodal pressures, pipe flows in Nm�
 - Study hydraulic behaviour under different withdrawal/injection levels and gas compositions (G20, H₂ blends with auto PR-78 above 20 % H₂)
 - **Validate transport nominations (NoVa)**: Tenue pression (`/map`) and Workspace share one chain (verdict, deficit causes, per-sink capacity, reduce and re-validate, save reduced `.scn`, N-1 on the last validated nomination, study dossier). HTTP `POST /api/nova/validate` returns a compact verdict plus `run_id` (no nodal P/Q maps). Workproba and the map can share that run (`GET /api/nova/runs/{id}`, `?run=`). The built-in **Démo nomination** (GasLib-11, jour / pointe) is the short path for a first look.
 - Import a network from **GeoJSON, CSV + YAML mapping, or Shapefile** and run operational scenarios
+- Convert cartographic layers to a validated v2 network with explicit units and a per-object import report. [Strict v2 import guide](docs/architecture/cartographic-import.md)
 - **24 h timeseries** with thermosensitive demand profiles, weather CSV, weekday/weekend curves
 - **N-1 security analysis** with parallel contingency runs, map overlay, Excel/CSV export
 - **Calibrate** roughness (and limited demand scale) against SCADA pressure/flow measurements
