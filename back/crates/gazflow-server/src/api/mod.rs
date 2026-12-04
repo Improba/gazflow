@@ -32,6 +32,7 @@ mod nova_finalize;
 mod nova_report;
 mod nova_runs;
 mod scenarios;
+mod v2;
 mod ws;
 
 pub(crate) struct ImportedDataset {
@@ -225,6 +226,12 @@ pub fn create_router_with_repo_and_datasets(
         .clone();
     init_dataset_baseline(&shared, &active_dataset, initial_network.as_ref());
 
+    let v2 = v2::router(
+        Arc::clone(&shared.data_dir),
+        shared.available_datasets.read().expect("datasets lock").clone(),
+        Arc::clone(&shared.simulation_slots),
+    );
+
     Router::new()
         .route("/api/health", get(health))
         .route("/api/networks", get(list_networks))
@@ -309,8 +316,9 @@ pub fn create_router_with_repo_and_datasets(
             "/api/nova/nominations/{id}",
             axum::routing::delete(nova::delete_import_nomination),
         )
-        .layer(CorsLayer::permissive())
         .with_state(shared)
+        .nest("/api/v2", v2)
+        .layer(CorsLayer::permissive())
 }
 
 /// Convenience wrapper ouvrant un dépôt SQLite en mémoire (tests / builders sans DB

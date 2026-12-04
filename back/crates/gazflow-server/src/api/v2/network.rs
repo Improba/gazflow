@@ -1,0 +1,418 @@
+use std::{
+    collections::HashMap,
+    fs::{self, File},
+    io::{Cursor, Read},
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+use axum::{
+    Json,
+    extract::{Multipart, Path as RoutePath, State as RouteState, rejection::JsonRejection},
+    http::StatusCode,
+};
+use gazflow_core::{
+    network::{Network, SimulationConditions},
+    result::Fingerprint,
+    units::Pressure,
+};
+use gazflow_io::v2::{
+    cartography::{self, AppliedValue, Format, Mapping},
+    gaslib::{self, FlowDensities, Nomination, ReadOptions},
+};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+use super::{Problem, Result, Runtime, State, blocking};
+
+#[derive(Clone, Serialize)]
+pub(super) struct NetworkDocument {
+    pub network_id: String,
+    pub network_sha256: Fingerprint,
+    pub network: Network,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ReplaceRequest {
+    base_sha256: Fingerprint,
+    network: Network,
+}
+
+#[derive(Serialize)]
+pub(super) struct ImportReceipt {
+    document: NetworkDocument,
+    applied: Vec<AppliedValue>,
+    nomination_ids: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    conditions: Option<SimulationConditions>,
+}
+
+impl NetworkDocument {
+    fn new(network_id: String, network: Network) -> Result<Self> {
+        network.validate()?;
+        let network_sha256 = fingerprint(&network)?;
+        Ok(Self {
+            network_id,
+            network_sha256,
+            network,
+        })
+    }
+}
+
+pub(super) fn fingerprint(value: &impl Serialize) -> Result<Fingerprint> {
+    serde_json::to_vec(value)
+        .map(|bytes| Fingerprint::from_bytes(&bytes))
+        .map_err(Problem::internal)
+}
+
+impl Runtime {
+    pub(super) fn network(&self, id: &str) -> Result<Arc<NetworkDocument>> {
+        if let Some(network) = self
+            .catalog
+            .read()
+            .map_err(Problem::internal)?
+            .networks
+            .get(id)
+        {
+            return Ok(Arc::clone(network));
+        }
+        // Only installed dataset IDs can resolve a filesystem path. Imported IDs
+        // live in the typed catalog and are never interpreted as filenames.
+        if !self.datasets.contains(id) {
+            return Err(Problem::not_found("network_id", id));
+        }
+        let net = self.data_dir.join(format!("{id}.net"));
+        if !net.try_exists().map_err(Problem::internal)? {
+            return Err(Problem::not_found("network_id", id));
+        }
+        let cs = self.data_dir.join(format!("{id}.cs"));
+        let cs = cs
+            .try_exists()
+            .map_err(Problem::internal)?
+            .then_some(cs.as_path());
+        let typed = gaslib::load_network(&net, cs)?;
+        let document = Arc::new(NetworkDocument::new(
+            id.to_owned(),
+            typed.to_mass_flow_network(&FlowDensities::default())?,
+        )?);
+        let mut catalog = self.catalog.write().map_err(Problem::internal)?;
+        Ok(Arc::clone(
+            catalog.networks.entry(id.to_owned()).or_insert(document),
+        ))
+    }
+}
+
+pub(super) async fn read(
+    RouteState(state): RouteState<State>,
+    RoutePath(id): RoutePath<String>,
+) -> Result<Json<NetworkDocument>> {
+    blocking(move || Ok(Json((*state.network(&id)?).clone()))).await
+}
+
+pub(super) async fn replace(
+    RouteState(state): RouteState<State>,
+    RoutePath(id): RoutePath<String>,
+    request: std::result::Result<Json<ReplaceRequest>, JsonRejection>,
+) -> Result<Json<NetworkDocument>> {
+    let Json(request) = request?;
+    blocking(move || {
+        state.network(&id)?;
+        let document = NetworkDocument::new(id.clone(), request.network)?;
+        let mut catalog = state.catalog.write().map_err(Problem::internal)?;
+        let current = catalog
+            .networks
+            .get_mut(&id)
+            .ok_or_else(|| Problem::not_found("network_id", &id))?;
+        if current.network_sha256 != request.base_sha256 {
+            return Err(Problem::new(
+                StatusCode::CONFLICT,
+                "base_sha256",
+                "la révision du réseau a changé",
+            )
+            .with_object(id));
+        }
+        *current = Arc::new(document.clone());
+        Ok(Json(document))
+    })
+    .await
+}
+
+pub(super) async fn import(
+    RouteState(state): RouteState<State>,
+    multipart: std::result::Result<Multipart, axum::extract::multipart::MultipartRejection>,
+) -> Result<(StatusCode, Json<ImportReceipt>)> {
+    let mut multipart = multipart.map_err(|error| Problem::input("request", error.to_string()))?;
+    let mut parts = HashMap::new();
+    while let Some(field) = multipart
+        .next_field()
+        .await
+        .map_err(|error| Problem::input("request", error.to_string()))?
+    {
+        let name = field
+            .name()
+            .ok_or_else(|| Problem::input("request", "partie multipart sans nom"))?
+            .to_owned();
+        if parts.contains_key(&name) {
+            return Err(Problem::input(name, "partie multipart dupliquée"));
+        }
+        let bytes = field
+            .bytes()
+            .await
+            .map_err(|error| Problem::input(&name, error.to_string()))?;
+        parts.insert(name, bytes.to_vec());
+    }
+    blocking(move || {
+        let ParsedUpload {
+            network,
+            applied,
+            nomination,
+            conditions,
+        } = parse_upload(parts)?;
+        let mut document = NetworkDocument::new(String::new(), network)?;
+        let base_id = format!("import-{}", document.network_sha256.as_str());
+        let nomination_ids = nomination.iter().map(|n| n.id.clone()).collect();
+        let mut catalog = state.catalog.write().map_err(Problem::internal)?;
+        document.network_id = base_id.clone();
+        let mut suffix = 1;
+        while catalog
+            .networks
+            .get(&document.network_id)
+            .is_some_and(|current| current.network_sha256 != document.network_sha256)
+        {
+            document.network_id = format!("{base_id}-{suffix}");
+            suffix += 1;
+        }
+        catalog
+            .networks
+            .entry(document.network_id.clone())
+            .or_insert_with(|| Arc::new(document.clone()));
+        if let Some(nomination) = nomination {
+            catalog.nominations.insert(
+                (
+                    document.network_sha256.as_str().to_owned(),
+                    nomination.id.clone(),
+                ),
+                nomination,
+            );
+        }
+        Ok((
+            StatusCode::CREATED,
+            Json(ImportReceipt {
+                document,
+                applied,
+                nomination_ids,
+                conditions,
+            }),
+        ))
+    })
+    .await
+}
+
+type Parts = HashMap<String, Vec<u8>>;
+
+fn required<'a>(parts: &'a Parts, field: &str) -> Result<&'a [u8]> {
+    parts
+        .get(field)
+        .map(Vec::as_slice)
+        .ok_or_else(|| Problem::input(field, "partie multipart requise"))
+}
+
+fn text<'a>(bytes: &'a [u8], field: &str) -> Result<&'a str> {
+    let text =
+        std::str::from_utf8(bytes).map_err(|error| Problem::input(field, error.to_string()))?;
+    Ok(text.strip_prefix('\u{feff}').unwrap_or(text))
+}
+
+fn fields(parts: &Parts, allowed: &[&str]) -> Result<()> {
+    if let Some(name) = parts.keys().find(|name| !allowed.contains(&name.as_str())) {
+        Err(Problem::input(
+            name,
+            "partie multipart inconnue pour ce format",
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+struct ParsedUpload {
+    network: Network,
+    applied: Vec<AppliedValue>,
+    nomination: Option<Nomination>,
+    conditions: Option<SimulationConditions>,
+}
+
+fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
+    match text(required(&parts, "format")?, "format")? {
+        "gaslib" => {
+            fields(
+                &parts,
+                &[
+                    "format",
+                    "net",
+                    "cs",
+                    "scn",
+                    "atmosphere_pa_abs",
+                    "flow_densities",
+                ],
+            )?;
+            let raw = text(required(&parts, "atmosphere_pa_abs")?, "atmosphere_pa_abs")?;
+            let value = raw
+                .parse::<f64>()
+                .map_err(|error| Problem::input("atmosphere_pa_abs", error.to_string()))?;
+            let pressure = Pressure::from_pascals(value)
+                .map_err(|error| Problem::input("atmosphere_pa_abs", error.to_string()))?;
+            let options = ReadOptions {
+                gauge_atmosphere: pressure,
+            };
+            let net = text(required(&parts, "net")?, "net")?;
+            let cs = parts.get("cs").map(|bytes| text(bytes, "cs")).transpose()?;
+            let typed = gaslib::parse_network_with_options(net, cs, options)?;
+            let nomination = if let Some(scn) = parts.get("scn") {
+                let nomination = gaslib::parse_nomination_with_options(text(scn, "scn")?, options)?;
+                nomination.validate_network(&typed.network)?;
+                Some(nomination)
+            } else {
+                None
+            };
+            let mut applied = vec![AppliedValue {
+                object: "network".to_owned(),
+                field: "atmosphere_pa_abs".to_owned(),
+                source: "request",
+                value: json!(value),
+            }];
+            let densities = match parts.get("flow_densities") {
+                Some(bytes) => {
+                    let densities: FlowDensities = serde_json::from_slice(bytes)
+                        .map_err(|error| Problem::input("flow_densities", error.to_string()))?;
+                    if densities
+                        .common_kg_m3
+                        .iter()
+                        .chain(densities.by_id_kg_m3.values())
+                        .any(|value| !value.is_finite() || *value <= 0.0)
+                    {
+                        return Err(Problem::input(
+                            "flow_densities",
+                            "les densités requises sont finies et positives",
+                        ));
+                    }
+                    if let Some(id) = densities
+                        .by_id_kg_m3
+                        .keys()
+                        .find(|id| !typed.declared_flow_bounds.contains_key(*id))
+                    {
+                        return Err(Problem::input(
+                            "flow_densities.by_id_kg_m3",
+                            "aucune borne de débit à convertir",
+                        )
+                        .with_object(id.clone()));
+                    }
+                    applied.push(AppliedValue {
+                        object: "network".to_owned(),
+                        field: "flow_densities".to_owned(),
+                        source: "request",
+                        value: serde_json::to_value(&densities).map_err(Problem::internal)?,
+                    });
+                    densities
+                }
+                None => FlowDensities::default(),
+            };
+            Ok(ParsedUpload {
+                network: typed.to_mass_flow_network(&densities)?,
+                applied,
+                nomination,
+                conditions: None,
+            })
+        }
+        "cartography" => {
+            fields(&parts, &["format", "mapping", "nodes", "edges"])?;
+            let mapping: Mapping = serde_json::from_slice(required(&parts, "mapping")?)
+                .map_err(|error| Problem::input("mapping", error.to_string()))?;
+            let temp = tempfile::tempdir().map_err(Problem::internal)?;
+            let nodes = write_layer(
+                temp.path(),
+                "nodes",
+                required(&parts, "nodes")?,
+                &mapping.format,
+            )?;
+            let edges = write_layer(
+                temp.path(),
+                "edges",
+                required(&parts, "edges")?,
+                &mapping.format,
+            )?;
+            let imported = cartography::import(&nodes, &edges, &mapping)?;
+            Ok(ParsedUpload {
+                network: imported.network,
+                applied: imported.applied,
+                nomination: None,
+                conditions: Some(imported.conditions),
+            })
+        }
+        _ => Err(Problem::input(
+            "format",
+            "format gaslib ou cartography requis",
+        )),
+    }
+}
+
+fn write_layer(dir: &Path, role: &str, bytes: &[u8], format: &Format) -> Result<PathBuf> {
+    let extension = match format {
+        Format::Csv => "csv",
+        Format::Geojson => "geojson",
+        Format::Shapefile => return unzip_layer(dir, role, bytes),
+    };
+    let path = dir.join(format!("{role}.{extension}"));
+    fs::write(&path, bytes).map_err(Problem::internal)?;
+    Ok(path)
+}
+
+fn unzip_layer(dir: &Path, role: &str, data: &[u8]) -> Result<PathBuf> {
+    const MAX_UNCOMPRESSED: u64 = 64 * 1024 * 1024;
+    let mut zip = zip::ZipArchive::new(Cursor::new(data))
+        .map_err(|error| Problem::input(role, error.to_string()))?;
+    let destination = dir.join(role);
+    fs::create_dir(&destination).map_err(Problem::internal)?;
+    let mut shape = None;
+    let mut remaining = MAX_UNCOMPRESSED;
+    for i in 0..zip.len() {
+        let file = zip
+            .by_index(i)
+            .map_err(|error| Problem::input(role, error.to_string()))?;
+        if file.is_dir() {
+            continue;
+        }
+        let name = file
+            .enclosed_name()
+            .and_then(|path| path.file_name().map(|name| name.to_owned()))
+            .ok_or_else(|| Problem::input(role, "chemin ZIP non valide"))?;
+        let path = destination.join(name);
+        let extension = path
+            .extension()
+            .and_then(|value| value.to_str())
+            .unwrap_or_default();
+        if !["shp", "shx", "dbf", "prj", "cpg"]
+            .iter()
+            .any(|e| extension.eq_ignore_ascii_case(e))
+        {
+            continue;
+        }
+        if file.size() > remaining {
+            return Err(Problem::input(
+                role,
+                "couche ZIP décompressée trop volumineuse",
+            ));
+        }
+        let mut output =
+            File::create_new(&path).map_err(|error| Problem::input(role, error.to_string()))?;
+        let written = std::io::copy(&mut file.take(remaining + 1), &mut output)
+            .map_err(|error| Problem::input(role, error.to_string()))?;
+        remaining = remaining
+            .checked_sub(written)
+            .ok_or_else(|| Problem::input(role, "couche ZIP décompressée trop volumineuse"))?;
+        if extension.eq_ignore_ascii_case("shp") && shape.replace(path).is_some() {
+            return Err(Problem::input(role, "plusieurs shapefiles pour une couche"));
+        }
+    }
+    shape.ok_or_else(|| Problem::input(role, "shapefile .shp absent de la couche ZIP"))
+}

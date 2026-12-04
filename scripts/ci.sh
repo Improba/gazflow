@@ -45,6 +45,10 @@ echo "--- [5/8] Frontend : npm install ---"
 docker compose run --rm front npm install
 
 echo ""
+echo "--- [5b/8] Frontend : types OpenAPI v2 à jour ---"
+docker compose run --rm front npm run generate:api-v2
+git diff --exit-code -- front/src/services/apiV2.generated.ts
+
 echo "--- [6/8] Frontend : npm test ---"
 docker compose run --rm front npm test
 

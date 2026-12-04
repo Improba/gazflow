@@ -92,12 +92,13 @@ pub enum EosError {
 }
 
 /// Reproducible EOS identity including the numerical parameters of reduced models.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-#[serde(tag = "model", rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, serde::Deserialize)]
+#[serde(tag = "model", rename_all = "snake_case", deny_unknown_fields)]
 pub enum EosSpecification {
     Gerg2008,
     IdealGas {
         cp_j_kg_k: f64,
+        #[serde(skip_serializing_if = "Option::is_none")]
         specific_gas_constant_j_kg_k: Option<f64>,
     },
     PseudoCritical {

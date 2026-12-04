@@ -1,5 +1,8 @@
 # Import cartographique v2
 
+Le service HTTP v2 accepte deux couches dans `POST /api/v2/networks/import` sous la forme multipart `format=cartography`, `mapping` (JSON), `nodes` et `edges`. Chaque couche Shapefile est une archive ZIP avec son fichier `.shp` et les fichiers associés. Le reçu contient la topologie validée, les conditions initiales déclarées dans les couches et les valeurs appliquées par l’import.
+
+
 L'importeur lit une couche de nœuds et une couche d'éléments. Il produit le réseau v2, les pressions et débits imposés, les systèmes de coordonnées utilisés et un journal des valeurs fournies par le mapping ou calculées sur la géométrie. Les bornes techniques de pression et de débit restent distinctes des conditions imposées. Le module `gazflow_io::v2::cartography::import` et le binaire `cartography-import` utilisent le même lecteur.
 
 Depuis la racine de GazFlow, placer les trois fichiers dans `back/dat` et lancer dans Docker :

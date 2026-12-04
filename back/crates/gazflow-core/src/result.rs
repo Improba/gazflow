@@ -10,6 +10,11 @@ use thiserror::Error;
 pub struct Fingerprint(String);
 
 impl Fingerprint {
+    /// Lowercase hexadecimal SHA-256.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
     pub fn from_bytes(bytes: &[u8]) -> Self {
         Self(format!("{:x}", Sha256::digest(bytes)))
     }

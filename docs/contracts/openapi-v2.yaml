@@ -202,6 +202,11 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/NetworkDocument'}
+        '400':
+          description: Le réseau installé ne peut être converti en SI avec ses données déclarées.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
         '404':
           description: Réseau inconnu.
           content:
@@ -393,7 +398,7 @@ components:
         solver_options: {$ref: '#/components/schemas/SolverOptions'}
         network_sha256: {$ref: '#/components/schemas/Fingerprint'}
         boundaries_sha256: {$ref: '#/components/schemas/Fingerprint'}
-        eos_evaluation: {enum: [direct, pressure_table, pressure_temperature_table, composition_table, local_binary_isothermal_table, local_ternary_isothermal_table]}
+        eos_evaluation: {enum: [direct, pressure_table, pressure_temperature_table, composition_table, local_binary_isothermal_table, local_ternary_isothermal_table, local_binary_thermal_table, local_ternary_thermal_table]}
     RegulationControl:
       oneOf:
         - type: object
@@ -464,15 +469,12 @@ components:
             fuel_lhv_j_kg: {$ref: '#/components/schemas/Positive'}
             fixed_machine_speed_per_s: {$ref: '#/components/schemas/PositiveMap'}
             electric_efficiency: {type: object, additionalProperties: {type: number, exclusiveMinimum: 0, maximum: 1}}
-    Boundaries:
+    BoundaryData:
       type: object
       additionalProperties: false
-      required: [pressure_pa_abs]
       properties:
         pressure_pa_abs:
           $ref: '#/components/schemas/PositiveMap'
-          minProperties: 1
-          description: Une pression de référence au moins dans chaque composante hydraulique du stationnaire.
         mass_injection_kg_s:
           $ref: '#/components/schemas/NumericMap'
           description: Valeurs positives pour une injection et négatives pour un soutirage.
@@ -480,6 +482,38 @@ components:
         regulation: {type: object, additionalProperties: {$ref: '#/components/schemas/RegulationControl'}}
         stations: {type: object, additionalProperties: {$ref: '#/components/schemas/StationControl'}}
         bypass_directions: {type: object, additionalProperties: {$ref: '#/components/schemas/BypassDirection'}}
+    Boundaries:
+      allOf:
+        - $ref: '#/components/schemas/BoundaryData'
+        - required: [pressure_pa_abs]
+          properties:
+            pressure_pa_abs:
+              $ref: '#/components/schemas/PositiveMap'
+              minProperties: 1
+              description: Une pression de référence au moins dans chaque composante hydraulique du stationnaire.
+    SteadyEos:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [model]
+          properties: {model: {const: gerg2008}}
+        - type: object
+          additionalProperties: false
+          required: [model, cp_j_kg_k]
+          properties:
+            model: {const: ideal_gas}
+            cp_j_kg_k: {$ref: '#/components/schemas/Positive'}
+            specific_gas_constant_j_kg_k: {$ref: '#/components/schemas/Positive'}
+        - type: object
+          additionalProperties: false
+          required: [model, pressure_pa_abs, temperature_k, molar_mass_kg_mol, ideal_cp_j_kg_k, form]
+          properties:
+            model: {const: pseudo_critical}
+            pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+            temperature_k: {$ref: '#/components/schemas/Positive'}
+            molar_mass_kg_mol: {$ref: '#/components/schemas/Positive'}
+            ideal_cp_j_kg_k: {$ref: '#/components/schemas/Positive'}
+            form: {enum: [papay, aga_linear]}
     IsothermalInput:
       type: object
       additionalProperties: false
@@ -491,29 +525,7 @@ components:
           description: Fractions molaires des constituants GERG identifiés par leurs symboles. Le noyau vérifie leur somme.
           minProperties: 1
           additionalProperties: {type: number, minimum: 0, maximum: 1}
-        eos:
-          oneOf:
-            - type: object
-              additionalProperties: false
-              required: [model]
-              properties: {model: {const: gerg2008}}
-            - type: object
-              additionalProperties: false
-              required: [model, cp_j_kg_k]
-              properties:
-                model: {const: ideal_gas}
-                cp_j_kg_k: {$ref: '#/components/schemas/Positive'}
-                specific_gas_constant_j_kg_k: {$ref: '#/components/schemas/Positive'}
-            - type: object
-              additionalProperties: false
-              required: [model, pressure_pa_abs, temperature_k, molar_mass_kg_mol, ideal_cp_j_kg_k, form]
-              properties:
-                model: {const: pseudo_critical}
-                pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
-                temperature_k: {$ref: '#/components/schemas/Positive'}
-                molar_mass_kg_mol: {$ref: '#/components/schemas/Positive'}
-                ideal_cp_j_kg_k: {$ref: '#/components/schemas/Positive'}
-                form: {enum: [papay, aga_linear]}
+        eos: {$ref: '#/components/schemas/SteadyEos'}
         max_cell_length_m: {$ref: '#/components/schemas/Positive'}
         velocity_warning_m_s: {$ref: '#/components/schemas/Positive'}
     SteadyRequest:
@@ -521,17 +533,27 @@ components:
       additionalProperties: false
       required: [network_id, conditions]
       oneOf:
-        - required: [preset]
-        - required: [model_options, solver_options, closure]
-      dependentRequired:
-        model_options: [solver_options, closure]
-        solver_options: [model_options, closure]
-        closure: [model_options, solver_options]
+        - type: object
+          required: [preset]
+          properties:
+            preset: {$ref: '#/components/schemas/Id'}
+            closure: false
+            model_options: false
+            solver_options: false
+        - type: object
+          required: [model_options, solver_options, closure]
+          properties:
+            preset: false
+            closure: {$ref: '#/components/schemas/IsothermalInput'}
+            model_options: {$ref: '#/components/schemas/ModelOptions'}
+            solver_options: {$ref: '#/components/schemas/SolverOptions'}
       properties:
         network_id: {$ref: '#/components/schemas/Id'}
         closure: {$ref: '#/components/schemas/IsothermalInput'}
         conditions: {$ref: '#/components/schemas/Boundaries'}
-        preset: {$ref: '#/components/schemas/Id'}
+        preset:
+          $ref: '#/components/schemas/Id'
+          description: Préréglages g20_nominal, pure_ch4, methane_pur, g25, gaz_h, gaz_b et h2_10, h2_20, h2_50, h2_100. Ils utilisent GERG-2008, 288,15 K et les options par défaut.
         model_options: {$ref: '#/components/schemas/ModelOptions'}
         solver_options: {$ref: '#/components/schemas/SolverOptions'}
     Units:
@@ -647,8 +669,38 @@ components:
             properties:
               element: {enum: [check_valve, regulator, cv_valve, compressor_station]}
               mode: {oneOf: [{type: string}, {type: object}]}
-        closure: {type: object, required: [eos, temperature_k, composition, friction]}
+        closure: {$ref: '#/components/schemas/SteadyClosure'}
         warnings: {type: array, items: {type: string}}
+    SteadyClosure:
+      type: object
+      required: [eos, temperature_k, composition, friction]
+      properties:
+        eos: {$ref: '#/components/schemas/SteadyEos'}
+        temperature_k: {$ref: '#/components/schemas/Positive'}
+        composition:
+          type: array
+          description: Fractions molaires dans l’ordre des 21 constituants GERG-2008.
+          minItems: 21
+          maxItems: 21
+          items: {type: number, minimum: 0, maximum: 1}
+        friction:
+          oneOf:
+            - const: pandapipes_nikuradse
+            - type: object
+              additionalProperties: false
+              required: [dynamic]
+              properties:
+                dynamic: {enum: [colebrook_white, hofer, nikuradse]}
+            - type: object
+              additionalProperties: false
+              required: [constant]
+              properties:
+                constant: {$ref: '#/components/schemas/Positive'}
+        constant_viscosity_pa_s: {type: [number, 'null'], exclusiveMinimum: 0}
+        max_cell_length_m: {type: [number, 'null'], exclusiveMinimum: 0}
+        velocity_warning_m_s: {type: [number, 'null'], exclusiveMinimum: 0}
+        table: {type: [object, 'null'], additionalProperties: true}
+        assembly: {enum: [sequential, parallel]}
     SteadyResponse:
       type: object
       required: [run_id, status, model_stamp, units]
@@ -662,14 +714,26 @@ components:
         reason: {type: string}
         objects: {type: array, items: {$ref: '#/components/schemas/Id'}}
       oneOf:
-        - properties: {status: {const: converged}}
-          required: [report, values]
-        - properties: {status: {const: not_converged}}
-          required: [reason, report]
-          not: {required: [values]}
-        - properties: {status: {const: ill_posed}}
-          required: [reason, objects]
-          not: {required: [values]}
+        - type: object
+          required: [status, report, values]
+          properties:
+            status: {const: converged}
+            report: {$ref: '#/components/schemas/ConvergenceReport'}
+            values: {$ref: '#/components/schemas/SteadyValues'}
+        - type: object
+          required: [status, reason, report]
+          properties:
+            status: {const: not_converged}
+            reason: {type: string}
+            report: {$ref: '#/components/schemas/ConvergenceReport'}
+            values: false
+        - type: object
+          required: [status, reason, objects]
+          properties:
+            status: {const: ill_posed}
+            reason: {type: string}
+            objects: {type: array, items: {$ref: '#/components/schemas/Id'}}
+            values: false
       allOf:
         - if:
             properties:
@@ -2018,6 +2082,13 @@ components:
         cs: {type: string, format: binary}
         scn: {type: string, format: binary}
         atmosphere_pa_abs: {$ref: '#/components/schemas/Positive'}
+        flow_densities:
+          type: object
+          description: Densités normales explicites pour convertir les bornes GasLib en kg/s.
+          additionalProperties: false
+          properties:
+            common_kg_m3: {$ref: '#/components/schemas/Positive'}
+            by_id_kg_m3: {$ref: '#/components/schemas/PositiveMap'}
       required:
       - format
       - net
@@ -2040,6 +2111,7 @@ components:
       type: object
       properties:
         document: {$ref: '#/components/schemas/NetworkDocument'}
+        conditions: {$ref: '#/components/schemas/BoundaryData', description: Conditions initiales déclarées dans les couches cartographiques.}
         applied:
           type: array
           items:

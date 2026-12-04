@@ -45,7 +45,7 @@ After a current NoVa verdict, **StudyNextSteps** proposes three equal-weight fol
 
 ### Built-in demo (GasLib-11)
 
-**Démo nomination** (dashboard, map empty state, or study panels) loads **GasLib-11** and two Improba `.scn` files generated in the session (not files from the GasLib archive):
+**Démo nomination** (dashboard, map empty state, or study panels) loads **GasLib-11** and two Improba `.scn` fixtures imported into the session:
 
 | Nomination | Entry/exit flows | `exit01` pressure bound | Result with `entry02` fixed at 60 bar via the API |
 | --- | --- | --- | --- |
@@ -181,6 +181,7 @@ See [LICENSING.md](LICENSING.md) and [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.
 - [Quickstart](docs/quickstart.md)
 - [Architecture](docs/architecture/overview.md)
 - [Results export contract](docs/architecture/export-contract.md)
+- [Typed API v2 (OpenAPI)](docs/contracts/openapi-v2.yaml)
 - [API stub (OpenAPI)](docs/contracts/openapi-stub.yaml)
 - [Science (index)](docs/science/README.md)
 - [Physical equations](docs/science/equations.md)

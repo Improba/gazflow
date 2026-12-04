@@ -16,7 +16,7 @@ def main():
     examples = json.loads((CONTRACTS / "v2" / "steady-examples.json").read_text())
     request = examples["explicit_request"]
     short = {key: request[key] for key in ("network_id", "conditions")}
-    preset = short | {"preset": "isothermal-ground"}
+    preset = short | {"preset": "gaz_h"}
     response = examples["converged_response"]
     common = {key: response[key] for key in ("model_stamp", "run_id", "units")}
     error = common | {"status": "ill_posed", "reason": "missing pressure anchor", "objects": ["isolated"]}
@@ -67,7 +67,7 @@ def main():
     ]:
         check("SteadyResponse", name, body, valid)
     transient = {
-        "network_id": request["network_id"], "preset": "isothermal-ground", "duration_s": 60,
+        "network_id": request["network_id"], "preset": "gaz_h", "duration_s": 60,
         "initial": {"method": "steady", "conditions": request["conditions"]},
         "boundary_profiles": {}, "delivery": "stream",
     }
@@ -89,7 +89,7 @@ def main():
     nomination = {"boundaries": {"source": {"mass_injection_kg_s": 1.0},
                                   "sink": {"min_mass_injection_kg_s": -1.0}},
                   "verification_pressure_node": "source"}
-    study = {"network_id": request["network_id"], "preset": "isothermal-ground",
+    study = {"network_id": request["network_id"], "preset": "gaz_h",
              "nomination": nomination, "search": {"seed": 1, "max_starts": 3,
              "max_configurations": 10, "mass_tolerance_kg_s": 1e-8}}
     check("NovaRequest", "fixed and bounded nomination", study, True)

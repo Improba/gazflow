@@ -131,7 +131,7 @@
           0,
           0
         ],
-        "friction": "colebrook_white"
+        "friction": {"dynamic": "colebrook_white"}
       },
       "warnings": []
     }

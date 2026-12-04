@@ -47,7 +47,8 @@ enum Dimension {
 }
 
 /// Surcharges par ID et densité de repli quand le fichier ne donne pas une valeur locale.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct FlowDensities {
     pub common_kg_m3: Option<f64>,
     pub by_id_kg_m3: BTreeMap<String, f64>,

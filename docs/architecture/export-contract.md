@@ -8,6 +8,8 @@ Un export tabulaire stationnaire ou transitoire peut être demandé avec `Accept
 
 Une archive ZIP contient `result.json` et, pour une étude avec des mesures tabulaires, `result.csv`. Le lecteur `POST /api/v2/exports/read` conserve le JSON v1 dans le champ `original` et affiche l’étiquette « modèle 0.x, non comparable ». Le client reconnaît la version à partir de `schema_version`. Les champs et unités historiques sont reproduits ci-dessous pour la lecture des archives.
 
+Le service v2 conserve les identifiants d’exécution, les imports et les révisions en mémoire pendant la vie du serveur. Téléchargez le JSON ou le ZIP pour conserver l’étude entre deux démarrages. Le lecteur d’archives fonctionne indépendamment du catalogue des exécutions en cours.
+
 ## Contrat historique v1
 
 ## Objective
