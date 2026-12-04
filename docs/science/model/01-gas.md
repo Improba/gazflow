@@ -109,6 +109,43 @@ pression seule et en bicubique. Deux mesures indépendantes placent la bicubique
 Une mesure séparée sur les mêmes 64 points estime la construction des bases à environ 0,61 µs et la contraction d’une propriété avec des bases préconstruites à environ 0,83 µs. Ces médianes de lots ne s’additionnent pas au temps Criterion. La contraction reste la phase la plus coûteuse dans cette mesure, suivie de la construction des bases. Le calcul à une seule source reste sur ses noyaux dédiés.
 [Banc Criterion](../../../back/crates/gazflow-core/benches/gas_eos.rs)
 
+## Prototype de spline locale pour un ternaire isotherme
+
+Le prototype évalue Z sur 64 contrôles d’une spline cubique tensorielle en pression
+et deux fractions indépendantes. Les nœuds GERG sont tous dans le triangle CH₄/H₂/N₂.
+Les valeurs fantômes du rectangle proviennent d’une continuation quartique par
+différences finies sur cinq nœuds physiques le long d’une corde. Les contrôles
+partagés donnent des raccords C² entre cellules. Le prolongement en pression
+utilise la tangente aux deux bornes (C¹).
+
+Sur les mêmes 64 points variables à 288,15 K, avec la vérification des fractions,
+l’indexation et le calcul du gradient et du Hessien, Criterion mesure **0,135 µs**
+[0,127 ; 0,143] pour 64 × 64 cellules de composition et 120 cellules de pression
+sur [1 ; 250] bar. À ce maillage, la construction coûte 0,705 à 0,824 s sur les
+quatre températures essayées, et utilise 259 545 appels GERG physiques. Les
+coefficients de Z occupent 4 417 176 octets.
+
+| Température (K) | Écart relatif maximal de Z contre GERG à 64 × 64 |
+|---:|---:|
+| 250 | 8,303 × 10⁻⁷ |
+| 288,15 | 6,144 × 10⁻⁷ |
+| 300 | 5,249 × 10⁻⁷ |
+| 350 | 3,054 × 10⁻⁷ |
+
+Chaque isotherme comporte 27 541 sondes, dont deux points par maille de composition,
+les faces, les sommets et les côtés intérieurs des faces. Le maillage 48 × 48
+dépasse 10⁻⁶ à 250 et 288,15 K sur les sondes intra-maille. À 64 × 64, les gradients
+et Hessiens concordent avec les différences finies de l’interpolant, jusque sur
+les faces et les sommets par des directions physiques. Les comparaisons mixtes
+contre des différences de GERG, les raccords et le prolongement tangent sont
+reproductibles par l’exemple. La borne d’erreur est observée sur ces sondes et ces
+quatre isothermes. Ce prototype traite Z pour le ternaire indiqué.
+
+Dans le conteneur Cargo, le banc `cargo bench -p gazflow-core --bench simplex_local`
+et l’exemple `cargo run --release -p gazflow-core --example simplex_local_validation -- 250 32 48 64`
+reproduisent le protocole. [Banc du prototype](../../../back/crates/gazflow-core/benches/simplex_local.rs) ·
+[Exemple de calibration](../../../back/crates/gazflow-core/examples/simplex_local_validation.rs)
+
 ## Transport et bases calorifiques
 
 Pour le gaz naturel sans H₂, la viscosité suit Lee, Gonzalez et Eakin avec la masse volumique

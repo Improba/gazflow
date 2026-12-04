@@ -25,3 +25,7 @@ harness = false
 [[bench]]
 name = "gas_eos"
 harness = false
+
+[[bench]]
+name = "simplex_local"
+harness = false
