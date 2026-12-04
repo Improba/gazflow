@@ -427,6 +427,7 @@ impl GasTable {
         let spec = LocalThermal::spec(temperature, sources)?;
         let local_thermal = LocalThermal::new(&spec, temperature)?;
         Ok(Self {
+            source_eos: Gerg2008.specification(),
             spec,
             #[cfg(test)]
             simplex: Vec::new(),
