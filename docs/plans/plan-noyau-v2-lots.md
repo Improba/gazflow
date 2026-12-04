@@ -780,7 +780,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | LV | en validation, continu | [#8](https://github.com/Improba/gazflow/pull/8) | 2026-12-04 | Sept cas analytiques, oracles HEOS, pandapipes, GasModels et morgen reproduits. Couverture TRR154 et Osiadacz détaillée dans les [références transitoires](../science/validation/transient/README.md). |
 | L2 | en vérification | [#6](https://github.com/Improba/gazflow/pull/6) | 2026-12-04 | Références GERG, ISO et viscosité vérifiées. Cible D14 atteinte en pression seule et en bicubique. Le simplexe à fractions variables reste hors cible. |
 | L3 | en vérification | [#7](https://github.com/Improba/gazflow/pull/7) | 2026-12-04 | Réseau typé, lecteurs stricts, six jeux GasLib épinglés et pont `validation-case/v1`. |
-| L4 | en vérification | | 2026-12-04 | Dix cas analytiques, quatre réseaux de comparaison pandapipes, mille réseaux synthétiques de robustesse et [rapport de mutation](../science/validation/mutations/l4-pipe.md). Mesures de performance en cours. |
+| L4 | en vérification | [#9](https://github.com/Improba/gazflow/pull/9) | 2026-12-04 | Dix cas analytiques, quatre réseaux de comparaison pandapipes, mille réseaux synthétiques de robustesse et [rapport de mutation](../science/validation/mutations/l4-pipe.md). Mesures de performance en cours. |
 | L5 | à faire | | | |
 | L6 | à faire | | | |
 | L7 | à faire | | | |
