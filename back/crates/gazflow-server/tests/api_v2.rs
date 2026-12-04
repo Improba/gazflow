@@ -618,6 +618,38 @@ async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_ou
     assert_eq!(capacity["verified_fraction"], 1.5, "{capacity}");
     assert_eq!(capacity["capacity_status"], "non_monotone");
     save_http_example("nova-capacity", &capacity);
+
+    let mut outage = json!({
+        "network_id": network_id,
+        "preset": "g20_nominal",
+        "nomination": first,
+        "mode": "fixed_controls",
+        "fixed_conditions": {"pressure_pa_abs":{"source":5000000}, "mass_injection_kg_s":{"sink":-2}},
+        "outages": [{"kind":"pipe","id":"pipe"}]
+    });
+    let fixed = json_request(&app, "/studies/n-1", "POST", outage.clone(), StatusCode::OK).await;
+    assert_eq!(fixed["cases"][0]["islands"], json!([["sink"], ["source"]]));
+    assert_eq!(fixed["cases"][0]["fixed_result"]["status"], "ill_posed");
+    assert!(fixed["cases"][0]["fixed_result"].get("values").is_none());
+    save_http_example("contingency-fixed", &fixed);
+
+    outage.as_object_mut().unwrap().remove("fixed_conditions");
+    outage["mode"] = json!("adjustable_controls");
+    outage["search"] = payload["search"].clone();
+    let adjustable = json_request(&app, "/studies/n-1", "POST", outage, StatusCode::OK).await;
+    assert_eq!(
+        adjustable["cases"][0]["islands"],
+        json!([["sink"], ["source"]])
+    );
+    assert_eq!(
+        adjustable["cases"][0]["adjustable_result"]["verdict"],
+        "infeasible"
+    );
+    assert_eq!(
+        adjustable["cases"][0]["adjustable_result"]["proof_kind"],
+        "disconnected_exit"
+    );
+    save_http_example("contingency-adjustable", &adjustable);
 }
 
 fn save_http_example(name: &str, value: &Value) {

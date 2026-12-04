@@ -3,17 +3,17 @@
     <h1 class="text-h5 q-mb-none">Études v2</h1>
     <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
 
-    <q-card flat bordered>
+    <q-card flat bordered class="bg-dark text-grey-2">
       <q-card-section>
         <div class="row q-col-gutter-md">
-          <q-select v-model="networkId" :options="networkIds" label="Réseau" outlined class="col-12 col-sm-6"
+          <q-select v-model="networkId" :options="networkIds" label="Réseau" dark outlined class="col-12 col-sm-6"
             :loading="loadingCatalog" :disable="busy" @update:model-value="selectNetwork" />
-          <q-select v-model="preset" :options="presets" label="Composition du gaz" outlined class="col-12 col-sm-6"
+          <q-select v-model="preset" :options="presets" label="Composition du gaz" dark outlined class="col-12 col-sm-6"
             emit-value map-options :disable="busy" />
         </div>
       </q-card-section>
 
-      <q-tabs v-model="studyKind" align="left">
+      <q-tabs v-model="studyKind" align="left" active-color="blue-3">
         <q-tab name="nomination" label="Nomination" no-caps :disable="busy" />
         <q-tab name="steady" label="Stationnaire" no-caps :disable="busy" />
       </q-tabs>
@@ -22,18 +22,18 @@
       <q-form @submit="runStudy">
         <q-card-section v-if="studyKind === 'nomination'" class="row q-col-gutter-md">
           <q-select v-model="nominationId" :options="nominationIds" :option-label="nominationLabel" label="Nomination"
-            class="col-12 col-sm-6" outlined :disable="busy" />
+            class="col-12 col-sm-6" dark outlined :disable="busy" />
           <q-input v-model.number="multiplier" label="Coefficient des soutirages" class="col-12 col-sm-6"
-            min="0" step="any" type="number" outlined :disable="busy" />
+            min="0" step="any" type="number" dark outlined :disable="busy" />
           <div v-if="usingDemoProfile" class="col-12 text-body2">
             Profil GasLib-11. Recherche initialisée à 60 bar absolus sur entry01.
           </div>
         </q-card-section>
         <q-card-section v-if="showPressureInputs" class="row q-col-gutter-md">
           <q-select v-model="pressureNode" :options="pressureNodes" label="Nœud de référence"
-            class="col-12 col-sm-6" outlined :disable="busy" />
+            class="col-12 col-sm-6" dark outlined :disable="busy" />
           <q-input v-model.number="pressureBar" :label="pressureLabel" suffix="bar abs"
-            class="col-12 col-sm-6" min="0" step="any" type="number" outlined :disable="busy" />
+            class="col-12 col-sm-6" min="0" step="any" type="number" dark outlined :disable="busy" />
         </q-card-section>
         <q-card-actions>
           <q-btn type="submit" color="primary" icon="play_arrow" label="Calculer"
@@ -42,14 +42,14 @@
       </q-form>
     </q-card>
 
-    <q-card v-if="result" flat bordered aria-live="polite">
+    <q-card v-if="result" flat bordered class="bg-dark text-grey-2" aria-live="polite">
       <q-card-section>
         <div class="text-h6">{{ resultLabel }}</div>
         <div v-if="message" class="text-body2">{{ message }}</div>
         <div class="text-caption">Calcul {{ result.run_id }} · {{ result.model_stamp.eos_evaluation }}</div>
       </q-card-section>
       <q-card-section v-if="steadyRows.length">
-        <q-markup-table flat bordered dense>
+        <q-markup-table flat bordered dense dark>
           <thead><tr><th class="text-left">Nœud</th><th class="text-right">Pression (bar abs)</th></tr></thead>
           <tbody><tr v-for="row in steadyRows" :key="row.id">
             <td>{{ row.id }}</td><td class="text-right">{{ formatPressure(row.pressure) }}</td>

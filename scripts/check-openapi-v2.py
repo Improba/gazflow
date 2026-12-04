@@ -140,6 +140,8 @@ def main():
             "nova-infeasible": "NovaResponse",
             "nova-comparison": "ComparisonResponse",
             "nova-capacity": "CapacityResponse",
+            "contingency-fixed": "ContingencyResponse",
+            "contingency-adjustable": "ContingencyResponse",
             "nova-direct-replay": "ExportV2",
         }.items():
             body = json.loads((args.http_examples / f"{name}.json").read_text())

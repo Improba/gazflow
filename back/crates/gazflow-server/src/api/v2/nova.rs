@@ -24,6 +24,8 @@ use gazflow_io::v2::gaslib::{self, FlowDensities, ReadOptions};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+pub(super) mod outages;
+
 use super::{
     Problem, Result, Runtime, State,
     archive::Run,
@@ -563,6 +565,16 @@ struct PreparedSearch<'a> {
 
 impl<'a> PreparedSearch<'a> {
     fn new(state: &Runtime, study: &'a Study, settings: &'a SearchInput) -> Result<Self> {
+        if settings.max_starts == 0
+            || settings.max_configurations == 0
+            || !settings.mass_tolerance_kg_s.is_finite()
+            || settings.mass_tolerance_kg_s <= 0.0
+        {
+            return Err(Problem::input(
+                "search",
+                "les budgets et la tolérance de masse doivent être positifs",
+            ));
+        }
         let eos = study.engine()?;
         let table = table(state, study, settings, eos.as_ref())?;
         Ok(Self {

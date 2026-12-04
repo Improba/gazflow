@@ -39,7 +39,7 @@ impl Network {
         Ok(())
     }
 
-    fn node_index(&self) -> HashMap<&str, usize> {
+    pub(crate) fn node_index(&self) -> HashMap<&str, usize> {
         self.nodes
             .iter()
             .enumerate()

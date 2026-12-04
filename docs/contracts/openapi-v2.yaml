@@ -1203,6 +1203,8 @@ components:
             $ref: '#/components/schemas/Boundaries'
           outages:
             type: array
+            minItems: 1
+            uniqueItems: true
             items:
               $ref: '#/components/schemas/Outage'
         required:
@@ -1216,9 +1218,11 @@ components:
         then:
           required:
           - fixed_conditions
+          not: {required: [search]}
         else:
           required:
           - search
+          not: {required: [fixed_conditions]}
       unevaluatedProperties: false
     BoundaryOutcome:
       type: object
@@ -1415,6 +1419,8 @@ components:
                   $ref: '#/components/schemas/NovaVerdict'
                 fixed_result:
                   $ref: '#/components/schemas/SteadyResponse'
+                contract_check:
+                  $ref: '#/components/schemas/NovaVerdict'
               required:
               - outage
               - islands

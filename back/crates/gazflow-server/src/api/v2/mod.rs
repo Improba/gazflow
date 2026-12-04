@@ -68,6 +68,7 @@ pub(super) fn router(
         .route("/nova/validate", post(nova::validate))
         .route("/nova/capacity", post(nova::estimate_capacity))
         .route("/nova/compare", post(nova::compare))
+        .route("/studies/n-1", post(nova::outages::run))
         .route(
             "/networks/{network_id}",
             get(network::read).put(network::replace),

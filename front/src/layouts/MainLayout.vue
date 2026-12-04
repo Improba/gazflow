@@ -59,6 +59,7 @@
         <q-space />
 
         <q-btn
+          v-if="route.name !== 'studies-v2'"
           flat
           round
           icon="refresh"
@@ -73,7 +74,7 @@
         </q-btn>
       </q-toolbar>
 
-      <StudyContextBar />
+      <StudyContextBar v-if="route.name !== 'studies-v2'" />
     </q-header>
 
     <q-drawer
