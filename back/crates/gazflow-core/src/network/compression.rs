@@ -6,8 +6,20 @@ use crate::units::Temperature;
 
 use super::Bounds;
 
+/// Bypass characteristic of an installed station. Native stations use a check valve.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StationBypassCharacteristic {
+    #[default]
+    NativeCheckValve,
+    /// GasLib group in bypass mode, Pfetsch et al. §2.3 and equation (12).
+    GasLibOpenValve,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct StationEquipment {
+    #[serde(default)]
+    pub bypass_characteristic: StationBypassCharacteristic,
     /// An installed recycle circuit is explicitly declared by the equipment owner.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub recycle_installed: bool,

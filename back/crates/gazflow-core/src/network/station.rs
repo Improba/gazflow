@@ -4,6 +4,14 @@ use crate::units::{MassFlow, Pressure, Temperature};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// A study-specific direction restriction on the bypass, e.g. a selected GasLib CDF decision.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StationBypassDirection {
+    Forward,
+    Backward,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case", deny_unknown_fields)]
 pub enum StationControl {

@@ -15,8 +15,9 @@ Les marges sont mises à l'échelle par leur unité et une référence positive 
 | Situation | Équation active ou statut | Observation à vérifier |
 |---|---|---|
 | Arrêt forcé | Débit à travers la station nul | Chaque port conserve sa pression réseau. Puissance et carburant nuls. |
-| By-pass forcé disponible, sens passant | Égalité des pressions après perte déclarée du by-pass | Débits d'entrée et de sortie égaux. Machines arrêtées. |
-| By-pass contre une pression aval supérieure | Clapet fermé | Débit, puissance et carburant nuls. |
+| By-pass natif forcé disponible, sens passant | Égalité des pressions après perte déclarée du by-pass | Débits d'entrée et de sortie égaux. Machines arrêtées. |
+| By-pass natif contre une pression aval supérieure | Clapet fermé | Débit, puissance et carburant nuls. |
+| By-pass ouvert sur une station importée de GasLib | Pressions égales, débit signé dans les bornes et le sens des décisions choisies | Passage inverse possible machines arrêtées, débit carburant nul. [Décision de modélisation](../../architecture/adr/l5c-bypass-station-gaslib.md) |
 | Consigne de refoulement inférieure à l'aspiration | By-pass si installé, sinon arrêt de la compression signalé | Aucune hauteur machine négative. |
 | Pression de consigne atteignable | Pression réseau aval égale à la consigne | Marges de vitesse, puissance et enveloppe admissibles. |
 | Puissance disponible épuisée avant la consigne | Puissance à l'arbre égale à la puissance disponible de l'entraînement concerné | Pression aval inférieure à la consigne. |

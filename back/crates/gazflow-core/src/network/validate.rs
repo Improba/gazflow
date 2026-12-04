@@ -167,12 +167,17 @@ impl Network {
                 }
             }
         }
-        if !conditions.regulation.is_empty() || !conditions.stations.is_empty() {
+        if !conditions.regulation.is_empty() || !conditions.stations.is_empty() || !conditions.bypass_directions.is_empty() {
             let elements: HashMap<_, _> = self
                 .elements
                 .iter()
                 .map(|e| (e.link().id.as_str(), e))
                 .collect();
+            for id in conditions.bypass_directions.keys() {
+                if !matches!(elements.get(id.as_str()), Some(Element::CompressorStation { .. })) {
+                    return Err(NetworkError::new(id, "bypass_directions", "expected a compressor station"));
+                }
+            }
             for (id, command) in &conditions.stations {
                 let element = elements.get(id.as_str())
                     .ok_or_else(|| NetworkError::new(id, "stations", "unknown station"))?;

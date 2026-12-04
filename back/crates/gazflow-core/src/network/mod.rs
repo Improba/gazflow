@@ -7,7 +7,7 @@ mod validate;
 
 pub use compression::*;
 pub use regulation::{CvSizing, RegulationControl, RegulatorLossData};
-pub use station::{StationControl, StationService, StationSetpoint};
+pub use station::{StationBypassDirection, StationControl, StationService, StationSetpoint};
 pub use validate::NetworkError;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -250,6 +250,8 @@ pub struct Network {
 /// Conditions imposées explicitement. Les bornes d'une nomination sont des données séparées.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SimulationConditions {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub bypass_directions: BTreeMap<String, StationBypassDirection>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub stations: BTreeMap<String, StationControl>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

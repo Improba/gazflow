@@ -783,11 +783,11 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | L4 | en vérification | [#9](https://github.com/Improba/gazflow/pull/9) | 2026-12-04 | Dix cas analytiques, quatre réseaux de comparaison pandapipes, mille réseaux synthétiques de robustesse et [rapport de mutation](../science/validation/mutations/l4-pipe.md). Sur [GasLib-4197 passif](../science/validation/benchmarks/gaslib4197-passive/README.md), quatre itérations à froid et deux à chaud. Sur huit cœurs, 76,1 / 42,0 ms en GERG direct et 46,9 / 37,0 ms en table. Le scénario initial reste testé pour incompatibilité de pression. |
 | L5a | validé localement, en revue | [#10](https://github.com/Improba/gazflow/pull/10) | 2026-12-04 | 21 essais réseau, dont départs dans des modes incorrects, zones flottantes et partages indéterminés. |
 | L5b | machines et entraînements validés localement | [#11](https://github.com/Improba/gazflow/pull/11) | 2026-12-04 | Point GasLib-11, modèle à l’aspiration et variante exacte par inversion de l’entropie et de l’enthalpie du GERG. |
-| L5c | à faire | | | Station et commande réseau. |
+| L5c | raccordé, qualification sur les réseaux complets en cours | [#13](https://github.com/Improba/gazflow/pull/13) | 2026-12-04 | Combustible, bilans et by-pass vérifiés sur lignes et stations à plusieurs étages. [Contre-épreuve GasLib-582](../science/validation/diagnostics/compressor-bypass-582/README.md). |
 | L6 | à faire | | | |
 | L7 | à faire | | | |
 | L8 | à faire | | | |
 | L9 | à faire | | | |
 | L10 | à faire | | | |
-| L11 | à faire | | | |
+| L11 | contrats en revue | [#12](https://github.com/Improba/gazflow/pull/12) | 2026-12-04 | OpenAPI et exemples validés en CI. |
 | L12 | à faire | | | |

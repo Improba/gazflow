@@ -104,6 +104,7 @@ fn station(id: &str, tag: &Tag) -> Result<StationEquipment, ImportError> {
         }
     }
     Ok(StationEquipment {
+        bypass_characteristic: gazflow_core::network::StationBypassCharacteristic::GasLibOpenValve,
         recycle_installed: false,
         compressors,
         drives,
