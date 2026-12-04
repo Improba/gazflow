@@ -9,6 +9,22 @@ const INITIAL_STEP: f64 = 1.0;
 const STAGE_ITERATIONS: u32 = 6;
 const MAX_REJECTIONS: usize = 8;
 
+fn neutral_active_step(solver: &Newton<'_, '_>, old: &[f64], before: f64, after: f64) -> bool {
+    if !solver.system.has_active() || after > before * (1.0 + 64.0 * f64::EPSILON) {
+        return false;
+    }
+    // A closed regulator can leave the physical residual unchanged while the
+    // fictitious storage shifts the pressure toward opening. Allow genuine
+    // pressure motion on this merit plateau, within roundoff.
+    let count = solver.system.pressure_count;
+    solver.state[..count]
+        .iter()
+        .zip(&old[..count])
+        .any(|(&new, &previous)| {
+            (new - previous).abs() > solver.options.relative_tolerance * previous.abs().max(1.0)
+        })
+}
+
 pub(super) fn recover(
     solver: &mut Newton<'_, '_>,
     mut failure: Failure,
@@ -21,6 +37,7 @@ pub(super) fn recover(
     let mut rejection_reason = None;
     while rejected < MAX_REJECTIONS && solver.iteration < solver.options.max_iterations {
         let old = solver.state.clone();
+        let old_floating = solver.floating.clone();
         let pseudo = PseudoTime {
             old: &old,
             inverse_step: 1.0 / step,
@@ -28,7 +45,7 @@ pub(super) fn recover(
         let stage = solver.stage(Some(pseudo), STAGE_ITERATIONS);
         if stage.is_ok()
             && let Some((next, _)) = solver.steady_residual()
-            && next < baseline
+            && (next < baseline || neutral_active_step(solver, &old, baseline, next))
         {
             baseline = next;
             rejected = 0;
@@ -45,6 +62,7 @@ pub(super) fn recover(
             }
         } else {
             solver.state = old;
+            solver.floating = old_floating;
             rejection_reason = Some(stage.err().map_or_else(
                 || "fictitious step did not improve the undamped residual".into(),
                 |failure| failure.reason,

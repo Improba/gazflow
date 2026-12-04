@@ -1,6 +1,10 @@
 //! Network-level L5a sentinels through the production stationary entry point.
 
+use gazflow_core::elements::active::ActiveMode;
+use gazflow_core::elements::check_valve::CheckValveMode;
+use gazflow_core::elements::cv_valve::CvMode;
 use gazflow_core::elements::friction::PipeFriction;
+use gazflow_core::elements::regulator::{PressureBranch, RegulatorMode};
 use gazflow_core::gas::composition::{Component, Composition};
 use gazflow_core::gas::eos::IdealGas;
 use gazflow_core::network::{Bounds, Element, Link, Network, Node, NodeKind, SimulationConditions};
@@ -87,13 +91,22 @@ fn simulation(
     conditions: &SimulationConditions,
     warm: Option<&WarmStart>,
 ) -> Result<Solution<SteadyResult>, SolveError> {
+    simulation_with_options(network, conditions, warm, SolverOptions::default())
+}
+
+fn simulation_with_options(
+    network: &Network,
+    conditions: &SimulationConditions,
+    warm: Option<&WarmStart>,
+    solver_options: SolverOptions,
+) -> Result<Solution<SteadyResult>, SolveError> {
     let model_options = ModelOptions {
         eos: EosModel::IdealGas,
         ..ModelOptions::default()
     };
     let stamp = ModelStamp::new(
         model_options,
-        SolverOptions::default(),
+        solver_options,
         Fingerprint::from_bytes(&serde_json::to_vec(network).unwrap()),
         Fingerprint::from_bytes(&serde_json::to_vec(conditions).unwrap()),
         EosEvaluation::Direct,
@@ -130,6 +143,10 @@ fn close(actual: f64, expected: f64) {
     );
 }
 
+fn regulator_mode(result: &SteadyResult, id: &str, mode: RegulatorMode) {
+    assert_eq!(result.element_modes[id], ActiveMode::Regulator(mode));
+}
+
 fn pipe_pressure_square_drop(flow: f64) -> f64 {
     let area = std::f64::consts::PI * DIAMETER_M.powi(2) / 4.0;
     SPECIFIC_GAS_CONSTANT * TEMPERATURE_K * DARCY_FACTOR * PIPE_LENGTH_M * flow * flow.abs()
@@ -158,6 +175,11 @@ fn audit_a_c1_hp70_dn700_regulator_delivers_eight_normal_cubic_metres_per_second
     close(result.mass_flow_kg_s["line"], mass);
     close(result.mass_flow_kg_s["reg"], mass);
     close(result.normal_flow_m3_s["reg"], 8.0);
+    regulator_mode(
+        &result,
+        "reg",
+        RegulatorMode::Pressure(PressureBranch::Regulating),
+    );
 }
 
 #[test]
@@ -170,6 +192,11 @@ fn insufficient_upstream_pressure_opens_the_regulator() {
     let result = solved(&n, &c, None);
     close(result.pressure_pa_abs["exit"], pressure(15.0).pascals());
     close(result.mass_flow_kg_s["reg"], 2.0);
+    regulator_mode(
+        &result,
+        "reg",
+        RegulatorMode::Pressure(PressureBranch::WideOpen),
+    );
 }
 
 #[test]
@@ -190,6 +217,7 @@ fn downstream_injection_closes_the_regulator_and_returns_to_the_other_boundary()
     close(result.pressure_pa_abs["offer"], expected_offer);
     close(result.mass_flow_kg_s["return"], 3.0);
     assert_eq!(result.mass_flow_kg_s["reg"], 0.0);
+    regulator_mode(&result, "reg", RegulatorMode::AutomaticClosed);
 }
 
 fn cascade() -> (Network, SimulationConditions) {
@@ -208,6 +236,16 @@ fn check_cascade(result: &SteadyResult) {
     close(result.pressure_pa_abs["exit"], pressure(30.0).pascals());
     close(result.mass_flow_kg_s["reg_30"], 3.0);
     close(result.mass_flow_kg_s["reg_35"], 3.0);
+    regulator_mode(
+        result,
+        "reg_30",
+        RegulatorMode::Pressure(PressureBranch::Regulating),
+    );
+    regulator_mode(
+        result,
+        "reg_35",
+        RegulatorMode::Pressure(PressureBranch::WideOpen),
+    );
 }
 
 #[test]
@@ -254,6 +292,7 @@ fn higher_setpoint_alone_supplies_the_parallel_load() {
     close(result.pressure_pa_abs["exit"], pressure(30.0).pascals());
     close(result.mass_flow_kg_s["reg_a"], 6.0);
     assert_eq!(result.mass_flow_kg_s["reg_b"], 0.0);
+    regulator_mode(&result, "reg_b", RegulatorMode::AutomaticClosed);
 }
 
 #[test]
@@ -337,10 +376,18 @@ fn check_valve_passes_forward_flow_or_blocks_reverse_pressure() {
     let passing = solved(&n, &forward, None);
     close(passing.pressure_pa_abs["exit"], pressure(20.0).pascals());
     close(passing.mass_flow_kg_s["check"], 2.0);
+    assert_eq!(
+        passing.element_modes["check"],
+        ActiveMode::CheckValve(CheckValveMode::Passing)
+    );
 
     let reverse = boundaries(&[("source", 20.0), ("exit", 25.0)], &[]);
     let blocked = solved(&n, &reverse, None);
     assert_eq!(blocked.mass_flow_kg_s["check"], 0.0);
+    assert_eq!(
+        blocked.element_modes["check"],
+        ActiveMode::CheckValve(CheckValveMode::Blocked)
+    );
     close(blocked.pressure_pa_abs["exit"], pressure(25.0).pascals());
 }
 
@@ -388,6 +435,7 @@ fn forced_regulator_bypass_carries_declared_reverse_flow() {
         pressure(40.0).pascals(),
     );
     close(result.mass_flow_kg_s["reg"], -2.0);
+    regulator_mode(&result, "reg", RegulatorMode::BypassReverse);
 }
 
 #[test]
@@ -403,6 +451,7 @@ fn forced_regulator_closure_decouples_two_pressure_boundaries() {
     );
     let result = solved(&n, &c, None);
     assert_eq!(result.mass_flow_kg_s["reg"], 0.0);
+    regulator_mode(&result, "reg", RegulatorMode::ForcedClosed);
     close(result.pressure_pa_abs["source"], pressure(60.0).pascals());
     close(result.pressure_pa_abs["exit"], pressure(18.0).pascals());
 }
@@ -458,6 +507,12 @@ fn audit_a_m3_cv_network_matches_subcritical_and_choked_hand_calculations() {
                 27.3 * cv / 3600.0 * expansion * (10.0 * rho_upstream * x_effective).sqrt();
             close(result.mass_flow_kg_s["valve"], expected);
             close(result.net_injection_kg_s["exit"], -expected);
+            let mode = if x_effective < 0.5 {
+                CvMode::Subcritical
+            } else {
+                CvMode::Choked
+            };
+            assert_eq!(result.element_modes["valve"], ActiveMode::CvValve(mode));
         }
     }
 }
@@ -490,4 +545,116 @@ fn regulator_opens_with_a_pressure_gap_smaller_than_its_reference_loss() {
         // A 5 kPa gap balances K m², even though it is below the calibrated 10 kPa loss.
         close(result.mass_flow_kg_s["reg"], 0.5_f64.sqrt());
     }
+}
+
+#[test]
+fn loose_newton_tolerance_still_checks_the_min_residual_before_publishing() {
+    let n = network(
+        &["source", "exit"],
+        vec![regulator("reg", "source", "exit", 20.0)],
+    );
+    let c = boundaries(&[("source", 60.0), ("exit", 25.4)], &[]);
+    let warm = WarmStart {
+        mass_flow_kg_s: [("reg".into(), 0.09)].into(),
+        ..WarmStart::default()
+    };
+    let options = SolverOptions {
+        relative_tolerance: 0.07,
+        ..SolverOptions::default()
+    };
+    // Initially both normalized margins equal 0.09. FB is about 0.053,
+    // already below 0.07, but min is 0.09 and must force another iteration.
+    let result = simulation_with_options(&n, &c, Some(&warm), options).unwrap();
+    assert!(result.report().iterations > 0);
+    assert_eq!(result.values().mass_flow_kg_s["reg"], 0.0);
+    regulator_mode(result.values(), "reg", RegulatorMode::AutomaticClosed);
+}
+
+#[test]
+fn a_newly_floating_pocket_is_detected_after_the_connected_start() {
+    let n = network(
+        &["source", "hub", "pocket"],
+        vec![
+            regulator("feed", "source", "hub", 35.0),
+            regulator("gate", "pocket", "hub", 30.0),
+        ],
+    );
+    let c = boundaries(&[("source", 70.0)], &[("hub", -3.0)]);
+    let warm = WarmStart {
+        pressure_pa_abs: [
+            ("hub".into(), pressure(25.0).pascals()),
+            ("pocket".into(), pressure(25.0).pascals()),
+        ]
+        .into(),
+        mass_flow_kg_s: [("feed".into(), 2.0), ("gate".into(), 1.0)].into(),
+        ..WarmStart::default()
+    };
+    let result = solved(&n, &c, Some(&warm));
+    close(result.pressure_pa_abs["hub"], pressure(35.0).pascals());
+    close(result.mass_flow_kg_s["feed"], 3.0);
+    assert_eq!(result.mass_flow_kg_s["gate"], 0.0);
+    close(
+        result.pressure_pa_abs["pocket"],
+        result.floating_pressure_anchors_pa_abs["pocket"],
+    );
+    regulator_mode(&result, "gate", RegulatorMode::AutomaticClosed);
+}
+
+#[test]
+fn regulator_technical_violation_is_reported_separately_from_convergence() {
+    let mut reg = regulator("reg", "source", "exit", 20.0);
+    let Element::Regulator { limits, .. } = &mut reg else {
+        unreachable!()
+    };
+    limits.inlet_min_pressure_pa_abs = Some(pressure(60.0));
+    let n = network(&["source", "exit"], vec![reg]);
+    let c = boundaries(&[("source", 50.0)], &[("exit", -2.0)]);
+    let result = solved(&n, &c, None);
+    close(result.pressure_pa_abs["exit"], pressure(20.0).pascals());
+    close(result.mass_flow_kg_s["reg"], 2.0);
+    regulator_mode(&result, "reg", RegulatorMode::OutsideTechnicalLimits);
+    assert!(
+        result.warnings.iter().any(|message| {
+            message.contains("reg") && message.contains("minimum inlet pressure")
+        })
+    );
+}
+
+#[test]
+fn parallel_regulation_with_a_shared_supply_pipe_names_indeterminate_sharing() {
+    let n = network(
+        &["source", "inlet", "exit"],
+        vec![
+            pipe("feed", "source", "inlet"),
+            regulator("reg_a", "inlet", "exit", 30.0),
+            regulator("reg_b", "inlet", "exit", 30.0),
+        ],
+    );
+    let c = boundaries(&[("source", 70.0)], &[("exit", -6.0)]);
+    let error = simulation(&n, &c, None).unwrap_err();
+    let SolveError::IllPosed { objects, .. } = error else {
+        panic!("parallel allocation must be diagnosed by name: {error:?}");
+    };
+    for id in ["reg_a", "reg_b"] {
+        assert!(
+            objects.iter().any(|label| label.contains(id)),
+            "{id} missing: {objects:?}"
+        );
+    }
+}
+
+#[test]
+fn parallel_equal_setpoints_do_not_hide_unique_individual_caps() {
+    let (n, _) = parallel(30.0);
+    let original = boundaries(&[("source", 60.0), ("exit", 20.0)], &[]);
+    let c = with_commands(
+        &original,
+        serde_json::json!({
+            "reg_a":{"command":"in_service","max_flow_kg_s":2.0},
+            "reg_b":{"command":"in_service","max_flow_kg_s":3.0}
+        }),
+    );
+    let result = solved(&n, &c, None);
+    close(result.mass_flow_kg_s["reg_a"], 2.0);
+    close(result.mass_flow_kg_s["reg_b"], 3.0);
 }

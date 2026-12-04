@@ -1,6 +1,8 @@
 //! Sparse Newton with a positivity-limited Armijo line search.
 
-use crate::assembly::system::{Evaluation, PseudoTime, System, TimeTerm};
+use crate::assembly::structure::{FloatingState, Partition};
+use crate::assembly::system::{ActiveAssembly, Evaluation, PseudoTime, System, TimeTerm};
+use crate::elements::complementarity::NcpMethod;
 use crate::linalg::{FaerSparseLu, FaerSymbolicLu, SparseSolver};
 use crate::options::SolverOptions;
 use crate::result::ConvergenceReport;
@@ -22,6 +24,7 @@ pub(super) struct Newton<'a, 'system> {
     pub options: &'system SolverOptions,
     pub state: Vec<f64>,
     pub iteration: u32,
+    pub floating: FloatingState,
     symbolic: Option<FaerSymbolicLu>,
     eval: Evaluation,
     trial_eval: Evaluation,
@@ -32,7 +35,7 @@ pub(super) fn solve(
     system: &System<'_>,
     warm: Option<&WarmStart>,
     options: &SolverOptions,
-) -> Result<(Vec<f64>, ConvergenceReport), Failure> {
+) -> Result<(Vec<f64>, ConvergenceReport, FloatingState), Failure> {
     let symbolic = system
         .pattern
         .as_ref()
@@ -48,26 +51,143 @@ pub(super) fn solve(
         state: init::initial_state(system, symbolic.as_ref(), warm),
         symbolic,
         iteration: 0,
+        floating: FloatingState::default(),
         eval: system.evaluation(),
         trial_eval: system.evaluation(),
         trial_state: vec![0.0; system.dimension()],
     };
     let mut attempt = solver.stage(None, options.max_iterations);
+    if system.has_active() && warm.is_some() {
+        // A structurally open network can be numerically blocked in a bad warm
+        // mode. Let pseudo-time change pressures before discarding that state.
+        attempt = solver.globalize(attempt);
+    }
     if attempt.is_err() && warm.is_some() && solver.iteration < options.max_iterations {
         solver.state = init::initial_state(system, solver.symbolic.as_ref(), None);
+        solver.floating = FloatingState::default();
         attempt = solver.stage(None, options.max_iterations);
     }
-    let report = match attempt {
-        Ok(report) => report,
-        Err(failure) if solver.iteration < options.max_iterations => {
-            ptc::recover(&mut solver, failure)?
-        }
-        Err(failure) => return Err(failure),
-    };
-    Ok((solver.state, report))
+    let report = solver.globalize(attempt)?;
+    Ok((solver.state, report, solver.floating))
+}
+
+#[derive(Default)]
+struct Island {
+    has_pressure_reference: bool,
+    has_mass_transfer: bool,
+    potential_anchor: Option<usize>,
 }
 
 impl Newton<'_, '_> {
+    fn globalize(
+        &mut self,
+        attempt: Result<ConvergenceReport, Failure>,
+    ) -> Result<ConvergenceReport, Failure> {
+        match attempt {
+            Err(failure) if self.iteration < self.options.max_iterations => {
+                ptc::recover(self, failure)
+            }
+            other => other,
+        }
+    }
+
+    fn refresh_floating(&mut self) -> Result<(), String> {
+        if !self.system.has_active() {
+            return Ok(());
+        }
+        let points = &self.system.points;
+        let tolerance = self.options.continuity_tolerance;
+        let links = self.system.active_connectivity(&self.state, tolerance)?;
+        let mut partition = Partition::new(points.len());
+        for link in &links {
+            if !link.flow_normalized.is_finite() {
+                return Err(format!(
+                    "{}: nonfinite mass flow on an active connection",
+                    link.id
+                ));
+            }
+            if link.passing {
+                partition.join(link.from, link.to);
+            }
+        }
+        let point_island: Vec<_> = (0..points.len())
+            .map(|point| partition.root(point))
+            .collect();
+        let mut islands: Vec<_> = (0..points.len()).map(|_| Island::default()).collect();
+        for (index, point) in points.iter().enumerate() {
+            let island = &mut islands[point_island[index]];
+            island.has_mass_transfer |= point.injection != 0.0;
+            let Some(column) = point.column else {
+                island.has_pressure_reference = true;
+                continue;
+            };
+            let priority = |point_index: usize, column: usize| {
+                (
+                    !self.floating.anchors.contains_key(&column),
+                    point_index >= self.system.structure.groups.len(),
+                    points[point_index].id.as_str(),
+                )
+            };
+            if island.potential_anchor.is_none_or(|old| {
+                priority(index, column) < priority(old, points[old].column.unwrap())
+            }) {
+                island.potential_anchor = Some(index);
+            }
+        }
+        for link in links {
+            let from = point_island[link.from];
+            let to = point_island[link.to];
+            islands[from].has_pressure_reference |= link.upstream_pressure_anchor;
+            islands[to].has_pressure_reference |= link.downstream_pressure_anchor;
+            if from != to && link.flow_normalized.abs() > tolerance {
+                islands[from].has_mass_transfer = true;
+                islands[to].has_mass_transfer = true;
+            }
+        }
+        self.floating.anchors = islands
+            .into_iter()
+            .filter(|island| !island.has_pressure_reference && !island.has_mass_transfer)
+            .filter_map(|island| island.potential_anchor)
+            .map(|point| {
+                let column = points[point].column.unwrap();
+                let pressure = self
+                    .floating
+                    .anchors
+                    .get(&column)
+                    .copied()
+                    .unwrap_or(self.state[column]);
+                (column, pressure)
+            })
+            .collect();
+        Ok(())
+    }
+
+    fn assemble_current(
+        &mut self,
+        method: NcpMethod,
+        pseudo: Option<PseudoTime<'_>>,
+        derivatives: bool,
+        scaled_step: f64,
+    ) -> Result<ConvergenceReport, Failure> {
+        self.system
+            .assemble_with_modes(
+                &self.state,
+                TimeTerm::Steady,
+                pseudo,
+                derivatives,
+                ActiveAssembly {
+                    method,
+                    floating: &self.floating,
+                },
+                &mut self.eval,
+            )
+            .map_err(|reason| Failure {
+                reason,
+                report: unavailable_report_at(self.iteration),
+            })?;
+        Ok(self.system.report(&self.eval, self.iteration, scaled_step))
+    }
+
     pub fn stage(
         &mut self,
         pseudo: Option<PseudoTime<'_>>,
@@ -80,49 +200,85 @@ impl Newton<'_, '_> {
             .saturating_add(limit)
             .min(self.options.max_iterations);
         loop {
-            self.system
-                .assemble(&self.state, TimeTerm::Steady, pseudo, true, &mut self.eval)
-                .map_err(|reason| Failure {
-                    reason,
-                    report: unavailable_report_at(self.iteration),
-                })?;
-            let report = self.system.report(&self.eval, self.iteration, scaled_step);
-            if converged(&report, self.options) {
-                return Ok(report);
+            let starting_anchors = self.floating.clone();
+            self.refresh_floating().map_err(|reason| Failure {
+                reason,
+                report: unavailable_report_at(self.iteration),
+            })?;
+            if self.floating != starting_anchors {
+                stagnant_steps = 0;
             }
-            if report.scaled_residual == 0.0 && report.relative_mass_imbalance == 0.0 {
-                return Ok(ConvergenceReport {
-                    scaled_step: 0.0,
-                    ..report
-                });
+            let mut method = if self.system.has_active() {
+                NcpMethod::FischerBurmeister
+            } else {
+                NcpMethod::Min
+            };
+            let mut report = self.assemble_current(method, pseudo, true, scaled_step)?;
+            if method == NcpMethod::FischerBurmeister
+                && (report.scaled_residual.max(report.relative_mass_imbalance)
+                    <= self.options.ncp_switch_residual
+                    || self.residual_converged(&report))
+            {
+                method = NcpMethod::Min;
+                report = self.assemble_current(method, pseudo, true, scaled_step)?;
             }
-            if self.iteration >= final_iteration {
+            if method == NcpMethod::Min {
+                if converged(&report, self.options) {
+                    return Ok(report);
+                }
+                if report.scaled_residual == 0.0 && report.relative_mass_imbalance == 0.0 {
+                    return Ok(ConvergenceReport {
+                        scaled_step: 0.0,
+                        ..report
+                    });
+                }
+            }
+            if self.iteration >= final_iteration || stagnant_steps == MAX_STAGNANT_STEPS {
+                let reason = if self.iteration >= final_iteration {
+                    "Newton iteration limit reached"
+                } else {
+                    "Newton merit function stalled"
+                };
                 return Err(Failure {
-                    reason: "Newton iteration limit reached".into(),
+                    reason: reason.into(),
                     report,
                 });
             }
-            let direction = self.direction().map_err(|reason| Failure {
-                reason,
-                report: report.clone(),
-            })?;
-            if self.residual_converged(&report)
-                && step_norm(&self.state, &direction, 1.0) <= self.options.relative_tolerance
+            let direction = match self.direction() {
+                Ok(direction) => direction,
+                Err(_) if self.system.has_active() => {
+                    // The other generalized derivative can supply a pivot without changing the state.
+                    method = match method {
+                        NcpMethod::Min => NcpMethod::FischerBurmeister,
+                        NcpMethod::FischerBurmeister => NcpMethod::Min,
+                    };
+                    report = self.assemble_current(method, pseudo, true, scaled_step)?;
+                    self.direction().map_err(|reason| Failure {
+                        reason,
+                        report: report.clone(),
+                    })?
+                }
+                Err(reason) => return Err(Failure { reason, report }),
+            };
+            let full_step = step_norm(&self.state, &direction, 1.0);
+            if method == NcpMethod::Min
+                && self.residual_converged(&report)
+                && full_step <= self.options.relative_tolerance
             {
                 return Ok(ConvergenceReport {
-                    scaled_step: step_norm(&self.state, &direction, 1.0),
+                    scaled_step: full_step,
                     ..report
                 });
             }
             let alpha = self
-                .accepted_step(&direction, pseudo)
+                .accepted_step(&direction, pseudo, method)
                 .ok_or_else(|| Failure {
                     reason:
                         "line search could not reduce scaled residual within the pressure domain"
                             .into(),
                     report,
                 })?;
-            scaled_step = step_norm(&self.state, &direction, alpha);
+            scaled_step = alpha * full_step;
             std::mem::swap(&mut self.state, &mut self.trial_state);
             self.iteration += 1;
             if pseudo.is_none() {
@@ -133,18 +289,6 @@ impl Newton<'_, '_> {
                 } else {
                     0
                 };
-                if stagnant_steps == MAX_STAGNANT_STEPS {
-                    let report = self
-                        .system
-                        .report(&self.trial_eval, self.iteration, scaled_step);
-                    if converged(&report, self.options) {
-                        return Ok(report);
-                    }
-                    return Err(Failure {
-                        reason: "Newton merit function stalled".into(),
-                        report,
-                    });
-                }
             }
         }
     }
@@ -153,6 +297,28 @@ impl Newton<'_, '_> {
         let (Some(pattern), Some(symbolic)) = (&self.system.pattern, &self.symbolic) else {
             return Ok(vec![]);
         };
+        if self.system.has_active()
+            && let Some(column) = pattern.col_offsets().windows(2).position(|bounds| {
+                self.eval.jacobian[bounds[0]..bounds[1]]
+                    .iter()
+                    .all(|&value| value == 0.0)
+            })
+        {
+            // A provisionally blocked island can make the current generalized
+            // Jacobian singular. Leave this expected case to globalization.
+            let name = self
+                .system
+                .points
+                .iter()
+                .find(|point| point.column == Some(column))
+                .map_or_else(
+                    || format!("unknown {column}"),
+                    |point| format!("pressure at {}", point.id),
+                );
+            return Err(format!(
+                "zero Jacobian column for {name} in the current active set"
+            ));
+        }
         let factors = FaerSparseLu
             .factorize(symbolic, pattern, &self.eval.jacobian)
             .map_err(|error| error.to_string())?;
@@ -167,7 +333,12 @@ impl Newton<'_, '_> {
             && report.relative_mass_imbalance <= self.options.continuity_tolerance
     }
 
-    fn accepted_step(&mut self, direction: &[f64], pseudo: Option<PseudoTime<'_>>) -> Option<f64> {
+    fn accepted_step(
+        &mut self,
+        direction: &[f64],
+        pseudo: Option<PseudoTime<'_>>,
+        method: NcpMethod,
+    ) -> Option<f64> {
         let baseline = squared_norm(&self.eval.residual);
         let count = self.system.pressure_count;
         let floor = self.system.pressure_floor();
@@ -185,11 +356,15 @@ impl Newton<'_, '_> {
                     .all(|&pressure| pressure > floor)
                 && self
                     .system
-                    .assemble(
+                    .assemble_with_modes(
                         &self.trial_state,
                         TimeTerm::Steady,
                         pseudo,
                         false,
+                        ActiveAssembly {
+                            method,
+                            floating: &self.floating,
+                        },
                         &mut self.trial_eval,
                     )
                     .is_ok()
@@ -204,13 +379,13 @@ impl Newton<'_, '_> {
     }
 
     pub fn steady_residual(&mut self) -> Option<(f64, ConvergenceReport)> {
-        self.system
-            .assemble(&self.state, TimeTerm::Steady, None, false, &mut self.eval)
-            .ok()?;
-        Some((
-            squared_norm(&self.eval.residual),
-            self.system.report(&self.eval, self.iteration, 0.0),
-        ))
+        let method = if self.system.has_active() {
+            NcpMethod::FischerBurmeister
+        } else {
+            NcpMethod::Min
+        };
+        let report = self.assemble_current(method, None, false, 0.0).ok()?;
+        Some((squared_norm(&self.eval.residual), report))
     }
 }
 
@@ -289,8 +464,14 @@ mod tests {
         let composition = Composition::pure(Component::Methane);
         let config =
             SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
-        let system =
-            System::prepare(&network, &structure, &config, &ModelOptions::default()).unwrap();
+        let system = System::prepare(
+            &network,
+            &structure,
+            &config,
+            &ModelOptions::default(),
+            &conditions,
+        )
+        .unwrap();
         let options = SolverOptions::default();
         let symbolic = Some(
             FaerSparseLu
@@ -303,6 +484,7 @@ mod tests {
             options: &options,
             state: vec![0.4, -0.5],
             iteration: 0,
+            floating: FloatingState::default(),
             symbolic,
             eval: system.evaluation(),
             trial_eval: system.evaluation(),
@@ -320,6 +502,75 @@ mod tests {
         let (_, unchecked) = solver.steady_residual().unwrap();
         assert!(converged(&unchecked, &options));
         assert!((solver.state[1] - 1.0).abs() <= options.continuity_tolerance);
+    }
+
+    #[test]
+    fn pseudo_time_can_open_a_blocked_loaded_zone_without_restarting_cold() {
+        let (network, conditions): (Network, SimulationConditions) = serde_json::from_value(json!([{
+            "nodes": [
+                {"id":"source", "kind":"entry", "elevation_m":0.0},
+                {"id":"middle", "kind":"interior", "elevation_m":0.0},
+                {"id":"exit", "kind":"exit", "elevation_m":0.0}
+            ],
+            "edges": [
+                {"kind":"regulator", "id":"a", "from":"source", "to":"middle", "pressure_set_pa_abs":3000000.0},
+                {"kind":"regulator", "id":"b", "from":"middle", "to":"exit", "pressure_set_pa_abs":3500000.0}
+            ]
+        }, {
+            "pressure_pa_abs":{"source":7000000.0},
+            "mass_injection_kg_s":{"exit":-3.0}
+        }])).unwrap();
+        let structure = structure::build(&network, &conditions).unwrap();
+        let gas = IdealGas::new(2200.0).unwrap();
+        let composition = Composition::pure(Component::Methane);
+        let config =
+            SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
+        let system = System::prepare(
+            &network,
+            &structure,
+            &config,
+            &ModelOptions::default(),
+            &conditions,
+        )
+        .unwrap();
+        let options = SolverOptions::default();
+        let symbolic = Some(
+            FaerSparseLu
+                .analyze(system.pattern.as_ref().unwrap())
+                .unwrap(),
+        );
+        let warm = WarmStart {
+            pressure_pa_abs: [("middle".into(), 7_500_000.0), ("exit".into(), 3_500_000.0)].into(),
+            mass_flow_kg_s: [("a".into(), 0.0), ("b".into(), 3.0)].into(),
+            ..WarmStart::default()
+        };
+        let mut solver = Newton {
+            system: &system,
+            options: &options,
+            state: init::initial_state(&system, symbolic.as_ref(), Some(&warm)),
+            iteration: 0,
+            floating: FloatingState::default(),
+            symbolic,
+            eval: system.evaluation(),
+            trial_eval: system.evaluation(),
+            trial_state: vec![0.0; system.dimension()],
+        };
+        let attempt = solver.stage(None, options.max_iterations);
+        let report = solver
+            .globalize(attempt)
+            .unwrap_or_else(|failure| panic!("{}", failure.reason));
+        assert!(converged(&report, &options));
+        assert!(report.iterations > 0);
+        for point in ["middle", "exit"] {
+            let column = system
+                .points
+                .iter()
+                .find(|candidate| candidate.id == point)
+                .unwrap()
+                .column
+                .unwrap();
+            assert!((solver.state[column] * system.pressure_ref - 3_000_000.0).abs() < 0.1);
+        }
     }
 
     #[test]

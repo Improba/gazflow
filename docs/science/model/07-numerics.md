@@ -20,6 +20,14 @@ bilan reconstituent les débits des organes contractés dans un arbre couvrant.
 La circulation indéterminée portée par chaque corde sans perte est fixée à zéro
 et signalée.
 
+Les clapets, régulateurs en service et vannes à Cv ouvertes ajoutent chacun
+un débit massique et une équation locale. Une fermeture imposée retire le lien
+du graphe passant et impose un débit nul. Un by-pass idéal déclaré contracte
+ses deux nœuds, puis ses bornes directionnelles sont vérifiées sur le débit
+reconstitué. Un organe actif dont les ports sont déjà dans le même groupe
+porte un débit nul et est signalé.
+[Lois locales des organes](03-elements.md)
+
 La référence de pression est la plus grande pression prescrite. La référence
 de débit est le plus grand module d'injection parmi les groupes contractés,
 avec un plancher de 1 kg/s. Les pressions et débits sont divisés par ces
@@ -57,7 +65,9 @@ pression au carré ramène la variable à la pression de référence. Les
 pressions et débits d'une étude voisine peuvent être fournis par identifiant.
 Les données manquantes reprennent l'état froid et les pressions prescrites
 restent prioritaires. Une tentative chaude en échec déclenche une reprise
-froide dans le budget d'itérations disponible.
+froide dans le budget d'itérations disponible. Avec des organes actifs, la
+continuation pseudo-transitoire est tentée sur l'état chaud avant la reprise
+froide, afin de laisser une zone provisoirement bloquée changer de mode.
 
 Newton cherche un pas pour diminuer `½‖F‖²₂` sur les équations mises à l'échelle.
 La recherche d'Armijo emploie le coefficient `1e-4` et divise le pas par deux
@@ -66,6 +76,15 @@ plancher. Celui-ci vaut le dixième du minimum entre 10 Pa et la plus petite
 pression prescrite. Les évaluations qui sortent du domaine du gaz sont
 rejetées par la recherche linéaire.
 
+Pour les organes actifs, Newton utilise Fischer–Burmeister loin de l'équilibre
+et la forme par minimum, ou projection, près de la solution. Le seuil
+`ncp_switch_residual` s'applique au maximum des normes relatives de résidu et
+de bilan, avec une valeur par défaut de `1e-4`. Une singularité numérique
+déclenche un essai de l'autre dérivée généralisée au même état. Le changement de
+forme conserve la structure CSC et l'analyse symbolique. Toute publication
+revérifie les équations en minimum, y compris si une tolérance demandée plus
+large autoriserait déjà l'arrêt sur Fischer–Burmeister.
+
 Newton utilise le budget d'itérations de la requête. Une recherche linéaire
 en échec ou trois pas consécutifs qui réduisent le carré de la norme du résidu
 de moins de 0,1 % déclenchent la continuation si le budget le permet.
@@ -73,8 +92,11 @@ de moins de 0,1 % déclenchent la continuation si le budget le permet.
 La continuation ajoute aux bilans des nœuds libres un stockage fictif
 `(p* − p*ancien) / Δτ`, avec pression normalisée `p*` et pas numérique
 `Δτ`. Le pas initial vaut 1. Un succès qui réduit le résidu stationnaire
-multiplie le pas par quatre et déclenche un nouvel essai sans stockage. Un
-rejet restaure l'état précédent et divise le pas par quatre. Huit rejets
+multiplie le pas par quatre et déclenche un nouvel essai sans stockage. Avec
+des organes actifs, un sous-pas peut aussi être accepté si la pression se
+déplace réellement et que le mérite stationnaire reste constant à l'arrondi
+près. Une zone chargée derrière un régulateur momentanément fermé peut ainsi
+atteindre l'ouverture avant que le résidu stationnaire baisse. Un rejet restaure l'état précédent et divise le pas par quatre. Huit rejets
 consécutifs ou l'épuisement du budget global terminent la continuation.
 Seules les équations sans stockage fictif certifient l'état publié.
 [Newton](../../../back/crates/gazflow-core/src/steady/newton.rs)
@@ -105,10 +127,26 @@ de vitesse, Reynolds, Darcy et Mach par maille.
 Après un changement explicite de la topologie, une zone nouvellement isolée et
 sans injection peut conserver la dernière pression à l'un de ses nœuds.
 L'appel de continuation enregistre les ancrages et signale les zones
-concernées. Le solveur initial et le démarrage chaud ordinaire gardent la
-vérification stricte des pressions prescrites. En L4 les vannes gardent leur
-état donné au cours d'une résolution. La future sélection d'état des organes
-actifs pourra déclencher cette même continuation.
+concernées. Le solveur initial exige toujours une pression prescrite par
+composante de la topologie déclarée.
+
+Pendant Newton, le graphe des dépendances de pression est reconstruit aux
+itérés acceptés à partir des dérivées locales. Une équation dépendant de deux
+pressions les relie. Une équation dépendant d'une seule pression fournit une
+référence de ce côté. Une zone sans référence, sans injection et sans débit
+significatif traversant sa frontière conserve une pression de l'itéré
+précédent. L'ancrage remplace une ligne du solveur et le bilan de masse
+original reste vérifié avant publication. Il disparaît si la zone retrouve
+une référence. Une zone avec demande qui se ferme provisoirement peut se
+rouvrir pendant Newton ou la continuation.
+
+Les modes d'organe sont lus sur l'état obtenu. Deux régulateurs sur les mêmes
+points contractés et à la même consigne sans statisme ont un partage
+indéterminé si l'un peut céder du débit et l'autre le recevoir à pressions
+inchangées. Ce contrôle s'applique aussi quand une conduite alimente leur
+amont. Le diagnostic nomme les branches. Des plafonds qui fixent chacun un
+débit restent admissibles. Une limite technique violée sur un point qui
+résout sa consigne reste visible dans le mode et l'avertissement de l'organe.
 
 Les tests comparent la Jacobienne complète aux différences finies, vérifient
 la positivité du pas, le résidu après continuation, la reproductibilité

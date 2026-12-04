@@ -8,6 +8,14 @@ ce fichier de tests ajouté. Le noyau reconnaît les topologies mais leur renvoi
 régulateurs identiques demande explicitement le nom des deux débits indéterminés.
 Le refus initial nomme seulement le premier régulateur.
 
+Le raccord semi-lisse vérifie ensuite les mêmes réseaux. Des contrôles
+supplémentaires exercent la détection d'une poche qui devient flottante après
+un départ connecté, la distinction entre convergence et borne technique
+violée, la validation en minimum sous tolérance lâche et la continuation qui
+rouvre une cascade depuis le mauvais état chaud sans reprise froide. Le test de partage en aval d'une conduite a d'abord
+produit 3 et 3 kg/s arbitraires à 30 bar, puis vérifie le rejet nommé. Un cas
+avec deux plafonds indépendants vérifie un partage unique de 2 et 3 kg/s.
+
 Les attentes sont calculées à partir des bilans et des lois physiques du cas
 d'école. Le gaz idéal a `Rₛ = 500 J/(kg·K)`, `T = 288,15 K` et
 `cₚ/cᵥ = 1,4`. La conduite horizontale a un diamètre de 0,7 m, une longueur

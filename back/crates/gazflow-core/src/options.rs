@@ -71,6 +71,8 @@ impl Default for StepControl {
 pub struct SolverOptions {
     pub relative_tolerance: f64,
     pub continuity_tolerance: f64,
+    /// Maximum scaled residual at which Newton switches from Fischer-Burmeister to min.
+    pub ncp_switch_residual: f64,
     pub max_iterations: u32,
     pub integrator: Integrator,
     pub step_control: StepControl,
@@ -81,6 +83,7 @@ impl Default for SolverOptions {
         Self {
             relative_tolerance: 1e-8,    // plan §5.1
             continuity_tolerance: 1e-12, // plan §4.3
+            ncp_switch_residual: 1e-4,   // scaled merit threshold for active equations
             max_iterations: 80,
             integrator: Integrator::default(),
             step_control: StepControl::default(),
@@ -99,6 +102,7 @@ impl SolverOptions {
         for (field, value) in [
             ("relative_tolerance", self.relative_tolerance),
             ("continuity_tolerance", self.continuity_tolerance),
+            ("ncp_switch_residual", self.ncp_switch_residual),
             ("step_control.min_seconds", step.min_seconds),
             ("step_control.max_seconds", step.max_seconds),
             ("step_control.relative_tolerance", step.relative_tolerance),

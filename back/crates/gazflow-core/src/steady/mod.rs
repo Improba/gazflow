@@ -256,22 +256,49 @@ fn solve_impl(
         conditions,
     )
     .map_err(|error| ill_posed(error.reason, error.objects))?;
-    let (state, report) =
-        newton::solve(&system, warm_start, stamp.solver_options()).map_err(|failure| {
-            SolveError::NotConverged {
-                reason: failure.reason,
-                report: failure.report,
-                model_stamp: Box::new(stamp.clone()),
-            }
+    let (state, report, floating) = newton::solve(&system, warm_start, stamp.solver_options())
+        .map_err(|failure| SolveError::NotConverged {
+            reason: failure.reason,
+            report: failure.report,
+            model_stamp: Box::new(stamp.clone()),
         })?;
     let mut values = system
-        .results(&state, conditions, config, stamp.model_options())
+        .results(
+            &state,
+            conditions,
+            config,
+            stamp.model_options(),
+            stamp.solver_options().relative_tolerance,
+        )
         .map_err(|reason| SolveError::NotConverged {
             reason,
             report: report.clone(),
             model_stamp: Box::new(stamp.clone()),
         })?;
+    structure
+        .check_solution_parallel_sharing(
+            network,
+            conditions,
+            &values.element_modes,
+            &values.mass_flow_kg_s,
+        )
+        .map_err(|error| ill_posed(error.to_string(), error.objects()))?;
     values.floating_pressure_anchors_pa_abs = event.anchors;
     values.warnings.extend(event.warnings);
+    for point in &system.points {
+        if let Some(normalized) = point
+            .column
+            .and_then(|column| floating.anchors.get(&column))
+        {
+            let pressure_pa = normalized * system.pressure_ref;
+            values
+                .floating_pressure_anchors_pa_abs
+                .insert(point.id.clone(), pressure_pa);
+            values.warnings.push(format!(
+                "{}: floating pressure held at {} Pa abs",
+                point.id, pressure_pa
+            ));
+        }
+    }
     Solution::checked(values, stamp, report)
 }
