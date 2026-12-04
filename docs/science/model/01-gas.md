@@ -81,6 +81,36 @@ composition différente doit vérifier l'erreur sur son propre domaine. Les test
 les dérivées renvoyées aux différences finies de la table et contrôlent les raccords.
 [Test des trois régimes](../../../back/crates/gazflow-core/tests/gas_tables.rs)
 
+## Coût d'évaluation
+
+Le banc Criterion utilise Rust 1.88 dans Docker sur un Intel Core Ultra 7 155H (x86-64).
+GERG direct est mesuré à 70 bar absolus et 288,15 K. Les tables sont construites avant la
+mesure. Les appels tabulés parcourent 64 points entre 2 et 238,25 bar, et entre 261,25 et 340 K
+en thermique, avec des fractions de CH₄, H₂ et N₂ variables pour le simplexe.
+L'appel complet restitue l'état et les dérivées premières et secondes de Z et ρ.
+
+Le chemin isotherme à une source dérive seulement en pression. La bicubique combine
+16 coefficients de spline par propriété et dérive selon deux variables. Le simplexe
+ternaire de degré 14 applique 120 termes de Bernstein à chaque cellule et dérive aussi
+selon les deux fractions indépendantes. Les coefficients multinomiaux sont précalculés
+et les puissances de chaque fraction sont partagées entre les termes. Le détail des coûts
+ci-dessous distingue cette composition variable des deux cas à source unique.
+
+| Régime tabulé | Z seul | Z, gradient et Hessien | État complet, gradient et Hessien de Z et ρ |
+|---|---:|---:|---:|
+| Pression, source unique | 0,029 µs | 0,111 µs [0,109 ; 0,112] | 0,152 µs |
+| Pression-température, source unique | 0,052 µs | 0,436 µs [0,397 ; 0,483] | 0,564 µs |
+| Simplexe ternaire isotherme, fractions variables | 1,111 µs | 15,445 µs [15,388 ; 15,498] | 25,962 µs |
+
+À 1, 5 et 21 constituants non nuls, l'appel direct complet coûte respectivement 1,585,
+5,364 et 14,302 µs. Les durées sont les estimations centrales Criterion, avec l'intervalle de
+confiance à 95 % pour la colonne visée par le budget. La cible de 0,2 µs est atteinte en
+pression seule. La bicubique la dépasse d'un facteur 2,2 et le simplexe d'un facteur 77.
+La comparaison entre Z seul et Z dérivé localise l'essentiel du coût du simplexe dans
+la propagation des gradients et Hessiens sur la base de Bernstein. Le budget des tables
+thermiques et à fractions variables reste ouvert.
+[Banc Criterion](../../../back/crates/gazflow-core/benches/gas_eos.rs)
+
 ## Transport et bases calorifiques
 
 Pour le gaz naturel sans H₂, la viscosité suit Lee, Gonzalez et Eakin avec la masse volumique

@@ -134,20 +134,31 @@ pub struct TableDerivatives {
 }
 
 impl TableDerivatives {
-    fn from_dual(value: &Dual2<4>, thermal: bool) -> Self {
-        let g = value.gradient();
-        let h = value.hessian();
-        Self {
-            pressure: g[0],
-            temperature: thermal.then_some(g[1]),
-            mixture: [g[2], g[3]],
-            pressure_pressure: h[0][0],
-            pressure_temperature: thermal.then_some(h[0][1]),
-            temperature_temperature: thermal.then_some(h[1][1]),
-            pressure_mixture: [h[0][2], h[0][3]],
-            temperature_mixture: thermal.then_some([h[1][2], h[1][3]]),
-            mixture_mixture: [[h[2][2], h[2][3]], [h[3][2], h[3][3]]],
-        }
+    fn from_dual<const N: usize>(value: Dual2<N>, thermal: bool) -> (f64, Self) {
+        let gradient = |i| value.gradient().get(i).copied().unwrap_or(0.0);
+        let hessian = |i: usize, j: usize| {
+            value
+                .hessian()
+                .get(i)
+                .and_then(|row| row.get(j))
+                .copied()
+                .unwrap_or(0.0)
+        };
+        let derivatives = Self {
+            pressure: gradient(0),
+            temperature: thermal.then(|| gradient(1)),
+            mixture: [gradient(2), gradient(3)],
+            pressure_pressure: hessian(0, 0),
+            pressure_temperature: thermal.then(|| hessian(0, 1)),
+            temperature_temperature: thermal.then(|| hessian(1, 1)),
+            pressure_mixture: [hessian(0, 2), hessian(0, 3)],
+            temperature_mixture: thermal.then(|| [hessian(1, 2), hessian(1, 3)]),
+            mixture_mixture: [
+                [hessian(2, 2), hessian(2, 3)],
+                [hessian(3, 2), hessian(3, 3)],
+            ],
+        };
+        (value.value(), derivatives)
     }
 }
 
@@ -163,7 +174,7 @@ pub struct TablePoint {
 #[derive(Debug)]
 pub struct GasTable {
     spec: TableSpec,
-    simplex: Vec<[u8; MAX_SOURCES]>,
+    simplex: Vec<BernsteinTerm>,
     coefficients: Vec<Vec<Fields>>,
 }
 
@@ -198,6 +209,10 @@ impl GasTable {
             let composition = combined_composition(&spec.sources, weights)?;
             samples.push(sample_splines(eos, spec, &composition)?);
         }
+        let simplex: Vec<_> = simplex
+            .into_iter()
+            .map(|index| BernsteinTerm::new(index, d))
+            .collect();
         let coefficients = if k == 1 {
             samples
         } else {
@@ -234,25 +249,6 @@ impl GasTable {
         let temperature = temperature.kelvin();
         let fields =
             self.interpolate::<f64, 8>(pressure, temperature, weights, [0, 1, 2, 3, 4, 5, 6, 7]);
-        let seed = |index: usize| {
-            if index < self.spec.sources.len() {
-                Dual2::variable(weights[index], index + 1)
-            } else {
-                Dual2::from_f64(0.0)
-            }
-        };
-        let w1 = seed(1);
-        let w2 = seed(2);
-        let w0 = Dual2::from_f64(weights[0])
-            - (w1 - Dual2::from_f64(weights[1]))
-            - (w2 - Dual2::from_f64(weights[2]));
-        let [z, density] = self.interpolate(
-            Dual2::<4>::variable(pressure, 0),
-            Dual2::variable(temperature, 1),
-            [w0, w1, w2],
-            [0, 1],
-        );
-        let thermal = matches!(self.spec.temperature, TemperatureGrid::Thermal(_));
         let [
             compressibility,
             density_kg_m3,
@@ -282,11 +278,79 @@ impl GasTable {
         {
             return Err(TableError::InvalidState);
         }
+        let [(_, compressibility), (_, density)] =
+            self.interpolate_hydraulics(pressure, temperature, weights, [0, 1]);
         Ok(TablePoint {
             values,
-            compressibility: TableDerivatives::from_dual(&z, thermal),
-            density: TableDerivatives::from_dual(&density, thermal),
+            compressibility,
+            density,
         })
+    }
+
+    fn interpolate_hydraulics<const N: usize>(
+        &self,
+        pressure: f64,
+        temperature: f64,
+        weights: [f64; MAX_SOURCES],
+        fields: [usize; N],
+    ) -> [(f64, TableDerivatives); N] {
+        let thermal = matches!(self.spec.temperature, TemperatureGrid::Thermal(_));
+        if self.spec.sources.len() == 1 {
+            if thermal {
+                return self
+                    .interpolate(
+                        Dual2::<2>::variable(pressure, 0),
+                        Dual2::variable(temperature, 1),
+                        weights.map(Dual2::from_f64),
+                        fields,
+                    )
+                    .map(|value| TableDerivatives::from_dual(value, true));
+            }
+            return self
+                .interpolate(
+                    Dual2::<1>::variable(pressure, 0),
+                    Dual2::from_f64(temperature),
+                    weights.map(Dual2::from_f64),
+                    fields,
+                )
+                .map(|value| TableDerivatives::from_dual(value, false));
+        }
+
+        let seed = |index: usize| {
+            if index < self.spec.sources.len() {
+                Dual2::variable(weights[index], index + 1)
+            } else {
+                Dual2::from_f64(0.0)
+            }
+        };
+        let w1 = seed(1);
+        let w2 = seed(2);
+        let w0 = Dual2::from_f64(weights[0])
+            - (w1 - Dual2::from_f64(weights[1]))
+            - (w2 - Dual2::from_f64(weights[2]));
+        self.interpolate(
+            Dual2::<4>::variable(pressure, 0),
+            Dual2::variable(temperature, 1),
+            [w0, w1, w2],
+            fields,
+        )
+        .map(|value| TableDerivatives::from_dual(value, thermal))
+    }
+
+    /// Evaluates compressibility and the exact gradient and Hessian of its table interpolant.
+    pub fn compressibility_with_derivatives(
+        &self,
+        pressure: Pressure,
+        temperature: Temperature,
+        source_fractions: &[f64],
+    ) -> Result<(f64, TableDerivatives), TableError> {
+        let weights = self.check_point(temperature, source_fractions)?;
+        let [(z, derivatives)] =
+            self.interpolate_hydraulics(pressure.pascals(), temperature.kelvin(), weights, [0]);
+        if !z.is_finite() || z <= 0.0 {
+            return Err(TableError::InvalidState);
+        }
+        Ok((z, derivatives))
     }
 
     /// Evaluates the table's compressibility alone without constructing derivative lanes.
@@ -342,22 +406,56 @@ impl GasTable {
             },
             TemperatureGrid::Thermal(axis) => axis.stencil(temperature),
         };
-        let row_width = self.spec.pressure.nodes + 2;
         let mut result = [zero; N];
-        for (&index, grid) in self.simplex.iter().zip(&self.coefficients) {
-            let fraction_weight = bernstein(index, fractions, self.spec.simplex_degree);
-            for i in 0..t.count {
-                let offset = (t.start + i) * row_width + p.start;
-                let thermal_weight = fraction_weight * t.weights[i];
-                for j in 0..p.count {
-                    let weight = thermal_weight * p.weights[j];
-                    for (value, field) in result.iter_mut().zip(fields) {
-                        *value = *value + weight * R::from_f64(grid[offset + j][field]);
-                    }
+        let degree = usize::from(self.spec.simplex_degree);
+        if degree == 0 {
+            self.accumulate_grid(
+                &mut result,
+                fields,
+                &p,
+                &t,
+                R::from_f64(1.0),
+                &self.coefficients[0],
+            );
+        } else {
+            // Powers are shared by all basis terms and stay defined at simplex faces.
+            let powers = fractions.map(|fraction| {
+                let mut powers = [R::from_f64(1.0); MAX_DEGREE as usize + 1];
+                for exponent in 1..=degree {
+                    powers[exponent] = powers[exponent - 1] * fraction;
                 }
+                powers
+            });
+            for (term, grid) in self.simplex.iter().zip(&self.coefficients) {
+                let [a, b, c] = term.index.map(usize::from);
+                let weight = powers[0][a] * powers[1][b] * powers[2][c];
+                let weight = weight * R::from_f64(term.coefficient);
+                self.accumulate_grid(&mut result, fields, &p, &t, weight, grid);
             }
         }
         result
+    }
+
+    fn accumulate_grid<R: Real, const N: usize>(
+        &self,
+        result: &mut [R; N],
+        fields: [usize; N],
+        pressure: &Stencil<R>,
+        temperature: &Stencil<R>,
+        fraction_weight: R,
+        grid: &[Fields],
+    ) {
+        let row_width = self.spec.pressure.nodes + 2;
+        for i in 0..temperature.count {
+            let offset = (temperature.start + i) * row_width + pressure.start;
+            let thermal_weight = fraction_weight * temperature.weights[i];
+            for j in 0..pressure.count {
+                let weight = thermal_weight * pressure.weights[j];
+                for (value, field) in result.iter_mut().zip(fields) {
+                    *value = *value + weight * R::from_f64(grid[offset + j][field]);
+                }
+            }
+        }
     }
 }
 
@@ -569,33 +667,45 @@ fn combined_composition(
     Composition::new(fractions).map_err(|_| TableError::InvalidFractions)
 }
 
-fn bernstein<R: Real>(index: [u8; MAX_SOURCES], coordinates: [R; MAX_SOURCES], degree: u8) -> R {
-    fn factorial(value: u8) -> f64 {
-        (1..=value).map(f64::from).product()
+#[derive(Debug)]
+struct BernsteinTerm {
+    index: [u8; MAX_SOURCES],
+    coefficient: f64,
+}
+
+impl BernsteinTerm {
+    fn new(index: [u8; MAX_SOURCES], degree: u8) -> Self {
+        fn factorial(value: u8) -> f64 {
+            (1..=value).map(f64::from).product()
+        }
+        let coefficient = factorial(degree) / index.into_iter().map(factorial).product::<f64>();
+        Self { index, coefficient }
     }
-    let coefficient = factorial(degree) / index.into_iter().map(factorial).product::<f64>();
-    index
-        .into_iter()
-        .zip(coordinates)
-        .fold(R::from_f64(coefficient), |value, (i, x)| {
-            value * x.powi(i32::from(i))
-        })
+
+    fn evaluate(&self, coordinates: [f64; MAX_SOURCES]) -> f64 {
+        self.index
+            .into_iter()
+            .zip(coordinates)
+            .fold(self.coefficient, |value, (i, x)| {
+                value * x.powi(i32::from(i))
+            })
+    }
 }
 
 fn fit_simplex(
-    indices: &[[u8; MAX_SOURCES]],
+    terms: &[BernsteinTerm],
     degree: u8,
     samples: &[Vec<Fields>],
 ) -> Result<Vec<Vec<Fields>>, TableError> {
-    let n = indices.len();
-    let mut augmented: Vec<Vec<f64>> = indices
+    let n = terms.len();
+    let mut augmented: Vec<Vec<f64>> = terms
         .iter()
         .enumerate()
-        .map(|(i, &point)| {
-            let weights = coordinates(point, degree);
-            indices
+        .map(|(i, point)| {
+            let weights = coordinates(point.index, degree);
+            terms
                 .iter()
-                .map(|&basis| bernstein(basis, weights, degree))
+                .map(|term| term.evaluate(weights))
                 .chain((0..n).map(|j| if i == j { 1.0 } else { 0.0 }))
                 .collect()
         })

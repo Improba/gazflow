@@ -64,6 +64,12 @@ fn one_dimensional_table_is_cached_and_differentiates_its_own_interpolant() {
     }
     println!("Maximum relative pressure-table error: {max_error:.6e}");
     assert!(max_error < 1e-6, "maximum relative Z error {max_error}");
+    let (value, derivatives) = first
+        .compressibility_with_derivatives(p(8.53e6), t(288.15), &[1.0])
+        .unwrap();
+    let state = first.evaluate(p(8.53e6), t(288.15), &[1.0]).unwrap();
+    same(value, state.values.compressibility, 1e-14);
+    assert_eq!(derivatives, state.compressibility);
     let z = |pressure| first.evaluate(p(pressure), t(288.15), &[1.0]).unwrap();
     // Use the finite differences of the table, not a differentiation of GERG.
     let center = 8.53e6;
@@ -184,6 +190,13 @@ fn three_source_table_interpolates_the_mixing_simplex() {
             }
         }
     }
+    let weights = &[0.8, 0.1, 0.1];
+    let (value, derivatives) = table
+        .compressibility_with_derivatives(p(8.53e6), t(300.0), weights)
+        .unwrap();
+    let state = table.evaluate(p(8.53e6), t(300.0), weights).unwrap();
+    same(value, state.values.compressibility, 1e-14);
+    assert_eq!(derivatives, state.compressibility);
     println!("Maximum relative simplex error: {max_error:.6e}");
     assert!(table.evaluate(p(7e6), t(300.0), &[0.3, 0.7, 0.1]).is_err());
     let z = |h: f64| {

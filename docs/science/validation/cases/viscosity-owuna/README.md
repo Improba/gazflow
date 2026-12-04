@@ -7,12 +7,22 @@ Les points couvrent 0, 10, 19,97, 50,19 et 100 % H₂, 273 à 324 K et 10,7 à 2
 [Article et tableaux](https://doi.org/10.1007/s10765-024-03394-4)
 
 La comparaison associe l'incertitude expérimentale élargie du point à la dispersion de la
-corrélation. Pour les trois mélanges, le terme relatif est l'AARD publié de la corrélation LJ
-pour la composition considérée (2,39 %, 3,15 % et 3,87 %). Pour le contrôle au méthane, il vaut
-2,7 % d'après la dispersion LGE (Lee et al.). Pour le contrôle en hydrogène pur, on utilise
-3,87 %, la plus grande dispersion publiée pour les trois mélanges étudiés. Ce contrôle
-supplémentaire borne les points mesurés ci-joints. La comparaison emploie la somme de
-l'incertitude instrumentale absolue et de ce terme relatif.
+corrélation. Pour les trois mélanges, le terme relatif est l'AARD publié de la corrélation LJ.
+Pour le contrôle au méthane, il vient de la dispersion LGE. Pour le contrôle en hydrogène
+pur, il correspond à la plus grande dispersion publiée pour les trois mélanges étudiés.
+
+| Points, dans l'ordre des identifiants | Incertitudes élargies, µPa·s | Dispersion relative |
+|---|---|---|
+| 01, 02, 03 | 0,44 / 0,59 / 0,49 | 2,7 % |
+| 04, 05, 06 | 0,50 / 0,60 / 0,50 | 2,39 % |
+| 07, 08, 09 | 0,64 / 0,69 / 0,78 | 3,15 % |
+| 10, 11, 12 | 0,41 / 0,46 / 0,47 | 3,87 % |
+| 13, 14, 15 | 0,27 / 0,28 / 0,29 | 3,87 % |
+
+Le seuil par point, en Pa·s, est la somme de l'incertitude élargie convertie et de la
+viscosité expérimentale multipliée par la dispersion relative. Le champ
+`absolute_tolerance` contient ce seuil total et `relative_tolerance` vaut zéro.
+Le harnais et le test Rust comparent donc le même seuil.
 [Corrélation LGE](https://doi.org/10.2118/1340-PA)
 
 GazFlow calcule la masse volumique par GERG et injecte le résultat dans LGE ou dans

@@ -50,8 +50,13 @@ fn viscosity_matches_independent_capillary_measurements() {
         ))
         .unwrap()
     );
+    assert_eq!(case.input.points.len(), case.comparisons.len());
     let mut max_error: f64 = 0.0;
     for (point, comparison) in case.input.points.into_iter().zip(case.comparisons) {
+        assert_eq!(
+            comparison.path,
+            format!("/points/{}/dynamic_viscosity_pa_s", point.id)
+        );
         let gas = Composition::from_components(point.mole_fractions).unwrap();
         let pressure = Pressure::from_pascals(point.pressure_pa_abs).unwrap();
         let temperature = Temperature::from_kelvin(point.temperature_k).unwrap();
@@ -69,7 +74,9 @@ fn viscosity_matches_independent_capillary_measurements() {
             .as_f64()
             .unwrap();
         max_error = max_error.max((actual / expected - 1.0).abs());
-        let allowance = comparison.absolute_tolerance + comparison.relative_tolerance * expected;
+        let allowance = comparison
+            .absolute_tolerance
+            .max(comparison.relative_tolerance * expected.abs());
         assert!(
             (actual - expected).abs() <= allowance,
             "{} at {} Pa and {} K: {actual:.5e} vs {expected:.5e} Pa·s (allowance {allowance:.4e})",
