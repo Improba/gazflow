@@ -71,6 +71,38 @@ impl GridAxis {
         }
     }
 
+    /// Cubic B-spline basis, first and second physical derivatives; the
+    /// affine continuation uses the boundary basis and its physical tangent.
+    fn differentiated_stencil(self, coordinate: f64) -> (usize, [[f64; 3]; 4]) {
+        let step = self.width();
+        let scaled = (coordinate - self.low) / step;
+        let segment = (scaled.floor() as usize).min(self.nodes - 2);
+        let local = scaled - segment as f64;
+        let u = local.clamp(0.0, 1.0);
+        let extension = coordinate < self.low || coordinate > self.high;
+        let w = spline_basis(u);
+        let v = 1.0 - u;
+        let first = [
+            -v * v / 2.0,
+            1.5 * u * u - 2.0 * u,
+            -1.5 * u * u + u + 0.5,
+            0.5 * u * u,
+        ];
+        let second = [v, 3.0 * u - 2.0, 1.0 - 3.0 * u, u];
+        let weights = std::array::from_fn(|i| {
+            [
+                w[i] + (local - u) * first[i],
+                first[i] / step,
+                if extension {
+                    0.0
+                } else {
+                    second[i] / (step * step)
+                },
+            ]
+        });
+        (segment, weights)
+    }
+
     fn stencil<R: Real>(self, coordinate: R) -> Stencil<R> {
         let last = self.nodes - 2;
         let scaled = (coordinate - R::from_f64(self.low)) / R::from_f64(self.width());
@@ -314,14 +346,46 @@ impl GasTable {
         let thermal = matches!(self.spec.temperature, TemperatureGrid::Thermal(_));
         if self.spec.sources.len() == 1 {
             if thermal {
-                return self
-                    .interpolate(
-                        Dual2::<2>::variable(pressure, 0),
-                        Dual2::variable(temperature, 1),
-                        weights.map(Dual2::from_f64),
-                        fields,
+                let TemperatureGrid::Thermal(t_axis) = self.spec.temperature else {
+                    unreachable!()
+                };
+                let (p0, bp) = self.spec.pressure.differentiated_stencil(pressure);
+                let (t0, bt) = t_axis.differentiated_stencil(temperature);
+                let stride = self.spec.pressure.nodes + 2;
+                return fields.map(|field| {
+                    let mut values = [0.0; 6];
+                    for (i, t) in bt.iter().enumerate() {
+                        let offset = (t0 + i) * stride + p0;
+                        let mut row = [0.0; 3];
+                        for (j, p) in bp.iter().enumerate() {
+                            let coefficient = self.coefficients[0][offset + j][field];
+                            for k in 0..3 {
+                                row[k] += p[k] * coefficient;
+                            }
+                        }
+                        values[0] += t[0] * row[0];
+                        values[1] += t[0] * row[1];
+                        values[2] += t[1] * row[0];
+                        values[3] += t[0] * row[2];
+                        values[4] += t[1] * row[1];
+                        values[5] += t[2] * row[0];
+                    }
+                    let [z, dp, dt, dpp, dpt, dtt] = values;
+                    (
+                        z,
+                        TableDerivatives {
+                            pressure: dp,
+                            temperature: Some(dt),
+                            pressure_pressure: dpp,
+                            pressure_temperature: Some(dpt),
+                            temperature_temperature: Some(dtt),
+                            mixture: [0.0; 2],
+                            pressure_mixture: [0.0; 2],
+                            temperature_mixture: Some([0.0; 2]),
+                            mixture_mixture: [[0.0; 2]; 2],
+                        },
                     )
-                    .map(|value| TableDerivatives::from_dual(value, true));
+                });
             }
             return self
                 .interpolate(
@@ -762,4 +826,56 @@ fn fit_simplex(
         }
     }
     Ok(result)
+}
+
+#[cfg(test)]
+mod derivative_kernel_tests {
+    use super::*;
+    use crate::gas::composition::Component;
+    use crate::gas::eos::Gerg2008;
+
+    #[test]
+    fn bicubic_tensor_derivatives_match_independent_dual_evaluation() {
+        let spec = TableSpec {
+            pressure: GridAxis::new(1e5, 1e7, 11).unwrap(),
+            temperature: TemperatureGrid::Thermal(GridAxis::new(250.0, 350.0, 11).unwrap()),
+            sources: vec![Composition::pure(Component::Methane)],
+            simplex_degree: 0,
+        };
+        let table = GasTable::build(&Gerg2008, &spec).unwrap();
+        for p in [5e4, 1e5, 2.08e6, 3.456e6, 1e7, 1.1e7] {
+            for t in [240.0, 250.0, 275.32, 300.0, 350.0, 360.0] {
+                let [dual] = table.interpolate(
+                    Dual2::<2>::variable(p, 0),
+                    Dual2::variable(t, 1),
+                    [1.0, 0.0, 0.0].map(Dual2::from_f64),
+                    [0],
+                );
+                let [(value, d)] = table.interpolate_hydraulics(p, t, [1.0, 0.0, 0.0], [0]);
+                // Compare dimensionless derivatives in local coordinates to avoid
+                // concealing small physical Hessians expressed per pascal squared.
+                let dp = spec.pressure.width();
+                let dt = 10.0;
+                let calc = [
+                    value,
+                    d.pressure * dp,
+                    d.temperature.unwrap() * dt,
+                    d.pressure_pressure * dp * dp,
+                    d.pressure_temperature.unwrap() * dp * dt,
+                    d.temperature_temperature.unwrap() * dt * dt,
+                ];
+                let known = [
+                    dual.value(),
+                    dual.gradient()[0] * dp,
+                    dual.gradient()[1] * dt,
+                    dual.hessian()[0][0] * dp * dp,
+                    dual.hessian()[0][1] * dp * dt,
+                    dual.hessian()[1][1] * dt * dt,
+                ];
+                for (a, b) in calc.into_iter().zip(known) {
+                    assert!((a - b).abs() < 2e-14, "{p} Pa {t} K: {a} versus {b}");
+                }
+            }
+        }
+    }
 }

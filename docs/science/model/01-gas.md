@@ -90,7 +90,7 @@ en thermique, avec des fractions de CH₄, H₂ et N₂ variables pour le simple
 L'appel complet restitue l'état et les dérivées premières et secondes de Z et ρ.
 
 Le chemin isotherme à une source dérive seulement en pression. La bicubique combine
-16 coefficients de spline par propriété et dérive selon deux variables. Le simplexe
+16 coefficients de spline par propriété. Les poids cubiques et leurs dérivées sont contractés selon les deux axes. Le test différentiel vérifie les six composantes avec un dual d’ordre 2, aux bornes, entre les nœuds et en prolongement. Le simplexe
 ternaire de degré 14 applique 120 termes de Bernstein à chaque cellule et dérive aussi
 selon les deux fractions indépendantes. Les coefficients multinomiaux sont précalculés
 et les puissances de chaque fraction sont partagées entre les termes. Le détail des coûts
@@ -99,16 +99,16 @@ ci-dessous distingue cette composition variable des deux cas à source unique.
 | Régime tabulé | Z seul | Z, gradient et Hessien | État complet, gradient et Hessien de Z et ρ |
 |---|---:|---:|---:|
 | Pression, source unique | 0,029 µs | 0,111 µs [0,109 ; 0,112] | 0,152 µs |
-| Pression-température, source unique | 0,052 µs | 0,436 µs [0,397 ; 0,483] | 0,564 µs |
+| Pression-température, source unique | 0,056 µs | 0,088 µs [0,086 ; 0,091] | 0,234 µs |
 | Simplexe ternaire isotherme, fractions variables | 1,111 µs | 15,445 µs [15,388 ; 15,498] | 25,962 µs |
 
 À 1, 5 et 21 constituants non nuls, l'appel direct complet coûte respectivement 1,585,
 5,364 et 14,302 µs. Les durées sont les estimations centrales Criterion, avec l'intervalle de
 confiance à 95 % pour la colonne visée par le budget. La cible de 0,2 µs est atteinte en
-pression seule. La bicubique la dépasse d'un facteur 2,2 et le simplexe d'un facteur 77.
+pression seule et en bicubique. Deux mesures indépendantes placent la bicubique à 0,096 et 0,088 µs après dérivation directe des poids tensoriels, contre 0,436 µs avec les duaux. Le simplexe dépasse le budget d'un facteur 77.
 La comparaison entre Z seul et Z dérivé localise l'essentiel du coût du simplexe dans
-la propagation des gradients et Hessiens sur la base de Bernstein. Le budget des tables
-thermiques et à fractions variables reste ouvert.
+la propagation des gradients et Hessiens sur la base de Bernstein. Le budget de la table
+à fractions variables reste ouvert.
 [Banc Criterion](../../../back/crates/gazflow-core/benches/gas_eos.rs)
 
 ## Transport et bases calorifiques
