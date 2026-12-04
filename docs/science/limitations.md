@@ -14,6 +14,10 @@ Les résultats du moteur 0.2.x sont indicatifs. L'[audit scientifique](audit-202
 - **A-M13**. Le modèle de station autorise le débit inverse et la jacobienne omet la dérivée du coefficient en régime plafonné.
 - **A-M14**. La conversion de la hauteur adiabatique en taux utilise le rendement dans le calcul du taux. La conversion du débit à l'aspiration omet le rapport de compressibilité $Z_{\mathrm{in}}/Z_n$.
 
+## Domaine des stations v2
+
+Les essais L5 portent sur le régime établi. Le démarrage mécanique et la réponse temporelle du contrôleur anti-pompage restent hors du modèle de station. Le recyclage représente un équilibre avec circuit déclaré. Une unité à piston dont les données ne caractérisent pas le couple admissible ou le volume réduit porte un diagnostic explicite. Les valeurs d’une étude stationnaire dépendent des consignes, des pressions de référence, du combustible et du modèle de gaz consignés avec le résultat. [Loi de station](model/station-local-law.md) · [Études de service](validation/stations/service.md)
+
 ## 1. Physical limits
 
 - **Steady state** is the default operational mode; **transient** supports two modes:

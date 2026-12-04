@@ -22,6 +22,15 @@ Le [protocole historique](../validation.md) décrit les seuils de non-régressio
 
 Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs) couvrent les bilans massiques, la commutation depuis un départ dans deux modes incorrects, les zones flottantes et les bornes actives. Une dérivation de débit entre deux régulateurs idéaux à même consigne produit un diagnostic nommé. Des plafonds individuels qui imposent le partage produisent une solution. La [fiche de validation](diagnostics/network-regulation-l5a/README.md) donne les valeurs attendues et les références.
 
+## Stations de compression L5b et L5c
+
+| Étude | Observation vérifiée |
+|---|---|
+| GasLib-11 et 24, stations en service | Huit itérations à froid pour chaque étude. Marges de machine et consommation de carburant contrôlées sur les commandes et débits de frontière publiés. [Études synthétiques sur réseaux complets](stations/service.md) |
+| GasLib-40 et 135, comparaison V4 | Écarts sur toutes les pressions et tous les débits signés, vérification indépendante des points GasModels et contrôle des limites aux ports. [Protocole, conditions et maxima](stations/README.md) |
+| GasLib-582, nomination mild_618 | Échec structurel nommé, puis échec de convergence après coupures avec le déséquilibre signé au nœud. [Diagnostic v2 et contre-épreuve historique](diagnostics/compressor-bypass-582/README.md) |
+| Rapport et dérivées des stations | Trois témoins historiques rouges et sentinelles v2 du débit, de la consigne effectivement active et de la dérivée en saturation. [A-M13, A-M17 et A-M18](diagnostics/legacy-station-reports/README.md) |
+
 ## Import et intégrité des données L3
 
 | Contrôle | Référence | Résultat et sentinelle |
@@ -54,6 +63,8 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 | Tables pression, pression-température et simplexe | V2, différentiel | GERG évalué directement sur des grilles fines indépendantes | `1e-6` relatif sur Z. Écarts maximaux `3,46e-10`, `1,29e-8`, `4,59e-8` | `gas_tables` |
 | Spline locale ternaire isotherme | V2, différentiel | GERG évalué directement sur 27 541 sondes à chacune de huit isothermes du ternaire CH₄/H₂/N₂ | `1e-6` relatif sur Z, écart maximal `8,406e-7`. Raccords, dérivées en bord et hors nœud vérifiés | `local_gas_table` et exemple `simplex_local_validation -- --api` |
 | Splines locales pour recettes isothermes générales | V2, différentiel | GERG évalué sur gaz H/H₂ et gaz H/H₂/gaz B à 250, 288,15 et 350 K | Z relatif, maxima de calibration `4,75e-7` et `4,87e-7`, contrôlés sur une seconde grille. Refus CO₂/H₂ à 250 et 288,15 K | `local_isothermal_sources`, exemple `local_source_validation` |
+| Tables locales thermiques de mélanges | V2, différentiel | GERG sur CH₄/H₂ et CH₄/H₂/N₂ de 250 à 350 K, pression et fractions variables | Calibration à 31 nœuds de température, maxima relatifs sur Z `4,769e-7` et `8,303e-7`. Grille ternaire indépendante `2,417e-7`. Refus en cas de dépassement mémoire ou d’échec de calibration | `local_thermal_table`, exemple `verify_thermal_local` |
+| [Coût thermique des mélanges](../model/01-gas.md#tables-thermiques-locales-à-plusieurs-sources) | TP | Criterion, 64 états variables en pression, température et composition | Bernstein binaire et ternaire `1,659 / 4,883 µs`. Spline locale `0,304 / 0,836 µs` à la répétition pour Z et ses dérivées, cible non confirmée | `gas_eos` et diagnostic `thermal_local` |
 | [Propriétés calorifiques](../model/calorific-iso6976.md) | V2 | Classeur de l'annexe D d'ISO 6976:2016, trois recettes | `2e-12` relatif au calcul du classeur, seuil satisfait | `calorific::annex_d_dry_and_wet_gases` |
 | [Coût de GERG direct et tabulé](../model/01-gas.md#coût-dévaluation) | TP | Criterion, GERG direct à 1, 5 ou 21 constituants et six configurations tabulées | Z avec gradient et Hessien à 0,111 / 0,088 / 1,236 / 0,130 / 0,058 / 0,123 µs pour une cible de 0,2 µs, écart restant sur Bernstein | `cargo bench -p gazflow-core --bench gas_eos` |
 

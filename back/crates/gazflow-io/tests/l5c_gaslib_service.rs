@@ -3,7 +3,11 @@
 use std::{collections::BTreeMap, fs};
 
 use gazflow_core::{
-    elements::station::law::{StationEquation, StationMode},
+    elements::{
+        active::ActiveMode,
+        regulator::{PressureBranch, RegulatorMode},
+        station::law::{StationEquation, StationMode},
+    },
     gas::{
         composition::{Component, Composition},
         eos::IdealGas,
@@ -28,6 +32,7 @@ struct Study {
     conditions: SimulationConditions,
     gaslib_losses: BTreeMap<String, LossReference>,
     required_station_count: usize,
+    expected_station_equations: BTreeMap<String, String>,
 }
 
 #[derive(Deserialize)]
@@ -159,6 +164,25 @@ fn replay_service(size: u32) {
             q.max.map(|q| q.kg_per_second()),
             flow_roundoff_kg_s,
         );
+        if let Element::Regulator {
+            differential_bounds_pa,
+            ..
+        } = element
+        {
+            assert_eq!(
+                result.element_modes[id],
+                ActiveMode::Regulator(RegulatorMode::Pressure(PressureBranch::Regulating))
+            );
+            let drop = result.pressure_pa_abs[&link.from] - result.pressure_pa_abs[&link.to];
+            within(
+                id,
+                "regulator pressure reduction [Pa]",
+                drop,
+                differential_bounds_pa.min,
+                differential_bounds_pa.max,
+                pressure_roundoff_pa,
+            );
+        }
         if let Element::Pipe {
             pressure_max_pa_abs: Some(limit),
             ..
@@ -176,7 +200,13 @@ fn replay_service(size: u32) {
     }
     for (id, station) in &result.compressor_stations {
         assert_eq!(station.mode, StationMode::Compression, "{id}");
-        assert_eq!(station.active_equation, StationEquation::Setpoint, "{id}");
+        assert_eq!(
+            serde_json::to_value(station.active_equation)
+                .unwrap()
+                .as_str(),
+            Some(study.expected_station_equations[id].as_str()),
+            "{id}"
+        );
         assert!(
             station.violated_limits.is_empty(),
             "{id}: {:?}",
@@ -194,7 +224,29 @@ fn replay_service(size: u32) {
             .iter()
             .find(|machine| machine.machine_id == *machine_id)
             .unwrap();
-        assert!((point.speed_per_s - value).abs() <= 1e-8, "{id}");
+        match station.active_equation {
+            StationEquation::Setpoint => assert!((point.speed_per_s - value).abs() <= 1e-8, "{id}"),
+            StationEquation::Choke => {
+                assert!(point.speed_per_s < *value, "{id}");
+                assert!(
+                    station.active_limits.iter().any(|margin| {
+                        margin.equation == StationEquation::Choke
+                            && margin.value_si.abs()
+                                <= solver_options.relative_tolerance * margin.scale_si
+                    }),
+                    "{id}: missing active choke limit"
+                );
+            }
+            equation => panic!("{id}: unexpected active equation {equation:?}"),
+        }
+        for (machine, speed) in &service.fixed_machine_speed_per_s {
+            let point = station
+                .machines
+                .iter()
+                .find(|p| p.machine_id == *machine)
+                .unwrap();
+            assert!((point.speed_per_s - speed).abs() <= 1e-8, "{id} {machine}");
+        }
     }
     let fuel: f64 = result
         .compressor_stations
@@ -211,4 +263,9 @@ fn replay_service(size: u32) {
 #[test]
 fn complete_gaslib11_serves_the_declared_terminal_study_inside_machine_envelopes() {
     replay_service(11);
+}
+
+#[test]
+fn complete_gaslib24_serves_the_declared_terminal_study_at_the_parallel_choke_limit() {
+    replay_service(24);
 }
