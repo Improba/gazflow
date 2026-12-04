@@ -40,6 +40,24 @@
         </tbody>
       </q-markup-table>
     </q-expansion-item>
+    <q-expansion-item v-if="quality && Object.keys(quality).length" label="Qualité du gaz" icon="science">
+      <q-markup-table flat bordered dense dark>
+        <thead><tr>
+          <th class="text-left">Nœud</th>
+          <th class="text-right">H₂ (% molaire)</th>
+          <th class="text-right">PCS (MJ/kg)</th>
+          <th class="text-right">Wobbe (MJ/m³ de référence)</th>
+        </tr></thead>
+        <tbody>
+          <tr v-for="(node, id) in quality" :key="id">
+            <td>{{ id }}</td>
+            <td class="text-right">{{ format(node.hydrogen_mole_fraction * 100) }}</td>
+            <td class="text-right">{{ format(node.pcs_j_kg / 1e6) }}</td>
+            <td class="text-right">{{ format(node.gross_wobbe_j_m3 == null ? undefined : node.gross_wobbe_j_m3 / 1e6) }}</td>
+          </tr>
+        </tbody>
+      </q-markup-table>
+    </q-expansion-item>
     <q-expansion-item v-if="energy && Object.keys(energy).length" label="Puissance du gaz (W)" icon="bolt">
       <q-list dark dense separator>
         <q-item v-for="(value, id) in energy" :key="id">
@@ -51,10 +69,11 @@
 </template>
 
 <script setup lang="ts">
-import type { SteadyValues } from 'src/services/apiV2';
+import type { NodeQuality, SteadyValues } from 'src/services/apiV2';
 
 defineProps<{
   pressure: Record<string, number>;
+  quality?: Record<string, NodeQuality>;
   temperature?: Record<string, number>;
   energy?: Record<string, number>;
   modes?: SteadyValues['element_modes'];

@@ -10,6 +10,8 @@ use gazflow_core::{
         eos::{Eos, EosSpecification, Gerg2008, IdealGas, PseudoCritical},
     },
     network::SimulationConditions,
+    quality::QualityInput,
+    thermal::ThermalInput,
     options::{ModelOptions, SolverOptions},
     result::{EosEvaluation, ModelStamp, Solution, SolveError},
     steady::{self, SteadyConfig, SteadyResult},
@@ -45,6 +47,8 @@ struct IsothermalInput {
     eos: EosSpecification,
     max_cell_length_m: Option<f64>,
     velocity_warning_m_s: Option<f64>,
+    thermal: Option<ThermalInput>,
+    quality: Option<QualityInput>,
 }
 
 pub(super) struct Study {
@@ -55,6 +59,8 @@ pub(super) struct Study {
     pub(super) solver: SolverOptions,
     max_cell_length_m: Option<f64>,
     velocity_warning_m_s: Option<f64>,
+    pub(super) thermal: Option<ThermalInput>,
+    pub(super) quality: Option<QualityInput>,
 }
 
 #[derive(Serialize)]
@@ -72,14 +78,18 @@ enum Outcome {
     Diagnosed(SolveError),
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Copy, Serialize)]
 pub(super) struct Units {
     pressure: &'static str,
     pressure_basis: &'static str,
     mass_flow: &'static str,
     normal_volume_flow: &'static str,
     temperature: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    energy_flow: Option<&'static str>,
 }
+
+pub(super) const ENERGY_UNITS: Units = Units { energy_flow: Some("W"), ..UNITS };
 
 pub(super) const UNITS: Units = Units {
     pressure: "Pa",
@@ -87,6 +97,7 @@ pub(super) const UNITS: Units = Units {
     mass_flow: "kg/s",
     normal_volume_flow: "m3/s",
     temperature: "K",
+    energy_flow: None,
 };
 
 pub(super) async fn simulate(
@@ -103,7 +114,7 @@ pub(super) async fn simulate(
             "au moins une pression absolue doit être déclarée",
         ));
     }
-    let study = Study::new(request.study)?;
+    let study = Study::configured(request.study, false, true, true)?;
     let permit = Arc::clone(&state.simulation_slots)
         .acquire_owned()
         .await
@@ -115,7 +126,11 @@ pub(super) async fn simulate(
             study.model,
             study.solver,
             document.network_sha256.clone(),
-            fingerprint(&request.conditions)?,
+            if study.thermal.is_some() || study.quality.is_some() {
+                fingerprint(&(&request.conditions, &study.thermal, &study.quality))?
+            } else {
+                fingerprint(&request.conditions)?
+            },
             EosEvaluation::Direct,
         )
         .map_err(|error| {
@@ -138,9 +153,14 @@ impl SteadyResponse {
         run_id: String,
         result: std::result::Result<Solution<SteadyResult>, SolveError>,
     ) -> Self {
+        let units = if result.as_ref().is_ok_and(|value| value.stamp().model_options().quality) {
+            ENERGY_UNITS
+        } else {
+            UNITS
+        };
         Self {
             run_id,
-            units: UNITS,
+            units,
             outcome: match result {
                 Ok(solution) => Outcome::Converged(Box::new(solution)),
                 Err(diagnostic) => Outcome::Diagnosed(diagnostic),
@@ -151,10 +171,15 @@ impl SteadyResponse {
 
 impl Study {
     pub(super) fn new(input: StudyInput) -> Result<Self> {
-        Self::with_transient_options(input, false)
+        Self::configured(input, false, false, false)
     }
 
-    pub(super) fn with_transient_options(input: StudyInput, transient: bool) -> Result<Self> {
+    pub(super) fn configured(
+        input: StudyInput,
+        transient: bool,
+        allow_thermal: bool,
+        allow_quality: bool,
+    ) -> Result<Self> {
         match (
             input.preset,
             input.model_options,
@@ -176,6 +201,8 @@ impl Study {
                     solver: SolverOptions::default(),
                     max_cell_length_m: None,
                     velocity_warning_m_s: None,
+                    thermal: None,
+                    quality: None,
                 })
             }
             (None, Some(model), Some(solver), Some(closure)) => {
@@ -186,14 +213,25 @@ impl Study {
                     ));
                 }
                 for (field, enabled) in [
-                    ("thermal", model.thermal),
-                    ("quality", model.quality),
+                    ("thermal", !allow_thermal && model.thermal),
+                    ("quality", !allow_quality && model.quality),
                     ("convective_term", model.convective_term && !transient),
                 ] {
                     if enabled {
                         return Err(Problem::input(
                             format!("model_options.{field}"),
                             "option indisponible pour le stationnaire isotherme homogène",
+                        ));
+                    }
+                }
+                for (field, enabled, present) in [
+                    ("thermal", model.thermal, closure.thermal.is_some()),
+                    ("quality", model.quality, closure.quality.is_some()),
+                ] {
+                    if enabled != present {
+                        return Err(Problem::input(
+                            format!("closure.{field}"),
+                            "les données du modèle sont requises exactement lorsque l’option est active",
                         ));
                     }
                 }
@@ -216,6 +254,8 @@ impl Study {
                     solver,
                     max_cell_length_m: closure.max_cell_length_m,
                     velocity_warning_m_s: closure.velocity_warning_m_s,
+                    thermal: closure.thermal,
+                    quality: closure.quality,
                 })
             }
             _ => Err(Problem::input(
@@ -227,6 +267,8 @@ impl Study {
 
     pub(super) fn config<'a>(&'a self, eos: &'a (dyn Eos + Sync)) -> SteadyConfig<'a> {
         let mut config = SteadyConfig::new(eos, &self.composition, self.temperature);
+        config.thermal = self.thermal.as_ref();
+        config.quality = self.quality.as_ref();
         config.max_cell_length_m = self.max_cell_length_m;
         config.velocity_warning_m_s = self.velocity_warning_m_s;
         config

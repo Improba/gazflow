@@ -37,7 +37,7 @@
         </q-tab-panel>
         <q-tab-panel name="schema"><SchematicView /></q-tab-panel>
         <q-tab-panel name="results">
-          <HydraulicResultsV2 v-if="result" :pressure="result.pressure" :temperature="result.temperature"
+          <HydraulicResultsV2 v-if="result" :pressure="result.pressure" :temperature="result.temperature" :quality="result.quality"
             :energy="result.energy" :modes="result.modes" :stations="result.stations" />
           <div v-else>Aucune donnée hydraulique vérifiée pour cette exécution.</div>
         </q-tab-panel>
@@ -89,7 +89,7 @@ const result = computed(() => {
     const values = rendered.result.values;
     return {
       pressure: values.pressure_pa_abs, mass: values.mass_flow_kg_s, normal: values.normal_flow_m3_s,
-      temperature: values.temperature_k, energy: values.energy_flow_w,
+      temperature: values.temperature_k, energy: values.energy_flow_w, quality: values.quality?.node_properties,
       modes: values.element_modes, stations: values.compressor_stations,
     };
   }
@@ -97,7 +97,7 @@ const result = computed(() => {
     const step = rendered.result.accepted_steps.at(-1);
     if (step) return {
       pressure: step.pressure_pa_abs, mass: step.outlet_mass_flow_kg_s, normal: step.outlet_normal_flow_m3_s,
-      temperature: step.temperature_k, energy: step.outlet_energy_flow_w,
+      temperature: step.temperature_k, energy: step.outlet_energy_flow_w, quality: step.quality?.node_properties,
       modes: step.element_modes, stations: step.compressor_stations,
     };
   }

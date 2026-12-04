@@ -39,6 +39,8 @@
           <q-expansion-item label="Injections et commandes des organes" icon="tune">
             <q-input v-model="conditionsText" type="textarea" label="Conditions supplémentaires (JSON)"
               dark outlined :disable="busy" hint="Débits en kg/s et pressions absolues en Pa." />
+            <q-input v-model="modelText" type="textarea" label="Options explicites (JSON)" dark outlined
+              :disable="busy" hint="Pour la thermique ou la qualité, fournir model_options, solver_options et closure." />
           </q-expansion-item>
         </q-card-section>
         <q-card-actions>
@@ -57,7 +59,7 @@
       <q-card-section v-if="steady">
         <HydraulicResultsV2
           :pressure="steady.values.pressure_pa_abs" :temperature="steady.values.temperature_k"
-          :energy="steady.values.energy_flow_w" :modes="steady.values.element_modes"
+          :energy="steady.values.energy_flow_w" :quality="steady.values.quality?.node_properties" :modes="steady.values.element_modes"
           :stations="steady.values.compressor_stations" />
       </q-card-section>
       <q-card-section v-if="diagnostics.length">
@@ -101,6 +103,7 @@ const nominationId = ref<string>();
 const pressureNode = ref<string>();
 const pressureBar = ref<number>(60);
 const conditionsText = ref('{}');
+const modelText = ref('');
 const preset = ref('gaz_h');
 const multiplier = ref<number>(1);
 const result = ref<NovaResponse | SteadyResponse>();
@@ -181,9 +184,12 @@ async function runStudy() {
   try {
     if (studyKind.value === 'steady' && pressureNode.value) {
       const additional = JSON.parse(conditionsText.value) as Partial<SteadyRequest['conditions']>;
+      const model = modelText.value.trim()
+        ? JSON.parse(modelText.value) as Pick<SteadyRequest, 'model_options' | 'solver_options' | 'closure'>
+        : { preset: preset.value };
       result.value = await apiV2.simulateSteady({
+        ...model,
         network_id: networkId.value,
-        preset: preset.value,
         conditions: { ...additional, pressure_pa_abs: { ...additional.pressure_pa_abs, [pressureNode.value]: pressureBar.value * 1e5 } },
       });
     } else if (nominationId.value) {

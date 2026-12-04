@@ -20,6 +20,8 @@
               :disable="busy" hint="Par exemple mass_injection_kg_s et stations. Les soutirages sont négatifs." />
             <q-input v-model="profilesJson" type="textarea" label="Profils aux frontières (JSON)" dark outlined
               :disable="busy" hint="Indiquer pressure_pa_abs ou mass_injection_kg_s, avec des instants en secondes." />
+            <q-input v-model="modelJson" type="textarea" label="Modèle et recettes d’injection (JSON)"
+              dark outlined :disable="busy" hint="Avec la qualité, fournir model_options, solver_options et closure." />
           </q-expansion-item>
         </q-card-section>
         <q-card-actions>
@@ -40,7 +42,7 @@
           :step="1" dark label :label-value="`${step.time_s} s`" aria-label="Pas transitoire accepté" />
         <p>Temps {{ format(step.time_s) }} s · Stock {{ format(step.linepack_kg) }} kg</p>
         <HydraulicResultsV2 :pressure="step.pressure_pa_abs" :temperature="step.temperature_k"
-          :energy="step.outlet_energy_flow_w" :modes="step.element_modes" :stations="step.compressor_stations" />
+          :energy="step.outlet_energy_flow_w" :quality="step.quality?.node_properties" :modes="step.element_modes" :stations="step.compressor_stations" />
       </q-card-section>
       <q-card-actions v-if="terminal">
         <q-btn flat icon="download" label="Résultat JSON" @click="download(ticket.run_id)" />
@@ -68,6 +70,7 @@ const pressureBar = ref(60);
 const duration = ref(600);
 const initialJson = ref('{}');
 const profilesJson = ref('{}');
+const modelJson = ref('');
 const steps = ref<TransientStep[]>([]);
 const stepIndex = ref(0);
 const error = ref('');
@@ -129,9 +132,12 @@ async function run() {
   try {
     const conditions = parseObject<Partial<InitialConditions>>(initialJson.value, 'Les conditions initiales');
     const boundary_profiles = parseObject<TransientRequest['boundary_profiles']>(profilesJson.value, 'Le profil');
+    const model = modelJson.value.trim()
+      ? parseObject<Pick<TransientRequest, 'model_options' | 'solver_options' | 'closure' | 'injection_composition_knots'>>(modelJson.value, 'Les options')
+      : { preset: 'gaz_h' };
     const started = await apiV2.startTransient({
+      ...model,
       network_id: networkId.value,
-      preset: 'gaz_h',
       duration_s: duration.value,
       initial: {
         method: 'steady',

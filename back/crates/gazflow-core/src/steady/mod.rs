@@ -213,6 +213,11 @@ pub struct SteadyResult {
     pub quality: Option<crate::quality::QualityResult>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thermal: Option<crate::thermal::ThermalResult>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature_k: Option<BTreeMap<String, Temperature>>,
+    /// Signed gross heating power with the converged upstream composition.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub energy_flow_w: Option<BTreeMap<String, f64>>,
     pub element_modes: BTreeMap<String, crate::elements::active::ActiveMode>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub compressor_stations: BTreeMap<String, crate::elements::station::law::StationReport>,

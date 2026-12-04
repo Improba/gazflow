@@ -5,6 +5,7 @@ const client = axios.create({ baseURL: '/api/v2' });
 
 type Schema = components['schemas'];
 
+export type NodeQuality = Schema['NodeQuality'];
 export type SteadyValues = Schema['SteadyValues'];
 export type SteadyRequest = Schema['SteadyRequest'];
 export type SteadyResponse = Schema['SteadyResponse'];

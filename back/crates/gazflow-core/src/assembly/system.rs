@@ -1796,6 +1796,8 @@ impl<'a> System<'a> {
         Ok(SteadyResult {
             quality: None,
             thermal: None,
+            temperature_k: None,
+            energy_flow_w: None,
             closure,
             pressure_pa_abs,
             mass_flow_kg_s,
