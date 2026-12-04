@@ -130,3 +130,7 @@ Feasibility under the corrected 0.2.0 model remains unestablished. See [audit A-
 - Export edited network as GeoJSON/CSV from UI.
 - **NoVa feasibility**. Reassess the full `mild_618` nomination with a reference model using
   the corrected pipe law, and improve the local solver's robustness on transport cases.
+
+## Machines dans le noyau v2
+
+Les machines sont évaluées en régime établi. Le pompage et l'étouffement sont des limites du domaine, et la dynamique de démarrage et d'anti-pompage ne fait pas partie des essais. Le fonctionnement réduit du piston GasLib-582 et le sens de son couple maximal déclaré à zéro attendent une équation documentée. La [fiche piston](model/piston-gaslib.md) décrit les diagnostics rendus. Les essais électriques de la [fiche entraînements](model/04a-drives.md) utilisent des équipements synthétiques.

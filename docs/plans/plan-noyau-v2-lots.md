@@ -782,7 +782,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | L3 | validé en CI, prêt à relire | [#7](https://github.com/Improba/gazflow/pull/7) | 2026-12-04 | Réseau typé, lecteurs stricts, six jeux GasLib épinglés et pont `validation-case/v1`. |
 | L4 | en vérification | [#9](https://github.com/Improba/gazflow/pull/9) | 2026-12-04 | Dix cas analytiques, quatre réseaux de comparaison pandapipes, mille réseaux synthétiques de robustesse et [rapport de mutation](../science/validation/mutations/l4-pipe.md). Sur [GasLib-4197 passif](../science/validation/benchmarks/gaslib4197-passive/README.md), quatre itérations à froid et deux à chaud. Sur huit cœurs, 76,1 / 42,0 ms en GERG direct et 46,9 / 37,0 ms en table. Le scénario initial reste testé pour incompatibilité de pression. |
 | L5a | raccordement et essais de réseau en cours | [#10](https://github.com/Improba/gazflow/pull/10) | 2026-12-04 | Clapet, régulateur, Cv et Newton semi-lisse. |
-| L5b | thermodynamique testée, cartes et entraînements en cours | [#11](https://github.com/Improba/gazflow/pull/11) | 2026-12-04 | Point GasLib-11, modèle à l’aspiration et variante exacte par inversion de l’entropie et de l’enthalpie du GERG. |
+| L5b | machines et entraînements validés localement | [#11](https://github.com/Improba/gazflow/pull/11) | 2026-12-04 | Point GasLib-11, modèle à l’aspiration et variante exacte par inversion de l’entropie et de l’enthalpie du GERG. |
 | L5c | à faire | | | Station et commande réseau. |
 | L6 | à faire | | | |
 | L7 | à faire | | | |
