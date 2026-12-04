@@ -139,5 +139,44 @@ RAYON_NUM_THREADS=4 cargo bench --locked --offline -p gazflow-io --bench steady_
   --noplot --warm-up-time 0.1 --measurement-time 0.5 --sample-size 10
 ```
 
+| Réseau | GERG direct froid / chaud | GERG tabulé froid / chaud | Itérations froid / chaud |
+|---|---:|---:|---:|
+| GasLib-135 | 7,02 / 3,60 ms | 4,40 / 2,78 ms | 6 / 2 |
+| GasLib-582 | 13,30 / 8,93 ms | 8,35 / 6,38 ms | 5 / 2 |
+| GasLib-4197 | Non convergé à froid | Non convergé à froid | 9 à froid |
+
+Les deux temps froids en évaluation directe et tabulée sont sous les cibles de
+10 et 50 ms pour les scénarios mesurés. Pour GasLib-135 en GERG direct, la
+comparaison entre une et 32 mailles égales par conduite donne un écart maximal
+relatif de pression de `2,2364e-6` et un écart maximal absolu de débit de
+`2,6854e-4 kg/s` aux sorties de conduites. Le maillage à une maille conserve
+donc la précision requise dans ce scénario stationnaire isotherme.
+
+GasLib-4197 conserve son scénario synthétique complet. Sur la charge nominale,
+le résidu hydraulique maximal reste à `5,234e-4`, avec un bilan relatif
+inférieur à `7,2e-15`, dans les deux régimes. Newton stagne puis la continuation
+échoue. La cible de 300 ms pour une solution à froid reste ouverte.
+
+Le diagnostic séparé balaie des facteurs de demande 0, 0,01, 0,1, 0,25, 0,5 et 1.
+Le réseau complet échoue à tous ces points. La composante de `pipe_1708`, dont
+l'équation a le plus grand résidu global à pleine charge, comprend 886 nœuds
+et 905 liens. Isolée avec la même frontière et les mêmes soutirages, elle
+converge aux six points. À pleine charge les deux régimes donnent
+59,32 à 60,86 bar absolus en six itérations à froid.
+La composante de `resistor_20`, comprenant 776 nœuds et 826 liens, échoue à
+toutes les charges. À pleine charge, la pire équation est `resistor_19`,
+avec un résidu relatif de `1,385e-4`. Ces deux résistances sont sur un même
+cycle et ont une perte fixe de 0,5 bar. Le défaut d'initialisation lié à la
+sélection arbitraire du signe est couvert par une sentinelle. La faisabilité
+du scénario complet reste indéterminée. La loi GasLib impose la magnitude de
+la chute et le sens descendant du débit, avec deux signes admis à débit nul.
+[Équations de chute fixe, Tasseff et al.](https://www.osti.gov/servlets/purl/1896440#page=8)
+[Schéma GasLib](https://gaslib.zib.de/download/schemaDocumentation.pdf#page=150)
+
+Pour reproduire le diagnostic, ajouter `GAZFLOW_L4_STEADY_DIAGNOSTIC=4197`
+à l'environnement du banc dans Docker. Les valeurs `4197-pipe` et
+`4197-resistor` restreignent ce diagnostic à chacune des composantes.
+La commande de mesure normale garde le scénario complet.
+
 [Cas GasLib-135 réduit](../validation/cases/v4_pandapipes_gaslib135/README.md)
 [Procédure et cas du banc](../../../back/crates/gazflow-io/benches/steady_gaslib.rs)
