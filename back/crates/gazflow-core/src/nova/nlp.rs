@@ -24,7 +24,7 @@ pub enum Objective {
 }
 
 /// Settings of the deterministic local search.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize)]
 pub struct NlpOptions {
     pub objective: Objective,
     /// Number of starts, including the default simulation first.

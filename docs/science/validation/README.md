@@ -96,6 +96,8 @@ Pour les quatre cas V4 GasLib, la matrice indique les itérations réellement
 effectuées par le solveur sans état initial fourni. La CI exige au plus
 15 itérations à froid et vérifie aussi les tolérances de pression et de débit.
 
+Les [études de nomination](nominations/) publient les deux scénarios de démonstration, les comparaisons GasModels sur les nominations complètes et le verdict de recherche sur `mild_618`.
+
 La suite `nova_verify` couvre le débit de l’ancre, les bornes, la monotonie et les indisponibilités sur réseaux synthétiques. [Cas et interprétation](../model/08-nova.md)
 
 <!-- validation-matrix:start -->

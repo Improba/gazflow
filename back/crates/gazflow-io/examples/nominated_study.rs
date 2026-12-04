@@ -1,0 +1,205 @@
+//! Reproduce a full GasLib nomination with explicit research assumptions.
+use anyhow::{Context, Result, ensure};
+use gazflow_core::{
+    gas::{
+        composition::Preset,
+        eos::{Eos, Gerg2008, IdealGas},
+        table::{GasTable, GridAxis, TableSpec, TemperatureGrid},
+    },
+    network::{
+        Element, RegulationControl, SimulationConditions, StationControl,
+        regulation::ServiceControl,
+    },
+    nova::{
+        enumerate::{Alternative, Switch},
+        nlp::NlpOptions,
+        search::{StudyOptions, search},
+    },
+    options::{EosModel, FrictionLaw, ModelOptions},
+    units::{Pressure, Temperature},
+};
+use gazflow_io::{v2::gaslib, workspace};
+use serde::Deserialize;
+use serde_json::json;
+use std::{collections::BTreeMap, fs, path::PathBuf};
+
+#[derive(Deserialize)]
+struct Scenario {
+    network: String,
+    nomination: PathBuf,
+    anchor: String,
+    initial_pressure_pa_abs: Pressure,
+    normal_density_kg_m3: f64,
+    temperature_k: Temperature,
+    ideal_cp_over_cv: Option<f64>,
+    table_pressure_pa: Option<[f64; 2]>,
+    /// Station defaults refer to the operating commands published with the validation case.
+    commands: Option<PathBuf>,
+    #[serde(default)]
+    stopped_or_active: bool,
+    #[serde(default)]
+    regulator_pressure_pa_abs: Option<Pressure>,
+    starts: u32,
+    iterations: u32,
+    seed: u64,
+    configuration_budget: usize,
+}
+
+fn main() -> Result<()> {
+    let mut args = std::env::args().skip(1);
+    let path = args
+        .next()
+        .context("usage: nominated_study STUDY.json [--anchor NODE]")?;
+    let mut study: Scenario = serde_json::from_slice(&fs::read(path)?)?;
+    if let Some(flag) = args.next() {
+        ensure!(flag == "--anchor", "expected --anchor NODE");
+        study.anchor = args.next().context("missing anchor identifier")?;
+        ensure!(args.next().is_none(), "unexpected arguments");
+    }
+    let data = workspace::data_dir();
+    let dir = workspace::docs_dir().join("science/validation");
+    let source = gaslib::load_network(
+        &data.join(format!("{}.net", study.network)),
+        Some(&data.join(format!("{}.cs", study.network))),
+    )?;
+    // Scenario paths are relative to the repository, including the two shared frontend fixtures.
+    let nomination = gaslib::load_nomination(
+        &workspace::docs_dir().join("..").join(&study.nomination),
+        &source.network,
+    )?;
+    let densities = gaslib::FlowDensities {
+        common_kg_m3: Some(study.normal_density_kg_m3),
+        ..Default::default()
+    };
+    let raw_network = source.to_mass_flow_network(&densities)?;
+    let (network, nominated) = nomination.to_nova_study(&raw_network, &densities, &study.anchor)?;
+    let mut defaults = SimulationConditions::default();
+    if let Some(path) = &study.commands {
+        let v: serde_json::Value = serde_json::from_slice(&fs::read(dir.join(path))?)?;
+        defaults =
+            serde_json::from_value(v.get("conditions").context("missing conditions")?.clone())?;
+    }
+    defaults.pressure_pa_abs = [(study.anchor.clone(), study.initial_pressure_pa_abs)].into();
+    defaults.mass_injection_kg_s.clear();
+    for (id, rate) in nomination.to_mass_flows(&network, &densities)? {
+        if id != study.anchor {
+            defaults.mass_injection_kg_s.insert(
+                id,
+                rate.fixed_kg_s
+                    .context("this fixture requires a fixed nominated rate")?,
+            );
+        }
+    }
+    let mut groups = BTreeMap::new();
+    for e in &network.elements {
+        match e {
+            Element::CompressorStation { link, limits, .. } => {
+                if !defaults.stations.contains_key(&link.id) {
+                    ensure!(
+                        limits.internal_bypass_required == Some(true),
+                        "{} has no explicitly declared bypass or service command",
+                        link.id
+                    );
+                    defaults
+                        .stations
+                        .insert(link.id.clone(), StationControl::ForcedBypass);
+                }
+                if study.stopped_or_active {
+                    let active = defaults.stations[&link.id].clone();
+                    groups.insert(
+                        link.id.clone(),
+                        [("stopped", StationControl::Stopped), ("default", active)]
+                            .into_iter()
+                            .map(|(id, command)| Alternative {
+                                id: id.into(),
+                                switches: [(
+                                    link.id.clone(),
+                                    Switch::Station {
+                                        command,
+                                        bypass_direction: None,
+                                    },
+                                )]
+                                .into(),
+                            })
+                            .collect(),
+                    );
+                }
+            }
+            Element::Regulator { link, limits, .. }
+                if !defaults.regulation.contains_key(&link.id) =>
+            {
+                let cmd = if limits.internal_bypass_required == Some(true) {
+                    RegulationControl::ForcedBypass
+                } else {
+                    RegulationControl::InService(ServiceControl {
+                        pressure_setpoint_pa_abs: Some(
+                            study
+                                .regulator_pressure_pa_abs
+                                .context("missing regulator command")?,
+                        ),
+                        ..Default::default()
+                    })
+                };
+                defaults.regulation.insert(link.id.clone(), cmd);
+            }
+            _ => {}
+        }
+    }
+    let mix = Preset::GazH.composition();
+    let ideal;
+    let (eos, model): (&(dyn Eos + Sync), EosModel) = if let Some(gamma) = study.ideal_cp_over_cv {
+        ensure!(
+            gamma > 1.0 && study.table_pressure_pa.is_none(),
+            "invalid ideal gas options"
+        );
+        // GasLib normal-state convention; gas-specific R in the matched GasModels WP closure.
+        let r = 101325.0 / (273.15 * study.normal_density_kg_m3);
+        ideal = IdealGas::with_specific_gas_constant(gamma * r / (gamma - 1.), r)?;
+        (&ideal, EosModel::IdealGas)
+    } else {
+        (&Gerg2008, EosModel::Gerg2008)
+    };
+    let mut config = gazflow_core::steady::SteadyConfig::new(eos, &mix, study.temperature_k);
+    let table;
+    if let Some([low, high]) = study.table_pressure_pa {
+        table = GasTable::build(
+            &Gerg2008,
+            &TableSpec {
+                pressure: GridAxis::new(low, high, 121)?,
+                temperature: TemperatureGrid::Thermal(GridAxis::new(240., 500., 41)?),
+                sources: vec![mix],
+                simplex_degree: 0,
+            },
+        )?;
+        config.table = Some((&table, &[1.]));
+    }
+    let opts = StudyOptions {
+        hydraulic: &config,
+        model: ModelOptions {
+            eos: model,
+            friction: if model == EosModel::IdealGas {
+                FrictionLaw::Nikuradse
+            } else {
+                FrictionLaw::ColebrookWhite
+            },
+            ..Default::default()
+        },
+        solver: Default::default(),
+        optimizer: NlpOptions {
+            starts: study.starts,
+            max_iterations: study.iterations,
+            seed: study.seed,
+            ..Default::default()
+        },
+        alternatives: &groups,
+        configuration_budget: study.configuration_budget,
+    };
+    let report = search(&network, &nominated, &defaults, &opts)?;
+    println!(
+        "{}",
+        serde_json::to_string(
+            &json!({"nomination":nomination.id,"anchor":study.anchor,"report":report})
+        )?
+    );
+    Ok(())
+}

@@ -293,7 +293,7 @@ fn passing_check_valve_has_a_relaxed_nlp_path_and_an_exact_replay() {
     let spec = TableSpec {
         pressure: GridAxis::new(3e6,5e6,41).unwrap(),
         temperature: TemperatureGrid::Isothermal(temperature),
-        sources: vec![composition.clone()],
+        sources: vec![composition],
         simplex_degree: 0,
     };
     let table = GasTable::build(&Gerg2008,&spec).unwrap();
