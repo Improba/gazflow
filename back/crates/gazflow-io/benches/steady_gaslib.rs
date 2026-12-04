@@ -77,6 +77,21 @@ fn run(c: &mut Criterion) {
         diagnose_4197(&composition, temperature, &table, &fractions, anchor_link);
         return;
     }
+    if let Ok(case) = std::env::var("GAZFLOW_L6_TRANSIENT_CASE") {
+        let cases = ["GasLib-135", "GasLib-582", "GasLib-4197"];
+        assert!(
+            case == "all" || cases.contains(&case.as_str()),
+            "unknown transient benchmark: {case}"
+        );
+        let mut complete = true;
+        for name in cases {
+            if case == "all" || case == name {
+                complete &= transient_probe(name, &composition, temperature, &table, &fractions);
+            }
+        }
+        assert!(complete, "at least one transient benchmark failed");
+        return;
+    }
     for name in ["GasLib-135", "GasLib-582", "GasLib-4197"] {
         let bounded =
             (name == "GasLib-4197").then(|| gaslib4197::Case::load(&workspace::data_dir()));
@@ -401,3 +416,108 @@ fn mesh_comparison(
 
 criterion_group!(benches, run);
 criterion_main!(benches);
+
+fn transient_probe(
+    name: &str,
+    composition: &Composition,
+    temperature: Temperature,
+    table: &GasTable,
+    fractions: &[f64],
+) -> bool {
+    use gazflow_core::{
+        options::{Integrator, StepControl},
+        transient::{
+            BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state, simulate,
+        },
+    };
+    let (network, conditions) = if name == "GasLib-4197" {
+        let case = gaslib4197::Case::load(&workspace::data_dir());
+        (case.network, case.conditions)
+    } else {
+        pressure_case(name)
+    };
+    let mut hydraulic = SteadyConfig::new(&Gerg2008, composition, temperature);
+    hydraulic.assembly = AssemblyMode::Parallel;
+    hydraulic.table = Some((table, fractions));
+    hydraulic.max_cell_length_m = Some(10_000.0);
+    let config = TransientConfig::new(hydraulic);
+    let stationary = solve(
+        &network,
+        &conditions,
+        &config.hydraulic,
+        None,
+        stamp(&network, &conditions, table.evaluation()),
+    )
+    .unwrap_or_else(|error| panic!("{name} stationary setup: {error}"));
+    let initial = initial_state(&network, &config, &stationary).unwrap();
+    let mut perturbed = conditions.clone();
+    for injection in perturbed.mass_injection_kg_s.values_mut() {
+        *injection = MassFlow::from_kg_per_second(injection.kg_per_second() * 1.0001).unwrap();
+    }
+    let duration = 86_400.0;
+    let schedule = BoundarySchedule::new(vec![
+        BoundaryKnot {
+            time_s: 0.0,
+            conditions: conditions.clone(),
+            transition: Transition::Hold,
+        },
+        BoundaryKnot {
+            time_s: duration / 2.0,
+            conditions: perturbed,
+            transition: Transition::Linear,
+        },
+        BoundaryKnot {
+            time_s: duration,
+            conditions,
+            transition: Transition::Linear,
+        },
+    ])
+    .unwrap();
+    let model = ModelStamp::new(
+        ModelOptions::default(),
+        SolverOptions {
+            integrator: Integrator::TrBdf2,
+            step_control: StepControl {
+                min_seconds: 60.0,
+                max_seconds: 300.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+        Fingerprint::from_bytes(&serde_json::to_vec(&schedule).unwrap()),
+        table.evaluation(),
+    )
+    .unwrap();
+    let t0 = std::time::Instant::now();
+    let series = match simulate(&network, &schedule, &config, &initial, duration, model) {
+        Ok(series) => series,
+        Err(error) => {
+            eprintln!(
+                "{name}: failed after {:.6} s, {error:?}",
+                t0.elapsed().as_secs_f64()
+            );
+            return false;
+        }
+    };
+    let elapsed = t0.elapsed().as_secs_f64();
+    let numeric: u64 = series
+        .samples
+        .iter()
+        .map(|sample| u64::from(sample.values.numeric_factorizations))
+        .sum();
+    let last = &series.samples.last().unwrap().values.state;
+    let cells: usize = last.pipes.values().map(|points| points.len() - 1).sum();
+    let max_error = series
+        .samples
+        .iter()
+        .filter_map(|sample| sample.normalized_error)
+        .fold(0.0, f64::max);
+    eprintln!(
+        "{name}: {cells} cells, {elapsed:.6} s, {} accepted, {} rejected, {numeric} numeric, max error {max_error:.6e}, cumulative mass {:.6e} kg",
+        series.samples.len(),
+        series.rejected_steps,
+        last.cumulative_balance_error_kg
+    );
+    true
+}

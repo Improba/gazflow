@@ -522,6 +522,33 @@ impl GasTable {
         })
     }
 
+    /// The interpolated density and its pressure derivatives, without evaluating caloric fields.
+    pub(crate) fn density_at_pressure<R: Real>(
+        &self,
+        pressure: R,
+        temperature: Temperature,
+        source_fractions: &[f64],
+    ) -> Result<R, TableError> {
+        let p = Pressure::from_pascals(pressure.value()).map_err(|_| TableError::InvalidState)?;
+        let weights = self.check_point(temperature, source_fractions)?;
+        let (p, t) = (p.pascals(), temperature.kelvin());
+        let local = self.local.is_some() || self.local_thermal.is_some();
+        let hydraulic = (local || R::DERIVATIVE_ORDER > 0)
+            .then(|| self.interpolate_hydraulics(p, t, weights, [1])[0]);
+        let density = if local {
+            hydraulic.expect("local table density").0
+        } else {
+            self.interpolate_values(p, t, weights, [1])[0]
+        };
+        if !density.is_finite() || density <= 0.0 {
+            return Err(TableError::InvalidState);
+        }
+        Ok(hydraulic.map_or_else(
+            || R::from_f64(density),
+            |(_, slope)| pressure.map_unary(density, slope.pressure, slope.pressure_pressure),
+        ))
+    }
+
     /// Density, isentropic exponent and enthalpy with derivatives of this interpolant.
     pub(crate) fn station_properties<R: Real>(
         &self, pressure: R, temperature: R, source_fractions: &[f64],
@@ -1352,6 +1379,31 @@ mod derivative_kernel_tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn hydraulic_density_preserves_the_full_tabulated_state_and_its_pressure_derivatives() {
+        let t = Temperature::from_kelvin(288.15).unwrap();
+        let spec = TableSpec {
+            pressure: GridAxis::new(1e5, 1e7, 11).unwrap(),
+            temperature: TemperatureGrid::Isothermal(t),
+            sources: vec![Composition::pure(Component::Methane)],
+            simplex_degree: 0,
+        };
+        let table = GasTable::build(&Gerg2008, &spec).unwrap();
+        for p in [1e5, 2.08e6, 3.456e6, 1e7] {
+            let full = table
+                .evaluate(Pressure::from_pascals(p).unwrap(), t, &[1.0])
+                .unwrap();
+            let value = table.density_at_pressure(p, t, &[1.0]).unwrap();
+            let actual = table
+                .density_at_pressure(Dual2::<1>::variable(p, 0), t, &[1.0])
+                .unwrap();
+            assert_eq!(actual.value(), full.values.density_kg_m3);
+            assert_eq!(value, full.values.density_kg_m3);
+            assert_eq!(actual.gradient()[0], full.density.pressure);
+            assert_eq!(actual.hessian()[0][0], full.density.pressure_pressure);
         }
     }
 
