@@ -95,6 +95,11 @@ impl GridAxis {
         Err(TableError::InvalidAxis)
     }
 
+    /// Endpoints of the calibrated interpolation domain, in the axis units.
+    pub fn endpoints(self) -> [f64; 2] {
+        [self.low, self.high]
+    }
+
     fn width(self) -> f64 {
         (self.high - self.low) / (self.nodes - 1) as f64
     }
@@ -332,7 +337,7 @@ impl GasTable {
     }
 
     /// Validated gas composition that the table evaluates at these source fractions.
-    pub(crate) fn composition_at(
+    pub fn composition_at(
         &self,
         temperature: Temperature,
         source_fractions: &[f64],

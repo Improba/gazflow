@@ -43,6 +43,8 @@ pub struct IsothermalGas<'a, E: Eos + ?Sized> {
     viscosity: ViscosityModel,
     constant_viscosity_pa_s: Option<f64>,
     pub(super) table: Option<(&'a GasTable, &'a [f64])>,
+    #[cfg(feature = "nlp-ipopt")]
+    calibrated_domain_only: bool,
 }
 
 impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
@@ -55,6 +57,8 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             viscosity: ViscosityModel::from_composition(composition),
             constant_viscosity_pa_s: None,
             table: None,
+            #[cfg(feature = "nlp-ipopt")]
+            calibrated_domain_only: false,
         }
     }
 
@@ -92,8 +96,44 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
         Ok(self)
     }
 
+    #[cfg(feature = "nlp-ipopt")]
+    pub(crate) fn calibrated_domain_only(mut self) -> Self {
+        self.calibrated_domain_only = true;
+        self
+    }
+
+    pub(super) fn check_calibrated_domain(
+        &self,
+        pressure: f64,
+        temperature: f64,
+    ) -> Result<(), ElementError> {
+        #[cfg(feature = "nlp-ipopt")]
+        if self.calibrated_domain_only
+            && let Some((table, _)) = self.table
+        {
+            use crate::gas::table::TemperatureGrid;
+            let specification = table.specification();
+            let [p_min, p_max] = specification.pressure.endpoints();
+            let valid_temperature = match specification.temperature {
+                TemperatureGrid::Isothermal(t) => (temperature - t.kelvin()).abs() <= 1e-8,
+                TemperatureGrid::Thermal(axis) => {
+                    let [min, max] = axis.endpoints();
+                    (min..=max).contains(&temperature)
+                }
+            };
+            if !(p_min..=p_max).contains(&pressure) || !valid_temperature {
+                return Err(ElementError::InvalidParameter(
+                    "trial outside the calibrated EOS interpolant",
+                ));
+            }
+        }
+        let _ = (pressure, temperature);
+        Ok(())
+    }
+
     pub(crate) fn density<R: Real>(&self, pressure: R) -> Result<(R, EosValues), ElementError> {
         let p = absolute_pressure(pressure.value())?;
+        self.check_calibrated_domain(p.pascals(), self.temperature.kelvin())?;
         if let Some((table, fractions)) = self.table {
             let point = table.evaluate(p, self.temperature, fractions)?;
             let rho = pressure.map_unary(
@@ -104,6 +144,21 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             return Ok((rho, point.values));
         }
         let state = self.eos.evaluate(p, self.temperature, self.composition)?;
+        if self
+            .eos
+            .specification()
+            .and_then(|spec| spec.ideal_parameters(self.composition))
+            .is_some()
+        {
+            return Ok((
+                pressure.map_unary(
+                    state.values.density_kg_m3,
+                    state.density_gradient.pressure,
+                    0.0,
+                ),
+                state.values,
+            ));
+        }
         let rho = pressure.try_map_unary_with_curvature(
             state.values.density_kg_m3,
             state.density_gradient.pressure,
@@ -141,6 +196,13 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
                     self.temperature,
                     fractions,
                 )?
+            } else if self
+                .eos
+                .specification()
+                .and_then(|spec| spec.ideal_parameters(self.composition))
+                .is_some()
+            {
+                [ratio, 0.0, 0.0]
             } else {
                 // The direct EOS exposes density and Z gradients but no caloric gradient.
                 // Differentiate the same EOS at fixed temperature and composition.

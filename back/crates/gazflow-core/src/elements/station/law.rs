@@ -611,6 +611,15 @@ impl<R: Real> Worked<'_, R> {
     }
 }
 
+#[cfg(feature = "nlp-ipopt")]
+pub(crate) struct CompressionDomain<R> {
+    pub equations: Vec<R>,
+    pub margins: Vec<(StationEquation, R)>,
+    pub balance: StationBalance<R>,
+    pub mechanical_power_w: R,
+    pub recycle: Option<(R, R)>,
+}
+
 impl StationLaw {
     /// Evaluates all normalized equations against local variables expressed in SI.
     pub fn evaluate<R: Real, E: Eos + ?Sized>(
@@ -622,6 +631,66 @@ impl StationLaw {
         residuals: &mut [R],
     ) -> Result<StationBalance<R>, StationError> {
         Ok(self.work(ports, local, gas, method, residuals)?.balance)
+    }
+
+    /// Reuses the compression equations and envelope with the operating mode fixed and
+    /// the command row omitted. The replay derives its discharge setpoint from the candidate.
+    #[cfg(feature = "nlp-ipopt")]
+    pub(crate) fn compression_domain<R: Real, E: Eos + ?Sized>(
+        &self,
+        ports: StationPorts<R>,
+        local: &[R],
+        gas: &IsothermalGas<'_, E>,
+    ) -> Result<CompressionDomain<R>, StationError> {
+        let PreparedMode::Service(service) = &self.mode else {
+            return Err(StationError::Invalid(
+                "NLP compression requires an in-service configuration",
+            ));
+        };
+        if local.len() != self.unknowns.len()
+            || !positive(ports.p_in_pa_abs.value())
+            || !positive(ports.p_out_pa_abs.value())
+            || !ports.m_in_kg_s.value().is_finite()
+            || local.iter().any(|q| !q.value().is_finite())
+        {
+            return Err(StationError::Invalid("NLP station port or internal state"));
+        }
+        let zero = R::from_f64(0.);
+        let mut rows = vec![zero; 1 + local.len()];
+        let point = self.compress(service, ports, local, gas, NcpMethod::Min, &mut rows)?;
+        let mechanical_power_w = point
+            .drives
+            .iter()
+            .fold(zero, |sum, drive| sum + drive.shaft_power_w);
+        let mut equations = rows[1..].to_vec();
+        let recycle = if let Some((q, _)) = service.layout.recycle {
+            equations.remove(q);
+            let lower = point
+                .margins
+                .iter()
+                .copied()
+                .filter(|m| m.role == Role::MachineLower)
+                .map(Margin::normalized)
+                .reduce(Real::min)
+                .ok_or(StationError::Invalid(
+                    "recycle without a lower machine limit",
+                ))?;
+            Some((local[q] / R::from_f64(self.scales.flow), lower))
+        } else {
+            None
+        };
+        Ok(CompressionDomain {
+            equations,
+            margins: point
+                .margins
+                .into_iter()
+                .skip(1)
+                .map(|m| (m.equation, m.normalized()))
+                .collect(),
+            balance: point.balance,
+            mechanical_power_w,
+            recycle,
+        })
     }
 
     /// The primal report lists the active command, tied limits and violated physical margins.

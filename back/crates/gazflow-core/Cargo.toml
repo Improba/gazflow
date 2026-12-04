@@ -5,7 +5,11 @@ edition = "2024"
 rust-version = "1.88"
 license-file = "../../../LICENSE"
 
+[features]
+nlp-ipopt = ["dep:serde_json"]
+
 [dependencies]
+serde_json = { version = "1", optional = true }
 aga8 = "0.6.1"
 dyn-stack = "0.13"
 faer = "0.22.6"

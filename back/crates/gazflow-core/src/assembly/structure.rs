@@ -139,6 +139,22 @@ pub fn build(
     n: &Network,
     conditions: &SimulationConditions,
 ) -> Result<PassiveStructure, StructureError> {
+    build_with_modes(n, conditions, false)
+}
+
+#[cfg(feature = "nlp-ipopt")]
+pub(crate) fn build_for_optimization(
+    network: &Network,
+    conditions: &SimulationConditions,
+) -> Result<PassiveStructure, StructureError> {
+    build_with_modes(network, conditions, true)
+}
+
+fn build_with_modes(
+    n: &Network,
+    conditions: &SimulationConditions,
+    adjustable_controls: bool,
+) -> Result<PassiveStructure, StructureError> {
     let c = with_forced_closures(conditions);
     n.validate_simulation(&c)?;
     let count = n.nodes.len();
@@ -244,7 +260,8 @@ pub fn build(
         let id = &link.id;
         let command = c.stations.get(id);
         let suction = fixed_pressure_pa.get(&from_group).copied();
-        let below_suction = matches!(command, Some(StationControl::InService(service))
+        let below_suction = !adjustable_controls
+            && matches!(command, Some(StationControl::InService(service))
             if suction.is_some_and(|p| outlet_setpoint_below_suction(&service.setpoint, p)));
         let has_bypass = limits.internal_bypass_required == Some(true);
         let bypass =
@@ -304,7 +321,9 @@ pub fn build(
         tree,
         anchor,
     };
-    structure.check_free_parallel_sharing(n, &c)?;
+    if !adjustable_controls {
+        structure.check_free_parallel_sharing(n, &c)?;
+    }
     Ok(structure)
 }
 
