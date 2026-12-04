@@ -17,3 +17,7 @@ Le méthane pur à 25 bar absolus et 300 K a une masse volumique de 16,773631547
 Le C++ NIST conserve des puissances de température entre deux appels consécutifs lorsque les températures diffèrent d’au plus 1e-7 K. Sur la bissection de cet essai, réutiliser ce cache modifie la hauteur de 0,00000373 J/kg. Le calcul de référence appelle SetupGERG pour chaque observation indépendante. Le seuil de comparaison de 0,000001 J/kg reste identique après cette correction. [Code NIST GERG2008](https://github.com/usnistgov/AGA8/blob/3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce/AGA8CODE/C/GERG2008.cpp)
 
 Les [commandes et bilans de station](04-station-control.md) définissent les modes et les marges attendus pour la composition des machines.
+
+La [carte du turbocompresseur](turbo-gaslib.md) détaille les polynômes et les marges. La [fiche du piston](piston-gaslib.md) précise les domaines de couple et de taux vérifiables avec le catalogue.
+
+Les [entraînements et le carburant](04a-drives.md) documentent la puissance et la consommation, avec les mesures GasLib-4197 et 582.

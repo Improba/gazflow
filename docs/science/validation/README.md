@@ -63,6 +63,9 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 |---|---|---|
 | T_CS2_M4 à 5 200 tr/min et 4 m³/s | Coefficients GasLib-11 et état de méthane NIST à 25 bar et 300 K | 3,131082 MW à l'arbre et 322,6620 K en fermeture à l'aspiration. [Calcul indépendant](../model/04-stations.md) |
 | Même point, variante isentropique GERG | C++ NIST à la pression de refoulement, inversion d'entropie et d'enthalpie | 39 219,20530 J/kg et 322,06886 K. [Test](../../../back/crates/gazflow-core/tests/machine_thermo.rs) |
+| Carte turbo et enveloppe | Polynômes GasLib-11 à 5 200 tr/min, interpolation entre deux vitesses mesurées | 39,22017056 kJ/kg, rendement 0,84043116736. [Carte et marges](../model/turbo-gaslib.md) |
+| Piston nominal | Cylindrée, vitesse, couple et taux, enregistrement GasLib-582 | Quatre cas, dont dérivées et limites dont la convention reste ouverte. [Piston](../model/piston-gaslib.md) |
+| Entraînements et carburant | Mesures du moteur gaz GasLib-582 et 16 points de turbine GasLib-4197 | Écart maximal de puissance de 0,865 kW sur la turbine. Essais électriques synthétiques et contrôle d'import à neuf coefficients. [Entraînements](../model/04a-drives.md) |
 
 ## Comparaisons des cas neutres
 

@@ -263,10 +263,22 @@ fn drive(tag: &Tag) -> Result<Drive, ImportError> {
             DriveKind::GasDrivenMotor,
             coefficients::<3>(id, tag, "power_fun_coeff_")?.map(Vec::from),
         ),
-        "electricMotor" => (
-            DriveKind::ElectricMotor,
-            coefficients::<3>(id, tag, "power_fun_coeff_")?.map(Vec::from),
-        ),
+        "electricMotor" => {
+            const PREFIX: &str = "power_fun_coeff_";
+            let temperature_dependent = tag.children.iter().any(|field| {
+                field
+                    .name
+                    .strip_prefix(PREFIX)
+                    .and_then(|index| index.parse::<u8>().ok())
+                    .is_some_and(|index| (4..=9).contains(&index))
+            });
+            let power = if temperature_dependent {
+                coefficients::<9>(id, tag, PREFIX)?.map(Vec::from)
+            } else {
+                coefficients::<3>(id, tag, PREFIX)?.map(Vec::from)
+            };
+            (DriveKind::ElectricMotor, power)
+        }
         _ => {
             return Err(ImportError::new(
                 id,
@@ -416,4 +428,34 @@ fn positive_integer(id: &str, tag: &Tag, field: &str) -> Result<usize, ImportErr
         .ok()
         .filter(|count| *count > 0)
         .ok_or_else(|| ImportError::new(id, field, "expected positive integer"))
+}
+
+#[cfg(test)]
+mod drive_tests {
+    use super::*;
+
+    fn electric_motor(count: u32) -> Tag {
+        let fields = (1..=count)
+            .map(|index| format!("<power_fun_coeff_{index} value=\"{index}\"/>"))
+            .collect::<String>();
+        let xml = format!("<electricMotor id=\"E\">{fields}</electricMotor>");
+        xml::parse(&xml, "electricMotor").unwrap()
+    }
+
+    #[test]
+    fn electric_motor_preserves_both_complete_power_fits_in_catalogue_order() {
+        for count in [3, 9] {
+            let item = drive(&electric_motor(count)).unwrap();
+            assert_eq!(item.kind, DriveKind::ElectricMotor);
+            let expected: Vec<_> = (1..=count).map(f64::from).collect();
+            assert_eq!(item.max_power_coefficients, Some(expected));
+        }
+    }
+
+    #[test]
+    fn electric_motor_rejects_an_incomplete_biquadratic_fit() {
+        let failure = drive(&electric_motor(5)).unwrap_err();
+        assert_eq!(failure.object, "E");
+        assert!(failure.to_string().contains("power_fun_coeff_"));
+    }
 }

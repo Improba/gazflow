@@ -1,4 +1,5 @@
 //! Machine thermodynamics and compressor-station characteristics.
+pub mod drive;
 pub mod piston;
 pub mod state;
 pub mod thermo;
