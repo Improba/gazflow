@@ -33,7 +33,9 @@ pub enum EosEvaluation {
     PressureTable,
     PressureTemperatureTable,
     CompositionTable,
-    /// Local 64×64 CH₄/H₂/N₂ spline at fixed temperature with 120 pressure cells.
+    /// Local binary spline at fixed temperature with 96 fraction and 120 pressure cells.
+    LocalBinaryIsothermalTable,
+    /// Local ternary spline at fixed temperature with 120 pressure cells and 64×64 or 96×96 fraction cells.
     LocalTernaryIsothermalTable,
 }
 

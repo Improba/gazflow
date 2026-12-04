@@ -44,8 +44,9 @@ Le [protocole historique](../validation.md) décrit les seuils de non-régressio
 | [Viscosité des mélanges H₂/CH₄](cases/viscosity-owuna/README.md) | V2 | 15 mesures de viscosimètre capillaire, Owuna et al. (2024) | Incertitude élargie et dispersion de la corrélation, écart maximal 4,04 % | `gas_transport::viscosity_matches_independent_capillary_measurements` |
 | Tables pression, pression-température et simplexe | V2, différentiel | GERG évalué directement sur des grilles fines indépendantes | `1e-6` relatif sur Z. Écarts maximaux `3,46e-10`, `1,29e-8`, `4,59e-8` | `gas_tables` |
 | Spline locale ternaire isotherme | V2, différentiel | GERG évalué directement sur 27 541 sondes à chacune de huit isothermes du ternaire CH₄/H₂/N₂ | `1e-6` relatif sur Z, écart maximal `8,406e-7`. Raccords, dérivées en bord et hors nœud vérifiés | `local_gas_table` et exemple `simplex_local_validation -- --api` |
+| Splines locales pour recettes isothermes générales | V2, différentiel | GERG évalué sur gaz H/H₂ et gaz H/H₂/gaz B à 250, 288,15 et 350 K | Z relatif, maxima de calibration `4,75e-7` et `4,87e-7`, contrôlés sur une seconde grille. Refus CO₂/H₂ à 250 et 288,15 K | `local_isothermal_sources`, exemple `local_source_validation` |
 | [Propriétés calorifiques](../model/calorific-iso6976.md) | V2 | Classeur de l'annexe D d'ISO 6976:2016, trois recettes | `2e-12` relatif au calcul du classeur, seuil satisfait | `calorific::annex_d_dry_and_wet_gases` |
-| [Coût de GERG direct et tabulé](../model/01-gas.md#coût-dévaluation) | TP | Criterion, GERG direct à 1, 5 ou 21 constituants et quatre régimes tabulés | Z avec gradient et Hessien à 0,111 / 0,088 / 1,236 / 0,140 µs pour une cible de 0,2 µs, écart restant sur Bernstein | `cargo bench -p gazflow-core --bench gas_eos` |
+| [Coût de GERG direct et tabulé](../model/01-gas.md#coût-dévaluation) | TP | Criterion, GERG direct à 1, 5 ou 21 constituants et six configurations tabulées | Z avec gradient et Hessien à 0,111 / 0,088 / 1,236 / 0,130 / 0,058 / 0,123 µs pour une cible de 0,2 µs, écart restant sur Bernstein | `cargo bench -p gazflow-core --bench gas_eos` |
 
 ## Thermodynamique des machines L5b
 
