@@ -16,6 +16,8 @@ pub enum PipeFriction {
     Dynamic(FrictionLaw),
     /// Fixed Darcy factor for closed-form verification and reproduction of published cases.
     Constant(f64),
+    /// Explicit inviscid limit for acoustic and analytical reference cases.
+    Frictionless,
     /// pandapipes 0.12.0 gas comparison law: laminar term plus fully rough term.
     PandapipesNikuradse,
 }
@@ -85,6 +87,7 @@ pub(super) fn darcy_mass_weight_with_roughness<R: Real>(
         return Err(FrictionError::InvalidWeight);
     }
     let weight = match law {
+        PipeFriction::Frictionless => R::from_f64(0.0),
         PipeFriction::Constant(lambda) => {
             if !lambda.is_finite() || lambda <= 0.0 {
                 return Err(FrictionError::InvalidParameter("constant Darcy factor"));

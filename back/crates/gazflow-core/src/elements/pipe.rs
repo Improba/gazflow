@@ -183,6 +183,22 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
         Ok((rho, state.values))
     }
 
+    pub(crate) fn density_only<R: Real>(&self, pressure: R) -> Result<R, ElementError> {
+        if let Some((table, fractions)) = self.table {
+            return Ok(table.density_at_pressure(pressure, self.temperature, fractions)?);
+        }
+        Ok(self.density(pressure)?.0)
+    }
+
+    pub(crate) fn ideal_isothermal_coefficient(&self) -> Option<f64> {
+        if self.table.is_some() {
+            return None;
+        }
+        self.eos
+            .specification()?
+            .ideal_isothermal_coefficient(self.temperature, self.composition)
+    }
+
     /// Mass density and the caloric heat-capacity ratio at one valve port.
     pub(crate) fn cv_port<R: Real>(
         &self,
@@ -278,12 +294,19 @@ pub struct PipeDiagnostics {
     pub density_kg_m3: f64,
     pub viscosity_pa_s: f64,
     pub reynolds: f64,
-    /// Effective Darcy factor, including efficiency. A singular zero-flow value is absent.
+    /// Effective Darcy factor, including efficiency. The dynamic factor is absent at zero
+    /// flow or when its near-zero divergence exceeds the finite f64 range.
     pub darcy_factor: Option<f64>,
     /// Velocity with the sign of the mass flow in the chosen orientation.
     pub velocity_m_s: f64,
     /// Magnitude of velocity divided by the EOS speed of sound.
     pub mach: f64,
+}
+
+pub(crate) struct FittedMomentum<R> {
+    pub residual_pa_squared: R,
+    pub effective_length_m: R,
+    pub area_m2: f64,
 }
 
 impl PipeCell {
@@ -296,12 +319,10 @@ impl PipeCell {
         state: &[R; 3],
         gas: &IsothermalGas<'_, E>,
     ) -> Result<R, ElementError> {
-        self.residual_with_parameters(
-            state,
-            gas,
-            R::from_f64(self.roughness_m),
-            R::from_f64(self.efficiency),
-        )
+        let [p_from, p_to, mass] = *state;
+        Ok(self
+            .fitted_momentum([p_from, p_to], mass, None, gas)?
+            .residual_pa_squared)
     }
 
     pub(crate) fn residual_with_parameters<R: Real, E: Eos + ?Sized>(
@@ -311,30 +332,70 @@ impl PipeCell {
         roughness_m: R,
         efficiency: R,
     ) -> Result<R, ElementError> {
+        let [p_from, p_to, mass] = *state;
+        Ok(self
+            .momentum([p_from, p_to], mass, None, gas, Some((roughness_m, efficiency)))?
+            .residual_pa_squared)
+    }
+
+    /// The stationary momentum terms, with either uniform flow or separate port flows.
+    pub(crate) fn fitted_momentum<R: Real, E: Eos + ?Sized>(
+        &self,
+        pressures: [R; 2],
+        inlet: R,
+        outlet: Option<R>,
+        gas: &IsothermalGas<'_, E>,
+    ) -> Result<FittedMomentum<R>, ElementError> {
+        self.momentum(pressures, inlet, outlet, gas, None)
+    }
+
+    fn momentum<R: Real, E: Eos + ?Sized>(
+        &self,
+        [p_from, p_to]: [R; 2],
+        inlet: R,
+        outlet: Option<R>,
+        gas: &IsothermalGas<'_, E>,
+        calibrated: Option<(R, R)>,
+    ) -> Result<FittedMomentum<R>, ElementError> {
+        let (roughness, efficiency) = calibrated
+            .unwrap_or_else(|| (R::from_f64(self.roughness_m), R::from_f64(self.efficiency)));
         if !(efficiency.value() > 0.0 && efficiency.value() <= 1.0) {
             return Err(ElementError::InvalidParameter("pipe efficiency"));
         }
-        let (mean, rho, mu, _) = self.gas_state(state, gas)?;
-        let [p_from, p_to, mass] = *state;
+        let mean = self.property_pressure(&[p_from, p_to, inlet])?;
+        let rho = gas.density_only(mean)?;
+        let mu = gas.dynamic_viscosity(rho)?;
         let chi = mean / rho; // At the evaluated state, p/ρ = Z R_s T.
         let s = R::from_f64(2.0 * STANDARD_GRAVITY_M_S2 * self.elevation_change_m) / chi;
-        let length_effective = R::from_f64(self.length_m) * exprel(s);
-        let area = cross_section(self.diameter_m);
-        let g = darcy_mass_weight_with_roughness(
-            mass,
-            self.diameter_m,
-            roughness_m,
-            mu,
-            self.friction,
-        )?;
-        let friction = chi * length_effective * g * mass
-            / (R::from_f64(self.diameter_m) * (R::from_f64(area) * efficiency).powi(2));
+        let effective_length_m = R::from_f64(self.length_m) * exprel(s);
+        let area_m2 = cross_section(self.diameter_m);
+        let friction_numerator = |mass: R| {
+            darcy_mass_weight_with_roughness(mass, self.diameter_m, roughness, mu, self.friction)
+                .map(|weight| chi * effective_length_m * weight * mass)
+        };
+        let mut numerator = friction_numerator(inlet)?;
+        if let Some(outlet) = outlet {
+            if !outlet.value().is_finite() {
+                return Err(ElementError::InvalidParameter("terminal mass flow"));
+            }
+            numerator = R::from_f64(0.5) * (numerator + friction_numerator(outlet)?);
+        }
+        let denominator = calibrated.map_or_else(
+            || R::from_f64(self.diameter_m * (area_m2 * self.efficiency).powi(2)),
+            |_| R::from_f64(self.diameter_m) * (R::from_f64(area_m2) * efficiency).powi(2),
+        );
+        let friction = numerator / denominator;
         // Use the factored square difference and exp_m1 to preserve small pressure drops.
-        let residual = (p_from - p_to) * (p_from + p_to) - s.exp_m1() * p_to.powi(2) - friction;
-        if !residual.value().is_finite() {
+        let residual_pa_squared =
+            (p_from - p_to) * (p_from + p_to) - s.exp_m1() * p_to.powi(2) - friction;
+        if !residual_pa_squared.value().is_finite() {
             return Err(ElementError::InvalidParameter("nonfinite pipe residual"));
         }
-        Ok(residual)
+        Ok(FittedMomentum {
+            residual_pa_squared,
+            effective_length_m,
+            area_m2,
+        })
     }
 
     /// Evaluates the same pipe and gas models for output diagnostics.
@@ -354,12 +415,14 @@ impl PipeCell {
             viscosity_pa_s,
             self.friction,
         )?;
-        let darcy_factor = if let PipeFriction::Constant(lambda) = self.friction {
-            Some(lambda / self.efficiency.powi(2))
-        } else if mass != 0.0 {
-            Some(weight / (mass.abs() * self.efficiency.powi(2)))
-        } else {
-            None
+        let darcy_factor = match self.friction {
+            PipeFriction::Constant(lambda) => Some(lambda / self.efficiency.powi(2)),
+            PipeFriction::Frictionless => Some(0.0),
+            _ if mass != 0.0 => {
+                let lambda = weight / mass.abs();
+                lambda.is_finite().then(|| lambda / self.efficiency.powi(2))
+            }
+            _ => None,
         };
         let velocity_m_s = mass / (density_kg_m3 * cross_section(self.diameter_m));
         let mach = velocity_m_s.abs() / values.speed_of_sound_m_s;
@@ -382,6 +445,13 @@ impl PipeCell {
         state: &[R; 3],
         gas: &IsothermalGas<'_, E>,
     ) -> Result<(R, R, R, EosValues), ElementError> {
+        let mean = self.property_pressure(state)?;
+        let (density, values) = gas.density(mean)?;
+        let viscosity = gas.dynamic_viscosity(density)?;
+        Ok((mean, density, viscosity, values))
+    }
+
+    fn property_pressure<R: Real>(&self, state: &[R; 3]) -> Result<R, ElementError> {
         validate_positive(self.length_m, "pipe length")?;
         validate_positive(self.diameter_m, "pipe diameter")?;
         if !self.elevation_change_m.is_finite() || self.elevation_change_m.abs() > self.length_m {
@@ -392,10 +462,7 @@ impl PipeCell {
         }
         validate_state(state)?;
         let [p_from, p_to, _] = *state;
-        let mean = R::from_f64(2.0 / 3.0) * (p_from + p_to - p_from * p_to / (p_from + p_to));
-        let (density, values) = gas.density(mean)?;
-        let viscosity = gas.dynamic_viscosity(density)?;
-        Ok((mean, density, viscosity, values))
+        Ok(R::from_f64(2.0 / 3.0) * (p_from + p_to - p_from * p_to / (p_from + p_to)))
     }
 }
 
@@ -431,6 +498,6 @@ pub(super) fn validate_state<R: Real>(state: &[R; 3]) -> Result<(), ElementError
     Ok(())
 }
 
-pub(super) fn cross_section(diameter: f64) -> f64 {
+pub(crate) fn cross_section(diameter: f64) -> f64 {
     PI * diameter.powi(2) / 4.0
 }

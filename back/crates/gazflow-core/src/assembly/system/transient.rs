@@ -1,0 +1,606 @@
+//! Sparse overlay for endpoint flows and implicit pipe continuity equations.
+
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::Range,
+};
+
+use crate::{
+    elements::pipe::PipeCell,
+    network::Network,
+    real::{Dual, Real},
+    steady::SteadyResult,
+    transient::{
+        CellBalance, PipePointState, TransientState,
+        integrator::{INITIAL_BDF_WEIGHT, StageScheme},
+        pipe::{
+            MomentumModel, PipeForcing, PipeHistory, PipePorts, box_with_forcing,
+            inverse_cfl_bound_seconds, previous_momentum_rate,
+        },
+    },
+};
+
+use super::{Cell, Evaluation, Law, Point, System};
+
+#[derive(Clone, Copy)]
+pub(super) struct TransientPreparation {
+    pub previous_pressure_ref: f64,
+    pub quasi_steady_below_m: Option<f64>,
+    pub convective: bool,
+}
+
+pub(super) struct BoxLayout {
+    pub cells: Vec<Option<BoxCell>>,
+    pub count: usize,
+    pub continuity_rows: BTreeSet<usize>,
+}
+
+pub(super) struct BoxCell {
+    pub outlet: usize,
+    pub(super) old_index: usize,
+    columns: [Option<usize>; 4],
+    rows: [usize; 2],
+    terminal: [Option<usize>; 2],
+    slots: [[Option<usize>; 4]; 2],
+    terminal_slots: [Option<usize>; 2],
+    model: MomentumModel,
+}
+
+impl BoxLayout {
+    pub fn prepare(
+        cells: &[Cell],
+        ranges: &[(usize, Range<usize>)],
+        points: &[Point],
+        network: &Network,
+        columns: (&mut Vec<String>, &mut Vec<String>),
+        pressure_count: usize,
+        preparation: TransientPreparation,
+    ) -> Self {
+        let (labels, unknowns) = columns;
+        let mut storage: Vec<_> = (0..cells.len()).map(|_| None).collect();
+        let mut count = 0;
+        let mut continuity_rows = BTreeSet::new();
+        for (element, range) in ranges {
+            let Law::Pipe(pipe) = &cells[range.start].law else {
+                continue;
+            };
+            let name = &network.elements[*element].link().id;
+            let outlet = labels.len();
+            unknowns.push(format!("outlet flow in {name}"));
+            labels.push(format!("continuity in {name}[{}]", range.len()));
+            let model = if range.len() == 1
+                && preparation
+                    .quasi_steady_below_m
+                    .is_some_and(|limit| pipe.length_m <= limit)
+            {
+                MomentumModel::QuasiSteady
+            } else {
+                MomentumModel::Inertial {
+                    convective: preparation.convective,
+                }
+            };
+            for index in range.clone() {
+                let cell = &cells[index];
+                let momentum = pressure_count + index;
+                let is_last = index + 1 == range.end;
+                let start = points[cell.from].column;
+                let end = points[cell.to].column;
+                let (continuity, right_flow) = if is_last {
+                    (outlet, outlet)
+                } else {
+                    let interior = end.expect("internal pipe pressure is free");
+                    labels[interior] = format!("continuity in {name}[{}]", cell.local_index + 1);
+                    (interior, momentum + 1)
+                };
+                continuity_rows.insert(continuity);
+                storage[index] = Some(BoxCell {
+                    outlet: right_flow,
+                    old_index: count,
+                    columns: [start, end, Some(momentum), Some(right_flow)],
+                    rows: [momentum, continuity],
+                    terminal: [
+                        (index == range.start).then_some(start).flatten(),
+                        is_last.then_some(end).flatten(),
+                    ],
+                    slots: [[None; 4]; 2],
+                    terminal_slots: [None; 2],
+                    model,
+                });
+                count += 1;
+            }
+        }
+        Self {
+            cells: storage,
+            count,
+            continuity_rows,
+        }
+    }
+}
+
+impl BoxCell {
+    pub fn add_dependencies(&self, rows: &mut [BTreeSet<usize>]) {
+        for row in self.rows {
+            rows[row].extend(self.columns.iter().flatten().copied());
+        }
+        for (row, column) in self.terminal.into_iter().zip([self.rows[0], self.outlet]) {
+            if let Some(row) = row {
+                rows[row].insert(column);
+            }
+        }
+    }
+
+    pub fn bind_slots(&mut self, slot: &impl Fn(usize, usize) -> usize) {
+        self.slots = self
+            .rows
+            .map(|row| self.columns.map(|col| col.map(|col| slot(row, col))));
+        self.terminal_slots = std::array::from_fn(|i| {
+            self.terminal[i].map(|row| slot(row, [self.rows[0], self.outlet][i]))
+        });
+    }
+
+    pub fn evaluate(
+        &self,
+        system: &System<'_>,
+        cell: &Cell,
+        state: &[f64],
+        forcing: PipeForcing,
+        derivatives: bool,
+    ) -> Result<BoxEvaluation, String> {
+        let Law::Pipe(pipe) = &cell.law else {
+            unreachable!("box must belong to a pipe");
+        };
+        let [a, b] = [
+            system.pressure(cell.from, state),
+            system.pressure(cell.to, state),
+        ];
+        let [l, r] = [state[self.rows[0]], state[self.outlet]];
+        let input = [a, b, l, r];
+        let compute = |result| {
+            format!(
+                "{}[{}]: {result}",
+                system.network.elements[cell.element].link().id,
+                cell.local_index + 1
+            )
+        };
+        let p2 = system.pressure_ref.powi(2);
+        let q = system.flow_ref;
+        let (residual, gradient, continuity_scale, dynamic_scale) = if derivatives {
+            let dual: [Dual<4>; 4] = std::array::from_fn(|i| Dual::variable(input[i], i));
+            let ports = scaled_ports(dual, system.pressure_ref, q);
+            let result =
+                box_with_forcing(pipe, ports, forcing, &system.gas, self.model).map_err(compute)?;
+            let normalized = [
+                result.momentum_pa_squared / Dual::from_f64(p2),
+                result.continuity_kg_s / Dual::from_f64(q),
+            ];
+            let gradient = normalized.map(|x| *x.gradient());
+            for (row, entries) in self.rows.into_iter().zip(gradient) {
+                if entries
+                    .into_iter()
+                    .any(|coefficient| !coefficient.is_finite())
+                {
+                    return Err(format!("nonfinite derivative of {}", system.labels[row]));
+                }
+            }
+            (
+                normalized.map(Real::value),
+                gradient,
+                result.continuity_scale_kg_s / q,
+                result.dynamic_scale_kg_s / q,
+            )
+        } else {
+            let result = box_with_forcing(
+                pipe,
+                scaled_ports(input, system.pressure_ref, q),
+                forcing,
+                &system.gas,
+                self.model,
+            )
+            .map_err(compute)?;
+            (
+                [result.momentum_pa_squared / p2, result.continuity_kg_s / q],
+                [[0.0; 4]; 2],
+                result.continuity_scale_kg_s / q,
+                result.dynamic_scale_kg_s / q,
+            )
+        };
+        Ok(BoxEvaluation {
+            residual,
+            gradient,
+            continuity_scale,
+            dynamic_scale,
+            terminal_flux: [l, -r],
+        })
+    }
+
+    pub fn scatter(&self, value: &BoxEvaluation, evaluation: &mut Evaluation, derivatives: bool) {
+        evaluation.throughflow[self.rows[1]] = value.continuity_scale;
+        evaluation.dynamic_throughflow[self.rows[1]] = value.dynamic_scale;
+        for (i, (row, slots)) in self.rows.into_iter().zip(self.slots).enumerate() {
+            evaluation.residual[row] = value.residual[i];
+            if derivatives {
+                for (location, coefficient) in slots.into_iter().zip(value.gradient[i]) {
+                    if let Some(location) = location {
+                        evaluation.jacobian[location] += coefficient;
+                    }
+                }
+            }
+        }
+        for (((row, slot), flux), sign) in self
+            .terminal
+            .into_iter()
+            .zip(self.terminal_slots)
+            .zip(value.terminal_flux)
+            .zip([1.0, -1.0])
+        {
+            if let Some(row) = row {
+                evaluation.residual[row] += flux;
+                evaluation.throughflow[row] += flux.abs();
+            }
+            if derivatives && let Some(slot) = slot {
+                evaluation.jacobian[slot] += sign;
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct BoxEvaluation {
+    residual: [f64; 2],
+    gradient: [[f64; 4]; 2],
+    continuity_scale: f64,
+    dynamic_scale: f64,
+    terminal_flux: [f64; 2],
+}
+
+fn scaled_ports<R: Real>([a, b, l, r]: [R; 4], pressure: f64, flow: f64) -> PipePorts<R> {
+    let (pressure, flow) = (R::from_f64(pressure), R::from_f64(flow));
+    PipePorts {
+        pressure_pa_abs: [a * pressure, b * pressure],
+        mass_flow_kg_s: [l * flow, r * flow],
+    }
+}
+
+impl System<'_> {
+    pub fn transient_forcing(
+        &self,
+        old: &[PipeHistory],
+        previous: &TransientState,
+        seconds: f64,
+        scheme: StageScheme<'_>,
+    ) -> Result<Vec<PipeForcing>, String> {
+        let layout = self.transient.as_ref().expect("transient system");
+        let earlier = if let StageScheme::Bdf { initial } = scheme {
+            Some((initial, self.transient_seed(initial)?.1))
+        } else {
+            None
+        };
+        let mut forcing = Vec::with_capacity(layout.count);
+        for (element, range) in &self.cell_ranges {
+            if layout.cells[range.start].is_none() {
+                continue;
+            }
+            let id = &self.network.elements[*element].link().id;
+            let states = &previous.pipes[id];
+            for index in range.clone() {
+                let box_cell = layout.cells[index].as_ref().expect("pipe box");
+                let local = self.cells[index].local_index;
+                let ports = [states[local], states[local + 1]].map(|state| state.pressure_pa_abs);
+                let old_state = old[box_cell.old_index];
+                let base = PipeForcing::euler(old_state, Some(ports), seconds);
+                let value = match scheme {
+                    StageScheme::Euler => base,
+                    StageScheme::Trapezoidal => {
+                        let Law::Pipe(pipe) = &self.cells[index].law else {
+                            unreachable!("pipe box");
+                        };
+                        let rate = previous_momentum_rate(
+                            pipe,
+                            PipePorts {
+                                pressure_pa_abs: ports,
+                                mass_flow_kg_s: old_state.mass_flow_kg_s,
+                            },
+                            old_state,
+                            &self.gas,
+                            box_cell.model,
+                        )
+                        .map_err(|error| format!("{id}[{}]: {error}", local + 1))?;
+                        base.trapezoid(rate)
+                    }
+                    StageScheme::Bdf { .. } => {
+                        let (initial, histories) =
+                            earlier.as_ref().expect("earlier accepted history");
+                        let initial_points = &initial.pipes[id];
+                        let pressures = [initial_points[local], initial_points[local + 1]]
+                            .map(|state| state.pressure_pa_abs);
+                        base.with_earlier(
+                            histories[box_cell.old_index],
+                            pressures,
+                            INITIAL_BDF_WEIGHT,
+                        )
+                    }
+                };
+                forcing.push(value);
+            }
+        }
+        Ok(forcing)
+    }
+
+    pub fn transient_cell_balance(&self, evaluation: &Evaluation) -> CellBalance {
+        let layout = self.transient.as_ref().expect("transient system");
+        let mut report = CellBalance::default();
+        for &row in &layout.continuity_rows {
+            let error = evaluation.residual[row].abs();
+            let dynamic_scale = evaluation.dynamic_throughflow[row].max(super::MASS_NORM_FLOOR);
+            report.max_error_kg_s = report.max_error_kg_s.max(error * self.flow_ref);
+            report.max_relative_to_dynamic_terms = report
+                .max_relative_to_dynamic_terms
+                .max(error / dynamic_scale);
+        }
+        report
+    }
+
+    pub fn check_inverse_cfl(
+        &self,
+        state: &[f64],
+        seconds: f64,
+    ) -> Result<Option<crate::transient::InverseCourantFloor>, String> {
+        let floor = self.inverse_cfl_floor(state)?;
+        if let Some(floor) = &floor
+            && seconds <= floor.seconds
+        {
+            return Err(format!(
+                "{}: inverse CFL requires a step above {:.9} s, received {seconds:.9} s",
+                floor.pipe_cell, floor.seconds
+            ));
+        }
+        Ok(floor)
+    }
+
+    pub fn inverse_cfl_floor(
+        &self,
+        state: &[f64],
+    ) -> Result<Option<crate::transient::InverseCourantFloor>, String> {
+        let layout = self.transient.as_ref().expect("transient system");
+        let mut worst = None;
+        for (index, box_cell) in layout.cells.iter().enumerate() {
+            let Some(box_cell) = box_cell else {
+                continue;
+            };
+            let cell = &self.cells[index];
+            let Law::Pipe(pipe) = &cell.law else {
+                unreachable!("pipe box");
+            };
+            let ports = scaled_ports(
+                [
+                    self.pressure(cell.from, state),
+                    self.pressure(cell.to, state),
+                    state[box_cell.rows[0]],
+                    state[box_cell.outlet],
+                ],
+                self.pressure_ref,
+                self.flow_ref,
+            );
+            let name = || {
+                format!(
+                    "{}[{}]",
+                    self.network.elements[cell.element].link().id,
+                    cell.local_index + 1
+                )
+            };
+            let minimum = inverse_cfl_bound_seconds(pipe, ports, &self.gas, box_cell.model)
+                .map_err(|error| format!("{}: {error}", name()))?;
+            if minimum > 0.0 && worst.as_ref().is_none_or(|(last, _)| minimum > *last) {
+                worst = Some((minimum, name()));
+            }
+        }
+        Ok(worst.map(
+            |(seconds, pipe_cell)| crate::transient::InverseCourantFloor { pipe_cell, seconds },
+        ))
+    }
+
+    pub fn transient_history_mismatch(
+        &self,
+        seed: &[f64],
+        previous: &TransientState,
+    ) -> Result<(f64, f64), String> {
+        let mut pressure: f64 = 0.0;
+        let mut density: f64 = 0.0;
+        let relative = |a: f64, b: f64| (a - b).abs() / a.abs().max(b.abs());
+        for (i, node) in self.network.nodes.iter().enumerate() {
+            let expected = self.pressure(self.structure.node_group[i], seed) * self.pressure_ref;
+            let stored = previous
+                .pressure_pa_abs
+                .get(&node.id)
+                .copied()
+                .filter(|value| value.is_finite() && *value > 0.0)
+                .ok_or_else(|| format!("{}: missing valid previous pressure", node.id))?;
+            pressure = pressure.max(relative(expected, stored));
+        }
+        let layout = self.transient.as_ref().expect("transient system");
+        for (edge, range) in &self.cell_ranges {
+            if layout.cells[range.start].is_none() {
+                continue;
+            }
+            let id = &self.network.elements[*edge].link().id;
+            for (index, pair) in range.clone().zip(previous.pipes[id].windows(2)) {
+                let cell = &self.cells[index];
+                for (port, point) in [cell.from, cell.to].into_iter().zip(pair) {
+                    let expected = self.pressure(port, seed) * self.pressure_ref;
+                    pressure = pressure.max(relative(expected, point.pressure_pa_abs));
+                    let expected = self
+                        .gas
+                        .density_only(point.pressure_pa_abs)
+                        .map_err(|error| format!("{id}: {error}"))?;
+                    density = density.max(relative(expected, point.density_kg_m3));
+                }
+            }
+        }
+        Ok((pressure, density))
+    }
+
+    pub fn transient_seed(
+        &self,
+        previous: &TransientState,
+    ) -> Result<(Vec<f64>, Vec<PipeHistory>), String> {
+        let layout = self.transient.as_ref().expect("transient system");
+        let mut state = vec![0.0; self.dimension()];
+        state[..self.pressure_count].fill(1.0);
+        for (group, nodes) in self.structure.groups.iter().enumerate() {
+            if let Some(column) = self.points[group].column {
+                let id = nodes
+                    .iter()
+                    .map(|&n| &self.network.nodes[n].id)
+                    .min()
+                    .expect("pressure group");
+                let p = previous
+                    .pressure_pa_abs
+                    .get(id)
+                    .copied()
+                    .filter(|&p| p.is_finite() && p > 0.0)
+                    .ok_or_else(|| format!("{id}: missing valid previous pressure"))?;
+                state[column] = p / self.pressure_ref;
+            }
+        }
+
+        let mut history = Vec::with_capacity(layout.count);
+        for (edge, range) in &self.cell_ranges {
+            let id = &self.network.elements[*edge].link().id;
+            if layout.cells[range.start].is_none() {
+                let q = previous
+                    .element_inlet_flow_kg_s
+                    .get(id)
+                    .copied()
+                    .unwrap_or_default();
+                if !q.is_finite() {
+                    return Err(format!("{id}: invalid previous element inlet flow"));
+                }
+                state[self.pressure_count + range.start] = q / self.flow_ref;
+                continue;
+            }
+            let points = previous
+                .pipes
+                .get(id)
+                .filter(|points| points.len() == range.len() + 1)
+                .ok_or_else(|| format!("{id}: previous pipe points do not match the mesh"))?;
+            for ((index, pair), position) in range.clone().zip(points.windows(2)).zip(0..) {
+                let [first, second] = [pair[0], pair[1]];
+                let [left, right] = [first.pressure_pa_abs, second.pressure_pa_abs];
+                let densities = [first.density_kg_m3, second.density_kg_m3];
+                let flows = [first.mass_flow_kg_s, second.mass_flow_kg_s];
+                if ![left, right]
+                    .into_iter()
+                    .chain(densities)
+                    .all(|value| value.is_finite() && value > 0.0)
+                    || !flows.iter().all(|value| value.is_finite())
+                {
+                    return Err(format!("{id}[{position}]: invalid previous pipe point"));
+                }
+                let pipe = layout.cells[index].as_ref().expect("pipe box");
+                state[pipe.rows[0]] = flows[0] / self.flow_ref;
+                state[pipe.outlet] = flows[1] / self.flow_ref;
+                if index + 1 < range.end {
+                    let column = self.points[self.cells[index].to]
+                        .column
+                        .expect("internal pressure column");
+                    state[column] = right / self.pressure_ref;
+                }
+                history.push(PipeHistory {
+                    density_kg_m3: densities,
+                    mass_flow_kg_s: flows,
+                });
+            }
+        }
+        if previous.pipes.len()
+            != self
+                .cell_ranges
+                .iter()
+                .filter(|(_, r)| layout.cells[r.start].is_some())
+                .count()
+        {
+            return Err("previous state contains pipes outside the current mesh".into());
+        }
+        self.seed_stations(&mut state);
+        Ok((state, history))
+    }
+
+    pub fn transient_result(
+        &self,
+        state: &[f64],
+        old: &[PipeHistory],
+        hydraulics: &SteadyResult,
+    ) -> Result<(TransientState, f64, f64), String> {
+        let layout = self.transient.as_ref().expect("transient system");
+        let mut pipes: BTreeMap<String, Vec<PipePointState>> = BTreeMap::new();
+        let mut total = 0.0;
+        let mut change = 0.0;
+        for (element, range) in &self.cell_ranges {
+            if layout.cells[range.start].is_none() {
+                continue;
+            }
+            let id = &self.network.elements[*element].link().id;
+            let mut points = Vec::with_capacity(range.len() + 1);
+            let at = |point, column| -> Result<_, String> {
+                let pressure_pa_abs = self.pressure(point, state) * self.pressure_ref;
+                let density_kg_m3 = self
+                    .gas
+                    .density_only(pressure_pa_abs)
+                    .map_err(|error| format!("{id}: {error}"))?;
+                Ok(PipePointState {
+                    pressure_pa_abs,
+                    density_kg_m3,
+                    mass_flow_kg_s: state[column] * self.flow_ref,
+                })
+            };
+            for index in range.clone() {
+                let cell = &self.cells[index];
+                let Law::Pipe(pipe) = &cell.law else {
+                    unreachable!("pipe box");
+                };
+                let layout = layout.cells[index].as_ref().expect("prepared box");
+                let first = if let Some(last) = points.last() {
+                    *last
+                } else {
+                    at(cell.from, layout.rows[0])?
+                };
+                let second = at(cell.to, layout.outlet)?;
+                if points.is_empty() {
+                    points.push(first);
+                }
+                points.push(second);
+                let current = PipeHistory {
+                    density_kg_m3: [first.density_kg_m3, second.density_kg_m3],
+                    mass_flow_kg_s: [first.mass_flow_kg_s, second.mass_flow_kg_s],
+                };
+                let past = old[layout.old_index];
+                total += linepack(pipe, current)?;
+                // Sum each density difference before applying the half-volume.
+                change += 0.5
+                    * crate::elements::pipe::cross_section(pipe.diameter_m)
+                    * pipe.length_m
+                    * ((current.density_kg_m3[0] - past.density_kg_m3[0])
+                        + (current.density_kg_m3[1] - past.density_kg_m3[1]));
+            }
+            pipes.insert(id.clone(), points);
+        }
+        if !total.is_finite() || !change.is_finite() {
+            return Err("nonfinite network linepack".into());
+        }
+        Ok((
+            TransientState {
+                pressure_pa_abs: hydraulics.pressure_pa_abs.clone(),
+                element_inlet_flow_kg_s: hydraulics.mass_flow_kg_s.clone(),
+                modes: Some(crate::transient::ModeSnapshot::from_hydraulics(hydraulics)),
+                cumulative_boundary_mass_kg: 0.0,
+                cumulative_balance_error_kg: 0.0,
+                pipes,
+            },
+            total,
+            change,
+        ))
+    }
+}
+
+fn linepack(pipe: &PipeCell, history: PipeHistory) -> Result<f64, String> {
+    history.linepack_kg(pipe).map_err(|error| error.to_string())
+}

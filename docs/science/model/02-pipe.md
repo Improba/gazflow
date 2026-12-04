@@ -31,7 +31,7 @@ Les tests comparent la solution au résidu implicite de Colebrook et aux deux le
 
 L’évaluation dérivable de la viscosité utilise la densité de l’EOS. En évaluation directe, Newton utilise la dérivée de densité renvoyée par l’EOS. L’évaluation d’ordre deux d’une EOS externe approxime la courbure à partir de cette dérivée, par différences centrées sur `p_m ± p_m·ε_machine^(1/3)`. Elle demande deux états supplémentaires dans le domaine. Une table configurée fournit la pente et la courbure de son interpolant avec la composition correspondante. [Modèles gaz et transport](01-gas.md)
 
-Les diagnostics de maille donnent la densité, la viscosité, le Reynolds, le facteur de Darcy effectif, la vitesse signée et le Mach absolu. À débit exactement nul, le facteur singulier des modèles dynamiques est absent. Le produit de frottement et le résidu restent finis.
+Les diagnostics de maille donnent la densité, la viscosité, le Reynolds, le facteur de Darcy effectif, la vitesse signée et le Mach absolu. Le facteur singulier des modèles dynamiques est absent à débit nul et lorsque sa divergence près de zéro dépasse la capacité de représentation numérique. Le produit de frottement et le résidu restent finis.
 
 ## Organes à état fixé
 
@@ -40,3 +40,21 @@ Une vanne ouverte et un shortPipe imposent la même pression aux deux extrémit�
 Pour un coefficient de traînée sans dimension `ζ`, la chute locale est `ζṁ√(ṁ²+ε²)/(2ρ_amont A²)`. L’amont suit le signe du débit. Le lissage utilise `ε = 10⁻¹⁰ ṁ_ref`. À `|ṁ| ≥ 10⁻⁶ ṁ_ref`, la variation relative du module est au plus `5 × 10⁻⁹`. La perte vaut exactement zéro quand `ṁ = 0`.
 
 La perte fixe GasLib a pour module la pression déclarée `ξ`, en Pa. Elle suit le sens de l’écoulement. À débit nul, les deux signes de chute sont admissibles et le résidu sélectionne la branche du signe de la différence de pression courante. Une pression égale de part et d’autre satisfait cette loi seulement si `ξ = 0`. [Description GasLib des résistances](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=10) · [Tasseff et al., équations 10a et 10b](https://doi.org/10.1016/j.compchemeng.2022.108032)
+
+## Maille transitoire isotherme
+
+La maille boîte conserve une pression absolue et un débit massique orienté à chacun de ses deux ports. Euler implicite impose la variation du stock trapézoïdal `A Δx (ρ₁ + ρ₂) / 2` divisée par le pas et l'égale au débit d'entrée moins le débit de sortie. Les masses volumiques du pas accepté précédent sont mémorisées. [Forme boîte et conditions de ports, Fokken et al., §3.2](https://www.cambridge.org/core/journals/european-journal-of-applied-mathematics/article/efficient-simulation-of-coupled-gas-and-power-networks-under-uncertain-demands/ED11027369F0BD1F57CC41D2BA680CF0)
+
+La loi de quantité de mouvement partage la fermeture au centre de la maille, le frottement et l'ajustement exponentiel avec le solveur stationnaire. Le frottement est la moyenne des deux contributions de débit calculées avec la même viscosité de maille. L'inertie retranche au résidu stationnaire `p̄ Δx_e [Δm₁ + Δm₂] / (A Δt)`. En option, on retranche aussi le gradient centré de `m²/ρ` multiplié par `2 p̄ Δx_e /(A² Δx)`. La pression moyenne de ces deux termes inertiels est arithmétique. Le maillage est commun aux deux régimes. [Équations du plan §4.3](../../plans/plan-noyau-v2.md#43-conduite-régime-transitoire-euler-isotherme)
+
+Une maille courte quasi stationnaire conserve son volume et emploie la perte de charge algébrique. Le modèle sans frottement est une fermeture distincte pour les références acoustiques. Les essais locaux vérifient l'inertie, le stockage, l'orientation avec ou sans transport convectif et la limite stationnaire sur une conduite inclinée. [ADR du stockage](../../architecture/adr/l6-stockage-conduites-courtes.md) · [Oracles locaux](../../../back/crates/gazflow-core/tests/transient_box.rs)
+
+La célérité isotherme de la boîte est
+`c_T = [(∂ρ/∂p)_(T,x)]^(-1/2)`. La continuité et la quantité de mouvement
+donnent les caractéristiques `±c_T` sans transport convectif et
+`u ± c_T` avec transport convectif. Pour le pas implicite, le calcul
+requiert à chaque maille une durée strictement supérieure à
+`Δx / (2 min|λ|)`, où le minimum porte sur les deux vitesses
+caractéristiques aux deux ports. Une maille à quantité de mouvement
+algébrique suit le bilan de stockage, sans caractéristique d'onde propre.
+[Kolb, Lang et Bales](https://link.springer.com/article/10.1007/s11075-009-9287-y) · [Qualification acoustique](../validation/transient/l6-synthetic.md)

@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    assembly::structure::StationTransfer,
+    assembly::structure::PortTransfer,
     calibration::{Parameter, ParameterQuantity},
     linalg::{FaerSparseLu, SparseSolver},
     network::SimulationConditions,
@@ -105,7 +105,7 @@ impl System<'_> {
                             .balance_tangent(&evaluation.station[station.index], &state_tangent);
                         transfers.insert(
                             cell.element,
-                            StationTransfer {
+                            PortTransfer {
                                 discharge: discharge * self.flow_ref,
                                 external_fuel: station
                                     .fuel_node
@@ -122,7 +122,7 @@ impl System<'_> {
                 // Flow reconstruction on a contracted tree is linear in its fluxes;
                 // prescribed boundary injections have zero derivative.
                 self.structure
-                    .recover_flows_with_stations(
+                    .recover_flows_with_ports(
                         self.network,
                         &zero_boundaries,
                         &mut flows,

@@ -75,7 +75,7 @@ impl CscPattern {
         self.0.row_idx()
     }
 
-    fn same_structure(&self, other: &Self) -> bool {
+    pub(crate) fn same_structure(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
             || (self.col_offsets() == other.col_offsets()
                 && self.row_indices() == other.row_indices())

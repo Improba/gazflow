@@ -105,7 +105,7 @@ pub struct StationUnknown {
     pub initial_si: f64,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StationMode {
     Stopped,
@@ -117,7 +117,7 @@ pub enum StationMode {
     OutsideEnvelope,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StationEquation {
     Stopped,

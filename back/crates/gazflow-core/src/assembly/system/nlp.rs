@@ -949,6 +949,7 @@ pub(crate) fn optimize(
         stamp.model_options(),
         defaults,
         reference,
+        None,
     )
     .map_err(|why| NlpError::Assembly(format!("{} ({:?})", why.reason, why.objects)))?;
     let (builder, projection) =

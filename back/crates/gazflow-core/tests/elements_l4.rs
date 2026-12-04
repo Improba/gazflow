@@ -98,6 +98,11 @@ fn laminar_loss_has_a_finite_nonzero_slope_at_zero_flow() {
     let diagnostic = cell.diagnostics(&[6e6, 6e6, 0.0], &gas).unwrap();
     assert_eq!(diagnostic.reynolds, 0.0);
     assert_eq!(diagnostic.darcy_factor, None);
+    let tiny = f64::from_bits(1);
+    let diagnostic = cell.diagnostics(&[6e6, 6e6, tiny], &gas).unwrap();
+    assert!(diagnostic.reynolds.is_finite() && diagnostic.mach.is_finite());
+    assert_eq!(diagnostic.darcy_factor, None);
+    assert!(cell.residual(&[6e6, 6e6, tiny], &gas).unwrap().is_finite());
 }
 
 #[test]

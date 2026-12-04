@@ -1,0 +1,59 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v4_trr154_gaslib11_initial",
+  "provenance": {
+    "tool": "Int\u00e9grale analytique p\u00b2 avec entr\u00e9es TRR154 FAU",
+    "version": "1",
+    "generated_on": "2026-12-04",
+    "command": "python3 replay_initial.py GASLIB_NET FAU_BCD FAU_STATE OUTPUT",
+    "input_sha256": "5feff01f7c83a110eb0d79fa8e79742d87735631e0e38e0a810655853a96c89f"
+  },
+  "results": {
+    "nodes": {
+      "N02": {
+        "pressure_pa_abs": 4445397.510133286
+      },
+      "N03": {
+        "pressure_pa_abs": 4633440.133894882
+      },
+      "N04": {
+        "pressure_pa_abs": 4114308.5626597856
+      },
+      "exit01": {
+        "pressure_pa_abs": 4015471.1290854863
+      },
+      "exit02": {
+        "pressure_pa_abs": 4004263.7312715976
+      },
+      "exit03": {
+        "pressure_pa_abs": 4352489.923852927
+      }
+    },
+    "edges": {
+      "pipe01_entry01_entry03": {
+        "mass_flow_kg_s": 15.230025627410463
+      },
+      "pipe02_N01_N02": {
+        "mass_flow_kg_s": 53.36840020410636
+      },
+      "pipe03_entry02_N03": {
+        "mass_flow_kg_s": 31.6732664625603
+      },
+      "pipe04_N02_exit01": {
+        "mass_flow_kg_s": 28.34722222222222
+      },
+      "pipe05_N02_N04": {
+        "mass_flow_kg_s": 25.021177981884144
+      },
+      "pipe06_N03_N04": {
+        "mass_flow_kg_s": 31.6732664625603
+      },
+      "pipe07_N05_exit02": {
+        "mass_flow_kg_s": 34.016666666666666
+      },
+      "pipe08_N05_exit03": {
+        "mass_flow_kg_s": 22.677777777777777
+      }
+    }
+  }
+}

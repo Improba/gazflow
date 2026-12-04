@@ -2,6 +2,7 @@
 
 mod gas;
 mod hydraulics;
+mod transient;
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -464,6 +465,19 @@ fn run_case(dir: &Path, observations: Option<&Path>) -> Vec<Row> {
                 Ok((values, iterations)) => {
                     compare_cold_hydraulics(&case, &reference, &values, iterations)
                 }
+                Err(message) => report(
+                    &case,
+                    "GazFlow",
+                    &reference.provenance.tool,
+                    Status::Fail,
+                    Cause::InvalidOutput,
+                    message,
+                ),
+            }
+        }
+        None if matches!(case.kind, Kind::Transient) && case.id == "v4_morgen_cha09_period" => {
+            match transient::evaluate(&case) {
+                Ok(values) => compare_values(&case, "GazFlow", &reference, "gazflow-core", &values),
                 Err(message) => report(
                     &case,
                     "GazFlow",

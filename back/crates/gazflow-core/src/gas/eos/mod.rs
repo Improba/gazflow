@@ -124,6 +124,15 @@ impl EosSpecification {
         Some((cp_j_kg_k, r))
     }
 
+    pub(crate) fn ideal_isothermal_coefficient(
+        self,
+        temperature: Temperature,
+        composition: &Composition,
+    ) -> Option<f64> {
+        self.ideal_parameters(composition)
+            .map(|(_, r)| r * temperature.kelvin())
+    }
+
     pub fn model(self) -> crate::options::EosModel {
         use crate::options::EosModel;
         match self {

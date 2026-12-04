@@ -90,6 +90,12 @@ impl ModelStamp {
         self.eos_evaluation
     }
 
+    pub(crate) fn with_integrator(&self, integrator: crate::options::Integrator) -> Self {
+        let mut stamp = self.clone();
+        stamp.solver_options.integrator = integrator;
+        stamp
+    }
+
     pub fn model_options(&self) -> &ModelOptions {
         &self.model_options
     }
@@ -216,6 +222,10 @@ impl<T> Solution<T> {
     }
     pub fn values(&self) -> &T {
         &self.values
+    }
+
+    pub(crate) fn into_values(self) -> T {
+        self.values
     }
 
     /// Numerical convergence diagnostics for this checked state.

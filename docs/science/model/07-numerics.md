@@ -257,3 +257,89 @@ banc et conserve tous les éléments passifs.
 
 [Cas GasLib-135 réduit](../validation/cases/v4_pandapipes_gaslib135/README.md)
 [Procédure et cas du banc](../../../back/crates/gazflow-io/benches/steady_gaslib.rs)
+
+## Premier pas transitoire Euler
+
+Le pas Euler implicite utilise le même maillage que l'état stationnaire. Il associe un débit à chaque point de conduite et réutilise les lois algébriques des organes. Les équations de continuité aux points internes appartiennent aux mailles. Celles aux ports réseau décomptent les débits signés d'entrée et de sortie. Une pression de frontière est imposée au pas courant. Les anciennes masses volumiques restent celles de l'état accepté. Après fermeture d'une vanne, le volume d'une conduite isolée fournit la référence de pression par son bilan de masse.
+
+Le pas fournit la variation du stock, la masse traversant les frontières après déduction du combustible et le défaut de leur identité discrète. Le rapport contrôle aussi le résidu de continuité par maille avec la tolérance de bilan. Son échelle relative utilise les deux stocks divisés par le pas et les modules des débits de port. Le défaut dimensionnel reste disponible en kg/s. L'assemblage conserve les colonnes creuses d'origine et ajoute un débit de sortie par conduite. Les deux résidus de la maille s'obtiennent avec quatre voies de dérivation automatique.
+
+Pour une maille inertielle, le pas doit dépasser `Δx/(2 Λ)`, où `Λ` est le plus petit module des vitesses caractéristiques aux deux ports. Pour l'Euler isotherme avec transport convectif, `Λ = c − |v|` au port, avec `c² = (∂p/∂ρ)_T`. Sans transport convectif, les caractéristiques du modèle sont `±c`. La comparaison est faite avant la résolution et sur l'état candidat. La limite scalaire correspond au coefficient amont `(C − 1/2)/(C + 1/2)` du schéma boîte à vitesse gelée, avec `C = Λ Δt / Δx`. Pour le système non linéaire, ce contrôle de maillage s'applique dans le domaine subsonique. [Fokken et al., §3.2](https://www.cambridge.org/core/journals/european-journal-of-applied-mathematics/article/efficient-simulation-of-coupled-gas-and-power-networks-under-uncertain-demands/ED11027369F0BD1F57CC41D2BA680CF0) · [Kolb, Lang et Bales, analyse scalaire](https://link.springer.com/article/10.1007/s11075-009-9287-y) · [Essais du réseau transitoire](../../../back/crates/gazflow-core/tests/transient_network.rs)
+
+## TR-BDF2 et diagnostic de continuité
+
+Le premier étage trapézoïdal et l'étage final BDF2 prennent chacun leurs
+conditions aux limites. Le bilan TR-BDF2 intègre les flux de frontière
+aux trois dates selon les poids de l'intégrateur. La masse de frontière
+et le défaut sont cumulés à chaque état accepté. Le rapport donne aussi
+le défaut maximal de continuité en kg/s et son rapport aux variations de
+stock et aux flux. [ADR de l'intégrateur et identité du bilan](../../architecture/adr/l6-tr-bdf2.md)
+
+La décision de convergence d'une maille vérifie la norme rapportée aux
+stocks ainsi que le défaut rapporté aux termes dynamiques après une marge
+d'arrondi de huit fois `ε × échelle de stock`. Les deux mesures conservent
+la même tolérance de bilan. L'EOS idéale directe évalue la variation
+isotherme par `Δp/(Rₛ T)` quand la pression historique est disponible. La
+correction de l'historique conserve la valeur de densité effectivement
+mémorisée. Les rapports dimensionnels et relatifs bruts restent disponibles.
+
+Un `TransientStepper` réutilise l'analyse symbolique d'un motif CSC identique.
+Sur les branches passives, il conserve une factorisation numérique tant que
+le rapport des pas reste dans `[1/1,5 ; 1,5]`, les rapports des échelles
+dans `[1/1,25 ; 1,25]` et que la norme du résidu décroît au moins de moitié.
+Le contrôle applique ces rapports à la dernière factorisation réelle. Une
+recherche linéaire en échec déclenche une refactorisation. Les organes actifs
+utilisent les dérivées de leur branche courante. Chaque résultat rapporte le
+nombre d'appels à la factorisation numérique. Le test de rampe en impose
+moins de douze sur quarante pas. [Sentinelle de réemploi](../../../back/crates/gazflow-core/tests/transient_network.rs)
+
+## Calendrier et contrôle du pas
+
+Le calendrier donne les états aux ruptures et indique, pour chaque intervalle,
+si la consigne précédente est tenue ou si elle rejoint la suivante par une
+rampe. Une rampe peut interpoler les pressions et débits imposés, les
+consignes d'un régulateur, son ouverture effective ou une consigne de
+station de même type. Elle conserve les identifiants, le sens de by-pass
+et la configuration des stations. Pour une vanne à état discret, le
+calendrier applique l'ouverture ou la fermeture à la fin de la durée de
+manœuvre prescrite. Une rampe de coefficient effectif décrit la manœuvre
+continue d'une vanne équipée de cette loi.
+
+Le solveur termine à la date de chaque rupture avec la limite à gauche.
+Après un saut, il reprend avec un pas d'Euler implicite sans estimation
+d'erreur et réinitialise les facteurs. Le pas de reprise vise le pas
+précédent divisé par le rapport maximal autorisé. Un changement de mode
+détecté entre les états résolus d'un essai déclenche la même reprise sur un
+intervalle réduit. L'état sauvegardé indique les dernières équations des
+organes, ce qui permet cette comparaison dès la première reprise.
+
+Le contrôleur compare un pas entier à deux demi-pas, sur les masses
+volumiques moyennes et les débits moyens des mailles avec inertie. Le
+débit d'une maille à quantité de mouvement algébrique est exclu. Il
+divise l'écart par `2^ordre − 1` et le normalise par la somme de la
+tolérance absolue et de la tolérance relative multipliée par la plus
+grande des deux amplitudes. L'estimation est le maximum sur ces
+composantes. Si elle dépasse un, les solutions d'essai sont rejetées.
+Sinon, les deux demi-pas fournissent l'état retenu et leurs bilans
+s'additionnent. Les pas de calcul, y compris les demi-pas et les étapes
+implicites de TR-BDF2, doivent dépasser le plancher inverse de Courant.
+Le calcul signale un échec si le pas minimal, le rapport maximal ou une
+rupture datée empêchent de réduire le pas en restant admissible.
+[Sentinelles réseau](../../../back/crates/gazflow-core/tests/transient_network.rs)
+
+Pour un état initial fourni, la série rapporte les résidus de la boîte
+en annulant les dérivées temporelles. Elle mesure également les écarts
+entre pressions de connexion et pressions mémorisées, et entre les
+masses volumiques mémorisées et celles de l'EOS. Une histoire physique
+hors équilibre peut servir de condition initiale, avec son diagnostic.
+
+Le contrôleur utilise le plancher inverse de Courant du dernier état
+accepté pour choisir le prochain pas. Il tient compte de la plus
+petite durée implicite utilisée par l'estimateur. Au sein de chaque
+étape, la borne est aussi réévaluée avant Newton et après convergence.
+
+Les essais au pas entier et au demi-pas conservent leurs facteurs
+séparément. Chaque série reste ainsi dans le voisinage du pas qui a
+déterminé sa factorisation, y compris au rapport deux du doublement
+de pas. Un changement de mode ou de topologie invalide les deux
+caches.

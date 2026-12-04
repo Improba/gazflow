@@ -5,9 +5,7 @@ use std::ops::Range;
 
 use rayon::prelude::*;
 
-use crate::assembly::structure::{
-    FloatingState, PassiveStructure, StationTransfer, structural_rank,
-};
+use crate::assembly::structure::{FloatingState, PassiveStructure, PortTransfer, structural_rank};
 use crate::elements::active::{ActiveDevice, ActiveMode, prepare_active};
 use crate::elements::check_valve::CheckValveMode;
 use crate::elements::complementarity::{NcpMethod, Scales};
@@ -30,8 +28,12 @@ pub(crate) mod calibration;
 #[cfg(feature = "nlp-ipopt")]
 pub(crate) mod nlp;
 mod station;
+mod transient;
 
 use station::{StationBlock, StationEvaluation};
+
+use crate::transient::{TransientConfig, TransientState, mesh::PipeMesh, pipe::PipeForcing};
+use transient::{BoxLayout, TransientPreparation};
 
 const MIN_FLOW_SCALE_KG_S: f64 = 1.0;
 const MASS_NORM_FLOOR: f64 = 1e-3;
@@ -51,11 +53,11 @@ impl PreparationError {
     }
 }
 
-/// A previous normalized state is carried through the common assembly interface.
-#[allow(dead_code)]
+/// The physical time derivative uses the accepted density and mass flow at both pipe ports.
+#[derive(Clone, Copy)]
 pub(crate) enum TimeTerm<'a> {
     Steady,
-    Implicit { dt: f64, previous_state: &'a [f64] },
+    Implicit { forcing: &'a [PipeForcing] },
 }
 
 #[derive(Clone, Copy)]
@@ -261,6 +263,7 @@ pub(crate) struct System<'a> {
     pub points: Vec<Point>,
     cells: Vec<Cell>,
     pub cell_ranges: Vec<(usize, Range<usize>)>,
+    transient: Option<BoxLayout>,
     active_without_cells: BTreeMap<usize, ActiveDevice>,
     stopped_stations: BTreeMap<usize, StationLaw>,
     has_retained_active: bool,
@@ -281,10 +284,12 @@ struct Local {
 
 pub(crate) struct Evaluation {
     local: Vec<Result<Local, String>>,
+    box_evaluations: Vec<Result<transient::BoxEvaluation, String>>,
     station: Vec<StationEvaluation>,
     pub residual: Vec<f64>,
     pub jacobian: Vec<f64>,
     throughflow: Vec<f64>,
+    dynamic_throughflow: Vec<f64>,
     pub physical_mass_residual: Vec<f64>,
     anchored: Vec<bool>,
 }
@@ -297,11 +302,55 @@ impl<'a> System<'a> {
         options: &ModelOptions,
         conditions: &SimulationConditions,
     ) -> Result<Self, PreparationError> {
+        Self::prepare_layout(network, structure, config, options, conditions, None)
+    }
+
+    pub fn prepare_transient(
+        network: &'a Network,
+        structure: &'a PassiveStructure,
+        config: &'a TransientConfig<'a>,
+        options: &ModelOptions,
+        conditions: &SimulationConditions,
+        previous: &TransientState,
+    ) -> Result<Self, PreparationError> {
+        let previous_pressure_ref = previous
+            .pressure_pa_abs
+            .values()
+            .copied()
+            .filter(|value| value.is_finite())
+            .fold(0.0, f64::max);
+        Self::prepare_layout(
+            network,
+            structure,
+            &config.hydraulic,
+            options,
+            conditions,
+            Some(TransientPreparation {
+                previous_pressure_ref,
+                quasi_steady_below_m: config.quasi_steady_below_m,
+                convective: options.convective_term,
+            }),
+        )
+    }
+
+    fn prepare_layout(
+        network: &'a Network,
+        structure: &'a PassiveStructure,
+        config: &'a SteadyConfig<'a>,
+        options: &ModelOptions,
+        conditions: &SimulationConditions,
+        transient_setup: Option<TransientPreparation>,
+    ) -> Result<Self, PreparationError> {
         let pressure_ref = structure
             .fixed_pressure_pa
             .values()
             .copied()
             .fold(0.0, f64::max);
+        let pressure_ref = if pressure_ref == 0.0 {
+            transient_setup.map_or(0.0, |setup| setup.previous_pressure_ref)
+        } else {
+            pressure_ref
+        };
         Self::prepare_with_pressure_reference(
             network,
             structure,
@@ -309,6 +358,7 @@ impl<'a> System<'a> {
             options,
             conditions,
             pressure_ref,
+            transient_setup,
         )
     }
 
@@ -319,6 +369,7 @@ impl<'a> System<'a> {
         options: &ModelOptions,
         conditions: &SimulationConditions,
         pressure_ref: f64,
+        transient_setup: Option<TransientPreparation>,
     ) -> Result<Self, PreparationError> {
         let flow_ref = structure
             .injection_kg_s
@@ -459,11 +510,13 @@ impl<'a> System<'a> {
                         .get(link.id.as_str())
                         .copied()
                         .unwrap_or_default();
-                    let length = length_m.metres();
-                    let count = config
-                        .max_cell_length_m
-                        .map_or(1, |limit| (length / limit).ceil() as usize);
-                    let count = count.max(1);
+                    let mesh = PipeMesh::new(
+                        length_m.metres(),
+                        network.nodes[b].elevation_m - network.nodes[a].elevation_m,
+                        config.max_cell_length_m,
+                    )
+                    .map_err(|error| PreparationError::new(error, vec![link.id.clone()]))?;
+                    let count = mesh.cell_count();
                     cells
                         .try_reserve(count)
                         .and_then(|()| points.try_reserve(count - 1))
@@ -491,14 +544,12 @@ impl<'a> System<'a> {
                             from,
                             to,
                             law: Law::Pipe(PipeCell {
-                                length_m: length / count as f64,
+                                length_m: mesh.cell_length_m(),
                                 diameter_m: diameter_m.metres(),
                                 roughness_m: adjustment
                                     .roughness_m
                                     .unwrap_or_else(|| roughness_m.metres()),
-                                elevation_change_m: (network.nodes[b].elevation_m
-                                    - network.nodes[a].elevation_m)
-                                    / count as f64,
+                                elevation_change_m: mesh.cell_elevation_change_m(),
                                 efficiency: adjustment.efficiency.unwrap_or(1.0),
                                 friction: config
                                     .friction
@@ -595,9 +646,27 @@ impl<'a> System<'a> {
                 );
             }
         }
+        let mut transient = transient_setup.map(|setup| {
+            BoxLayout::prepare(
+                &cells,
+                &cell_ranges,
+                &points,
+                network,
+                (&mut labels, &mut unknowns),
+                pressure_count,
+                setup,
+            )
+        });
         let columns = labels.len();
         let mut rows = vec![BTreeSet::new(); columns];
         for (index, cell) in cells.iter().enumerate() {
+            if let Some(pipe) = transient
+                .as_ref()
+                .and_then(|layout| layout.cells[index].as_ref())
+            {
+                pipe.add_dependencies(&mut rows);
+                continue;
+            }
             if let Law::Station(station) = &cell.law {
                 station.add_dependencies(&mut rows);
                 continue;
@@ -652,6 +721,7 @@ impl<'a> System<'a> {
                 points,
                 cells,
                 cell_ranges,
+                transient,
                 active_without_cells,
                 stopped_stations,
                 has_retained_active,
@@ -690,6 +760,13 @@ impl<'a> System<'a> {
         };
         let storage_slots = (0..pressure_count).map(|row| slot(row, row)).collect();
         for (index, cell) in cells.iter_mut().enumerate() {
+            if let Some(pipe) = transient
+                .as_mut()
+                .and_then(|layout| layout.cells[index].as_mut())
+            {
+                pipe.bind_slots(&slot);
+                continue;
+            }
             if let Law::Station(station) = &mut cell.law {
                 station.bind_slots(&slot);
                 continue;
@@ -721,6 +798,7 @@ impl<'a> System<'a> {
             points,
             cells,
             cell_ranges,
+            transient,
             active_without_cells,
             stopped_stations,
             has_retained_active,
@@ -816,6 +894,11 @@ impl<'a> System<'a> {
             local: (0..self.cells.len())
                 .map(|_| Ok(Local::default()))
                 .collect(),
+            box_evaluations: if self.transient.is_some() {
+                vec![Ok(transient::BoxEvaluation::default()); self.cells.len()]
+            } else {
+                Vec::new()
+            },
             station: self
                 .cells
                 .iter()
@@ -826,7 +909,15 @@ impl<'a> System<'a> {
                 .collect(),
             residual: vec![0.0; self.dimension()],
             jacobian: vec![0.0; self.pattern.as_ref().map_or(0, CscPattern::nnz)],
-            throughflow: vec![0.0; self.pressure_count],
+            throughflow: vec![0.0; self.dimension()],
+            dynamic_throughflow: vec![
+                0.0;
+                if self.transient.is_some() {
+                    self.dimension()
+                } else {
+                    0
+                }
+            ],
             physical_mass_residual: vec![0.0; self.pressure_count],
             anchored: vec![false; self.pressure_count],
         }
@@ -990,12 +1081,13 @@ impl<'a> System<'a> {
         active: Option<ActiveAssembly<'_>>,
         output: &mut Evaluation,
     ) -> Result<(), String> {
-        if let TimeTerm::Implicit { dt, previous_state } = time {
-            return Err(format!(
-                "implicit physical time term is unavailable (dt={dt}, {} previous variables)",
-                previous_state.len()
-            ));
-        }
+        let box_step = match (&self.transient, time) {
+            (None, TimeTerm::Steady) => None,
+            (Some(layout), TimeTerm::Implicit { forcing }) if forcing.len() == layout.count => {
+                Some((layout, forcing))
+            }
+            _ => return Err("implicit pipe layout and time history do not match".into()),
+        };
         output.residual.fill(0.0);
         output.jacobian.fill(0.0);
         output.throughflow.fill(0.0);
@@ -1004,7 +1096,8 @@ impl<'a> System<'a> {
             .as_ref()
             .map_or(NcpMethod::Min, |selection| selection.method);
         let solve_cell = |(index, value): (usize, &mut Result<Local, String>)| {
-            *value = if matches!(self.cells[index].law, Law::Station(_))
+            *value = if box_step.is_some_and(|(layout, _)| layout.cells[index].is_some())
+                || matches!(self.cells[index].law, Law::Station(_))
                 || (active.is_none() && matches!(self.cells[index].law, Law::Active(_)))
             {
                 // The linear initializer replaces this row without requiring a trial mode.
@@ -1013,9 +1106,39 @@ impl<'a> System<'a> {
                 self.local(index, state, method, derivatives)
             };
         };
-        match self.assembly {
-            AssemblyMode::Sequential => output.local.iter_mut().enumerate().for_each(solve_cell),
-            AssemblyMode::Parallel => output.local.par_iter_mut().enumerate().for_each(solve_cell),
+        if let Some((layout, forcing)) = box_step {
+            let compute = |(index, (local, result)): (usize, (_, &mut _))| {
+                if let Some(pipe) = &layout.cells[index] {
+                    *result = pipe.evaluate(
+                        self,
+                        &self.cells[index],
+                        state,
+                        forcing[pipe.old_index],
+                        derivatives,
+                    );
+                } else {
+                    solve_cell((index, local));
+                }
+            };
+            match self.assembly {
+                AssemblyMode::Sequential => output
+                    .local
+                    .iter_mut()
+                    .zip(&mut output.box_evaluations)
+                    .enumerate()
+                    .for_each(compute),
+                AssemblyMode::Parallel => output
+                    .local
+                    .par_iter_mut()
+                    .zip(output.box_evaluations.par_iter_mut())
+                    .enumerate()
+                    .for_each(compute),
+            }
+        } else {
+            match self.assembly {
+                AssemblyMode::Sequential => output.local.iter_mut().enumerate().for_each(solve_cell),
+                AssemblyMode::Parallel => output.local.par_iter_mut().enumerate().for_each(solve_cell),
+            }
         }
         for point in &self.points {
             if let Some(row) = point.column {
@@ -1025,6 +1148,13 @@ impl<'a> System<'a> {
         }
         for (index, cell) in self.cells.iter().enumerate() {
             let row = self.pressure_count + index;
+            if let Some((layout, _)) = box_step
+                && let Some(pipe) = &layout.cells[index]
+            {
+                let evaluated = *output.box_evaluations[index].as_ref().map_err(Clone::clone)?;
+                pipe.scatter(&evaluated, output, derivatives);
+                continue;
+            }
             if let Law::Station(station) = &cell.law {
                 let evaluated = &mut output.station[station.index];
                 if active.is_some() {
@@ -1232,14 +1362,26 @@ impl<'a> System<'a> {
         let mut scaled_residual = 0.0_f64;
         let mut relative_mass_imbalance = 0.0_f64;
         for (index, value) in evaluation.residual.iter().copied().enumerate() {
-            let (diagnostic, is_anchor) = if index < self.pressure_count {
-                let anchored = evaluation.anchored[index];
+            let box_balance = self
+                .transient
+                .as_ref()
+                .is_some_and(|layout| layout.continuity_rows.contains(&index));
+            let (diagnostic, is_anchor) = if index < self.pressure_count || box_balance {
+                let anchored = evaluation.anchored.get(index).copied().unwrap_or(false);
                 let mass = if anchored {
                     evaluation.physical_mass_residual[index]
                 } else {
                     value
                 };
-                let relative = mass.abs() / evaluation.throughflow[index].max(MASS_NORM_FLOOR);
+                let stock_scale = evaluation.throughflow[index].max(MASS_NORM_FLOOR);
+                let mut relative = mass.abs() / stock_scale;
+                if box_balance {
+                    // Absolute floating-point uncertainty of differencing stored densities.
+                    // It bounds only the part of the actual residual indistinguishable from rounding.
+                    let roundoff = 8.0 * f64::EPSILON * stock_scale;
+                    let dynamics = evaluation.dynamic_throughflow[index].max(MASS_NORM_FLOOR);
+                    relative = relative.max((mass.abs() - roundoff).max(0.0) / dynamics);
+                }
                 relative_mass_imbalance = relative_mass_imbalance.max(relative);
                 if anchored {
                     scaled_residual = scaled_residual.max(value.abs());
@@ -1325,7 +1467,7 @@ impl<'a> System<'a> {
             .collect();
         let mut flows = vec![0.0; self.network.elements.len()];
         let mut compressor_stations = BTreeMap::new();
-        let mut station_transfers = BTreeMap::new();
+        let mut port_transfers = BTreeMap::new();
         let mut pipe_cells = BTreeMap::new();
         let mut pipe_internal_pressure_pa_abs = BTreeMap::new();
         let mut warnings = Vec::new();
@@ -1355,15 +1497,26 @@ impl<'a> System<'a> {
                         mode_tolerance,
                     )
                     .map_err(|error| format!("{id}: {error}"))?;
-                station_transfers.insert(
+                port_transfers.insert(
                     *element,
-                    StationTransfer {
+                    PortTransfer {
                         discharge: report.m_out_kg_s,
                         external_fuel: station.fuel_node.map(|node| (node, report.fuel_kg_s)),
                     },
                 );
                 compressor_stations.insert(id.clone(), report);
                 continue;
+            }
+            if let Some(layout) = &self.transient
+                && let Some(pipe) = &layout.cells[range.end - 1]
+            {
+                port_transfers.insert(
+                    *element,
+                    PortTransfer {
+                        discharge: state[pipe.outlet] * self.flow_ref,
+                        external_fuel: None,
+                    },
+                );
             }
             let mut diagnostics = Vec::new();
             let mut internal = Vec::new();
@@ -1372,7 +1525,12 @@ impl<'a> System<'a> {
                 let Law::Pipe(pipe) = &cell.law else {
                     continue;
                 };
-                let [a, b, q] = self.local_state(index, cell, state);
+                let [a, b, mut q] = self.local_state(index, cell, state);
+                if let Some(layout) = &self.transient
+                    && let Some(box_cell) = &layout.cells[index]
+                {
+                    q = 0.5 * (q + state[box_cell.outlet]);
+                }
                 let result = pipe
                     .diagnostics(
                         &[
@@ -1428,7 +1586,7 @@ impl<'a> System<'a> {
         }
         let injections = self
             .structure
-            .recover_flows_with_stations(self.network, conditions, &mut flows, &station_transfers)
+            .recover_flows_with_ports(self.network, conditions, &mut flows, &port_transfers)
             .map_err(|error| error.to_string())?;
         for &index in &self.structure.zero_active {
             warnings.push(format!(
@@ -1722,6 +1880,88 @@ mod tests {
         let diagnostic = serde_json::to_value(report).unwrap();
         assert_eq!(diagnostic["worst_residual"]["unit"], "Pa");
         assert!((diagnostic["worst_residual"]["value"].as_f64().unwrap() - 3e5).abs() < 1e-8);
+    }
+
+    #[test]
+    fn large_pipe_inventory_does_not_hide_a_dynamic_mass_residual() {
+        use crate::options::{EosModel, SolverOptions};
+        use crate::result::{EosEvaluation, Fingerprint, ModelStamp};
+        use crate::transient::{TransientConfig, initial_state, integrator::StageScheme};
+
+        let (network, conditions): (Network, SimulationConditions) =
+            serde_json::from_value(json!([{
+            "nodes": [
+                {"id":"a","kind":"entry","elevation_m":0.0},
+                {"id":"b","kind":"exit","elevation_m":0.0}
+            ],
+            "edges": [
+                {"kind":"pipe","id":"p","from":"a","to":"b","length_m":4.0,
+                 "diameter_m":2.0,"roughness_m":0.0}
+            ]
+        },{"pressure_pa_abs":{"a":3e6}}]))
+            .unwrap();
+        let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+        let composition = Composition::pure(Component::Methane);
+        let mut hydraulic =
+            SteadyConfig::new(&eos, &composition, Temperature::from_kelvin(300.0).unwrap());
+        hydraulic.friction = Some(PipeFriction::Frictionless);
+        let mut config = TransientConfig::new(hydraulic);
+        config.quasi_steady_below_m = Some(5.0);
+        let options = ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        };
+        let solver_options = SolverOptions::default();
+        let stamp = ModelStamp::new(
+            options,
+            solver_options,
+            Fingerprint::from_bytes(b"pipe"),
+            Fingerprint::from_bytes(b"conditions"),
+            EosEvaluation::Direct,
+        )
+        .unwrap();
+        let steady =
+            crate::steady::solve(&network, &conditions, &config.hydraulic, None, stamp).unwrap();
+        let previous = initial_state(&network, &config, &steady).unwrap();
+        let structure = structure::build_transient(&network, &conditions).unwrap();
+        let system = System::prepare_transient(
+            &network,
+            &structure,
+            &config,
+            &options,
+            &conditions,
+            &previous,
+        )
+        .unwrap();
+        let (mut perturbation, history) = system.transient_seed(&previous).unwrap();
+        let forcing = system
+            .transient_forcing(&history, &previous, 0.1, StageScheme::Euler)
+            .unwrap();
+        // Inject a finite mass-flow error at the fixed-pressure inlet, leaving the outlet
+        // flow and both stored pressures alone. Nodal and momentum rows retain zero residual.
+        perturbation[system.pressure_count] = 1e-9 / system.flow_ref;
+        let mut evaluation = system.evaluation();
+        system
+            .assemble_with_modes(
+                &perturbation,
+                TimeTerm::Implicit { forcing: &forcing },
+                None,
+                true,
+                ActiveAssembly {
+                    method: NcpMethod::Min,
+                    floating: &FloatingState::default(),
+                },
+                &mut evaluation,
+            )
+            .unwrap();
+        let layout = system.transient.as_ref().unwrap();
+        let row = *layout.continuity_rows.first().unwrap();
+        let stock_only = evaluation.residual[row].abs() / evaluation.throughflow[row];
+        assert!(stock_only < solver_options.continuity_tolerance);
+        let report = system.report(&evaluation, 1, 0.0);
+        assert!(report.relative_mass_imbalance > solver_options.continuity_tolerance);
+        assert_eq!(report.worst_equation, "continuity in p[1]");
+        assert!((report.worst_residual.unwrap().value.abs() - 1e-9).abs() < 1e-15);
     }
 
     #[test]

@@ -139,7 +139,7 @@ pub fn build(
     n: &Network,
     conditions: &SimulationConditions,
 ) -> Result<PassiveStructure, StructureError> {
-    build_with_modes(n, conditions, false)
+    build_with_modes(n, conditions, false, false)
 }
 
 #[cfg(feature = "nlp-ipopt")]
@@ -147,16 +147,29 @@ pub(crate) fn build_for_optimization(
     network: &Network,
     conditions: &SimulationConditions,
 ) -> Result<PassiveStructure, StructureError> {
-    build_with_modes(network, conditions, true)
+    build_with_modes(network, conditions, true, false)
+}
+
+/// Retained pipe inventories supply pressure references through transient storage.
+pub(crate) fn build_transient(
+    n: &Network,
+    conditions: &SimulationConditions,
+) -> Result<PassiveStructure, StructureError> {
+    build_with_modes(n, conditions, false, true)
 }
 
 fn build_with_modes(
     n: &Network,
     conditions: &SimulationConditions,
     adjustable_controls: bool,
+    transient: bool,
 ) -> Result<PassiveStructure, StructureError> {
     let c = with_forced_closures(conditions);
-    n.validate_simulation(&c)?;
+    if transient {
+        n.validate_transient(&c)?;
+    } else {
+        n.validate_simulation(&c)?;
+    }
     let count = n.nodes.len();
     let ids: BTreeMap<_, _> = n
         .nodes
@@ -182,6 +195,12 @@ fn build_with_modes(
         let e = &n.elements[i];
         let (a, b) = endpoints[i];
         if c.closed_elements.contains(&e.link().id) {
+            if transient && matches!(e, Element::Pipe { .. }) {
+                return Err(StructureError::IllPosed {
+                    objects: vec![e.link().id.clone()],
+                    reason: "isolate a physical pipe by closing its terminal valves to retain its inventory",
+                });
+            }
             closed.push(i);
         } else if lossless(e)
             || matches!(
@@ -327,8 +346,8 @@ fn build_with_modes(
     Ok(structure)
 }
 
-/// Non-symmetric mass contributions of a retained station, in kg/s.
-pub(crate) struct StationTransfer {
+/// Non-symmetric mass contributions of a retained element, in kg/s.
+pub(crate) struct PortTransfer {
     pub discharge: f64,
     pub external_fuel: Option<(usize, f64)>,
 }
@@ -505,15 +524,15 @@ impl PassiveStructure {
         c: &SimulationConditions,
         flows: &mut [f64],
     ) -> Result<Vec<f64>, StructureError> {
-        self.recover_flows_with_stations(n, c, flows, &BTreeMap::new())
+        self.recover_flows_with_ports(n, c, flows, &BTreeMap::new())
     }
 
-    pub(crate) fn recover_flows_with_stations(
+    pub(crate) fn recover_flows_with_ports(
         &self,
         n: &Network,
         c: &SimulationConditions,
         flows: &mut [f64],
-        stations: &BTreeMap<usize, StationTransfer>,
+        transfers: &BTreeMap<usize, PortTransfer>,
     ) -> Result<Vec<f64>, StructureError> {
         if flows.len() != self.endpoints.len()
             || self.retained.iter().any(|&i| !flows[i].is_finite())
@@ -524,9 +543,9 @@ impl PassiveStructure {
         for &i in &self.retained {
             let (a, b) = self.endpoints[i];
             external[a] += flows[i];
-            if let Some(station) = stations.get(&i) {
-                external[b] -= station.discharge;
-                if let Some((fuel_node, mass)) = station.external_fuel {
+            if let Some(transfer) = transfers.get(&i) {
+                external[b] -= transfer.discharge;
+                if let Some((fuel_node, mass)) = transfer.external_fuel {
                     external[fuel_node] += mass;
                 }
             } else {

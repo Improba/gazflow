@@ -1,0 +1,49 @@
+{
+  "description": "Original FAU ISO4 values for the same compared fields, without an acceptance threshold.",
+  "nodes": {
+    "N02": {
+      "pressure_pa_abs": 4433355.193578325
+    },
+    "N03": {
+      "pressure_pa_abs": 4628487.944472005
+    },
+    "N04": {
+      "pressure_pa_abs": 4102541.9481769702
+    },
+    "exit01": {
+      "pressure_pa_abs": 4000000.0
+    },
+    "exit02": {
+      "pressure_pa_abs": 4000000.0
+    },
+    "exit03": {
+      "pressure_pa_abs": 4351781.532930478
+    }
+  },
+  "edges": {
+    "pipe01_entry01_entry03": {
+      "mass_flow_kg_s": 15.223430916557934
+    },
+    "pipe02_N01_N02": {
+      "mass_flow_kg_s": 53.27911316234031
+    },
+    "pipe03_entry02_N03": {
+      "mass_flow_kg_s": 31.762553504326377
+    },
+    "pipe04_N02_exit01": {
+      "mass_flow_kg_s": 28.34722222222223
+    },
+    "pipe05_N02_N04": {
+      "mass_flow_kg_s": 24.93189094011808
+    },
+    "pipe06_N03_N04": {
+      "mass_flow_kg_s": 31.762553504326377
+    },
+    "pipe07_N05_exit02": {
+      "mass_flow_kg_s": 34.01666666666668
+    },
+    "pipe08_N05_exit03": {
+      "mass_flow_kg_s": 22.677777777777777
+    }
+  }
+}
