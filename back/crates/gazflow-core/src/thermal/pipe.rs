@@ -9,7 +9,7 @@ use crate::{
 
 use super::enthalpy::{caloric_state, temperature_at_enthalpy};
 
-const GRAVITY_M_S2: f64 = 9.806_65;
+use crate::elements::pipe::STANDARD_GRAVITY_M_S2;
 
 /// Geometry and constant external heat-transfer conditions for one conduit cell.
 #[derive(Clone, Copy, Debug)]
@@ -117,7 +117,7 @@ impl HeatCell {
             return Err("heat cell conductance is outside representable range".into());
         }
         let (h_in, _) = caloric_state(eos, mix, p_in, inlet)?;
-        let adiabatic_h = h_in - GRAVITY_M_S2 * self.elevation_gain_m;
+        let adiabatic_h = h_in - STANDARD_GRAVITY_M_S2 * self.elevation_gain_m;
         let adiabatic = temperature_at_enthalpy(eos, mix, p_out, adiabatic_h, inlet)?;
         let adiabatic_span = adiabatic.kelvin() - inlet.kelvin();
         if conductance == 0.0 {

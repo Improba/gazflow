@@ -256,6 +256,7 @@ pub(crate) struct System<'a> {
     pub network: &'a Network,
     pub structure: &'a PassiveStructure,
     gas: Gas<'a>,
+    cell_gases: Vec<Vec<Gas<'a>>>,
     assembly: AssemblyMode,
     pub points: Vec<Point>,
     cells: Vec<Cell>,
@@ -359,17 +360,33 @@ impl<'a> System<'a> {
                 vec![],
             ));
         }
-        let mut gas = IsothermalGas::new(config.eos, config.composition, config.temperature);
-        if let Some(viscosity) = config.constant_viscosity_pa_s {
-            gas = gas
-                .with_constant_viscosity(viscosity)
-                .map_err(|error| PreparationError::new(error, vec![]))?;
-        }
-
-        if let Some((table, fractions)) = config.table {
-            gas = gas
-                .with_table(table, fractions)
-                .map_err(|error| PreparationError::new(error, vec![]))?;
+        let gas_at = |temperature| {
+            let mut gas = IsothermalGas::new(config.eos, config.composition, temperature);
+            if let Some(mu) = config.constant_viscosity_pa_s {
+                gas = gas.with_constant_viscosity(mu)?;
+            }
+            if let Some((table, fractions)) = config.table {
+                gas = gas.with_table(table, fractions)?;
+            }
+            Ok::<_, ElementError>(gas)
+        };
+        let gas =
+            gas_at(config.temperature).map_err(|error| PreparationError::new(error, vec![]))?;
+        let mut cell_gases = Vec::new();
+        if let Some(field) = config.cell_temperature {
+            for element in &network.elements {
+                let id = &element.link().id;
+                let temperatures = field.get(id).ok_or_else(|| {
+                    PreparationError::new("missing local gas temperature", vec![id.clone()])
+                })?;
+                let local = temperatures
+                    .iter()
+                    .copied()
+                    .map(gas_at)
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
+                cell_gases.push(local);
+            }
         }
 
         let nodes: BTreeMap<_, _> = network
@@ -652,11 +669,22 @@ impl<'a> System<'a> {
                 objects,
             ));
         }
+        if !cell_gases.is_empty() {
+            for cell in &cells {
+                if cell.local_index >= cell_gases[cell.element].len() {
+                    return Err(PreparationError::new(
+                        "missing cell temperature",
+                        vec![network.elements[cell.element].link().id.clone()],
+                    ));
+                }
+            }
+        }
         if columns == 0 {
             return Ok(Self {
                 network,
                 structure,
                 gas,
+                cell_gases,
                 assembly: config.assembly,
                 points,
                 cells,
@@ -734,6 +762,7 @@ impl<'a> System<'a> {
             network,
             structure,
             gas,
+            cell_gases,
             assembly: config.assembly,
             points,
             cells,
@@ -865,6 +894,13 @@ impl<'a> System<'a> {
             .map_or(point.pressure_fixed, |column| state[column])
     }
 
+    fn gas_at(&self, element: usize, local: usize) -> &Gas<'a> {
+        self.cell_gases
+            .get(element)
+            .and_then(|values| values.get(local))
+            .unwrap_or(&self.gas)
+    }
+
     fn local_state(&self, cell_index: usize, cell: &Cell, state: &[f64]) -> [f64; 3] {
         [
             self.pressure(cell.from, state),
@@ -887,7 +923,13 @@ impl<'a> System<'a> {
             q * R::from_f64(self.flow_ref),
         ];
         cell.law
-            .residual(&inputs, &self.gas, self.flow_ref, method, derivatives)
+            .residual(
+                &inputs,
+                self.gas_at(cell.element, cell.local_index),
+                self.flow_ref,
+                method,
+                derivatives,
+            )
             .map(|value| value / R::from_f64(cell.law.reference(self.pressure_ref, self.flow_ref)))
             .map_err(|error| {
                 format!(
@@ -917,7 +959,7 @@ impl<'a> System<'a> {
         station
             .evaluate(
                 &input,
-                &self.gas,
+                self.gas_at(cell.element, cell.local_index),
                 method,
                 [self.pressure_ref, self.flow_ref],
                 derivatives,
@@ -1404,7 +1446,7 @@ impl<'a> System<'a> {
                     .report(
                         station::ports(&inputs),
                         &inputs[3..],
-                        &self.gas,
+                        self.gas_at(cell.element, cell.local_index),
                         mode_tolerance,
                     )
                     .map_err(|error| format!("{id}: {error}"))?;
@@ -1449,7 +1491,7 @@ impl<'a> System<'a> {
                             b * self.pressure_ref,
                             q * self.flow_ref,
                         ],
-                        &self.gas,
+                        self.gas_at(cell.element, cell.local_index),
                     )
                     .map_err(|error| format!("{id}[{}]: {error}", cell.local_index + 1))?;
                 if result.mach > 0.2 {
@@ -1491,7 +1533,7 @@ impl<'a> System<'a> {
             let ports =
                 station::ports(&[pressure_pa_abs[&link.from], pressure_pa_abs[&link.to], 0.0]);
             let result = law
-                .report(ports, &[], &self.gas, mode_tolerance)
+                .report(ports, &[], self.gas_at(index, 0), mode_tolerance)
                 .map_err(|error| format!("{}: {error}", link.id))?;
             compressor_stations.insert(link.id.clone(), result);
         }
@@ -1519,7 +1561,7 @@ impl<'a> System<'a> {
                 pressure_pa_abs[&link.to],
                 flows[index],
             ];
-            let mode = active_mode(law, &inputs, &self.gas, mode_tolerance)
+            let mode = active_mode(law, &inputs, self.gas_at(index, 0), mode_tolerance)
                 .map_err(|error| format!("{}: {error}", link.id))?;
             if matches!(
                 mode,
@@ -1531,7 +1573,7 @@ impl<'a> System<'a> {
             if mode == ActiveMode::Regulator(RegulatorMode::OutsideTechnicalLimits)
                 && let ActiveDevice::Regulator { law, terminal_drag } = law
             {
-                let limits = terminal_loss(&inputs, &self.gas, *terminal_drag)
+                let limits = terminal_loss(&inputs, self.gas_at(index, 0), *terminal_drag)
                     .and_then(|loss| law.violated_limits(&inputs, mode_tolerance, loss))
                     .map_err(|error| format!("{}: {error}", link.id))?;
                 warnings.push(format!(
@@ -1595,6 +1637,7 @@ impl<'a> System<'a> {
             }),
         };
         Ok(SteadyResult {
+            thermal: None,
             closure,
             pressure_pa_abs,
             mass_flow_kg_s,
