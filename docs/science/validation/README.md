@@ -22,3 +22,25 @@ Le [protocole historique](../validation.md) décrit les seuils de non-régressio
 | Isolement du calcul | Bibliothèque sans accès à l’environnement d’exécution, au stockage et au web | `gazflow-core --test architecture` |
 | Dérivation locale et absence d’allocation | Polynômes à gradient et hessien fermés | Tests `real`, `elements` et `ad_no_alloc` |
 | LU creuse sur une selle de 100 000 inconnues | Résidu du système, remplissage, médianes de la base Git | Banc Criterion `sparse_saddle` |
+
+## Comparaisons des cas neutres
+
+Chaque fiche relie la donnée d'entrée, la sortie indépendante et la commande de régénération. V1 désigne une solution analytique, V2 une propriété de gaz, V3 une référence de la littérature ou une série expérimentale et V4 un second logiciel. Avant la comparaison, vérifier que les lois de frottement, l'équation d'état, les conditions de référence, l'orientation et les unités sont identiques. Une observation calculée avec une autre fermeture doit faire l'objet d'un recoupement distinct.
+
+Le rapport compare chaque champ selon son pointeur JSON. Le rapport écart/seuil vaut zéro si les valeurs coïncident et dépasse un en cas d'échec. Les cellules concernant un futur solveur conservent leur état en attente ou en échec. La comparaison analytique du réseau pandapipes vérifie l'oracle indépendamment du solveur GazFlow.
+
+<!-- validation-matrix:start -->
+| Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |
+|---|---|---|---|---|---|---|---|
+| [v1_horizontal](cases/v1_horizontal/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_incline](cases/v1_incline/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_laminar](cases/v1_laminar/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_loop](cases/v1_loop/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_parallel](cases/v1_parallel/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_series](cases/v1_series/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_zero_branch](cases/v1_zero_branch/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v2_coolprop_heos](cases/v2_coolprop_heos/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | n/d | En attente | observation GazFlow attendue |
+| [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 0.000e0 | Réussi | 5/5 conformes |
+| [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | GazFlow | pandapipes | voir le cas | n/d | En attente | observation GazFlow attendue |
+
+<!-- validation-matrix:end -->

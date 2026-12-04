@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GazFlow validation output v1",
+  "type": "object",
+  "required": ["schema", "case_id", "provenance", "results"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "validation-output/v1"},
+    "case_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "provenance": {
+      "type": "object", "required": ["tool", "version", "generated_on", "command", "input_sha256"],
+      "properties": {
+        "tool": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1},
+        "generated_on": {"type": "string", "format": "date"},
+        "command": {"type": "string", "minLength": 1},
+        "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "results": {"type": "object", "minProperties": 1}
+  }
+}

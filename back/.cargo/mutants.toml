@@ -1,0 +1,11 @@
+# Narrow scientific mutation set for L4, L5 and L6. Remove alternate path globs as
+# those lots settle the module layout. Run from back/ and archive mutants.out/.
+examine_globs = [
+    "crates/gazflow-core/src/elements/pipe.rs",
+    "crates/gazflow-core/src/elements/pipe/**/*.rs",
+    "crates/gazflow-core/src/elements/compressor.rs",
+    "crates/gazflow-core/src/elements/compressor/**/*.rs",
+    "crates/gazflow-core/src/elements/complementarity.rs",
+    "crates/gazflow-core/src/transient/box_scheme.rs",
+    "crates/gazflow-core/src/transient/box_scheme/**/*.rs",
+]

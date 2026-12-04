@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GazFlow validation case v1",
+  "type": "object",
+  "required": ["schema", "id", "level", "kind", "input", "comparisons"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "validation-case/v1"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "level": {"enum": ["V1", "V2", "V3", "V4"]},
+    "kind": {"enum": ["steady", "gas_properties", "transient", "feasibility"]},
+    "input": {
+      "type": "object",
+      "properties": {
+        "network": {"$ref": "#/$defs/network"},
+        "gas": {"$ref": "#/$defs/gas"},
+        "closure": {"type": "object", "properties": {"friction_law": {"type": "string"}}},
+        "boundary_conditions": {
+          "type": "object",
+          "properties": {
+            "pressure_pa_abs": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}},
+            "mass_injection_kg_s": {"type": "object", "additionalProperties": {"type": "number"}}
+          }
+        },
+        "points": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/point"}}
+      }
+    },
+    "comparisons": {
+      "type": "array", "minItems": 1, "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["path", "absolute_tolerance", "relative_tolerance"],
+        "properties": {
+          "path": {"type": "string", "pattern": "^/(?:[^~/]|~[01]|/)*$"},
+          "absolute_tolerance": {"type": "number", "minimum": 0},
+          "relative_tolerance": {"type": "number", "minimum": 0}
+        }
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"kind": {"const": "gas_properties"}}}, "then": {"properties": {"input": {"required": ["gas", "points"]}}}},
+    {"if": {"properties": {"kind": {"enum": ["steady", "transient", "feasibility"]}}}, "then": {"properties": {"input": {"required": ["network", "gas", "closure", "boundary_conditions"]}}}}
+  ],
+  "$defs": {
+    "fractions": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}},
+    "gas": {
+      "type": "object", "required": ["eos"],
+      "properties": {
+        "eos": {"type": "string", "minLength": 1},
+        "mole_fractions": {"$ref": "#/$defs/fractions"},
+        "temperature_k": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "point": {
+      "type": "object", "required": ["id", "pressure_pa_abs", "temperature_k"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "pressure_pa_abs": {"type": "number", "exclusiveMinimum": 0},
+        "temperature_k": {"type": "number", "exclusiveMinimum": 0},
+        "mole_fractions": {"$ref": "#/$defs/fractions"}
+      }
+    },
+    "network": {
+      "type": "object", "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": {
+          "type": "array", "minItems": 1, "items": {
+            "type": "object", "required": ["id", "elevation_m"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "elevation_m": {"type": "number"},
+              "kind": {"enum": ["entry", "exit", "interior"]},
+              "pressure_bounds_pa_abs": {
+                "type": "object", "additionalProperties": false,
+                "properties": {
+                  "min": {"type": "number", "exclusiveMinimum": 0},
+                  "max": {"type": "number", "exclusiveMinimum": 0}
+                }
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array", "items": {
+            "type": "object", "required": ["id", "from", "to", "kind"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "from": {"type": "string", "minLength": 1},
+              "to": {"type": "string", "minLength": 1},
+              "kind": {"type": "string", "minLength": 1},
+              "length_m": {"type": "number", "exclusiveMinimum": 0},
+              "diameter_m": {"type": "number", "exclusiveMinimum": 0},
+              "roughness_m": {"type": "number", "minimum": 0}
+            },
+            "if": {"properties": {"kind": {"const": "pipe"}}},
+            "then": {"required": ["length_m", "diameter_m", "roughness_m"]}
+          }
+        },
+        "gas_sources": {"type": "object", "additionalProperties": {"$ref": "#/$defs/gas"}}
+      }
+    }
+  }
+}

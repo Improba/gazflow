@@ -1,0 +1,93 @@
+{
+  "schema": "validation-case/v1",
+  "id": "v4_pandapipes_three_nodes",
+  "level": "V4",
+  "kind": "steady",
+  "input": {
+    "network": {
+      "nodes": [
+        {
+          "id": "a",
+          "elevation_m": 0,
+          "kind": "entry"
+        },
+        {
+          "id": "b",
+          "elevation_m": 0,
+          "kind": "exit"
+        },
+        {
+          "id": "c",
+          "elevation_m": 0,
+          "kind": "exit"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ab",
+          "from": "a",
+          "to": "b",
+          "kind": "pipe",
+          "length_m": 10000,
+          "diameter_m": 0.4,
+          "roughness_m": 5e-05
+        },
+        {
+          "id": "bc",
+          "from": "b",
+          "to": "c",
+          "kind": "pipe",
+          "length_m": 25000,
+          "diameter_m": 0.32,
+          "roughness_m": 5e-05
+        }
+      ]
+    },
+    "gas": {
+      "eos": "ideal",
+      "temperature_k": 300,
+      "specific_gas_constant_j_kg_k": 500,
+      "dynamic_viscosity_pa_s": 1e-05
+    },
+    "closure": {
+      "friction_law": "pandapipes_0_12_nikuradse_gas",
+      "convective_momentum": false
+    },
+    "boundary_conditions": {
+      "pressure_pa_abs": {
+        "a": 5000000
+      },
+      "mass_injection_kg_s": {
+        "b": -2,
+        "c": -8
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "path": "/nodes/a/pressure_pa_abs",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/nodes/b/pressure_pa_abs",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/nodes/c/pressure_pa_abs",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/edges/ab/mass_flow_kg_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/edges/bc/mass_flow_kg_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    }
+  ]
+}

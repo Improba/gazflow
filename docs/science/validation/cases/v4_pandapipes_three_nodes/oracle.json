@@ -1,0 +1,32 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v4_pandapipes_three_nodes",
+  "provenance": {
+    "tool": "pandapipes",
+    "version": "0.12.0",
+    "generated_on": "2026-12-04",
+    "command": "back/oracles/run.sh pandapipes v4_pandapipes_three_nodes --generated-on 2026-12-04",
+    "input_sha256": "2083c9cbb83d231af4ab722361c76df2440038dfcb625fbb6ca4aff5e6120719"
+  },
+  "results": {
+    "nodes": {
+      "a": {
+        "pressure_pa_abs": 5000000.0
+      },
+      "b": {
+        "pressure_pa_abs": 4970192.122824822
+      },
+      "c": {
+        "pressure_pa_abs": 4815268.239086125
+      }
+    },
+    "edges": {
+      "ab": {
+        "mass_flow_kg_s": 10.0
+      },
+      "bc": {
+        "mass_flow_kg_s": 8.0
+      }
+    }
+  }
+}

@@ -1,0 +1,1203 @@
+{
+  "schema": "validation-case/v1",
+  "id": "v2_coolprop_heos",
+  "level": "V2",
+  "kind": "gas_properties",
+  "input": {
+    "gas": {
+      "eos": "coolprop_heos"
+    },
+    "points": [
+      {
+        "id": "methane_100000_275",
+        "pressure_pa_abs": 100000,
+        "temperature_k": 275,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      },
+      {
+        "id": "methane_100000_300",
+        "pressure_pa_abs": 100000,
+        "temperature_k": 300,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      },
+      {
+        "id": "methane_100000_330",
+        "pressure_pa_abs": 100000,
+        "temperature_k": 330,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      },
+      {
+        "id": "methane_2000000_275",
+        "pressure_pa_abs": 2000000,
+        "temperature_k": 275,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      },
+      {
+        "id": "methane_2000000_300",
+        "pressure_pa_abs": 2000000,
+        "temperature_k": 300,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      },
+      {
+        "id": "methane_2000000_330",
+        "pressure_pa_abs": 2000000,
+        "temperature_k": 330,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      },
+      {
+        "id": "methane_6000000_275",
+        "pressure_pa_abs": 6000000,
+        "temperature_k": 275,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      },
+      {
+        "id": "methane_6000000_300",
+        "pressure_pa_abs": 6000000,
+        "temperature_k": 300,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      },
+      {
+        "id": "methane_6000000_330",
+        "pressure_pa_abs": 6000000,
+        "temperature_k": 330,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      },
+      {
+        "id": "hydrogen_100000_275",
+        "pressure_pa_abs": 100000,
+        "temperature_k": 275,
+        "mole_fractions": {
+          "H2": 1.0
+        }
+      },
+      {
+        "id": "hydrogen_100000_300",
+        "pressure_pa_abs": 100000,
+        "temperature_k": 300,
+        "mole_fractions": {
+          "H2": 1.0
+        }
+      },
+      {
+        "id": "hydrogen_100000_330",
+        "pressure_pa_abs": 100000,
+        "temperature_k": 330,
+        "mole_fractions": {
+          "H2": 1.0
+        }
+      },
+      {
+        "id": "hydrogen_2000000_275",
+        "pressure_pa_abs": 2000000,
+        "temperature_k": 275,
+        "mole_fractions": {
+          "H2": 1.0
+        }
+      },
+      {
+        "id": "hydrogen_2000000_300",
+        "pressure_pa_abs": 2000000,
+        "temperature_k": 300,
+        "mole_fractions": {
+          "H2": 1.0
+        }
+      },
+      {
+        "id": "hydrogen_2000000_330",
+        "pressure_pa_abs": 2000000,
+        "temperature_k": 330,
+        "mole_fractions": {
+          "H2": 1.0
+        }
+      },
+      {
+        "id": "hydrogen_6000000_275",
+        "pressure_pa_abs": 6000000,
+        "temperature_k": 275,
+        "mole_fractions": {
+          "H2": 1.0
+        }
+      },
+      {
+        "id": "hydrogen_6000000_300",
+        "pressure_pa_abs": 6000000,
+        "temperature_k": 300,
+        "mole_fractions": {
+          "H2": 1.0
+        }
+      },
+      {
+        "id": "hydrogen_6000000_330",
+        "pressure_pa_abs": 6000000,
+        "temperature_k": 330,
+        "mole_fractions": {
+          "H2": 1.0
+        }
+      },
+      {
+        "id": "synthetic_100000_275",
+        "pressure_pa_abs": 100000,
+        "temperature_k": 275,
+        "mole_fractions": {
+          "CH4": 0.9,
+          "C2H6": 0.05,
+          "N2": 0.03,
+          "CO2": 0.02
+        }
+      },
+      {
+        "id": "synthetic_100000_300",
+        "pressure_pa_abs": 100000,
+        "temperature_k": 300,
+        "mole_fractions": {
+          "CH4": 0.9,
+          "C2H6": 0.05,
+          "N2": 0.03,
+          "CO2": 0.02
+        }
+      },
+      {
+        "id": "synthetic_100000_330",
+        "pressure_pa_abs": 100000,
+        "temperature_k": 330,
+        "mole_fractions": {
+          "CH4": 0.9,
+          "C2H6": 0.05,
+          "N2": 0.03,
+          "CO2": 0.02
+        }
+      },
+      {
+        "id": "synthetic_2000000_275",
+        "pressure_pa_abs": 2000000,
+        "temperature_k": 275,
+        "mole_fractions": {
+          "CH4": 0.9,
+          "C2H6": 0.05,
+          "N2": 0.03,
+          "CO2": 0.02
+        }
+      },
+      {
+        "id": "synthetic_2000000_300",
+        "pressure_pa_abs": 2000000,
+        "temperature_k": 300,
+        "mole_fractions": {
+          "CH4": 0.9,
+          "C2H6": 0.05,
+          "N2": 0.03,
+          "CO2": 0.02
+        }
+      },
+      {
+        "id": "synthetic_2000000_330",
+        "pressure_pa_abs": 2000000,
+        "temperature_k": 330,
+        "mole_fractions": {
+          "CH4": 0.9,
+          "C2H6": 0.05,
+          "N2": 0.03,
+          "CO2": 0.02
+        }
+      },
+      {
+        "id": "synthetic_6000000_275",
+        "pressure_pa_abs": 6000000,
+        "temperature_k": 275,
+        "mole_fractions": {
+          "CH4": 0.9,
+          "C2H6": 0.05,
+          "N2": 0.03,
+          "CO2": 0.02
+        }
+      },
+      {
+        "id": "synthetic_6000000_300",
+        "pressure_pa_abs": 6000000,
+        "temperature_k": 300,
+        "mole_fractions": {
+          "CH4": 0.9,
+          "C2H6": 0.05,
+          "N2": 0.03,
+          "CO2": 0.02
+        }
+      },
+      {
+        "id": "synthetic_6000000_330",
+        "pressure_pa_abs": 6000000,
+        "temperature_k": 330,
+        "mole_fractions": {
+          "CH4": 0.9,
+          "C2H6": 0.05,
+          "N2": 0.03,
+          "CO2": 0.02
+        }
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "path": "/points/methane_100000_275/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_275/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_275/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_275/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_275/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_275/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_275/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_300/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_300/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_300/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_300/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_300/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_300/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_300/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_330/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_330/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_330/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_330/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_330/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_330/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_100000_330/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_275/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_275/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_275/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_275/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_275/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_275/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_275/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_300/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_300/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_300/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_300/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_300/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_300/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_300/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_330/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_330/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_330/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_330/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_330/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_330/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_2000000_330/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_275/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_275/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_275/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_275/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_275/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_275/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_275/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_300/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_300/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_300/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_300/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_300/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_300/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_300/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_330/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_330/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_330/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_330/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_330/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_330/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/methane_6000000_330/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_275/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_275/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_275/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_275/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_275/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_275/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_275/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_300/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_300/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_300/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_300/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_300/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_300/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_300/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_330/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_330/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_330/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_330/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_330/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_330/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_100000_330/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_275/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_275/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_275/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_275/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_275/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_275/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_275/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_300/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_300/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_300/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_300/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_300/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_300/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_300/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_330/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_330/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_330/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_330/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_330/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_330/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_2000000_330/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_275/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_275/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_275/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_275/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_275/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_275/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_275/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_300/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_300/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_300/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_300/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_300/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_300/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_300/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_330/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_330/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_330/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_330/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_330/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_330/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/hydrogen_6000000_330/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_275/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_275/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_275/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_275/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_275/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_275/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_275/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_300/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_300/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_300/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_300/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_300/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_300/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_300/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_330/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_330/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_330/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_330/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_330/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_330/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_100000_330/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_275/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_275/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_275/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_275/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_275/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_275/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_275/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_300/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_300/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_300/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_300/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_300/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_300/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_300/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_330/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_330/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_330/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_330/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_330/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_330/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_2000000_330/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_275/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_275/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_275/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_275/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_275/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_275/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_275/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_300/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_300/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_300/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_300/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_300/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_300/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_300/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_330/compressibility",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_330/density_kg_m3",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_330/cp_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_330/cv_j_kg_k",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_330/joule_thomson_k_pa",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_330/speed_of_sound_m_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    },
+    {
+      "path": "/points/synthetic_6000000_330/isentrope_exponent",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 0.001
+    }
+  ]
+}

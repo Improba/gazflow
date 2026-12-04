@@ -1,0 +1,276 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v2_coolprop_heos",
+  "provenance": {
+    "tool": "CoolProp HEOS",
+    "version": "7.1.0",
+    "generated_on": "2026-12-04",
+    "command": "back/oracles/run.sh coolprop v2_coolprop_heos --generated-on 2026-12-04",
+    "input_sha256": "f4320992b3b86519c942fe9e953a1115e0db53c280e75eafb901db474b92dbf3"
+  },
+  "results": {
+    "points": {
+      "methane_100000_275": {
+        "compressibility": 0.997697722324556,
+        "density_kg_m3": 0.7032533906976931,
+        "cp_j_kg_k": 2184.2530675698763,
+        "cv_j_kg_k": 1660.1651216145037,
+        "joule_thomson_k_pa": 5.154142773592114e-06,
+        "speed_of_sound_m_s": 432.0354795704727,
+        "isentrope_exponent": 1.3126551944561702,
+        "dynamic_viscosity_pa_s": 1.0450099324778769e-05
+      },
+      "methane_100000_300": {
+        "compressibility": 0.9983089274575494,
+        "density_kg_m3": 0.6442542612980717,
+        "cp_j_kg_k": 2235.8106653895798,
+        "cv_j_kg_k": 1712.8402420741456,
+        "joule_thomson_k_pa": 4.32163852706932e-06,
+        "speed_of_sound_m_s": 449.74170515254025,
+        "isentrope_exponent": 1.303117640945413,
+        "dynamic_viscosity_pa_s": 1.12548712709292e-05
+      },
+      "methane_100000_330": {
+        "compressibility": 0.9988291744054534,
+        "density_kg_m3": 0.5853806337252756,
+        "cp_j_kg_k": 2312.0811932923802,
+        "cv_j_kg_k": 1790.0797790132144,
+        "joule_thomson_k_pa": 3.5232541000798224e-06,
+        "speed_of_sound_m_s": 469.4530106365504,
+        "isentrope_exponent": 1.2900977197285168,
+        "dynamic_viscosity_pa_s": 1.2188757028178228e-05
+      },
+      "methane_2000000_275": {
+        "compressibility": 0.9540314709217924,
+        "density_kg_m3": 14.70882937306429,
+        "cp_j_kg_k": 2334.930636642957,
+        "cv_j_kg_k": 1685.3932591910716,
+        "joule_thomson_k_pa": 5.04723582506868e-06,
+        "speed_of_sound_m_s": 423.964888083461,
+        "isentrope_exponent": 1.3219282867525914,
+        "dynamic_viscosity_pa_s": 1.0745262294679664e-05
+      },
+      "methane_2000000_300": {
+        "compressibility": 0.9666825892957235,
+        "density_kg_m3": 13.306638347029947,
+        "cp_j_kg_k": 2352.21707774148,
+        "cv_j_kg_k": 1731.6841505907291,
+        "joule_thomson_k_pa": 4.2041163186666296e-06,
+        "speed_of_sound_m_s": 444.38417089823156,
+        "isentrope_exponent": 1.3138794488388836,
+        "dynamic_viscosity_pa_s": 1.1537881289229215e-05
+      },
+      "methane_2000000_330": {
+        "compressibility": 0.9772360029420935,
+        "density_kg_m3": 11.966306057829602,
+        "cp_j_kg_k": 2401.1471669959387,
+        "cv_j_kg_k": 1804.0040129320673,
+        "joule_thomson_k_pa": 3.4106408387461413e-06,
+        "speed_of_sound_m_s": 466.428950261104,
+        "isentrope_exponent": 1.3016706347874745,
+        "dynamic_viscosity_pa_s": 1.2457596063644543e-05
+      },
+      "methane_6000000_275": {
+        "compressibility": 0.864981174317052,
+        "density_kg_m3": 48.6693347982009,
+        "cp_j_kg_k": 2768.1271610490803,
+        "cv_j_kg_k": 1741.5720838376167,
+        "joule_thomson_k_pa": 4.605217289444867e-06,
+        "speed_of_sound_m_s": 413.38047134713395,
+        "isentrope_exponent": 1.3861303486438623,
+        "dynamic_viscosity_pa_s": 1.1814783836043929e-05
+      },
+      "methane_6000000_300": {
+        "compressibility": 0.904964096740204,
+        "density_kg_m3": 42.64245065124248,
+        "cp_j_kg_k": 2651.800211704668,
+        "cv_j_kg_k": 1771.4245983530432,
+        "joule_thomson_k_pa": 3.831203858985377e-06,
+        "speed_of_sound_m_s": 438.7204678759902,
+        "isentrope_exponent": 1.3679388935342167,
+        "dynamic_viscosity_pa_s": 1.2441302151331338e-05
+      },
+      "methane_6000000_330": {
+        "compressibility": 0.9368885058787131,
+        "density_kg_m3": 37.44492016465041,
+        "cp_j_kg_k": 2612.6005852846392,
+        "cv_j_kg_k": 1832.3717561598687,
+        "joule_thomson_k_pa": 3.1044579853895895e-06,
+        "speed_of_sound_m_s": 464.7489353755529,
+        "isentrope_exponent": 1.3479645341170976,
+        "dynamic_viscosity_pa_s": 1.3234613618682739e-05
+      },
+      "hydrogen_100000_275": {
+        "compressibility": 1.0006136022224716,
+        "density_kg_m3": 0.08811115716310484,
+        "cp_j_kg_k": 14207.064511054916,
+        "cv_j_kg_k": 10080.113779039117,
+        "joule_thomson_k_pa": -2.5158447565798225e-07,
+        "speed_of_sound_m_s": 1265.1360865931676,
+        "isentrope_exponent": 1.4102801469352129,
+        "dynamic_viscosity_pa_s": 8.416221635739438e-06
+      },
+      "hydrogen_100000_300": {
+        "compressibility": 1.0005845373183475,
+        "density_kg_m3": 0.08077090689190253,
+        "cp_j_kg_k": 14312.785911437524,
+        "cv_j_kg_k": 10186.365504710358,
+        "joule_thomson_k_pa": -3.028407622741535e-07,
+        "speed_of_sound_m_s": 1319.3253194413178,
+        "isentrope_exponent": 1.4059139929492162,
+        "dynamic_viscosity_pa_s": 8.93846100296835e-06
+      },
+      "hydrogen_100000_330": {
+        "compressibility": 1.000549960937732,
+        "density_kg_m3": 0.07343063465677649,
+        "cp_j_kg_k": 14394.945221303911,
+        "cv_j_kg_k": 10268.995798579497,
+        "joule_thomson_k_pa": -3.5248397760524635e-07,
+        "speed_of_sound_m_s": 1382.0437215481131,
+        "isentrope_exponent": 1.4025580543141347,
+        "dynamic_viscosity_pa_s": 9.547763484009098e-06
+      },
+      "hydrogen_2000000_275": {
+        "compressibility": 1.0123408097098154,
+        "density_kg_m3": 1.741809112491217,
+        "cp_j_kg_k": 14269.283954833149,
+        "cv_j_kg_k": 10097.168597547321,
+        "joule_thomson_k_pa": -2.632154861887875e-07,
+        "speed_of_sound_m_s": 1281.7292628909665,
+        "isentrope_exponent": 1.4307480479649362,
+        "dynamic_viscosity_pa_s": 8.432802816430022e-06
+      },
+      "hydrogen_2000000_300": {
+        "compressibility": 1.011735632700522,
+        "density_kg_m3": 1.5976134058953348,
+        "cp_j_kg_k": 14363.844206764066,
+        "cv_j_kg_k": 10201.96552355062,
+        "joule_thomson_k_pa": -3.1178347050270256e-07,
+        "speed_of_sound_m_s": 1335.4179138946186,
+        "isentrope_exponent": 1.424544748236251,
+        "dynamic_viscosity_pa_s": 8.95136486420389e-06
+      },
+      "hydrogen_2000000_330": {
+        "compressibility": 1.0110255286563425,
+        "density_kg_m3": 1.4533959144456794,
+        "cp_j_kg_k": 14435.932741685345,
+        "cv_j_kg_k": 10283.15197824076,
+        "joule_thomson_k_pa": -3.590685065922825e-07,
+        "speed_of_sound_m_s": 1397.558461698266,
+        "isentrope_exponent": 1.4193643975729175,
+        "dynamic_viscosity_pa_s": 9.55718148424556e-06
+      },
+      "hydrogen_6000000_275": {
+        "compressibility": 1.037531873807802,
+        "density_kg_m3": 5.09855501834714,
+        "cp_j_kg_k": 14388.489244236727,
+        "cv_j_kg_k": 10132.91596527068,
+        "joule_thomson_k_pa": -2.913200965822031e-07,
+        "speed_of_sound_m_s": 1317.2489249536238,
+        "isentrope_exponent": 1.474455145364368,
+        "dynamic_viscosity_pa_s": 8.486136178652811e-06
+      },
+      "hydrogen_6000000_300": {
+        "compressibility": 1.0355447331345866,
+        "density_kg_m3": 4.682643902204886,
+        "cp_j_kg_k": 14462.325925271007,
+        "cv_j_kg_k": 10234.655683911218,
+        "joule_thomson_k_pa": -3.334683674523025e-07,
+        "speed_of_sound_m_s": 1369.6632346278354,
+        "isentrope_exponent": 1.4640890036273728,
+        "dynamic_viscosity_pa_s": 8.994757678852355e-06
+      },
+      "hydrogen_6000000_330": {
+        "compressibility": 1.0332811173923024,
+        "density_kg_m3": 4.26627472819148,
+        "cp_j_kg_k": 14515.552580039235,
+        "cv_j_kg_k": 10312.80410342092,
+        "joule_thomson_k_pa": -3.75150184475937e-07,
+        "speed_of_sound_m_s": 1430.4104417476033,
+        "isentrope_exponent": 1.4548523223559353,
+        "dynamic_viscosity_pa_s": 9.591189195686656e-06
+      },
+      "synthetic_100000_275": {
+        "compressibility": 0.9974814877183596,
+        "density_kg_m3": 0.7744301130822265,
+        "cp_j_kg_k": 2017.899942813801,
+        "cv_j_kg_k": 1541.4742682616234,
+        "joule_thomson_k_pa": 5.47921358095102e-06,
+        "speed_of_sound_m_s": 410.62254257813356,
+        "isentrope_exponent": 1.3057733703641468
+      },
+      "synthetic_100000_300": {
+        "compressibility": 0.9981420099186299,
+        "density_kg_m3": 0.7094244965649837,
+        "cp_j_kg_k": 2069.4484972978453,
+        "cv_j_kg_k": 1594.1275073125707,
+        "joule_thomson_k_pa": 4.580756369681989e-06,
+        "speed_of_sound_m_s": 427.3749032725012,
+        "isentrope_exponent": 1.2957589333837067
+      },
+      "synthetic_100000_330": {
+        "compressibility": 0.9987037713774466,
+        "density_kg_m3": 0.6445685926941249,
+        "cp_j_kg_k": 2143.6473600178147,
+        "cv_j_kg_k": 1669.2802653845044,
+        "joule_thomson_k_pa": 3.726021741742682e-06,
+        "speed_of_sound_m_s": 446.062923995503,
+        "isentrope_exponent": 1.282511872139237
+      },
+      "synthetic_2000000_275": {
+        "compressibility": 0.9493985042809754,
+        "density_kg_m3": 16.273033880882128,
+        "cp_j_kg_k": 2169.6753133751663,
+        "cv_j_kg_k": 1568.3768910420936,
+        "joule_thomson_k_pa": 5.395713347057573e-06,
+        "speed_of_sound_m_s": 401.7458405491797,
+        "isentrope_exponent": 1.3132315592053911
+      },
+      "synthetic_2000000_300": {
+        "compressibility": 0.9632054079219979,
+        "density_kg_m3": 14.70312328113981,
+        "cp_j_kg_k": 2185.616639691973,
+        "cv_j_kg_k": 1613.9266218533764,
+        "joule_thomson_k_pa": 4.476038066576382e-06,
+        "speed_of_sound_m_s": 421.32870158680544,
+        "isentrope_exponent": 1.3050335987541928
+      },
+      "synthetic_2000000_330": {
+        "compressibility": 0.9746827581141184,
+        "density_kg_m3": 13.209079140543901,
+        "cp_j_kg_k": 2231.877569887334,
+        "cv_j_kg_k": 1683.7490065084737,
+        "joule_thomson_k_pa": 3.619599120345742e-06,
+        "speed_of_sound_m_s": 442.4467687853503,
+        "isentrope_exponent": 1.2928990075637137
+      },
+      "synthetic_6000000_275": {
+        "compressibility": 0.8498648146933193,
+        "density_kg_m3": 54.53665251056114,
+        "cp_j_kg_k": 2625.1400482157023,
+        "cv_j_kg_k": 1630.3936040567787,
+        "joule_thomson_k_pa": 4.919448680809801e-06,
+        "speed_of_sound_m_s": 389.40958001477173,
+        "isentrope_exponent": 1.378321370839628
+      },
+      "synthetic_6000000_300": {
+        "compressibility": 0.8941987375175016,
+        "density_kg_m3": 47.51335669648216,
+        "cp_j_kg_k": 2493.076927387722,
+        "cv_j_kg_k": 1656.5131988977826,
+        "joule_thomson_k_pa": 4.082204196024887e-06,
+        "speed_of_sound_m_s": 414.2636263118104,
+        "isentrope_exponent": 1.3589956541418033
+      },
+      "synthetic_6000000_330": {
+        "compressibility": 0.9292816965503163,
+        "density_kg_m3": 41.56326893119435,
+        "cp_j_kg_k": 2445.290334458485,
+        "cv_j_kg_k": 1713.4976927619243,
+        "joule_thomson_k_pa": 3.299877487403577e-06,
+        "speed_of_sound_m_s": 439.6118374211415,
+        "isentrope_exponent": 1.3387429697415212
+      }
+    }
+  }
+}

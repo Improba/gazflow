@@ -1,0 +1,571 @@
+//! Compare versioned oracle fixtures with independently supplied observations.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Case {
+    schema: String,
+    id: String,
+    level: Level,
+    kind: Kind,
+    input: Value,
+    comparisons: Vec<Comparison>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+enum Level {
+    V1,
+    V2,
+    V3,
+    V4,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Kind {
+    Steady,
+    GasProperties,
+    Transient,
+    Feasibility,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Comparison {
+    path: String,
+    absolute_tolerance: f64,
+    relative_tolerance: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Output {
+    schema: String,
+    case_id: String,
+    provenance: Provenance,
+    results: Value,
+}
+
+#[derive(Debug, Deserialize)]
+struct Provenance {
+    tool: String,
+    version: String,
+    generated_on: String,
+    command: String,
+    input_sha256: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Status {
+    Pass,
+    Fail,
+    Pending,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Cause {
+    Compared,
+    NoSolver,
+    InvalidInput,
+    InvalidOutput,
+    ToleranceExceeded,
+}
+
+#[derive(Debug, Serialize)]
+struct Field {
+    path: String,
+    reference: f64,
+    observed: f64,
+    absolute_error: Option<f64>,
+    relative_error: Option<f64>,
+    tolerance: f64,
+    passed: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Row {
+    case_id: String,
+    level: Option<Level>,
+    target: &'static str,
+    oracle: String,
+    status: Status,
+    cause: Cause,
+    detail: String,
+    fields: Vec<Field>,
+}
+
+impl Row {
+    /// Whether this row must fail the validation command.
+    pub fn fails_gate(&self, allow_missing_core: bool) -> bool {
+        self.status == Status::Fail && !(allow_missing_core && self.cause == Cause::NoSolver)
+    }
+}
+
+fn report(
+    case: &Case,
+    target: &'static str,
+    oracle: &str,
+    status: Status,
+    cause: Cause,
+    detail: String,
+) -> Row {
+    Row {
+        case_id: case.id.clone(),
+        level: Some(case.level),
+        target,
+        oracle: oracle.to_owned(),
+        status,
+        cause,
+        detail,
+        fields: Vec::new(),
+    }
+}
+
+fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<(T, Vec<u8>), String> {
+    let raw = fs::read(path).map_err(|e| {
+        format!(
+            "{}: {e}",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        )
+    })?;
+    let value = serde_json::from_slice(&raw).map_err(|e| {
+        format!(
+            "{}: {e}",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        )
+    })?;
+    Ok((value, raw))
+}
+
+fn checked_case(path: &Path, id: &str) -> Result<(Case, String), String> {
+    let (case, raw): (Case, _) = read_json(path)?;
+    if case.schema != "validation-case/v1" || case.id != id || !valid_id(id) {
+        return Err("schéma ou identifiant de cas invalide".into());
+    }
+    let required = match case.kind {
+        Kind::GasProperties => &["gas", "points"][..],
+        Kind::Steady | Kind::Transient | Kind::Feasibility => {
+            &["network", "gas", "closure", "boundary_conditions"][..]
+        }
+    };
+    if !case.input.is_object()
+        || required
+            .iter()
+            .any(|key| case.input.get(key).is_none_or(Value::is_null))
+    {
+        return Err("entrée incomplète pour ce type de cas".into());
+    }
+    let mut pointers = BTreeSet::new();
+    if case.comparisons.is_empty()
+        || case.comparisons.iter().any(|item| {
+            !valid_pointer(&item.path)
+                || !pointers.insert(&item.path)
+                || item.absolute_tolerance < 0.0
+                || item.relative_tolerance < 0.0
+        })
+    {
+        return Err("comparaisons absentes, dupliquées ou invalides".into());
+    }
+    Ok((case, format!("{:x}", Sha256::digest(raw))))
+}
+
+fn valid_id(id: &str) -> bool {
+    let valid_alphanum = |c: u8| c.is_ascii_lowercase() || c.is_ascii_digit();
+    id.bytes().next().is_some_and(valid_alphanum)
+        && id
+            .bytes()
+            .all(|c| valid_alphanum(c) || [b'_', b'-'].contains(&c))
+}
+
+fn valid_pointer(pointer: &str) -> bool {
+    pointer.starts_with('/')
+        && pointer
+            .split('~')
+            .skip(1)
+            .all(|part| part.starts_with(['0', '1']))
+}
+
+fn checked_output(path: &Path, case: &Case, digest: &str) -> Result<Output, String> {
+    let (output, _): (Output, _) = read_json(path)?;
+    let provenance = &output.provenance;
+    let date = provenance.generated_on.as_bytes();
+    let valid_date_shape = date.len() == 10
+        && date.iter().enumerate().all(|(i, b)| {
+            if [4, 7].contains(&i) {
+                *b == b'-'
+            } else {
+                b.is_ascii_digit()
+            }
+        });
+    if output.schema != "validation-output/v1"
+        || output.case_id != case.id
+        || !output.results.is_object()
+        || provenance.input_sha256 != digest
+        || !valid_date_shape
+        || [&provenance.tool, &provenance.version, &provenance.command]
+            .iter()
+            .any(|s| s.trim().is_empty())
+    {
+        return Err(format!(
+            "{}: schéma, empreinte ou provenance invalide",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        ));
+    }
+    Ok(output)
+}
+
+fn numeric_value(output: &Output, pointer: &str) -> Result<f64, String> {
+    output
+        .results
+        .pointer(pointer)
+        .and_then(Value::as_f64)
+        .filter(|x| x.is_finite())
+        .ok_or_else(|| {
+            format!(
+                "{}: grandeur numérique finie manquante à {pointer}",
+                output.provenance.tool
+            )
+        })
+}
+
+fn compare(case: &Case, target: &'static str, reference: &Output, observed: &Output) -> Row {
+    let oracle = &reference.provenance.tool;
+    if oracle == &observed.provenance.tool {
+        return report(
+            case,
+            target,
+            oracle,
+            Status::Fail,
+            Cause::InvalidOutput,
+            "la référence et l’observation déclarent le même outil".into(),
+        );
+    }
+    let mut row = report(
+        case,
+        target,
+        oracle,
+        Status::Pass,
+        Cause::Compared,
+        String::new(),
+    );
+    for spec in &case.comparisons {
+        let values = numeric_value(reference, &spec.path)
+            .and_then(|expected| Ok((expected, numeric_value(observed, &spec.path)?)));
+        let (expected, actual) = match values {
+            Ok(values) => values,
+            Err(cause) => {
+                return report(
+                    case,
+                    target,
+                    oracle,
+                    Status::Fail,
+                    Cause::InvalidOutput,
+                    cause,
+                );
+            }
+        };
+        let delta = (actual - expected).abs();
+        let relative = delta / expected.abs();
+        let tolerance = spec
+            .absolute_tolerance
+            .max(spec.relative_tolerance * expected.abs());
+        if !tolerance.is_finite() {
+            return report(
+                case,
+                target,
+                oracle,
+                Status::Fail,
+                Cause::InvalidInput,
+                format!("tolérance non représentable à {}", spec.path),
+            );
+        }
+        row.fields.push(Field {
+            path: spec.path.clone(),
+            reference: expected,
+            observed: actual,
+            absolute_error: delta.is_finite().then_some(delta),
+            relative_error: (expected != 0.0 && relative.is_finite()).then_some(relative),
+            tolerance,
+            passed: delta <= tolerance,
+        });
+    }
+    let failed = row.fields.iter().filter(|field| !field.passed).count();
+    row.detail = format!(
+        "{}/{} conformes",
+        row.fields.len() - failed,
+        row.fields.len()
+    );
+    if failed > 0 {
+        row.status = Status::Fail;
+        row.cause = Cause::ToleranceExceeded;
+    }
+    row
+}
+
+fn run_case(dir: &Path, observations: Option<&Path>) -> Vec<Row> {
+    let id = dir.file_name().unwrap_or_default().to_string_lossy();
+    let (case, digest) = match checked_case(&dir.join("case.json"), &id) {
+        Ok(result) => result,
+        Err(detail) => {
+            return vec![Row {
+                case_id: id.into_owned(),
+                level: None,
+                target: "GazFlow",
+                oracle: String::new(),
+                status: Status::Fail,
+                cause: Cause::InvalidInput,
+                detail,
+                fields: Vec::new(),
+            }];
+        }
+    };
+    let reference = match checked_output(&dir.join("oracle.json"), &case, &digest) {
+        Ok(result) => result,
+        Err(detail) => {
+            return vec![report(
+                &case,
+                "GazFlow",
+                "",
+                Status::Fail,
+                Cause::InvalidOutput,
+                detail,
+            )];
+        }
+    };
+    if let Some(detail) = case
+        .comparisons
+        .iter()
+        .find_map(|spec| numeric_value(&reference, &spec.path).err())
+    {
+        return vec![report(
+            &case,
+            "GazFlow",
+            &reference.provenance.tool,
+            Status::Fail,
+            Cause::InvalidOutput,
+            detail,
+        )];
+    }
+    let mut rows = vec![];
+    let analytical_path = dir.join("analytic.json");
+    if analytical_path.exists() {
+        rows.push(match checked_output(&analytical_path, &case, &digest) {
+            Ok(analytic) => compare(&case, "Contrôle de l’oracle", &analytic, &reference),
+            Err(detail) => report(
+                &case,
+                "Contrôle de l’oracle",
+                &reference.provenance.tool,
+                Status::Fail,
+                Cause::InvalidOutput,
+                detail,
+            ),
+        });
+    }
+    let observation = observations.map(|root| root.join(format!("{}.json", case.id)));
+    rows.push(match observation.filter(|path| path.exists()) {
+        Some(path) => match checked_output(&path, &case, &digest) {
+            Ok(observed) => compare(&case, "GazFlow", &reference, &observed),
+            Err(detail) => report(
+                &case,
+                "GazFlow",
+                &reference.provenance.tool,
+                Status::Fail,
+                Cause::InvalidOutput,
+                detail,
+            ),
+        },
+        None => report(
+            &case,
+            "GazFlow",
+            &reference.provenance.tool,
+            if case.level == Level::V1 {
+                Status::Fail
+            } else {
+                Status::Pending
+            },
+            Cause::NoSolver,
+            if case.level == Level::V1 {
+                "résultat hydraulique du noyau v2 manquant (L4)"
+            } else {
+                "observation GazFlow attendue"
+            }
+            .into(),
+        ),
+    });
+    rows
+}
+
+/// Loads all versioned case directories in lexical order.
+pub fn run_all(root: &Path, observations: Option<&Path>) -> Result<Vec<Row>, String> {
+    let mut dirs = Vec::<PathBuf>::new();
+    for entry in fs::read_dir(root).map_err(|err| format!("{}: {err}", root.display()))? {
+        let entry = entry.map_err(|err| err.to_string())?;
+        if entry.file_type().map_err(|err| err.to_string())?.is_dir() {
+            dirs.push(entry.path());
+        }
+    }
+    dirs.sort();
+    if dirs.is_empty() {
+        return Err("aucun cas de validation".into());
+    }
+    Ok(dirs
+        .iter()
+        .flat_map(|dir| run_case(dir, observations))
+        .collect())
+}
+
+fn escaped(cell: &str) -> String {
+    cell.replace('|', "\\|").replace(['\n', '\r'], " ")
+}
+
+/// Renders the generated region of the validation matrix.
+pub fn markdown(rows: &[Row]) -> String {
+    let mut text = String::from(
+        "| Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |\n|---|---|---|---|---|---|---|---|\n",
+    );
+    for row in rows {
+        let path = format!("[{}](cases/{}/README.md)", row.case_id, row.case_id);
+        let level = row
+            .level
+            .map_or_else(|| "n/d".to_owned(), |level| format!("{level:?}"));
+        let tolerance = row.level.map_or("n/d", |level| match level {
+            Level::V1 => "1e−8 relatif, absolu si zéro",
+            Level::V2 | Level::V3 | Level::V4 => "voir le cas",
+        });
+        let delta = row
+            .fields
+            .iter()
+            .map(|field| match field.absolute_error {
+                Some(0.0) => 0.0,
+                Some(error) if field.tolerance > 0.0 => error / field.tolerance,
+                _ => f64::INFINITY,
+            })
+            .reduce(f64::max)
+            .map_or_else(|| "n/d".into(), |v| format!("{v:.3e}"));
+        let status = match row.status {
+            Status::Pass => "Réussi",
+            Status::Fail => "Rouge",
+            Status::Pending => "En attente",
+        };
+        text.push_str(&format!(
+            "| {path} | {level} | {} | {} | {tolerance} | {delta} | {status} | {} |\n",
+            row.target,
+            escaped(&row.oracle),
+            escaped(&row.detail)
+        ));
+    }
+    text
+}
+
+/// Replaces the generated region while preserving the surrounding documentation.
+pub fn update_matrix(path: &Path, rows: &[Row], write: bool) -> Result<(), String> {
+    let open = "<!-- validation-matrix:start -->\n";
+    let close = "<!-- validation-matrix:end -->";
+    let previous = fs::read_to_string(path).map_err(|err| err.to_string())?;
+    let (head, rest) = previous
+        .split_once(open)
+        .ok_or("marque d’ouverture de matrice absente")?;
+    let (_, tail) = rest
+        .split_once(close)
+        .ok_or("marque de fermeture de matrice absente")?;
+    let generated = format!("{head}{open}{}\n{close}{tail}", markdown(rows));
+    if write {
+        fs::write(path, generated).map_err(|err| err.to_string())?;
+    } else if previous != generated {
+        return Err("matrice de validation à régénérer".into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn example_case() -> Case {
+        serde_json::from_value(json!({
+          "schema":"validation-case/v1", "id":"test", "level":"V1", "kind":"steady", "input":{},
+          "comparisons":[
+            {"path":"/nodes/a/pressure_pa_abs", "absolute_tolerance": 0.0, "relative_tolerance": 1e-8},
+            {"path":"/edges/ab/mass_flow_kg_s", "absolute_tolerance":1e-10, "relative_tolerance":0.0}
+          ]
+        })).unwrap()
+    }
+
+    fn example_result(tool: &str, p: f64, flow: f64) -> Output {
+        serde_json::from_value(json!({
+            "schema":"validation-output/v1", "case_id":"test",
+            "provenance":{"tool":tool,"version":"1","generated_on":"2026-12-04","command":"test","input_sha256":"test"},
+            "results":{"nodes":{"a":{"pressure_pa_abs":p}},"edges":{"ab":{"mass_flow_kg_s":flow}}}
+        })).unwrap()
+    }
+
+    #[test]
+    fn comparison_checks_relative_pressure_and_absolute_zero_flow() {
+        let case = example_case();
+        let reference = example_result("analytic", 5e6, 0.0);
+        let actual = example_result("solver", 5e6 + 0.02, 0.5e-10);
+        let pass = compare(&case, "GazFlow", &reference, &actual);
+        assert_eq!(pass.status, Status::Pass);
+        assert_eq!(pass.fields[1].relative_error, None);
+        let actual = example_result("solver", 5e6 + 0.06, 2e-10);
+        let fail = compare(&case, "GazFlow", &reference, &actual);
+        assert_eq!(fail.cause, Cause::ToleranceExceeded);
+        assert_eq!(fail.fields.iter().filter(|v| !v.passed).count(), 2);
+        assert!(fail.fails_gate(true));
+    }
+
+    #[test]
+    fn missing_solver_policy_does_not_hide_reported_failures() {
+        let case = example_case();
+        let missing = report(
+            &case,
+            "GazFlow",
+            "test",
+            Status::Fail,
+            Cause::NoSolver,
+            String::new(),
+        );
+        assert!(missing.fails_gate(false));
+        assert!(!missing.fails_gate(true));
+        let pending = report(
+            &case,
+            "GazFlow",
+            "test",
+            Status::Pending,
+            Cause::NoSolver,
+            String::new(),
+        );
+        assert!(!pending.fails_gate(false));
+        let stale = report(
+            &case,
+            "GazFlow",
+            "test",
+            Status::Fail,
+            Cause::InvalidOutput,
+            String::new(),
+        );
+        assert!(stale.fails_gate(true));
+    }
+
+    #[test]
+    fn malformed_pointer_and_reference_reuse_are_rejected() {
+        assert!(valid_pointer("/name~0with~1slash"));
+        assert!(!valid_pointer("/name~2with~1slash"));
+        assert!(!valid_pointer("name~1with~1slash"));
+        let reference = example_result("analytic", 5e6, 0.0);
+        assert_eq!(
+            compare(&example_case(), "GazFlow", &reference, &reference).cause,
+            Cause::InvalidOutput
+        );
+    }
+}
