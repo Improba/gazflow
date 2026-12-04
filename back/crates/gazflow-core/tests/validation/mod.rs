@@ -1,5 +1,7 @@
 //! Compare versioned oracle fixtures with independently supplied observations.
 
+mod gas;
+
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -223,23 +225,37 @@ fn checked_output(path: &Path, case: &Case, digest: &str) -> Result<Output, Stri
     Ok(output)
 }
 
-fn numeric_value(output: &Output, pointer: &str) -> Result<f64, String> {
-    output
-        .results
+fn number(values: &Value, tool: &str, pointer: &str) -> Result<f64, String> {
+    values
         .pointer(pointer)
         .and_then(Value::as_f64)
         .filter(|x| x.is_finite())
-        .ok_or_else(|| {
-            format!(
-                "{}: grandeur numérique finie manquante à {pointer}",
-                output.provenance.tool
-            )
-        })
+        .ok_or_else(|| format!("{tool}: grandeur numérique finie manquante à {pointer}"))
+}
+
+fn numeric_value(output: &Output, pointer: &str) -> Result<f64, String> {
+    number(&output.results, &output.provenance.tool, pointer)
 }
 
 fn compare(case: &Case, target: &'static str, reference: &Output, observed: &Output) -> Row {
+    compare_values(
+        case,
+        target,
+        reference,
+        &observed.provenance.tool,
+        &observed.results,
+    )
+}
+
+fn compare_values(
+    case: &Case,
+    target: &'static str,
+    reference: &Output,
+    observed_tool: &str,
+    observed_values: &Value,
+) -> Row {
     let oracle = &reference.provenance.tool;
-    if oracle == &observed.provenance.tool {
+    if oracle == observed_tool {
         return report(
             case,
             target,
@@ -258,8 +274,12 @@ fn compare(case: &Case, target: &'static str, reference: &Output, observed: &Out
         String::new(),
     );
     for spec in &case.comparisons {
-        let values = numeric_value(reference, &spec.path)
-            .and_then(|expected| Ok((expected, numeric_value(observed, &spec.path)?)));
+        let values = numeric_value(reference, &spec.path).and_then(|expected| {
+            Ok((
+                expected,
+                number(observed_values, observed_tool, &spec.path)?,
+            ))
+        });
         let (expected, actual) = match values {
             Ok(values) => values,
             Err(cause) => {
@@ -383,6 +403,21 @@ fn run_case(dir: &Path, observations: Option<&Path>) -> Vec<Row> {
                 detail,
             ),
         },
+        None if matches!(case.kind, Kind::GasProperties)
+            && case.input.pointer("/gas/eos").and_then(Value::as_str) == Some("gerg2008") =>
+        {
+            match gas::evaluate(&case) {
+                Ok(values) => compare_values(&case, "GazFlow", &reference, "gazflow-core", &values),
+                Err(message) => report(
+                    &case,
+                    "GazFlow",
+                    &reference.provenance.tool,
+                    Status::Fail,
+                    Cause::InvalidOutput,
+                    message,
+                ),
+            }
+        }
         None => report(
             &case,
             "GazFlow",

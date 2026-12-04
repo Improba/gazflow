@@ -44,6 +44,7 @@ Le rapport compare chaque champ selon son pointeur JSON. Le rapport écart/seuil
 <!-- validation-matrix:start -->
 | Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |
 |---|---|---|---|---|---|---|---|
+| [gerg-nist-grid](cases/gerg-nist-grid/README.md) | V2 | GazFlow | NIST AGA8 Part 2 C++ GERG-2008 | voir le cas | 5.577e-8 | Réussi | 2940/2940 conformes |
 | [v1_horizontal](cases/v1_horizontal/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
 | [v1_incline](cases/v1_incline/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
 | [v1_laminar](cases/v1_laminar/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
@@ -54,5 +55,6 @@ Le rapport compare chaque champ selon son pointeur JSON. Le rapport écart/seuil
 | [v2_coolprop_heos](cases/v2_coolprop_heos/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | n/d | En attente | observation GazFlow attendue |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 0.000e0 | Réussi | 5/5 conformes |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | GazFlow | pandapipes | voir le cas | n/d | En attente | observation GazFlow attendue |
+| [viscosity-owuna](cases/viscosity-owuna/README.md) | V2 | GazFlow | Owuna et al., capillary viscometer | voir le cas | 1.394e0 | Rouge | 13/15 conformes |
 
 <!-- validation-matrix:end -->
