@@ -113,3 +113,7 @@ Le parcours NoVa Camille est livré sur `main`, recentré **étude de tenue pres
 - Plan d'implémentation associé : `docs/temp/plan-interface-natran-nova.md`
 - Audit UX et dialogue persona/designer : transcription de session (juillet 2026)
 - Diagnostic NoVa 582 consolidé : `docs/testing/gaslib-582-compressor-diagnosis.md` (synthèse post Phase VII-bis)
+
+### Lecture d’une étude de nomination v2
+
+Pour une nomination faisable, comparer les colonnes de débit demandé et de débit honoré à chaque frontière, y compris celle à pression imposée. Les soutirages ont un signe négatif en kg/s. Pour une capacité, relever la meilleure fraction vérifiée et la première fraction prouvée impossible. Un résultat de recherche locale sans témoin laisse une incertitude entre les essais. Sur une étude N-1, le mode indique si l’exploitation conserve ses réglages ou peut en chercher de nouveaux. [Définitions et tolérances](../science/model/08-nova.md)

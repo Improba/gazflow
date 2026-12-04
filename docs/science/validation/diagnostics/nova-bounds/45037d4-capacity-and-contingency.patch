@@ -1,0 +1,29 @@
+--- a/back/src/solver/capacity.rs
++++ b/back/src/solver/capacity.rs
+@@ -1008,4 +1008,25 @@
+             "expected validation error, got {err}"
+         );
+     }
+-}
++
++    #[test]
++    fn audit_l9_bounded_pipe_limits_capacity() {
++        let mut net=make_two_node_network();
++        net.pipe_mut("P1").unwrap().flow_max_m3s=Some(4.);
++        let demands=HashMap::from([("D".to_string(),-10.)]);
++        let result=solve_steady_state_constrained(&net,&demands,&CapacityBounds::from_network(&net),None,
++            ConstrainedSolverConfig::default(), |_|SolverControl::Continue).unwrap();
++        eprintln!("capacity pipe_limit=4 adjusted={} violations={:?} diagnostic={:?}",
++             result.adjusted_demands["D"], result.capacity_violations, result.infeasibility_diagnostic);
++        assert!(result.adjusted_demands["D"].abs() <= 4.00001 || result.infeasibility_diagnostic.is_some(),
++            "a 4 Nm3/s pipe cannot certify a delivered load of 10 Nm3/s");
++    }
++
++    #[test]
++    fn audit_l9_all_physical_pipes_belong_to_the_contingency_set() {
++        let net=make_two_node_network();
++        let cases=crate::solver::generate_n_minus_1_cases(&net);
++        eprintln!("cuts={:?}",cases);
++        assert!(cases.iter().any(|c|c.element_id=="P1"), "pipe omitted from contingency set");
++    }
++}

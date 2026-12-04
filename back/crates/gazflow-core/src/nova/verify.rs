@@ -11,13 +11,13 @@ use std::collections::BTreeMap;
 use thiserror::Error;
 
 /// A fixed nomination has equal lower and upper flow bounds. Signs are net injections.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct NominatedBoundary {
     pub injection_kg_s: Bounds<MassFlow>,
     pub pressure_pa_abs: Bounds<Pressure>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Nomination {
     pub anchor_id: String,
     pub boundaries: BTreeMap<String, NominatedBoundary>,
@@ -82,12 +82,22 @@ pub enum Reject {
 #[derive(Debug, Serialize)]
 pub struct VerifiedPoint {
     replay: Solution<SteadyResult>,
-    pub boundaries: BTreeMap<String, BoundaryOutcome>,
-    pub margins: Vec<Margin>,
+    controls: SimulationConditions,
+    boundaries: BTreeMap<String, BoundaryOutcome>,
+    margins: Vec<Margin>,
 }
 impl VerifiedPoint {
     pub fn replay(&self) -> &Solution<SteadyResult> {
         &self.replay
+    }
+    pub fn controls(&self) -> &SimulationConditions {
+        &self.controls
+    }
+    pub fn boundaries(&self) -> &BTreeMap<String, BoundaryOutcome> {
+        &self.boundaries
+    }
+    pub fn margins(&self) -> &[Margin] {
+        &self.margins
     }
 }
 
@@ -355,6 +365,7 @@ pub fn verify(
     }
     Ok(VerifiedPoint {
         replay,
+        controls: conditions.clone(),
         boundaries,
         margins,
     })

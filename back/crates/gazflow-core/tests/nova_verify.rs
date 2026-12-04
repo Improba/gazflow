@@ -61,8 +61,8 @@ fn a_converged_replay_must_honour_the_designated_pressure_boundary_and_technical
         verify::verify(net, study, &boundary, point, &config, stamp(net), tol)
     };
     let result = run(&network, &study, &candidate).unwrap();
-    assert_eq!(result.boundaries["s"].delivered_injection_kg_s, 10.);
-    assert!(result.boundaries["s"].pressure_anchor);
+    assert_eq!(result.boundaries()["s"].delivered_injection_kg_s, 10.);
+    assert!(result.boundaries()["s"].pressure_anchor);
     study.boundaries.insert("s".into(), bound(5.));
     let Err(Reject::Operating {
         margins,
@@ -105,4 +105,274 @@ fn a_converged_replay_must_honour_the_designated_pressure_boundary_and_technical
         run(&network, &study, &candidate),
         Err(Reject::Input { .. })
     ));
+}
+
+#[test]
+fn material_shortage_and_disconnection_have_distinct_constructive_proofs() {
+    use gazflow_core::nova::proof::{ProofKind, prove};
+    let network: Network = serde_json::from_value(json!({"nodes":[
+        {"id":"s","kind":"entry","elevation_m":0},{"id":"d","kind":"exit","elevation_m":0}],
+        "edges":[{"id":"v","kind":"valve","from":"s","to":"d"}]}))
+    .unwrap();
+    let mut study = Nomination {
+        anchor_id: "s".into(),
+        boundaries: [("s".into(), bound(10.)), ("d".into(), bound(-10.))].into(),
+    };
+    assert!(prove(&network, &study, &Default::default(), 1e-8).is_none());
+    let proof = prove(&network, &study, &["v".to_string()].into(), 1e-8).unwrap();
+    assert_eq!(proof.kind(), ProofKind::DisconnectedExit);
+    assert_eq!(proof.objects(), &["d"]);
+    study.boundaries.insert("s".into(), bound(9.));
+    assert_eq!(
+        prove(&network, &study, &Default::default(), 1e-8)
+            .unwrap()
+            .kind(),
+        ProofKind::MassBalance
+    );
+    study.boundaries.get_mut("s").unwrap().injection_kg_s.max = None;
+    assert!(prove(&network, &study, &Default::default(), 1e-8).is_none());
+}
+
+#[test]
+fn capacity_keeps_uncertain_trials_and_never_relaxes_the_pipe_bound() {
+    use gazflow_core::nova::{
+        capacity::{CapacityStatus, Verdict, capacity},
+        proof::prove,
+    };
+    let network: Network = serde_json::from_value(json!({"nodes":[
+        {"id":"s","kind":"entry","elevation_m":0},{"id":"d","kind":"exit","elevation_m":0}],
+        "edges":[{"id":"p","kind":"pipe","from":"s","to":"d","length_m":1e4,"diameter_m":0.5,
+        "roughness_m":1e-5,"mass_flow_bounds_kg_s":{"max":4.}}]}))
+    .unwrap();
+    let mut study = Nomination {
+        anchor_id: "s".into(),
+        boundaries: [("s".into(), bound(10.)), ("d".into(), bound(-10.))].into(),
+    };
+    study.boundaries.get_mut("s").unwrap().injection_kg_s.min =
+        Some(MassFlow::from_kg_per_second(0.).unwrap());
+    let eos = IdealGas::new(2200.).unwrap();
+    let mix = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mix, Temperature::from_kelvin(288.).unwrap());
+    let solve_study = |target: &Nomination| {
+        if let Some(proof) = prove(&network, target, &Default::default(), 1e-8) {
+            return Verdict::Infeasible(proof);
+        }
+        let q = target.boundaries["d"]
+            .injection_kg_s
+            .min
+            .unwrap()
+            .kg_per_second();
+        let boundary: SimulationConditions = serde_json::from_value(
+            json!({"pressure_pa_abs":{"s":5e6},"mass_injection_kg_s":{"d":q}}),
+        )
+        .unwrap();
+        let stamp = ModelStamp::new(
+            ModelOptions {
+                eos: EosModel::IdealGas,
+                ..Default::default()
+            },
+            SolverOptions::default(),
+            Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+            Fingerprint::from_bytes(&serde_json::to_vec(&boundary).unwrap()),
+            EosEvaluation::Direct,
+        )
+        .unwrap();
+        let cold = steady::solve(&network, &boundary, &config, None, stamp.clone()).unwrap();
+        let point = WarmStart::from(cold.values());
+        match verify::verify(
+            &network,
+            target,
+            &boundary,
+            &point,
+            &config,
+            stamp,
+            Tolerance {
+                mass_kg_s: 1e-8,
+                pressure_pa: 0.01,
+                replay_relative: 1e-6,
+            },
+        ) {
+            Ok(witness) => Verdict::Feasible(Box::new(witness)),
+            Err(e) => Verdict::NotFound(Box::new(
+                gazflow_core::nova::capacity::SearchFailure::from_replay(e),
+            )),
+        }
+    };
+    let report = capacity(&study, "d", 1., 0.01, 80, solve_study).unwrap();
+    assert_eq!(report.status, CapacityStatus::Unresolved);
+    assert!((0.39..=0.4).contains(&report.verified_fraction.unwrap()));
+    assert_eq!(report.first_proven_infeasible_fraction, None);
+    study.boundaries.get_mut("s").unwrap().injection_kg_s.max =
+        Some(MassFlow::from_kg_per_second(4.).unwrap());
+    let report = capacity(&study, "d", 1., 0.01, 30, solve_study).unwrap();
+    assert_eq!(report.status, CapacityStatus::Bracketed);
+    assert!(
+        report.first_proven_infeasible_fraction.unwrap() - report.verified_fraction.unwrap()
+            <= 0.01
+    );
+    study.boundaries.insert("s".into(), bound(4.));
+    let report = capacity(&study, "d", 0.8, 0.01, 30, solve_study).unwrap();
+    assert_eq!(report.status, CapacityStatus::NonMonotone);
+    assert_eq!(report.verified_fraction, Some(0.4));
+    assert_eq!(report.first_proven_infeasible_fraction, Some(0.0));
+}
+
+#[test]
+fn contingencies_list_pipe_and_regulator_and_report_islands_deterministically() {
+    use gazflow_core::nova::{
+        capacity::Verdict,
+        contingency::{self, ControlMode, Outage, Outcome},
+    };
+    let network:Network=serde_json::from_value(json!({"nodes":[
+        {"id":"s","kind":"entry","elevation_m":0},{"id":"j","kind":"interior","elevation_m":0},{"id":"d","kind":"exit","elevation_m":0}],
+        "edges":[{"id":"p","kind":"pipe","from":"s","to":"j","length_m":1e4,"diameter_m":0.5,"roughness_m":1e-5},
+        {"id":"v","kind":"valve","from":"j","to":"d"},{"id":"r","kind":"regulator","from":"j","to":"d"}]})).unwrap();
+    let study = Nomination {
+        anchor_id: "s".into(),
+        boundaries: [("s".into(), bound(10.)), ("d".into(), bound(-10.))].into(),
+    };
+    let c: SimulationConditions = serde_json::from_value(
+        json!({"pressure_pa_abs":{"s":5e6},"mass_injection_kg_s":{"d":-10.}}),
+    )
+    .unwrap();
+    let requests = contingency::catalogue(&network);
+    assert_eq!(requests.len(), 4);
+    assert!(requests.contains(&Outage::Pipe { id: "p".into() }));
+    assert!(requests.contains(&Outage::Regulator { id: "r".into() }));
+    let go = |threads| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap()
+            .install(|| {
+                contingency::run(
+                    &network,
+                    &study,
+                    &c,
+                    &requests,
+                    ControlMode::AdjustableControls,
+                    1e-8,
+                    |mode, contingent| {
+                        assert_eq!(mode, ControlMode::AdjustableControls);
+                        assert_eq!(contingent.network.elements.len(), 2);
+                        Verdict::NotFound(Box::new(
+                            gazflow_core::nova::capacity::SearchFailure::from_reason(
+                                "connectivity test only",
+                            ),
+                        ))
+                    },
+                )
+            })
+    };
+    let serial = go(1);
+    assert_eq!(
+        serde_json::to_value(&serial).unwrap(),
+        serde_json::to_value(go(4)).unwrap()
+    );
+    for r in serial {
+        if matches!(r.outage, Outage::Entry { .. } | Outage::Pipe { .. }) {
+            assert!(matches!(r.outcome, Outcome::Isolated(_)));
+        } else {
+            assert!(matches!(
+                r.outcome,
+                Outcome::Evaluated(Verdict::NotFound(_))
+            ));
+        }
+    }
+}
+
+#[test]
+fn fixed_control_outage_keeps_real_replay_and_machine_failure_preserves_declared_configurations() {
+    use gazflow_core::network::{Element, StationControl};
+    use gazflow_core::nova::{
+        capacity::{SearchFailure, Verdict},
+        contingency::{ControlMode, Outage, Outcome, run},
+    };
+    let pipe = |id: &str| json!({"id":id,"kind":"pipe","from":"s","to":"d","length_m":1e4,"diameter_m":0.5,"roughness_m":1e-5});
+    let nodes =
+        json!([{"id":"s","kind":"entry","elevation_m":0},{"id":"d","kind":"exit","elevation_m":0}]);
+    let network: Network =
+        serde_json::from_value(json!({"nodes":nodes,"edges":[pipe("p1"),pipe("p2")]})).unwrap();
+    let study = Nomination {
+        anchor_id: "s".into(),
+        boundaries: [("s".into(), bound(10.)), ("d".into(), bound(-10.))].into(),
+    };
+    let c: SimulationConditions = serde_json::from_value(
+        json!({"pressure_pa_abs":{"s":5e6},"mass_injection_kg_s":{"d":-10.}}),
+    )
+    .unwrap();
+    let result = run(
+        &network,
+        &study,
+        &c,
+        &[Outage::Pipe { id: "p1".into() }],
+        ControlMode::FixedControls,
+        1e-8,
+        |_, s| {
+            let eos = IdealGas::new(2200.).unwrap();
+            let mix = Composition::pure(Component::Methane);
+            let config = SteadyConfig::new(&eos, &mix, Temperature::from_kelvin(288.).unwrap());
+            let stamp = ModelStamp::new(
+                ModelOptions {
+                    eos: EosModel::IdealGas,
+                    ..Default::default()
+                },
+                SolverOptions::default(),
+                Fingerprint::from_bytes(&serde_json::to_vec(&s.network).unwrap()),
+                Fingerprint::from_bytes(&serde_json::to_vec(&s.conditions).unwrap()),
+                EosEvaluation::Direct,
+            )
+            .unwrap();
+            s.fixed_verdict(
+                &config,
+                stamp,
+                Tolerance {
+                    mass_kg_s: 1e-8,
+                    pressure_pa: 0.01,
+                    replay_relative: 1e-6,
+                },
+            )
+        },
+    );
+    let Outcome::Evaluated(Verdict::Feasible(w)) = &result[0].outcome else {
+        panic!("surviving parallel line should serve the nomination")
+    };
+    assert_eq!(w.replay().values().mass_flow_kg_s["p2"], 10.);
+    assert!(!w.replay().values().mass_flow_kg_s.contains_key("p1"));
+
+    let machine = |id: &str| json!({"id":id,"drive_id":"motor","kind":"piston","speed_bounds_per_s":{"min":1.,"max":100.},"operating_volume_m3":0.1,"max_torque_nm":1e7});
+    let configuration = |id: &str, units: Vec<&str>| json!({"id":id,"stages":[{"number":1,"parallel_units":units.into_iter().map(|u|json!({"compressor_id":u})).collect::<Vec<_>>()}]});
+    let station = json!({"id":"cs","kind":"compressor_station","from":"s","to":"d","equipment":{
+       "compressors":[machine("u1"),machine("u2")],"drives":[{"id":"motor","kind":"electric_motor","max_power_measurements":[],"energy_consumption_measurements":[]}],
+       "configurations":[configuration("both",vec!["u1","u2"]),configuration("spare",vec!["u2"])]}});
+    let net: Network =
+        serde_json::from_value(json!({"nodes":nodes,"edges":[pipe("p"),station]})).unwrap();
+    let mut c = c;
+    c.stations.insert("cs".into(),serde_json::from_value(json!({"command":"in_service","configuration_id":"both","setpoint":{"quantity":"pressure_ratio","value":1.1}})).unwrap());
+    run(
+        &net,
+        &study,
+        &c,
+        &[Outage::Machine {
+            station_id: "cs".into(),
+            id: "u1".into(),
+        }],
+        ControlMode::AdjustableControls,
+        1e-8,
+        |_, s| {
+            assert_eq!(s.conditions.stations["cs"], StationControl::Stopped);
+            let Element::CompressorStation {
+                equipment: Some(eq),
+                ..
+            } = &s.network.elements[1]
+            else {
+                panic!("station removed")
+            };
+            assert_eq!(eq.configurations.len(), 1);
+            assert_eq!(eq.configurations[0].id, "spare");
+            assert_eq!(eq.compressors.len(), 1);
+            assert_eq!(eq.compressors[0].id, "u2");
+            Verdict::NotFound(Box::new(SearchFailure::from_reason("availability test")))
+        },
+    );
 }

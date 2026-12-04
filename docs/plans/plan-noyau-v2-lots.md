@@ -787,7 +787,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | L6 | à faire | | | |
 | L7 | à faire | | | |
 | L8 | à faire | | | |
-| L9 | en cours | | 2026-12-04 | Rejeu indépendant et énumération bornée implémentés. Recherche IPOPT, capacité et N-1 en cours. |
+| L9 | en cours | [#14](https://github.com/Improba/gazflow/pull/14) | 2026-12-04 | Rejeu indépendant, capacité par sortie et indisponibilités sur réseaux synthétiques. Recherche IPOPT, comparaisons GasLib et intégration en cours. |
 | L10 | à faire | | | |
 | L11 | contrats en revue | [#12](https://github.com/Improba/gazflow/pull/12) | 2026-12-04 | OpenAPI et exemples validés en CI. |
 | L12 | à faire | | | |
