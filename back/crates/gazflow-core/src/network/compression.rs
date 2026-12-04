@@ -27,8 +27,8 @@ pub struct Compressor {
 pub enum CompressorKind {
     Turbo {
         /// Coefficients dans la base polynomiale et les unités du format GasLib.
-        head_coefficients: Option<[f64; 9]>,
-        efficiency_coefficients: Option<[f64; 9]>,
+        head_coefficients: Option<Box<[f64; 9]>>,
+        efficiency_coefficients: Option<Box<[f64; 9]>>,
         surge_coefficients: Option<[f64; 3]>,
         choke_coefficients: Option<[f64; 3]>,
         choke_efficiency: Option<f64>,

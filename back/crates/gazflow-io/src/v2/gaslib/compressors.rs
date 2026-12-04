@@ -147,8 +147,8 @@ fn compressor(tag: &Tag) -> Result<Compressor, ImportError> {
     let machine = match tag.name.as_str() {
         "turboCompressor" => CompressorKind::Turbo {
             // Names and ordering from GasLib CompressorStations.xsd; raw polynomial coefficients.
-            head_coefficients: coefficients(id, tag, "n_isoline_coeff_")?,
-            efficiency_coefficients: coefficients(id, tag, "eta_ad_isoline_coeff_")?,
+            head_coefficients: coefficients(id, tag, "n_isoline_coeff_")?.map(Box::new),
+            efficiency_coefficients: coefficients(id, tag, "eta_ad_isoline_coeff_")?.map(Box::new),
             surge_coefficients: coefficients(id, tag, "surgeline_coeff_")?,
             choke_coefficients: coefficients(id, tag, "chokeline_coeff_")?,
             choke_efficiency: optional(id, tag, "efficiencyOfChokeline", Ratio)?,

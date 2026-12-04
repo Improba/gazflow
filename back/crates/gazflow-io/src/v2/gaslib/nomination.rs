@@ -4,7 +4,7 @@ use std::{
 };
 
 use gazflow_core::{
-    network::{Bounds, Element, Network, SimulationConditions},
+    network::{Bounds, Element, GasSource, Network, SimulationConditions},
     units::{MassFlow, Pressure, Temperature},
 };
 use serde::Serialize;
@@ -12,7 +12,9 @@ use serde::Serialize;
 use crate::v2::ImportError;
 
 use super::{
+    FlowUnit, ReadOptions,
     flow::{DeclaredFlow, DensityContext, FlowDensities, check_bounds},
+    network::{optional_pressure, source_gas},
     units::{Quantity, amount, optional, pressure, temperature},
     xml,
 };
@@ -24,6 +26,8 @@ pub struct Nomination {
     pub boundaries: BTreeMap<String, BoundaryNomination>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub pipes: BTreeMap<String, PipeNomination>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub soil_temperature_k: Option<Temperature>,
 }
 
 /// Données propres à une conduite et fournies par la nomination.
@@ -58,6 +62,8 @@ pub struct BoundaryNomination {
     pub fixed_flow: Option<DeclaredFlow>,
     pub pressure_bounds_pa_abs: Bounds<Pressure>,
     pub contract_pressure_bounds_pa_abs: Bounds<Pressure>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gas: Option<GasSource>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -108,7 +114,18 @@ impl Nomination {
         densities: &FlowDensities,
     ) -> Result<BTreeMap<String, MassFlowNomination>, ImportError> {
         self.validate_network(network)?;
-        let density = DensityContext::new(network, densities);
+        let given = self
+            .boundaries
+            .iter()
+            .filter_map(|(id, boundary)| {
+                boundary
+                    .gas
+                    .as_ref()
+                    .and_then(|gas| gas.normal_density_kg_m3)
+                    .map(|rho| (id.as_str(), rho))
+            })
+            .collect();
+        let density = DensityContext::with_nomination(network, densities, given);
         self.boundaries
             .iter()
             .map(|(id, boundary)| {
@@ -164,19 +181,42 @@ impl Nomination {
 
 /// Charge le fichier `.scn` explicitement donné et vérifie les références de nœuds.
 pub fn load_nomination(path: &Path, network: &Network) -> Result<Nomination, ImportError> {
-    let nomination = parse_nomination(&xml::read(path)?)?;
+    load_nomination_with_options(path, network, ReadOptions::benchmark())
+}
+
+/// Variante avec référence explicite pour les pressions relatives.
+pub fn load_nomination_with_options(
+    path: &Path,
+    network: &Network,
+    options: ReadOptions,
+) -> Result<Nomination, ImportError> {
+    let nomination = parse_nomination_with_options(&xml::read(path)?, options)?;
     nomination.validate_network(network)?;
     Ok(nomination)
 }
 
 /// Lit une nomination sans créer de pression de référence ou interpoler les bornes.
 pub fn parse_nomination(text: &str) -> Result<Nomination, ImportError> {
+    parse_nomination_with_options(text, ReadOptions::benchmark())
+}
+
+/// Variante en mémoire avec référence explicite pour les pressions relatives.
+pub fn parse_nomination_with_options(
+    text: &str,
+    options: ReadOptions,
+) -> Result<Nomination, ImportError> {
     let root = xml::parse(text, "boundaryValue")?;
     let scenario = root.required_child("boundaryValue", "scenario")?;
     let id = scenario.required_attr("scenario", "id")?;
     let mut boundaries = BTreeMap::new();
     let mut pipes = BTreeMap::new();
+    let soil_temperature_k = optional(id, scenario, "soilTemperature", Quantity::Temperature)?
+        .map(|value| temperature(id, "soilTemperature", value))
+        .transpose()?;
     for tag in &scenario.children {
+        if tag.name == "soilTemperature" {
+            continue;
+        }
         if tag.name == "pipe" {
             let pipe_id = tag.required_attr(id, "id")?;
             let temperature = |field| -> Result<_, ImportError> {
@@ -185,9 +225,7 @@ pub fn parse_nomination(text: &str) -> Result<Nomination, ImportError> {
                     .transpose()
             };
             let max_pressure = |field| -> Result<_, ImportError> {
-                optional(pipe_id, tag, field, Quantity::Pressure)?
-                    .map(|value| pressure(pipe_id, field, value))
-                    .transpose()
+                optional_pressure(pipe_id, tag, field, options)
             };
             for field in &tag.children {
                 if !matches!(
@@ -236,25 +274,59 @@ pub fn parse_nomination(text: &str) -> Result<Nomination, ImportError> {
             fixed_flow: None,
             pressure_bounds_pa_abs: Bounds::default(),
             contract_pressure_bounds_pa_abs: Bounds::default(),
+            gas: None,
         };
+        let mut gas_properties = false;
         for value in &tag.children {
             let field = &value.name;
-            let bound = value.required_attr(node, "bound")?;
             match field.as_str() {
                 "flow" | "power" => {
-                    let flow = DeclaredFlow::from_tag(node, field, value)?;
-                    set_bound(node, field, &mut boundary.flow_bounds, bound, flow)?;
+                    let default_unit = if field == "flow" {
+                        FlowUnit::CubicMetresPerSecond
+                    } else {
+                        FlowUnit::Kilowatts
+                    };
+                    let flow = DeclaredFlow::from_tag(node, field, value, default_unit)?;
+                    set_bound(
+                        node,
+                        field,
+                        &mut boundary.flow_bounds,
+                        value.required_attr(node, "bound")?,
+                        flow,
+                    )?;
                 }
-                "pressure" | "contractPressure" => {
+                "pressure" | "contractPressure" | "contractPressureMin" | "contractPressureMax" => {
                     let bounds = if field == "pressure" {
                         &mut boundary.pressure_bounds_pa_abs
                     } else {
                         &mut boundary.contract_pressure_bounds_pa_abs
                     };
-                    let pa =
-                        pressure(node, field, amount(node, field, value, Quantity::Pressure)?)?;
+                    let bound = match field.as_str() {
+                        "contractPressureMin" => "lower",
+                        "contractPressureMax" => "upper",
+                        _ => value.required_attr(node, "bound")?,
+                    };
+                    let pa = pressure(
+                        node,
+                        field,
+                        amount(
+                            node,
+                            field,
+                            value,
+                            Quantity::Pressure(options.gauge_atmosphere),
+                        )?,
+                    )?;
                     set_bound(node, field, bounds, bound, pa)?;
                 }
+                "gasTemperature"
+                | "calorificValue"
+                | "normDensity"
+                | "coefficient-A-heatCapacity"
+                | "coefficient-B-heatCapacity"
+                | "coefficient-C-heatCapacity"
+                | "molarMass"
+                | "pseudocriticalPressure"
+                | "pseudocriticalTemperature" => gas_properties = true,
                 _ => {
                     return Err(ImportError::new(
                         node,
@@ -263,6 +335,9 @@ pub fn parse_nomination(text: &str) -> Result<Nomination, ImportError> {
                     ));
                 }
             }
+        }
+        if gas_properties {
+            boundary.gas = Some(source_gas(node, tag, options)?);
         }
         check_bounds(node, "flow", boundary.flow_bounds)?;
         for (field, bounds) in [
@@ -288,6 +363,7 @@ pub fn parse_nomination(text: &str) -> Result<Nomination, ImportError> {
         id: id.into(),
         boundaries,
         pipes,
+        soil_temperature_k,
     })
 }
 

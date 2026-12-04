@@ -203,3 +203,114 @@ fn two_distinct_source_densities_require_explicit_exit_density() {
     let flows = scn.to_mass_flows(&instance.network, &explicit).unwrap();
     assert_eq!(flows["exit"].fixed_kg_s.unwrap().kg_per_second(), -1.64);
 }
+
+#[test]
+fn schema_units_and_gauge_reference_are_explicit() {
+    let xml = r#"<boundaryValue><scenario id="local"><node id="exit" type="exit">
+        <pressure bound="lower" value="0"/>
+        <pressure bound="upper" unit="bar" value="2"/>
+        <contractPressureMin unit="Pa" value="98050"/>
+        <flow bound="both" value="2"/>
+        </node></scenario></boundaryValue>"#;
+    let options = gaslib::ReadOptions {
+        gauge_atmosphere: Pressure::from_pascals(98_000.0).unwrap(),
+    };
+    let scenario = gaslib::parse_nomination_with_options(xml, options).unwrap();
+    let boundary = &scenario.boundaries["exit"];
+    assert_eq!(
+        boundary.pressure_bounds_pa_abs.min.unwrap().pascals(),
+        98_000.0
+    );
+    assert_eq!(
+        boundary.pressure_bounds_pa_abs.max.unwrap().pascals(),
+        200_000.0
+    );
+    assert_eq!(
+        boundary
+            .contract_pressure_bounds_pa_abs
+            .min
+            .unwrap()
+            .pascals(),
+        98_050.0
+    );
+    assert_eq!(
+        boundary.fixed_flow.unwrap().unit,
+        gaslib::FlowUnit::CubicMetresPerSecond
+    );
+    let benchmark = gaslib::parse_nomination(xml).unwrap();
+    assert_eq!(
+        benchmark.boundaries["exit"]
+            .pressure_bounds_pa_abs
+            .min
+            .unwrap()
+            .pascals(),
+        101_325.0
+    );
+}
+
+#[test]
+fn nomination_norm_density_overrides_only_its_declared_source() {
+    let instance = dataset("GasLib-11");
+    let xml = r#"<boundaryValue><scenario id="density"><node id="entry01" type="entry">
+        <flow bound="both" unit="m_cube_per_s" value="2"/>
+        <normDensity value="0.9"/>
+        </node><node id="entry02" type="entry">
+        <flow bound="both" unit="m_cube_per_s" value="2"/>
+        </node></scenario></boundaryValue>"#;
+    let scenario = gaslib::parse_nomination(xml).unwrap();
+    let densities = gaslib::FlowDensities {
+        common_kg_m3: Some(0.82),
+        ..gaslib::FlowDensities::default()
+    };
+    let flows = scenario.to_mass_flows(&instance.network, &densities).unwrap();
+    assert_eq!(
+        scenario.boundaries["entry01"]
+            .gas
+            .as_ref()
+            .unwrap()
+            .normal_density_kg_m3,
+        Some(0.9)
+    );
+    assert_eq!(flows["entry01"].fixed_kg_s.unwrap().kg_per_second(), 1.8);
+    assert_eq!(flows["entry02"].fixed_kg_s.unwrap().kg_per_second(), 1.57);
+}
+
+#[test]
+fn published_small_network_scenarios_match_their_topologies() {
+    for name in ["GasLib-11", "GasLib-24", "GasLib-40", "GasLib-135"] {
+        let network = dataset(name).network;
+        let file = workspace::data_dir().join(format!("{name}.scn"));
+        let scn = gaslib::load_nomination(&file, &network)
+            .unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert!(!scn.boundaries.is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn validation_case_preserves_the_network_and_checks_supported_fields() {
+    use gazflow_io::v2::validation_case;
+    use serde_json::json;
+
+    let mut case = json!({
+        "schema": "validation-case/v1", "id": "pipe", "level": "V1", "kind": "steady",
+        "input": {
+            "network": {"nodes": [{"id": "a", "elevation_m": 0}, {"id": "b", "elevation_m": 0}],
+                "edges": [{"id": "p", "from": "a", "to": "b", "kind": "pipe", "length_m": 1000, "diameter_m": 0.6, "roughness_m": 0.00005}]},
+            "gas": {"eos": "ideal", "mole_fractions": {"methane": 1}},
+            "closure": {"friction_law": "colebrook_white"},
+            "boundary_conditions": {"pressure_pa_abs": {"a": 5e6}, "mass_injection_kg_s": {"b": -2}}
+        },
+        "comparisons": [{"path": "/pressure_pa_abs/b", "absolute_tolerance": 1e-8, "relative_tolerance": 1e-9}]
+    });
+    let (network, conditions) = validation_case::read_simulation(&case).unwrap();
+    assert_eq!(conditions.pressure_pa_abs["a"].pascals(), 5e6);
+    let boundary = case["input"]["boundary_conditions"].clone();
+    let full = dataset("GasLib-582").network;
+    validation_case::write_network(&mut case, &full).unwrap();
+    assert_eq!(validation_case::read_network(&case).unwrap(), full);
+    assert_eq!(case["input"]["boundary_conditions"], boundary);
+    validation_case::write_network(&mut case, &network).unwrap();
+    case["input"]["network"]["edges"][0]["extra_friction"] = json!(7);
+    let error = validation_case::read_network(&case).unwrap_err();
+    assert_eq!(error.field, "input.network.edges[0].extra_friction");
+}
