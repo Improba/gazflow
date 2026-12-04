@@ -376,6 +376,24 @@ impl StationLaw {
         })
     }
 
+    /// Selects the actual mixture at a distinct external fuel node when needed.
+    pub(crate) fn set_local_fuel_composition(
+        &mut self,
+        composition: &crate::gas::composition::Composition,
+    ) {
+        use crate::gas::calorific::{MeteringTemperature, calculate};
+        if let PreparedMode::Service(service) = &mut self.mode {
+            service.parameters.fuel_lhv_j_kg.get_or_insert_with(|| {
+                calculate(
+                    composition,
+                    CombustionTemperature::C0,
+                    MeteringTemperature::C0,
+                )
+                .net_j_kg
+            });
+        }
+    }
+
     pub fn unknowns(&self) -> &[StationUnknown] {
         &self.unknowns
     }

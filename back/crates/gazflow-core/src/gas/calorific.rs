@@ -1,10 +1,13 @@
 //! Calorific values at reference conditions, ISO 6976:2016.
 //! The numerical data and the control examples are from the
 //! [ISO Annex D companion workbook](https://standards.iso.org/iso/6976/).
+use serde::{Deserialize, Serialize};
+
 use super::composition::{COMPONENT_COUNT, Composition};
 
 /// ISO reference temperatures for the enthalpy of combustion.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum CombustionTemperature {
     C0,
     C15,
@@ -14,7 +17,8 @@ pub enum CombustionTemperature {
 }
 
 /// ISO reference temperatures for the volume at 101.325 kPa.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum MeteringTemperature {
     C0,
     C15,

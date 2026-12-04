@@ -13,6 +13,19 @@ Ces tests vérifient la présentation des résultats du moteur 0.2.x. Leur réus
 
 Le [protocole historique](../validation.md) décrit les seuils de non-régression de la version 0.2.x.
 
+## Qualité stationnaire L8a
+
+| Cas synthétique | Contrôle indépendant |
+|---|---|
+| Deux sources de 500 mol/s chacune, CH₄ et H₂ | 50 % molaire de H₂ à la sortie et PCS molaire égal à la demi-somme des deux PCS purs. |
+| Même alimentation sur un petit réseau maillé | Résidu molaire normalisé par constituant au plus 10⁻¹⁰. Sens du débit, composition des branches et masse volumique locale vérifiés. |
+| Livraison en énergie, composition des entrées modifiée | Puissance soutirée et conversion du débit aux conditions de comptage. |
+| Gaz uniforme ou deux sources à des températures différentes | Rejeu hydraulique homogène bit à bit. Température de mélange vérifiée par bilan enthalpique. |
+| Combustible local d’une station | Consommation établie par le PCI massique du mélange à l’aspiration ou de l’H₂ fourni par le nœud externe, d’après les valeurs molaires à 0 °C de l’ISO 6976. Débit de combustible à 10⁻¹⁰ relatif, bilan des deux ports et recette livrée contrôlés. [Essai sur une station](../../../back/crates/gazflow-core/tests/steady_l5c.rs) |
+| Table EOS à deux recettes sources | Solution maillée à 50 % molaire d’H₂. Pressions et masse volumique de maille à 10⁻⁶ relatif de GERG direct. Une recette hors du segment CH₄/H₂ rend le problème mal posé. |
+
+[Essais du lot](../../../back/crates/gazflow-core/tests/steady_quality.rs) · [Hypothèses et unités](../model/06-quality-energy.md)
+
 ## Lois locales des organes L5a
 
 | Organe | Cas de référence | Portée du test |
@@ -78,6 +91,17 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 | Piston nominal | Cylindrée, vitesse, couple et taux, enregistrement GasLib-582 | Quatre cas, dont dérivées et limites dont la convention reste ouverte. [Piston](../model/piston-gaslib.md) |
 | Entraînements et carburant | Mesures du moteur gaz GasLib-582 et 16 points de turbine GasLib-4197 | Écart maximal de puissance de 0,865 kW sur la turbine. Essais électriques synthétiques et contrôle d'import à neuf coefficients. [Entraînements](../model/04a-drives.md) |
 
+## Transport transitoire de constituants L8b
+
+| Cas | Niveau | Référence | Tolérance et contrôle |
+|---|---|---|---|
+| Front dans deux conduites en série | V1 | À débit uniforme de 2 kg/s, les inventaires de 4 et 6 kg donnent des temps de vol de 2 et 3 s. | Composition pure de chaque côté du front jusqu’à l’arrivée à 5 s, largeur de front nulle, 10⁻¹⁰ pour les bilans. |
+| Inversion et soutirages simultanés | V1 | Intégrale des débits de port et quantités de matière des tranches pures. | 2 kg d’H₂ restitués après inversion. Deux soutirages partagent la dernière tranche sans la doubler, bilans à 10⁻¹⁰. |
+| Jonction maillée et combustible interne ou externe | V1 | Entrées équimolaires CH₄/H₂, recirculation instantanée et partages massiques prescrits. | 50 % molaire d’H₂ en livraison, moles soutirées par les stations et résidus constituants à 10⁻¹⁰. |
+| Fusion et reprise | T2 | Somme des quantités de matière avant fusion et journal d’état sérialisé. | Masse et moles conservées, reprise valide à topologie identique, états invalides refusés. |
+
+[Essais du transport de constituants](../../../back/crates/gazflow-core/tests/transient_transport.rs) · [Essais du couplage hydraulique](../../../back/crates/gazflow-core/tests/transient_quality_coupling.rs)
+
 ## Comparaisons des cas neutres
 
 Chaque fiche relie la donnée d'entrée, la sortie indépendante et la commande de régénération. V1 désigne une solution analytique, V2 une propriété de gaz, V3 vérifie le schéma numérique par la théorie (solution manufacturée, conservation, ordre de convergence ou propagation d’une onde). V4 compare le calcul à un second logiciel ou aux courbes d’un benchmark publié. Avant la comparaison, vérifier que les lois de frottement, l'équation d'état, les conditions de référence, l'orientation et les unités sont identiques. Une observation calculée avec une autre fermeture doit faire l'objet d'un recoupement distinct.
@@ -125,6 +149,7 @@ La suite `calibration_l10` couvre les critères du lot L10, qui évaluent un aju
 | [v1_series](cases/v1_series/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 2.594e-4 | Réussi | 5/5 conformes |
 | [v1_zero_branch](cases/v1_zero_branch/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 1.899e-8 | Réussi | 5/5 conformes |
 | [v2_coolprop_heos](cases/v2_coolprop_heos/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | n/d | En attente | observation GazFlow attendue |
+| [v2_isenthalpic_throttle](cases/v2_isenthalpic_throttle/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | 8.472e-2 | Réussi | 3/3 conformes |
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 1.899e-10 | Réussi | 3/3 conformes |
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | GazFlow | GasModels.jl WPGasModel / Ipopt | voir le cas | 0.000e0 | Réussi | 3/3 conformes |
 | [v4_morgen_cha09_period](cases/v4_morgen_cha09_period/README.md) | V4 | GazFlow | morgen ode_end / imex1 | voir le cas | 5.674e-1 | Réussi | 16/16 conformes |

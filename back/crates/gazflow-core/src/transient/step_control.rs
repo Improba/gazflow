@@ -1,8 +1,9 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
 use crate::{
+    gas::composition::Composition,
     network::{Element, Network},
     options::{Integrator, StepControl},
     result::{ModelStamp, SolveError},
@@ -86,12 +87,55 @@ pub fn simulate_observed(
             .then_some(link.id.as_str())
         })
         .collect();
+    let stepper = TransientStepper::new(network, config);
+    let recipes = stepper.recipes(&initial_conditions, &stamp)?;
+    let scheduled_compositions = schedule.injection_composition_knots();
+    if !scheduled_compositions.is_empty() && initial.quality.is_none() {
+        return Err(ill_posed(
+            &stamp,
+            "scheduled injection compositions require quality tracking",
+            vec![],
+        ));
+    }
+    for id in scheduled_compositions
+        .iter()
+        .flat_map(|knot| knot.injection_composition.keys())
+    {
+        if !recipes.contains_key(id) {
+            return Err(ill_posed(
+                &stamp,
+                "unknown scheduled injection node",
+                vec![id.clone()],
+            ));
+        }
+    }
+    let lagged_quality = if let Some(quality) = &initial.quality {
+        let reference = config.hydraulic.composition;
+        recipes
+            .values()
+            .chain(quality.transport.nodes().values())
+            .chain(
+                scheduled_compositions
+                    .iter()
+                    .flat_map(|knot| knot.injection_composition.values()),
+            )
+            .any(|x| x != reference)
+            || quality.transport.columns().values().any(|column| {
+                column
+                    .parcels()
+                    .any(|batch| &batch.composition != reference)
+            })
+    } else {
+        false
+    };
     let mut study = ScheduledStepper {
-        stepper: TransientStepper::new(network, config),
+        stepper,
         half_stepper: TransientStepper::new(network, config),
         schedule,
+        recipes,
         stamp: &stamp,
         controls,
+        lagged_quality,
         algebraic_momentum,
     };
     let mut samples: Vec<TimedSample> = Vec::new();
@@ -179,7 +223,9 @@ pub fn simulate_observed(
             let trial = study.trial(time, end, previous, method, restart);
             match trial {
                 Ok(Trial::Accepted(values, error)) => {
-                    let growth = error.map_or(1.0, |error| resize_factor(error, method, controls));
+                    let growth = error.map_or(1.0, |error| {
+                        resize_factor(error, method, lagged_quality, controls)
+                    });
                     proposed = (seconds * growth).min(controls.max_seconds);
                     if !controls.adaptive && !restart {
                         proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
@@ -206,7 +252,7 @@ pub fn simulate_observed(
                     rejected_steps += 1;
                     let smaller = fit_interval(
                         remaining,
-                        seconds * resize_factor(error, method, controls),
+                        seconds * resize_factor(error, method, lagged_quality, controls),
                         limits,
                         physical_minimum,
                     )
@@ -280,15 +326,16 @@ fn fit_interval(
     }
 }
 
-fn resize_factor(error: f64, method: Integrator, controls: StepControl) -> f64 {
-    let exponent = -1.0 / (order(method) + 1.0);
+fn resize_factor(error: f64, method: Integrator, quality: bool, controls: StepControl) -> f64 {
+    let exponent = -1.0 / (order(method, quality) + 1.0);
     (0.9 * error.powf(exponent)).clamp(controls.max_step_ratio.recip(), controls.max_step_ratio)
 }
 
-fn order(method: Integrator) -> f64 {
-    match method {
-        Integrator::ImplicitEuler => 1.0,
-        Integrator::TrBdf2 => 2.0,
+fn order(method: Integrator, quality: bool) -> f64 {
+    match (method, quality) {
+        (Integrator::TrBdf2, false) => 2.0,
+        // The lagged composition coupling brings the coupled method to order one.
+        _ => 1.0,
     }
 }
 
@@ -302,8 +349,10 @@ struct ScheduledStepper<'a, 'study> {
     stepper: TransientStepper<'a, 'study>,
     half_stepper: TransientStepper<'a, 'study>,
     schedule: &'a BoundarySchedule,
+    recipes: BTreeMap<String, Composition>,
     stamp: &'a ModelStamp,
     controls: StepControl,
+    lagged_quality: bool,
     algebraic_momentum: BTreeSet<&'a str>,
 }
 
@@ -324,6 +373,7 @@ impl ScheduledStepper<'_, '_> {
         let full = Self::advance(
             &mut self.stepper,
             self.schedule,
+            &self.recipes,
             self.stamp,
             time..end,
             previous,
@@ -339,6 +389,7 @@ impl ScheduledStepper<'_, '_> {
         let first = Self::advance(
             &mut self.half_stepper,
             self.schedule,
+            &self.recipes,
             self.stamp,
             time..middle,
             previous,
@@ -347,6 +398,7 @@ impl ScheduledStepper<'_, '_> {
         let mut second = Self::advance(
             &mut self.half_stepper,
             self.schedule,
+            &self.recipes,
             self.stamp,
             middle..end,
             &first.state,
@@ -363,9 +415,15 @@ impl ScheduledStepper<'_, '_> {
             &second.state,
             self.controls,
             &self.algebraic_momentum,
-        ) / (2_f64.powf(order(method)) - 1.0);
+        ) / (2_f64.powf(order(method, self.lagged_quality)) - 1.0);
         if error > 1.0 {
             return Ok(Trial::Rejected(error));
+        }
+        if let Some((mut initial, final_quality)) = first.quality.zip(second.quality.as_mut()) {
+            initial
+                .balance
+                .accumulate(std::mem::take(&mut final_quality.balance));
+            final_quality.balance = initial.balance;
         }
         second.linepack_change_kg += first.linepack_change_kg;
         second.net_boundary_mass_kg += first.net_boundary_mass_kg;
@@ -388,6 +446,7 @@ impl ScheduledStepper<'_, '_> {
     fn advance(
         stepper: &mut TransientStepper<'_, '_>,
         schedule: &BoundarySchedule,
+        base_recipes: &BTreeMap<String, Composition>,
         stamp: &ModelStamp,
         interval: std::ops::Range<f64>,
         previous: &TransientState,
@@ -398,13 +457,31 @@ impl ScheduledStepper<'_, '_> {
         let final_conditions = schedule
             .interval_end(interval.end)
             .map_err(|error| ill_posed(&stamp, error, vec![]))?;
+        let recipes = schedule
+            .interval_end_injection_composition(interval.end)
+            .filter(|overrides| !overrides.is_empty())
+            .map(|overrides| {
+                let mut recipes = base_recipes.clone();
+                recipes.extend(overrides.iter().map(|(id, mix)| (id.clone(), *mix)));
+                recipes
+            });
+        let recipes = recipes.as_ref().unwrap_or(base_recipes);
         let solution = match method {
-            Integrator::ImplicitEuler => stepper.euler(&final_conditions, previous, seconds, stamp),
+            Integrator::ImplicitEuler => {
+                stepper.euler_with_recipes(&final_conditions, previous, seconds, recipes, stamp)
+            }
             Integrator::TrBdf2 => {
                 let intermediate = schedule
                     .sample(interval.start + TR_BDF2_GAMMA * seconds)
                     .map_err(|error| ill_posed(&stamp, error, vec![]))?;
-                stepper.tr_bdf2(&intermediate, &final_conditions, previous, seconds, stamp)
+                stepper.tr_bdf2_with_recipes(
+                    &intermediate,
+                    &final_conditions,
+                    previous,
+                    seconds,
+                    recipes,
+                    stamp,
+                )
             }
         }?;
         Ok(solution.into_values())
@@ -422,16 +499,18 @@ fn error_estimate(
     };
     let mut max_error: f64 = 0.0;
     for (id, points) in &full.pipes {
-        for (a, b) in points.windows(2).zip(halves.pipes[id].windows(2)) {
-            let density = |points: &[super::PipePointState]| {
-                0.5 * (points[0].density_kg_m3 + points[1].density_kg_m3)
-            };
+        for (index, (a, b)) in points
+            .windows(2)
+            .zip(halves.pipes[id].windows(2))
+            .enumerate()
+        {
+            let density = |[left, right]: [f64; 2]| 0.5 * (left + right);
             let flow = |points: &[super::PipePointState]| {
                 0.5 * (points[0].mass_flow_kg_s + points[1].mass_flow_kg_s)
             };
             max_error = max_error.max(scaled_error(
-                density(a),
-                density(b),
+                density(full.cell_densities(id, index, a)),
+                density(halves.cell_densities(id, index, b)),
                 control.absolute_density_kg_m3,
             ));
             if !algebraic_momentum.contains(id.as_str()) {

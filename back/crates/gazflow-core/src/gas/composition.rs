@@ -84,6 +84,8 @@ pub enum CompositionError {
     InvalidSum(f64),
     #[error("mole fraction supplied twice for {0:?}")]
     DuplicateComponent(Component),
+    #[error("total molar concentration must be finite and positive, got {0}")]
+    InvalidConcentrationTotal(f64),
 }
 
 /// Checked mole fractions. Construction keeps the ratios that the caller supplied.
@@ -136,6 +138,24 @@ impl Composition {
             (Component::Hydrogen, hydrogen),
             (Component::Methane, 1.0 - hydrogen),
         ])
+    }
+
+    /// Moles of each constituent per kilogram of the mixture, in GERG order.
+    pub fn molar_concentrations_mol_kg(&self) -> [f64; COMPONENT_COUNT] {
+        let molar_mass = self.molar_mass_kg_mol();
+        self.0.map(|fraction| fraction / molar_mass)
+    }
+
+    /// Converts transported molar concentrations in mol/kg to mole fractions.
+    /// This preserves constituent ratios and rejects an empty or invalid mixture.
+    pub fn from_molar_concentrations(
+        concentrations: [f64; COMPONENT_COUNT],
+    ) -> Result<Self, CompositionError> {
+        let total: f64 = concentrations.iter().sum();
+        if !(total.is_finite() && total > 0.0) {
+            return Err(CompositionError::InvalidConcentrationTotal(total));
+        }
+        Self::new(concentrations.map(|concentration| concentration / total))
     }
 
     /// Mole fractions in GERG ordering.

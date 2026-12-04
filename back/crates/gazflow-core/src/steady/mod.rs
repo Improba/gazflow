@@ -38,7 +38,12 @@ pub struct PipeAdjustment {
 }
 
 /// Isothermal gas input and optional passive discretization and benchmark closures.
+#[derive(Clone)]
 pub struct SteadyConfig<'a> {
+    pub quality: Option<&'a crate::quality::QualityInput>,
+    pub(crate) quality_field: Option<&'a crate::quality::QualityField<'a>>,
+    pub thermal: Option<&'a crate::thermal::ThermalInput>,
+    pub(crate) cell_temperature: Option<&'a BTreeMap<String, Vec<Temperature>>>,
     pub eos: &'a (dyn Eos + Sync),
     pub composition: &'a Composition,
     pub temperature: Temperature,
@@ -60,6 +65,10 @@ impl<'a> SteadyConfig<'a> {
         temperature: Temperature,
     ) -> Self {
         Self {
+            quality: None,
+            quality_field: None,
+            thermal: None,
+            cell_temperature: None,
             eos,
             composition,
             temperature,
@@ -78,10 +87,38 @@ impl<'a> SteadyConfig<'a> {
         options: &ModelOptions,
         evaluation: EosEvaluation,
     ) -> Result<(), &'static str> {
-        if options.thermal || options.quality || options.convective_term {
-            return Err(
-                "this solve supports isothermal homogeneous gas without the convective term",
-            );
+        if options.thermal || self.thermal.is_some() {
+            return Err("this solve requires isothermal inputs");
+        }
+        if options.quality || self.quality.is_some() {
+            return Err("this solve requires homogeneous gas inputs");
+        }
+        self.validate_steady(options, evaluation)
+    }
+
+    pub(crate) fn validate_steady(
+        &self,
+        options: &ModelOptions,
+        evaluation: EosEvaluation,
+    ) -> Result<(), &'static str> {
+        if options.thermal != self.thermal.is_some() {
+            return Err("thermal model flag must agree with the declared thermal inputs");
+        }
+        if options.thermal
+            && self.table.is_some_and(|(t, _)| {
+                matches!(
+                    t.specification().temperature,
+                    crate::gas::table::TemperatureGrid::Isothermal(_)
+                )
+            })
+        {
+            return Err("thermal coupling requires a temperature-dependent table or direct EOS");
+        }
+        if options.quality != self.quality.is_some() {
+            return Err("quality model flag must agree with the declared quality inputs");
+        }
+        if options.convective_term {
+            return Err("the stationary solve does not include the convective term");
         }
         let identity = self
             .eos
@@ -172,6 +209,10 @@ pub struct TableClosure {
 /// Results by original network identifier. Positive mass flow follows edge orientation.
 #[derive(Clone, Debug, Serialize)]
 pub struct SteadyResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quality: Option<crate::quality::QualityResult>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thermal: Option<crate::thermal::ThermalResult>,
     pub element_modes: BTreeMap<String, crate::elements::active::ActiveMode>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub compressor_stations: BTreeMap<String, crate::elements::station::law::StationReport>,
@@ -277,13 +318,58 @@ fn solve_impl(
     event: EventData,
     observe: impl FnOnce(&System<'_>, &[f64], &structure::FloatingState) -> Result<(), String>,
 ) -> Result<Solution<SteadyResult>, SolveError> {
+    if let Some(quality) = config.quality {
+        return crate::quality::couple(
+            network,
+            conditions,
+            quality,
+            config,
+            warm_start,
+            &stamp,
+            |boundary, local, warm| {
+                solve_fixed_quality(network, boundary, local, warm, stamp.clone(), &event)
+            },
+        );
+    }
+    solve_fixed_quality(network, conditions, config, warm_start, stamp, &event)
+}
+
+fn solve_fixed_quality(
+    network: &Network,
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    warm_start: Option<&WarmStart>,
+    stamp: ModelStamp,
+    event: &EventData,
+) -> Result<Solution<SteadyResult>, SolveError> {
+    if let Some(thermal) = config.thermal {
+        return crate::thermal::couple(
+            network,
+            config,
+            thermal,
+            warm_start,
+            &stamp,
+            |inner, warm| solve_hydraulic(network, conditions, inner, warm, stamp.clone(), event),
+        );
+    }
+    solve_hydraulic(network, conditions, config, warm_start, stamp, event)
+}
+
+fn solve_hydraulic(
+    network: &Network,
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    warm_start: Option<&WarmStart>,
+    stamp: ModelStamp,
+    event: &EventData,
+) -> Result<Solution<SteadyResult>, SolveError> {
     let ill_posed = |reason: String, objects: Vec<String>| SolveError::IllPosed {
         reason,
         objects,
         model_stamp: Box::new(stamp.clone()),
     };
     config
-        .validate(stamp.model_options(), stamp.eos_evaluation())
+        .validate_steady(stamp.model_options(), stamp.eos_evaluation())
         .map_err(|reason| ill_posed(reason.into(), vec![]))?;
     let structure = structure::build(network, conditions)
         .map_err(|error| ill_posed(error.to_string(), error.objects()))?;
@@ -333,8 +419,8 @@ fn solve_impl(
             &values.mass_flow_kg_s,
         )
         .map_err(|error| ill_posed(error.to_string(), error.objects()))?;
-    values.floating_pressure_anchors_pa_abs = event.anchors;
-    values.warnings.extend(event.warnings);
+    values.floating_pressure_anchors_pa_abs = event.anchors.clone();
+    values.warnings.extend_from_slice(&event.warnings);
     for point in &system.points {
         if let Some(normalized) = point
             .column

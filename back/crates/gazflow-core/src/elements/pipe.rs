@@ -18,7 +18,7 @@ use super::friction::{
 };
 
 // Standard acceleration of gravity, 3rd CGPM (1901), BIPM declaration.
-const STANDARD_GRAVITY_M_S2: f64 = 9.80665;
+pub(crate) const STANDARD_GRAVITY_M_S2: f64 = 9.80665;
 
 /// Failure of local parameter validation or physical state evaluation.
 #[derive(Clone, Copy, Debug, Error, PartialEq)]
