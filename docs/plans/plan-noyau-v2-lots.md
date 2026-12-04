@@ -773,7 +773,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 |---|---|---|---|---|
 | L0 | validé en CI, prêt à relire | [#4](https://github.com/Improba/gazflow/pull/4) | 2026-12-04 | Sentinelles de convergence et TRR154 reproduites avant correction. [CI verte sur 18dab6a](https://github.com/Improba/gazflow/actions/runs/47318024133). |
 | L1 | en vérification | [#5](https://github.com/Improba/gazflow/pull/5) | 2026-12-04 | Workspace, contrats du noyau, AD locale et LU creuse. |
-| LV | à faire | | | |
+| LV | en validation, continu | [#8](https://github.com/Improba/gazflow/pull/8) | 2026-12-04 | Sept cas analytiques, oracles HEOS, pandapipes, GasModels et morgen reproduits. Couverture TRR154 et Osiadacz détaillée dans les [références transitoires](../science/validation/transient/README.md). |
 | L2 | à faire | | | |
 | L3 | à faire | | | |
 | L4 | à faire | | | |
