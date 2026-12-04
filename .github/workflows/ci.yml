@@ -39,7 +39,7 @@ jobs:
       - name: Suite rapide (60 s après compilation)
         run: ./scripts/validation.sh rapide
       - name: Cas de validation disponibles
-        run: ./scripts/validation.sh validation --allow-missing-core > validation-report.json
+        run: ./scripts/validation.sh validation > validation-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -776,11 +776,11 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | Lot | Statut | Demande de fusion | Date | Remarques |
 |---|---|---|---|---|
 | L0 | validé en CI, prêt à relire | [#4](https://github.com/Improba/gazflow/pull/4) | 2026-12-04 | Sentinelles de convergence et TRR154 reproduites avant correction. [CI verte sur 18dab6a](https://github.com/Improba/gazflow/actions/runs/47318024133). |
-| L1 | en vérification | [#5](https://github.com/Improba/gazflow/pull/5) | 2026-12-04 | Workspace, contrats du noyau, AD locale et LU creuse. |
+| L1 | validé en CI, prêt à relire | [#5](https://github.com/Improba/gazflow/pull/5) | 2026-12-04 | Workspace, contrats du noyau, AD locale et LU creuse. |
 | LV | à faire | | | |
 | L2 | à faire | | | |
 | L3 | en vérification | [#7](https://github.com/Improba/gazflow/pull/7) | 2026-12-04 | Réseau typé, lecteurs stricts, six jeux GasLib épinglés et pont `validation-case/v1`. |
-| L4 | à faire | | | |
+| L4 | en vérification | | 2026-12-04 | Dix cas analytiques, quatre réseaux de comparaison pandapipes, mille réseaux synthétiques de robustesse et [rapport de mutation](../science/validation/mutations/l4-pipe.md). Mesures de performance en cours. |
 | L5 | à faire | | | |
 | L6 | à faire | | | |
 | L7 | à faire | | | |
