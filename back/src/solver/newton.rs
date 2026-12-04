@@ -2959,19 +2959,26 @@ pub(crate) fn solver_result_from_pressures(
 ) -> Result<crate::solver::steady_state::SolverResult> {
     let s = build_nlp_setup(network, demands)?;
     let n = s.node_ids.len();
-    let mut pressures_sq = vec![70.0_f64.powi(2); n];
+    let mut pressures_sq = vec![f64::NAN; n];
     for (&idx, &p_sq) in &s.fixed {
         pressures_sq[idx] = p_sq;
     }
-    for (i, id) in s.node_ids.iter().enumerate() {
-        if let Some(&p) = pressures_bar.get(id)
-            && p.is_finite()
-            && p > 0.0
-        {
-            pressures_sq[i] = p * p;
-        }
+    for &idx in &s.free_indices {
+        let id = &s.node_ids[idx];
+        let p = pressures_bar
+            .get(id)
+            .copied()
+            .filter(|p| p.is_finite() && *p > 0.0)
+            .ok_or_else(|| anyhow::anyhow!("NLP NoVa: pression libre manquante ou invalide pour {id}"))?;
+        pressures_sq[idx] = p * p;
     }
     s.alias.sync_pressures(&mut pressures_sq);
+    if let Some(idx) = pressures_sq.iter().position(|p| !p.is_finite() || *p <= 0.0) {
+        bail!(
+            "NLP NoVa: pression non déterminée ou invalide pour {}",
+            s.node_ids[idx]
+        );
+    }
 
     let state = evaluate_state(
         &s.pipes,
@@ -2984,9 +2991,15 @@ pub(crate) fn solver_result_from_pressures(
         None,
     );
 
+    if s.free_indices.iter().any(|&idx| !state.f_node[idx].is_finite())
+        || state.flows.iter().any(|q| !q.is_finite())
+    {
+        bail!("NLP NoVa: bilan ou débit non fini après reconstruction");
+    }
+
     let mut pressures = HashMap::with_capacity(n);
     for (i, id) in s.node_ids.iter().enumerate() {
-        pressures.insert(id.clone(), pressures_sq[i].max(0.0).sqrt());
+        pressures.insert(id.clone(), pressures_sq[i].sqrt());
     }
     let mut flows = HashMap::with_capacity(s.pipes.len());
     for (pipe_idx, pipe) in s.pipes.iter().enumerate() {

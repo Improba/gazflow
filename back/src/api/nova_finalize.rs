@@ -83,38 +83,44 @@ fn should_attempt_ipopt_escalation(verdict: &NovaVerdict, mode: IpoptEscalationM
 const IPOPT_POINT_WARNING: &str = "Point établi par IPOPT (modèle in-repo).";
 
 #[cfg(any(test, feature = "nlp-ipopt"))]
+struct IpoptPressurePoint<'a> {
+    pressures_bar: &'a HashMap<String, f64>,
+    residual_m3s: f64,
+    iterations: i32,
+}
+
+#[cfg(any(test, feature = "nlp-ipopt"))]
 fn solver_result_from_ipopt_pressures(
     network: &GasNetwork,
     demands: &HashMap<String, f64>,
     gas: GasComposition,
-    pressures_bar: &HashMap<String, f64>,
+    point: IpoptPressurePoint<'_>,
     base: &SolverResult,
-    residual_inf: f64,
-    iterations: i32,
     tol_m3s: f64,
 ) -> SolverResult {
+    let iterations = point.iterations.max(0) as usize;
     let mut working = match crate::solver::newton::solver_result_from_pressures(
         network,
         demands,
         gas,
-        pressures_bar,
-        iterations.max(0) as usize,
+        point.pressures_bar,
+        iterations,
     ) {
         Ok(mut reconstructed) => {
-            reconstructed.converged = residual_inf.is_finite()
-                && residual_inf <= tol_m3s
-                && !reconstructed.pressures.is_empty()
-                && reconstructed.pressures.values().all(|p| p.is_finite())
-                && reconstructed.flows.values().all(|q| q.is_finite());
+            // Les deux résidus utilisent le même bilan de débit normal (Nm³/s).
+            // On publie celui qui correspond aux pressions et débits reconstruits.
+            reconstructed.converged = point.residual_m3s.is_finite()
+                && point.residual_m3s <= tol_m3s
+                && reconstructed.residual <= tol_m3s;
             reconstructed
         }
         Err(error) => {
             tracing::debug!(%error, "could not reconstruct hydraulic state from IPOPT pressures");
             SolverResult::from_core(
-                pressures_bar.clone(),
+                point.pressures_bar.clone(),
                 HashMap::new(),
-                iterations.max(0) as usize,
-                residual_inf,
+                iterations,
+                f64::INFINITY,
                 false,
             )
         }
@@ -129,66 +135,29 @@ fn solver_result_from_ipopt_pressures(
     if !working.warnings.iter().any(|item| item == warning) {
         working.warnings.push(warning.to_string());
     }
-    if residual_inf.is_finite() {
-        working.residual = residual_inf.min(working.residual);
-    }
     working
 }
 
-/// Verdict NoVa pour une escalade IPOPT en `BoundViolation` (testable sans IPOPT réel).
 #[cfg(any(test, feature = "nlp-ipopt"))]
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Keeps the existing IPOPT state and diagnostic inputs explicit"
-)]
-fn ipopt_bound_violation_verdict(
+fn verdict_from_ipopt_point(
     network: &GasNetwork,
     scenario: Option<&ScenarioDemands>,
-    demands: &HashMap<String, f64>,
-    gas: GasComposition,
-    pressures_bar: HashMap<String, f64>,
-    base_result: &SolverResult,
+    working: &SolverResult,
     tol_m3s: f64,
-    residual_inf: f64,
-    iterations: i32,
-) -> (NovaVerdict, SolverResult) {
-    let ipopt_result = solver_result_from_ipopt_pressures(
-        network,
-        demands,
-        gas,
-        &pressures_bar,
-        base_result,
-        residual_inf,
-        iterations,
-        tol_m3s,
-    );
-
-    let verdict = match scenario {
-        Some(sc) => {
-            let diagnostics = solver::compute_nova_diagnostics(network, sc, &ipopt_result);
-            let converged = residual_inf <= tol_m3s;
-            let mut verdict =
-                solver::nova_verdict(&diagnostics, converged, tol_m3s, &ipopt_result);
-            verdict.solver_signature = NovaSolverSignature::IpoptEscalation;
-            verdict.iterations = iterations.max(0) as usize;
-            verdict
-        }
-        None => NovaVerdict {
-            feasible: false,
-            deficit_sinks: Vec::new(),
-            cause: if ipopt_result.converged {
-                NovaCause::PressureDeficit
-            } else {
-                NovaCause::NotSolvedLocal
-            },
-            converged: ipopt_result.converged,
-            demand_scale_achieved: Some(ipopt_result.demand_scale_achieved),
-            residual_m3s: residual_inf,
-            iterations: iterations.max(0) as usize,
-            solver_signature: NovaSolverSignature::IpoptEscalation,
-        },
-    };
-    (verdict, ipopt_result)
+    bounds_satisfied: bool,
+) -> NovaVerdict {
+    let diagnostics = scenario
+        .map(|sc| solver::compute_nova_diagnostics(network, sc, working))
+        .unwrap_or_default();
+    let mut verdict = solver::nova_verdict(&diagnostics, working.converged, tol_m3s, working);
+    if verdict.converged {
+        verdict.solver_signature = NovaSolverSignature::IpoptEscalation;
+    }
+    if verdict.feasible && !bounds_satisfied {
+        verdict.feasible = false;
+        verdict.cause = NovaCause::PressureDeficit;
+    }
+    verdict
 }
 
 /// Dérive le verdict NoVa à partir des diagnostics et du résultat solveur local.
@@ -350,71 +319,37 @@ fn try_ipopt_escalation(
         let Ok(ipopt) = solve_nova_with_ipopt(network, demands, gas, &opts) else {
             continue;
         };
-        match ipopt {
+        let bounds_satisfied = matches!(ipopt, NovaIpoptVerdict::Feasible { .. });
+        let (pressures_bar, residual_m3s, iterations) = match ipopt {
             NovaIpoptVerdict::Feasible {
                 pressures_bar,
                 residual_inf,
                 iterations,
                 ..
-            } => {
-                let working = solver_result_from_ipopt_pressures(
-                    network,
-                    demands,
-                    gas,
-                    &pressures_bar,
-                    result,
-                    residual_inf,
-                    iterations,
-                    tol_m3s,
-                );
-                let mut verdict = match scenario {
-                    Some(sc) => {
-                        let diagnostics =
-                            solver::compute_nova_diagnostics(network, sc, &working);
-                        let converged = residual_inf <= tol_m3s;
-                        solver::nova_verdict(&diagnostics, converged, tol_m3s, &working)
-                    }
-                    None => NovaVerdict {
-                        feasible: working.converged,
-                        deficit_sinks: Vec::new(),
-                        cause: if working.converged {
-                            NovaCause::Feasible
-                        } else {
-                            NovaCause::NotSolvedLocal
-                        },
-                        converged: working.converged,
-                        demand_scale_achieved: Some(1.0),
-                        residual_m3s: residual_inf,
-                        iterations: iterations.max(0) as usize,
-                        solver_signature: NovaSolverSignature::IpoptEscalation,
-                    },
-                };
-                verdict.solver_signature = NovaSolverSignature::IpoptEscalation;
-                verdict.iterations = iterations.max(0) as usize;
-                verdict.residual_m3s = residual_inf;
-                verdict.demand_scale_achieved = Some(1.0);
-                return Some((verdict, working));
             }
-            NovaIpoptVerdict::BoundViolation {
+            | NovaIpoptVerdict::BoundViolation {
                 pressures_bar,
                 residual_inf,
                 iterations,
                 ..
-            } => {
-                return Some(ipopt_bound_violation_verdict(
-                    network,
-                    scenario,
-                    demands,
-                    gas,
-                    pressures_bar,
-                    result,
-                    tol_m3s,
-                    residual_inf,
-                    iterations,
-                ));
-            }
+            } => (pressures_bar, residual_inf, iterations),
             NovaIpoptVerdict::NotSolvedLocal { .. } | NovaIpoptVerdict::Error { .. } => continue,
-        }
+        };
+        let working = solver_result_from_ipopt_pressures(
+            network,
+            demands,
+            gas,
+            IpoptPressurePoint {
+                pressures_bar: &pressures_bar,
+                residual_m3s,
+                iterations,
+            },
+            result,
+            tol_m3s,
+        );
+        let verdict =
+            verdict_from_ipopt_point(network, scenario, &working, tol_m3s, bounds_satisfied);
+        return Some((verdict, working));
     }
     None
 }
@@ -565,18 +500,20 @@ mod tests {
             false,
         );
         let pressures = HashMap::from([("n1".to_string(), 10.0)]);
-        let (verdict, working) = ipopt_bound_violation_verdict(
+        let working = solver_result_from_ipopt_pressures(
             &network,
-            None,
             &HashMap::new(),
             GasComposition::default(),
-            pressures,
+            IpoptPressurePoint {
+                pressures_bar: &pressures,
+                residual_m3s: 1e-6,
+                iterations: 42,
+            },
             &result,
             1e-3,
-            1e-6,
-            42,
         );
-        assert_eq!(verdict.solver_signature, NovaSolverSignature::IpoptEscalation);
+        let verdict = verdict_from_ipopt_point(&network, None, &working, 1e-3, false);
+        assert_eq!(verdict.solver_signature, NovaSolverSignature::Unresolved);
         assert_eq!(verdict.cause, NovaCause::NotSolvedLocal);
         assert!(!verdict.feasible);
         assert!(!working.converged);
@@ -593,9 +530,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn ipopt_bound_violation_with_scenario_uses_ipopt_pressures() {
-        use crate::gaslib::ScenarioDemands;
+    fn ipopt_test_network() -> GasNetwork {
         use crate::graph::{ConnectionKind, EquipmentSpec, GasNetwork, Node, Pipe};
 
         let mut net = GasNetwork::new();
@@ -639,6 +574,12 @@ mod tests {
             flow_max_m3s: None,
             equipment: EquipmentSpec::default(),
         });
+        net
+    }
+
+    #[test]
+    fn ipopt_rejects_an_inconsistent_residual_at_the_published_pressures() {
+        let net = ipopt_test_network();
         let scenario = ScenarioDemands {
             scenario_id: None,
             demands: HashMap::from([("T".to_string(), -3.0)]),
@@ -664,29 +605,78 @@ mod tests {
             1.0,
             false,
         );
-        let ipopt_pressures = HashMap::from([
-            ("S".to_string(), 70.0),
-            ("T".to_string(), 50.0),
-        ]);
-        let (verdict, working) = ipopt_bound_violation_verdict(
+        let ipopt_pressures = HashMap::from([("T".to_string(), 70.0)]);
+        let working = solver_result_from_ipopt_pressures(
             &net,
-            Some(&scenario),
-            &HashMap::from([("T".to_string(), -3.0)]),
+            &scenario.demands,
             GasComposition::default(),
-            ipopt_pressures,
+            IpoptPressurePoint {
+                pressures_bar: &ipopt_pressures,
+                residual_m3s: 1e-6,
+                iterations: 17,
+            },
             &newton_result,
             1e-3,
-            1e-6,
-            17,
         );
-        assert_eq!(verdict.solver_signature, NovaSolverSignature::IpoptEscalation);
+        let verdict = verdict_from_ipopt_point(&net, Some(&scenario), &working, 1e-3, false);
+        assert_eq!(verdict.solver_signature, NovaSolverSignature::Unresolved);
         assert!(!verdict.feasible);
         assert!(verdict.deficit_sinks.contains(&"T".to_string()));
         assert_eq!(verdict.iterations, 17);
-        assert_eq!(working.pressures.get("T").copied(), Some(50.0));
+        assert_eq!(working.pressures.get("T").copied(), Some(70.0));
+        // Même pression aux deux extrémités, même altitude : débit nul. Le résidu
+        // au nœud T vaut donc exactement sa demande de 3 Nm³/s en valeur absolue.
+        assert!(working.flows["P"].abs() < 1e-3);
+        assert!((working.residual - 3.0).abs() < 1e-3);
+        assert_eq!(verdict.residual_m3s, working.residual);
+        assert!(!working.converged);
+        assert!(!verdict.converged);
         assert!(
             working.flows.contains_key("P"),
             "IPOPT point must recompute pipe flows, not keep Newton flows"
         );
+    }
+
+    #[test]
+    fn ipopt_requires_every_free_pressure_and_accepts_reconstructed_anchors() {
+        let net = ipopt_test_network();
+        let base = SolverResult::default();
+        for pressures in [HashMap::new(), HashMap::from([("T".into(), f64::NAN)])] {
+            let working = solver_result_from_ipopt_pressures(
+                &net,
+                &HashMap::new(),
+                GasComposition::default(),
+                IpoptPressurePoint {
+                    pressures_bar: &pressures,
+                    residual_m3s: 1e-6,
+                    iterations: 17,
+                },
+                &base,
+                1e-3,
+            );
+            assert!(!working.converged);
+            assert!(working.flows.is_empty());
+            assert!(working.residual.is_infinite());
+        }
+
+        let pressures = HashMap::from([("T".into(), 70.0)]);
+        let working = solver_result_from_ipopt_pressures(
+            &net,
+            &HashMap::new(),
+            GasComposition::default(),
+            IpoptPressurePoint {
+                pressures_bar: &pressures,
+                residual_m3s: 1e-6,
+                iterations: 17,
+            },
+            &base,
+            1e-3,
+        );
+        let verdict = verdict_from_ipopt_point(&net, None, &working, 1e-3, true);
+        assert_eq!(working.pressures["S"], 70.0);
+        assert!(verdict.feasible);
+        assert!(verdict.converged);
+        assert_eq!(verdict.solver_signature, NovaSolverSignature::IpoptEscalation);
+        assert_eq!(verdict.residual_m3s, working.residual);
     }
 }
