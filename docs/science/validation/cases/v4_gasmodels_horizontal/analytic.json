@@ -1,0 +1,26 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v4_gasmodels_horizontal",
+  "provenance": {
+    "tool": "closed_form",
+    "version": "1",
+    "generated_on": "2026-12-04",
+    "command": "back/oracles/run.sh analytical v4_gasmodels_horizontal --generated-on 2026-12-04",
+    "input_sha256": "100b99a4958a549e92133c15c3dd1311638998ad1f0c179be340ca932d239ee3"
+  },
+  "results": {
+    "nodes": {
+      "a": {
+        "pressure_pa_abs": 5000000
+      },
+      "b": {
+        "pressure_pa_abs": 4904091.547203527
+      }
+    },
+    "edges": {
+      "ab": {
+        "mass_flow_kg_s": 10
+      }
+    }
+  }
+}

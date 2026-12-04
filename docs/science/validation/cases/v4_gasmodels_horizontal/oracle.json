@@ -1,0 +1,26 @@
+{
+  "provenance": {
+    "command": "back/oracles/run.sh gasmodels v4_gasmodels_horizontal --generated-on 2026-12-04",
+    "generated_on": "2026-12-04",
+    "input_sha256": "100b99a4958a549e92133c15c3dd1311638998ad1f0c179be340ca932d239ee3",
+    "version": "0.13.4 / 1.10.0",
+    "tool": "GasModels.jl WPGasModel / Ipopt"
+  },
+  "case_id": "v4_gasmodels_horizontal",
+  "results": {
+    "nodes": {
+      "b": {
+        "pressure_pa_abs": 4.904091547203528e6
+      },
+      "a": {
+        "pressure_pa_abs": 5.0e6
+      }
+    },
+    "edges": {
+      "ab": {
+        "mass_flow_kg_s": 10.0
+      }
+    }
+  },
+  "schema": "validation-output/v1"
+}

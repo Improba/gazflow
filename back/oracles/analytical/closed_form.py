@@ -58,7 +58,7 @@ def solve(case):
         return [total * value / sum(conductance) for value in conductance]
 
     case_id = case["id"]
-    if case_id in {"v1_horizontal", "v1_incline", "v1_laminar"}:
+    if case_id in {"v1_horizontal", "v1_incline", "v1_laminar", "v4_gasmodels_horizontal"}:
         propagate("ab", demand["b"])
     elif case_id in {"v1_series", "v4_pandapipes_three_nodes"}:
         propagate("ab", demand.get("b", 0) + demand["c"])
