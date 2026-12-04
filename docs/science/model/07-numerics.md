@@ -141,8 +141,8 @@ RAYON_NUM_THREADS=4 cargo bench --locked --offline -p gazflow-io --bench steady_
 
 | Réseau | GERG direct froid / chaud | GERG tabulé froid / chaud | Itérations froid / chaud |
 |---|---:|---:|---:|
-| GasLib-135 | 7,02 / 3,60 ms | 4,40 / 2,78 ms | 6 / 2 |
-| GasLib-582 | 13,30 / 8,93 ms | 8,35 / 6,38 ms | 5 / 2 |
+| GasLib-135 | 6,49 / 3,97 ms | 5,20 / 2,22 ms | 6 / 2 |
+| GasLib-582 | 12,38 / 7,13 ms | 7,38 / 4,96 ms | 5 / 2 |
 | GasLib-4197 | Non convergé à froid | Non convergé à froid | 9 à froid |
 
 Les deux temps froids en évaluation directe et tabulée sont sous les cibles de
