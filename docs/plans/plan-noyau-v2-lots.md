@@ -1,0 +1,787 @@
+# Plan noyau v2 — lots de travail
+
+Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et architecturale,
+décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (constats
+`A-…`). Ce fichier décrit **quoi faire, dans quel ordre, et comment savoir que c'est fait**.
+
+## 0. Règles pour les agents d'implémentation
+
+1. **Docker obligatoire** (`AGENTS.md`). Si `docker compose` échoue à créer son réseau, utiliser
+   depuis `gazsim/` :
+   ```bash
+   docker run --rm --network host -e CARGO_HOME=/usr/local/cargo -e OMP_NUM_THREADS=1 \
+     -v "$PWD/back:/app" -v "$PWD/docs:/docs" \
+     -v gazflow-ipopt-cargo:/usr/local/cargo/registry -v gazflow-ipopt-target:/app/target \
+     -w /app gazflow-ipopt:latest cargo test --workspace
+   ```
+2. **Test d'abord.** Chaque tâche qui corrige un constat `A-…` commence par un test qui échoue
+   pour la raison décrite dans l'audit. Si le test passe d'emblée, le constat est faux ou mal
+   compris : s'arrêter, le consigner dans `audit-2026-12.md` (colonne statut), ne pas « corriger ».
+3. **Ne pas faire confiance aux tests existants** comme preuve de justesse physique : ils passent
+   tous sur un moteur fautif. Un test repris de l'ancien code est réécrit avec une valeur
+   attendue calculée indépendamment (formule fermée ou oracle).
+4. **Aucune constante physique ou formule de norme écrite de mémoire.** Chaque constante porte en
+   commentaire sa source (norme, article, fichier de données). Les formules marquées « à
+   recopier de la source » dans le plan sont recopiées, source citée.
+5. **Pas de tolérance élargie pour faire passer un test.** Un seuil ne change qu'avec une
+   justification écrite dans la fiche du cas de validation.
+6. **Pas de variable d'environnement, pas de seuil par taille de réseau, pas d'identifiant de jeu
+   de données** dans `gazflow-core`.
+7. **Un lot = une branche = une demande de fusion**, avec : code, tests, documentation du lot,
+   mise à jour de la matrice de validation, mise à jour du statut dans ce fichier.
+8. **Définition de « terminé »** pour tout lot : (a) critères d'acceptation au vert en
+   intégration continue ; (b) `cargo clippy --workspace -- -D warnings` propre ; (c) section
+   « Documentation » du lot écrite et relue contre le code ; (d) aucun `TODO` sans ticket ;
+   (e) constats `A-…` traités marqués dans l'audit.
+9. **Placement des tests** : suivre le plan §8.1 (étages T0 à T10, trois vitesses). Chaque lot
+   livre ses tests à l'étage le plus bas possible, un test sentinelle par constat d'audit
+   traité, les tests aux frontières et les tests différentiels qui le concernent. Les sections
+   « Acceptation » ci-dessous donnent le minimum, pas la liste complète.
+10. En cas de doute sur la physique ou d'écart inexpliqué avec un oracle : s'arrêter et remonter
+   la question, avec le cas minimal qui la montre. Ne pas ajouter d'heuristique.
+
+## 1. Ordre et dépendances
+
+```
+L0 ──► L1 ──► L2 ──┐
+        │          ├──► L4 ──► L5 ──► L6 ──► L7a ──► L8a ──► L8b ──► L7b
+        └──► L3 ───┘     │      │      │
+LV (dès L1, en continu) ─┴──────┴──────┴──► alimente tous les lots
+                                L5 ──► L9 ──► L10
+                         L4 ───────────────► L11 (peut commencer après L5, se termine après L9)
+                                                    L12 (dernier)
+```
+
+Parallélisables : L2 ∥ L3 ∥ LV après L1 ; L9 ∥ L6 après L5 ; L11 (partie contrats) dès L4.
+
+| Lot | Titre | Taille |
+|---|---|---|
+| L0 | Mise en vérité de l'existant | S |
+| L1 | Fondations du noyau | M |
+| LV | Infrastructure de validation et oracles | M, continu |
+| L2 | Gaz : composition, EOS, transport, pouvoir calorifique | M |
+| L3 | Données : modèle de réseau typé, GasLib complet, import strict | L |
+| L4 | Stationnaire isotherme, organes passifs | L |
+| L5 | Organes actifs et stations de compression | XL |
+| L6 | Transitoire d'Euler isotherme | XL |
+| L7 | Thermique | L |
+| L8 | Qualité de gaz et énergie | L |
+| L9 | NoVa, N-1, capacité | L |
+| L10 | Calibration | M |
+| L11 | API v2, exports v2, front, Workproba | L |
+| L12 | Suppression de l'ancien noyau, performance, clôture documentaire | M |
+
+---
+
+## L0 — Mise en vérité de l'existant
+
+**But.** Sans toucher à la physique de l'ancien noyau, faire cesser les affirmations fausses et
+les verdicts trompeurs pendant la durée du chantier.
+
+**Tâches.**
+
+1. `SolverResult` : ajouter `converged: bool` et `demand_scale_achieved`, renseignés partout où
+   un `Ok` est construit (`newton.rs`, `continuation.rs`, `compressor_loop.rs`).
+2. N-1 (`contingency.rs:168`) et capacité (`nova_capacity.rs:82,99`) : un cas non convergé ou à
+   charge partielle est classé « non résolu », jamais « tenu » ni « faisable ». (A-C3)
+3. `trr154.rs:859` : supprimer `assert!(max_rel > 0.05)`. Renommer les tests « validation » en
+   « smoke ». (A-M24)
+4. Documentation :
+   - `limitations.md` §3.1, `equations.md` §4.8, `README.md` : retirer « prouvé faisable » pour
+     `mild_618` ; écrire que le modèle Pyomo utilise l'ancienne loi (A-C9).
+   - `limitations.md` : ajouter en tête une section « Défauts connus (audit décembre 2026) » qui
+     renvoie à l'audit et liste A-C1, A-C2, A-C4, A-C8, A-M2, A-M7, A-M13, A-M14.
+   - Corriger les écarts doc ↔ code de l'audit §4.
+   - Bandeau « remplacé par plan-noyau-v2 » sur les quatre anciens plans.
+   - `README.md` : bandeau « moteur en refonte, résultats 0.2.x indicatifs ».
+5. UI : afficher « non résolu » quand `converged` est faux (carte, panneau de simulation, N-1).
+
+**Acceptation.** Tests : un N-1 dont un cas ne converge pas le montre « non résolu » ; la
+capacité ne renvoie jamais `feasible_fraction` sur un état non convergé. Recherche textuelle :
+plus aucune occurrence de « constructive proof » ou « prouvé » pour `mild_618`.
+
+**Hors lot.** Corriger PR-78, `dragFactor`, le gaz GasLib dans l'ancien noyau : non, sauf si la
+bascule (L11) glisse au-delà de ce qui est acceptable ; ce serait alors un lot L0b.
+
+---
+
+## L1 — Fondations du noyau
+
+**But.** Poser l'espace de travail, les types de base et les garde-fous d'architecture. Aucune
+physique.
+
+**Tâches.**
+
+1. Transformer `back/` en espace de travail (plan §6.1). Déplacer le code actuel dans
+   `gazflow-legacy` (solveur, compresseur, calibration) et `gazflow-server` (API, stockage), sans
+   changer de comportement ; `gazflow-io` reçoit `gaslib/` et `import/`. Les 468 + 5 tests
+   doivent rester au vert après déplacement. Adapter Dockerfiles, `docker-compose.yml`, scripts.
+2. `gazflow-core/units.rs` : types nouveaux (`Pressure`, `MassFlow`, `Temperature`, `Length`,
+   `NormalVolumeFlow { value, reference }`, `ReferenceConditions`). Constructeurs explicites par
+   unité (`Pressure::from_bar_abs`, `from_bar_gauge(p, p_atm)`), pas de conversion implicite.
+3. `options.rs` : `ModelOptions` (EOS, loi de frottement, terme convectif, thermique, qualité,
+   conditions de référence) et `SolverOptions` (tolérances, itérations, intégrateur, contrôle du
+   pas). Sérialisables, avec valeurs par défaut documentées champ par champ.
+4. `result.rs` : `Solution`, `SolveError`, `SolveStatus`, `ModelStamp` (plan §5 et §6.2).
+5. Scalaire générique : trait `Real` implémenté pour `f64`, pour un nombre dual (jacobienne) et
+   pour un dual vectoriel d'ordre 2 (hessien du NLP, lot L9 : une passe sur le lagrangien de
+   l'élément). Crate `num-dual` ou équivalent, à évaluer ; critère : dérivées par rapport aux
+   variables locales d'un élément (une dizaine, davantage pour une station), sur la pile, sans
+   allocation. `min`, `max` et la projection sont définis sur ces types en choisissant
+   la branche d'après la valeur (Newton semi-lisse, D7).
+   Trait d'élément : `residual<R: Real>(…)` (forme équation) et, pour les organes à
+   complémentarité, `constraints<R: Real>(…)` (forme contraintes pour le NLP, plan §4.4). Les
+   deux formes sont déclarées dès ce lot, même vides.
+   Fonction d'adaptation `lift(valeur, dérivées partielles, arguments)` pour injecter dans un
+   `Real` le résultat d'une fonction externe en `f64` (EOS).
+6. `linalg.rs` : trait `SparseSolver` (analyse symbolique, factorisation numérique, résolution,
+   réutilisation) avec une implémentation `faer`. Banc minimal sur une matrice de type
+   selle (incidence + blocs de conduite) de 10⁵ inconnues pour vérifier le remplissage.
+7. Garde-fou : test ou lint qui échoue si `gazflow-core` référence `std::env`, `std::fs`,
+   `tokio`, `axum`.
+8. Intégration continue : `cargo test --workspace`, clippy, une cible `validation` séparée
+   (lot LV) et une cible `bench` (`criterion`) dont les résultats sont archivés ; une régression
+   de plus de 20 % sur un banc suivi fait échouer la cible (D14).
+
+**Acceptation.** Espace de travail compilé ; anciens tests au vert ; test du garde-fou ;
+tests unitaires des conversions d'unités (aller-retour, barg ↔ bar avec pression atmosphérique
+explicite).
+
+**Documentation.** `docs/architecture/overview.md` réécrit ; `docs/architecture/adr/` créé avec
+D1 à D12 (un fichier court par décision : contexte, décision, conséquences) ;
+`docs/science/model/00-conventions.md` ; `AGENTS.md` (sources de vérité, commande Docker).
+
+---
+
+## LV — Infrastructure de validation et oracles (continu)
+
+**But.** Disposer d'oracles externes reproductibles avant d'écrire la physique.
+
+**Tâches.**
+
+1. `back/oracles/` : une image par outil, versions figées.
+   - `coolprop` (Python) : génère des tables de propriétés sur une grille (p, T, composition).
+   - `pandapipes` (Python) : résout des réseaux décrits dans un format d'échange neutre.
+   - `gasmodels` (Julia, GasModels.jl + Ipopt) : faisabilité stationnaire.
+   - `morgen` (Octave) : benchmarks transitoires, si la licence et l'exécution le permettent ; à
+     défaut, données numérisées d'articles avec source.
+2. **Format d'échange neutre** `validation-case/v1` (JSON) : réseau, gaz, lois de fermeture,
+   conditions aux limites, résultats. Convertisseurs depuis ce format vers chaque oracle. GazFlow
+   lit le même fichier : la comparaison ne dépend d'aucun parseur GasLib.
+3. Avant toute comparaison, vérifier dans la documentation de l'outil quelles EOS et lois de
+   frottement il propose, et les consigner. Si l'outil n'offre pas une loi de GazFlow, c'est
+   GazFlow qui implémente la loi de l'outil (lots L2, L4) pour la comparaison.
+4. Fichiers de référence versionnés dans `docs/science/validation/cases/<cas>/` : entrée, sortie
+   de l'oracle, empreinte (outil, version, date, commande).
+5. Harnais Rust : `gazflow-core/tests/validation/` charge un cas, résout, compare champ par champ,
+   écrit un rapport. Script qui régénère `docs/science/validation/README.md` (matrice : cas,
+   niveau V1–V4, oracle, seuil, écart mesuré, statut).
+6. Tests de propriété (`proptest`) : générateur de petits réseaux (arbres, boucles), invariants
+   listés au plan §8 et §8.1 (étage T5).
+7. `testkit` : fabrique de réseaux d'école partagée par tous les lots (plan §8.1, règle 9).
+8. Trois vitesses de test (`rapide`, `validation`, `nocturne`) câblées dans les scripts et
+   l'intégration continue ; durée de `rapide` mesurée et plafonnée à 60 s.
+9. Mutation ciblée : `cargo-mutants` configuré sur une liste de fichiers (loi de conduite,
+   thermodynamique de compression, complémentarité, schéma boîte) ; rapport joint aux demandes
+   de fusion des lots L4, L5, L6.
+10. Benchmarks transitoires : rassembler énoncés et courbes de référence (réseau triangulaire
+   d'Osiadacz ; une conduite longue de la littérature ; données TRR154 déjà dans
+   `docs/testing/corpus/external/transient/`). Pour TRR154, identifier **dans la source** le
+   modèle, l'EOS, la loi de frottement et les unités des fichiers `.state` et `.bcd` (A-H3).
+
+**Acceptation.** `scripts/validation.sh` exécute tous les cas disponibles et produit la matrice.
+Au moins : 6 cas V1 écrits (attendus rouges tant que L4 n'existe pas), table CoolProp générée,
+un cas pandapipes sur un réseau à 3 nœuds comparé à sa solution analytique (validation de
+l'oracle lui-même).
+
+**Documentation.** `docs/science/validation/README.md` (méthode, niveaux, règle d'alignement des
+lois de fermeture) ; une fiche par cas.
+
+---
+
+## L2 — Gaz
+
+**But.** Propriétés du gaz justes, sur une seule équation d'état de référence. Traite A-C8, A-M8,
+A-M9, A-M10.
+
+**Tâches.**
+
+1. `gas/composition.rs` : 21 constituants GERG-2008, normalisation stricte (erreur si Σ s'écarte
+   de 1 au-delà d'une tolérance, pas de renormalisation silencieuse), masse molaire.
+   Préréglages **nommés correctement** : `methane_pur` (= G20 de l'EN 437), `G25`, un gaz H et un
+   gaz B représentatifs avec source citée, mélanges H₂. Supprimer le « G20 » actuel.
+2. `gas/eos/` : trait `Eos` (plan §4.1).
+   - `Gerg2008` via la crate `aga8` : vérifier ce qu'elle expose (Z, c_p, c_v, vitesse du son,
+     Joule-Thomson, enthalpie) ; compléter si besoin à partir de l'énergie de Helmholtz.
+     Dérivées `∂ρ/∂p`, `∂ρ/∂T` analytiques si disponibles, sinon différences finies centrées avec
+     pas justifié et test d'erreur.
+   - `PseudoCritical { p_c, T_c, M, forme: Papay | AgaLineaire }`.
+   - `IdealGas`.
+   - Supprimer PR-78 et la bande de mélange.
+3. Performance (plan §5.3) : l'EOS renvoie valeurs **et** dérivées partielles en `f64`.
+   - Banc : coût d'un appel GERG direct (Z, dérivées, grandeurs caloriques) pour 1, 5 et 21
+     constituants non nuls.
+   - `gas/table.rs` : les régimes du plan §5.3 : table 1-D en p (isotherme), bicubique en
+     (p, T), table sur le simplexe des mélanges de sources ; construites à la demande, avec
+     cache ; erreur maximale contre l'évaluation directe testée sur grille fine (< 1e-6 relatif
+     sur Z). Régularité **C²** de l'interpolant (hessien exact) ; prolongement C¹ hors plage ;
+     les dérivées renvoyées sont celles de l'interpolant (test : différences finies de la table
+     = dérivées renvoyées).
+   - Pas de re-linéarisation en cours de résolution : le résidu utilise toujours le modèle
+     retenu, continu.
+   - Le régime utilisé est écrit dans `ModelStamp`.
+4. `gas/transport.rs` : viscosité. Lee-Gonzalez-Eakin pour gaz naturel ; pour H₂ > seuil,
+   choisir une méthode de mélange documentée et la valider contre CoolProp ; le seuil et l'erreur
+   attendue sont écrits dans la doc.
+5. `gas/calorific.rs` : ISO 6976, 21 constituants, références de combustion et de comptage
+   paramétrables ; PCS, PCI, Wobbe, densité relative, en base molaire, massique, volumique.
+   Tables recopiées de la norme, source citée.
+
+**Acceptation.**
+
+- V2 : Z, ρ, c_p, μ_JT, vitesse du son, exposant isentropique sur la grille p ∈ [1 ; 250] bar,
+  T ∈ [250 ; 350] K, pour méthane pur, deux gaz naturels, 10 %, 20 %, 50 %, 100 % H₂, contre la
+  **référence première** (sorties de l'implémentation NIST d'AGA8/GERG-2008, tables de
+  l'ISO 20765-2) : < 1e-6 relatif. CoolProp sert de recoupement ; un écart avec CoolProp est
+  expliqué (il n'applique pas exactement GERG-2008 aux mélanges), pas « corrigé ».
+- Exemples de l'ISO 6976 reproduits.
+- Viscosité : l'oracle est à trouver (CoolProp ne couvre pas forcément les mélanges) ; à défaut,
+  données expérimentales publiées, source citée, tolérance fixée d'après la dispersion.
+- ρ(H₂) continue et dérivable sur [0 ; 100] % (plus de seuil).
+- Test de non-régression de A-C8 : sans objet après suppression de PR-78 ; le test vérifie que
+  plus aucun chemin ne l'appelle.
+
+**Documentation.** `docs/science/model/01-gas.md` : EOS disponibles et quand les utiliser,
+domaine de validité de GERG-2008 (plages de la norme), méthode de viscosité et son erreur,
+références de pouvoir calorifique ; tableau des préréglages de gaz avec composition et source.
+`docs/contracts/gas-presets.json` mis à jour.
+
+---
+
+## L3 — Données
+
+**But.** Un modèle de réseau typé et des parseurs qui ne devinent rien. Traite A-M2, A-M7, A-M11,
+A-M12, A-M16.
+
+**Tâches.**
+
+1. `network/` : `Network { nodes, elements, gas_sources }`. `Element` est un `enum` :
+   `Pipe`, `ShortPipe`, `Valve`, `CheckValve`, `Resistor { zeta | perte_fixe }`,
+   `Regulator`, `CvValve`, `CompressorStation`. Chaque variante n'a que ses champs physiques.
+   Nœuds : altitude, bornes de pression techniques, type (entrée, sortie, intérieur), et pour les
+   entrées : composition ou données de gaz, température.
+2. `network/validate.rs` : diamètre, longueur > 0, rugosité < D, valeurs finies, identifiants
+   uniques, pas de boucle sur soi, connexité, présence d'au moins une condition de pression
+   par composante pour une simulation. Chaque erreur nomme l'objet et le champ.
+3. GasLib `.net` : lire **tous** les champs utiles : données de gaz des entrées (`normDensity`,
+   `molarMass`, pseudo-critiques, `gasTemperature`, `calorificValue`, coefficients de capacité
+   calorifique), `heatTransferCoefficient` et `pressureMax` des conduites, `dragFactor` des
+   résistances comme ζ, champs des vannes de régulation (pertes d'entrée et de sortie,
+   différentiels min et max, by-pass interne), champs des stations (pertes, refroidisseur,
+   pressions limites). Table d'unités exhaustive : **unité inconnue = erreur**.
+4. GasLib `.cs` : turbocompresseurs (cartes de hauteur **et de rendement**, pompage,
+   étouffement), compresseurs à piston, entraînements (puissance maximale, consommation),
+   configurations (étages en série, unités en parallèle). Écrire à partir de la documentation du
+   format (Schmidt et al., *GasLib — A Library of Gas Network Instances*, 2017, et le schéma XML
+   fourni avec les données) ; corriger `m_cube_per_s`.
+5. GasLib `.scn` : produire une `Nomination` qui distingue pour chaque frontière : débit fixé,
+   bornes de débit, bornes de pression. **Ne pas** transformer des bornes en valeur (plus de
+   « milieu des bornes »), ne pas choisir d'ancre. La simulation demande ensuite une condition
+   de pression explicite (D10) ; NoVa utilise les bornes telles quelles.
+6. Trancher A-H2 (conditions normales GasLib) à partir de la source et l'écrire dans
+   `00-conventions.md`. La conversion par `normDensity` (plan §3.2) rend le noyau indépendant de
+   la réponse ; elle compte pour les comparaisons avec des outils tiers.
+7. Import GeoJSON / CSV / Shapefile : identifiants conservés comme chaînes (plus de `"12.0"`),
+   unités obligatoires dans le fichier de correspondance (pression absolue ou relative
+   déclarée), longueur calculée depuis la géométrie si absente (géodésique, système de
+   coordonnées lu du `.prj` ou déclaré), plus aucune valeur par défaut silencieuse : un champ
+   manquant est soit fourni par une valeur par défaut **déclarée dans le fichier de
+   correspondance**, soit une erreur. Rapport d'import listant ce qui a été appliqué.
+8. Convertisseur `Network` ⇄ `validation-case/v1` (lot LV).
+
+**Acceptation.**
+
+- GasLib-11, 24, 40, 135, 582, 4197 se chargent sans avertissement ni valeur par défaut ; test
+  d'instantané des champs lus (gaz d'une entrée, ζ d'une résistance de GasLib-582, une carte de
+  rendement, un compresseur à piston).
+- Fichiers fautifs du corpus (`docs/testing/corpus/synthetic/topo-errors/`) : erreurs nommées.
+- Un `.net` avec une unité inconnue échoue.
+
+**Documentation.** `docs/architecture/data-model.md` (schéma du réseau typé, correspondance champ
+GasLib → champ interne, unités) ; guide d'import mis à jour (unités obligatoires, rapport
+d'import) ; `00-conventions.md` complété.
+
+---
+
+## L4 — Stationnaire isotherme, organes passifs
+
+**But.** Le cœur : assemblage, Newton, conduites, shortPipes, vannes à état fixé, résistances.
+Traite A-C2, A-M1, A-M5, A-M6, A-M26.
+
+**Tâches.**
+
+1. `assembly/structure.rs` (D13, plan §5.1) : contraction des éléments sans perte et
+   reconstitution de leurs débits ; composantes ; rang structurel et diagnostic nommé
+   (Dulmage-Mendelsohn). Tests : boucle de trois shortPipes (circulation nulle signalée) ;
+   deux pressions imposées sur un même groupe contracté (erreur nommée) ; île sans condition de
+   pression (erreur nommée) ; vanne fermée qui isole une sortie à demande non nulle.
+2. `assembly/` : numérotation des inconnues, résidu, jacobienne creuse par différentiation
+   automatique des équations d'élément, mise à l'échelle, interface
+   `TimeTerm::{Steady, Implicit { dt, etat_precedent }}` (D4) même si seul `Steady` est
+   implémenté ici. Assemblage parallèle déterministe (emplacements préalloués). Test générique :
+   jacobienne automatique contre différences finies pour chaque type d'élément.
+3. `elements/pipe.rs` : équation du plan §4.2 pour une maille. **Une maille par conduite par
+   défaut** ; option de raffinement (longueur de maille maximale). Maille à ajustement
+   exponentiel pour la gravité (plan §4.3) : c'est **la même équation** que le lot L6 complétera
+   par le terme temporel. Pression moyenne sous la forme sans 0/0. Frottement : la routine
+   renvoie `g(ṁ) = λ·|ṁ|` ; Colebrook-White (itérations fixes, Clamond), Hofer, Nikuradse,
+   laminaire, raccord **C²** sur `g` ; rendement de conduite.
+4. `elements/` : `ShortPipe`, `Valve` (état donné), `Resistor` (ζ et perte fixe). Pour ζ, le
+   module `|ṁ|` est régularisé (`√(ṁ² + ε²)`, ε relatif au débit de référence, valeur
+   documentée et testée sans effet mesurable au-dessus de 1e-6 du débit de référence).
+5. Conditions aux limites : nœud à pression imposée (débit calculé), nœud à débit imposé.
+   Vérification D10 avant résolution (`IllPosed` sinon).
+6. `steady/newton.rs` : Newton, recherche linéaire, critères relatifs (plan §5.1), plancher de
+   pression positif sur le pas, réutilisation de l'analyse symbolique, démarrage à chaud.
+   Détection dynamique des zones flottantes (plan §5.1, point 2), utile dès qu'une vanne fermée
+   isole une zone sans demande.
+7. `steady/init.rs` : initialisation par réseau linéarisé.
+8. `steady/ptc.rs` : continuation pseudo-transitoire à capacité nodale fictive (plan §5.1).
+   Elle reste en place après le lot L6.
+9. Bancs `criterion` : GasLib-135, 582, 4197 réduits aux organes passifs, à froid et à chaud.
+10. Sorties : pressions, débits massiques et normaux, vitesses, Reynolds, λ, nombre de Mach,
+   avertissements physiques (vitesse > seuil déclaré, Mach > 0,2 : hypothèse du terme cinétique
+   négligé discutable).
+
+**Acceptation.**
+
+- V1, à 1e-8 relatif : conduite horizontale ; inclinée (formule en e^s) ; colonne hydrostatique
+  à débit nul ; conduite à pressions égales aux deux bouts (débit nul, aucune valeur non finie) ;
+  itéré de Newton forcé vers une pression négative (le plancher agit) ; deux conduites en
+  série ; deux en parallèle (répartition fermée à λ constant) ; boucle à trois nœuds ; branche
+  morte à débit **exactement nul** derrière une vanne ouverte (A-C2) ; conduite en régime
+  laminaire ; même conduite maillée en 1, 4, 32 mailles avec `IdealGas` (résultats identiques).
+- Loi de frottement : λ contre valeurs tabulées (diagramme de Moody) ; continuité et dérivabilité
+  au raccord.
+- Propriétés : invariance au renversement d'un arc et à la renumérotation ; bilan de masse à
+  1e-10.
+- V4 : pandapipes sur GasLib-11, 24, 40, 135 **réduits aux organes passifs**, lois alignées : 0,1 % sur p et ṁ. Règle de réduction, écrite
+  dans la fiche de chaque cas : chaque station ou régulateur est retiré et remplacé par une
+  pression imposée côté aval et un prélèvement côté amont égal au débit que l'oracle calcule ;
+  les tolérances de l'oracle sont resserrées avant comparaison.
+- Robustesse : 1000 petits réseaux aléatoires convergent depuis l'initialisation par défaut, ou
+  renvoient un statut `IllPosed` justifié.
+- Diamètre nul, NaN : rejet à la validation, jamais dans le solveur.
+- Maillage : écart entre 1 maille et 32 mailles par conduite avec GERG, mesuré sur GasLib-135 et
+  écrit dans la doc (justifie le défaut à une maille, ou le change).
+- Performance : cibles du plan §5.3 pour le stationnaire isotherme ; nombre d'itérations de
+  Newton à froid ≤ 15 sur les quatre réseaux GasLib passifs.
+
+**Documentation.** `02-pipe.md` (partie stationnaire : équations, lois de frottement et leur
+domaine, maillage, ce qui est négligé) ; `07-numerics.md` (inconnues, mise à l'échelle, Newton,
+critères, pseudo-transitoire, statuts) ; fiches des cas V1.
+
+---
+
+## L5 — Organes actifs et stations de compression
+
+**But.** Régulateurs, clapets, vannes à Cv, stations complètes, par complémentarité. Traite A-C1,
+A-M3, A-M4, A-M13 à A-M18. C'est le lot le plus risqué : le découper en trois demandes de fusion
+(5a régulation, 5b machine seule, 5c station et commande).
+
+**5a — Régulation.**
+
+1. `elements/complementarity.rs` : fonctions `ncp_min(a, b)` et projection sur un intervalle,
+   génériques sur `Real`, avec facteur d'échelle ; fonction `mode_of(etat)` qui relit le mode
+   sur une solution (sortie, plan §4.4).
+2. `Regulator` : en service (complémentarité : régulation, grand ouvert, fermé), by-pass forcé
+   et fermé forcé comme commandes ; forme projetée pour consigne de débit et débit maximal ;
+   perte grand ouvert `Δp_ouvert(ṁ)` **nulle à débit nul** (ADR : règle de conversion des pertes
+   constantes GasLib ; vérifier dans la source GasLib la sémantique exacte des états de la vanne
+   de régulation, en particulier le sens du débit en by-pass) ; statisme optionnel.
+   `CheckValve`, `CvValve` (CEI 60534, formule recopiée de la norme, écoulement critique).
+   Chaque organe fournit sa forme équation et sa forme contraintes (plan §4.4).
+   Fischer-Burmeister pour la mondialisation, `min` près de la solution (plan §4.4).
+   Pour chaque organe : table de vérité écrite dans la doc **avant** le code, et un test par
+   région et par frontière (dont les points où deux branches coïncident).
+3. Robustesse du Newton semi-lisse : cas d'école où plusieurs organes commutent pendant la
+   résolution (départ dans le mauvais mode pour chacun) ; le résultat ne dépend pas du mode de
+   départ.
+4. Tests :
+   - HP 70 bar → 30 km DN700 → régulateur 20 bar → sortie 8 Nm³/s : débit du régulateur =
+     demande, pression amont = valeur de la formule de conduite (≈ 70 bar), pas 20 bar (A-C1).
+   - Amont insuffisant → mode ouvert, aval = amont.
+   - Demande aval négative (retour) → mode fermé.
+   - Cascade : régulateur 30 bar puis régulateur de consigne 35 bar → le second est ouvert
+     (A-M4).
+   - Deux régulateurs en parallèle de consignes différentes : un seul actif.
+   - Deux régulateurs en parallèle de **même** consigne : sans statisme, erreur nommée ; avec
+     statisme, partage égal du débit.
+   - Zone sans demande derrière un régulateur fermé : zone signalée flottante, pas d'échec.
+   - Organe dont les deux bouts sont dans le même groupe contracté : débit nul, signalé.
+   - `p₂` entre `p₁ − Δp` et `p₁` : l'organe s'ouvre (pas de plage morte).
+   - Vanne à Cv : débit contre un calcul à la main en sous-critique et en critique.
+
+**5b — Machine.**
+
+1. `elements/station/thermo.rs` : hauteur, puissance, température de refoulement (plan §4.5),
+   avec `κ` et `Z` de l'EOS à l'aspiration (pas de constantes en dur).
+2. `turbo.rs` : évaluation des cartes ; la vitesse est une inconnue de l'élément, liée par
+   `H_carte(Q₁, n) = H_ad(p₁, p₂)` ; marges au pompage et à l'étouffement (interpolation des
+   lignes, pas d'égalité exacte). `κ` = exposant isentropique de l'EOS ; variante exacte par
+   enthalpie et entropie en option (plan §4.5).
+3. `piston.rs`, `drive.rs` : formules du format GasLib, recopiées de la source ; gaz carburant
+   (`ṁ_s = ṁ_e − ṁ_carburant`, l'inconnue est `ṁ_e` ; bilans de nœud adaptés et testés).
+4. Tests : un point calculé à la main pour une machine de GasLib-11 (Q₁, n → H, η, P, T₂) ;
+   cohérence aller-retour hauteur ↔ taux ; point hors enveloppe détecté avec la limite nommée.
+
+**5c — Station et commande.**
+
+1. Configurations (série, parallèle), pertes de station, refroidisseur, by-pass, clapet.
+2. Commande : consigne + limites écrites comme marges, la plus contraignante étant nulle
+   (plan §4.4, §4.5). Limites hautes : remplacent la consigne. Limites basses (pompage, vitesse
+   minimale) : recyclage si la station en est dotée (débit de recyclage inconnu), sinon statut
+   « hors enveloppe ». Consigne sous l'aspiration : by-pass si présent. Arrêt et by-pass forcés
+   sont des commandes.
+3. Sorties par station et par machine : mode, équation active, point de fonctionnement, marges,
+   puissance, gaz carburant.
+4. Tests :
+   - Station en consigne de refoulement sur une ligne simple : `p₂` = consigne, puissance
+     conforme au calcul à la main.
+   - Consigne inatteignable (puissance) : la limite de puissance devient active, `p₂` < consigne,
+     résultat signalé.
+   - Débit inverse impossible (clapet).
+   - Consigne inférieure à l'aspiration : by-pass, jamais de laminage à hauteur négative.
+   - Débit sous la ligne de pompage : recyclage, ou « hors enveloppe » nommant la limite.
+   - Pression d'aspiration minimale atteinte : elle devient l'équation active.
+   - Gaz carburant : bilan de masse du réseau fermé en comptant la consommation.
+   - Station en parallèle d'un by-pass ouvert : pas de recirculation ; le résultat est by-pass
+     ou service selon la consigne, jamais une boucle à 10⁴ Nm³/s (A-H1).
+   - GasLib-11, 24, 40, 135 complets avec condition de pression déclarée : convergence et
+     enveloppes respectées.
+   - GasLib-582 : objectif = **statut honnête** et diagnostic (organes en cause, limites
+     actives, pire équation). Consigner le résultat et confirmer ou infirmer A-H1.
+5. V4 : GasModels.jl sur GasLib-40 et 135 : un point déclaré faisable par GasModels est rejoué
+   en simulation GazFlow avec ses commandes ; les écarts sont expliqués par les différences de
+   modèle (GasModels utilise des lois simplifiées : les écrire dans la fiche).
+
+**Documentation.** `03-elements.md` : pour chaque organe, condition de complémentarité,
+**table de vérité complète** (régions → mode), hypothèses ; `04-stations.md` : thermodynamique, cartes, entraînement,
+gaz carburant, commande et priorité des limites, ce que signifie chaque champ de sortie.
+`limitations.md` : ce qui n'est pas modélisé (dynamique de démarrage, anti-pompage, etc.).
+
+---
+
+## L6 — Transitoire d'Euler isotherme
+
+**But.** Vrai modèle hyperbolique sur réseau quelconque, cohérent avec le stationnaire. Traite
+A-C4 à A-C7, A-M19 à A-M25.
+
+**Tâches.**
+
+1. `transient/mesh.rs` : maillage par conduite (longueur de maille cible ; au moins 2 points),
+   partagé avec le stationnaire.
+2. Terme temporel du schéma boîte ajouté à l'équation de maille du lot L4 (plan §4.3), activé
+   par `TimeTerm::Implicit` ; un débit par point de maillage. Organes : mêmes équations qu'en
+   stationnaire (algébriques). Conduites très courtes : une maille algébrique. Maillage choisi
+   pour que le plancher de monotonie (`Δt ≳ Δx/(2c)`, borne exacte recopiée de Kolb, Lang,
+   Bales) reste sous le pas minimal utile.
+3. `transient/integrator.rs` (plan §5.2) : Euler implicite ; puis BDF2 à pas variable ou
+   TR-BDF2 (choix justifié en ADR ; exigences : L-stable, « stiffly accurate », car le système
+   est algébro-différentiel). Newton modifié : factorisation conservée entre itérations et entre
+   pas, refactorisation sur critère (taux de convergence, rapport de pas, topologie).
+4. `transient/step_control.rs` : estimation de l'erreur locale sur les composantes
+   différentielles seulement (masse volumique et débit moyens par maille), tolérances absolue et
+   relative dans `SolverOptions`, rejet et reprise du pas, plancher de monotonie, rapport de pas
+   borné, un pas d'Euler implicite non contrôlé après chaque discontinuité, pas minimal avec
+   échec explicite. Tolérance propre à l'équation de continuité (plan §4.3).
+5. Conditions aux limites et consignes **en séries temporelles** : interpolation linéaire par
+   morceaux ; rampes ; le pas tombe sur les points de rupture.
+6. Événements : ouverture et fermeture de vanne (durée de manœuvre), démarrage et arrêt de
+   station, changement de consigne. Après un événement : nouvelle contraction si la topologie
+   change, redémarrage à l'ordre 1 avec pas réduit. Les organes restent résolus par
+   complémentarité à chaque pas ; un changement de mode en cours de pas compte comme
+   discontinuité pour le contrôle du pas.
+7. État initial : résultat stationnaire sur le même maillage (résidu transitoire nul au premier
+   pas à données constantes), ou état fourni (vérifié et signalé s'il n'est pas à l'équilibre).
+8. Linepack : `M = Σ A·Δx·(ρ_i + ρ_{i+1})/2` sur **toutes** les conduites, y compris isolées ;
+   bilan cumulé rapporté à chaque pas.
+9. Séries temporelles quasi stationnaires (`timeseries`) : conservées comme étude distincte,
+    clairement nommée ; leur linepack n'est plus présenté comme un bilan.
+
+**Acceptation.**
+
+- Équilibre : 24 h à données constantes depuis l'état stationnaire, dérive < 1e-9 relatif.
+- Masse : l'identité discrète du schéma utilisé (plan §4.3) est vérifiée à la tolérance de
+  l'équation de continuité (1e-12 relatif par pas) ; en cumulé sur 24 h, dérive inférieure à
+  `nombre de pas × tolérance`. Sur conduite, arbre, réseau maillé, avec fermeture de vanne (gaz
+  piégé compté). Un test distinct par intégrateur.
+- Solution manufacturée : ordre observé en Δx ≥ 1,8 ; en Δt ≥ 0,9 (Euler) et ≥ 1,8 (ordre 2).
+- Exactitude stationnaire de la forme p² ajustée : conduite horizontale **et** inclinée,
+  `IdealGas`, résultat indépendant de Δx à 1e-10 et égal à la formule fermée.
+- Ondes : temps d'arrivée d'une petite perturbation = L/c à la résolution du maillage près ;
+  période d'oscillation sans frottement = 4L/c (une extrémité fermée, l'autre à pression
+  imposée), avec l'intégrateur d'ordre 2 (Euler implicite amortit l'onde : amortissement
+  mesuré et écrit) ; fermeture rapide :
+  surpression = ρ·c·Δv (± amortissement numérique quantifié).
+- Orientation : résultat inchangé quand on inverse le sens de stockage de n'importe quel arc
+  (A-C5) ; arbre à deux pressions imposées correct.
+- Cohérence : un transitoire lent (variation sur des heures) reste proche de la suite d'états
+  stationnaires ; l'écart décroît quand on ralentit la variation.
+- V4 : réseau triangulaire d'Osiadacz et une conduite longue de la littérature, courbes de
+  pression et de débit ; TRR154 GasLib-11 rejoué **avec l'EOS et le frottement de TRR154**
+  (A-H3) : objectif d'accord quantitatif, seuil fixé dans la fiche après identification du
+  modèle source.
+- Pas contrôlé : sur un échelon de demande, le pas se réduit puis croît ; l'erreur estimée reste
+  sous la tolérance.
+- Mode parasite : pas d'oscillation maille à maille de `p` ou `ṁ` après un échelon ; test dédié
+  avec critère sur la variation totale. Test complémentaire : en forçant un pas sous le plancher
+  de monotonie, l'oscillation apparaît (le plancher est donc le bon), et le contrôleur refuse ce
+  pas.
+- Inversion du sens d'écoulement et débit nul en cours de transitoire : pas de valeur non finie,
+  masse conservée.
+- Performance : cibles du plan §5.3 ; nombre de factorisations numériques par pas < 0,3 en
+  moyenne sur un scénario lent de 24 h.
+
+**Documentation.** `02-pipe.md` (partie transitoire : équations, terme convectif et quand il
+compte, schéma boîte, forme p² et sa justification, propriétés démontrées par quels tests) ;
+`07-numerics.md` (intégrateurs, contrôle du pas, événements, rejet de pas) ; fiches V3 et V4 ;
+`limitations.md` (régimes non couverts : écoulement proche du sonique, rupture).
+
+---
+
+## L7 — Thermique
+
+**7a — Stationnaire.**
+
+1. `thermal/` : profil de température par conduite (plan §4.6, forme sans division par ṁ),
+   mélange enthalpique aux nœuds (injections comprises, référence d'enthalpie commune),
+   détente isenthalpique dans les organes de laminage, refoulement et refroidisseur des stations.
+2. Résolution du système linéaire amont à débits fixés ; boucle de point fixe avec
+   l'hydraulique (critères sur T et p, amortissement, pondération continue des arcs à débit
+   presque nul, statut explicite de non-convergence, nombre d'itérations dans le résultat).
+3. Données : `T_sol` (par réseau ou par conduite), `U` (GasLib ou déclaré), températures
+   d'entrée.
+
+**7b — Transitoire (réalisé après le lot L8b).** Transport de la température avec le gaz et
+relaxation vers le sol : la température est portée par les lots du suivi de qualité (L8b), ce
+qui évite un second schéma de transport. Inertie thermique du sol hors périmètre (U constant).
+
+**Acceptation.**
+
+- Conduite seule sans effet Joule-Thomson : `T(x) = T_sol + (T_0 − T_sol)·exp(−π·D·U·x/(ṁ·c_p))`
+  à 1e-6 (c_p constant).
+- Détente d'un régulateur : ΔT contre `h` constant calculé par CoolProp.
+- Mélange de deux flux : bilan d'enthalpie fermé à 1e-10.
+- Bilan d'énergie global du réseau fermé (entrées, sorties, échange avec le sol, compression).
+- Thermique désactivée ⇒ résultats identiques au lot L4/L5 au bit près.
+- Convergence du maillage sur un cas avec Joule-Thomson marqué.
+- Arc à débit nul et arc dont le sens s'inverse entre deux itérations : le point fixe converge.
+
+**Documentation.** `05-thermal.md` : équations, hypothèses (U constant, sol à température
+donnée), couplage et son critère, effet attendu sur les pertes de charge (ordre de grandeur sur
+un cas type), ce qui manque (inertie du sol, hydrates).
+
+---
+
+## L8 — Qualité de gaz et énergie
+
+**8a — Stationnaire.** Composition par entrée ; système de mélange amont en débits molaires ;
+point fixe avec l'hydraulique (et la thermique) ; grandeurs dérivées par nœud (PCS, Wobbe,
+densité relative, H₂) ; nominations en énergie aux sorties.
+
+**8b — Transitoire.** `quality/batches.rs` : file de tranches par conduite en coordonnée de masse
+(masse, composition, puis température au lot L7b), alimentée par les flux d'extrémité du schéma
+boîte (la masse des lots égale le linepack de la conduite, test à l'appui), mélange parfait aux nœuds, fusion des tranches voisines
+quasi identiques (critère documenté). Inversion du sens d'écoulement gérée.
+
+**Acceptation.**
+
+- Mélange de deux entrées dans un Y : composition et PCS aval contre calcul à la main.
+- Réseau maillé : bilan par constituant fermé à 1e-10.
+- Transitoire : un front de composition arrive en `∫ v dt = L` ; pas d'étalement numérique (la
+  largeur du front reste celle de l'entrée) ; masse de chaque constituant conservée.
+- Inversion du débit en cours de transit : front restitué.
+- Nomination en énergie : débit volumique ajusté quand le PCS local change ; énergie livrée =
+  nomination.
+- Injection de H₂ sur une entrée : fraction H₂ et Wobbe à chaque sortie ; pertes de charge
+  recalculées avec la composition locale.
+- Composition uniforme ⇒ résultats identiques au cas sans suivi de qualité.
+
+**Documentation.** `06-quality-energy.md` : modèle de mélange, suivi par lots et sa règle de
+fusion, références de pouvoir calorifique, nominations en énergie, limites (pas de diffusion
+axiale, mélange parfait aux nœuds).
+
+---
+
+## L9 — NoVa, N-1, capacité
+
+**But.** Refaire les études sur le noyau. Traite A-C9, A-C10, A-M12, A-M27 à A-M29.
+
+**Tâches.**
+
+1. `nova/nlp.rs` : formulation du plan §4.8 construite sur l'assemblage (mêmes équations),
+   commandes en variables bornées, phases 1 et 2. IPOPT avec jacobienne **et hessien exacts**
+   (duaux vectoriels d'ordre 2, assemblage par élément) ; mise à l'échelle ; structure creuse fournie
+   une fois ; plusieurs départs déterministes (graine dans les options), le premier étant la
+   solution de simulation à commandes par défaut.
+2. Organes : commandes libres ⇒ domaines de fonctionnement à la place des consignes (plan
+   §4.8), fournis par la forme contraintes de chaque organe ; consignes déduites du point. Les
+   complémentarités restantes (clapets) sont relaxées (`a ≥ 0`, `b ≥ 0`, `a·b ≤ τ`), τ réduit
+   par paliers jusqu'à une valeur finale fixée par rapport à la tolérance d'acceptation ; le
+   vérificateur (tâche 3) juge avec les équations exactes.
+   Les états réellement discrets sont fixés par scénario ; `nova/enumerate.rs` parcourt un
+   ensemble borné de combinaisons (décisions `.cdf`, configurations de station) et s'arrête au
+   premier point faisable vérifié.
+3. `nova/verify.rs` : vérificateur indépendant en deux temps (plan §4.8). Entrée : un point et
+   ses commandes. (1) Simulation du noyau avec ces commandes, démarrée du point ; la condition
+   de pression est posée sur une frontière désignée, dont le débit calculé doit retrouver le
+   débit nominé à la tolérance déclarée. (2) Contrôle de toutes les bornes et enveloppes sur le
+   résultat. Seul ce vérificateur produit `Feasible`.
+4. Verdict et rapport : par frontière, débit nominé et débit honoré ; nœuds à pression imposée
+   et leur débit ; bornes actives ; marges ; pour `NotFound`, le meilleur point de phase 1 et les
+   bornes les plus violées, présentés comme **indices**, pas comme causes établies.
+5. Capacité par sortie : recherche sur la fraction de débit, chaque évaluation étant un NoVa
+   complet vérifié ; l'hypothèse de monotonie est énoncée et un contrôle la teste.
+6. N-1 : contingences = toute conduite, vanne, régulateur, station, machine d'une station,
+   entrée. Chaque cas est un NoVa (commandes réajustables) ou une simulation à commandes figées,
+   au choix de l'utilisateur, le mode étant écrit dans le résultat. Îlotage détecté et rapporté
+   comme tel. Toutes les bornes contrôlées (hautes et basses). Parallélisme sans état partagé ;
+   résultats identiques quel que soit le nombre de fils.
+7. Supprimer `scripts/nova/nova_pyomo.py` ou le réécrire sur le format `validation-case/v1` avec
+   la loi de conduite v2, comme second modèle indépendant (à décider selon l'apport de
+   GasModels.jl).
+
+**Acceptation.**
+
+- Cas d'école à solution connue : ligne avec station, la nomination tient si et seulement si la
+  consigne dépasse un seuil calculable ; NoVa trouve le seuil.
+- Un point `Feasible` rejoué en simulation donne les mêmes pressions à 1e-6 et aucune borne
+  violée.
+- GasLib-11 : les deux nominations de la démonstration reçoivent un verdict qui ne dépend plus
+  d'une ancre arbitraire.
+- GasLib-40, 135 : accord de faisabilité avec GasModels.jl sur les nominations fournies, ou
+  écart expliqué.
+- GasLib-582 `mild_618` : verdict **réétabli** avec la loi v2 ; quel qu'il soit, il est écrit
+  avec son niveau de preuve.
+- N-1 déterministe ; un cas qui îlote une sortie est « îloté », pas « non convergé ».
+
+**Documentation.** `08-nova.md` : formulation, variables de commande, sens exact de chaque
+verdict, ce que le vérificateur garantit, ce qu'une recherche locale ne peut pas conclure ;
+guide d'interprétation du rapport ; `docs/personas/ingenieur-natran.md` mis à jour.
+
+---
+
+## L10 — Calibration
+
+**But.** Remettre d'aplomb sans élargir le périmètre. Traite A-M30.
+
+**Tâches.** Paramètres : rendement de conduite ou rugosité par groupe de conduites, en
+logarithme, bornés. Mesures avec unité, type (absolue ou relative), horodatage et écart-type
+obligatoires ; plusieurs instants ajustés ensemble (un état stationnaire par instant, ou un
+transitoire). Résidus normalisés par l'écart-type. Jacobienne par les sensibilités du noyau
+(dérivées exactes), pas par différences finies. Sorties : paramètres, covariance, intervalles de
+confiance, conditionnement, statistiques **séparées** pour pressions et débits, avertissement
+d'identifiabilité quand il y a moins de mesures indépendantes que de paramètres. Lignes rejetées
+listées, jamais ignorées en silence.
+
+**Acceptation.** Expérience jumelle : mesures synthétiques générées par le noyau avec des
+rugosités connues et un bruit connu ; les paramètres sont retrouvés dans leur intervalle de
+confiance ; un cas non identifiable est signalé.
+
+**Documentation.** `docs/science/model/09-calibration.md` : fonction objectif, hypothèses
+statistiques, lecture des intervalles, limites.
+
+---
+
+## L11 — API v2, exports v2, front, Workproba
+
+**Tâches.**
+
+1. Contrat : `docs/contracts/openapi-v2.yaml` écrit **avant** le code (peut démarrer après L4).
+   Principes : toute requête de calcul porte `model_options` et `solver_options` (ou un
+   préréglage nommé, développé dans la réponse) ; toute réponse porte `status`, `model_stamp`,
+   unités et conditions de référence explicites ; pressions absolues avec un champ qui le dit ;
+   débits en kg/s **et** en volume normal avec sa référence ; énergie quand la qualité est
+   active.
+2. Routes v2 : simulation stationnaire, transitoire (HTTP et WebSocket), NoVa (validation,
+   capacité, comparaison), N-1, calibration, réseau (lecture, édition, import), exports.
+   `/api/compressor/map-mode` et tout réglage global mutable disparaissent : les options sont
+   par requête.
+3. Exports `gazflow-export/v2` : mêmes principes ; les exports v1 existants restent lisibles et
+   sont marqués « modèle 0.x, non comparable ».
+4. Front : types TypeScript générés depuis l'OpenAPI ; affichage du statut, du mode de chaque
+   organe, de l'équation active et des marges des stations, de la température et de la qualité
+   quand elles sont calculées ; saisie obligatoire de la condition de pression pour une
+   simulation ; lecteur transitoire branché sur le nouveau flux. La démonstration GasLib-11
+   (jour / pointe) est refaite sur NoVa v2.
+5. Workproba : adapter le client au contrat v2 (verdict compact, `run_id`, estampille).
+6. Bascule : `/api` v1 retiré quand le front et Workproba sont sur v2.
+
+**Acceptation.** Tests d'intégration sur chaque route ; test de contrat (réponses conformes à
+l'OpenAPI) ; tests front ; parcours de démonstration rejoué de bout en bout dans le navigateur.
+
+**Documentation.** `docs/architecture/api-v2.md`, `export-contract.md` v2, guide de migration
+v1 → v2 (champs renommés, unités, changements de sens), `README.md` (interface, cas d'usage),
+`docs/quickstart.md`, `docs/personas/ingenieur-natran.md` §8.
+
+---
+
+## L12 — Suppression de l'ancien noyau, performance, clôture
+
+**Tâches.**
+
+1. Supprimer `gazflow-legacy`, `compressor_diag`, `generate_gaslib11_reference`, la référence
+   interne GasLib-11, les 87 variables d'environnement, `presets.rs` par nombre de nœuds, les
+   scripts de bench associés.
+2. Performance : toutes les cibles du plan §5.3 mesurées sur réseaux **complets** et écrites
+   dans `07-numerics.md` avec la machine de mesure ; profil (`perf`, `flamegraph`) des cas hors
+   cible ; pistes restantes consignées (méthodes de Rosenbrock, solveur spécialisé).
+3. Clôture documentaire :
+   - `docs/archive/v1/` : anciens `equations.md`, `validation.md`, plans, diagnostics 582, avec
+     bandeau.
+   - `limitations.md` réécrit pour le seul noyau v2.
+   - `docs/science/README.md` : index à jour ; matrice de validation régénérée, sans cas rouge
+     non expliqué.
+   - `audit-2026-12.md` : chaque constat porte « corrigé par Lx (test …) » ou « caduc ».
+   - `README.md` : « ce que fait GazFlow », « ce que GazFlow n'est pas », tableau comparatif avec
+     un simulateur de classe SIMONE mis à jour (audit §7), sans surpromesse.
+   - Relecture croisée : chaque équation de `docs/science/model/` est retrouvée dans le code au
+     chemin indiqué, avec la même notation.
+
+**Acceptation.** `grep -r GAZFLOW_ back/crates/gazflow-core` vide ; plus aucun test `#[ignore]`
+sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
+
+---
+
+## 2. Correspondance constats → lots
+
+| Constats | Lot |
+|---|---|
+| A-C3 (provisoire), A-C9 (doc), A-M24 (assert), écarts doc | L0 |
+| A-C8, A-M8, A-M9, A-M10 | L2 |
+| A-M2, A-M7, A-M11, A-M12 (données), A-M16, A-H2 | L3 |
+| A-C2, A-M1, A-M5, A-M6, A-M26, A-C3 (définitif), A-M31 | L1, L4 |
+| A-C1, A-M3, A-M4, A-M13, A-M14, A-M15, A-M17, A-M18, A-H1 | L5 |
+| A-C4, A-C5, A-C6, A-C7, A-M19 à A-M25, A-H3 | L6 |
+| A-C10, A-M12 (verdict), A-M27, A-M28, A-M29 | L9 |
+| A-M30 | L10 |
+
+## 3. Suivi
+
+| Lot | Statut | Demande de fusion | Date | Remarques |
+|---|---|---|---|---|
+| L0 | à faire | | | |
+| L1 | à faire | | | |
+| LV | à faire | | | |
+| L2 | à faire | | | |
+| L3 | à faire | | | |
+| L4 | à faire | | | |
+| L5 | à faire | | | |
+| L6 | à faire | | | |
+| L7 | à faire | | | |
+| L8 | à faire | | | |
+| L9 | à faire | | | |
+| L10 | à faire | | | |
+| L11 | à faire | | | |
+| L12 | à faire | | | |
