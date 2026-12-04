@@ -789,5 +789,5 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | L8 | à faire | | | |
 | L9 | à faire | | | |
 | L10 | à faire | | | |
-| L11 | contrat stationnaire en revue | [#12](https://github.com/Improba/gazflow/pull/12) | 2026-12-04 | OpenAPI et treize scénarios de contrat vérifiés. Serveur, études, exports et clients à implémenter. |
+| L11 | contrats en revue | [#12](https://github.com/Improba/gazflow/pull/12) | 2026-12-04 | Contrats HTTP et WebSocket des calculs, études, calibrations, réseaux et exports. Exemples et cas invalides vérifiés en Docker. Raccordement du serveur et des clients à réaliser. |
 | L12 | à faire | | | |

@@ -92,7 +92,29 @@ def main():
     check("Measurement", "gauge without atmosphere", gauge, False)
     check("CalibrationParameter", "log-positive parameter group", {"pipe_ids":["p1","p2"],
         "quantity":"roughness_m","lower":1e-6,"upper":1e-2,"initial":1e-4}, True)
-    print(f"OpenAPI {spec['openapi']} valid, calculation and study contracts checked")
+    network = {"nodes": [{"kind": "entry", "id": "s", "elevation_m": 0.0},
+                         {"kind": "exit", "id": "d", "elevation_m": 8.0}],
+               "edges": [{"kind": "pipe", "id": "p", "from": "s", "to": "d",
+                          "length_m": 100.0, "diameter_m": 0.4, "roughness_m": 1e-5}]}
+    check("Network", "typed line", network, True)
+    check("Network", "missing diameter", network | {"edges": [
+        {k: v for k, v in network["edges"][0].items() if k != "diameter_m"}]}, False)
+    check("Network", "ambiguous pressure", network | {"nodes": [
+        network["nodes"][0] | {"pressure_bar": 5.0}]}, False)
+    check("GasLibImport", "missing explicit atmosphere", {"format": "gaslib", "net": "xml"}, False)
+    check("NetworkEdge", "regulator calibration", {"kind": "regulator", "id": "r", "from": "s", "to": "d",
+          "open_loss": {"inlet_reference": {"source": "bench-valve-2", "mass_flow_kg_s": 0.5}}}, True)
+    archive = {"schema_version": "gazflow-export/v1", "simulation": {}, "units": {},
+               "results": {}, "stats": {}}
+    view = {"compatibility": "modèle 0.x, non comparable", "original": archive}
+    check("LegacyExportView", "archive labelled", view, True)
+    check("LegacyExportView", "archive without warning", {"original": archive}, False)
+    exported = {"schema_version": "gazflow-export/v2", "network_id": request["network_id"],
+                "kind": "steady", "result": response}
+    check("ExportV2", "stationary export", exported, True)
+    check("ExportV2", "old data tagged as comparable", exported | {"result": archive}, False)
+    check("ExportV2", "transient result required", exported | {"kind": "transient"}, False)
+    print(f"OpenAPI {spec['openapi']} valid, calculation, study, topology and export contracts checked")
 
 
 if __name__ == "__main__":

@@ -188,6 +188,140 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InputError'
+  /networks/{network_id}:
+    parameters:
+    - in: path
+      name: network_id
+      required: true
+      schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: readNetwork
+      responses:
+        '200':
+          description: Topologie typée et empreinte de révision.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkDocument'}
+        '404':
+          description: Réseau inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+    put:
+      operationId: replaceNetwork
+      summary: Enregistrer atomiquement une révision validée
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                base_sha256: {$ref: '#/components/schemas/Fingerprint'}
+                network: {$ref: '#/components/schemas/Network'}
+              required:
+              - base_sha256
+              - network
+              additionalProperties: false
+      responses:
+        '200':
+          description: Révision enregistrée.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkDocument'}
+        '400':
+          description: Topologie ou équipement invalide.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '404':
+          description: Réseau inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '409':
+          description: La révision du réseau a changé.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+  /networks/import:
+    post:
+      operationId: importNetwork
+      summary: Importer un réseau GasLib ou deux couches cartographiques
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              oneOf:
+              - {$ref: '#/components/schemas/GasLibImport'}
+              - {$ref: '#/components/schemas/CartographicImport'}
+      responses:
+        '201':
+          description: Réseau validé et hypothèses appliquées.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportReceipt'}
+        '400':
+          description: Fichier, unité ou référence invalide.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+  /runs/{run_id}/export:
+    parameters:
+    - in: path
+      name: run_id
+      required: true
+      schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: exportRun
+      summary: Exporter une exécution et son contexte physique
+      responses:
+        '200':
+          description: Représentation sélectionnée par le champ HTTP Accept.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExportV2'}
+            text/csv:
+              schema: {type: string}
+            application/zip:
+              schema: {type: string, format: binary}
+        '404':
+          description: Exécution inconnue.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '406':
+          description: Représentation non disponible pour ce type de résultat.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+  /exports/read:
+    post:
+      operationId: readSavedExport
+      summary: Lire un export JSON archivé
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - {$ref: '#/components/schemas/LegacyExport'}
+              - {$ref: '#/components/schemas/ExportV2'}
+      responses:
+        '200':
+          description: Export v2 ou archive historique étiquetée.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - {$ref: '#/components/schemas/LegacyExportView'}
+                - {$ref: '#/components/schemas/ExportV2'}
+        '400':
+          description: Version ou contenu invalide.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
 components:
   schemas:
     Positive:
@@ -1202,3 +1336,711 @@ components:
         else:
           required:
           - reason
+    Bounds:
+      type: object
+      properties:
+        min: {type: number}
+        max: {type: number}
+      additionalProperties: false
+    AbsolutePressureBounds:
+      type: object
+      properties:
+        min: {$ref: '#/components/schemas/Positive'}
+        max: {$ref: '#/components/schemas/Positive'}
+      additionalProperties: false
+    Coordinates:
+      type: object
+      properties:
+        longitude_deg: {type: number, minimum: -180, maximum: 180}
+        latitude_deg: {type: number, minimum: -90, maximum: 90}
+      required:
+      - longitude_deg
+      - latitude_deg
+      additionalProperties: false
+    NetworkNode:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        kind:
+          enum:
+          - entry
+          - exit
+          - interior
+        elevation_m: {type: number}
+        coordinates: {$ref: '#/components/schemas/Coordinates'}
+        pressure_bounds_pa_abs: {$ref: '#/components/schemas/AbsolutePressureBounds'}
+        mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+      required:
+      - id
+      - kind
+      - elevation_m
+      additionalProperties: false
+    GasSource:
+      type: object
+      properties:
+        mole_fractions:
+          type: object
+          additionalProperties: {type: number, minimum: 0, maximum: 1}
+        temperature_k: {$ref: '#/components/schemas/Positive'}
+        normal_density_kg_m3: {$ref: '#/components/schemas/Positive'}
+        molar_mass_kg_mol: {$ref: '#/components/schemas/Positive'}
+        pseudocritical_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        pseudocritical_temperature_k: {$ref: '#/components/schemas/Positive'}
+        calorific_value_j_m3: {$ref: '#/components/schemas/Positive'}
+        heat_capacity_coefficients:
+          type: array
+          items: {type: number}
+          minItems: 3
+          maxItems: 3
+      additionalProperties: false
+    TerminalLoss:
+      type: object
+      properties:
+        diameter_m: {$ref: '#/components/schemas/Positive'}
+        drag_factor: {type: number, minimum: 0}
+        pressure_loss_pa: {type: number, minimum: 0}
+      additionalProperties: false
+    ActiveLimits:
+      type: object
+      properties:
+        inlet_loss: {$ref: '#/components/schemas/TerminalLoss'}
+        outlet_loss: {$ref: '#/components/schemas/TerminalLoss'}
+        inlet_min_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        outlet_max_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        internal_bypass_required: {type: boolean}
+      additionalProperties: false
+    LossReference:
+      type: object
+      properties:
+        mass_flow_kg_s: {$ref: '#/components/schemas/Positive'}
+        source: {$ref: '#/components/schemas/Id'}
+      required:
+      - mass_flow_kg_s
+      - source
+      additionalProperties: false
+    RegulatorLossData:
+      type: object
+      properties:
+        inlet_reference: {$ref: '#/components/schemas/LossReference'}
+        outlet_reference: {$ref: '#/components/schemas/LossReference'}
+        quadratic_pa_per_kg_s_squared: {type: number, minimum: 0}
+      additionalProperties: false
+    CvFactors:
+      type: object
+      properties:
+        x_t: {$ref: '#/components/schemas/Positive'}
+        x_tp: {$ref: '#/components/schemas/Positive'}
+        piping_factor: {$ref: '#/components/schemas/Positive'}
+      required:
+      - x_t
+      - x_tp
+      - piping_factor
+      additionalProperties: false
+    CvSizing:
+      type: object
+      properties:
+        diameter_mm: {$ref: '#/components/schemas/Positive'}
+        forward: {$ref: '#/components/schemas/CvFactors'}
+        reverse: {$ref: '#/components/schemas/CvFactors'}
+      required:
+      - diameter_mm
+      - forward
+      additionalProperties: false
+    CompressorMeasurement:
+      type: object
+      properties:
+        speed_per_s: {type: number}
+        inlet_flow_m3_s: {type: number}
+        adiabatic_head_j_kg: {type: number}
+        efficiency:
+          anyOf:
+          - {type: number, minimum: 0, maximum: 1}
+          - {type: 'null'}
+      required:
+      - speed_per_s
+      - inlet_flow_m3_s
+      - adiabatic_head_j_kg
+      additionalProperties: false
+    Compressor:
+      oneOf:
+      - type: object
+        properties:
+          kind: {const: turbo}
+          id: {$ref: '#/components/schemas/Id'}
+          drive_id: {$ref: '#/components/schemas/Id'}
+          speed_bounds_per_s: {$ref: '#/components/schemas/Bounds'}
+          head_coefficients:
+            anyOf:
+            - type: array
+              items: {type: number}
+              minItems: 9
+              maxItems: 9
+            - {type: 'null'}
+          efficiency_coefficients:
+            anyOf:
+            - type: array
+              items: {type: number}
+              minItems: 9
+              maxItems: 9
+            - {type: 'null'}
+          surge_coefficients:
+            anyOf:
+            - type: array
+              items: {type: number}
+              minItems: 3
+              maxItems: 3
+            - {type: 'null'}
+          choke_coefficients:
+            anyOf:
+            - type: array
+              items: {type: number}
+              minItems: 3
+              maxItems: 3
+            - {type: 'null'}
+          choke_efficiency:
+            anyOf:
+            - {type: number, minimum: 0, maximum: 1}
+            - {type: 'null'}
+          characteristic:
+            type: array
+            items: {$ref: '#/components/schemas/CompressorMeasurement'}
+          surge_line:
+            type: array
+            items: {$ref: '#/components/schemas/CompressorMeasurement'}
+        required:
+        - kind
+        - id
+        - drive_id
+        - speed_bounds_per_s
+        - characteristic
+        - surge_line
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: piston}
+          id: {$ref: '#/components/schemas/Id'}
+          drive_id: {$ref: '#/components/schemas/Id'}
+          speed_bounds_per_s: {$ref: '#/components/schemas/Bounds'}
+          operating_volume_m3: {$ref: '#/components/schemas/Positive'}
+          max_torque_nm: {$ref: '#/components/schemas/Positive'}
+          max_compression_ratio:
+            anyOf:
+            - {$ref: '#/components/schemas/Positive'}
+            - {type: 'null'}
+          adiabatic_efficiency:
+            anyOf:
+            - {type: number, minimum: 0, maximum: 1}
+            - {type: 'null'}
+          additional_volume_flow_reduction:
+            anyOf:
+            - {type: number}
+            - {type: 'null'}
+        required:
+        - kind
+        - id
+        - drive_id
+        - speed_bounds_per_s
+        - operating_volume_m3
+        - max_torque_nm
+        additionalProperties: false
+    PowerMeasurement:
+      type: object
+      properties:
+        speed_per_s: {type: number}
+        ambient_temperature_k:
+          anyOf:
+          - {$ref: '#/components/schemas/Positive'}
+          - {type: 'null'}
+        max_power_w: {type: number, minimum: 0}
+      required:
+      - speed_per_s
+      - max_power_w
+      additionalProperties: false
+    EnergyConsumptionMeasurement:
+      type: object
+      properties:
+        compressor_power_w: {type: number, minimum: 0}
+        fuel_consumption_w: {type: number, minimum: 0}
+      required:
+      - compressor_power_w
+      - fuel_consumption_w
+      additionalProperties: false
+    Drive:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        kind:
+          enum:
+          - gas_turbine
+          - gas_driven_motor
+          - electric_motor
+        max_power_coefficients:
+          anyOf:
+          - type: array
+            items: {type: number}
+          - {type: 'null'}
+        energy_rate_coefficients:
+          anyOf:
+          - type: array
+            items: {type: number}
+          - {type: 'null'}
+        max_power_measurements:
+          type: array
+          items: {$ref: '#/components/schemas/PowerMeasurement'}
+        energy_consumption_measurements:
+          type: array
+          items: {$ref: '#/components/schemas/EnergyConsumptionMeasurement'}
+      required:
+      - id
+      - kind
+      - max_power_measurements
+      - energy_consumption_measurements
+      additionalProperties: false
+    ParallelUnit:
+      type: object
+      properties:
+        compressor_id: {$ref: '#/components/schemas/Id'}
+        nominal_speed_per_s:
+          anyOf:
+          - {$ref: '#/components/schemas/Positive'}
+          - {type: 'null'}
+      required:
+      - compressor_id
+      additionalProperties: false
+    Stage:
+      type: object
+      properties:
+        number: {type: integer, minimum: 1}
+        parallel_units:
+          type: array
+          items: {$ref: '#/components/schemas/ParallelUnit'}
+      required:
+      - number
+      - parallel_units
+      additionalProperties: false
+    StationEquipment:
+      type: object
+      properties:
+        compressors:
+          type: array
+          items: {$ref: '#/components/schemas/Compressor'}
+        drives:
+          type: array
+          items: {$ref: '#/components/schemas/Drive'}
+        configurations:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              stages:
+                type: array
+                items: {$ref: '#/components/schemas/Stage'}
+            required:
+            - id
+            - stages
+            additionalProperties: false
+      required:
+      - compressors
+      - drives
+      - configurations
+      additionalProperties: false
+    NetworkEdge:
+      oneOf:
+      - type: object
+        properties:
+          kind: {const: pipe}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          length_m: {$ref: '#/components/schemas/Positive'}
+          diameter_m: {$ref: '#/components/schemas/Positive'}
+          pressure_max_pa_abs: {$ref: '#/components/schemas/Positive'}
+          roughness_m: {type: number, minimum: 0}
+          heat_transfer_w_m2_k: {type: number, minimum: 0}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        - length_m
+        - diameter_m
+        - roughness_m
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: short_pipe}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: check_valve}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: valve}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          max_differential_pa: {type: number, minimum: 0}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: resistor}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          resistance:
+            oneOf:
+            - type: object
+              properties:
+                model: {const: drag}
+                zeta: {type: number, minimum: 0}
+                diameter_m: {$ref: '#/components/schemas/Positive'}
+              required:
+              - model
+              - zeta
+              - diameter_m
+              additionalProperties: false
+            - type: object
+              properties:
+                model: {const: fixed_loss}
+                pressure_loss_pa: {type: number, minimum: 0}
+              required:
+              - model
+              - pressure_loss_pa
+              additionalProperties: false
+        required:
+        - kind
+        - id
+        - from
+        - to
+        - resistance
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: regulator}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          limits: {$ref: '#/components/schemas/ActiveLimits'}
+          differential_bounds_pa: {$ref: '#/components/schemas/Bounds'}
+          pressure_set_pa_abs: {$ref: '#/components/schemas/Positive'}
+          gas_preheater_existing: {type: boolean}
+          open_loss: {$ref: '#/components/schemas/RegulatorLossData'}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: cv_valve}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          cv: {$ref: '#/components/schemas/Positive'}
+          sizing: {$ref: '#/components/schemas/CvSizing'}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        - cv
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: compressor_station}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          limits: {$ref: '#/components/schemas/ActiveLimits'}
+          fuel_gas_node: {$ref: '#/components/schemas/Id'}
+          gas_cooler_existing: {type: boolean}
+          equipment: {$ref: '#/components/schemas/StationEquipment'}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        additionalProperties: false
+    Network:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items: {$ref: '#/components/schemas/NetworkNode'}
+          minItems: 1
+        edges:
+          type: array
+          items: {$ref: '#/components/schemas/NetworkEdge'}
+        gas_sources:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/GasSource'}
+      required:
+      - nodes
+      - edges
+      additionalProperties: false
+    NetworkDocument:
+      type: object
+      properties:
+        network_id: {$ref: '#/components/schemas/Id'}
+        network_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        network: {$ref: '#/components/schemas/Network'}
+      required:
+      - network_id
+      - network_sha256
+      - network
+      additionalProperties: false
+    MappingField:
+      type: object
+      properties:
+        field:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        unit:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        optional: {type: boolean}
+        default: {}
+        values:
+          type: object
+          additionalProperties: {type: string}
+      additionalProperties: false
+    MappingLayer:
+      type: object
+      properties:
+        crs:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        x:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        y:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        wkt:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        fields:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/MappingField'}
+      required:
+      - fields
+      additionalProperties: false
+    CartographicMapping:
+      type: object
+      properties:
+        format:
+          enum:
+          - csv
+          - geojson
+          - shapefile
+        atmosphere_pa_abs:
+          anyOf:
+          - {$ref: '#/components/schemas/Positive'}
+          - {type: 'null'}
+        nodes: {$ref: '#/components/schemas/MappingLayer'}
+        edges: {$ref: '#/components/schemas/MappingLayer'}
+      required:
+      - format
+      - nodes
+      - edges
+      additionalProperties: false
+    GasLibImport:
+      type: object
+      properties:
+        format: {const: gaslib}
+        net: {type: string, format: binary}
+        cs: {type: string, format: binary}
+        scn: {type: string, format: binary}
+        atmosphere_pa_abs: {$ref: '#/components/schemas/Positive'}
+      required:
+      - format
+      - net
+      - atmosphere_pa_abs
+      additionalProperties: false
+    CartographicImport:
+      type: object
+      properties:
+        format: {const: cartography}
+        mapping: {$ref: '#/components/schemas/CartographicMapping'}
+        nodes: {type: string, format: binary}
+        edges: {type: string, format: binary}
+      required:
+      - format
+      - mapping
+      - nodes
+      - edges
+      additionalProperties: false
+    ImportReceipt:
+      type: object
+      properties:
+        document: {$ref: '#/components/schemas/NetworkDocument'}
+        applied:
+          type: array
+          items:
+            type: object
+            properties:
+              object: {$ref: '#/components/schemas/Id'}
+              field: {$ref: '#/components/schemas/Id'}
+              source: {$ref: '#/components/schemas/Id'}
+              value: {}
+            required:
+            - object
+            - field
+            - source
+            - value
+            additionalProperties: false
+        nomination_ids:
+          type: array
+          items: {$ref: '#/components/schemas/Id'}
+      required:
+      - document
+      - applied
+      - nomination_ids
+      additionalProperties: false
+    ExportV2:
+      oneOf:
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: steady}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/SteadyResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: transient}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/TransientResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: nova}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/NovaResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: capacity}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/CapacityResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: comparison}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/ComparisonResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: n_minus_one}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/ContingencyResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: calibration}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/CalibrationResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+    LegacyExport:
+      type: object
+      properties:
+        schema_version: {const: gazflow-export/v1}
+        simulation: {type: object}
+        units: {type: object}
+        results: {type: object}
+        stats: {type: object}
+      required:
+      - schema_version
+      - simulation
+      - units
+      - results
+      - stats
+    LegacyExportView:
+      type: object
+      properties:
+        compatibility: {const: 'modèle 0.x, non comparable'}
+        original: {$ref: '#/components/schemas/LegacyExport'}
+      required:
+      - compatibility
+      - original
+      additionalProperties: false

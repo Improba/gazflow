@@ -20,6 +20,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Valider les contrats OpenAPI v2 et leurs exemples
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" python:3.12-slim sh -ec '
+            pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2
+            python /repo/scripts/check-openapi-v2.py
+          '
       - name: Préparer les données de test
         run: |
           ./scripts/fetch-import-corpus.sh
