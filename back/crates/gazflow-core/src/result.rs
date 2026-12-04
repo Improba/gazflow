@@ -42,6 +42,10 @@ pub enum EosEvaluation {
     LocalBinaryIsothermalTable,
     /// Local ternary spline at fixed temperature with 120 pressure cells and 64×64 or 96×96 fraction cells.
     LocalTernaryIsothermalTable,
+    /// Local thermal spline of pressure, temperature and one independent source fraction.
+    LocalBinaryThermalTable,
+    /// Local thermal spline of pressure, temperature and two independent source fractions.
+    LocalTernaryThermalTable,
 }
 
 /// Configuration actually used by the solve and hashes of its two inputs.

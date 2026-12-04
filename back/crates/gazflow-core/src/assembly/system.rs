@@ -26,6 +26,8 @@ use crate::steady::{
     AssemblyMode, PipeCellResult, SteadyClosure, SteadyConfig, SteadyResult, TableClosure,
 };
 
+#[cfg(feature = "nlp-ipopt")]
+pub(crate) mod nlp;
 mod station;
 
 use station::{StationBlock, StationEvaluation};
@@ -299,6 +301,24 @@ impl<'a> System<'a> {
             .values()
             .copied()
             .fold(0.0, f64::max);
+        Self::prepare_with_pressure_reference(
+            network,
+            structure,
+            config,
+            options,
+            conditions,
+            pressure_ref,
+        )
+    }
+
+    fn prepare_with_pressure_reference(
+        network: &'a Network,
+        structure: &'a PassiveStructure,
+        config: &'a SteadyConfig<'a>,
+        options: &ModelOptions,
+        conditions: &SimulationConditions,
+        pressure_ref: f64,
+    ) -> Result<Self, PreparationError> {
         let flow_ref = structure
             .injection_kg_s
             .iter()
@@ -324,6 +344,10 @@ impl<'a> System<'a> {
                 .map_err(|error| PreparationError::new(error, vec![]))?;
         }
 
+        #[cfg(feature = "nlp-ipopt")]
+        if structure.fixed_pressure_pa.is_empty() {
+            gas = gas.calibrated_domain_only();
+        }
         let nodes: BTreeMap<_, _> = network
             .nodes
             .iter()
@@ -566,7 +590,7 @@ impl<'a> System<'a> {
             .map(|row| row.iter().copied().collect())
             .collect();
         let rank = structural_rank(&row_lists, columns);
-        if rank.rank < columns {
+        if !structure.fixed_pressure_pa.is_empty() && rank.rank < columns {
             let objects = rank
                 .underdetermined_columns
                 .iter()

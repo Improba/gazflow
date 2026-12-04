@@ -63,6 +63,8 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 | Tables pression, pression-température et simplexe | V2, différentiel | GERG évalué directement sur des grilles fines indépendantes | `1e-6` relatif sur Z. Écarts maximaux `3,46e-10`, `1,29e-8`, `4,59e-8` | `gas_tables` |
 | Spline locale ternaire isotherme | V2, différentiel | GERG évalué directement sur 27 541 sondes à chacune de huit isothermes du ternaire CH₄/H₂/N₂ | `1e-6` relatif sur Z, écart maximal `8,406e-7`. Raccords, dérivées en bord et hors nœud vérifiés | `local_gas_table` et exemple `simplex_local_validation -- --api` |
 | Splines locales pour recettes isothermes générales | V2, différentiel | GERG évalué sur gaz H/H₂ et gaz H/H₂/gaz B à 250, 288,15 et 350 K | Z relatif, maxima de calibration `4,75e-7` et `4,87e-7`, contrôlés sur une seconde grille. Refus CO₂/H₂ à 250 et 288,15 K | `local_isothermal_sources`, exemple `local_source_validation` |
+| Tables locales thermiques de mélanges | V2, différentiel | GERG sur CH₄/H₂ et CH₄/H₂/N₂ de 250 à 350 K, pression et fractions variables | Calibration à 31 nœuds de température, maxima relatifs sur Z `4,769e-7` et `8,303e-7`. Grille ternaire indépendante `2,417e-7`. Refus en cas de dépassement mémoire ou d’échec de calibration | `local_thermal_table`, exemple `verify_thermal_local` |
+| [Coût thermique des mélanges](../model/01-gas.md#tables-thermiques-locales-à-plusieurs-sources) | TP | Criterion, 64 états variables en pression, température et composition | Bernstein binaire et ternaire `1,659 / 4,883 µs`. Spline locale `0,304 / 0,836 µs` à la répétition pour Z et ses dérivées, cible non confirmée | `gas_eos` et diagnostic `thermal_local` |
 | [Propriétés calorifiques](../model/calorific-iso6976.md) | V2 | Classeur de l'annexe D d'ISO 6976:2016, trois recettes | `2e-12` relatif au calcul du classeur, seuil satisfait | `calorific::annex_d_dry_and_wet_gases` |
 | [Coût de GERG direct et tabulé](../model/01-gas.md#coût-dévaluation) | TP | Criterion, GERG direct à 1, 5 ou 21 constituants et six configurations tabulées | Z avec gradient et Hessien à 0,111 / 0,088 / 1,236 / 0,130 / 0,058 / 0,123 µs pour une cible de 0,2 µs, écart restant sur Bernstein | `cargo bench -p gazflow-core --bench gas_eos` |
 
@@ -93,6 +95,8 @@ Le profil rapide Rust a pris 0,74 s, lancement du conteneur compris, sur le post
 Pour les quatre cas V4 GasLib, la matrice indique les itérations réellement
 effectuées par le solveur sans état initial fourni. La CI exige au plus
 15 itérations à froid et vérifie aussi les tolérances de pression et de débit.
+
+La suite `nova_verify` couvre le débit de l’ancre, les bornes, la monotonie et les indisponibilités sur réseaux synthétiques. [Cas et interprétation](../model/08-nova.md)
 
 <!-- validation-matrix:start -->
 | Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |

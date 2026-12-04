@@ -61,7 +61,7 @@ impl<'a> SteadyConfig<'a> {
         }
     }
 
-    fn validate(
+    pub(crate) fn validate(
         &self,
         options: &ModelOptions,
         evaluation: EosEvaluation,

@@ -5,6 +5,7 @@ pub mod elements;
 pub mod gas;
 pub mod linalg;
 pub mod network;
+pub mod nova;
 pub mod options;
 pub mod real;
 pub mod result;
