@@ -1,7 +1,8 @@
-//! Steady enthalpy transport coupled to the pressure and flow solver.
+//! Enthalpy transport coupled to the pressure and flow solvers.
 
 pub mod enthalpy;
-mod mixing;
+pub(crate) mod mixing;
+pub(crate) mod parcel;
 pub mod pipe;
 
 use crate::{
@@ -32,7 +33,32 @@ pub struct ThermalInput {
 }
 
 impl ThermalInput {
-    fn check(&self, network: &Network) -> Result<(), String> {
+    pub(crate) fn pipe_exchange(
+        &self,
+        id: &str,
+        imported_u: Option<f64>,
+        adiabatic_reference: Temperature,
+    ) -> Result<(f64, Temperature), String> {
+        let transfer = self
+            .pipe_heat_transfer_w_m2_k
+            .get(id)
+            .copied()
+            .or(imported_u)
+            .or(self.default_heat_transfer_w_m2_k)
+            .ok_or_else(|| format!("{id}: missing heat-transfer coefficient"))?;
+        let ground = if transfer == 0.0 {
+            adiabatic_reference
+        } else {
+            self.pipe_ground_temperature_k
+                .get(id)
+                .copied()
+                .or(self.ground_temperature_k)
+                .ok_or_else(|| format!("{id}: missing ground temperature"))?
+        };
+        Ok((transfer, ground))
+    }
+
+    pub(crate) fn check(&self, network: &Network) -> Result<(), String> {
         if self.max_iterations == 0
             || !self.damping.is_finite()
             || !(0.0 < self.damping && self.damping <= 1.0)

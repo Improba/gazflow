@@ -145,18 +145,9 @@ fn opposite_outlets_share_only_the_remaining_middle_parcel() {
         [(
             "p".into(),
             BatchColumn::from_batches([
-                Batch {
-                    mass_kg: 2.0,
-                    composition: hydrogen(),
-                },
-                Batch {
-                    mass_kg: 3.0,
-                    composition: methane(),
-                },
-                Batch {
-                    mass_kg: 3.0,
-                    composition: hydrogen(),
-                },
+                Batch::isothermal(2.0, hydrogen()),
+                Batch::isothermal(3.0, methane()),
+                Batch::isothermal(3.0, hydrogen()),
             ])
             .unwrap(),
         )]

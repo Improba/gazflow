@@ -102,6 +102,16 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 
 [Essais du transport de constituants](../../../back/crates/gazflow-core/tests/transient_transport.rs) · [Essais du couplage hydraulique](../../../back/crates/gazflow-core/tests/transient_quality_coupling.rs)
 
+## Thermique transitoire des tranches L7b
+
+| Cas | Niveau | Référence | Tolérance et contrôle |
+|---|---|---|---|
+| Tranche advectée en conduite horizontale | V1 | À débit et capacité thermique constants, écart au sol atténué par `exp(−π D U L/(ṁ cₚ))` après le temps de vol. | Température moyenne livrée à 10⁻⁶ relatif. Affinement par deux du pas sur une injection en rampe, diminution de l’erreur d’un facteur supérieur à 1,8. |
+| Trajectoire matérielle adiabatique avec pression uniforme variable | V1 | Gaz idéal de capacité thermique constante, `T₂/T₁ = (p₂/p₁)^(R/cₚ)`. Volume massique prescrit par l’EOS. | Affinement temporel du travail de pression. Le travail de chaque intervalle égale le volume courant multiplié par la variation de pression, à 10⁻¹² relatif. |
+| Mélange sur une jonction, compression refroidie et laminage | V3 | Débits imposés, enthalpies directes GERG des entrées, du combustible et du flux refoulé. | Conservation de l’enthalpie au mélange et dans l’organe adiabatique à 10⁻¹⁰ relatif. Bilan séparé du combustible et de l’apport station. |
+
+[Essais du suivi thermique](../../../back/crates/gazflow-core/tests/transient_thermal_transport.rs) · [Hypothèses de la thermique](../model/05-thermal.md)
+
 ## Comparaisons des cas neutres
 
 Chaque fiche relie la donnée d'entrée, la sortie indépendante et la commande de régénération. V1 désigne une solution analytique, V2 une propriété de gaz, V3 vérifie le schéma numérique par la théorie (solution manufacturée, conservation, ordre de convergence ou propagation d’une onde). V4 compare le calcul à un second logiciel ou aux courbes d’un benchmark publié. Avant la comparaison, vérifier que les lois de frottement, l'équation d'état, les conditions de référence, l'orientation et les unités sont identiques. Une observation calculée avec une autre fermeture doit faire l'objet d'un recoupement distinct.
