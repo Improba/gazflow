@@ -1,7 +1,7 @@
 //! Stationary isothermal simulation of passive gas networks.
 
 mod init;
-mod newton;
+pub(crate) mod newton;
 mod ptc;
 
 use std::collections::BTreeMap;
@@ -61,7 +61,7 @@ impl<'a> SteadyConfig<'a> {
         }
     }
 
-    fn validate(
+    pub(crate) fn validate(
         &self,
         options: &ModelOptions,
         evaluation: EosEvaluation,

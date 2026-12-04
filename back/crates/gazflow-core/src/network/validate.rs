@@ -144,6 +144,21 @@ impl Network {
         &self,
         conditions: &SimulationConditions,
     ) -> Result<(), NetworkError> {
+        self.validate_boundaries(conditions, true)
+    }
+
+    pub(crate) fn validate_transient(
+        &self,
+        conditions: &SimulationConditions,
+    ) -> Result<(), NetworkError> {
+        self.validate_boundaries(conditions, false)
+    }
+
+    fn validate_boundaries(
+        &self,
+        conditions: &SimulationConditions,
+        require_pressure: bool,
+    ) -> Result<(), NetworkError> {
         self.validate_fields()?;
         let node_index = self.node_index();
         for id in conditions
@@ -201,6 +216,9 @@ impl Network {
                 }
                 check_regulation(id, element, command)?;
             }
+        }
+        if !require_pressure {
+            return Ok(());
         }
         for component in self.components(&node_index, &conditions.closed_elements) {
             if !component.iter().any(|&index| {

@@ -14,7 +14,7 @@ const MAX_BACKTRACKS: usize = 32;
 const STAGNANT_PROGRESS: f64 = 1e-3;
 const MAX_STAGNANT_STEPS: u32 = 3;
 
-pub(super) struct Failure {
+pub(crate) struct Failure {
     pub reason: String,
     pub report: ConvergenceReport,
 }
@@ -26,6 +26,7 @@ pub(super) struct Newton<'a, 'system> {
     pub iteration: u32,
     pub floating: FloatingState,
     symbolic: Option<FaerSymbolicLu>,
+    time: TimeTerm<'system>,
     eval: Evaluation,
     trial_eval: Evaluation,
     trial_state: Vec<f64>,
@@ -36,26 +37,9 @@ pub(super) fn solve(
     warm: Option<&WarmStart>,
     options: &SolverOptions,
 ) -> Result<(Vec<f64>, ConvergenceReport, FloatingState), Failure> {
-    let symbolic = system
-        .pattern
-        .as_ref()
-        .map(|pattern| FaerSparseLu.analyze(pattern))
-        .transpose()
-        .map_err(|error| Failure {
-            reason: error.to_string(),
-            report: unavailable_report(),
-        })?;
-    let mut solver = Newton {
-        system,
-        options,
-        state: init::initial_state(system, symbolic.as_ref(), warm),
-        symbolic,
-        iteration: 0,
-        floating: FloatingState::default(),
-        eval: system.evaluation(),
-        trial_eval: system.evaluation(),
-        trial_state: vec![0.0; system.dimension()],
-    };
+    let symbolic = analyze(system)?;
+    let seed = init::initial_state(system, symbolic.as_ref(), warm);
+    let mut solver = Newton::new(system, options, symbolic, TimeTerm::Steady, seed);
     let mut attempt = solver.stage(None, options.max_iterations);
     if system.has_active() && warm.is_some() {
         // A structurally open network can be numerically blocked in a bad warm
@@ -79,6 +63,58 @@ pub(super) fn solve(
     Ok((solver.state, report, solver.floating))
 }
 
+fn analyze(system: &System<'_>) -> Result<Option<FaerSymbolicLu>, Failure> {
+    system
+        .pattern
+        .as_ref()
+        .map(|pattern| FaerSparseLu.analyze(pattern))
+        .transpose()
+        .map_err(|error| Failure {
+            reason: error.to_string(),
+            report: unavailable_report(),
+        })
+}
+
+pub(crate) fn solve_step(
+    system: &System<'_>,
+    seed: Vec<f64>,
+    time: TimeTerm<'_>,
+    options: &SolverOptions,
+) -> Result<(Vec<f64>, ConvergenceReport), Failure> {
+    let mut solver = Newton::new(system, options, analyze(system)?, time, seed);
+    let report = solver.stage(None, options.max_iterations)?;
+    if system.has_retained_station() {
+        solver.direction().map_err(|reason| Failure {
+            reason: format!("final implicit Jacobian at station operating point: {reason}"),
+            report: report.clone(),
+        })?;
+    }
+    Ok((solver.state, report))
+}
+
+impl<'a, 'system> Newton<'a, 'system> {
+    fn new(
+        system: &'system System<'a>,
+        options: &'system SolverOptions,
+        symbolic: Option<FaerSymbolicLu>,
+        time: TimeTerm<'system>,
+        state: Vec<f64>,
+    ) -> Self {
+        Self {
+            system,
+            options,
+            symbolic,
+            time,
+            state,
+            iteration: 0,
+            floating: FloatingState::default(),
+            eval: system.evaluation(),
+            trial_eval: system.evaluation(),
+            trial_state: vec![0.0; system.dimension()],
+        }
+    }
+}
+
 #[derive(Default)]
 struct Island {
     has_pressure_reference: bool,
@@ -100,7 +136,7 @@ impl Newton<'_, '_> {
     }
 
     fn refresh_floating(&mut self) -> Result<(), String> {
-        if !self.system.has_active() {
+        if !matches!(self.time, TimeTerm::Steady) || !self.system.has_active() {
             return Ok(());
         }
         let points = &self.system.points;
@@ -183,7 +219,7 @@ impl Newton<'_, '_> {
         self.system
             .assemble_with_modes(
                 &self.state,
-                TimeTerm::Steady,
+                self.time,
                 pseudo,
                 derivatives,
                 ActiveAssembly {
@@ -370,7 +406,7 @@ impl Newton<'_, '_> {
                     .system
                     .assemble_with_modes(
                         &self.trial_state,
-                        TimeTerm::Steady,
+                        self.time,
                         pseudo,
                         false,
                         ActiveAssembly {
@@ -493,6 +529,7 @@ mod tests {
         );
         // Start deliberately away from the steady solution, with low pressure and reversed flow.
         let mut solver = Newton {
+            time: TimeTerm::Steady,
             system: &system,
             options: &options,
             state: vec![0.4, -0.5],
@@ -558,6 +595,7 @@ mod tests {
             ..WarmStart::default()
         };
         let mut solver = Newton {
+            time: TimeTerm::Steady,
             system: &system,
             options: &options,
             state: init::initial_state(&system, symbolic.as_ref(), Some(&warm)),

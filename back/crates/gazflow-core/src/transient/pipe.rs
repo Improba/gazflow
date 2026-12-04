@@ -3,7 +3,7 @@
 use crate::{
     elements::pipe::{ElementError, IsothermalGas, PipeCell, cross_section},
     gas::eos::Eos,
-    real::Real,
+    real::{Dual, Real},
 };
 
 /// Absolute pressure and signed mass flow, in pipe orientation from inlet to outlet.
@@ -77,6 +77,7 @@ pub struct PipeBoxResidual<R> {
     pub continuity_kg_s: R,
     /// Fitted momentum residual in the same orientation as the stationary pipe law.
     pub momentum_pa_squared: R,
+    pub(crate) continuity_scale_kg_s: f64,
 }
 
 /// Dynamic or algebraic treatment of the momentum equation.
@@ -86,6 +87,44 @@ pub enum MomentumModel {
     Inertial { convective: bool },
     /// Omits transient momentum terms while retaining both half-cell masses.
     QuasiSteady,
+}
+
+/// Reverse-Courant bound from the slowest characteristic at the two flux points.
+pub fn inverse_cfl_bound_seconds(
+    cell: &PipeCell,
+    current: PipePorts<f64>,
+    gas: &IsothermalGas<'_, impl Eos + ?Sized>,
+    model: MomentumModel,
+) -> Result<f64, ElementError> {
+    let MomentumModel::Inertial { convective } = model else {
+        return Ok(0.0);
+    };
+    let area = cross_section(cell.diameter_m);
+    if !(area.is_finite() && area > 0.0 && cell.length_m.is_finite() && cell.length_m > 0.0) {
+        return Err(ElementError::InvalidParameter("inverse CFL pipe geometry"));
+    }
+    let mut characteristic = f64::INFINITY;
+    for (pressure, flow) in current
+        .pressure_pa_abs
+        .into_iter()
+        .zip(current.mass_flow_kg_s)
+    {
+        let density = gas.density(Dual::<1>::variable(pressure, 0))?.0;
+        let sound_speed = density.gradient()[0].recip().sqrt();
+        let velocity = flow.abs() / (area * density.value());
+        if !(sound_speed.is_finite() && sound_speed > velocity) {
+            return Err(ElementError::InvalidParameter(
+                "subsonic isothermal characteristic speed",
+            ));
+        }
+        let speed = if convective {
+            sound_speed - velocity
+        } else {
+            sound_speed
+        };
+        characteristic = characteristic.min(speed);
+    }
+    Ok(0.5 * cell.length_m / characteristic)
 }
 
 /// Evaluates one implicit Euler box on a pipe cell with absolute SI pressures.
@@ -127,8 +166,13 @@ pub fn euler_box_with_momentum<R: Real, E: Eos + ?Sized>(
     let area = fitted.area_m2;
     let [old_in, old_out] = previous.density_kg_m3.map(R::from_f64);
     let density_change = (rho_in - old_in) + (rho_out - old_out);
-    let continuity =
-        R::from_f64(0.5 * area * cell.length_m / seconds) * density_change + (m_out - m_in);
+    let half_volume_per_second = 0.5 * area * cell.length_m / seconds;
+    let continuity = R::from_f64(half_volume_per_second) * density_change + (m_out - m_in);
+    // Relative residual of the discrete balance before subtracting the two stocks.
+    let continuity_scale_kg_s = half_volume_per_second
+        * (rho_in.value() + rho_out.value() + old_in.value() + old_out.value())
+        + m_in.value().abs()
+        + m_out.value().abs();
 
     let mut momentum = fitted.residual_pa_squared;
     if let MomentumModel::Inertial { convective } = model {
@@ -144,7 +188,10 @@ pub fn euler_box_with_momentum<R: Real, E: Eos + ?Sized>(
             momentum = momentum - weight * pressure_mean * effective_length * flux_change;
         }
     }
-    if !continuity.value().is_finite() || !momentum.value().is_finite() {
+    if !continuity.value().is_finite()
+        || !momentum.value().is_finite()
+        || !continuity_scale_kg_s.is_finite()
+    {
         return Err(ElementError::InvalidParameter(
             "nonfinite Euler box residual",
         ));
@@ -152,5 +199,6 @@ pub fn euler_box_with_momentum<R: Real, E: Eos + ?Sized>(
     Ok(PipeBoxResidual {
         continuity_kg_s: continuity,
         momentum_pa_squared: momentum,
+        continuity_scale_kg_s,
     })
 }

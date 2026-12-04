@@ -9,7 +9,7 @@ M = A L (rho_in + rho_out) / 2
 (M_new - M_previous) / dt = m_in_new - m_out_new
 ```
 
-Le raccord idéal `ShortPipe` identifie les pressions de ses deux nœuds et son volume est nul. Le maillage d'une conduite courte ne la convertit pas en raccord idéal. Les débits de port restent deux grandeurs distinctes dans le bilan conservatif. [Plan §4.3 et §L6](../../plans/plan-noyau-v2.md) · [Discrétisation boîte sur réseau, Fokken et al., §3.2](https://www.cambridge.org/core/journals/european-journal-of-applied-mathematics/article/efficient-simulation-of-coupled-gas-and-power-networks-under-uncertain-demands/ED11027369F0BD1F57CC41D2BA680CF0)
+Le raccord idéal `ShortPipe` identifie les pressions de ses deux nœuds et son volume est nul. Une conduite courte maillée reste une conduite physique. Les débits de port restent deux grandeurs distinctes dans le bilan conservatif. [Plan §4.3 et §L6](../../plans/plan-noyau-v2.md) · [Discrétisation boîte sur réseau, Fokken et al., §3.2](https://www.cambridge.org/core/journals/european-journal-of-applied-mathematics/article/efficient-simulation-of-coupled-gas-and-power-networks-under-uncertain-demands/ED11027369F0BD1F57CC41D2BA680CF0)
 
 ## Vérification
 
