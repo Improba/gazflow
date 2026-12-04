@@ -786,7 +786,8 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | L5c | réseaux complets vérifiés localement, CI en cours | [#13](https://github.com/Improba/gazflow/pull/13) | 2026-12-04 | [Études en compression 11 et 24](../science/validation/stations/service.md), [comparaison GasModels 40 et 135](../science/validation/stations/README.md). [Contre-épreuve GasLib-582](../science/validation/diagnostics/compressor-bypass-582/README.md). |
 | L6 | à faire | | | |
 | L7 | à faire | | | |
-| L8 | à faire | | | |
+| L8a | essais stationnaires vérifiés localement, qualification en cours | [#18](https://github.com/Improba/gazflow/pull/18) | 2026-12-04 | [Mélange, références de comptage et nominations en énergie](../science/model/06-quality-energy.md). |
+| L8b | transport en développement | | 2026-12-04 | Tranches par conduite en coordonnée de masse. |
 | L9 | à faire | | | |
 | L10 | à faire | | | |
 | L11 | contrats en revue | [#12](https://github.com/Improba/gazflow/pull/12) | 2026-12-04 | OpenAPI et exemples validés en CI. |

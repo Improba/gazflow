@@ -13,6 +13,17 @@ Ces tests vérifient la présentation des résultats du moteur 0.2.x. Leur réus
 
 Le [protocole historique](../validation.md) décrit les seuils de non-régression de la version 0.2.x.
 
+## Qualité stationnaire L8a
+
+| Cas synthétique | Contrôle indépendant |
+|---|---|
+| Deux sources de 500 mol/s chacune, CH₄ et H₂ | 50 % molaire de H₂ à la sortie et PCS molaire égal à la demi-somme des deux PCS purs. |
+| Même alimentation sur un petit réseau maillé | Résidu molaire normalisé par constituant au plus 10⁻¹⁰. Sens du débit, composition des branches et masse volumique locale vérifiés. |
+| Livraison en énergie, composition des entrées modifiée | Puissance soutirée et conversion du débit aux conditions de comptage. |
+| Gaz uniforme ou deux sources à des températures différentes | Rejeu hydraulique homogène bit à bit. Température de mélange vérifiée par bilan enthalpique. |
+
+[Essais du lot](../../../back/crates/gazflow-core/tests/steady_quality.rs) · [Hypothèses et unités](../model/06-quality-energy.md)
+
 ## Lois locales des organes L5a
 
 | Organe | Cas de référence | Portée du test |
