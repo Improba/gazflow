@@ -54,3 +54,16 @@ Pour GasLib, `internalBypassRequired=1` demande de représenter le by-pass inter
 ## Vanne à coefficient de débit Cv
 
 La [fiche de la vanne Cv](03-cv.md) donne les équations CEI 60534, les coefficients directionnels, les régions de fonctionnement et la table de vérité.
+
+## Commandes de simulation
+
+Les consignes d'une simulation appartiennent à `SimulationConditions.regulation`, indexé par identifiant d'organe. Les caractéristiques installées appartiennent au réseau. Une commande et un équipement incompatibles donnent une erreur nommée avant Newton.
+
+| Organe | Données du réseau | Commande du scénario |
+|---|---|---|
+| Régulateur en service | Consigne locale éventuelle, bornes de pression et de débit, pertes terminales | `in_service` accepte `pressure_setpoint_pa_abs`, `flow_setpoint_kg_s`, `max_flow_kg_s` et le statisme `droop_pa_per_kg_s`. La consigne locale du réseau s'applique en l'absence de consigne de pression dans le scénario. |
+| Régulateur en by-pass ou fermé | Présence du by-pass et bornes de débit orientées | `forced_bypass` ou `forced_closed`. Une demande de by-pass interne exige que le modèle du réseau en autorise un. |
+| Vanne à Cv | Coefficient nominal `cv`, diamètre `sizing.diameter_mm`, facteurs `forward` et, si disponibles, `reverse` (`x_t`, `x_tp`, `piping_factor`) | `effective_cv` porte le coefficient effectif `cv` au réglage demandé. |
+| Clapet | Orientation des deux ports | Ouverture ou fermeture calculée par la loi anti-retour. |
+
+Dans les fichiers GasLib, un attribut `internalBypassRequired` omis sur un régulateur a la valeur 1 définie par le schéma. L'importeur peut donc identifier le by-pass de CV01 dans GasLib-24, dont les pertes en service restent documentées séparément. Pour les données natives, l'autorisation de by-pass peut être déclarée directement. [Schéma GasLib, type controlValve, p. 145](https://gaslib.zib.de/download/schemaDocumentation.pdf#page=145)
