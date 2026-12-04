@@ -78,6 +78,10 @@ impl OpenLoss {
         Ok(loss)
     }
 
+    pub(crate) fn coefficient(&self) -> f64 {
+        self.coefficient
+    }
+
     /// Calibration provenance if the coefficient came from a fixed loss.
     pub fn reference(&self) -> Option<&OpenLossReference> {
         self.reference.as_ref()
@@ -143,7 +147,8 @@ pub enum RegulatorCommand {
 }
 
 /// Pressure branch selected by the two pressure targets.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum PressureBranch {
     /// The pressure setpoint, including any droop, is lower than the open pressure.
     Regulating,
@@ -154,7 +159,8 @@ pub enum PressureBranch {
 }
 
 /// Source of the effective upper flow bound.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum FlowLimit {
     /// Upper technical or command bound below the requested flow, or no requested flow.
     Maximum,
@@ -165,7 +171,8 @@ pub enum FlowLimit {
 }
 
 /// Mode read from a candidate regulator state with a supplied scaled tolerance.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum RegulatorMode {
     /// The automatic regulator blocks flow with a positive pressure margin.
     AutomaticClosed,
@@ -261,9 +268,14 @@ impl RegulatorService {
         &self,
         state: &[R; 3],
         scales: Scales,
+        terminal_loss_pa: R,
     ) -> Result<ServiceMargins<R>, ElementError> {
         let [p1, p2, mass] = *state;
-        let open_target = finite(p1 - self.open_loss.pressure_loss(mass))?;
+        nonnegative(
+            terminal_loss_pa.value(),
+            "regulator terminal pressure loss, Pa",
+        )?;
+        let open_target = finite(p1 - self.open_loss.pressure_loss(mass) - terminal_loss_pa)?;
         let setpoint = self
             .pressure_setpoint_pa_abs
             .map(|p| {
@@ -389,11 +401,22 @@ impl Regulator {
     /// Evaluates the dimensionless command equation with state `[p1 Pa abs, p2 Pa abs, ṁ kg/s]`.
     /// Separate technical constraints still apply to a state with zero residual.
     pub fn residual<R: Real>(&self, state: &[R; 3], method: NcpMethod) -> Result<R, ElementError> {
+        self.residual_with_open_loss(state, method, R::from_f64(0.0))
+    }
+
+    /// Command equation with an additional state-dependent terminal loss in Pa.
+    /// The loss is used by the wide-open service branch.
+    pub fn residual_with_open_loss<R: Real>(
+        &self,
+        state: &[R; 3],
+        method: NcpMethod,
+        terminal_loss_pa: R,
+    ) -> Result<R, ElementError> {
         validate_state(state)?;
         let [p1, p2, q] = *state;
         finite(match &self.command {
             RegulatorCommand::InService(service) => {
-                let margins = service.margins(state, self.scales)?;
+                let margins = service.margins(state, self.scales, terminal_loss_pa)?;
                 match margins.upper {
                     Some((cap, _)) => method.box_bound(margins.flow, margins.pressure, cap),
                     None => method.lower_bound(margins.flow, margins.pressure),
@@ -410,12 +433,21 @@ impl Regulator {
         &self,
         state: &[R; 3],
     ) -> Result<[Option<Constraint<R>>; 8], ElementError> {
+        self.constraints_with_open_loss(state, R::from_f64(0.0))
+    }
+
+    /// Constraint form using the same additional terminal loss as the command equation.
+    pub fn constraints_with_open_loss<R: Real>(
+        &self,
+        state: &[R; 3],
+        terminal_loss_pa: R,
+    ) -> Result<[Option<Constraint<R>>; 8], ElementError> {
         validate_state(state)?;
         let [p1, p2, q] = *state;
         let mut rows = [None; 8];
         match &self.command {
             RegulatorCommand::InService(service) => {
-                let margins = service.margins(state, self.scales)?;
+                let margins = service.margins(state, self.scales, terminal_loss_pa)?;
                 let (a, b) = (margins.flow, margins.pressure);
                 match margins.upper {
                     None => rows[0] = Some(Constraint::Complementarity { left: a, right: b }),
@@ -451,13 +483,23 @@ impl Regulator {
 
     /// Reads the local mode and admissibility using a dimensionless tolerance.
     pub fn mode_of(&self, state: &[f64; 3], tolerance: f64) -> Result<RegulatorMode, ElementError> {
+        self.mode_of_with_open_loss(state, tolerance, 0.0)
+    }
+
+    /// Reads the mode with an additional terminal pressure loss in Pa.
+    pub fn mode_of_with_open_loss(
+        &self,
+        state: &[f64; 3],
+        tolerance: f64,
+        terminal_loss_pa: f64,
+    ) -> Result<RegulatorMode, ElementError> {
         validate_state(state)?;
         validate_tolerance(tolerance)?;
         let [p1, p2, q] = *state;
         Ok(match &self.command {
-            RegulatorCommand::InService(service) => {
-                service.margins(state, self.scales)?.mode(tolerance)
-            }
+            RegulatorCommand::InService(service) => service
+                .margins(state, self.scales, terminal_loss_pa)?
+                .mode(tolerance),
             RegulatorCommand::ForcedBypass(bypass) => {
                 let flow = finite(self.scales.flow(q))?;
                 let gap = finite(self.scales.pressure(p2 - p1))?;
@@ -488,6 +530,41 @@ impl Regulator {
         })
     }
 
+    /// Names violated technical bounds without replacing the command equation.
+    pub(crate) fn violated_limits(
+        &self,
+        state: &[f64; 3],
+        tolerance: f64,
+        terminal_loss_pa: f64,
+    ) -> Result<Vec<&'static str>, ElementError> {
+        validate_state(state)?;
+        validate_tolerance(tolerance)?;
+        match &self.command {
+            RegulatorCommand::InService(service) => {
+                let margins = service.margins(state, self.scales, terminal_loss_pa)?;
+                if margins.flow <= tolerance {
+                    return Ok(Vec::new());
+                }
+                Ok(violations(
+                    margins.technical,
+                    [
+                        "minimum inlet pressure",
+                        "maximum outlet pressure",
+                        "minimum pressure reduction",
+                        "maximum pressure reduction",
+                    ],
+                    tolerance,
+                ))
+            }
+            RegulatorCommand::ForcedBypass(bypass) => Ok(violations(
+                self.bypass_margins(*bypass, state[2])?,
+                ["minimum signed bypass flow", "maximum signed bypass flow"],
+                tolerance,
+            )),
+            RegulatorCommand::ForcedClosed => Ok(Vec::new()),
+        }
+    }
+
     fn bypass_margins<R: Real>(
         &self,
         bypass: Bypass,
@@ -503,6 +580,22 @@ impl Regulator {
             .transpose()?;
         Ok([lower, upper])
     }
+}
+
+fn violations<const N: usize>(
+    margins: [Option<f64>; N],
+    labels: [&'static str; N],
+    tolerance: f64,
+) -> Vec<&'static str> {
+    margins
+        .into_iter()
+        .zip(labels)
+        .filter_map(|(margin, label)| {
+            margin
+                .is_some_and(|value| value < -tolerance)
+                .then_some(label)
+        })
+        .collect()
 }
 
 fn inverted(lower: Option<f64>, upper: Option<f64>) -> bool {

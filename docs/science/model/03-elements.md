@@ -67,3 +67,11 @@ Les consignes d'une simulation appartiennent à `SimulationConditions.regulation
 | Clapet | Orientation des deux ports | Ouverture ou fermeture calculée par la loi anti-retour. |
 
 Dans les fichiers GasLib, un attribut `internalBypassRequired` omis sur un régulateur a la valeur 1 définie par le schéma. L'importeur peut donc identifier le by-pass de CV01 dans GasLib-24, dont les pertes en service restent documentées séparément. Pour les données natives, l'autorisation de by-pass peut être déclarée directement. [Schéma GasLib, type controlValve, p. 145](https://gaslib.zib.de/download/schemaDocumentation.pdf#page=145)
+
+## Raccord à l'assemblage
+
+La loi de régulation grande ouverte ajoute aux pertes étalonnées les pertes terminales déclarées en coefficient de traînée, avec `Δp = Σ ζᵢ·max(ṁ,0)²/(2 Aᵢ² ρ(pᵢ,T,x))`. Chaque masse volumique est évaluée à la pression du port concerné avec l'EOS ou la table explicitement choisie pour le calcul. La dérivation locale inclut cette dépendance. Si les équations convergent avec une borne technique violée, la sortie identifie la borne et l'organe dans l'avertissement et publie le mode hors limites techniques. La qualification de faisabilité exploite ce statut séparément.
+
+La loi Cv utilise le rapport calorique `cₚ/cᵥ` du port effectivement amont. Pour une table, ses dérivées en pression proviennent de l'interpolant des deux capacités calorifiques. Pour une EOS directe, la dérivée de masse volumique provient de l'EOS, et la dérivée du rapport calorique est calculée par différences centrées à température et composition fixées, avec la même EOS. Le rapport calorique ne se confond pas avec l'exposant isentropique de la table GERG.
+
+Une pression flottante remplace temporairement une seule ligne de bilan par sa pression de référence. L'assemblage conserve le bilan physique de cette ligne et le contrôle avant publication. Le motif CSC couvre les deux branches de régulation et la diagonale de l'ancrage. La transparence linéaire des organes retenus sert uniquement à l'initialisation du solveur.

@@ -375,6 +375,32 @@ impl GasTable {
         })
     }
 
+    /// Caloric heat-capacity ratio and its first two pressure derivatives
+    /// from the same interpolated cp and cv used in the published table state.
+    pub(crate) fn caloric_ratio_pressure(
+        &self,
+        pressure: Pressure,
+        temperature: Temperature,
+        source_fractions: &[f64],
+    ) -> Result<[f64; 3], TableError> {
+        let weights = self.check_point(temperature, source_fractions)?;
+        let [(cp, dp), (cv, dv)] =
+            self.interpolate_hydraulics(pressure.pascals(), temperature.kelvin(), weights, [2, 3]);
+        if !(cp.is_finite() && cp > 0. && cv.is_finite() && cv > 0.) {
+            return Err(TableError::InvalidState);
+        }
+        let ratio = cp / cv;
+        let first = (dp.pressure - ratio * dv.pressure) / cv;
+        let second =
+            (dp.pressure_pressure - ratio * dv.pressure_pressure - 2. * first * dv.pressure) / cv;
+        let result = [ratio, first, second];
+        if result.into_iter().all(f64::is_finite) {
+            Ok(result)
+        } else {
+            Err(TableError::InvalidState)
+        }
+    }
+
     fn interpolate_hydraulics<const N: usize>(
         &self,
         pressure: f64,
