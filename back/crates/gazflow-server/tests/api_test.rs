@@ -5,6 +5,7 @@ use std::time::Duration;
 use futures_util::{SinkExt, StreamExt};
 use gazflow_server::api;
 use gazflow_server::graph::{ConnectionKind, EquipmentSpec, GasNetwork, Node, Pipe};
+use gazflow_server::solver::GasComposition;
 use serde_json::Value;
 use tokio::net::TcpListener;
 use tokio_tungstenite::{connect_async, tungstenite::Message as WsMessage};
@@ -139,6 +140,24 @@ async fn test_api_patch_gas_composition() {
         .expect("ch4");
     assert!((ch4 - 1.0).abs() < 1e-9);
 
+    let contract: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../docs/contracts/gas-presets.json"
+    )))
+    .expect("gas preset contract");
+    let g25 = &contract["g25"];
+    let changed = client
+        .patch(&url)
+        .json(&serde_json::json!({ "gas_composition": g25 }))
+        .send()
+        .await
+        .expect("patch G25");
+    assert_eq!(changed.status(), 200);
+    let g25_properties: Value = changed.json().await.expect("G25 response");
+    let saved_g25: GasComposition =
+        serde_json::from_value(g25_properties["composition"].clone()).expect("G25 composition");
+    assert_eq!(saved_g25, GasComposition::g25());
+
     let rejected = client
         .patch(&url)
         .json(&serde_json::json!({
@@ -158,8 +177,8 @@ async fn test_api_patch_gas_composition() {
         .await
         .expect("network json");
     assert_eq!(
-        network.pointer("/gas/composition/ch4").and_then(Value::as_f64),
-        Some(1.0)
+        network.pointer("/gas/composition"),
+        g25_properties.get("composition")
     );
 }
 
