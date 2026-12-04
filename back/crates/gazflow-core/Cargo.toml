@@ -31,3 +31,7 @@ harness = false
 [[example]]
 name = "validation_cases"
 test = true
+
+[[bench]]
+name = "simplex_local"
+harness = false

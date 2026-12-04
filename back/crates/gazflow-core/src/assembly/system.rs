@@ -785,6 +785,7 @@ impl<'a> System<'a> {
             velocity_warning_m_s: config.velocity_warning_m_s,
             assembly: config.assembly,
             table: config.table.map(|(table, source_fractions)| TableClosure {
+                local_fraction_cells: table.local_fraction_cells(),
                 specification: table.specification().clone(),
                 source_fractions: source_fractions.to_vec(),
             }),

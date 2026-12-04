@@ -150,6 +150,7 @@ pub struct SteadyClosure {
 /// Grid and fixed source weights used for table interpolation throughout the solve.
 #[derive(Clone, Debug, Serialize)]
 pub struct TableClosure {
+    pub local_fraction_cells: Option<usize>,
     pub specification: TableSpec,
     pub source_fractions: Vec<f64>,
 }

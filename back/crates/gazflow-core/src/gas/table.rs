@@ -6,13 +6,15 @@ use serde::Serialize;
 use thiserror::Error;
 
 use super::composition::{COMPONENT_COUNT, Composition, MOLE_FRACTION_SUM_TOLERANCE};
-use super::eos::{Eos, EosError, EosValues};
+use super::eos::{Eos, EosError, EosValues, Gerg2008};
 use crate::real::{Dual2, Real};
 use crate::result::EosEvaluation;
 use crate::units::{Pressure, Temperature};
 
+mod local;
 mod simplex;
 
+use local::LocalSimplex;
 use simplex::SimplexKernel;
 
 const MAX_SOURCES: usize = 3;
@@ -35,6 +37,8 @@ pub enum TableError {
     InvalidFractions,
     #[error("temperature differs from the isothermal table reference")]
     TemperatureMismatch,
+    #[error("the local isothermal ternary table is available from 250 K through 350 K")]
+    UnsupportedLocalTemperature,
     #[error("the simplex collocation matrix is singular")]
     SingularSimplex,
     #[error("interpolated state has a nonfinite or unstable property")]
@@ -151,7 +155,8 @@ pub struct TableSpec {
     pub pressure: GridAxis,
     pub temperature: TemperatureGrid,
     pub sources: Vec<Composition>,
-    /// Total polynomial degree. Degree zero denotes a single source.
+    /// Bernstein polynomial degree. Degree zero denotes a single source for
+    /// the standard builder and an unused degree for the separate local spline.
     pub simplex_degree: u8,
 }
 
@@ -217,6 +222,7 @@ pub struct GasTable {
     simplex: Vec<BernsteinTerm>,
     coefficients: Vec<Vec<Fields>>,
     mixture: Option<SimplexKernel>,
+    local: Option<LocalSimplex>,
 }
 
 impl GasTable {
@@ -276,6 +282,7 @@ impl GasTable {
             simplex,
             coefficients,
             mixture,
+            local: None,
         })
     }
 
@@ -299,9 +306,36 @@ impl GasTable {
         combined_composition(&self.spec.sources, weights)
     }
 
+    /// Explicit local GERG table for an isothermal CH₄/H₂/N₂ study.
+    ///
+    /// The query fractions follow that order. The grid has 64 cells per
+    /// independent fraction and 120 pressure cells from 1 through 250 bar.
+    /// A temperature outside 250–350 K is an error; this call never chooses
+    /// a different representation on behalf of the caller.
+    pub fn build_local_ternary_isothermal(temperature: Temperature) -> Result<Self, TableError> {
+        let spec = LocalSimplex::spec(temperature)?;
+        let local = LocalSimplex::new(&spec, temperature)?;
+        Ok(Self {
+            source_eos: Gerg2008.specification(),
+            spec,
+            #[cfg(test)]
+            simplex: Vec::new(),
+            coefficients: Vec::new(),
+            mixture: None,
+            local: Some(local),
+        })
+    }
+
+    /// The number of cells per fraction axis of the explicitly selected local table.
+    pub fn local_fraction_cells(&self) -> Option<usize> {
+        self.local.as_ref().map(|_| local::FRACTION_CELLS)
+    }
+
     /// Table regime for `ModelStamp`.
     pub fn evaluation(&self) -> EosEvaluation {
-        if self.spec.sources.len() > 1 {
+        if self.local.is_some() {
+            EosEvaluation::LocalTernaryIsothermalTable
+        } else if self.spec.sources.len() > 1 {
             EosEvaluation::CompositionTable
         } else if matches!(self.spec.temperature, TemperatureGrid::Thermal(_)) {
             EosEvaluation::PressureTemperatureTable
@@ -321,37 +355,17 @@ impl GasTable {
         let weights = self.check_point(temperature, source_fractions)?;
         let pressure = pressure.pascals();
         let temperature = temperature.kelvin();
+        if let Some(local) = &self.local {
+            let (fields, compressibility, density) = local.state(pressure, weights);
+            return Ok(TablePoint {
+                values: checked_values(fields)?,
+                compressibility,
+                density,
+            });
+        }
         let fields =
             self.interpolate_values(pressure, temperature, weights, [0, 1, 2, 3, 4, 5, 6, 7]);
-        let [
-            compressibility,
-            density_kg_m3,
-            cp_j_kg_k,
-            cv_j_kg_k,
-            joule_thomson_k_pa,
-            speed_of_sound_m_s,
-            isentrope_exponent,
-            enthalpy_j_kg,
-        ] = fields;
-        let values = EosValues {
-            compressibility,
-            density_kg_m3,
-            cp_j_kg_k,
-            cv_j_kg_k,
-            joule_thomson_k_pa,
-            speed_of_sound_m_s,
-            isentrope_exponent,
-            enthalpy_j_kg,
-        };
-        if !fields.into_iter().all(f64::is_finite)
-            || [
-                fields[0], fields[1], fields[2], fields[3], fields[5], fields[6],
-            ]
-            .into_iter()
-            .any(|value| value <= 0.0)
-        {
-            return Err(TableError::InvalidState);
-        }
+        let values = checked_values(fields)?;
         let [(_, compressibility), (_, density)] =
             self.interpolate_hydraulics(pressure, temperature, weights, [0, 1]);
         Ok(TablePoint {
@@ -368,6 +382,9 @@ impl GasTable {
         weights: [f64; MAX_SOURCES],
         fields: [usize; N],
     ) -> [(f64, TableDerivatives); N] {
+        if let Some(local) = &self.local {
+            return local.hydraulics(pressure, weights, fields);
+        }
         let thermal = matches!(self.spec.temperature, TemperatureGrid::Thermal(_));
         if self.spec.sources.len() == 1 {
             if thermal {
@@ -439,7 +456,9 @@ impl GasTable {
         fractions: [f64; MAX_SOURCES],
         fields: [usize; N],
     ) -> [f64; N] {
-        if let Some(mixture) = &self.mixture {
+        if let Some(local) = &self.local {
+            local.values(pressure, fractions, fields)
+        } else if let Some(mixture) = &self.mixture {
             mixture.values(
                 self.spec.pressure,
                 self.thermal_axis(),
@@ -583,6 +602,43 @@ impl GasTable {
     }
 }
 
+fn checked_values(fields: Fields) -> Result<EosValues, TableError> {
+    let [
+        compressibility,
+        density_kg_m3,
+        cp_j_kg_k,
+        cv_j_kg_k,
+        joule_thomson_k_pa,
+        speed_of_sound_m_s,
+        isentrope_exponent,
+        enthalpy_j_kg,
+    ] = fields;
+    if !fields.into_iter().all(f64::is_finite)
+        || [
+            compressibility,
+            density_kg_m3,
+            cp_j_kg_k,
+            cv_j_kg_k,
+            speed_of_sound_m_s,
+            isentrope_exponent,
+        ]
+        .into_iter()
+        .any(|value| value <= 0.0)
+    {
+        return Err(TableError::InvalidState);
+    }
+    Ok(EosValues {
+        compressibility,
+        density_kg_m3,
+        cp_j_kg_k,
+        cv_j_kg_k,
+        joule_thomson_k_pa,
+        speed_of_sound_m_s,
+        isentrope_exponent,
+        enthalpy_j_kg,
+    })
+}
+
 /// On-demand cache of immutable tables for a single EOS instance.
 pub struct GasTableCache<E> {
     eos: E,
@@ -600,7 +656,11 @@ impl<E: Eos> GasTableCache<E> {
 
     /// Looks up a table or captures a newly sampled immutable table.
     pub fn get_or_build(&mut self, spec: &TableSpec) -> Result<Arc<GasTable>, TableError> {
-        if let Some(table) = self.tables.iter().find(|table| table.spec == *spec) {
+        if let Some(table) = self
+            .tables
+            .iter()
+            .find(|table| table.local.is_none() && table.spec == *spec)
+        {
             return Ok(Arc::clone(table));
         }
         let table = Arc::new(GasTable::build(&self.eos, spec)?);
@@ -625,6 +685,24 @@ impl<E: Eos> GasTableCache<E> {
     /// Whether this cache contains any entries.
     pub fn is_empty(&self) -> bool {
         self.tables.is_empty()
+    }
+}
+
+impl GasTableCache<Gerg2008> {
+    /// Gets or builds the explicitly selected CH₄/H₂/N₂ table at this exact temperature.
+    pub fn get_or_build_local_ternary_isothermal(
+        &mut self,
+        temperature: Temperature,
+    ) -> Result<Arc<GasTable>, TableError> {
+        if let Some(table) = self.tables.iter().find(|table| {
+            table.local.is_some()
+                && table.spec.temperature == TemperatureGrid::Isothermal(temperature)
+        }) {
+            return Ok(Arc::clone(table));
+        }
+        let table = Arc::new(GasTable::build_local_ternary_isothermal(temperature)?);
+        self.tables.push(Arc::clone(&table));
+        Ok(table)
     }
 }
 

@@ -33,6 +33,8 @@ pub enum EosEvaluation {
     PressureTable,
     PressureTemperatureTable,
     CompositionTable,
+    /// Local 64×64 CH₄/H₂/N₂ spline at fixed temperature with 120 pressure cells.
+    LocalTernaryIsothermalTable,
 }
 
 /// Configuration actually used by the solve and hashes of its two inputs.
