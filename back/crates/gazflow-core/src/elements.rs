@@ -1,9 +1,12 @@
 //! Local element equations for simulation and constraints for nonlinear optimization.
 
+pub mod check_valve;
+pub mod complementarity;
 pub mod cv_valve;
 pub mod friction;
 pub mod passive;
 pub mod pipe;
+pub mod regulator;
 
 use crate::real::Real;
 
