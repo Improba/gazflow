@@ -92,6 +92,38 @@ fn same_mesh_euler_preserves_stationary_state_for_a_full_day() {
 }
 
 #[test]
+fn four_boxes_end_at_the_prescribed_outlet_pressure_and_cover_one_pipe_length() {
+    let (mut network, _) = fixture(false);
+    for node in &mut network.nodes {
+        node.elevation_m = 0.0;
+    }
+    let conditions: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs": {"a": 3_000_000.0, "b": 2_998_500.0}
+    }))
+    .unwrap();
+    let gas = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &gas);
+    let model = stamp(&network, &conditions);
+    let steady = solve(&network, &conditions, &config.hydraulic, None, model.clone()).unwrap();
+    let state = initial_state(&network, &config, &steady).unwrap();
+    let step = step_euler(&network, &conditions, &config, &state, 300.0, model).unwrap();
+    let data = step.values();
+    let ports = &data.state.pipes["p"];
+    assert_eq!(ports.len(), 5);
+    let area = std::f64::consts::PI * 0.8_f64.powi(2) / 4.0;
+    let delta_squared = (3_000_000.0_f64 - 2_998_500.0) * (3_000_000.0 + 2_998_500.0);
+    let flow = area * (delta_squared * 0.8 / (0.02 * 1_000.0 * 500.0 * 300.0)).sqrt();
+    for (index, port) in ports.iter().enumerate() {
+        let p = (3_000_000.0_f64.powi(2) - index as f64 * delta_squared / 4.0).sqrt();
+        assert!((port.pressure_pa_abs - p).abs() < 0.01);
+        assert!((port.mass_flow_kg_s - flow).abs() < 1e-6 * flow);
+    }
+    assert_eq!(data.hydraulics.pressure_pa_abs["b"], 2_998_500.0);
+    assert_eq!(data.state.pressure_pa_abs["b"], 2_998_500.0);
+}
+
+#[test]
 fn demand_change_uses_net_port_flows_and_preserves_the_discrete_mass_balance() {
     let (n, c) = fixture(false);
     let mixture = Composition::pure(Component::Methane);

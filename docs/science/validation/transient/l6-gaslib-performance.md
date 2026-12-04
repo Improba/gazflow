@@ -3,7 +3,7 @@
 Le banc reprend les réseaux du lot L4. GasLib-135 suit la nomination
 passive employée pour la comparaison pandapipes. GasLib-582 suit le
 cas passif du banc L4. GasLib-4197 reprend le scénario admissible
-du réseau complet. Les ouvertures et pressions imposées de ces trois
+du banc passif à 4 197 nœuds. Les ouvertures et pressions imposées de ces trois
 cas restent fixes. Les injections imposées évoluent linéairement
 sur 12 h jusqu'à 100,01 % de leur valeur initiale, puis reviennent sur
 12 h à la nomination d'origine. Le maillage cible est de 10 km et
@@ -25,6 +25,8 @@ docker compose run --rm --no-deps -T \
 ```
 
 ## Mesure de contrôle après parallélisation
+
+Les trois bancs conservent les nœuds des fichiers GasLib. Sur 135, ils utilisent 141 des 170 éléments publiés. Sur 582, ils utilisent 581 des 609 éléments. Sur 4197, ils utilisent 4 334 des 4 466 éléments. Ces mesures qualifient les scénarios passifs de L4. Le budget D14 des réseaux complets demande un calcul qui conserve également les stations et les régulateurs.
 
 Le binaire optimisé de la révision `2517771` a été rejoué le 4 décembre 2026 avec huit threads Rayon et une limite Docker de huit CPU. D’autres travaux s’exécutaient sur l’hôte. Chaque simulation couvre 24 h avec 288 pas acceptés, aucun rejet et deux factorisations numériques.
 
@@ -50,9 +52,9 @@ Avant mise en parallèle des boîtes, les temps mesurés après cette
 correction et la réparation de la sortie Darcy étaient de 16,57 s,
 8,75 s et 106,06 s pour 135, 582 et 4197. Les erreurs locales normalisées
 maximales étaient respectivement de 0,01935, 0,00214 et 0,01111.
-Le coût restant vient principalement de la répétition des étapes et
-de leur assemblage, à distinguer du coût de factorisation qui n'est
-plus dominant. L'estimateur exécute six étapes implicites pour
+Un profil CPU de la révision `2517771` sur le banc 135 a recueilli 14 139 échantillons avec gperftools à 250 Hz et huit threads Rayon. En temps CPU inclusif, l’assemblage parallèle représente 46,4 % des échantillons, l’évaluation de la densité seule 17,9 %, la préparation de la structure du système 15,6 % et l’interpolation hydraulique 14,5 %. Ces valeurs se recouvrent lorsque des appels apparaissent dans la même pile. Le tableau des temps ci-dessus vient d’une exécution sans instrumentation.
+
+L'estimateur exécute six étapes implicites pour
 chaque pas accepté de TR-BDF2. Chacune reconstruit actuellement
 l'assemblage et le rapport d'état. L'assemblage mettait en parallèle
 les lignes algébriques seulement. Il évalue désormais aussi les
