@@ -1,6 +1,7 @@
 //! Types et calculs du noyau GazFlow v2. Les entrées et sorties appartiennent aux appelants.
 
 pub mod elements;
+pub mod gas;
 pub mod linalg;
 pub mod options;
 pub mod real;

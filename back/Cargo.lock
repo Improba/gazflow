@@ -978,6 +978,7 @@ dependencies = [
 name = "gazflow-core"
 version = "0.1.0"
 dependencies = [
+ "aga8",
  "criterion",
  "dyn-stack",
  "faer",
