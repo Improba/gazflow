@@ -328,7 +328,7 @@ impl PipeCell {
             self.friction,
         )?;
         let friction = chi * length_effective * g * mass
-            / (R::from_f64(self.diameter_m * area.powi(2)) * efficiency.powi(2));
+            / (R::from_f64(self.diameter_m) * (R::from_f64(area) * efficiency).powi(2));
         // Use the factored square difference and exp_m1 to preserve small pressure drops.
         let residual = (p_from - p_to) * (p_from + p_to) - s.exp_m1() * p_to.powi(2) - friction;
         if !residual.value().is_finite() {

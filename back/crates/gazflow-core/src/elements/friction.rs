@@ -94,7 +94,7 @@ pub(super) fn darcy_mass_weight_with_roughness<R: Real>(
         PipeFriction::PandapipesNikuradse => {
             // pandapipes v0.12.0, derivative_toolbox.py, calc_lambda_nikuradse_comp_np.
             let rough_term =
-                (R::from_f64(-2.0 / LN_10) * relative_roughness.ln() + R::from_f64(1.14)).powi(-2);
+                (R::from_f64(-2.0) * relative_roughness.log10() + R::from_f64(1.14)).powi(-2);
             laminar + rough_term * abs_flow
         }
         PipeFriction::Dynamic(law) => {
@@ -159,5 +159,5 @@ fn fully_rough<R: Real>(relative_roughness: R) -> Result<R, FrictionError> {
         ));
     }
     // Fully rough limit of Colebrook.
-    Ok((R::from_f64(-2.0 / LN_10) * (relative_roughness / R::from_f64(3.7)).ln()).powi(-2))
+    Ok((R::from_f64(-2.0) * (relative_roughness / R::from_f64(3.7)).log10()).powi(-2))
 }
