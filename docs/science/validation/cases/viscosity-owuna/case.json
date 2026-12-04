@@ -148,78 +148,78 @@
   "comparisons": [
     {
       "path": "/points/owuna-01/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 4.3999999999999997e-07,
-      "relative_tolerance": 0.027
+      "absolute_tolerance": 7.3916e-07,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-02/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 5.9e-07,
-      "relative_tolerance": 0.027
+      "absolute_tolerance": 1.1837299999999998e-06,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-03/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 4.9e-07,
-      "relative_tolerance": 0.027
+      "absolute_tolerance": 9.949e-07,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-04/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 5e-07,
-      "relative_tolerance": 0.0239
+      "absolute_tolerance": 7.550129999999999e-07,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-05/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 6e-07,
-      "relative_tolerance": 0.0239
+      "absolute_tolerance": 1.067484e-06,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-06/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 5e-07,
-      "relative_tolerance": 0.0239
+      "absolute_tolerance": 8.61607e-07,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-07/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 6.4e-07,
-      "relative_tolerance": 0.0315
+      "absolute_tolerance": 9.8209e-07,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-08/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 6.9e-07,
-      "relative_tolerance": 0.0315
+      "absolute_tolerance": 1.214475e-06,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-09/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 7.799999999999999e-07,
-      "relative_tolerance": 0.0315
+      "absolute_tolerance": 1.35708e-06,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-10/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 4.0999999999999994e-07,
-      "relative_tolerance": 0.0387
+      "absolute_tolerance": 8.469229999999999e-07,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-11/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 4.6e-07,
-      "relative_tolerance": 0.0387
+      "absolute_tolerance": 1.035082e-06,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-12/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 4.6999999999999995e-07,
-      "relative_tolerance": 0.0387
+      "absolute_tolerance": 1.0276669999999999e-06,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-13/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 2.7e-07,
-      "relative_tolerance": 0.0387
+      "absolute_tolerance": 6.39585e-07,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-14/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 2.8e-07,
-      "relative_tolerance": 0.0387
+      "absolute_tolerance": 6.399100000000001e-07,
+      "relative_tolerance": 0
     },
     {
       "path": "/points/owuna-15/dynamic_viscosity_pa_s",
-      "absolute_tolerance": 2.9e-07,
-      "relative_tolerance": 0.0387
+      "absolute_tolerance": 6.433310000000001e-07,
+      "relative_tolerance": 0
     }
   ]
 }
