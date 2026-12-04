@@ -78,6 +78,28 @@ jobs:
           path: ${{ runner.temp }}/bench/
           if-no-files-found: warn
 
+  mutation-conduite:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build back
+      - name: Tester les mutations du résidu de conduite sur ce checkout isolé
+        run: |
+          docker compose run --rm --no-deps -T back sh -ec '
+            cargo install --locked --version 25.3.1 cargo-mutants
+            cargo mutants --in-place --re "in PipeCell::residual" \
+              --test-package gazflow-core --cargo-arg=--test --cargo-arg=elements_l4 \
+              --timeout 120 --build-timeout 900 --no-shuffle
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutations-conduite-${{ github.sha }}
+          path: back/mutants.out/
+          if-no-files-found: warn
+
   nocturne:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest

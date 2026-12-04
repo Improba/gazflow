@@ -1,5 +1,7 @@
 # Physical equations — GazFlow
 
+Les équations stationnaires du noyau v2 sont décrites dans [le modèle de conduite](model/02-pipe.md) et [la résolution numérique](model/07-numerics.md).
+
 See also: `docs/science/limitations.md` for known limits of the model.
 
 ## 1. Gas flow in pipes
