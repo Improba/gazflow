@@ -439,7 +439,15 @@ fn run_case(dir: &Path, observations: Option<&Path>) -> Vec<Row> {
             ),
         },
         None if matches!(case.kind, Kind::GasProperties)
-            && case.input.pointer("/gas/eos").and_then(Value::as_str) == Some("gerg2008") =>
+            && (case.input.pointer("/gas/eos").and_then(Value::as_str) == Some("gerg2008")
+                || (case.input.pointer("/gas/eos").and_then(Value::as_str)
+                    == Some("coolprop_heos")
+                    && case.input["points"].as_array().is_some_and(|pts| {
+                        !pts.is_empty()
+                            && pts
+                                .iter()
+                                .all(|p| p.get("outlet_pressure_pa_abs").is_some())
+                    }))) =>
         {
             match gas::evaluate(&case) {
                 Ok(values) => compare_values(&case, "GazFlow", &reference, "gazflow-core", &values),
