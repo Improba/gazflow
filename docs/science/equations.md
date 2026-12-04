@@ -144,13 +144,10 @@ $Z \approx 0.931013$ for 80 % methane and 20 % hydrogen.
 
 ### 2.3 Dynamic viscosity
 
-Lee-Gonzalez-Eakin correlation:
-
-$$
-\mu = 10^{-4} \cdot K_\mu \cdot \exp\left(X_\mu \cdot \rho^{Y_\mu}\right)
-$$
-
-`gas_properties.rs::lee_gonzalez_eakin_viscosity_pa_s()` evaluates the Lee-Gonzalez-Eakin correlation (SPE-1340-PA) using gas temperature, density and molar mass. The implementation uses temperature in °R, $Y = 2.4 - 0.2X$ and a conversion factor of $10^{-4}$. It uses the dilute-gas limit for $\rho < 0.1\ \text{kg/m}^3$.
+Where the hydraulic law evaluates dynamic Reynolds, the gas adapter uses the core
+viscosity model at the GERG-2008 density. The model uses Lee-Gonzalez-Eakin for gas
+without hydrogen and the one-fluid Lennard-Jones mixture correlation for positive
+hydrogen fractions. [Viscosity methods and experimental checks](model/01-gas.md)
 
 ### 2.4 Reference states (hydraulics vs calorific values)
 

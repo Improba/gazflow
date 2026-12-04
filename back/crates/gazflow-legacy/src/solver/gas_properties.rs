@@ -5,6 +5,8 @@ use gazflow_core::gas::calorific::{
 };
 use gazflow_core::gas::composition::{Component, Composition, CompositionError, Preset};
 use gazflow_core::gas::eos::{EosError, EosState};
+use gazflow_core::gas::transport::ViscosityModel;
+use gazflow_core::units::Temperature;
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// Température par défaut (isotherme) utilisée par le MVP [K] (15 °C).
@@ -278,20 +280,22 @@ impl GasComposition {
             .map_or(f64::NAN, |gas| gas.gross_wobbe_j_m3 / 1e6)
     }
 
-    /// Viscosité dynamique Lee-Gonzalez-Eakin [Pa·s] à (P,T) du mélange.
-    ///
-    /// Corrélation SPE-1340-PA : μ [cP] = 10⁻⁴ · K · exp(X · ρ^Y),
-    /// ρ [g/cm³], T [°R], M [g/mol], Y = 2,4 − 0,2X.
+    /// Viscosité dynamique [Pa·s] du modèle de transport du noyau à densité GERG-2008.
     pub fn dynamic_viscosity_pa_s(&self, pressure_bar: f64, temperature_k: f64) -> f64 {
-        lee_gonzalez_eakin_viscosity_pa_s(
-            self.molar_mass_kg_per_mol(),
-            self.density_kg_per_m3(pressure_bar, temperature_k),
-            temperature_k,
-        )
+        let (Ok(composition), Ok(temperature)) = (
+            self.checked_composition(),
+            Temperature::from_kelvin(temperature_k),
+        ) else {
+            return f64::NAN;
+        };
+        let density = self.density_kg_per_m3(pressure_bar, temperature_k);
+        ViscosityModel::from_composition(&composition)
+            .evaluate(temperature, density, &composition)
+            .unwrap_or(f64::NAN)
     }
 }
 
-/// Viscosité Lee-Gonzalez-Eakin [Pa·s] (Lee et al. 1966, SPE-1340-PA).
+/// Ancienne interface scalaire Lee-Gonzalez-Eakin [Pa·s] (Lee et al. 1966, SPE-1340-PA).
 ///
 /// μ [cP] = 10⁻⁴ · K · exp(X · ρ^Y) avec ρ [g/cm³], T [°R], M [g/mol].
 pub fn lee_gonzalez_eakin_viscosity_pa_s(
@@ -330,8 +334,8 @@ pub fn reynolds_from_standard_flow(
     viscosity_pa_s: f64,
 ) -> f64 {
     let d = (diameter_mm * 1e-3).max(1e-6);
-    let mu = viscosity_pa_s.max(1e-7);
-    let rho_std = standard_density_kg_per_m3.max(1e-6);
+    let mu = viscosity_pa_s.clamp(1e-7, f64::INFINITY);
+    let rho_std = standard_density_kg_per_m3.clamp(1e-6, f64::INFINITY);
     4.0 * rho_std * flow_m3s_at_standard.abs() / (std::f64::consts::PI * d * mu)
 }
 
@@ -600,6 +604,26 @@ mod tests {
         let g20 = GasComposition::g20_nominal();
         let mu_g20 = g20.dynamic_viscosity_pa_s(70.0, DEFAULT_GAS_TEMPERATURE_K);
         assert!(mu_g20 > 0.0);
+    }
+
+    #[test]
+    fn test_hydrogen_viscosity_uses_core_transport_model() {
+        let h20 = composition_with_h2(0.20);
+        let reference = ViscosityModel::LennardJones
+            .evaluate(
+                Temperature::from_kelvin(DEFAULT_GAS_TEMPERATURE_K).unwrap(),
+                h20.density_kg_per_m3(70.0, DEFAULT_GAS_TEMPERATURE_K),
+                &Preset::H20.composition(),
+            )
+            .expect("core transport at test conditions");
+        assert_eq!(
+            h20.dynamic_viscosity_pa_s(70.0, DEFAULT_GAS_TEMPERATURE_K),
+            reference
+        );
+        assert!(
+            h20.dynamic_viscosity_pa_s(701.0, DEFAULT_GAS_TEMPERATURE_K)
+                .is_nan()
+        );
     }
 
     #[test]

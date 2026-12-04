@@ -112,7 +112,8 @@ impl NondimScaling {
     }
 
     pub(crate) fn resistance_hat(self, resistance: f64) -> f64 {
-        (resistance * self.flow_ref * self.flow_ref / self.pressure_sq_ref).max(MIN_PIPE_RESISTANCE)
+        (resistance * self.flow_ref * self.flow_ref / self.pressure_sq_ref)
+            .clamp(MIN_PIPE_RESISTANCE, f64::INFINITY)
     }
 }
 
@@ -2504,6 +2505,17 @@ mod tests {
             (g_hat_based - g_phys).abs() < 1e-12,
             "dQ/dπ mismatch: nondim={g_hat_based}, physical={g_phys}"
         );
+    }
+
+    #[test]
+    fn test_pipe_flow_propagates_out_of_domain_gerg_state() {
+        let resistance = pipe_resistance_at_pressure_with_composition(
+            10.0, 500.0, 0.012, 702.0, DEFAULT_GAS_TEMPERATURE_K, GasComposition::default(), 0.0,
+        );
+        assert!(resistance.is_nan());
+        let scaling = NondimScaling::new(702.0_f64.powi(2), 10.0);
+        let (flow, conductance) = flow_and_conductance(2.0, resistance, scaling);
+        assert!(flow.is_nan() && conductance.is_nan());
     }
 
     #[test]

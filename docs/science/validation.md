@@ -250,9 +250,15 @@ Corpus: `docs/testing/corpus/external/transient/gaslib-11/` (fetch via `./script
 |------|------|------------------------------|
 | `test_trr154_gaslib11_pde_smoke_one_step` | Input parsing and single-step PDE run | Eligible topology, steady residual ≤ 0.001 and steady `exit01` pressure in [15, 120] bar. The PDE step stays in (1, 200) bar with no fallback and either convergence or residual < 1. |
 | `test_trr154_gaslib11_pde_smoke_initial_state` | Initial-state handling with catalogue projection at compressor outlets | t=0 checks against supplied nodal pressures with tolerances of 3 bar at N01 and N05 and 0.5 bar elsewhere. Later pressures are finite and in [15, 120] bar. |
-| `test_trr154_gaslib11_steady_smoke_bcd` | Flow conversion and steady BCD snapshots | Recovery of scenario withdrawal flows with fitted ρ_*, pressure band [15, 120] bar, and a 55 % upper bound on the relative steady pressure gap to `.state` |
+| `test_trr154_gaslib11_steady_smoke_bcd` | Flow conversion and steady BCD snapshots | Recovery of scenario withdrawal flows with fitted ρ_*, G20 conversion ratio against NIST to 10⁻⁶ relative, pressure band [15, 120] bar, and a 55 % upper bound on the relative steady pressure gap to `.state` |
 | `test_trr154_gaslib11_pde_smoke_900s` | 900 s stability | Finite residual and linepack, pressures in [15, 120] bar and no fallback |
 | `test_trr154_gaslib11_pde_smoke_24h` (`#[ignore]`, prefer `--release`) | 24 h stability | Same checks as the 900 s test, with `dt_s=60`, `adaptive_dt` and `picard_relax=0.25` |
+
+The TRR154 state and scenario imply $\rho_* \approx 1.020$ kg/Nm³ at `exit01`.
+For G20 at 15 °C and 101,325 kPa, the NIST C++ GERG-2008 probe gives
+$\rho_n = 0.6798203960552577$ kg/Nm³, so direct conversion with $\rho_n$ gives
+about 1.50 times the scenario withdrawal. The 1.25 ratio in the historical test
+used the previous default blend. [NIST probe](../../back/oracles/nist-gerg/probe.cpp)
 
 Historical runs observed roughly [40, 62] bar over 900 s and [40, 68] bar over 24 h. The
 checks above cover input handling and numerical stability. Comparison with an independent

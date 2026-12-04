@@ -73,7 +73,7 @@ pub fn trr154_gaslib11_paths() -> Option<(PathBuf, PathBuf)> {
 
 /// ρ_n [kg/Nm³] GazFlow (15 °C / 1,01325 bar, composition courante).
 ///
-/// Attention TRR154 : convertir `ṁ/ρ_n` avec cette densité donne ~1,25× le $Q$ du `.scn`
+/// Attention TRR154 : convertir `ṁ/ρ_n` avec cette densité donne ~1,50× le $Q$ du `.scn`
 /// GasLib-11 (ρ implicite TRR154 ≈ 1,02 kg/Nm³). Préférer
 /// [`rho_ref_calibrated_to_scn`] pour des BC volumiques alignées sur le scénario.
 pub fn standard_density_kg_per_nm3(composition: &GasComposition) -> f64 {
@@ -614,7 +614,7 @@ mod tests {
     ///
     /// Vérifie uniquement :
     /// 1. parse `.state` / `.bcd` + métadonnée `speedOfSound≈340`
-    /// 2. conversion `ṁ → Q_n` avec `ρ_n` GazFlow (écart ~1,25× vs scn documenté)
+    /// 2. conversion `ṁ → Q_n` avec `ρ_n` GazFlow (écart ~1,50× vs scn documenté)
     /// 3. éligibilité PDE après ancrage P entries TRR154
     /// 4. steady solvable (demandes **scn**, P entries TRR154) — pas de match P vs `.state`
     /// 5. un pas PDE sans explosion numérique
@@ -655,7 +655,7 @@ mod tests {
         let q_scn = scn.demands.get("exit01").copied().unwrap_or(0.0).abs();
         let m_trr = state.nodes["exit01"].massflow_kg_s.abs();
         let q_trr = massflow_to_nm3s(state.nodes["exit01"].massflow_kg_s, rho_n).abs();
-        // ρ implicite TRR154 si on imposait Q_scn : m/Q_scn ≈ 1.02 kg/Nm³ vs ρ_n G20 ≈ 0.69
+        // ρ implicite TRR154 si on imposait Q_scn : m/Q_scn ≈ 1.02 kg/Nm³ vs ρ_n G20 ≈ 0.68
         let rho_implied = m_trr / q_scn.max(1e-9);
         let ratio = q_trr / q_scn.max(1e-9);
         eprintln!(
@@ -664,7 +664,7 @@ mod tests {
         );
         assert!(
             (1.2..=1.8).contains(&ratio),
-            "expected ~1.25× offset GazFlow ρ_n vs TRR154/scn volumetric: ratio={ratio}"
+            "expected ~1.50× offset GazFlow ρ_n vs TRR154/scn volumetric: ratio={ratio}"
         );
 
         let mut demands = scn.demands.clone();
@@ -804,11 +804,16 @@ mod tests {
                 "{exit}: ρ_* must recover scn Q (rel={rel}): got {q}, scn {q_scn}"
             );
         }
-        // Contrôle négatif : ρ_n GazFlow gonfle les Q (~1,25×).
-        let q_naive = massflow_to_nm3s(state.nodes["exit01"].massflow_kg_s, rho_g20).abs();
+        // NIST AGA8 C++ GERG-2008, commit 3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce.
+        // back/oracles/nist-gerg/probe.cpp, entrée 101325 Pa, 288.15 K, méthane pur.
+        let rho_nist_g20 = 0.679_820_396_055_257_7;
+        let massflow = state.nodes["exit01"].massflow_kg_s;
+        let q_scn = scn.demands["exit01"].abs();
+        let ratio_expected = massflow.abs() / (rho_nist_g20 * q_scn);
+        let ratio_naive = massflow_to_nm3s(massflow, rho_g20).abs() / q_scn;
         assert!(
-            (1.15..=1.40).contains(&(q_naive / scn.demands["exit01"].abs())),
-            "naive ρ_n conversion should stay ~1.25× scn"
+            (ratio_naive / ratio_expected - 1.0).abs() < 1e-6,
+            "naive ρ_n conversion: ratio {ratio_naive} vs NIST-based {ratio_expected}"
         );
 
         let warm: HashMap<String, f64> = state
