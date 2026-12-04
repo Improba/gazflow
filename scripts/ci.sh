@@ -30,7 +30,7 @@ docker compose run --rm back cargo check --workspace --locked
 
 echo ""
 echo "--- [3/8] Rust : clippy ---"
-docker compose run --rm back cargo clippy --workspace --locked -- -D warnings
+docker compose run --rm back cargo clippy --workspace --locked --features gazflow-io/nlp-ipopt -- -D warnings
 
 echo ""
 echo "--- [4/8] Rust : cargo test ---"
@@ -38,7 +38,12 @@ docker compose run --rm back cargo test --workspace --locked
 
 echo ""
 echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"
-docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --workspace --locked --features gazflow-server/nlp-ipopt
+docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt
+docker compose run --rm --no-deps -T back sh -ec '
+  cargo build --locked -p gazflow-io --features nlp-ipopt --example nominated_study
+  python3 /app/scripts/validate-nominations.py
+'
+
 
 echo ""
 echo "--- [5/8] Frontend : npm install ---"

@@ -789,7 +789,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | L7b | implémenté et testé | | 2026-12-04 | [Couplage thermique des tranches](../science/model/05b-transient-thermal-coupling.md), travail de pression, reprise et calendrier de températures. Neuf essais thermiques transitoires et trente-deux régressions réussis dans Docker. |
 | L8a | essais stationnaires vérifiés localement, qualification en cours | [#18](https://github.com/Improba/gazflow/pull/18) | 2026-12-04 | [Mélange, références de comptage et nominations en énergie](../science/model/06-quality-energy.md). |
 | L8b | implémenté et testé | [#19](https://github.com/Improba/gazflow/pull/19) | 2026-12-04 | Tranches en coordonnée de masse, bilan molaire, EOS décalée, reprise et calendrier de recettes. Onze essais qualité et quinze régressions hydrauliques réussis dans Docker. |
-| L9 | à faire | | | |
-| L10 | à faire | | | |
+| L9 | en cours | [#14](https://github.com/Improba/gazflow/pull/14) | 2026-12-04 | NLP IPOPT, rejeu, capacité par sortie et indisponibilités contrôlés localement. [Nominations complètes et comparaison indépendante](../science/validation/nominations/) sur 11, 40, 135 et 582 nœuds. Vérification CI en cours. |
+| L10 | PR brouillon, acceptation locale | [#16](https://github.com/Improba/gazflow/pull/16) | 2026-12-04 | [Expérience jumelle, rang et efficacité](../science/model/09-calibration.md#validation) |
 | L11 | contrats en revue | [#12](https://github.com/Improba/gazflow/pull/12) | 2026-12-04 | OpenAPI et exemples validés en CI. |
 | L12 | à faire | | | |

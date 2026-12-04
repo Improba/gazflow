@@ -13,7 +13,9 @@ use crate::units::{Pressure, Temperature};
 
 use super::cv_valve::PortState;
 pub use super::friction::PipeFriction;
-use super::friction::{FrictionError, darcy_mass_weight, reynolds};
+use super::friction::{
+    FrictionError, darcy_mass_weight, darcy_mass_weight_with_roughness, reynolds,
+};
 
 // Standard acceleration of gravity, 3rd CGPM (1901), BIPM declaration.
 pub(crate) const STANDARD_GRAVITY_M_S2: f64 = 9.80665;
@@ -43,6 +45,8 @@ pub struct IsothermalGas<'a, E: Eos + ?Sized> {
     viscosity: ViscosityModel,
     constant_viscosity_pa_s: Option<f64>,
     pub(super) table: Option<(&'a GasTable, &'a [f64])>,
+    #[cfg(feature = "nlp-ipopt")]
+    calibrated_domain_only: bool,
 }
 
 impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
@@ -55,6 +59,8 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             viscosity: ViscosityModel::from_composition(composition),
             constant_viscosity_pa_s: None,
             table: None,
+            #[cfg(feature = "nlp-ipopt")]
+            calibrated_domain_only: false,
         }
     }
 
@@ -92,8 +98,44 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
         Ok(self)
     }
 
+    #[cfg(feature = "nlp-ipopt")]
+    pub(crate) fn calibrated_domain_only(mut self) -> Self {
+        self.calibrated_domain_only = true;
+        self
+    }
+
+    pub(super) fn check_calibrated_domain(
+        &self,
+        pressure: f64,
+        temperature: f64,
+    ) -> Result<(), ElementError> {
+        #[cfg(feature = "nlp-ipopt")]
+        if self.calibrated_domain_only
+            && let Some((table, _)) = self.table
+        {
+            use crate::gas::table::TemperatureGrid;
+            let specification = table.specification();
+            let [p_min, p_max] = specification.pressure.endpoints();
+            let valid_temperature = match specification.temperature {
+                TemperatureGrid::Isothermal(t) => (temperature - t.kelvin()).abs() <= 1e-8,
+                TemperatureGrid::Thermal(axis) => {
+                    let [min, max] = axis.endpoints();
+                    (min..=max).contains(&temperature)
+                }
+            };
+            if !(p_min..=p_max).contains(&pressure) || !valid_temperature {
+                return Err(ElementError::InvalidParameter(
+                    "trial outside the calibrated EOS interpolant",
+                ));
+            }
+        }
+        let _ = (pressure, temperature);
+        Ok(())
+    }
+
     pub(crate) fn density<R: Real>(&self, pressure: R) -> Result<(R, EosValues), ElementError> {
         let p = absolute_pressure(pressure.value())?;
+        self.check_calibrated_domain(p.pascals(), self.temperature.kelvin())?;
         if let Some((table, fractions)) = self.table {
             let point = table.evaluate(p, self.temperature, fractions)?;
             let rho = pressure.map_unary(
@@ -104,6 +146,21 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             return Ok((rho, point.values));
         }
         let state = self.eos.evaluate(p, self.temperature, self.composition)?;
+        if self
+            .eos
+            .specification()
+            .and_then(|spec| spec.ideal_parameters(self.composition))
+            .is_some()
+        {
+            return Ok((
+                pressure.map_unary(
+                    state.values.density_kg_m3,
+                    state.density_gradient.pressure,
+                    0.0,
+                ),
+                state.values,
+            ));
+        }
         let rho = pressure.try_map_unary_with_curvature(
             state.values.density_kg_m3,
             state.density_gradient.pressure,
@@ -157,6 +214,13 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
                     self.temperature,
                     fractions,
                 )?
+            } else if self
+                .eos
+                .specification()
+                .and_then(|spec| spec.ideal_parameters(self.composition))
+                .is_some()
+            {
+                [ratio, 0.0, 0.0]
             } else {
                 // The direct EOS exposes density and Z gradients but no caloric gradient.
                 // Differentiate the same EOS at fixed temperature and composition.
@@ -261,14 +325,41 @@ impl PipeCell {
             .residual_pa_squared)
     }
 
+    pub(crate) fn residual_with_parameters<R: Real, E: Eos + ?Sized>(
+        &self,
+        state: &[R; 3],
+        gas: &IsothermalGas<'_, E>,
+        roughness_m: R,
+        efficiency: R,
+    ) -> Result<R, ElementError> {
+        let [p_from, p_to, mass] = *state;
+        Ok(self
+            .momentum([p_from, p_to], mass, None, gas, Some((roughness_m, efficiency)))?
+            .residual_pa_squared)
+    }
+
     /// The stationary momentum terms, with either uniform flow or separate port flows.
     pub(crate) fn fitted_momentum<R: Real, E: Eos + ?Sized>(
+        &self,
+        pressures: [R; 2],
+        inlet: R,
+        outlet: Option<R>,
+        gas: &IsothermalGas<'_, E>,
+    ) -> Result<FittedMomentum<R>, ElementError> {
+        self.momentum(pressures, inlet, outlet, gas, None)
+    }
+
+    fn momentum<R: Real, E: Eos + ?Sized>(
         &self,
         [p_from, p_to]: [R; 2],
         inlet: R,
         outlet: Option<R>,
         gas: &IsothermalGas<'_, E>,
+        calibrated: Option<(R, R)>,
     ) -> Result<FittedMomentum<R>, ElementError> {
+        let (roughness, efficiency) = calibrated
+            .unwrap_or_else(|| (R::from_f64(self.roughness_m), R::from_f64(self.efficiency)));
+        Self::residual_efficiency(efficiency.value())?;
         let mean = self.property_pressure(&[p_from, p_to, inlet])?;
         let rho = gas.density_only(mean)?;
         let mu = gas.dynamic_viscosity(rho)?;
@@ -277,7 +368,7 @@ impl PipeCell {
         let effective_length_m = R::from_f64(self.length_m) * exprel(s);
         let area_m2 = cross_section(self.diameter_m);
         let friction_numerator = |mass: R| {
-            darcy_mass_weight(mass, self.diameter_m, self.roughness_m, mu, self.friction)
+            darcy_mass_weight_with_roughness(mass, self.diameter_m, roughness, mu, self.friction)
                 .map(|weight| chi * effective_length_m * weight * mass)
         };
         let mut numerator = friction_numerator(inlet)?;
@@ -287,8 +378,11 @@ impl PipeCell {
             }
             numerator = R::from_f64(0.5) * (numerator + friction_numerator(outlet)?);
         }
-        let friction =
-            numerator / R::from_f64(self.diameter_m * (area_m2 * self.efficiency).powi(2));
+        let denominator = calibrated.map_or_else(
+            || R::from_f64(self.diameter_m * (area_m2 * self.efficiency).powi(2)),
+            |_| R::from_f64(self.diameter_m) * (R::from_f64(area_m2) * efficiency).powi(2),
+        );
+        let friction = numerator / denominator;
         // Use the factored square difference and exp_m1 to preserve small pressure drops.
         let residual_pa_squared =
             (p_from - p_to) * (p_from + p_to) - s.exp_m1() * p_to.powi(2) - friction;
@@ -302,12 +396,21 @@ impl PipeCell {
         })
     }
 
+    fn residual_efficiency(efficiency: f64) -> Result<(), ElementError> {
+        if efficiency > 0.0 && efficiency <= 1.0 {
+            Ok(())
+        } else {
+            Err(ElementError::InvalidParameter("pipe efficiency"))
+        }
+    }
+
     /// Evaluates the same pipe and gas models for output diagnostics.
     pub fn diagnostics<E: Eos + ?Sized>(
         &self,
         state: &[f64; 3],
         gas: &IsothermalGas<'_, E>,
     ) -> Result<PipeDiagnostics, ElementError> {
+        Self::residual_efficiency(self.efficiency)?;
         let (mean_pressure_pa, density_kg_m3, viscosity_pa_s, values) =
             self.gas_state(state, gas)?;
         let mass = state[2];
@@ -360,9 +463,6 @@ impl PipeCell {
         validate_positive(self.diameter_m, "pipe diameter")?;
         if !self.elevation_change_m.is_finite() || self.elevation_change_m.abs() > self.length_m {
             return Err(ElementError::InvalidParameter("pipe elevation change"));
-        }
-        if !(0.0 < self.efficiency && self.efficiency <= 1.0) {
-            return Err(ElementError::InvalidParameter("pipe efficiency"));
         }
         validate_state(state)?;
         let [p_from, p_to, _] = *state;

@@ -110,21 +110,26 @@ pub enum EosSpecification {
 }
 
 impl EosSpecification {
-    pub(crate) fn ideal_isothermal_coefficient(
-        self,
-        temperature: Temperature,
-        composition: &Composition,
-    ) -> Option<f64> {
+    pub(crate) fn ideal_parameters(self, composition: &Composition) -> Option<(f64, f64)> {
         let Self::IdealGas {
+            cp_j_kg_k,
             specific_gas_constant_j_kg_k,
-            ..
         } = self
         else {
             return None;
         };
         let r = specific_gas_constant_j_kg_k
             .unwrap_or_else(|| UNIVERSAL_GAS_CONSTANT / composition.molar_mass_kg_mol());
-        Some(r * temperature.kelvin())
+        Some((cp_j_kg_k, r))
+    }
+
+    pub(crate) fn ideal_isothermal_coefficient(
+        self,
+        temperature: Temperature,
+        composition: &Composition,
+    ) -> Option<f64> {
+        self.ideal_parameters(composition)
+            .map(|(_, r)| r * temperature.kelvin())
     }
 
     pub fn model(self) -> crate::options::EosModel {

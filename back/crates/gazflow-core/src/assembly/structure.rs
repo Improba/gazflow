@@ -139,7 +139,15 @@ pub fn build(
     n: &Network,
     conditions: &SimulationConditions,
 ) -> Result<PassiveStructure, StructureError> {
-    build_for(n, conditions, false)
+    build_with_modes(n, conditions, false, false)
+}
+
+#[cfg(feature = "nlp-ipopt")]
+pub(crate) fn build_for_optimization(
+    network: &Network,
+    conditions: &SimulationConditions,
+) -> Result<PassiveStructure, StructureError> {
+    build_with_modes(network, conditions, true, false)
 }
 
 /// Retained pipe inventories supply pressure references through transient storage.
@@ -147,12 +155,13 @@ pub(crate) fn build_transient(
     n: &Network,
     conditions: &SimulationConditions,
 ) -> Result<PassiveStructure, StructureError> {
-    build_for(n, conditions, true)
+    build_with_modes(n, conditions, false, true)
 }
 
-fn build_for(
+fn build_with_modes(
     n: &Network,
     conditions: &SimulationConditions,
+    adjustable_controls: bool,
     transient: bool,
 ) -> Result<PassiveStructure, StructureError> {
     let c = with_forced_closures(conditions);
@@ -270,7 +279,8 @@ fn build_for(
         let id = &link.id;
         let command = c.stations.get(id);
         let suction = fixed_pressure_pa.get(&from_group).copied();
-        let below_suction = matches!(command, Some(StationControl::InService(service))
+        let below_suction = !adjustable_controls
+            && matches!(command, Some(StationControl::InService(service))
             if suction.is_some_and(|p| outlet_setpoint_below_suction(&service.setpoint, p)));
         let has_bypass = limits.internal_bypass_required == Some(true);
         let bypass =
@@ -330,7 +340,9 @@ fn build_for(
         tree,
         anchor,
     };
-    structure.check_free_parallel_sharing(n, &c)?;
+    if !adjustable_controls {
+        structure.check_free_parallel_sharing(n, &c)?;
+    }
     Ok(structure)
 }
 

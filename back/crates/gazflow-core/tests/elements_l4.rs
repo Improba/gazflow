@@ -28,6 +28,35 @@ fn pipe(friction: PipeFriction) -> PipeCell {
 }
 
 #[test]
+fn fitted_residual_checks_both_pipe_efficiency_bounds() {
+    use gazflow_core::elements::pipe::ElementError;
+
+    let composition = Composition::pure(Component::Methane);
+    let temperature = Temperature::from_kelvin(288.15).unwrap();
+    let ideal = IdealGas::new(2200.0).unwrap();
+    let gas = IsothermalGas::new(&ideal, &composition, temperature)
+        .with_constant_viscosity(1.1e-5)
+        .unwrap();
+    let law = pipe(PipeFriction::Constant(0.012));
+    let state = [6e6, 5e6, 40.0];
+    for efficiency in [-0.01, 0.0, 1.01, f64::NAN] {
+        let cell = PipeCell { efficiency, ..law };
+        assert!(
+            matches!(
+                cell.residual(&state, &gas),
+                Err(ElementError::InvalidParameter("pipe efficiency"))
+            ),
+            "efficiency={efficiency}"
+        );
+    }
+    let full_efficiency = PipeCell {
+        efficiency: 1.0,
+        ..law
+    };
+    assert!(full_efficiency.residual(&state, &gas).is_ok());
+}
+
+#[test]
 fn inclined_cells_reproduce_the_closed_form_at_every_refinement() {
     // SI Brochure §2.2, R = N_A*k_B; CGPM 1901, standard acceleration of gravity.
     let composition = Composition::pure(Component::Methane);

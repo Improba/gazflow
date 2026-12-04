@@ -83,8 +83,25 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         if !(p.is_finite() && p > 0. && t.is_finite() && t > 0.) {
             return Err(ElementError::InvalidParameter("station suction state"));
         }
+        self.check_calibrated_domain(p, t)?;
         if let Some((table, fractions)) = self.table {
             return Ok(table.station_properties(pressure, temperature, fractions)?);
+        }
+        if let Some((cp, r)) = self
+            .eos
+            .specification()
+            .and_then(|spec| spec.ideal_parameters(self.composition))
+        {
+            if !(cp > r && r > 0.0) {
+                return Err(ElementError::InvalidParameter(
+                    "calorically perfect gas properties",
+                ));
+            }
+            return Ok([
+                pressure / (R::from_f64(r) * temperature),
+                R::from_f64(cp / (cp - r)),
+                R::from_f64(cp) * temperature,
+            ]);
         }
         let state = at(p, t)?;
         let values = fields(state);

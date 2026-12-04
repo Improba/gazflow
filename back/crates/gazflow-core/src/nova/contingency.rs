@@ -1,0 +1,338 @@
+//! Single-component availability studies. Each evaluation owns the changed data.
+use super::{
+    capacity::Verdict,
+    proof::{PhysicalProof, ProofKind, prove},
+    verify::Nomination,
+};
+use crate::{
+    network::{Bounds, Element, Network, NodeKind, SimulationConditions, StationControl},
+    units::MassFlow,
+};
+use rayon::prelude::*;
+use serde::Serialize;
+use std::collections::BTreeSet;
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Outage {
+    Pipe { id: String },
+    Valve { id: String },
+    Regulator { id: String },
+    Station { id: String },
+    Machine { station_id: String, id: String },
+    Entry { id: String },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ControlMode {
+    FixedControls,
+    AdjustableControls,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(tag = "status", content = "evidence", rename_all = "snake_case")]
+pub enum Outcome {
+    Isolated(PhysicalProof),
+    Evaluated(Verdict),
+    Invalid(String),
+}
+
+#[derive(Debug, Serialize)]
+pub struct CaseResult {
+    pub outage: Outage,
+    pub mode: ControlMode,
+    pub outcome: Outcome,
+}
+
+pub fn catalogue(net: &Network) -> Vec<Outage> {
+    let mut cases = Vec::new();
+    for e in &net.elements {
+        let id = e.link().id.clone();
+        let kind = match e {
+            Element::Pipe { .. } | Element::ShortPipe { .. } => Outage::Pipe { id },
+            Element::Valve { .. } | Element::CheckValve { .. } | Element::CvValve { .. } => {
+                Outage::Valve { id }
+            }
+            Element::Regulator { .. } => Outage::Regulator { id },
+            Element::CompressorStation { equipment, .. } => {
+                if let Some(eq) = equipment {
+                    cases.extend(eq.compressors.iter().map(|m| Outage::Machine {
+                        station_id: id.clone(),
+                        id: m.id.clone(),
+                    }));
+                }
+                Outage::Station { id }
+            }
+            Element::Resistor { .. } => continue,
+        };
+        cases.push(kind);
+    }
+    cases.extend(
+        net.nodes
+            .iter()
+            .filter(|n| n.kind == NodeKind::Entry)
+            .map(|n| Outage::Entry { id: n.id.clone() }),
+    );
+    cases.sort();
+    cases
+}
+
+/// Edges that are physically unavailable are removed from the optimization network. This
+/// prevents a free valve, machine, or compressor command from restoring failed equipment.
+pub struct OutageStudy {
+    pub network: Network,
+    pub nomination: Nomination,
+    pub conditions: SimulationConditions,
+    /// When the original pressure boundary is lost the caller may explicitly designate a
+    /// substitute and its pressure. An unspecified replacement remains a visible diagnostic.
+    pub anchor_unavailable: bool,
+    unavailable_edges: BTreeSet<String>,
+}
+
+fn prepare(
+    network: &Network,
+    n: &Nomination,
+    c: &SimulationConditions,
+    outage: &Outage,
+) -> Result<OutageStudy, String> {
+    let mut net = network.clone();
+    let mut nomination = n.clone();
+    let mut conditions = c.clone();
+    let mut unavailable_edges = BTreeSet::new();
+    let mut anchor_unavailable = false;
+    match outage {
+        Outage::Entry { id } => {
+            if !net
+                .nodes
+                .iter()
+                .any(|node| node.id == *id && node.kind == NodeKind::Entry)
+            {
+                return Err(format!("unknown entry {id}"));
+            }
+            let zero = MassFlow::from_kg_per_second(0.).expect("zero mass flow");
+            if let Some(b) = nomination.boundaries.get_mut(id) {
+                b.injection_kg_s = Bounds {
+                    min: Some(zero),
+                    max: Some(zero),
+                };
+            }
+            anchor_unavailable = &nomination.anchor_id == id;
+            conditions.pressure_pa_abs.remove(id);
+            conditions.mass_injection_kg_s.remove(id);
+            let node = net
+                .nodes
+                .iter_mut()
+                .find(|node| node.id == *id)
+                .expect("known entry");
+            node.mass_flow_bounds_kg_s = Bounds {
+                min: Some(zero),
+                max: Some(zero),
+            };
+        }
+        Outage::Machine { station_id, id } => {
+            let Some(Element::CompressorStation {
+                equipment: Some(eq),
+                ..
+            }) = net.elements.iter_mut().find(|e| e.link().id == *station_id)
+            else {
+                return Err(format!("unknown or unspecified station {station_id}"));
+            };
+            if !eq.compressors.iter().any(|m| m.id == *id) {
+                return Err(format!("unknown machine {station_id}/{id}"));
+            }
+            eq.compressors.retain(|m| m.id != *id);
+            // A configuration is a declared allowable machine combination. Removing a unit
+            // does not implicitly authorize a new combination of its remaining machines.
+            eq.configurations.retain(|cfg| {
+                !cfg.stages
+                    .iter()
+                    .flat_map(|s| &s.parallel_units)
+                    .any(|unit| unit.compressor_id == *id)
+            });
+            if let Some(StationControl::InService(service)) = conditions.stations.get(station_id)
+                && !eq
+                    .configurations
+                    .iter()
+                    .any(|cfg| cfg.id == service.configuration_id)
+            {
+                conditions
+                    .stations
+                    .insert(station_id.clone(), StationControl::Stopped);
+            }
+        }
+        Outage::Pipe { id }
+        | Outage::Valve { id }
+        | Outage::Regulator { id }
+        | Outage::Station { id } => {
+            let index = net
+                .elements
+                .iter()
+                .position(|e| e.link().id == *id)
+                .ok_or_else(|| format!("unknown equipment {id}"))?;
+            let element = &net.elements[index];
+            let legal = matches!(
+                (outage, element),
+                (
+                    Outage::Pipe { .. },
+                    Element::Pipe { .. } | Element::ShortPipe { .. }
+                ) | (
+                    Outage::Valve { .. },
+                    Element::Valve { .. } | Element::CheckValve { .. } | Element::CvValve { .. }
+                ) | (Outage::Regulator { .. }, Element::Regulator { .. })
+                    | (Outage::Station { .. }, Element::CompressorStation { .. })
+            );
+            if !legal {
+                return Err(format!("outage kind differs from equipment {id}"));
+            }
+            unavailable_edges.insert(id.clone());
+            net.elements.remove(index);
+            conditions.closed_elements.remove(id);
+            conditions.regulation.remove(id);
+            conditions.stations.remove(id);
+            conditions.bypass_directions.remove(id);
+        }
+    }
+    Ok(OutageStudy {
+        network: net,
+        nomination,
+        conditions,
+        anchor_unavailable,
+        unavailable_edges,
+    })
+}
+
+/// The evaluator receives the control mode and an independent owned scenario for each outage.
+/// Rayon indexed iteration preserves the order of the requested cases.
+pub fn run(
+    network: &Network,
+    nomination: &Nomination,
+    conditions: &SimulationConditions,
+    requests: &[Outage],
+    mode: ControlMode,
+    mass_tolerance_kg_s: f64,
+    evaluate: impl Fn(ControlMode, OutageStudy) -> Verdict + Sync,
+) -> Vec<CaseResult> {
+    requests
+        .par_iter()
+        .map(|outage| {
+            let outcome = match prepare(network, nomination, conditions, outage) {
+                Err(e) => Outcome::Invalid(e),
+                Ok(study) => {
+                    let mut unavailable = study.unavailable_edges.clone();
+                    if mode == ControlMode::FixedControls {
+                        unavailable.extend(study.conditions.closed_elements.iter().cloned());
+                        unavailable.extend(
+                            study
+                                .conditions
+                                .stations
+                                .iter()
+                                .filter(|(_, c)| matches!(c, StationControl::Stopped))
+                                .map(|(id, _)| id.clone()),
+                        );
+                        unavailable.extend(
+                            study
+                                .conditions
+                                .regulation
+                                .iter()
+                                .filter(|(_, c)| {
+                                    matches!(
+                                        c,
+                                        crate::network::RegulationControl::ForcedClosed
+                                            | crate::network::RegulationControl::EffectiveCv {
+                                                cv: 0.
+                                            }
+                                    )
+                                })
+                                .map(|(id, _)| id.clone()),
+                        );
+                    }
+                    if let Some(proof) = prove(
+                        network,
+                        &study.nomination,
+                        &unavailable,
+                        mass_tolerance_kg_s,
+                    ) {
+                        if proof.kind() == ProofKind::DisconnectedExit {
+                            Outcome::Isolated(proof)
+                        } else {
+                            Outcome::Evaluated(Verdict::Infeasible(proof))
+                        }
+                    } else {
+                        Outcome::Evaluated(evaluate(mode, study))
+                    }
+                }
+            };
+            CaseResult {
+                outage: outage.clone(),
+                mode,
+                outcome,
+            }
+        })
+        .collect()
+}
+
+impl OutageStudy {
+    /// A replacement pressure reference is supplied by the study owner if the nominated
+    /// anchor fails. Its former injection is made free and checked against its nomination.
+    pub fn replace_unavailable_anchor(
+        &mut self,
+        id: &str,
+        pressure: crate::units::Pressure,
+    ) -> Result<(), String> {
+        if !self.anchor_unavailable
+            || !self.nomination.boundaries.contains_key(id)
+            || id == self.nomination.anchor_id
+            || !self
+                .network
+                .nodes
+                .iter()
+                .any(|n| n.id == id && n.kind != NodeKind::Interior)
+        {
+            return Err(format!("invalid replacement pressure boundary {id}"));
+        }
+        self.nomination.anchor_id = id.to_owned();
+        self.conditions.pressure_pa_abs.clear();
+        self.conditions.pressure_pa_abs.insert(id.into(), pressure);
+        self.conditions.mass_injection_kg_s.remove(id);
+        self.anchor_unavailable = false;
+        Ok(())
+    }
+
+    /// Fixed controls use the stationary simulator followed by the same independent bounds
+    /// verifier as an optimized point. Only a verified point can qualify the outage.
+    pub fn fixed_verdict(
+        &self,
+        config: &crate::steady::SteadyConfig<'_>,
+        stamp: crate::result::ModelStamp,
+        tolerance: super::verify::Tolerance,
+    ) -> Verdict {
+        use super::{
+            capacity::SearchFailure,
+            verify::{Reject, verify},
+        };
+        if self.anchor_unavailable {
+            return Verdict::NotFound(Box::new(SearchFailure::from_reason(
+                "pressure boundary unavailable; explicit replacement required",
+            )));
+        }
+        let result =
+            crate::steady::solve(&self.network, &self.conditions, config, None, stamp.clone())
+                .map_err(|e| Reject::Simulation(Box::new(e)))
+                .and_then(|state| {
+                    verify(
+                        &self.network,
+                        &self.nomination,
+                        &self.conditions,
+                        &crate::steady::WarmStart::from(state.values()),
+                        config,
+                        stamp,
+                        tolerance,
+                    )
+                });
+        match result {
+            Ok(witness) => Verdict::Feasible(Box::new(witness)),
+            Err(reject) => Verdict::NotFound(Box::new(SearchFailure::from_replay(reject))),
+        }
+    }
+}

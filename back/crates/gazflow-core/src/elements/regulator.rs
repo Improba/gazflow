@@ -135,6 +135,12 @@ pub struct Bypass {
     pub max_flow_kg_s: Option<f64>,
 }
 
+#[cfg(feature = "nlp-ipopt")]
+pub(crate) struct AdjustableDomain<R> {
+    pub physics: Vec<Constraint<R>>,
+    pub limits: Vec<(&'static str, R)>,
+}
+
 /// External command for the local regulator law.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RegulatorCommand {
@@ -425,6 +431,52 @@ impl Regulator {
             RegulatorCommand::ForcedBypass(_) => self.scales.pressure(p2 - p1),
             RegulatorCommand::ForcedClosed => self.scales.flow(q),
         })
+    }
+
+    /// Domain of an adjustable regulator in its declared service state.
+    #[cfg(feature = "nlp-ipopt")]
+    pub(crate) fn adjustable_domain<R: Real>(
+        &self,
+        state: &[R; 3],
+        terminal_loss_pa: R,
+    ) -> Result<AdjustableDomain<R>, ElementError> {
+        let RegulatorCommand::InService(service) = &self.command else {
+            return Ok(AdjustableDomain {
+                physics: self
+                    .constraints_with_open_loss(state, terminal_loss_pa)?
+                    .into_iter()
+                    .flatten()
+                    .collect(),
+                limits: Vec::new(),
+            });
+        };
+        validate_state(state)?;
+        let [p1, p2, mass] = *state;
+        let open_pressure = p1 - service.open_loss.pressure_loss(mass) - terminal_loss_pa;
+        let flow = self.scales.flow(mass);
+        let physics = vec![
+            Constraint::NonNegative(flow),
+            Constraint::NonNegative(self.scales.pressure(open_pressure - p2)),
+        ];
+        let margins = service.margins(state, self.scales, terminal_loss_pa)?;
+        let labels = [
+            "minimum inlet pressure",
+            "maximum outlet pressure",
+            "minimum pressure reduction",
+            "maximum pressure reduction",
+        ];
+        let mut limits: Vec<_> = labels
+            .into_iter()
+            .zip(margins.technical)
+            .filter_map(|(label, margin)| margin.map(|v| (label, v)))
+            .collect();
+        if let Some(maximum) = service.max_flow_kg_s {
+            limits.push((
+                "maximum commanded flow",
+                self.scales.flow(R::from_f64(maximum)) - flow,
+            ));
+        }
+        Ok(AdjustableDomain { physics, limits })
     }
 
     /// Returns dimensionless command and technical constraint rows on the same state.

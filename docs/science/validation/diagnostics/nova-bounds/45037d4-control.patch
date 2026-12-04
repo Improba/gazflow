@@ -1,0 +1,22 @@
+--- a/back/src/solver/newton.rs
++++ b/back/src/solver/newton.rs
+@@ -1951,6 +1951,19 @@
+         solver::solve_steady_state,
+     };
+ 
++
++    #[test]
++    fn audit_l9_station_control_is_an_independent_nlp_variable() {
++        let mut network=long_chain_network(2);
++        let edge=network.pipe_mut("P1").unwrap();
++        edge.kind=ConnectionKind::CompressorStation;
++        edge.compressor_ratio_max=Some(1.2);
++        let demands=HashMap::from([("N2".into(),-2.0)]);
++        let structure=super::pressure_nlp_structure(&network,&demands,crate::solver::GasComposition::pure_ch4()).unwrap();
++        eprintln!("C10 free pressures={:?} variables={} equalities={}",structure.free_node_ids,structure.var_lo.len(),structure.num_constraints);
++        assert!(structure.var_lo.len() > structure.free_node_ids.len(),"the decision vector contains only free pressures");
++    }
++
+     fn long_chain_network(pipe_count: usize) -> GasNetwork {
+         let mut net = GasNetwork::new();
+         for i in 0..=pipe_count {
