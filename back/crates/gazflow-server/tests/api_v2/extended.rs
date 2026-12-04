@@ -1,0 +1,299 @@
+use super::*;
+
+#[tokio::test]
+async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
+    use futures_util::StreamExt;
+    use tokio_tungstenite::{connect_async, tungstenite::Message};
+
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("atmosphere_pa_abs", b"101325"),
+            ("net", NETWORK.as_bytes()),
+        ],
+        StatusCode::OK,
+    )
+    .await;
+    let network = &imported["document"];
+    let mut request = json!({
+        "network_id": network["network_id"], "preset": "pure_ch4", "delivery": "batch",
+        "duration_s": 120,
+        "initial": {"method": "steady", "conditions": {"pressure_pa_abs": {"source": 5e6}}},
+        "boundary_profiles": {
+            "pressure_pa_abs": {"source": {"interpolation": "linear", "points": [
+                {"time_s": 0, "value": 5e6}, {"time_s": 120, "value": 5e6}
+            ]}},
+            "mass_injection_kg_s": {"sink": {"interpolation": "step", "points": [
+                {"time_s": 0, "value": 0}, {"time_s": 60, "value": 0}
+            ]}}
+        },
+        "output_times_s": [60, 120]
+    });
+    let batch = json_request(
+        &app,
+        "/simulate/transient",
+        "POST",
+        request.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(batch["status"], "converged", "{batch}");
+    assert_eq!(
+        batch["model_stamp"]["network_sha256"],
+        network["network_sha256"]
+    );
+    let steps = batch["accepted_steps"].as_array().unwrap();
+    for time in [60.0, 120.0] {
+        assert!(steps.iter().any(|step| step["time_s"] == time));
+    }
+    assert!(steps.iter().all(|step| {
+        step["pressure_pa_abs"]["sink"].as_f64().unwrap() > 0.0
+            && step["linepack_kg"].as_f64().unwrap() > 0.0
+    }));
+    save_http_example("transient-batch", &batch);
+
+    let mut abort = request.clone();
+    abort["duration_s"] = json!(120.001);
+    let interrupted =
+        json_request(&app, "/simulate/transient", "POST", abort, StatusCode::OK).await;
+    assert_eq!(interrupted["status"], "ill_posed", "{interrupted}");
+    assert_eq!(interrupted["accepted_steps"], batch["accepted_steps"]);
+    assert_ne!(
+        interrupted["model_stamp"]["boundaries_sha256"],
+        batch["model_stamp"]["boundaries_sha256"]
+    );
+
+    let mut bad = request.clone();
+    bad["boundary_profiles"]["pressure_pa_abs"]["source"]["points"][0]["time_s"] = json!(1);
+    json_request(
+        &app,
+        "/simulate/transient",
+        "POST",
+        bad,
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+
+    let mut supplied = request.clone();
+    supplied["initial"] = json!({
+        "method": "supplied", "pressure_pa_abs": {"source": 5e6, "sink": 5e6},
+        "pipe_profiles": {"pipe": [
+            {"position_m": 0, "pressure_pa_abs": 5e6, "mass_flow_kg_s": 0},
+            {"position_m": 1000, "pressure_pa_abs": 5e6, "mass_flow_kg_s": 0}
+        ]}
+    });
+    let supplied_run = json_request(
+        &app,
+        "/simulate/transient",
+        "POST",
+        supplied.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(supplied_run["status"], "converged", "{supplied_run}");
+    supplied["initial"]["pipe_profiles"]["pipe"][1]["position_m"] = json!(999);
+    json_request(
+        &app,
+        "/simulate/transient",
+        "POST",
+        supplied,
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server_app = app.clone();
+    let server = tokio::spawn(async move { axum::serve(listener, server_app).await.unwrap() });
+    request["delivery"] = json!("stream");
+    let ticket = json_request(
+        &app,
+        "/simulate/transient",
+        "POST",
+        request,
+        StatusCode::ACCEPTED,
+    )
+    .await;
+    save_http_example("transient-ticket", &ticket);
+    assert_eq!(ticket["model_stamp"], batch["model_stamp"]);
+    let path = ticket["stream_path"].as_str().unwrap();
+    let url = format!("ws://{address}{path}");
+    for _ in 0..2 {
+        let (mut socket, _) = connect_async(&url).await.unwrap();
+        for step in steps {
+            let frame = tokio::time::timeout(std::time::Duration::from_secs(5), socket.next())
+                .await
+                .unwrap();
+            let Message::Text(text) = frame.unwrap().unwrap() else {
+                panic!("expected accepted step")
+            };
+            let frame: Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(frame["status"], "step_accepted");
+            assert_eq!(frame["run_id"], ticket["run_id"]);
+            assert_eq!(frame["model_stamp"], batch["model_stamp"]);
+            assert_eq!(&frame["step"], step);
+            save_http_example("transient-frame", &frame);
+        }
+        let terminal = tokio::time::timeout(std::time::Duration::from_secs(5), socket.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        let Message::Text(text) = terminal else {
+            panic!("expected terminal frame")
+        };
+        let terminal: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(terminal["status"], "converged");
+        assert_eq!(terminal["last_accepted_time_s"], 120.0);
+        save_http_example("transient-terminal", &terminal);
+    }
+
+    let run_id = ticket["run_id"].as_str().unwrap();
+    let export = json_request(
+        &app,
+        &format!("/runs/{run_id}/export"),
+        "GET",
+        Value::Null,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(export["kind"], "transient");
+    assert_eq!(export["result"]["accepted_steps"], batch["accepted_steps"]);
+    let (status, _, csv) = send(
+        &app, &format!("/runs/{run_id}/export"), "GET", "application/json", "text/csv", "",
+    ).await;
+    assert_eq!(status, StatusCode::OK);
+    let mut csv = csv::Reader::from_reader(csv.as_ref());
+    let last = csv.records().map(|record| record.unwrap()).last().unwrap();
+    assert_eq!(last[0], *run_id);
+    assert_eq!(last[10], *"120.0");
+    save_http_example("transient-export", &export);
+    server.abort();
+}
+
+#[tokio::test]
+async fn calibration_recovers_synthetic_roughness_and_reports_rejected_measurements() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("atmosphere_pa_abs", b"101325"),
+            ("net", NETWORK.as_bytes()),
+        ],
+        StatusCode::OK,
+    )
+    .await;
+    let network = &imported["document"];
+    let mut fitting_input = json!({
+        "network_id": network["network_id"], "preset": "pure_ch4",
+        "parameters": [{"id": "test-section", "pipe_ids": ["pipe"], "quantity": "roughness_m",
+                        "lower": 1e-6, "upper": 0.002, "initial": 0.0007}],
+        "operating_points": [], "measurements": [],
+    });
+    for (time, flow) in [
+        ("2026-01-01T00:00:00Z", -15.0),
+        ("2026-01-01T01:00:00Z", -22.0),
+    ] {
+        let conditions =
+            json!({"pressure_pa_abs": {"source": 5e6}, "mass_injection_kg_s": {"sink": flow}});
+        let observed = json_request(
+            &app,
+            "/simulate/steady",
+            "POST",
+            json!({
+                "network_id": network["network_id"], "preset": "pure_ch4", "conditions": conditions,
+            }),
+            StatusCode::OK,
+        )
+        .await;
+        assert_eq!(observed["status"], "converged", "{observed}");
+        fitting_input["operating_points"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({
+                "time": time, "conditions": conditions
+            }));
+        fitting_input["measurements"].as_array_mut().unwrap().push(json!({
+            "time": time, "object_id": "sink", "quantity": "pressure", "unit": "Pa",
+            "pressure_basis": "absolute", "value": observed["values"]["pressure_pa_abs"]["sink"],
+            "standard_deviation": 1.0,
+        }));
+    }
+    fitting_input["measurements"].as_array_mut().unwrap().push(json!({
+        "time": "2026-01-01T00:00:00Z", "object_id": "inconnu", "quantity": "pressure", "unit": "Pa",
+        "pressure_basis": "absolute", "value": 5e6, "standard_deviation": 1.0,
+    }));
+    let fit = json_request(
+        &app,
+        "/calibrate",
+        "POST",
+        fitting_input.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(fit["status"], "completed", "{fit}");
+    assert_eq!(
+        fit["model_stamp"]["network_sha256"],
+        network["network_sha256"]
+    );
+    assert_eq!(fit["identifiability"], "identified");
+    assert_eq!(fit["estimates"][0]["object_id"], "test-section");
+    let measured = NETWORK
+        .split("roughness value=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .parse::<f64>()
+        .unwrap();
+    let estimate = fit["estimates"][0]["value"].as_f64().unwrap();
+    assert!((estimate - measured).abs() < 1e-9, "{fit}");
+    assert_eq!(fit["statistics"]["pressure"]["count"], 2);
+    assert_eq!(fit["statistics"]["flow"]["count"], 0);
+    assert_eq!(fit["statistics"]["flow"]["weighted_rmse"], Value::Null);
+    assert_eq!(fit["rejected_rows"][0]["index"], 2);
+    save_http_example("calibration", &fit);
+
+    fitting_input["measurements"] = json!([]);
+    let no_fit = json_request(&app, "/calibrate", "POST", fitting_input, StatusCode::OK).await;
+    assert_eq!(no_fit["status"], "ill_posed");
+    assert_ne!(
+        fit["model_stamp"]["boundaries_sha256"],
+        no_fit["model_stamp"]["boundaries_sha256"]
+    );
+
+    let run_id = fit["run_id"].as_str().unwrap();
+    let export = json_request(
+        &app,
+        &format!("/runs/{run_id}/export"),
+        "GET",
+        Value::Null,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(export["kind"], "calibration");
+    assert_eq!(export["result"], fit);
+    save_http_example("calibration-export", &export);
+}
+
+#[cfg(not(feature = "nlp-ipopt"))]
+#[tokio::test]
+async fn optional_ipopt_routes_respond_with_structured_errors() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    for route in [
+        "/nova/validate",
+        "/nova/capacity",
+        "/nova/compare",
+        "/studies/n-1",
+    ] {
+        let error = json_request(&app, route, "POST", json!({}), StatusCode::NOT_IMPLEMENTED).await;
+        assert_eq!(error["field"], "solver_options");
+    }
+}

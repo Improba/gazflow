@@ -70,6 +70,7 @@ pub(super) fn fingerprint(value: &impl Serialize) -> Result<Fingerprint> {
 #[derive(Clone)]
 pub(super) struct StoredNomination {
     pub nomination: Nomination,
+    #[cfg_attr(not(feature = "nlp-ipopt"), allow(dead_code))]
     pub densities: FlowDensities,
 }
 
@@ -135,6 +136,7 @@ const DEMO_NOMINATIONS: [(&str, &str); 2] = [
     ),
 ];
 
+#[cfg(feature = "nlp-ipopt")]
 pub(super) fn gaslib11_nomination_profile(network_id: &str, nomination_id: &str) -> bool {
     network_id == "GasLib-11"
         && (nomination_id == "GasLib_11_scenario"
@@ -157,6 +159,7 @@ impl Runtime {
         }))
     }
 
+    #[cfg(feature = "nlp-ipopt")]
     pub(super) fn nomination(
         &self,
         document: &NetworkDocument,

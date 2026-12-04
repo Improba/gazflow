@@ -43,9 +43,15 @@ The simulation panel and map show **Calcul non résolu** when a steady solve fai
 
 After a current NoVa verdict, **StudyNextSteps** proposes three equal-weight follow-ups: validate the other nomination, run N-1 on this one, or export the study dossier. The old NoVa stepper (Verdict → Causes → Capacity → Export) is not mounted.
 
-### Built-in demo (GasLib-11)
+### Typed studies v2
 
-**Démo nomination** (dashboard, map empty state, or study panels) loads **GasLib-11** and two Improba `.scn` fixtures imported into the session:
+**Démo nomination v2** from the dashboard opens **Études v2**. Select GasLib-11 and switch between **Nomination du jour** and **Nomination de pointe**. The result shows the search verdict and offers JSON and ZIP exports. A verified nomination links to its hydraulic replay, including equipment modes and compressor station margins. In **Stationnaire**, enter an absolute pressure at the reference node before starting the solve.
+
+**Outils → Transitoire v2** opens the live player. Set the initial absolute pressure and duration, and provide initial equipment commands or time-dependent boundary profiles for the chosen network. The player displays accepted steps, absolute pressures, linepack and the final diagnostic. The server archives the execution for later export. [V2 API and migration](docs/architecture/api-v2.md)
+
+### Historical map demo (GasLib-11)
+
+**Démo nomination** (map empty state or study panels) loads **GasLib-11** and two Improba `.scn` fixtures imported into the session:
 
 | Nomination | Entry/exit flows | `exit01` pressure bound | Result with `entry02` fixed at 60 bar via the API |
 | --- | --- | --- | --- |

@@ -429,6 +429,7 @@ async fn gaslib_service_reports_survive_the_http_contract() {
     }
 }
 
+#[cfg(feature = "nlp-ipopt")]
 #[tokio::test]
 async fn v2_catalogue_resolves_the_internal_gaslib_nomination_id() {
     let dir = gazflow_io::workspace::data_dir();
@@ -499,6 +500,7 @@ async fn v2_catalogue_resolves_the_internal_gaslib_nomination_id() {
     }
 }
 
+#[cfg(feature = "nlp-ipopt")]
 #[cfg(feature = "nlp-ipopt")]
 #[tokio::test]
 async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_outlets() {
@@ -722,3 +724,6 @@ async fn v2_archives_survive_reopening_the_sqlite_repository() {
     .await;
     assert_eq!(error["field"], "run_id");
 }
+
+#[path = "api_v2/extended.rs"]
+mod extended;

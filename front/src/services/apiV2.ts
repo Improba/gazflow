@@ -5,12 +5,27 @@ const client = axios.create({ baseURL: '/api/v2' });
 
 type Schema = components['schemas'];
 
+export type SteadyValues = Schema['SteadyValues'];
 export type SteadyRequest = Schema['SteadyRequest'];
 export type SteadyResponse = Schema['SteadyResponse'];
 export type NetworkDocument = Schema['NetworkDocument'];
 export type NetworkCatalog = Schema['NetworkCatalog'];
 export type NovaRequest = Schema['NovaRequest'];
 export type NovaResponse = Schema['NovaResponse'];
+export type TransientRequest = Schema['TransientRequest'];
+export type TransientStep = Schema['TransientStep'];
+export type TransientResponse = Schema['TransientResponse'];
+export type StreamTicket = Schema['StreamTicket'];
+export type StreamMessage = Schema['StreamMessage'];
+export type StreamTerminal = Extract<StreamMessage, { last_accepted_time_s: number | null }>;
+export type CalibrationRequest = Schema['CalibrationRequest'];
+export type CalibrationResponse = Schema['CalibrationResponse'];
+export type CapacityRequest = Schema['CapacityRequest'];
+export type CapacityResponse = Schema['CapacityResponse'];
+export type ComparisonRequest = Schema['ComparisonRequest'];
+export type ComparisonResponse = Schema['ComparisonResponse'];
+export type ContingencyRequest = Schema['ContingencyRequest'];
+export type ContingencyResponse = Schema['ContingencyResponse'];
 export type ImportReceipt = Schema['ImportReceipt'];
 export type SavedExport = Schema['ExportV2'] | Schema['LegacyExport'];
 export type SavedExportView = Schema['ExportV2'] | Schema['LegacyExportView'];
@@ -50,6 +65,36 @@ export const apiV2 = {
   },
   async simulateSteady(request: SteadyRequest, signal?: AbortSignal): Promise<SteadyResponse> {
     const { data } = await client.post<SteadyResponse>('/simulate/steady', request, { signal });
+    return data;
+  },
+  async simulateTransient(request: Omit<TransientRequest, 'delivery'>, signal?: AbortSignal): Promise<TransientResponse> {
+    const { data } = await client.post<TransientResponse>('/simulate/transient', { ...request, delivery: 'batch' }, { signal });
+    return data;
+  },
+  async startTransient(request: Omit<TransientRequest, 'delivery'>, signal?: AbortSignal): Promise<StreamTicket> {
+    const { data } = await client.post<StreamTicket>('/simulate/transient', { ...request, delivery: 'stream' }, { signal });
+    return data;
+  },
+  async calibrate(request: CalibrationRequest, signal?: AbortSignal): Promise<CalibrationResponse> {
+    const { data } = await client.post<CalibrationResponse>('/calibrate', request, { signal });
+    return data;
+  },
+  async estimateCapacity(request: CapacityRequest, signal?: AbortSignal): Promise<CapacityResponse> {
+    const { data } = await client.post<CapacityResponse>('/nova/capacity', request, { signal });
+    return data;
+  },
+  async compareNominations(request: ComparisonRequest, signal?: AbortSignal): Promise<ComparisonResponse> {
+    const { data } = await client.post<ComparisonResponse>('/nova/compare', request, { signal });
+    return data;
+  },
+  async simulateContingency(request: ContingencyRequest, signal?: AbortSignal): Promise<ContingencyResponse> {
+    const { data } = await client.post<ContingencyResponse>('/studies/n-1', request, { signal });
+    return data;
+  },
+  async readRun(runId: string, signal?: AbortSignal): Promise<Schema['ExportV2']> {
+    const { data } = await client.get<Schema['ExportV2']>(`/runs/${encodeURIComponent(runId)}/export`, {
+      headers: { Accept: exportMedia.json }, signal,
+    });
     return data;
   },
   async readNetwork(networkId: string, signal?: AbortSignal): Promise<NetworkDocument> {
@@ -93,3 +138,35 @@ export const apiV2 = {
     return data;
   },
 };
+
+
+export function connectTransient(
+  ticket: StreamTicket,
+  handle: (message: StreamMessage) => void,
+  disconnected: () => void,
+): WebSocket {
+  const url = new URL(ticket.stream_path, window.location.origin);
+  const expected = `/api/v2/runs/${encodeURIComponent(ticket.run_id)}/stream`;
+  if (url.origin !== window.location.origin || url.pathname !== expected || url.search || url.hash) {
+    throw new Error('Adresse inattendue pour le flux transitoire.');
+  }
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  const socket = new WebSocket(url);
+  let terminalReceived = false;
+  socket.onmessage = ({ data }: MessageEvent<string>) => {
+    try {
+      const message = JSON.parse(data) as StreamMessage;
+      if (message.run_id !== ticket.run_id || !['step_accepted', 'converged', 'not_converged', 'ill_posed'].includes(message.status)) {
+        throw new Error('Trame inattendue.');
+      }
+      terminalReceived = 'last_accepted_time_s' in message;
+      handle(message);
+    } catch {
+      socket.close();
+    }
+  };
+  socket.onclose = () => {
+    if (!terminalReceived) disconnected();
+  };
+  return socket;
+}

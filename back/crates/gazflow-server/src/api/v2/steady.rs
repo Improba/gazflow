@@ -151,6 +151,10 @@ impl SteadyResponse {
 
 impl Study {
     pub(super) fn new(input: StudyInput) -> Result<Self> {
+        Self::with_transient_options(input, false)
+    }
+
+    pub(super) fn with_transient_options(input: StudyInput, transient: bool) -> Result<Self> {
         match (
             input.preset,
             input.model_options,
@@ -184,7 +188,7 @@ impl Study {
                 for (field, enabled) in [
                     ("thermal", model.thermal),
                     ("quality", model.quality),
-                    ("convective_term", model.convective_term),
+                    ("convective_term", model.convective_term && !transient),
                 ] {
                     if enabled {
                         return Err(Problem::input(

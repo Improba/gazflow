@@ -583,6 +583,7 @@ export interface components {
             } | {
                 /** @constant */
                 method: "supplied";
+                conditions?: components["schemas"]["BoundaryData"];
                 pressure_pa_abs: components["schemas"]["PositiveMap"];
                 pipe_profiles: {
                     [key: string]: {
@@ -607,6 +608,7 @@ export interface components {
                 action: "open" | "close" | "regulate";
                 regulation?: components["schemas"]["RegulationControl"];
             }[];
+            /** @description Fins de pas imposées en plus des pas acceptés du solveur. L’état initial fourni reste distinct de la trajectoire intégrée. */
             output_times_s?: number[];
         } & (unknown | unknown);
         TransientStep: {
@@ -617,6 +619,11 @@ export interface components {
             inlet_normal_flow_m3_s: components["schemas"]["NumericMap"];
             outlet_normal_flow_m3_s: components["schemas"]["NumericMap"];
             linepack_kg: number;
+            linepack_balance_error_kg?: number;
+            element_modes?: components["schemas"]["SteadyValues"]["element_modes"];
+            compressor_stations?: {
+                [key: string]: components["schemas"]["StationReport"];
+            };
             temperature_k?: components["schemas"]["PositiveMap"];
             inlet_energy_flow_w?: components["schemas"]["NumericMap"];
             outlet_energy_flow_w?: components["schemas"]["NumericMap"];
@@ -842,6 +849,7 @@ export interface components {
                 islands: components["schemas"]["Id"][][];
                 adjustable_result?: components["schemas"]["NovaVerdict"];
                 fixed_result?: components["schemas"]["SteadyResponse"];
+                contract_check?: components["schemas"]["NovaVerdict"];
             }[];
         } & unknown;
         Measurement: {
@@ -860,6 +868,8 @@ export interface components {
             normal_reference?: components["schemas"]["ReferenceConditions"];
         } & (unknown & unknown & unknown & unknown);
         CalibrationParameter: {
+            /** @description Identifiant de groupe. Par défaut parameter-N avec le rang de la déclaration à partir de 1. */
+            id?: components["schemas"]["Id"];
             pipe_ids: components["schemas"]["Id"][];
             /** @enum {unknown} */
             quantity: "roughness_m" | "pipe_efficiency";
@@ -883,20 +893,28 @@ export interface components {
                 object_id: components["schemas"]["Id"];
                 quantity: components["schemas"]["Id"];
                 value: number;
-                confidence_interval?: number[];
+                pipe_ids?: components["schemas"]["Id"][];
+                /** @enum {unknown} */
+                active_bound?: "lower" | "upper" | null;
+                confidence_interval?: number[] | null;
             }[];
-            covariance?: number[][];
+            covariance?: number[][] | null;
             condition_number?: number | null;
             /** @enum {unknown} */
             identifiability?: "identified" | "rank_deficient" | "undetermined";
             statistics?: {
                 [key: string]: {
                     count: number;
-                    weighted_rmse: number;
+                    weighted_rmse: number | null;
+                    bias_si?: number | null;
+                    rmse_si?: number | null;
                 };
             };
             rejected_rows: {
+                /** @description Position dans measurements à partir de zéro. */
                 index: number;
+                object_id?: components["schemas"]["Id"];
+                time?: string | null;
                 reason: components["schemas"]["Id"];
             }[];
             reason?: components["schemas"]["Id"];
@@ -1351,6 +1369,15 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            /** @description Réseau ou préréglage inconnu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
         };
     };
     streamTransient: {
@@ -1422,6 +1449,15 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            /** @description Serveur compilé sans le solveur natif IPOPT. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
         };
     };
     estimateCapacity: {
@@ -1457,6 +1493,15 @@ export interface operations {
             };
             /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Serveur compilé sans le solveur natif IPOPT. */
+            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1506,6 +1551,15 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            /** @description Serveur compilé sans le solveur natif IPOPT. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
         };
     };
     runContingencies: {
@@ -1548,6 +1602,15 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            /** @description Serveur compilé sans le solveur natif IPOPT. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
         };
     };
     calibrateNetwork: {
@@ -1574,6 +1637,15 @@ export interface operations {
             };
             /** @description Options ou données invalides */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Réseau ou préréglage inconnu */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

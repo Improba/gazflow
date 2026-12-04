@@ -1,0 +1,212 @@
+use std::sync::{Arc, Mutex};
+
+use axum::{
+    Json,
+    extract::{
+        Path, State as RouteState,
+        ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade},
+    },
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use serde_json::{Value, json};
+use tokio::sync::{OwnedSemaphorePermit, watch};
+
+use super::{Job, Problem, Result, State, blocking};
+
+pub(in crate::api::v2) struct LiveRun {
+    frames: Mutex<Frames>,
+    progress: watch::Sender<()>,
+}
+
+#[derive(Default)]
+struct Frames {
+    messages: Vec<String>,
+    finished: bool,
+    failed: bool,
+}
+
+impl LiveRun {
+    fn new() -> Self {
+        Self {
+            frames: Mutex::default(),
+            progress: watch::channel(()).0,
+        }
+    }
+
+    fn send(&self, message: Value) {
+        self.frames
+            .lock()
+            .expect("stream buffer")
+            .messages
+            .push(message.to_string());
+        self.progress.send_replace(());
+    }
+
+    fn finish(&self, result: Result<Value>) {
+        {
+            let mut frames = self.frames.lock().expect("stream buffer");
+            match result {
+                Ok(result) => frames.messages.push(terminal_message(&result).to_string()),
+                Err(error) => {
+                    tracing::error!(?error, "échec de publication du transitoire");
+                    frames.failed = true;
+                }
+            }
+            frames.finished = true;
+        }
+        self.progress.send_replace(());
+    }
+
+    async fn relay(&self, mut socket: WebSocket) {
+        let mut progress = self.progress.subscribe();
+        let mut sent = 0;
+        loop {
+            let (pending, finished, failed) = {
+                let frames = self.frames.lock().expect("stream buffer");
+                (
+                    frames.messages[sent..].to_vec(),
+                    frames.finished,
+                    frames.failed,
+                )
+            };
+            for message in pending {
+                if socket.send(Message::Text(message.into())).await.is_err() {
+                    return;
+                }
+                sent += 1;
+            }
+            if finished {
+                close(&mut socket, failed).await;
+                return;
+            }
+            tokio::select! {
+                _ = progress.changed() => {}
+                received = socket.recv() => {
+                    match received {
+                        Some(Ok(Message::Close(_))) | Some(Err(_)) | None => return,
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub(super) fn launch(state: State, job: Job, permit: OwnedSemaphorePermit) -> Result<Response> {
+    let run_id = job.run_id.clone();
+    let mut ticket = job.header("accepted");
+    ticket["stream_path"] = json!(format!("/api/v2/runs/{run_id}/stream"));
+    let live = Arc::new(LiveRun::new());
+    state
+        .transient_streams
+        .write()
+        .map_err(Problem::internal)?
+        .insert(run_id.clone(), Arc::clone(&live));
+    tokio::spawn(async move {
+        let worker = Arc::clone(&live);
+        let publisher = Arc::clone(&state);
+        let result = blocking(move || {
+            let _permit = permit;
+            let result = job.integrate(|step| {
+                worker.send(accepted_message(job.header("step_accepted"), step))
+            })?;
+            job.publish(&publisher, result).map(|Json(value)| value)
+        })
+        .await;
+        live.finish(result);
+        if let Ok(mut active) = state.transient_streams.write() {
+            active.remove(&run_id);
+        }
+    });
+    Ok((StatusCode::ACCEPTED, Json(ticket)).into_response())
+}
+
+pub(in crate::api::v2) async fn open(
+    RouteState(state): RouteState<State>,
+    Path(run_id): Path<String>,
+    upgrade: WebSocketUpgrade,
+) -> Result<Response> {
+    let live = state
+        .transient_streams
+        .read()
+        .map_err(Problem::internal)?
+        .get(&run_id)
+        .cloned();
+    if let Some(live) = live {
+        return Ok(upgrade.on_upgrade(move |socket| async move { live.relay(socket).await }));
+    }
+    let archive = blocking(move || {
+        let record = state
+            .repository
+            .v2_run(&run_id)
+            .map_err(Problem::internal)?
+            .filter(|record| record.study_kind == "transient")
+            .ok_or_else(|| Problem::not_found("run_id", &run_id))?;
+        serde_json::from_str::<Value>(&record.result_json).map_err(Problem::internal)
+    })
+    .await?;
+    Ok(upgrade.on_upgrade(move |socket| replay(socket, archive)))
+}
+
+async fn replay(mut socket: WebSocket, archive: Value) {
+    if let Some(steps) = archive["accepted_steps"].as_array() {
+        let header = header_from_result(&archive, json!("step_accepted"));
+        for step in steps {
+            if socket
+                .send(Message::Text(
+                    accepted_message(header.clone(), step).to_string().into(),
+                ))
+                .await
+                .is_err()
+            {
+                return;
+            }
+        }
+    }
+    if socket
+        .send(Message::Text(terminal_message(&archive).to_string().into()))
+        .await
+        .is_ok()
+    {
+        close(&mut socket, false).await;
+    }
+}
+
+fn header_from_result(result: &Value, status: Value) -> Value {
+    json!({
+        "run_id": result["run_id"], "status": status,
+        "model_stamp": result["model_stamp"], "units": result["units"]
+    })
+}
+
+fn accepted_message(mut header: Value, step: &Value) -> Value {
+    header["step"] = step.clone();
+    header
+}
+
+fn terminal_message(result: &Value) -> Value {
+    let mut message = header_from_result(result, result["status"].clone());
+    message["last_accepted_time_s"] = result["accepted_steps"]
+        .as_array()
+        .and_then(|steps| steps.last())
+        .map_or(Value::Null, |step| step["time_s"].clone());
+    if let Some(reason) = result.get("reason") {
+        message["reason"] = reason.clone();
+    }
+    message
+}
+
+async fn close(socket: &mut WebSocket, failed: bool) {
+    let (code, reason) = if failed {
+        (1011, "échec de publication")
+    } else {
+        (1000, "")
+    };
+    let _ = socket
+        .send(Message::Close(Some(CloseFrame {
+            code,
+            reason: reason.into(),
+        })))
+        .await;
+}

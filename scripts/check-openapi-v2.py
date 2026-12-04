@@ -101,8 +101,10 @@ def main():
     check("NovaVerdict", "unverified feasible", {"verdict": "feasible"}, False)
     check("NovaVerdict", "search without witness", {"verdict": "not_found", "search_diagnostics": []}, True)
     check("Outage", "machine needs its station", {"kind": "machine", "id": "unit"}, False)
-    check("ContingencyRequest", "outage with frozen commands", study | {
-        "mode": "fixed_controls", "fixed_conditions": request["conditions"], "outages": [{"kind": "entry", "id": "source"}]}, True)
+    fixed = {key: value for key, value in study.items() if key != "search"} | {
+        "mode": "fixed_controls", "fixed_conditions": request["conditions"], "outages": [{"kind": "entry", "id": "source"}]}
+    check("ContingencyRequest", "outage with frozen commands", fixed, True)
+    check("ContingencyRequest", "search forbidden in fixed mode", fixed | {"search": study["search"]}, False)
     gauge = {"object_id":"source", "time":"2026-01-01T00:00:00Z", "quantity":"pressure",
              "value":1, "unit":"bar", "standard_deviation":0.1, "pressure_basis":"gauge"}
     check("Measurement", "gauge with local atmosphere", gauge | {"atmospheric_pressure_pa_abs": 101325}, True)
@@ -133,6 +135,13 @@ def main():
     check("ExportV2", "transient result required", exported | {"kind": "transient"}, False)
     if args.http_examples:
         for name, schema in {
+            "transient-batch": "TransientResponse",
+            "transient-ticket": "StreamTicket",
+            "transient-frame": "StreamMessage",
+            "transient-terminal": "StreamMessage",
+            "transient-export": "ExportV2",
+            "calibration": "CalibrationResponse",
+            "calibration-export": "ExportV2",
             "gaslib11-workproba": "NovaResponse",
             "nomination_jour": "NovaResponse",
             "nomination_pointe": "NovaResponse",

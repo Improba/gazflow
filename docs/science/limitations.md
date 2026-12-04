@@ -67,6 +67,9 @@ Les essais L5 portent sur le régime établi. Le démarrage mécanique et la ré
 
 ## 2.2 NoVa product path (UI / API)
 
+- **V2 typed study** uses 60 bar absolute at `entry01` as a search initialization for the GasLib-11 fixtures. The search pressure may move within the declared limits. A finite search without a verified replay receives `not_found`. A physical balance or isolation certificate is required for `infeasible`.
+- **V2 transient** starts from a stationary solution or a declared pipe history. The reader shows the accepted model states and final diagnostic. Pipe inventory stays within the modeled domain; schedule isolation by an explicit cut-off element.
+
 - **Solve with `scenario_id`** uses `resolve_simulation_demands`: nominal Q from the `.scn` plus partial client overrides merged before the WS solve. An explicit **`0` shut-off is kept** (`HashMap::insert`); it is not treated as “use scenario Q”.
 - **UI validation chain** (Tenue pression `/map` and Workspace): shared `demandOverrides` / `startValidation` / `applySinkReduction`. Re-validating the **same** nomination keeps the capacity table so Camille can save the reduced `.scn` after Reduce. Changing nomination or a full reset clears the table.
 - **Study-first chrome** (sept. 2026): `StudyContextBar` (network → nomination → holding), not a KPI / global status bar. After a current verdict, `StudyNextSteps` (other nomination, N-1, study dossier) at equal weight. The NoVa stepper component is not mounted.

@@ -1,6 +1,6 @@
 # API de calcul v2
 
-Le [contrat OpenAPI](../contracts/openapi-v2.yaml) décrit le calcul stationnaire avant l'implémentation du serveur. L'appel désigne le réseau par son identifiant et fournit une condition de pression absolue dans chaque composante hydraulique. Les soutirages sont négatifs en kg/s. Le préréglage nommé développe ses options dans la réponse. Un appel avec options explicites fournit le modèle de gaz et les paramètres du solveur. Les [exemples JSON](../contracts/v2/steady-examples.json) montrent une étude stationnaire sur une frontière à pression imposée. Les empreintes et l'identifiant d'exécution de cet exemple sont illustratifs.
+Le [contrat OpenAPI](../contracts/openapi-v2.yaml) décrit les études et les formats échangés avec le serveur. L'appel désigne le réseau par son identifiant et fournit une condition de pression absolue dans chaque composante hydraulique. Les soutirages sont négatifs en kg/s. Le préréglage nommé développe ses options dans la réponse. Un appel avec options explicites fournit le modèle de gaz et les paramètres du solveur. Les [exemples JSON](../contracts/v2/steady-examples.json) montrent une étude stationnaire sur une frontière à pression imposée. Les empreintes et l'identifiant d'exécution de cet exemple sont illustratifs.
 
 Une réponse de calcul contient le statut, l'identifiant d'exécution, les unités et l'estampille du modèle. La pression est absolue en Pa. Le débit volumique normal, en m³/s, se rapporte à la température et à la pression de `model_stamp.model_options.reference_conditions`. Quand le calcul converge, les débits massiques et volumiques sont publiés ensemble. Un calcul avec qualité fournit aussi la puissance transportée en W. Un échec numérique restitue ses résidus, et un problème de structure restitue ses identifiants. Le schéma distingue ces diagnostics des valeurs publiables.
 
@@ -17,7 +17,10 @@ docker run --rm -v "$PWD:/repo:ro" python:3.12-slim sh -ec \
 
 Une étude transitoire déclare la durée, les profils temporels aux frontières et l'origine de l'état initial. Pour un état fourni, le profil spatial d'une conduite contient la position, la pression absolue et le débit massique aux points du maillage. Une consigne de régulation est un événement daté. Les profils temporels déclarent leur interpolation et leurs instants en secondes. Le noyau vérifie les bornes, l'ordre des instants et leur compatibilité avec le réseau.
 
-En mode HTTP différé (`delivery: stream`), la réponse 202 fournit le chemin du WebSocket à ouvrir. Le serveur envoie chaque pas accepté puis un message terminal. Les entrées et sorties de conduite ont chacune leur débit massique et volumique normal. Quand une intégration échoue, la réponse batch conserve les pas acceptés et le motif d'échec. Quand elle échoue avant le premier pas, le message WebSocket terminal peut porter `last_accepted_time_s: null`.
+En mode HTTP différé (`delivery: stream`), la réponse 202 fournit le chemin du WebSocket à ouvrir. Le serveur envoie chaque pas accepté puis un message terminal. Après l’archivage, une nouvelle connexion rejoue les mêmes trames depuis SQLite. Les entrées et sorties de conduite ont chacune leur débit massique et volumique normal. Quand une intégration échoue, la réponse batch conserve les pas acceptés et le motif d’échec. En l’absence de pas accepté, le champ `last_accepted_time_s` du message terminal vaut `null`.
+
+Les profils sont maintenus ou interpolés linéairement entre points, avec le premier point à 0 s. Un saut et une rampe peuvent coïncider au même instant. Les événements ouvrent, ferment ou reconfigurent un organe ; pour isoler une conduite en conservant son stock, utiliser un organe de coupure distinct. `output_times_s` fixe les fins de pas supplémentaires demandées au solveur. Un instant trop proche d’un événement ou d’un autre pas peut être incompatible avec le minimum de pas admissible. L’estampille identifie la révision du réseau, l’état initial, le calendrier des frontières et la durée.
+
 
 ## Nominations, indisponibilités et calibration
 
@@ -25,8 +28,26 @@ Une nomination exprime les injections massiques signées sous forme de valeurs i
 
 Une indisponibilité de machine désigne la machine et sa station. En mode commandes figées, chaque cas renvoie le résultat stationnaire et les îles. En mode commandes réajustables, il renvoie le verdict de la recherche. La calibration précise les paramètres partagés par groupe de conduites et les bornes positives de leur transformation logarithmique. Chaque mesure indique l’unité et son incertitude. Une pression relative porte sa référence atmosphérique et un débit normal ses conditions de référence.
 
+Le rapport de `POST /api/v2/calibrate` contient les paramètres estimés et les statistiques de pression et de débit en unités SI, avec les écarts-types déclarés pour calculer les résidus pondérés. Les intervalles et la covariance sont absents au sens statistique quand ils valent `null`, par exemple lorsque le rang est déficient ou qu’un paramètre atteint une borne. `rejected_rows[].index` repère la mesure dans la liste soumise à partir de zéro. Les routes de recherche NoVa et d’indisponibilité sont disponibles avec la fonctionnalité serveur `nlp-ipopt`.
+
 ## Réseau et import
 
 `GET /api/v2/networks/{network_id}` renvoie les nœuds, les arêtes orientées, les équipements de station, les propriétés des sources et l’empreinte de cette révision. Une édition par `PUT` présente l’empreinte lue et la nouvelle topologie complète. Le serveur vérifie les identifiants, les références et les paramètres physiques avant de publier la révision. Une édition concurrente sur une ancienne empreinte reçoit le statut HTTP 409.
 
 Pour un import GasLib, le formulaire joint le fichier réseau et, lorsqu’ils sont disponibles, le catalogue de machines et la nomination. Le champ `atmosphere_pa_abs` définit le passage des pressions relatives aux pressions absolues. Pour la cartographie, les deux parties désignent les couches nœuds et arêtes. Un shapefile est livré avec ses fichiers associés dans une archive ZIP par couche. Le mapping JSON indique les colonnes, leurs unités, les valeurs par défaut et les systèmes de coordonnées. Le reçu identifie les valeurs effectivement appliquées et les nominations importées. La restitution des résultats d’étude est décrite dans le [contrat des exports](export-contract.md).
+
+
+## Migration depuis v1
+
+| Usage | API historique | API v2 |
+| --- | --- | --- |
+| Réseau | Réseau actif global | `network_id` dans chaque étude, et empreinte de révision en lecture et édition |
+| Pression | `pressure_bar` selon le point d’entrée historique | `conditions.pressure_pa_abs` en Pa absolus ; multiplier les bar absolus par 100 000 |
+| Débits de réseau | Débit de volume normal | Injections signées en kg/s ; les sorties ajoutent les m³/s aux références de l’estampille |
+| Conditions de calcul | Réglages de session, dont mode global des cartes compresseur | Préréglage ou options explicites et commandes propres à la requête ; les options sont restituées dans `model_stamp` |
+| Transitoire | `/api/simulate/transient` et réponses historiques | `/api/v2/simulate/transient`, instant en secondes, débits par port, stock en kg ; option `stream` |
+| Verdict de nomination | Résultat et codes historiques | `/api/v2/nova/validate`, `outcome.verdict` et `run_id` ; `replay_run_id` désigne la solution vérifiée si elle existe |
+| Calibration | Mesures et statistiques historiques | `/api/v2/calibrate`, horodatages RFC 3339, incertitude et métrologie par mesure, statistiques séparées |
+| Export | `/api/export/{simulation_id}?format=…` | `/api/v2/runs/{run_id}/export` avec négociation de représentation ; `/api/v2/exports/read` lit les archives existantes |
+
+Le basculement des consommateurs Workproba et de l’interface conditionne le retrait des routes historiques.

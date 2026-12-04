@@ -78,10 +78,13 @@ pub(super) async fn download(
         #[derive(Deserialize)]
         struct Header<'a> {
             status: &'a str,
+            #[serde(default, borrow)]
+            accepted_steps: Vec<&'a RawValue>,
         }
         let header: Header<'_> =
             serde_json::from_str(&run.result_json).map_err(Problem::internal)?;
-        let tabular = run.study_kind == "steady" && header.status == "converged";
+        let tabular = (run.study_kind == "steady" && header.status == "converged")
+            || (run.study_kind == "transient" && !header.accepted_steps.is_empty());
         // Keep the original decimal representation when reading a published result.
         let result = RawValue::from_string(run.result_json).map_err(Problem::internal)?;
         let available = if tabular {
@@ -179,10 +182,13 @@ fn negotiate(headers: &HeaderMap, available: &[&'static str]) -> Result<&'static
 #[derive(Deserialize)]
 struct TabularRun<'a> {
     run_id: &'a str,
+    status: &'a str,
     #[serde(borrow)]
     model_stamp: TabularStamp<'a>,
     #[serde(borrow)]
-    values: Measurements<'a>,
+    values: Option<Measurements<'a>>,
+    #[serde(default, borrow)]
+    accepted_steps: Vec<TransientMeasurements<'a>>,
 }
 
 #[derive(Deserialize)]
@@ -223,11 +229,46 @@ struct Measurements<'a> {
     net_injection_kg_s: BTreeMap<String, &'a RawValue>,
 }
 
+#[derive(Deserialize)]
+struct TransientMeasurements<'a> {
+    time_s: &'a RawValue,
+    linepack_kg: &'a RawValue,
+    linepack_balance_error_kg: Option<&'a RawValue>,
+    #[serde(borrow)]
+    pressure_pa_abs: BTreeMap<String, &'a RawValue>,
+    #[serde(borrow)]
+    inlet_mass_flow_kg_s: BTreeMap<String, &'a RawValue>,
+    #[serde(borrow)]
+    outlet_mass_flow_kg_s: BTreeMap<String, &'a RawValue>,
+    #[serde(borrow)]
+    inlet_normal_flow_m3_s: BTreeMap<String, &'a RawValue>,
+    #[serde(borrow)]
+    outlet_normal_flow_m3_s: BTreeMap<String, &'a RawValue>,
+    #[serde(default, borrow)]
+    temperature_k: BTreeMap<String, &'a RawValue>,
+    #[serde(default, borrow)]
+    inlet_energy_flow_w: BTreeMap<String, &'a RawValue>,
+    #[serde(default, borrow)]
+    outlet_energy_flow_w: BTreeMap<String, &'a RawValue>,
+}
+
+type CsvMeasurement<'a> = (&'a str, &'static str, &'a RawValue, &'static str, &'static str);
+
+fn measurements<'a>(
+    groups: impl IntoIterator<Item = (&'static str, &'a BTreeMap<String, &'a RawValue>, &'static str, &'static str)>,
+) -> Vec<CsvMeasurement<'a>> {
+    groups.into_iter().flat_map(|(quantity, map, unit, basis)| {
+        map.iter().map(move |(id, value)| (id.as_str(), quantity, *value, unit, basis))
+    }).collect()
+}
+
 fn csv(export: &Export<'_>) -> Result<Vec<u8>> {
     let TabularRun {
         run_id,
+        status,
         model_stamp: stamp,
         values,
+        accepted_steps,
     } = serde_json::from_str(export.result.get()).map_err(Problem::internal)?;
     let model: TabularModel<'_> =
         serde_json::from_str(stamp.model_options.get()).map_err(Problem::internal)?;
@@ -241,21 +282,8 @@ fn csv(export: &Export<'_>) -> Result<Vec<u8>> {
         stamp.model_options.get(),
         stamp.solver_options.get(),
         stamp.eos_evaluation,
-        "converged",
+        status,
     ];
-    let mut measurements = Vec::new();
-    for (quantity, map, unit, pressure_basis) in [
-        ("pressure_pa_abs", &values.pressure_pa_abs, "Pa", "absolute"),
-        ("mass_flow_kg_s", &values.mass_flow_kg_s, "kg/s", ""),
-        ("normal_flow_m3_s", &values.normal_flow_m3_s, "m3/s", ""),
-        ("net_injection_kg_s", &values.net_injection_kg_s, "kg/s", ""),
-    ] {
-        measurements.extend(
-            map.iter()
-                .map(|(id, value)| (id, quantity, value, unit, pressure_basis)),
-        );
-    }
-    measurements.sort_unstable_by_key(|&(id, quantity, ..)| (id, quantity));
     let mut output = csv::Writer::from_writer(Vec::new());
     output
         .write_record([
@@ -278,19 +306,48 @@ fn csv(export: &Export<'_>) -> Result<Vec<u8>> {
             "reference_temperature_k",
         ])
         .map_err(Problem::internal)?;
-    for (id, quantity, value, unit, pressure_basis) in measurements {
-        output
-            .write_record(prefix.into_iter().chain([
-                id,
-                "",
-                quantity,
-                value.get(),
-                unit,
-                pressure_basis,
-                reference.pressure_pa.get(),
-                reference.temperature_k.get(),
-            ]))
-            .map_err(Problem::internal)?;
+    let mut write = |time_s: &str, mut rows: Vec<CsvMeasurement<'_>>| -> Result<()> {
+        rows.sort_unstable_by_key(|&(id, quantity, ..)| (id, quantity));
+        for (id, quantity, value, unit, pressure_basis) in rows {
+            output
+                .write_record(prefix.into_iter().chain([
+                    id,
+                    time_s,
+                    quantity,
+                    value.get(),
+                    unit,
+                    pressure_basis,
+                    reference.pressure_pa.get(),
+                    reference.temperature_k.get(),
+                ]))
+                .map_err(Problem::internal)?;
+        }
+        Ok(())
+    };
+    if let Some(values) = values {
+        write("", measurements([
+            ("pressure_pa_abs", &values.pressure_pa_abs, "Pa", "absolute"),
+            ("mass_flow_kg_s", &values.mass_flow_kg_s, "kg/s", ""),
+            ("normal_flow_m3_s", &values.normal_flow_m3_s, "m3/s", ""),
+            ("net_injection_kg_s", &values.net_injection_kg_s, "kg/s", ""),
+        ]))?;
+    }
+    for step in &accepted_steps {
+        let mut rows = measurements([
+            ("pressure_pa_abs", &step.pressure_pa_abs, "Pa", "absolute"),
+            ("inlet_mass_flow_kg_s", &step.inlet_mass_flow_kg_s, "kg/s", ""),
+            ("outlet_mass_flow_kg_s", &step.outlet_mass_flow_kg_s, "kg/s", ""),
+            ("inlet_normal_flow_m3_s", &step.inlet_normal_flow_m3_s, "m3/s", ""),
+            ("outlet_normal_flow_m3_s", &step.outlet_normal_flow_m3_s, "m3/s", ""),
+            ("temperature_k", &step.temperature_k, "K", ""),
+            ("inlet_energy_flow_w", &step.inlet_energy_flow_w, "W", ""),
+            ("outlet_energy_flow_w", &step.outlet_energy_flow_w, "W", ""),
+        ]);
+        rows.push((export.network_id, "linepack_kg", step.linepack_kg, "kg", ""));
+        if let Some(error) = step.linepack_balance_error_kg {
+            rows.push((export.network_id, "linepack_balance_error_kg", error, "kg", ""));
+        }
+        write(step.time_s.get(), rows)?;
     }
     output.into_inner().map_err(Problem::internal)
 }

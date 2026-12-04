@@ -48,13 +48,11 @@
         <div v-if="message" class="text-body2">{{ message }}</div>
         <div class="text-caption">Calcul {{ result.run_id }} · {{ result.model_stamp.eos_evaluation }}</div>
       </q-card-section>
-      <q-card-section v-if="steadyRows.length">
-        <q-markup-table flat bordered dense dark>
-          <thead><tr><th class="text-left">Nœud</th><th class="text-right">Pression (bar abs)</th></tr></thead>
-          <tbody><tr v-for="row in steadyRows" :key="row.id">
-            <td>{{ row.id }}</td><td class="text-right">{{ formatPressure(row.pressure) }}</td>
-          </tr></tbody>
-        </q-markup-table>
+      <q-card-section v-if="steady">
+        <HydraulicResultsV2
+          :pressure="steady.values.pressure_pa_abs" :temperature="steady.values.temperature_k"
+          :energy="steady.values.energy_flow_w" :modes="steady.values.element_modes"
+          :stations="steady.values.compressor_stations" />
       </q-card-section>
       <q-card-section v-if="diagnostics.length">
         <ul class="q-my-none">
@@ -72,6 +70,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
 import {
   apiV2, type ExportFormat, type NetworkCatalog, type NetworkDocument, type NovaResponse, type SteadyResponse,
 } from 'src/services/apiV2';
@@ -95,6 +94,7 @@ const pressureBar = ref<number>(60);
 const preset = ref('gaz_h');
 const multiplier = ref<number>(1);
 const result = ref<NovaResponse | SteadyResponse>();
+const replay = ref<SteadyResponse>();
 const error = ref('');
 const busy = ref(false);
 const loadingCatalog = ref(false);
@@ -123,7 +123,10 @@ const canRun = computed(() => {
 });
 
 const nova = computed(() => result.value && 'outcome' in result.value ? result.value.outcome : undefined);
-const steady = computed(() => result.value?.status === 'converged' ? result.value : undefined);
+const steady = computed(() => {
+  const values = replay.value ?? result.value;
+  return values?.status === 'converged' && 'values' in values ? values : undefined;
+});
 const replayId = computed(() => nova.value?.verdict === 'feasible' ? nova.value.replay_run_id : undefined);
 const diagnostics = computed(() => nova.value?.verdict === 'not_found' ? nova.value.search_diagnostics : []);
 const resultLabel = computed(() => {
@@ -143,18 +146,11 @@ const message = computed(() => {
   if (result.value && 'reason' in result.value) return result.value.reason;
   return undefined;
 });
-const steadyRows = computed(() => Object.entries(steady.value?.values.pressure_pa_abs ?? {})
-  .map(([id, pressure]) => ({ id, pressure })));
-const numberFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
-
-function formatPressure(value: number): string {
-  return numberFormat.format(value / 1e5);
-}
-
 async function selectNetwork(id: string) {
   const selection = ++selectionRequest;
   network.value = undefined;
   result.value = undefined;
+  replay.value = undefined;
   pressureNode.value = undefined;
   error.value = '';
   nominationId.value = nominationIds.value.find(item => item === 'nomination_pointe') ?? nominationIds.value[0];
@@ -171,6 +167,7 @@ async function runStudy() {
   busy.value = true;
   error.value = '';
   result.value = undefined;
+  replay.value = undefined;
   try {
     if (studyKind.value === 'steady' && pressureNode.value) {
       result.value = await apiV2.simulateSteady({
@@ -193,6 +190,10 @@ async function runStudy() {
         },
         search,
       });
+      if (result.value.outcome.verdict === 'feasible') {
+        const archive = await apiV2.readRun(result.value.outcome.replay_run_id);
+        if (archive.kind === 'steady') replay.value = archive.result;
+      }
     }
   } catch (failure) {
     error.value = formatApiError(failure);

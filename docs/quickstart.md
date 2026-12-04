@@ -48,13 +48,14 @@ Open **Outils → Études v2**. Select GasLib-11 and one of the two demo nominat
 
 For a prescribed network condition, select **Stationnaire**, choose a reference node and enter its absolute pressure. The solver publishes pressures only after convergence. The API accepts signed mass injections and explicit equipment commands for studies that require them. [OpenAPI v2](contracts/openapi-v2.yaml)
 
-## 5) Optional — transient simulation
+## 5) Transient simulation v2
 
-1. Open **Transitoire** (`/transient`) from the **Outils** menu.
-2. Choose **PDE** for parabolic pressure diffusion on supported trees and cycles. The GasLib-11 smoke configuration uses `dt_s=60`, **adaptive dt** and `picard_relax=0.25` for longer runs.
-3. Set duration and time step, then run. Use the player to inspect pressures, flows, and `flows_in` / `flows_out` per step.
+1. Open **Outils → Transitoire v2** and choose the network and the initial absolute pressure reference.
+2. Enter the duration in seconds. Use **Conditions initiales et profils** to supply initial commands and boundary profiles when needed.
+3. Start the study. Browse accepted steps with the slider. The final status identifies a completed or interrupted integration. The JSON archive keeps the accepted states even if a later step fails.
 
-Transient results are not included in the steady-state ZIP export v1.
+**Transitoire historique** remains available from **Outils** for existing study sessions.
+
 
 ## Stop
 

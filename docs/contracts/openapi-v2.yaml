@@ -56,6 +56,10 @@ paths:
           description: Profil, état initial ou options invalides
           content:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '404':
+          description: Réseau ou préréglage inconnu
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /runs/{run_id}/stream:
     get:
       operationId: streamTransient
@@ -101,6 +105,10 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
+        '501':
+          description: Serveur compilé sans le solveur natif IPOPT.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /nova/capacity:
     post:
       operationId: estimateCapacity
@@ -129,6 +137,10 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
+        '501':
+          description: Serveur compilé sans le solveur natif IPOPT.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /nova/compare:
     post:
       operationId: compareNominations
@@ -157,6 +169,10 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
+        '501':
+          description: Serveur compilé sans le solveur natif IPOPT.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /studies/n-1:
     post:
       operationId: runContingencies
@@ -185,6 +201,10 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
+        '501':
+          description: Serveur compilé sans le solveur natif IPOPT.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /calibrate:
     post:
       operationId: calibrateNetwork
@@ -208,6 +228,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau ou préréglage inconnu
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /networks:
     get:
       operationId: listNetworks
@@ -835,6 +859,7 @@ components:
               required: [method, pressure_pa_abs, pipe_profiles]
               properties:
                 method: {const: supplied}
+                conditions: {$ref: '#/components/schemas/BoundaryData'}
                 pressure_pa_abs: {$ref: '#/components/schemas/PositiveMap'}
                 pipe_profiles:
                   type: object
@@ -870,6 +895,7 @@ components:
         output_times_s:
           type: array
           uniqueItems: true
+          description: Fins de pas imposées en plus des pas acceptés du solveur. L’état initial fourni reste distinct de la trajectoire intégrée.
           items: {type: number, minimum: 0}
     TransientStep:
       type: object
@@ -882,6 +908,11 @@ components:
         inlet_normal_flow_m3_s: {$ref: '#/components/schemas/NumericMap'}
         outlet_normal_flow_m3_s: {$ref: '#/components/schemas/NumericMap'}
         linepack_kg: {type: number, minimum: 0}
+        linepack_balance_error_kg: {type: number}
+        element_modes: {$ref: '#/components/schemas/SteadyValues/properties/element_modes'}
+        compressor_stations:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/StationReport'}
         temperature_k: {$ref: '#/components/schemas/PositiveMap'}
         inlet_energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
         outlet_energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
@@ -1530,6 +1561,9 @@ components:
     CalibrationParameter:
       type: object
       properties:
+        id:
+          $ref: '#/components/schemas/Id'
+          description: Identifiant de groupe. Par défaut parameter-N avec le rang de la déclaration à partir de 1.
         pipe_ids: {type: array, minItems: 1, uniqueItems: true, items: {$ref: '#/components/schemas/Id'}}
         quantity:
           enum:
@@ -1599,8 +1633,13 @@ components:
                   $ref: '#/components/schemas/Id'
                 value:
                   type: number
-                confidence_interval:
+                pipe_ids:
                   type: array
+                  items: {$ref: '#/components/schemas/Id'}
+                active_bound:
+                  enum: [lower, upper, null]
+                confidence_interval:
+                  type: [array, 'null']
                   items:
                     type: number
                   minItems: 2
@@ -1610,7 +1649,7 @@ components:
               - quantity
               - value
           covariance:
-            type: array
+            type: [array, 'null']
             items:
               type: array
               items:
@@ -1634,8 +1673,10 @@ components:
                   type: integer
                   minimum: 0
                 weighted_rmse:
-                  type: number
+                  type: [number, 'null']
                   minimum: 0
+                bias_si: {type: [number, 'null']}
+                rmse_si: {type: [number, 'null'], minimum: 0}
               required:
               - count
               - weighted_rmse
@@ -1647,6 +1688,9 @@ components:
                 index:
                   type: integer
                   minimum: 0
+                  description: Position dans measurements à partir de zéro.
+                object_id: {$ref: '#/components/schemas/Id'}
+                time: {type: [string, 'null']}
                 reason:
                   $ref: '#/components/schemas/Id'
               required:

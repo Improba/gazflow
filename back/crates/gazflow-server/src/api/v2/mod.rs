@@ -18,9 +18,12 @@ use serde::Serialize;
 use tokio::sync::Semaphore;
 
 mod archive;
+mod calibration;
 mod network;
+#[cfg(feature = "nlp-ipopt")]
 mod nova;
 mod steady;
+mod transient;
 
 use crate::store::{ScenarioRepo, V2RunRecord};
 use archive::Run;
@@ -34,6 +37,8 @@ struct Runtime {
     simulation_slots: Arc<Semaphore>,
     catalog: RwLock<Catalog>,
     repository: ScenarioRepo,
+    transient_streams: RwLock<HashMap<String, Arc<transient::stream::LiveRun>>>,
+    #[cfg(feature = "nlp-ipopt")]
     gerg_tables:
         std::sync::Mutex<gazflow_core::gas::table::GasTableCache<gazflow_core::gas::eos::Gerg2008>>,
 }
@@ -58,17 +63,31 @@ pub(super) fn router(
         simulation_slots,
         catalog: RwLock::new(Catalog::default()),
         repository,
+        transient_streams: RwLock::default(),
+        #[cfg(feature = "nlp-ipopt")]
         gerg_tables: std::sync::Mutex::new(gazflow_core::gas::table::GasTableCache::new(
             gazflow_core::gas::eos::Gerg2008,
         )),
     });
-    Router::new()
+    let router = Router::new()
         .route("/networks", get(network::list))
         .route("/simulate/steady", post(steady::simulate))
+        .route("/simulate/transient", post(transient::simulate))
+        .route("/runs/{run_id}/stream", get(transient::stream::open))
+        .route("/calibrate", post(calibration::run));
+    #[cfg(feature = "nlp-ipopt")]
+    let router = router
         .route("/nova/validate", post(nova::validate))
         .route("/nova/capacity", post(nova::estimate_capacity))
         .route("/nova/compare", post(nova::compare))
-        .route("/studies/n-1", post(nova::outages::run))
+        .route("/studies/n-1", post(nova::outages::run));
+    #[cfg(not(feature = "nlp-ipopt"))]
+    let router = router
+        .route("/nova/validate", post(ipopt_unavailable))
+        .route("/nova/capacity", post(ipopt_unavailable))
+        .route("/nova/compare", post(ipopt_unavailable))
+        .route("/studies/n-1", post(ipopt_unavailable));
+    router
         .route(
             "/networks/{network_id}",
             get(network::read).put(network::replace),
@@ -80,6 +99,15 @@ pub(super) fn router(
         .route("/runs/{run_id}/export", get(archive::download))
         .route("/exports/read", post(archive::read))
         .with_state(runtime)
+}
+
+#[cfg(not(feature = "nlp-ipopt"))]
+async fn ipopt_unavailable() -> Problem {
+    Problem::new(
+        StatusCode::NOT_IMPLEMENTED,
+        "solver_options",
+        "cette route exige un serveur compilé avec nlp-ipopt",
+    )
 }
 
 impl Runtime {

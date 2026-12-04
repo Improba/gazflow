@@ -40,6 +40,20 @@ pub fn simulate(
     duration_s: f64,
     stamp: ModelStamp,
 ) -> Result<TransientSeries, SolveError> {
+    simulate_observed(network, schedule, config, initial, duration_s, stamp, |_| {})
+}
+
+/// Integrates the schedule and visits each accepted sample before attempting its successor.
+/// The observer retains any published samples even if a later step fails.
+pub fn simulate_observed(
+    network: &Network,
+    schedule: &BoundarySchedule,
+    config: &TransientConfig<'_>,
+    initial: &TransientState,
+    duration_s: f64,
+    stamp: ModelStamp,
+    mut observe: impl FnMut(&TimedSample),
+) -> Result<TransientSeries, SolveError> {
     if !duration_s.is_finite() || duration_s <= 0.0 {
         return Err(ill_posed(&stamp, "invalid series duration in s", vec![]));
     }
@@ -170,12 +184,14 @@ pub fn simulate(
                     if !controls.adaptive && !restart {
                         proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
                     }
-                    samples.push(TimedSample {
+                    let sample = TimedSample {
                         time_s: end,
                         integrator: method,
                         normalized_error: error,
                         values: *values,
-                    });
+                    };
+                    observe(&sample);
+                    samples.push(sample);
                     last_seconds = Some(seconds);
                     time = end;
                     break;
