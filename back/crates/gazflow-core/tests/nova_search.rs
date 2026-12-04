@@ -19,6 +19,17 @@ use gazflow_core::{
 use serde_json::json;
 use std::collections::BTreeMap;
 
+fn fixed_rate(rate: f64) -> NominatedBoundary {
+    let flow = Some(MassFlow::from_kg_per_second(rate).unwrap());
+    NominatedBoundary {
+        injection_kg_s: Bounds {
+            min: flow,
+            max: flow,
+        },
+        pressure_pa_abs: Default::default(),
+    }
+}
+
 #[test]
 fn either_designated_terminal_replays_the_same_imposed_physical_point() {
     let network: Network = serde_json::from_value(json!({
@@ -29,13 +40,6 @@ fn either_designated_terminal_replays_the_same_imposed_physical_point() {
     let eos = IdealGas::new(2200.).unwrap();
     let mix = Composition::pure(Component::Methane);
     let config = SteadyConfig::new(&eos, &mix, Temperature::from_kelvin(288.).unwrap());
-    let bound = |rate| {
-        let v = Some(MassFlow::from_kg_per_second(rate).unwrap());
-        NominatedBoundary {
-            injection_kg_s: Bounds { min: v, max: v },
-            pressure_pa_abs: Default::default(),
-        }
-    };
     let alternatives = BTreeMap::new();
     let options = StudyOptions {
         hydraulic: &config,
@@ -55,7 +59,7 @@ fn either_designated_terminal_replays_the_same_imposed_physical_point() {
     for (anchor, initial_pressure, other, flow) in [("s", 5e6, "d", -2.), ("d", 4.8e6, "s", 2.)] {
         let nomination = Nomination {
             anchor_id: anchor.into(),
-            boundaries: [("s".into(), bound(2.)), ("d".into(), bound(-2.))].into(),
+            boundaries: [("s".into(), fixed_rate(2.)), ("d".into(), fixed_rate(-2.))].into(),
         };
         let mut defaults = SimulationConditions::default();
         defaults.pressure_pa_abs.insert(
@@ -82,4 +86,79 @@ fn either_designated_terminal_replays_the_same_imposed_physical_point() {
         }
         previous = Some(delivered.pressure_pa_abs);
     }
+}
+
+#[test]
+fn adjustable_synthetic_cases_replay_the_same_points_in_one_or_four_workers() {
+    use gazflow_core::nova::contingency::{self, ControlMode, Outage, Outcome};
+    let pipe = |id, length| {
+        json!({"id":id,"kind":"pipe","from":"s","to":"d",
+        "length_m":length,"diameter_m":0.5,"roughness_m":1e-5})
+    };
+    let network: Network = serde_json::from_value(json!({
+        "nodes":[{"id":"s","kind":"entry","elevation_m":0,"pressure_bounds_pa_abs":{"min":5e6,"max":5e6}},
+                 {"id":"d","kind":"exit","elevation_m":0,"pressure_bounds_pa_abs":{"min":3e6,"max":6e6}}],
+        "edges":[pipe("left",10000),pipe("right",12000)]
+    })).unwrap();
+    let nomination = Nomination {
+        anchor_id: "s".into(),
+        boundaries: [("s".into(), fixed_rate(2.)), ("d".into(), fixed_rate(-2.))].into(),
+    };
+    let initial: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"s":5e6},"mass_injection_kg_s":{"d":-2.}
+    }))
+    .unwrap();
+    let failures = ["left", "right"].map(|id| Outage::Pipe { id: id.into() });
+    let evaluate = |workers| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(workers)
+            .build()
+            .unwrap()
+            .install(|| {
+                contingency::run(
+                    &network,
+                    &nomination,
+                    &initial,
+                    &failures,
+                    ControlMode::AdjustableControls,
+                    1e-8,
+                    |_, case| {
+                        let gas = IdealGas::new(2200.).unwrap();
+                        let mix = Composition::pure(Component::Methane);
+                        let hydraulic =
+                            SteadyConfig::new(&gas, &mix, Temperature::from_kelvin(288.).unwrap());
+                        let alternatives = BTreeMap::new();
+                        let options = StudyOptions {
+                            hydraulic: &hydraulic,
+                            model: ModelOptions {
+                                eos: EosModel::IdealGas,
+                                ..Default::default()
+                            },
+                            solver: Default::default(),
+                            optimizer: NlpOptions {
+                                starts: 1,
+                                ..Default::default()
+                            },
+                            alternatives: &alternatives,
+                            configuration_budget: 1,
+                        };
+                        let solved =
+                            search(&case.network, &case.nomination, &case.conditions, &options)
+                                .unwrap();
+                        assert!(solved.phase_two_solver_status.is_some());
+                        solved.outcome
+                    },
+                )
+            })
+    };
+    let sequential = evaluate(1);
+    assert!(
+        sequential
+            .iter()
+            .all(|case| matches!(case.outcome, Outcome::Evaluated(Verdict::Feasible(_))))
+    );
+    assert_eq!(
+        serde_json::to_value(sequential).unwrap(),
+        serde_json::to_value(evaluate(4)).unwrap()
+    );
 }
