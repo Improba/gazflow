@@ -11,15 +11,15 @@ use super::{
     TemperatureGrid,
 };
 
-const PRESSURE_MIN: f64 = 1e5;
-const PRESSURE_MAX: f64 = 25e6;
-const PRESSURE_CELLS: usize = 120;
+pub(super) const PRESSURE_MIN: f64 = 1e5;
+pub(super) const PRESSURE_MAX: f64 = 25e6;
+pub(super) const PRESSURE_CELLS: usize = 120;
 const CANONICAL_CELLS: usize = 64;
 const REFINED_CELLS: usize = 96;
-const PRESSURE_SCALE: f64 = PRESSURE_CELLS as f64 / (PRESSURE_MAX - PRESSURE_MIN);
-const PRESSURE_CONTROLS: usize = PRESSURE_CELLS + 3;
+pub(super) const PRESSURE_SCALE: f64 = PRESSURE_CELLS as f64 / (PRESSURE_MAX - PRESSURE_MIN);
+pub(super) const PRESSURE_CONTROLS: usize = PRESSURE_CELLS + 3;
 const SUPPORT: usize = 4;
-const FIELDS: usize = 8;
+pub(super) const FIELDS: usize = 8;
 
 #[derive(Debug)]
 pub(super) struct LocalSimplex {
@@ -66,11 +66,7 @@ impl LocalSimplex {
         spec: &TableSpec,
         temperature: Temperature,
     ) -> Result<(Self, LocalTableValidation), TableError> {
-        let fraction_axis = if spec.sources == Self::reference_sources() {
-            FractionAxis::Uniform
-        } else {
-            FractionAxis::RefinedEdges
-        };
+        let fraction_axis = FractionAxis::for_sources(&spec.sources);
         let local = Self {
             controls: build::controls(&spec.sources, temperature, fraction_axis)?,
             binary: spec.sources.len() == 2,
@@ -78,6 +74,14 @@ impl LocalSimplex {
         };
         let report = validation::check(&local, &spec.sources, temperature)?;
         Ok((local, report))
+    }
+
+    pub(super) fn fit_isothermal_slice(
+        sources: &[Composition],
+        temperature: Temperature,
+        axis: FractionAxis,
+    ) -> Result<[Vec<f64>; FIELDS], TableError> {
+        build::controls(sources, temperature, axis)
     }
 
     pub(super) fn fraction_cells(&self) -> usize {
@@ -293,24 +297,40 @@ fn grid_derivatives<const CELLS: usize>(x: f64) -> [f64; 3] {
 
 /// A symmetric map from physical fractions to the normalized spline coordinate.
 #[derive(Clone, Copy, Debug)]
-enum FractionAxis {
+pub(super) enum FractionAxis {
     Uniform,
     RefinedEdges,
 }
 
 impl FractionAxis {
+    pub(super) fn for_sources(sources: &[Composition]) -> Self {
+        if sources == LocalSimplex::reference_sources() {
+            Self::Uniform
+        } else {
+            Self::RefinedEdges
+        }
+    }
+
+    // Derivatives in units of spline cells per physical fraction.
+    pub(super) fn grid_coordinates(self, fraction: f64) -> [f64; 3] {
+        match self {
+            Self::Uniform => grid_derivatives::<CANONICAL_CELLS>(fraction),
+            Self::RefinedEdges => grid_derivatives::<REFINED_CELLS>(fraction),
+        }
+    }
+
     fn refined(fraction: f64) -> f64 {
         fraction + fraction * (1.0 - fraction) * (1.0 - 2.0 * fraction)
     }
 
-    fn cells(self) -> usize {
+    pub(super) fn cells(self) -> usize {
         match self {
             Self::Uniform => CANONICAL_CELLS,
             Self::RefinedEdges => REFINED_CELLS,
         }
     }
 
-    fn physical(self, coordinate: f64) -> f64 {
+    pub(super) fn physical(self, coordinate: f64) -> f64 {
         if matches!(self, Self::Uniform) || coordinate == 0.0 || coordinate == 1.0 {
             return coordinate;
         }
