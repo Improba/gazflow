@@ -52,7 +52,8 @@ pub struct PortState<R> {
     pub cp_over_cv: R,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum CvMode {
     Closed,
     EqualPressure,

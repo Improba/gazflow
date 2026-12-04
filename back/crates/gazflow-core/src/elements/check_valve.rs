@@ -7,7 +7,8 @@ use super::complementarity::{NcpMethod, Region, Scales, finite, region, validate
 use super::pipe::{ElementError, validate_state};
 
 /// Mode read from the two complementary margins of an ideal check valve.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum CheckValveMode {
     /// A positive flow at equal pressures.
     Passing,

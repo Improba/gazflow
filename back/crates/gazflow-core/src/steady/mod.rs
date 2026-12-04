@@ -158,6 +158,7 @@ pub struct TableClosure {
 /// Results by original network identifier. Positive mass flow follows edge orientation.
 #[derive(Clone, Debug, Serialize)]
 pub struct SteadyResult {
+    pub element_modes: BTreeMap<String, crate::elements::active::ActiveMode>,
     pub closure: SteadyClosure,
     pub pressure_pa_abs: BTreeMap<String, f64>,
     pub mass_flow_kg_s: BTreeMap<String, f64>,
@@ -247,8 +248,14 @@ fn solve_impl(
         .map_err(|reason| ill_posed(reason.into(), vec![]))?;
     let structure = structure::build(network, conditions)
         .map_err(|error| ill_posed(error.to_string(), error.objects()))?;
-    let system = System::prepare(network, &structure, config, stamp.model_options())
-        .map_err(|error| ill_posed(error.reason, error.objects))?;
+    let system = System::prepare(
+        network,
+        &structure,
+        config,
+        stamp.model_options(),
+        conditions,
+    )
+    .map_err(|error| ill_posed(error.reason, error.objects))?;
     let (state, report) =
         newton::solve(&system, warm_start, stamp.solver_options()).map_err(|failure| {
             SolveError::NotConverged {
