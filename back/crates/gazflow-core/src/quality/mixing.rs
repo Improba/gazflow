@@ -189,8 +189,7 @@ pub(super) fn mix(
         if !reached[i] {
             if incoming[i] != 0.0 || outgoing[i] != 0.0 {
                 return Err(format!(
-                    "{}: flowing gas has no upstream composition reference",
-                    node
+                    "{node}: flowing gas has no upstream composition reference"
                 ));
             }
             // This idle node transports no constituents. Retain the declared

@@ -89,6 +89,17 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 | Piston nominal | Cylindrée, vitesse, couple et taux, enregistrement GasLib-582 | Quatre cas, dont dérivées et limites dont la convention reste ouverte. [Piston](../model/piston-gaslib.md) |
 | Entraînements et carburant | Mesures du moteur gaz GasLib-582 et 16 points de turbine GasLib-4197 | Écart maximal de puissance de 0,865 kW sur la turbine. Essais électriques synthétiques et contrôle d'import à neuf coefficients. [Entraînements](../model/04a-drives.md) |
 
+## Transport transitoire de constituants L8b
+
+| Cas | Niveau | Référence | Tolérance et contrôle |
+|---|---|---|---|
+| Front dans deux conduites en série | V1 | À débit uniforme de 2 kg/s, les inventaires de 4 et 6 kg donnent des temps de vol de 2 et 3 s. | Composition pure de chaque côté du front jusqu’à l’arrivée à 5 s, largeur de front nulle, 10⁻¹⁰ pour les bilans. |
+| Inversion et soutirages simultanés | V1 | Intégrale des débits de port et quantités de matière des tranches pures. | 2 kg d’H₂ restitués après inversion. Deux soutirages partagent la dernière tranche sans la doubler, bilans à 10⁻¹⁰. |
+| Jonction maillée et combustible interne ou externe | V1 | Entrées équimolaires CH₄/H₂, recirculation instantanée et partages massiques prescrits. | 50 % molaire d’H₂ en livraison, moles soutirées par les stations et résidus constituants à 10⁻¹⁰. |
+| Fusion et reprise | T2 | Somme des quantités de matière avant fusion et journal d’état sérialisé. | Masse et moles conservées, reprise valide à topologie identique, états invalides refusés. |
+
+[Essais du transport de constituants](../../../back/crates/gazflow-core/tests/transient_transport.rs) · [Essais du couplage hydraulique](../../../back/crates/gazflow-core/tests/transient_quality_coupling.rs)
+
 ## Comparaisons des cas neutres
 
 Chaque fiche relie la donnée d'entrée, la sortie indépendante et la commande de régénération. V1 désigne une solution analytique, V2 une propriété de gaz, V3 vérifie le schéma numérique par la théorie (solution manufacturée, conservation, ordre de convergence ou propagation d’une onde). V4 compare le calcul à un second logiciel ou aux courbes d’un benchmark publié. Avant la comparaison, vérifier que les lois de frottement, l'équation d'état, les conditions de référence, l'orientation et les unités sont identiques. Une observation calculée avec une autre fermeture doit faire l'objet d'un recoupement distinct.
