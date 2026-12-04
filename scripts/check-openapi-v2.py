@@ -51,7 +51,27 @@ def main():
         ("missing thermal result", with_model(thermal=True), False),
     ]:
         check("SteadyResponse", name, body, valid)
-    print(f"OpenAPI {spec['openapi']} valid, steady request and response contracts checked")
+    transient = {
+        "network_id": request["network_id"], "preset": "isothermal-ground", "duration_s": 60,
+        "initial": {"method": "steady", "conditions": request["conditions"]},
+        "boundary_profiles": {}, "delivery": "stream",
+    }
+    check("TransientRequest", "steady initial state", transient, True)
+    check("TransientRequest", "event missing its new setpoint", transient | {
+        "events": [{"time_s": 20, "element_id": "r", "action": "regulate"}]}, False)
+    step = {"time_s": 0, "pressure_pa_abs": {"source": 1e5}, "linepack_kg": 1,
+            "inlet_mass_flow_kg_s": {}, "outlet_mass_flow_kg_s": {},
+            "inlet_normal_flow_m3_s": {}, "outlet_normal_flow_m3_s": {}}
+    header = common | {"status": "step_accepted"}
+    check("StreamMessage", "accepted step", header | {"step": step}, True)
+    check("StreamMessage", "partial step", header | {"step": {"time_s": 1}}, False)
+    check("StreamMessage", "failed before any step", common | {
+        "status": "ill_posed", "last_accepted_time_s": None, "reason": "invalid initial state"}, True)
+    check("TransientResponse", "aborted after one step", common | {
+        "status": "not_converged", "accepted_steps": [step], "reason": "step rejected"}, True)
+    check("TransientResponse", "energy missing in stored steps", common | {
+        "status": "converged", "model_stamp": quality["model_stamp"], "accepted_steps": [step]}, False)
+    print(f"OpenAPI {spec['openapi']} valid, steady, transient and stream contracts checked")
 
 
 if __name__ == "__main__":

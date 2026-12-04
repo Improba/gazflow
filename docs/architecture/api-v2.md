@@ -12,3 +12,9 @@ Le contrôle Docker vérifie la structure OpenAPI et les exemples des deux côt�
 docker run --rm -v "$PWD:/repo:ro" python:3.12-slim sh -ec \
   'pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2 && python /repo/scripts/check-openapi-v2.py'
 ```
+
+## Transitoire HTTP et WebSocket
+
+Une étude transitoire déclare la durée, les profils temporels aux frontières et l'origine de l'état initial. Pour un état fourni, le profil spatial d'une conduite contient la position, la pression absolue et le débit massique aux points du maillage. Une consigne de régulation est un événement daté. Les profils temporels déclarent leur interpolation et leurs instants en secondes. Le noyau vérifie les bornes, l'ordre des instants et leur compatibilité avec le réseau.
+
+En mode HTTP différé (`delivery: stream`), la réponse 202 fournit le chemin du WebSocket à ouvrir. Le serveur envoie chaque pas accepté puis un message terminal. Les entrées et sorties de conduite ont chacune leur débit massique et volumique normal. Quand une intégration échoue, la réponse batch conserve les pas acceptés et le motif d'échec. Quand elle échoue avant le premier pas, le message WebSocket terminal peut porter `last_accepted_time_s: null`.

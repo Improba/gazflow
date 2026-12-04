@@ -2,7 +2,7 @@ openapi: 3.1.1
 info:
   title: GazFlow
   version: 2.0.0-draft
-  description: Contrat du calcul stationnaire. Les requêtes désignent explicitement le réseau, les conditions et le modèle.
+  description: Contrat des études stationnaires et transitoires. Les requêtes désignent explicitement le réseau, les conditions et le modèle.
 servers:
   - url: /api/v2
 paths:
@@ -35,6 +35,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InputError'
+  /simulate/transient:
+    post:
+      operationId: simulateTransient
+      summary: Intégrer le réseau en temps ou démarrer une exécution suivie par WebSocket
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/TransientRequest'}}
+      responses:
+        '200':
+          description: Trajectoire et statut final
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/TransientResponse'}}
+        '202':
+          description: Exécution créée pour le mode de livraison stream
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StreamTicket'}}
+        '400':
+          description: Profil, état initial ou options invalides
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /runs/{run_id}/stream:
+    get:
+      operationId: streamTransient
+      summary: Suivre les sorties du calcul transitoire
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      x-websocket-message-schema: {$ref: '#/components/schemas/StreamMessage'}
+      responses:
+        '101':
+          description: Connexion WebSocket établie, une suite de pas acceptés puis un message terminal.
+        '404':
+          description: Exécution inconnue
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
 components:
   schemas:
     Positive:
@@ -278,3 +316,167 @@ components:
         field: {type: string}
         reason: {type: string}
         object: {type: string}
+    TimeSeries:
+      type: object
+      additionalProperties: false
+      required: [interpolation, points]
+      properties:
+        interpolation: {enum: [step, linear]}
+        points:
+          type: array
+          minItems: 1
+          description: Instants en secondes depuis le début de la simulation, strictement croissants.
+          items:
+            type: object
+            required: [time_s, value]
+            additionalProperties: false
+            properties:
+              time_s: {type: number, minimum: 0}
+              value: {type: number}
+    TransientRequest:
+      type: object
+      additionalProperties: false
+      required: [network_id, initial, duration_s, delivery, boundary_profiles]
+      oneOf:
+        - required: [preset]
+        - required: [model_options, solver_options, closure]
+      dependentRequired:
+        model_options: [solver_options]
+        solver_options: [model_options]
+      properties:
+        network_id: {$ref: '#/components/schemas/Id'}
+        duration_s: {$ref: '#/components/schemas/Positive'}
+        delivery: {enum: [batch, stream]}
+        preset: {$ref: '#/components/schemas/Id'}
+        model_options: {$ref: '#/components/schemas/ModelOptions'}
+        solver_options: {$ref: '#/components/schemas/SolverOptions'}
+        closure: {$ref: '#/components/schemas/IsothermalInput'}
+        initial:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [method, conditions]
+              properties:
+                method: {const: steady}
+                conditions: {$ref: '#/components/schemas/Boundaries'}
+            - type: object
+              additionalProperties: false
+              required: [method, pressure_pa_abs, pipe_profiles]
+              properties:
+                method: {const: supplied}
+                pressure_pa_abs: {$ref: '#/components/schemas/PositiveMap'}
+                pipe_profiles:
+                  type: object
+                  additionalProperties:
+                    type: array
+                    minItems: 2
+                    items:
+                      type: object
+                      required: [position_m, pressure_pa_abs, mass_flow_kg_s]
+                      properties:
+                        position_m: {type: number, minimum: 0}
+                        pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+                        mass_flow_kg_s: {type: number}
+        boundary_profiles:
+          type: object
+          additionalProperties: false
+          properties:
+            pressure_pa_abs: {type: object, additionalProperties: {$ref: '#/components/schemas/TimeSeries'}}
+            mass_injection_kg_s: {type: object, additionalProperties: {$ref: '#/components/schemas/TimeSeries'}}
+        events:
+          type: array
+          items:
+            type: object
+            required: [time_s, element_id, action]
+            properties:
+              time_s: {type: number, minimum: 0}
+              element_id: {$ref: '#/components/schemas/Id'}
+              action: {enum: [open, close, regulate]}
+              regulation: {$ref: '#/components/schemas/RegulationControl'}
+            if: {properties: {action: {const: regulate}}}
+            then: {required: [regulation]}
+            else: {not: {required: [regulation]}}
+        output_times_s:
+          type: array
+          uniqueItems: true
+          items: {type: number, minimum: 0}
+    TransientStep:
+      type: object
+      required: [time_s, pressure_pa_abs, inlet_mass_flow_kg_s, outlet_mass_flow_kg_s, inlet_normal_flow_m3_s, outlet_normal_flow_m3_s, linepack_kg]
+      properties:
+        time_s: {type: number, minimum: 0}
+        pressure_pa_abs: {$ref: '#/components/schemas/PositiveMap'}
+        inlet_mass_flow_kg_s: {$ref: '#/components/schemas/NumericMap'}
+        outlet_mass_flow_kg_s: {$ref: '#/components/schemas/NumericMap'}
+        inlet_normal_flow_m3_s: {$ref: '#/components/schemas/NumericMap'}
+        outlet_normal_flow_m3_s: {$ref: '#/components/schemas/NumericMap'}
+        linepack_kg: {type: number, minimum: 0}
+        temperature_k: {$ref: '#/components/schemas/PositiveMap'}
+        inlet_energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
+        outlet_energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
+    RunHeader:
+      type: object
+      required: [run_id, status, model_stamp, units]
+      properties:
+        run_id: {$ref: '#/components/schemas/Id'}
+        status: {type: string}
+        model_stamp: {$ref: '#/components/schemas/ModelStamp'}
+        units: {$ref: '#/components/schemas/Units'}
+    StreamTicket:
+      allOf:
+        - {$ref: '#/components/schemas/RunHeader'}
+        - type: object
+          required: [stream_path]
+          properties: {status: {const: accepted}, stream_path: {type: string, format: uri-reference}}
+    TransientResponse:
+      allOf:
+        - {$ref: '#/components/schemas/RunHeader'}
+        - type: object
+          required: [accepted_steps]
+          properties:
+            status: {enum: [converged, not_converged, ill_posed]}
+            accepted_steps: {type: array, items: {$ref: '#/components/schemas/TransientStep'}}
+            failed_time_s: {type: number, minimum: 0}
+            reason: {type: string}
+          if: {properties: {status: {enum: [not_converged, ill_posed]}}}
+          then: {required: [reason]}
+        - if:
+            properties: {model_stamp: {properties: {model_options: {properties: {quality: {const: true}}}}}}
+          then:
+            properties:
+              accepted_steps: {items: {required: [inlet_energy_flow_w, outlet_energy_flow_w]}}
+              units: {required: [energy_flow]}
+        - if:
+            properties: {model_stamp: {properties: {model_options: {properties: {thermal: {const: true}}}}}}
+          then:
+            properties: {accepted_steps: {items: {required: [temperature_k]}}}
+    StreamMessage:
+      oneOf:
+        - allOf:
+            - {$ref: '#/components/schemas/RunHeader'}
+            - type: object
+              required: [step]
+              properties: {status: {const: step_accepted}, step: {$ref: '#/components/schemas/TransientStep'}}
+        - allOf:
+            - {$ref: '#/components/schemas/RunHeader'}
+            - type: object
+              required: [last_accepted_time_s]
+              properties:
+                status: {enum: [converged, not_converged, ill_posed]}
+                last_accepted_time_s: {type: [number, 'null'], minimum: 0}
+                reason: {type: string}
+              if: {properties: {status: {enum: [not_converged, ill_posed]}}}
+              then: {required: [reason]}
+      allOf:
+        - if:
+            required: [step]
+            properties: {model_stamp: {properties: {model_options: {properties: {quality: {const: true}}}}}}
+          then:
+            properties:
+              step: {required: [inlet_energy_flow_w, outlet_energy_flow_w]}
+              units: {required: [energy_flow]}
+        - if:
+            required: [step]
+            properties: {model_stamp: {properties: {model_options: {properties: {thermal: {const: true}}}}}}
+          then:
+            properties: {step: {required: [temperature_k]}}
