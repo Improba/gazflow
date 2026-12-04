@@ -47,36 +47,84 @@ fn benchmark_gas(c: &mut Criterion) {
     }
     group.finish();
 
-    let table = GasTable::build(
-        &Gerg2008,
-        &TableSpec {
-            pressure: GridAxis::new(1e5, 25e6, 121).unwrap(),
-            temperature: TemperatureGrid::Isothermal(temperature),
-            sources: vec![methane],
-            simplex_degree: 0,
-        },
-    )
-    .unwrap();
-    let mut group = c.benchmark_group("gerg_pressure_table");
-    group.bench_function("compressibility", |bencher| {
-        bencher.iter(|| {
-            black_box(
-                table
-                    .compressibility(black_box(pressure), temperature, &[1.0])
-                    .unwrap(),
-            )
+    let isothermal = TableSpec {
+        pressure: GridAxis::new(1e5, 25e6, 121).unwrap(),
+        temperature: TemperatureGrid::Isothermal(temperature),
+        sources: vec![methane],
+        simplex_degree: 0,
+    };
+    let thermal = TableSpec {
+        temperature: TemperatureGrid::Thermal(GridAxis::new(250.0, 350.0, 51).unwrap()),
+        ..isothermal.clone()
+    };
+    let simplex = TableSpec {
+        sources: vec![
+            methane,
+            Composition::pure(Component::Hydrogen),
+            Composition::pure(Component::Nitrogen),
+        ],
+        simplex_degree: 14,
+        ..isothermal.clone()
+    };
+    for (name, spec) in [
+        ("gerg_pressure_table", &isothermal),
+        ("gerg_thermal_table", &thermal),
+        ("gerg_simplex_table", &simplex),
+    ] {
+        let table = GasTable::build(&Gerg2008, spec).unwrap();
+        let points = std::array::from_fn::<_, 64, _>(|index| {
+            let ratio = ((29 * index) % 64) as f64 / 64.0;
+            let pressure = Pressure::from_bar_abs(2.0 + 240.0 * ratio).unwrap();
+            let temperature = match spec.temperature {
+                TemperatureGrid::Isothermal(fixed) => fixed,
+                TemperatureGrid::Thermal(_) => {
+                    Temperature::from_kelvin(340.0 - 80.0 * ratio).unwrap()
+                }
+            };
+            let hydrogen = 0.05 + 0.35 * ratio;
+            let nitrogen = 0.12 - 0.10 * ratio;
+            let fractions = if spec.sources.len() == 1 {
+                [1.0, 0.0, 0.0]
+            } else {
+                [1.0 - hydrogen - nitrogen, hydrogen, nitrogen]
+            };
+            (pressure, temperature, fractions)
         });
-    });
-    group.bench_function("state_and_derivatives", |bencher| {
-        bencher.iter(|| {
-            black_box(
-                table
-                    .evaluate(black_box(pressure), temperature, &[1.0])
-                    .unwrap(),
-            )
+        let mut group = c.benchmark_group(name);
+        let mut cursor = 0;
+        let mut next = || {
+            let (pressure, temperature, fractions) = &points[cursor];
+            cursor = (cursor + 1) % points.len();
+            black_box((*pressure, *temperature, &fractions[..spec.sources.len()]))
+        };
+        group.bench_function("compressibility", |bencher| {
+            bencher.iter(|| {
+                let (pressure, temperature, fractions) = next();
+                black_box(
+                    table
+                        .compressibility(pressure, temperature, fractions)
+                        .unwrap(),
+                )
+            });
         });
-    });
-    group.finish();
+        group.bench_function("compressibility_with_derivatives", |bencher| {
+            bencher.iter(|| {
+                let (pressure, temperature, fractions) = next();
+                black_box(
+                    table
+                        .compressibility_with_derivatives(pressure, temperature, fractions)
+                        .unwrap(),
+                )
+            });
+        });
+        group.bench_function("state_and_derivatives", |bencher| {
+            bencher.iter(|| {
+                let (pressure, temperature, fractions) = next();
+                black_box(table.evaluate(pressure, temperature, fractions).unwrap())
+            });
+        });
+        group.finish();
+    }
 }
 
 criterion_group!(benches, benchmark_gas);
