@@ -9,8 +9,8 @@ case "$profile" in
     rapide)
         (($# == 0)) || { echo 'Le profil rapide ne reçoit aucun argument.' >&2; exit 2; }
         # Compile before timing: the budget is for test execution on a prepared worktree.
-        "${compose[@]}" back cargo test --locked -p gazflow-core --no-run
-        /usr/bin/time -p timeout 60s "${compose[@]}" back cargo test --locked -p gazflow-core
+        "${compose[@]}" back cargo test --locked --profile validation -p gazflow-core --no-run
+        /usr/bin/time -p timeout 60s "${compose[@]}" back cargo test --locked --profile validation -p gazflow-core
         ;;
     validation)
         flags=()
