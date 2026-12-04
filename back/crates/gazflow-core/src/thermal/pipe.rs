@@ -35,16 +35,16 @@ pub struct HeatStep {
 }
 
 /// Coefficients of the linear-source exponential profile on a unit interval.
-struct ExponentialProfile {
+pub(super) struct ExponentialProfile {
     retained: f64,
-    retained_mean: f64,
-    source_mean: f64,
+    pub(super) retained_mean: f64,
+    pub(super) source_mean: f64,
     ground_fraction: f64,
     ground_source_fraction: f64,
 }
 
 impl ExponentialProfile {
-    fn new(ntu: f64) -> Self {
+    pub(super) fn new(ntu: f64) -> Self {
         let retained = (-ntu).exp();
         let ground_fraction = -(-ntu).exp_m1();
         // (1 − (1 − exp(−NTU))/NTU) / NTU has the limit 1/2.

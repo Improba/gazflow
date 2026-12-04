@@ -14,21 +14,31 @@ use crate::{
     options::SolverOptions,
     quality::{
         LocalComposition, NodeQuality, QualityInput,
-        batches::BatchColumn,
+        batches::{Batch, BatchColumn},
         table_basis,
-        transport::{FuelWithdrawal, TransportBalance, TransportFlows, TransportState},
+        transport::{
+            FuelWithdrawal, ThermalTransportBalance, TransportBalance, TransportFlows,
+            TransportState,
+        },
     },
     steady::{SteadyConfig, SteadyResult},
+    units::{Pressure, Temperature},
 };
 
-use super::{PipePointState, TransientState};
+use super::{
+    PipePointState, TransientState,
+    thermal::{self, TransientThermalResult},
+};
 
-/// Restartable quality history at an accepted hydraulic instant.
+/// Restartable parcel history at an accepted hydraulic instant.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TransientQualityState {
     pub transport: TransportState,
     /// Realized endpoint, boundary and fuel rates for the oldest TR-BDF2 quadrature term.
     pub flows: TransportFlows,
+    /// Realized station discharge temperatures at the saved hydraulic instant.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub station_discharge_temperature_k: BTreeMap<String, Temperature>,
     /// Signed stock uncertainty from the accepted discrete integration.
     pub pipe_linepack_error_kg: BTreeMap<String, f64>,
 }
@@ -44,7 +54,16 @@ pub struct TransientQualityResult {
 
 pub(crate) struct GasField<'a> {
     pub nodes: &'a BTreeMap<String, Composition>,
-    pub elements: BTreeMap<String, Vec<LocalComposition>>,
+    pub elements: BTreeMap<String, Vec<LocalGas>>,
+}
+
+pub(crate) struct LocalGas {
+    pub composition: LocalComposition,
+    pub temperature: Temperature,
+}
+
+pub(super) fn tracks_parcels(config: &SteadyConfig<'_>) -> bool {
+    config.quality.is_some() || config.thermal.is_some()
 }
 
 fn local_composition(
@@ -71,8 +90,9 @@ fn local_composition(
 pub(super) fn initial_pipe_gas<'a>(
     config: &'a SteadyConfig<'a>,
     local: &'a LocalComposition,
+    temperature: Temperature,
 ) -> Result<IsothermalGas<'a, dyn crate::gas::eos::Eos + Sync + 'a>, String> {
-    let mut gas = IsothermalGas::new(config.eos, &local.mixture, config.temperature);
+    let mut gas = IsothermalGas::new(config.eos, &local.mixture, temperature);
     if let Some((table, _)) = config.table {
         gas = gas
             .with_table(
@@ -98,7 +118,7 @@ pub(super) fn stationary_pipe_mixture(
     local_composition(config, mixture)
 }
 
-fn cell_stocks(state: &TransientState, element: &Element) -> Result<Vec<f64>, String> {
+pub(super) fn cell_stocks(state: &TransientState, element: &Element) -> Result<Vec<f64>, String> {
     let Element::Pipe {
         link,
         length_m,
@@ -145,14 +165,19 @@ pub(super) fn field<'a>(
     state: &'a TransientState,
 ) -> Result<Option<GasField<'a>>, String> {
     let Some(quality) = &state.quality else {
-        if config.quality.is_some() || !state.pipe_cell_density_kg_m3.is_empty() {
+        if tracks_parcels(config) || !state.pipe_cell_density_kg_m3.is_empty() {
             return Err("quality requires a complete initialized pipe and node history".into());
         }
         return Ok(None);
     };
-    if config.quality.is_none() {
-        return Err("transient quality history requires quality to be enabled".into());
+    if !tracks_parcels(config) {
+        return Err("transient parcel history requires quality or thermal transport".into());
     }
+    let temperatures = quality.transport.node_temperatures();
+    if temperatures.is_some() != config.thermal.is_some() {
+        return Err("restart thermal history must agree with the declared thermal inputs".into());
+    }
+    let elevations = thermal::elevations(network);
     quality.transport.validate(network)?;
     if state.pipe_cell_density_kg_m3.len() != quality.transport.columns().len()
         || quality.pipe_linepack_error_kg.len() != quality.transport.columns().len()
@@ -166,8 +191,14 @@ pub(super) fn field<'a>(
         .map(|element| {
             let link = element.link();
             let id = &link.id;
-            let convert =
-                |mix| local_composition(config, mix).map_err(|why| format!("{id}: {why}"));
+            let convert = |mix, temperature| {
+                local_composition(config, mix)
+                    .map(|composition| LocalGas {
+                        composition,
+                        temperature,
+                    })
+                    .map_err(|why| format!("{id}: {why}"))
+            };
             let cells = if matches!(element, Element::Pipe { .. }) {
                 let masses = cell_stocks(state, element)?;
                 let batches = &quality.transport.columns()[id];
@@ -203,10 +234,27 @@ pub(super) fn field<'a>(
                 let mut cumulative = 0.0;
                 let mut left = 0.0;
                 let mut cells = Vec::with_capacity(masses.len());
-                for stock in masses {
+                for (index, (stock, ports)) in
+                    masses.iter().zip(state.pipes[id].windows(2)).enumerate()
+                {
                     cumulative += stock;
                     let right = (cumulative / linepack) * mass;
-                    cells.push(convert(batches.mean_between(left, right)?)?);
+                    let (mixture, temperature) = if temperatures.is_some() {
+                        let pressure = Pressure::from_pascals(thermal::mean_pressure(ports))
+                            .map_err(|why| format!("{id}: {why}"))?;
+                        let elevation = thermal::cell_elevation(
+                            elevations[link.from.as_str()],
+                            elevations[link.to.as_str()],
+                            index,
+                            masses.len(),
+                        );
+                        batches
+                            .thermal_mean_between(left, right, config.eos, pressure, elevation)
+                            .map_err(|why| format!("{id}[{}]: {why}", index + 1))?
+                    } else {
+                        (batches.mean_between(left, right)?, config.temperature)
+                    };
+                    cells.push(convert(mixture, temperature)?);
                     left = right;
                 }
                 cells
@@ -217,7 +265,8 @@ pub(super) fn field<'a>(
                     .copied()
                     .unwrap_or_default();
                 let upstream = if flow < 0. { &link.to } else { &link.from };
-                vec![convert(nodes[upstream])?]
+                let temperature = temperatures.map_or(config.temperature, |nodes| nodes[upstream]);
+                vec![convert(nodes[upstream], temperature)?]
             };
             Ok((id.clone(), cells))
         })
@@ -290,25 +339,52 @@ pub(super) fn flow_snapshot(
 
 pub(super) fn initialize(
     network: &Network,
+    config: &SteadyConfig<'_>,
     state: &TransientState,
     stationary: &SteadyResult,
     options: &SolverOptions,
 ) -> Result<TransientQualityState, String> {
     let base = stationary.closure.composition;
+    let elevations = thermal::elevations(network);
     let columns = network
         .elements
         .iter()
         .filter(|element| matches!(element, Element::Pipe { .. }))
         .map(|element| {
-            let id = &element.link().id;
+            let link = element.link();
+            let id = &link.id;
             let mixture = stationary
                 .quality
                 .as_ref()
                 .map_or(base, |quality| quality.element_composition[id]);
-            BatchColumn::uniform(cell_stocks(state, element)?.iter().sum(), mixture)
-                .map(|column| (id.clone(), column))
+            let stocks = cell_stocks(state, element)?;
+            let column = if config.thermal.is_some() {
+                let parcels = stocks
+                    .iter()
+                    .zip(state.pipes[id].windows(2))
+                    .enumerate()
+                    .map(|(index, (&mass, points))| {
+                        let pressure = Pressure::from_pascals(thermal::mean_pressure(points))
+                            .map_err(|why| format!("{id}: {why}"))?;
+                        let elevation = thermal::cell_elevation(
+                            elevations[link.from.as_str()],
+                            elevations[link.to.as_str()],
+                            index,
+                            stocks.len(),
+                        );
+                        let temperature =
+                            stationary_cell_temperature(config, stationary, id, index);
+                        Batch::thermal(mass, mixture, config.eos, pressure, temperature, elevation)
+                            .map_err(|why| format!("{id}[{}]: {why}", index + 1))
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                BatchColumn::from_batches(parcels)?
+            } else {
+                BatchColumn::uniform(stocks.iter().sum(), mixture)?
+            };
+            Ok((id.clone(), column))
         })
-        .collect::<Result<_, _>>()?;
+        .collect::<Result<_, String>>()?;
     let nodes = network
         .nodes
         .iter()
@@ -325,8 +401,33 @@ pub(super) fn initialize(
         .filter(|element| matches!(element, Element::Pipe { .. }))
         .map(|element| (element.link().id.clone(), 0.0))
         .collect();
+    let (transport, station_discharge_temperature_k) = if config.thermal.is_some() {
+        let temperatures = network
+            .nodes
+            .iter()
+            .map(|node| {
+                let t = stationary
+                    .thermal
+                    .as_ref()
+                    .map_or(config.temperature, |thermal| {
+                        thermal.node_temperature_k[&node.id]
+                    });
+                (node.id.clone(), t)
+            })
+            .collect();
+        (
+            TransportState::new_thermal(network, columns, nodes, temperatures)?,
+            thermal::station_temperatures(stationary)?,
+        )
+    } else {
+        (
+            TransportState::new(network, columns, nodes)?,
+            BTreeMap::new(),
+        )
+    };
     Ok(TransientQualityState {
-        transport: TransportState::new(network, columns, nodes)?,
+        transport,
+        station_discharge_temperature_k,
         pipe_linepack_error_kg,
         flows: flow_snapshot(
             network,
@@ -342,26 +443,69 @@ pub(super) fn initialize(
     })
 }
 
+pub(super) fn stationary_cell_temperature(
+    config: &SteadyConfig<'_>,
+    stationary: &SteadyResult,
+    id: &str,
+    cell: usize,
+) -> Temperature {
+    stationary
+        .thermal
+        .as_ref()
+        .map_or(config.temperature, |thermal| {
+            thermal.cell_temperature_k[id][cell]
+        })
+}
+
 pub(super) fn advance(
     state: &mut TransientState,
     network: &Network,
     previous: &TransientQualityState,
     config: &SteadyConfig<'_>,
-    flows: TransportFlows,
+    snapshot: PhaseSnapshot,
     forcing: TransportQuadrature<'_>,
-) -> Result<TransientQualityResult, String> {
+) -> Result<TransportResult, String> {
     let mut transport = previous.transport.clone();
-    let recipes = forcing.recipes;
-    let mut stages = forcing
-        .auxiliary
-        .iter()
-        .copied()
-        .chain([(forcing.final_seconds, &flows)]);
-    let (seconds, first) = stages.next().expect("final quadrature term");
-    let mut balance = transport.advance(first, recipes, seconds)?;
-    for (seconds, flow) in stages {
-        balance.accumulate(transport.advance(flow, recipes, seconds)?);
-    }
+    let mut stages = forcing.auxiliary.iter().copied().chain([TransportStage {
+        seconds: forcing.final_seconds,
+        state,
+        flows: &snapshot.flows,
+        station_discharge_temperature_k: &snapshot.station_discharge_temperature_k,
+    }]);
+    let first = stages.next().expect("final quadrature term");
+    let (balance, thermal_balance) = if config.thermal.is_some() {
+        let pressure_work =
+            thermal::pressure_work(network, forcing.initial, state, forcing.physical_seconds)?;
+        let mut next = |step: TransportStage<'_>| {
+            let phase = thermal::phase(
+                network,
+                config,
+                step.state,
+                step.station_discharge_temperature_k,
+                &forcing.boundary.temperatures,
+                &pressure_work.rates_pa_s,
+            )?;
+            transport.advance_thermal(step.flows, &forcing.boundary.recipes, step.seconds, &phase)
+        };
+        let (mut material, mut energy) = next(first)?;
+        for step in stages {
+            let (next_material, next_energy) = next(step)?;
+            material.accumulate(next_material);
+            energy.accumulate(next_energy);
+        }
+        (material, Some((energy, pressure_work.integral_change_j)))
+    } else {
+        let mut balance =
+            transport.advance(first.flows, &forcing.boundary.recipes, first.seconds)?;
+        for step in stages {
+            balance.accumulate(transport.advance(
+                step.flows,
+                &forcing.boundary.recipes,
+                step.seconds,
+            )?);
+        }
+        (balance, None)
+    };
     let pipe_linepack_error_kg: BTreeMap<_, _> = network
         .elements
         .iter()
@@ -386,32 +530,106 @@ pub(super) fn advance(
             Ok((id.clone(), mismatch))
         })
         .collect::<Result<_, String>>()?;
-    let input = config.quality.expect("quality input");
-    let node_properties = node_properties(input, config, transport.nodes());
-    state.quality = Some(TransientQualityState {
-        transport,
-        flows,
+    let temperatures = transport.node_temperatures();
+    let quality = config.quality.map(|input| TransientQualityResult {
+        balance,
+        node_properties: node_properties(input, config, transport.nodes(), temperatures),
         pipe_linepack_error_kg: pipe_linepack_error_kg.clone(),
     });
-    Ok(TransientQualityResult {
-        balance,
-        node_properties,
+    state.quality = Some(TransientQualityState {
+        transport,
+        flows: snapshot.flows,
+        station_discharge_temperature_k: snapshot.station_discharge_temperature_k,
         pipe_linepack_error_kg,
+    });
+    let thermal = thermal_balance
+        .map(|(balance, pressure_integral_change_j)| {
+            thermal_result(network, config, state, balance, pressure_integral_change_j)
+        })
+        .transpose()?;
+    Ok(TransportResult { quality, thermal })
+}
+
+fn thermal_result(
+    network: &Network,
+    config: &SteadyConfig<'_>,
+    state: &TransientState,
+    balance: ThermalTransportBalance,
+    pressure_integral_change_j: f64,
+) -> Result<TransientThermalResult, String> {
+    let temperatures = state
+        .quality
+        .as_ref()
+        .expect("active thermal history")
+        .transport
+        .node_temperatures()
+        .expect("accepted thermal temperatures");
+    let gas = field(network, config, state)?.expect("active thermal gas field");
+    let cell_temperature_k = gas
+        .elements
+        .into_iter()
+        .map(|(id, cells)| {
+            (
+                id,
+                cells.into_iter().map(|local| local.temperature).collect(),
+            )
+        })
+        .collect();
+    let internal_energy_residual_j = balance.internal_energy_residual_j(pressure_integral_change_j);
+    let tolerance_j = 1e-10 * balance.energy_scale_j() + balance.continuity_defect_bound_j;
+    if !(internal_energy_residual_j.abs() <= tolerance_j && tolerance_j.is_finite()) {
+        return Err(format!(
+            "transient internal energy ledger does not close: {internal_energy_residual_j} J"
+        ));
+    }
+    Ok(TransientThermalResult {
+        node_temperature_k: temperatures.clone(),
+        cell_temperature_k,
+        internal_energy_residual_j,
+        balance,
+        pressure_integral_change_j,
     })
+}
+
+pub(super) struct PhaseSnapshot {
+    pub flows: TransportFlows,
+    pub station_discharge_temperature_k: BTreeMap<String, Temperature>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct TransportStage<'a> {
+    pub seconds: f64,
+    pub state: &'a TransientState,
+    pub flows: &'a TransportFlows,
+    pub station_discharge_temperature_k: &'a BTreeMap<String, Temperature>,
+}
+
+#[derive(Clone, Default)]
+pub(super) struct TransportBoundary {
+    pub recipes: BTreeMap<String, Composition>,
+    pub temperatures: BTreeMap<String, Temperature>,
 }
 
 pub(super) struct TransportQuadrature<'a> {
     pub initial: &'a TransientState,
-    pub auxiliary: &'a [(f64, &'a TransportFlows)],
+    pub auxiliary: &'a [TransportStage<'a>],
     pub final_seconds: f64,
+    pub physical_seconds: f64,
     pub cell_residual_kg: f64,
-    pub recipes: &'a BTreeMap<String, Composition>,
+    pub boundary: &'a TransportBoundary,
+}
+
+#[derive(Default)]
+pub(super) struct TransportResult {
+    pub quality: Option<TransientQualityResult>,
+    pub thermal: Option<TransientThermalResult>,
 }
 
 fn node_properties(
     input: &QualityInput,
     config: &SteadyConfig<'_>,
     nodes: &BTreeMap<String, Composition>,
+    temperatures: Option<&BTreeMap<String, Temperature>>,
 ) -> BTreeMap<String, NodeQuality> {
     nodes
         .iter()
@@ -425,7 +643,7 @@ fn node_properties(
                 id.clone(),
                 NodeQuality {
                     composition,
-                    temperature_k: config.temperature,
+                    temperature_k: temperatures.map_or(config.temperature, |values| values[id]),
                     hydrogen_mole_fraction: composition.fraction(Component::Hydrogen),
                     pcs_j_mol: values.gross_j_mol,
                     pcs_j_kg: values.gross_j_kg,

@@ -51,6 +51,8 @@ pub struct StepControl {
     pub relative_tolerance: f64,
     pub absolute_density_kg_m3: f64,
     pub absolute_flow_kg_s: f64,
+    /// Absolute floor of the accepted thermal temperature difference between trial solutions.
+    pub absolute_temperature_k: f64,
 }
 impl Default for StepControl {
     fn default() -> Self {
@@ -62,6 +64,7 @@ impl Default for StepControl {
             relative_tolerance: 1e-4,
             absolute_density_kg_m3: 1e-6,
             absolute_flow_kg_s: 1e-6,
+            absolute_temperature_k: 1e-3,
         }
     }
 }
@@ -111,6 +114,10 @@ impl SolverOptions {
                 step.absolute_density_kg_m3,
             ),
             ("step_control.absolute_flow_kg_s", step.absolute_flow_kg_s),
+            (
+                "step_control.absolute_temperature_k",
+                step.absolute_temperature_k,
+            ),
         ] {
             if !value.is_finite() || value <= 0.0 {
                 return Err(InvalidOption(field));

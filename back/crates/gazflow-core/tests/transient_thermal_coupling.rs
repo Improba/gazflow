@@ -1,0 +1,453 @@
+//! Thermal parcels exercised through the production hydraulic and scheduled entry points.
+
+use std::{collections::BTreeMap, f64::consts::PI};
+
+use gazflow_core::{
+    elements::pipe::PipeFriction,
+    gas::{
+        composition::{Component, Composition},
+        eos::IdealGas,
+    },
+    network::{Network, SimulationConditions},
+    options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
+    result::{EosEvaluation, Fingerprint, ModelStamp},
+    steady::{self, SteadyConfig},
+    thermal::ThermalInput,
+    transient::{
+        BoundaryKnot, BoundarySchedule, InjectionTemperatureKnot, TransientConfig, TransientState,
+        TransientThermalResult, Transition, initial_state, simulate, step_euler, step_tr_bdf2,
+    },
+    units::{MassFlow, Pressure, Temperature},
+};
+use serde_json::json;
+
+const LENGTH_M: f64 = 100.0;
+const DIAMETER_M: f64 = 0.6;
+const HEAT_CAPACITY: f64 = 2200.0;
+const GAS_TEMPERATURE: f64 = 300.0;
+const INITIAL_PRESSURE: f64 = 3_000_000.0;
+
+fn temperature(kelvin: f64) -> Temperature {
+    Temperature::from_kelvin(kelvin).unwrap()
+}
+
+fn fixture(kg_s: f64) -> (Network, SimulationConditions) {
+    let n = serde_json::from_value(json!({
+        "nodes": [
+            {"id":"a","kind":"entry","elevation_m":0.0},
+            {"id":"b","kind":"exit","elevation_m":0.0}
+        ],
+        "edges": [
+            {"kind":"pipe","id":"p","from":"a","to":"b","length_m":LENGTH_M,
+             "diameter_m":DIAMETER_M,"roughness_m":0.0}
+        ]
+    }))
+    .unwrap();
+    let c = serde_json::from_value(json!({
+        "pressure_pa_abs":{"a":INITIAL_PRESSURE},
+        "mass_injection_kg_s":{"b":-kg_s}
+    }))
+    .unwrap();
+    (n, c)
+}
+
+fn stamp(
+    n: &Network,
+    c: &SimulationConditions,
+    thermal: bool,
+    integrator: Integrator,
+    step_control: StepControl,
+) -> ModelStamp {
+    ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            thermal,
+            ..Default::default()
+        },
+        SolverOptions {
+            step_control,
+            integrator,
+            ..Default::default()
+        },
+        Fingerprint::from_bytes(&serde_json::to_vec(n).unwrap()),
+        Fingerprint::from_bytes(&serde_json::to_vec(c).unwrap()),
+        EosEvaluation::Direct,
+    )
+    .unwrap()
+}
+
+fn config<'a>(eos: &'a IdealGas, composition: &'a Composition) -> TransientConfig<'a> {
+    let mut hydraulic = SteadyConfig::new(eos, composition, temperature(GAS_TEMPERATURE));
+    hydraulic.friction = Some(PipeFriction::Constant(0.02));
+    TransientConfig::new(hydraulic)
+}
+
+fn exchange(u: f64) -> ThermalInput {
+    ThermalInput {
+        ground_temperature_k: Some(temperature(280.0)),
+        pipe_ground_temperature_k: BTreeMap::new(),
+        default_heat_transfer_w_m2_k: Some(u),
+        pipe_heat_transfer_w_m2_k: BTreeMap::new(),
+        injection_temperature_k: BTreeMap::new(),
+        max_iterations: 80,
+        damping: 0.8,
+        temperature_tolerance_k: 1e-8,
+        pressure_tolerance_pa: 1e-4,
+    }
+}
+
+fn assert_energy(thermal: &TransientThermalResult) {
+    let bound =
+        1e-10 * thermal.balance.energy_scale_j() + thermal.balance.continuity_defect_bound_j;
+    assert!(
+        thermal.balance.enthalpy_residual_j().abs() <= bound,
+        "{thermal:?}"
+    );
+    assert!(
+        thermal.internal_energy_residual_j.abs() <= bound,
+        "{thermal:?}"
+    );
+    assert!(
+        (thermal.balance.pressure_work_j - thermal.pressure_integral_change_j).abs() <= bound,
+        "{thermal:?}"
+    );
+}
+
+#[test]
+fn stagnant_pipe_relaxes_exponentially_and_restarts_with_thermal_density() {
+    let (network, conditions) = fixture(0.0);
+    let mix = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(HEAT_CAPACITY, 500.0).unwrap();
+    let mut config = config(&eos, &mix);
+    let options = StepControl::default();
+    let stationary = steady::solve(
+        &network,
+        &conditions,
+        &config.hydraulic,
+        None,
+        stamp(
+            &network,
+            &conditions,
+            false,
+            Integrator::ImplicitEuler,
+            options,
+        ),
+    )
+    .unwrap();
+    let heat = exchange(10.0);
+    config.hydraulic.thermal = Some(&heat);
+    let initial = initial_state(&network, &config, &stationary).unwrap();
+    let mut sealed = conditions;
+    sealed.pressure_pa_abs.clear();
+    let model = stamp(&network, &sealed, true, Integrator::ImplicitEuler, options);
+    let step =
+        |previous| step_euler(&network, &sealed, &config, previous, 60.0, model.clone()).unwrap();
+    let first = step(&initial);
+    let first = first.values();
+    let first_thermal = first.thermal.as_ref().unwrap();
+    let thermal_mass =
+        PI * DIAMETER_M.powi(2) / 4.0 * LENGTH_M * INITIAL_PRESSURE / (500.0 * GAS_TEMPERATURE);
+    let exponent = -PI * DIAMETER_M * 10.0 * LENGTH_M * 60.0 / (thermal_mass * HEAT_CAPACITY);
+    let expected = 280.0 + (GAS_TEMPERATURE - 280.0) * exponent.exp();
+    assert!((first_thermal.cell_temperature_k["p"][0].kelvin() - expected).abs() < 1e-6);
+    assert!((first.linepack_kg - thermal_mass).abs() < 1e-9);
+    assert!(first.quality.is_none());
+    assert_energy(first_thermal);
+
+    let restored: TransientState =
+        serde_json::from_slice(&serde_json::to_vec(&first.state).unwrap()).unwrap();
+    let final_hydraulic = step(&restored);
+    let final_hydraulic = final_hydraulic.values();
+    let expected_pressure = INITIAL_PRESSURE * expected / GAS_TEMPERATURE;
+    assert!((final_hydraulic.state.pressure_pa_abs["a"] - expected_pressure).abs() < 1e-4);
+    assert!((final_hydraulic.linepack_kg - thermal_mass).abs() < 1e-9);
+    assert_energy(final_hydraulic.thermal.as_ref().unwrap());
+}
+
+#[test]
+fn pressure_work_uses_the_geometric_volume_in_tr_bdf2() {
+    let (network, conditions) = fixture(0.0);
+    let mix = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(HEAT_CAPACITY, 500.0).unwrap();
+    let mut config = config(&eos, &mix);
+    let options = StepControl::default();
+    let stationary = steady::solve(
+        &network,
+        &conditions,
+        &config.hydraulic,
+        None,
+        stamp(
+            &network,
+            &conditions,
+            false,
+            Integrator::ImplicitEuler,
+            options,
+        ),
+    )
+    .unwrap();
+    let mut heat = exchange(0.0);
+    heat.injection_temperature_k = [
+        ("a".into(), temperature(300.0)),
+        ("b".into(), temperature(300.0)),
+    ]
+    .into();
+    config.hydraulic.thermal = Some(&heat);
+    let initial = initial_state(&network, &config, &stationary).unwrap();
+    let pressurized = |delta| {
+        let pressure = Pressure::from_pascals(INITIAL_PRESSURE + delta).unwrap();
+        SimulationConditions {
+            pressure_pa_abs: [("a".into(), pressure), ("b".into(), pressure)].into(),
+            ..Default::default()
+        }
+    };
+    let middle = pressurized(7_500.0);
+    let end = pressurized(15_000.0);
+    let step = step_tr_bdf2(
+        &network,
+        &middle,
+        &end,
+        &config,
+        &initial,
+        60.0,
+        stamp(&network, &end, true, Integrator::TrBdf2, options),
+    )
+    .unwrap();
+    let values = step.values();
+    let thermal = values.thermal.as_ref().unwrap();
+    let expected_work = PI * DIAMETER_M.powi(2) / 4.0 * LENGTH_M * 15_000.0;
+    assert!((thermal.pressure_integral_change_j - expected_work).abs() < 1e-6);
+    assert!((thermal.balance.pressure_work_j - expected_work).abs() < 1e-6);
+    assert!(thermal.balance.injected_j > 0.0);
+    assert_eq!(thermal.balance.ground_to_gas_j, 0.0);
+    assert_energy(thermal);
+}
+
+#[test]
+fn temperature_schedule_restarts_in_euler_and_keeps_each_accepted_ledger() {
+    let (mut network, conditions) = fixture(1.0);
+    network.gas_sources.insert(
+        "a".into(),
+        gazflow_core::network::GasSource {
+            temperature_k: Some(temperature(310.0)),
+            ..Default::default()
+        },
+    );
+    let mix = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(HEAT_CAPACITY, 500.0).unwrap();
+    let mut config = config(&eos, &mix);
+    let options = StepControl {
+        adaptive: true,
+        min_seconds: 1.0,
+        max_seconds: 20.0,
+        relative_tolerance: 1.0,
+        ..Default::default()
+    };
+    let stationary = steady::solve(
+        &network,
+        &conditions,
+        &config.hydraulic,
+        None,
+        stamp(
+            &network,
+            &conditions,
+            false,
+            Integrator::ImplicitEuler,
+            options,
+        ),
+    )
+    .unwrap();
+    let mut heat = exchange(0.0);
+    heat.injection_temperature_k
+        .insert("a".into(), temperature(300.0));
+    config.hydraulic.thermal = Some(&heat);
+    let initial = initial_state(&network, &config, &stationary).unwrap();
+    let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+        time_s: 0.0,
+        transition: Transition::Hold,
+        conditions: conditions.clone(),
+    }])
+    .unwrap()
+    .with_injection_temperature(vec![
+        InjectionTemperatureKnot {
+            time_s: 20.0,
+            injection_temperature_k: [("a".into(), temperature(330.0))].into(),
+        },
+        InjectionTemperatureKnot {
+            time_s: 40.0,
+            injection_temperature_k: BTreeMap::new(),
+        },
+    ])
+    .unwrap();
+    let schedule: BoundarySchedule =
+        serde_json::from_slice(&serde_json::to_vec(&schedule).unwrap()).unwrap();
+    let model = stamp(&network, &conditions, true, Integrator::TrBdf2, options);
+    let series = simulate(&network, &schedule, &config, &initial, 60.0, model).unwrap();
+    let mut prior = 0.0;
+    let mut last_inventory = None::<f64>;
+    let mut saw_adaptive = false;
+    for sample in series.samples {
+        let temperature = if (20.0..40.0).contains(&prior) {
+            330.0
+        } else {
+            GAS_TEMPERATURE
+        };
+        let thermal = sample.values.thermal.as_ref().unwrap();
+        assert!((thermal.node_temperature_k["a"].kelvin() - temperature).abs() < 1e-8);
+        if prior == 20.0 || prior == 40.0 {
+            assert_eq!(sample.integrator, Integrator::ImplicitEuler);
+        } else {
+            saw_adaptive |= sample.normalized_error.is_some();
+        }
+        if let Some(last) = last_inventory {
+            assert!((thermal.balance.initial_enthalpy_with_elevation_j - last).abs() < 1e-6);
+        }
+        last_inventory = Some(thermal.balance.final_enthalpy_with_elevation_j);
+        assert_energy(thermal);
+        prior = sample.time_s;
+    }
+    assert!(saw_adaptive);
+}
+
+#[test]
+fn stationary_thermal_profile_initializes_all_cell_sides_and_parcels() {
+    let (network, conditions) = fixture(1.0);
+    let mix = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(HEAT_CAPACITY, 500.0).unwrap();
+    let mut config = config(&eos, &mix);
+    let mut input = exchange(2.0);
+    input
+        .injection_temperature_k
+        .insert("a".into(), temperature(300.0));
+    config.hydraulic.thermal = Some(&input);
+    config.hydraulic.max_cell_length_m = Some(25.0);
+    let stationary = steady::solve(
+        &network,
+        &conditions,
+        &config.hydraulic,
+        None,
+        stamp(
+            &network,
+            &conditions,
+            true,
+            Integrator::ImplicitEuler,
+            StepControl::default(),
+        ),
+    )
+    .unwrap();
+    let thermal = stationary.values().thermal.as_ref().unwrap();
+    let temperatures = &thermal.cell_temperature_k["p"];
+    assert_eq!(temperatures.len(), 4);
+    assert!(temperatures[0].kelvin() > temperatures[3].kelvin());
+    let initial = initial_state(&network, &config, &stationary).unwrap();
+    let parcel_history = &initial.quality.as_ref().unwrap().transport;
+    assert_eq!(parcel_history.columns()["p"].parcels().count(), 4);
+    assert_eq!(
+        parcel_history.node_temperatures().unwrap(),
+        &thermal.node_temperature_k
+    );
+    for ((ports, [rho_left, rho_right]), t) in initial.pipes["p"]
+        .windows(2)
+        .zip(&initial.pipe_cell_density_kg_m3["p"])
+        .zip(temperatures)
+    {
+        assert!((rho_left - ports[0].pressure_pa_abs / (500.0 * t.kelvin())).abs() < 1e-12);
+        assert!((rho_right - ports[1].pressure_pa_abs / (500.0 * t.kelvin())).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn reversal_requires_a_temperature_at_the_new_injector() {
+    let (mut network, conditions) = fixture(1.0);
+    network.gas_sources.insert(
+        "a".into(),
+        gazflow_core::network::GasSource {
+            temperature_k: Some(temperature(305.0)),
+            ..Default::default()
+        },
+    );
+    let mix = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(HEAT_CAPACITY, 500.0).unwrap();
+    let mut config = config(&eos, &mix);
+    let options = StepControl::default();
+    let stationary = steady::solve(
+        &network,
+        &conditions,
+        &config.hydraulic,
+        None,
+        stamp(
+            &network,
+            &conditions,
+            false,
+            Integrator::ImplicitEuler,
+            options,
+        ),
+    )
+    .unwrap();
+    let input = exchange(0.0);
+    config.hydraulic.thermal = Some(&input);
+    let initial = initial_state(&network, &config, &stationary).unwrap();
+    let forward = step_euler(
+        &network,
+        &conditions,
+        &config,
+        &initial,
+        60.0,
+        stamp(
+            &network,
+            &conditions,
+            true,
+            Integrator::ImplicitEuler,
+            options,
+        ),
+    )
+    .unwrap();
+    assert!(
+        (forward
+            .values()
+            .thermal
+            .as_ref()
+            .unwrap()
+            .node_temperature_k["a"]
+            .kelvin()
+            - 305.0)
+            .abs()
+            < 1e-9
+    );
+    let mut reversed = conditions;
+    reversed
+        .mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(1.0).unwrap());
+    let model = stamp(
+        &network,
+        &reversed,
+        true,
+        Integrator::ImplicitEuler,
+        options,
+    );
+    let error =
+        step_euler(&network, &reversed, &config, &initial, 60.0, model.clone()).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("b: positive injection requires a gas temperature")
+    );
+
+    let mut input = input.clone();
+    input
+        .injection_temperature_k
+        .insert("b".into(), temperature(315.0));
+    config.hydraulic.thermal = Some(&input);
+    let supplied = step_euler(&network, &reversed, &config, &initial, 60.0, model).unwrap();
+    assert!(
+        (supplied
+            .values()
+            .thermal
+            .as_ref()
+            .unwrap()
+            .node_temperature_k["b"]
+            .kelvin()
+            - 315.0)
+            .abs()
+            < 1e-9
+    );
+}

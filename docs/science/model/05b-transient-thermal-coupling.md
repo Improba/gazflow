@@ -1,0 +1,80 @@
+# Couplage hydraulique de la thermique transitoire
+
+Le solveur conserve la température dans les mêmes lots que la composition.
+La thermique peut être activée avec un gaz homogène. Dans ce cas, le
+stock de lots est présent dans l'état de reprise et le résultat expose
+le bilan thermique. Une étude qui active également la qualité obtient
+les deux bilans à partir des mêmes flux et du même stock.
+
+## État initial, équation d'état et reprise
+
+À partir d'une solution thermo-hydraulique stationnaire, chaque maille
+initialise un lot à sa composition et sa température stationnaires.
+Son enthalpie augmentée de l'énergie potentielle est évaluée à la
+pression et à l'altitude du milieu de maille. Les masses proviennent du
+schéma boîte évalué aux deux pressions de bord, avec la température
+représentative de la maille. À partir d'une solution isotherme, tous
+les lots partent de la température de référence du calcul. Les nœuds
+partent de leurs températures stationnaires ou de cette même référence.
+
+Au début du pas, chaque maille reçoit une composition et une enthalpie
+moyennes pondérées par les fractions de masse des lots qu'elle recouvre.
+Le solveur inverse l'enthalpie moyenne à la pression et à l'altitude
+du milieu de la maille pour retrouver sa température représentative.
+Il utilise ces valeurs dans les fermetures hydrauliques du pas, y compris
+pour les deux étages TR-BDF2. L'historique de continuité conserve les
+densités côté maille du pas précédent. Pour deux mailles de températures
+différentes, la masse volumique peut donc différer des deux côtés d'un
+même point de pression. Le résultat `cell_temperature_k` affiche les
+températures calculées des lots aux pressions finales, disponibles
+comme fermetures du pas suivant.
+
+La reprise sauvegarde les lots thermiques, les densités côté maille,
+les derniers débits aux ports et les températures de refoulement. Le
+premier terme de la quadrature TR-BDF2 utilise les conditions réalisées
+à cet instant. Les organes algébriques emploient la température du
+nœud amont selon le débit précédent pour leurs équations hydrauliques.
+Le transport enthalpique suit le débit réalisé à chaque étage et le
+refoulement de la station après refroidissement.
+
+## Travail de pression et bilan du pas
+
+À faible Mach, le transport fait évoluer `h + gz` avec l'échange
+sol-gaz et le travail local `(1/ρ)∂p/∂t`. Pour chaque maille, le
+taux eulérien est calculé à position fixe à partir de la moyenne
+des pressions aux deux bords au début et à la fin du pas physique.
+Il reste constant pour les sous-intervalles de quadrature du même pas.
+Les poids positifs d'Euler ou de TR-BDF2 sont identiques pour les flux
+de masse et d'enthalpie. L'intégrale de pression est calculée séparément
+à partir du volume géométrique de chaque maille et de sa variation de
+pression. Le résultat publie les échanges par frontière, avec le sol
+et avec les stations, le combustible, le travail de pression et le
+résidu du bilan en énergie interne `u + gz`. Le pas vérifie aussi
+que le résidu reste sous `1e-10` de l'échelle énergétique, majorée
+du défaut de continuité certifié et converti en joules.
+
+Le pas adaptatif contrôle aussi l'écart de température finale entre
+un pas entier et deux demi-pas, sur les mailles de conduite. Il utilise
+le même facteur relatif que pour la masse volumique et le débit, plus
+un plancher absolu `absolute_temperature_k` de 0,001 K par défaut.
+Le décalage d'un pas du couplage thermique donne un ordre nominal un.
+Chaque demi-pas calcule sa propre variation de pression et fait évoluer
+les lots sur la base de l'état transmis par le demi-pas précédent.
+Un pas accepté conserve le second état et additionne les bilans
+des deux intervalles.
+
+## Températures d'injection
+
+Le calendrier `injection_temperature_knots` fournit des surcharges
+maintenues constantes entre deux dates. Une carte vide restaure les
+températures d'injection de base. En l'absence de surcharge, le calcul
+utilise la température d'injection déclarée pour le nœud, puis la
+température de la source importée. Une frontière où le débit devient
+entrant doit disposer de l'une de ces températures. La température de
+référence sert à l'état initial et aux fermetures locales. À une
+rupture de température, le dernier pas à gauche
+emploie l'ancienne température jusqu'à la date de rupture et le premier
+pas à droite repart en Euler avec la nouvelle. Le calendrier de
+composition suit la même règle et peut changer à la même date.
+
+[Essais du couplage thermique transitoire](../../../back/crates/gazflow-core/tests/transient_thermal_coupling.rs)

@@ -1,6 +1,14 @@
 //! Plug flow in pipe mass coordinates. Front and back follow the stored pipe orientation.
 
-use crate::gas::composition::{COMPONENT_COUNT, Composition};
+use crate::{
+    elements::pipe::STANDARD_GRAVITY_M_S2,
+    gas::{
+        composition::{COMPONENT_COUNT, Composition},
+        eos::Eos,
+    },
+    thermal::enthalpy::temperature_at_enthalpy,
+    units::{Pressure, Temperature},
+};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
@@ -10,6 +18,60 @@ use std::collections::VecDeque;
 pub struct Batch {
     pub mass_kg: f64,
     pub composition: Composition,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) thermal: Option<BatchThermal>,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct BatchThermal {
+    pub enthalpy_with_elevation_j_kg: f64,
+    pub temperature_k: Temperature,
+}
+
+impl Batch {
+    /// Creates a material parcel for isothermal transport.
+    pub fn isothermal(mass_kg: f64, composition: Composition) -> Self {
+        Self {
+            mass_kg,
+            composition,
+            thermal: None,
+        }
+    }
+
+    /// Creates a thermal parcel with EOS enthalpy at the parcel's reference
+    /// position and temperature. Gravity uses the elevation datum of the network.
+    pub fn thermal(
+        mass_kg: f64,
+        composition: Composition,
+        eos: &dyn Eos,
+        pressure: Pressure,
+        temperature: Temperature,
+        elevation_m: f64,
+    ) -> Result<Self, String> {
+        let h = eos
+            .evaluate(pressure, temperature, &composition)
+            .map_err(|why| why.to_string())?
+            .values
+            .enthalpy_j_kg;
+        let enthalpy_with_elevation_j_kg = h + STANDARD_GRAVITY_M_S2 * elevation_m;
+        if !(mass_kg.is_finite() && mass_kg > 0. && enthalpy_with_elevation_j_kg.is_finite()) {
+            return Err("invalid thermal parcel mass or enthalpy".into());
+        }
+        Ok(Self {
+            mass_kg,
+            composition,
+            thermal: Some(BatchThermal {
+                enthalpy_with_elevation_j_kg,
+                temperature_k: temperature,
+            }),
+        })
+    }
+
+    /// Representative parcel temperature, if thermal transport is enabled.
+    pub fn temperature(&self) -> Option<Temperature> {
+        self.thermal.map(|state| state.temperature_k)
+    }
 }
 
 /// Ordered, nonempty material inventory in the stored orientation of a pipe.
@@ -26,10 +88,7 @@ pub(super) enum End {
 impl BatchColumn {
     /// Creates a single uniform parcel of the declared mass.
     pub fn uniform(mass_kg: f64, composition: Composition) -> Result<Self, String> {
-        Self::from_batches([Batch {
-            mass_kg,
-            composition,
-        }])
+        Self::from_batches([Batch::isothermal(mass_kg, composition)])
     }
 
     /// Builds a column from parcels in order from the `from` port to the `to` port.
@@ -63,38 +122,92 @@ impl BatchColumn {
 
     /// The mixture occupying a physical cell spanning this interval of cumulative stored mass.
     pub fn mean_between(&self, left_kg: f64, right_kg: f64) -> Result<Composition, String> {
+        let mut moles = [0.; COMPONENT_COUNT];
+        let mut first = None;
+        let mut homogeneous = true;
+        self.visit_interval(left_kg, right_kg, |batch, overlap| {
+            homogeneous &= *first.get_or_insert(batch.composition) == batch.composition;
+            for (sum, c) in moles
+                .iter_mut()
+                .zip(batch.composition.molar_concentrations_mol_kg())
+            {
+                *sum += overlap * c;
+            }
+            Ok(())
+        })?;
+        if homogeneous {
+            return first.ok_or_else(|| "empty material interval".into());
+        }
+        Composition::from_molar_concentrations(moles.map(|v| v / (right_kg - left_kg)))
+            .map_err(|why| why.to_string())
+    }
+
+    /// Mass-average enthalpy and composition on a cell, flashed at its centre
+    /// pressure and elevation to recover its representative temperature.
+    pub fn thermal_mean_between(
+        &self,
+        left_kg: f64,
+        right_kg: f64,
+        eos: &dyn Eos,
+        pressure: Pressure,
+        elevation_m: f64,
+    ) -> Result<(Composition, Temperature), String> {
+        let mix = self.mean_between(left_kg, right_kg)?;
+        let mut enthalpy = 0.0;
+        let mut temperatures = 0.0;
+        let mut mass = 0.0;
+        self.visit_interval(left_kg, right_kg, |batch, overlap| {
+            let thermal = batch
+                .thermal
+                .ok_or("material interval has an isothermal parcel")?;
+            enthalpy += overlap * thermal.enthalpy_with_elevation_j_kg;
+            temperatures += overlap * thermal.temperature_k.kelvin();
+            mass += overlap;
+            Ok(())
+        })?;
+        let initial =
+            Temperature::from_kelvin(temperatures / mass).map_err(|why| why.to_string())?;
+        let value = temperature_at_enthalpy(
+            eos,
+            &mix,
+            pressure,
+            enthalpy / mass - STANDARD_GRAVITY_M_S2 * elevation_m,
+            initial,
+        )?;
+        Ok((mix, value))
+    }
+
+    fn visit_interval(
+        &self,
+        left_kg: f64,
+        right_kg: f64,
+        mut visit: impl FnMut(&Batch, f64) -> Result<(), String>,
+    ) -> Result<(), String> {
         if !(left_kg.is_finite() && right_kg.is_finite() && 0. <= left_kg && left_kg < right_kg) {
             return Err("invalid mass interval".into());
         }
         let mut coordinate = 0.;
-        let mut moles = [0.; COMPONENT_COUNT];
-        let mut first = None;
-        let mut homogeneous = true;
+        let mut visited = false;
         for batch in self.parcels() {
             let next = coordinate + batch.mass_kg;
             let overlap = next.min(right_kg) - coordinate.max(left_kg);
             if overlap > 0. {
-                homogeneous &= *first.get_or_insert(batch.composition) == batch.composition;
-                for (sum, c) in moles
-                    .iter_mut()
-                    .zip(batch.composition.molar_concentrations_mol_kg())
-                {
-                    *sum += overlap * c;
-                }
+                visit(batch, overlap)?;
+                visited = true;
             }
             coordinate = next;
             if coordinate >= right_kg {
                 break;
             }
         }
-        if right_kg - coordinate > 16. * f64::EPSILON * right_kg {
+        if !visited || right_kg - coordinate > 16. * f64::EPSILON * right_kg {
             return Err("cell mass interval exceeds stored pipe inventory".into());
         }
-        if homogeneous {
-            return first.ok_or_else(|| "empty material interval".into());
-        }
-        Composition::from_molar_concentrations(moles.map(|v| v / (right_kg - left_kg)))
-            .map_err(|why| why.to_string())
+        Ok(())
+    }
+
+    pub(super) fn parcels_mut(&mut self) -> impl Iterator<Item = &mut Batch> {
+        self.0.iter_mut()
     }
 
     pub(super) fn at(&self, end: End) -> Option<&Batch> {
@@ -179,7 +292,16 @@ impl BatchColumn {
                 .zip(incoming.composition.fractions())
                 .map(|(x, y)| (x - y).abs())
                 .fold(0., f64::max);
-            if distance <= merge_tolerance {
+            let thermal = match (b.thermal, incoming.thermal) {
+                (None, None) => Some(None),
+                (Some(a), Some(c)) => a
+                    .merge(c, incoming.mass_kg / (b.mass_kg + incoming.mass_kg))
+                    .map(Some),
+                _ => None,
+            };
+            if distance <= merge_tolerance
+                && let Some(thermal) = thermal
+            {
                 let mass = b.mass_kg + incoming.mass_kg;
                 if !mass.is_finite() {
                     return Err("nonfinite merged parcel mass".into());
@@ -195,6 +317,7 @@ impl BatchColumn {
                         .map_err(|why| why.to_string())?;
                 }
                 b.mass_kg = mass;
+                b.thermal = thermal;
                 return Ok(());
             }
         }
@@ -215,9 +338,29 @@ impl TryFrom<VecDeque<Batch>> for BatchColumn {
                 .iter()
                 .any(|b| !b.mass_kg.is_finite() || b.mass_kg <= 0.0)
             || !parcels.iter().map(|b| b.mass_kg).sum::<f64>().is_finite()
+            || parcels.iter().any(|b| {
+                b.thermal
+                    .is_some_and(|s| !s.enthalpy_with_elevation_j_kg.is_finite())
+            })
         {
             return Err("pipe inventory requires finite positive parcel masses".into());
         }
         Ok(Self(parcels))
+    }
+}
+
+impl BatchThermal {
+    fn merge(self, next: Self, weight: f64) -> Option<Self> {
+        let a = self.enthalpy_with_elevation_j_kg;
+        let b = next.enthalpy_with_elevation_j_kg;
+        let ta = self.temperature_k.kelvin();
+        let tb = next.temperature_k.kelvin();
+        if (a - b).abs() > 1e-12 * a.abs().max(b.abs()).max(1.0) || (ta - tb).abs() > 1e-9 {
+            return None;
+        }
+        Some(Self {
+            enthalpy_with_elevation_j_kg: a + weight * (b - a),
+            temperature_k: Temperature::from_kelvin(ta + weight * (tb - ta)).ok()?,
+        })
     }
 }

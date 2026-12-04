@@ -20,14 +20,14 @@ pub(super) struct Transport {
     pub energy: EnergyBalance,
 }
 
-struct Balance {
+pub(crate) struct Balance {
     diag: Vec<f64>,
     columns: Vec<BTreeMap<usize, f64>>,
     rhs: Vec<f64>,
 }
 
 impl Balance {
-    fn new(n: usize) -> Self {
+    pub(crate) fn new(n: usize) -> Self {
         Self {
             diag: vec![0.; n],
             columns: vec![BTreeMap::new(); n],
@@ -35,20 +35,20 @@ impl Balance {
         }
     }
 
-    fn inject(&mut self, to: usize, rate: f64, enthalpy: f64) {
+    pub(crate) fn inject(&mut self, to: usize, rate: f64, enthalpy: f64) {
         self.diag[to] += rate;
         self.rhs[to] += rate * enthalpy;
     }
 
     /// h_arrival = gain * h_departure + offset in this thermal iteration.
-    fn transfer(&mut self, from: usize, to: usize, rate: f64, gain: f64, offset: f64) {
+    pub(crate) fn transfer(&mut self, from: usize, to: usize, rate: f64, gain: f64, offset: f64) {
         self.inject(to, rate, offset);
         if gain != 0. && rate != 0. {
             *self.columns[from].entry(to).or_default() -= rate * gain;
         }
     }
 
-    fn solve(mut self, previous: &[f64]) -> Result<(Vec<f64>, Vec<usize>), String> {
+    pub(crate) fn solve(mut self, previous: &[f64]) -> Result<(Vec<f64>, Vec<usize>), String> {
         let n = self.rhs.len();
         let mut undetermined = Vec::new();
         for (i, col) in self.columns.iter_mut().enumerate() {
@@ -125,14 +125,6 @@ impl Field<'_> {
             unreachable!()
         };
         let id = &link.id;
-        let transfer = self
-            .input
-            .pipe_heat_transfer_w_m2_k
-            .get(id)
-            .copied()
-            .or(*heat_transfer_w_m2_k)
-            .or(self.input.default_heat_transfer_w_m2_k)
-            .ok_or_else(|| format!("{id}: missing heat-transfer coefficient"))?;
         let pressure = &self.hydraulic.pressure_pa_abs;
         let mut p = vec![pressure[&link.from]];
         if let Some(internal) = self.hydraulic.pipe_internal_pressure_pa_abs.get(id) {
@@ -146,16 +138,9 @@ impl Field<'_> {
         let up = &self.network.nodes[up];
         let down = &self.network.nodes[down];
         let dz = down.elevation_m - up.elevation_m;
-        let ground = if transfer == 0. {
-            self.prior[&up.id]
-        } else {
+        let (transfer, ground) =
             self.input
-                .pipe_ground_temperature_k
-                .get(id)
-                .copied()
-                .or(self.input.ground_temperature_k)
-                .ok_or_else(|| format!("{id}: missing ground temperature"))?
-        };
+                .pipe_exchange(id, *heat_transfer_w_m2_k, self.prior[&up.id])?;
         let cell = HeatCell {
             length_m: length_m.metres() / count as f64,
             diameter_m: diameter_m.metres(),

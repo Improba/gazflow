@@ -1,5 +1,10 @@
 //! Event-driven plug flow in mass coordinates and instantaneous nodal mixing.
 
+mod thermal;
+
+use thermal::ThermalRun;
+pub use thermal::{PipeThermalCell, PipeThermalForcing, ThermalPhase, ThermalTransportBalance};
+
 use std::{collections::BTreeMap, iter};
 
 use serde::{Deserialize, Serialize};
@@ -7,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     gas::composition::{COMPONENT_COUNT, Composition},
     network::{Element, Network},
+    units::Temperature,
 };
 
 use super::{
@@ -112,6 +118,10 @@ pub struct TransportState {
     columns: BTreeMap<String, BatchColumn>,
     nodes: BTreeMap<String, Composition>,
     topology: BTreeMap<String, ElementPorts>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    node_temperatures: Option<BTreeMap<String, Temperature>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    thermal_elevations_m: BTreeMap<String, f64>,
 }
 
 struct PipeFlux<'a> {
@@ -127,6 +137,7 @@ struct FluxPlan<'a> {
     injection: Vec<Option<Composition>>,
     pipes: Vec<PipeFlux<'a>>,
     direct: Vec<Transfer>,
+    direct_ids: Vec<&'a str>,
     fuel: Vec<(usize, f64)>,
     incoming: Vec<f64>,
     outgoing: Vec<f64>,
@@ -173,10 +184,36 @@ impl TransportState {
         columns: BTreeMap<String, BatchColumn>,
         nodes: BTreeMap<String, Composition>,
     ) -> Result<Self, String> {
+        Self::build(network, columns, nodes, None)
+    }
+
+    /// Builds a thermal inventory from thermal parcels and the initial temperatures of the nodes.
+    pub fn new_thermal(
+        network: &Network,
+        columns: BTreeMap<String, BatchColumn>,
+        nodes: BTreeMap<String, Composition>,
+        node_temperatures: BTreeMap<String, Temperature>,
+    ) -> Result<Self, String> {
+        Self::build(network, columns, nodes, Some(node_temperatures))
+    }
+
+    fn build(
+        network: &Network,
+        columns: BTreeMap<String, BatchColumn>,
+        nodes: BTreeMap<String, Composition>,
+        node_temperatures: Option<BTreeMap<String, Temperature>>,
+    ) -> Result<Self, String> {
+        let thermal_elevations_m = if node_temperatures.is_some() {
+            elevations(network)
+        } else {
+            BTreeMap::new()
+        };
         let result = Self {
             columns,
             nodes,
             topology: topology(network)?,
+            node_temperatures,
+            thermal_elevations_m,
         };
         result.validate_nodes(network)?;
         result.validate_storage()?;
@@ -189,6 +226,9 @@ impl TransportState {
         self.validate_nodes(network)?;
         if self.topology != topology(network)? {
             return Err("transport topology differs from network".into());
+        }
+        if self.node_temperatures.is_some() && self.thermal_elevations_m != elevations(network) {
+            return Err("thermal transport elevations differ from network".into());
         }
         self.validate_storage()
     }
@@ -222,6 +262,27 @@ impl TransportState {
                 }
             }
         }
+        let thermal = self.node_temperatures.is_some();
+        if let Some(temperatures) = &self.node_temperatures {
+            if self.nodes.keys().ne(temperatures.keys())
+                || self.nodes.keys().ne(self.thermal_elevations_m.keys())
+                || self.thermal_elevations_m.values().any(|z| !z.is_finite())
+            {
+                return Err(
+                    "thermal history must contain temperature and elevation at each node".into(),
+                );
+            }
+        } else if !self.thermal_elevations_m.is_empty() {
+            return Err("isothermal transport history contains thermal elevations".into());
+        }
+        if self
+            .columns
+            .values()
+            .flat_map(BatchColumn::parcels)
+            .any(|batch| batch.thermal.is_some() != thermal)
+        {
+            return Err("transport inventory mixes thermal and isothermal states".into());
+        }
         Ok(())
     }
 
@@ -237,6 +298,11 @@ impl TransportState {
         &self.nodes
     }
 
+    /// Instantaneous nodal temperatures at the last accepted time.
+    pub fn node_temperatures(&self) -> Option<&BTreeMap<String, Temperature>> {
+        self.node_temperatures.as_ref()
+    }
+
     /// Advances one hydraulic flux snapshot, stopping internally at every
     /// composition front. An invalid interval leaves the input state intact.
     pub fn advance(
@@ -245,11 +311,46 @@ impl TransportState {
         injections: &BTreeMap<String, Composition>,
         duration_s: f64,
     ) -> Result<TransportBalance, String> {
+        Ok(self
+            .advance_with_sources(flows, injections, duration_s, None)?
+            .0)
+    }
+
+    /// Advances the same parcel transport with thermal exchange, pressure
+    /// work and the enthalpy flux at every outlet.
+    pub fn advance_thermal(
+        &mut self,
+        flows: &TransportFlows,
+        injections: &BTreeMap<String, Composition>,
+        duration_s: f64,
+        phase: &ThermalPhase<'_>,
+    ) -> Result<(TransportBalance, ThermalTransportBalance), String> {
+        let (material, thermal) =
+            self.advance_with_sources(flows, injections, duration_s, Some(phase))?;
+        Ok((
+            material,
+            thermal.ok_or("missing thermal transport balance")?,
+        ))
+    }
+
+    fn advance_with_sources(
+        &mut self,
+        flows: &TransportFlows,
+        injections: &BTreeMap<String, Composition>,
+        duration_s: f64,
+        phase: Option<&ThermalPhase<'_>>,
+    ) -> Result<(TransportBalance, Option<ThermalTransportBalance>), String> {
         if !duration_s.is_finite() || duration_s <= 0.0 {
             return Err("transport interval must be finite and positive".into());
         }
         self.validate_storage()?;
+        if self.node_temperatures.is_some() != phase.is_some() {
+            return Err("thermal forcing does not match the transport history".into());
+        }
         let plan = FluxPlan::new(self, flows, injections)?;
+        let mut thermal = phase
+            .map(|phase| ThermalRun::new(self, &plan, phase))
+            .transpose()?;
         let mut columns = self.columns.clone();
         let mut nodes: Vec<_> = self.nodes.values().copied().collect();
         let (initial_mass_kg, initial_moles) = inventory(&columns)?;
@@ -271,6 +372,11 @@ impl TransportState {
                 return Err("transport front time is outside floating-point range".into());
             }
             nodes = plan.mix(&columns, &nodes)?;
+            if let Some(thermal) = thermal.as_mut() {
+                thermal.relax(&mut columns, 0.5 * interval)?;
+                thermal.mix(&plan, &columns, &nodes)?;
+                thermal.exchange(&plan, interval);
+            }
             plan.exchange(&nodes, interval, &mut balance);
             plan.measure_hydraulic_defect(&nodes, interval, &mut defect);
             for pipe in &plan.pipes {
@@ -279,10 +385,12 @@ impl TransportState {
                     .withdraw_ports(pipe.out_of_pipe.map(|flow| flow * interval))
                     .map_err(|why| format!("{}: {why}", pipe.id))?;
                 for (port, end) in [End::Left, End::Right].into_iter().enumerate() {
-                    let parcel = Batch {
-                        mass_kg: pipe.into_pipe[port] * interval,
-                        composition: nodes[pipe.nodes[port]],
-                    };
+                    let mass_kg = pipe.into_pipe[port] * interval;
+                    let node = pipe.nodes[port];
+                    let parcel = thermal.as_ref().map_or_else(
+                        || Batch::isothermal(mass_kg, nodes[node]),
+                        |thermal| thermal.parcel(mass_kg, nodes[node], node),
+                    );
                     column
                         .feed(end, parcel, MERGE_MOLE_FRACTION_TOLERANCE)
                         .map_err(|why| format!("{}: {why}", pipe.id))?;
@@ -290,6 +398,9 @@ impl TransportState {
                 if column.at(End::Left).is_none() {
                     return Err(format!("{}: transport would empty the pipe", pipe.id));
                 }
+            }
+            if let Some(thermal) = thermal.as_mut() {
+                thermal.relax(&mut columns, 0.5 * interval)?;
             }
             if interval == remaining {
                 break;
@@ -304,6 +415,12 @@ impl TransportState {
         nodes = plan.mix(&columns, &nodes)?;
         (balance.final_mass_kg, balance.final_moles) = inventory(&columns)?;
         balance.check(&defect)?;
+        let thermal = thermal
+            .map(|mut thermal| {
+                thermal.mix(&plan, &columns, &nodes)?;
+                thermal.finish(&columns, &plan.node_ids, duration_s)
+            })
+            .transpose()?;
         self.nodes = plan
             .node_ids
             .into_iter()
@@ -311,8 +428,20 @@ impl TransportState {
             .zip(nodes)
             .collect();
         self.columns = columns;
-        Ok(balance)
+        let thermal = thermal.map(|(balance, temperatures)| {
+            self.node_temperatures = Some(temperatures);
+            balance
+        });
+        Ok((balance, thermal))
     }
+}
+
+fn elevations(network: &Network) -> BTreeMap<String, f64> {
+    network
+        .nodes
+        .iter()
+        .map(|node| (node.id.clone(), node.elevation_m))
+        .collect()
 }
 
 impl<'a> FluxPlan<'a> {
@@ -364,6 +493,7 @@ impl<'a> FluxPlan<'a> {
             injection: vec![None; n],
             pipes: Vec::new(),
             direct: Vec::new(),
+            direct_ids: Vec::new(),
             fuel: Vec::new(),
             incoming: vec![0.0; n],
             outgoing: vec![0.0; n],
@@ -431,6 +561,7 @@ impl<'a> FluxPlan<'a> {
                 plan.element_defects.push((upstream, defect));
             }
             if received > 0.0 {
+                plan.direct_ids.push(id);
                 plan.direct.push(Transfer {
                     from: upstream,
                     to: downstream,
