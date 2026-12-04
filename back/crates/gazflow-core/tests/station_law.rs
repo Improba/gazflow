@@ -455,3 +455,41 @@ fn gaslib_active_compression_still_refuses_reverse_flow() {
             .any(|m| m.equation == StationEquation::NonnegativeMachineFlow)
     );
 }
+
+#[test]
+fn active_power_limit_row_differentiates_the_actual_pressure_response() {
+    use gazflow_core::real::{Dual, Real};
+    let p2 = 3e6 * (1. + 25_000. / 525_000_f64).powf(3.5);
+    let law = prepare(
+        single(250., json!({}), false),
+        service(4.5e6, json!({"d":0.95}), json!({})),
+    )
+    .unwrap();
+    let at = ports(p2, 8.);
+    let local = law.initial_values(at);
+    let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let gas = IsothermalGas::new(&eos, &composition, Temperature::from_kelvin(300.).unwrap());
+    assert_eq!(
+        law.report(at, &local, &gas, 1e-8).unwrap().active_equation,
+        StationEquation::MaximumPower
+    );
+    let seed = StationPorts {
+        p_in_pa_abs: Dual::<1>::from_f64(at.p_in_pa_abs),
+        p_out_pa_abs: Dual::variable(p2, 0),
+        m_in_kg_s: Dual::from_f64(8.),
+    };
+    let dual_local: Vec<_> = local.iter().map(|&v| Dual::from_f64(v)).collect();
+    let mut jac = vec![Dual::from_f64(0.); local.len() + 1];
+    law.evaluate(seed, &dual_local, &gas, NcpMethod::Min, &mut jac)
+        .unwrap();
+    let row = |p| {
+        let mut residual = vec![0.; local.len() + 1];
+        law.evaluate(ports(p, 8.), &local, &gas, NcpMethod::Min, &mut residual)
+            .unwrap();
+        residual[0]
+    };
+    let slope = (row(p2 + 1.) - row(p2 - 1.)) / 2.;
+    assert!(slope.abs() > 1e-10);
+    assert!((jac[0].gradient()[0] / slope - 1.).abs() < 1e-6);
+}

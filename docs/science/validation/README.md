@@ -22,6 +22,15 @@ Le [protocole historique](../validation.md) décrit les seuils de non-régressio
 
 Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs) couvrent les bilans massiques, la commutation depuis un départ dans deux modes incorrects, les zones flottantes et les bornes actives. Une dérivation de débit entre deux régulateurs idéaux à même consigne produit un diagnostic nommé. Des plafonds individuels qui imposent le partage produisent une solution. La [fiche de validation](diagnostics/network-regulation-l5a/README.md) donne les valeurs attendues et les références.
 
+## Stations de compression L5b et L5c
+
+| Étude | Observation vérifiée |
+|---|---|
+| GasLib-11 et 24, stations en service | Huit itérations à froid pour chaque étude. Marges de machine et consommation de carburant contrôlées sur les commandes et débits de frontière publiés. [Études synthétiques sur réseaux complets](stations/service.md) |
+| GasLib-40 et 135, comparaison V4 | Écarts sur toutes les pressions et tous les débits signés, vérification indépendante des points GasModels et contrôle des limites aux ports. [Protocole, conditions et maxima](stations/README.md) |
+| GasLib-582, nomination mild_618 | Échec structurel nommé, puis échec de convergence après coupures avec le déséquilibre signé au nœud. [Diagnostic v2 et contre-épreuve historique](diagnostics/compressor-bypass-582/README.md) |
+| Rapport et dérivées des stations | Trois témoins historiques rouges et sentinelles v2 du débit, de la consigne effectivement active et de la dérivée en saturation. [A-M13, A-M17 et A-M18](diagnostics/legacy-station-reports/README.md) |
+
 ## Import et intégrité des données L3
 
 | Contrôle | Référence | Résultat et sentinelle |
