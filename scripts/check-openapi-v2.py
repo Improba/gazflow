@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Check the OpenAPI v2 document and representative solver contracts inside Docker."""
+import argparse
 import json
 from pathlib import Path
 
@@ -11,6 +12,9 @@ CONTRACTS = Path(__file__).resolve().parents[1] / "docs" / "contracts"
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--http-examples", type=Path)
+    args = parser.parse_args()
     spec = yaml.safe_load((CONTRACTS / "openapi-v2.yaml").read_text())
     validate(spec)
     examples = json.loads((CONTRACTS / "v2" / "steady-examples.json").read_text())
@@ -88,7 +92,7 @@ def main():
         "status": "converged", "model_stamp": quality["model_stamp"], "accepted_steps": [step]}, False)
     nomination = {"boundaries": {"source": {"mass_injection_kg_s": 1.0},
                                   "sink": {"min_mass_injection_kg_s": -1.0}},
-                  "verification_pressure_node": "source"}
+                  "verification_pressure_node": "source", "verification_initial_pressure_pa_abs": 5e6}
     study = {"network_id": request["network_id"], "preset": "gaz_h",
              "nomination": nomination, "search": {"seed": 1, "max_starts": 3,
              "max_configurations": 10, "mass_tolerance_kg_s": 1e-8}}
@@ -127,6 +131,20 @@ def main():
     check("ExportV2", "stationary export", exported, True)
     check("ExportV2", "old data tagged as comparable", exported | {"result": archive}, False)
     check("ExportV2", "transient result required", exported | {"kind": "transient"}, False)
+    if args.http_examples:
+        for name, schema in {
+            "gaslib11-workproba": "NovaResponse",
+            "nomination_jour": "NovaResponse",
+            "nomination_pointe": "NovaResponse",
+            "nova-feasible": "NovaResponse",
+            "nova-infeasible": "NovaResponse",
+            "nova-comparison": "ComparisonResponse",
+            "nova-capacity": "CapacityResponse",
+            "nova-direct-replay": "ExportV2",
+        }.items():
+            body = json.loads((args.http_examples / f"{name}.json").read_text())
+            check(schema, f"HTTP response {name}", body, True)
+
     print(f"OpenAPI {spec['openapi']} valid, calculation, study, topology and export contracts checked")
 
 

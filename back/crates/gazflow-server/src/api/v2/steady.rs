@@ -18,13 +18,19 @@ use gazflow_core::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{Problem, Result, State, blocking, network::fingerprint};
+use super::{Problem, Result, State, archive::Run, blocking, network::fingerprint};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct SteadyRequest {
     network_id: String,
     conditions: SimulationConditions,
+    #[serde(flatten)]
+    study: StudyInput,
+}
+
+#[derive(Deserialize)]
+pub(super) struct StudyInput {
     preset: Option<String>,
     model_options: Option<ModelOptions>,
     solver_options: Option<SolverOptions>,
@@ -41,19 +47,19 @@ struct IsothermalInput {
     velocity_warning_m_s: Option<f64>,
 }
 
-struct Study {
-    composition: Composition,
-    temperature: Temperature,
-    eos: EosSpecification,
-    model: ModelOptions,
-    solver: SolverOptions,
+pub(super) struct Study {
+    pub(super) composition: Composition,
+    pub(super) temperature: Temperature,
+    pub(super) eos: EosSpecification,
+    pub(super) model: ModelOptions,
+    pub(super) solver: SolverOptions,
     max_cell_length_m: Option<f64>,
     velocity_warning_m_s: Option<f64>,
 }
 
 #[derive(Serialize)]
 pub(super) struct SteadyResponse {
-    run_id: String,
+    pub(super) run_id: String,
     units: Units,
     #[serde(flatten)]
     outcome: Outcome,
@@ -76,7 +82,7 @@ impl SteadyResponse {
 }
 
 #[derive(Serialize)]
-struct Units {
+pub(super) struct Units {
     pressure: &'static str,
     pressure_basis: &'static str,
     mass_flow: &'static str,
@@ -84,18 +90,13 @@ struct Units {
     temperature: &'static str,
 }
 
-const UNITS: Units = Units {
+pub(super) const UNITS: Units = Units {
     pressure: "Pa",
     pressure_basis: "absolute",
     mass_flow: "kg/s",
     normal_volume_flow: "m3/s",
     temperature: "K",
 };
-
-pub(super) struct Run {
-    pub(super) network_id: String,
-    pub(super) result: SteadyResponse,
-}
 
 pub(super) async fn simulate(
     RouteState(state): RouteState<State>,
@@ -111,12 +112,7 @@ pub(super) async fn simulate(
             "au moins une pression absolue doit être déclarée",
         ));
     }
-    let study = Study::new(
-        request.preset,
-        request.model_options,
-        request.solver_options,
-        request.closure,
-    )?;
+    let study = Study::new(request.study)?;
     let permit = Arc::clone(&state.simulation_slots)
         .acquire_owned()
         .await
@@ -135,43 +131,41 @@ pub(super) async fn simulate(
             Problem::input(format!("solver_options.{}", error.0), error.to_string())
         })?;
         let eos = study.engine()?;
-        let mut config = SteadyConfig::new(eos.as_ref(), &study.composition, study.temperature);
-        config.max_cell_length_m = study.max_cell_length_m;
-        config.velocity_warning_m_s = study.velocity_warning_m_s;
-        let outcome =
-            match steady::solve(&document.network, &request.conditions, &config, None, stamp) {
-                Ok(solution) => Outcome::Converged(Box::new(solution)),
-                Err(diagnostic) => Outcome::Diagnosed(diagnostic),
-            };
-        let run_id = state.run_id();
-        let run = Run {
-            network_id: request.network_id,
-            result: SteadyResponse {
-                run_id: run_id.clone(),
-                units: UNITS,
-                outcome,
-            },
-        };
-        let response = serde_json::to_value(&run.result).map_err(Problem::internal)?;
-        state
-            .catalog
-            .write()
-            .map_err(Problem::internal)?
-            .runs
-            .insert(run_id, Arc::new(run));
-        Ok(Json(response))
+        let config = study.config(eos.as_ref());
+        let simulation =
+            steady::solve(&document.network, &request.conditions, &config, None, stamp);
+        state.publish(Run::steady(
+            request.network_id,
+            SteadyResponse::new(state.run_id("steady"), simulation),
+        ))
     })
     .await
 }
 
+impl SteadyResponse {
+    pub(super) fn new(
+        run_id: String,
+        result: std::result::Result<Solution<SteadyResult>, SolveError>,
+    ) -> Self {
+        Self {
+            run_id,
+            units: UNITS,
+            outcome: match result {
+                Ok(solution) => Outcome::Converged(Box::new(solution)),
+                Err(diagnostic) => Outcome::Diagnosed(diagnostic),
+            },
+        }
+    }
+}
+
 impl Study {
-    fn new(
-        preset: Option<String>,
-        model: Option<ModelOptions>,
-        solver: Option<SolverOptions>,
-        closure: Option<IsothermalInput>,
-    ) -> Result<Self> {
-        match (preset, model, solver, closure) {
+    pub(super) fn new(input: StudyInput) -> Result<Self> {
+        match (
+            input.preset,
+            input.model_options,
+            input.solver_options,
+            input.closure,
+        ) {
             (Some(id), None, None, None) => {
                 let preset: Preset = match id.as_str() {
                     "g20_nominal" | "pure_ch4" => Preset::MethanePur,
@@ -236,7 +230,14 @@ impl Study {
         }
     }
 
-    fn engine(&self) -> Result<Box<dyn Eos + Sync>> {
+    pub(super) fn config<'a>(&'a self, eos: &'a (dyn Eos + Sync)) -> SteadyConfig<'a> {
+        let mut config = SteadyConfig::new(eos, &self.composition, self.temperature);
+        config.max_cell_length_m = self.max_cell_length_m;
+        config.velocity_warning_m_s = self.velocity_warning_m_s;
+        config
+    }
+
+    pub(super) fn engine(&self) -> Result<Box<dyn Eos + Sync>> {
         let error = |error: gazflow_core::gas::eos::EosError| {
             Problem::input("closure.eos", error.to_string())
         };

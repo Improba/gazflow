@@ -14,7 +14,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
-use super::{Problem, Result, State, blocking, steady::Run};
+use super::{Problem, Result, State, blocking, steady::SteadyResponse};
 
 const HISTORICAL: &str = "gazflow-export/v1";
 const CURRENT: &str = "gazflow-export/v2";
@@ -27,7 +27,48 @@ struct Export<'a> {
     schema_version: &'static str,
     kind: &'static str,
     network_id: &'a str,
-    result: &'a super::steady::SteadyResponse,
+    result: &'a RunResult,
+}
+
+pub(super) struct Run {
+    pub(super) network_id: String,
+    pub(super) id: String,
+    kind: &'static str,
+    pub(super) result: RunResult,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+pub(super) enum RunResult {
+    Steady(Box<SteadyResponse>),
+    Study(Value),
+}
+
+impl Run {
+    pub(super) fn steady(network_id: String, response: SteadyResponse) -> Self {
+        Self {
+            network_id,
+            id: response.run_id.clone(),
+            kind: "steady",
+            result: RunResult::Steady(Box::new(response)),
+        }
+    }
+
+    pub(super) fn study(network_id: String, id: String, kind: &'static str, result: Value) -> Self {
+        Self {
+            network_id,
+            id,
+            kind,
+            result: RunResult::Study(result),
+        }
+    }
+
+    fn values(&self) -> Option<&gazflow_core::steady::SteadyResult> {
+        match &self.result {
+            RunResult::Steady(response) => response.values(),
+            RunResult::Study(_) => None,
+        }
+    }
 }
 
 pub(super) async fn download(
@@ -43,7 +84,7 @@ pub(super) async fn download(
         .get(&run_id)
         .map(Arc::clone)
         .ok_or_else(|| Problem::not_found("run_id", &run_id))?;
-    let available = if run.result.values().is_some() {
+    let available = if run.values().is_some() {
         &[JSON, CSV, ZIP][..]
     } else {
         &[JSON, ZIP]
@@ -52,7 +93,7 @@ pub(super) async fn download(
     let bytes = blocking(move || {
         let export = Export {
             schema_version: CURRENT,
-            kind: "steady",
+            kind: run.kind,
             network_id: &run.network_id,
             result: &run.result,
         };
@@ -136,7 +177,7 @@ fn negotiate(headers: &HeaderMap, available: &[&'static str]) -> Result<&'static
 }
 
 fn csv(run: &Run) -> Result<Vec<u8>> {
-    let values = run.result.values().expect("only converged runs have a CSV");
+    let values = run.values().expect("only converged runs have a CSV");
     let result = serde_json::to_value(&run.result).map_err(Problem::internal)?;
     let stamp = &result["model_stamp"];
     let model_options = stamp["model_options"].to_string();
@@ -213,7 +254,7 @@ fn zip(run: &Run, export: &Export<'_>) -> Result<Vec<u8>> {
         .start_file("result.json", SimpleFileOptions::default())
         .map_err(Problem::internal)?;
     serde_json::to_writer(&mut archive, export).map_err(Problem::internal)?;
-    if run.result.values().is_some() {
+    if run.values().is_some() {
         archive
             .start_file("result.csv", SimpleFileOptions::default())
             .map_err(Problem::internal)?;

@@ -8,6 +8,9 @@ type Schema = components['schemas'];
 export type SteadyRequest = Schema['SteadyRequest'];
 export type SteadyResponse = Schema['SteadyResponse'];
 export type NetworkDocument = Schema['NetworkDocument'];
+export type NetworkCatalog = Schema['NetworkCatalog'];
+export type NovaRequest = Schema['NovaRequest'];
+export type NovaResponse = Schema['NovaResponse'];
 export type ImportReceipt = Schema['ImportReceipt'];
 export type SavedExport = Schema['ExportV2'] | Schema['LegacyExport'];
 export type SavedExportView = Schema['ExportV2'] | Schema['LegacyExportView'];
@@ -37,6 +40,14 @@ function networkPath(networkId: string): string {
 }
 
 export const apiV2 = {
+  async listNetworks(signal?: AbortSignal): Promise<NetworkCatalog> {
+    const { data } = await client.get<NetworkCatalog>('/networks', { signal });
+    return data;
+  },
+  async validateNomination(request: NovaRequest, signal?: AbortSignal): Promise<NovaResponse> {
+    const { data } = await client.post<NovaResponse>('/nova/validate', request, { signal });
+    return data;
+  },
   async simulateSteady(request: SteadyRequest, signal?: AbortSignal): Promise<SteadyResponse> {
     const { data } = await client.post<SteadyResponse>('/simulate/steady', request, { signal });
     return data;

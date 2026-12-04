@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     fs::{self, File},
     io::{Cursor, Read},
     path::{Path, PathBuf},
@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::{Problem, Result, Runtime, State, blocking};
+use crate::solver;
 
 #[derive(Clone, Serialize)]
 pub(super) struct NetworkDocument {
@@ -66,6 +67,26 @@ pub(super) fn fingerprint(value: &impl Serialize) -> Result<Fingerprint> {
         .map_err(Problem::internal)
 }
 
+#[derive(Clone)]
+pub(super) struct StoredNomination {
+    pub nomination: Nomination,
+    pub densities: FlowDensities,
+}
+
+#[derive(Serialize)]
+pub(super) struct NetworkCatalog {
+    networks: Vec<NetworkInfo>,
+}
+
+#[derive(Serialize)]
+struct NetworkInfo {
+    id: String,
+    tier: solver::NetworkTier,
+    node_count: usize,
+    recommended_demo: bool,
+    nomination_ids: Vec<String>,
+}
+
 impl Runtime {
     pub(super) fn network(&self, id: &str) -> Result<Arc<NetworkDocument>> {
         if let Some(network) = self
@@ -101,6 +122,127 @@ impl Runtime {
             catalog.networks.entry(id.to_owned()).or_insert(document),
         ))
     }
+}
+
+const DEMO_NOMINATIONS: [(&str, &str); 2] = [
+    (
+        "nomination_jour",
+        include_str!("../../../../../../front/src/fixtures/gaslib11/nomination-jour.scn"),
+    ),
+    (
+        "nomination_pointe",
+        include_str!("../../../../../../front/src/fixtures/gaslib11/nomination-pointe.scn"),
+    ),
+];
+
+pub(super) fn gaslib11_nomination_profile(network_id: &str, nomination_id: &str) -> bool {
+    network_id == "GasLib-11"
+        && (nomination_id == "GasLib_11_scenario"
+            || DEMO_NOMINATIONS.iter().any(|(id, _)| *id == nomination_id))
+}
+
+impl Runtime {
+    fn installed_nomination(&self, document: &NetworkDocument) -> Result<Option<StoredNomination>> {
+        let network_id = &document.network_id;
+        if !self.datasets.contains(network_id) {
+            return Ok(None);
+        }
+        let path = self.data_dir.join(format!("{network_id}.scn"));
+        if !path.try_exists().map_err(Problem::internal)? {
+            return Ok(None);
+        }
+        Ok(Some(StoredNomination {
+            nomination: gaslib::load_nomination(&path, &document.network)?,
+            densities: FlowDensities::default(),
+        }))
+    }
+
+    pub(super) fn nomination(
+        &self,
+        document: &NetworkDocument,
+        id: &str,
+    ) -> Result<StoredNomination> {
+        let key = (document.network_id.clone(), id.to_owned());
+        if let Some(record) = self
+            .catalog
+            .read()
+            .map_err(Problem::internal)?
+            .nominations
+            .get(&key)
+        {
+            return Ok(record.clone());
+        }
+        if document.network_id == "GasLib-11"
+            && let Some((_, xml)) = DEMO_NOMINATIONS.iter().find(|(name, _)| *name == id)
+        {
+            let nomination = gaslib::parse_nomination_with_options(xml, ReadOptions::benchmark())?;
+            nomination.validate_network(&document.network)?;
+            return Ok(StoredNomination {
+                nomination,
+                densities: FlowDensities::default(),
+            });
+        }
+        self.installed_nomination(document)?
+            .filter(|record| record.nomination.id == id)
+            .ok_or_else(|| Problem::not_found("nomination.nomination_id", id))
+    }
+}
+
+pub(super) async fn list(RouteState(state): RouteState<State>) -> Result<Json<NetworkCatalog>> {
+    blocking(move || {
+        let mut ids = state.datasets.clone();
+        let catalog = state.catalog.read().map_err(Problem::internal)?;
+        ids.extend(catalog.networks.keys().cloned());
+        let mut nominations = HashMap::<_, BTreeSet<_>>::new();
+        for (network_id, nomination_id) in catalog.nominations.keys() {
+            nominations
+                .entry(network_id.clone())
+                .or_default()
+                .insert(nomination_id.clone());
+        }
+        drop(catalog);
+        let mut networks = Vec::new();
+        for id in ids {
+            let document = match state.network(&id) {
+                Ok(document) => document,
+                Err(error)
+                    if matches!(
+                        error.status,
+                        StatusCode::NOT_FOUND | StatusCode::BAD_REQUEST
+                    ) =>
+                {
+                    tracing::debug!(network_id = id, ?error, "réseau indisponible en v2");
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
+            let mut nomination_ids = nominations.remove(&id).unwrap_or_default();
+            if id == "GasLib-11" {
+                nomination_ids.extend(DEMO_NOMINATIONS.iter().map(|(id, _)| (*id).to_owned()));
+            }
+            match state.installed_nomination(&document) {
+                Ok(Some(record)) => {
+                    nomination_ids.insert(record.nomination.id);
+                }
+                Ok(None) => {}
+                Err(error) => tracing::debug!(
+                    network_id = id,
+                    ?error,
+                    "nomination installée indisponible en v2"
+                ),
+            }
+            let node_count = document.network.nodes.len();
+            networks.push(NetworkInfo {
+                tier: solver::tier_for_dataset(&id, node_count),
+                recommended_demo: solver::recommended_demo_for_dataset(&id),
+                node_count,
+                id,
+                nomination_ids: nomination_ids.into_iter().collect(),
+            });
+        }
+        Ok(Json(NetworkCatalog { networks }))
+    })
+    .await
 }
 
 pub(super) async fn read(
@@ -171,7 +313,7 @@ pub(super) async fn import(
         } = parse_upload(parts)?;
         let mut document = NetworkDocument::new(String::new(), network)?;
         let base_id = format!("import-{}", document.network_sha256.as_str());
-        let nomination_ids = nomination.iter().map(|n| n.id.clone()).collect();
+        let nomination_ids = nomination.iter().map(|n| n.nomination.id.clone()).collect();
         let mut catalog = state.catalog.write().map_err(Problem::internal)?;
         document.network_id = base_id.clone();
         let mut suffix = 1;
@@ -190,8 +332,8 @@ pub(super) async fn import(
         if let Some(nomination) = nomination {
             catalog.nominations.insert(
                 (
-                    document.network_sha256.as_str().to_owned(),
-                    nomination.id.clone(),
+                    document.network_id.clone(),
+                    nomination.nomination.id.clone(),
                 ),
                 nomination,
             );
@@ -238,7 +380,7 @@ fn fields(parts: &Parts, allowed: &[&str]) -> Result<()> {
 struct ParsedUpload {
     network: Network,
     applied: Vec<AppliedValue>,
-    nomination: Option<Nomination>,
+    nomination: Option<StoredNomination>,
     conditions: Option<SimulationConditions>,
 }
 
@@ -320,7 +462,10 @@ fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
             Ok(ParsedUpload {
                 network: typed.to_mass_flow_network(&densities)?,
                 applied,
-                nomination,
+                nomination: nomination.map(|nomination| StoredNomination {
+                    nomination,
+                    densities,
+                }),
                 conditions: None,
             })
         }

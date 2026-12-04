@@ -428,3 +428,201 @@ async fn gaslib_service_reports_survive_the_http_contract() {
         }
     }
 }
+
+#[tokio::test]
+async fn v2_catalogue_resolves_the_internal_gaslib_nomination_id() {
+    let dir = gazflow_io::workspace::data_dir();
+    let app = app(dir, &["GasLib-11"]);
+    let catalog = json_request(&app, "/networks", "GET", Value::Null, StatusCode::OK).await;
+    assert!(catalog.get("active").is_none());
+    assert_eq!(catalog["networks"][0]["id"], "GasLib-11");
+    assert_eq!(catalog["networks"][0]["node_count"], 11);
+    assert_eq!(
+        catalog["networks"][0]["nomination_ids"],
+        json!(["GasLib_11_scenario", "nomination_jour", "nomination_pointe"])
+    );
+    let payload = json!({
+        "network_id": "GasLib-11",
+        "preset": "gaz_h",
+        "nomination": {"nomination_id": "GasLib_11_scenario", "outlet_flow_multiplier": 0.9},
+        "search": {"seed": 421, "max_starts": 1, "max_configurations": 1, "mass_tolerance_kg_s": 1e-6},
+    });
+    let outcome = json_request(&app, "/nova/validate", "POST", payload, StatusCode::OK).await;
+    assert_eq!(outcome["status"], "completed", "{outcome}");
+    assert_eq!(
+        outcome["reference_pressure"],
+        json!({
+            "node_id": "entry01",
+            "initial_pressure_pa_abs": 6e6,
+            "fixed_pressure_pa_abs": null,
+            "source": "gaslib11_nomination_profile",
+        })
+    );
+    assert_eq!(outcome["outlet_flow_multiplier"], 0.9);
+    let path = format!("/runs/{}/export", outcome["run_id"].as_str().unwrap());
+    assert_eq!(
+        json_request(&app, &path, "GET", Value::Null, StatusCode::OK).await["result"],
+        outcome
+    );
+    save_http_example("gaslib11-workproba", &outcome);
+    assert_eq!(
+        outcome["initial_controls_source"],
+        "gaslib11_service_profile"
+    );
+    assert_eq!(
+        outcome["initial_controls"]["stations"]
+            .as_object()
+            .unwrap()
+            .len(),
+        2
+    );
+    for id in ["nomination_jour", "nomination_pointe"] {
+        let demo = json_request(&app, "/nova/validate", "POST", json!({
+            "network_id": "GasLib-11",
+            "preset": "gaz_h",
+            "nomination": {"nomination_id": id},
+            "search": {"seed": 421, "max_starts": 1, "max_configurations": 1, "mass_tolerance_kg_s": 1e-6},
+        }), StatusCode::OK).await;
+        assert_eq!(demo["status"], "completed", "{demo}");
+        let lower = demo["nomination"]["boundaries"]["exit01"]["pressure_pa_abs"]["min"]
+            .as_f64()
+            .unwrap();
+        assert_eq!(
+            lower,
+            if id == "nomination_jour" {
+                2_101_325.0
+            } else {
+                6_901_325.0
+            }
+        );
+        save_http_example(id, &demo);
+    }
+}
+
+#[cfg(feature = "nlp-ipopt")]
+#[tokio::test]
+async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_outlets() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("net", NETWORK.as_bytes()),
+            ("atmosphere_pa_abs", b"101325"),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let network_id = imported["document"]["network_id"].as_str().unwrap();
+    let mut payload = json!({
+        "network_id": network_id,
+        "preset": "g20_nominal",
+        "nomination": {
+            "boundaries": {
+                "source": {"min_mass_injection_kg_s": 1.0, "max_mass_injection_kg_s": 4.0},
+                "sink": {"mass_injection_kg_s": -4.0, "pressure_min_pa_abs": 4e6}
+            },
+            "outlet_flow_multiplier": 0.5,
+            "verification_pressure_node": "source",
+            "verification_initial_pressure_pa_abs": 6e6,
+            "verification_fixed_pressure_pa_abs": 5e6
+        },
+        "search": {
+            "seed": 421, "max_starts": 1, "max_configurations": 1, "mass_tolerance_kg_s": 1e-6,
+            "table_pressure_pa_abs": [1e6, 8e6]
+        }
+    });
+    let study = json_request(
+        &app,
+        "/nova/validate",
+        "POST",
+        payload.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(study["outcome"]["verdict"], "feasible", "{study}");
+    assert_eq!(study["model_stamp"]["eos_evaluation"], "pressure_table");
+    assert_eq!(
+        study["nomination"]["boundaries"]["source"]["injection_kg_s"],
+        json!({"min":1.0,"max":4.0})
+    );
+    assert_eq!(
+        study["nomination"]["boundaries"]["sink"]["injection_kg_s"],
+        json!({"min":-2.0,"max":-2.0})
+    );
+    let replay_id = study["outcome"]["replay_run_id"].as_str().unwrap();
+    assert!(replay_id.starts_with("steady-"));
+    assert_eq!(replay_id.len(), 39);
+    let replay = json_request(
+        &app,
+        &format!("/runs/{replay_id}/export"),
+        "GET",
+        Value::Null,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(replay["result"]["model_stamp"]["eos_evaluation"], "direct");
+    assert!(
+        (replay["result"]["values"]["pressure_pa_abs"]["source"]
+            .as_f64()
+            .unwrap()
+            - 5e6)
+            .abs()
+            <= 1.0
+    );
+    save_http_example("nova-feasible", &study);
+    save_http_example("nova-direct-replay", &replay);
+
+    payload["nomination"]["outlet_flow_multiplier"] = json!(2.0);
+    let rejected = json_request(
+        &app,
+        "/nova/validate",
+        "POST",
+        payload.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(rejected["outcome"]["verdict"], "infeasible");
+    assert_eq!(rejected["outcome"]["proof_kind"], "mass_balance");
+    assert!(rejected["outcome"].get("replay_run_id").is_none());
+    save_http_example("nova-infeasible", &rejected);
+    let mut first = payload["nomination"].clone();
+    first["outlet_flow_multiplier"] = json!(0.5);
+    let compared = json_request(
+        &app,
+        "/nova/compare",
+        "POST",
+        json!({
+            "network_id": network_id, "preset": "g20_nominal", "search": payload["search"],
+            "first": first, "second": payload["nomination"],
+        }),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(compared["first"]["outcome"]["verdict"], "feasible");
+    assert_eq!(compared["second"]["outcome"]["verdict"], "infeasible");
+    save_http_example("nova-comparison", &compared);
+
+    let capacity = json_request(
+        &app,
+        "/nova/capacity",
+        "POST",
+        json!({
+            "network_id": network_id, "preset": "g20_nominal", "search": payload["search"],
+            "nomination": first, "exit_id": "sink", "maximum_fraction": 1.5, "evaluation_budget": 4,
+        }),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(capacity["verified_fraction"], 1.5, "{capacity}");
+    assert_eq!(capacity["capacity_status"], "non_monotone");
+    save_http_example("nova-capacity", &capacity);
+}
+
+fn save_http_example(name: &str, value: &Value) {
+    if let Some(directory) = std::env::var_os("GAZFLOW_V2_HTTP_EXAMPLES") {
+        let path = PathBuf::from(directory).join(format!("{name}.json"));
+        fs::write(path, serde_json::to_vec_pretty(value).unwrap()).unwrap();
+    }
+}

@@ -96,6 +96,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau, nomination enregistrée ou préréglage inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
   /nova/capacity:
     post:
       operationId: estimateCapacity
@@ -119,6 +124,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau, nomination enregistrée ou préréglage inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
   /nova/compare:
     post:
       operationId: compareNominations
@@ -142,6 +152,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau, nomination enregistrée ou préréglage inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
   /studies/n-1:
     post:
       operationId: runContingencies
@@ -165,6 +180,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau, nomination enregistrée ou préréglage inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
   /calibrate:
     post:
       operationId: calibrateNetwork
@@ -188,6 +208,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InputError'
+  /networks:
+    get:
+      operationId: listNetworks
+      summary: Lister les réseaux disponibles pour les calculs v2
+      responses:
+        '200':
+          description: Catalogue de réseaux sans notion de sélection active.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkCatalog'}
   /networks/{network_id}:
     parameters:
     - in: path
@@ -963,38 +993,123 @@ components:
           not: {anyOf: [{required: [min_mass_injection_kg_s]}, {required: [max_mass_injection_kg_s]}]}
         - anyOf: [{required: [min_mass_injection_kg_s]}, {required: [max_mass_injection_kg_s]}]
           not: {required: [mass_injection_kg_s]}
+    FlowDensities:
+      type: object
+      description: Densités normales explicites pour convertir les débits GasLib en kg/s.
+      additionalProperties: false
+      properties:
+        common_kg_m3: {$ref: '#/components/schemas/Positive'}
+        by_id_kg_m3: {$ref: '#/components/schemas/PositiveMap'}
     Nomination:
       type: object
+      additionalProperties: false
+      oneOf:
+        - type: object
+          required: [boundaries]
+        - type: object
+          required: [nomination_id]
+        - type: object
+          required: [gaslib_scn]
+      dependentRequired:
+        verification_pressure_node: [verification_initial_pressure_pa_abs]
+        verification_initial_pressure_pa_abs: [verification_pressure_node]
+      allOf:
+        - if:
+            anyOf: [{required: [boundaries]}, {required: [gaslib_scn]}]
+          then:
+            required: [verification_pressure_node, verification_initial_pressure_pa_abs]
       properties:
         boundaries:
           type: object
           minProperties: 1
-          additionalProperties:
-            $ref: '#/components/schemas/NominatedBoundary'
+          additionalProperties: {$ref: '#/components/schemas/NominatedBoundary'}
+        nomination_id:
+          $ref: '#/components/schemas/Id'
+          description: Identifiant interne .scn d’une nomination enregistrée ou installée sur ce réseau.
+        gaslib_scn:
+          type: object
+          additionalProperties: false
+          required: [xml, atmosphere_pa_abs]
+          properties:
+            xml: {type: string, minLength: 1}
+            atmosphere_pa_abs: {$ref: '#/components/schemas/Positive'}
+            flow_densities: {$ref: '#/components/schemas/FlowDensities'}
         verification_pressure_node:
           $ref: '#/components/schemas/Id'
-      required:
-      - boundaries
-      - verification_pressure_node
+          description: Nœud nominé dont le rejeu fixe la pression du candidat calculé.
+        verification_initial_pressure_pa_abs:
+          $ref: '#/components/schemas/Positive'
+          description: Pression absolue initiale de recherche. La pression peut varier dans l’enveloppe. Le profil de la nomination GasLib_11_scenario commence à 6 MPa à entry01 si la requête omet la référence.
+        verification_fixed_pressure_pa_abs:
+          $ref: '#/components/schemas/Positive'
+          description: Pression contractuelle imposée au nœud de référence, dans les autres bornes déclarées.
+        outlet_flow_multiplier:
+          type: number
+          minimum: 0
+          default: 1
+          description: Multiplie uniquement les valeurs négatives des bornes d’injection aux sorties. Les injections et les bornes de pression restent identiques.
+        controls: {$ref: '#/components/schemas/BoundaryData'}
+    DecisionAlternative:
+      type: object
+      additionalProperties: false
+      required: [id, switches]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        switches:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: object
+                required: [equipment, settings]
+                properties:
+                  equipment: {const: valve}
+                  settings:
+                    type: object
+                    required: [open]
+                    properties: {open: {type: boolean}}
+              - type: object
+                required: [equipment, settings]
+                properties:
+                  equipment: {const: regulator}
+                  settings: {$ref: '#/components/schemas/RegulationControl'}
+              - type: object
+                required: [equipment, settings]
+                properties:
+                  equipment: {const: station}
+                  settings:
+                    type: object
+                    required: [command]
+                    properties:
+                      command: {$ref: '#/components/schemas/StationControl'}
+                      bypass_direction:
+                        anyOf: [{$ref: '#/components/schemas/BypassDirection'}, {type: 'null'}]
     SearchOptions:
       type: object
+      additionalProperties: false
       properties:
-        seed:
-          type: integer
-          minimum: 0
-        max_starts:
-          type: integer
-          minimum: 1
-        max_configurations:
-          type: integer
-          minimum: 1
-        mass_tolerance_kg_s:
-          $ref: '#/components/schemas/Positive'
-      required:
-      - seed
-      - max_starts
-      - max_configurations
-      - mass_tolerance_kg_s
+        seed: {type: integer, minimum: 0}
+        max_starts: {type: integer, minimum: 1}
+        max_configurations: {type: integer, minimum: 1}
+        mass_tolerance_kg_s: {$ref: '#/components/schemas/Positive'}
+        alternatives:
+          type: object
+          additionalProperties:
+            type: array
+            minItems: 1
+            items: {$ref: '#/components/schemas/DecisionAlternative'}
+        table_pressure_pa_abs:
+          type: array
+          description: Domaine de recherche de l’interpolant non idéal, bornes croissantes. Par défaut de 100 000 à 25 000 000 Pa.
+          minItems: 2
+          maxItems: 2
+          items: {$ref: '#/components/schemas/Positive'}
+        table_temperature_k:
+          type: array
+          description: Domaine thermique de l’interpolant non idéal, optionnel, bornes croissantes.
+          minItems: 2
+          maxItems: 2
+          items: {$ref: '#/components/schemas/Positive'}
+      required: [seed, max_starts, max_configurations, mass_tolerance_kg_s]
     NovaRequest:
       allOf:
       - $ref: '#/components/schemas/StudySetup'
@@ -1022,6 +1137,8 @@ components:
           maximum_fraction:
             type: number
             minimum: 0
+          fraction_resolution: {$ref: '#/components/schemas/Positive', default: 0.01}
+          evaluation_budget: {type: integer, minimum: 3, default: 12}
         required:
         - nomination
         - search
@@ -1107,12 +1224,19 @@ components:
       type: object
       properties:
         nominated_mass_injection_kg_s:
-          type: number
+          type: [number, 'null']
+        nominated_injection_bounds_kg_s:
+          $ref: '#/components/schemas/Bounds'
+        pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        pressure_anchor: {type: boolean}
         delivered_mass_injection_kg_s:
           type: number
       required:
       - nominated_mass_injection_kg_s
       - delivered_mass_injection_kg_s
+      - nominated_injection_bounds_kg_s
+      - pressure_pa_abs
+      - pressure_anchor
     BoundMargin:
       type: object
       properties:
@@ -1201,8 +1325,21 @@ components:
             const: completed
           outcome:
             $ref: '#/components/schemas/NovaVerdict'
+          reference_pressure:
+            type: object
+            required: [node_id, initial_pressure_pa_abs, source]
+            properties:
+              node_id: {$ref: '#/components/schemas/Id'}
+              initial_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+              fixed_pressure_pa_abs: {type: [number, 'null'], exclusiveMinimum: 0}
+              source: {enum: [request, gaslib11_nomination_profile]}
+          initial_controls: {$ref: '#/components/schemas/BoundaryData'}
+          initial_controls_source: {enum: [request, gaslib11_service_profile]}
+          outlet_flow_multiplier: {type: number, minimum: 0}
         required:
         - outcome
+        - reference_pressure
+        - outlet_flow_multiplier
     CapacityTrial:
       type: object
       properties:
@@ -2002,6 +2139,25 @@ components:
       - nodes
       - edges
       additionalProperties: false
+    NetworkCatalog:
+      type: object
+      additionalProperties: false
+      required: [networks]
+      properties:
+        networks:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, tier, node_count, recommended_demo, nomination_ids]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              tier: {enum: [demo, standard, large, x_large]}
+              node_count: {type: integer, minimum: 1}
+              recommended_demo: {type: boolean}
+              nomination_ids:
+                type: array
+                items: {$ref: '#/components/schemas/Id'}
     NetworkDocument:
       type: object
       properties:
@@ -2082,13 +2238,7 @@ components:
         cs: {type: string, format: binary}
         scn: {type: string, format: binary}
         atmosphere_pa_abs: {$ref: '#/components/schemas/Positive'}
-        flow_densities:
-          type: object
-          description: Densités normales explicites pour convertir les bornes GasLib en kg/s.
-          additionalProperties: false
-          properties:
-            common_kg_m3: {$ref: '#/components/schemas/Positive'}
-            by_id_kg_m3: {$ref: '#/components/schemas/PositiveMap'}
+        flow_densities: {$ref: '#/components/schemas/FlowDensities'}
       required:
       - format
       - net

@@ -199,6 +199,7 @@ const studyLinks = [
 ] as const;
 
 const toolLinks = [
+  { name: 'studies-v2', label: 'Études v2', icon: 'science' },
   { name: 'contingency', label: 'Analyser N-1', icon: 'shield' },
   { name: 'calibration', label: 'Caler sur SCADA', icon: 'tune' },
   { name: 'transient', label: 'Transitoire', icon: 'timeline' },

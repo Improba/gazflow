@@ -1,0 +1,236 @@
+<template>
+  <q-page padding class="q-gutter-md">
+    <h1 class="text-h5 q-mb-none">Études v2</h1>
+    <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
+
+    <q-card flat bordered>
+      <q-card-section>
+        <div class="row q-col-gutter-md">
+          <q-select v-model="networkId" :options="networkIds" label="Réseau" outlined class="col-12 col-sm-6"
+            :loading="loadingCatalog" :disable="busy" @update:model-value="selectNetwork" />
+          <q-select v-model="preset" :options="presets" label="Composition du gaz" outlined class="col-12 col-sm-6"
+            emit-value map-options :disable="busy" />
+        </div>
+      </q-card-section>
+
+      <q-tabs v-model="studyKind" align="left">
+        <q-tab name="nomination" label="Nomination" no-caps :disable="busy" />
+        <q-tab name="steady" label="Stationnaire" no-caps :disable="busy" />
+      </q-tabs>
+      <q-separator />
+
+      <q-form @submit="runStudy">
+        <q-card-section v-if="studyKind === 'nomination'" class="row q-col-gutter-md">
+          <q-select v-model="nominationId" :options="nominationIds" :option-label="nominationLabel" label="Nomination"
+            class="col-12 col-sm-6" outlined :disable="busy" />
+          <q-input v-model.number="multiplier" label="Coefficient des soutirages" class="col-12 col-sm-6"
+            min="0" step="any" type="number" outlined :disable="busy" />
+          <div v-if="usingDemoProfile" class="col-12 text-body2">
+            Profil GasLib-11. Recherche initialisée à 60 bar absolus sur entry01.
+          </div>
+        </q-card-section>
+        <q-card-section v-if="showPressureInputs" class="row q-col-gutter-md">
+          <q-select v-model="pressureNode" :options="pressureNodes" label="Nœud de référence"
+            class="col-12 col-sm-6" outlined :disable="busy" />
+          <q-input v-model.number="pressureBar" :label="pressureLabel" suffix="bar abs"
+            class="col-12 col-sm-6" min="0" step="any" type="number" outlined :disable="busy" />
+        </q-card-section>
+        <q-card-actions>
+          <q-btn type="submit" color="primary" icon="play_arrow" label="Calculer"
+            :disable="!canRun" :loading="busy" />
+        </q-card-actions>
+      </q-form>
+    </q-card>
+
+    <q-card v-if="result" flat bordered aria-live="polite">
+      <q-card-section>
+        <div class="text-h6">{{ resultLabel }}</div>
+        <div v-if="message" class="text-body2">{{ message }}</div>
+        <div class="text-caption">Calcul {{ result.run_id }} · {{ result.model_stamp.eos_evaluation }}</div>
+      </q-card-section>
+      <q-card-section v-if="steadyRows.length">
+        <q-markup-table flat bordered dense>
+          <thead><tr><th class="text-left">Nœud</th><th class="text-right">Pression (bar abs)</th></tr></thead>
+          <tbody><tr v-for="row in steadyRows" :key="row.id">
+            <td>{{ row.id }}</td><td class="text-right">{{ formatPressure(row.pressure) }}</td>
+          </tr></tbody>
+        </q-markup-table>
+      </q-card-section>
+      <q-card-section v-if="diagnostics.length">
+        <ul class="q-my-none">
+          <li v-for="(diagnostic, index) in diagnostics" :key="index">{{ diagnostic }}</li>
+        </ul>
+      </q-card-section>
+      <q-card-actions>
+        <q-btn flat icon="download" label="Résultat JSON" @click="download(result.run_id, 'json')" />
+        <q-btn flat icon="archive" label="Archive ZIP" @click="download(result.run_id, 'zip')" />
+        <q-btn v-if="replayId" flat icon="download" label="Rejeu hydraulique ZIP" @click="download(replayId, 'zip')" />
+      </q-card-actions>
+    </q-card>
+  </q-page>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import {
+  apiV2, type ExportFormat, type NetworkCatalog, type NetworkDocument, type NovaResponse, type SteadyResponse,
+} from 'src/services/apiV2';
+import { formatApiError } from 'src/utils/importError';
+import { nominationDisplayLabel } from 'src/utils/demoNominations';
+
+const presets = [
+  { label: 'Gaz H', value: 'gaz_h' },
+  { label: 'Gaz B', value: 'gaz_b' },
+  { label: 'G20, méthane pur', value: 'g20_nominal' },
+  { label: 'G25', value: 'g25' },
+];
+const search = { seed: 421, max_starts: 2, max_configurations: 4, mass_tolerance_kg_s: 1e-6 };
+const studyKind = ref<'nomination' | 'steady'>('nomination');
+const catalog = ref<NetworkCatalog>();
+const network = ref<NetworkDocument>();
+const networkId = ref<string>();
+const nominationId = ref<string>();
+const pressureNode = ref<string>();
+const pressureBar = ref<number>(60);
+const preset = ref('gaz_h');
+const multiplier = ref<number>(1);
+const result = ref<NovaResponse | SteadyResponse>();
+const error = ref('');
+const busy = ref(false);
+const loadingCatalog = ref(false);
+let selectionRequest = 0;
+
+const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
+const nominationIds = computed(() => {
+  const entry = catalog.value?.networks.find(item => item.id === networkId.value);
+  return entry?.nomination_ids ?? [];
+});
+const usingDemoProfile = computed(() => (
+  studyKind.value === 'nomination' && networkId.value === 'GasLib-11' &&
+  ['GasLib_11_scenario', 'nomination_jour', 'nomination_pointe'].includes(nominationId.value ?? '')
+));
+const showPressureInputs = computed(() => !usingDemoProfile.value);
+const pressureLabel = computed(() => studyKind.value === 'steady' ? 'Pression imposée' : 'Pression initiale de recherche');
+const pressureNodes = computed(() => network.value?.network.nodes
+  .filter(node => studyKind.value === 'steady' || node.kind !== 'interior').map(node => node.id) ?? []);
+const canRun = computed(() => {
+  if (
+    !network.value || (showPressureInputs.value &&
+    (!pressureNode.value || !Number.isFinite(pressureBar.value) || pressureBar.value <= 0))
+  ) return false;
+  return studyKind.value === 'steady' ||
+    (!!nominationId.value && Number.isFinite(multiplier.value) && multiplier.value >= 0);
+});
+
+const nova = computed(() => result.value && 'outcome' in result.value ? result.value.outcome : undefined);
+const steady = computed(() => result.value?.status === 'converged' ? result.value : undefined);
+const replayId = computed(() => nova.value?.verdict === 'feasible' ? nova.value.replay_run_id : undefined);
+const diagnostics = computed(() => nova.value?.verdict === 'not_found' ? nova.value.search_diagnostics : []);
+const resultLabel = computed(() => {
+  switch (nova.value?.verdict) {
+    case 'feasible': return 'Nomination vérifiée';
+    case 'infeasible': return 'Infaisabilité démontrée';
+    case 'not_found': return 'Aucun point vérifié trouvé';
+  }
+  switch (result.value?.status) {
+    case 'converged': return 'Calcul stationnaire convergé';
+    case 'not_converged': return 'Calcul non convergé';
+    default: return 'Problème mal posé';
+  }
+});
+const message = computed(() => {
+  if (nova.value?.verdict === 'infeasible') return nova.value.reason;
+  if (result.value && 'reason' in result.value) return result.value.reason;
+  return undefined;
+});
+const steadyRows = computed(() => Object.entries(steady.value?.values.pressure_pa_abs ?? {})
+  .map(([id, pressure]) => ({ id, pressure })));
+const numberFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
+
+function formatPressure(value: number): string {
+  return numberFormat.format(value / 1e5);
+}
+
+async function selectNetwork(id: string) {
+  const selection = ++selectionRequest;
+  network.value = undefined;
+  result.value = undefined;
+  pressureNode.value = undefined;
+  error.value = '';
+  nominationId.value = nominationIds.value.find(item => item === 'nomination_pointe') ?? nominationIds.value[0];
+  try {
+    const document = await apiV2.readNetwork(id);
+    if (selection === selectionRequest) network.value = document;
+  } catch (failure) {
+    if (selection === selectionRequest) error.value = formatApiError(failure);
+  }
+}
+
+async function runStudy() {
+  if (!canRun.value || !networkId.value || busy.value) return;
+  busy.value = true;
+  error.value = '';
+  result.value = undefined;
+  try {
+    if (studyKind.value === 'steady' && pressureNode.value) {
+      result.value = await apiV2.simulateSteady({
+        network_id: networkId.value,
+        preset: preset.value,
+        conditions: { pressure_pa_abs: { [pressureNode.value]: pressureBar.value * 1e5 } },
+      });
+    } else if (nominationId.value) {
+      const explicitReference = usingDemoProfile.value ? {} : {
+        verification_pressure_node: pressureNode.value,
+        verification_initial_pressure_pa_abs: pressureBar.value * 1e5,
+      };
+      result.value = await apiV2.validateNomination({
+        network_id: networkId.value,
+        preset: preset.value,
+        nomination: {
+          nomination_id: nominationId.value,
+          outlet_flow_multiplier: multiplier.value,
+          ...explicitReference,
+        },
+        search,
+      });
+    }
+  } catch (failure) {
+    error.value = formatApiError(failure);
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function download(id: string, format: ExportFormat) {
+  try {
+    const blob = await apiV2.downloadRun(id, format);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${id}.${format}`;
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (failure) {
+    error.value = formatApiError(failure);
+  }
+}
+
+function nominationLabel(id: string): string {
+  if (id === 'nomination_jour') return nominationDisplayLabel('nomination-jour.scn');
+  if (id === 'nomination_pointe') return nominationDisplayLabel('nomination-pointe.scn');
+  return id;
+}
+
+onMounted(async () => {
+  loadingCatalog.value = true;
+  try {
+    catalog.value = await apiV2.listNetworks();
+    networkId.value = catalog.value.networks.find(item => item.recommended_demo)?.id ?? networkIds.value[0];
+    if (networkId.value) await selectNetwork(networkId.value);
+  } catch (failure) {
+    error.value = formatApiError(failure);
+  } finally {
+    loadingCatalog.value = false;
+  }
+});
+</script>

@@ -10,6 +10,7 @@ const routes = [
         name: 'dashboard',
         component: () => import('src/pages/DashboardPage.vue'),
       },
+      { path: 'studies-v2', name: 'studies-v2', component: () => import('src/pages/StudiesV2Page.vue') },
       { path: 'map', name: 'map', component: () => import('src/pages/MapPage.vue') },
       { path: 'import', name: 'import', component: () => import('src/pages/ImportPage.vue') },
       {

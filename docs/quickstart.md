@@ -41,6 +41,13 @@ Deep link: `?run=<run_id>` hydrates a previous NoVa run (Workproba / shared run)
 
 The simulation panel and map show **Calcul non résolu** for a steady solve that fails to converge or reaches partial load. The map withholds pressure colouring. Individual N-1 cases meeting either condition show **Non résolu**.
 
+
+### Typed v2 studies
+
+Open **Outils → Études v2**. Select GasLib-11 and one of the two demo nominations, then select **Calculer**. The search starts at 60 bar absolute on entry01 with the published station commands. The pressure can move within the nomination limits. The study distinguishes a verified nomination, a physical proof of infeasibility and a search without a verified point. The two demo nominations currently finish without a verified point. Download the JSON or ZIP to keep the result and its model stamp. A verified result also includes a separate hydraulic replay.
+
+For a prescribed network condition, select **Stationnaire**, choose a reference node and enter its absolute pressure. The solver publishes pressures only after convergence. The API accepts signed mass injections and explicit equipment commands for studies that require them. [OpenAPI v2](contracts/openapi-v2.yaml)
+
 ## 5) Optional — transient simulation
 
 1. Open **Transitoire** (`/transient`) from the **Outils** menu.

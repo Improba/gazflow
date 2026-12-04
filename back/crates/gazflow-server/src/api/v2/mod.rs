@@ -3,10 +3,7 @@
 use std::{
     collections::{BTreeSet, HashMap},
     path::PathBuf,
-    sync::{
-        Arc, RwLock,
-        atomic::{AtomicU64, Ordering},
-    },
+    sync::{Arc, RwLock},
 };
 
 use axum::{
@@ -16,16 +13,17 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use gazflow_io::v2::{ImportError, gaslib::Nomination};
+use gazflow_io::v2::ImportError;
 use serde::Serialize;
 use tokio::sync::Semaphore;
 
 mod archive;
 mod network;
+mod nova;
 mod steady;
 
+use archive::Run;
 use network::NetworkDocument;
-use steady::Run;
 
 type Result<T> = std::result::Result<T, Problem>;
 
@@ -33,14 +31,15 @@ struct Runtime {
     data_dir: Arc<PathBuf>,
     datasets: BTreeSet<String>,
     simulation_slots: Arc<Semaphore>,
-    next_run: AtomicU64,
     catalog: RwLock<Catalog>,
+    gerg_tables:
+        std::sync::Mutex<gazflow_core::gas::table::GasTableCache<gazflow_core::gas::eos::Gerg2008>>,
 }
 
 #[derive(Default)]
 struct Catalog {
     networks: HashMap<String, Arc<NetworkDocument>>,
-    nominations: HashMap<(String, String), Nomination>,
+    nominations: HashMap<(String, String), network::StoredNomination>,
     runs: HashMap<String, Arc<Run>>,
 }
 
@@ -55,11 +54,17 @@ pub(super) fn router(
         data_dir,
         datasets: datasets.into_iter().collect(),
         simulation_slots,
-        next_run: AtomicU64::new(1),
         catalog: RwLock::new(Catalog::default()),
+        gerg_tables: std::sync::Mutex::new(gazflow_core::gas::table::GasTableCache::new(
+            gazflow_core::gas::eos::Gerg2008,
+        )),
     });
     Router::new()
+        .route("/networks", get(network::list))
         .route("/simulate/steady", post(steady::simulate))
+        .route("/nova/validate", post(nova::validate))
+        .route("/nova/capacity", post(nova::estimate_capacity))
+        .route("/nova/compare", post(nova::compare))
         .route(
             "/networks/{network_id}",
             get(network::read).put(network::replace),
@@ -74,8 +79,18 @@ pub(super) fn router(
 }
 
 impl Runtime {
-    fn run_id(&self) -> String {
-        format!("steady-{}", self.next_run.fetch_add(1, Ordering::Relaxed))
+    fn run_id(&self, kind: &str) -> String {
+        format!("{kind}-{:032x}", rand::random::<u128>())
+    }
+
+    fn publish(&self, run: Run) -> Result<Json<serde_json::Value>> {
+        let response = serde_json::to_value(&run.result).map_err(Problem::internal)?;
+        self.catalog
+            .write()
+            .map_err(Problem::internal)?
+            .runs
+            .insert(run.id.clone(), Arc::new(run));
+        Ok(Json(response))
     }
 }
 

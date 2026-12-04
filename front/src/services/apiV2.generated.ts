@@ -140,6 +140,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les réseaux disponibles pour les calculs v2 */
+        get: operations["listNetworks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/networks/{network_id}": {
         parameters: {
             query?: never;
@@ -647,17 +664,70 @@ export interface components {
             min_mass_injection_kg_s?: number;
             max_mass_injection_kg_s?: number;
         } & (unknown | (unknown | unknown));
-        Nomination: {
-            boundaries: {
+        /** @description Densités normales explicites pour convertir les débits GasLib en kg/s. */
+        FlowDensities: {
+            common_kg_m3?: components["schemas"]["Positive"];
+            by_id_kg_m3?: components["schemas"]["PositiveMap"];
+        };
+        Nomination: ({
+            boundaries?: {
                 [key: string]: components["schemas"]["NominatedBoundary"];
             };
-            verification_pressure_node: components["schemas"]["Id"];
+            /** @description Identifiant interne .scn d’une nomination enregistrée ou installée sur ce réseau. */
+            nomination_id?: components["schemas"]["Id"];
+            gaslib_scn?: {
+                xml: string;
+                atmosphere_pa_abs: components["schemas"]["Positive"];
+                flow_densities?: components["schemas"]["FlowDensities"];
+            };
+            /** @description Nœud nominé dont le rejeu fixe la pression du candidat calculé. */
+            verification_pressure_node?: components["schemas"]["Id"];
+            /** @description Pression absolue initiale de recherche. La pression peut varier dans l’enveloppe. Le profil de la nomination GasLib_11_scenario commence à 6 MPa à entry01 si la requête omet la référence. */
+            verification_initial_pressure_pa_abs?: components["schemas"]["Positive"];
+            /** @description Pression contractuelle imposée au nœud de référence, dans les autres bornes déclarées. */
+            verification_fixed_pressure_pa_abs?: components["schemas"]["Positive"];
+            /**
+             * @description Multiplie uniquement les valeurs négatives des bornes d’injection aux sorties. Les injections et les bornes de pression restent identiques.
+             * @default 1
+             */
+            outlet_flow_multiplier: number;
+            controls?: components["schemas"]["BoundaryData"];
+        } & unknown) & (Record<string, never> | Record<string, never> | Record<string, never>);
+        DecisionAlternative: {
+            id: components["schemas"]["Id"];
+            switches: {
+                [key: string]: {
+                    /** @constant */
+                    equipment: "valve";
+                    settings: {
+                        open: boolean;
+                    };
+                } | {
+                    /** @constant */
+                    equipment: "regulator";
+                    settings: components["schemas"]["RegulationControl"];
+                } | {
+                    /** @constant */
+                    equipment: "station";
+                    settings: {
+                        command: components["schemas"]["StationControl"];
+                        bypass_direction?: components["schemas"]["BypassDirection"] | null;
+                    };
+                };
+            };
         };
         SearchOptions: {
             seed: number;
             max_starts: number;
             max_configurations: number;
             mass_tolerance_kg_s: components["schemas"]["Positive"];
+            alternatives?: {
+                [key: string]: components["schemas"]["DecisionAlternative"][];
+            };
+            /** @description Domaine de recherche de l’interpolant non idéal, bornes croissantes. Par défaut de 100 000 à 25 000 000 Pa. */
+            table_pressure_pa_abs?: components["schemas"]["Positive"][];
+            /** @description Domaine thermique de l’interpolant non idéal, optionnel, bornes croissantes. */
+            table_temperature_k?: components["schemas"]["Positive"][];
         };
         NovaRequest: components["schemas"]["StudySetup"] & {
             nomination: components["schemas"]["Nomination"];
@@ -668,6 +738,10 @@ export interface components {
             search: components["schemas"]["SearchOptions"];
             exit_id: components["schemas"]["Id"];
             maximum_fraction: number;
+            /** @default 0.01 */
+            fraction_resolution: components["schemas"]["Positive"];
+            /** @default 12 */
+            evaluation_budget: number;
         };
         ComparisonRequest: components["schemas"]["StudySetup"] & {
             first: components["schemas"]["Nomination"];
@@ -689,7 +763,10 @@ export interface components {
             outages: components["schemas"]["Outage"][];
         } & unknown;
         BoundaryOutcome: {
-            nominated_mass_injection_kg_s: number;
+            nominated_mass_injection_kg_s: number | null;
+            nominated_injection_bounds_kg_s: components["schemas"]["Bounds"];
+            pressure_pa_abs: components["schemas"]["Positive"];
+            pressure_anchor: boolean;
             delivered_mass_injection_kg_s: number;
         };
         BoundMargin: {
@@ -726,6 +803,17 @@ export interface components {
             /** @constant */
             status?: "completed";
             outcome: components["schemas"]["NovaVerdict"];
+            reference_pressure: {
+                node_id: components["schemas"]["Id"];
+                initial_pressure_pa_abs: components["schemas"]["Positive"];
+                fixed_pressure_pa_abs?: number | null;
+                /** @enum {unknown} */
+                source: "request" | "gaslib11_nomination_profile";
+            };
+            initial_controls?: components["schemas"]["BoundaryData"];
+            /** @enum {unknown} */
+            initial_controls_source?: "request" | "gaslib11_service_profile";
+            outlet_flow_multiplier: number;
         };
         CapacityTrial: {
             fraction: number;
@@ -1036,6 +1124,16 @@ export interface components {
                 [key: string]: components["schemas"]["GasSource"];
             };
         };
+        NetworkCatalog: {
+            networks: {
+                id: components["schemas"]["Id"];
+                /** @enum {unknown} */
+                tier: "demo" | "standard" | "large" | "x_large";
+                node_count: number;
+                recommended_demo: boolean;
+                nomination_ids: components["schemas"]["Id"][];
+            }[];
+        };
         NetworkDocument: {
             network_id: components["schemas"]["Id"];
             network_sha256: components["schemas"]["Fingerprint"];
@@ -1076,11 +1174,7 @@ export interface components {
             /** Format: binary */
             scn?: string;
             atmosphere_pa_abs: components["schemas"]["Positive"];
-            /** @description Densités normales explicites pour convertir les bornes GasLib en kg/s. */
-            flow_densities?: {
-                common_kg_m3?: components["schemas"]["Positive"];
-                by_id_kg_m3?: components["schemas"]["PositiveMap"];
-            };
+            flow_densities?: components["schemas"]["FlowDensities"];
         };
         CartographicImport: {
             /** @constant */
@@ -1319,6 +1413,15 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
         };
     };
     estimateCapacity: {
@@ -1345,6 +1448,15 @@ export interface operations {
             };
             /** @description Options ou données invalides */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1385,6 +1497,15 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
         };
     };
     runContingencies: {
@@ -1411,6 +1532,15 @@ export interface operations {
             };
             /** @description Options ou données invalides */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1449,6 +1579,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    listNetworks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catalogue de réseaux sans notion de sélection active. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkCatalog"];
                 };
             };
         };
