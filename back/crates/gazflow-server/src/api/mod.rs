@@ -92,6 +92,20 @@ pub(crate) struct AppState {
 type SharedState = Arc<AppState>;
 type ApiResult<T> = Result<Json<T>, (StatusCode, Json<ApiError>)>;
 
+/// Builds the production API. The unversioned health probe is shared with existing deployments.
+pub fn create_v2_router(
+    available_datasets: Vec<String>,
+    data_dir: PathBuf,
+    max_concurrent_simulations: usize,
+    repository: ScenarioRepo,
+) -> Router {
+    let simulation_slots = Arc::new(Semaphore::new(max_concurrent_simulations.max(1)));
+    Router::new()
+        .route("/api/health", get(health))
+        .nest("/api/v2", v2::router(Arc::new(data_dir), available_datasets, simulation_slots, repository))
+        .layer(CorsLayer::permissive())
+}
+
 pub fn create_router(network: GasNetwork, default_demands: HashMap<String, f64>) -> Router {
     create_router_with_datasets(
         network,

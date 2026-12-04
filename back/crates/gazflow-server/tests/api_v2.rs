@@ -1,4 +1,4 @@
-use std::{collections::HashMap, fs, io::Cursor, path::PathBuf};
+use std::{fs, io::Cursor, path::PathBuf};
 
 use axum::{
     Router,
@@ -9,7 +9,7 @@ use gazflow_core::{
     network::{Network, SimulationConditions},
     result::Fingerprint,
 };
-use gazflow_server::{api, graph::GasNetwork};
+use gazflow_server::api;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -27,13 +27,11 @@ const NETWORK: &str = r#"<network xmlns="http://gaslib.zib.de/Gas">
 </network>"#;
 
 fn app(data_dir: PathBuf, datasets: &[&str]) -> Router {
-    api::create_router_with_limits_and_datasets(
-        GasNetwork::new(),
-        HashMap::new(),
-        "custom".into(),
+    api::create_v2_router(
         datasets.iter().map(|id| (*id).into()).collect(),
         data_dir,
         2,
+        gazflow_server::store::ScenarioRepo::open(None).unwrap(),
     )
 }
 
@@ -668,14 +666,10 @@ async fn v2_archives_survive_reopening_the_sqlite_repository() {
     let temp = tempfile::tempdir().unwrap();
     let database = temp.path().join("scenarios.db");
     let open = || {
-        api::create_router_with_repo_and_datasets(
-            GasNetwork::new(),
-            HashMap::new(),
-            "custom".into(),
+        api::create_v2_router(
             vec![],
             temp.path().into(),
             2,
-            1,
             gazflow_server::store::ScenarioRepo::open(Some(&database)).unwrap(),
         )
     };
@@ -704,6 +698,10 @@ async fn v2_archives_survive_reopening_the_sqlite_repository() {
     let recovered = json_request(&reopened, &path, "GET", Value::Null, StatusCode::OK).await;
     assert_eq!(original, recovered);
     assert_eq!(recovered["result"], outcome);
+    let catalogue = json_request(&reopened, "/runs", "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(catalogue[0]["run_id"], outcome["run_id"]);
+    assert_eq!(catalogue[0]["kind"], "steady");
+    save_http_example("run-catalogue", &catalogue[0]);
     let (status, _, bundle) = send(
         &reopened,
         &path,

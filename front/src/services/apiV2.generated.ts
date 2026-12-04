@@ -282,6 +282,8 @@ export interface components {
             relative_tolerance: components["schemas"]["Positive"];
             absolute_density_kg_m3: components["schemas"]["Positive"];
             absolute_flow_kg_s: components["schemas"]["Positive"];
+            /** @default 0.001 */
+            absolute_temperature_k: number;
         };
         SolverOptions: {
             relative_tolerance: components["schemas"]["Positive"];
@@ -391,6 +393,51 @@ export interface components {
             /** @enum {unknown} */
             form: "papay" | "aga_linear";
         };
+        /** @description Fractions molaires dans l’ordre des 21 constituants GERG-2008. */
+        CompositionVector: number[];
+        ThermalInput: {
+            ground_temperature_k?: number | null;
+            pipe_ground_temperature_k?: components["schemas"]["PositiveMap"];
+            default_heat_transfer_w_m2_k?: number | null;
+            pipe_heat_transfer_w_m2_k?: {
+                [key: string]: number;
+            };
+            injection_temperature_k?: components["schemas"]["PositiveMap"];
+            max_iterations: number;
+            damping: number;
+            temperature_tolerance_k: components["schemas"]["Positive"];
+            pressure_tolerance_pa: components["schemas"]["Positive"];
+        };
+        QualityInput: {
+            injection_composition?: {
+                [key: string]: components["schemas"]["CompositionVector"];
+            };
+            energy_withdrawal_w?: {
+                [key: string]: number;
+            };
+            /** @enum {unknown} */
+            combustion_temperature: "c0" | "c15" | "f60" | "c20" | "c25";
+            /** @enum {unknown} */
+            metering_temperature: "c0" | "c15" | "f60" | "c20";
+            max_iterations: number;
+            damping: number;
+            mole_fraction_tolerance: number;
+        };
+        NodeQuality: {
+            composition: components["schemas"]["CompositionVector"];
+            temperature_k: components["schemas"]["Positive"];
+            hydrogen_mole_fraction: number;
+            pcs_j_mol: number;
+            pcs_j_kg: number;
+            pcs_j_m3: number | null;
+            gross_wobbe_j_m3: number | null;
+            relative_density: number | null;
+        };
+        NodeQualityResult: {
+            node_properties: {
+                [key: string]: components["schemas"]["NodeQuality"];
+            };
+        };
         IsothermalInput: {
             temperature_k: components["schemas"]["Positive"];
             /** @description Fractions molaires des constituants GERG identifiés par leurs symboles. Le noyau vérifie leur somme. */
@@ -400,6 +447,8 @@ export interface components {
             eos: components["schemas"]["SteadyEos"];
             max_cell_length_m?: components["schemas"]["Positive"];
             velocity_warning_m_s?: components["schemas"]["Positive"];
+            thermal?: components["schemas"]["ThermalInput"];
+            quality?: components["schemas"]["QualityInput"];
         };
         SteadyRequest: {
             network_id: components["schemas"]["Id"];
@@ -502,6 +551,7 @@ export interface components {
             max_normalized_residual: number;
         };
         SteadyValues: {
+            quality?: components["schemas"]["NodeQualityResult"];
             pressure_pa_abs: components["schemas"]["PositiveMap"];
             mass_flow_kg_s: components["schemas"]["NumericMap"];
             normal_flow_m3_s: components["schemas"]["NumericMap"];
@@ -625,10 +675,23 @@ export interface components {
                 action: "open" | "close" | "regulate";
                 regulation?: components["schemas"]["RegulationControl"];
             }[];
+            /** @description Recettes d’injection en qualité transitoire, maintenues depuis l’instant déclaré. */
+            injection_composition_knots?: {
+                time_s: number;
+                injection_composition: {
+                    [key: string]: components["schemas"]["CompositionVector"];
+                };
+            }[];
+            /** @description Températures d’injection absolues en kelvins, maintenues depuis l’instant déclaré. */
+            injection_temperature_knots?: {
+                time_s: number;
+                injection_temperature_k: components["schemas"]["PositiveMap"];
+            }[];
             /** @description Fins de pas imposées en plus des pas acceptés du solveur. L’état initial fourni reste distinct de la trajectoire intégrée. */
             output_times_s?: number[];
         } & (unknown | unknown);
         TransientStep: {
+            quality?: components["schemas"]["NodeQualityResult"];
             time_s: number;
             pressure_pa_abs: components["schemas"]["PositiveMap"];
             inlet_mass_flow_kg_s: components["schemas"]["NumericMap"];

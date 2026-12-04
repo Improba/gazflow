@@ -22,6 +22,10 @@ En mode HTTP différé (`delivery: stream`), la réponse 202 fournit le chemin d
 Les profils sont maintenus ou interpolés linéairement entre points, avec le premier point à 0 s. Un saut et une rampe peuvent coïncider au même instant. Les événements ouvrent, ferment ou reconfigurent un organe ; pour isoler une conduite en conservant son stock, utiliser un organe de coupure distinct. `output_times_s` fixe les fins de pas supplémentaires demandées au solveur. Un instant trop proche d’un événement ou d’un autre pas peut être incompatible avec le minimum de pas admissible. L’estampille identifie la révision du réseau, l’état initial, le calendrier des frontières et la durée.
 
 
+Les études thermiques et de qualité activent leurs drapeaux dans `model_options` et déclarent leurs données dans `closure.thermal` et `closure.quality`. Le serveur publie les températures calculées et la puissance calorifique supérieure signée en W. En qualité transitoire, les deux puissances par conduite utilisent la composition suivie au port et dans le sens effectif d’écoulement. Le comptage volumique des propriétés ISO 6976 utilise la référence de qualité déclarée.
+
+Une initialisation stationnaire traçable est requise pour suivre la composition ou l’enthalpie. `injection_composition_knots` et `injection_temperature_knots` introduisent des changements de prescription aux instants déclarés. En thermique, une injection positive requiert une température déclarée par calendrier, dans la configuration ou dans le réseau importé. Le suivi transitoire utilise des conditions d’injection et de soutirage massiques.
+
 ## Nominations, indisponibilités et calibration
 
 Une nomination exprime les injections massiques signées sous forme de valeurs imposées ou de bornes. Le verdict de faisabilité renvoie l’exécution qui a rejoué les commandes, la frontière de pression, les débits obtenus et les marges. La recherche qui épuise ses essais conserve ses diagnostics. Un verdict d’impossibilité exige une preuve de bilan ou d’isolement. Les réponses de capacité identifient les essais effectivement exécutés.
@@ -50,4 +54,4 @@ Pour un import GasLib, le formulaire joint le fichier réseau et, lorsqu’ils s
 | Calibration | Mesures et statistiques historiques | `/api/v2/calibrate`, horodatages RFC 3339, incertitude et métrologie par mesure, statistiques séparées |
 | Export | `/api/export/{simulation_id}?format=…` | `/api/v2/runs/{run_id}/export` avec négociation de représentation ; `/api/v2/exports/read` lit les archives existantes |
 
-Le basculement des consommateurs Workproba et de l’interface conditionne le retrait des routes historiques.
+Le binaire expose les routes de calcul v2. Le contrôle de disponibilité `GET /api/health` reste accessible pour les sondes de déploiement. Les archives v1 au format JSON restent lisibles avec leur étiquette de modèle.

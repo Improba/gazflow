@@ -21,7 +21,7 @@
             <q-input v-model="profilesJson" type="textarea" label="Profils aux frontières (JSON)" dark outlined
               :disable="busy" hint="Indiquer pressure_pa_abs ou mass_injection_kg_s, avec des instants en secondes." />
             <q-input v-model="modelJson" type="textarea" label="Modèle et recettes d’injection (JSON)"
-              dark outlined :disable="busy" hint="Avec la qualité, fournir model_options, solver_options et closure." />
+              dark outlined :disable="busy" hint="Avec la thermique ou la qualité, fournir model_options, solver_options et closure." />
           </q-expansion-item>
         </q-card-section>
         <q-card-actions>
@@ -133,7 +133,7 @@ async function run() {
     const conditions = parseObject<Partial<InitialConditions>>(initialJson.value, 'Les conditions initiales');
     const boundary_profiles = parseObject<TransientRequest['boundary_profiles']>(profilesJson.value, 'Le profil');
     const model = modelJson.value.trim()
-      ? parseObject<Pick<TransientRequest, 'model_options' | 'solver_options' | 'closure' | 'injection_composition_knots'>>(modelJson.value, 'Les options')
+      ? parseObject<Pick<TransientRequest, 'model_options' | 'solver_options' | 'closure' | 'injection_composition_knots' | 'injection_temperature_knots'>>(modelJson.value, 'Les options')
       : { preset: 'gaz_h' };
     const started = await apiV2.startTransient({
       ...model,

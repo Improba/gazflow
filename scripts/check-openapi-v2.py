@@ -135,6 +135,9 @@ def main():
     check("ExportV2", "transient result required", exported | {"kind": "transient"}, False)
     if args.http_examples:
         for name, schema in {
+            "run-catalogue": "RunSummary",
+            "steady-thermal-quality": "SteadyResponse",
+            "transient-thermal-quality": "TransientResponse",
             "transient-batch": "TransientResponse",
             "transient-ticket": "StreamTicket",
             "transient-frame": "StreamMessage",

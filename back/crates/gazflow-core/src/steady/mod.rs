@@ -247,7 +247,6 @@ pub fn solve(
         warm_start,
         stamp,
         EventData::default(),
-        |_, _, _| Ok(()),
     )
 }
 
@@ -260,13 +259,16 @@ pub(crate) fn solve_observed(
     stamp: ModelStamp,
     observe: impl FnOnce(&System<'_>, &[f64], &structure::FloatingState) -> Result<(), String>,
 ) -> Result<Solution<SteadyResult>, SolveError> {
-    solve_impl(
+    config.validate(stamp.model_options(), stamp.eos_evaluation()).map_err(|reason| {
+        SolveError::IllPosed { reason: reason.into(), objects: vec![], model_stamp: Box::new(stamp.clone()) }
+    })?;
+    solve_hydraulic(
         network,
         conditions,
         config,
         warm_start,
         stamp,
-        EventData::default(),
+        &EventData::default(),
         observe,
     )
 }
@@ -304,7 +306,6 @@ pub fn solve_after_event(
         Some(&warm),
         stamp,
         EventData { anchors, warnings },
-        |_, _, _| Ok(()),
     )
 }
 
@@ -321,7 +322,6 @@ fn solve_impl(
     warm_start: Option<&WarmStart>,
     stamp: ModelStamp,
     event: EventData,
-    observe: impl FnOnce(&System<'_>, &[f64], &structure::FloatingState) -> Result<(), String>,
 ) -> Result<Solution<SteadyResult>, SolveError> {
     if let Some(quality) = config.quality {
         return crate::quality::couple(
@@ -354,10 +354,10 @@ fn solve_fixed_quality(
             thermal,
             warm_start,
             &stamp,
-            |inner, warm| solve_hydraulic(network, conditions, inner, warm, stamp.clone(), event),
+            |inner, warm| solve_hydraulic(network, conditions, inner, warm, stamp.clone(), event, |_, _, _| Ok(())),
         );
     }
-    solve_hydraulic(network, conditions, config, warm_start, stamp, event)
+    solve_hydraulic(network, conditions, config, warm_start, stamp, event, |_, _, _| Ok(()))
 }
 
 fn solve_hydraulic(
@@ -367,6 +367,7 @@ fn solve_hydraulic(
     warm_start: Option<&WarmStart>,
     stamp: ModelStamp,
     event: &EventData,
+    observe: impl FnOnce(&System<'_>, &[f64], &structure::FloatingState) -> Result<(), String>,
 ) -> Result<Solution<SteadyResult>, SolveError> {
     let ill_posed = |reason: String, objects: Vec<String>| SolveError::IllPosed {
         reason,

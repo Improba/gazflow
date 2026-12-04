@@ -233,6 +233,10 @@ struct Measurements<'a> {
     normal_flow_m3_s: BTreeMap<String, &'a RawValue>,
     #[serde(borrow)]
     net_injection_kg_s: BTreeMap<String, &'a RawValue>,
+    #[serde(default, borrow)]
+    temperature_k: BTreeMap<String, &'a RawValue>,
+    #[serde(default, borrow)]
+    energy_flow_w: BTreeMap<String, &'a RawValue>,
 }
 
 #[derive(Deserialize)]
@@ -336,6 +340,8 @@ fn csv(export: &Export<'_>) -> Result<Vec<u8>> {
             ("mass_flow_kg_s", &values.mass_flow_kg_s, "kg/s", ""),
             ("normal_flow_m3_s", &values.normal_flow_m3_s, "m3/s", ""),
             ("net_injection_kg_s", &values.net_injection_kg_s, "kg/s", ""),
+                ("temperature_k", &values.temperature_k, "K", ""),
+                ("energy_flow_w", &values.energy_flow_w, "W", ""),
         ]))?;
     }
     for step in &accepted_steps {

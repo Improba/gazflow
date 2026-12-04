@@ -375,7 +375,7 @@ impl<'a> System<'a> {
         options: &ModelOptions,
         conditions: &SimulationConditions,
         pressure_ref: f64,
-        transient_setup: Option<TransientPreparation>,
+        transient_setup: Option<TransientPreparation<'a>>,
     ) -> Result<Self, PreparationError> {
         let flow_ref = structure
             .injection_kg_s
@@ -445,9 +445,11 @@ impl<'a> System<'a> {
         }
 
         #[cfg(feature = "nlp-ipopt")]
-        if structure.fixed_pressure_pa.is_empty() {
-            gas = gas.calibrated_domain_only();
-        }
+        let gas = if structure.fixed_pressure_pa.is_empty() {
+            gas.calibrated_domain_only()
+        } else {
+            gas
+        };
         let nodes: BTreeMap<_, _> = network
             .nodes
             .iter()

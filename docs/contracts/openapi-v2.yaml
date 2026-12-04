@@ -444,6 +444,7 @@ components:
         relative_tolerance: {$ref: '#/components/schemas/Positive'}
         absolute_density_kg_m3: {$ref: '#/components/schemas/Positive'}
         absolute_flow_kg_s: {$ref: '#/components/schemas/Positive'}
+        absolute_temperature_k: {type: number, exclusiveMinimum: 0, default: 0.001}
     SolverOptions:
       type: object
       additionalProperties: false
@@ -966,6 +967,16 @@ components:
             properties:
               time_s: {type: number, minimum: 0}
               injection_composition: {type: object, additionalProperties: {$ref: '#/components/schemas/CompositionVector'}}
+        injection_temperature_knots:
+          type: array
+          description: Températures d’injection absolues en kelvins, maintenues depuis l’instant déclaré.
+          items:
+            type: object
+            additionalProperties: false
+            required: [time_s, injection_temperature_k]
+            properties:
+              time_s: {type: number, minimum: 0}
+              injection_temperature_k: {$ref: '#/components/schemas/PositiveMap'}
         output_times_s:
           type: array
           uniqueItems: true

@@ -163,8 +163,14 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
     assert_eq!(export["kind"], "transient");
     assert_eq!(export["result"]["accepted_steps"], batch["accepted_steps"]);
     let (status, _, csv) = send(
-        &app, &format!("/runs/{run_id}/export"), "GET", "application/json", "text/csv", "",
-    ).await;
+        &app,
+        &format!("/runs/{run_id}/export"),
+        "GET",
+        "application/json",
+        "text/csv",
+        "",
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     let mut csv = csv::Reader::from_reader(csv.as_ref());
     let last = csv.records().map(|record| record.unwrap()).last().unwrap();
@@ -219,18 +225,28 @@ async fn calibration_recovers_synthetic_roughness_and_reports_rejected_measureme
     let area = std::f64::consts::PI * DIAMETER_M.powi(2) / 4.0;
     // Fully rough stationary limit, as in the analytical L10 acceptance.
     let darcy = (-2.0 * (TRUE_ROUGHNESS_M / (3.7 * DIAMETER_M)).log10()).powi(-2);
-    for (time, flow) in [("2026-01-01T00:00:00Z", -15.0_f64), ("2026-01-01T01:00:00Z", -22.0)] {
+    for (time, flow) in [
+        ("2026-01-01T00:00:00Z", -15.0_f64),
+        ("2026-01-01T01:00:00Z", -22.0),
+    ] {
         let conditions = json!({"pressure_pa_abs": {"source": SOURCE_PRESSURE_PA}, "mass_injection_kg_s": {"sink": flow}});
-        let pressure_drop_squared = darcy * LENGTH_M * SYNTHETIC_GAS_CONSTANT
-            * REFERENCE_TEMPERATURE_K * flow.powi(2) / (DIAMETER_M * area.powi(2));
+        let pressure_drop_squared =
+            darcy * LENGTH_M * SYNTHETIC_GAS_CONSTANT * REFERENCE_TEMPERATURE_K * flow.powi(2)
+                / (DIAMETER_M * area.powi(2));
         let observed = (SOURCE_PRESSURE_PA.powi(2) - pressure_drop_squared).sqrt();
-        fitting_input["operating_points"].as_array_mut().unwrap().push(json!({
-            "time": time, "conditions": conditions
-        }));
-        fitting_input["measurements"].as_array_mut().unwrap().push(json!({
-            "time": time, "object_id": "sink", "quantity": "pressure", "unit": "Pa",
-            "pressure_basis": "absolute", "value": observed, "standard_deviation": 100.0,
-        }));
+        fitting_input["operating_points"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({
+                "time": time, "conditions": conditions
+            }));
+        fitting_input["measurements"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({
+                "time": time, "object_id": "sink", "quantity": "pressure", "unit": "Pa",
+                "pressure_basis": "absolute", "value": observed, "standard_deviation": 100.0,
+            }));
     }
     fitting_input["measurements"].as_array_mut().unwrap().push(json!({
         "time": "2026-01-01T00:00:00Z", "object_id": "inconnu", "quantity": "pressure", "unit": "Pa",
@@ -253,7 +269,9 @@ async fn calibration_recovers_synthetic_roughness_and_reports_rejected_measureme
     assert_eq!(fit["estimates"][0]["object_id"], "test-section");
     let estimate = fit["estimates"][0]["value"].as_f64().unwrap();
     assert!((estimate - TRUE_ROUGHNESS_M).abs() < 1e-9, "{fit}");
-    let confidence_interval = fit["estimates"][0]["confidence_interval"].as_array().unwrap();
+    let confidence_interval = fit["estimates"][0]["confidence_interval"]
+        .as_array()
+        .unwrap();
     assert!(confidence_interval[0].as_f64().unwrap() < TRUE_ROUGHNESS_M);
     assert!(confidence_interval[1].as_f64().unwrap() > TRUE_ROUGHNESS_M);
     assert_eq!(fit["statistics"]["pressure"]["count"], 2);
@@ -297,5 +315,139 @@ async fn optional_ipopt_routes_respond_with_structured_errors() {
     ] {
         let error = json_request(&app, route, "POST", json!({}), StatusCode::NOT_IMPLEMENTED).await;
         assert_eq!(error["field"], "solver_options");
+    }
+}
+
+#[tokio::test]
+async fn api_exposes_calculated_temperature_quality_and_heating_power() {
+    use gazflow_core::options::{EosModel, FrictionLaw, ModelOptions, SolverOptions};
+
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("atmosphere_pa_abs", b"101325"),
+            ("net", NETWORK.as_bytes()),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let network = &imported["document"];
+    let mut recipe = [0.0; 21];
+    recipe[0] = 1.0;
+    let model = ModelOptions {
+        eos: EosModel::IdealGas,
+        friction: FrictionLaw::Nikuradse,
+        thermal: true,
+        quality: true,
+        ..ModelOptions::default()
+    };
+    let closure = json!({
+        "temperature_k": 288.15,
+        "mole_fractions": {"CH4": 1.0},
+        "eos": {"model": "ideal_gas", "cp_j_kg_k": 2200, "specific_gas_constant_j_kg_k": 518.0},
+        "thermal": {
+            "ground_temperature_k": 280.0, "default_heat_transfer_w_m2_k": 0.0,
+            "injection_temperature_k": {"source": 300.0}, "temperature_tolerance_k": 1e-6,
+            "pressure_tolerance_pa": 0.01, "max_iterations": 80, "damping": 1.0,
+        },
+        "quality": {
+            "injection_composition": {"source": recipe}, "combustion_temperature": "c25",
+            "metering_temperature": "c0", "max_iterations": 80, "damping": 1.0,
+            "mole_fraction_tolerance": 1e-10,
+        }
+    });
+    let conditions =
+        json!({"pressure_pa_abs": {"source": 5e6}, "mass_injection_kg_s": {"sink": -1.0}});
+    let steady = json_request(
+        &app, "/simulate/steady", "POST",
+        json!({
+            "network_id": network["network_id"], "model_options": model,
+            "solver_options": SolverOptions::default(), "closure": closure, "conditions": conditions,
+        }), StatusCode::OK,
+    ).await;
+    assert_eq!(steady["status"], "converged", "{steady}");
+    assert_eq!(steady["units"]["energy_flow"], "W");
+    assert_eq!(
+        steady["model_stamp"]["solver_options"]["step_control"]["absolute_temperature_k"],
+        0.001
+    );
+    let absolute = steady["values"]["temperature_k"]["sink"].as_f64().unwrap();
+    assert!((absolute - 300.0).abs() < 1e-5, "{steady}");
+    let powers = steady["values"]["energy_flow_w"]["pipe"].as_f64().unwrap();
+    let heating = steady["values"]["quality"]["node_properties"]["sink"]["pcs_j_kg"]
+        .as_f64()
+        .unwrap();
+    assert!((powers / heating - 1.0).abs() < 1e-9, "{steady}");
+    save_http_example("steady-thermal-quality", &steady);
+
+    // Prior v2 envelopes omitted the new tolerance. Reading one preserves its JSON.
+    let mut historical = json!({
+        "schema_version": "gazflow-export/v2", "kind": "steady",
+        "network_id": network["network_id"], "result": steady,
+    });
+    historical["result"]["model_stamp"]["solver_options"]["step_control"]
+        .as_object_mut()
+        .unwrap()
+        .remove("absolute_temperature_k");
+    let reread = json_request(
+        &app,
+        "/exports/read",
+        "POST",
+        historical.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(reread, historical);
+
+    let transient = json_request(
+        &app, "/simulate/transient", "POST",
+        json!({
+            "network_id": network["network_id"], "model_options": model,
+            "solver_options": SolverOptions::default(), "closure": closure,
+            "duration_s": 120.0, "delivery": "batch",
+            "initial": {"method": "steady", "conditions": conditions},
+            "boundary_profiles": {},
+            "injection_temperature_knots": [{"time_s": 0.0, "injection_temperature_k": {"source": 300.0}}],
+            "injection_composition_knots": [{"time_s": 0.0, "injection_composition": {"source": recipe}}],
+            "output_times_s": [60, 120],
+        }), StatusCode::OK,
+    ).await;
+    assert_eq!(transient["status"], "converged", "{transient}");
+    assert_eq!(transient["units"]["energy_flow"], "W");
+    let last = transient["accepted_steps"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap();
+    assert!(
+        (last["temperature_k"]["sink"].as_f64().unwrap() - 300.0).abs() < 1e-5,
+        "{last}"
+    );
+    assert!((last["outlet_energy_flow_w"]["pipe"].as_f64().unwrap() / heating - 1.0).abs() < 1e-6);
+    assert_eq!(last["quality"]["metering_temperature"], "c0");
+    assert_eq!(last["time_s"], 120.0);
+    save_http_example("transient-thermal-quality", &transient);
+}
+
+
+#[tokio::test]
+async fn production_router_only_mounts_the_calculation_api_v2() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    for (method, path, status) in [
+        ("GET", "/api/health", StatusCode::OK),
+        ("GET", "/api/v2/networks", StatusCode::OK),
+        ("GET", "/api/v2/runs", StatusCode::OK),
+        ("GET", "/api/networks", StatusCode::NOT_FOUND),
+        ("PUT", "/api/compressor/map-mode", StatusCode::NOT_FOUND),
+        ("POST", "/api/nova/validate", StatusCode::NOT_FOUND),
+        ("GET", "/api/ws/sim", StatusCode::NOT_FOUND),
+    ] {
+        let response = app.clone().oneshot(Request::builder()
+            .uri(path).method(method).body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(response.status(), status, "{method} {path}");
     }
 }

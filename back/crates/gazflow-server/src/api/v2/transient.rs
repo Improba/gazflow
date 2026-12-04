@@ -7,13 +7,13 @@ use axum::{
 };
 use gazflow_core::{
     gas::{calorific, composition::Composition, eos::Eos},
-    quality::QualityInput,
     network::{Element, SimulationConditions},
+    quality::QualityInput,
     result::{EosEvaluation, ModelStamp, SolveError},
     steady,
     transient::{
-        self, BoundarySchedule, InjectionCompositionKnot, PipePointState, TimedSample, TransientConfig, TransientState,
-        mesh::PipeMesh,
+        self, BoundarySchedule, InjectionCompositionKnot, InjectionTemperatureKnot, PipePointState,
+        TimedSample, TransientConfig, TransientState, mesh::PipeMesh,
     },
     units::{MassFlow, Pressure, ReferenceConditions},
 };
@@ -47,6 +47,8 @@ pub(super) struct TransientRequest {
     output_times_s: Vec<f64>,
     #[serde(default)]
     injection_composition_knots: Vec<InjectionCompositionKnot>,
+    #[serde(default)]
+    injection_temperature_knots: Vec<InjectionTemperatureKnot>,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -122,19 +124,58 @@ impl Job {
                 "durée strictement positive attendue",
             ));
         }
-        let study = Study::configured(request.study, true, false, true)?;
-        if let Some(quality) = &study.quality {
-            if !quality.energy_withdrawal_w.is_empty() {
-                return Err(Problem::input("closure.quality.energy_withdrawal_w", "utiliser des frontières massiques en transitoire"));
-            }
-            if matches!(request.initial, InitialInput::Supplied { .. }) {
-                return Err(Problem::input("initial.method", "le suivi de composition exige une initialisation stationnaire traçable"));
-            }
-        } else if !request.injection_composition_knots.is_empty() {
-            return Err(Problem::input("injection_composition_knots", "le suivi de composition doit être activé"));
+        let study = Study::configured(request.study, true, true, true)?;
+        if (study.quality.is_some() || study.thermal.is_some())
+            && matches!(request.initial, InitialInput::Supplied { .. })
+        {
+            return Err(Problem::input(
+                "initial.method",
+                "le suivi des constituants ou de l’enthalpie exige une initialisation stationnaire traçable",
+            ));
         }
-        if request.injection_composition_knots.iter().any(|knot| knot.time_s > request.duration_s) {
-            return Err(Problem::input("injection_composition_knots", "instant hors de la durée déclarée"));
+        if study
+            .quality
+            .as_ref()
+            .is_some_and(|input| !input.energy_withdrawal_w.is_empty())
+        {
+            return Err(Problem::input(
+                "closure.quality.energy_withdrawal_w",
+                "utiliser des frontières massiques en transitoire",
+            ));
+        }
+        if study.quality.is_none() && !request.injection_composition_knots.is_empty() {
+            return Err(Problem::input(
+                "injection_composition_knots",
+                "le suivi de composition doit être activé",
+            ));
+        }
+        if study.thermal.is_none() && !request.injection_temperature_knots.is_empty() {
+            return Err(Problem::input(
+                "injection_temperature_knots",
+                "le couplage thermique doit être activé",
+            ));
+        }
+        for (field, times) in [
+            (
+                "injection_composition_knots",
+                request
+                    .injection_composition_knots
+                    .iter()
+                    .map(|knot| knot.time_s)
+                    .collect::<Vec<_>>(),
+            ),
+            (
+                "injection_temperature_knots",
+                request
+                    .injection_temperature_knots
+                    .iter()
+                    .map(|knot| knot.time_s)
+                    .collect(),
+            ),
+        ] {
+            if times.into_iter().any(|time_s| time_s > request.duration_s) {
+                return Err(Problem::input(field, "instant hors de la durée déclarée"));
+            }
         }
         let document = state.network(&request.network_id)?;
         let base = match &request.initial {
@@ -160,14 +201,19 @@ impl Job {
             )
             .with_object(element.link().id.clone()));
         }
-        let schedule = request.boundary_profiles.schedule(
-            &document.network,
-            base,
-            &request.events,
-            &request.output_times_s,
-            request.duration_s,
-        )?.with_injection_composition(request.injection_composition_knots)
-          .map_err(|why| Problem::input("injection_composition_knots", why.to_string()))?;
+        let schedule = request
+            .boundary_profiles
+            .schedule(
+                &document.network,
+                base,
+                &request.events,
+                &request.output_times_s,
+                request.duration_s,
+            )?
+            .with_injection_composition(request.injection_composition_knots)
+            .map_err(|why| Problem::input("injection_composition_knots", why.to_string()))?
+            .with_injection_temperature(request.injection_temperature_knots)
+            .map_err(|why| Problem::input("injection_temperature_knots", why.to_string()))?;
         let config = study.engine()?;
         if let InitialInput::Supplied { .. } = &request.initial {
             request
@@ -186,6 +232,7 @@ impl Job {
                 study.temperature,
                 study.composition,
                 &study.quality,
+                &study.thermal,
                 study.config(config.as_ref()).max_cell_length_m,
             ))?,
             EosEvaluation::Direct,
@@ -205,7 +252,11 @@ impl Job {
     }
 
     fn header(&self, status: &str) -> Value {
-        let units = if self.study.quality.is_some() { ENERGY_UNITS } else { UNITS };
+        let units = if self.study.quality.is_some() {
+            ENERGY_UNITS
+        } else {
+            UNITS
+        };
         json!({"run_id": self.run_id, "status": status, "model_stamp": self.stamp, "units": units})
     }
 
@@ -229,10 +280,24 @@ impl Job {
         let mut publication_error = None;
         let outcome = initial.and_then(|initial| {
             transient::simulate_observed(
-                &self.document.network, &self.schedule, &config, &initial, self.duration_s, self.stamp.clone(),
+                &self.document.network,
+                &self.schedule,
+                &config,
+                &initial,
+                self.duration_s,
+                self.stamp.clone(),
                 |sample| {
-                    if publication_error.is_some() { return; }
-                    match step_frame(sample, normal_density, &self.document.network, eos.as_ref(), reference, self.study.quality.as_ref()) {
+                    if publication_error.is_some() {
+                        return;
+                    }
+                    match step_frame(
+                        sample,
+                        normal_density,
+                        &self.document.network,
+                        eos.as_ref(),
+                        reference,
+                        self.study.quality.as_ref(),
+                    ) {
                         Ok(step) => {
                             publish_step(&step);
                             steps.push(step);
@@ -392,15 +457,23 @@ impl InitialInput {
     }
 }
 
-
-fn normal_density(eos: &dyn Eos, reference: ReferenceConditions, composition: &Composition) -> std::result::Result<f64, String> {
+fn normal_density(
+    eos: &dyn Eos,
+    reference: ReferenceConditions,
+    composition: &Composition,
+) -> std::result::Result<f64, String> {
     eos.evaluate(reference.pressure_pa, reference.temperature_k, composition)
-        .map(|gas| gas.values.density_kg_m3).map_err(|error| error.to_string())
+        .map(|gas| gas.values.density_kg_m3)
+        .map_err(|error| error.to_string())
 }
 
 fn step_frame(
-    sample: &TimedSample, homogeneous_density: f64, network: &gazflow_core::network::Network,
-    eos: &dyn Eos, reference: ReferenceConditions, quality: Option<&QualityInput>,
+    sample: &TimedSample,
+    homogeneous_density: f64,
+    network: &gazflow_core::network::Network,
+    eos: &dyn Eos,
+    reference: ReferenceConditions,
+    quality: Option<&QualityInput>,
 ) -> std::result::Result<Value, String> {
     let step = &sample.values;
     let inlet = &step.hydraulics.mass_flow_kg_s;
@@ -420,33 +493,74 @@ fn step_frame(
         "linepack_kg": step.linepack_kg, "linepack_balance_error_kg": step.linepack_balance_error_kg,
         "element_modes": step.hydraulics.element_modes, "compressor_stations": step.hydraulics.compressor_stations
     });
+    if let Some(thermal) = &step.thermal {
+        output["temperature_k"] = json!(thermal.node_temperature_k);
+        output["thermal"] = json!(thermal);
+    }
     let Some(quality) = quality else {
-        for (field, flows) in [("inlet_normal_flow_m3_s", inlet), ("outlet_normal_flow_m3_s", &outlet)] {
-            let normal: BTreeMap<_, _> = flows.iter().map(|(id, flow)| (id, flow / homogeneous_density)).collect();
+        for (field, flows) in [
+            ("inlet_normal_flow_m3_s", inlet),
+            ("outlet_normal_flow_m3_s", &outlet),
+        ] {
+            let normal: BTreeMap<_, _> = flows
+                .iter()
+                .map(|(id, flow)| (id, flow / homogeneous_density))
+                .collect();
             output[field] = json!(normal);
         }
         return Ok(output);
     };
-    let transport = &step.state.quality.as_ref().ok_or("historique qualité transitoire absent")?.transport;
-    let node = |id: &str| transport.nodes().get(id).ok_or_else(|| format!("{id}: composition absente"));
+    let transport = &step
+        .state
+        .quality
+        .as_ref()
+        .ok_or("historique qualité transitoire absent")?
+        .transport;
+    let node = |id: &str| {
+        transport
+            .nodes()
+            .get(id)
+            .ok_or_else(|| format!("{id}: composition absente"))
+    };
     let power = |mass, composition| {
-        let pcs = calorific::calculate(composition, quality.combustion_temperature, quality.metering_temperature).gross_j_kg;
+        let pcs = calorific::calculate(
+            composition,
+            quality.combustion_temperature,
+            quality.metering_temperature,
+        )
+        .gross_j_kg;
         mass * pcs
     };
     let mixed = |id: &str, mass: f64, composition: &Composition| {
-        normal_density(eos, reference, composition).map(|density| (mass / density, power(mass, composition)))
+        normal_density(eos, reference, composition)
+            .map(|density| (mass / density, power(mass, composition)))
             .map_err(|why| format!("{id}: volume normal indisponible : {why}"))
     };
-    let positive_port = |link: &gazflow_core::network::Link, flow, at_inlet: bool, is_pipe| {
-        if flow == 0.0 { return Ok((0.0, 0.0)); }
+    let positive_port = |link: &gazflow_core::network::Link, flow: f64, at_inlet: bool, is_pipe: bool| {
+        if flow == 0.0 {
+            return Ok((0.0, 0.0));
+        }
         let upstream_at_from = flow > 0.0;
         let composition = if !is_pipe || upstream_at_from == at_inlet {
-            node(if upstream_at_from { &link.from } else { &link.to })?
+            node(if upstream_at_from {
+                &link.from
+            } else {
+                &link.to
+            })?
         } else {
-            let mut parcels = transport.columns().get(&link.id)
-                .ok_or_else(|| format!("{}: historique de conduite absent", link.id))?.parcels();
-            let parcel = if at_inlet { parcels.next() } else { parcels.next_back() };
-            &parcel.ok_or_else(|| format!("{}: conduite sans inventaire qualité", link.id))?.composition
+            let mut parcels = transport
+                .columns()
+                .get(&link.id)
+                .ok_or_else(|| format!("{}: historique de conduite absent", link.id))?
+                .parcels();
+            let parcel = if at_inlet {
+                parcels.next()
+            } else {
+                parcels.next_back()
+            };
+            &parcel
+                .ok_or_else(|| format!("{}: conduite sans inventaire qualité", link.id))?
+                .composition
         };
         mixed(&link.id, flow, composition)
     };
@@ -468,6 +582,16 @@ fn step_frame(
     output["outlet_normal_flow_m3_s"] = json!(outlet_normal);
     output["inlet_energy_flow_w"] = json!(inlet_energy);
     output["outlet_energy_flow_w"] = json!(outlet_energy);
-    output["quality"] = json!(step.quality);
+    let measured = step
+        .quality
+        .as_ref()
+        .ok_or("propriétés de qualité absentes")?;
+    output["quality"] = json!({
+        "node_properties": measured.node_properties,
+        "balance": measured.balance,
+        "pipe_linepack_error_kg": measured.pipe_linepack_error_kg,
+        "combustion_temperature": quality.combustion_temperature,
+        "metering_temperature": quality.metering_temperature,
+    });
     Ok(output)
 }
