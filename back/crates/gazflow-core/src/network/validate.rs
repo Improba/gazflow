@@ -26,6 +26,28 @@ impl NetworkError {
 impl Network {
     /// Valide les paramètres physiques, les références et la connexité de la topologie.
     pub fn validate(&self) -> Result<(), NetworkError> {
+        self.validate_fields()?;
+        let components = self.components(&self.node_index(), &BTreeSet::new());
+        if let Some(component) = components.get(1) {
+            let id = &self.nodes[component[0]].id;
+            return Err(NetworkError::new(
+                id,
+                "connectivity",
+                "disconnected component",
+            ));
+        }
+        Ok(())
+    }
+
+    fn node_index(&self) -> HashMap<&str, usize> {
+        self.nodes
+            .iter()
+            .enumerate()
+            .map(|(i, node)| (node.id.as_str(), i))
+            .collect()
+    }
+
+    pub(crate) fn validate_fields(&self) -> Result<(), NetworkError> {
         if self.nodes.is_empty() {
             return Err(NetworkError::new("network", "nodes", "empty network"));
         }
@@ -114,15 +136,6 @@ impl Network {
                 ));
             }
         }
-        let components = self.components(&node_index, &BTreeSet::new());
-        if let Some(component) = components.get(1) {
-            let id = &self.nodes[component[0]].id;
-            return Err(NetworkError::new(
-                id,
-                "connectivity",
-                "disconnected component",
-            ));
-        }
         Ok(())
     }
 
@@ -131,13 +144,8 @@ impl Network {
         &self,
         conditions: &SimulationConditions,
     ) -> Result<(), NetworkError> {
-        self.validate()?;
-        let node_index: HashMap<_, _> = self
-            .nodes
-            .iter()
-            .enumerate()
-            .map(|(index, node)| (node.id.as_str(), index))
-            .collect();
+        self.validate_fields()?;
+        let node_index = self.node_index();
         for id in conditions
             .pressure_pa_abs
             .keys()

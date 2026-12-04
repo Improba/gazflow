@@ -343,7 +343,7 @@ pub fn continue_after_event(
     previous: &BTreeMap<String, f64>,
 ) -> Result<(SimulationConditions, Vec<String>), StructureError> {
     use crate::units::Pressure;
-    network.validate()?;
+    network.validate_fields()?;
     let ids = network
         .nodes
         .iter()

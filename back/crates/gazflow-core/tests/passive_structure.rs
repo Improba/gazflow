@@ -122,3 +122,17 @@ fn topology_event_freezes_only_a_quiescent_island_at_its_previous_pressure() {
     );
     assert!(continue_after_event(&n, &c, &previous).is_err());
 }
+
+#[test]
+fn disconnected_passive_reduction_requires_a_pressure_in_each_component() {
+    let (n, mut c) = structure_fixture(
+        &[("line1", "a", "b"), ("line2", "c", "d")],
+        &[("a", 5e6), ("c", 4e6)],
+        &[],
+    );
+    assert!(n.validate().is_err());
+    let s = gazflow_core::assembly::structure::build(&n, &c).unwrap();
+    assert_eq!(s.groups.len(), 2);
+    c.pressure_pa_abs.remove("c");
+    assert!(gazflow_core::assembly::structure::build(&n, &c).is_err());
+}
