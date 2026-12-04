@@ -1,0 +1,87 @@
+{
+  "schema": "validation-case/v1",
+  "id": "v4_gasmodels_horizontal",
+  "level": "V4",
+  "kind": "feasibility",
+  "input": {
+    "network": {
+      "nodes": [
+        {
+          "id": "a",
+          "elevation_m": 0,
+          "kind": "entry",
+          "pressure_bounds_pa_abs": {
+            "min": 3000000,
+            "max": 6000000
+          },
+          "mass_flow_bounds_kg_s": {
+            "min": 0,
+            "max": 40
+          }
+        },
+        {
+          "id": "b",
+          "elevation_m": 0,
+          "kind": "exit",
+          "pressure_bounds_pa_abs": {
+            "min": 3000000,
+            "max": 6000000
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "ab",
+          "from": "a",
+          "to": "b",
+          "kind": "pipe",
+          "length_m": 20000,
+          "diameter_m": 0.4,
+          "roughness_m": 5e-05
+        }
+      ]
+    },
+    "gas": {
+      "eos": "ideal",
+      "temperature_k": 300,
+      "specific_gas_constant_j_kg_k": 500,
+      "specific_gravity": 0.574,
+      "cp_over_cv": 1.3
+    },
+    "closure": {
+      "friction_law": "darcy_constant",
+      "darcy_factor": 0.02,
+      "convective_momentum": false
+    },
+    "boundary_conditions": {
+      "pressure_pa_abs": {
+        "a": 5000000
+      },
+      "mass_injection_kg_s": {
+        "b": -10
+      }
+    },
+    "gasmodels_scaling": {
+      "pressure_pa": 5000000.0,
+      "length_m": 20000,
+      "mass_flow_kg_s": 10
+    }
+  },
+  "comparisons": [
+    {
+      "path": "/nodes/a/pressure_pa_abs",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 1e-06
+    },
+    {
+      "path": "/nodes/b/pressure_pa_abs",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 1e-06
+    },
+    {
+      "path": "/edges/ab/mass_flow_kg_s",
+      "absolute_tolerance": 0,
+      "relative_tolerance": 1e-06
+    }
+  ]
+}
