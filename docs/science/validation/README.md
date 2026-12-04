@@ -57,6 +57,13 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 | [Propriétés calorifiques](../model/calorific-iso6976.md) | V2 | Classeur de l'annexe D d'ISO 6976:2016, trois recettes | `2e-12` relatif au calcul du classeur, seuil satisfait | `calorific::annex_d_dry_and_wet_gases` |
 | [Coût de GERG direct et tabulé](../model/01-gas.md#coût-dévaluation) | TP | Criterion, GERG direct à 1, 5 ou 21 constituants et six configurations tabulées | Z avec gradient et Hessien à 0,111 / 0,088 / 1,236 / 0,130 / 0,058 / 0,123 µs pour une cible de 0,2 µs, écart restant sur Bernstein | `cargo bench -p gazflow-core --bench gas_eos` |
 
+## Thermodynamique des machines L5b
+
+| Cas | Référence | Contrôle |
+|---|---|---|
+| T_CS2_M4 à 5 200 tr/min et 4 m³/s | Coefficients GasLib-11 et état de méthane NIST à 25 bar et 300 K | 3,131082 MW à l'arbre et 322,6620 K en fermeture à l'aspiration. [Calcul indépendant](../model/04-stations.md) |
+| Même point, variante isentropique GERG | C++ NIST à la pression de refoulement, inversion d'entropie et d'enthalpie | 39 219,20530 J/kg et 322,06886 K. [Test](../../../back/crates/gazflow-core/tests/machine_thermo.rs) |
+
 ## Comparaisons des cas neutres
 
 Chaque fiche relie la donnée d'entrée, la sortie indépendante et la commande de régénération. V1 désigne une solution analytique, V2 une propriété de gaz, V3 vérifie le schéma numérique par la théorie (solution manufacturée, conservation, ordre de convergence ou propagation d’une onde). V4 compare le calcul à un second logiciel ou aux courbes d’un benchmark publié. Avant la comparaison, vérifier que les lois de frottement, l'équation d'état, les conditions de référence, l'orientation et les unités sont identiques. Une observation calculée avec une autre fermeture doit faire l'objet d'un recoupement distinct.

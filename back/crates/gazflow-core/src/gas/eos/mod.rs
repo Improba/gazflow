@@ -4,6 +4,7 @@ mod gerg;
 mod reduced;
 
 pub use gerg::Gerg2008;
+pub(crate) use gerg::caloric as gerg_caloric;
 pub use reduced::{IdealGas, PseudoCritical, PseudoCriticalForm};
 
 use serde::Serialize;
