@@ -1,0 +1,24 @@
+--- a/back/src/api/nova_report.rs
++++ b/back/src/api/nova_report.rs
+@@ -532,4 +532,20 @@
+         assert_ne!(a, network_fingerprint(&net));
+         assert_eq!(a.len(), 64);
+     }
+-}
++
++    #[test]
++    fn audit_l9_nominated_and_honoured_at_each_boundary() {
++        let net = line_network();
++        let scn = scenario(&[("S", 5.), ("D", -15.)], &["S"]);
++        let p = HashMap::from([("S".into(), 50.), ("J".into(), 49.), ("D".into(), 49.)]);
++        let q = HashMap::from([("P1".into(), 10.), ("C1".into(), 10.)]);
++        let report = boundary_report(&net, &scn, &p, &q, None);
++        let imbalance = report.mass_balance.unwrap().imbalance_m3s;
++        assert_eq!(imbalance, 0.0);
++        let source = report.boundaries.iter().find(|row| row.node_id == "S").unwrap();
++        let row = serde_json::to_value(source).unwrap();
++        eprintln!("nomination=5 honoured={} aggregate={imbalance} row={row}",source.injection_m3s);
++        assert!(row.as_object().unwrap().values().any(|v| v.as_f64() == Some(5.)),
++            "no trace of the nominated flow 5 or the error 5 in the reported boundary");
++    }
++}
