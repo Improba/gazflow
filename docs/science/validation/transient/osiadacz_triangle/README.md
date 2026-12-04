@@ -49,3 +49,16 @@ python3 extract_figures_7_8.py pambour.pdf > figures-7-8-pambour-simone.csv
 Le dépôt institutionnel diffuse la version éditeur sous Taverne. Cette fiche conserve les données numériques relevées, les unités, les sources et l'extracteur. Le PDF et les figures restent accessibles auprès du dépôt institutionnel. [Notice universitaire et conditions d'accès](https://research.rug.nl/en/publications/an-integrated-transient-model-for-simulating-the-operation-of-nat/)
 
 Ce scénario reste une **référence V4 partielle** dans la matrice. L6 dispose des entrées publiées et des contrôles graphiques, mais la qualification attend des fermetures et une base massique documentées. Le fichier d'entrée reste en dehors du harnais des cas exécutables.
+
+## Reproduction de Hafsi, Ayed et Elaoud
+
+Le §4.2 reprend la géométrie triangulaire et donne les paramètres de sa propre équation d’état linéaire. Les équations (1) et (2) utilisent un frottement de Darcy. La température est de 278 K, la masse molaire de 16,04 g/mol et la masse volumique de conversion des retraits de 0,7096 kg/m³. Le coefficient de frottement imprimé est 0,001. Les paramètres de compressibilité sont α = −1,9025 × 10⁻⁸ Pa⁻¹ et β = 0,9929 pour Z(p) = αp + β. [Hafsi, Ayed et Elaoud, équations (1) et (2), §4.2, tableaux 1 et 2, figures 5 à 7](https://www.scientificbulletin.upb.ro/static/pdfs/rez387_675315.pdf)
+
+À l’équilibre, l’intégrale de p/Z(p) entre les pressions aval et amont vaut λRLṁ|ṁ|T/(2D A²), avec R spécifique. Sur trois conduites de même diamètre et de même frottement, la somme des pertes sur la boucle fixe le partage des débits. Avec les deux retraits publiés (14,192 et 28,384 kg/s), le calcul indépendant donne 22,40908, 20,16692 et 5,97492 kg/s dans les conduites 1, 2 et 3. L’écart maximal avec le tableau 2 est de 0,000485 kg/s. Le bilan de ce tableau donne lui-même des écarts de 0,0003 et 0,0006 kg/s aux sorties.
+
+| Pression à t = 0 | Valeur issue de l’équation (2) et du λ imprimé | Courbe rouge des auteurs | Écart |
+|---|---:|---:|---:|
+| Nœud 2 | 49,9012 bar | 48,99 bar | +0,91 bar |
+| Nœud 3 | 49,8915 bar | 48,91 bar | +0,98 bar |
+
+L’incertitude de lecture retenue est ±0,04 bar. À 120 dpi, un pixel vertical représente environ 0,010 à 0,013 bar. La sélection couvre trois colonnes et tient compte de l’épaisseur du trait. La légende couvre la courbe au nœud 2 à 14 h, d’où une case vide. Les paramètres imprimés échouent au contrôle de pression dès l’état initial. La cause de l’écart reste ouverte. Les débits du tableau restent un contrôle distinct. [Relevé des figures 6 et 7](hafsi-figures-6-7.csv) · [Calcul et extraction reproductibles](check_hafsi.py)
