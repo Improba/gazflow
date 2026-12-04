@@ -31,6 +31,8 @@ pub enum FlowUnit {
     KilogramsPerHour,
     #[serde(rename = "W")]
     Watts,
+    #[serde(rename = "mW")]
+    Milliwatts,
     #[serde(rename = "kW")]
     Kilowatts,
     #[serde(rename = "MW")]
@@ -44,7 +46,7 @@ enum Dimension {
     Power,
 }
 
-/// Densités de conversion déclarées par l'appelant, par ID ou pour l'ensemble du cas.
+/// Surcharges par ID et densité de repli quand le fichier ne donne pas une valeur locale.
 #[derive(Clone, Debug, Default)]
 pub struct FlowDensities {
     pub common_kg_m3: Option<f64>,
@@ -52,27 +54,51 @@ pub struct FlowDensities {
 }
 
 impl DeclaredFlow {
-    pub(super) fn from_tag(id: &str, field: &str, tag: &Tag) -> Result<Self, ImportError> {
-        let raw_unit = tag.required_attr(id, "unit")?;
-        let unit = match raw_unit {
-            "m_cube_per_s" | "m_cube_per_second" => FlowUnit::CubicMetresPerSecond,
-            "m_cube_per_hour" => FlowUnit::CubicMetresPerHour,
-            "1000m_cube_per_hour" => FlowUnit::ThousandCubicMetresPerHour,
-            "kg_per_s" | "kg_per_second" => FlowUnit::KilogramsPerSecond,
-            "kg_per_hour" => FlowUnit::KilogramsPerHour,
-            "W" => FlowUnit::Watts,
-            "kW" => FlowUnit::Kilowatts,
-            "MW" => FlowUnit::Megawatts,
-            _ => {
-                return Err(ImportError::new(
-                    id,
-                    field,
-                    format!("unknown flow unit {raw_unit:?}"),
-                ));
-            }
+    pub(super) fn from_tag(
+        id: &str,
+        field: &str,
+        tag: &Tag,
+        default_unit: FlowUnit,
+    ) -> Result<Self, ImportError> {
+        // Scenario.xsd and framework:flowType use different declared defaults.
+        let unit = match tag.attr("unit") {
+            None => default_unit,
+            Some(raw_unit) => match raw_unit {
+                "m_cube_per_s" | "m_cube_per_second" => FlowUnit::CubicMetresPerSecond,
+                "m_cube_per_hour" => FlowUnit::CubicMetresPerHour,
+                "1000m_cube_per_hour" => FlowUnit::ThousandCubicMetresPerHour,
+                "kg_per_s" | "kg_per_second" => FlowUnit::KilogramsPerSecond,
+                "kg_per_hour" => FlowUnit::KilogramsPerHour,
+                "W" => FlowUnit::Watts,
+                "mW" => FlowUnit::Milliwatts,
+                "kW" => FlowUnit::Kilowatts,
+                "MW" => FlowUnit::Megawatts,
+                _ => {
+                    return Err(ImportError::new(
+                        id,
+                        field,
+                        format!("unknown flow unit {raw_unit:?}"),
+                    ));
+                }
+            },
         };
         let value = number(id, field, tag.required_attr(id, "value")?)?;
-        Ok(Self { value, unit })
+        let flow = Self { value, unit };
+        if flow.canonical().0
+            != (Self {
+                value,
+                unit: default_unit,
+            })
+            .canonical()
+            .0
+        {
+            return Err(ImportError::new(
+                id,
+                field,
+                "unit belongs to a different physical quantity",
+            ));
+        }
+        Ok(flow)
     }
 
     fn canonical(self) -> (Dimension, f64) {
@@ -85,6 +111,7 @@ impl DeclaredFlow {
             KilogramsPerSecond => (Mass, self.value),
             KilogramsPerHour => (Mass, self.value / 3600.0),
             Watts => (Power, self.value),
+            Milliwatts => (Power, self.value * 1e-3),
             Kilowatts => (Power, self.value * 1e3),
             Megawatts => (Power, self.value * 1e6),
         }
@@ -143,15 +170,35 @@ pub(super) fn check_bounds(
 pub(super) struct DensityContext<'a> {
     supplied: &'a FlowDensities,
     network: &'a Network,
+    nomination: BTreeMap<&'a str, f64>,
     common_from_sources: Option<f64>,
 }
 
 impl<'a> DensityContext<'a> {
     pub fn new(network: &'a Network, supplied: &'a FlowDensities) -> Self {
+        Self::with_nomination(network, supplied, BTreeMap::new())
+    }
+
+    pub fn with_nomination(
+        network: &'a Network,
+        supplied: &'a FlowDensities,
+        nomination: BTreeMap<&'a str, f64>,
+    ) -> Self {
         let mut sources = network
             .gas_sources
-            .values()
-            .map(|gas| gas.normal_density_kg_m3);
+            .iter()
+            .map(|(id, gas)| {
+                nomination
+                    .get(id.as_str())
+                    .copied()
+                    .or(gas.normal_density_kg_m3)
+            })
+            .chain(
+                nomination
+                    .iter()
+                    .filter(|(id, _)| !network.gas_sources.contains_key(**id))
+                    .map(|(_, rho)| Some(*rho)),
+            );
         let common_from_sources = sources
             .next()
             .flatten()
@@ -159,6 +206,7 @@ impl<'a> DensityContext<'a> {
         Self {
             supplied,
             network,
+            nomination,
             common_from_sources,
         }
     }
@@ -169,13 +217,14 @@ impl<'a> DensityContext<'a> {
             .by_id_kg_m3
             .get(id)
             .copied()
-            .or(self.supplied.common_kg_m3)
+            .or_else(|| self.nomination.get(id).copied())
             .or_else(|| {
                 self.network
                     .gas_sources
                     .get(id)
                     .and_then(|gas| gas.normal_density_kg_m3)
             })
+            .or(self.supplied.common_kg_m3)
             .or(self.common_from_sources);
         match declared {
             Some(rho) if rho.is_finite() && rho > 0.0 => Ok(rho),

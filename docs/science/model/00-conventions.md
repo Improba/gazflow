@@ -12,7 +12,15 @@ Les constructeurs et accesseurs de `gazflow_core::units` nomment l’unité. La 
 | Composition | fraction molaire | La vérification de la somme des fractions relève de L2. |
 | Débit volumique de référence | m³/s | La valeur signée voyage avec la température et la pression de référence. |
 
-Les conversions d’unités utilisent la [Brochure sur le SI, BIPM](https://www.bipm.org/en/publications/si-brochure). Le débit normal par défaut se rapporte à 273,15 K et 101 325 Pa (plan §3.2). Un débit à 15 °C porte sa propre référence et se note Sm³/s. Pour une entrée GasLib, la conversion en masse utilise la masse volumique de référence déclarée par la source. La confirmation des conditions des archives GasLib relève de L3.
+Les conversions d’unités utilisent la [Brochure sur le SI, BIPM](https://www.bipm.org/en/publications/si-brochure). Le débit normal par défaut se rapporte à 273,15 K et 101 325 Pa (plan §3.2). Un débit à 15 °C porte sa propre référence et se note Sm³/s.
+
+## Débits normaux et données GasLib
+
+La référence de la formulation GasLib publiée pour les nominations est de **273,15 K et 101 325 Pa**, avec `Q₀ = ṁ/ρ₀`. Schmidt et al. précise que les débits des fichiers `.net` et `.scn` sont des volumes normaux et que la conservation peut s’écrire en volume lorsque la masse volumique normale est uniforme. [Pfetsch et al., §2, p. 4](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf#page=4) · [Schmidt et al., §2.2.4](https://doi.org/10.3390/data2040040)
+
+Les valeurs `normDensity = 0,785 kg/m³` et `molarMass = 18,5674 kg/kmol` de GasLib-11 donnent environ 288 K si on déduit une température au moyen de l’équation du gaz parfait à 101 325 Pa. Cette inférence dépend du choix de l’équation d’état. La conversion du fichier utilise la valeur de `normDensity` effectivement déclarée. Pour un réseau à densités multiples, une densité de référence explicite est requise aux frontières ou arcs dont la conversion n’est pas spécifiée. Voir le [cas minimal dans le modèle de données](../../architecture/data-model.md#conversion-des-débits-de-référence).
+
+La référence atmosphérique de conversion de `barg` est un paramètre distinct de la référence volumique. Le schéma GasLib indique le choix d’unité par défaut. GazFlow expose la convention de benchmark à 101 325 Pa et permet de fournir une pression atmosphérique locale. [Documentation des schémas GasLib](https://gaslib.zib.de/documentation.html)
 
 ## Options sérialisées
 

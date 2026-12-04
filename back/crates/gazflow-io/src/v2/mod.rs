@@ -1,6 +1,7 @@
 //! Lecteurs stricts destinés au modèle v2.
 
 pub mod gaslib;
+pub mod validation_case;
 pub mod cartography;
 
 use thiserror::Error;

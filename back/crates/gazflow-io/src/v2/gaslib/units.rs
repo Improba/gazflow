@@ -1,5 +1,5 @@
 use gazflow_core::units::{
-    Length, Pressure, ReferenceConditions, Temperature as AbsoluteTemperature,
+    Length, Pressure as AbsolutePressure, Temperature as AbsoluteTemperature,
 };
 
 use crate::v2::ImportError;
@@ -9,7 +9,7 @@ use super::xml::Tag;
 #[derive(Clone, Copy)]
 pub(super) enum Quantity {
     Distance,
-    Pressure,
+    Pressure(AbsolutePressure),
     PressureDifference,
     Temperature,
     Density,
@@ -43,25 +43,46 @@ pub(super) fn amount(
     kind: Quantity,
 ) -> Result<f64, ImportError> {
     let value = number(object, field, tag.required_attr(object, "value")?)?;
-    let unit = tag.attr("unit");
     use Quantity::*;
-    // GasLib PhysicalValues.xsd and Data 2017, 2(4), 40 §2.2. SI prefixes per BIPM SI Brochure.
+    // Omitted units use the defaults of PhysicalValues.xsd and CompressorStations.xsd.
+    let unit = tag.attr("unit").or(match kind {
+        Distance => Some("m"),
+        Pressure(_) => Some("barg"),
+        PressureDifference => Some("bar"),
+        Temperature => Some("K"),
+        Density => Some("kg_per_m_cube"),
+        MolarMass => Some("kg_per_kmol"),
+        CalorificValue => Some("MJ_per_m_cube"),
+        HeatTransfer => Some("W_per_m_square_per_K"),
+        Speed => Some("per_min"),
+        Head => Some("kJ_per_kg"),
+        Torque => Some("kNm"),
+        Volume => Some("m_cube"),
+        Power => Some("kW"),
+        InletFlow => Some("m_cube_per_s"),
+        Ratio => None,
+    });
+    // Data 2017, 2(4), 40 §2.2 and the BIPM SI Brochure for SI prefixes.
     let converted = match (kind, unit) {
         (Distance, Some("m")) => value,
         (Distance, Some("mm")) => value * 1e-3,
         (Distance, Some("cm")) => value * 1e-2,
         (Distance, Some("km")) => value * 1e3,
-        (Pressure | PressureDifference, Some("bar")) => value * 1e5,
-        (Pressure | PressureDifference, Some("Pa")) => value,
-        (Pressure | PressureDifference, Some("kPa")) => value * 1e3,
-        (Pressure | PressureDifference, Some("MPa")) => value * 1e6,
-        (Pressure, Some("barg")) => {
-            value * 1e5 + ReferenceConditions::default().pressure_pa.pascals()
-        }
+        (Pressure(_) | PressureDifference, Some("bar")) => value * 1e5,
+        (Pressure(_) | PressureDifference, Some("Pa")) => value,
+        (Pressure(atmosphere), Some("barg")) => AbsolutePressure::from_bar_gauge(value, atmosphere)
+            .map_err(|error| ImportError::new(object, field, error.to_string()))?
+            .pascals(),
         (Temperature, Some("K")) => value,
         (Temperature, Some("Celsius")) => AbsoluteTemperature::from_celsius(value)
             .map_err(|error| ImportError::new(object, field, error.to_string()))?
             .kelvin(),
+        // NIST SP 811, appendix B.8, degree Fahrenheit to degree Celsius.
+        (Temperature, Some("Fahrenheit")) => {
+            AbsoluteTemperature::from_celsius((value - 32.0) / 1.8)
+                .map_err(|error| ImportError::new(object, field, error.to_string()))?
+                .kelvin()
+        }
         (Density, Some("kg_per_m_cube")) => value,
         (MolarMass, Some("kg_per_kmol")) => value / 1e3,
         (MolarMass, Some("kg_per_mol")) => value,
@@ -74,7 +95,11 @@ pub(super) fn amount(
         (Head, Some("J_per_kg")) => value,
         (Torque, Some("kNm")) => value * 1e3,
         (Torque, Some("Nm")) => value,
+        (Volume, Some("mm_cube")) => value * 1e-9,
+        (Volume, Some("cm_cube")) => value * 1e-6,
         (Volume, Some("m_cube")) => value,
+        (Volume, Some("km_cube")) => value * 1e9,
+        (Power, Some("mW")) => value * 1e-3,
         (Power, Some("W")) => value,
         (Power, Some("kW")) => value * 1e3,
         (Power, Some("MW")) => value * 1e6,
@@ -123,8 +148,12 @@ pub(super) fn length(object: &str, field: &str, value: f64) -> Result<Length, Im
     Length::from_metres(value).map_err(|error| ImportError::new(object, field, error.to_string()))
 }
 
-pub(super) fn pressure(object: &str, field: &str, value: f64) -> Result<Pressure, ImportError> {
-    Pressure::from_pascals(value)
+pub(super) fn pressure(
+    object: &str,
+    field: &str,
+    value: f64,
+) -> Result<AbsolutePressure, ImportError> {
+    AbsolutePressure::from_pascals(value)
         .map_err(|error| ImportError::new(object, field, error.to_string()))
 }
 

@@ -52,6 +52,7 @@ From the project root:
 Full run:
 
 ```bash
+./scripts/fetch-import-corpus.sh  # Verified GasLib fixtures for the strict import tests
 ./scripts/back-shell.sh
 cargo test --workspace --locked
 cargo test --workspace --locked --features gazflow-server/nlp-ipopt

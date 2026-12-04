@@ -775,7 +775,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | L1 | en vérification | [#5](https://github.com/Improba/gazflow/pull/5) | 2026-12-04 | Workspace, contrats du noyau, AD locale et LU creuse. |
 | LV | à faire | | | |
 | L2 | à faire | | | |
-| L3 | à faire | | | |
+| L3 | en vérification | [#7](https://github.com/Improba/gazflow/pull/7) | 2026-12-04 | Réseau typé, lecteurs stricts, six jeux GasLib épinglés et pont `validation-case/v1`. |
 | L4 | à faire | | | |
 | L5 | à faire | | | |
 | L6 | à faire | | | |

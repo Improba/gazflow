@@ -12,7 +12,7 @@ use serde::Serialize;
 use crate::v2::ImportError;
 
 use super::{
-    compressors,
+    ReadOptions, compressors,
     flow::{DeclaredFlow, DensityContext, FlowDensities, check_bounds},
     units::{
         Quantity::{self, *},
@@ -77,13 +77,31 @@ fn mass_bounds(
 
 /// Charge explicitement une topologie `.net` et, lorsqu'elle contient des stations, son `.cs`.
 pub fn load_network(net: &Path, cs: Option<&Path>) -> Result<GasLibNetwork, ImportError> {
+    load_network_with_options(net, cs, ReadOptions::benchmark())
+}
+
+/// Variante avec référence explicite pour les pressions relatives.
+pub fn load_network_with_options(
+    net: &Path,
+    cs: Option<&Path>,
+    options: ReadOptions,
+) -> Result<GasLibNetwork, ImportError> {
     let net = xml::read(net)?;
     let cs = cs.map(xml::read).transpose()?;
-    parse_network(&net, cs.as_deref())
+    parse_network_with_options(&net, cs.as_deref(), options)
 }
 
 /// Lit une topologie `.net` sans fabriquer de valeurs pour les champs optionnels.
 pub fn parse_network(net: &str, cs: Option<&str>) -> Result<GasLibNetwork, ImportError> {
+    parse_network_with_options(net, cs, ReadOptions::benchmark())
+}
+
+/// Variante en mémoire avec référence explicite pour les pressions relatives.
+pub fn parse_network_with_options(
+    net: &str,
+    cs: Option<&str>,
+    options: ReadOptions,
+) -> Result<GasLibNetwork, ImportError> {
     let root = xml::parse(net, "network")?;
     let mut catalog = cs
         .map(compressors::parse_catalog)
@@ -129,21 +147,27 @@ pub fn parse_network(net: &str, cs: Option<&str>) -> Result<GasLibNetwork, Impor
             elevation_m: required(id, tag, "height", Distance)?,
             coordinates,
             pressure_bounds_pa_abs: Bounds {
-                min: optional_pressure(id, tag, "pressureMin")?,
-                max: optional_pressure(id, tag, "pressureMax")?,
+                min: optional_pressure(id, tag, "pressureMin", options)?,
+                max: optional_pressure(id, tag, "pressureMax", options)?,
             },
             mass_flow_bounds_kg_s: Bounds::default(),
         };
         insert_flow_bounds(&mut declared_flow_bounds, id, tag)?;
         if kind == NodeKind::Entry {
-            network.gas_sources.insert(id.into(), source_gas(id, tag)?);
+            tag.required_child(id, "gasTemperature")?;
+            tag.required_child(id, "normDensity")?;
+            network
+                .gas_sources
+                .insert(id.into(), source_gas(id, tag, options)?);
         }
         network.nodes.push(node);
     }
     for tag in &root.required_child("network", "connections")?.children {
         let id = tag.required_attr(&tag.name, "id")?;
         insert_flow_bounds(&mut declared_flow_bounds, id, tag)?;
-        network.elements.push(connection(id, tag, &mut catalog)?);
+        network
+            .elements
+            .push(connection(id, tag, &mut catalog, options)?);
     }
     if let Some(id) = catalog.keys().next() {
         return Err(ImportError::new(
@@ -166,7 +190,14 @@ fn insert_flow_bounds(
 ) -> Result<(), ImportError> {
     let read = |field| -> Result<_, ImportError> {
         tag.child(id, field)?
-            .map(|value| DeclaredFlow::from_tag(id, field, value))
+            .map(|value| {
+                DeclaredFlow::from_tag(
+                    id,
+                    field,
+                    value,
+                    super::FlowUnit::ThousandCubicMetresPerHour,
+                )
+            })
             .transpose()
     };
     let bounds = Bounds {
@@ -180,7 +211,11 @@ fn insert_flow_bounds(
     Ok(())
 }
 
-fn source_gas(id: &str, tag: &Tag) -> Result<GasSource, ImportError> {
+pub(super) fn source_gas(
+    id: &str,
+    tag: &Tag,
+    options: ReadOptions,
+) -> Result<GasSource, ImportError> {
     let heat_capacity_coefficients = match [
         optional(id, tag, "coefficient-A-heatCapacity", Ratio)?,
         optional(id, tag, "coefficient-B-heatCapacity", Ratio)?,
@@ -197,14 +232,17 @@ fn source_gas(id: &str, tag: &Tag) -> Result<GasSource, ImportError> {
         }
     };
     Ok(GasSource {
-        temperature_k: Some(temperature(
-            id,
-            "gasTemperature",
-            required(id, tag, "gasTemperature", Temperature)?,
-        )?),
-        normal_density_kg_m3: Some(required(id, tag, "normDensity", Density)?),
+        temperature_k: optional(id, tag, "gasTemperature", Temperature)?
+            .map(|value| temperature(id, "gasTemperature", value))
+            .transpose()?,
+        normal_density_kg_m3: optional(id, tag, "normDensity", Density)?,
         molar_mass_kg_mol: optional(id, tag, "molarMass", MolarMass)?,
-        pseudocritical_pressure_pa_abs: optional_pressure(id, tag, "pseudocriticalPressure")?,
+        pseudocritical_pressure_pa_abs: optional_pressure(
+            id,
+            tag,
+            "pseudocriticalPressure",
+            options,
+        )?,
         pseudocritical_temperature_k: optional(id, tag, "pseudocriticalTemperature", Temperature)?
             .map(|value| temperature(id, "pseudocriticalTemperature", value))
             .transpose()?,
@@ -218,6 +256,7 @@ fn connection(
     id: &str,
     tag: &Tag,
     catalog: &mut BTreeMap<String, StationEquipment>,
+    options: ReadOptions,
 ) -> Result<Element, ImportError> {
     let link = Link {
         id: id.into(),
@@ -233,7 +272,7 @@ fn connection(
             length_m: required_length("length")?,
             diameter_m: required_length("diameter")?,
             roughness_m: required_length("roughness")?,
-            pressure_max_pa_abs: optional_pressure(id, tag, "pressureMax")?,
+            pressure_max_pa_abs: optional_pressure(id, tag, "pressureMax", options)?,
             heat_transfer_w_m2_k: optional(id, tag, "heatTransferCoefficient", HeatTransfer)?,
         },
         "shortPipe" => Element::ShortPipe { link },
@@ -264,7 +303,7 @@ fn connection(
         }
         "controlValve" => Element::Regulator {
             link,
-            limits: active_limits(id, tag)?,
+            limits: active_limits(id, tag, options)?,
             differential_bounds_pa: Bounds {
                 min: delta("pressureDifferentialMin")?,
                 max: delta("pressureDifferentialMax")?,
@@ -273,7 +312,7 @@ fn connection(
         },
         "compressorStation" => Element::CompressorStation {
             link,
-            limits: active_limits(id, tag)?,
+            limits: active_limits(id, tag, options)?,
             fuel_gas_node: tag.attr("fuelGasVertex").map(str::to_owned),
             gas_cooler_existing: boolean(id, tag, "gasCoolerExisting")?,
             equipment: Some(catalog.remove(id).ok_or_else(|| {
@@ -290,7 +329,7 @@ fn connection(
     })
 }
 
-fn active_limits(id: &str, tag: &Tag) -> Result<ActiveLimits, ImportError> {
+fn active_limits(id: &str, tag: &Tag, options: ReadOptions) -> Result<ActiveLimits, ImportError> {
     let loss = |diameter, drag, fixed| -> Result<_, ImportError> {
         Ok(TerminalLoss {
             diameter_m: optional(id, tag, diameter, Distance)?
@@ -303,18 +342,19 @@ fn active_limits(id: &str, tag: &Tag) -> Result<ActiveLimits, ImportError> {
     Ok(ActiveLimits {
         inlet_loss: loss("diameterIn", "dragFactorIn", "pressureLossIn")?,
         outlet_loss: loss("diameterOut", "dragFactorOut", "pressureLossOut")?,
-        inlet_min_pressure_pa_abs: optional_pressure(id, tag, "pressureInMin")?,
-        outlet_max_pressure_pa_abs: optional_pressure(id, tag, "pressureOutMax")?,
+        inlet_min_pressure_pa_abs: optional_pressure(id, tag, "pressureInMin", options)?,
+        outlet_max_pressure_pa_abs: optional_pressure(id, tag, "pressureOutMax", options)?,
         internal_bypass_required: boolean(id, tag, "internalBypassRequired")?,
     })
 }
 
-fn optional_pressure(
+pub(super) fn optional_pressure(
     id: &str,
     tag: &Tag,
     field: &str,
+    options: ReadOptions,
 ) -> Result<Option<gazflow_core::units::Pressure>, ImportError> {
-    optional(id, tag, field, Quantity::Pressure)?
+    optional(id, tag, field, Quantity::Pressure(options.gauge_atmosphere))?
         .map(|value| pressure(id, field, value))
         .transpose()
 }
