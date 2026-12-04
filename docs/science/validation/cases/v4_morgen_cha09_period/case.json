@@ -1,0 +1,157 @@
+{
+  "schema": "validation-case/v1",
+  "id": "v4_morgen_cha09_period",
+  "level": "V4",
+  "kind": "transient",
+  "input": {
+    "network": {
+      "nodes": [
+        {
+          "id": "a",
+          "elevation_m": 0,
+          "kind": "entry"
+        },
+        {
+          "id": "b",
+          "elevation_m": 0,
+          "kind": "exit"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ab",
+          "from": "a",
+          "to": "b",
+          "kind": "pipe",
+          "length_m": 363000.0,
+          "diameter_m": 1.422,
+          "roughness_m": 1e-05
+        }
+      ]
+    },
+    "gas": {
+      "eos": "ideal",
+      "temperature_k": 276.25,
+      "specific_gas_constant_j_kg_k": 530.0
+    },
+    "closure": {
+      "friction_law": "morgen_1_2_nikuradse",
+      "gravity_m_s2": 0.0
+    },
+    "boundary_conditions": {
+      "pressure_pa_abs": {
+        "a": 8400000.0
+      },
+      "mass_injection_kg_s": {
+        "b": -463.33
+      }
+    },
+    "transient": {
+      "dt_s": 20,
+      "duration_s": 86400,
+      "steps": [
+        {
+          "time_s": 21600,
+          "mass_injection_kg_s": {
+            "b": -540.55
+          }
+        },
+        {
+          "time_s": 43200,
+          "mass_injection_kg_s": {
+            "b": -386.11
+          }
+        },
+        {
+          "time_s": 64800,
+          "mass_injection_kg_s": {
+            "b": -463.33
+          }
+        }
+      ],
+      "output_interval_s": 60
+    }
+  },
+  "comparisons": [
+    {
+      "path": "/steps/0/nodes/b/pressure_pa_abs",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/360/nodes/b/pressure_pa_abs",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/540/nodes/b/pressure_pa_abs",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/720/nodes/b/pressure_pa_abs",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/900/nodes/b/pressure_pa_abs",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/1080/nodes/b/pressure_pa_abs",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/1260/nodes/b/pressure_pa_abs",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/1440/nodes/b/pressure_pa_abs",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/0/nodes/a/mass_injection_kg_s",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/360/nodes/a/mass_injection_kg_s",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/540/nodes/a/mass_injection_kg_s",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/720/nodes/a/mass_injection_kg_s",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/900/nodes/a/mass_injection_kg_s",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/1080/nodes/a/mass_injection_kg_s",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/1260/nodes/a/mass_injection_kg_s",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    },
+    {
+      "path": "/steps/1440/nodes/a/mass_injection_kg_s",
+      "relative_tolerance": 0.01,
+      "absolute_tolerance": 0
+    }
+  ]
+}
