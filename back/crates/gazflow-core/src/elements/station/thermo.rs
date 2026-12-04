@@ -55,6 +55,16 @@ impl Suction {
         })
     }
 
+    /// Absolute pressure at the machine suction port.
+    pub fn pressure(&self) -> Pressure {
+        self.pressure
+    }
+
+    /// Density supplied by the equation of state at the suction port, in kg/m³.
+    pub fn density_kg_m3(&self) -> f64 {
+        self.density
+    }
+
     /// GasLib's adiabatic head specification already describes an isentropic head.
     pub fn outlet_pressure(&self, head_j_kg: f64) -> Result<Pressure, MachineError> {
         if !head_j_kg.is_finite() || head_j_kg < 0.0 {
