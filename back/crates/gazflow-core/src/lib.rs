@@ -6,6 +6,7 @@ pub mod gas;
 pub mod linalg;
 pub mod network;
 pub mod options;
+pub mod quality;
 pub mod real;
 pub mod result;
 pub mod steady;

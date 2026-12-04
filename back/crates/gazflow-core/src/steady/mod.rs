@@ -31,6 +31,8 @@ pub enum AssemblyMode {
 /// Isothermal gas input and optional passive discretization and benchmark closures.
 #[derive(Clone)]
 pub struct SteadyConfig<'a> {
+    pub quality: Option<&'a crate::quality::QualityInput>,
+    pub(crate) quality_field: Option<&'a crate::quality::QualityField<'a>>,
     pub thermal: Option<&'a crate::thermal::ThermalInput>,
     pub(crate) cell_temperature: Option<&'a BTreeMap<String, Vec<Temperature>>>,
     pub eos: &'a (dyn Eos + Sync),
@@ -52,6 +54,8 @@ impl<'a> SteadyConfig<'a> {
         temperature: Temperature,
     ) -> Self {
         Self {
+            quality: None,
+            quality_field: None,
             thermal: None,
             cell_temperature: None,
             eos,
@@ -74,6 +78,9 @@ impl<'a> SteadyConfig<'a> {
         if options.thermal || self.thermal.is_some() {
             return Err("this solve requires isothermal inputs");
         }
+        if options.quality || self.quality.is_some() {
+            return Err("this solve requires homogeneous gas inputs");
+        }
         self.validate_steady(options, evaluation)
     }
 
@@ -95,10 +102,11 @@ impl<'a> SteadyConfig<'a> {
         {
             return Err("thermal coupling requires a temperature-dependent table or direct EOS");
         }
-        if options.quality || options.convective_term {
-            return Err(
-                "this solve supports isothermal homogeneous gas without the convective term",
-            );
+        if options.quality != self.quality.is_some() {
+            return Err("quality model flag must agree with the declared quality inputs");
+        }
+        if options.convective_term {
+            return Err("the stationary solve does not include the convective term");
         }
         let identity = self
             .eos
@@ -188,6 +196,8 @@ pub struct TableClosure {
 #[derive(Clone, Debug, Serialize)]
 pub struct SteadyResult {
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub quality: Option<crate::quality::QualityResult>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub thermal: Option<crate::thermal::ThermalResult>,
     pub element_modes: BTreeMap<String, crate::elements::active::ActiveMode>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -271,6 +281,30 @@ fn solve_impl(
     stamp: ModelStamp,
     event: EventData,
 ) -> Result<Solution<SteadyResult>, SolveError> {
+    if let Some(quality) = config.quality {
+        return crate::quality::couple(
+            network,
+            conditions,
+            quality,
+            config,
+            warm_start,
+            &stamp,
+            |boundary, local, warm| {
+                solve_fixed_quality(network, boundary, local, warm, stamp.clone(), &event)
+            },
+        );
+    }
+    solve_fixed_quality(network, conditions, config, warm_start, stamp, &event)
+}
+
+fn solve_fixed_quality(
+    network: &Network,
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    warm_start: Option<&WarmStart>,
+    stamp: ModelStamp,
+    event: &EventData,
+) -> Result<Solution<SteadyResult>, SolveError> {
     if let Some(thermal) = config.thermal {
         return crate::thermal::couple(
             network,
@@ -278,10 +312,10 @@ fn solve_impl(
             thermal,
             warm_start,
             &stamp,
-            |inner, warm| solve_hydraulic(network, conditions, inner, warm, stamp.clone(), &event),
+            |inner, warm| solve_hydraulic(network, conditions, inner, warm, stamp.clone(), event),
         );
     }
-    solve_hydraulic(network, conditions, config, warm_start, stamp, &event)
+    solve_hydraulic(network, conditions, config, warm_start, stamp, event)
 }
 
 fn solve_hydraulic(

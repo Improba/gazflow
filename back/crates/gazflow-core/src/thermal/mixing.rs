@@ -3,6 +3,7 @@
 use super::{EnergyBalance, ThermalInput, enthalpy::temperature_at_enthalpy, pipe::HeatCell};
 use crate::{
     elements::pipe::STANDARD_GRAVITY_M_S2,
+    gas::composition::Composition,
     linalg::{CscPattern, FaerSparseLu, SparseSolver},
     network::{Element, Network},
     steady::{SteadyConfig, SteadyResult},
@@ -89,11 +90,17 @@ struct Field<'a> {
 }
 
 impl Field<'_> {
-    fn h(&self, p: f64, t: Temperature) -> Result<f64, String> {
+    fn node_composition(&self, id: &str) -> &Composition {
+        self.gas
+            .quality_field
+            .map_or(self.gas.composition, |field| &field.nodes[id])
+    }
+
+    fn h(&self, p: f64, t: Temperature, composition: &Composition) -> Result<f64, String> {
         let p = Pressure::from_pascals(p).map_err(|e| e.to_string())?;
         self.gas
             .eos
-            .evaluate(p, t, self.gas.composition)
+            .evaluate(p, t, composition)
             .map(|s| s.values.enthalpy_j_kg)
             .map_err(|e| e.to_string())
     }
@@ -161,7 +168,7 @@ impl Field<'_> {
             let result = cell
                 .advance(
                     self.gas.eos,
-                    self.gas.composition,
+                    self.node_composition(&up.id),
                     flow.abs(),
                     p_in,
                     p_out,
@@ -188,7 +195,11 @@ impl Field<'_> {
         let mut energy = EnergyBalance::default();
         let mut enthalpies = Vec::new();
         for (i, node) in net.nodes.iter().enumerate() {
-            enthalpies.push(self.h(p[&node.id], self.prior[&node.id])?);
+            enthalpies.push(self.h(
+                p[&node.id],
+                self.prior[&node.id],
+                self.node_composition(&node.id),
+            )?);
             let injection = state.net_injection_kg_s[&node.id];
             if injection > 0. {
                 let t = self
@@ -203,7 +214,12 @@ impl Field<'_> {
                             node.id
                         )
                     })?;
-                let h = self.h(p[&node.id], t)?;
+                let source = self
+                    .gas
+                    .quality_field
+                    .and_then(|field| field.injections.get(&node.id))
+                    .unwrap_or(self.gas.composition);
+                let h = self.h(p[&node.id], t, source)?;
                 eq.inject(i, injection, h);
                 energy.injection_w += injection * h;
             }
@@ -218,13 +234,14 @@ impl Field<'_> {
                 std::mem::swap(&mut up, &mut down);
             }
             let h_in = enthalpies[up];
+            let composition = self.node_composition(&net.nodes[up].id);
             let inlet = self.prior[&net.nodes[up].id];
             let p_out = p[&net.nodes[down].id];
             let mut rate = flow.abs();
             let (gain, h_out, field) = if matches!(element, Element::Pipe { .. }) {
                 let (out, means, gain) = self.pipe(element, flow, up, down, &mut energy)?;
                 outlets.insert(l.id.clone(), out);
-                (gain, self.h(p_out, out)?, means)
+                (gain, self.h(p_out, out, composition)?, means)
             } else if let Some(station) = state.compressor_stations.get(&l.id) {
                 if flow >= 0. {
                     rate = station.m_out_kg_s;
@@ -240,6 +257,7 @@ impl Field<'_> {
                     self.h(
                         p_out,
                         Temperature::from_kelvin(t).map_err(|e| e.to_string())?,
+                        composition,
                     )?
                 } else {
                     h_in
@@ -259,7 +277,7 @@ impl Field<'_> {
             let pressure = Pressure::from_pascals(p[&node.id]).map_err(|e| e.to_string())?;
             let t = temperature_at_enthalpy(
                 self.gas.eos,
-                self.gas.composition,
+                self.node_composition(&node.id),
                 pressure,
                 mixed[i],
                 self.prior[&node.id],

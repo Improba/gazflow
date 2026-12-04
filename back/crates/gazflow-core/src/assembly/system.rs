@@ -360,32 +360,42 @@ impl<'a> System<'a> {
                 vec![],
             ));
         }
-        let gas_at = |temperature| {
-            let mut gas = IsothermalGas::new(config.eos, config.composition, temperature);
+        let gas_at = |temperature, local: Option<&'a crate::quality::LocalComposition>| {
+            let composition = local.map_or(config.composition, |v| &v.mixture);
+            let mut gas = IsothermalGas::new(config.eos, composition, temperature);
             if let Some(mu) = config.constant_viscosity_pa_s {
                 gas = gas.with_constant_viscosity(mu)?;
             }
             if let Some((table, fractions)) = config.table {
+                let fractions = local
+                    .and_then(|v| v.table_fractions.as_deref())
+                    .unwrap_or(fractions);
                 gas = gas.with_table(table, fractions)?;
             }
             Ok::<_, ElementError>(gas)
         };
-        let gas =
-            gas_at(config.temperature).map_err(|error| PreparationError::new(error, vec![]))?;
+        let gas = gas_at(config.temperature, None)
+            .map_err(|error| PreparationError::new(error, vec![]))?;
         let mut cell_gases = Vec::new();
-        if let Some(field) = config.cell_temperature {
+        if config.cell_temperature.is_some() || config.quality_field.is_some() {
             for element in &network.elements {
                 let id = &element.link().id;
-                let temperatures = field.get(id).ok_or_else(|| {
-                    PreparationError::new("missing local gas temperature", vec![id.clone()])
-                })?;
-                let local = temperatures
+                let local = config.quality_field.map(|field| &field.elements[id]);
+                let fallback = [config.temperature];
+                let temperatures = if let Some(field) = config.cell_temperature {
+                    field.get(id).ok_or_else(|| {
+                        PreparationError::new("missing local gas temperature", vec![id.clone()])
+                    })?
+                } else {
+                    fallback.as_slice()
+                };
+                let gases = temperatures
                     .iter()
                     .copied()
-                    .map(gas_at)
+                    .map(|t| gas_at(t, local))
                     .collect::<Result<Vec<_>, _>>()
                     .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
-                cell_gases.push(local);
+                cell_gases.push(gases);
             }
         }
 
@@ -444,9 +454,15 @@ impl<'a> System<'a> {
                 };
                 let station_scales = StationScales::new(pressure_ref, flow_ref)
                     .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
-                let law = StationLaw::prepare(element, control, station_scales)
+                let mut law = StationLaw::prepare(element, control, station_scales)
                     .map_err(|error| PreparationError::new(error, vec![id.clone()]))?
                     .with_bypass_direction(conditions.bypass_directions.get(id).copied());
+                if let Some(fuel_mix) = config
+                    .quality_field
+                    .and_then(|field| law.fuel_node_id().map(|fuel_node| &field.nodes[fuel_node]))
+                {
+                    law.set_local_fuel_composition(fuel_mix);
+                }
                 if matches!(control, StationControl::Stopped) {
                     stopped_stations.insert(index, law);
                 } else {
@@ -669,7 +685,7 @@ impl<'a> System<'a> {
                 objects,
             ));
         }
-        if !cell_gases.is_empty() {
+        if config.cell_temperature.is_some() {
             for cell in &cells {
                 if cell.local_index >= cell_gases[cell.element].len() {
                     return Err(PreparationError::new(
@@ -897,7 +913,7 @@ impl<'a> System<'a> {
     fn gas_at(&self, element: usize, local: usize) -> &Gas<'a> {
         self.cell_gases
             .get(element)
-            .and_then(|values| values.get(local))
+            .and_then(|values| values.get(local).or_else(|| values.first()))
             .unwrap_or(&self.gas)
     }
 
@@ -1585,22 +1601,37 @@ impl<'a> System<'a> {
             element_modes.insert(link.id.clone(), mode);
         }
         let reference = options.reference_conditions;
-        let rho_normal = config
-            .eos
-            .evaluate(
-                reference.pressure_pa,
-                reference.temperature_k,
-                config.composition,
-            )
-            .map_err(|error| format!("normal-volume reference density: {error}"))?
-            .values
-            .density_kg_m3;
+        let normal_density = |mix| {
+            config
+                .eos
+                .evaluate(reference.pressure_pa, reference.temperature_k, mix)
+                .map(|point| point.values.density_kg_m3)
+                .map_err(|error| format!("normal-volume reference density: {error}"))
+        };
+        let rho_normal = normal_density(config.composition)?;
+        let local_density = config
+            .quality_field
+            .map(|field| {
+                field
+                    .nodes
+                    .iter()
+                    .map(|(id, mix)| normal_density(mix).map(|rho| (id, rho)))
+                    .collect::<Result<BTreeMap<_, _>, _>>()
+            })
+            .transpose()?;
         let normal_flow_m3_s = self
             .network
             .elements
             .iter()
             .zip(&flows)
-            .map(|(element, flow)| (element.link().id.clone(), flow / rho_normal))
+            .map(|(element, flow)| {
+                let link = element.link();
+                let upstream = if *flow < 0.0 { &link.to } else { &link.from };
+                let density = local_density
+                    .as_ref()
+                    .map_or(rho_normal, |density| density[upstream]);
+                (link.id.clone(), flow / density)
+            })
             .collect();
         let mass_flow_kg_s = self
             .network
@@ -1637,6 +1668,7 @@ impl<'a> System<'a> {
             }),
         };
         Ok(SteadyResult {
+            quality: None,
             thermal: None,
             closure,
             pressure_pa_abs,
