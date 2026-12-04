@@ -238,6 +238,99 @@ sonde le ternaire de référence sur 27 541 états par isotherme. Son pire
 [Exemple des nouvelles recettes](../../../back/crates/gazflow-core/examples/local_source_validation.rs) ·
 [Exemple du ternaire de référence](../../../back/crates/gazflow-core/examples/simplex_local_validation.rs)
 
+## Tables thermiques locales à plusieurs sources
+
+La voie thermique historique de Bernstein a été mesurée à nouveau avec
+64 points faisant varier simultanément la pression, la température et
+les fractions. Le binaire CH₄/H₂ prend 1,659 µs [1,567 ; 1,736] pour Z,
+son gradient et son Hessien. Le ternaire CH₄/H₂/N₂ prend 4,883 µs
+[4,768 ; 5,003]. La mesure précédente de 1,236 µs concernait le
+simplexe ternaire isotherme.
+
+| Régime thermique, 64 points variables | Z seul | Z, gradient et Hessien | État complet et dérivées de Z et ρ |
+|---|---:|---:|---:|
+| Bernstein binaire de degré 14 | 0,787 µs | 1,659 µs [1,567 ; 1,736] | 3,817 µs |
+| Bernstein ternaire de degré 14 | 1,035 µs | 4,883 µs [4,768 ; 5,003] | 21,708 µs |
+| Spline locale thermique binaire | 0,191 µs | 0,304 µs [0,280 ; 0,333] | 0,820 µs |
+| Spline locale thermique ternaire | 0,237 µs | 0,836 µs [0,817 ; 0,860] | 2,858 µs |
+
+Les deux captures publiques locales, épinglées sur un cœur rapide du
+Core Ultra 7 155H, ont donné 0,151 puis 0,304 µs en binaire et
+0,583 puis 0,836 µs en ternaire pour Z avec ses dérivées. Le binaire
+a passé 0,2 µs au premier passage. La répétition ne confirme pas
+cette cible et le ternaire la dépasse dans les deux cas. Le banc
+public recalcule le stencil à chaque appel et les 64 points varient
+sur tous les axes actifs.
+
+Le banc de diagnostic ternaire du noyau retenu, avec la même empreinte
+d’axes et des coefficients synthétiques, donne 1,123 µs en scalaire
+et 0,368 µs en SIMD avec recalcul des stencils. Fournir les index et
+les poids déjà calculés ramène le temps à 0,307 µs sur ce passage.
+Ces mesures isolent la contraction. Elles ne servent pas à valider
+la cible publique. Chaque stencil ternaire lit 256 coefficients f64
+(2 Kio), effectue 328 accumulations vectorielles et termine par 15
+produits scalaires en pression pour former le gradient et le Hessien.
+La fusion expérimentale de l’indexation et des poids dans le
+dispatch SIMD a été écartée après régression du temps public.
+[Banc de diagnostic tensoriel](../../../back/crates/gazflow-core/benches/thermal_local.rs)
+
+`GasTable::build_local_thermal` et
+`GasTableCache<Gerg2008>::get_or_build_local_thermal` demandent
+explicitement la spline locale thermique et une grille de température.
+La sélection pré-étude accepte les régimes sérialisés
+`local_binary_thermal_table` et `local_ternary_thermal_table`.
+L’identité du cache comprend les recettes ordonnées et l’axe exact
+de température. Si l’ajustement échoue ou si GERG échoue à une sonde,
+l’erreur identifie la pression, la température et les fractions. Les
+régimes thermiques historiques conservent leurs interpolants.
+
+La construction assemble des tranches isothermes entre 1 et 250 bar
+absolus, puis ajuste les splines le long de la température. L’axe de
+température demandé doit rester entre 250 et 350 K avec au plus 51
+nœuds. Les contrôles de composition stockés suivent le simplexe avec
+le halo de trois contrôles nécessaire aux stencils. GERG est évalué
+uniquement dans le simplexe physique. Les splines ont des raccords C²
+intérieurs et une continuation tangentielle C¹ aux bornes de pression
+et de température. La contraction AVX2/FMA et son équivalent scalaire
+évaluent le même interpolant. L’état complet renvoie les huit
+grandeurs de `EosValues` et les dérivées des mêmes splines de Z et ρ.
+
+Sur les coupes en T à pression et composition fixes, 21 nœuds cubiques
+donnent des écarts allant jusqu’à 7,021 × 10⁻⁷ pour CH₄/H₂/N₂ et
+1,084 × 10⁻⁶ pour gaz H/H₂/gaz B. Avec 31 nœuds, ces maxima sur les
+mêmes coupes sont 1,196 × 10⁻⁷ et 1,475 × 10⁻⁷. Un ajustement
+Chebyshev global à 9 nœuds donne jusqu’à 3,811 × 10⁻⁶ et
+5,368 × 10⁻⁶ sur ces coupes. Avec 13 nœuds, ses écarts sont
+7,638 × 10⁻⁸ et 1,525 × 10⁻⁷. La spline locale garde quatre contrôles
+actifs en température et conserve les raccords entre cellules.
+[Mesure isolée de l’erreur en température](../../../back/crates/gazflow-core/examples/thermal_accuracy_budget.rs)
+
+La calibration à la construction teste le domaine de chaque table
+et refuse tout écart relatif de Z supérieur ou égal à 10⁻⁶. À 31 nœuds
+entre 250 et 350 K, elle donne 4,769 × 10⁻⁷ sur 11 460 sondes pour
+CH₄/H₂ et 8,303 × 10⁻⁷ sur 170 650 sondes pour CH₄/H₂/N₂.
+Le ternaire est aussi recoupé sur une grille GERG indépendante,
+avec un maximum de 2,417 × 10⁻⁷. Le gradient, les termes mixtes,
+les raccords C² et la continuation C¹ sont vérifiés séparément.
+La borne est constatée pour les sondes, les recettes et les grilles
+indiquées. [Exemple de validation hors maillage](../../../back/crates/gazflow-core/examples/verify_thermal_local.rs) ·
+[Test d’intégration thermique](../../../back/crates/gazflow-core/tests/local_thermal_table.rs)
+
+La mémoire des coefficients des huit champs vaut 25 717 824 octets
+pour CH₄/H₂, et 658 791 936 octets pour CH₄/H₂/N₂. La borne
+de construction est de 2 Gio de coefficients résidents par table.
+Pour un ternaire à axe de composition raffiné, 31 nœuds de température
+nécessitent 1 386 164 736 octets de coefficients. Les 51 nœuds dépassent
+la borne mémoire pour ce cas et le constructeur les refuse. Au cours
+de la construction, une tranche isotherme et ses intermédiaires
+s’ajoutent aux coefficients déjà alloués. Le cache conserve une
+instance par axe et par jeu de recettes effectivement construits.
+La construction avec calibration a pris de 0,85 à 1,37 s pour le
+binaire et de 39,40 à 48,65 s pour le ternaire lors des deux
+mesures épinglées.
+Le coût d’un appel à chaud et le coût de construction sont des
+mesures distinctes. [Banc des appels publics](../../../back/crates/gazflow-core/benches/gas_eos.rs)
+
 ## Transport et bases calorifiques
 
 Pour le gaz naturel sans H₂, la viscosité suit Lee, Gonzalez et Eakin avec la masse volumique

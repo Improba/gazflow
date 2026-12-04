@@ -1,0 +1,66 @@
+--- a/back/src/api/compressor.rs
++++ b/back/src/api/compressor.rs
+@@ -187,4 +187,15 @@
+         assert!(points[0].p_in_bar > 1.0);
+         assert!(points[0].p_out_bar > points[0].p_in_bar);
+     }
+-}
++    #[test]
++    fn audit_l5c_m17_published_flow_must_be_the_solved_flow() {
++        let net = network_with_compressor();
++        let demands = HashMap::from([("out".to_string(),-12.0)]);
++        let result=SolverResult::from_core(
++            HashMap::from([("in".to_string(),48.0),("out".to_string(),55.0)]),
++            HashMap::from([("CS1".to_string(),300.0)]),3,1e-8);
++        let point = compressor_operating_points(&net,&result,&demands,1.0).remove(0);
++        assert_eq!(point.q_m3s,300.0,"published operating point substituted a topological estimate");
++    }
++
++}
+--- a/back/src/api/nova_report.rs
++++ b/back/src/api/nova_report.rs
+@@ -532,4 +532,30 @@
+         assert_ne!(a, network_fingerprint(&net));
+         assert_eq!(a.len(), 64);
+     }
+-}
++    #[test]
++    fn audit_l5c_m18_publish_the_ratio_selected_by_the_map() {
++        use crate::solver::{self, CompressorMapMode, SolverControl, ContinuationStepEvent, GasComposition};
++        let dataset=crate::gaslib::load_network(std::path::Path::new("dat/GasLib-11.net")).unwrap();
++        let mut catalog=dataset.compressor_catalog.unwrap();
++        let station=catalog.stations.remove("CS01_entry03_N01").unwrap();
++        catalog.stations.clear(); catalog.stations.insert("C1".into(),station);
++        let mut net=line_network(); net.node_mut("S").unwrap().pressure_fixed_bar=Some(50.0);
++        net.pipe_mut("C1").unwrap().compressor_ratio_max=Some(1.08); net.pipe_mut("C1").unwrap().equipment.compressor_nominal_ratio=Some(1.08); net.pipe_mut("C1").unwrap().equipment.compressor_pressure_cap_ratio=Some(3.0); net.compressor_catalog=Some(catalog);
++        net.add_node(Node { id: "sink_a".into(), pressure_lower_bar: Some(65.), pressure_upper_bar: Some(79.), ..Node::default() });
++        net.add_pipe(Pipe { id: "tail".into(), from:"D".into(), to:"sink_a".into(), length_km:0.1, diameter_mm:1000., roughness_mm:0.1, ..Pipe::default() });
++        net.pipes_mut().for_each(|p| p.is_open = true);
++        net.scenario_pressure_envelope_nodes.insert("sink_a".into());
++        let demands=HashMap::from([("sink_a".to_string(),-60.0)]);
++        let scn=scenario(&[("sink_a",-60.0)],&["S"]);
++        solver::set_thread_compressor_map_mode_override(Some(CompressorMapMode::Measurement));
++        let result=solver::solve_steady_state_with_preset(&net,&demands,None,&solver::presets::preset_robust(3),
++            GasComposition::pure_ch4(), |_|SolverControl::Continue,None::<fn(ContinuationStepEvent)>).unwrap();
++        solver::set_thread_compressor_map_mode_override(None);
++        let report=boundary_report(&net,&scn,&result.pressures,&result.flows,None);
++        let cs=&report.compressors[0];
++        let ratio=cs.ratio.unwrap();
++        eprintln!("M18 source setting {} returned pressure ratio {} residual {}",cs.ratio_setting,ratio,result.residual);
++        assert!((ratio-cs.ratio_setting).abs()<0.001,"reported source setting differs from achieved ratio on a short station link");
++    }
++
++}
+--- a/back/src/solver/compressor_loop.rs
++++ b/back/src/solver/compressor_loop.rs
+@@ -920,6 +920,10 @@
+             steady_config,
+             &mut *on_progress,
+         )?;
++        if let Some(pipe) = adjusted_network.pipes().find(|p| p.id == "C1") {
++            eprintln!("M18 iteration {outer} input_setting={:?} p_in={:?} p_out={:?} residual={:.17e}",
++                 pipe.compressor_ratio_max, result.pressures.get(&pipe.from), result.pressures.get(&pipe.to), result.residual);
++        }
+         total_iterations += result.iterations;
+         let mut result = result;
+         result.iterations = total_iterations;

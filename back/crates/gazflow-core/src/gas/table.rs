@@ -13,9 +13,11 @@ use crate::units::{Pressure, Temperature};
 
 mod local;
 mod simplex;
+mod thermal;
 
 use local::LocalSimplex;
 use simplex::SimplexKernel;
+use thermal::LocalThermal;
 
 const MAX_SOURCES: usize = 3;
 const MAX_DEGREE: u8 = 16;
@@ -39,8 +41,37 @@ pub enum TableError {
     TemperatureMismatch,
     #[error("the local isothermal table is available from 250 K through 350 K")]
     UnsupportedLocalTemperature,
-    #[error("the local isothermal table requires two or three ordered source recipes")]
+    #[error("a local mixture table requires two or three ordered source recipes")]
     InvalidLocalSourceCount,
+    #[error("the local thermal axis must lie within 250–350 K and have at most 51 nodes")]
+    UnsupportedLocalThermalAxis,
+    #[error(
+        "GERG thermal table reference failed at {pressure_pa} Pa, {temperature_k} K, fractions {fractions:?}: {error}"
+    )]
+    LocalThermalReference {
+        pressure_pa: f64,
+        temperature_k: f64,
+        fractions: [f64; 3],
+        #[source]
+        error: EosError,
+    },
+    #[error(
+        "thermal table interpolated an unstable state at {pressure_pa} Pa, {temperature_k} K, fractions {fractions:?}"
+    )]
+    LocalThermalInterpolatedState {
+        pressure_pa: f64,
+        temperature_k: f64,
+        fractions: [f64; 3],
+    },
+    #[error(
+        "thermal table exceeded 1e-6 relative Z error at {pressure_pa} Pa, {temperature_k} K, fractions {fractions:?}: {relative_error}"
+    )]
+    LocalThermalAccuracy {
+        pressure_pa: f64,
+        temperature_k: f64,
+        fractions: [f64; 3],
+        relative_error: f64,
+    },
     #[error("requested EOS evaluation regime does not match the source count and temperature mode")]
     IncompatibleEvaluationRegime,
     #[error(
@@ -263,6 +294,7 @@ pub struct GasTable {
     coefficients: Vec<Vec<Fields>>,
     mixture: Option<SimplexKernel>,
     local: Option<(LocalSimplex, LocalTableValidation)>,
+    local_thermal: Option<(LocalThermal, LocalTableValidation)>,
 }
 
 impl GasTable {
@@ -323,6 +355,7 @@ impl GasTable {
             coefficients,
             mixture,
             local: None,
+            local_thermal: None,
         })
     }
 
@@ -379,22 +412,67 @@ impl GasTable {
             coefficients: Vec::new(),
             mixture: None,
             local: Some(local),
+            local_thermal: None,
+        })
+    }
+
+    /// Builds a local thermal table for two or three ordered GERG source recipes.
+    ///
+    /// The temperature axis must lie within 250–350 K. Construction rejects a
+    /// failed off-node calibration without changing representation.
+    pub fn build_local_thermal(
+        temperature: GridAxis,
+        sources: &[Composition],
+    ) -> Result<Self, TableError> {
+        let spec = LocalThermal::spec(temperature, sources)?;
+        let local_thermal = LocalThermal::new(&spec, temperature)?;
+        Ok(Self {
+            spec,
+            #[cfg(test)]
+            simplex: Vec::new(),
+            coefficients: Vec::new(),
+            mixture: None,
+            local: None,
+            local_thermal: Some(local_thermal),
         })
     }
 
     /// The number of cells per fraction axis of the explicitly selected local table.
     pub fn local_fraction_cells(&self) -> Option<usize> {
-        self.local.as_ref().map(|(table, _)| table.fraction_cells())
+        self.local
+            .as_ref()
+            .map(|(table, _)| table.fraction_cells())
+            .or_else(|| {
+                self.local_thermal
+                    .as_ref()
+                    .map(|(table, _)| table.fraction_cells())
+            })
+    }
+
+    /// Number of resident spline coefficient bytes in a local thermal table.
+    pub fn local_thermal_coefficient_bytes(&self) -> Option<usize> {
+        self.local_thermal
+            .as_ref()
+            .map(|(table, _)| table.coefficient_bytes())
     }
 
     /// Independent, in-domain calibration of a successfully built local table.
     pub fn local_validation(&self) -> Option<LocalTableValidation> {
-        self.local.as_ref().map(|(_, report)| *report)
+        self.local
+            .as_ref()
+            .map(|(_, report)| *report)
+            .or_else(|| self.local_thermal.as_ref().map(|(_, report)| *report))
     }
 
     /// Table regime for `ModelStamp`.
     pub fn evaluation(&self) -> EosEvaluation {
-        if self.local.is_some() {
+        if self.local_thermal.is_some() {
+            if self.spec.sources.len() == 2 {
+                EosEvaluation::LocalBinaryThermalTable
+            } else {
+                EosEvaluation::LocalTernaryThermalTable
+            }
+        } else if self.local.is_some() {
             if self.spec.sources.len() == 2 {
                 EosEvaluation::LocalBinaryIsothermalTable
             } else {
@@ -422,6 +500,14 @@ impl GasTable {
         let temperature = temperature.kelvin();
         if let Some((local, _)) = &self.local {
             let (fields, compressibility, density) = local.state(pressure, weights);
+            return Ok(TablePoint {
+                values: checked_values(fields)?,
+                compressibility,
+                density,
+            });
+        }
+        if let Some((local, _)) = &self.local_thermal {
+            let (fields, compressibility, density) = local.state(pressure, temperature, weights);
             return Ok(TablePoint {
                 values: checked_values(fields)?,
                 compressibility,
@@ -493,6 +579,9 @@ impl GasTable {
     ) -> [(f64, TableDerivatives); N] {
         if let Some((local, _)) = &self.local {
             return local.hydraulics(pressure, weights, fields);
+        }
+        if let Some((local, _)) = &self.local_thermal {
+            return local.hydraulics(pressure, temperature, weights, fields);
         }
         let thermal = matches!(self.spec.temperature, TemperatureGrid::Thermal(_));
         if self.spec.sources.len() == 1 {
@@ -567,6 +656,8 @@ impl GasTable {
     ) -> [f64; N] {
         if let Some((local, _)) = &self.local {
             local.values(pressure, fractions, fields)
+        } else if let Some((local, _)) = &self.local_thermal {
+            local.values(pressure, temperature, fractions, fields)
         } else if let Some(mixture) = &self.mixture {
             mixture.values(
                 self.spec.pressure,
@@ -765,11 +856,9 @@ impl<E: Eos> GasTableCache<E> {
 
     /// Looks up a table or captures a newly sampled immutable table.
     pub fn get_or_build(&mut self, spec: &TableSpec) -> Result<Arc<GasTable>, TableError> {
-        if let Some(table) = self
-            .tables
-            .iter()
-            .find(|table| table.local.is_none() && table.spec == *spec)
-        {
+        if let Some(table) = self.tables.iter().find(|table| {
+            table.local.is_none() && table.local_thermal.is_none() && table.spec == *spec
+        }) {
             return Ok(Arc::clone(table));
         }
         let table = Arc::new(GasTable::build(&self.eos, spec)?);
@@ -824,6 +913,24 @@ impl GasTableCache<Gerg2008> {
         Ok(table)
     }
 
+    /// Gets or builds a calibrated local thermal table by ordered sources and temperature axis.
+    pub fn get_or_build_local_thermal(
+        &mut self,
+        temperature: GridAxis,
+        sources: &[Composition],
+    ) -> Result<Arc<GasTable>, TableError> {
+        if let Some(table) = self.tables.iter().find(|table| {
+            table.local_thermal.is_some()
+                && table.spec.temperature == TemperatureGrid::Thermal(temperature)
+                && table.spec.sources == sources
+        }) {
+            return Ok(Arc::clone(table));
+        }
+        let table = Arc::new(GasTable::build_local_thermal(temperature, sources)?);
+        self.tables.push(Arc::clone(&table));
+        Ok(table)
+    }
+
     /// Selects and builds the GERG regime before a study starts, on the 1–250 bar axis.
     ///
     /// The default follows source count and temperature mode. Local calibration errors
@@ -850,6 +957,10 @@ impl GasTableCache<Gerg2008> {
             (LocalBinaryIsothermalTable, 2, TemperatureGrid::Isothermal(t))
             | (LocalTernaryIsothermalTable, 3, TemperatureGrid::Isothermal(t)) => {
                 self.get_or_build_local_isothermal(t, sources).map(Some)
+            }
+            (LocalBinaryThermalTable, 2, TemperatureGrid::Thermal(axis))
+            | (LocalTernaryThermalTable, 3, TemperatureGrid::Thermal(axis)) => {
+                self.get_or_build_local_thermal(axis, sources).map(Some)
             }
             (PressureTable, 1, TemperatureGrid::Isothermal(_))
             | (PressureTemperatureTable, 1, TemperatureGrid::Thermal(_))
