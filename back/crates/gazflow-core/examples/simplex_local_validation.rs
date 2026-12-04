@@ -1,7 +1,8 @@
-//! Reproducible scientific characterization of the local simplex prototype.
+//! Reproducible scientific characterization of the prototype and public local table.
 
 use std::{hint::black_box, time::Instant};
 
+use gazflow_core::gas::table::GasTable;
 use gazflow_core::units::{Pressure, Temperature};
 
 #[path = "../benches/support/local_simplex.rs"]
@@ -14,11 +15,21 @@ use local_simplex_data::{PRESSURE_MAX, PRESSURE_MIN, build_controls, reference};
 
 const SCALE: [f64; 3] = [1e6, 1.0, 1.0];
 
-fn evaluate(table: &LocalSimplex<false>, coordinates: [f64; 3]) -> Jet {
-    let [p, x, y] = coordinates;
-    table
-        .evaluate(Pressure::from_pascals(p).unwrap(), fractions(x, y))
-        .unwrap()
+fn public_jet(table: &GasTable, temperature: Temperature, [p, x, y]: [f64; 3]) -> Jet {
+    let (z, d) = table
+        .compressibility_with_derivatives(
+            Pressure::from_pascals(p).unwrap(),
+            temperature,
+            &fractions(x, y),
+        )
+        .unwrap();
+    let [px, py] = d.pressure_mixture;
+    let [[xx, xy], [yx, yy]] = d.mixture_mixture;
+    Jet {
+        z,
+        gradient: [d.pressure, d.mixture[0], d.mixture[1]],
+        hessian: [[d.pressure_pressure, px, py], [px, xx, xy], [py, yx, yy]],
+    }
 }
 
 fn fractions(x: f64, y: f64) -> [f64; 3] {
@@ -30,7 +41,7 @@ fn perturb(mut point: [f64; 3], axis: usize, delta: f64) -> [f64; 3] {
     point
 }
 
-fn characterize(table: &LocalSimplex<false>, temperature: Temperature, n: usize) {
+fn characterize(evaluate: &impl Fn([f64; 3]) -> Jet, temperature: Temperature, n: usize) -> f64 {
     // Impose a noncoincident composition grid and off-node pressure states.
     let mut worst = [(0.0_f64, [0.0; 3]); 4];
     let mut samples = 0;
@@ -55,7 +66,7 @@ fn characterize(table: &LocalSimplex<false>, temperature: Temperature, n: usize)
                     fractions(x, y),
                 )
                 .0;
-                let rel = (evaluate(table, state).z / expected - 1.0).abs();
+                let rel = (evaluate(state).z / expected - 1.0).abs();
                 if rel > worst[block].0 {
                     worst[block] = (rel, state);
                 }
@@ -74,7 +85,7 @@ fn characterize(table: &LocalSimplex<false>, temperature: Temperature, n: usize)
                         fractions(x, y),
                     )
                     .0;
-                    let rel = (evaluate(table, state).z / expected - 1.0).abs();
+                    let rel = (evaluate(state).z / expected - 1.0).abs();
                     if rel > worst[3].0 {
                         worst[3] = (rel, state);
                     }
@@ -103,7 +114,7 @@ fn characterize(table: &LocalSimplex<false>, temperature: Temperature, n: usize)
                         fractions(x, y),
                     )
                     .0;
-                    let rel = (evaluate(table, state).z / expected - 1.0).abs();
+                    let rel = (evaluate(state).z / expected - 1.0).abs();
                     if rel > worst_cell.0 {
                         worst_cell = (rel, state);
                     }
@@ -122,19 +133,20 @@ fn characterize(table: &LocalSimplex<false>, temperature: Temperature, n: usize)
         "  {samples} independent comparisons; max < 1e-6: {}",
         maximum < 1e-6
     );
+    maximum
 }
 
-fn check_derivatives(table: &LocalSimplex<false>, temperature: Temperature) {
+fn check_derivatives(evaluate: &impl Fn([f64; 3]) -> Jet, temperature: Temperature) {
     let mut jet_fd_error = 0.0_f64;
     let mut oracle_mixed_error = [0.0_f64; 3];
     for point in [
         [7_827_234.0, 0.23141, 0.37013],
         [22_836_233.0, 0.59874, 0.08616],
     ] {
-        let jet = evaluate(table, point);
+        let jet = evaluate(point);
         for (axis, h) in [5.0, 1e-5, 1e-5].into_iter().enumerate() {
-            let hi = evaluate(table, perturb(point, axis, h));
-            let lo = evaluate(table, perturb(point, axis, -h));
+            let hi = evaluate(perturb(point, axis, h));
+            let lo = evaluate(perturb(point, axis, -h));
             let fd = (hi.z - lo.z) / (2.0 * h);
             jet_fd_error = jet_fd_error.max(((fd - jet.gradient[axis]) * SCALE[axis]).abs());
             for (j, scale) in SCALE.iter().enumerate() {
@@ -174,7 +186,7 @@ fn check_derivatives(table: &LocalSimplex<false>, temperature: Temperature) {
     );
 }
 
-fn check_boundary_derivatives(table: &LocalSimplex<false>) {
+fn check_boundary_derivatives(evaluate: &impl Fn([f64; 3]) -> Jet) {
     let mut max_error = 0.0_f64;
     let h = 2e-5;
     for (x, y, directions) in [
@@ -186,11 +198,11 @@ fn check_boundary_derivatives(table: &LocalSimplex<false>) {
         (0.43, 0.57, [[-1.0, 0.0], [0.0, -1.0]]),
     ] {
         for p in [7_827_234.0, 22_836_233.0] {
-            let at = evaluate(table, [p, x, y]);
+            let at = evaluate([p, x, y]);
             for [dx, dy] in directions {
                 // Both probes are in the physical triangle, also at the vertices.
-                let a = evaluate(table, [p, x + h * dx, y + h * dy]);
-                let b = evaluate(table, [p, x + 2.0 * h * dx, y + 2.0 * h * dy]);
+                let a = evaluate([p, x + h * dx, y + h * dy]);
+                let b = evaluate([p, x + 2.0 * h * dx, y + 2.0 * h * dy]);
                 let one_sided = |f0, f1, f2| (-3.0 * f0 + 4.0 * f1 - f2) / (2.0 * h);
                 let actual = at.gradient[1] * dx + at.gradient[2] * dy;
                 max_error = max_error.max((actual - one_sided(at.z, a.z, b.z)).abs());
@@ -206,7 +218,7 @@ fn check_boundary_derivatives(table: &LocalSimplex<false>) {
     assert!(max_error < 2e-7);
 }
 
-fn check_stitches(table: &LocalSimplex<false>, n: usize) {
+fn check_stitches(evaluate: &impl Fn([f64; 3]) -> Jet, n: usize) {
     let dp = (PRESSURE_MAX - PRESSURE_MIN) / PRESSURE_CELLS as f64;
     let point = [
         PRESSURE_MIN + 37.0 * dp,
@@ -215,8 +227,8 @@ fn check_stitches(table: &LocalSimplex<false>, n: usize) {
     ];
     let mut jump = 0.0_f64;
     for (axis, h) in [1e-3, 1e-9, 1e-9].into_iter().enumerate() {
-        let hi = evaluate(table, perturb(point, axis, h));
-        let lo = evaluate(table, perturb(point, axis, -h));
+        let hi = evaluate(perturb(point, axis, h));
+        let lo = evaluate(perturb(point, axis, -h));
         for (i, &scale_i) in SCALE.iter().enumerate() {
             for (j, &scale_j) in SCALE.iter().enumerate() {
                 jump = jump.max(((hi.hessian[i][j] - lo.hessian[i][j]) * scale_i * scale_j).abs());
@@ -226,8 +238,8 @@ fn check_stitches(table: &LocalSimplex<false>, n: usize) {
     println!("  max scaled Hessian difference across p/x/y cell boundaries: {jump:.3e}");
     assert!(jump < 1e-6);
     for (p, delta) in [(PRESSURE_MIN, -2e4), (PRESSURE_MAX, 2e4)] {
-        let edge = evaluate(table, [p, point[1], point[2]]);
-        let extension = evaluate(table, [p + delta, point[1], point[2]]);
+        let edge = evaluate([p, point[1], point[2]]);
+        let extension = evaluate([p + delta, point[1], point[2]]);
         assert!((extension.z - edge.z - delta * edge.gradient[0]).abs() < 1e-12);
         assert!((extension.gradient[0] - edge.gradient[0]).abs() < 1e-16);
         assert_eq!(extension.hessian[0][0], 0.0);
@@ -259,7 +271,26 @@ fn timing(table: &LocalSimplex<false>) -> f64 {
 }
 
 fn main() {
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
+    if args.next_if(|argument| argument == "--api").is_some() {
+        let temperatures = args.map(|arg| arg.parse::<f64>().unwrap());
+        for kelvin in temperatures {
+            let temperature = Temperature::from_kelvin(kelvin).unwrap();
+            let start = Instant::now();
+            let table = GasTable::build_local_ternary_isothermal(temperature).unwrap();
+            let n = table.local_fraction_cells().unwrap();
+            println!(
+                "public table {n}² at {kelvin:.3} K: construction {:.3}s",
+                start.elapsed().as_secs_f64(),
+            );
+            let evaluate = |point| public_jet(&table, temperature, point);
+            assert!(characterize(&evaluate, temperature, n) < 1e-6);
+            check_derivatives(&evaluate, temperature);
+            check_boundary_derivatives(&evaluate);
+            check_stitches(&evaluate, n);
+        }
+        return;
+    }
     let temperature =
         Temperature::from_kelvin(args.next().map_or(288.15_f64, |s| s.parse().unwrap())).unwrap();
     let degrees: Vec<_> = args.map(|s| s.parse::<usize>().unwrap()).collect();
@@ -286,9 +317,14 @@ fn main() {
             table.bytes(),
             timing(&table).round(),
         );
-        characterize(&table, temperature, n);
-        check_derivatives(&table, temperature);
-        check_boundary_derivatives(&table);
-        check_stitches(&table, n);
+        let evaluate = |[p, x, y]: [f64; 3]| {
+            table
+                .evaluate(Pressure::from_pascals(p).unwrap(), fractions(x, y))
+                .unwrap()
+        };
+        characterize(&evaluate, temperature, n);
+        check_derivatives(&evaluate, temperature);
+        check_boundary_derivatives(&evaluate);
+        check_stitches(&evaluate, n);
     }
 }

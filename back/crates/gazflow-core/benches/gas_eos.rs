@@ -1,9 +1,9 @@
-use std::hint::black_box;
+use std::{hint::black_box, time::Instant};
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use gazflow_core::gas::composition::{Component, Composition};
 use gazflow_core::gas::eos::{Eos, Gerg2008};
-use gazflow_core::gas::table::{GasTable, GridAxis, TableSpec, TemperatureGrid};
+use gazflow_core::gas::table::{GasTable, GasTableCache, GridAxis, TableSpec, TemperatureGrid};
 use gazflow_core::units::{Pressure, Temperature};
 
 fn benchmark_gas(c: &mut Criterion) {
@@ -72,59 +72,92 @@ fn benchmark_gas(c: &mut Criterion) {
         ("gerg_simplex_table", &simplex),
     ] {
         let table = GasTable::build(&Gerg2008, spec).unwrap();
-        let points = std::array::from_fn::<_, 64, _>(|index| {
-            let ratio = ((29 * index) % 64) as f64 / 64.0;
-            let pressure = Pressure::from_bar_abs(2.0 + 240.0 * ratio).unwrap();
+        let points = std::array::from_fn(|index| {
+            let (ratio, pressure, mixture) = pressure_and_fractions(index);
             let temperature = match spec.temperature {
                 TemperatureGrid::Isothermal(fixed) => fixed,
                 TemperatureGrid::Thermal(_) => {
                     Temperature::from_kelvin(340.0 - 80.0 * ratio).unwrap()
                 }
             };
-            let hydrogen = 0.05 + 0.35 * ratio;
-            let nitrogen = 0.12 - 0.10 * ratio;
             let fractions = if spec.sources.len() == 1 {
                 [1.0, 0.0, 0.0]
             } else {
-                [1.0 - hydrogen - nitrogen, hydrogen, nitrogen]
+                mixture
             };
             (pressure, temperature, fractions)
         });
-        let mut group = c.benchmark_group(name);
-        let mut cursor = 0;
-        let mut next = || {
-            let (pressure, temperature, fractions) = &points[cursor];
-            cursor = (cursor + 1) % points.len();
-            black_box((*pressure, *temperature, &fractions[..spec.sources.len()]))
-        };
-        group.bench_function("compressibility", |bencher| {
-            bencher.iter(|| {
-                let (pressure, temperature, fractions) = next();
-                black_box(
-                    table
-                        .compressibility(pressure, temperature, fractions)
-                        .unwrap(),
-                )
-            });
-        });
-        group.bench_function("compressibility_with_derivatives", |bencher| {
-            bencher.iter(|| {
-                let (pressure, temperature, fractions) = next();
-                black_box(
-                    table
-                        .compressibility_with_derivatives(pressure, temperature, fractions)
-                        .unwrap(),
-                )
-            });
-        });
-        group.bench_function("state_and_derivatives", |bencher| {
-            bencher.iter(|| {
-                let (pressure, temperature, fractions) = next();
-                black_box(table.evaluate(pressure, temperature, fractions).unwrap())
-            });
-        });
-        group.finish();
+        benchmark_table(c, name, &table, &points, spec.sources.len());
     }
+
+    let start = Instant::now();
+    let local = GasTableCache::new(Gerg2008)
+        .get_or_build_local_ternary_isothermal(temperature)
+        .unwrap();
+    eprintln!(
+        "local ternary GERG table construction: {:?}",
+        start.elapsed()
+    );
+    let points = std::array::from_fn(|index| {
+        let (_, pressure, fractions) = pressure_and_fractions(index);
+        (pressure, temperature, fractions)
+    });
+    benchmark_table(c, "gerg_local_ternary_table", &local, &points, 3);
+}
+
+fn pressure_and_fractions(index: usize) -> (f64, Pressure, [f64; 3]) {
+    let ratio = ((29 * index) % 64) as f64 / 64.0;
+    let pressure = Pressure::from_bar_abs(2.0 + 240.0 * ratio).unwrap();
+    let hydrogen = 0.05 + 0.35 * ratio;
+    let nitrogen = 0.12 - 0.10 * ratio;
+    (
+        ratio,
+        pressure,
+        [1.0 - hydrogen - nitrogen, hydrogen, nitrogen],
+    )
+}
+
+fn benchmark_table(
+    c: &mut Criterion,
+    name: &str,
+    table: &GasTable,
+    points: &[(Pressure, Temperature, [f64; 3]); 64],
+    source_count: usize,
+) {
+    let mut group = c.benchmark_group(name);
+    let mut cursor = 0;
+    let mut next = || {
+        let (pressure, temperature, fractions) = &points[cursor];
+        cursor = (cursor + 1) % points.len();
+        black_box((*pressure, *temperature, &fractions[..source_count]))
+    };
+    group.bench_function("compressibility", |bencher| {
+        bencher.iter(|| {
+            let (pressure, temperature, fractions) = next();
+            black_box(
+                table
+                    .compressibility(pressure, temperature, fractions)
+                    .unwrap(),
+            )
+        });
+    });
+    group.bench_function("compressibility_with_derivatives", |bencher| {
+        bencher.iter(|| {
+            let (pressure, temperature, fractions) = next();
+            black_box(
+                table
+                    .compressibility_with_derivatives(pressure, temperature, fractions)
+                    .unwrap(),
+            )
+        });
+    });
+    group.bench_function("state_and_derivatives", |bencher| {
+        bencher.iter(|| {
+            let (pressure, temperature, fractions) = next();
+            black_box(table.evaluate(pressure, temperature, fractions).unwrap())
+        });
+    });
+    group.finish();
 }
 
 criterion_group!(benches, benchmark_gas);

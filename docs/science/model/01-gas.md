@@ -100,12 +100,13 @@ Les comparaisons avec le calcul Dual2 d’origine couvrent les deux et trois sou
 |---|---:|---:|---:|
 | Pression, source unique | 0,029 µs | 0,111 µs [0,109 ; 0,112] | 0,152 µs |
 | Pression-température, source unique | 0,056 µs | 0,088 µs [0,086 ; 0,091] | 0,234 µs |
-| Simplexe ternaire isotherme, fractions variables | 0,536 µs | 1,236 µs [1,178 ; 1,307] | 4,137 µs |
+| Bernstein ternaire isotherme, fractions variables | 0,536 µs | 1,236 µs [1,178 ; 1,307] | 4,137 µs |
+| Spline locale ternaire isotherme CH₄/H₂/N₂, fractions variables | 0,056 µs | 0,140 µs [0,137 ; 0,145] | 0,441 µs |
 
 À 1, 5 et 21 constituants non nuls, l'appel direct complet coûte respectivement 1,585,
 5,364 et 14,302 µs. Les durées sont les estimations centrales Criterion, avec l'intervalle de
 confiance à 95 % pour la colonne visée par le budget. La cible de 0,2 µs est atteinte en
-pression seule et en bicubique. Deux mesures indépendantes placent la bicubique à 0,096 et 0,088 µs après dérivation directe des poids tensoriels, contre 0,436 µs avec les duaux. Pour le simplexe, le temps avec dérivées passe de 15,445 à 1,236 µs, soit un gain d’un facteur 12,5. Il reste 6,2 fois au-dessus du budget D14.
+pression seule, en bicubique et par la spline locale sur le ternaire isotherme CH₄/H₂/N₂. Deux mesures indépendantes placent la bicubique à 0,096 et 0,088 µs après dérivation directe des poids tensoriels, contre 0,436 µs avec les duaux. Pour le simplexe de Bernstein, le temps avec dérivées passe de 15,445 à 1,236 µs, soit un gain d’un facteur 12,5. Ce régime reste 6,2 fois au-dessus du budget D14.
 Une mesure séparée sur les mêmes 64 points estime la construction des bases à environ 0,61 µs et la contraction d’une propriété avec des bases préconstruites à environ 0,83 µs. Ces médianes de lots ne s’additionnent pas au temps Criterion. La contraction reste la phase la plus coûteuse dans cette mesure, suivie de la construction des bases. Le calcul à une seule source reste sur ses noyaux dédiés.
 [Banc Criterion](../../../back/crates/gazflow-core/benches/gas_eos.rs)
 
@@ -145,6 +146,45 @@ Dans le conteneur Cargo, le banc `cargo bench -p gazflow-core --bench simplex_lo
 et l’exemple `cargo run --release -p gazflow-core --example simplex_local_validation -- 250 32 48 64`
 reproduisent le protocole. [Banc du prototype](../../../back/crates/gazflow-core/benches/simplex_local.rs) ·
 [Exemple de calibration](../../../back/crates/gazflow-core/examples/simplex_local_validation.rs)
+
+## Spline locale en production
+
+`GasTable::build_local_ternary_isothermal` et
+`GasTableCache<Gerg2008>::get_or_build_local_ternary_isothermal` sélectionnent
+explicitement la spline locale. Le cache construit la table à la demande et
+la réutilise pour la même température exacte. La configuration fixe l’ordre
+(CH₄, H₂, N₂), la plage d’ajustement de 1 à 250 bar absolus, 120 cellules de
+pression et 64 cellules par axe de fraction. Chaque instance est isotherme
+et accepte une température de construction entre 250 et 350 K inclus.
+Le régime sérialisé par `ModelStamp` est `local_ternary_isothermal_table`.
+`local_fraction_cells()` indique la résolution des axes de fraction.
+Les constructions de tables existantes conservent leurs interpolants
+de pression et de température et, pour les mélanges, de Bernstein.
+
+Le même ajustement est appliqué aux huit grandeurs de `EosValues`. Les
+fonctions `compressibility`, `compressibility_with_derivatives` et
+`evaluate` partagent les mêmes coefficients pour Z. L’appel complet renvoie
+également les dérivées analytiques de la spline de ρ. Le banc public inclut
+la validation des entrées et l’indexation des cellules dans chacun des trois
+temps. La construction hors mesure coûte 0,785 s à 288,15 K sur ce banc et
+0,687 à 0,930 s dans la calibration à huit températures. Les huit champs
+occupent 35 337 408 octets de coefficients résidents (33,70 Mio). La somme
+maximale des grands buffers simultanés pendant l’ajustement est
+69 619 968 octets (66,40 Mio), hors allocations auxiliaires.
+Chaque température construite et conservée par le cache ajoute une table.
+
+L’exemple `cargo run --release -p gazflow-core --example simplex_local_validation -- --api 250 262.381 277.419 288.15 300 315.173 337.641 350`
+sonde l’API publique sur huit isothermes, à raison de 27 541 états chacune.
+L’écart relatif maximal de Z contre GERG est de 8,406 × 10⁻⁷ à 262,381 K.
+Les Hessiens concordent avec les différences finies de l’interpolant,
+avec des directions unilatérales physiques aux faces et aux sommets.
+L’exemple vérifie les raccords C² aux mailles intérieures et la tangente C¹
+aux deux bornes de pression. Le test d’intégration recoupe les huit valeurs
+aux nœuds GERG et vérifie aussi les termes mixtes du Hessien de ρ hors nœud.
+La tolérance de 10⁻⁶ et le budget de 0,2 µs revendiqués ici portent sur Z
+dans la configuration et le protocole ci-dessus. [API](../../../back/crates/gazflow-core/src/gas/table.rs) ·
+[Banc public](../../../back/crates/gazflow-core/benches/gas_eos.rs) ·
+[Test d’intégration](../../../back/crates/gazflow-core/tests/local_gas_table.rs)
 
 ## Transport et bases calorifiques
 
