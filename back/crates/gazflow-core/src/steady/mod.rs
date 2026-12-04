@@ -28,6 +28,15 @@ pub enum AssemblyMode {
     Parallel,
 }
 
+/// Explicit local model parameters, in SI where dimensional.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+pub struct PipeAdjustment {
+    /// Absolute roughness in metres. None uses the network value.
+    pub roughness_m: Option<f64>,
+    /// Hydraulic efficiency in (0, 1]. None uses unity.
+    pub efficiency: Option<f64>,
+}
+
 /// Isothermal gas input and optional passive discretization and benchmark closures.
 pub struct SteadyConfig<'a> {
     pub eos: &'a (dyn Eos + Sync),
@@ -38,6 +47,8 @@ pub struct SteadyConfig<'a> {
     pub max_cell_length_m: Option<f64>,
     pub velocity_warning_m_s: Option<f64>,
     pub table: Option<(&'a GasTable, &'a [f64])>,
+    /// Optional per-pipe parameters for reproducible calibrated simulations.
+    pub pipe_adjustments: Option<&'a BTreeMap<String, PipeAdjustment>>,
     pub assembly: AssemblyMode,
 }
 
@@ -57,6 +68,7 @@ impl<'a> SteadyConfig<'a> {
             max_cell_length_m: None,
             velocity_warning_m_s: None,
             table: None,
+            pipe_adjustments: None,
             assembly: AssemblyMode::default(),
         }
     }
@@ -144,6 +156,8 @@ pub struct SteadyClosure {
     pub max_cell_length_m: Option<f64>,
     pub velocity_warning_m_s: Option<f64>,
     pub table: Option<TableClosure>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub pipe_adjustments: BTreeMap<String, PipeAdjustment>,
     pub assembly: AssemblyMode,
 }
 
@@ -187,6 +201,27 @@ pub fn solve(
         warm_start,
         stamp,
         EventData::default(),
+        |_, _, _| Ok(()),
+    )
+}
+
+/// Runs the public hydraulic equations and exposes their converged linearization internally.
+pub(crate) fn solve_observed(
+    network: &Network,
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    warm_start: Option<&WarmStart>,
+    stamp: ModelStamp,
+    observe: impl FnOnce(&System<'_>, &[f64], &structure::FloatingState) -> Result<(), String>,
+) -> Result<Solution<SteadyResult>, SolveError> {
+    solve_impl(
+        network,
+        conditions,
+        config,
+        warm_start,
+        stamp,
+        EventData::default(),
+        observe,
     )
 }
 
@@ -223,6 +258,7 @@ pub fn solve_after_event(
         Some(&warm),
         stamp,
         EventData { anchors, warnings },
+        |_, _, _| Ok(()),
     )
 }
 
@@ -239,6 +275,7 @@ fn solve_impl(
     warm_start: Option<&WarmStart>,
     stamp: ModelStamp,
     event: EventData,
+    observe: impl FnOnce(&System<'_>, &[f64], &structure::FloatingState) -> Result<(), String>,
 ) -> Result<Solution<SteadyResult>, SolveError> {
     let ill_posed = |reason: String, objects: Vec<String>| SolveError::IllPosed {
         reason,
@@ -313,5 +350,6 @@ fn solve_impl(
             ));
         }
     }
+    observe(&system, &state, &floating).map_err(|reason| ill_posed(reason, vec![]))?;
     Solution::checked(values, stamp, report)
 }

@@ -13,7 +13,9 @@ use crate::units::{Pressure, Temperature};
 
 use super::cv_valve::PortState;
 pub use super::friction::PipeFriction;
-use super::friction::{FrictionError, darcy_mass_weight, reynolds};
+use super::friction::{
+    FrictionError, darcy_mass_weight, darcy_mass_weight_with_roughness, reynolds,
+};
 
 // Standard acceleration of gravity, 3rd CGPM (1901), BIPM declaration.
 const STANDARD_GRAVITY_M_S2: f64 = 9.80665;
@@ -294,15 +296,39 @@ impl PipeCell {
         state: &[R; 3],
         gas: &IsothermalGas<'_, E>,
     ) -> Result<R, ElementError> {
+        self.residual_with_parameters(
+            state,
+            gas,
+            R::from_f64(self.roughness_m),
+            R::from_f64(self.efficiency),
+        )
+    }
+
+    pub(crate) fn residual_with_parameters<R: Real, E: Eos + ?Sized>(
+        &self,
+        state: &[R; 3],
+        gas: &IsothermalGas<'_, E>,
+        roughness_m: R,
+        efficiency: R,
+    ) -> Result<R, ElementError> {
+        if !(efficiency.value() > 0.0 && efficiency.value() <= 1.0) {
+            return Err(ElementError::InvalidParameter("pipe efficiency"));
+        }
         let (mean, rho, mu, _) = self.gas_state(state, gas)?;
         let [p_from, p_to, mass] = *state;
         let chi = mean / rho; // At the evaluated state, p/ρ = Z R_s T.
         let s = R::from_f64(2.0 * STANDARD_GRAVITY_M_S2 * self.elevation_change_m) / chi;
         let length_effective = R::from_f64(self.length_m) * exprel(s);
         let area = cross_section(self.diameter_m);
-        let g = darcy_mass_weight(mass, self.diameter_m, self.roughness_m, mu, self.friction)?;
+        let g = darcy_mass_weight_with_roughness(
+            mass,
+            self.diameter_m,
+            roughness_m,
+            mu,
+            self.friction,
+        )?;
         let friction = chi * length_effective * g * mass
-            / R::from_f64(self.diameter_m * (area * self.efficiency).powi(2));
+            / (R::from_f64(self.diameter_m * area.powi(2)) * efficiency.powi(2));
         // Use the factored square difference and exp_m1 to preserve small pressure drops.
         let residual = (p_from - p_to) * (p_from + p_to) - s.exp_m1() * p_to.powi(2) - friction;
         if !residual.value().is_finite() {

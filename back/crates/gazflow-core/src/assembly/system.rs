@@ -26,6 +26,7 @@ use crate::steady::{
     AssemblyMode, PipeCellResult, SteadyClosure, SteadyConfig, SteadyResult, TableClosure,
 };
 
+pub(crate) mod calibration;
 #[cfg(feature = "nlp-ipopt")]
 pub(crate) mod nlp;
 mod station;
@@ -354,6 +355,32 @@ impl<'a> System<'a> {
             .enumerate()
             .map(|(index, node)| (node.id.as_str(), index))
             .collect();
+        let mut adjustments = BTreeMap::new();
+        if let Some(spec) = config.pipe_adjustments {
+            for (id, value) in spec {
+                let Some(Element::Pipe { diameter_m, .. }) =
+                    network.elements.iter().find(|e| e.link().id == *id)
+                else {
+                    return Err(PreparationError::new(
+                        "pipe adjustment refers to an unknown or non-pipe element",
+                        vec![id.clone()],
+                    ));
+                };
+                if value
+                    .roughness_m
+                    .is_some_and(|r| !(0.0..diameter_m.metres()).contains(&r))
+                    || value
+                        .efficiency
+                        .is_some_and(|eta| !(eta > 0.0 && eta <= 1.0))
+                {
+                    return Err(PreparationError::new(
+                        "invalid calibrated roughness or efficiency",
+                        vec![id.clone()],
+                    ));
+                }
+                adjustments.insert(id.as_str(), *value);
+            }
+        }
         let mut points = Vec::new();
         let mut labels = Vec::new();
         for (group, members) in structure.groups.iter().enumerate() {
@@ -428,6 +455,10 @@ impl<'a> System<'a> {
                     roughness_m,
                     ..
                 } => {
+                    let adjustment = adjustments
+                        .get(link.id.as_str())
+                        .copied()
+                        .unwrap_or_default();
                     let length = length_m.metres();
                     let count = config
                         .max_cell_length_m
@@ -462,11 +493,13 @@ impl<'a> System<'a> {
                             law: Law::Pipe(PipeCell {
                                 length_m: length / count as f64,
                                 diameter_m: diameter_m.metres(),
-                                roughness_m: roughness_m.metres(),
+                                roughness_m: adjustment
+                                    .roughness_m
+                                    .unwrap_or_else(|| roughness_m.metres()),
                                 elevation_change_m: (network.nodes[b].elevation_m
                                     - network.nodes[a].elevation_m)
                                     / count as f64,
-                                efficiency: 1.0,
+                                efficiency: adjustment.efficiency.unwrap_or(1.0),
                                 friction: config
                                     .friction
                                     .unwrap_or(PipeFriction::Dynamic(options.friction)),
@@ -1486,6 +1519,7 @@ impl<'a> System<'a> {
             max_cell_length_m: config.max_cell_length_m,
             velocity_warning_m_s: config.velocity_warning_m_s,
             assembly: config.assembly,
+            pipe_adjustments: config.pipe_adjustments.cloned().unwrap_or_default(),
             table: config.table.map(|(table, source_fractions)| TableClosure {
                 local_fraction_cells: table.local_fraction_cells(),
                 specification: table.specification().clone(),

@@ -48,6 +48,22 @@ pub fn darcy_mass_weight<R: Real>(
     viscosity_pa_s: R,
     law: PipeFriction,
 ) -> Result<R, FrictionError> {
+    darcy_mass_weight_with_roughness(
+        mass_flow_kg_s,
+        diameter_m,
+        R::from_f64(roughness_m),
+        viscosity_pa_s,
+        law,
+    )
+}
+
+pub(super) fn darcy_mass_weight_with_roughness<R: Real>(
+    mass_flow_kg_s: R,
+    diameter_m: f64,
+    roughness_m: R,
+    viscosity_pa_s: R,
+    law: PipeFriction,
+) -> Result<R, FrictionError> {
     for (parameter, value) in [
         ("diameter_m", diameter_m),
         ("viscosity_pa_s", viscosity_pa_s.value()),
@@ -56,8 +72,8 @@ pub fn darcy_mass_weight<R: Real>(
             return Err(FrictionError::InvalidParameter(parameter));
         }
     }
-    let relative_roughness = roughness_m / diameter_m;
-    if !(0.0..1.0).contains(&relative_roughness) {
+    let relative_roughness = roughness_m / R::from_f64(diameter_m);
+    if !(0.0..1.0).contains(&relative_roughness.value()) {
         return Err(FrictionError::InvalidParameter("roughness_m"));
     }
     if !mass_flow_kg_s.value().is_finite() {
@@ -77,8 +93,9 @@ pub fn darcy_mass_weight<R: Real>(
         }
         PipeFriction::PandapipesNikuradse => {
             // pandapipes v0.12.0, derivative_toolbox.py, calc_lambda_nikuradse_comp_np.
-            let rough_term = (-2.0 * relative_roughness.log10() + 1.14).powi(-2);
-            laminar + R::from_f64(rough_term) * abs_flow
+            let rough_term =
+                (R::from_f64(-2.0 / LN_10) * relative_roughness.ln() + R::from_f64(1.14)).powi(-2);
+            laminar + rough_term * abs_flow
         }
         PipeFriction::Dynamic(law) => {
             let re = reynolds(mass_flow_kg_s, diameter_m, viscosity_pa_s);
@@ -110,10 +127,10 @@ pub fn darcy_mass_weight<R: Real>(
     }
 }
 
-fn colebrook<R: Real>(re: R, roughness: f64) -> R {
+fn colebrook<R: Real>(re: R, roughness: R) -> R {
     // Colebrook (1939), DOI 10.1680/ijoti.1939.13150, equation in x = 1/√λ.
     // Fixed Newton steps from the Hofer approximation, with no derivative-dependent stop.
-    let a = R::from_f64(roughness / 3.7);
+    let a = roughness / R::from_f64(3.7);
     let b = R::from_f64(2.51) / re;
     let c = R::from_f64(2.0 / LN_10);
     let mut x = hofer_inverse_sqrt(re, roughness);
@@ -124,25 +141,23 @@ fn colebrook<R: Real>(re: R, roughness: f64) -> R {
     x.powi(-2)
 }
 
-fn hofer<R: Real>(re: R, roughness: f64) -> R {
+fn hofer<R: Real>(re: R, roughness: R) -> R {
     hofer_inverse_sqrt(re, roughness).powi(-2)
 }
 
-fn hofer_inverse_sqrt<R: Real>(re: R, roughness: f64) -> R {
+fn hofer_inverse_sqrt<R: Real>(re: R, roughness: R) -> R {
     // Hofer (1973), as transcribed by Pambour et al. (2016), Eq. 8.
     let arg = R::from_f64(4.518 / LN_10) * (re / R::from_f64(7.0)).ln() / re
-        + R::from_f64(roughness / 3.71);
+        + roughness / R::from_f64(3.71);
     R::from_f64(-2.0 / LN_10) * arg.ln()
 }
 
-fn fully_rough<R: Real>(relative_roughness: f64) -> Result<R, FrictionError> {
-    if relative_roughness == 0.0 {
+fn fully_rough<R: Real>(relative_roughness: R) -> Result<R, FrictionError> {
+    if relative_roughness.value() == 0.0 {
         return Err(FrictionError::InvalidParameter(
             "positive roughness required by the fully rough law",
         ));
     }
     // Fully rough limit of Colebrook.
-    Ok(R::from_f64(
-        (-2.0 * (relative_roughness / 3.7).log10()).powi(-2),
-    ))
+    Ok((R::from_f64(-2.0 / LN_10) * (relative_roughness / R::from_f64(3.7)).ln()).powi(-2))
 }
