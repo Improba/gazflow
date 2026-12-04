@@ -9,16 +9,30 @@ use crate::units::{Pressure, Temperature};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct IdealGas {
     cp: f64,
+    specific_gas_constant: Option<f64>,
 }
 
 impl IdealGas {
     /// Configures the ideal gas heat capacity at constant pressure, in J/(kg·K).
     pub fn new(cp_j_kg_k: f64) -> Result<Self, EosError> {
         if cp_j_kg_k.is_finite() && cp_j_kg_k > 0.0 {
-            Ok(Self { cp: cp_j_kg_k })
+            Ok(Self {
+                cp: cp_j_kg_k,
+                specific_gas_constant: None,
+            })
         } else {
             Err(EosError::InvalidParameter("cp_j_kg_k"))
         }
+    }
+    /// Calorically perfect reference fluid with prescribed mass-specific R, as used
+    /// by synthetic isothermal benchmarks without chemical composition.
+    pub fn with_specific_gas_constant(cp_j_kg_k: f64, r_j_kg_k: f64) -> Result<Self, EosError> {
+        let mut gas = Self::new(cp_j_kg_k)?;
+        if !r_j_kg_k.is_finite() || r_j_kg_k <= 0.0 || r_j_kg_k >= gas.cp {
+            return Err(EosError::InvalidParameter("specific_gas_constant_j_kg_k"));
+        }
+        gas.specific_gas_constant = Some(r_j_kg_k);
+        Ok(gas)
     }
 }
 
@@ -31,7 +45,9 @@ impl Eos for IdealGas {
     ) -> Result<EosState, EosError> {
         let p = pressure.pascals();
         let t = temperature.kelvin();
-        let r = UNIVERSAL_GAS_CONSTANT / composition.molar_mass_kg_mol();
+        let r = self
+            .specific_gas_constant
+            .unwrap_or_else(|| UNIVERSAL_GAS_CONSTANT / composition.molar_mass_kg_mol());
         let cv = self.cp - r;
         let rho = p / (r * t);
         let kappa = self.cp / cv;

@@ -78,6 +78,20 @@ def solve(case):
         propagate("bc", around)
         if not math.isclose(pressure["c"], direct_pressure, rel_tol=1e-14):
             raise ArithmeticError("loop path pressures disagree")
+    elif case_id == "v1_hydrostatic_column":
+        pressure["b"] = pressure["a"] * math.exp(
+            -closure["gravity_m_s2"] * (elevation["b"] - elevation["a"]) / c2
+        )
+        flows["ab"] = 0.0
+    elif case_id == "v1_equal_end_pressures":
+        if pressure["a"] != pressure["b"] or elevation["a"] != elevation["b"]:
+            raise ValueError("equal pressures and elevations required for this closed form")
+        flows["ab"] = 0.0
+    elif case_id == "v1_dead_end_open_valve":
+        propagate("ab", demand["b"])
+        pressure["valve_exit"] = pressure["b"]
+        flows["isolation"] = 0.0
+        propagate("bc", 0.0)
     elif case_id == "v1_zero_branch":
         propagate("ab", demand["b"])
         propagate("bc", 0)

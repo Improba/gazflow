@@ -1,0 +1,26 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v1_hydrostatic_column",
+  "provenance": {
+    "tool": "closed_form",
+    "version": "1",
+    "generated_on": "2026-12-04",
+    "command": "back/oracles/run.sh analytical v1_hydrostatic_column --generated-on 2026-12-04",
+    "input_sha256": "e86549dcfdecb0c293f4381b2219de3357251527f9ce5f7048146ca1e121ecd1"
+  },
+  "results": {
+    "nodes": {
+      "a": {
+        "pressure_pa_abs": 5000000
+      },
+      "b": {
+        "pressure_pa_abs": 4745210.431365435
+      }
+    },
+    "edges": {
+      "ab": {
+        "mass_flow_kg_s": 0.0
+      }
+    }
+  }
+}

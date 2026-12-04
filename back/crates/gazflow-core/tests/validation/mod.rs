@@ -1,6 +1,7 @@
 //! Compare versioned oracle fixtures with independently supplied observations.
 
 mod gas;
+mod hydraulics;
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -407,6 +408,26 @@ fn run_case(dir: &Path, observations: Option<&Path>) -> Vec<Row> {
             && case.input.pointer("/gas/eos").and_then(Value::as_str) == Some("gerg2008") =>
         {
             match gas::evaluate(&case) {
+                Ok(values) => compare_values(&case, "GazFlow", &reference, "gazflow-core", &values),
+                Err(message) => report(
+                    &case,
+                    "GazFlow",
+                    &reference.provenance.tool,
+                    Status::Fail,
+                    Cause::InvalidOutput,
+                    message,
+                ),
+            }
+        }
+        None if matches!(case.kind, Kind::Steady | Kind::Feasibility)
+            && case.input.pointer("/gas/eos").and_then(Value::as_str) == Some("ideal")
+            && (matches!(case.kind, Kind::Steady)
+                || case
+                    .input
+                    .pointer("/boundary_conditions/pressure_pa_abs")
+                    .is_some()) =>
+        {
+            match hydraulics::evaluate(&case) {
                 Ok(values) => compare_values(&case, "GazFlow", &reference, "gazflow-core", &values),
                 Err(message) => report(
                     &case,

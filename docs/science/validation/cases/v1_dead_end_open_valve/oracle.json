@@ -1,0 +1,38 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v1_dead_end_open_valve",
+  "provenance": {
+    "tool": "closed_form",
+    "version": "1",
+    "generated_on": "2026-12-04",
+    "command": "back/oracles/run.sh analytical v1_dead_end_open_valve --generated-on 2026-12-04",
+    "input_sha256": "dbb8a4f732e578c64d83783ecb686ae385fe434aafc997ea18c8d1344ddf7e2d"
+  },
+  "results": {
+    "nodes": {
+      "a": {
+        "pressure_pa_abs": 5000000
+      },
+      "b": {
+        "pressure_pa_abs": 4904091.547203527
+      },
+      "c": {
+        "pressure_pa_abs": 4904091.547203527
+      },
+      "valve_exit": {
+        "pressure_pa_abs": 4904091.547203527
+      }
+    },
+    "edges": {
+      "ab": {
+        "mass_flow_kg_s": 10
+      },
+      "bc": {
+        "mass_flow_kg_s": 0.0
+      },
+      "isolation": {
+        "mass_flow_kg_s": 0.0
+      }
+    }
+  }
+}

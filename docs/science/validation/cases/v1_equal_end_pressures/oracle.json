@@ -1,0 +1,26 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v1_equal_end_pressures",
+  "provenance": {
+    "tool": "closed_form",
+    "version": "1",
+    "generated_on": "2026-12-04",
+    "command": "back/oracles/run.sh analytical v1_equal_end_pressures --generated-on 2026-12-04",
+    "input_sha256": "e53619a650d4b413d15bf98c834ae450160caa272d0b45f637ac55dd41528359"
+  },
+  "results": {
+    "nodes": {
+      "a": {
+        "pressure_pa_abs": 5000000
+      },
+      "b": {
+        "pressure_pa_abs": 5000000
+      }
+    },
+    "edges": {
+      "ab": {
+        "mass_flow_kg_s": 0.0
+      }
+    }
+  }
+}
