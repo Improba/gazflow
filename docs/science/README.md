@@ -1,14 +1,20 @@
-# Science — GazFlow
+# Modèle scientifique de GazFlow v2
 
-Physical model, known limits, and validation thresholds. Product UI and the GasLib-11 jour / pointe demo: [root README](../../README.md). NoVa product path: [limitations.md §2.2](limitations.md).
+La [matrice de validation](validation/README.md) relie chaque comparaison à son cas d’entrée, à son oracle et à son seuil. Les [limites du modèle](limitations.md) précisent la portée des résultats. L’[audit de décembre 2026](audit-2026-12.md) conserve les constats sur le moteur 0.2 et les essais qui contrôlent leur remplacement.
 
-| Document | Contents |
-| --- | --- |
-| [Thermique stationnaire v2](model/05-thermal.md) | Profils de conduite, enthalpie aux nœuds, détente, compression et bilan d’énergie |
-| [equations.md](equations.md) | Isothermal P², fixed-Reynolds friction, EOS (Papay, PR-78 blend, GERG), equipment, parabolic transient model |
-| [limitations.md](limitations.md) | Model, numerical, GasLib transport, **NoVa UI / API** (§2.2) |
-| [validation.md](validation.md) | Analytical tests, protocol T1–T16, H₂ blend, GasLib-582 / IPOPT notes |
-| [Calibration du noyau v2](model/09-calibration.md) | Mesures horodatées, sensibilités, identifiabilité et intervalles |
-| [audit-2026-12.md](audit-2026-12.md) | Findings on the 0.2.0 engine and their status |
+## Des équations au code
 
-For the NaTran briefing (4 September 2026): start with **limitations.md** §2.2 for product behaviour; **equations.md** if the question is the model. Do not cite the GasLib-11 &lt; 5 % pressure test in a client session (see [gaslib-11-quarantine.md](../testing/gaslib-11-quarantine.md)).
+| Phénomène ou méthode | Équations et conventions | Implantation |
+|---|---|---|
+| Unités, pressions absolues, volumes aux conditions de référence | [Conventions](model/00-conventions.md) | [Types de grandeur et conversions](../../back/crates/gazflow-core/src/units.rs) |
+| Composition molaire, densité, enthalpie, dérivées et viscosité | [État du gaz](model/01-gas.md) | [GERG-2008](../../back/crates/gazflow-core/src/gas/eos/gerg.rs), [tables](../../back/crates/gazflow-core/src/gas/table.rs), [viscosité](../../back/crates/gazflow-core/src/gas/transport.rs) |
+| PCS, PCI et Wobbe aux conditions de comptage | [ISO 6976](model/calorific-iso6976.md) | [Sommes molaires et conversions](../../back/crates/gazflow-core/src/gas/calorific.rs) |
+| Stock de gaz et quantité de mouvement dans une conduite | [Conduites stationnaires et transitoires](model/02-pipe.md) | [Résidu en pression au carré](../../back/crates/gazflow-core/src/elements/pipe.rs), [frottement](../../back/crates/gazflow-core/src/elements/friction.rs), [bilan aux deux ports](../../back/crates/gazflow-core/src/transient/pipe.rs) |
+| Vannes, clapets et régulateurs | [Lois algébriques](model/03-elements.md), [vanne à coefficient Cv](model/03-cv.md) | [Complémentarité](../../back/crates/gazflow-core/src/elements/complementarity.rs), [clapet](../../back/crates/gazflow-core/src/elements/check_valve.rs), [régulateur](../../back/crates/gazflow-core/src/elements/regulator.rs), [Cv compressible](../../back/crates/gazflow-core/src/elements/cv_valve.rs) |
+| Hauteur, rendement et puissance de compression | [Thermodynamique](model/04-stations.md), [turbocompresseur](model/turbo-gaslib.md), [piston](model/piston-gaslib.md), [entraînement](model/04a-drives.md) | [Fermetures thermodynamiques](../../back/crates/gazflow-core/src/elements/station/thermo.rs), [carte turbo](../../back/crates/gazflow-core/src/elements/station/turbo.rs), [piston](../../back/crates/gazflow-core/src/elements/station/piston.rs), [entraînements et combustible](../../back/crates/gazflow-core/src/elements/station/drive.rs) |
+| Consignes et limites de station | [Commandes réseau](model/04-station-control.md), [loi locale](model/station-local-law.md) | [Sélection du mode](../../back/crates/gazflow-core/src/elements/station/state.rs), [équation active](../../back/crates/gazflow-core/src/elements/station/law.rs) |
+| Énergie en conduite et aux nœuds | [Température et enthalpie](model/05-thermal.md), [couplage transitoire](model/05b-transient-thermal-coupling.md) | [Profil stationnaire](../../back/crates/gazflow-core/src/thermal/pipe.rs), [mélange nodal](../../back/crates/gazflow-core/src/thermal/mixing.rs), [échange thermique par tranche](../../back/crates/gazflow-core/src/thermal/parcel.rs), [bilan énergétique transitoire](../../back/crates/gazflow-core/src/quality/transport/thermal.rs) |
+| Composition locale, livraison d’énergie et fronts de qualité | [Bilans par constituant](model/06-quality-energy.md), [phases du pas hydraulique](model/06a-transient-quality-coupling.md) | [Mélange stationnaire](../../back/crates/gazflow-core/src/quality/mixing.rs), [tranches](../../back/crates/gazflow-core/src/quality/batches.rs), [transferts aux ports](../../back/crates/gazflow-core/src/quality/transport.rs) |
+| Résidus, dérivées, factorisation et pas de temps | [Numérique et performances](model/07-numerics.md), [différentiation automatique](model/automatic-differentiation.md), [solveur creux](model/sparse-solver.md) | [Scalaires différentiés](../../back/crates/gazflow-core/src/real.rs), [algèbre creuse](../../back/crates/gazflow-core/src/linalg.rs), [Newton](../../back/crates/gazflow-core/src/steady/newton.rs), [intégrateur](../../back/crates/gazflow-core/src/transient/integrator.rs), [contrôle du pas](../../back/crates/gazflow-core/src/transient/step_control.rs) |
+| Faisabilité d’une nomination, capacité d’une sortie, indisponibilité | [Formulation et qualification des verdicts](model/08-nova.md) | [Problème non linéaire](../../back/crates/gazflow-core/src/nova/nlp.rs), [rejeu](../../back/crates/gazflow-core/src/nova/verify.rs), [preuves structurelles](../../back/crates/gazflow-core/src/nova/proof.rs), [capacité](../../back/crates/gazflow-core/src/nova/capacity.rs), [études d’indisponibilité](../../back/crates/gazflow-core/src/nova/contingency.rs) |
+| Ajustement des paramètres, sensibilités et incertitude | [Calibration](model/09-calibration.md) | [Résidus pondérés et estimation](../../back/crates/gazflow-core/src/calibration.rs), [opérateurs de mesure](../../back/crates/gazflow-core/src/calibration/measurements.rs), [sensibilités du système](../../back/crates/gazflow-core/src/assembly/system/calibration.rs) |
