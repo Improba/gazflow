@@ -435,6 +435,24 @@ impl GasTable {
         })
     }
 
+    /// Density, isentropic exponent and enthalpy with derivatives of this interpolant.
+    pub(crate) fn station_properties<R: Real>(
+        &self, pressure: R, temperature: R, source_fractions: &[f64],
+    ) -> Result<[R; 3], TableError> {
+        let t = Temperature::from_kelvin(temperature.value()).map_err(|_| TableError::InvalidState)?;
+        let weights = self.check_point(t, source_fractions)?;
+        let (p, t) = (pressure.value(), t.kelvin());
+        let points = self.interpolate_hydraulics(p, t, weights, [1, 6, 7]);
+        if !(points[0].0 > 0. && points[1].0 > 0. && points.iter().all(|(value, _)| value.is_finite())) {
+            return Err(TableError::InvalidState);
+        }
+        Ok(points.map(|(value,d)| {
+            let pt = d.pressure_temperature.unwrap_or(0.);
+            R::compose_external(value, &[d.pressure,d.temperature.unwrap_or(0.)],
+                &[[d.pressure_pressure,pt],[pt,d.temperature_temperature.unwrap_or(0.)]], &[pressure,temperature])
+        }))
+    }
+
     /// Caloric heat-capacity ratio and its first two pressure derivatives
     /// from the same interpolated cp and cv used in the published table state.
     pub(crate) fn caloric_ratio_pressure(

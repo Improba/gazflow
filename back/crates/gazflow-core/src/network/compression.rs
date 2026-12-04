@@ -8,6 +8,9 @@ use super::Bounds;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct StationEquipment {
+    /// An installed recycle circuit is explicitly declared by the equipment owner.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub recycle_installed: bool,
     pub compressors: Vec<Compressor>,
     pub drives: Vec<Drive>,
     pub configurations: Vec<StationConfiguration>,

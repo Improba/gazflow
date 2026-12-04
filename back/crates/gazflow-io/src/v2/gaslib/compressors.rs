@@ -104,6 +104,7 @@ fn station(id: &str, tag: &Tag) -> Result<StationEquipment, ImportError> {
         }
     }
     Ok(StationEquipment {
+        recycle_installed: false,
         compressors,
         drives,
         configurations,

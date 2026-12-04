@@ -304,13 +304,7 @@ fn connection(
         "controlValve" => Element::Regulator {
             link,
             open_loss: Default::default(),
-            limits: {
-                let mut limits = active_limits(id, tag, options)?;
-                // Gas.xsd controlValveType, schema documentation p.145: the regulator
-                // has an internal bypass unless the source explicitly disables it.
-                limits.internal_bypass_required.get_or_insert(true);
-                limits
-            },
+            limits: active_limits(id, tag, options)?,
             differential_bounds_pa: Bounds {
                 min: delta("pressureDifferentialMin")?,
                 max: delta("pressureDifferentialMax")?,
@@ -352,7 +346,8 @@ fn active_limits(id: &str, tag: &Tag, options: ReadOptions) -> Result<ActiveLimi
         outlet_loss: loss("diameterOut", "dragFactorOut", "pressureLossOut")?,
         inlet_min_pressure_pa_abs: optional_pressure(id, tag, "pressureInMin", options)?,
         outlet_max_pressure_pa_abs: optional_pressure(id, tag, "pressureOutMax", options)?,
-        internal_bypass_required: boolean(id, tag, "internalBypassRequired")?,
+        // Gas.xsd controlValveType and compressorStationType default this attribute to 1.
+        internal_bypass_required: Some(boolean(id, tag, "internalBypassRequired")?.unwrap_or(true)),
     })
 }
 

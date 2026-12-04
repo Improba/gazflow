@@ -37,12 +37,12 @@ pub enum ElementError {
 
 /// Fixed gas composition and temperature for one isothermal calculation.
 pub struct IsothermalGas<'a, E: Eos + ?Sized> {
-    eos: &'a E,
-    composition: &'a Composition,
+    pub(super) eos: &'a E,
+    pub(super) composition: &'a Composition,
     temperature: Temperature,
     viscosity: ViscosityModel,
     constant_viscosity_pa_s: Option<f64>,
-    table: Option<(&'a GasTable, &'a [f64])>,
+    pub(super) table: Option<(&'a GasTable, &'a [f64])>,
 }
 
 impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
@@ -56,6 +56,14 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             constant_viscosity_pa_s: None,
             table: None,
         }
+    }
+
+    pub fn temperature(&self) -> Temperature {
+        self.temperature
+    }
+
+    pub fn composition(&self) -> &Composition {
+        self.composition
     }
 
     /// Holds viscosity at a prescribed value, for analytical and differential references.

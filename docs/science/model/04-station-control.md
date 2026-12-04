@@ -27,3 +27,9 @@ Les marges sont mises à l'échelle par leur unité et une référence positive 
 | Chemin externe ouvert sans perte autour de la station | Les deux ports ont la même pression dans le groupe contracté | Signaler toute circulation indéterminée. Un taux de compression incompatible ne peut pas produire un débit circulant publiable. |
 
 Une station qui draine son gaz carburant sur un troisième nœud explicitement déclaré doit représenter le prélèvement sur ce nœud. Le fermer simultanément au port d'aspiration compterait deux fois le combustible. Les fichiers de station et de réseau sont conservés séparément pour distinguer la recette machine et le routage effectif.
+
+## Dérivées et mélange des températures
+
+La loi de station utilise les mêmes propriétés du gaz que les conduites. Pour une table thermique, les dérivées en pression et en température proviennent des polynômes interpolés. Une table isotherme rejette une température d'étage différente de sa référence. Pour une EOS directe, le noyau utilise le gradient de masse volumique de l'EOS, puis des différences centrées pour les dérivées manquantes de κ et de l'enthalpie. Les pas relatifs sont ε^(1/3) au premier ordre et ε^(1/4) au second, où ε est la précision du type flottant. La fiche de thermodynamique donne le point NIST reproduit avec cette interface.
+
+Le mélange détermine T à la pression de sortie pour que la somme des débits d'enthalpie entrants soit égale au débit d'enthalpie sortant. Les pressions des flux entrants peuvent être différentes. Le test gaz parfait vérifie la température et ses deux dérivées en débit. Le test méthane GERG vérifie le bilan sur deux arrivées à 60 et 30 bar, détendues à 25 bar. Le test de table vérifie les dérivées de hauteur en température au milieu d'une maille. [Essais du mélange et de la hauteur](../../../back/crates/gazflow-core/tests/station_state.rs)

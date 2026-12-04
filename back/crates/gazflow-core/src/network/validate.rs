@@ -14,7 +14,7 @@ pub struct NetworkError {
 }
 
 impl NetworkError {
-    fn new(object: &str, field: &'static str, message: impl Into<String>) -> Self {
+    pub(super) fn new(object: &str, field: &'static str, message: impl Into<String>) -> Self {
         Self {
             object: object.into(),
             field,
@@ -167,12 +167,20 @@ impl Network {
                 }
             }
         }
-        if !conditions.regulation.is_empty() {
+        if !conditions.regulation.is_empty() || !conditions.stations.is_empty() {
             let elements: HashMap<_, _> = self
                 .elements
                 .iter()
                 .map(|e| (e.link().id.as_str(), e))
                 .collect();
+            for (id, command) in &conditions.stations {
+                let element = elements.get(id.as_str())
+                    .ok_or_else(|| NetworkError::new(id, "stations", "unknown station"))?;
+                if conditions.closed_elements.contains(id) && !matches!(command, super::StationControl::Stopped) {
+                    return Err(NetworkError::new(id, "stations", "conflicting closure and station command"));
+                }
+                command.validate(id, element)?;
+            }
             for (id, command) in &conditions.regulation {
                 let element = elements
                     .get(id.as_str())
