@@ -9,4 +9,4 @@ cd "$root"
 docker compose build back
 docker compose run --rm --no-deps -T \
     -e CRITERION_HOME=/measurements -v "$destination:/measurements" \
-    back cargo bench --locked -p gazflow-core --bench sparse_saddle -- --noplot
+    back cargo bench --locked -p gazflow-core --bench sparse_saddle --bench gas_eos -- --noplot

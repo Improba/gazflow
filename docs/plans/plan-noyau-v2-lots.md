@@ -778,7 +778,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | L0 | validé en CI, prêt à relire | [#4](https://github.com/Improba/gazflow/pull/4) | 2026-12-04 | Sentinelles de convergence et TRR154 reproduites avant correction. [CI verte sur 18dab6a](https://github.com/Improba/gazflow/actions/runs/47318024133). |
 | L1 | en vérification | [#5](https://github.com/Improba/gazflow/pull/5) | 2026-12-04 | Workspace, contrats du noyau, AD locale et LU creuse. |
 | LV | à faire | | | |
-| L2 | à faire | | | |
+| L2 | en vérification | [#6](https://github.com/Improba/gazflow/pull/6) | 2026-12-04 | Références GERG, ISO et viscosité vérifiées. Cible D14 atteinte en pression seule et en bicubique. Le simplexe à fractions variables reste hors cible. |
 | L3 | à faire | | | |
 | L4 | à faire | | | |
 | L5 | à faire | | | |
