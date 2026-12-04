@@ -1,6 +1,8 @@
 FROM rust:1.88-bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-gdal \
+    python3-pyproj \
     pkg-config \
     libssl-dev \
     curl \

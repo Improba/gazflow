@@ -100,7 +100,10 @@ pub fn resolve_field<'a>(props: &'a Value, path: &str) -> Option<&'a Value> {
 pub fn resolve_string(props: &Value, path: &str) -> Option<String> {
     resolve_field(props, path).and_then(|v| match v {
         Value::String(s) => Some(s.clone()),
-        Value::Number(n) => Some(n.to_string()),
+        Value::Number(n) => {
+            let raw = n.to_string();
+            Some(raw.strip_suffix(".0").unwrap_or(&raw).to_owned())
+        }
         Value::Bool(b) => Some(b.to_string()),
         _ => None,
     })
