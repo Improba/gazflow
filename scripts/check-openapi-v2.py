@@ -31,6 +31,9 @@ def main():
         if (not errors) != valid:
             raise ValueError(f"{name}: {[e.message for e in errors] or 'accepted unexpectedly'}")
 
+    diagnostic = response["report"] | {"worst_residual": {"value": -8.38, "unit": "kg/s", "scaled_magnitude": 1.0}}
+    check("ConvergenceReport", "signed mass residual", diagnostic, True)
+    check("ConvergenceReport", "residual without units", diagnostic | {"worst_residual": {"value": -8.38}}, False)
     station = {"command": "in_service", "configuration_id": "series",
                "setpoint": {"quantity": "outlet_pressure_pa_abs", "value": 5e6}}
     check("StationControl", "discharge setpoint", station, True)

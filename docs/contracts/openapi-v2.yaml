@@ -550,6 +550,14 @@ components:
       properties:
         iterations: {type: integer, minimum: 0}
         worst_equation: {type: string}
+        worst_residual:
+          type: object
+          additionalProperties: false
+          required: [value, unit, scaled_magnitude]
+          properties:
+            value: {type: number}
+            unit: {enum: ['kg/s', '(kg/s)^2', Pa, 'Pa^2', '1']}
+            scaled_magnitude: {type: number, minimum: 0}
         scaled_residual: {type: number, minimum: 0}
         relative_mass_imbalance: {type: number, minimum: 0}
         scaled_step: {type: number, minimum: 0}
