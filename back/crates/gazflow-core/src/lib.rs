@@ -2,6 +2,7 @@
 
 pub mod elements;
 pub mod linalg;
+pub mod network;
 pub mod options;
 pub mod real;
 pub mod result;

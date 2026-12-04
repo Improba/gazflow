@@ -6,6 +6,7 @@ license-file.workspace = true
 publish = false
 
 [dependencies]
+gazflow-core = { path = "../gazflow-core" }
 anyhow = "1"
 csv = "1"
 petgraph = "0.8"

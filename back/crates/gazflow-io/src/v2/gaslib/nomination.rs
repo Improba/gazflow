@@ -1,0 +1,326 @@
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
+
+use gazflow_core::{
+    network::{Bounds, Element, Network, SimulationConditions},
+    units::{MassFlow, Pressure, Temperature},
+};
+use serde::Serialize;
+
+use crate::v2::ImportError;
+
+use super::{
+    flow::{DeclaredFlow, DensityContext, FlowDensities, check_bounds},
+    units::{Quantity, amount, optional, pressure, temperature},
+    xml,
+};
+
+/// Nominations GasLib, avec consignes de débit distinguées des enveloppes.
+#[derive(Clone, Debug, Serialize)]
+pub struct Nomination {
+    pub id: String,
+    pub boundaries: BTreeMap<String, BoundaryNomination>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub pipes: BTreeMap<String, PipeNomination>,
+}
+
+/// Données propres à une conduite et fournies par la nomination.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct PipeNomination {
+    pub soil_temperature_k: Option<Temperature>,
+    pub contract_pressure_max_pa_abs: Option<Pressure>,
+    pub physical_pressure_max_pa_abs: Option<Pressure>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BoundaryDirection {
+    Entry,
+    Exit,
+}
+
+impl BoundaryDirection {
+    fn sign(self) -> f64 {
+        match self {
+            Self::Entry => 1.0,
+            Self::Exit => -1.0,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct BoundaryNomination {
+    pub direction: BoundaryDirection,
+    pub flow_bounds: Bounds<DeclaredFlow>,
+    /// Présent si la source impose ce débit par deux bornes identiques ou `bound="both"`.
+    pub fixed_flow: Option<DeclaredFlow>,
+    pub pressure_bounds_pa_abs: Bounds<Pressure>,
+    pub contract_pressure_bounds_pa_abs: Bounds<Pressure>,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct MassFlowNomination {
+    pub bounds_kg_s: Bounds<MassFlow>,
+    pub fixed_kg_s: Option<MassFlow>,
+}
+
+impl Nomination {
+    /// Associe la nomination à un réseau explicite, sans sélectionner un fichier ou modifier les ancres.
+    pub fn validate_network(&self, network: &Network) -> Result<(), ImportError> {
+        let ids: BTreeSet<_> = network.nodes.iter().map(|node| node.id.as_str()).collect();
+        for id in self.boundaries.keys() {
+            if !ids.contains(id.as_str()) {
+                return Err(ImportError::new(
+                    id,
+                    "nomination",
+                    format!("unknown node in scenario {}", self.id),
+                ));
+            }
+        }
+        if !self.pipes.is_empty() {
+            let pipe_ids: BTreeSet<_> = network
+                .elements
+                .iter()
+                .filter_map(|element| match element {
+                    Element::Pipe { link, .. } => Some(link.id.as_str()),
+                    _ => None,
+                })
+                .collect();
+            for id in self.pipes.keys() {
+                if !pipe_ids.contains(id.as_str()) {
+                    return Err(ImportError::new(
+                        id,
+                        "nomination",
+                        format!("unknown pipe in scenario {}", self.id),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Convertit la nomination vers les injections massiques; les soutirages sont négatifs.
+    pub fn to_mass_flows(
+        &self,
+        network: &Network,
+        densities: &FlowDensities,
+    ) -> Result<BTreeMap<String, MassFlowNomination>, ImportError> {
+        self.validate_network(network)?;
+        let density = DensityContext::new(network, densities);
+        self.boundaries
+            .iter()
+            .map(|(id, boundary)| {
+                let sign = boundary.direction.sign();
+                let convert = |flow: Option<DeclaredFlow>| -> Result<_, ImportError> {
+                    flow.map(|flow| flow.to_mass_flow(id, "flow", sign, &density))
+                        .transpose()
+                };
+                let min = convert(boundary.flow_bounds.min)?;
+                let max = convert(boundary.flow_bounds.max)?;
+                let bounds_kg_s = if sign > 0.0 {
+                    Bounds { min, max }
+                } else {
+                    Bounds { min: max, max: min }
+                };
+                Ok((
+                    id.clone(),
+                    MassFlowNomination {
+                        bounds_kg_s,
+                        fixed_kg_s: convert(boundary.fixed_flow)?,
+                    },
+                ))
+            })
+            .collect()
+    }
+
+    /// Assemble des conditions de simulation uniquement à partir de consignes explicites.
+    pub fn to_simulation_conditions(
+        &self,
+        network: &Network,
+        densities: &FlowDensities,
+        pressure_pa_abs: BTreeMap<String, Pressure>,
+    ) -> Result<SimulationConditions, ImportError> {
+        let mut conditions = SimulationConditions {
+            pressure_pa_abs,
+            ..SimulationConditions::default()
+        };
+        for (id, flow) in self.to_mass_flows(network, densities)? {
+            if let Some(value) = flow.fixed_kg_s {
+                conditions.mass_injection_kg_s.insert(id, value);
+            } else if !flow.bounds_kg_s.is_empty() {
+                return Err(ImportError::new(
+                    &id,
+                    "flow",
+                    "simulation requires a fixed flow rather than bounds",
+                ));
+            }
+        }
+        network.validate_simulation(&conditions)?;
+        Ok(conditions)
+    }
+}
+
+/// Charge le fichier `.scn` explicitement donné et vérifie les références de nœuds.
+pub fn load_nomination(path: &Path, network: &Network) -> Result<Nomination, ImportError> {
+    let nomination = parse_nomination(&xml::read(path)?)?;
+    nomination.validate_network(network)?;
+    Ok(nomination)
+}
+
+/// Lit une nomination sans créer de pression de référence ou interpoler les bornes.
+pub fn parse_nomination(text: &str) -> Result<Nomination, ImportError> {
+    let root = xml::parse(text, "boundaryValue")?;
+    let scenario = root.required_child("boundaryValue", "scenario")?;
+    let id = scenario.required_attr("scenario", "id")?;
+    let mut boundaries = BTreeMap::new();
+    let mut pipes = BTreeMap::new();
+    for tag in &scenario.children {
+        if tag.name == "pipe" {
+            let pipe_id = tag.required_attr(id, "id")?;
+            let temperature = |field| -> Result<_, ImportError> {
+                optional(pipe_id, tag, field, Quantity::Temperature)?
+                    .map(|value| temperature(pipe_id, field, value))
+                    .transpose()
+            };
+            let max_pressure = |field| -> Result<_, ImportError> {
+                optional(pipe_id, tag, field, Quantity::Pressure)?
+                    .map(|value| pressure(pipe_id, field, value))
+                    .transpose()
+            };
+            for field in &tag.children {
+                if !matches!(
+                    field.name.as_str(),
+                    "soilTemperature" | "contractPressureMax" | "physicalPressureMax"
+                ) {
+                    return Err(ImportError::new(
+                        pipe_id,
+                        &field.name,
+                        "unsupported pipe scenario quantity",
+                    ));
+                }
+            }
+            let nomination = PipeNomination {
+                soil_temperature_k: temperature("soilTemperature")?,
+                contract_pressure_max_pa_abs: max_pressure("contractPressureMax")?,
+                physical_pressure_max_pa_abs: max_pressure("physicalPressureMax")?,
+            };
+            if pipes.insert(pipe_id.into(), nomination).is_some() {
+                return Err(ImportError::new(pipe_id, "id", "duplicate scenario pipe"));
+            }
+            continue;
+        }
+        if tag.name != "node" {
+            return Err(ImportError::new(
+                id,
+                "scenario",
+                format!("unexpected {}", tag.name),
+            ));
+        }
+        let node = tag.required_attr(id, "id")?;
+        let direction = match tag.required_attr(node, "type")? {
+            "entry" => BoundaryDirection::Entry,
+            "exit" => BoundaryDirection::Exit,
+            value => {
+                return Err(ImportError::new(
+                    node,
+                    "type",
+                    format!("unknown boundary direction {value:?}"),
+                ));
+            }
+        };
+        let mut boundary = BoundaryNomination {
+            direction,
+            flow_bounds: Bounds::default(),
+            fixed_flow: None,
+            pressure_bounds_pa_abs: Bounds::default(),
+            contract_pressure_bounds_pa_abs: Bounds::default(),
+        };
+        for value in &tag.children {
+            let field = &value.name;
+            let bound = value.required_attr(node, "bound")?;
+            match field.as_str() {
+                "flow" | "power" => {
+                    let flow = DeclaredFlow::from_tag(node, field, value)?;
+                    set_bound(node, field, &mut boundary.flow_bounds, bound, flow)?;
+                }
+                "pressure" | "contractPressure" => {
+                    let bounds = if field == "pressure" {
+                        &mut boundary.pressure_bounds_pa_abs
+                    } else {
+                        &mut boundary.contract_pressure_bounds_pa_abs
+                    };
+                    let pa =
+                        pressure(node, field, amount(node, field, value, Quantity::Pressure)?)?;
+                    set_bound(node, field, bounds, bound, pa)?;
+                }
+                _ => {
+                    return Err(ImportError::new(
+                        node,
+                        field,
+                        "unsupported scenario quantity",
+                    ));
+                }
+            }
+        }
+        check_bounds(node, "flow", boundary.flow_bounds)?;
+        for (field, bounds) in [
+            ("pressure", boundary.pressure_bounds_pa_abs),
+            ("contractPressure", boundary.contract_pressure_bounds_pa_abs),
+        ] {
+            if let (Some(min), Some(max)) = (bounds.min, bounds.max)
+                && min > max
+            {
+                return Err(ImportError::new(node, field, "minimum exceeds maximum"));
+            }
+        }
+        if let (Some(min), Some(max)) = (boundary.flow_bounds.min, boundary.flow_bounds.max)
+            && min.equivalent(max)
+        {
+            boundary.fixed_flow = Some(min);
+        }
+        if boundaries.insert(node.into(), boundary).is_some() {
+            return Err(ImportError::new(node, "id", "duplicate scenario boundary"));
+        }
+    }
+    Ok(Nomination {
+        id: id.into(),
+        boundaries,
+        pipes,
+    })
+}
+
+fn set_bound<T: Copy>(
+    id: &str,
+    field: &str,
+    bounds: &mut Bounds<T>,
+    bound: &str,
+    value: T,
+) -> Result<(), ImportError> {
+    match bound {
+        "lower" if bounds.min.is_none() => bounds.min = Some(value),
+        "upper" if bounds.max.is_none() => bounds.max = Some(value),
+        "both" if bounds.is_empty() => {
+            *bounds = Bounds {
+                min: Some(value),
+                max: Some(value),
+            }
+        }
+        "lower" | "upper" | "both" => {
+            return Err(ImportError::new(
+                id,
+                field,
+                format!("duplicate bound {bound}"),
+            ));
+        }
+        _ => {
+            return Err(ImportError::new(
+                id,
+                field,
+                format!("unknown bound {bound}"),
+            ));
+        }
+    }
+    Ok(())
+}

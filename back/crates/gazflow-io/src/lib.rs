@@ -5,4 +5,5 @@ pub mod demand;
 pub mod gaslib;
 pub mod graph;
 pub mod import;
+pub mod v2;
 pub mod workspace;
