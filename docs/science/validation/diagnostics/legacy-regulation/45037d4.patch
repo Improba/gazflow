@@ -1,0 +1,101 @@
+--- a/back/src/solver/steady_state.rs
++++ b/back/src/solver/steady_state.rs
+@@ -3579,7 +3579,7 @@
+     }
+
+     #[test]
+-    fn test_regulator_imposes_downstream_pressure() {
++    fn test_audit_l5a_regulator() {
+         let mut net = GasNetwork::new();
+         for (id, p_fix) in [("HP", Some(70.0)), ("MP", None), ("SK", None)] {
+             net.add_node(Node {
+@@ -3629,6 +3629,9 @@
+         demands.insert("SK".to_string(), -8.0);
+
+         let result = solve_steady_state(&net, &demands, 800, 1e-3).expect("regulator network");
++        eprintln!("A-C1 p_up={} p_down={} supply={} regulator={}",
++            result.pressures["MP"], result.pressures["SK"], result.flows["P_HP"], result.flows["REG"]);
++        assert!((result.flows["REG"] - 8.0).abs() < 1e-3, "the only outlet must receive its prescribed 8 cubic metres per second");
+         let p_sk = result.pressures["SK"];
+         assert!(
+             (p_sk - 20.0).abs() < 0.3,
+@@ -3714,7 +3717,7 @@
+     }
+
+     #[test]
+-    fn test_mixed_network_two_regulators_converges() {
++    fn test_audit_l5a_cascade() {
+         let mut net = GasNetwork::new();
+         for (id, p_fix) in [("HP", Some(70.0)), ("MP", None), ("LP", None), ("SK", None)] {
+             net.add_node(Node {
+@@ -3733,8 +3736,6 @@
+         }
+         for (id, from, to, len) in [
+             ("P1", "HP", "MP", 25.0),
+-            ("P2", "MP", "LP", 15.0),
+-            ("P3", "LP", "SK", 10.0),
+         ] {
+             net.add_pipe(Pipe {
+                 id: id.into(),
+@@ -3777,28 +3778,19 @@
+             compressor_ratio_max: None,
+             flow_min_m3s: None,
+             flow_max_m3s: None,
+-            equipment: EquipmentSpec::pressure_regulator(20.0, 0.5),
++            equipment: EquipmentSpec::pressure_regulator(35.0, 0.5),
+         });
+
+         let mut demands = HashMap::new();
+         demands.insert("SK".to_string(), -5.0);
+
+         let result = solve_steady_state(&net, &demands, 1000, 1e-3).expect("cascade regulators");
+-        assert!(
+-            (result.pressures["LP"] - 30.0).abs() < 0.4,
+-            "REG1 actif → LP ≈ 30 bar, got {}",
+-            result.pressures["LP"]
+-        );
+-        assert!(
+-            (result.pressures["SK"] - 20.0).abs() < 0.4,
+-            "REG2 actif → SK ≈ 20 bar, got {}",
+-            result.pressures["SK"]
+-        );
+-        assert_eq!(result.equipment_states.len(), 2);
+-    }
+-
+-    #[test]
+-    fn test_control_valve_cv_flow() {
++        eprintln!("CAS A-M4: {:?}", (result.pressures["LP"], result.pressures["SK"], result.flows["REG1"], result.flows["REG2"], &result.equipment_states));
++        assert!(result.pressures["SK"] <= result.pressures["LP"] + 1e-3, "passive regulator increases downstream pressure");
++    }
++
++    #[test]
++    fn test_audit_l5a_cv() {
+         let pipe_full = Pipe {
+             id: "CV".into(),
+             from: "a".into(),
+@@ -3830,6 +3822,25 @@
+             "résistance ∝ 1/(Cv·ouverture) (full={r_full:.3e}, low Cv={r_low_cv:.3e}, 35%={r_partial:.3e})"
+         );
+
++        let mut network = GasNetwork::new();
++        for (id, pressure) in [("a", 10.0), ("b", 9.0)] {
++            network.add_node(Node {
++                id: id.into(), x: 0.0, y: 0.0, lon: None, lat: None, height_m: 0.0,
++                pressure_lower_bar: None, pressure_upper_bar: None, pressure_fixed_bar: Some(pressure),
++                flow_min_m3s: None, flow_max_m3s: None,
++            });
++        }
++        let measured = |pipe: Pipe| {
++            let mut network = network.clone();
++            network.add_pipe(pipe);
++            solve_steady_state(&network, &HashMap::new(), 800, 1e-6).unwrap().flows["CV"]
++        };
++        let full = measured(pipe_full.clone());
++        let quarter = measured(pipe_low_cv.clone());
++        eprintln!("A-M3 q100={full} q25={quarter} ratio={}", quarter / full);
++        assert!((quarter / full - 0.25).abs() < 1e-6,
++            "flow must scale linearly with Cv at fixed state and installed factors");
++
+         let (_, d_full, _) = effective_pipe_geometry(&pipe_full);
+         let (_, d_partial, _) = effective_pipe_geometry(&pipe_partial);
+         assert!(

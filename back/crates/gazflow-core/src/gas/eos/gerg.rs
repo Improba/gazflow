@@ -25,20 +25,7 @@ impl Eos for Gerg2008 {
     ) -> Result<EosState, EosError> {
         let p = pressure.pascals();
         let t = temperature.kelvin();
-        // Kunz & Wagner (2012), §6: extended temperature and pressure range, not a phase test.
-        if !(60.0..=700.0).contains(&t) || p > 70e6 {
-            return Err(EosError::OutsideDomain);
-        }
-        let mut model = AgaGerg::new();
-        model
-            .set_composition(&to_aga8(composition))
-            .map_err(|_| EosError::InvalidParameter("composition"))?;
-        model.t = t;
-        model.p = p / 1000.0; // aga8 uses kPa for pressure.
-        model
-            .density(0)
-            .map_err(|_| EosError::DensityNotConverged)?;
-        model.properties();
+        let model = evaluated_model(p, t, composition)?;
         let rho = model.d * model.mm; // (mol/L)(g/mol) = kg/m³.
         let mass_kg_mol = model.mm / 1000.0;
         let drho_dp = mass_kg_mol / model.dp_dd; // dP/dD in kPa/(mol/L).
@@ -65,6 +52,40 @@ impl Eos for Gerg2008 {
         }
         .checked()
     }
+}
+
+/// Molar-Helmholtz caloric properties converted to a mass basis for compressor isentropes.
+pub(crate) fn caloric(
+    pressure: Pressure,
+    temperature: Temperature,
+    composition: &Composition,
+) -> Result<(f64, f64), EosError> {
+    let model = evaluated_model(pressure.pascals(), temperature.kelvin(), composition)?;
+    let mass = model.mm / 1000.0;
+    let enthalpy = model.h / mass;
+    let entropy = model.s / mass;
+    if !(enthalpy.is_finite() && entropy.is_finite() && model.cp > 0.0 && model.dp_dd > 0.0) {
+        return Err(EosError::InvalidState);
+    }
+    Ok((enthalpy, entropy))
+}
+
+fn evaluated_model(p: f64, t: f64, composition: &Composition) -> Result<AgaGerg, EosError> {
+    // Kunz & Wagner (2012), §6: extended temperature and pressure range, not a phase test.
+    if !(60.0..=700.0).contains(&t) || p > 70e6 {
+        return Err(EosError::OutsideDomain);
+    }
+    let mut model = AgaGerg::new();
+    model
+        .set_composition(&to_aga8(composition))
+        .map_err(|_| EosError::InvalidParameter("composition"))?;
+    model.t = t;
+    model.p = p / 1000.0; // aga8 uses kPa for pressure.
+    model
+        .density(0)
+        .map_err(|_| EosError::DensityNotConverged)?;
+    model.properties();
+    Ok(model)
 }
 
 fn to_aga8(composition: &Composition) -> AgaComposition {

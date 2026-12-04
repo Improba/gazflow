@@ -1,0 +1,56 @@
+{
+  "size": 11,
+  "nomination_reference": "GasLib_11_scenario",
+  "source_sha256": {
+    "GasLib-11.net": "80b97b511e67446d0c4c5a349177702bd1ad17986864b31434f8e2816752b2b4",
+    "GasLib-11.cs": "9e016cee3b5491e80285458d870001cfc7215404dbc6615f0b06c1da49274964",
+    "GasLib-11.scn": "5d3d0de103ec2a227ff83e140776c83b54de096a39a4c4ad0a2648930af3002b"
+  },
+  "gas": {
+    "normal_density_kg_m3": 0.785,
+    "temperature_k": 288.15,
+    "cp_over_cv": 1.3
+  },
+  "conditions": {
+    "mass_injection_kg_s": {
+      "entry02": 23.288,
+      "entry03": 87.373,
+      "exit01": -30.675,
+      "exit02": -52.499,
+      "exit03": -52.499
+    },
+    "pressure_pa_abs": {
+      "entry01": 6000000.0
+    },
+    "stations": {
+      "CS01_entry03_N01": {
+        "ambient_temperature_k": 288.15,
+        "command": "in_service",
+        "configuration_id": "1",
+        "fuel_lhv_j_kg": 50000000.0,
+        "setpoint": {
+          "machine_id": "T_CS2_M4",
+          "quantity": "speed_per_s",
+          "value": 68.33333333333333
+        }
+      },
+      "CS02_N04_N05": {
+        "ambient_temperature_k": 288.15,
+        "command": "in_service",
+        "configuration_id": "1",
+        "fuel_lhv_j_kg": 50000000.0,
+        "setpoint": {
+          "machine_id": "T_CS2_M4_2",
+          "quantity": "speed_per_s",
+          "value": 91.66666666666667
+        }
+      }
+    }
+  },
+  "gaslib_losses": {},
+  "required_station_count": 2,
+  "expected_station_equations": {
+    "CS01_entry03_N01": "setpoint",
+    "CS02_N04_N05": "setpoint"
+  }
+}

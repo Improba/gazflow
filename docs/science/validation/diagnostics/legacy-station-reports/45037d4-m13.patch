@@ -1,0 +1,25 @@
+--- a/back/src/solver/steady_state.rs
++++ b/back/src/solver/steady_state.rs
+@@ -4078,4 +4078,21 @@
+         assert!(slips[0].from_scenario_envelope);
+         assert!(slips[0].shortpipe_partner_id.is_none());
+     }
+-}
++
++    #[test]
++    fn audit_l5c_m13_pressure_cap_jacobian_matches_flow() {
++        let p_in_sq=50.0_f64.powi(2);
++        let p_out_sq=55.0_f64.powi(2);
++        let eval=|out_sq| {
++            let coefficient=effective_compressor_pressure_from_coeff(4.,p_in_sq,out_sq);
++            pipe_flow_with_gravity(p_in_sq,out_sq,coefficient,1.,
++                NondimScaling::new(1.,1.),PipeElevationContext{
++                    height_from_m:0.,height_to_m:0.,density_kg_per_m3:40.})
++        };
++        let dq_reported=-eval(p_out_sq).2;
++        let h=0.01;
++        let dq_direct=(eval(p_out_sq+h).0-eval(p_out_sq-h).0)/(2.*h);
++        eprintln!("M13 cap flow slope published={dq_reported} direct={dq_direct}");
++        assert!((dq_reported-dq_direct).abs() < 1e-8, "downstream pressure derivative does not follow the capped coefficient");
++    }
++}

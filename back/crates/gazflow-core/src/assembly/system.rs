@@ -5,18 +5,30 @@ use std::ops::Range;
 
 use rayon::prelude::*;
 
-use crate::assembly::structure::{PassiveStructure, structural_rank};
+use crate::assembly::structure::{
+    FloatingState, PassiveStructure, StationTransfer, structural_rank,
+};
+use crate::elements::active::{ActiveDevice, ActiveMode, prepare_active};
+use crate::elements::check_valve::CheckValveMode;
+use crate::elements::complementarity::{NcpMethod, Scales};
+use crate::elements::cv_valve::{CvResult, CvValve, PortState};
 use crate::elements::passive::PassiveElement;
 use crate::elements::pipe::{ElementError, IsothermalGas, PipeCell, PipeFriction};
+use crate::elements::regulator::RegulatorMode;
+use crate::elements::station::law::{StationLaw, StationMode, StationScales};
 use crate::gas::eos::Eos;
 use crate::linalg::CscPattern;
-use crate::network::{Element, Network, SimulationConditions};
-use crate::options::ModelOptions;
+use crate::network::{Element, Network, SimulationConditions, StationControl};
+use crate::options::{ModelOptions, SolverOptions};
 use crate::real::{Dual, Real};
-use crate::result::ConvergenceReport;
+use crate::result::{ConvergenceReport, ResidualDiagnostic, ResidualUnit};
 use crate::steady::{
     AssemblyMode, PipeCellResult, SteadyClosure, SteadyConfig, SteadyResult, TableClosure,
 };
+
+mod station;
+
+use station::{StationBlock, StationEvaluation};
 
 const MIN_FLOW_SCALE_KG_S: f64 = 1.0;
 const MASS_NORM_FLOOR: f64 = 1e-3;
@@ -51,10 +63,30 @@ pub(crate) struct PseudoTime<'a> {
 
 type Gas<'a> = IsothermalGas<'a, dyn Eos + Sync + 'a>;
 
-#[derive(Clone)]
+/// Iteration-local active branch and floating pressure reference choices.
+pub(crate) struct ActiveAssembly<'a> {
+    pub method: NcpMethod,
+    pub floating: &'a FloatingState,
+}
+
+/// One local pressure dependency and oriented mass link in the current iterate.
+pub(crate) struct ActiveLink {
+    pub from: usize,
+    pub to: usize,
+    pub id: String,
+    pub passing: bool,
+    pub upstream_pressure_anchor: bool,
+    pub downstream_pressure_anchor: bool,
+    pub flow_normalized: f64,
+    pub discharge_flow_normalized: f64,
+    pub fuel: Option<(usize, f64)>,
+}
+
 enum Law {
     Pipe(PipeCell),
     Resistance(PassiveElement),
+    Active(ActiveDevice),
+    Station(Box<StationBlock>),
 }
 
 impl Law {
@@ -63,10 +95,20 @@ impl Law {
         state: &[R; 3],
         gas: &Gas<'_>,
         flow_ref: f64,
+        method: NcpMethod,
+        derivatives: bool,
     ) -> Result<R, ElementError> {
         match self {
+            Self::Station(_) => unreachable!("station contributes a residual block"),
             Self::Pipe(pipe) => pipe.residual(state, gas),
             Self::Resistance(resistor) => resistor.residual(state, gas, flow_ref),
+            Self::Active(ActiveDevice::Check(valve)) => valve.residual(state, method),
+            Self::Active(ActiveDevice::Regulator { law, terminal_drag }) => law
+                .residual_with_open_loss(state, method, terminal_loss(state, gas, *terminal_drag)?),
+            Self::Active(ActiveDevice::Cv {
+                valve,
+                effective_cv,
+            }) => Ok(cv_evaluation(valve, *effective_cv, state, gas, derivatives)?.residual),
         }
     }
 
@@ -79,12 +121,110 @@ impl Law {
         )
     }
 
-    fn reference(&self, pressure_ref: f64) -> f64 {
+    fn reference(&self, pressure_ref: f64, flow_ref: f64) -> f64 {
         match self {
             Self::Pipe(_) => pressure_ref * pressure_ref,
             Self::Resistance(_) => pressure_ref,
+            Self::Active(ActiveDevice::Cv { effective_cv, .. }) if *effective_cv > 0.0 => {
+                flow_ref * flow_ref
+            }
+            Self::Active(ActiveDevice::Cv { .. }) => flow_ref,
+            Self::Active(_) | Self::Station(_) => 1.0,
         }
     }
+
+    fn residual_unit(&self) -> ResidualUnit {
+        match self {
+            Self::Pipe(_) => ResidualUnit::PressureSquared,
+            Self::Resistance(_) => ResidualUnit::Pressure,
+            Self::Active(ActiveDevice::Cv { effective_cv, .. }) if *effective_cv > 0.0 => {
+                ResidualUnit::MassFlowSquared
+            }
+            Self::Active(ActiveDevice::Cv { .. }) => ResidualUnit::MassFlow,
+            Self::Active(_) | Self::Station(_) => ResidualUnit::Dimensionless,
+        }
+    }
+}
+
+fn residual_diagnostic(
+    normalized: f64,
+    scale: f64,
+    unit: ResidualUnit,
+    scaled_magnitude: f64,
+) -> ResidualDiagnostic {
+    let dimensional = normalized * scale;
+    let (value, unit) = if dimensional.is_finite() {
+        (dimensional, unit)
+    } else {
+        (normalized, ResidualUnit::Dimensionless)
+    };
+    ResidualDiagnostic {
+        value,
+        unit,
+        scaled_magnitude,
+    }
+}
+
+fn terminal_loss<R: Real>(
+    state: &[R; 3],
+    gas: &Gas<'_>,
+    drag: [f64; 2],
+) -> Result<R, ElementError> {
+    let zero = R::from_f64(0.0);
+    if state[2].value() < 0.0 {
+        return Ok(zero);
+    }
+    let mut resistance = zero;
+    for (coefficient, pressure) in drag.into_iter().zip(&state[..2]) {
+        if coefficient > 0.0 {
+            resistance = resistance + R::from_f64(coefficient) / gas.density(*pressure)?.0;
+        }
+    }
+    Ok(resistance * state[2] * state[2])
+}
+
+fn cv_evaluation<R: Real>(
+    valve: &CvValve,
+    cv: f64,
+    &[p1, p2, q]: &[R; 3],
+    gas: &Gas<'_>,
+    derivatives: bool,
+) -> Result<CvResult<R>, ElementError> {
+    let port = |p| -> Result<_, ElementError> {
+        if cv == 0.0 {
+            // The closed Cv equation decouples both pressures and needs no EOS call.
+            Ok(PortState {
+                pressure_pa_abs: p,
+                density_kg_m3: R::from_f64(0.0),
+                cp_over_cv: R::from_f64(0.0),
+            })
+        } else {
+            gas.cv_port(p, derivatives)
+        }
+    };
+    Ok(valve.evaluate(port(p1)?, port(p2)?, q, R::from_f64(cv))?)
+}
+
+fn active_mode(
+    device: &ActiveDevice,
+    state: &[f64; 3],
+    gas: &Gas<'_>,
+    tolerance: f64,
+) -> Result<ActiveMode, ElementError> {
+    Ok(match device {
+        ActiveDevice::Check(valve) => ActiveMode::CheckValve(valve.mode_of(state, tolerance)?),
+        ActiveDevice::Regulator { law, terminal_drag } => {
+            ActiveMode::Regulator(law.mode_of_with_open_loss(
+                state,
+                tolerance,
+                terminal_loss(state, gas, *terminal_drag)?,
+            )?)
+        }
+        ActiveDevice::Cv {
+            valve,
+            effective_cv,
+        } => ActiveMode::CvValve(cv_evaluation(valve, *effective_cv, state, gas, false)?.mode),
+    })
 }
 
 pub(crate) struct Point {
@@ -118,8 +258,12 @@ pub(crate) struct System<'a> {
     pub points: Vec<Point>,
     cells: Vec<Cell>,
     pub cell_ranges: Vec<(usize, Range<usize>)>,
+    active_without_cells: BTreeMap<usize, ActiveDevice>,
+    stopped_stations: BTreeMap<usize, StationLaw>,
+    has_retained_active: bool,
     pub pressure_count: usize,
     labels: Vec<String>,
+    unknowns: Vec<String>,
     pub pattern: Option<CscPattern>,
     storage_slots: Vec<usize>,
     pub pressure_ref: f64,
@@ -134,9 +278,12 @@ struct Local {
 
 pub(crate) struct Evaluation {
     local: Vec<Result<Local, String>>,
+    station: Vec<StationEvaluation>,
     pub residual: Vec<f64>,
     pub jacobian: Vec<f64>,
     throughflow: Vec<f64>,
+    pub physical_mass_residual: Vec<f64>,
+    anchored: Vec<bool>,
 }
 
 impl<'a> System<'a> {
@@ -145,6 +292,7 @@ impl<'a> System<'a> {
         structure: &'a PassiveStructure,
         config: &'a SteadyConfig<'a>,
         options: &ModelOptions,
+        conditions: &SimulationConditions,
     ) -> Result<Self, PreparationError> {
         let pressure_ref = structure
             .fixed_pressure_pa
@@ -206,6 +354,41 @@ impl<'a> System<'a> {
 
         let mut cells = Vec::new();
         let mut cell_ranges = Vec::new();
+        let scales = Scales::new(flow_ref, pressure_ref)
+            .map_err(|error| PreparationError::new(error, vec![]))?;
+        let mut active_without_cells = BTreeMap::new();
+        let mut stopped_stations = BTreeMap::new();
+        let mut station_laws = BTreeMap::new();
+        for (index, element) in network.elements.iter().enumerate() {
+            if matches!(
+                element,
+                Element::CheckValve { .. } | Element::Regulator { .. } | Element::CvValve { .. }
+            ) {
+                let id = &element.link().id;
+                let law = prepare_active(element, conditions.regulation.get(id), scales)
+                    .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
+                active_without_cells.insert(index, law);
+            } else if matches!(element, Element::CompressorStation { .. }) {
+                let id = &element.link().id;
+                let control = if structure.closed.contains(&index) {
+                    &StationControl::Stopped
+                } else {
+                    conditions.stations.get(id).ok_or_else(|| {
+                        PreparationError::new("missing station command", vec![id.clone()])
+                    })?
+                };
+                let station_scales = StationScales::new(pressure_ref, flow_ref)
+                    .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
+                let law = StationLaw::prepare(element, control, station_scales)
+                    .map_err(|error| PreparationError::new(error, vec![id.clone()]))?
+                    .with_bypass_direction(conditions.bypass_directions.get(id).copied());
+                if matches!(control, StationControl::Stopped) {
+                    stopped_stations.insert(index, law);
+                } else {
+                    station_laws.insert(index, law);
+                }
+            }
+        }
         for &element in &structure.retained {
             let topology = &network.elements[element];
             let link = topology.link();
@@ -277,6 +460,41 @@ impl<'a> System<'a> {
                     law: Law::Resistance(PassiveElement::Resistor(*resistance)),
                     slots: CellSlots::default(),
                 }),
+                Element::CheckValve { .. }
+                | Element::Regulator { .. }
+                | Element::CvValve { .. } => {
+                    let law = active_without_cells
+                        .remove(&element)
+                        .expect("prepared active device");
+                    if matches!(law, ActiveDevice::Cv { effective_cv, .. } if effective_cv > 0.0)
+                        && !flow_ref.powi(2).is_finite()
+                    {
+                        return Err(PreparationError::new(
+                            "invalid Cv flow reference scale",
+                            vec![link.id.clone()],
+                        ));
+                    }
+                    cells.push(Cell {
+                        element,
+                        local_index: 0,
+                        from: start,
+                        to: end,
+                        law: Law::Active(law),
+                        slots: CellSlots::default(),
+                    });
+                }
+                Element::CompressorStation { .. } => {
+                    let law = station_laws.remove(&element).expect("prepared station");
+                    let fuel_node = law.fuel_node_id().map(|id| nodes[id]);
+                    cells.push(Cell {
+                        element,
+                        local_index: 0,
+                        from: start,
+                        to: end,
+                        law: Law::Station(Box::new(StationBlock::new(law, fuel_node))),
+                        slots: CellSlots::default(),
+                    });
+                }
                 _ => {
                     return Err(PreparationError::new(
                         "unsupported retained element",
@@ -286,24 +504,48 @@ impl<'a> System<'a> {
             }
             cell_ranges.push((element, first..cells.len()));
         }
+        let has_retained_active = cells
+            .iter()
+            .any(|cell| matches!(cell.law, Law::Active(_) | Law::Station(_)));
         let pressure_count = labels.len();
-        let columns = pressure_count + cells.len();
-        let mut rows = vec![BTreeSet::new(); columns];
-        let unknowns: Vec<_> = points
+        let mut unknowns: Vec<_> = points
             .iter()
             .filter_map(|point| point.column.map(|_| format!("pressure at {}", point.id)))
-            .chain(cells.iter().map(|cell| {
-                format!(
-                    "flow in {}[{}]",
-                    network.elements[cell.element].link().id,
-                    cell.local_index + 1
-                )
-            }))
             .collect();
-        for (index, cell) in cells.iter().enumerate() {
-            let flow = pressure_count + index;
+        for cell in &cells {
             let name = &network.elements[cell.element].link().id;
-            labels.push(format!("momentum at {name}[{}]", cell.local_index + 1));
+            unknowns.push(format!("flow in {name}[{}]", cell.local_index + 1));
+            labels.push(match cell.law {
+                Law::Station(_) => format!("station command at {name}"),
+                _ => format!("momentum at {name}[{}]", cell.local_index + 1),
+            });
+        }
+        let mut station_index = 0;
+        for (index, cell) in cells.iter_mut().enumerate() {
+            if let Law::Station(station) = &mut cell.law {
+                let name = &network.elements[cell.element].link().id;
+                station.index = station_index;
+                station_index += 1;
+                station.configure(
+                    [points[cell.from].column, points[cell.to].column],
+                    pressure_count + index,
+                    station
+                        .fuel_node
+                        .and_then(|node| points[structure.node_group[node]].column),
+                    &mut labels,
+                    &mut unknowns,
+                    name,
+                );
+            }
+        }
+        let columns = labels.len();
+        let mut rows = vec![BTreeSet::new(); columns];
+        for (index, cell) in cells.iter().enumerate() {
+            if let Law::Station(station) = &cell.law {
+                station.add_dependencies(&mut rows);
+                continue;
+            }
+            let flow = pressure_count + index;
             // The prescribed fixed-loss branch has no stationary derivative with respect to flow.
             if !cell.law.is_fixed_loss() {
                 rows[flow].insert(flow);
@@ -353,8 +595,12 @@ impl<'a> System<'a> {
                 points,
                 cells,
                 cell_ranges,
+                active_without_cells,
+                stopped_stations,
+                has_retained_active,
                 pressure_count,
                 labels,
+                unknowns,
                 pattern: None,
                 storage_slots: Vec::new(),
                 pressure_ref,
@@ -387,6 +633,10 @@ impl<'a> System<'a> {
         };
         let storage_slots = (0..pressure_count).map(|row| slot(row, row)).collect();
         for (index, cell) in cells.iter_mut().enumerate() {
+            if let Law::Station(station) = &mut cell.law {
+                station.bind_slots(&slot);
+                continue;
+            }
             let row = pressure_count + index;
             let from = points[cell.from].column;
             let to = points[cell.to].column;
@@ -414,8 +664,12 @@ impl<'a> System<'a> {
             points,
             cells,
             cell_ranges,
+            active_without_cells,
+            stopped_stations,
+            has_retained_active,
             pressure_count,
             labels,
+            unknowns,
             pattern: Some(pattern),
             storage_slots,
             pressure_ref,
@@ -427,14 +681,97 @@ impl<'a> System<'a> {
         self.labels.len()
     }
 
+    pub fn has_active(&self) -> bool {
+        self.has_retained_active
+    }
+
+    pub fn has_retained_station(&self) -> bool {
+        self.cells
+            .iter()
+            .any(|cell| matches!(cell.law, Law::Station(_)))
+    }
+
+    pub fn active_connectivity(
+        &self,
+        state: &[f64],
+        tolerance: f64,
+    ) -> Result<Vec<ActiveLink>, String> {
+        self.cells
+            .iter()
+            .enumerate()
+            .map(|(index, cell)| {
+                let id = &self.network.elements[cell.element].link().id;
+                let subdivided = cell.local_index > 0
+                    || self
+                        .cells
+                        .get(index + 1)
+                        .is_some_and(|next| next.element == cell.element);
+                let flow = state[self.pressure_count + index];
+                let mut discharge = flow;
+                let mut fuel = None;
+                let gradient = match &cell.law {
+                    Law::Active(_) => {
+                        let [a, b, _] = self.local(index, state, NcpMethod::Min, true)?.gradient;
+                        [a, b]
+                    }
+                    Law::Station(station) => {
+                        let mut evaluation = StationEvaluation::new(station);
+                        self.evaluate_station(
+                            index,
+                            station,
+                            state,
+                            NcpMethod::Min,
+                            true,
+                            &mut evaluation,
+                        )?;
+                        discharge = evaluation.discharge;
+                        fuel = station
+                            .fuel_node
+                            .map(|node| (self.structure.node_group[node], evaluation.fuel));
+                        evaluation.pressure_dependencies()
+                    }
+                    _ => [1.0, -1.0],
+                };
+                let [a, b] = gradient;
+                let floor = a.abs().max(b.abs()) * tolerance;
+                let (upstream, downstream) = (a.abs() > floor, b.abs() > floor);
+                Ok(ActiveLink {
+                    from: cell.from,
+                    to: cell.to,
+                    id: if subdivided {
+                        format!("{id}[{}]", cell.local_index + 1)
+                    } else {
+                        id.clone()
+                    },
+                    passing: upstream && downstream,
+                    upstream_pressure_anchor: upstream && !downstream,
+                    downstream_pressure_anchor: downstream && !upstream,
+                    flow_normalized: flow,
+                    discharge_flow_normalized: discharge,
+                    fuel,
+                })
+            })
+            .collect()
+    }
+
     pub fn evaluation(&self) -> Evaluation {
         Evaluation {
             local: (0..self.cells.len())
                 .map(|_| Ok(Local::default()))
                 .collect(),
+            station: self
+                .cells
+                .iter()
+                .filter_map(|cell| match &cell.law {
+                    Law::Station(station) => Some(StationEvaluation::new(station)),
+                    _ => None,
+                })
+                .collect(),
             residual: vec![0.0; self.dimension()],
             jacobian: vec![0.0; self.pattern.as_ref().map_or(0, CscPattern::nnz)],
             throughflow: vec![0.0; self.pressure_count],
+            physical_mass_residual: vec![0.0; self.pressure_count],
+            anchored: vec![false; self.pressure_count],
         }
     }
 
@@ -453,7 +790,13 @@ impl<'a> System<'a> {
         ]
     }
 
-    fn residual<R: Real>(&self, cell: &Cell, state: [R; 3]) -> Result<R, String> {
+    fn residual<R: Real>(
+        &self,
+        cell: &Cell,
+        state: [R; 3],
+        method: NcpMethod,
+        derivatives: bool,
+    ) -> Result<R, String> {
         let [a, b, q] = state;
         let inputs = [
             a * R::from_f64(self.pressure_ref),
@@ -461,8 +804,8 @@ impl<'a> System<'a> {
             q * R::from_f64(self.flow_ref),
         ];
         cell.law
-            .residual(&inputs, &self.gas, self.flow_ref)
-            .map(|value| value / R::from_f64(cell.law.reference(self.pressure_ref)))
+            .residual(&inputs, &self.gas, self.flow_ref, method, derivatives)
+            .map(|value| value / R::from_f64(cell.law.reference(self.pressure_ref, self.flow_ref)))
             .map_err(|error| {
                 format!(
                     "{}[{}]: {error}",
@@ -472,19 +815,69 @@ impl<'a> System<'a> {
             })
     }
 
-    fn local(&self, index: usize, state: &[f64], derivatives: bool) -> Result<Local, String> {
+    fn evaluate_station(
+        &self,
+        index: usize,
+        station: &StationBlock,
+        state: &[f64],
+        method: NcpMethod,
+        derivatives: bool,
+        output: &mut StationEvaluation,
+    ) -> Result<(), String> {
+        let cell = &self.cells[index];
+        let input = station.input(
+            self.local_state(index, cell, state),
+            state,
+            self.pressure_ref,
+            self.flow_ref,
+        );
+        station
+            .evaluate(
+                &input,
+                &self.gas,
+                method,
+                [self.pressure_ref, self.flow_ref],
+                derivatives,
+                output,
+            )
+            .map_err(|error| format!("{}: {error}", self.network.elements[cell.element].link().id))
+    }
+
+    pub fn seed_stations(&self, state: &mut [f64]) {
+        for (index, cell) in self.cells.iter().enumerate() {
+            if let Law::Station(station) = &cell.law {
+                station.seed(
+                    self.local_state(index, cell, state),
+                    [self.pressure_ref, self.flow_ref],
+                    state,
+                );
+            }
+        }
+    }
+
+    pub fn base_dimension(&self) -> usize {
+        self.pressure_count + self.cells.len()
+    }
+
+    fn local(
+        &self,
+        index: usize,
+        state: &[f64],
+        method: NcpMethod,
+        derivatives: bool,
+    ) -> Result<Local, String> {
         let cell = &self.cells[index];
         let input = self.local_state(index, cell, state);
         let local = if derivatives {
             let dual = std::array::from_fn(|lane| Dual::<3>::variable(input[lane], lane));
-            let result = self.residual(cell, dual)?;
+            let result = self.residual(cell, dual, method, true)?;
             Local {
                 residual: result.value(),
                 gradient: *result.gradient(),
             }
         } else {
             Local {
-                residual: self.residual(cell, input)?,
+                residual: self.residual(cell, input, method, false)?,
                 ..Local::default()
             }
         };
@@ -497,12 +890,47 @@ impl<'a> System<'a> {
         Ok(local)
     }
 
-    pub fn assemble(
+    #[cfg(test)]
+    fn assemble(
         &self,
         state: &[f64],
         time: TimeTerm<'_>,
         pseudo: Option<PseudoTime<'_>>,
         derivatives: bool,
+        output: &mut Evaluation,
+    ) -> Result<(), String> {
+        self.assemble_with_modes(
+            state,
+            time,
+            pseudo,
+            derivatives,
+            ActiveAssembly {
+                method: NcpMethod::Min,
+                floating: &FloatingState::default(),
+            },
+            output,
+        )
+    }
+
+    pub fn assemble_with_modes(
+        &self,
+        state: &[f64],
+        time: TimeTerm<'_>,
+        pseudo: Option<PseudoTime<'_>>,
+        derivatives: bool,
+        active: ActiveAssembly<'_>,
+        output: &mut Evaluation,
+    ) -> Result<(), String> {
+        self.assemble_selected(state, time, pseudo, derivatives, Some(active), output)
+    }
+
+    fn assemble_selected(
+        &self,
+        state: &[f64],
+        time: TimeTerm<'_>,
+        pseudo: Option<PseudoTime<'_>>,
+        derivatives: bool,
+        active: Option<ActiveAssembly<'_>>,
         output: &mut Evaluation,
     ) -> Result<(), String> {
         if let TimeTerm::Implicit { dt, previous_state } = time {
@@ -514,8 +942,19 @@ impl<'a> System<'a> {
         output.residual.fill(0.0);
         output.jacobian.fill(0.0);
         output.throughflow.fill(0.0);
+        output.anchored.fill(false);
+        let method = active
+            .as_ref()
+            .map_or(NcpMethod::Min, |selection| selection.method);
         let solve_cell = |(index, value): (usize, &mut Result<Local, String>)| {
-            *value = self.local(index, state, derivatives);
+            *value = if matches!(self.cells[index].law, Law::Station(_))
+                || (active.is_none() && matches!(self.cells[index].law, Law::Active(_)))
+            {
+                // The linear initializer replaces this row without requiring a trial mode.
+                Ok(Local::default())
+            } else {
+                self.local(index, state, method, derivatives)
+            };
         };
         match self.assembly {
             AssemblyMode::Sequential => output.local.iter_mut().enumerate().for_each(solve_cell),
@@ -529,6 +968,23 @@ impl<'a> System<'a> {
         }
         for (index, cell) in self.cells.iter().enumerate() {
             let row = self.pressure_count + index;
+            if let Law::Station(station) = &cell.law {
+                let evaluated = &mut output.station[station.index];
+                if active.is_some() {
+                    self.evaluate_station(index, station, state, method, derivatives, evaluated)?;
+                } else {
+                    evaluated.transparent(state[row]);
+                }
+                station.scatter(
+                    evaluated,
+                    state[row],
+                    derivatives,
+                    &mut output.residual,
+                    &mut output.jacobian,
+                    &mut output.throughflow,
+                );
+                continue;
+            }
             let local = output.local[index].as_ref().map_err(Clone::clone)?;
             output.residual[row] = local.residual;
             if derivatives {
@@ -554,6 +1010,9 @@ impl<'a> System<'a> {
                 }
             }
         }
+        output
+            .physical_mass_residual
+            .copy_from_slice(&output.residual[..self.pressure_count]);
         if let Some(pseudo) = pseudo {
             for (row, &location) in self.storage_slots.iter().enumerate() {
                 output.residual[row] += pseudo.inverse_step * (state[row] - pseudo.old[row]);
@@ -562,18 +1021,57 @@ impl<'a> System<'a> {
                 }
             }
         }
+        let Some(active) = active else {
+            return Ok(());
+        };
+        for (&row, &pressure) in &active.floating.anchors {
+            if row >= self.pressure_count || !pressure.is_finite() || pressure <= 0.0 {
+                return Err(format!("invalid floating-pressure anchor at row {row}"));
+            }
+            output.anchored[row] = true;
+            output.residual[row] = state[row] - pressure;
+        }
+        if derivatives
+            && !active.floating.anchors.is_empty()
+            && let Some(pattern) = &self.pattern
+        {
+            for (index, &row) in pattern.row_indices().iter().enumerate() {
+                if row < self.pressure_count && output.anchored[row] {
+                    output.jacobian[index] = 0.0;
+                }
+            }
+            for &row in active.floating.anchors.keys() {
+                output.jacobian[self.storage_slots[row]] = 1.0;
+            }
+        }
         Ok(())
     }
 
     pub fn initializer_system(&self, seed: &[f64], output: &mut Evaluation) -> Result<(), String> {
-        self.assemble(seed, TimeTerm::Steady, None, true, output)?;
+        self.assemble_selected(seed, TimeTerm::Steady, None, true, None, output)?;
         for (index, cell) in self.cells.iter().enumerate() {
             let row = self.pressure_count + index;
             let [a, b, flow] = self.local_state(index, cell, seed);
+            if let Law::Station(station) = &cell.law {
+                station.initialize_linear([a, b, flow], output);
+                continue;
+            }
+            if matches!(cell.law, Law::Active(_)) {
+                // Give the linear initializer a positive conductance before a branch is chosen.
+                output.residual[row] = a - b - flow;
+                for (location, derivative) in
+                    cell.slots.equation.iter().zip([0.5 / a, -0.5 / b, -1.0])
+                {
+                    if let Some(location) = location {
+                        output.jacobian[*location] = derivative;
+                    }
+                }
+                continue;
+            }
             // Work in p² and use a symmetric flow secant about zero for a finite
             // linear resistance even when the constitutive law is purely quadratic.
-            let probe = self.residual(cell, [a, b, 1.0]);
-            let reversed = self.residual(cell, [a, b, -1.0]);
+            let probe = self.residual(cell, [a, b, 1.0], NcpMethod::Min, false);
+            let reversed = self.residual(cell, [a, b, -1.0], NcpMethod::Min, false);
             let local = output.local[index].as_ref().map_err(Clone::clone)?;
             let fallback = local.gradient[2].min(-1e-8);
             let slope = probe
@@ -592,7 +1090,7 @@ impl<'a> System<'a> {
                 // either exact offset at q = Δp = 0 would create a spurious pressure source.
                 a - b
             } else {
-                self.residual(cell, [a, b, 0.0])?
+                self.residual(cell, [a, b, 0.0], NcpMethod::Min, false)?
             };
             output.residual[row] = zero_flow_residual + slope * flow;
             let mut locations = cell.slots.equation[..2].iter().flatten();
@@ -615,34 +1113,132 @@ impl<'a> System<'a> {
         Ok(())
     }
 
+    pub fn unknown_label(&self, column: usize) -> &str {
+        &self.unknowns[column]
+    }
+
+    /// Name the deficient blocks of the active sparsity pattern after a failed factorization.
+    pub fn active_jacobian_rank(&self, pattern: &CscPattern, values: &[f64]) -> String {
+        let n = pattern.dimension();
+        let mut rows = vec![vec![]; n];
+        for (column, offsets) in pattern.col_offsets().windows(2).enumerate() {
+            for index in offsets[0]..offsets[1] {
+                if values[index] != 0.0 {
+                    rows[pattern.row_indices()[index]].push(column);
+                }
+            }
+        }
+        let rank = structural_rank(&rows, n);
+        if rank.rank == n {
+            return format!(
+                "active Jacobian has full structural rank {n}/{n} on its nonzero entries"
+            );
+        }
+        let objects: BTreeSet<_> = rank
+            .underdetermined_columns
+            .iter()
+            .chain(&rank.free_columns)
+            .map(|&column| self.unknown_label(column))
+            .chain(
+                rank.overdetermined_rows
+                    .iter()
+                    .chain(&rank.excess_rows)
+                    .map(|&row| self.labels[row].as_str()),
+            )
+            .collect();
+        const DISPLAY_LIMIT: usize = 8;
+        let names = objects
+            .iter()
+            .copied()
+            .take(DISPLAY_LIMIT)
+            .collect::<Vec<_>>()
+            .join(", ");
+        let omitted = objects.len().saturating_sub(DISPLAY_LIMIT);
+        let suffix = if omitted > 0 {
+            format!(" and {omitted} more")
+        } else {
+            String::new()
+        };
+        format!(
+            "active Jacobian structural rank {}/{n}; deficient blocks: {names}{suffix}",
+            rank.rank
+        )
+    }
+
     pub fn report(
         &self,
         evaluation: &Evaluation,
         iterations: u32,
         scaled_step: f64,
     ) -> ConvergenceReport {
-        let mut worst = ("", 0.0_f64);
+        let mut worst: Option<(usize, bool, ResidualDiagnostic)> = None;
         let mut scaled_residual = 0.0_f64;
         let mut relative_mass_imbalance = 0.0_f64;
         for (index, value) in evaluation.residual.iter().copied().enumerate() {
-            let scaled = if index < self.pressure_count {
-                let relative = value.abs() / evaluation.throughflow[index].max(MASS_NORM_FLOOR);
+            let (diagnostic, is_anchor) = if index < self.pressure_count {
+                let anchored = evaluation.anchored[index];
+                let mass = if anchored {
+                    evaluation.physical_mass_residual[index]
+                } else {
+                    value
+                };
+                let relative = mass.abs() / evaluation.throughflow[index].max(MASS_NORM_FLOOR);
                 relative_mass_imbalance = relative_mass_imbalance.max(relative);
-                relative
+                if anchored {
+                    scaled_residual = scaled_residual.max(value.abs());
+                }
+                if anchored && value.abs() > relative {
+                    (
+                        residual_diagnostic(
+                            value,
+                            self.pressure_ref,
+                            ResidualUnit::Pressure,
+                            value.abs(),
+                        ),
+                        true,
+                    )
+                } else {
+                    (
+                        residual_diagnostic(mass, self.flow_ref, ResidualUnit::MassFlow, relative),
+                        false,
+                    )
+                }
             } else {
                 scaled_residual = scaled_residual.max(value.abs());
-                value.abs()
+                let (scale, unit) = self.cells.get(index - self.pressure_count).map_or(
+                    (1.0, ResidualUnit::Dimensionless),
+                    |cell| {
+                        (
+                            cell.law.reference(self.pressure_ref, self.flow_ref),
+                            cell.law.residual_unit(),
+                        )
+                    },
+                );
+                (residual_diagnostic(value, scale, unit, value.abs()), false)
             };
-            if scaled > worst.1 {
-                worst = (&self.labels[index], scaled);
+            let previous = worst.map_or(0.0, |(_, _, last)| last.scaled_magnitude);
+            if diagnostic.scaled_magnitude > previous {
+                worst = Some((index, is_anchor, diagnostic));
             }
         }
+        let (worst_equation, worst_residual) = worst.map_or_else(
+            || (String::new(), None),
+            |(row, is_anchor, diagnostic)| {
+                let label = if is_anchor {
+                    self.labels[row].replacen("mass balance", "pressure anchor", 1)
+                } else {
+                    self.labels[row].clone()
+                };
+                (label, Some(diagnostic))
+            },
+        );
         ConvergenceReport {
             iterations,
             scaled_residual,
             relative_mass_imbalance,
             scaled_step,
-            worst_equation: worst.0.into(),
+            worst_equation,
+            worst_residual,
         }
     }
 
@@ -652,8 +1248,9 @@ impl<'a> System<'a> {
         conditions: &SimulationConditions,
         config: &SteadyConfig<'_>,
         options: &ModelOptions,
+        mode_tolerance: f64,
     ) -> Result<SteadyResult, String> {
-        let pressure_pa_abs = self
+        let pressure_pa_abs: BTreeMap<_, _> = self
             .network
             .nodes
             .iter()
@@ -670,6 +1267,8 @@ impl<'a> System<'a> {
             })
             .collect();
         let mut flows = vec![0.0; self.network.elements.len()];
+        let mut compressor_stations = BTreeMap::new();
+        let mut station_transfers = BTreeMap::new();
         let mut pipe_cells = BTreeMap::new();
         let mut pipe_internal_pressure_pa_abs = BTreeMap::new();
         let mut warnings = Vec::new();
@@ -682,6 +1281,33 @@ impl<'a> System<'a> {
         for (element, range) in &self.cell_ranges {
             let id = &self.network.elements[*element].link().id;
             flows[*element] = state[self.pressure_count + range.start] * self.flow_ref;
+            let cell = &self.cells[range.start];
+            if let Law::Station(station) = &cell.law {
+                let inputs = station.input(
+                    self.local_state(range.start, cell, state),
+                    state,
+                    self.pressure_ref,
+                    self.flow_ref,
+                );
+                let report = station
+                    .law
+                    .report(
+                        station::ports(&inputs),
+                        &inputs[3..],
+                        &self.gas,
+                        mode_tolerance,
+                    )
+                    .map_err(|error| format!("{id}: {error}"))?;
+                station_transfers.insert(
+                    *element,
+                    StationTransfer {
+                        discharge: report.m_out_kg_s,
+                        external_fuel: station.fuel_node.map(|node| (node, report.fuel_kg_s)),
+                    },
+                );
+                compressor_stations.insert(id.clone(), report);
+                continue;
+            }
             let mut diagnostics = Vec::new();
             let mut internal = Vec::new();
             for index in range.clone() {
@@ -734,10 +1360,62 @@ impl<'a> System<'a> {
                 pipe_internal_pressure_pa_abs.insert(id.clone(), internal);
             }
         }
+        for (&index, law) in &self.stopped_stations {
+            let link = self.network.elements[index].link();
+            let ports =
+                station::ports(&[pressure_pa_abs[&link.from], pressure_pa_abs[&link.to], 0.0]);
+            let result = law
+                .report(ports, &[], &self.gas, mode_tolerance)
+                .map_err(|error| format!("{}: {error}", link.id))?;
+            compressor_stations.insert(link.id.clone(), result);
+        }
         let injections = self
             .structure
-            .recover_flows(self.network, conditions, &mut flows)
+            .recover_flows_with_stations(self.network, conditions, &mut flows, &station_transfers)
             .map_err(|error| error.to_string())?;
+        for &index in &self.structure.zero_active {
+            warnings.push(format!(
+                "{}: both ports in the same contracted point, flow set to zero",
+                self.network.elements[index].link().id
+            ));
+        }
+        let mut element_modes = BTreeMap::new();
+        let retained_active = self.cell_ranges.iter().filter_map(|(index, range)| {
+            match &self.cells[range.start].law {
+                Law::Active(law) => Some((index, law)),
+                _ => None,
+            }
+        });
+        for (&index, law) in retained_active.chain(&self.active_without_cells) {
+            let link = self.network.elements[index].link();
+            let inputs = [
+                pressure_pa_abs[&link.from],
+                pressure_pa_abs[&link.to],
+                flows[index],
+            ];
+            let mode = active_mode(law, &inputs, &self.gas, mode_tolerance)
+                .map_err(|error| format!("{}: {error}", link.id))?;
+            if matches!(
+                mode,
+                ActiveMode::CheckValve(CheckValveMode::OutOfLaw)
+                    | ActiveMode::Regulator(RegulatorMode::OutOfLaw)
+            ) {
+                return Err(format!("{}: {mode:?}", link.id));
+            }
+            if mode == ActiveMode::Regulator(RegulatorMode::OutsideTechnicalLimits)
+                && let ActiveDevice::Regulator { law, terminal_drag } = law
+            {
+                let limits = terminal_loss(&inputs, &self.gas, *terminal_drag)
+                    .and_then(|loss| law.violated_limits(&inputs, mode_tolerance, loss))
+                    .map_err(|error| format!("{}: {error}", link.id))?;
+                warnings.push(format!(
+                    "{}: outside technical limits: {}",
+                    link.id,
+                    limits.join(", ")
+                ));
+            }
+            element_modes.insert(link.id.clone(), mode);
+        }
         let reference = options.reference_conditions;
         let rho_normal = config
             .eos
@@ -798,8 +1476,77 @@ impl<'a> System<'a> {
             normal_flow_m3_s,
             pipe_internal_pressure_pa_abs,
             floating_pressure_anchors_pa_abs: BTreeMap::new(),
+            element_modes,
+            compressor_stations,
             pipe_cells,
             warnings,
+        })
+    }
+
+    /// Find a reversible redistribution through ideal clapets involving a station.
+    pub fn station_bypass_circulation(
+        &self,
+        state: &[f64],
+        values: &SteadyResult,
+        options: &SolverOptions,
+    ) -> Option<Vec<String>> {
+        if !values.compressor_stations.values().any(|station| {
+            matches!(
+                station.mode,
+                StationMode::Bypass | StationMode::BypassCoincident
+            )
+        }) {
+            return None;
+        }
+        let mut graph = station::CirculationGraph::new(self.points.len());
+        let tolerance = options.continuity_tolerance * self.flow_ref;
+        for cell in &self.cells {
+            let link = self.network.elements[cell.element].link();
+            let is_station = matches!(cell.law, Law::Station(_));
+            let ideal_check = if is_station {
+                matches!(
+                    values.compressor_stations.get(&link.id).map(|s| s.mode),
+                    Some(StationMode::Bypass | StationMode::BypassCoincident)
+                )
+            } else {
+                matches!(cell.law, Law::Active(ActiveDevice::Check(_)))
+            };
+            if !ideal_check
+                || cell.from == cell.to
+                || (self.pressure(cell.from, state) - self.pressure(cell.to, state)).abs()
+                    > options.relative_tolerance
+            {
+                continue;
+            }
+
+            // Use the effective signed interval from the station law or the
+            // nonnegative interval from the native check valve.
+            let flow = values.mass_flow_kg_s[&link.id];
+            let [minimum, maximum] = if let Law::Station(station) = &cell.law {
+                station.law.bypass_bounds_kg_s()
+            } else {
+                let bounds = &link.mass_flow_bounds_kg_s;
+                [
+                    Some(
+                        bounds
+                            .min
+                            .map_or(0.0, |minimum| minimum.kg_per_second().max(0.0)),
+                    ),
+                    bounds.max.map(|maximum| maximum.kg_per_second()),
+                ]
+            };
+            if maximum.is_none_or(|max| max - flow > tolerance) {
+                graph.add(cell.from, cell.to, cell.element, is_station);
+            }
+            if minimum.is_none_or(|min| flow - min > tolerance) {
+                graph.add(cell.to, cell.from, cell.element, is_station);
+            }
+        }
+        graph.cycle().map(|elements| {
+            elements
+                .into_iter()
+                .map(|index| self.network.elements[index].link().id.clone())
+                .collect()
         })
     }
 
@@ -822,8 +1569,181 @@ mod tests {
     use super::*;
     use crate::assembly::structure;
     use crate::gas::composition::{Component, Composition};
-    use crate::gas::eos::IdealGas;
-    use crate::units::Temperature;
+    use crate::gas::eos::{Gerg2008, IdealGas};
+    use crate::gas::table::{GasTable, GridAxis, TableSpec, TemperatureGrid};
+    use crate::units::{Pressure, Temperature};
+
+    #[test]
+    fn floating_reference_keeps_the_physical_balance_and_fixed_csc_coordinates() {
+        let (network, conditions): (Network, SimulationConditions) =
+            serde_json::from_value(json!([{
+                "nodes":[
+                    {"id":"source", "kind":"entry", "elevation_m":0.0},
+                    {"id":"exit", "kind":"exit", "elevation_m":0.0}
+                ],
+                "edges":[{"kind":"check_valve", "id":"check", "from":"source", "to":"exit"}]
+            }, {
+                "pressure_pa_abs":{"source":6000000.0}
+            }]))
+            .unwrap();
+        let topology = structure::build(&network, &conditions).unwrap();
+        let eos = IdealGas::new(2200.).unwrap();
+        let composition = Composition::pure(Component::Methane);
+        let setup = SteadyConfig::new(&eos, &composition, Temperature::from_kelvin(288.).unwrap());
+        let system = System::prepare(
+            &network,
+            &topology,
+            &setup,
+            &ModelOptions::default(),
+            &conditions,
+        )
+        .unwrap();
+        let pattern = system.pattern.as_ref().unwrap();
+        let state = [1.05, 0.1];
+        assert!(system.active_connectivity(&state, 1e-8).unwrap()[0].passing);
+        assert!(!system.active_connectivity(&[1.05, 0.0], 1e-8).unwrap()[0].passing);
+        let mut batch = system.evaluation();
+        let floating = FloatingState {
+            anchors: BTreeMap::from([(0, 1.0)]),
+        };
+        system
+            .assemble_with_modes(
+                &state,
+                TimeTerm::Steady,
+                None,
+                true,
+                ActiveAssembly {
+                    method: NcpMethod::Min,
+                    floating: &floating,
+                },
+                &mut batch,
+            )
+            .unwrap();
+        assert_eq!(batch.physical_mass_residual, [-0.1]);
+        assert!((batch.residual[0] - 0.05).abs() < 1e-14);
+        for column in 0..pattern.dimension() {
+            let range = pattern.col_offsets()[column]..pattern.col_offsets()[column + 1];
+            let diagonal = pattern.row_indices()[range.clone()]
+                .binary_search(&0)
+                .unwrap();
+            let expected = if column == 0 { 1.0 } else { 0.0 };
+            assert_eq!(batch.jacobian[range.start + diagonal], expected);
+        }
+        let report = system.report(&batch, 1, 0.);
+        assert_eq!(report.relative_mass_imbalance, 1.0);
+        assert!((report.scaled_residual - 0.05).abs() < 1e-14);
+        assert_eq!(report.worst_equation, "mass balance at exit");
+        let rank = system.active_jacobian_rank(pattern, &batch.jacobian);
+        assert!(
+            rank.contains("structural rank 1/2") && rank.contains("flow in check[1]"),
+            "{rank}"
+        );
+        let diagnostic = serde_json::to_value(report).unwrap();
+        assert_eq!(
+            diagnostic["worst_residual"],
+            json!({
+                "value": -0.1, "unit": "kg/s", "scaled_magnitude": 1.0
+            })
+        );
+
+        system
+            .assemble_with_modes(
+                &[state[0], 0.0],
+                TimeTerm::Steady,
+                None,
+                true,
+                ActiveAssembly {
+                    method: NcpMethod::Min,
+                    floating: &floating,
+                },
+                &mut batch,
+            )
+            .unwrap();
+        let report = system.report(&batch, 1, 0.);
+        assert_eq!(report.worst_equation, "pressure anchor at exit");
+        let diagnostic = serde_json::to_value(report).unwrap();
+        assert_eq!(diagnostic["worst_residual"]["unit"], "Pa");
+        assert!((diagnostic["worst_residual"]["value"].as_f64().unwrap() - 3e5).abs() < 1e-8);
+    }
+
+    #[test]
+    fn regulator_terminal_loss_differentiates_density_at_both_ports() {
+        let eos = IdealGas::with_specific_gas_constant(2200.0, 500.0).unwrap();
+        let composition = Composition::pure(Component::Methane);
+        let gas: Gas<'_> =
+            IsothermalGas::new(&eos, &composition, Temperature::from_kelvin(300.).unwrap());
+        let [p1, p2, q] = [5e6_f64, 4e6, 40.];
+        let gradient = std::array::from_fn(|i| Dual::<3>::variable([p1, p2, q][i], i));
+        let a = 300.;
+        let b = 400.;
+        let chi = 500. * 300.;
+        let loss = terminal_loss(&gradient, &gas, [a, b]).unwrap();
+        let expected = chi * q * q * (a / p1 + b / p2);
+        let derivative = [
+            -chi * q * q * a / p1.powi(2),
+            -chi * q * q * b / p2.powi(2),
+            2. * expected / q,
+        ];
+        assert!((loss.value() / expected - 1.).abs() < 1e-14);
+        for (calculated, expected) in loss.gradient().iter().zip(derivative) {
+            assert!((calculated / expected - 1.).abs() < 1e-14);
+        }
+        assert_eq!(terminal_loss(&[p1, p2, 0.], &gas, [a, b]).unwrap(), 0.0);
+    }
+
+    #[test]
+    fn cv_port_uses_and_differentiates_the_caloric_ratio_of_each_eos_representation() {
+        let eos = Gerg2008;
+        let composition = Composition::pure(Component::Methane);
+        let temperature = Temperature::from_kelvin(288.15).unwrap();
+        let table = GasTable::build(
+            &eos,
+            &TableSpec {
+                pressure: GridAxis::new(1e5, 25e6, 121).unwrap(),
+                temperature: TemperatureGrid::Isothermal(temperature),
+                sources: vec![composition],
+                simplex_degree: 0,
+            },
+        )
+        .unwrap();
+        let direct = IsothermalGas::new(&eos, &composition, temperature);
+        let tabulated = IsothermalGas::new(&eos, &composition, temperature)
+            .with_table(&table, &[1.0])
+            .unwrap();
+        let p = 5.1e6;
+        let h = 100.;
+        for (gas, expected) in [
+            (
+                &direct,
+                eos.evaluate(
+                    Pressure::from_pascals(p).unwrap(),
+                    temperature,
+                    &composition,
+                )
+                .unwrap()
+                .values,
+            ),
+            (
+                &tabulated,
+                table
+                    .evaluate(Pressure::from_pascals(p).unwrap(), temperature, &[1.])
+                    .unwrap()
+                    .values,
+            ),
+        ] {
+            let property = gas.cv_port(Dual::<1>::variable(p, 0), true).unwrap();
+            assert!(
+                (property.cp_over_cv.value() - expected.cp_j_kg_k / expected.cv_j_kg_k).abs()
+                    < 1e-14
+            );
+            assert!((property.cp_over_cv.value() - expected.isentrope_exponent).abs() > 1e-3);
+            let low = gas.cv_port(p - h, false).unwrap();
+            let high = gas.cv_port(p + h, false).unwrap();
+            let finite = (high.cp_over_cv - low.cp_over_cv) / (2. * h);
+            assert!(finite.abs() > 1e-10);
+            assert!((property.cp_over_cv.gradient()[0] / finite - 1.).abs() < 5e-6);
+        }
+    }
 
     #[test]
     fn initializer_has_no_arbitrary_fixed_loss_at_equal_reference_pressures() {
@@ -847,8 +1767,14 @@ mod tests {
         let composition = Composition::pure(Component::Methane);
         let config =
             SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
-        let system =
-            System::prepare(&network, &structure, &config, &ModelOptions::default()).unwrap();
+        let system = System::prepare(
+            &network,
+            &structure,
+            &config,
+            &ModelOptions::default(),
+            &conditions,
+        )
+        .unwrap();
         let mut linear = system.evaluation();
         system.initializer_system(&[1.0, 0.0], &mut linear).unwrap();
         assert_eq!(linear.residual[1], 0.0);
@@ -879,8 +1805,14 @@ mod tests {
         let composition = Composition::pure(Component::Methane);
         let config =
             SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
-        let system =
-            System::prepare(&network, &structure, &config, &ModelOptions::default()).unwrap();
+        let system = System::prepare(
+            &network,
+            &structure,
+            &config,
+            &ModelOptions::default(),
+            &conditions,
+        )
+        .unwrap();
         let pattern = system.pattern.as_ref().unwrap();
         let state = [0.98, 0.95, 0.83, 0.91];
         for pseudo in [

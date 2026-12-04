@@ -37,8 +37,36 @@ pub enum TableError {
     InvalidFractions,
     #[error("temperature differs from the isothermal table reference")]
     TemperatureMismatch,
-    #[error("the local isothermal ternary table is available from 250 K through 350 K")]
+    #[error("the local isothermal table is available from 250 K through 350 K")]
     UnsupportedLocalTemperature,
+    #[error("the local isothermal table requires two or three ordered source recipes")]
+    InvalidLocalSourceCount,
+    #[error("requested EOS evaluation regime does not match the source count and temperature mode")]
+    IncompatibleEvaluationRegime,
+    #[error(
+        "GERG local table reference failed at {pressure_pa} Pa, fractions {fractions:?}: {error}"
+    )]
+    LocalReference {
+        pressure_pa: f64,
+        fractions: [f64; 3],
+        #[source]
+        error: EosError,
+    },
+    #[error(
+        "local table interpolated an unstable state at {pressure_pa} Pa, fractions {fractions:?}"
+    )]
+    LocalInterpolatedState {
+        pressure_pa: f64,
+        fractions: [f64; 3],
+    },
+    #[error(
+        "local table exceeded 1e-6 relative Z error at {pressure_pa} Pa, fractions {fractions:?}: {relative_error}"
+    )]
+    LocalAccuracy {
+        pressure_pa: f64,
+        fractions: [f64; 3],
+        relative_error: f64,
+    },
     #[error("the simplex collocation matrix is singular")]
     SingularSimplex,
     #[error("interpolated state has a nonfinite or unstable property")]
@@ -213,6 +241,13 @@ pub struct TablePoint {
     pub density: TableDerivatives,
 }
 
+/// Result of comparing a local table with GERG at independent states on its fitted domain.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LocalTableValidation {
+    pub probes: usize,
+    pub max_relative_compressibility_error: f64,
+}
+
 /// An immutable gas table for one or more compositions.
 #[derive(Debug)]
 pub struct GasTable {
@@ -222,7 +257,7 @@ pub struct GasTable {
     simplex: Vec<BernsteinTerm>,
     coefficients: Vec<Vec<Fields>>,
     mixture: Option<SimplexKernel>,
-    local: Option<LocalSimplex>,
+    local: Option<(LocalSimplex, LocalTableValidation)>,
 }
 
 impl GasTable {
@@ -313,7 +348,23 @@ impl GasTable {
     /// A temperature outside 250–350 K is an error; this call never chooses
     /// a different representation on behalf of the caller.
     pub fn build_local_ternary_isothermal(temperature: Temperature) -> Result<Self, TableError> {
-        let spec = LocalSimplex::spec(temperature)?;
+        Self::build_local_isothermal(temperature, &LocalSimplex::reference_sources())
+    }
+
+    /// Builds a local GERG table for two or three ordered source recipes at one temperature.
+    ///
+    /// The mesh covers 1 through 250 bar and accepts 250 through 350 K. Before returning
+    /// the table, independent in-domain probes check the eight-property state and the
+    /// relative error of Z against GERG. A failed probe is an error.
+    pub fn build_local_isothermal(
+        temperature: Temperature,
+        sources: &[Composition],
+    ) -> Result<Self, TableError> {
+        let spec = LocalSimplex::spec(temperature, sources)?;
+        Self::build_local(spec, temperature)
+    }
+
+    fn build_local(spec: TableSpec, temperature: Temperature) -> Result<Self, TableError> {
         let local = LocalSimplex::new(&spec, temperature)?;
         Ok(Self {
             source_eos: Gerg2008.specification(),
@@ -328,13 +379,22 @@ impl GasTable {
 
     /// The number of cells per fraction axis of the explicitly selected local table.
     pub fn local_fraction_cells(&self) -> Option<usize> {
-        self.local.as_ref().map(|_| local::FRACTION_CELLS)
+        self.local.as_ref().map(|(table, _)| table.fraction_cells())
+    }
+
+    /// Independent, in-domain calibration of a successfully built local table.
+    pub fn local_validation(&self) -> Option<LocalTableValidation> {
+        self.local.as_ref().map(|(_, report)| *report)
     }
 
     /// Table regime for `ModelStamp`.
     pub fn evaluation(&self) -> EosEvaluation {
         if self.local.is_some() {
-            EosEvaluation::LocalTernaryIsothermalTable
+            if self.spec.sources.len() == 2 {
+                EosEvaluation::LocalBinaryIsothermalTable
+            } else {
+                EosEvaluation::LocalTernaryIsothermalTable
+            }
         } else if self.spec.sources.len() > 1 {
             EosEvaluation::CompositionTable
         } else if matches!(self.spec.temperature, TemperatureGrid::Thermal(_)) {
@@ -355,7 +415,7 @@ impl GasTable {
         let weights = self.check_point(temperature, source_fractions)?;
         let pressure = pressure.pascals();
         let temperature = temperature.kelvin();
-        if let Some(local) = &self.local {
+        if let Some((local, _)) = &self.local {
             let (fields, compressibility, density) = local.state(pressure, weights);
             return Ok(TablePoint {
                 values: checked_values(fields)?,
@@ -375,6 +435,50 @@ impl GasTable {
         })
     }
 
+    /// Density, isentropic exponent and enthalpy with derivatives of this interpolant.
+    pub(crate) fn station_properties<R: Real>(
+        &self, pressure: R, temperature: R, source_fractions: &[f64],
+    ) -> Result<[R; 3], TableError> {
+        let t = Temperature::from_kelvin(temperature.value()).map_err(|_| TableError::InvalidState)?;
+        let weights = self.check_point(t, source_fractions)?;
+        let (p, t) = (pressure.value(), t.kelvin());
+        let points = self.interpolate_hydraulics(p, t, weights, [1, 6, 7]);
+        if !(points[0].0 > 0. && points[1].0 > 0. && points.iter().all(|(value, _)| value.is_finite())) {
+            return Err(TableError::InvalidState);
+        }
+        Ok(points.map(|(value,d)| {
+            let pt = d.pressure_temperature.unwrap_or(0.);
+            R::compose_external(value, &[d.pressure,d.temperature.unwrap_or(0.)],
+                &[[d.pressure_pressure,pt],[pt,d.temperature_temperature.unwrap_or(0.)]], &[pressure,temperature])
+        }))
+    }
+
+    /// Caloric heat-capacity ratio and its first two pressure derivatives
+    /// from the same interpolated cp and cv used in the published table state.
+    pub(crate) fn caloric_ratio_pressure(
+        &self,
+        pressure: Pressure,
+        temperature: Temperature,
+        source_fractions: &[f64],
+    ) -> Result<[f64; 3], TableError> {
+        let weights = self.check_point(temperature, source_fractions)?;
+        let [(cp, dp), (cv, dv)] =
+            self.interpolate_hydraulics(pressure.pascals(), temperature.kelvin(), weights, [2, 3]);
+        if !(cp.is_finite() && cp > 0. && cv.is_finite() && cv > 0.) {
+            return Err(TableError::InvalidState);
+        }
+        let ratio = cp / cv;
+        let first = (dp.pressure - ratio * dv.pressure) / cv;
+        let second =
+            (dp.pressure_pressure - ratio * dv.pressure_pressure - 2. * first * dv.pressure) / cv;
+        let result = [ratio, first, second];
+        if result.into_iter().all(f64::is_finite) {
+            Ok(result)
+        } else {
+            Err(TableError::InvalidState)
+        }
+    }
+
     fn interpolate_hydraulics<const N: usize>(
         &self,
         pressure: f64,
@@ -382,7 +486,7 @@ impl GasTable {
         weights: [f64; MAX_SOURCES],
         fields: [usize; N],
     ) -> [(f64, TableDerivatives); N] {
-        if let Some(local) = &self.local {
+        if let Some((local, _)) = &self.local {
             return local.hydraulics(pressure, weights, fields);
         }
         let thermal = matches!(self.spec.temperature, TemperatureGrid::Thermal(_));
@@ -456,7 +560,7 @@ impl GasTable {
         fractions: [f64; MAX_SOURCES],
         fields: [usize; N],
     ) -> [f64; N] {
-        if let Some(local) = &self.local {
+        if let Some((local, _)) = &self.local {
             local.values(pressure, fractions, fields)
         } else if let Some(mixture) = &self.mixture {
             mixture.values(
@@ -694,15 +798,66 @@ impl GasTableCache<Gerg2008> {
         &mut self,
         temperature: Temperature,
     ) -> Result<Arc<GasTable>, TableError> {
+        self.get_or_build_local_isothermal(temperature, &LocalSimplex::reference_sources())
+    }
+
+    /// Gets or builds a calibrated local table by ordered source recipes and exact temperature.
+    pub fn get_or_build_local_isothermal(
+        &mut self,
+        temperature: Temperature,
+        sources: &[Composition],
+    ) -> Result<Arc<GasTable>, TableError> {
         if let Some(table) = self.tables.iter().find(|table| {
             table.local.is_some()
                 && table.spec.temperature == TemperatureGrid::Isothermal(temperature)
+                && table.spec.sources == sources
         }) {
             return Ok(Arc::clone(table));
         }
-        let table = Arc::new(GasTable::build_local_ternary_isothermal(temperature)?);
+        let table = Arc::new(GasTable::build_local_isothermal(temperature, sources)?);
         self.tables.push(Arc::clone(&table));
         Ok(table)
+    }
+
+    /// Selects and builds the GERG regime before a study starts, on the 1–250 bar axis.
+    ///
+    /// The default follows source count and temperature mode. Local calibration errors
+    /// propagate to the caller, which can explicitly select another regime before solving.
+    /// `None` on success denotes direct GERG evaluation.
+    pub fn for_gerg_study(
+        &mut self,
+        sources: &[Composition],
+        temperature: TemperatureGrid,
+        requested: Option<EosEvaluation>,
+    ) -> Result<Option<Arc<GasTable>>, TableError> {
+        use EosEvaluation::*;
+        let default = match (sources.len(), temperature) {
+            (1, TemperatureGrid::Isothermal(_)) => PressureTable,
+            (1, TemperatureGrid::Thermal(_)) => PressureTemperatureTable,
+            (2, TemperatureGrid::Isothermal(_)) => LocalBinaryIsothermalTable,
+            (3, TemperatureGrid::Isothermal(_)) => LocalTernaryIsothermalTable,
+            (2..=3, TemperatureGrid::Thermal(_)) => CompositionTable,
+            (4.., _) => Direct,
+            _ => return Err(TableError::InvalidSimplex),
+        };
+        match (requested.unwrap_or(default), sources.len(), temperature) {
+            (Direct, _, _) => Ok(None),
+            (LocalBinaryIsothermalTable, 2, TemperatureGrid::Isothermal(t))
+            | (LocalTernaryIsothermalTable, 3, TemperatureGrid::Isothermal(t)) => {
+                self.get_or_build_local_isothermal(t, sources).map(Some)
+            }
+            (PressureTable, 1, TemperatureGrid::Isothermal(_))
+            | (PressureTemperatureTable, 1, TemperatureGrid::Thermal(_))
+            | (CompositionTable, 2..=3, _) => self
+                .get_or_build(&TableSpec {
+                    pressure: LocalSimplex::pressure_axis(),
+                    temperature,
+                    sources: sources.to_vec(),
+                    simplex_degree: if sources.len() == 1 { 0 } else { 14 },
+                })
+                .map(Some),
+            _ => Err(TableError::IncompatibleEvaluationRegime),
+        }
     }
 }
 

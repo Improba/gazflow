@@ -1,6 +1,7 @@
 //! Lecteurs stricts des fichiers GasLib `.net`, `.cs` et `.scn`.
 
 mod compressors;
+pub mod decisions;
 mod flow;
 mod network;
 mod nomination;

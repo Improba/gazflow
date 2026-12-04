@@ -17,6 +17,9 @@ pub trait Real:
     + Div<Output = Self>
     + Neg<Output = Self>
 {
+    /// Highest derivative order represented by this scalar.
+    const DERIVATIVE_ORDER: usize = 2;
+
     /// Injects a constant with zero derivatives.
     fn from_f64(value: f64) -> Self;
 
@@ -185,6 +188,7 @@ pub trait Real:
 }
 
 impl Real for f64 {
+    const DERIVATIVE_ORDER: usize = 0;
     fn from_f64(value: f64) -> Self {
         value
     }
@@ -271,6 +275,7 @@ impl<const N: usize> Dual<N> {
 }
 
 impl<const N: usize> Real for Dual<N> {
+    const DERIVATIVE_ORDER: usize = 1;
     fn from_f64(value: f64) -> Self {
         Self {
             value,

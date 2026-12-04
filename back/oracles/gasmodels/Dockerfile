@@ -3,5 +3,5 @@ ENV JULIA_PROJECT=/oracle JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 JULIA_PKG_P
 WORKDIR /oracle
 COPY gasmodels/Project.toml gasmodels/Manifest.toml ./
 RUN julia --startup-file=no -e 'using Pkg; Pkg.instantiate()'
-COPY gasmodels/run.jl ./
+COPY gasmodels/run.jl gasmodels/stationary_gaslib.jl ./
 ENTRYPOINT ["julia", "--startup-file=no", "--project=/oracle", "/oracle/run.jl"]

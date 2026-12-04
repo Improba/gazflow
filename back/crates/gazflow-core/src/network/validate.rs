@@ -14,7 +14,7 @@ pub struct NetworkError {
 }
 
 impl NetworkError {
-    fn new(object: &str, field: &'static str, message: impl Into<String>) -> Self {
+    pub(super) fn new(object: &str, field: &'static str, message: impl Into<String>) -> Self {
         Self {
             object: object.into(),
             field,
@@ -167,6 +167,41 @@ impl Network {
                 }
             }
         }
+        if !conditions.regulation.is_empty() || !conditions.stations.is_empty() || !conditions.bypass_directions.is_empty() {
+            let elements: HashMap<_, _> = self
+                .elements
+                .iter()
+                .map(|e| (e.link().id.as_str(), e))
+                .collect();
+            for id in conditions.bypass_directions.keys() {
+                if !matches!(elements.get(id.as_str()), Some(Element::CompressorStation { .. })) {
+                    return Err(NetworkError::new(id, "bypass_directions", "expected a compressor station"));
+                }
+            }
+            for (id, command) in &conditions.stations {
+                let element = elements.get(id.as_str())
+                    .ok_or_else(|| NetworkError::new(id, "stations", "unknown station"))?;
+                if conditions.closed_elements.contains(id) && !matches!(command, super::StationControl::Stopped) {
+                    return Err(NetworkError::new(id, "stations", "conflicting closure and station command"));
+                }
+                command.validate(id, element)?;
+            }
+            for (id, command) in &conditions.regulation {
+                let element = elements
+                    .get(id.as_str())
+                    .ok_or_else(|| NetworkError::new(id, "regulation", "unknown element"))?;
+                if conditions.closed_elements.contains(id)
+                    && !matches!(command, super::RegulationControl::ForcedClosed)
+                {
+                    return Err(NetworkError::new(
+                        id,
+                        "regulation",
+                        "conflicting closure and operating command",
+                    ));
+                }
+                check_regulation(id, element, command)?;
+            }
+        }
         for component in self.components(&node_index, &conditions.closed_elements) {
             if !component.iter().any(|&index| {
                 conditions
@@ -263,10 +298,44 @@ fn validate_element(
         Element::Regulator {
             limits,
             differential_bounds_pa,
+            open_loss,
             pressure_set_pa_abs,
             ..
         } => {
             validate_limits(id, limits)?;
+            check_optional_nonnegative(
+                id,
+                "quadratic_pa_per_kg_s_squared",
+                open_loss.quadratic_pa_per_kg_s_squared,
+            )?;
+            if open_loss.quadratic_pa_per_kg_s_squared.is_some()
+                && (!limits.inlet_loss.is_empty() || !limits.outlet_loss.is_empty())
+            {
+                return Err(NetworkError::new(
+                    id,
+                    "open_loss",
+                    "native coefficient and terminal losses overlap",
+                ));
+            }
+            for (terminal, reference) in [
+                (limits.inlet_loss, open_loss.inlet_reference.as_ref()),
+                (limits.outlet_loss, open_loss.outlet_reference.as_ref()),
+            ] {
+                if let Some(point) = reference {
+                    if terminal.pressure_loss_pa.is_none() || point.source.trim().is_empty() {
+                        return Err(NetworkError::new(
+                            id,
+                            "open_loss",
+                            "reference requires an identified source and a fixed terminal loss",
+                        ));
+                    }
+                    positive(
+                        id,
+                        "open_loss.mass_flow_kg_s",
+                        point.mass_flow_kg_s.kg_per_second(),
+                    )?;
+                }
+            }
             if pressure_set_pa_abs.is_some() && !differential_bounds_pa.is_empty() {
                 return Err(NetworkError::new(
                     id,
@@ -282,7 +351,15 @@ fn validate_element(
             }
             check_order(id, "differential_bounds_pa", *differential_bounds_pa)
         }
-        Element::CvValve { cv, .. } => positive(id, "cv", *cv),
+        Element::CvValve { cv, sizing, .. } => {
+            positive(id, "cv", *cv)?;
+            if let Some(sizing) = sizing {
+                sizing
+                    .valve(*cv)
+                    .map_err(|error| NetworkError::new(id, "sizing", error.to_string()))?;
+            }
+            Ok(())
+        }
         Element::CompressorStation {
             limits,
             fuel_gas_node,
@@ -301,6 +378,48 @@ fn validate_element(
             Ok(())
         }
         Element::ShortPipe { .. } | Element::CheckValve { .. } => Ok(()),
+    }
+}
+
+fn check_regulation(
+    id: &str,
+    element: &Element,
+    command: &super::RegulationControl,
+) -> Result<(), NetworkError> {
+    use super::RegulationControl::*;
+    match (element, command) {
+        (Element::Regulator { .. }, InService(service)) => {
+            check_optional_nonnegative(
+                id,
+                "flow_setpoint_kg_s",
+                service.flow_setpoint_kg_s.map(|q| q.kg_per_second()),
+            )?;
+            check_optional_nonnegative(
+                id,
+                "max_flow_kg_s",
+                service.max_flow_kg_s.map(|q| q.kg_per_second()),
+            )?;
+            check_optional_nonnegative(id, "droop_pa_per_kg_s", Some(service.droop_pa_per_kg_s))
+        }
+        (Element::Regulator { limits, .. }, ForcedBypass) => {
+            if limits.internal_bypass_required != Some(true) {
+                return Err(NetworkError::new(
+                    id,
+                    "forced_bypass",
+                    "internal bypass must be available",
+                ));
+            }
+            Ok(())
+        }
+        (Element::Regulator { .. }, ForcedClosed) => Ok(()),
+        (Element::CvValve { cv: rated, .. }, EffectiveCv { cv }) => {
+            in_range(id, "effective_cv", *cv, 0.0, *rated)
+        }
+        _ => Err(NetworkError::new(
+            id,
+            "regulation",
+            "command incompatible with element type",
+        )),
     }
 }
 

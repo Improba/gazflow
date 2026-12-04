@@ -13,6 +13,24 @@ Ces tests vérifient la présentation des résultats du moteur 0.2.x. Leur réus
 
 Le [protocole historique](../validation.md) décrit les seuils de non-régression de la version 0.2.x.
 
+## Lois locales des organes L5a
+
+| Organe | Cas de référence | Portée du test |
+|---|---|---|
+| Clapet et régulateur | Tables de vérité, chute de 70 à 20 bar, cascade, partage avec ou sans statisme, modes aux frontières | Résidus locaux et contraintes, dérivées et complémentarité. [Tests locaux](../../../back/crates/gazflow-core/tests/complementary_elements_l5a.rs) |
+| Vanne à Cv | Calcul manuel CEI 60534 en sous-critique et au blocage sonique, sens direct et inverse | Débit massique, contraintes, domaine et dérivées à la transition. [Tests Cv](../../../back/crates/gazflow-core/tests/cv_valve.rs) |
+
+Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs) couvrent les bilans massiques, la commutation depuis un départ dans deux modes incorrects, les zones flottantes et les bornes actives. Une dérivation de débit entre deux régulateurs idéaux à même consigne produit un diagnostic nommé. Des plafonds individuels qui imposent le partage produisent une solution. La [fiche de validation](diagnostics/network-regulation-l5a/README.md) donne les valeurs attendues et les références.
+
+## Stations de compression L5b et L5c
+
+| Étude | Observation vérifiée |
+|---|---|
+| GasLib-11 et 24, stations en service | Huit itérations à froid pour chaque étude. Marges de machine et consommation de carburant contrôlées sur les commandes et débits de frontière publiés. [Études synthétiques sur réseaux complets](stations/service.md) |
+| GasLib-40 et 135, comparaison V4 | Écarts sur toutes les pressions et tous les débits signés, vérification indépendante des points GasModels et contrôle des limites aux ports. [Protocole, conditions et maxima](stations/README.md) |
+| GasLib-582, nomination mild_618 | Échec structurel nommé, puis échec de convergence après coupures avec le déséquilibre signé au nœud. [Diagnostic v2 et contre-épreuve historique](diagnostics/compressor-bypass-582/README.md) |
+| Rapport et dérivées des stations | Trois témoins historiques rouges et sentinelles v2 du débit, de la consigne effectivement active et de la dérivée en saturation. [A-M13, A-M17 et A-M18](diagnostics/legacy-station-reports/README.md) |
+
 ## Import et intégrité des données L3
 
 | Contrôle | Référence | Résultat et sentinelle |
@@ -44,8 +62,19 @@ Le [protocole historique](../validation.md) décrit les seuils de non-régressio
 | [Viscosité des mélanges H₂/CH₄](cases/viscosity-owuna/README.md) | V2 | 15 mesures de viscosimètre capillaire, Owuna et al. (2024) | Incertitude élargie et dispersion de la corrélation, écart maximal 4,04 % | `gas_transport::viscosity_matches_independent_capillary_measurements` |
 | Tables pression, pression-température et simplexe | V2, différentiel | GERG évalué directement sur des grilles fines indépendantes | `1e-6` relatif sur Z. Écarts maximaux `3,46e-10`, `1,29e-8`, `4,59e-8` | `gas_tables` |
 | Spline locale ternaire isotherme | V2, différentiel | GERG évalué directement sur 27 541 sondes à chacune de huit isothermes du ternaire CH₄/H₂/N₂ | `1e-6` relatif sur Z, écart maximal `8,406e-7`. Raccords, dérivées en bord et hors nœud vérifiés | `local_gas_table` et exemple `simplex_local_validation -- --api` |
+| Splines locales pour recettes isothermes générales | V2, différentiel | GERG évalué sur gaz H/H₂ et gaz H/H₂/gaz B à 250, 288,15 et 350 K | Z relatif, maxima de calibration `4,75e-7` et `4,87e-7`, contrôlés sur une seconde grille. Refus CO₂/H₂ à 250 et 288,15 K | `local_isothermal_sources`, exemple `local_source_validation` |
 | [Propriétés calorifiques](../model/calorific-iso6976.md) | V2 | Classeur de l'annexe D d'ISO 6976:2016, trois recettes | `2e-12` relatif au calcul du classeur, seuil satisfait | `calorific::annex_d_dry_and_wet_gases` |
-| [Coût de GERG direct et tabulé](../model/01-gas.md#coût-dévaluation) | TP | Criterion, GERG direct à 1, 5 ou 21 constituants et quatre régimes tabulés | Z avec gradient et Hessien à 0,111 / 0,088 / 1,236 / 0,140 µs pour une cible de 0,2 µs, écart restant sur Bernstein | `cargo bench -p gazflow-core --bench gas_eos` |
+| [Coût de GERG direct et tabulé](../model/01-gas.md#coût-dévaluation) | TP | Criterion, GERG direct à 1, 5 ou 21 constituants et six configurations tabulées | Z avec gradient et Hessien à 0,111 / 0,088 / 1,236 / 0,130 / 0,058 / 0,123 µs pour une cible de 0,2 µs, écart restant sur Bernstein | `cargo bench -p gazflow-core --bench gas_eos` |
+
+## Thermodynamique des machines L5b
+
+| Cas | Référence | Contrôle |
+|---|---|---|
+| T_CS2_M4 à 5 200 tr/min et 4 m³/s | Coefficients GasLib-11 et état de méthane NIST à 25 bar et 300 K | 3,131082 MW à l'arbre et 322,6620 K en fermeture à l'aspiration. [Calcul indépendant](../model/04-stations.md) |
+| Même point, variante isentropique GERG | C++ NIST à la pression de refoulement, inversion d'entropie et d'enthalpie | 39 219,20530 J/kg et 322,06886 K. [Test](../../../back/crates/gazflow-core/tests/machine_thermo.rs) |
+| Carte turbo et enveloppe | Polynômes GasLib-11 à 5 200 tr/min, interpolation entre deux vitesses mesurées | 39,22017056 kJ/kg, rendement 0,84043116736. [Carte et marges](../model/turbo-gaslib.md) |
+| Piston nominal | Cylindrée, vitesse, couple et taux, enregistrement GasLib-582 | Quatre cas, dont dérivées et limites dont la convention reste ouverte. [Piston](../model/piston-gaslib.md) |
+| Entraînements et carburant | Mesures du moteur gaz GasLib-582 et 16 points de turbine GasLib-4197 | Écart maximal de puissance de 0,865 kW sur la turbine. Essais électriques synthétiques et contrôle d'import à neuf coefficients. [Entraînements](../model/04a-drives.md) |
 
 ## Comparaisons des cas neutres
 

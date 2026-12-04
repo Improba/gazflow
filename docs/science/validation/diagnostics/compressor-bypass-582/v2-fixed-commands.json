@@ -1,0 +1,143 @@
+{
+  "anchor": "source_14",
+  "anchor_nomination_kg_s": 0.0,
+  "anchor_pressure_pa_abs": 8601325.0,
+  "composition": "gaz_h",
+  "density_for_unassigned_terminals_kg_m3": 0.82,
+  "eos": "GERG-2008",
+  "network_edges": 609,
+  "network_nodes": 582,
+  "nomination": "nomination_mild_618",
+  "temperature_k": 288.15,
+  "trials": {
+    "open_external_paths": {
+      "model_stamp": {
+        "boundaries_sha256": "7c58152423547cb58a142fbd4bf30849f7a67f251e91e1e3b07e75d9160eeb88",
+        "eos_evaluation": "direct",
+        "model_options": {
+          "convective_term": false,
+          "eos": "gerg2008",
+          "friction": "colebrook_white",
+          "quality": false,
+          "reference_conditions": {
+            "pressure_pa": 101325.0,
+            "temperature_k": 273.15
+          },
+          "thermal": false
+        },
+        "network_sha256": "98763f0518c1b1f1d666df548c9b41f52e63910a04ca36db85f23b84ef24b322",
+        "solver_options": {
+          "continuity_tolerance": 1e-12,
+          "integrator": "implicit_euler",
+          "max_iterations": 80,
+          "ncp_switch_residual": 0.0001,
+          "relative_tolerance": 1e-8,
+          "step_control": {
+            "absolute_density_kg_m3": 1e-6,
+            "absolute_flow_kg_s": 1e-6,
+            "adaptive": true,
+            "max_seconds": 300.0,
+            "max_step_ratio": 2.0,
+            "min_seconds": 0.1,
+            "relative_tolerance": 0.0001
+          }
+        },
+        "version": "0.1.0"
+      },
+      "objects": [
+        "compressorStation_1"
+      ],
+      "reason": "[\"compressorStation_1\"]: active station ports take the same pressure in a contracted group",
+      "status": "ill_posed"
+    },
+    "regulator_1_closed": {
+      "model_stamp": {
+        "boundaries_sha256": "4aa340d26f278fb182b06e5a458cbe8676ec7a2028bbc36fe5355ab12d7d5d34",
+        "eos_evaluation": "direct",
+        "model_options": {
+          "convective_term": false,
+          "eos": "gerg2008",
+          "friction": "colebrook_white",
+          "quality": false,
+          "reference_conditions": {
+            "pressure_pa": 101325.0,
+            "temperature_k": 273.15
+          },
+          "thermal": false
+        },
+        "network_sha256": "98763f0518c1b1f1d666df548c9b41f52e63910a04ca36db85f23b84ef24b322",
+        "solver_options": {
+          "continuity_tolerance": 1e-12,
+          "integrator": "implicit_euler",
+          "max_iterations": 80,
+          "ncp_switch_residual": 0.0001,
+          "relative_tolerance": 1e-8,
+          "step_control": {
+            "absolute_density_kg_m3": 1e-6,
+            "absolute_flow_kg_s": 1e-6,
+            "adaptive": true,
+            "max_seconds": 300.0,
+            "max_step_ratio": 2.0,
+            "min_seconds": 0.1,
+            "relative_tolerance": 0.0001
+          }
+        },
+        "version": "0.1.0"
+      },
+      "objects": [
+        "compressorStation_1"
+      ],
+      "reason": "[\"compressorStation_1\"]: active station ports take the same pressure in a contracted group",
+      "status": "ill_posed"
+    },
+    "regulator_1_closed_external_paths_cut": {
+      "model_stamp": {
+        "boundaries_sha256": "7b29e5a181a9ec8a07eec298ef03ac0ac8e11c894a31d25bd023b8ae98611898",
+        "eos_evaluation": "direct",
+        "model_options": {
+          "convective_term": false,
+          "eos": "gerg2008",
+          "friction": "colebrook_white",
+          "quality": false,
+          "reference_conditions": {
+            "pressure_pa": 101325.0,
+            "temperature_k": 273.15
+          },
+          "thermal": false
+        },
+        "network_sha256": "98763f0518c1b1f1d666df548c9b41f52e63910a04ca36db85f23b84ef24b322",
+        "solver_options": {
+          "continuity_tolerance": 1e-12,
+          "integrator": "implicit_euler",
+          "max_iterations": 80,
+          "ncp_switch_residual": 0.0001,
+          "relative_tolerance": 1e-8,
+          "step_control": {
+            "absolute_density_kg_m3": 1e-6,
+            "absolute_flow_kg_s": 1e-6,
+            "adaptive": true,
+            "max_seconds": 300.0,
+            "max_step_ratio": 2.0,
+            "min_seconds": 0.1,
+            "relative_tolerance": 0.0001
+          }
+        },
+        "version": "0.1.0"
+      },
+      "reason": "sparse numerical factorization broke down; active Jacobian structural rank 574/575; deficient blocks: mass balance at innode_10, mass balance at sink_1, mass balance at source_21, pressure at innode_10, pressure at sink_1, pressure at source_21; pseudo-transient continuation did not converge: Newton iteration limit reached",
+      "report": {
+        "iterations": 48,
+        "relative_mass_imbalance": 1.0,
+        "scaled_residual": 0.8889368731676144,
+        "scaled_step": 0.0,
+        "worst_equation": "mass balance at innode_10",
+        "worst_residual": {
+          "scaled_magnitude": 1.0,
+          "unit": "kg/s",
+          "value": -8.388144444444444
+        }
+      },
+      "status": "not_converged"
+    }
+  }
+}

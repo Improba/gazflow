@@ -1,7 +1,14 @@
 //! Structural reduction for the stationary passive model (D13).
+use std::borrow::Cow;
 use std::collections::{BTreeMap, VecDeque};
 
-use crate::network::{Element, Network, NetworkError, Resistance, SimulationConditions};
+use crate::elements::active::ActiveMode;
+use crate::elements::regulator::{PressureBranch, RegulatorMode};
+use crate::elements::station::law::outlet_setpoint_below_suction;
+use crate::network::{
+    Element, Network, NetworkError, RegulationControl, Resistance, SimulationConditions,
+    StationBypassCharacteristic, StationControl,
+};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -34,6 +41,8 @@ pub struct PassiveStructure {
     pub retained: Vec<usize>,
     pub contracted: Vec<usize>,
     pub closed: Vec<usize>,
+    /// Automatic devices with both ports in the same contracted point.
+    pub zero_active: Vec<usize>,
     pub fixed_pressure_pa: BTreeMap<usize, f64>,
     pub injection_kg_s: Vec<f64>,
     /// Non-tree lossless edges. Only their independent circulation is undetermined.
@@ -43,20 +52,26 @@ pub struct PassiveStructure {
     anchor: Vec<Option<usize>>,
 }
 
-struct Partition(Vec<usize>);
+/// Temporary pressure references by normalized pressure column.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct FloatingState {
+    pub anchors: BTreeMap<usize, f64>,
+}
+
+pub(crate) struct Partition(Vec<usize>);
 
 impl Partition {
-    fn new(n: usize) -> Self {
+    pub(crate) fn new(n: usize) -> Self {
         Self((0..n).collect())
     }
-    fn root(&mut self, mut x: usize) -> usize {
+    pub(crate) fn root(&mut self, mut x: usize) -> usize {
         while self.0[x] != x {
             self.0[x] = self.0[self.0[x]];
             x = self.0[x];
         }
         x
     }
-    fn join(&mut self, x: usize, y: usize) -> bool {
+    pub(crate) fn join(&mut self, x: usize, y: usize) -> bool {
         let a = self.root(x);
         let b = self.root(y);
         self.0[b] = a;
@@ -75,8 +90,57 @@ fn lossless(e: &Element) -> bool {
     }
 }
 
-pub fn build(n: &Network, c: &SimulationConditions) -> Result<PassiveStructure, StructureError> {
-    n.validate_simulation(c)?;
+fn with_forced_closures(conditions: &SimulationConditions) -> Cow<'_, SimulationConditions> {
+    let mut effective = Cow::Borrowed(conditions);
+    for (id, command) in &conditions.regulation {
+        if matches!(command, RegulationControl::ForcedClosed)
+            && !conditions.closed_elements.contains(id)
+        {
+            effective.to_mut().closed_elements.insert(id.clone());
+        }
+    }
+    for (id, command) in &conditions.stations {
+        if matches!(command, StationControl::Stopped) && !conditions.closed_elements.contains(id) {
+            effective.to_mut().closed_elements.insert(id.clone());
+        }
+    }
+    effective
+}
+
+fn active(element: &Element) -> bool {
+    matches!(
+        element,
+        Element::Regulator { .. } | Element::CheckValve { .. } | Element::CvValve { .. }
+    )
+}
+
+fn pressure_setpoint_without_droop(
+    element: &Element,
+    conditions: &SimulationConditions,
+) -> Option<crate::units::Pressure> {
+    let Element::Regulator {
+        link,
+        pressure_set_pa_abs,
+        ..
+    } = element
+    else {
+        return None;
+    };
+    match conditions.regulation.get(&link.id) {
+        None => *pressure_set_pa_abs,
+        Some(RegulationControl::InService(service)) if service.droop_pa_per_kg_s == 0.0 => {
+            service.pressure_setpoint_pa_abs.or(*pressure_set_pa_abs)
+        }
+        _ => None,
+    }
+}
+
+pub fn build(
+    n: &Network,
+    conditions: &SimulationConditions,
+) -> Result<PassiveStructure, StructureError> {
+    let c = with_forced_closures(conditions);
+    n.validate_simulation(&c)?;
     let count = n.nodes.len();
     let ids: BTreeMap<_, _> = n
         .nodes
@@ -103,7 +167,12 @@ pub fn build(n: &Network, c: &SimulationConditions) -> Result<PassiveStructure, 
         let (a, b) = endpoints[i];
         if c.closed_elements.contains(&e.link().id) {
             closed.push(i);
-        } else if lossless(e) {
+        } else if lossless(e)
+            || matches!(
+                c.regulation.get(&e.link().id),
+                Some(RegulationControl::ForcedBypass)
+            )
+        {
             contracted.push(i);
             if partition.join(a, b) {
                 tree[a].push((b, i));
@@ -111,7 +180,12 @@ pub fn build(n: &Network, c: &SimulationConditions) -> Result<PassiveStructure, 
             } else {
                 zero_circulation.push(i);
             }
-        } else if matches!(e, Element::Pipe { .. } | Element::Resistor { .. }) {
+        } else if active(e)
+            || matches!(
+                e,
+                Element::Pipe { .. } | Element::Resistor { .. } | Element::CompressorStation { .. }
+            )
+        {
             retained.push(i);
         } else {
             return Err(StructureError::IllPosed {
@@ -154,28 +228,273 @@ pub fn build(n: &Network, c: &SimulationConditions) -> Result<PassiveStructure, 
             }
         }
     }
-    Ok(PassiveStructure {
+    for &index in &retained {
+        let element = &n.elements[index];
+        let Element::CompressorStation {
+            link,
+            limits,
+            equipment,
+            ..
+        } = element
+        else {
+            continue;
+        };
+        let (from, to) = endpoints[index];
+        let (from_group, to_group) = (node_group[from], node_group[to]);
+        let id = &link.id;
+        let command = c.stations.get(id);
+        let suction = fixed_pressure_pa.get(&from_group).copied();
+        let below_suction = matches!(command, Some(StationControl::InService(service))
+            if suction.is_some_and(|p| outlet_setpoint_below_suction(&service.setpoint, p)));
+        let has_bypass = limits.internal_bypass_required == Some(true);
+        let bypass =
+            matches!(command, Some(StationControl::ForcedBypass)) || (below_suction && has_bypass);
+        let stopped_below_suction = below_suction && !has_bypass;
+        if from_group == to_group && !stopped_below_suction {
+            return Err(StructureError::IllPosed {
+                objects: vec![id.clone()],
+                reason: if bypass {
+                    "indeterminate station bypass circulation across an external lossless path"
+                } else {
+                    "active station ports take the same pressure in a contracted group"
+                },
+            });
+        }
+        if bypass
+            && let Some(suction) = suction
+            && let Some(&discharge) = fixed_pressure_pa.get(&to_group)
+        {
+            if suction == discharge {
+                return Err(StructureError::IllPosed {
+                    objects: vec![id.clone()],
+                    reason: "indeterminate bypass flow between separately fixed equal pressures",
+                });
+            }
+            if equipment.as_ref().is_some_and(|equipment| {
+                equipment.bypass_characteristic == StationBypassCharacteristic::GasLibOpenValve
+            }) {
+                return Err(StructureError::IllPosed {
+                    objects: vec![id.clone()],
+                    reason: "GasLib open bypass requires equal port pressures",
+                });
+            }
+        }
+    }
+    let mut zero_active = Vec::new();
+    retained.retain(|&index| {
+        let (from, to) = endpoints[index];
+        if node_group[from] == node_group[to] && active(&n.elements[index]) {
+            zero_active.push(index);
+            false
+        } else {
+            true
+        }
+    });
+    let structure = PassiveStructure {
         groups,
         node_group,
         retained,
         contracted,
         closed,
+        zero_active,
         fixed_pressure_pa,
         injection_kg_s,
         zero_circulation,
         endpoints,
         tree,
         anchor,
-    })
+    };
+    structure.check_free_parallel_sharing(n, &c)?;
+    Ok(structure)
+}
+
+/// Non-symmetric mass contributions of a retained station, in kg/s.
+pub(crate) struct StationTransfer {
+    pub discharge: f64,
+    pub external_fuel: Option<(usize, f64)>,
 }
 
 impl PassiveStructure {
+    fn check_free_parallel_sharing(
+        &self,
+        network: &Network,
+        conditions: &SimulationConditions,
+    ) -> Result<(), StructureError> {
+        if !self
+            .retained
+            .iter()
+            .any(|&i| matches!(network.elements[i], Element::Regulator { .. }))
+        {
+            return Ok(());
+        }
+        let mut incident = vec![vec![]; self.groups.len()];
+        for &index in &self.retained {
+            let (a, b) = self.endpoints[index];
+            incident[self.node_group[a]].push(index);
+            incident[self.node_group[b]].push(index);
+        }
+        // One terminal withdrawal fed only by identical unrestricted pressure
+        // controls admits every nonnegative split of the requested total flow.
+        for (down, edges) in incident.iter().enumerate() {
+            if edges.len() < 2
+                || self.injection_kg_s[down] >= 0.0
+                || self.fixed_pressure_pa.contains_key(&down)
+            {
+                continue;
+            }
+            let signature = |index: usize| {
+                let (from, to) = self.endpoints[index];
+                let up = self.node_group[from];
+                let Element::Regulator {
+                    link,
+                    limits,
+                    differential_bounds_pa,
+                    open_loss,
+                    ..
+                } = &network.elements[index]
+                else {
+                    return None;
+                };
+                if self.node_group[to] != down
+                    || !link.mass_flow_bounds_kg_s.is_empty()
+                    || !differential_bounds_pa.is_empty()
+                    || !limits.inlet_loss.is_empty()
+                    || !limits.outlet_loss.is_empty()
+                    || limits.inlet_min_pressure_pa_abs.is_some()
+                    || limits.outlet_max_pressure_pa_abs.is_some()
+                    || !open_loss.is_empty()
+                {
+                    return None;
+                }
+                if matches!(conditions.regulation.get(&link.id), Some(RegulationControl::InService(service))
+                    if service.flow_setpoint_kg_s.is_some() || service.max_flow_kg_s.is_some())
+                {
+                    return None;
+                }
+                let setpoint =
+                    pressure_setpoint_without_droop(&network.elements[index], conditions)?
+                        .pascals();
+                (self
+                    .fixed_pressure_pa
+                    .get(&up)
+                    .is_some_and(|&p| p > setpoint))
+                .then_some((up, setpoint))
+            };
+            let first = signature(edges[0]);
+            if first.is_some() && edges[1..].iter().all(|&edge| signature(edge) == first) {
+                return Err(StructureError::IllPosed {
+                    objects: edges
+                        .iter()
+                        .map(|&i| network.elements[i].link().id.clone())
+                        .collect(),
+                    reason: "parallel regulators have indeterminate flow sharing at an identical setpoint",
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// Reject a converged pressure allocation that admits a local redistribution
+    /// of flow between parallel regulators without changing any pressure or balance.
+    pub(crate) fn check_solution_parallel_sharing(
+        &self,
+        network: &Network,
+        conditions: &SimulationConditions,
+        modes: &BTreeMap<String, ActiveMode>,
+        flows: &BTreeMap<String, f64>,
+    ) -> Result<(), StructureError> {
+        if modes.is_empty() {
+            return Ok(());
+        }
+        #[derive(Default)]
+        struct SharingDirections<'a> {
+            donors: Vec<&'a str>,
+            receivers: Vec<&'a str>,
+        }
+        let mut parallel = BTreeMap::<_, SharingDirections<'_>>::new();
+        for &index in &self.retained {
+            let element = &network.elements[index];
+            let Element::Regulator {
+                link,
+                limits,
+                differential_bounds_pa,
+                ..
+            } = element
+            else {
+                continue;
+            };
+            let Some(setpoint) = pressure_setpoint_without_droop(element, conditions) else {
+                continue;
+            };
+            if limits.inlet_min_pressure_pa_abs.is_some()
+                || limits.outlet_max_pressure_pa_abs.is_some()
+                || !differential_bounds_pa.is_empty()
+            {
+                continue;
+            }
+            let (mut can_donate, mut can_receive) = match modes.get(&link.id) {
+                Some(ActiveMode::Regulator(RegulatorMode::Pressure(
+                    PressureBranch::Regulating,
+                ))) => (true, true),
+                Some(ActiveMode::Regulator(RegulatorMode::ClosingBoundary(
+                    PressureBranch::Regulating,
+                ))) => (false, true),
+                Some(ActiveMode::Regulator(RegulatorMode::FlowPressureBoundary(
+                    _,
+                    PressureBranch::Regulating,
+                ))) => (true, false),
+                _ => continue,
+            };
+            let q = flows[&link.id];
+            let bounds = &link.mass_flow_bounds_kg_s;
+            can_donate &= q > bounds
+                .min
+                .map_or(0.0, |minimum| minimum.kg_per_second().max(0.0));
+            can_receive &= bounds.max.is_none_or(|maximum| q < maximum.kg_per_second());
+            let (from, to) = self.endpoints[index];
+            let group = parallel
+                .entry((
+                    self.node_group[from],
+                    self.node_group[to],
+                    setpoint.pascals().to_bits(),
+                ))
+                .or_default();
+            if can_donate {
+                group.donors.push(&link.id);
+            }
+            if can_receive {
+                group.receivers.push(&link.id);
+            }
+        }
+        for group in parallel.into_values() {
+            for donor in group.donors {
+                if let Some(receiver) = group.receivers.iter().find(|&&id| id != donor) {
+                    return Err(StructureError::IllPosed {
+                        objects: vec![donor.to_owned(), (*receiver).to_owned()],
+                        reason: "parallel regulators have indeterminate flow sharing at an identical setpoint",
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Recover lossless flows from nodal balances, signed in each edge's stored orientation.
     pub fn recover_flows(
         &self,
         n: &Network,
         c: &SimulationConditions,
         flows: &mut [f64],
+    ) -> Result<Vec<f64>, StructureError> {
+        self.recover_flows_with_stations(n, c, flows, &BTreeMap::new())
+    }
+
+    pub(crate) fn recover_flows_with_stations(
+        &self,
+        n: &Network,
+        c: &SimulationConditions,
+        flows: &mut [f64],
+        stations: &BTreeMap<usize, StationTransfer>,
     ) -> Result<Vec<f64>, StructureError> {
         if flows.len() != self.endpoints.len()
             || self.retained.iter().any(|&i| !flows[i].is_finite())
@@ -186,9 +505,21 @@ impl PassiveStructure {
         for &i in &self.retained {
             let (a, b) = self.endpoints[i];
             external[a] += flows[i];
-            external[b] -= flows[i];
+            if let Some(station) = stations.get(&i) {
+                external[b] -= station.discharge;
+                if let Some((fuel_node, mass)) = station.external_fuel {
+                    external[fuel_node] += mass;
+                }
+            } else {
+                external[b] -= flows[i];
+            }
         }
-        for &i in self.closed.iter().chain(&self.contracted) {
+        for &i in self
+            .closed
+            .iter()
+            .chain(&self.contracted)
+            .chain(&self.zero_active)
+        {
             flows[i] = 0.0;
         }
         let mut injection: Vec<_> = n
@@ -352,7 +683,8 @@ pub fn continue_after_event(
         .collect();
     let mut next = conditions.clone();
     let mut frozen = Vec::new();
-    for component in network.components(&ids, &conditions.closed_elements) {
+    let effective = with_forced_closures(conditions);
+    for component in network.components(&ids, &effective.closed_elements) {
         let mut names: Vec<_> = component
             .iter()
             .map(|&i| network.nodes[i].id.as_str())
@@ -387,6 +719,6 @@ pub fn continue_after_event(
         next.pressure_pa_abs.insert(id.into(), reference);
         frozen.extend(names.into_iter().map(str::to_owned));
     }
-    network.validate_simulation(&next)?;
+    network.validate_simulation(&with_forced_closures(&next))?;
     Ok((next, frozen))
 }

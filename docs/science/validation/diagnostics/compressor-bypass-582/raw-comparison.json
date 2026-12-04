@@ -1,0 +1,341 @@
+{
+  "base_commit": "45037d4",
+  "dataset": "GasLib-582",
+  "nomination": "nomination_mild_618",
+  "preset": "robust",
+  "map_mode": "measurement",
+  "cdf_enabled": false,
+  "shortest_external_open_paths": {
+    "1": [
+      "valve_1",
+      "shortPipe_3",
+      "shortPipe_4",
+      "shortPipe_13"
+    ],
+    "2": [
+      "valve_22",
+      "shortPipe_12",
+      "valve_25"
+    ],
+    "3": [
+      "valve_24",
+      "shortPipe_12",
+      "valve_1"
+    ],
+    "4": [
+      "valve_9",
+      "valve_11"
+    ]
+  },
+  "closed_valves": [
+    "valve_1",
+    "valve_9",
+    "valve_10",
+    "valve_20",
+    "valve_25"
+  ],
+  "cases": {
+    "open": {
+      "demand_scale": 1.0,
+      "residual_nm3_s": 7.179385032528872,
+      "tolerance_nm3_s": 0.003,
+      "worst_free_node": "sink_88",
+      "edges": {
+        "compressorStation_1": {
+          "flow_nm3_s": 18869.197602777716,
+          "from": "innode_14",
+          "open": true,
+          "p1_bar": 22.116359476112777,
+          "p2_bar": 23.872986356200975,
+          "to": "innode_389"
+        },
+        "compressorStation_2": {
+          "flow_nm3_s": 18236.779574101718,
+          "from": "innode_12",
+          "open": true,
+          "p1_bar": 21.157430049880627,
+          "p2_bar": 23.0958354188618,
+          "to": "innode_13"
+        },
+        "compressorStation_3": {
+          "flow_nm3_s": 17856.735225806566,
+          "from": "innode_11",
+          "open": true,
+          "p1_bar": 21.31066353388252,
+          "p2_bar": 22.61873997873613,
+          "to": "innode_10"
+        },
+        "compressorStation_4": {
+          "flow_nm3_s": 8842.286419544896,
+          "from": "innode_63",
+          "open": true,
+          "p1_bar": 11.16843002607021,
+          "p2_bar": 11.342457896066465,
+          "to": "innode_53"
+        },
+        "compressorStation_5": {
+          "flow_nm3_s": 259.66799731907014,
+          "from": "innode_401",
+          "open": true,
+          "p1_bar": 9.02906363211575,
+          "p2_bar": 14.280166579465584,
+          "to": "innode_402"
+        },
+        "shortPipe_12": {
+          "flow_nm3_s": 17608.038321772317,
+          "from": "innode_14",
+          "open": true,
+          "p1_bar": 22.116359476112777,
+          "p2_bar": 21.420191307301202,
+          "to": "innode_393"
+        },
+        "shortPipe_13": {
+          "flow_nm3_s": -18869.197601832824,
+          "from": "innode_390",
+          "open": true,
+          "p1_bar": 23.135509101525233,
+          "p2_bar": 23.872986356200975,
+          "to": "innode_389"
+        },
+        "shortPipe_3": {
+          "flow_nm3_s": -2683.9066691245084,
+          "from": "innode_9",
+          "open": true,
+          "p1_bar": 22.60319853926004,
+          "p2_bar": 22.61873997873613,
+          "to": "innode_10"
+        },
+        "shortPipe_4": {
+          "flow_nm3_s": 15801.569772987807,
+          "from": "innode_390",
+          "open": true,
+          "p1_bar": 23.135509101525233,
+          "p2_bar": 22.60319853926004,
+          "to": "innode_9"
+        },
+        "valve_1": {
+          "flow_nm3_s": 15172.828537682984,
+          "from": "innode_10",
+          "open": true,
+          "p1_bar": 22.61873997873613,
+          "p2_bar": 22.116359476112777,
+          "to": "innode_14"
+        },
+        "valve_10": {
+          "flow_nm3_s": -4400.021528850312,
+          "from": "innode_63",
+          "open": true,
+          "p1_bar": 11.16843002607021,
+          "p2_bar": 11.254958018834133,
+          "to": "innode_47"
+        },
+        "valve_11": {
+          "flow_nm3_s": -4400.021079240607,
+          "from": "innode_51",
+          "open": true,
+          "p1_bar": 11.256620775120053,
+          "p2_bar": 11.342457896066465,
+          "to": "innode_53"
+        },
+        "valve_20": {
+          "flow_nm3_s": -10940.68256299249,
+          "from": "innode_11",
+          "open": true,
+          "p1_bar": 21.31066353388252,
+          "p2_bar": 21.58365963305932,
+          "to": "innode_5"
+        },
+        "valve_22": {
+          "flow_nm3_s": 10691.985653748085,
+          "from": "innode_393",
+          "open": true,
+          "p1_bar": 21.420191307301202,
+          "p2_bar": 21.157430049880627,
+          "to": "innode_12"
+        },
+        "valve_24": {
+          "flow_nm3_s": 6916.052663129143,
+          "from": "innode_393",
+          "open": true,
+          "p1_bar": 21.420191307301202,
+          "p2_bar": 21.31066353388252,
+          "to": "innode_11"
+        },
+        "valve_25": {
+          "flow_nm3_s": 21304.40739158768,
+          "from": "innode_13",
+          "open": true,
+          "p1_bar": 23.0958354188618,
+          "p2_bar": 22.116359476112777,
+          "to": "innode_14"
+        },
+        "valve_9": {
+          "flow_nm3_s": 4442.265781246255,
+          "from": "innode_51",
+          "open": true,
+          "p1_bar": 11.256620775120053,
+          "p2_bar": 11.16843002607021,
+          "to": "innode_63"
+        }
+      },
+      "map_flow_nm3_s": {
+        "compressorStation_1": 90.12994444444443,
+        "compressorStation_2": 45.06497222222222,
+        "compressorStation_3": 45.06497222222222,
+        "compressorStation_4": 10.433055555555555,
+        "compressorStation_5": 10.433055555555555
+      }
+    },
+    "closed": {
+      "demand_scale": 1.0,
+      "residual_nm3_s": 7.179328770463346,
+      "tolerance_nm3_s": 0.003,
+      "worst_free_node": "sink_88",
+      "edges": {
+        "compressorStation_1": {
+          "flow_nm3_s": -21053.643358991972,
+          "from": "innode_14",
+          "open": true,
+          "p1_bar": 20.579307891985952,
+          "p2_bar": 23.17972701772783,
+          "to": "innode_389"
+        },
+        "compressorStation_2": {
+          "flow_nm3_s": 20303.555390592894,
+          "from": "innode_12",
+          "open": true,
+          "p1_bar": 19.48341496792046,
+          "p2_bar": 25.69957502892784,
+          "to": "innode_13"
+        },
+        "compressorStation_3": {
+          "flow_nm3_s": 19037.384569409198,
+          "from": "innode_11",
+          "open": true,
+          "p1_bar": 18.556616527635892,
+          "p2_bar": 24.813561496989664,
+          "to": "innode_10"
+        },
+        "compressorStation_4": {
+          "flow_nm3_s": 0.03154953658991067,
+          "from": "innode_63",
+          "open": true,
+          "p1_bar": 9.133321209152706,
+          "p2_bar": 11.257027082664148,
+          "to": "innode_53"
+        },
+        "compressorStation_5": {
+          "flow_nm3_s": 259.607304501429,
+          "from": "innode_401",
+          "open": true,
+          "p1_bar": 9.030835471943625,
+          "p2_bar": 14.279467441807292,
+          "to": "innode_402"
+        },
+        "shortPipe_12": {
+          "flow_nm3_s": 21053.643359032314,
+          "from": "innode_14",
+          "open": true,
+          "p1_bar": 20.579307891985952,
+          "p2_bar": 19.49366487791656,
+          "to": "innode_393"
+        },
+        "shortPipe_13": {
+          "flow_nm3_s": 21053.64335897591,
+          "from": "innode_390",
+          "open": true,
+          "p1_bar": 24.09244460873144,
+          "p2_bar": 23.17972701772783,
+          "to": "innode_389"
+        },
+        "shortPipe_3": {
+          "flow_nm3_s": -19037.384569432186,
+          "from": "innode_9",
+          "open": true,
+          "p1_bar": 24.093579981621385,
+          "p2_bar": 24.813561496989664,
+          "to": "innode_10"
+        },
+        "shortPipe_4": {
+          "flow_nm3_s": -750.0879683993114,
+          "from": "innode_390",
+          "open": true,
+          "p1_bar": 24.09244460873144,
+          "p2_bar": 24.093579981621385,
+          "to": "innode_9"
+        },
+        "valve_1": {
+          "flow_nm3_s": null,
+          "from": "innode_10",
+          "open": false,
+          "p1_bar": 24.813561496989664,
+          "p2_bar": 20.579307891985952,
+          "to": "innode_14"
+        },
+        "valve_10": {
+          "flow_nm3_s": null,
+          "from": "innode_63",
+          "open": false,
+          "p1_bar": 9.133321209152706,
+          "p2_bar": 11.2570055424425,
+          "to": "innode_47"
+        },
+        "valve_11": {
+          "flow_nm3_s": 69.56710317418063,
+          "from": "innode_51",
+          "open": true,
+          "p1_bar": 11.25704862310248,
+          "p2_bar": 11.257027082664148,
+          "to": "innode_53"
+        },
+        "valve_20": {
+          "flow_nm3_s": null,
+          "from": "innode_11",
+          "open": false,
+          "p1_bar": 18.556616527635892,
+          "p2_bar": 23.40847026499175,
+          "to": "innode_5"
+        },
+        "valve_22": {
+          "flow_nm3_s": 2016.2587900858189,
+          "from": "innode_393",
+          "open": true,
+          "p1_bar": 19.49366487791656,
+          "p2_bar": 19.48341496792046,
+          "to": "innode_12"
+        },
+        "valve_24": {
+          "flow_nm3_s": 19037.384569362315,
+          "from": "innode_393",
+          "open": true,
+          "p1_bar": 19.49366487791656,
+          "p2_bar": 18.556616527635892,
+          "to": "innode_11"
+        },
+        "valve_25": {
+          "flow_nm3_s": null,
+          "from": "innode_13",
+          "open": false,
+          "p1_bar": 25.69957502892784,
+          "p2_bar": 20.579307891985952,
+          "to": "innode_14"
+        },
+        "valve_9": {
+          "flow_nm3_s": null,
+          "from": "innode_51",
+          "open": false,
+          "p1_bar": 11.25704862310248,
+          "p2_bar": 9.133321209152706,
+          "to": "innode_63"
+        }
+      },
+      "map_flow_nm3_s": {
+        "compressorStation_1": 90.12994444444445,
+        "compressorStation_2": 45.064972222222224,
+        "compressorStation_3": 45.064972222222224,
+        "compressorStation_4": 10.433055555555555,
+        "compressorStation_5": 10.433055555555555
+      }
+    }
+  }
+}

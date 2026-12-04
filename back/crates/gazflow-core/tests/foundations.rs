@@ -53,6 +53,7 @@ fn stamp_roundtrips_with_the_effective_options_and_distinct_input_hashes() {
     let report = ConvergenceReport {
         iterations: 3,
         worst_equation: "pipe:1".into(),
+        worst_residual: None,
         scaled_residual: 0.0,
         relative_mass_imbalance: 0.0,
         scaled_step: 0.0,

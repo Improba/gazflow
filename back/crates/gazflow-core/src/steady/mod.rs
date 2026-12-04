@@ -158,6 +158,9 @@ pub struct TableClosure {
 /// Results by original network identifier. Positive mass flow follows edge orientation.
 #[derive(Clone, Debug, Serialize)]
 pub struct SteadyResult {
+    pub element_modes: BTreeMap<String, crate::elements::active::ActiveMode>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub compressor_stations: BTreeMap<String, crate::elements::station::law::StationReport>,
     pub closure: SteadyClosure,
     pub pressure_pa_abs: BTreeMap<String, f64>,
     pub mass_flow_kg_s: BTreeMap<String, f64>,
@@ -247,24 +250,68 @@ fn solve_impl(
         .map_err(|reason| ill_posed(reason.into(), vec![]))?;
     let structure = structure::build(network, conditions)
         .map_err(|error| ill_posed(error.to_string(), error.objects()))?;
-    let system = System::prepare(network, &structure, config, stamp.model_options())
-        .map_err(|error| ill_posed(error.reason, error.objects))?;
-    let (state, report) =
-        newton::solve(&system, warm_start, stamp.solver_options()).map_err(|failure| {
-            SolveError::NotConverged {
-                reason: failure.reason,
-                report: failure.report,
-                model_stamp: Box::new(stamp.clone()),
-            }
+    let system = System::prepare(
+        network,
+        &structure,
+        config,
+        stamp.model_options(),
+        conditions,
+    )
+    .map_err(|error| ill_posed(error.reason, error.objects))?;
+    let (state, report, floating) = newton::solve(&system, warm_start, stamp.solver_options())
+        .map_err(|failure| SolveError::NotConverged {
+            reason: failure.reason,
+            report: failure.report,
+            model_stamp: Box::new(stamp.clone()),
         })?;
     let mut values = system
-        .results(&state, conditions, config, stamp.model_options())
+        .results(
+            &state,
+            conditions,
+            config,
+            stamp.model_options(),
+            stamp.solver_options().relative_tolerance,
+        )
         .map_err(|reason| SolveError::NotConverged {
             reason,
             report: report.clone(),
             model_stamp: Box::new(stamp.clone()),
         })?;
+    if let Some(objects) =
+        system.station_bypass_circulation(&state, &values, stamp.solver_options())
+    {
+        return Err(ill_posed(
+            format!(
+                "indeterminate circulation through station bypass and check paths: {}",
+                objects.join(", ")
+            ),
+            objects,
+        ));
+    }
+    structure
+        .check_solution_parallel_sharing(
+            network,
+            conditions,
+            &values.element_modes,
+            &values.mass_flow_kg_s,
+        )
+        .map_err(|error| ill_posed(error.to_string(), error.objects()))?;
     values.floating_pressure_anchors_pa_abs = event.anchors;
     values.warnings.extend(event.warnings);
+    for point in &system.points {
+        if let Some(normalized) = point
+            .column
+            .and_then(|column| floating.anchors.get(&column))
+        {
+            let pressure_pa = normalized * system.pressure_ref;
+            values
+                .floating_pressure_anchors_pa_abs
+                .insert(point.id.clone(), pressure_pa);
+            values.warnings.push(format!(
+                "{}: floating pressure held at {} Pa abs",
+                point.id, pressure_pa
+            ));
+        }
+    }
     Solution::checked(values, stamp, report)
 }

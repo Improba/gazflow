@@ -1,0 +1,85 @@
+{
+  "size": 24,
+  "nomination_reference": "GasLib_24_scenario",
+  "source_sha256": {
+    "GasLib-24.net": "02e1ebdfa797e37bb032c676b7a084194a478baeab99077b97ea5c00b5de1e41",
+    "GasLib-24.cs": "90f6d23e3f2074e72346dac10982901b9dfb59f61fbe92e3b793cafdf71299a5",
+    "GasLib-24.scn": "c0066053c01cc86d969b735fa52c657b75e338f20122f151d487881563b8b5e6"
+  },
+  "gas": {
+    "normal_density_kg_m3": 0.785,
+    "temperature_k": 288.15,
+    "cp_over_cv": 1.3
+  },
+  "conditions": {
+    "mass_injection_kg_s": {
+      "entry02": 29.906319444444446,
+      "entry03": 39.37211111111111,
+      "exit01": -21.805555555555557,
+      "exit02": -21.805555555555557,
+      "exit03": -32.23210436111111,
+      "exit04": -32.23210436111111,
+      "exit05": -21.805555555555557
+    },
+    "pressure_pa_abs": {
+      "entry01": 4550000.0
+    },
+    "regulation": {
+      "CV01": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0,
+        "pressure_setpoint_pa_abs": 3622000.0
+      }
+    },
+    "stations": {
+      "CS1": {
+        "ambient_temperature_k": 288.15,
+        "command": "in_service",
+        "configuration_id": "1",
+        "fixed_machine_speed_per_s": {
+          "Comp13": 117.5
+        },
+        "fuel_lhv_j_kg": 50000000.0,
+        "setpoint": {
+          "machine_id": "Comp11",
+          "quantity": "speed_per_s",
+          "value": 117.5
+        }
+      },
+      "CS2": {
+        "ambient_temperature_k": 288.15,
+        "command": "in_service",
+        "configuration_id": "1",
+        "fuel_lhv_j_kg": 50000000.0,
+        "setpoint": {
+          "machine_id": "T_CS2_M4",
+          "quantity": "speed_per_s",
+          "value": 59.166666666666664
+        }
+      },
+      "CS3": {
+        "ambient_temperature_k": 288.15,
+        "command": "in_service",
+        "configuration_id": "4",
+        "fuel_lhv_j_kg": 50000000.0,
+        "setpoint": {
+          "machine_id": "T_CS3_M3",
+          "quantity": "speed_per_s",
+          "value": 57.5
+        }
+      }
+    }
+  },
+  "gaslib_losses": {
+    "CV01": {
+      "mass_flow_kg_s": 21.805555555555557,
+      "source": "GasLib-24.scn exit02 withdrawal; L16 and CV01 are the single path to exit02."
+    }
+  },
+  "required_station_count": 3,
+  "expected_station_equations": {
+    "CS1": "choke",
+    "CS2": "setpoint",
+    "CS3": "setpoint"
+  }
+}

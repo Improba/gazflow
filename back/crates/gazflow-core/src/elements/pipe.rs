@@ -11,6 +11,7 @@ use crate::gas::transport::{TransportError, ViscosityModel};
 use crate::real::Real;
 use crate::units::{Pressure, Temperature};
 
+use super::cv_valve::PortState;
 pub use super::friction::PipeFriction;
 use super::friction::{FrictionError, darcy_mass_weight, reynolds};
 
@@ -20,6 +21,8 @@ const STANDARD_GRAVITY_M_S2: f64 = 9.80665;
 /// Failure of local parameter validation or physical state evaluation.
 #[derive(Clone, Copy, Debug, Error, PartialEq)]
 pub enum ElementError {
+    #[error(transparent)]
+    Cv(#[from] super::cv_valve::CvError),
     #[error("invalid element parameter or state: {0}")]
     InvalidParameter(&'static str),
     #[error(transparent)]
@@ -34,12 +37,12 @@ pub enum ElementError {
 
 /// Fixed gas composition and temperature for one isothermal calculation.
 pub struct IsothermalGas<'a, E: Eos + ?Sized> {
-    eos: &'a E,
-    composition: &'a Composition,
+    pub(super) eos: &'a E,
+    pub(super) composition: &'a Composition,
     temperature: Temperature,
     viscosity: ViscosityModel,
     constant_viscosity_pa_s: Option<f64>,
-    table: Option<(&'a GasTable, &'a [f64])>,
+    pub(super) table: Option<(&'a GasTable, &'a [f64])>,
 }
 
 impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
@@ -53,6 +56,14 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             constant_viscosity_pa_s: None,
             table: None,
         }
+    }
+
+    pub fn temperature(&self) -> Temperature {
+        self.temperature
+    }
+
+    pub fn composition(&self) -> &Composition {
+        self.composition
     }
 
     /// Holds viscosity at a prescribed value, for analytical and differential references.
@@ -81,7 +92,7 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
         Ok(self)
     }
 
-    pub(super) fn density<R: Real>(&self, pressure: R) -> Result<(R, EosValues), ElementError> {
+    pub(crate) fn density<R: Real>(&self, pressure: R) -> Result<(R, EosValues), ElementError> {
         let p = absolute_pressure(pressure.value())?;
         if let Some((table, fractions)) = self.table {
             let point = table.evaluate(p, self.temperature, fractions)?;
@@ -113,6 +124,58 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             },
         )?;
         Ok((rho, state.values))
+    }
+
+    /// Mass density and the caloric heat-capacity ratio at one valve port.
+    pub(crate) fn cv_port<R: Real>(
+        &self,
+        pressure: R,
+        derivatives: bool,
+    ) -> Result<PortState<R>, ElementError> {
+        let (density_kg_m3, values) = self.density(pressure)?;
+        let ratio = values.cp_j_kg_k / values.cv_j_kg_k;
+        let cp_over_cv = if derivatives {
+            let [ratio, first, second] = if let Some((table, fractions)) = self.table {
+                table.caloric_ratio_pressure(
+                    absolute_pressure(pressure.value())?,
+                    self.temperature,
+                    fractions,
+                )?
+            } else {
+                // The direct EOS exposes density and Z gradients but no caloric gradient.
+                // Differentiate the same EOS at fixed temperature and composition.
+                let p = pressure.value();
+                let h = p * f64::EPSILON.sqrt().sqrt();
+                let evaluate = |pa| {
+                    let state = self.eos.evaluate(
+                        absolute_pressure(pa)?,
+                        self.temperature,
+                        self.composition,
+                    )?;
+                    Ok::<f64, ElementError>(state.values.cp_j_kg_k / state.values.cv_j_kg_k)
+                };
+                let lower = evaluate(p - h)?;
+                let upper = evaluate(p + h)?;
+                [
+                    ratio,
+                    (upper - lower) / (2. * h),
+                    (upper - 2. * ratio + lower) / h.powi(2),
+                ]
+            };
+            if ![ratio, first, second].into_iter().all(f64::is_finite) {
+                return Err(ElementError::InvalidParameter(
+                    "nonfinite Cv caloric derivatives",
+                ));
+            }
+            pressure.map_unary(ratio, first, second)
+        } else {
+            R::from_f64(ratio)
+        };
+        Ok(PortState {
+            pressure_pa_abs: pressure,
+            density_kg_m3,
+            cp_over_cv,
+        })
     }
 
     fn dynamic_viscosity<R: Real>(&self, density_kg_m3: R) -> Result<R, ElementError> {

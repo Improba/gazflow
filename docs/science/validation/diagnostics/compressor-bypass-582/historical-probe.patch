@@ -1,0 +1,39 @@
+--- a/back/src/bin/compressor_diag.rs
++++ b/back/src/bin/compressor_diag.rs
+@@ -1009,7 +1009,15 @@
+         scenario_path.display()
+     );
+ 
+-    let base_network = load_network(&network_path).context("load network")?;
++    let mut base_network = load_network(&network_path).context("load network")?;
++    let cut = ["valve_1", "valve_9", "valve_10", "valve_20", "valve_25"];
++    if std::env::var("AUDIT_EXTERNAL_BYPASSES").as_deref() == Ok("closed") {
++        for edge in base_network.graph.edge_weights_mut() {
++            if cut.contains(&edge.id.as_str()) {
++                edge.is_open = false;
++            }
++        }
++    }
+     let catalog_stations = base_network
+         .compressor_catalog
+         .as_ref()
+@@ -1112,6 +1120,19 @@
+         .collect();
+     let contract_flow_relaxed: Vec<String> = scenario.contract_flow_relaxed.clone();
+ 
++    if let Ok(result) = &solve_result {
++        let edges: std::collections::BTreeMap<_, _> = network.graph.edge_weights()
++            .filter(|edge| ["valve_", "compressorStation_", "shortPipe_"].iter().any(|prefix| edge.id.starts_with(prefix)))
++            .map(|edge| (&edge.id, serde_json::json!({
++                "from": edge.from, "to": edge.to, "open": edge.is_open,
++                "flow_nm3_s": result.flows.get(&edge.id),
++                "p1_bar": result.pressures.get(&edge.from),
++                "p2_bar": result.pressures.get(&edge.to)
++            }))).collect();
++        let data = serde_json::json!({"edges": edges, "residual_nm3_s": result.residual,
++            "demand_scale": result.demand_scale_achieved, "tolerance_nm3_s": preset.tolerance});
++        fs::write("/evidence/iterate.json", serde_json::to_vec_pretty(&data)?)?;
++    }
+     let stations = match &solve_result {
+         Ok(result) => {
+             let mut report_network = network.clone();

@@ -14,6 +14,10 @@ Les résultats du moteur 0.2.x sont indicatifs. L'[audit scientifique](audit-202
 - **A-M13**. Le modèle de station autorise le débit inverse et la jacobienne omet la dérivée du coefficient en régime plafonné.
 - **A-M14**. La conversion de la hauteur adiabatique en taux utilise le rendement dans le calcul du taux. La conversion du débit à l'aspiration omet le rapport de compressibilité $Z_{\mathrm{in}}/Z_n$.
 
+## Domaine des stations v2
+
+Les essais L5 portent sur le régime établi. Le démarrage mécanique et la réponse temporelle du contrôleur anti-pompage restent hors du modèle de station. Le recyclage représente un équilibre avec circuit déclaré. Une unité à piston dont les données ne caractérisent pas le couple admissible ou le volume réduit porte un diagnostic explicite. Les valeurs d’une étude stationnaire dépendent des consignes, des pressions de référence, du combustible et du modèle de gaz consignés avec le résultat. [Loi de station](model/station-local-law.md) · [Études de service](validation/stations/service.md)
+
 ## 1. Physical limits
 
 - **Steady state** is the default operational mode; **transient** supports two modes:
@@ -130,3 +134,7 @@ Feasibility under the corrected 0.2.0 model remains unestablished. See [audit A-
 - Export edited network as GeoJSON/CSV from UI.
 - **NoVa feasibility**. Reassess the full `mild_618` nomination with a reference model using
   the corrected pipe law, and improve the local solver's robustness on transport cases.
+
+## Machines dans le noyau v2
+
+Les machines sont évaluées en régime établi. Le pompage et l'étouffement sont des limites du domaine, et la dynamique de démarrage et d'anti-pompage ne fait pas partie des essais. Le fonctionnement réduit du piston GasLib-582 et le sens de son couple maximal déclaré à zéro attendent une équation documentée. La [fiche piston](model/piston-gaslib.md) décrit les diagnostics rendus. Les essais électriques de la [fiche entraînements](model/04a-drives.md) utilisent des équipements synthétiques.

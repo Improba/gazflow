@@ -327,6 +327,14 @@ fn local_regulator_setpoint_survives_network_import() {
     let network = gaslib::parse_network(xml, None).unwrap().network;
     let edge = serde_json::to_value(&network.elements[0]).unwrap();
     assert_eq!(edge["pressure_set_pa_abs"], 2_101_325.0);
+    assert_eq!(edge["limits"]["internal_bypass_required"], true);
+    let no_internal_bypass =
+        xml.replace(r#"id="local""#, r#"id="local" internalBypassRequired="0""#);
+    let explicit = gaslib::parse_network(&no_internal_bypass, None)
+        .unwrap()
+        .network;
+    let edge = serde_json::to_value(&explicit.elements[0]).unwrap();
+    assert_eq!(edge["limits"]["internal_bypass_required"], false);
     let incompatible = xml.replace(
         "</controlValve>",
         r#"<pressureDifferentialMax unit="bar" value="10"/></controlValve>"#,
@@ -337,4 +345,13 @@ fn local_regulator_setpoint_survives_network_import() {
             .field,
         "pressure_set_pa_abs"
     );
+}
+
+#[test]
+fn mild_618_probability_is_metadata_and_never_rescales_the_nomination() {
+    let xml=r#"<boundaryValue><scenario id="mild"><scenarioProbability value="0.023"/><node id="s" type="entry"><flow bound="both" value="10" unit="1000m_cube_per_hour"/></node></scenario></boundaryValue>"#;
+    let scn=gaslib::parse_nomination(xml).unwrap();
+    assert_eq!(scn.probability,Some(0.023));
+    assert_eq!(scn.boundaries["s"].fixed_flow.unwrap().value,10.);
+    assert!(gaslib::parse_nomination(&xml.replace("0.023","1.01")).is_err());
 }
