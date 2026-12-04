@@ -147,7 +147,7 @@ pub enum RegulatorCommand {
 }
 
 /// Pressure branch selected by the two pressure targets.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PressureBranch {
     /// The pressure setpoint, including any droop, is lower than the open pressure.
@@ -159,7 +159,7 @@ pub enum PressureBranch {
 }
 
 /// Source of the effective upper flow bound.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FlowLimit {
     /// Upper technical or command bound below the requested flow, or no requested flow.
@@ -171,7 +171,7 @@ pub enum FlowLimit {
 }
 
 /// Mode read from a candidate regulator state with a supplied scaled tolerance.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RegulatorMode {
     /// The automatic regulator blocks flow with a positive pressure margin.

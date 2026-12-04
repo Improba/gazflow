@@ -1,0 +1,344 @@
+use std::collections::BTreeSet;
+
+use serde::Serialize;
+
+use crate::{
+    network::{Element, Network},
+    options::{Integrator, StepControl},
+    result::{ModelStamp, SolveError},
+};
+
+use super::{
+    BoundarySchedule, TransientConfig, TransientResult, TransientState, TransientStepper,
+    integrator::TR_BDF2_GAMMA, study::ill_posed,
+};
+
+#[derive(Clone, Debug, Serialize)]
+pub struct TimedSample {
+    pub time_s: f64,
+    pub integrator: Integrator,
+    pub normalized_error: Option<f64>,
+    pub values: TransientResult,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct TransientSeries {
+    pub samples: Vec<TimedSample>,
+    pub rejected_steps: u32,
+    pub model_stamp: ModelStamp,
+}
+
+/// Integrates the schedule through its breakpoints using the stamped step controller.
+pub fn simulate(
+    network: &Network,
+    schedule: &BoundarySchedule,
+    config: &TransientConfig<'_>,
+    initial: &TransientState,
+    duration_s: f64,
+    stamp: ModelStamp,
+) -> Result<TransientSeries, SolveError> {
+    if !duration_s.is_finite() || duration_s <= 0.0 {
+        return Err(ill_posed(&stamp, "invalid series duration in s", vec![]));
+    }
+    for knot in schedule.knots() {
+        network
+            .validate_transient(&knot.conditions)
+            .map_err(|error| ill_posed(&stamp, &error, vec![error.object.clone()]))?;
+    }
+    let options = stamp.solver_options();
+    let controls = options.step_control;
+    let algebraic_momentum = network
+        .elements
+        .iter()
+        .filter_map(|element| {
+            let Element::Pipe { link, length_m, .. } = element else {
+                return None;
+            };
+            (config
+                .quasi_steady_below_m
+                .is_some_and(|limit| length_m.metres() <= limit)
+                && initial
+                    .pipes
+                    .get(&link.id)
+                    .is_some_and(|points| points.len() == 2))
+            .then_some(link.id.as_str())
+        })
+        .collect();
+    let mut study = ScheduledStepper {
+        stepper: TransientStepper::new(network, config),
+        schedule,
+        stamp: &stamp,
+        controls,
+        algebraic_momentum,
+    };
+    let mut samples: Vec<TimedSample> = Vec::new();
+    let mut rejected_steps = 0;
+    let mut time = 0.0;
+    let mut proposed = controls.max_seconds;
+    let mut last_seconds = None;
+    while time < duration_s {
+        let start = samples.last();
+        let previous = start.map_or(initial, |sample| &sample.values.state);
+        let mut restart = schedule.jumps_at(time);
+        let stop = schedule
+            .next_break(time)
+            .unwrap_or(duration_s)
+            .min(duration_s);
+        let remaining = stop - time;
+        if restart {
+            study.stepper.reset_factors();
+            proposed = last_seconds.map_or(proposed, |h| h / controls.max_step_ratio);
+        }
+        let mut seconds = fit_interval(remaining, proposed, controls);
+        loop {
+            let must_fit = controls
+                .min_seconds
+                .max(last_seconds.map_or(0.0, |h| h / controls.max_step_ratio));
+            if seconds < must_fit && must_fit - seconds > time.max(1.0) * f64::EPSILON * 8.0 {
+                return Err(ill_posed(
+                    &stamp,
+                    format!(
+                        "at {time:.9} s cannot fit a step above {must_fit:.9} s before {stop:.9} s while preserving the step-ratio bound"
+                    ),
+                    vec![],
+                ));
+            }
+            let end = if seconds >= remaining {
+                stop
+            } else {
+                time + seconds
+            };
+            if end <= time {
+                return Err(ill_posed(
+                    &stamp,
+                    "step cannot advance time in floating point",
+                    vec![],
+                ));
+            }
+            let method = if restart {
+                Integrator::ImplicitEuler
+            } else {
+                options.integrator
+            };
+            let trial = study.trial(time, end, previous, method, restart);
+            match trial {
+                Ok(Trial::Accepted(values, error)) => {
+                    let growth = error.map_or(1.0, |error| resize_factor(error, method, controls));
+                    proposed = (seconds * growth).min(controls.max_seconds);
+                    if !controls.adaptive && !restart {
+                        proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
+                    }
+                    samples.push(TimedSample {
+                        time_s: end,
+                        integrator: method,
+                        normalized_error: error,
+                        values: *values,
+                    });
+                    last_seconds = Some(seconds);
+                    time = end;
+                    break;
+                }
+                Ok(Trial::ModeChange) => {
+                    rejected_steps += 1;
+                    restart = true;
+                    study.stepper.reset_factors();
+                    seconds = fit_interval(
+                        remaining,
+                        (seconds / controls.max_step_ratio).max(must_fit),
+                        controls,
+                    );
+                }
+                Ok(Trial::Rejected(error)) => {
+                    rejected_steps += 1;
+                    let smaller = fit_interval(
+                        remaining,
+                        (seconds * resize_factor(error, method, controls)).max(must_fit),
+                        controls,
+                    );
+                    if smaller >= seconds {
+                        return Err(ill_posed(
+                            &stamp,
+                            format!(
+                                "at {time:.9} s normalized local error {error:.6} exceeds 1 at the smallest admissible step ({seconds:.9} s)"
+                            ),
+                            vec![],
+                        ));
+                    }
+                    seconds = smaller;
+                }
+                Err(error @ SolveError::NotConverged { .. }) if controls.adaptive && !restart => {
+                    let smaller = fit_interval(
+                        remaining,
+                        (seconds / controls.max_step_ratio).max(must_fit),
+                        controls,
+                    );
+                    if smaller >= seconds {
+                        return Err(error);
+                    }
+                    rejected_steps += 1;
+                    seconds = smaller;
+                    study.stepper.reset_factors();
+                }
+                Err(error) => return Err(error),
+            }
+        }
+    }
+    Ok(TransientSeries {
+        samples,
+        rejected_steps,
+        model_stamp: stamp,
+    })
+}
+
+fn fit_interval(remaining: f64, proposed: f64, controls: StepControl) -> f64 {
+    let candidate = proposed.clamp(controls.min_seconds, controls.max_seconds);
+    if remaining <= candidate {
+        return remaining;
+    }
+    // Make the remaining steps similar enough to reach the break without a short remainder.
+    let max_steps = (remaining / controls.min_seconds).floor().max(1.0);
+    let count = (remaining / candidate).ceil().min(max_steps);
+    if count <= 2.0 {
+        remaining / count
+    } else {
+        candidate.min(remaining / (1.0 + controls.max_step_ratio.recip()))
+    }
+}
+
+fn resize_factor(error: f64, method: Integrator, controls: StepControl) -> f64 {
+    let exponent = -1.0 / (order(method) + 1.0);
+    (0.9 * error.powf(exponent)).clamp(controls.max_step_ratio.recip(), controls.max_step_ratio)
+}
+
+fn order(method: Integrator) -> f64 {
+    match method {
+        Integrator::ImplicitEuler => 1.0,
+        Integrator::TrBdf2 => 2.0,
+    }
+}
+
+enum Trial {
+    Accepted(Box<TransientResult>, Option<f64>),
+    Rejected(f64),
+    ModeChange,
+}
+
+struct ScheduledStepper<'a, 'study> {
+    stepper: TransientStepper<'a, 'study>,
+    schedule: &'a BoundarySchedule,
+    stamp: &'a ModelStamp,
+    controls: StepControl,
+    algebraic_momentum: BTreeSet<&'a str>,
+}
+
+impl ScheduledStepper<'_, '_> {
+    fn trial(
+        &mut self,
+        time: f64,
+        end: f64,
+        previous: &TransientState,
+        method: Integrator,
+        restart: bool,
+    ) -> Result<Trial, SolveError> {
+        let full = self.advance(time, end, previous, method)?;
+        if !restart && previous.modes.is_some() && previous.modes != full.state.modes {
+            return Ok(Trial::ModeChange);
+        }
+        if restart || !self.controls.adaptive {
+            return Ok(Trial::Accepted(Box::new(full), None));
+        }
+        let middle = time + (end - time) / 2.0;
+        let first = self.advance(time, middle, previous, method)?;
+        let mut second = self.advance(middle, end, &first.state, method)?;
+        if first.state.modes != second.state.modes || full.state.modes != second.state.modes {
+            return Ok(Trial::ModeChange);
+        }
+        let error = error_estimate(
+            &full.state,
+            &second.state,
+            self.controls,
+            &self.algebraic_momentum,
+        ) / (2_f64.powf(order(method)) - 1.0);
+        if error > 1.0 {
+            return Ok(Trial::Rejected(error));
+        }
+        second.linepack_change_kg += first.linepack_change_kg;
+        second.net_boundary_mass_kg += first.net_boundary_mass_kg;
+        second.linepack_balance_error_kg += first.linepack_balance_error_kg;
+        second.linepack_relative_imbalance = second
+            .linepack_relative_imbalance
+            .max(first.linepack_relative_imbalance);
+        second.cell_balance.max_error_kg_s = second
+            .cell_balance
+            .max_error_kg_s
+            .max(first.cell_balance.max_error_kg_s);
+        second.cell_balance.max_relative_to_dynamic_terms = second
+            .cell_balance
+            .max_relative_to_dynamic_terms
+            .max(first.cell_balance.max_relative_to_dynamic_terms);
+        second.numeric_factorizations += first.numeric_factorizations + full.numeric_factorizations;
+        Ok(Trial::Accepted(Box::new(second), Some(error)))
+    }
+
+    fn advance(
+        &mut self,
+        time: f64,
+        end: f64,
+        previous: &TransientState,
+        method: Integrator,
+    ) -> Result<TransientResult, SolveError> {
+        let seconds = end - time;
+        let stamp = self.stamp.with_integrator(method);
+        let final_conditions = self
+            .schedule
+            .interval_end(end)
+            .map_err(|error| ill_posed(&stamp, error, vec![]))?;
+        let solution = match method {
+            Integrator::ImplicitEuler => {
+                self.stepper
+                    .euler(&final_conditions, previous, seconds, stamp)
+            }
+            Integrator::TrBdf2 => {
+                let intermediate = self
+                    .schedule
+                    .sample(time + TR_BDF2_GAMMA * seconds)
+                    .map_err(|error| ill_posed(&stamp, error, vec![]))?;
+                self.stepper
+                    .tr_bdf2(&intermediate, &final_conditions, previous, seconds, stamp)
+            }
+        }?;
+        Ok(solution.into_values())
+    }
+}
+
+fn error_estimate(
+    full: &TransientState,
+    halves: &TransientState,
+    control: StepControl,
+    algebraic_momentum: &BTreeSet<&str>,
+) -> f64 {
+    let scaled_error = |a: f64, b: f64, floor| {
+        (a - b).abs() / (floor + control.relative_tolerance * a.abs().max(b.abs()))
+    };
+    let mut max_error: f64 = 0.0;
+    for (id, points) in &full.pipes {
+        for (a, b) in points.windows(2).zip(halves.pipes[id].windows(2)) {
+            let density = |points: &[super::PipePointState]| {
+                0.5 * (points[0].density_kg_m3 + points[1].density_kg_m3)
+            };
+            let flow = |points: &[super::PipePointState]| {
+                0.5 * (points[0].mass_flow_kg_s + points[1].mass_flow_kg_s)
+            };
+            max_error = max_error.max(scaled_error(
+                density(a),
+                density(b),
+                control.absolute_density_kg_m3,
+            ));
+            if !algebraic_momentum.contains(id.as_str()) {
+                max_error =
+                    max_error.max(scaled_error(flow(a), flow(b), control.absolute_flow_kg_s));
+            }
+        }
+    }
+    max_error
+}

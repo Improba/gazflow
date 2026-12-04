@@ -26,7 +26,7 @@ pub(crate) enum ActiveDevice {
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "element", content = "mode", rename_all = "snake_case")]
 pub enum ActiveMode {
     CheckValve(CheckValveMode),

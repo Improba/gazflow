@@ -505,6 +505,7 @@ impl System<'_> {
             TransientState {
                 pressure_pa_abs: hydraulics.pressure_pa_abs.clone(),
                 element_inlet_flow_kg_s: hydraulics.mass_flow_kg_s.clone(),
+                modes: Some(crate::transient::ModeSnapshot::from_hydraulics(hydraulics)),
                 cumulative_boundary_mass_kg: 0.0,
                 cumulative_balance_error_kg: 0.0,
                 pipes,

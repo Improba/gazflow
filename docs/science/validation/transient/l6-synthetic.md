@@ -5,7 +5,7 @@ Le gaz idéal de référence a `Rₛ=500 J/(kg·K)`, `T=300 K` et une vitesse ac
 | Méthode | Erreur de pression, 8 pas | 16 pas | 32 pas |
 |---|---:|---:|---:|
 | Euler implicite | 24,916349 Pa | 13,051768 Pa | 6,674638 Pa |
-| TR-BDF2 | 0,209876 Pa | 0,049414 Pa | 0,009153 Pa |
+| TR-BDF2 | 0,209876 Pa | 0,049410 Pa | 0,009111 Pa |
 
 L'estimation temporelle utilise le même maillage de 160 mailles. Un deuxième calcul isole la troncature spatiale en imposant exactement la dérivée temporelle de l'onde manufacturée. Au passage sous le plancher inverse de Courant, le mode caractéristique de la boîte alterne de signe dans l'oracle local. Le solveur réseau refuse un pas de 0,2 s lorsque la borne est de 0,322748612 s. [Sentinelles réseau](../../../../back/crates/gazflow-core/tests/transient_network.rs)
 
@@ -36,3 +36,37 @@ sed -n 's/^Worst Euler density-difference witness //p' /tmp/onde-l6.log
 ```
 
 Dans un calcul décimal, convertir chaque nombre binaire avec `Decimal.from_float`. Multiplier la somme des deux différences de densité par `π D² L/(8 Δt)` puis ajouter le débit du port aval et retrancher le débit du port amont. Pour la formule avec pressions, calculer chaque différence de pression avant la division par `Rₛ T`.
+
+## Propagation, période et fermeture rapide
+
+Pour l'onde sans frottement à 100 mailles et 80 pas par période, la période
+mesurée entre deux passages descendants est de 10,33032146 s avec TR-BDF2 et
+de 10,34900177 s avec Euler, pour une valeur analytique de 10,32795559 s.
+Au bout d'une période analytique, le rapport entre amplitude numérique
+et perturbation initiale vaut 0,999988 avec TR-BDF2 et 0,781865 avec Euler.
+[Essai d'oscillation](../../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
+
+La fermeture instantanée du port aval d'une conduite sans frottement
+initialement à 2 kg/s impose une surpression de `c Δṁ / A`, soit
+1 541,011110 Pa. À la moitié du temps de parcours, le calcul avec reprise
+Euler puis TR-BDF2 donne 1 541,011110 Pa au port fermé. Au port amont,
+l'instant où le débit atteint le milieu des deux plateaux est de
+2,61106177 s pour une valeur analytique de 2,58198890 s. Le pas est de
+0,05379144 s et la maille mesure 8,33 m.
+[Essai de fermeture](../../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
+
+## Calendrier et inversion
+
+La rampe de retrait de 2 à 8 kg/s sur 20 s produit cinq essais rejetés.
+Les pas acceptés mesurent successivement 20, 6,0214, 6,2737, 8,5818 et
+19,1230 s. L'erreur différentielle normalisée reste au plus égale à un
+avec la tolérance relative de 0,005, les deux tolérances absolues de
+1e−6 dans leurs unités SI et le rapport maximal de pas de quatre.
+
+Sur une boucle à deux pressions imposées, un soutirage transformé en
+injection inverse le débit d'une conduite. Inverser le sens dans
+lequel cette conduite est stockée conserve les pressions à 1e−6 Pa
+près et inverse les débits de port à 1e−8 kg/s près, avec Euler et
+TR-BDF2. Le défaut absolu de masse reste inférieur à 1e−8 kg par
+pas et le défaut cumulé à 1e−7 kg.
+[Essais réseau](../../../../back/crates/gazflow-core/tests/transient_network.rs)

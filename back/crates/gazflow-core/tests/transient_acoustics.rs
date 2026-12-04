@@ -213,3 +213,167 @@ fn check_standing_wave_order(integrator: Integrator, required: f64) {
         assert!((pair[0] / pair[1]).log2() >= required, "{errors:?}");
     }
 }
+
+fn acoustic_fixture() -> (Network, SimulationConditions) {
+    serde_json::from_value(json!([{
+        "nodes":[{"id":"a","kind":"entry","elevation_m":0.0},
+                 {"id":"b","kind":"exit","elevation_m":0.0}],
+        "edges":[{"kind":"pipe","id":"line","from":"a","to":"b","length_m":LENGTH,
+                  "diameter_m":DIAMETER,"roughness_m":0.0}]
+    },{
+        "pressure_pa_abs":{"a":MEAN_PRESSURE},"mass_injection_kg_s":{"b":0.0}
+    }]))
+    .unwrap()
+}
+
+fn acoustic_stamp(method: Integrator) -> ModelStamp {
+    ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        SolverOptions {
+            integrator: method,
+            ..Default::default()
+        },
+        Fingerprint::from_bytes(b"acoustic fixture"),
+        Fingerprint::from_bytes(b"acoustic conditions"),
+        EosEvaluation::Direct,
+    )
+    .unwrap()
+}
+
+#[test]
+fn tr_bdf2_preserves_the_period_of_the_closed_end_and_euler_damps_it() {
+    let (n, c) = acoustic_fixture();
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let mut hydraulic = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    hydraulic.friction = Some(PipeFriction::Frictionless);
+    hydraulic.max_cell_length_m = Some(LENGTH / 100.0);
+    let config = TransientConfig::new(hydraulic);
+    let steady = solve(
+        &n,
+        &c,
+        &config.hydraulic,
+        None,
+        acoustic_stamp(Integrator::ImplicitEuler),
+    )
+    .unwrap();
+    let mut initial = initial_state(&n, &config, &steady).unwrap();
+    for (i, p) in initial
+        .pipes
+        .get_mut("line")
+        .unwrap()
+        .iter_mut()
+        .enumerate()
+    {
+        p.pressure_pa_abs = MEAN_PRESSURE + AMPLITUDE * (FRAC_PI_2 * i as f64 / 100.0).sin();
+        p.density_kg_m3 = p.pressure_pa_abs / CHI;
+    }
+    initial
+        .pressure_pa_abs
+        .insert("b".into(), MEAN_PRESSURE + AMPLITUDE);
+    let period = 4.0 * LENGTH / CHI.sqrt();
+    let resolution = 80;
+    let dt = period / resolution as f64;
+    let mut gain = Vec::new();
+    for method in [Integrator::ImplicitEuler, Integrator::TrBdf2] {
+        let mut state = initial.clone();
+        let mut prior = AMPLITUDE;
+        let mut crossings = Vec::new();
+        let mut stepper = gazflow_core::transient::TransientStepper::new(&n, &config);
+        for k in 1..=104 {
+            let step = match method {
+                Integrator::ImplicitEuler => stepper.euler(&c, &state, dt, acoustic_stamp(method)),
+                Integrator::TrBdf2 => stepper.tr_bdf2(&c, &c, &state, dt, acoustic_stamp(method)),
+            }
+            .unwrap();
+            let current = step.values().state.pressure_pa_abs["b"] - MEAN_PRESSURE;
+            if prior > 0.0 && current <= 0.0 {
+                crossings.push((k as f64 - 1.0 + prior / (prior - current)) * dt);
+            }
+            if k == resolution {
+                gain.push(current / AMPLITUDE);
+            }
+            state = step.values().state.clone();
+            prior = current;
+        }
+        let measured = crossings[1] - crossings[0];
+        eprintln!(
+            "{method:?}: period {measured:.8} s vs {period:.8} s analytic, gain {:.6}",
+            gain.last().unwrap()
+        );
+        assert!((measured / period - 1.0).abs() < 0.005);
+    }
+    assert!(gain[0] < 0.81 && gain[0] > 0.75);
+    assert!(gain[1] > 0.99 && gain[1] < 1.001);
+}
+
+#[test]
+fn rapid_closure_gives_the_joukowsky_jump_and_the_acoustic_arrival() {
+    use gazflow_core::{transient::TransientStepper, units::MassFlow};
+    let (n, mut closed) = acoustic_fixture();
+    let mut flowing = closed.clone();
+    let initial_flow = 2.0;
+    flowing.mass_injection_kg_s.insert(
+        "b".into(),
+        MassFlow::from_kg_per_second(-initial_flow).unwrap(),
+    );
+    closed
+        .mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(0.0).unwrap());
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let mut hydraulic = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    hydraulic.friction = Some(PipeFriction::Frictionless);
+    hydraulic.max_cell_length_m = Some(LENGTH / 120.0);
+    let config = TransientConfig::new(hydraulic);
+    let method = Integrator::TrBdf2;
+    let state = solve(
+        &n,
+        &flowing,
+        &config.hydraulic,
+        None,
+        acoustic_stamp(method),
+    )
+    .unwrap();
+    let mut previous = initial_state(&n, &config, &state).unwrap();
+    let sound = CHI.sqrt();
+    let arrival = LENGTH / sound;
+    let area = FRAC_PI_4 * DIAMETER.powi(2);
+    let exact_jump = sound * initial_flow / area;
+    let dt = arrival / 48.0;
+    let mut stepper = TransientStepper::new(&n, &config);
+    let mut observed = None;
+    let mut jump = 0.0;
+    for k in 1..=60 {
+        let advance = if k == 1 {
+            stepper.euler(
+                &closed,
+                &previous,
+                dt,
+                acoustic_stamp(Integrator::ImplicitEuler),
+            )
+        } else {
+            stepper.tr_bdf2(&closed, &closed, &previous, dt, acoustic_stamp(method))
+        }
+        .unwrap();
+        let next = &advance.values().state;
+        if k == 24 {
+            jump = next.pressure_pa_abs["b"] - MEAN_PRESSURE;
+        }
+        let a = previous.pipes["line"][0].mass_flow_kg_s;
+        let b = next.pipes["line"][0].mass_flow_kg_s;
+        if observed.is_none() && a > 0.0 && b <= 0.0 {
+            observed = Some((k as f64 - 1.0 + a / (a - b)) * dt);
+        }
+        previous = next.clone();
+    }
+    let observed = observed.unwrap();
+    eprintln!(
+        "Rapid closure: jump {jump:.6} Pa vs {exact_jump:.6} Pa, arrival {observed:.8} s vs {arrival:.8} s."
+    );
+    assert!((jump / exact_jump - 1.0).abs() < 0.01);
+    assert!((observed - arrival).abs() < 2.0 * dt);
+}

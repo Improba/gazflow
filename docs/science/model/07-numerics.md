@@ -290,5 +290,39 @@ dans `[1/1,25 ; 1,25]` et que la norme du résidu décroît au moins de moitié.
 Le contrôle applique ces rapports à la dernière factorisation réelle. Une
 recherche linéaire en échec déclenche une refactorisation. Les organes actifs
 utilisent les dérivées de leur branche courante. Chaque résultat rapporte le
-nombre d'appels à la factorisation numérique; le test de rampe en impose
+nombre d'appels à la factorisation numérique. Le test de rampe en impose
 moins de douze sur quarante pas. [Sentinelle de réemploi](../../../back/crates/gazflow-core/tests/transient_network.rs)
+
+## Calendrier et contrôle du pas
+
+Le calendrier donne les états aux ruptures et indique, pour chaque intervalle,
+si la consigne précédente est tenue ou si elle rejoint la suivante par une
+rampe. Une rampe peut interpoler les pressions et débits imposés, les
+consignes d'un régulateur, son ouverture effective ou une consigne de
+station de même type. Elle conserve les identifiants, le sens de by-pass
+et la configuration des stations. Pour une vanne à état discret, le
+calendrier applique l'ouverture ou la fermeture à la fin de la durée de
+manœuvre prescrite. Une rampe de coefficient effectif décrit la manœuvre
+continue d'une vanne équipée de cette loi.
+
+Le solveur termine à la date de chaque rupture avec la limite à gauche.
+Après un saut, il reprend avec un pas d'Euler implicite sans estimation
+d'erreur et réinitialise les facteurs. Le pas de reprise vise le pas
+précédent divisé par le rapport maximal autorisé. Un changement de mode
+détecté entre les états résolus d'un essai déclenche la même reprise sur un
+intervalle réduit. L'état sauvegardé indique les dernières équations des
+organes, ce qui permet cette comparaison dès la première reprise.
+
+Le contrôleur compare un pas entier à deux demi-pas, sur les masses
+volumiques moyennes et les débits moyens des mailles avec inertie. Le
+débit d'une maille à quantité de mouvement algébrique est exclu. Il
+divise l'écart par `2^ordre − 1` et le normalise par la somme de la
+tolérance absolue et de la tolérance relative multipliée par la plus
+grande des deux amplitudes. L'estimation est le maximum sur ces
+composantes. Si elle dépasse un, les solutions d'essai sont rejetées.
+Sinon, les deux demi-pas fournissent l'état retenu et leurs bilans
+s'additionnent. Les pas de calcul, y compris les demi-pas et les étapes
+implicites de TR-BDF2, doivent dépasser le plancher inverse de Courant.
+Le calcul signale un échec si le pas minimal, le rapport maximal ou une
+rupture datée empêchent de réduire le pas en restant admissible.
+[Sentinelles réseau](../../../back/crates/gazflow-core/tests/transient_network.rs)

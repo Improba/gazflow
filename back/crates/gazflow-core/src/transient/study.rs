@@ -7,7 +7,11 @@ use crate::{
         structure,
         system::{System, TimeTerm},
     },
-    elements::pipe::IsothermalGas,
+    elements::{
+        active::ActiveMode,
+        pipe::IsothermalGas,
+        station::law::{StationEquation, StationMode},
+    },
     network::{Element, Network, SimulationConditions},
     options::Integrator,
     result::{ConvergenceReport, ModelStamp, Solution, SolveError},
@@ -46,12 +50,34 @@ pub struct PipePointState {
     pub mass_flow_kg_s: f64,
 }
 
+/// The previously accepted active equations, when present in a restart file.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ModeSnapshot {
+    pub elements: BTreeMap<String, ActiveMode>,
+    pub stations: BTreeMap<String, (StationMode, StationEquation)>,
+}
+
+impl ModeSnapshot {
+    pub(crate) fn from_hydraulics(hydraulics: &SteadyResult) -> Self {
+        Self {
+            elements: hydraulics.element_modes.clone(),
+            stations: hydraulics
+                .compressor_stations
+                .iter()
+                .map(|(id, station)| (id.clone(), (station.mode, station.active_equation)))
+                .collect(),
+        }
+    }
+}
+
 /// Accepted isothermal state for the next physical step.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TransientState {
     pub pressure_pa_abs: BTreeMap<String, f64>,
     pub pipes: BTreeMap<String, Vec<PipePointState>>,
     pub element_inlet_flow_kg_s: BTreeMap<String, f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modes: Option<ModeSnapshot>,
     #[serde(default)]
     pub cumulative_boundary_mass_kg: f64,
     #[serde(default)]
@@ -79,7 +105,11 @@ pub struct TransientResult {
     pub numeric_factorizations: u32,
 }
 
-fn ill_posed(stamp: &ModelStamp, reason: impl ToString, objects: Vec<String>) -> SolveError {
+pub(super) fn ill_posed(
+    stamp: &ModelStamp,
+    reason: impl ToString,
+    objects: Vec<String>,
+) -> SolveError {
     SolveError::IllPosed {
         reason: reason.to_string(),
         objects,
@@ -170,6 +200,7 @@ pub fn initial_state(
         pressure_pa_abs: stationary.pressure_pa_abs.clone(),
         pipes,
         element_inlet_flow_kg_s: stationary.mass_flow_kg_s.clone(),
+        modes: Some(ModeSnapshot::from_hydraulics(stationary)),
         cumulative_boundary_mass_kg: 0.0,
         cumulative_balance_error_kg: 0.0,
     })

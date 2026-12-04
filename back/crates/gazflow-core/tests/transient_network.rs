@@ -224,3 +224,313 @@ fn slowly_changing_steps_reuse_the_numeric_factorization() {
         "{factor_count} factorizations for 40 nonstationary steps"
     );
 }
+
+#[test]
+fn scheduled_valve_event_lands_on_the_break_and_restarts_in_euler() {
+    use gazflow_core::transient::{BoundaryKnot, BoundarySchedule, Transition, simulate};
+    let (n, c) = fixture(true);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let stationary = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let previous = initial_state(&n, &config, &stationary).unwrap();
+    let mut closed = c.clone();
+    closed.closed_elements.insert("v".into());
+    let schedule = BoundarySchedule::new(vec![
+        BoundaryKnot {
+            time_s: 0.0,
+            conditions: c.clone(),
+            transition: Transition::Hold,
+        },
+        BoundaryKnot {
+            time_s: 15.0,
+            conditions: closed,
+            transition: Transition::Hold,
+        },
+    ])
+    .unwrap();
+    let solver = SolverOptions {
+        integrator: Integrator::TrBdf2,
+        step_control: gazflow_core::options::StepControl {
+            adaptive: false,
+            min_seconds: 1.0,
+            max_seconds: 20.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let provenance = ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        solver,
+        Fingerprint::from_bytes(b"fixture"),
+        Fingerprint::from_bytes(b"valve at 15"),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    let series = simulate(&n, &schedule, &config, &previous, 55.0, provenance).unwrap();
+    let junction = series
+        .samples
+        .iter()
+        .position(|sample| sample.time_s == 15.0)
+        .unwrap();
+    assert_eq!(series.samples[junction].integrator, Integrator::TrBdf2);
+    assert_eq!(
+        series.samples[junction + 1].integrator,
+        Integrator::ImplicitEuler
+    );
+    assert!(series.samples[junction + 1].normalized_error.is_none());
+    assert_eq!(series.samples.last().unwrap().time_s, 55.0);
+    assert!(
+        series
+            .samples
+            .last()
+            .unwrap()
+            .values
+            .state
+            .cumulative_balance_error_kg
+            .abs()
+            < 1e-8
+    );
+}
+
+#[test]
+fn adaptive_demand_ramp_rejects_a_large_step_and_keeps_differential_error_bounded() {
+    use gazflow_core::transient::{BoundaryKnot, BoundarySchedule, Transition, simulate};
+    let (n, c) = fixture(false);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let stationary = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let previous = initial_state(&n, &config, &stationary).unwrap();
+    let mut end = c.clone();
+    end.mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(-8.0).unwrap());
+    let schedule = BoundarySchedule::new(vec![
+        BoundaryKnot {
+            time_s: 0.0,
+            conditions: c.clone(),
+            transition: Transition::Hold,
+        },
+        BoundaryKnot {
+            time_s: 20.0,
+            conditions: end,
+            transition: Transition::Linear,
+        },
+    ])
+    .unwrap();
+    let mid = schedule.sample(10.0).unwrap();
+    assert_eq!(mid.mass_injection_kg_s["b"].kg_per_second(), -5.0);
+    let provenance = ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        SolverOptions {
+            step_control: gazflow_core::options::StepControl {
+                adaptive: true,
+                min_seconds: 0.7,
+                max_seconds: 20.0,
+                relative_tolerance: 0.005,
+                max_step_ratio: 4.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        Fingerprint::from_bytes(b"fixture"),
+        Fingerprint::from_bytes(b"demand ramp"),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    let series = simulate(&n, &schedule, &config, &previous, 60.0, provenance).unwrap();
+    assert!(series.rejected_steps > 0);
+    let steps: Vec<_> = std::iter::once(0.0)
+        .chain(series.samples.iter().map(|sample| sample.time_s))
+        .collect::<Vec<_>>()
+        .windows(2)
+        .map(|pair| pair[1] - pair[0])
+        .collect();
+    eprintln!(
+        "Ramp: {} rejected trials, accepted steps in s {steps:?}",
+        series.rejected_steps
+    );
+    assert!(
+        steps
+            .windows(2)
+            .all(|pair| (0.25..=4.0).contains(&(pair[1] / pair[0])))
+    );
+    assert!(steps.windows(2).any(|pair| pair[1] < pair[0]));
+    assert!(steps.windows(2).any(|pair| pair[1] > pair[0]));
+    assert!(series.samples.iter().any(|sample| sample.time_s == 20.0));
+    assert!(
+        series
+            .samples
+            .iter()
+            .all(|sample| sample.normalized_error.is_some_and(|error| error <= 1.0))
+    );
+    let last = series.samples.last().unwrap();
+    assert_eq!(last.time_s, 60.0);
+    assert!((last.values.state.pipes["p"].last().unwrap().mass_flow_kg_s - 8.0).abs() < 1e-10);
+}
+
+#[test]
+fn reversed_pipe_storage_preserves_a_loop_run_through_zero_flow() {
+    fn network(reverse: bool) -> Network {
+        let (from, to) = if reverse { ("c", "a") } else { ("a", "c") };
+        serde_json::from_value(json!({
+            "nodes":[{"id":"a","kind":"entry","elevation_m":0.0},
+                     {"id":"b","kind":"entry","elevation_m":12.0},
+                     {"id":"c","kind":"interior","elevation_m":16.0}],
+            "edges":[
+                {"kind":"pipe","id":"p","from":"a","to":"b","length_m":1_000.0,"diameter_m":0.8,"roughness_m":0.0},
+                {"kind":"pipe","id":"bc","from":"b","to":"c","length_m":1_250.0,"diameter_m":0.8,"roughness_m":0.0},
+                {"kind":"pipe","id":"ac","from":from,"to":to,"length_m":1_250.0,"diameter_m":0.8,"roughness_m":0.0}
+            ]
+        })).unwrap()
+    }
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let c: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"a":3e6,"b":2.997e6}, "mass_injection_kg_s":{"c":-3.0}
+    }))
+    .unwrap();
+    for method in [Integrator::ImplicitEuler, Integrator::TrBdf2] {
+        let n = [network(false), network(true)];
+        let tags = n.each_ref().map(|n| integrator_stamp(n, &c, method));
+        let mut old = [0, 1].map(|i| {
+            let steady = solve(&n[i], &c, &config.hydraulic, None, tags[i].clone()).unwrap();
+            initial_state(&n[i], &config, &steady).unwrap()
+        });
+        let initial_flow = old[0].pipes["ac"][0].mass_flow_kg_s;
+        let mut reversed = false;
+        for i in 1..=64 {
+            let mut forcing = c.clone();
+            forcing.mass_injection_kg_s.insert(
+                "c".into(),
+                MassFlow::from_kg_per_second(-3.0 + 0.4 * i as f64).unwrap(),
+            );
+            let next = [0, 1].map(|j| {
+                let step = match method {
+                    Integrator::ImplicitEuler => {
+                        step_euler(&n[j], &forcing, &config, &old[j], 20.0, tags[j].clone())
+                    }
+                    Integrator::TrBdf2 => step_tr_bdf2(
+                        &n[j],
+                        &forcing,
+                        &forcing,
+                        &config,
+                        &old[j],
+                        20.0,
+                        tags[j].clone(),
+                    ),
+                }
+                .unwrap();
+                assert!(step.values().linepack_balance_error_kg.abs() < 1e-8);
+                step.values().state.clone()
+            });
+            for node in ["a", "b", "c"] {
+                assert!(
+                    (next[0].pressure_pa_abs[node] - next[1].pressure_pa_abs[node]).abs() < 1e-6
+                );
+            }
+            for (p, q) in next[0].pipes["ac"]
+                .iter()
+                .zip(next[1].pipes["ac"].iter().rev())
+            {
+                assert!(p.density_kg_m3.is_finite() && p.mass_flow_kg_s.is_finite());
+                assert!((p.mass_flow_kg_s + q.mass_flow_kg_s).abs() < 1e-8);
+            }
+            reversed |= next[0].pipes["ac"][0].mass_flow_kg_s * initial_flow < 0.0;
+            old = next;
+        }
+        assert!(
+            reversed,
+            "{method:?}: initial {initial_flow}, final {:?}",
+            old[0].pipes["ac"][0]
+        );
+        assert!(
+            old.iter()
+                .all(|state| state.cumulative_balance_error_kg.abs() < 1e-7)
+        );
+    }
+}
+
+#[test]
+fn an_automatic_check_valve_mode_change_restarts_even_on_the_first_step() {
+    use gazflow_core::{
+        elements::{active::ActiveMode, check_valve::CheckValveMode},
+        transient::{BoundaryKnot, BoundarySchedule, Transition, simulate},
+    };
+    let n: Network = serde_json::from_value(json!({
+        "nodes":[{"id":"a","kind":"entry","elevation_m":0.0},
+                 {"id":"b","kind":"exit","elevation_m":0.0},
+                 {"id":"aux","kind":"entry","elevation_m":0.0}],
+        "edges":[pipe(),{"kind":"check_valve","id":"check","from":"aux","to":"b"}]
+    }))
+    .unwrap();
+    let c: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"a":3e6,"aux":2_999_850.0},
+        "mass_injection_kg_s":{"b":-2.0}
+    }))
+    .unwrap();
+    let fixture = c.clone();
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = config(&eos, &mixture);
+    let stationary = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    assert_eq!(
+        stationary.values().element_modes["check"],
+        ActiveMode::CheckValve(CheckValveMode::Blocked)
+    );
+    let state = initial_state(&n, &config, &stationary).unwrap();
+    let initial = serde_json::from_value(serde_json::to_value(state).unwrap()).unwrap();
+    let mut end = c;
+    end.mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(-28.0).unwrap());
+    let schedule = BoundarySchedule::new(vec![
+        BoundaryKnot {
+            time_s: 0.0,
+            conditions: fixture,
+            transition: Transition::Hold,
+        },
+        BoundaryKnot {
+            time_s: 20.0,
+            conditions: end,
+            transition: Transition::Linear,
+        },
+    ])
+    .unwrap();
+    let stamp = ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        SolverOptions {
+            integrator: Integrator::TrBdf2,
+            step_control: gazflow_core::options::StepControl {
+                adaptive: false,
+                min_seconds: 2.0,
+                max_seconds: 20.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        Fingerprint::from_bytes(b"fixture"),
+        Fingerprint::from_bytes(b"ramp"),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    let series = simulate(&n, &schedule, &config, &initial, 20.0, stamp).unwrap();
+    let first = &series.samples[0];
+    assert!(series.rejected_steps > 0);
+    assert_eq!(first.integrator, Integrator::ImplicitEuler);
+    assert_eq!(first.time_s, 10.0);
+    assert_eq!(
+        first.values.hydraulics.element_modes["check"],
+        ActiveMode::CheckValve(CheckValveMode::Passing)
+    );
+    assert!(first.normalized_error.is_none());
+}

@@ -1,0 +1,269 @@
+//! Piecewise physical boundary conditions for a transient study.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+use crate::{
+    network::{
+        RegulationControl, SimulationConditions, StationControl, StationSetpoint,
+        regulation::ServiceControl,
+    },
+    units::{MassFlow, Pressure},
+};
+
+/// Interpolation of the interval ending at a knot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Transition {
+    /// Hold the preceding command until this knot, then apply the new one.
+    Hold,
+    /// Ramp continuously from the preceding knot to this one.
+    Linear,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BoundaryKnot {
+    pub time_s: f64,
+    pub conditions: SimulationConditions,
+    pub transition: Transition,
+}
+
+#[derive(Clone, Debug, Error)]
+#[error("{0}")]
+pub struct ScheduleError(String);
+
+#[derive(Clone, Debug, Serialize)]
+pub struct BoundarySchedule {
+    knots: Vec<BoundaryKnot>,
+}
+
+impl BoundarySchedule {
+    pub fn new(knots: Vec<BoundaryKnot>) -> Result<Self, ScheduleError> {
+        if knots.first().is_none_or(|first| first.time_s != 0.0) {
+            return Err(ScheduleError("boundary schedule must start at 0 s".into()));
+        }
+        for pair in knots.windows(2) {
+            let [from, to] = [&pair[0], &pair[1]];
+            if !to.time_s.is_finite() || to.time_s <= from.time_s {
+                return Err(ScheduleError(
+                    "boundary times must increase strictly".into(),
+                ));
+            }
+            if to.transition == Transition::Linear {
+                blend(&from.conditions, &to.conditions, 0.5).map_err(|error| {
+                    ScheduleError(format!("linear segment ending at {} s: {error}", to.time_s))
+                })?;
+            }
+        }
+        Ok(Self { knots })
+    }
+
+    /// The right-continuous schedule, including extrapolation of the final held value.
+    pub fn sample(&self, time_s: f64) -> Result<SimulationConditions, ScheduleError> {
+        self.sample_side(time_s, false)
+    }
+
+    pub(crate) fn interval_end(&self, time_s: f64) -> Result<SimulationConditions, ScheduleError> {
+        self.sample_side(time_s, true)
+    }
+
+    fn sample_side(
+        &self,
+        time_s: f64,
+        left_limit: bool,
+    ) -> Result<SimulationConditions, ScheduleError> {
+        if !time_s.is_finite() || time_s < 0.0 {
+            return Err(ScheduleError("invalid boundary sampling time".into()));
+        }
+        let next = self
+            .knots
+            .partition_point(|knot| knot.time_s < time_s || (!left_limit && knot.time_s == time_s));
+        if next == 0 {
+            return Ok(self.knots[0].conditions.clone());
+        }
+        let from = &self.knots[next - 1];
+        match self.knots.get(next) {
+            Some(to) if to.transition == Transition::Linear && from.time_s < time_s => {
+                if time_s == to.time_s {
+                    return Ok(to.conditions.clone());
+                }
+                let fraction = (time_s - from.time_s) / (to.time_s - from.time_s);
+                blend(&from.conditions, &to.conditions, fraction)
+            }
+            _ => Ok(from.conditions.clone()),
+        }
+    }
+
+    pub(crate) fn next_break(&self, time_s: f64) -> Option<f64> {
+        let next = self.knots.partition_point(|knot| knot.time_s <= time_s);
+        self.knots.get(next).map(|knot| knot.time_s)
+    }
+
+    pub(crate) fn jumps_at(&self, time_s: f64) -> bool {
+        let next = self.knots.partition_point(|knot| knot.time_s < time_s);
+        next > 0
+            && self.knots.get(next).is_some_and(|knot| {
+                knot.time_s == time_s
+                    && knot.transition == Transition::Hold
+                    && knot.conditions != self.knots[next - 1].conditions
+            })
+    }
+
+    pub(crate) fn knots(&self) -> &[BoundaryKnot] {
+        &self.knots
+    }
+}
+
+fn blend(
+    a: &SimulationConditions,
+    b: &SimulationConditions,
+    w: f64,
+) -> Result<SimulationConditions, ScheduleError> {
+    if a.closed_elements != b.closed_elements || a.bypass_directions != b.bypass_directions {
+        return Err(ScheduleError(
+            "topology and bypass direction changes require a hold interval".into(),
+        ));
+    }
+    let pressure = |a: Pressure, b: Pressure| {
+        Pressure::from_pascals(lerp(a.pascals(), b.pascals(), w))
+            .map_err(|error| ScheduleError(error.to_string()))
+    };
+    let mass = |a: MassFlow, b: MassFlow| {
+        MassFlow::from_kg_per_second(lerp(a.kg_per_second(), b.kg_per_second(), w))
+            .map_err(|error| ScheduleError(error.to_string()))
+    };
+    Ok(SimulationConditions {
+        pressure_pa_abs: map(&a.pressure_pa_abs, &b.pressure_pa_abs, |a, b| {
+            pressure(*a, *b)
+        })?,
+        mass_injection_kg_s: map(&a.mass_injection_kg_s, &b.mass_injection_kg_s, |a, b| {
+            mass(*a, *b)
+        })?,
+        regulation: map(&a.regulation, &b.regulation, |a, b| {
+            Ok(match (*a, *b) {
+                (RegulationControl::InService(a), RegulationControl::InService(b)) => {
+                    RegulationControl::InService(ServiceControl {
+                        pressure_setpoint_pa_abs: optional(
+                            a.pressure_setpoint_pa_abs,
+                            b.pressure_setpoint_pa_abs,
+                            pressure,
+                        )?,
+                        flow_setpoint_kg_s: optional(
+                            a.flow_setpoint_kg_s,
+                            b.flow_setpoint_kg_s,
+                            mass,
+                        )?,
+                        max_flow_kg_s: optional(a.max_flow_kg_s, b.max_flow_kg_s, mass)?,
+                        droop_pa_per_kg_s: lerp(a.droop_pa_per_kg_s, b.droop_pa_per_kg_s, w),
+                    })
+                }
+                (
+                    RegulationControl::EffectiveCv { cv: a },
+                    RegulationControl::EffectiveCv { cv: b },
+                ) => RegulationControl::EffectiveCv { cv: lerp(a, b, w) },
+                _ if a == b => *a,
+                _ => return Err(incompatible()),
+            })
+        })?,
+        stations: map(&a.stations, &b.stations, |a, b| {
+            if a == b {
+                return Ok(a.clone());
+            }
+            let (StationControl::InService(a), StationControl::InService(b)) = (a, b) else {
+                return Err(incompatible());
+            };
+            let mut intermediate = a.clone();
+            intermediate.setpoint = b.setpoint.clone();
+            if intermediate != *b {
+                return Err(ScheduleError(
+                    "station configuration or auxiliary setting changes require a hold interval"
+                        .into(),
+                ));
+            }
+            intermediate.setpoint = match (&a.setpoint, &b.setpoint) {
+                (
+                    StationSetpoint::OutletPressurePaAbs { value: a },
+                    StationSetpoint::OutletPressurePaAbs { value: b },
+                ) => StationSetpoint::OutletPressurePaAbs {
+                    value: pressure(*a, *b)?,
+                },
+                (
+                    StationSetpoint::InletPressurePaAbs { value: a },
+                    StationSetpoint::InletPressurePaAbs { value: b },
+                ) => StationSetpoint::InletPressurePaAbs {
+                    value: pressure(*a, *b)?,
+                },
+                (
+                    StationSetpoint::InletMassFlowKgS { value: a },
+                    StationSetpoint::InletMassFlowKgS { value: b },
+                ) => StationSetpoint::InletMassFlowKgS {
+                    value: mass(*a, *b)?,
+                },
+                (
+                    StationSetpoint::PressureRatio { value: a },
+                    StationSetpoint::PressureRatio { value: b },
+                ) => StationSetpoint::PressureRatio {
+                    value: lerp(*a, *b, w),
+                },
+                (
+                    StationSetpoint::SpeedPerS {
+                        machine_id,
+                        value: a,
+                    },
+                    StationSetpoint::SpeedPerS {
+                        machine_id: other,
+                        value: b,
+                    },
+                ) if machine_id == other => StationSetpoint::SpeedPerS {
+                    machine_id: machine_id.clone(),
+                    value: lerp(*a, *b, w),
+                },
+                _ => return Err(incompatible()),
+            };
+            Ok(StationControl::InService(intermediate))
+        })?,
+        closed_elements: a.closed_elements.clone(),
+        bypass_directions: a.bypass_directions.clone(),
+    })
+}
+
+fn lerp(a: f64, b: f64, w: f64) -> f64 {
+    (1.0 - w) * a + w * b
+}
+
+fn incompatible() -> ScheduleError {
+    ScheduleError("boundary identities and command types must agree along a ramp".into())
+}
+
+fn map<T>(
+    a: &BTreeMap<String, T>,
+    b: &BTreeMap<String, T>,
+    value: impl Fn(&T, &T) -> Result<T, ScheduleError>,
+) -> Result<BTreeMap<String, T>, ScheduleError> {
+    if a.len() != b.len() {
+        return Err(incompatible());
+    }
+    a.iter()
+        .map(|(key, a)| {
+            let b = b.get(key).ok_or_else(incompatible)?;
+            value(a, b)
+                .map(|v| (key.clone(), v))
+                .map_err(|error| ScheduleError(format!("{key}: {error}")))
+        })
+        .collect()
+}
+
+fn optional<T>(
+    a: Option<T>,
+    b: Option<T>,
+    value: impl Fn(T, T) -> Result<T, ScheduleError>,
+) -> Result<Option<T>, ScheduleError> {
+    match (a, b) {
+        (Some(a), Some(b)) => value(a, b).map(Some),
+        (None, None) => Ok(None),
+        _ => Err(incompatible()),
+    }
+}
