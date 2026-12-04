@@ -211,6 +211,7 @@ pub struct TablePoint {
 /// An immutable gas table for one or more compositions.
 #[derive(Debug)]
 pub struct GasTable {
+    source_eos: Option<super::eos::EosSpecification>,
     spec: TableSpec,
     #[cfg(test)]
     simplex: Vec<BernsteinTerm>,
@@ -269,12 +270,18 @@ impl GasTable {
             coefficients
         };
         Ok(Self {
+            source_eos: eos.specification(),
             spec: spec.clone(),
             #[cfg(test)]
             simplex,
             coefficients,
             mixture,
         })
+    }
+
+    /// EOS and parameters sampled during construction.
+    pub fn source_eos(&self) -> Option<super::eos::EosSpecification> {
+        self.source_eos
     }
 
     /// The immutable table specification, including its axes and source recipes.

@@ -71,6 +71,19 @@ impl<'a> SteadyConfig<'a> {
                 "this solve supports isothermal homogeneous gas without the convective term",
             );
         }
+        let identity = self
+            .eos
+            .specification()
+            .ok_or("EOS specification required for a stamped solve")?;
+        if identity.model() != options.eos {
+            return Err("supplied EOS differs from the model stamp");
+        }
+        if self
+            .table
+            .is_some_and(|(table, _)| table.source_eos() != Some(identity))
+        {
+            return Err("tabulated EOS or parameters differ from direct reference EOS");
+        }
         let actual = self
             .table
             .map_or(EosEvaluation::Direct, |(table, _)| table.evaluation());
@@ -123,6 +136,7 @@ pub struct PipeCellResult {
 /// Selected isothermal closure and refinement settings that supplement the model stamp.
 #[derive(Clone, Debug, Serialize)]
 pub struct SteadyClosure {
+    pub eos: crate::gas::eos::EosSpecification,
     pub temperature_k: Temperature,
     pub composition: Composition,
     pub friction: PipeFriction,

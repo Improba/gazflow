@@ -13,6 +13,10 @@ use crate::units::{Pressure, Temperature};
 pub struct Gerg2008;
 
 impl Eos for Gerg2008 {
+    fn specification(&self) -> Option<super::EosSpecification> {
+        Some(super::EosSpecification::Gerg2008)
+    }
+
     fn evaluate(
         &self,
         pressure: Pressure,
