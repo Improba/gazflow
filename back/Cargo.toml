@@ -16,3 +16,9 @@ license-file = "../LICENSE"
 lto = true
 codegen-units = 1
 opt-level = 3
+
+# The fast validation suite exercises full GERG table construction under its time budget.
+[profile.validation]
+inherits = "test"
+opt-level = 2
+debug = false
