@@ -29,3 +29,7 @@ harness = false
 [[bench]]
 name = "simplex_local"
 harness = false
+
+[[bench]]
+name = "thermal_local"
+harness = false

@@ -778,7 +778,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | L0 | validé en CI, prêt à relire | [#4](https://github.com/Improba/gazflow/pull/4) | 2026-12-04 | Sentinelles de convergence et TRR154 reproduites avant correction. [CI verte sur 18dab6a](https://github.com/Improba/gazflow/actions/runs/47318024133). |
 | L1 | en vérification | [#5](https://github.com/Improba/gazflow/pull/5) | 2026-12-04 | Workspace, contrats du noyau, AD locale et LU creuse. |
 | LV | à faire | | | |
-| L2 | en vérification | [#6](https://github.com/Improba/gazflow/pull/6) | 2026-12-04 | Références GERG, ISO et viscosité vérifiées. Cible D14 pour Z et ses dérivées atteinte en pression seule, en bicubique et sur les trois configurations locales isothermes mesurées. Le simplexe de Bernstein mesuré reste hors cible. |
+| L2 | en vérification | [#6](https://github.com/Improba/gazflow/pull/6) | 2026-12-04 | Références GERG, ISO et viscosité vérifiées. Cible D14 pour Z et ses dérivées atteinte en pression seule, en bicubique et sur les trois configurations locales isothermes mesurées. En thermique multisource, les splines locales sont calibrées et accélèrent les appels mesurés. D14 reste non confirmé en binaire et hors cible en ternaire. |
 | L3 | à faire | | | |
 | L4 | à faire | | | |
 | L5 | à faire | | | |
