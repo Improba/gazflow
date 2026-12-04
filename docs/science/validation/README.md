@@ -48,6 +48,7 @@ Le profil rapide Rust a pris 0,74 s, lancement du conteneur compris, sur le post
 | [v1_series](cases/v1_series/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
 | [v1_zero_branch](cases/v1_zero_branch/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
 | [v2_coolprop_heos](cases/v2_coolprop_heos/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | n/d | En attente | observation GazFlow attendue |
+| [v2_isenthalpic_throttle](cases/v2_isenthalpic_throttle/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | n/d | En attente | observation GazFlow attendue |
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 1.899e-10 | Réussi | 3/3 conformes |
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | GazFlow | GasModels.jl WPGasModel / Ipopt | voir le cas | n/d | En attente | observation GazFlow attendue |
 | [v4_morgen_cha09_period](cases/v4_morgen_cha09_period/README.md) | V4 | GazFlow | morgen ode_end / imex1 | voir le cas | n/d | En attente | observation GazFlow attendue |

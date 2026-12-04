@@ -35,6 +35,13 @@ def evaluate(point, default_fractions):
     # The HEOS mixture transport calculation is not part of this cross-check.
     if len(pairs) == 1:
         result["dynamic_viscosity_pa_s"] = state.viscosity()
+    if "outlet_pressure_pa_abs" in point:
+        # Keep the inlet enthalpy in the same HEOS reference state throughout the flash.
+        inlet_enthalpy = state.hmass()
+        state.update(cp.HmassP_INPUTS, inlet_enthalpy, point["outlet_pressure_pa_abs"])
+        result["isenthalpic_outlet_temperature_k"] = state.T()
+        result["isenthalpic_temperature_change_k"] = state.T() - point["temperature_k"]
+        result["flash_energy_residual_j_kg"] = state.hmass() - inlet_enthalpy
     return result
 
 
