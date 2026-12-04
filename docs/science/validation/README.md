@@ -60,6 +60,10 @@ Les [références transitoires](transient/README.md) précisent quelles pression
 
 Le profil rapide Rust a pris 0,74 s, lancement du conteneur compris, sur le poste local après compilation le 4 décembre 2026. La CI mesure de nouveau sa durée avec un plafond de 60 s.
 
+Pour les quatre cas V4 GasLib, la matrice indique les itérations réellement
+effectuées par le solveur sans état initial fourni. La CI exige au plus
+15 itérations à froid et vérifie aussi les tolérances de pression et de débit.
+
 <!-- validation-matrix:start -->
 | Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |
 |---|---|---|---|---|---|---|---|
@@ -78,10 +82,10 @@ Le profil rapide Rust a pris 0,74 s, lancement du conteneur compris, sur le post
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 1.899e-10 | Réussi | 3/3 conformes |
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | GazFlow | GasModels.jl WPGasModel / Ipopt | voir le cas | 0.000e0 | Réussi | 3/3 conformes |
 | [v4_morgen_cha09_period](cases/v4_morgen_cha09_period/README.md) | V4 | GazFlow | morgen ode_end / imex1 | voir le cas | n/d | En attente | observation GazFlow attendue |
-| [v4_pandapipes_gaslib11](cases/v4_pandapipes_gaslib11/README.md) | V4 | GazFlow | pandapipes | voir le cas | 6.265e-8 | Réussi | 20/20 conformes |
-| [v4_pandapipes_gaslib135](cases/v4_pandapipes_gaslib135/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.158e-5 | Réussi | 276/276 conformes |
-| [v4_pandapipes_gaslib24](cases/v4_pandapipes_gaslib24/README.md) | V4 | GazFlow | pandapipes | voir le cas | 9.810e-6 | Réussi | 45/45 conformes |
-| [v4_pandapipes_gaslib40](cases/v4_pandapipes_gaslib40/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.884e-6 | Réussi | 79/79 conformes |
+| [v4_pandapipes_gaslib11](cases/v4_pandapipes_gaslib11/README.md) | V4 | GazFlow | pandapipes | voir le cas | 6.265e-8 | Réussi | 20/20 conformes, Newton à froid 3/15 |
+| [v4_pandapipes_gaslib135](cases/v4_pandapipes_gaslib135/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.158e-5 | Réussi | 276/276 conformes, Newton à froid 8/15 |
+| [v4_pandapipes_gaslib24](cases/v4_pandapipes_gaslib24/README.md) | V4 | GazFlow | pandapipes | voir le cas | 9.810e-6 | Réussi | 45/45 conformes, Newton à froid 4/15 |
+| [v4_pandapipes_gaslib40](cases/v4_pandapipes_gaslib40/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.884e-6 | Réussi | 79/79 conformes, Newton à froid 5/15 |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 0.000e0 | Réussi | 5/5 conformes |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.334e-10 | Réussi | 5/5 conformes |
 | [viscosity-owuna](cases/viscosity-owuna/README.md) | V2 | GazFlow | Owuna et al., capillary viscometer | voir le cas | 7.074e-1 | Réussi | 15/15 conformes |

@@ -33,7 +33,7 @@ struct Input {
     closure: Closure,
 }
 
-pub(super) fn evaluate(case: &Case) -> Result<Value, String> {
+pub(super) fn evaluate(case: &Case) -> Result<(Value, u32), String> {
     let input: Input = serde_json::from_value(case.input.clone()).map_err(|e| e.to_string())?;
     if input.closure.convective_momentum || input.closure.gravity_m_s2.is_some_and(|g| g != 9.80665)
     {
@@ -101,5 +101,8 @@ pub(super) fn evaluate(case: &Case) -> Result<Value, String> {
     for (id, q) in &values.mass_flow_kg_s {
         edges.insert(id.clone(), json!({"mass_flow_kg_s":q}));
     }
-    Ok(json!({"nodes":nodes,"edges":edges}))
+    Ok((
+        json!({"nodes":nodes,"edges":edges}),
+        answer.report().iterations,
+    ))
 }

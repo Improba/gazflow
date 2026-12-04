@@ -81,6 +81,7 @@ enum Cause {
     InvalidInput,
     InvalidOutput,
     ToleranceExceeded,
+    IterationBudgetExceeded,
 }
 
 #[derive(Debug, Serialize)]
@@ -103,6 +104,8 @@ pub struct Row {
     status: Status,
     cause: Cause,
     detail: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cold_newton_iterations: Option<u32>,
     fields: Vec<Field>,
 }
 
@@ -129,6 +132,7 @@ fn report(
         status,
         cause,
         detail,
+        cold_newton_iterations: None,
         fields: Vec::new(),
     }
 }
@@ -332,6 +336,34 @@ fn compare_values(
     row
 }
 
+const L4_COLD_V4_CASES: [&str; 4] = [
+    "v4_pandapipes_gaslib11",
+    "v4_pandapipes_gaslib24",
+    "v4_pandapipes_gaslib40",
+    "v4_pandapipes_gaslib135",
+];
+const MAX_COLD_ITERATIONS: u32 = 15;
+
+fn compare_cold_hydraulics(
+    case: &Case,
+    reference: &Output,
+    values: &Value,
+    iterations: u32,
+) -> Row {
+    let mut row = compare_values(case, "GazFlow", reference, "gazflow-core", values);
+    if case.level == Level::V4 && L4_COLD_V4_CASES.contains(&case.id.as_str()) {
+        row.cold_newton_iterations = Some(iterations);
+        row.detail.push_str(&format!(
+            ", Newton à froid {iterations}/{MAX_COLD_ITERATIONS}"
+        ));
+        if iterations > MAX_COLD_ITERATIONS && row.status == Status::Pass {
+            row.status = Status::Fail;
+            row.cause = Cause::IterationBudgetExceeded;
+        }
+    }
+    row
+}
+
 fn run_case(dir: &Path, observations: Option<&Path>) -> Vec<Row> {
     let id = dir.file_name().unwrap_or_default().to_string_lossy();
     let (case, digest) = match checked_case(&dir.join("case.json"), &id) {
@@ -345,6 +377,7 @@ fn run_case(dir: &Path, observations: Option<&Path>) -> Vec<Row> {
                 status: Status::Fail,
                 cause: Cause::InvalidInput,
                 detail,
+                cold_newton_iterations: None,
                 fields: Vec::new(),
             }];
         }
@@ -428,7 +461,9 @@ fn run_case(dir: &Path, observations: Option<&Path>) -> Vec<Row> {
                     .is_some()) =>
         {
             match hydraulics::evaluate(&case) {
-                Ok(values) => compare_values(&case, "GazFlow", &reference, "gazflow-core", &values),
+                Ok((values, iterations)) => {
+                    compare_cold_hydraulics(&case, &reference, &values, iterations)
+                }
                 Err(message) => report(
                     &case,
                     "GazFlow",
@@ -563,6 +598,48 @@ mod tests {
             "provenance":{"tool":tool,"version":"1","generated_on":"2026-12-04","command":"test","input_sha256":"test"},
             "results":{"nodes":{"a":{"pressure_pa_abs":p}},"edges":{"ab":{"mass_flow_kg_s":flow}}}
         })).unwrap()
+    }
+
+    #[test]
+    fn cold_iteration_budget_is_a_separate_v4_gate() {
+        let mut case = example_case();
+        case.level = Level::V4;
+        let reference = example_result("pandapipes", 5e6, 0.0);
+        let observations = example_result("solver", 5e6, 0.0).results;
+        for id in L4_COLD_V4_CASES {
+            case.id = id.into();
+            let at_limit = compare_cold_hydraulics(&case, &reference, &observations, 15);
+            assert_eq!(at_limit.cold_newton_iterations, Some(15));
+            assert!(!at_limit.fails_gate(false));
+
+            let over_limit = compare_cold_hydraulics(&case, &reference, &observations, 16);
+            assert_eq!(over_limit.cold_newton_iterations, Some(16));
+            assert_eq!(over_limit.cause, Cause::IterationBudgetExceeded);
+            assert!(over_limit.fails_gate(true));
+            assert!(over_limit.fields.iter().all(|field| field.passed));
+        }
+
+        case.id = "v4_pandapipes_three_nodes".into();
+        let other = compare_cold_hydraulics(&case, &reference, &observations, 16);
+        assert!(other.cold_newton_iterations.is_none());
+        assert!(!other.fails_gate(false));
+    }
+
+    #[test]
+    fn four_gaslib_v4_cases_run_cold_within_the_iteration_budget() {
+        let cases =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/science/validation/cases");
+        for id in L4_COLD_V4_CASES {
+            let rows = run_case(&cases.join(id), None);
+            let row = rows.iter().find(|row| row.target == "GazFlow").unwrap();
+            assert_eq!(row.status, Status::Pass, "{id}: {}", row.detail);
+            assert!(
+                row.cold_newton_iterations
+                    .is_some_and(|count| count <= MAX_COLD_ITERATIONS),
+                "{id}: {}",
+                row.detail
+            );
+        }
     }
 
     #[test]
