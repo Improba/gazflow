@@ -25,7 +25,7 @@ def plotted_paths(page):
     return drawings, profiles
 
 
-def pressure_series(drawings, profile):
+def calibrated_series(drawings, profile, *, plot_bottom, upper_value, lower_value, time_uncertainty_s=1):
     bounds = profile["rect"]
     grid = sorted(
         rect.y0
@@ -34,10 +34,13 @@ def pressure_series(drawings, profile):
         and (rect := path["rect"]).height == 0
         and math.isclose(rect.x0, bounds.x0, abs_tol=0.01)
         and math.isclose(rect.x1, bounds.x1, abs_tol=0.01)
-        and rect.y0 < 240
+        and rect.y0 <= plot_bottom
     )
-    if len(grid) != 7:
-        raise ValueError("expected seven pressure grid lines from 50 to 47 bar")
+    if len(grid) != 7 or any(
+        not math.isclose(y, grid[0] + index * (grid[-1] - grid[0]) / 6, abs_tol=0.01)
+        for index, y in enumerate(grid)
+    ):
+        raise ValueError("expected seven equally spaced ordinate grid lines")
     segments = profile["items"]
     if (
         len(segments) != 48
@@ -49,9 +52,10 @@ def pressure_series(drawings, profile):
     points = [segments[0][1], *(segment[-1] for segment in segments)]
     for index, point in enumerate(points):
         seconds = 86400 * (point.x - bounds.x0) / bounds.width
-        if not math.isclose(seconds, index * 1800, abs_tol=1):
-            raise ValueError("plotted time differs from the half-hour grid by more than one second")
-        values.append(50 - 3 * (point.y - grid[0]) / (grid[-1] - grid[0]))
+        if not math.isclose(seconds, index * 1800, abs_tol=time_uncertainty_s):
+            raise ValueError(f"plotted time exceeds {time_uncertainty_s} s from the half-hour grid")
+        value = upper_value - (upper_value - lower_value) * (point.y - grid[0]) / (grid[-1] - grid[0])
+        values.append(value)
     return values
 
 
@@ -63,7 +67,11 @@ def main():
         drawings, profiles = plotted_paths(document[13])
     output = csv.writer(sys.stdout, lineterminator="\n")
     output.writerow(("time_s", "node_2_pressure_bar", "node_3_pressure_bar"))
-    for index, (node_2, node_3) in enumerate(zip(*(pressure_series(drawings, profile) for profile in profiles))):
+    readings = [
+        calibrated_series(drawings, profile, plot_bottom=240, upper_value=50, lower_value=47)
+        for profile in profiles
+    ]
+    for index, (node_2, node_3) in enumerate(zip(*readings)):
         output.writerow((index * 1800, f"{node_2:.2f}", f"{node_3:.2f}"))
 
 

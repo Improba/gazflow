@@ -1,0 +1,74 @@
+{
+  "id": "v4_osiadacz_triangle",
+  "level": "V4",
+  "kind": "transient",
+  "status": "partial_reference",
+  "input": {
+    "network": {
+      "nodes": [
+        {"id": "1", "kind": "entry", "elevation_m": 0},
+        {"id": "2", "kind": "exit", "elevation_m": 0},
+        {"id": "3", "kind": "exit", "elevation_m": 0}
+      ],
+      "edges": [
+        {"id": "pipe_1", "from": "1", "to": "3", "kind": "pipe", "length_m": 80000, "diameter_m": 0.6, "roughness_m": 0.000012},
+        {"id": "pipe_2", "from": "1", "to": "2", "kind": "pipe", "length_m": 90000, "diameter_m": 0.6, "roughness_m": 0.000012},
+        {"id": "pipe_3", "from": "2", "to": "3", "kind": "pipe", "length_m": 100000, "diameter_m": 0.6, "roughness_m": 0.000012}
+      ]
+    },
+    "gas": {
+      "eos": "papay",
+      "temperature_k": 278,
+      "dynamic_viscosity_pa_s": 0.00001,
+      "relative_density": 0.6,
+      "specific_gas_constant_j_kg_k": null,
+      "critical_pressure_pa_abs": null,
+      "critical_temperature_k": null,
+      "normal_state": {
+        "pressure_pa_abs": 101325,
+        "temperature_k": 273.15,
+        "mass_density_kg_m3": null
+      }
+    },
+    "closure": {
+      "equations": "Pambour 2016 STE, equations (11), (13) and (14)",
+      "friction_law": null,
+      "published_friction_options": ["Colebrook-White (6)", "Hofer approximation (8)"],
+      "pipe_efficiency": null,
+      "isothermal": true,
+      "convective_momentum": false,
+      "local_momentum_inertia": false
+    },
+    "initial_condition": "steady_state_at_initial_boundary_conditions",
+    "boundary_conditions": {
+      "pressure_pa_abs": {"1": 5000000},
+      "standard_volume_withdrawal_m3_s": {
+        "interpolation": "linear",
+        "knots": [
+          {"time_s": 0, "by_node": {"2": 20, "3": 40}},
+          {"time_s": 14400, "by_node": {"2": 30, "3": 50}},
+          {"time_s": 43200, "by_node": {"2": 10, "3": 30}},
+          {"time_s": 72000, "by_node": {"2": 30, "3": 50}},
+          {"time_s": 86400, "by_node": {"2": 20, "3": 40}}
+        ]
+      }
+    },
+    "transient": {
+      "dt_s": 180,
+      "duration_s": 86400,
+      "segments_per_pipe": 1,
+      "published_residual_tolerance": 0.0001
+    }
+  },
+  "reference_series": [
+    {
+      "file": "figure-6-osiadacz.csv",
+      "attribution": "Osiadacz (1987), as plotted by Pambour et al. (2016), figure 6",
+      "quantity": "nodal_pressure",
+      "reading_uncertainty_bar": 0.01,
+      "attributed_segments_per_pipe": 10,
+      "attributed_darcy_factor": 0.012
+    },
+    {"file": "figures-7-8-pambour-simone.csv", "attribution": "Pambour et al. (2016) and SIMONE, figures 7a and 8a", "quantity": "mean_pipe_and_inlet_standard_volume_flow", "reading_uncertainty_sm3_s": 0.3}
+  ]
+}
