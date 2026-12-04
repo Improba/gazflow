@@ -1,0 +1,57 @@
+{
+  "schema": "validation-case/v1",
+  "id": "v2_isenthalpic_throttle",
+  "level": "V2",
+  "kind": "gas_properties",
+  "input": {
+    "gas": {
+      "eos": "coolprop_heos"
+    },
+    "points": [
+      {
+        "id": "methane_drop",
+        "temperature_k": 300,
+        "pressure_pa_abs": 6000000.0,
+        "outlet_pressure_pa_abs": 3000000.0,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      },
+      {
+        "id": "hydrogen_drop",
+        "temperature_k": 300,
+        "pressure_pa_abs": 6000000.0,
+        "outlet_pressure_pa_abs": 3000000.0,
+        "mole_fractions": {
+          "H2": 1.0
+        }
+      },
+      {
+        "id": "methane_no_drop",
+        "temperature_k": 300,
+        "pressure_pa_abs": 6000000.0,
+        "outlet_pressure_pa_abs": 6000000.0,
+        "mole_fractions": {
+          "CH4": 1.0
+        }
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "path": "/points/methane_drop/isenthalpic_temperature_change_k",
+      "absolute_tolerance": 0.1,
+      "relative_tolerance": 0
+    },
+    {
+      "path": "/points/hydrogen_drop/isenthalpic_temperature_change_k",
+      "absolute_tolerance": 0.1,
+      "relative_tolerance": 0
+    },
+    {
+      "path": "/points/methane_no_drop/isenthalpic_temperature_change_k",
+      "absolute_tolerance": 1e-08,
+      "relative_tolerance": 0
+    }
+  ]
+}

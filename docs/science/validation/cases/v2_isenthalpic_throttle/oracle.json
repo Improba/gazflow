@@ -1,0 +1,54 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "v2_isenthalpic_throttle",
+  "provenance": {
+    "tool": "CoolProp HEOS",
+    "version": "7.1.0",
+    "generated_on": "2026-12-04",
+    "command": "back/oracles/run.sh coolprop v2_isenthalpic_throttle --generated-on 2026-12-04",
+    "input_sha256": "a3b21b5a212463c2a08f6522c87cdd8782f65cb1384135b71947d4e9d2b0badf"
+  },
+  "results": {
+    "points": {
+      "methane_drop": {
+        "compressibility": 0.904964096740204,
+        "density_kg_m3": 42.64245065124248,
+        "cp_j_kg_k": 2651.800211704668,
+        "cv_j_kg_k": 1771.4245983530432,
+        "joule_thomson_k_pa": 3.831203858985377e-06,
+        "speed_of_sound_m_s": 438.7204678759902,
+        "isentrope_exponent": 1.3679388935342167,
+        "dynamic_viscosity_pa_s": 1.2441302151331338e-05,
+        "isenthalpic_outlet_temperature_k": 287.477023846952,
+        "isenthalpic_temperature_change_k": -12.522976153047978,
+        "flash_energy_residual_j_kg": -2.3283064365386963e-10
+      },
+      "hydrogen_drop": {
+        "compressibility": 1.0355447331345866,
+        "density_kg_m3": 4.682643902204886,
+        "cp_j_kg_k": 14462.325925271007,
+        "cv_j_kg_k": 10234.655683911218,
+        "joule_thomson_k_pa": -3.334683674523025e-07,
+        "speed_of_sound_m_s": 1369.6632346278354,
+        "isentrope_exponent": 1.4640890036273728,
+        "dynamic_viscosity_pa_s": 8.994757678852355e-06,
+        "isenthalpic_outlet_temperature_k": 300.9778125319734,
+        "isenthalpic_temperature_change_k": 0.9778125319734272,
+        "flash_energy_residual_j_kg": 0.0
+      },
+      "methane_no_drop": {
+        "compressibility": 0.904964096740204,
+        "density_kg_m3": 42.64245065124248,
+        "cp_j_kg_k": 2651.800211704668,
+        "cv_j_kg_k": 1771.4245983530432,
+        "joule_thomson_k_pa": 3.831203858985377e-06,
+        "speed_of_sound_m_s": 438.7204678759902,
+        "isentrope_exponent": 1.3679388935342167,
+        "dynamic_viscosity_pa_s": 1.2441302151331338e-05,
+        "isenthalpic_outlet_temperature_k": 299.99999999990774,
+        "isenthalpic_temperature_change_k": -9.225686881109141e-11,
+        "flash_energy_residual_j_kg": 4.656612873077393e-10
+      }
+    }
+  }
+}
