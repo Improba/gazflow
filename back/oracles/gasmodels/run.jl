@@ -1,6 +1,8 @@
 using Dates, SHA, JSON, GasModels, Ipopt
 GasModels.logger_config!("error")
 
+include("stationary_gaslib.jl")
+
 # MatGas SI columns and the WP pipe equation follow the pinned upstream tag.
 # https://github.com/lanl-ansi/GasModels.jl/blob/v0.13.4/test/data/matgas/case-6-gf.m
 function table(io, name, rows)
@@ -70,6 +72,7 @@ end
 
 function solve_case(case)
     input=case["input"]
+    haskey(input, "gaslib") && return solve_stationary_gaslib(input)
     mktempdir() do directory
         filename=joinpath(directory,"case.m")
         open(io->convert(io,input), filename,"w")
@@ -85,13 +88,19 @@ function solve_case(case)
     end
 end
 
-length(ARGS)==3 && ARGS[2]=="--generated-on" || error("usage: run.jl CASE --generated-on YYYY-MM-DD")
-raw = read(ARGS[1]); case = JSON.parse(String(copy(raw))); day=string(Date(ARGS[3]))
-case["schema"]=="validation-case/v1" && case["kind"]=="feasibility" || error("expected a neutral feasibility case")
-results=redirect_stdout(stderr) do
-    solve_case(case)
+function main(args)
+    length(args)==3 && args[2]=="--generated-on" || error("usage: run.jl CASE --generated-on YYYY-MM-DD")
+    raw = read(args[1]); case = JSON.parse(String(copy(raw))); day=string(Date(args[3]))
+    case["schema"]=="validation-case/v1" && case["kind"]=="feasibility" || error("expected a neutral feasibility case")
+    results=redirect_stdout(stderr) do
+        solve_case(case)
+    end
+    id=case["id"]
+    provenance=Dict("tool"=>"GasModels.jl WPGasModel / Ipopt","version"=>"$(pkgversion(GasModels)) / $(pkgversion(Ipopt))",
+        "generated_on"=>day,"command"=>"back/oracles/run.sh gasmodels $id --generated-on $day","input_sha256"=>bytes2hex(sha256(raw)))
+    println(JSON.json(Dict("schema"=>"validation-output/v1","case_id"=>id,"provenance"=>provenance,"results"=>results),2))
 end
-id=case["id"]
-provenance=Dict("tool"=>"GasModels.jl WPGasModel / Ipopt","version"=>"$(pkgversion(GasModels)) / $(pkgversion(Ipopt))",
-    "generated_on"=>day,"command"=>"back/oracles/run.sh gasmodels $id --generated-on $day","input_sha256"=>bytes2hex(sha256(raw)))
-println(JSON.json(Dict("schema"=>"validation-output/v1","case_id"=>id,"provenance"=>provenance,"results"=>results),2))
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    main(ARGS)
+end

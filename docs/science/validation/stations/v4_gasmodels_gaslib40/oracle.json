@@ -1,0 +1,272 @@
+{
+  "provenance": {
+    "command": "back/oracles/run.sh gasmodels v4_gasmodels_gaslib40 --generated-on 2026-12-04",
+    "generated_on": "2026-12-04",
+    "input_sha256": "bc2cbd705b6010829d4c535c2b843fc516d184c719ee9761851b23db4a3bf1dd",
+    "version": "0.13.4 / 1.10.0",
+    "tool": "GasModels.jl WPGasModel / Ipopt"
+  },
+  "case_id": "v4_gasmodels_gaslib40",
+  "results": {
+    "nodes": {
+      "innode_6": {
+        "pressure_pa_abs": 7.675298907754171e6
+      },
+      "sink_5": {
+        "pressure_pa_abs": 6.221200612326138e6
+      },
+      "source_1": {
+        "pressure_pa_abs": 8.101324999999999e6
+      },
+      "sink_6": {
+        "pressure_pa_abs": 5.717566560727845e6
+      },
+      "sink_21": {
+        "pressure_pa_abs": 2.7235175921500856e6
+      },
+      "sink_12": {
+        "pressure_pa_abs": 2.5595395949693234e6
+      },
+      "sink_2": {
+        "pressure_pa_abs": 7.699774758378008e6
+      },
+      "source_2": {
+        "pressure_pa_abs": 8.101324999999999e6
+      },
+      "sink_26": {
+        "pressure_pa_abs": 6.556664777767868e6
+      },
+      "innode_5": {
+        "pressure_pa_abs": 8.098084946992657e6
+      },
+      "sink_16": {
+        "pressure_pa_abs": 7.849057818249755e6
+      },
+      "sink_23": {
+        "pressure_pa_abs": 8.050052109088863e6
+      },
+      "sink_13": {
+        "pressure_pa_abs": 7.682448315374393e6
+      },
+      "sink_18": {
+        "pressure_pa_abs": 5.8339094340517195e6
+      },
+      "source_3": {
+        "pressure_pa_abs": 8.101324999999999e6
+      },
+      "innode_2": {
+        "pressure_pa_abs": 7.990017452793656e6
+      },
+      "sink_3": {
+        "pressure_pa_abs": 8.051574868446336e6
+      },
+      "sink_17": {
+        "pressure_pa_abs": 6.392627876867653e6
+      },
+      "sink_22": {
+        "pressure_pa_abs": 5.690496704764065e6
+      },
+      "sink_10": {
+        "pressure_pa_abs": 7.861612266927445e6
+      },
+      "innode_3": {
+        "pressure_pa_abs": 7.984929792676574e6
+      },
+      "sink_11": {
+        "pressure_pa_abs": 7.8587394092035685e6
+      },
+      "sink_20": {
+        "pressure_pa_abs": 6.49716453389992e6
+      },
+      "sink_27": {
+        "pressure_pa_abs": 8.058893330448537e6
+      },
+      "innode_7": {
+        "pressure_pa_abs": 8.101324999999999e6
+      },
+      "innode_1": {
+        "pressure_pa_abs": 7.8587394092035685e6
+      },
+      "sink_7": {
+        "pressure_pa_abs": 5.710569239624512e6
+      },
+      "sink_28": {
+        "pressure_pa_abs": 7.750758758902475e6
+      },
+      "innode_8": {
+        "pressure_pa_abs": 8.051574868446336e6
+      },
+      "sink_15": {
+        "pressure_pa_abs": 7.696087874626413e6
+      },
+      "innode_4": {
+        "pressure_pa_abs": 8.101324999999999e6
+      },
+      "sink_19": {
+        "pressure_pa_abs": 7.990017452793656e6
+      },
+      "sink_29": {
+        "pressure_pa_abs": 7.753593697720504e6
+      },
+      "sink_8": {
+        "pressure_pa_abs": 6.410323476305508e6
+      },
+      "sink_1": {
+        "pressure_pa_abs": 5.676566324479207e6
+      },
+      "sink_14": {
+        "pressure_pa_abs": 7.686672485362073e6
+      },
+      "sink_24": {
+        "pressure_pa_abs": 2.7432431591000278e6
+      },
+      "sink_9": {
+        "pressure_pa_abs": 6.06173785329949e6
+      },
+      "sink_25": {
+        "pressure_pa_abs": 7.675298907754171e6
+      },
+      "sink_4": {
+        "pressure_pa_abs": 6.452810760680786e6
+      }
+    },
+    "edges": {
+      "pipe_25": {
+        "mass_flow_kg_s": 87.7206880506059
+      },
+      "pipe_13": {
+        "mass_flow_kg_s": 25.298123883164177
+      },
+      "pipe_5": {
+        "mass_flow_kg_s": -79.48691563794324
+      },
+      "pipe_2": {
+        "mass_flow_kg_s": 16.354166666666668
+      },
+      "pipe_18": {
+        "mass_flow_kg_s": 16.354166666666668
+      },
+      "pipe_27": {
+        "mass_flow_kg_s": -57.72169906072595
+      },
+      "compressorStation_6": {
+        "mass_flow_kg_s": 129.8146095084767
+      },
+      "pipe_30": {
+        "mass_flow_kg_s": 43.705942459520756
+      },
+      "pipe_34": {
+        "mass_flow_kg_s": 91.56334484497047
+      },
+      "pipe_7": {
+        "mass_flow_kg_s": 107.06895721649752
+      },
+      "pipe_37": {
+        "mass_flow_kg_s": 32.708333333333336
+      },
+      "pipe_8": {
+        "mass_flow_kg_s": 90.71479054983085
+      },
+      "pipe_28": {
+        "mass_flow_kg_s": 16.354166666666668
+      },
+      "pipe_3": {
+        "mass_flow_kg_s": -46.7785823046099
+      },
+      "pipe_16": {
+        "mass_flow_kg_s": 16.354166666666668
+      },
+      "pipe_24": {
+        "mass_flow_kg_s": -42.038104893198096
+      },
+      "pipe_39": {
+        "mass_flow_kg_s": -63.50305347495014
+      },
+      "compressorStation_4": {
+        "mass_flow_kg_s": 161.25774897127656
+      },
+      "pipe_33": {
+        "mass_flow_kg_s": 63.50305347495014
+      },
+      "compressorStation_3": {
+        "mass_flow_kg_s": 65.04636216299309
+      },
+      "pipe_12": {
+        "mass_flow_kg_s": -129.8146095084767
+      },
+      "pipe_36": {
+        "mass_flow_kg_s": 75.2091781783038
+      },
+      "pipe_29": {
+        "mass_flow_kg_s": 60.06010912618742
+      },
+      "compressorStation_1": {
+        "mass_flow_kg_s": 46.7785823046099
+      },
+      "pipe_14": {
+        "mass_flow_kg_s": 32.708333333333336
+      },
+      "pipe_31": {
+        "mass_flow_kg_s": -150.4901415202467
+      },
+      "pipe_20": {
+        "mass_flow_kg_s": -56.472709450169155
+      },
+      "compressorStation_2": {
+        "mass_flow_kg_s": 16.354166666666668
+      },
+      "pipe_6": {
+        "mass_flow_kg_s": 157.5918119493941
+      },
+      "compressorStation_5": {
+        "mass_flow_kg_s": 150.4901415202467
+      },
+      "pipe_4": {
+        "mass_flow_kg_s": -63.13274897127656
+      },
+      "pipe_1": {
+        "mass_flow_kg_s": 162.52294284181005
+      },
+      "pipe_17": {
+        "mass_flow_kg_s": 32.708333333333336
+      },
+      "pipe_26": {
+        "mass_flow_kg_s": -85.07347485358004
+      },
+      "pipe_32": {
+        "mass_flow_kg_s": 69.6944041263061
+      },
+      "pipe_19": {
+        "mass_flow_kg_s": -40.11854278350249
+      },
+      "pipe_21": {
+        "mass_flow_kg_s": -47.142937890304395
+      },
+      "pipe_35": {
+        "mass_flow_kg_s": -91.56334484497047
+      },
+      "pipe_10": {
+        "mass_flow_kg_s": -29.328416490741137
+      },
+      "pipe_15": {
+        "mass_flow_kg_s": 49.0625
+      },
+      "pipe_22": {
+        "mass_flow_kg_s": -25.68393822653143
+      },
+      "pipe_11": {
+        "mass_flow_kg_s": 74.36062388316418
+      },
+      "pipe_38": {
+        "mass_flow_kg_s": -65.04636216299309
+      },
+      "pipe_23": {
+        "mass_flow_kg_s": 16.354166666666668
+      },
+      "pipe_9": {
+        "mass_flow_kg_s": 34.16868806622992
+      }
+    }
+  },
+  "schema": "validation-output/v1"
+}
