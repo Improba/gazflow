@@ -113,6 +113,8 @@ pub struct TransientResult {
     pub cell_balance: CellBalance,
     pub numeric_factorizations: u32,
     pub inverse_cfl: Option<InverseCourantFloor>,
+    /// An implicit stage selected active equations distinct from a neighboring accepted state.
+    pub active_mode_changed: bool,
 }
 
 pub(super) fn ill_posed(
@@ -256,9 +258,8 @@ pub fn initial_state(
             .chain(std::iter::once(to))
             .map(|pressure| {
                 let rho = gas
-                    .density(pressure)
-                    .map_err(|error| ill_posed(stamp, error, vec![link.id.clone()]))?
-                    .0;
+                    .density_only(pressure)
+                    .map_err(|error| ill_posed(stamp, error, vec![link.id.clone()]))?;
                 Ok(PipePointState {
                     pressure_pa_abs: pressure,
                     density_kg_m3: rho,
@@ -316,7 +317,8 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         )?;
         let stage = self.solve_stage(conditions, previous, seconds, StageScheme::Euler, &stamp)?;
         let net_boundary_mass = seconds * stage.boundary_flow;
-        finish(stage, previous, net_boundary_mass, stamp)
+        let mode_changed = modes_changed(previous, &stage.state);
+        finish(stage, previous, net_boundary_mass, mode_changed, stamp)
     }
 
     /// Advances one TR-BDF2 step. The intermediate conditions are at `t + γ Δt`.
@@ -382,7 +384,9 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             .balances
             .max_relative_to_dynamic_terms
             .max(intermediate.balances.max_relative_to_dynamic_terms);
-        finish(last, previous, net_boundary_mass, stamp)
+        let mode_changed = modes_changed(previous, &intermediate.state)
+            || modes_changed(&intermediate.state, &last.state);
+        finish(last, previous, net_boundary_mass, mode_changed, stamp)
     }
 }
 
@@ -571,10 +575,15 @@ impl TransientStepper<'_, '_> {
     }
 }
 
+fn modes_changed(before: &TransientState, after: &TransientState) -> bool {
+    before.modes.is_some() && before.modes != after.modes
+}
+
 fn finish(
     stage: AcceptedStage,
     previous: &TransientState,
     net_boundary_mass_kg: f64,
+    active_mode_changed: bool,
     stamp: ModelStamp,
 ) -> Result<Solution<TransientResult>, SolveError> {
     let mut state = stage.state;
@@ -609,6 +618,7 @@ fn finish(
         cell_balance: stage.balances,
         numeric_factorizations: stage.numeric_factorizations,
         inverse_cfl: stage.inverse_cfl,
+        active_mode_changed,
     };
     Solution::checked(values, stamp, stage.report)
 }

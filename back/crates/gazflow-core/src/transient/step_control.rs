@@ -215,13 +215,13 @@ pub fn simulate(
                     )
                     .unwrap_or(seconds);
                     if smaller >= seconds {
-                        return Err(error);
+                        return Err(interval_error(error, time, end));
                     }
                     rejected_steps += 1;
                     attempt_seconds = smaller;
                     study.reset_factors();
                 }
-                Err(error) => return Err(error),
+                Err(error) => return Err(interval_error(error, time, end)),
             }
         }
     }
@@ -231,6 +231,14 @@ pub fn simulate(
         rejected_steps,
         model_stamp: stamp,
     })
+}
+
+fn interval_error(mut error: SolveError, start: f64, end: f64) -> SolveError {
+    let reason = match &mut error {
+        SolveError::NotConverged { reason, .. } | SolveError::IllPosed { reason, .. } => reason,
+    };
+    *reason = format!("time interval [{start:.9}, {end:.9}] s: {reason}");
+    error
 }
 
 fn fit_interval(
@@ -305,7 +313,7 @@ impl ScheduledStepper<'_, '_> {
             previous,
             method,
         )?;
-        if !restart && previous.modes.is_some() && previous.modes != full.state.modes {
+        if !restart && full.active_mode_changed {
             return Ok(Trial::ModeChange);
         }
         if restart || !self.controls.adaptive {
@@ -328,7 +336,10 @@ impl ScheduledStepper<'_, '_> {
             &first.state,
             method,
         )?;
-        if first.state.modes != second.state.modes || full.state.modes != second.state.modes {
+        if first.active_mode_changed
+            || second.active_mode_changed
+            || full.state.modes != second.state.modes
+        {
             return Ok(Trial::ModeChange);
         }
         let error = error_estimate(

@@ -725,3 +725,53 @@ fn the_adaptive_full_and_half_steps_keep_their_own_numeric_factors() {
         "{factors} factorizations"
     );
 }
+
+#[test]
+fn parallel_box_evaluation_keeps_the_assembled_transient_bit_reproducible() {
+    use gazflow_core::steady::AssemblyMode;
+    let (n, c) = fixture(false);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let mut config = config(&eos, &mixture);
+    config.hydraulic.max_cell_length_m = Some(25.0);
+    let steady = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let initial = initial_state(&n, &config, &steady).unwrap();
+    let mut forcing = c.clone();
+    forcing
+        .mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(-7.0).unwrap());
+    let provenance = integrator_stamp(&n, &forcing, Integrator::TrBdf2);
+    let run = |config: &TransientConfig<'_>| {
+        step_tr_bdf2(
+            &n,
+            &forcing,
+            &forcing,
+            config,
+            &initial,
+            20.0,
+            provenance.clone(),
+        )
+        .unwrap()
+    };
+    let sequential = run(&config);
+    config.hydraulic.assembly = AssemblyMode::Parallel;
+    for threads in [1, 3] {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap();
+        let parallel = pool.install(|| run(&config));
+        assert_eq!(sequential.report(), parallel.report());
+        let seq = sequential.values();
+        let par = parallel.values();
+        for (a, b) in seq.state.pipes["p"].iter().zip(&par.state.pipes["p"]) {
+            assert_eq!(a.pressure_pa_abs.to_bits(), b.pressure_pa_abs.to_bits());
+            assert_eq!(a.density_kg_m3.to_bits(), b.density_kg_m3.to_bits());
+            assert_eq!(a.mass_flow_kg_s.to_bits(), b.mass_flow_kg_s.to_bits());
+        }
+        assert_eq!(
+            seq.linepack_balance_error_kg.to_bits(),
+            par.linepack_balance_error_kg.to_bits()
+        );
+    }
+}

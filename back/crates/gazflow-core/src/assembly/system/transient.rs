@@ -138,15 +138,14 @@ impl BoxCell {
         });
     }
 
-    pub fn assemble(
+    pub fn evaluate(
         &self,
         system: &System<'_>,
         cell: &Cell,
         state: &[f64],
         forcing: PipeForcing,
-        evaluation: &mut Evaluation,
         derivatives: bool,
-    ) -> Result<(), String> {
+    ) -> Result<BoxEvaluation, String> {
         let Law::Pipe(pipe) = &cell.law else {
             unreachable!("box must belong to a pipe");
         };
@@ -163,53 +162,75 @@ impl BoxCell {
                 cell.local_index + 1
             )
         };
-        // Build derivatives of the normalized rows in the local four-column stencil.
-        if derivatives {
-            let seed = input.map(Dual::<4>::from_f64);
-            let dual: [Dual<4>; 4] = std::array::from_fn(|i| seed[i] + Dual::variable(0.0, i));
-            let ports = scaled_ports(dual, system.pressure_ref, system.flow_ref);
+        let p2 = system.pressure_ref.powi(2);
+        let q = system.flow_ref;
+        let (residual, gradient, continuity_scale, dynamic_scale) = if derivatives {
+            let dual: [Dual<4>; 4] = std::array::from_fn(|i| Dual::variable(input[i], i));
+            let ports = scaled_ports(dual, system.pressure_ref, q);
             let result =
                 box_with_forcing(pipe, ports, forcing, &system.gas, self.model).map_err(compute)?;
-            evaluation.throughflow[self.rows[1]] = result.continuity_scale_kg_s / system.flow_ref;
-            evaluation.dynamic_throughflow[self.rows[1]] =
-                result.dynamic_scale_kg_s / system.flow_ref;
             let normalized = [
-                result.momentum_pa_squared / Dual::from_f64(system.pressure_ref.powi(2)),
-                result.continuity_kg_s / Dual::from_f64(system.flow_ref),
+                result.momentum_pa_squared / Dual::from_f64(p2),
+                result.continuity_kg_s / Dual::from_f64(q),
             ];
-            for ((row, slots), residual) in self.rows.into_iter().zip(self.slots).zip(normalized) {
-                evaluation.residual[row] = residual.value();
-                for (location, coefficient) in slots.into_iter().zip(residual.gradient()) {
-                    if !coefficient.is_finite() {
-                        return Err(format!("nonfinite derivative of {}", system.labels[row]));
-                    }
-                    if let Some(location) = location {
-                        evaluation.jacobian[location] += coefficient;
-                    }
+            let gradient = normalized.map(|x| *x.gradient());
+            for (row, entries) in self.rows.into_iter().zip(gradient) {
+                if entries
+                    .into_iter()
+                    .any(|coefficient| !coefficient.is_finite())
+                {
+                    return Err(format!("nonfinite derivative of {}", system.labels[row]));
                 }
             }
+            (
+                normalized.map(Real::value),
+                gradient,
+                result.continuity_scale_kg_s / q,
+                result.dynamic_scale_kg_s / q,
+            )
         } else {
             let result = box_with_forcing(
                 pipe,
-                scaled_ports(input, system.pressure_ref, system.flow_ref),
+                scaled_ports(input, system.pressure_ref, q),
                 forcing,
                 &system.gas,
                 self.model,
             )
             .map_err(compute)?;
-            evaluation.residual[self.rows[0]] =
-                result.momentum_pa_squared / system.pressure_ref.powi(2);
-            evaluation.residual[self.rows[1]] = result.continuity_kg_s / system.flow_ref;
-            evaluation.throughflow[self.rows[1]] = result.continuity_scale_kg_s / system.flow_ref;
-            evaluation.dynamic_throughflow[self.rows[1]] =
-                result.dynamic_scale_kg_s / system.flow_ref;
-        }
+            (
+                [result.momentum_pa_squared / p2, result.continuity_kg_s / q],
+                [[0.0; 4]; 2],
+                result.continuity_scale_kg_s / q,
+                result.dynamic_scale_kg_s / q,
+            )
+        };
+        Ok(BoxEvaluation {
+            residual,
+            gradient,
+            continuity_scale,
+            dynamic_scale,
+            terminal_flux: [l, -r],
+        })
+    }
 
+    pub fn scatter(&self, value: &BoxEvaluation, evaluation: &mut Evaluation, derivatives: bool) {
+        evaluation.throughflow[self.rows[1]] = value.continuity_scale;
+        evaluation.dynamic_throughflow[self.rows[1]] = value.dynamic_scale;
+        for (i, (row, slots)) in self.rows.into_iter().zip(self.slots).enumerate() {
+            evaluation.residual[row] = value.residual[i];
+            if derivatives {
+                for (location, coefficient) in slots.into_iter().zip(value.gradient[i]) {
+                    if let Some(location) = location {
+                        evaluation.jacobian[location] += coefficient;
+                    }
+                }
+            }
+        }
         for (((row, slot), flux), sign) in self
             .terminal
             .into_iter()
             .zip(self.terminal_slots)
-            .zip([l, -r])
+            .zip(value.terminal_flux)
             .zip([1.0, -1.0])
         {
             if let Some(row) = row {
@@ -220,8 +241,16 @@ impl BoxCell {
                 evaluation.jacobian[slot] += sign;
             }
         }
-        Ok(())
     }
+}
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct BoxEvaluation {
+    residual: [f64; 2],
+    gradient: [[f64; 4]; 2],
+    continuity_scale: f64,
+    dynamic_scale: f64,
+    terminal_flux: [f64; 2],
 }
 
 fn scaled_ports<R: Real>([a, b, l, r]: [R; 4], pressure: f64, flow: f64) -> PipePorts<R> {
@@ -401,9 +430,8 @@ impl System<'_> {
                     pressure = pressure.max(relative(expected, point.pressure_pa_abs));
                     let expected = self
                         .gas
-                        .density(point.pressure_pa_abs)
-                        .map_err(|error| format!("{id}: {error}"))?
-                        .0;
+                        .density_only(point.pressure_pa_abs)
+                        .map_err(|error| format!("{id}: {error}"))?;
                     density = density.max(relative(expected, point.density_kg_m3));
                 }
             }
@@ -516,9 +544,8 @@ impl System<'_> {
                 let pressure_pa_abs = self.pressure(point, state) * self.pressure_ref;
                 let density_kg_m3 = self
                     .gas
-                    .density(pressure_pa_abs)
-                    .map_err(|error| format!("{id}: {error}"))?
-                    .0;
+                    .density_only(pressure_pa_abs)
+                    .map_err(|error| format!("{id}: {error}"))?;
                 Ok(PipePointState {
                     pressure_pa_abs,
                     density_kg_m3,

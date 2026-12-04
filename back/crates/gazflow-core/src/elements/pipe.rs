@@ -126,6 +126,13 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
         Ok((rho, state.values))
     }
 
+    pub(crate) fn density_only<R: Real>(&self, pressure: R) -> Result<R, ElementError> {
+        if let Some((table, fractions)) = self.table {
+            return Ok(table.density_at_pressure(pressure, self.temperature, fractions)?);
+        }
+        Ok(self.density(pressure)?.0)
+    }
+
     pub(crate) fn ideal_isothermal_coefficient(&self) -> Option<f64> {
         if self.table.is_some() {
             return None;
@@ -262,7 +269,9 @@ impl PipeCell {
         outlet: Option<R>,
         gas: &IsothermalGas<'_, E>,
     ) -> Result<FittedMomentum<R>, ElementError> {
-        let (mean, rho, mu, _) = self.gas_state(&[p_from, p_to, inlet], gas)?;
+        let mean = self.property_pressure(&[p_from, p_to, inlet])?;
+        let rho = gas.density_only(mean)?;
+        let mu = gas.dynamic_viscosity(rho)?;
         let chi = mean / rho; // At the evaluated state, p/ρ = Z R_s T.
         let s = R::from_f64(2.0 * STANDARD_GRAVITY_M_S2 * self.elevation_change_m) / chi;
         let effective_length_m = R::from_f64(self.length_m) * exprel(s);
@@ -340,6 +349,13 @@ impl PipeCell {
         state: &[R; 3],
         gas: &IsothermalGas<'_, E>,
     ) -> Result<(R, R, R, EosValues), ElementError> {
+        let mean = self.property_pressure(state)?;
+        let (density, values) = gas.density(mean)?;
+        let viscosity = gas.dynamic_viscosity(density)?;
+        Ok((mean, density, viscosity, values))
+    }
+
+    fn property_pressure<R: Real>(&self, state: &[R; 3]) -> Result<R, ElementError> {
         validate_positive(self.length_m, "pipe length")?;
         validate_positive(self.diameter_m, "pipe diameter")?;
         if !self.elevation_change_m.is_finite() || self.elevation_change_m.abs() > self.length_m {
@@ -350,10 +366,7 @@ impl PipeCell {
         }
         validate_state(state)?;
         let [p_from, p_to, _] = *state;
-        let mean = R::from_f64(2.0 / 3.0) * (p_from + p_to - p_from * p_to / (p_from + p_to));
-        let (density, values) = gas.density(mean)?;
-        let viscosity = gas.dynamic_viscosity(density)?;
-        Ok((mean, density, viscosity, values))
+        Ok(R::from_f64(2.0 / 3.0) * (p_from + p_to - p_from * p_to / (p_from + p_to)))
     }
 }
 
