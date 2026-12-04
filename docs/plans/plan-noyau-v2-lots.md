@@ -780,12 +780,14 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | LV | infrastructure validée en CI, lot continu | [#8](https://github.com/Improba/gazflow/pull/8) | 2026-12-04 | Sept cas analytiques, oracles HEOS, pandapipes, GasModels et morgen reproduits. Couverture TRR154 et Osiadacz détaillée dans les [références transitoires](../science/validation/transient/README.md). |
 | L2 | en vérification | [#6](https://github.com/Improba/gazflow/pull/6) | 2026-12-04 | Références GERG, ISO et viscosité vérifiées. D14 mesuré à 0,111 µs en pression, 0,088 µs en bicubique et 0,140 µs en ternaire isotherme CH₄/H₂/N₂. Bernstein général reste à 1,236 µs pour le ternaire mesuré. |
 | L3 | validé en CI, prêt à relire | [#7](https://github.com/Improba/gazflow/pull/7) | 2026-12-04 | Réseau typé, lecteurs stricts, six jeux GasLib épinglés et pont `validation-case/v1`. |
-| L4 | en vérification | [#9](https://github.com/Improba/gazflow/pull/9) | 2026-12-04 | Dix cas analytiques, quatre réseaux de comparaison pandapipes, mille réseaux synthétiques de robustesse et [rapport de mutation](../science/validation/mutations/l4-pipe.md). Sur [GasLib-4197 passif](../science/validation/benchmarks/gaslib4197-passive/README.md), quatre itérations à froid et deux à chaud. Sur huit cœurs, 76,1 / 42,0 ms en GERG direct et 46,9 / 37,0 ms en table. Le scénario initial reste testé pour incompatibilité de pression. |
-| L5 | à faire | | | |
+| L4 | validé en CI, prêt à relire | [#9](https://github.com/Improba/gazflow/pull/9) | 2026-12-04 | Dix cas analytiques, quatre réseaux de comparaison pandapipes, mille réseaux synthétiques de robustesse et [rapport de mutation](../science/validation/mutations/l4-pipe.md). Sur [GasLib-4197 passif](../science/validation/benchmarks/gaslib4197-passive/README.md), quatre itérations à froid et deux à chaud. Sur huit cœurs, 76,1 / 42,0 ms en GERG direct et 46,9 / 37,0 ms en table. Le scénario initial reste testé pour incompatibilité de pression. |
+| L5a | raccordement et essais réseau | [#10](https://github.com/Improba/gazflow/pull/10) | 2026-12-04 | Clapet, régulateur, Cv et Newton semi-lisse. |
+| L5b | thermodynamique testée, cartes et entraînements en cours | [#11](https://github.com/Improba/gazflow/pull/11) | 2026-12-04 | Fermeture à l’aspiration et variante exacte NIST. |
+| L5c | à faire | | | Station et commande réseau. |
 | L6 | à faire | | | |
 | L7 | à faire | | | |
 | L8 | à faire | | | |
 | L9 | à faire | | | |
 | L10 | à faire | | | |
-| L11 | à faire | | | |
+| L11 | contrat stationnaire en revue | [#12](https://github.com/Improba/gazflow/pull/12) | 2026-12-04 | OpenAPI et treize scénarios de contrat vérifiés. Serveur, études, exports et clients à implémenter. |
 | L12 | à faire | | | |
