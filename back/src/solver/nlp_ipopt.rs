@@ -14,8 +14,6 @@
 //! `Infeasible` (preuve). Un succès (résidu ~0 + bornes respectées) est
 //! `Feasible` (preuve constructive).
 
-#![cfg(feature = "nlp-ipopt")]
-
 use std::collections::HashMap;
 use std::ffi::CString;
 use std::os::raw::{c_char, c_double, c_int, c_void};
@@ -247,13 +245,13 @@ extern "C" fn eval_jac_g(
     _new_x: Bool,
     m: Index,
     nele_jac: Index,
-    iRow: *mut Index,
-    jCol: *mut Index,
+    i_row: *mut Index,
+    j_col: *mut Index,
     values: *mut Number,
     user_data: UserDataPtr,
 ) -> Bool {
     let c = unsafe { ctx(user_data) };
-    // Mode structure (values == NULL) : remplir iRow/jCol depuis la sparsité.
+    // Mode structure (values == NULL) : remplir i_row/j_col depuis la sparsité.
     if values.is_null() {
         let nnz = c.structure.jac_row.len();
         if nnz != nele_jac as usize {
@@ -261,8 +259,8 @@ extern "C" fn eval_jac_g(
         }
         unsafe {
             for (k, &r) in c.structure.jac_row.iter().enumerate() {
-                *iRow.add(k) = r as Index;
-                *jCol.add(k) = c.structure.jac_col[k] as Index;
+                *i_row.add(k) = r as Index;
+                *j_col.add(k) = c.structure.jac_col[k] as Index;
             }
         }
         return 1;
@@ -293,8 +291,8 @@ extern "C" fn eval_h(
     _lambda: *mut Number,
     _new_lambda: Bool,
     _nele_hess: Index,
-    _iRow: *mut Index,
-    _jCol: *mut Index,
+    _i_row: *mut Index,
+    _j_col: *mut Index,
     _values: *mut Number,
     _user_data: UserDataPtr,
 ) -> Bool {

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::graph::GasNetwork;
 
 use super::{
-    CalibrationParameter, MeasurementType, ScadaMeasurement,
+    CalibrationParameter, ScadaMeasurement,
     objective::{
         aligned_uncertainties_with_params, compute_residuals_with_params,
     },
@@ -479,6 +479,7 @@ fn squared_error_cost(residuals: &[f64]) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use crate::calibration::MeasurementType;
     use std::collections::HashMap;
 
     use crate::{

@@ -9,7 +9,7 @@ use crate::graph::{RawNetwork, RawNode};
 pub fn import_geojson(paths: &[&Path], mapping: &MappingConfig) -> Result<RawNetwork> {
     let chunks: Vec<String> = paths
         .iter()
-        .map(|p| std::fs::read_to_string(p).with_context(|| format!("lecture GeoJSON {:?}", p)))
+        .map(|p| std::fs::read_to_string(p).with_context(|| format!("lecture GeoJSON {p:?}")))
         .collect::<Result<_>>()?;
     let refs: Vec<&str> = chunks.iter().map(|s| s.as_str()).collect();
     import_geojson_str(&refs, mapping)

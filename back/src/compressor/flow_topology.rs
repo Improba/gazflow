@@ -78,14 +78,6 @@ fn reaches_merge_inlet(network: &GasNetwork, start_node: &str, merge_inlet: &str
     false
 }
 
-fn traversable_without_compressor_crossing(pipe: &Pipe) -> bool {
-    pipe.hydraulically_active()
-        && matches!(
-            pipe.kind,
-            ConnectionKind::Pipe | ConnectionKind::ShortPipe | ConnectionKind::Valve
-        )
-}
-
 /// Variante pour la recherche de sinks aval en mode variables de décision.
 /// Inclut `Resistor` (pressure-continu) mais **exclut `ControlValve`** :
 /// un détendeur fixe la pression aval (setpoint) et découple les zones

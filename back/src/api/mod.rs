@@ -171,6 +171,10 @@ pub fn create_router_with_runtime_limits(
 
 /// Construit le routeur avec un dépôt SQLite déjà ouvert (production : fichier disque ;
 /// tests : en mémoire). Tous les builders ci-dessus délèuent ici avec un repo en mémoire.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Preserves the public router constructor signature for existing callers"
+)]
 pub fn create_router_with_repo_and_datasets(
     network: GasNetwork,
     default_demands: HashMap<String, f64>,
@@ -1288,12 +1292,14 @@ pub(crate) fn resolve_simulation_demands(
     }
 }
 
+type ContingencyDemands = (HashMap<String, f64>, Option<gaslib::ScenarioDemands>);
+
 pub(crate) fn resolve_contingency_demands(
     state: &SharedState,
     network: &GasNetwork,
     scenario_id: Option<&str>,
     body_demands: Option<&HashMap<String, f64>>,
-) -> Result<(HashMap<String, f64>, Option<gaslib::ScenarioDemands>), (StatusCode, Json<ApiError>)> {
+) -> Result<ContingencyDemands, (StatusCode, Json<ApiError>)> {
     if let Some(scenario_id) = scenario_id {
         let dataset_id = active_dataset_id(state);
         let mut scenario = load_scenario_demands_by_id(state, &dataset_id, scenario_id).map_err(
@@ -1737,11 +1743,10 @@ fn active_dataset_id(state: &SharedState) -> String {
 }
 
 pub(crate) fn sync_compressor_map_mode_for_solve(state: &SharedState) {
-    let override_mode = state
+    let override_mode = *state
         .compressor_map_mode_override
         .read()
-        .expect("compressor map mode lock should not be poisoned")
-        .clone();
+        .expect("compressor map mode lock should not be poisoned");
     solver::set_thread_compressor_map_mode_override(override_mode);
 }
 
@@ -1788,7 +1793,7 @@ fn load_dataset_from_disk(
 ) -> Result<(GasNetwork, HashMap<String, f64>), String> {
     let network_path = data_dir.join(format!("{dataset_id}.net"));
     let mut network = gaslib::load_network(&network_path)
-        .map_err(|err| format!("failed to load network {:?}: {err:#}", network_path))?;
+        .map_err(|err| format!("failed to load network {network_path:?}: {err:#}"))?;
 
     let scenario_path = data_dir.join(format!("{dataset_id}.scn"));
     let default_demands = if scenario_path.exists() {

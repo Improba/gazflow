@@ -87,7 +87,7 @@ pub fn resolve_and_apply_cdf_routing(
         return Ok(None);
     };
     let cdf = load_combined_decisions(&cdf_path)
-        .with_context(|| format!("lecture routage transport {:?}", cdf_path))?;
+        .with_context(|| format!("lecture routage transport {cdf_path:?}"))?;
     if cdf.groups.is_empty() {
         return Ok(None);
     }
@@ -283,7 +283,7 @@ fn pick_routing_with_full_solve(
         if !routing_supports_demands(&trial, demands) {
             continue;
         }
-        match solve_steady_state_with_preset(
+        if let Ok(result) = solve_steady_state_with_preset(
             &trial,
             demands,
             None,
@@ -292,25 +292,22 @@ fn pick_routing_with_full_solve(
             |_| SolverControl::Continue,
             None::<fn(ContinuationStepEvent)>,
         ) {
-            Ok(result) => {
-                if result.is_full_demand_solution() && result.residual <= validation_preset.tolerance {
-                    info!(
-                        decisions = ?candidate.decision_ids,
-                        residual = result.residual,
-                        "Routage `.cdf` validé en solveur complet"
-                    );
-                    return Some((candidate.clone(), Some(result)));
-                }
-                let score = routing_score_from_result(
-                    &result,
-                    validation_preset.tolerance,
-                    active_component_stats(&trial).1,
+            if result.is_full_demand_solution() && result.residual <= validation_preset.tolerance {
+                info!(
+                    decisions = ?candidate.decision_ids,
+                    residual = result.residual,
+                    "Routage `.cdf` validé en solveur complet"
                 );
-                if best.as_ref().is_none_or(|(_, s, _)| score < *s) {
-                    best = Some((candidate.clone(), score, None));
-                }
+                return Some((candidate.clone(), Some(result)));
             }
-            Err(_) => {}
+            let score = routing_score_from_result(
+                &result,
+                validation_preset.tolerance,
+                active_component_stats(&trial).1,
+            );
+            if best.as_ref().is_none_or(|(_, s, _)| score < *s) {
+                best = Some((candidate.clone(), score, None));
+            }
         }
     }
 

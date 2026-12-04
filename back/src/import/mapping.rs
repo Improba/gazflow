@@ -69,7 +69,7 @@ impl MappingDefaults {
 
 pub fn load_mapping(path: &Path) -> Result<MappingConfig> {
     let raw =
-        std::fs::read_to_string(path).with_context(|| format!("lecture mapping {:?}", path))?;
+        std::fs::read_to_string(path).with_context(|| format!("lecture mapping {path:?}"))?;
     load_mapping_from_str(&raw)
 }
 

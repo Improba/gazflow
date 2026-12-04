@@ -20,8 +20,7 @@ async fn main() -> anyhow::Result<()> {
     let available_datasets = discover_available_datasets(data_dir)?;
     if available_datasets.is_empty() {
         return Err(anyhow!(
-            "Aucun dataset détecté dans {:?} (attendu: GasLib-<id>.net)",
-            data_dir
+            "Aucun dataset détecté dans {data_dir:?} (attendu: GasLib-<id>.net)"
         ));
     }
 
@@ -45,7 +44,7 @@ async fn main() -> anyhow::Result<()> {
 
     let network_path = data_dir.join(format!("{active_dataset}.net"));
     let network = gaslib::load_network(&network_path)
-        .with_context(|| format!("chargement réseau {:?}", network_path))?;
+        .with_context(|| format!("chargement réseau {network_path:?}"))?;
     tracing::info!(
         "Réseau actif {} chargé : {} nœuds, {} arêtes",
         active_dataset,
@@ -115,7 +114,7 @@ async fn main() -> anyhow::Result<()> {
 
 fn discover_available_datasets(data_dir: &Path) -> anyhow::Result<Vec<String>> {
     let mut datasets: Vec<String> = fs::read_dir(data_dir)
-        .with_context(|| format!("lecture du dossier datasets {:?}", data_dir))?
+        .with_context(|| format!("lecture du dossier datasets {data_dir:?}"))?
         .filter_map(Result::ok)
         .filter_map(|entry| entry.file_name().into_string().ok())
         .filter_map(|name| {

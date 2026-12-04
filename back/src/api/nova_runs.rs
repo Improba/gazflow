@@ -36,6 +36,10 @@ pub(crate) struct NovaRunRecord {
 }
 
 impl NovaRunRecord {
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "Keeps the existing run record construction signature during the solver migration"
+    )]
     pub(crate) fn from_solve(
         run_id: impl Into<String>,
         dataset_id: impl Into<String>,

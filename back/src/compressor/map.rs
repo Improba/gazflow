@@ -18,7 +18,6 @@ const DEFAULT_GAMMA: f64 = 1.3;
 const DEFAULT_CP_J_PER_KG_K: f64 = 2_180.0;
 const DEFAULT_EFFICIENCY: f64 = 0.85;
 const SPEED_SEARCH_STEPS: usize = 24;
-const TRANSPORT_LIFT_THRESHOLD: f64 = 2.0;
 
 /// Contexte d'exploitation d'une station (débit normal + aspiration réelle).
 #[derive(Debug, Clone, Copy)]

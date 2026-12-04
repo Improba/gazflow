@@ -549,10 +549,10 @@ fn build_csv(_state: &super::SharedState, record: &ExportRecord) -> String {
         record.solver_method, record.result.iterations, record.result.residual, record.elapsed_ms
     ));
     if let Some(outer) = record.outer_iterations {
-        lines.push(format!("# Outer iterations: {}", outer));
+        lines.push(format!("# Outer iterations: {outer}"));
     }
     if let Some(obj) = record.objective_value {
-        lines.push(format!("# Objective value: {:.6e}", obj));
+        lines.push(format!("# Objective value: {obj:.6e}"));
     }
     lines.push(String::new());
 

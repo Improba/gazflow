@@ -198,6 +198,10 @@ pub(crate) fn reynolds_for_standard_flow(
     re.clamp(MIN_DYNAMIC_REYNOLDS, MAX_DYNAMIC_REYNOLDS)
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the physical inputs explicit at the existing hydraulic calculation boundary"
+)]
 pub(crate) fn pipe_resistance_hydraulic(
     length_km: f64,
     diameter_mm: f64,
@@ -301,8 +305,9 @@ pub(crate) fn effective_pipe_geometry(pipe: &Pipe) -> (f64, f64, f64) {
                 let opening_frac = opening / 100.0;
                 let capacity = (cv / CV_REF) * opening_frac;
                 let scale = capacity.sqrt().clamp(0.02, 1.0);
+                // The effective length for an open valve is fixed at 1 m.
                 (
-                    pipe.length_km.min(0.001).max(0.001),
+                    0.001,
                     (pipe.diameter_mm.max(50.0) * scale).max(5.0),
                     pipe.roughness_mm,
                 )
@@ -1056,10 +1061,7 @@ pub fn solve_steady_state_jacobi(
 
     if residual >= tolerance && n > fixed.len() {
         bail!(
-            "Jacobi solver did not converge in {} iterations (residual={:.3e}, tolerance={:.3e})",
-            iterations,
-            residual,
-            tolerance
+            "Jacobi solver did not converge in {iterations} iterations (residual={residual:.3e}, tolerance={tolerance:.3e})"
         );
     }
 

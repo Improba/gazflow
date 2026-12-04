@@ -14,7 +14,6 @@ pub fn compressibility_pr78(composition: GasComposition, pressure_bar: f64, temp
     }
 
     let tr = t_k / tc_mix;
-    let pr = p_pa / pc_pa;
     let kappa = 0.37464 + 1.54226 * omega_mix - 0.26992 * omega_mix * omega_mix;
     let alpha = (1.0 + kappa * (1.0 - tr.sqrt())).max(1e-6);
     let a = 0.45724 * R_J_PER_MOL_K * R_J_PER_MOL_K * tc_mix * tc_mix / pc_pa * alpha;

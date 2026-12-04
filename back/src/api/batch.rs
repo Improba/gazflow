@@ -99,7 +99,6 @@ fn cause_str(c: crate::solver::NovaCause) -> &'static str {
 }
 
 fn run_one_case(
-    network: &crate::graph::GasNetwork,
     scenario: &crate::gaslib::ScenarioDemands,
     gas: crate::solver::GasComposition,
     demand_scale: f64,
@@ -246,8 +245,7 @@ pub(super) async fn post_batch_run(
         api_error(
             StatusCode::NOT_FOUND,
             format!(
-                "scénario {} introuvable pour le dataset {}",
-                base_scenario_id, dataset_id
+                "scénario {base_scenario_id} introuvable pour le dataset {dataset_id}"
             ),
         )
     })?;
@@ -300,7 +298,6 @@ pub(super) async fn post_batch_run(
             for topo_id in &topo_for_task {
                 for &scale in &scales_for_task {
                     out.push(run_one_case(
-                        &network,
                         &scenario,
                         gas,
                         scale,
@@ -317,7 +314,6 @@ pub(super) async fn post_batch_run(
     .await
     .map_err(|err| api_error(StatusCode::INTERNAL_SERVER_ERROR, format!("join: {err}")))?;
 
-    let feasible_count = cases.iter().filter(|c| c.feasible).count();
     let results_json = serde_json::to_string(&cases)
         .map_err(|err| api_error(StatusCode::INTERNAL_SERVER_ERROR, err.to_string()))?;
     let config_json = serde_json::to_string(&CreateBatchConfigSnapshot {
@@ -428,7 +424,6 @@ pub(super) async fn delete_batch_run(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use axum::body::{Body, to_bytes};
     use axum::http::{Request, StatusCode};
     use std::collections::HashMap;

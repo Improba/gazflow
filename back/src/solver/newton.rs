@@ -1356,6 +1356,10 @@ struct RegulatorIncident {
     j_free_to_regulated: f64,
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the legacy Jacobian assembly inputs explicit until the solver is replaced"
+)]
 fn append_active_regulator_row_coupling(
     jacobian_triplets: &mut Vec<(usize, usize, f64)>,
     active_regulator_nodes: &[usize],
@@ -1457,6 +1461,10 @@ fn append_active_regulator_row_coupling(
     }
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the legacy Jacobian differentiation inputs explicit until the solver is replaced"
+)]
 fn finite_difference_node_row_derivatives(
     row_node_idx: usize,
     variable_indices: &[usize],
@@ -1717,6 +1725,10 @@ fn pipe_flow_derivatives_enthalpic(
     }
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the existing Newton evaluation signature during the solver migration"
+)]
 fn evaluate_state(
     pipes: &[IndexedPipe],
     demands_vec: &[f64],
@@ -1936,7 +1948,7 @@ mod tests {
     use crate::graph::EquipmentSpec;
     use crate::solver::gas_properties::GasComposition;
     use crate::solver::steady_state::{
-        NondimScaling, compressor_pressure_from_coeff, effective_pipe_geometry,
+        NondimScaling, effective_pipe_geometry,
         flow_reference_from_demands, pressure_sq_reference_from_fixed,
     };
     use serial_test::serial;
@@ -2475,8 +2487,8 @@ fn solve_dense_linear(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>>
                 continue;
             }
             let pivot_vals = a[col].to_vec();
-            for k in col..n {
-                a[row][k] -= factor * pivot_vals[k];
+            for (value, pivot) in a[row][col..n].iter_mut().zip(&pivot_vals[col..n]) {
+                *value -= factor * pivot;
             }
             b[row] -= factor * b[col];
         }
@@ -2559,6 +2571,7 @@ fn solve_dense_from_triplets(
 // ============================================================================
 
 /// Structure constante du NLP (variables, bornes, sparsité du Jacobien).
+#[cfg(any(test, feature = "nlp-ipopt"))]
 pub(crate) struct PressureNlpStructure {
     /// Identifiants des nœuds libres (une variable π par nœud).
     pub free_node_ids: Vec<String>,
@@ -2575,6 +2588,7 @@ pub(crate) struct PressureNlpStructure {
 }
 
 /// Évaluation du résidu et du Jacobien à un point x.
+#[cfg(any(test, feature = "nlp-ipopt"))]
 pub(crate) struct PressureNlpEval {
     /// Résidu de bilan massique par nœud libre (contraintes g = 0).
     pub g: Vec<f64>,
@@ -2584,9 +2598,9 @@ pub(crate) struct PressureNlpEval {
     pub residual_inf: f64,
 }
 
+#[cfg(any(test, feature = "nlp-ipopt"))]
 struct NlpSetup {
     node_ids: Vec<String>,
-    id_pos: HashMap<String, usize>,
     free_indices: Vec<usize>,
     free_pos: Vec<usize>,
     fixed: HashMap<usize, f64>,
@@ -2604,6 +2618,7 @@ struct NlpSetup {
     alias: ShortPipeAliasContext,
 }
 
+#[cfg(any(test, feature = "nlp-ipopt"))]
 fn r2_cap_disabled_env() -> bool {
     if std::env::var("GAZFLOW_DISABLE_R2_CAP")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -2623,6 +2638,7 @@ fn r2_cap_disabled_env() -> bool {
 /// Reconstruit le setup du NLP (indexation, aliasing, ancrage composantes flottantes,
 /// bornes natives, sparsité). Déterministe depuis (réseau, demandes, gaz) : stable
 /// entre appels IPOPT. `map_ctx` et pénalités sont absents (None) — bornes dures sur x.
+#[cfg(any(test, feature = "nlp-ipopt"))]
 fn build_nlp_setup(
     network: &GasNetwork,
     demands: &HashMap<String, f64>,
@@ -2827,7 +2843,6 @@ fn build_nlp_setup(
 
     Ok(NlpSetup {
         node_ids,
-        id_pos,
         free_indices,
         free_pos,
         fixed,
@@ -2844,6 +2859,7 @@ fn build_nlp_setup(
 }
 
 /// Structure constante du NLP NoVa (variables, bornes dures, sparsité Jacobien).
+#[cfg(any(test, feature = "nlp-ipopt"))]
 pub(crate) fn pressure_nlp_structure(
     network: &GasNetwork,
     demands: &HashMap<String, f64>,
@@ -2862,6 +2878,7 @@ pub(crate) fn pressure_nlp_structure(
 }
 
 /// Résidu g(x) + valeurs du Jacobien à x (π² des nœuds libres, longueur = nb libre).
+#[cfg(any(test, feature = "nlp-ipopt"))]
 pub(crate) fn pressure_nlp_eval(
     network: &GasNetwork,
     demands: &HashMap<String, f64>,
@@ -2932,6 +2949,7 @@ pub(crate) fn pressure_nlp_eval(
 /// Reconstruit pressions + débits de conduites depuis un champ nodal, via le même
 /// `evaluate_state` que l'oracle NLP (ρ dynamique, gravité, ShortPipe, couplage
 /// compresseur cuit). Sert à publier un point IPOPT dans l'UI sans garder l'état Newton.
+#[cfg(any(test, feature = "nlp-ipopt"))]
 pub(crate) fn solver_result_from_pressures(
     network: &GasNetwork,
     demands: &HashMap<String, f64>,

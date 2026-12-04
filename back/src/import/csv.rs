@@ -12,9 +12,9 @@ pub fn import_csv(
     mapping: &MappingConfig,
 ) -> Result<RawNetwork> {
     let nodes_raw = std::fs::read_to_string(nodes_path)
-        .with_context(|| format!("lecture CSV nœuds {:?}", nodes_path))?;
+        .with_context(|| format!("lecture CSV nœuds {nodes_path:?}"))?;
     let pipes_raw = std::fs::read_to_string(pipes_path)
-        .with_context(|| format!("lecture CSV pipes {:?}", pipes_path))?;
+        .with_context(|| format!("lecture CSV pipes {pipes_path:?}"))?;
     import_csv_str(&nodes_raw, &pipes_raw, mapping)
 }
 

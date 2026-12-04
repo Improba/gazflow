@@ -27,12 +27,7 @@ pub(super) struct NovaScenarioSummary {
     #[serde(default)]
     pub relative_path: String,
     /// Origine : `bundled` (fichier `.scn` sous dat_dir) ou `imported` (SQLite).
-    #[serde(default = "default_source_bundled")]
     pub source: String,
-}
-
-fn default_source_bundled() -> String {
-    "bundled".to_string()
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -119,8 +114,7 @@ pub(super) async fn post_nova_capacity(
             api_error(
                 StatusCode::NOT_FOUND,
                 format!(
-                    "scénario {} introuvable pour le dataset {}",
-                    scenario_id, dataset_id
+                    "scénario {scenario_id} introuvable pour le dataset {dataset_id}"
                 ),
             )
         })?;
@@ -169,10 +163,7 @@ pub(super) async fn post_nova_capacity(
 
     let pool = state.rayon_pool.clone();
     let state_for_mode = state.clone();
-    let join_result: Result<
-        Result<Vec<crate::solver::SinkCapacityReport>, (StatusCode, Json<ApiError>)>,
-        tokio::task::JoinError,
-    > = tokio::task::spawn_blocking(move || {
+    let join_result = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         let mut scenario = crate::gaslib::parse_scenario_demands_from_str(&scenario_xml)
             .map_err(|err| api_error(StatusCode::UNPROCESSABLE_ENTITY, format!("{err:#}")))?;
@@ -198,7 +189,7 @@ pub(super) async fn post_nova_capacity(
 }
 
 /// Liste les `.scn` disponibles pour un dataset : bundlés (filesystem récursif)
-/// + importés (SQLite). `dataset_id` query optionnel (défaut : dataset actif).
+/// et importés (SQLite). `dataset_id` query optionnel (défaut : dataset actif).
 /// Ne mute pas l'état global.
 pub(super) async fn list_nova_scenarios(
     State(state): State<SharedState>,
@@ -357,8 +348,7 @@ pub(super) async fn post_reduced_nomination(
             api_error(
                 StatusCode::NOT_FOUND,
                 format!(
-                    "scénario {} introuvable pour le dataset {}",
-                    base_scenario_id, dataset_id
+                    "scénario {base_scenario_id} introuvable pour le dataset {dataset_id}"
                 ),
             )
         })?;
@@ -604,6 +594,10 @@ fn demands_have_non_finite(demands: &HashMap<String, f64>) -> bool {
     demands.values().any(|value| !value.is_finite())
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the existing validate response assembly signature during the solver migration"
+)]
 fn compact_validate_response(
     run_id: String,
     network_id: String,
@@ -711,7 +705,7 @@ fn run_nova_solve_with_demands(
     );
     let result = match crate::solver::solve_steady_state_with_preset(
         network,
-        &demands,
+        demands,
         None,
         &preset,
         gas,
@@ -736,7 +730,7 @@ fn run_nova_solve_with_demands(
     let (verdict, working) = super::nova_finalize::finalize_nova_verdict(
         network,
         Some(scenario),
-        &demands,
+        demands,
         gas,
         &newton_diag,
         converged,
@@ -832,8 +826,7 @@ pub(super) async fn post_compare_nominations(
         api_error(
             StatusCode::NOT_FOUND,
             format!(
-                "scénario {} introuvable pour le dataset {}",
-                a_id, dataset_id
+                "scénario {a_id} introuvable pour le dataset {dataset_id}"
             ),
         )
     })?;
@@ -841,8 +834,7 @@ pub(super) async fn post_compare_nominations(
         api_error(
             StatusCode::NOT_FOUND,
             format!(
-                "scénario {} introuvable pour le dataset {}",
-                b_id, dataset_id
+                "scénario {b_id} introuvable pour le dataset {dataset_id}"
             ),
         )
     })?;
@@ -972,8 +964,7 @@ pub(super) async fn post_nova_validate(
             api_error(
                 StatusCode::NOT_FOUND,
                 format!(
-                    "scénario {} introuvable pour le dataset {}",
-                    scenario_id, dataset_id
+                    "scénario {scenario_id} introuvable pour le dataset {dataset_id}"
                 ),
             )
         },

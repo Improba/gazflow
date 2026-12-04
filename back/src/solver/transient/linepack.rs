@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::graph::{ConnectionKind, GasNetwork};
+use crate::graph::GasNetwork;
 use crate::solver::gas_properties::{DEFAULT_GAS_TEMPERATURE_K, GasComposition};
 
 /// Masse de gaz emmagasinée [kg] : $M = \sum_{\text{conduites actives}} \rho(P_{\mathrm{moy}})\, A\, L$.
@@ -51,6 +51,7 @@ fn linepack_mass_kg(
 
 #[cfg(test)]
 mod tests {
+    use crate::graph::ConnectionKind;
     use super::*;
     use crate::graph::{EquipmentSpec, Node, Pipe};
 

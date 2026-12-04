@@ -18,7 +18,6 @@ use crate::graph::GasNetwork;
 use crate::graph::scenarios::{
     NetworkDiff, NetworkSnapshot, apply_diff, compute_snapshot_diff, validate_diff,
 };
-use crate::store::ScenarioRepo;
 
 use super::{
     ApiError, NodeDto, PipeDto, SharedState, active_dataset_id, active_default_demands,

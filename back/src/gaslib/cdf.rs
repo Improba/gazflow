@@ -7,7 +7,7 @@ use anyhow::{Context, Result};
 use quick_xml::Reader;
 use quick_xml::events::Event;
 
-use crate::graph::{ConnectionKind, GasNetwork, Pipe};
+use crate::graph::GasNetwork;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CdfElementKind {
@@ -242,6 +242,7 @@ fn read_attr_string(
 
 #[cfg(test)]
 mod tests {
+    use crate::graph::{ConnectionKind, Pipe};
     use super::*;
     use std::path::Path;
 

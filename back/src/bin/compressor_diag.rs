@@ -24,7 +24,7 @@ use gazflow_back::gaslib::{
     scenario_pressure_envelopes_enabled, scenario_pressure_floor_anchor_enabled,
     scenario_pressure_in_newton_enabled, shortpipe_coupled_envelopes_enabled,
     shortpipe_merge_boundaries_enabled, entry_transport_anchor_enabled,
-    entry_transport_anchored_ids, entry_transport_anchored_ids_for_network,
+    entry_transport_anchored_ids_for_network,
     entry_zero_flow_anchor_enabled, control_valve_regulator_enabled,
     control_valve_decision_variables_enabled, control_valve_soft_setpoint_enabled,
     nova_sink_capacity_study_enabled,
@@ -601,8 +601,10 @@ fn synthetic_result_for_map_preview(
     network: &GasNetwork,
     residual: f64,
 ) -> SolverResult {
-    let mut result = SolverResult::default();
-    result.residual = residual;
+    let mut result = SolverResult {
+        residual,
+        ..SolverResult::default()
+    };
     for pipe in network.pipes() {
         if pipe.kind != ConnectionKind::CompressorStation || !pipe.hydraulically_active() {
             continue;
@@ -643,8 +645,7 @@ fn compressor_station_rows(
                 estimated_compressor_map_flow_m3s(network, pipe, demands, demand_scale);
             let map_eval_q = if prefer_estimated && estimated_q >= FLOW_EVAL_THRESHOLD_M3S {
                 estimated_q
-            } else if solver_q >= FLOW_EVAL_THRESHOLD_M3S
-                && solver_q <= MAX_PLAUSIBLE_COMPRESSOR_FLOW_M3S
+            } else if (FLOW_EVAL_THRESHOLD_M3S..=MAX_PLAUSIBLE_COMPRESSOR_FLOW_M3S).contains(&solver_q)
             {
                 solver_q
             } else if estimated_q >= FLOW_EVAL_THRESHOLD_M3S {
@@ -687,7 +688,7 @@ fn compressor_station_rows(
 fn write_csv(path: &Path, stations: &[CompressorStationDiag]) -> Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
-            .with_context(|| format!("create parent directory for {:?}", path))?;
+            .with_context(|| format!("create parent directory for {path:?}"))?;
     }
     let mut lines = vec![
         "pipe_id,from,to,flow_m3s,ratio_max,effective_r2,map_target_ratio,inlet_pressure_bar"
@@ -707,7 +708,7 @@ fn write_csv(path: &Path, stations: &[CompressorStationDiag]) -> Result<()> {
             s.pipe_id, s.from, s.to, s.flow_m3s, s.ratio_max, s.effective_r2
         ));
     }
-    fs::write(path, lines.join("\n") + "\n").with_context(|| format!("write CSV {:?}", path))?;
+    fs::write(path, lines.join("\n") + "\n").with_context(|| format!("write CSV {path:?}"))?;
     Ok(())
 }
 
@@ -716,9 +717,9 @@ fn emit_json(output: &DiagOutput, path: Option<&Path>) -> Result<()> {
     if let Some(path) = path {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)
-                .with_context(|| format!("create parent directory for {:?}", path))?;
+                .with_context(|| format!("create parent directory for {path:?}"))?;
         }
-        fs::write(path, json + "\n").with_context(|| format!("write JSON {:?}", path))?;
+        fs::write(path, json + "\n").with_context(|| format!("write JSON {path:?}"))?;
         eprintln!("wrote JSON: {}", path.display());
     } else {
         println!("{json}");

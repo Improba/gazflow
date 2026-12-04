@@ -36,21 +36,12 @@ impl<T> Default for EntityDiff<T> {
 }
 
 /// Diff topologique minimal entre un réseau de référence et une variante.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 pub struct NetworkDiff {
     #[serde(default)]
     pub nodes: EntityDiff<Node>,
     #[serde(default)]
     pub pipes: EntityDiff<Pipe>,
-}
-
-impl Default for NetworkDiff {
-    fn default() -> Self {
-        Self {
-            nodes: EntityDiff::default(),
-            pipes: EntityDiff::default(),
-        }
-    }
 }
 
 impl NetworkSnapshot {

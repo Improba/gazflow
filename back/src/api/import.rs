@@ -6,7 +6,7 @@ use anyhow::Context;
 use axum::{Json, extract::State, http::StatusCode};
 use serde::{Deserialize, Serialize};
 
-use crate::graph::{EquipmentSpec, GasNetwork, RawNetwork, RawNodeRole};
+use crate::graph::{GasNetwork, RawNetwork, RawNodeRole};
 use crate::import::{
     self, ValidationError, import_csv_str, import_geojson_str, import_shapefile_pair_bytes,
     load_mapping_from_str, validate_topology,
@@ -362,6 +362,7 @@ fn chrono_like_id() -> String {
 
 #[cfg(test)]
 mod tests {
+    use crate::graph::EquipmentSpec;
     use axum::body::{Body, to_bytes};
     use axum::http::Request;
     use serde_json::Value;

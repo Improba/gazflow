@@ -386,7 +386,7 @@ fn prefer_estimated_flow_for_map(result: &SolverResult, tolerance: f64) -> bool 
 }
 
 fn plausible_solver_flow(q_m3s: f64) -> bool {
-    q_m3s >= FLOW_UPDATE_THRESHOLD_M3S && q_m3s <= MAX_PLAUSIBLE_COMPRESSOR_FLOW_M3S
+    (FLOW_UPDATE_THRESHOLD_M3S..=MAX_PLAUSIBLE_COMPRESSOR_FLOW_M3S).contains(&q_m3s)
 }
 
 fn effective_flow_for_map_update(
@@ -692,6 +692,10 @@ pub fn apply_compressor_decision_updates(
     stats
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the existing compressor update inputs and mutable outputs explicit"
+)]
 fn apply_compressor_map_updates(
     network: &mut GasNetwork,
     result: &SolverResult,

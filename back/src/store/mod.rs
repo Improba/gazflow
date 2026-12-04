@@ -90,7 +90,7 @@ impl ScenarioRepo {
                         std::fs::create_dir_all(parent).ok();
                     }
                 }
-                Connection::open(p).with_context(|| format!("ouverture DB {:?}", p))?
+                Connection::open(p).with_context(|| format!("ouverture DB {p:?}"))?
             }
             None => Connection::open_in_memory()?,
         };

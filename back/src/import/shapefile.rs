@@ -19,13 +19,13 @@ pub fn import_shapefile_pair(
     mapping: &MappingConfig,
 ) -> Result<RawNetwork> {
     let nodes_shp_bytes =
-        std::fs::read(nodes_shp).with_context(|| format!("lecture SHP nœuds {:?}", nodes_shp))?;
+        std::fs::read(nodes_shp).with_context(|| format!("lecture SHP nœuds {nodes_shp:?}"))?;
     let nodes_dbf_bytes =
-        std::fs::read(nodes_dbf).with_context(|| format!("lecture DBF nœuds {:?}", nodes_dbf))?;
+        std::fs::read(nodes_dbf).with_context(|| format!("lecture DBF nœuds {nodes_dbf:?}"))?;
     let pipes_shp_bytes = std::fs::read(pipes_shp)
-        .with_context(|| format!("lecture SHP conduites {:?}", pipes_shp))?;
+        .with_context(|| format!("lecture SHP conduites {pipes_shp:?}"))?;
     let pipes_dbf_bytes = std::fs::read(pipes_dbf)
-        .with_context(|| format!("lecture DBF conduites {:?}", pipes_dbf))?;
+        .with_context(|| format!("lecture DBF conduites {pipes_dbf:?}"))?;
     import_shapefile_pair_bytes(
         &nodes_shp_bytes,
         &nodes_dbf_bytes,

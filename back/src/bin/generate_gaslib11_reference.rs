@@ -13,9 +13,7 @@ fn main() -> Result<()> {
 
     if !network_path.exists() || !scenario_path.exists() {
         bail!(
-            "GasLib-11 dataset not found in back/dat (need {:?} and {:?})",
-            network_path,
-            scenario_path
+            "GasLib-11 dataset not found in back/dat (need {network_path:?} and {scenario_path:?})"
         );
     }
 
@@ -34,7 +32,7 @@ fn main() -> Result<()> {
 
     if let Some(parent) = output_path.parent() {
         fs::create_dir_all(parent)
-            .with_context(|| format!("create parent directory for {:?}", output_path))?;
+            .with_context(|| format!("create parent directory for {output_path:?}"))?;
     }
 
     let mut lines = Vec::new();
@@ -51,7 +49,7 @@ fn main() -> Result<()> {
     }
 
     fs::write(&output_path, lines.join("\n") + "\n")
-        .with_context(|| format!("write {:?}", output_path))?;
+        .with_context(|| format!("write {output_path:?}"))?;
 
     println!("wrote reference file: {}", output_path.display());
     Ok(())

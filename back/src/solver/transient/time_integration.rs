@@ -75,6 +75,10 @@ pub struct PicardStatus {
 /// Invariant fold / `equipment_outflow_from` : `fold_demands_through_equipment` reporte la
 /// demande pure vers l'amont des organes ; `equipment_outflow_from` couvre les débits des
 /// conduites maillées aval (enfants pipes) pour le bilan massique en amont.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Preserves the existing transient step API and its caller-owned state"
+)]
 pub fn advance_network_one_step(
     pipes: &mut [ActivePipeContext],
     node_pressures: &mut HashMap<String, f64>,
@@ -176,6 +180,10 @@ pub fn fold_demands_through_equipment(
     (d, incomplete)
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the caller-owned transient buffers and step inputs explicit"
+)]
 fn advance_tree_sweep(
     pipes: &mut [ActivePipeContext],
     node_pressures: &mut HashMap<String, f64>,
@@ -297,6 +305,10 @@ fn advance_tree_sweep(
 }
 
 /// Picard / balayage pour réseaux cycliques : arbre couvrant + cordes Dirichlet.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the caller-owned transient buffers and boundary conditions explicit"
+)]
 fn advance_nodal_dirichlet(
     pipes: &mut [ActivePipeContext],
     node_pressures: &mut HashMap<String, f64>,
@@ -639,6 +651,10 @@ fn equipment_outflow_from(
     )
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the existing transient equipment and boundary inputs explicit"
+)]
 fn equipment_outflow_from_limited(
     node: &str,
     equipment: &[AlgebraicEquipment],

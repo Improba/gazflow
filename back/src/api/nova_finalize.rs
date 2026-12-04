@@ -35,6 +35,7 @@ fn default_ipopt_escalation_mode() -> IpoptEscalationMode {
 /// quand Newton n'établit pas de point). Sans le feature : `off`.
 /// `off` / `0` / `false` désactive même si le feature est compilé.
 pub(crate) fn ipopt_escalation_mode() -> IpoptEscalationMode {
+    #[cfg(not(feature = "nlp-ipopt"))]
     static IPOPT_ENV_WITHOUT_FEATURE: std::sync::Once = std::sync::Once::new();
     match std::env::var("GAZFLOW_NOVA_IPOPT_ESCALATION")
         .ok()
@@ -78,8 +79,10 @@ fn should_attempt_ipopt_escalation(verdict: &NovaVerdict, mode: IpoptEscalationM
     }
 }
 
+#[cfg(any(test, feature = "nlp-ipopt"))]
 const IPOPT_POINT_WARNING: &str = "Point établi par IPOPT (modèle in-repo).";
 
+#[cfg(any(test, feature = "nlp-ipopt"))]
 fn solver_result_from_ipopt_pressures(
     network: &GasNetwork,
     demands: &HashMap<String, f64>,
@@ -133,6 +136,11 @@ fn solver_result_from_ipopt_pressures(
 }
 
 /// Verdict NoVa pour une escalade IPOPT en `BoundViolation` (testable sans IPOPT réel).
+#[cfg(any(test, feature = "nlp-ipopt"))]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the existing IPOPT state and diagnostic inputs explicit"
+)]
 fn ipopt_bound_violation_verdict(
     network: &GasNetwork,
     scenario: Option<&ScenarioDemands>,
@@ -187,6 +195,10 @@ fn ipopt_bound_violation_verdict(
 /// Peut tenter des redémarrages locaux (pressions scalées) puis escalader vers IPOPT.
 /// Retourne le verdict **et** l'état (pressions/débits) à publier : après IPOPT
 /// c'est le point IPOPT, pas l'itéré Newton non convergé.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the existing NoVa solver and diagnostics boundary stable"
+)]
 pub(crate) fn finalize_nova_verdict(
     network: &GasNetwork,
     scenario: Option<&ScenarioDemands>,

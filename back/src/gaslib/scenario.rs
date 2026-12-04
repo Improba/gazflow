@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use quick_xml::de::from_str;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use crate::graph::{ConnectionKind, GasNetwork};
 
@@ -466,7 +466,7 @@ pub fn control_valve_soft_penalty_weight() -> f64 {
         .ok()
         .and_then(|v| v.parse().ok())
         .filter(|w: &f64| w.is_finite() && *w > 0.0)
-        .unwrap_or_else(|| scenario_pressure_penalty_weight())
+        .unwrap_or_else(scenario_pressure_penalty_weight)
 }
 
 /// Fraction initiale de `pressureOutMax` pour la consigne aval des CV (défaut 0,85).
@@ -528,9 +528,6 @@ fn apply_entry_transport_anchors(network: &mut GasNetwork, scenario: &ScenarioDe
 /// Ne force pas de consigne par défaut : seules les CV mises à jour par la
 /// boucle de décision (`regulator_setpoint_bar` défini) deviennent des régulateurs.
 pub fn apply_control_valve_regulators(_network: &mut GasNetwork) {
-    if !control_valve_regulator_enabled() {
-        return;
-    }
     // Pas d'initialisation globale : activer 23 CV régulateurs à 0,85·p_out_max
     // sur-contraint le réseau (résidu >> 1). La boucle de décision active
     // sélectivement les CV qui ont des sinks aval en déficit.

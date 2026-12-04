@@ -74,23 +74,12 @@ impl Default for RawPipe {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct RawNetwork {
     pub nodes: Vec<RawNode>,
     pub pipes: Vec<RawPipe>,
     pub source: Option<String>,
     pub compressor_catalog: Option<CompressorCatalog>,
-}
-
-impl Default for RawNetwork {
-    fn default() -> Self {
-        Self {
-            nodes: Vec::new(),
-            pipes: Vec::new(),
-            source: None,
-            compressor_catalog: None,
-        }
-    }
 }
 
 #[cfg(test)]

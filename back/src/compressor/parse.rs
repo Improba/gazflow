@@ -34,7 +34,7 @@ impl PendingMeasurement {
 
 pub fn load_compressor_catalog<P: AsRef<Path>>(path: P) -> Result<CompressorCatalog> {
     let path_ref = path.as_ref();
-    let file = File::open(path_ref).with_context(|| format!("lecture de {:?}", path_ref))?;
+    let file = File::open(path_ref).with_context(|| format!("lecture de {path_ref:?}"))?;
     let mut reader = Reader::from_reader(BufReader::new(file));
     reader.config_mut().trim_text(true);
     parse_compressor_catalog(&mut reader)

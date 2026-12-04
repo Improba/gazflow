@@ -10,8 +10,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use crate::graph::{
-    ConnectionKind, EquipmentSpec, GasNetwork, Node, Pipe, RawNetwork, RawNode, RawNodeRole,
-    RawPipe,
+    ConnectionKind, EquipmentSpec, GasNetwork, RawNetwork, RawNode, RawNodeRole, RawPipe,
 };
 use crate::import::validation::{ValidationError, validate_network_incremental};
 
@@ -457,6 +456,7 @@ mod tests {
 
     use super::super::create_router_with_runtime_limits;
     use super::*;
+    use crate::graph::{Node, Pipe};
 
     fn test_router() -> Router {
         let mut net = GasNetwork::new();

@@ -29,7 +29,8 @@ const CANCEL_TIMEOUT: u8 = 2;
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum ClientMessage {
-    StartSimulation {
+    #[serde(rename = "start_simulation")]
+    StartSteady {
         run_id: Option<String>,
         demands: Option<HashMap<String, f64>>,
         options: Option<Box<StartOptions>>,
@@ -37,13 +38,15 @@ enum ClientMessage {
         mode: Option<SimulationMode>,
         equipment_overrides: Option<HashMap<String, crate::graph::EquipmentSpec>>,
     },
-    StartTimeseriesSimulation {
+    #[serde(rename = "start_timeseries_simulation")]
+    StartTimeseries {
         run_id: Option<String>,
         profiles: HashMap<String, solver::DemandProfile>,
         weather: Vec<solver::WeatherStep>,
         options: Option<Box<TimeseriesOptions>>,
     },
-    StartContingencySimulation {
+    #[serde(rename = "start_contingency_simulation")]
+    StartContingency {
         run_id: Option<String>,
         scope: ContingencyScope,
         #[serde(default)]
@@ -53,7 +56,8 @@ enum ClientMessage {
         #[serde(default)]
         custom_cases: Option<Vec<solver::ContingencyCase>>,
     },
-    StartTransientSimulation {
+    #[serde(rename = "start_transient_simulation")]
+    StartTransient {
         run_id: Option<String>,
         #[serde(default)]
         initial_demands: Option<HashMap<String, f64>>,
@@ -76,7 +80,8 @@ enum ClientMessage {
         #[serde(default)]
         picard_relax: Option<f64>,
     },
-    CancelSimulation {
+    #[serde(rename = "cancel_simulation")]
+    Cancel {
         run_id: Option<String>,
     },
 }
@@ -222,7 +227,7 @@ enum ServerMessage {
     Converged {
         run_id: String,
         seq: u64,
-        result: SolverResult,
+        result: Box<SolverResult>,
         total_ms: u64,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         capacity_violations: Vec<solver::CapacityViolation>,
@@ -338,7 +343,7 @@ async fn ws_session(socket: WebSocket, state: super::SharedState) {
                 match message {
                     Message::Text(text) => {
                         match serde_json::from_str::<ClientMessage>(&text) {
-                            Ok(ClientMessage::StartSimulation { run_id, demands, options, capacity_bounds, mode, equipment_overrides }) => {
+                            Ok(ClientMessage::StartSteady { run_id, demands, options, capacity_bounds, mode, equipment_overrides }) => {
                                 if active_run_id.is_some() {
                                     let run_id_for_error = run_id.unwrap_or_else(|| "active-run".to_string());
                                     let _ = tx.send(ServerMessage::Error {
@@ -438,7 +443,7 @@ async fn ws_session(socket: WebSocket, state: super::SharedState) {
                                     });
                                 });
                             }
-                            Ok(ClientMessage::StartTimeseriesSimulation {
+                            Ok(ClientMessage::StartTimeseries {
                                 run_id,
                                 profiles,
                                 weather,
@@ -522,7 +527,7 @@ async fn ws_session(socket: WebSocket, state: super::SharedState) {
                                     });
                                 });
                             }
-                            Ok(ClientMessage::StartContingencySimulation {
+                            Ok(ClientMessage::StartContingency {
                                 run_id,
                                 scope,
                                 demands,
@@ -646,7 +651,7 @@ async fn ws_session(socket: WebSocket, state: super::SharedState) {
                                     });
                                 });
                             }
-                            Ok(ClientMessage::StartTransientSimulation {
+                            Ok(ClientMessage::StartTransient {
                                 run_id,
                                 initial_demands,
                                 events,
@@ -771,7 +776,7 @@ async fn ws_session(socket: WebSocket, state: super::SharedState) {
                                     });
                                 });
                             }
-                            Ok(ClientMessage::CancelSimulation { run_id }) => {
+                            Ok(ClientMessage::Cancel { run_id }) => {
                                 if let (Some(active_id), Some(flag), Some(reason)) =
                                     (&active_run_id, &cancel_flag, &cancel_reason)
                                     && run_id
@@ -930,6 +935,15 @@ fn run_solver_stream(ctx: SolverStreamContext) {
         return;
     }
 
+    type NovaSolveReport = (
+        Vec<solver::ScenarioPressureSlip>,
+        Vec<solver::ScenarioPressureMargin>,
+        Vec<solver::BoundaryPressureSupplyReport>,
+        Vec<solver::SinkDiagnostic>,
+        Option<solver::NovaVerdict>,
+        SolverResult,
+    );
+
     fn pack_nova_after_solve(
         network: &crate::graph::GasNetwork,
         scenario: Option<&crate::gaslib::ScenarioDemands>,
@@ -937,14 +951,7 @@ fn run_solver_stream(ctx: SolverStreamContext) {
         gas: solver::GasComposition,
         result: &SolverResult,
         tol_m3s: f64,
-    ) -> (
-        Vec<solver::ScenarioPressureSlip>,
-        Vec<solver::ScenarioPressureMargin>,
-        Vec<solver::BoundaryPressureSupplyReport>,
-        Vec<solver::SinkDiagnostic>,
-        Option<solver::NovaVerdict>,
-        SolverResult,
-    ) {
+    ) -> NovaSolveReport {
         match scenario {
             Some(sc) => {
                 let newton_diag = solver::compute_nova_diagnostics(network, sc, result);
@@ -1104,7 +1111,7 @@ fn run_solver_stream(ctx: SolverStreamContext) {
             let _ = tx.blocking_send(ServerMessage::Converged {
                 run_id,
                 seq: s,
-                result: working,
+                result: Box::new(working),
                 total_ms: started.elapsed().as_millis() as u64,
                 capacity_violations: Vec::new(),
                 adjusted_demands: None,
@@ -1171,7 +1178,7 @@ fn run_solver_stream(ctx: SolverStreamContext) {
             let _ = tx.blocking_send(ServerMessage::Converged {
                 run_id,
                 seq: s,
-                result: working,
+                result: Box::new(working),
                 total_ms: started.elapsed().as_millis() as u64,
                 capacity_violations: violations,
                 adjusted_demands: None,
@@ -1244,7 +1251,7 @@ fn run_solver_stream(ctx: SolverStreamContext) {
             let _ = tx.blocking_send(ServerMessage::Converged {
                 run_id,
                 seq: s,
-                result: working,
+                result: Box::new(working),
                 total_ms,
                 capacity_violations: ws_violations,
                 adjusted_demands: Some(ws_adjusted),
@@ -1335,7 +1342,7 @@ fn run_solver_stream(ctx: SolverStreamContext) {
                     let _ = tx.blocking_send(ServerMessage::Converged {
                         run_id,
                         seq: s,
-                        result: working,
+                        result: Box::new(working),
                         total_ms: started.elapsed().as_millis() as u64,
                         capacity_violations: Vec::new(),
                         adjusted_demands: None,
@@ -2126,7 +2133,7 @@ mod tests {
         let msg: ClientMessage =
             serde_json::from_value(raw).expect("parse start_timeseries_simulation");
         match msg {
-            ClientMessage::StartTimeseriesSimulation {
+            ClientMessage::StartTimeseries {
                 run_id,
                 profiles,
                 weather,
@@ -2139,7 +2146,7 @@ mod tests {
                 assert!(opts.warm_start);
                 assert_eq!(opts.max_iter, 400);
             }
-            _ => panic!("expected StartTimeseriesSimulation"),
+            _ => panic!("expected StartTimeseries"),
         }
     }
 
@@ -2155,7 +2162,7 @@ mod tests {
         let msg: ClientMessage =
             serde_json::from_value(raw).expect("parse start_contingency_simulation");
         match msg {
-            ClientMessage::StartContingencySimulation {
+            ClientMessage::StartContingency {
                 run_id,
                 scope,
                 demands,
@@ -2171,7 +2178,7 @@ mod tests {
                 );
                 assert!(custom_cases.is_none());
             }
-            _ => panic!("expected StartContingencySimulation"),
+            _ => panic!("expected StartContingency"),
         }
     }
 

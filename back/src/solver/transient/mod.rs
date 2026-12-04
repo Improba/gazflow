@@ -136,6 +136,10 @@ pub fn simulate_transient_with_mode(
     )
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Preserves the existing public transient simulation signature"
+)]
 pub fn simulate_transient_with_mode_progress(
     network: &GasNetwork,
     initial_demands: &HashMap<String, f64>,
@@ -661,6 +665,10 @@ fn simulate_transient_pde_progress(
 
 /// Après un événement rendant le réseau non-PDE-éligible, enchaîne en quasi-stationnaire
 /// sur le reste de l'horizon (temps décalés pour coller à la timeline PDE).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the legacy fallback state and progress reporting inputs explicit"
+)]
 fn finish_pde_with_quasi_steady_fallback(
     network: &GasNetwork,
     demands: &HashMap<String, f64>,
@@ -1198,6 +1206,10 @@ fn restore_pde_step_state(
     *node_pressures = snapshot.node_pressures.clone();
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Keeps the existing transient event state explicit during the solver migration"
+)]
 fn apply_pde_events_rebuild(
     network_state: &mut GasNetwork,
     demands: &mut HashMap<String, f64>,

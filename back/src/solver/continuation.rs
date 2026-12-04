@@ -112,7 +112,7 @@ where
 
     let mut last_err: Option<anyhow::Error> = None;
     let mut warm_start_pressures: Option<HashMap<String, f64>> =
-        initial_pressures.map(|p| p.clone());
+        initial_pressures.cloned();
     let mut last_success: Option<SolverResult> = None;
     let mut last_success_scale: Option<f64> = None;
     let mut bridges_used = 0usize;

@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -300,7 +299,7 @@ fn internal_bypass_required(raw: &XmlConnectionRaw) -> bool {
 pub fn load_network_raw<P: AsRef<Path>>(path: P) -> Result<RawNetwork> {
     let path_ref = path.as_ref();
     let xml =
-        std::fs::read_to_string(path_ref).with_context(|| format!("lecture de {:?}", path_ref))?;
+        std::fs::read_to_string(path_ref).with_context(|| format!("lecture de {path_ref:?}"))?;
 
     let raw_xml: XmlNetwork = from_str(&xml).with_context(|| "parsing XML GasLib")?;
     let cs_path = path_ref.with_extension("cs");
