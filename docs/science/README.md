@@ -4,6 +4,7 @@ Physical model, known limits, and validation thresholds. Product UI and the GasL
 
 | Document | Contents |
 | --- | --- |
+| [Thermique stationnaire v2](model/05-thermal.md) | Profils de conduite, enthalpie aux nœuds, détente, compression et bilan d’énergie |
 | [equations.md](equations.md) | Isothermal P², fixed-Reynolds friction, EOS (Papay, PR-78 blend, GERG), equipment, parabolic transient model |
 | [limitations.md](limitations.md) | Model, numerical, GasLib transport, **NoVa UI / API** (§2.2) |
 | [validation.md](validation.md) | Analytical tests, protocol T1–T16, H₂ blend, GasLib-582 / IPOPT notes |

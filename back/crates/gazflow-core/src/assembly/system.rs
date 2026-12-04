@@ -285,6 +285,7 @@ struct Local {
 
 pub(crate) struct Evaluation {
     local: Vec<Result<Local, String>>,
+    box_evaluations: Vec<Result<transient::BoxEvaluation, String>>,
     station: Vec<StationEvaluation>,
     pub residual: Vec<f64>,
     pub jacobian: Vec<f64>,
@@ -901,6 +902,11 @@ impl<'a> System<'a> {
             local: (0..self.cells.len())
                 .map(|_| Ok(Local::default()))
                 .collect(),
+            box_evaluations: if self.transient.is_some() {
+                vec![Ok(transient::BoxEvaluation::default()); self.cells.len()]
+            } else {
+                Vec::new()
+            },
             station: self
                 .cells
                 .iter()
@@ -1121,9 +1127,39 @@ impl<'a> System<'a> {
                 self.local(index, state, method, derivatives)
             };
         };
-        match self.assembly {
-            AssemblyMode::Sequential => output.local.iter_mut().enumerate().for_each(solve_cell),
-            AssemblyMode::Parallel => output.local.par_iter_mut().enumerate().for_each(solve_cell),
+        if let Some((layout, forcing)) = box_step {
+            let compute = |(index, (local, result)): (usize, (_, &mut _))| {
+                if let Some(pipe) = &layout.cells[index] {
+                    *result = pipe.evaluate(
+                        self,
+                        &self.cells[index],
+                        state,
+                        forcing[pipe.old_index],
+                        derivatives,
+                    );
+                } else {
+                    solve_cell((index, local));
+                }
+            };
+            match self.assembly {
+                AssemblyMode::Sequential => output
+                    .local
+                    .iter_mut()
+                    .zip(&mut output.box_evaluations)
+                    .enumerate()
+                    .for_each(compute),
+                AssemblyMode::Parallel => output
+                    .local
+                    .par_iter_mut()
+                    .zip(output.box_evaluations.par_iter_mut())
+                    .enumerate()
+                    .for_each(compute),
+            }
+        } else {
+            match self.assembly {
+                AssemblyMode::Sequential => output.local.iter_mut().enumerate().for_each(solve_cell),
+                AssemblyMode::Parallel => output.local.par_iter_mut().enumerate().for_each(solve_cell),
+            }
         }
         for point in &self.points {
             if let Some(row) = point.column {
@@ -1133,17 +1169,11 @@ impl<'a> System<'a> {
         }
         for (index, cell) in self.cells.iter().enumerate() {
             let row = self.pressure_count + index;
-            if let Some((layout, forcing)) = box_step
+            if let Some((layout, _)) = box_step
                 && let Some(pipe) = &layout.cells[index]
             {
-                pipe.assemble(
-                    self,
-                    cell,
-                    state,
-                    forcing[pipe.old_index],
-                    output,
-                    derivatives,
-                )?;
+                let evaluated = *output.box_evaluations[index].as_ref().map_err(Clone::clone)?;
+                pipe.scatter(&evaluated, output, derivatives);
                 continue;
             }
             if let Law::Station(station) = &cell.law {
