@@ -1,5 +1,6 @@
 //! Local element equations for simulation and constraints for nonlinear optimization.
 
+pub mod cv_valve;
 pub mod friction;
 pub mod passive;
 pub mod pipe;
