@@ -177,6 +177,9 @@ pub enum Element {
         limits: ActiveLimits,
         #[serde(default, skip_serializing_if = "Bounds::is_empty")]
         differential_bounds_pa: Bounds<f64>,
+        /// GasLib local (non-remote) regulator outlet setpoint, absolute Pa.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pressure_set_pa_abs: Option<Pressure>,
         #[serde(skip_serializing_if = "Option::is_none")]
         gas_preheater_existing: Option<bool>,
     },

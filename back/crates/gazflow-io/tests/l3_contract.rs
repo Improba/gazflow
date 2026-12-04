@@ -262,7 +262,9 @@ fn nomination_norm_density_overrides_only_its_declared_source() {
         common_kg_m3: Some(0.82),
         ..gaslib::FlowDensities::default()
     };
-    let flows = scenario.to_mass_flows(&instance.network, &densities).unwrap();
+    let flows = scenario
+        .to_mass_flows(&instance.network, &densities)
+        .unwrap();
     assert_eq!(
         scenario.boundaries["entry01"]
             .gas
@@ -313,4 +315,26 @@ fn validation_case_preserves_the_network_and_checks_supported_fields() {
     case["input"]["network"]["edges"][0]["extra_friction"] = json!(7);
     let error = validation_case::read_network(&case).unwrap_err();
     assert_eq!(error.field, "input.network.edges[0].extra_friction");
+}
+
+#[test]
+fn local_regulator_setpoint_survives_network_import() {
+    // Gas.xsd controlValveType, choice of a fixed local pressureSet or differential bounds.
+    let xml = r#"<network><nodes><innode id="up"><height unit="m" value="0"/></innode>
+    <sink id="down"><height unit="m" value="0"/></sink></nodes><connections>
+    <controlValve id="local" from="up" to="down"><pressureSet unit="barg" value="20"/></controlValve>
+    </connections></network>"#;
+    let network = gaslib::parse_network(xml, None).unwrap().network;
+    let edge = serde_json::to_value(&network.elements[0]).unwrap();
+    assert_eq!(edge["pressure_set_pa_abs"], 2_101_325.0);
+    let incompatible = xml.replace(
+        "</controlValve>",
+        r#"<pressureDifferentialMax unit="bar" value="10"/></controlValve>"#,
+    );
+    assert_eq!(
+        gaslib::parse_network(&incompatible, None)
+            .unwrap_err()
+            .field,
+        "pressure_set_pa_abs"
+    );
 }

@@ -255,9 +255,17 @@ fn validate_element(
         Element::Regulator {
             limits,
             differential_bounds_pa,
+            pressure_set_pa_abs,
             ..
         } => {
             validate_limits(id, limits)?;
+            if pressure_set_pa_abs.is_some() && !differential_bounds_pa.is_empty() {
+                return Err(NetworkError::new(
+                    id,
+                    "pressure_set_pa_abs",
+                    "local outlet setpoint and remote differential bounds are mutually exclusive",
+                ));
+            }
             for value in [differential_bounds_pa.min, differential_bounds_pa.max]
                 .into_iter()
                 .flatten()
