@@ -22,6 +22,7 @@ mod network;
 mod nova;
 mod steady;
 
+use crate::store::{ScenarioRepo, V2RunRecord};
 use archive::Run;
 use network::NetworkDocument;
 
@@ -32,6 +33,7 @@ struct Runtime {
     datasets: BTreeSet<String>,
     simulation_slots: Arc<Semaphore>,
     catalog: RwLock<Catalog>,
+    repository: ScenarioRepo,
     gerg_tables:
         std::sync::Mutex<gazflow_core::gas::table::GasTableCache<gazflow_core::gas::eos::Gerg2008>>,
 }
@@ -40,7 +42,6 @@ struct Runtime {
 struct Catalog {
     networks: HashMap<String, Arc<NetworkDocument>>,
     nominations: HashMap<(String, String), network::StoredNomination>,
-    runs: HashMap<String, Arc<Run>>,
 }
 
 type State = Arc<Runtime>;
@@ -49,12 +50,14 @@ pub(super) fn router(
     data_dir: Arc<PathBuf>,
     datasets: Vec<String>,
     simulation_slots: Arc<Semaphore>,
+    repository: ScenarioRepo,
 ) -> Router {
     let runtime = Arc::new(Runtime {
         data_dir,
         datasets: datasets.into_iter().collect(),
         simulation_slots,
         catalog: RwLock::new(Catalog::default()),
+        repository,
         gerg_tables: std::sync::Mutex::new(gazflow_core::gas::table::GasTableCache::new(
             gazflow_core::gas::eos::Gerg2008,
         )),
@@ -84,12 +87,16 @@ impl Runtime {
     }
 
     fn publish(&self, run: Run) -> Result<Json<serde_json::Value>> {
-        let response = serde_json::to_value(&run.result).map_err(Problem::internal)?;
-        self.catalog
-            .write()
-            .map_err(Problem::internal)?
-            .runs
-            .insert(run.id.clone(), Arc::new(run));
+        let response = serde_json::to_value(run.result).map_err(Problem::internal)?;
+        let result_json = serde_json::to_string(&response).map_err(Problem::internal)?;
+        self.repository
+            .insert_v2_run(&V2RunRecord {
+                id: run.id,
+                network_id: run.network_id,
+                study_kind: run.kind.to_owned(),
+                result_json,
+            })
+            .map_err(Problem::internal)?;
         Ok(Json(response))
     }
 }

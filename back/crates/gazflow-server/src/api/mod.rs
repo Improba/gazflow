@@ -230,6 +230,7 @@ pub fn create_router_with_repo_and_datasets(
         Arc::clone(&shared.data_dir),
         shared.available_datasets.read().expect("datasets lock").clone(),
         Arc::clone(&shared.simulation_slots),
+        shared.scenario_repo.clone(),
     );
 
     Router::new()

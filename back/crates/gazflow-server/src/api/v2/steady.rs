@@ -72,15 +72,6 @@ enum Outcome {
     Diagnosed(SolveError),
 }
 
-impl SteadyResponse {
-    pub(super) fn values(&self) -> Option<&SteadyResult> {
-        match &self.outcome {
-            Outcome::Converged(solution) => Some(solution.values()),
-            Outcome::Diagnosed(_) => None,
-        }
-    }
-}
-
 #[derive(Serialize)]
 pub(super) struct Units {
     pressure: &'static str,

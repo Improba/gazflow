@@ -242,7 +242,7 @@ async fn import_revision_solve_and_archive_retain_the_typed_inputs() {
     let measurements: Vec<_> = rows.records().map(|row| row.unwrap()).collect();
     assert!(measurements.iter().any(|row| row.get(9) == Some("pipe")
         && row.get(11) == Some("mass_flow_kg_s")
-        && row.get(12) == Some("2")));
+        && row.get(12).and_then(|value| value.parse::<f64>().ok()) == Some(2.0)));
     let (status, _, zip) = send(
         &app,
         &export_path,
@@ -625,4 +625,68 @@ fn save_http_example(name: &str, value: &Value) {
         let path = PathBuf::from(directory).join(format!("{name}.json"));
         fs::write(path, serde_json::to_vec_pretty(value).unwrap()).unwrap();
     }
+}
+
+#[tokio::test]
+async fn v2_archives_survive_reopening_the_sqlite_repository() {
+    let temp = tempfile::tempdir().unwrap();
+    let database = temp.path().join("scenarios.db");
+    let open = || {
+        api::create_router_with_repo_and_datasets(
+            GasNetwork::new(),
+            HashMap::new(),
+            "custom".into(),
+            vec![],
+            temp.path().into(),
+            2,
+            1,
+            gazflow_server::store::ScenarioRepo::open(Some(&database)).unwrap(),
+        )
+    };
+    let app = open();
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("net", NETWORK.as_bytes()),
+            ("atmosphere_pa_abs", b"101325"),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let request = json!({
+        "network_id": imported["document"]["network_id"],
+        "preset": "g20_nominal",
+        "conditions": {"pressure_pa_abs":{"source":6000000}, "mass_injection_kg_s":{"sink":-2}}
+    });
+    let outcome = json_request(&app, "/simulate/steady", "POST", request, StatusCode::OK).await;
+    assert_eq!(outcome["status"], "converged", "{outcome}");
+    let path = format!("/runs/{}/export", outcome["run_id"].as_str().unwrap());
+    let original = json_request(&app, &path, "GET", Value::Null, StatusCode::OK).await;
+    drop(app);
+    let reopened = open();
+    let recovered = json_request(&reopened, &path, "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(original, recovered);
+    assert_eq!(recovered["result"], outcome);
+    let (status, _, bundle) = send(
+        &reopened,
+        &path,
+        "GET",
+        "application/json",
+        "application/zip",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let mut zip = zip::ZipArchive::new(Cursor::new(bundle)).unwrap();
+    assert!(zip.by_name("result.csv").is_ok());
+    let error = json_request(
+        &reopened,
+        "/runs/steady-unknown/export",
+        "GET",
+        Value::Null,
+        StatusCode::NOT_FOUND,
+    )
+    .await;
+    assert_eq!(error["field"], "run_id");
 }

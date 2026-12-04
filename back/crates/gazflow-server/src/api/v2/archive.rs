@@ -1,6 +1,6 @@
 use std::{
+    collections::BTreeMap,
     io::{Cursor, Write},
-    sync::Arc,
 };
 
 use axum::{
@@ -10,8 +10,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use gazflow_core::result::ModelStamp;
-use serde::Serialize;
-use serde_json::{Value, json};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, value::RawValue};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
 use super::{Problem, Result, State, blocking, steady::SteadyResponse};
@@ -25,15 +25,15 @@ const ZIP: &str = "application/zip";
 #[derive(Serialize)]
 struct Export<'a> {
     schema_version: &'static str,
-    kind: &'static str,
+    kind: &'a str,
     network_id: &'a str,
-    result: &'a RunResult,
+    result: &'a RawValue,
 }
 
 pub(super) struct Run {
     pub(super) network_id: String,
     pub(super) id: String,
-    kind: &'static str,
+    pub(super) kind: &'static str,
     pub(super) result: RunResult,
 }
 
@@ -62,13 +62,6 @@ impl Run {
             result: RunResult::Study(result),
         }
     }
-
-    fn values(&self) -> Option<&gazflow_core::steady::SteadyResult> {
-        match &self.result {
-            RunResult::Steady(response) => response.values(),
-            RunResult::Study(_) => None,
-        }
-    }
 }
 
 pub(super) async fn download(
@@ -76,32 +69,39 @@ pub(super) async fn download(
     Path(run_id): Path<String>,
     headers: HeaderMap,
 ) -> Result<Response> {
-    let run = state
-        .catalog
-        .read()
-        .map_err(Problem::internal)?
-        .runs
-        .get(&run_id)
-        .map(Arc::clone)
-        .ok_or_else(|| Problem::not_found("run_id", &run_id))?;
-    let available = if run.values().is_some() {
-        &[JSON, CSV, ZIP][..]
-    } else {
-        &[JSON, ZIP]
-    };
-    let media = negotiate(&headers, available)?;
-    let bytes = blocking(move || {
+    let (media, bytes) = blocking(move || {
+        let run = state
+            .repository
+            .v2_run(&run_id)
+            .map_err(Problem::internal)?
+            .ok_or_else(|| Problem::not_found("run_id", &run_id))?;
+        #[derive(Deserialize)]
+        struct Header<'a> {
+            status: &'a str,
+        }
+        let header: Header<'_> =
+            serde_json::from_str(&run.result_json).map_err(Problem::internal)?;
+        let tabular = run.study_kind == "steady" && header.status == "converged";
+        // Keep the original decimal representation when reading a published result.
+        let result = RawValue::from_string(run.result_json).map_err(Problem::internal)?;
+        let available = if tabular {
+            &[JSON, CSV, ZIP][..]
+        } else {
+            &[JSON, ZIP]
+        };
+        let media = negotiate(&headers, available)?;
         let export = Export {
             schema_version: CURRENT,
-            kind: run.kind,
+            kind: &run.study_kind,
             network_id: &run.network_id,
-            result: &run.result,
+            result: &result,
         };
-        match media {
-            CSV => csv(&run),
-            ZIP => zip(&run, &export),
+        let bytes = match media {
+            CSV => csv(&export),
+            ZIP => zip(&export, tabular),
             _ => serde_json::to_vec(&export).map_err(Problem::internal),
-        }
+        }?;
+        Ok((media, bytes))
     })
     .await?;
     let content_type = if media == CSV {
@@ -176,24 +176,71 @@ fn negotiate(headers: &HeaderMap, available: &[&'static str]) -> Result<&'static
         })
 }
 
-fn csv(run: &Run) -> Result<Vec<u8>> {
-    let values = run.values().expect("only converged runs have a CSV");
-    let result = serde_json::to_value(&run.result).map_err(Problem::internal)?;
-    let stamp = &result["model_stamp"];
-    let model_options = stamp["model_options"].to_string();
-    let solver_options = stamp["solver_options"].to_string();
-    let reference = &stamp["model_options"]["reference_conditions"];
-    let reference_pressure = reference["pressure_pa"].to_string();
-    let reference_temperature = reference["temperature_k"].to_string();
+#[derive(Deserialize)]
+struct TabularRun<'a> {
+    run_id: &'a str,
+    #[serde(borrow)]
+    model_stamp: TabularStamp<'a>,
+    #[serde(borrow)]
+    values: Measurements<'a>,
+}
+
+#[derive(Deserialize)]
+struct TabularStamp<'a> {
+    network_sha256: &'a str,
+    boundaries_sha256: &'a str,
+    version: &'a str,
+    #[serde(borrow)]
+    model_options: &'a RawValue,
+    #[serde(borrow)]
+    solver_options: &'a RawValue,
+    eos_evaluation: &'a str,
+}
+
+#[derive(Deserialize)]
+struct TabularModel<'a> {
+    #[serde(borrow)]
+    reference_conditions: TabularReference<'a>,
+}
+
+#[derive(Deserialize)]
+struct TabularReference<'a> {
+    #[serde(borrow)]
+    pressure_pa: &'a RawValue,
+    #[serde(borrow)]
+    temperature_k: &'a RawValue,
+}
+
+#[derive(Deserialize)]
+struct Measurements<'a> {
+    #[serde(borrow)]
+    pressure_pa_abs: BTreeMap<String, &'a RawValue>,
+    #[serde(borrow)]
+    mass_flow_kg_s: BTreeMap<String, &'a RawValue>,
+    #[serde(borrow)]
+    normal_flow_m3_s: BTreeMap<String, &'a RawValue>,
+    #[serde(borrow)]
+    net_injection_kg_s: BTreeMap<String, &'a RawValue>,
+}
+
+fn csv(export: &Export<'_>) -> Result<Vec<u8>> {
+    let TabularRun {
+        run_id,
+        model_stamp: stamp,
+        values,
+    } = serde_json::from_str(export.result.get()).map_err(Problem::internal)?;
+    let model: TabularModel<'_> =
+        serde_json::from_str(stamp.model_options.get()).map_err(Problem::internal)?;
+    let reference = model.reference_conditions;
     let prefix = [
-        result["run_id"].as_str().unwrap_or_default(),
-        &run.network_id,
-        stamp["network_sha256"].as_str().unwrap_or_default(),
-        stamp["boundaries_sha256"].as_str().unwrap_or_default(),
-        stamp["version"].as_str().unwrap_or_default(),
-        &model_options,
-        &solver_options,
-        stamp["eos_evaluation"].as_str().unwrap_or_default(),
+        run_id,
+        export.network_id,
+        stamp.network_sha256,
+        stamp.boundaries_sha256,
+        stamp.version,
+        stamp.model_options.get(),
+        stamp.solver_options.get(),
+        stamp.eos_evaluation,
         "converged",
     ];
     let mut measurements = Vec::new();
@@ -237,48 +284,59 @@ fn csv(run: &Run) -> Result<Vec<u8>> {
                 id,
                 "",
                 quantity,
-                &value.to_string(),
+                value.get(),
                 unit,
                 pressure_basis,
-                &reference_pressure,
-                &reference_temperature,
+                reference.pressure_pa.get(),
+                reference.temperature_k.get(),
             ]))
             .map_err(Problem::internal)?;
     }
     output.into_inner().map_err(Problem::internal)
 }
 
-fn zip(run: &Run, export: &Export<'_>) -> Result<Vec<u8>> {
+fn zip(export: &Export<'_>, tabular: bool) -> Result<Vec<u8>> {
     let mut archive = ZipWriter::new(Cursor::new(Vec::new()));
     archive
         .start_file("result.json", SimpleFileOptions::default())
         .map_err(Problem::internal)?;
     serde_json::to_writer(&mut archive, export).map_err(Problem::internal)?;
-    if run.values().is_some() {
+    if tabular {
         archive
             .start_file("result.csv", SimpleFileOptions::default())
             .map_err(Problem::internal)?;
-        archive.write_all(&csv(run)?).map_err(Problem::internal)?;
+        archive
+            .write_all(&csv(export)?)
+            .map_err(Problem::internal)?;
     }
     Ok(archive.finish().map_err(Problem::internal)?.into_inner())
 }
 
 pub(super) async fn read(
-    body: std::result::Result<Json<Value>, JsonRejection>,
-) -> Result<Json<Value>> {
-    let Json(export) = body?;
+    body: std::result::Result<Json<Box<RawValue>>, JsonRejection>,
+) -> Result<Response> {
+    let Json(raw) = body?;
+    let export: Value = serde_json::from_str(raw.get())
+        .map_err(|error| Problem::input("request", error.to_string()))?;
     match export["schema_version"].as_str() {
         Some(HISTORICAL) => {
             for field in ["simulation", "units", "results", "stats"] {
                 require(&export, field, Value::is_object)?;
             }
-            Ok(Json(
-                json!({"compatibility": "modèle 0.x, non comparable", "original": export}),
-            ))
+            #[derive(Serialize)]
+            struct HistoricalView {
+                compatibility: &'static str,
+                original: Box<RawValue>,
+            }
+            Ok(Json(HistoricalView {
+                compatibility: "modèle 0.x, non comparable",
+                original: raw,
+            })
+            .into_response())
         }
         Some(CURRENT) => {
             validate_v2(&export)?;
-            Ok(Json(export))
+            Ok(Json(raw).into_response())
         }
         _ => Err(Problem::input(
             "schema_version",
