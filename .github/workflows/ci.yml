@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Préparer les données de test
         run: |
-          ./scripts/fetch_gaslib.sh GasLib-11
+          ./scripts/fetch-import-corpus.sh
           ./scripts/fetch_test_corpus.sh
       - name: Vérifier le backend et le frontend dans Docker
         run: ./scripts/ci.sh

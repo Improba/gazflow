@@ -24,6 +24,11 @@ declare -A NOMINATIONS_URLS=(
 )
 
 REQUESTED="${1:-GasLib-11}"
+mode="${2:-full}"
+if [[ "$mode" != full && "$mode" != --topology-only ]]; then
+    echo "Usage: $0 GasLib-N [--topology-only]" >&2
+    exit 2
+fi
 
 if [[ -z "${DATASET_URLS[$REQUESTED]+x}" ]]; then
     echo "Dataset inconnu : $REQUESTED"
@@ -44,10 +49,14 @@ if ! curl -fSL -o "$DEST" "$URL"; then
 fi
 
 echo "Extraction dans $DAT_DIR …"
-unzip -o "$DEST" -d "$DAT_DIR"
+if [[ "$mode" == --topology-only ]]; then
+    unzip -o "$DEST" '*.net' '*.cs' -d "$DAT_DIR"
+else
+    unzip -o "$DEST" -d "$DAT_DIR"
+fi
 rm -f "$DEST"
 
-if [[ -n "${NOMINATIONS_URLS[$REQUESTED]:-}" ]]; then
+if [[ "$mode" == full && -n "${NOMINATIONS_URLS[$REQUESTED]:-}" ]]; then
     NOM_URL="${NOMINATIONS_URLS[$REQUESTED]}"
     NOM_ZIP="$DAT_DIR/$(basename "$NOM_URL")"
     echo "Téléchargement nominations pour $REQUESTED depuis $NOM_URL …"
@@ -92,7 +101,7 @@ for ext in net scn cs svg sol; do
             target="$legacy_candidate"
         fi
     fi
-    if [[ -n "$target" ]]; then
+    if [[ -n "$target" && "$target" != "$DAT_DIR/$REQUESTED.$ext" ]]; then
         rel_target="${target#$DAT_DIR/}"
         ln -sfn "$rel_target" "$DAT_DIR/$REQUESTED.$ext"
     fi

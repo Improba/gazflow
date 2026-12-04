@@ -29,7 +29,7 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 
 ### Docker checks for the Cargo workspace
 
-From the repository root, `docker compose run --rm --no-deps back cargo test --workspace` and `docker compose run --rm --no-deps back cargo clippy --workspace -- -D warnings` check the four crates. Repeat tests with `--features nlp-ipopt` for the optional native solver. Use `scripts/validation.sh` for the validation cases and `scripts/bench-ci.sh bench-results` for Criterion. Always supply the local GasLib data and the external corpus when verifying dataset-specific tests.
+From the repository root, `docker compose run --rm --no-deps back cargo test --workspace` and `docker compose run --rm --no-deps back cargo clippy --workspace -- -D warnings` check the four crates. Repeat tests with `--features nlp-ipopt` for the optional native solver. Use `scripts/validation.sh` for the validation cases and `scripts/bench-ci.sh bench-results` for Criterion. Use `scripts/fetch-import-corpus.sh` to fetch and verify the six GasLib import fixtures before the workspace tests. Use `scripts/fetch_test_corpus.sh` for the external scientific corpus.
 
 ## Minimal technical conventions
 
