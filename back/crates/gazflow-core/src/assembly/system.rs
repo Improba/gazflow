@@ -396,7 +396,7 @@ impl<'a> System<'a> {
                 if let Some(field) = transient_quality {
                     let gases = field.elements[id]
                         .iter()
-                        .map(|local| gas_at(config.temperature, Some(local)))
+                        .map(|local| gas_at(local.temperature, Some(&local.composition)))
                         .collect::<Result<Vec<_>, _>>()
                         .map_err(|error| PreparationError::new(error, vec![id.clone()]))?;
                     cell_gases.push(gases);

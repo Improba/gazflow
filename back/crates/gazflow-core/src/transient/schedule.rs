@@ -11,7 +11,7 @@ use crate::{
         RegulationControl, SimulationConditions, StationControl, StationSetpoint,
         regulation::ServiceControl,
     },
-    units::{MassFlow, Pressure},
+    units::{MassFlow, Pressure, Temperature},
 };
 
 /// Interpolation of the interval ending at a knot.
@@ -41,6 +41,15 @@ pub struct InjectionCompositionKnot {
     pub injection_composition: BTreeMap<String, Composition>,
 }
 
+/// A held replacement of the injection temperature overrides at this physical instant.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InjectionTemperatureKnot {
+    pub time_s: f64,
+    /// Omitted nodes keep their base input value. An empty map restores every base temperature.
+    pub injection_temperature_k: BTreeMap<String, Temperature>,
+}
+
 #[derive(Clone, Debug, Error)]
 #[error("{0}")]
 pub struct ScheduleError(String);
@@ -51,6 +60,8 @@ pub struct BoundarySchedule {
     knots: Vec<BoundaryKnot>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     injection_composition_knots: Vec<InjectionCompositionKnot>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    injection_temperature_knots: Vec<InjectionTemperatureKnot>,
 }
 
 #[derive(Deserialize)]
@@ -59,13 +70,17 @@ struct ScheduleInput {
     knots: Vec<BoundaryKnot>,
     #[serde(default)]
     injection_composition_knots: Vec<InjectionCompositionKnot>,
+    #[serde(default)]
+    injection_temperature_knots: Vec<InjectionTemperatureKnot>,
 }
 
 impl TryFrom<ScheduleInput> for BoundarySchedule {
     type Error = ScheduleError;
 
     fn try_from(input: ScheduleInput) -> Result<Self, Self::Error> {
-        Self::new(input.knots)?.with_injection_composition(input.injection_composition_knots)
+        Self::new(input.knots)?
+            .with_injection_composition(input.injection_composition_knots)?
+            .with_injection_temperature(input.injection_temperature_knots)
     }
 }
 
@@ -90,6 +105,7 @@ impl BoundarySchedule {
         Ok(Self {
             knots,
             injection_composition_knots: Vec::new(),
+            injection_temperature_knots: Vec::new(),
         })
     }
 
@@ -98,20 +114,47 @@ impl BoundarySchedule {
         mut self,
         knots: Vec<InjectionCompositionKnot>,
     ) -> Result<Self, ScheduleError> {
-        if knots
-            .iter()
-            .any(|knot| !(knot.time_s.is_finite() && knot.time_s >= 0.0))
-            || knots
-                .windows(2)
-                .any(|pair| pair[0].time_s >= pair[1].time_s)
-        {
-            return Err(ScheduleError(
-                "injection composition times must be finite, nonnegative and strictly increasing"
-                    .into(),
-            ));
-        }
+        validate_source_times(knots.iter().map(|knot| knot.time_s))?;
         self.injection_composition_knots = knots;
         Ok(self)
+    }
+
+    /// Adds right-continuous temperature overrides, held until the next temperature knot.
+    pub fn with_injection_temperature(
+        mut self,
+        knots: Vec<InjectionTemperatureKnot>,
+    ) -> Result<Self, ScheduleError> {
+        validate_source_times(knots.iter().map(|knot| knot.time_s))?;
+        self.injection_temperature_knots = knots;
+        Ok(self)
+    }
+
+    /// The injection temperature overrides at a physical instant, including a knot at that instant.
+    pub fn sample_injection_temperature(
+        &self,
+        time_s: f64,
+    ) -> Result<Option<&BTreeMap<String, Temperature>>, ScheduleError> {
+        check_time(time_s)?;
+        Ok(self.injection_temperature_side(time_s, false))
+    }
+
+    pub(crate) fn interval_end_injection_temperature(
+        &self,
+        time_s: f64,
+    ) -> Option<&BTreeMap<String, Temperature>> {
+        self.injection_temperature_side(time_s, true)
+    }
+
+    fn injection_temperature_side(
+        &self,
+        time_s: f64,
+        left_limit: bool,
+    ) -> Option<&BTreeMap<String, Temperature>> {
+        let next = self
+            .injection_temperature_knots
+            .partition_point(|knot| knot.time_s < time_s || (!left_limit && knot.time_s == time_s));
+        next.checked_sub(1)
+            .map(|index| &self.injection_temperature_knots[index].injection_temperature_k)
     }
 
     /// The injection recipe overrides at a physical instant, including a knot at that instant.
@@ -181,6 +224,9 @@ impl BoundarySchedule {
         let next_composition = self
             .injection_composition_knots
             .partition_point(|knot| knot.time_s <= time_s);
+        let next_temperature = self
+            .injection_temperature_knots
+            .partition_point(|knot| knot.time_s <= time_s);
         self.knots
             .get(next)
             .map(|knot| knot.time_s)
@@ -188,6 +234,11 @@ impl BoundarySchedule {
             .chain(
                 self.injection_composition_knots
                     .get(next_composition)
+                    .map(|knot| knot.time_s),
+            )
+            .chain(
+                self.injection_temperature_knots
+                    .get(next_temperature)
                     .map(|knot| knot.time_s),
             )
             .reduce(f64::min)
@@ -205,16 +256,40 @@ impl BoundarySchedule {
             self.injection_composition_side(time_s, left_limit)
                 .filter(|overrides| !overrides.is_empty())
         };
-        hydraulic_jump || (time_s > 0.0 && recipe(true) != recipe(false))
+        let temperature = |left_limit| {
+            self.injection_temperature_side(time_s, left_limit)
+                .filter(|overrides| !overrides.is_empty())
+        };
+        hydraulic_jump
+            || (time_s > 0.0
+                && (recipe(true) != recipe(false) || temperature(true) != temperature(false)))
     }
 
     pub(crate) fn injection_composition_knots(&self) -> &[InjectionCompositionKnot] {
         &self.injection_composition_knots
     }
 
+    pub(crate) fn injection_temperature_knots(&self) -> &[InjectionTemperatureKnot] {
+        &self.injection_temperature_knots
+    }
+
     pub(crate) fn knots(&self) -> &[BoundaryKnot] {
         &self.knots
     }
+}
+
+fn validate_source_times(times: impl Iterator<Item = f64>) -> Result<(), ScheduleError> {
+    let mut previous = f64::NEG_INFINITY;
+    for time in times {
+        if !(time.is_finite() && time >= 0.0 && time > previous) {
+            return Err(ScheduleError(
+                "injection override times must be finite, nonnegative and strictly increasing"
+                    .into(),
+            ));
+        }
+        previous = time;
+    }
+    Ok(())
 }
 
 fn check_time(time_s: f64) -> Result<(), ScheduleError> {

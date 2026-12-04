@@ -1,4 +1,4 @@
-//! Isothermal Euler discretization, sharing pipe closures with the steady solver.
+//! Implicit transient discretization with optional quality and thermal parcel transport.
 
 pub mod integrator;
 pub mod mesh;
@@ -8,10 +8,12 @@ pub(crate) mod quality;
 mod schedule;
 mod step_control;
 mod study;
+mod thermal;
 
 pub use quality::{TransientQualityResult, TransientQualityState};
 pub use schedule::{
-    BoundaryKnot, BoundarySchedule, InjectionCompositionKnot, ScheduleError, Transition,
+    BoundaryKnot, BoundarySchedule, InjectionCompositionKnot, InjectionTemperatureKnot,
+    ScheduleError, Transition,
 };
 pub use step_control::{TimedSample, TransientSeries, simulate};
 pub use study::{
@@ -19,3 +21,4 @@ pub use study::{
     TransientConfig, TransientResult, TransientState, TransientStepper, initial_state, step_euler,
     step_tr_bdf2,
 };
+pub use thermal::TransientThermalResult;

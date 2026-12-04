@@ -1,9 +1,8 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use serde::Serialize;
 
 use crate::{
-    gas::composition::Composition,
     network::{Element, Network},
     options::{Integrator, StepControl},
     result::{ModelStamp, SolveError},
@@ -13,6 +12,7 @@ use super::{
     BoundarySchedule, InitialEquilibrium, TransientConfig, TransientResult, TransientState,
     TransientStepper,
     integrator::{IMPLICIT_WEIGHT, TR_BDF2_GAMMA},
+    quality::TransportBoundary,
     study::{ill_posed, initial_equilibrium},
 };
 
@@ -74,9 +74,9 @@ pub fn simulate(
         })
         .collect();
     let stepper = TransientStepper::new(network, config);
-    let recipes = stepper.recipes(&initial_conditions, &stamp)?;
+    let boundary = stepper.transport_boundary(&initial_conditions, &stamp)?;
     let scheduled_compositions = schedule.injection_composition_knots();
-    if !scheduled_compositions.is_empty() && initial.quality.is_none() {
+    if !scheduled_compositions.is_empty() && config.hydraulic.quality.is_none() {
         return Err(ill_posed(
             &stamp,
             "scheduled injection compositions require quality tracking",
@@ -87,7 +87,7 @@ pub fn simulate(
         .iter()
         .flat_map(|knot| knot.injection_composition.keys())
     {
-        if !recipes.contains_key(id) {
+        if !boundary.recipes.contains_key(id) {
             return Err(ill_posed(
                 &stamp,
                 "unknown scheduled injection node",
@@ -95,9 +95,32 @@ pub fn simulate(
             ));
         }
     }
-    let lagged_quality = if let Some(quality) = &initial.quality {
+    let scheduled_temperatures = schedule.injection_temperature_knots();
+    if !scheduled_temperatures.is_empty() && config.hydraulic.thermal.is_none() {
+        return Err(ill_posed(
+            &stamp,
+            "scheduled injection temperatures require thermal transport",
+            vec![],
+        ));
+    }
+    for id in scheduled_temperatures
+        .iter()
+        .flat_map(|knot| knot.injection_temperature_k.keys())
+    {
+        if !boundary.recipes.contains_key(id) {
+            return Err(ill_posed(
+                &stamp,
+                "unknown scheduled thermal injection node",
+                vec![id.clone()],
+            ));
+        }
+    }
+    let lagged_transport = if config.hydraulic.thermal.is_some() {
+        true
+    } else if let Some(quality) = &initial.quality {
         let reference = config.hydraulic.composition;
-        recipes
+        boundary
+            .recipes
             .values()
             .chain(quality.transport.nodes().values())
             .chain(
@@ -118,10 +141,10 @@ pub fn simulate(
         stepper,
         half_stepper: TransientStepper::new(network, config),
         schedule,
-        recipes,
+        boundary,
         stamp: &stamp,
         controls,
-        lagged_quality,
+        lagged_transport,
         algebraic_momentum,
     };
     let mut samples: Vec<TimedSample> = Vec::new();
@@ -210,7 +233,7 @@ pub fn simulate(
             match trial {
                 Ok(Trial::Accepted(values, error)) => {
                     let growth = error.map_or(1.0, |error| {
-                        resize_factor(error, method, lagged_quality, controls)
+                        resize_factor(error, method, lagged_transport, controls)
                     });
                     proposed = (seconds * growth).min(controls.max_seconds);
                     if !controls.adaptive && !restart {
@@ -236,7 +259,7 @@ pub fn simulate(
                     rejected_steps += 1;
                     let smaller = fit_interval(
                         remaining,
-                        seconds * resize_factor(error, method, lagged_quality, controls),
+                        seconds * resize_factor(error, method, lagged_transport, controls),
                         limits,
                         physical_minimum,
                     )
@@ -315,10 +338,10 @@ fn resize_factor(error: f64, method: Integrator, quality: bool, controls: StepCo
     (0.9 * error.powf(exponent)).clamp(controls.max_step_ratio.recip(), controls.max_step_ratio)
 }
 
-fn order(method: Integrator, quality: bool) -> f64 {
-    match (method, quality) {
+fn order(method: Integrator, lagged_transport: bool) -> f64 {
+    match (method, lagged_transport) {
         (Integrator::TrBdf2, false) => 2.0,
-        // The lagged composition coupling brings the coupled method to order one.
+        // The lagged parcel coupling brings the coupled method to order one.
         _ => 1.0,
     }
 }
@@ -333,10 +356,10 @@ struct ScheduledStepper<'a, 'study> {
     stepper: TransientStepper<'a, 'study>,
     half_stepper: TransientStepper<'a, 'study>,
     schedule: &'a BoundarySchedule,
-    recipes: BTreeMap<String, Composition>,
+    boundary: TransportBoundary,
     stamp: &'a ModelStamp,
     controls: StepControl,
-    lagged_quality: bool,
+    lagged_transport: bool,
     algebraic_momentum: BTreeSet<&'a str>,
 }
 
@@ -357,7 +380,7 @@ impl ScheduledStepper<'_, '_> {
         let full = Self::advance(
             &mut self.stepper,
             self.schedule,
-            &self.recipes,
+            &self.boundary,
             self.stamp,
             time..end,
             previous,
@@ -373,7 +396,7 @@ impl ScheduledStepper<'_, '_> {
         let first = Self::advance(
             &mut self.half_stepper,
             self.schedule,
-            &self.recipes,
+            &self.boundary,
             self.stamp,
             time..middle,
             previous,
@@ -382,7 +405,7 @@ impl ScheduledStepper<'_, '_> {
         let mut second = Self::advance(
             &mut self.half_stepper,
             self.schedule,
-            &self.recipes,
+            &self.boundary,
             self.stamp,
             middle..end,
             &first.state,
@@ -394,12 +417,8 @@ impl ScheduledStepper<'_, '_> {
         {
             return Ok(Trial::ModeChange);
         }
-        let error = error_estimate(
-            &full.state,
-            &second.state,
-            self.controls,
-            &self.algebraic_momentum,
-        ) / (2_f64.powf(order(method, self.lagged_quality)) - 1.0);
+        let error = error_estimate(&full, &second, self.controls, &self.algebraic_momentum)
+            / (2_f64.powf(order(method, self.lagged_transport)) - 1.0);
         if error > 1.0 {
             return Ok(Trial::Rejected(error));
         }
@@ -408,6 +427,9 @@ impl ScheduledStepper<'_, '_> {
                 .balance
                 .accumulate(std::mem::take(&mut final_quality.balance));
             final_quality.balance = initial.balance;
+        }
+        if let Some((initial, final_thermal)) = first.thermal.zip(second.thermal.as_mut()) {
+            final_thermal.prepend(initial);
         }
         second.linepack_change_kg += first.linepack_change_kg;
         second.net_boundary_mass_kg += first.net_boundary_mass_kg;
@@ -430,7 +452,7 @@ impl ScheduledStepper<'_, '_> {
     fn advance(
         stepper: &mut TransientStepper<'_, '_>,
         schedule: &BoundarySchedule,
-        base_recipes: &BTreeMap<String, Composition>,
+        base_boundary: &TransportBoundary,
         stamp: &ModelStamp,
         interval: std::ops::Range<f64>,
         previous: &TransientState,
@@ -443,27 +465,43 @@ impl ScheduledStepper<'_, '_> {
             .map_err(|error| ill_posed(&stamp, error, vec![]))?;
         let recipes = schedule
             .interval_end_injection_composition(interval.end)
-            .filter(|overrides| !overrides.is_empty())
-            .map(|overrides| {
-                let mut recipes = base_recipes.clone();
-                recipes.extend(overrides.iter().map(|(id, mix)| (id.clone(), *mix)));
+            .filter(|overrides| !overrides.is_empty());
+        let temperatures = schedule
+            .interval_end_injection_temperature(interval.end)
+            .filter(|overrides| !overrides.is_empty());
+        let mut overridden;
+        let boundary = if recipes.is_some() || temperatures.is_some() {
+            overridden = base_boundary.clone();
+            overridden.recipes.extend(
                 recipes
-            });
-        let recipes = recipes.as_ref().unwrap_or(base_recipes);
+                    .into_iter()
+                    .flatten()
+                    .map(|(id, mix)| (id.clone(), *mix)),
+            );
+            overridden.temperatures.extend(
+                temperatures
+                    .into_iter()
+                    .flatten()
+                    .map(|(id, t)| (id.clone(), *t)),
+            );
+            &overridden
+        } else {
+            base_boundary
+        };
         let solution = match method {
             Integrator::ImplicitEuler => {
-                stepper.euler_with_recipes(&final_conditions, previous, seconds, recipes, stamp)
+                stepper.euler_with_boundary(&final_conditions, previous, seconds, boundary, stamp)
             }
             Integrator::TrBdf2 => {
                 let intermediate = schedule
                     .sample(interval.start + TR_BDF2_GAMMA * seconds)
                     .map_err(|error| ill_posed(&stamp, error, vec![]))?;
-                stepper.tr_bdf2_with_recipes(
+                stepper.tr_bdf2_with_boundary(
                     &intermediate,
                     &final_conditions,
                     previous,
                     seconds,
-                    recipes,
+                    boundary,
                     stamp,
                 )
             }
@@ -473,8 +511,8 @@ impl ScheduledStepper<'_, '_> {
 }
 
 fn error_estimate(
-    full: &TransientState,
-    halves: &TransientState,
+    full: &TransientResult,
+    halves: &TransientResult,
     control: StepControl,
     algebraic_momentum: &BTreeSet<&str>,
 ) -> f64 {
@@ -482,10 +520,10 @@ fn error_estimate(
         (a - b).abs() / (floor + control.relative_tolerance * a.abs().max(b.abs()))
     };
     let mut max_error: f64 = 0.0;
-    for (id, points) in &full.pipes {
+    for (id, points) in &full.state.pipes {
         for (index, (a, b)) in points
             .windows(2)
-            .zip(halves.pipes[id].windows(2))
+            .zip(halves.state.pipes[id].windows(2))
             .enumerate()
         {
             let density = |[left, right]: [f64; 2]| 0.5 * (left + right);
@@ -493,13 +531,27 @@ fn error_estimate(
                 0.5 * (points[0].mass_flow_kg_s + points[1].mass_flow_kg_s)
             };
             max_error = max_error.max(scaled_error(
-                density(full.cell_densities(id, index, a)),
-                density(halves.cell_densities(id, index, b)),
+                density(full.state.cell_densities(id, index, a)),
+                density(halves.state.cell_densities(id, index, b)),
                 control.absolute_density_kg_m3,
             ));
             if !algebraic_momentum.contains(id.as_str()) {
                 max_error =
                     max_error.max(scaled_error(flow(a), flow(b), control.absolute_flow_kg_s));
+            }
+        }
+    }
+    if let Some((full_heat, halves_heat)) = full.thermal.as_ref().zip(halves.thermal.as_ref()) {
+        for id in full.state.pipes.keys() {
+            for (a, b) in full_heat.cell_temperature_k[id]
+                .iter()
+                .zip(&halves_heat.cell_temperature_k[id])
+            {
+                max_error = max_error.max(scaled_error(
+                    a.kelvin(),
+                    b.kelvin(),
+                    control.absolute_temperature_k,
+                ));
             }
         }
     }
