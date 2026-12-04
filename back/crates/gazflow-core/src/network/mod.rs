@@ -1,9 +1,11 @@
 //! Réseau hydraulique v2. Les données de topologie sont distinctes des commandes de simulation.
 
 mod compression;
+pub mod regulation;
 mod validate;
 
 pub use compression::*;
+pub use regulation::{CvSizing, RegulationControl, RegulatorLossData};
 pub use validate::NetworkError;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -171,6 +173,8 @@ pub enum Element {
         resistance: Resistance,
     },
     Regulator {
+        #[serde(default, skip_serializing_if = "RegulatorLossData::is_empty")]
+        open_loss: RegulatorLossData,
         #[serde(flatten)]
         link: Link,
         #[serde(default)]
@@ -184,6 +188,8 @@ pub enum Element {
         gas_preheater_existing: Option<bool>,
     },
     CvValve {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sizing: Option<CvSizing>,
         #[serde(flatten)]
         link: Link,
         cv: f64,
@@ -242,6 +248,8 @@ pub struct Network {
 /// Conditions imposées explicitement. Les bornes d'une nomination sont des données séparées.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SimulationConditions {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub regulation: BTreeMap<String, RegulationControl>,
     #[serde(default)]
     pub pressure_pa_abs: BTreeMap<String, Pressure>,
     #[serde(default)]

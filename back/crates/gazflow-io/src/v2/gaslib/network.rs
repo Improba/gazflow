@@ -303,7 +303,14 @@ fn connection(
         }
         "controlValve" => Element::Regulator {
             link,
-            limits: active_limits(id, tag, options)?,
+            open_loss: Default::default(),
+            limits: {
+                let mut limits = active_limits(id, tag, options)?;
+                // Gas.xsd controlValveType, schema documentation p.145: the regulator
+                // has an internal bypass unless the source explicitly disables it.
+                limits.internal_bypass_required.get_or_insert(true);
+                limits
+            },
             differential_bounds_pa: Bounds {
                 min: delta("pressureDifferentialMin")?,
                 max: delta("pressureDifferentialMax")?,
