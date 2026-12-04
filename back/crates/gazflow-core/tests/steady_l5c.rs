@@ -6,11 +6,13 @@ use gazflow_core::{
         station::law::{StationEquation, StationMode},
     },
     gas::{
+        calorific::{CombustionTemperature, MeteringTemperature},
         composition::{Component, Composition},
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
     options::{EosModel, ModelOptions, SolverOptions},
+    quality::QualityInput,
     result::{EosEvaluation, Fingerprint, ModelStamp, Solution, SolveError},
     steady::{SteadyConfig, SteadyResult, solve},
     units::Temperature,
@@ -84,6 +86,26 @@ fn run_with_directions(
     command: Value,
     bypass_directions: Value,
 ) -> Result<Solution<SteadyResult>, SolveError> {
+    run_configured(
+        nodes,
+        elements,
+        pressures,
+        injections,
+        command,
+        bypass_directions,
+        None,
+    )
+}
+
+fn run_configured(
+    nodes: &[&str],
+    elements: Vec<Value>,
+    pressures: Value,
+    injections: Value,
+    command: Value,
+    bypass_directions: Value,
+    quality: Option<&QualityInput>,
+) -> Result<Solution<SteadyResult>, SolveError> {
     let nodes: Vec<_> = nodes
         .iter()
         .map(|id| json!({"id":id, "kind":"interior", "elevation_m":0.0}))
@@ -103,11 +125,12 @@ fn run_with_directions(
     let stamp = ModelStamp::new(
         ModelOptions {
             eos: EosModel::IdealGas,
+            quality: quality.is_some(),
             ..ModelOptions::default()
         },
         SolverOptions::default(),
         Fingerprint::from_bytes(&serde_json::to_vec(&n).unwrap()),
-        Fingerprint::from_bytes(&serde_json::to_vec(&c).unwrap()),
+        Fingerprint::from_bytes(&serde_json::to_vec(&(&c, quality)).unwrap()),
         EosEvaluation::Direct,
     )
     .unwrap();
@@ -115,6 +138,7 @@ fn run_with_directions(
     let gas = Composition::pure(Component::Methane);
     let mut config = SteadyConfig::new(&eos, &gas, Temperature::from_kelvin(300.0).unwrap());
     config.friction = Some(PipeFriction::Constant(0.02));
+    config.quality = quality;
     solve(&n, &c, &config, None, stamp)
 }
 
@@ -699,5 +723,73 @@ fn compressor_and_outlet_cooler_deliver_measured_enthalpy_to_downstream_node() {
             8. * 1750. * (expected_out - 300.),
         );
         assert!(thermal.energy.residual_w.abs() < 1e-4);
+    }
+}
+
+#[test]
+fn station_fuel_uses_the_local_suction_or_external_recipe_without_an_override() {
+    // ISO 6976:2016 Annex D, PCS of pure gases and latent heat of water at 0 °C.
+    // CH4 makes two water molecules per molecule of fuel; H2 makes one.
+    let methane_pci = (892.92 - 2.0 * 45.064) * 1e3;
+    let hydrogen_pci = (286.64 - 45.064) * 1e3;
+    let (methane_m, hydrogen_m) = (0.016_042_46, 0.002_015_88);
+    let suction_h2 = 0.20;
+    let suction_pci = ((1.0 - suction_h2) * methane_pci + suction_h2 * hydrogen_pci)
+        / ((1.0 - suction_h2) * methane_m + suction_h2 * hydrogen_m);
+    let source = Composition::methane_hydrogen(suction_h2).unwrap();
+    let pure_hydrogen = Composition::pure(Component::Hydrogen);
+
+    for external in [false, true] {
+        let mut recipe = piston_equipment();
+        recipe["drives"][0]["kind"] = json!("gas_driven_motor");
+        recipe["drives"][0]["energy_rate_coefficients"] = json!([1_000.0, 0, 0]);
+        let mut machine = station(recipe, false);
+        if external {
+            machine["fuel_gas_node"] = json!("f");
+        }
+        let mut command = service(3e6 * 1.1_f64.powf(3.5));
+        command
+            .as_object_mut()
+            .unwrap()
+            .remove("electric_efficiency");
+        let mut quality = QualityInput::new(CombustionTemperature::C25, MeteringTemperature::C0);
+        quality.injection_composition =
+            [("source".into(), source), ("f".into(), pure_hydrogen)].into();
+        let solution = run_configured(
+            &["source", "a", "b", "delivery", "f"],
+            vec![
+                json!({"kind":"short_pipe","id":"feed","from":"source","to":"a"}),
+                machine,
+                json!({"kind":"short_pipe","id":"delivery_link","from":"b","to":"delivery"}),
+            ],
+            json!({"source":3e6,"f":3e6}),
+            json!({"delivery":-8.0}),
+            command,
+            json!({}),
+            Some(&quality),
+        )
+        .unwrap();
+        let result = solution.values();
+        let station = &result.compressor_stations["station"];
+        let pci = if external {
+            hydrogen_pci / hydrogen_m
+        } else {
+            suction_pci
+        };
+        let fuel = 1e6 / pci;
+        assert!((station.fuel_kg_s / fuel - 1.0).abs() < 1e-10);
+        close(station.m_out_kg_s, 8.0);
+        close(station.m_in_kg_s, if external { 8.0 } else { 8.0 + fuel });
+        close(
+            result.net_injection_kg_s["f"],
+            if external { fuel } else { 0.0 },
+        );
+        assert_eq!(station.fuel_node_id.as_deref(), external.then_some("f"));
+        let field = result.quality.as_ref().unwrap();
+        close(
+            field.node_properties["delivery"].hydrogen_mole_fraction,
+            suction_h2,
+        );
+        assert!(field.max_relative_component_imbalance <= 1e-10);
     }
 }
