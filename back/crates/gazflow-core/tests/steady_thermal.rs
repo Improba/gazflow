@@ -169,3 +169,61 @@ fn heating_one_side_of_a_loop_reverses_the_bridge_during_coupling() {
         field.energy
     );
 }
+
+#[test]
+fn stagnant_adiabatic_pipe_has_no_outlet_temperature_constraint() {
+    let (mut net, bc) = line();
+    for edge in net["edges"].as_array_mut().unwrap() {
+        edge["heat_transfer_w_m2_k"] = json!(0.);
+    }
+    let mut input = settings();
+    input.ground_temperature_k = None;
+    input.injection_temperature_k.insert("s".into(), t(320.));
+    let case = solve(net, bc, Some(&input)).unwrap();
+    let field = case.values().thermal.as_ref().unwrap();
+    assert_eq!(field.unconstrained_pipes, ["idle"]);
+    assert!(!field.pipe_outlet_temperature_k.contains_key("idle"));
+    assert!((field.node_temperature_k["out"].kelvin() - 320.).abs() < 1e-8);
+    assert_eq!(field.energy.ground_to_gas_w, 0.);
+}
+
+#[test]
+fn active_regulator_at_measured_pressures_reproduces_coolprop_outlet() {
+    let n: Network = serde_json::from_value(json!({"nodes":[
+        {"id":"s","kind":"entry","elevation_m":0.}, {"id":"out","kind":"exit","elevation_m":0.}],
+        "edges":[{"id":"reg","kind":"regulator","from":"s","to":"out","pressure_set_pa_abs":3e6}]}))
+    .unwrap();
+    let bc: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"s":6e6}, "mass_injection_kg_s":{"out":-1.}
+    }))
+    .unwrap();
+    let mut input = settings();
+    input.injection_temperature_k.insert("s".into(), t(300.));
+    let eos = gazflow_core::gas::eos::Gerg2008;
+    for (component, heos) in [
+        (Component::Methane, 287.477023846952),
+        (Component::Hydrogen, 300.9778125319734),
+    ] {
+        let gas = Composition::pure(component);
+        let mut config = SteadyConfig::new(&eos, &gas, t(300.));
+        config.thermal = Some(&input);
+        let stamp = ModelStamp::new(
+            ModelOptions {
+                thermal: true,
+                ..Default::default()
+            },
+            SolverOptions::default(),
+            Fingerprint::from_bytes(&serde_json::to_vec(&n).unwrap()),
+            Fingerprint::from_bytes(&serde_json::to_vec(&(&bc, &input, &gas)).unwrap()),
+            EosEvaluation::Direct,
+        )
+        .unwrap();
+        let solution = steady::solve(&n, &bc, &config, None, stamp).unwrap();
+        let state = solution.values();
+        assert!((state.pressure_pa_abs["out"] - 3e6).abs() < 0.1);
+        assert!((state.mass_flow_kg_s["reg"] - 1.).abs() < 1e-8);
+        let field = state.thermal.as_ref().unwrap();
+        assert!((field.node_temperature_k["out"].kelvin() - heos).abs() < 0.1);
+        assert!(field.energy.residual_w.abs() < 1e-6);
+    }
+}

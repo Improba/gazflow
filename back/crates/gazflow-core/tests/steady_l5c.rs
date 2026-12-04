@@ -650,3 +650,54 @@ fn signed_bypass_circulation_depends_on_actual_cdf_directions() {
         "{reason}"
     );
 }
+
+#[test]
+fn compressor_and_outlet_cooler_deliver_measured_enthalpy_to_downstream_node() {
+    let mut equipment = station(piston_equipment(), false);
+    equipment["gas_cooler_existing"] = json!(true);
+    let network: Network = serde_json::from_value(json!({
+        "nodes": [{"id":"a","kind":"entry","elevation_m":0.}, {"id":"b","kind":"exit","elevation_m":0.}],
+        "edges": [equipment]
+    })).unwrap();
+    let temp = Temperature::from_kelvin(300.).unwrap();
+    let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
+    let gas = Composition::pure(Component::Methane);
+    let input = serde_json::from_value(json!({"injection_temperature_k":{"a":300.},
+        "max_iterations":60,"damping":0.8,"temperature_tolerance_k":1e-8,"pressure_tolerance_pa":1e-3})).unwrap();
+    let mut config = SteadyConfig::new(&eos, &gas, temp);
+    config.thermal = Some(&input);
+    for (cooler, expected_out) in [(None, 337.5), (Some(310.), 310.)] {
+        let mut command = service(3e6 * 1.1_f64.powf(3.5));
+        command["cooler_setpoint_k"] = json!(cooler);
+        let bc: SimulationConditions = serde_json::from_value(json!({
+            "pressure_pa_abs":{"a":3e6}, "mass_injection_kg_s":{"b":-8.},
+            "stations":{"station":command}
+        }))
+        .unwrap();
+        let stamp = ModelStamp::new(
+            ModelOptions {
+                thermal: true,
+                eos: EosModel::IdealGas,
+                ..Default::default()
+            },
+            SolverOptions::default(),
+            Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+            Fingerprint::from_bytes(&serde_json::to_vec(&(&bc, &input)).unwrap()),
+            EosEvaluation::Direct,
+        )
+        .unwrap();
+        let result = solve(&network, &bc, &config, None, stamp).unwrap();
+        let v = result.values();
+        let thermal = v.thermal.as_ref().unwrap();
+        close(thermal.node_temperature_k["b"].kelvin(), expected_out);
+        close(
+            v.compressor_stations["station"].machines[0].discharge_temperature_k,
+            337.5,
+        );
+        close(
+            thermal.energy.station_to_gas_w,
+            8. * 1750. * (expected_out - 300.),
+        );
+        assert!(thermal.energy.residual_w.abs() < 1e-4);
+    }
+}

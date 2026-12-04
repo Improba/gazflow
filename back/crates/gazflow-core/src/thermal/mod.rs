@@ -84,6 +84,8 @@ pub struct ThermalResult {
     pub cell_temperature_k: BTreeMap<String, Vec<Temperature>>,
     pub pipe_outlet_temperature_k: BTreeMap<String, Temperature>,
     pub unconstrained_nodes: Vec<String>,
+    /// Stagnant adiabatic pipes have no stationary temperature constraint.
+    pub unconstrained_pipes: Vec<String>,
     pub energy: EnergyBalance,
 }
 
@@ -197,6 +199,7 @@ pub(crate) fn couple(
                     cell_temperature_k: cells,
                     pipe_outlet_temperature_k: final_transport.outlets,
                     unconstrained_nodes: final_transport.undetermined,
+                    unconstrained_pipes: final_transport.undetermined_pipes,
                     energy: final_transport.energy,
                 });
                 return Solution::checked(values, stamp.clone(), report);

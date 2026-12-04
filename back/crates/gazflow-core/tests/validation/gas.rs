@@ -15,14 +15,27 @@ struct GasInput {
 }
 #[derive(Deserialize)]
 struct Gas {
-    mole_fractions: Option<BTreeMap<Component, f64>>,
+    mole_fractions: Option<BTreeMap<String, f64>>,
 }
 #[derive(Deserialize)]
 struct Point {
     id: String,
     pressure_pa_abs: f64,
+    outlet_pressure_pa_abs: Option<f64>,
     temperature_k: f64,
-    mole_fractions: Option<BTreeMap<Component, f64>>,
+    mole_fractions: Option<BTreeMap<String, f64>>,
+}
+
+// The neutral CoolProp fixtures use chemical formulae. GERG fixtures name components.
+fn component(name: &str) -> Result<Component, serde_json::Error> {
+    match name {
+        "CH4" => Ok(Component::Methane),
+        "H2" => Ok(Component::Hydrogen),
+        "N2" => Ok(Component::Nitrogen),
+        "CO2" => Ok(Component::CarbonDioxide),
+        "C2H6" => Ok(Component::Ethane),
+        _ => serde_json::from_value(Value::String(name.to_owned())),
+    }
 }
 
 pub(super) fn evaluate(case: &Case) -> Result<Value, String> {
@@ -39,8 +52,11 @@ pub(super) fn evaluate(case: &Case) -> Result<Value, String> {
                 .as_ref()
                 .or(inputs.gas.mole_fractions.as_ref())
                 .ok_or("composition required")?;
-            let composition =
-                Composition::from_components(fractions.iter().map(|(k, x)| (*k, *x)))?;
+            let parts = fractions
+                .iter()
+                .map(|(name, x)| Ok((component(name)?, *x)))
+                .collect::<Result<Vec<_>, serde_json::Error>>()?;
+            let composition = Composition::from_components(parts)?;
             let temperature = Temperature::from_kelvin(p.temperature_k)?;
             let s = Gerg2008.evaluate(
                 Pressure::from_pascals(p.pressure_pa_abs)?,
@@ -50,6 +66,18 @@ pub(super) fn evaluate(case: &Case) -> Result<Value, String> {
             let mut values = serde_json::to_value(s.values)?;
             values["drho_dp_kg_m3_pa"] = json!(s.density_gradient.pressure);
             values["drho_dt_kg_m3_k"] = json!(s.density_gradient.temperature);
+            if let Some(outlet) = p.outlet_pressure_pa_abs {
+                let t_out = gazflow_core::thermal::enthalpy::temperature_at_enthalpy(
+                    &Gerg2008,
+                    &composition,
+                    Pressure::from_pascals(outlet)?,
+                    s.values.enthalpy_j_kg,
+                    temperature,
+                )?;
+                values["isenthalpic_outlet_temperature_k"] = json!(t_out.kelvin());
+                values["isenthalpic_temperature_change_k"] =
+                    json!(t_out.kelvin() - temperature.kelvin());
+            }
             if transport {
                 values["dynamic_viscosity_pa_s"] =
                     json!(ViscosityModel::from_composition(&composition).evaluate(

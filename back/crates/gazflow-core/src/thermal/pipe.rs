@@ -105,10 +105,12 @@ impl HeatCell {
             return Err("invalid heat cell geometry, transfer coefficient or flow".into());
         }
         if flow_kg_s == 0.0 {
+            let adiabatic = self.transfer_w_m2_k == 0.;
+            let representative = if adiabatic { inlet } else { self.ground };
             return Ok(HeatStep {
-                outlet: self.ground,
-                mean_temperature: self.ground,
-                retained_fraction: 0.0,
+                outlet: representative,
+                mean_temperature: representative,
+                retained_fraction: if adiabatic { 1. } else { 0. },
                 ground_heat_w: 0.0,
             });
         }

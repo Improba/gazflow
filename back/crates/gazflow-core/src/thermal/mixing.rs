@@ -16,6 +16,7 @@ pub(super) struct Transport {
     pub cells: BTreeMap<String, Vec<Temperature>>,
     pub outlets: BTreeMap<String, Temperature>,
     pub undetermined: Vec<String>,
+    pub undetermined_pipes: Vec<String>,
     pub energy: EnergyBalance,
 }
 
@@ -124,13 +125,6 @@ impl Field<'_> {
             unreachable!()
         };
         let id = &link.id;
-        let ground = self
-            .input
-            .pipe_ground_temperature_k
-            .get(id)
-            .copied()
-            .or(self.input.ground_temperature_k)
-            .ok_or_else(|| format!("{id}: missing ground temperature"))?;
         let transfer = self
             .input
             .pipe_heat_transfer_w_m2_k
@@ -152,6 +146,16 @@ impl Field<'_> {
         let up = &self.network.nodes[up];
         let down = &self.network.nodes[down];
         let dz = down.elevation_m - up.elevation_m;
+        let ground = if transfer == 0. {
+            self.prior[&up.id]
+        } else {
+            self.input
+                .pipe_ground_temperature_k
+                .get(id)
+                .copied()
+                .or(self.input.ground_temperature_k)
+                .ok_or_else(|| format!("{id}: missing ground temperature"))?
+        };
         let cell = HeatCell {
             length_m: length_m.metres() / count as f64,
             diameter_m: diameter_m.metres(),
@@ -226,6 +230,7 @@ impl Field<'_> {
         }
         let mut cells = BTreeMap::new();
         let mut outlets = BTreeMap::new();
+        let mut undetermined_pipes = Vec::new();
         for element in &net.elements {
             let l = element.link();
             let flow = state.mass_flow_kg_s[&l.id];
@@ -240,7 +245,11 @@ impl Field<'_> {
             let mut rate = flow.abs();
             let (gain, h_out, field) = if matches!(element, Element::Pipe { .. }) {
                 let (out, means, gain) = self.pipe(element, flow, up, down, &mut energy)?;
-                outlets.insert(l.id.clone(), out);
+                if flow == 0. && gain == 1. {
+                    undetermined_pipes.push(l.id.clone());
+                } else {
+                    outlets.insert(l.id.clone(), out);
+                }
                 (gain, self.h(p_out, out, composition)?, means)
             } else if let Some(station) = state.compressor_stations.get(&l.id) {
                 if flow >= 0. {
@@ -294,6 +303,7 @@ impl Field<'_> {
             nodes,
             cells,
             outlets,
+            undetermined_pipes,
             undetermined: isolated
                 .into_iter()
                 .map(|i| net.nodes[i].id.clone())
