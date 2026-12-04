@@ -27,6 +27,9 @@ paths:
   /api/simulate:
     post:
       summary: Simulation steady-state
+      description: |
+        `converged` indique si le solveur a convergé au palier atteint.
+        Vérifier aussi `demand_scale_achieved == 1` pour exploiter le résultat à la charge demandée.
   /api/simulate/timeseries:
     post:
       summary: Série temporelle 24h
@@ -57,6 +60,7 @@ paths:
   /api/contingency:
     post:
       summary: Analyse N-1
+      description: Les listes green_cases, red_cases et unresolved_cases distinguent les cas tenus, en violation et non résolus.
   /api/contingency/export:
     post:
       summary: Export rapport N-1
@@ -81,6 +85,7 @@ paths:
           `events`, `initial_demands`, `initial_pressures`, `picard_relax`
 
         Messages serveur :
+        - Le message historique `converged` termine le calcul. Son objet `result` porte les mêmes champs de convergence et de charge que la réponse HTTP.
         - `started`, `iteration`, `snapshot`, `converged`, `cancelled`, `error`, …
         - `continuation_step` : `{ run_id, seq, step, total_steps, scale }` — palier de continuation de charge
         - `transient_started` / `transient_step` / `transient_finished` — streaming transitoire
@@ -124,6 +129,9 @@ paths:
   /api/nova/capacity:
     post:
       summary: Étude capacité par sink (dichotomie)
+      description: |
+        `status` vaut `resolved` ou `unresolved`. Dans le second cas,
+        `feasible_fraction`, `max_feasible_q_m3s` et les mesures de capacité valent null.
   /api/nova/compare:
     post:
       summary: Compare deux nominations NoVa (ΔP, ΔQ, verdicts)

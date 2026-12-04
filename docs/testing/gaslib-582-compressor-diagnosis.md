@@ -33,13 +33,12 @@ Le champ JSON `boundary_nomination_slips` liste les écarts débit sur `source_*
 | | |
 |--|--|
 | Dataset | GasLib-582, `nomination_mild_618` |
-| Statut solve (nomination intacte) | `contract_violation` — infeasible, **résidu non informatif** (~23,4 m³/s sans soft setpoint, ~61,9 avec pénalité soft) |
+| Statut historique du calcul sur nomination intacte | `contract_violation` sur un état non convergé (~23,4 m³/s sans soft setpoint, ~61,9 avec pénalité soft) |
 | Tolérance cible preset robust | 3×10⁻³ m³/s |
-| Sinks marginaux | sink_88, sink_83, sink_108, sink_122 (infeasibles) ; sink_125 (faisable via ancrage source_25) |
-| Verdict NoVa | ⚠ **rétracté Phase VIII** — voir en fin de document. Verdict initial (ancres multiples en conflit, lu sur état non convergé): « infeasibilité topologique ». Statut correct: faisabilité à débit nul démontrée, sous charge pleine = ouvert (solveur global requis). |
-| Levier NoVa restant | ~~réduction de nomination~~ — non justifié tant que la faisabilité n'est pas tranchée par un solveur global. |
+| Sinks marginaux | `sink_88`, `sink_83`, `sink_108` et `sink_122` en déficit dans l'état calculé. `sink_125` atteignait les bornes avec l'ancrage de `source_25`. |
+| Verdict NoVa | La phase VIII réexamine le diagnostic initial sous ancres multiples. La faisabilité sous la charge complète reste indéterminée. |
 
-> Le résidu Newton rapporté est le max des déséquilibres massiques nodaux. Avec les enveloppes contrat Q+P actives, mild_618 reste `contract_violation` : ce n'est pas un plateau de MVP mais une **infeasibilité physique réelle** des 4 sinks marginaux (Phase II-V, confirmée par l'étude capacité Phase VII-bis).
+> Le résidu Newton rapporté est le maximum des déséquilibres massiques nodaux. Les phases II à VII-bis lisaient le diagnostic de pression `contract_violation` sur des états non convergés.
 
 ## Décision structurante : Option 1
 
@@ -240,7 +239,7 @@ C'est exactement le problème de **validation of nominations** de la littératur
 2. **Branches non alimentées** (`sink_88`, `sink_83`) : confirmer l'infeasibilité topologique (aucun compresseur sur le chemin). Résultat négatif valide = la nomination nécessite des investissements.
 3. **Modèle validation of nominations** : compresseurs en variables de décision, minimise la violation P (NLP feasibility).
 
-Objectif Phase I : convergence nomination intacte vers **3×10⁻³ m³/s** sur mild_618 (**non atteint** ; cause racine identifiée et quantifiée : 23,5 m³/s de violation P résiduelle nécessitant activation compresseurs / infeasibilité topologique sur sink_88).
+La phase I visait un résidu de **3×10⁻³ m³/s** à la charge nominale de `mild_618`. Le résidu rapporté, de 23,5 m³/s, dépassait cette cible. Le déficit de pression sur `sink_88` est réexaminé en phase VIII.
 
 ## Phase II — correction alias shortPipe + sonde pression (juillet 2026)
 
@@ -263,7 +262,7 @@ Sonde `GAZFLOW_DIAG_PROBE_NODES` (commit 2886fc1) sur la branche `innode_3` :
 
 **Fix** (`back/src/solver/newton.rs`, `ShortPipeAliasContext::from_network`) : on saute les paires dont la source a `pressure_fixed_bar.is_some()`. La source ancrée reste maître à pression fixée ; le shortPipe haute conductance propage 70 bar au sink et à l'innode aval. Après fix, `innode_3` passe de 9,16 à **69,97 bar** — le flagship `innode_3` (shortfall 52,8 bar) est **résolu**.
 
-### Résidu résiduel = infeasibilité topologique réelle (sink_88, sink_83)
+### Déficits observés en phase II à sink_88 et sink_83
 
 Après la correction, le résidu 23,5 m³/s est **dominé à 100 %** par `sink_88` (P=2,52, lower=26,01, gap=23,50) :
 
@@ -277,14 +276,14 @@ Après la correction, le résidu 23,5 m³/s est **dominé à 100 %** par `sink_8
 
 **Trace topologique** (`.net`) : `sink_88` et `sink_83` sont connectées aux sources (source_22, source_28) mais via **43 à 57 hops** de tuyaux. Les control valves sont modélisées quasi-transparentes (pas de throttling, `steady_state.rs` l.235), donc la chute de 70 → 2,5 bar est **pure friction** sur un long trajet de distribution. Aucun compresseur n'est sur ces chemins.
 
-**Conclusion** : `nomination_mild_618` est **hydrauliquement infeasible** pour `sink_88`/`sink_83` — le réseau ne peut pas délivrer 16 m³/s à 26 bar à ces points sans compression supplémentaire sur la branche de distribution. C'est le résultat négatif valide du problème de **validation of nominations** (Pfetsch et al.) : la nomination nécessite des investissements (nouveau compresseur ou renforcement tuyau) pour être satisfiable.
+Le calcul de phase II relevait des pressions inférieures aux bornes à `sink_88` et `sink_83`. La phase VIII réexamine la conclusion initiale de faisabilité au vu des conditions d’ancrage.
 
 ### Conclusion Phase II
 
 - L'artefact basse-pression (entries à 4 bar) est **éliminé** par l'ancrage entry transport + la correction alias shortPipe. Le régime transport (70 bar) se propage désormais jusqu'aux branches alimentées.
-- Le résidu résiduel 23,5 m³/s n'est plus un artefact numérique : c'est l'**infeasibilité hydraulique réelle** de `sink_88`/`sink_83` (branches de distribution longues sans compresseur, bornes transport non atteignables).
+- Le calcul de phase II termine avec un résidu de 23,5 m³/s et un déficit sur `sink_88` et `sink_83`.
 - `sink_125` (alimenté, friction 70→35) et `sink_122` (entry 70 < bound 74) sont marginaux : activation compresseur sur le chemin `innode_63→innode_53` (CS4, ratio 1,226) pourrait combler.
-- La nomination mild_618 est **infeasible** sous le modèle MVP ; la feasibility exigerait de traiter les compresseurs comme variables de décision (NLP validation of nominations).
+- Les phases suivantes explorent les réglages compresseur et les conditions de pression.
 
 
 
@@ -420,7 +419,7 @@ Par ailleurs, l'outer-loop de décision (`downstream_bounded_sinks`) souffre d'u
 ### Conclusion Phase IV
 
 - **Mécanisme couplage dur : SOLVED.** Implémenté proprement (réutilisation alias + facteur par pipe), vérifié sur réseau trivial (P_out = r·P_in exact) et sur 582 (5/5 compresseurs, outlets levés +6 à +40 bar). Baseline préservée. Le blocker Phase III (modèle soft) est levé.
-- **Verdict NoVa 582 mild_618 raffiné :** la nomination reste infeasible (résidu 23,5 m³/s). Les sinks infeasibles se scindent en :
+- **Diagnostics historiques de phase IV sur `mild_618`.** La résolution s'arrête à un résidu de 23,5 m³/s. Les catégories ci-dessous décrivent les hypothèses initiales, réexaminées en phase VIII.
   - **topologiquement infeasible** (aucune source de pression sur le chemin) : sink_88 (23,5), sink_83 (19,0) ;
   - **friction/ancrage-limited** (chemin sans compresseur, feeder non ancré) : sink_125 (6,1), sink_108 (8,8), sink_55 (2,8), sink_42/47/90 (mineurs) ;
   - **anchor-pinned** (plafond ancrage < borne inférieure) : sink_122 (4,0).
@@ -615,9 +614,9 @@ L'étude capacité ne peut pas être parallélisée via `rayon::par_iter` ni `st
 | VII | Entries Q=0 (source_25) + CV setpoint (decision loop) | sink_125 fixé (capacity 100%) ; sink_108 léger gain ; sink_88/83 inchangés |
 | VII-bis | CV setpoint souple (pénalité Newton) + étude capacité | Soft setpoint neutre ; capacity = 0 pour 4/5 sinks (reachabilité pression) |
 
-### Verdict NoVa 582 stable
+### Diagnostics historiques de phase VII-bis
 
-Pour `nomination_mild_618`, l'infeasibilité est **topologique / friction-limited**, pas un défaut de modèle solveur :
+Les valeurs rapportées ci-dessous pour `nomination_mild_618` proviennent du calcul non convergé sous ancres multiples. La phase VIII réexamine leur interprétation.
 
 - **sink_88** (need 26,01 bar, max_up 2,64) : aucune source de pression sur le chemin. Capacity = 0.
 - **sink_83** (need 21,01, max_up 5,78) : idem. Capacity = 0.
@@ -639,12 +638,8 @@ Pour les 4 sinks infeasibles, la pression amont reachable est inférieure à la 
 
 ### Le seul levier NoVa restant
 
-**Réduction de nomination** (ou ouverture de cheminées pression côté réseau) pour les 4 sinks infeasibles. C'est une **décision métier / contractuelle**, pas un correctif solver — le solveur a établi la preuve de non-faisabilité.
-
-> ⚠ **Rétracté Phase VIII**: le solveur n'a **pas** établi de preuve de non-faisabilité (un solveur
-> local ne le peut pas; les itérés étaient non convergés sous ancres conflit). La réduction de
-> nomination n'est pas justifiée tant que la faisabilité n'est pas tranchée par un solveur NoVa
-> global. Voir la section Phase VIII en fin de document.
+La réduction de nomination avait été envisagée à partir des états non convergés. La phase VIII
+réexamine cette conclusion à partir de la sensibilité aux ancres de pression.
 
 ### A-t-on fini le plan ?
 

@@ -375,10 +375,10 @@ Outdoor temperature $T_{\mathrm{ext}}$ does **not** modify gas temperature in pi
 
 ### 4.7b Transient PDE storage (MVP) ✅
 
-On a 1D pipe cell (isothermal), continuity with normal volumetric flow $Q$ (Nm³/s) is:
+On an isothermal pipe cell, the storage approximation balances normal volumetric flows $Q$ (Nm³/s) at its faces.
 
 $$
-A\,\Delta x\,\frac{\partial\rho}{\partial P}\,\frac{\partial P}{\partial t} + \rho_n\,\frac{\partial Q}{\partial x} = 0
+A\,\Delta x\,\frac{\partial\rho}{\partial P}\,\frac{\partial P}{\partial t} = \rho_n\,(Q_{\mathrm{in}}-Q_{\mathrm{out}})
 $$
 
 Storage capacitance used by the implicit Euler step (`storage_capacitance_nm3_per_bar`):
@@ -387,7 +387,7 @@ $$
 C = \frac{A\,\Delta x}{\rho_n}\,\frac{\partial\rho}{\partial P} \quad [\mathrm{Nm}^3/\mathrm{bar}]
 $$
 
-with $\rho_n$ at 15 °C / 1.01325 bar. Aggregated linepack remains $M = \sum \rho(P_{\mathrm{moy}})\,A\,L$ [kg].
+The reference density $\rho_n$ is evaluated at 15 °C and 1.01325 bar. PDE linepack sums $\rho(P_i)\,A\,\Delta x$ over the cells of active pipes.
 
 Segment conductance (quasi-steady coupling $Q \approx G\,\Delta P$, $\Delta P$ in bar):
 

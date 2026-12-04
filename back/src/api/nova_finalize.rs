@@ -118,12 +118,13 @@ fn solver_result_from_ipopt_pressures(
     };
     working.equipment_states = base.equipment_states.clone();
     working.warnings = base.warnings.clone();
-    if !working
-        .warnings
-        .iter()
-        .any(|item| item == IPOPT_POINT_WARNING)
-    {
-        working.warnings.push(IPOPT_POINT_WARNING.to_string());
+    let warning = if working.converged {
+        IPOPT_POINT_WARNING
+    } else {
+        "État IPOPT disponible pour diagnostic, sans convergence établie."
+    };
+    if !working.warnings.iter().any(|item| item == warning) {
+        working.warnings.push(warning.to_string());
     }
     if residual_inf.is_finite() {
         working.residual = residual_inf.min(working.residual);
@@ -215,7 +216,7 @@ pub(crate) fn finalize_nova_verdict(
     #[cfg(feature = "nlp-ipopt")]
     {
         if let Some(escalated) =
-            try_ipopt_escalation(network, scenario, demands, gas, &verdict, &working, tol_m3s)
+            try_ipopt_escalation(network, scenario, demands, gas, &working, tol_m3s)
         {
             return escalated;
         }
@@ -312,7 +313,6 @@ fn try_ipopt_escalation(
     scenario: Option<&ScenarioDemands>,
     demands: &HashMap<String, f64>,
     gas: GasComposition,
-    base: &NovaVerdict,
     result: &SolverResult,
     tol_m3s: f64,
 ) -> Option<(NovaVerdict, SolverResult)> {

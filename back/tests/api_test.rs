@@ -165,6 +165,8 @@ async fn test_ws_start_simulation() {
         match msg.get("type").and_then(Value::as_str) {
             Some("iteration") => got_iteration = true,
             Some("converged") => {
+                assert_eq!(msg.pointer("/result/converged"), Some(&Value::Bool(true)));
+                assert_eq!(msg.pointer("/result/demand_scale_achieved").and_then(Value::as_f64), Some(1.0));
                 got_converged = true;
                 break;
             }

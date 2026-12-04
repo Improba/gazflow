@@ -198,7 +198,7 @@ pub fn study_sink_max_feasible_delivery(
         (0.0, zero)
     };
 
-    if !feasible_nominal && nominal_q > 0.0 && best.shortfall_bar <= pressure_tol {
+    if !feasible_nominal && nominal_q > 0.0 {
         let mut hi = 1.0_f64;
         for _ in 0..bisection_steps {
             report.bisection_steps += 1;

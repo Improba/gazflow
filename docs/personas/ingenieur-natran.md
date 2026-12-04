@@ -94,11 +94,11 @@ Le parcours NoVa Camille est livré sur `main`, recentré **étude de tenue pres
 
 ## 9. Critère de succès (le test Camille)
 
-> « Je charge mild_618 → je vois ⛔ Non faisable avec 4 sinks en déficit → je clique sink_88 → je vois max_up 2,64 bar vs besoin 26,0 → je lance l'étude capacité → je clique "Appliquer la capacité max partout" → je re-valide (la table capacité reste) → j'enregistre la nomination réduite → je relance Valider → je lance l'analyse N-1 sur cette nomination → j'exporte le rapport de certification. »
+> « Je charge une nomination transport et je lis le verdict. Si le calcul est non résolu, je le vois sur la carte et dans le panneau. Quand le calcul à pleine charge converge et indique un déficit, je peux consulter la marge du point de livraison, lancer l'étude de capacité, revalider une nomination réduite, puis lancer N-1 et exporter le dossier d'étude. »
 >
 > **Sans jamais ouvrir un JSON, ni scroller une liste de 582 pressions, ni lire le mot "résidu".**
 >
-> La **démo réunion** (GasLib-11, jour / pointe) est le parcours court pour une salle. Le test Camille ci-dessus reste le parcours puissance sur transport 582.
+> La **démo réunion** (GasLib-11, jour / pointe) est le parcours court pour une salle. Le parcours ci-dessus décrit l'étude transport, dont le résultat dépend du calcul et du scénario.
 
 ## 10. Citation représentative
 

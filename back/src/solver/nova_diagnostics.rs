@@ -120,7 +120,7 @@ pub fn nova_verdict(
         .map(|s| s.node_id.clone())
         .collect();
     let effectively_converged = converged && result.converged && result.residual <= tol_m3s;
-    let scale_ok = result.demand_scale_achieved >= 1.0;
+    let scale_ok = result.demand_scale_achieved == 1.0;
     let feasible = effectively_converged
         && scale_ok
         && deficit_sinks.is_empty()

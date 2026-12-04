@@ -222,9 +222,9 @@ where
         if let Some(scale) = last_success_scale {
             result.demand_scale_achieved = scale;
             result.converged &= result.residual <= steady_config.tolerance;
-            if scale < 1.0 {
+            if scale != 1.0 {
                 result.warnings.push(format!(
-                    "Continuation partielle : état retourné à {:.0} % des demandes cibles.",
+                    "Continuation partielle : état retourné à {:.2} % des demandes cibles.",
                     scale * 100.0
                 ));
             }
@@ -286,12 +286,17 @@ where
                     }
                     if super::compressor_loop::compressor_map_mode()
                         == super::compressor_loop::CompressorMapMode::Legacy
-                        && result.converged
+                        && result.is_full_demand_solution()
                     {
                         return Ok(result);
                     }
                     let continuation_iterations = result.iterations;
-                    let continuation_warnings = result.warnings.clone();
+                    let continuation_warnings = result
+                        .warnings
+                        .iter()
+                        .filter(|warning| !warning.starts_with("Continuation partielle"))
+                        .cloned()
+                        .collect::<Vec<_>>();
                     let continuation_warm_start = result.pressures.clone();
                     let continuation_converged = result.converged;
                     let map_mode = super::compressor_loop::compressor_map_mode();
@@ -332,6 +337,8 @@ where
                             ) {
                                 Ok(mut fallback) => {
                                     fallback.iterations += continuation_iterations;
+                                    fallback.converged &= map_mode
+                                        == super::compressor_loop::CompressorMapMode::Legacy;
                                     fallback.warnings.extend(continuation_warnings);
                                     Ok(fallback)
                                 }
@@ -341,7 +348,10 @@ where
                                         tracing::info!(
                                             "map outer loop failed after converged continuation; keeping continuation result"
                                         );
-                                        Ok(result)
+                                        let mut diagnostic = result;
+                                        diagnostic.converged &= map_mode
+                                            == super::compressor_loop::CompressorMapMode::Legacy;
+                                        Ok(diagnostic)
                                     } else {
                                         Err(outer_err)
                                     }
@@ -370,7 +380,11 @@ where
                         steady_config,
                         &mut progress,
                     ) {
-                        Ok(result) => Ok(result),
+                        Ok(mut fallback) => {
+                            fallback.converged &= super::compressor_loop::compressor_map_mode()
+                                == super::compressor_loop::CompressorMapMode::Legacy;
+                            Ok(fallback)
+                        }
                         Err(fallback_err) => {
                             tracing::debug!(
                                 outer_err = %outer_err,
@@ -466,6 +480,39 @@ mod tests {
         )
         .expect("direct path");
         assert!(result.residual < 1e-3);
+    }
+
+    #[test]
+    fn legacy_compressor_restarts_to_reach_the_full_requested_demand() {
+        use crate::solver::compressor_loop::{
+            CompressorMapMode, set_thread_compressor_map_mode_override,
+            thread_compressor_map_mode_override,
+        };
+        let mut net = build_chain_network(2);
+        let compressor = net.pipes_mut().find(|pipe| pipe.id == "P0").unwrap();
+        compressor.kind = ConnectionKind::CompressorStation;
+        compressor.compressor_ratio_max = Some(1.08);
+        let demands = HashMap::from([("N2".into(), -1.0)]);
+        let mut preset = super::super::presets::preset_for_node_count(net.node_count());
+        preset.continuation_scales = vec![0.95];
+
+        let prior_mode = thread_compressor_map_mode_override();
+        set_thread_compressor_map_mode_override(Some(CompressorMapMode::Legacy));
+        let result = solve_steady_state_with_preset(
+            &net,
+            &demands,
+            None,
+            &preset,
+            GasComposition::pure_ch4(),
+            |_| SolverControl::Continue,
+            None::<fn(ContinuationStepEvent)>,
+        );
+        set_thread_compressor_map_mode_override(prior_mode);
+
+        let result = result.expect("nominal demand should solve after the partial stage");
+        assert_eq!(result.demand_scale_achieved, 1.0);
+        assert!(result.is_full_demand_solution());
+        assert!((result.flows["P1"] - 1.0).abs() <= preset.tolerance);
     }
 
     #[test]

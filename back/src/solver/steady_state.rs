@@ -50,12 +50,13 @@ impl SolverResult {
         residual: f64,
         converged: bool,
     ) -> Self {
+        let converged = converged && residual.is_finite() && !pressures.is_empty();
         Self {
             pressures,
             flows,
             iterations,
             residual,
-            converged: converged && residual.is_finite(),
+            converged,
             equipment_states: Vec::new(),
             warnings: Vec::new(),
             demand_scale_achieved: 1.0,
@@ -64,7 +65,10 @@ impl SolverResult {
 
     /// L’état est convergé à la pleine charge de la requête.
     pub fn is_full_demand_solution(&self) -> bool {
-        self.converged && self.demand_scale_achieved >= 1.0 && !self.pressures.is_empty()
+        self.converged
+            && self.residual.is_finite()
+            && self.demand_scale_achieved == 1.0
+            && !self.pressures.is_empty()
     }
 }
 

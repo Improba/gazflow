@@ -46,9 +46,9 @@ Imposer les `pressureMax` natifs `.net` + plafonner le ratio compresseur par le 
 
 - 582 nominal : **inchangé** (2,045227 m³/s). Neutre.
 - 582 entry-anchor : **inchangé** (23,4957 m³/s). Neutre.
-- GasLib-11 : **devient infeasible** (le solveur ne converge plus).
+- GasLib-11 : le solveur ne converge plus avec les bornes imposées par le prototype.
 
-Cause : `exit02`/`exit03` ont `pressureMax = 60` bar mais nécessitent ~75,6 bar pour évacuer leur débit nominé. **La nomination mild_618 de GasLib-11 est infeasible sous bornes strictes.** La référence committée est une solution qui les viole.
+Le fichier de référence donne environ 75,6 bar à `exit02` et `exit03` pour une borne maximale de 60 bar. Cet écart invalide la référence pour ce test. La non-convergence du prototype laisse la faisabilité sous bornes strictes indéterminée.
 
 Conclusion : imposer les bornes natives par défaut casserait les baselines sans apport (la référence est invalide de toute façon). Le machinery a été reverté.
 
@@ -57,7 +57,7 @@ Conclusion : imposer les bornes natives par défaut casserait les baselines sans
 Ne réactiver ce test qu'après l'une de ces deux voies :
 
 1. **Oracle officiel ZIB** : récupérer le vrai fichier `.sol` GasLib-11 (Pfetsch et al., ZIB-Report 12-41) — la solution reconnue — et valider contre lui, avec un ancrage physique des entries (pressions fixées au régime transport).
-2. **Ancrage physique + réseau feasible** : imposer la convention d'ancrage entry-transport (`GAZFLOW_ENTRY_TRANSPORT_ANCHOR`) et choisir un réseau/scénario **feasible sous bornes strictes**. GasLib-11 mild étant infeasible, il n'est pas usable pour cette voie.
+2. **Ancrage physique et réseau faisable**. Fixer la convention d'ancrage aux entrées (`GAZFLOW_ENTRY_TRANSPORT_ANCHOR`) et retenir un cas dont la faisabilité sous bornes strictes a été établie indépendamment.
 
 ## Lancer le test malgré la quarantaine
 
@@ -73,9 +73,4 @@ cargo test --lib test_gaslib_11_vs_reference_solution -- --ignored
 
 ## Contexte projet
 
-Le statut 582 (`nomination_mild_618`) est solide et indépendant de cette quarantaine :
-- alias shortPipe corrigé (`2886fc1`) : `innode_3` résolu (9,16 → 69,97 bar) ;
-- `sink_88` / `sink_83` infeasibles réellement (aucun compresseur sur 43-57 hops de distribution, control valves ne font qu'abaisser la pression) ;
-- `sink_122` / `sink_125` marginaux (compresseur sur le chemin, activation pourrait combler).
-
-Voir `docs/testing/gaslib-582-compressor-diagnosis.md` pour le détail 582.
+La faisabilité de `nomination_mild_618` sur GasLib-582 reste indéterminée avec la loi de conduite corrigée. Le point obtenu avec Pyomo utilisait une loi antérieure. Le lot L9 prévoit de réévaluer cette nomination. Voir [l'audit, constat A-C9](../science/audit-2026-12.md) et [l'historique du diagnostic](gaslib-582-compressor-diagnosis.md).

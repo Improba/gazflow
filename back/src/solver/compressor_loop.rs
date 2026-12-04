@@ -547,6 +547,7 @@ where
                 warm_start = Some(result.pressures.clone());
                 result.iterations = total_iterations;
                 if result.converged && result.residual <= config.tolerance {
+                    result.converged = blend == 1.0;
                     return Ok(result);
                 }
                 last_error = Some(anyhow!(
@@ -1012,9 +1013,6 @@ where
         }
 
         if updated == 0 {
-            if result.converged && result.residual <= config.tolerance {
-                return Ok(result);
-            }
             tracing::debug!(
                 outer = outer + 1,
                 residual = result.residual,
@@ -1034,11 +1032,14 @@ where
         warm_start = Some(best.pressures.clone());
     }
 
-    if let Some(result) = best_result {
-        if result.converged && result.residual <= config.tolerance {
+    if let Some(mut result) = best_result {
+        // Le meilleur état hydraulique seul ne démontre pas la convergence des ratios.
+        let hydraulically_converged = result.converged && result.residual <= config.tolerance;
+        result.converged = false;
+        if hydraulically_converged {
             return Ok(result);
         }
-        if let Ok(blended) = solve_legacy_blend_sequence(
+        if let Ok(mut blended) = solve_legacy_blend_sequence(
             &adjusted_network,
             demands,
             warm_start.as_ref(),
@@ -1051,9 +1052,10 @@ where
                 after = blended.residual,
                 "compressor map outer loop improved via legacy ratio blend polish"
             );
+            blended.converged = false;
             return Ok(blended);
         }
-        if let Ok(refined) = refine_map_with_demand_continuation(
+        if let Ok(mut refined) = refine_map_with_demand_continuation(
             &adjusted_network,
             demands,
             warm_start.as_ref(),
@@ -1067,8 +1069,7 @@ where
                 after = refined.residual,
                 "compressor map outer loop improved via demand continuation refine"
             );
-            let mut refined = refined;
-            refined.converged &= refined.residual <= config.tolerance;
+            refined.converged = false;
             return Ok(refined);
         }
         tracing::info!(
@@ -1076,15 +1077,6 @@ where
             tolerance = config.tolerance,
             "compressor map outer loop returning best partial hydraulic state"
         );
-        let mut result = result;
-        result.converged = false;
-        return Ok(result);
-    }
-
-    if let Some(result) = last_result
-        && result.converged
-        && result.residual <= config.tolerance
-    {
         return Ok(result);
     }
 

@@ -22,5 +22,5 @@ export const SIMULATION_MODE_HELP = {
 } as const;
 
 export function isUnresolvedSimulation(result: { converged?: boolean | null; demand_scale_achieved?: number | null }): boolean {
-  return result.converged === false || (result.demand_scale_achieved ?? 1) < 1;
+  return result.converged === false || (result.demand_scale_achieved ?? 1) !== 1;
 }

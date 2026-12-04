@@ -120,6 +120,7 @@ describe('useSimulateStore', () => {
   it.each([
     { converged: false, demand_scale_achieved: 1 },
     { converged: true, demand_scale_achieved: 0.75 },
+    { converged: true, demand_scale_achieved: 1.05 },
   ])('marks an incomplete solver result unresolved (%o)', async (completion) => {
     const store = useSimulateStore();
     await store.runSimulation(undefined, { scenario_id: 'nom' });

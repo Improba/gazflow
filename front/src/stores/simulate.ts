@@ -603,7 +603,7 @@ export const useSimulateStore = defineStore('simulate', () => {
     const scenarioId = lastRunScenarioId.value;
     if (scenarioId) delete sessionVerdicts.value[scenarioId];
     status.value = 'unresolved';
-    errorMessage.value = scale != null && scale < 1
+    errorMessage.value = scale != null && Number.isFinite(scale) && scale !== 1
       ? `Calcul non résolu à la charge demandée (${(scale * 100).toLocaleString('fr-FR')} % atteints).`
       : 'Calcul non résolu. Le solveur n’a pas convergé.';
   }
