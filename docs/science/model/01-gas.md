@@ -101,12 +101,17 @@ Les comparaisons avec le calcul Dual2 d’origine couvrent les deux et trois sou
 | Pression, source unique | 0,029 µs | 0,111 µs [0,109 ; 0,112] | 0,152 µs |
 | Pression-température, source unique | 0,056 µs | 0,088 µs [0,086 ; 0,091] | 0,234 µs |
 | Bernstein ternaire isotherme, fractions variables | 0,536 µs | 1,236 µs [1,178 ; 1,307] | 4,137 µs |
-| Spline locale ternaire isotherme CH₄/H₂/N₂, fractions variables | 0,056 µs | 0,140 µs [0,137 ; 0,145] | 0,441 µs |
+| Spline locale ternaire isotherme CH₄/H₂/N₂, fractions variables | 0,049 µs | 0,130 µs [0,122 ; 0,137] | 0,300 µs |
+| Spline locale binaire isotherme gaz H/H₂, fractions variables | 0,031 µs | 0,058 µs [0,058 ; 0,058] | 0,109 µs |
+| Spline locale ternaire isotherme gaz H/H₂/gaz B, fractions variables | 0,054 µs | 0,123 µs [0,122 ; 0,124] | 0,312 µs |
 
 À 1, 5 et 21 constituants non nuls, l'appel direct complet coûte respectivement 1,585,
 5,364 et 14,302 µs. Les durées sont les estimations centrales Criterion, avec l'intervalle de
 confiance à 95 % pour la colonne visée par le budget. La cible de 0,2 µs est atteinte en
-pression seule, en bicubique et par la spline locale sur le ternaire isotherme CH₄/H₂/N₂. Deux mesures indépendantes placent la bicubique à 0,096 et 0,088 µs après dérivation directe des poids tensoriels, contre 0,436 µs avec les duaux. Pour le simplexe de Bernstein, le temps avec dérivées passe de 15,445 à 1,236 µs, soit un gain d’un facteur 12,5. Ce régime reste 6,2 fois au-dessus du budget D14.
+pression seule, en bicubique et pour chacune des trois configurations locales
+mesurées. Les mesures locales utilisent un même cœur rapide à 288,15 K.
+Deux mesures indépendantes placent la bicubique à 0,096 et 0,088 µs après
+dérivation directe des poids tensoriels, contre 0,436 µs avec les duaux. Pour le simplexe de Bernstein, le temps avec dérivées passe de 15,445 à 1,236 µs, soit un gain d’un facteur 12,5. Ce régime reste 6,2 fois au-dessus du budget D14.
 Une mesure séparée sur les mêmes 64 points estime la construction des bases à environ 0,61 µs et la contraction d’une propriété avec des bases préconstruites à environ 0,83 µs. Ces médianes de lots ne s’additionnent pas au temps Criterion. La contraction reste la phase la plus coûteuse dans cette mesure, suivie de la construction des bases. Le calcul à une seule source reste sur ses noyaux dédiés.
 [Banc Criterion](../../../back/crates/gazflow-core/benches/gas_eos.rs)
 
@@ -149,42 +154,89 @@ reproduisent le protocole. [Banc du prototype](../../../back/crates/gazflow-core
 
 ## Spline locale en production
 
-`GasTable::build_local_ternary_isothermal` et
-`GasTableCache<Gerg2008>::get_or_build_local_ternary_isothermal` sélectionnent
-explicitement la spline locale. Le cache construit la table à la demande et
-la réutilise pour la même température exacte. La configuration fixe l’ordre
-(CH₄, H₂, N₂), la plage d’ajustement de 1 à 250 bar absolus, 120 cellules de
-pression et 64 cellules par axe de fraction. Chaque instance est isotherme
-et accepte une température de construction entre 250 et 350 K inclus.
-Le régime sérialisé par `ModelStamp` est `local_ternary_isothermal_table`.
-`local_fraction_cells()` indique la résolution des axes de fraction.
-Les constructions de tables existantes conservent leurs interpolants
-de pression et de température et, pour les mélanges, de Bernstein.
+La table locale GERG accepte deux ou trois recettes ordonnées à température
+fixe. `GasTable::build_local_isothermal` construit directement la table et
+`GasTableCache<Gerg2008>::get_or_build_local_isothermal` réutilise une table
+quand les recettes, leur ordre et la température exacte correspondent.
+Les raccourcis `build_local_ternary_isothermal` et
+`get_or_build_local_ternary_isothermal` fixent les recettes (CH₄, H₂, N₂)
+dans cet ordre. Chaque table couvre 120 cellules de pression de 1 à 250 bar
+absolus et une isotherme de 250 à 350 K inclus. `local_fraction_cells()`
+indique la résolution de 64 cellules par axe pour le ternaire de référence,
+et de 96 cellules par axe pour les autres recettes locales.
 
-Le même ajustement est appliqué aux huit grandeurs de `EosValues`. Les
-fonctions `compressibility`, `compressibility_with_derivatives` et
-`evaluate` partagent les mêmes coefficients pour Z. L’appel complet renvoie
-également les dérivées analytiques de la spline de ρ. Le banc public inclut
-la validation des entrées et l’indexation des cellules dans chacun des trois
-temps. La construction hors mesure coûte 0,785 s à 288,15 K sur ce banc et
-0,687 à 0,930 s dans la calibration à huit températures. Les huit champs
-occupent 35 337 408 octets de coefficients résidents (33,70 Mio). La somme
-maximale des grands buffers simultanés pendant l’ajustement est
-69 619 968 octets (66,40 Mio), hors allocations auxiliaires.
-Chaque température construite et conservée par le cache ajoute une table.
+`GasTableCache<Gerg2008>::for_gerg_study` sélectionne le régime avant le
+calcul. Une source utilise une table en pression ou une bicubique si la
+thermique est active. Deux ou trois sources utilisent par défaut la spline
+locale en isotherme et le simplexe de Bernstein en thermique. À partir de
+quatre sources, le choix par défaut est GERG direct. Le régime est transmis
+à `ModelStamp`. L’appel accepte aussi un régime demandé compatible, dont
+GERG direct ou Bernstein pour deux ou trois sources. Une calibration locale
+en échec remonte à l’appelant et ne crée aucune entrée de cache. Le choix
+d’un régime différent se fait alors explicitement avant de résoudre.
 
-L’exemple `cargo run --release -p gazflow-core --example simplex_local_validation -- --api 250 262.381 277.419 288.15 300 315.173 337.641 350`
-sonde l’API publique sur huit isothermes, à raison de 27 541 états chacune.
-L’écart relatif maximal de Z contre GERG est de 8,406 × 10⁻⁷ à 262,381 K.
-Les Hessiens concordent avec les différences finies de l’interpolant,
-avec des directions unilatérales physiques aux faces et aux sommets.
-L’exemple vérifie les raccords C² aux mailles intérieures et la tangente C¹
-aux deux bornes de pression. Le test d’intégration recoupe les huit valeurs
-aux nœuds GERG et vérifie aussi les termes mixtes du Hessien de ρ hors nœud.
-La tolérance de 10⁻⁶ et le budget de 0,2 µs revendiqués ici portent sur Z
-dans la configuration et le protocole ci-dessus. [API](../../../back/crates/gazflow-core/src/gas/table.rs) ·
+Hors ternaire de référence, l’axe de composition utilise la coordonnée
+`u = x + x(1 − x)(1 − 2x)`. La transformation symétrique conserve le
+domaine triangulaire. Elle affine près des extrémités, avec une dérivée
+strictement positive. Les dérivées sont ramenées aux fractions physiques
+par la règle de chaîne, y compris les termes mixtes. Pour les recettes
+ternaires générales, la continuation locale combine deux extrapolations
+quartiques quand leurs cordes disposent de cinq nœuds physiques. Le poids
+d’une corde croît avec la longueur disponible vers l’intérieur. Cette
+pondération évite le changement brutal de direction au milieu d’une face.
+Tous les appels GERG de construction et de validation restent dans le
+simplexe des recettes physiques.
+
+Avant de rendre une table locale, le constructeur vérifie que les huit
+champs interpolés forment un état valide et compare Z à GERG sur des
+points indépendants du maillage de construction. Les sondes couvrent chaque
+cellule de pression à des compositions représentatives, chaque cellule de
+composition à sept pressions, les faces et leur voisinage pour le ternaire.
+`local_validation()` fournit le nombre de sondes et la plus grande erreur
+relative de Z observée. Le seuil de rejet est 10⁻⁶ sur Z. Le diagnostic
+indique la pression absolue et les fractions appliquées, ainsi que l’écart
+ou le motif de l’échec. La calibration qualifie uniquement la recette et
+l’isotherme sondés et ne borne pas l’erreur entre toutes les sondes.
+Ce calcul homogène n’effectue aucun flash liquide-vapeur.
+
+| Recettes ordonnées | Sondes par isotherme | Écart relatif maximal de Z, calibration | Grille indépendante |
+|---|---:|---:|---:|
+| Gaz H, H₂ | 1 944 | 4,75 × 10⁻⁷ | 5,40 × 10⁻⁸ |
+| Gaz H, H₂, gaz B | 68 412 | 4,87 × 10⁻⁷ | 5,44 × 10⁻⁸ |
+
+Les maxima portent sur les essais à 250, 288,15 et 350 K. Les gradients
+en pression et composition et tous les termes du Hessien de l’interpolant
+ont également été recoupés par différences finies. Le cas CO₂/H₂ à 250 K est refusé avec
+un écart relatif de 1,014 × 10⁻⁶ à 10,3375 bar absolus au sommet CO₂ pur.
+Il est également refusé à 288,15 K et passe les sondes à 350 K. Ces mesures
+décrivent le résultat de la calibration du modèle homogène et ne déterminent
+pas la phase du mélange.
+
+La construction et la calibration prennent ensemble environ 0,16 à 0,17 s
+pour gaz H/H₂ et 7,24 à 8,00 s pour gaz H/H₂/gaz B dans les essais ci-dessus.
+Lors du banc épinglé à 288,15 K, la construction avec calibration prend
+0,654 s pour CH₄/H₂/N₂, 0,091 s pour gaz H/H₂ et 4,204 s pour gaz H/H₂/gaz B.
+Un hit de cache avec reprise d’un `Arc` prend respectivement 28,45 ns,
+20,62 ns et 34,40 ns dans ce banc. Les huit champs occupent respectivement 779 328 et 77 153 472 octets de
+coefficients résidents. Les buffers principaux du ternaire général
+occupent jusqu’à 152 748 288 octets simultanément pendant l’ajustement.
+Le ternaire de référence garde 35 337 408 octets de coefficients.
+Chaque cache conserve une table par jeu de recettes ordonnées et
+température effectivement construits.
+
+L’appel complet renvoie les huit grandeurs de `EosValues` et les dérivées
+analytiques en pression et composition des mêmes splines de Z et de ρ.
+Les fonctions `compressibility`, `compressibility_with_derivatives` et
+`evaluate` partagent les mêmes coefficients pour Z. L’exemple
+`cargo run --release -p gazflow-core --example local_source_validation`
+reproduit les comparaisons pour les nouvelles recettes. L’exemple
+`simplex_local_validation -- --api 250 262.381 277.419 288.15 300 315.173 337.641 350`
+sonde le ternaire de référence sur 27 541 états par isotherme. Son pire
+écart relatif de Z contre GERG est de 8,406 × 10⁻⁷ à 262,381 K.
+[API](../../../back/crates/gazflow-core/src/gas/table.rs) ·
 [Banc public](../../../back/crates/gazflow-core/benches/gas_eos.rs) ·
-[Test d’intégration](../../../back/crates/gazflow-core/tests/local_gas_table.rs)
+[Exemple des nouvelles recettes](../../../back/crates/gazflow-core/examples/local_source_validation.rs) ·
+[Exemple du ternaire de référence](../../../back/crates/gazflow-core/examples/simplex_local_validation.rs)
 
 ## Transport et bases calorifiques
 

@@ -1,7 +1,7 @@
 use std::{hint::black_box, time::Instant};
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use gazflow_core::gas::composition::{Component, Composition};
+use gazflow_core::gas::composition::{Component, Composition, Preset};
 use gazflow_core::gas::eos::{Eos, Gerg2008};
 use gazflow_core::gas::table::{GasTable, GasTableCache, GridAxis, TableSpec, TemperatureGrid};
 use gazflow_core::units::{Pressure, Temperature};
@@ -90,19 +90,54 @@ fn benchmark_gas(c: &mut Criterion) {
         benchmark_table(c, name, &table, &points, spec.sources.len());
     }
 
-    let start = Instant::now();
-    let local = GasTableCache::new(Gerg2008)
-        .get_or_build_local_ternary_isothermal(temperature)
-        .unwrap();
-    eprintln!(
-        "local ternary GERG table construction: {:?}",
-        start.elapsed()
-    );
-    let points = std::array::from_fn(|index| {
-        let (_, pressure, fractions) = pressure_and_fractions(index);
-        (pressure, temperature, fractions)
-    });
-    benchmark_table(c, "gerg_local_ternary_table", &local, &points, 3);
+    let hydrogen = Composition::pure(Component::Hydrogen);
+    let gas_h = Preset::GazH.composition();
+    let gas_b = Preset::GazB.composition();
+    let canonical = [
+        Composition::pure(Component::Methane),
+        hydrogen,
+        Composition::pure(Component::Nitrogen),
+    ];
+    let binary = [gas_h, hydrogen];
+    let natural = [gas_h, hydrogen, gas_b];
+    let mut cache = GasTableCache::new(Gerg2008);
+    for (name, sources) in [
+        ("gerg_local_ternary_table", canonical.as_slice()),
+        ("gerg_local_binary_gas_h_hydrogen", binary.as_slice()),
+        (
+            "gerg_local_ternary_gas_h_hydrogen_gas_b",
+            natural.as_slice(),
+        ),
+    ] {
+        let start = Instant::now();
+        let table = cache
+            .get_or_build_local_isothermal(temperature, sources)
+            .unwrap();
+        eprintln!(
+            "{name} construction and calibration: {:?}, {:?}",
+            start.elapsed(),
+            table.local_validation().unwrap(),
+        );
+        let points = std::array::from_fn(|index| {
+            let (_, pressure, mut fractions) = pressure_and_fractions(index);
+            if sources.len() == 2 {
+                fractions = [1.0 - fractions[1], fractions[1], 0.0];
+            }
+            (pressure, temperature, fractions)
+        });
+        benchmark_table(c, name, &table, &points, sources.len());
+        let mut group = c.benchmark_group(name);
+        group.bench_function("cache_hit", |bencher| {
+            bencher.iter(|| {
+                black_box(
+                    cache
+                        .get_or_build_local_isothermal(black_box(temperature), black_box(sources))
+                        .unwrap(),
+                )
+            });
+        });
+        group.finish();
+    }
 }
 
 fn pressure_and_fractions(index: usize) -> (f64, Pressure, [f64; 3]) {

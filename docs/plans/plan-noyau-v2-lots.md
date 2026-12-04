@@ -777,12 +777,13 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 |---|---|---|---|---|
 | L0 | validé en CI, prêt à relire | [#4](https://github.com/Improba/gazflow/pull/4) | 2026-12-04 | Sentinelles de convergence et TRR154 reproduites avant correction. [CI verte sur 18dab6a](https://github.com/Improba/gazflow/actions/runs/47318024133). |
 | L1 | validé en CI, prêt à relire | [#5](https://github.com/Improba/gazflow/pull/5) | 2026-12-04 | Workspace, contrats du noyau, AD locale et LU creuse. |
-| LV | en validation, continu | [#8](https://github.com/Improba/gazflow/pull/8) | 2026-12-04 | Sept cas analytiques, oracles HEOS, pandapipes, GasModels et morgen reproduits. Couverture TRR154 et Osiadacz détaillée dans les [références transitoires](../science/validation/transient/README.md). |
-| L2 | en vérification | [#6](https://github.com/Improba/gazflow/pull/6) | 2026-12-04 | Références GERG, ISO et viscosité vérifiées. Cible D14 atteinte en pression seule et en bicubique. Le simplexe à fractions variables reste hors cible. |
+| LV | infrastructure validée en CI, lot continu | [#8](https://github.com/Improba/gazflow/pull/8) | 2026-12-04 | Sept cas analytiques, oracles HEOS, pandapipes, GasModels et morgen reproduits. Couverture TRR154 et Osiadacz détaillée dans les [références transitoires](../science/validation/transient/README.md). |
+| L2 | en vérification | [#6](https://github.com/Improba/gazflow/pull/6) | 2026-12-04 | Références GERG, ISO et viscosité vérifiées. Cible D14 pour Z et ses dérivées atteinte en pression seule, en bicubique et sur les trois configurations locales isothermes mesurées. Le simplexe de Bernstein mesuré reste hors cible. |
 | L3 | validé en CI, prêt à relire | [#7](https://github.com/Improba/gazflow/pull/7) | 2026-12-04 | Réseau typé, lecteurs stricts, six jeux GasLib épinglés et pont `validation-case/v1`. |
-| L4 | en vérification | [#9](https://github.com/Improba/gazflow/pull/9) | 2026-12-04 | Dix cas analytiques, quatre réseaux de comparaison pandapipes, mille réseaux synthétiques de robustesse et [rapport de mutation](../science/validation/mutations/l4-pipe.md). Mesures de performance en cours. |
-| L5a | lois locales testées, raccordement réseau en attente | [#10](https://github.com/Improba/gazflow/pull/10) | 2026-12-04 | Clapet, régulateur, complémentarité et Cv. Les essais de commutation du réseau restent à réaliser. |
-| L5b, L5c | à faire | | | Machine, station et commande. |
+| L4 | en vérification | [#9](https://github.com/Improba/gazflow/pull/9) | 2026-12-04 | Dix cas analytiques, quatre réseaux de comparaison pandapipes, mille réseaux synthétiques de robustesse et [rapport de mutation](../science/validation/mutations/l4-pipe.md). Sur [GasLib-4197 passif](../science/validation/benchmarks/gaslib4197-passive/README.md), quatre itérations à froid et deux à chaud. Sur huit cœurs, 76,1 / 42,0 ms en GERG direct et 46,9 / 37,0 ms en table. Le scénario initial reste testé pour incompatibilité de pression. |
+| L5a | validé localement, en revue | [#10](https://github.com/Improba/gazflow/pull/10) | 2026-12-04 | 21 essais réseau, dont départs dans des modes incorrects, zones flottantes et partages indéterminés. |
+| L5b | thermodynamique validée, machines en cours | [#11](https://github.com/Improba/gazflow/pull/11) | 2026-12-04 | Compression exacte comparée au NIST. |
+| L5c | à faire | | | Station et commande réseau. |
 | L6 | à faire | | | |
 | L7 | à faire | | | |
 | L8 | à faire | | | |

@@ -38,8 +38,7 @@ de 30 km et un facteur de Darcy prescrit de 0,01. Les pressions sont absolues.
 La fermeture de départ du premier régulateur de la cascade isole provisoirement
 une zone avec demande. Le test exige sa réouverture et le rétablissement du bilan.
 Les modes forcés et les paramètres Cv sont construits selon le contrat de
-commande de l'étude. Le noyau de départ ignore les nouveaux champs de commande
-et refuse déjà l'organe actif dans l'assemblage.
+commande de l'étude. Les 16 premiers essais du commit `5dc2214` échouaient avant le raccordement des organes. Les 21 essais du commit `a9b34f4` passent. La paire de régulateurs sans statisme est aussi testée avec une conduite en amont et des plafonds individuels. Le premier montage laisse libre la répartition des débits. Dans le second, les deux plafonds peuvent imposer un partage unique.
 
 ```sh
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --test steady_l5a -- --test-threads=1
