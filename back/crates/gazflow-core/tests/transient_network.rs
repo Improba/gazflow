@@ -672,3 +672,56 @@ fn the_controller_accounts_for_the_half_step_inverse_courant_floor() {
             .is_some_and(|error| error <= 1.0)
     );
 }
+
+#[test]
+fn the_adaptive_full_and_half_steps_keep_their_own_numeric_factors() {
+    use gazflow_core::transient::{BoundaryKnot, BoundarySchedule, Transition, simulate};
+    let (n, c) = fixture(false);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let steady = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let initial = initial_state(&n, &config, &steady).unwrap();
+    let mut end = c.clone();
+    end.mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(-2.02).unwrap());
+    let schedule = BoundarySchedule::new(vec![
+        BoundaryKnot {
+            time_s: 0.0,
+            conditions: c,
+            transition: Transition::Hold,
+        },
+        BoundaryKnot {
+            time_s: 86_400.0,
+            conditions: end,
+            transition: Transition::Linear,
+        },
+    ])
+    .unwrap();
+    let model = ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        SolverOptions {
+            integrator: Integrator::TrBdf2,
+            ..Default::default()
+        },
+        Fingerprint::from_bytes(b"fixture"),
+        Fingerprint::from_bytes(b"24h ramp"),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    let run = simulate(&n, &schedule, &config, &initial, 86_400.0, model).unwrap();
+    let factors: u32 = run
+        .samples
+        .iter()
+        .map(|sample| sample.values.numeric_factorizations)
+        .sum();
+    assert_eq!(run.rejected_steps, 0);
+    assert_eq!(run.samples.len(), 288);
+    assert!(
+        factors > 0 && (factors as f64) < 0.3 * run.samples.len() as f64,
+        "{factors} factorizations"
+    );
+}

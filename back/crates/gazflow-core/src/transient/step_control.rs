@@ -74,6 +74,7 @@ pub fn simulate(
         .collect();
     let mut study = ScheduledStepper {
         stepper: TransientStepper::new(network, config),
+        half_stepper: TransientStepper::new(network, config),
         schedule,
         stamp: &stamp,
         controls,
@@ -94,7 +95,7 @@ pub fn simulate(
             .min(duration_s);
         let remaining = stop - time;
         if restart {
-            study.stepper.reset_factors();
+            study.reset_factors();
             proposed = last_seconds.map_or(proposed, |h| h / controls.max_step_ratio);
         }
         let floor = start.map_or(initial_equilibrium.inverse_cfl.as_ref(), |sample| {
@@ -182,7 +183,7 @@ pub fn simulate(
                 Ok(Trial::ModeChange) => {
                     rejected_steps += 1;
                     restart = true;
-                    study.stepper.reset_factors();
+                    study.reset_factors();
                     attempt_seconds = seconds / controls.max_step_ratio;
                 }
                 Ok(Trial::Rejected(error)) => {
@@ -218,7 +219,7 @@ pub fn simulate(
                     }
                     rejected_steps += 1;
                     attempt_seconds = smaller;
-                    study.stepper.reset_factors();
+                    study.reset_factors();
                 }
                 Err(error) => return Err(error),
             }
@@ -275,6 +276,7 @@ enum Trial {
 
 struct ScheduledStepper<'a, 'study> {
     stepper: TransientStepper<'a, 'study>,
+    half_stepper: TransientStepper<'a, 'study>,
     schedule: &'a BoundarySchedule,
     stamp: &'a ModelStamp,
     controls: StepControl,
@@ -282,6 +284,11 @@ struct ScheduledStepper<'a, 'study> {
 }
 
 impl ScheduledStepper<'_, '_> {
+    fn reset_factors(&mut self) {
+        self.stepper.reset_factors();
+        self.half_stepper.reset_factors();
+    }
+
     fn trial(
         &mut self,
         time: f64,
@@ -290,7 +297,14 @@ impl ScheduledStepper<'_, '_> {
         method: Integrator,
         restart: bool,
     ) -> Result<Trial, SolveError> {
-        let full = self.advance(time, end, previous, method)?;
+        let full = Self::advance(
+            &mut self.stepper,
+            self.schedule,
+            self.stamp,
+            time..end,
+            previous,
+            method,
+        )?;
         if !restart && previous.modes.is_some() && previous.modes != full.state.modes {
             return Ok(Trial::ModeChange);
         }
@@ -298,8 +312,22 @@ impl ScheduledStepper<'_, '_> {
             return Ok(Trial::Accepted(Box::new(full), None));
         }
         let middle = time + (end - time) / 2.0;
-        let first = self.advance(time, middle, previous, method)?;
-        let mut second = self.advance(middle, end, &first.state, method)?;
+        let first = Self::advance(
+            &mut self.half_stepper,
+            self.schedule,
+            self.stamp,
+            time..middle,
+            previous,
+            method,
+        )?;
+        let mut second = Self::advance(
+            &mut self.half_stepper,
+            self.schedule,
+            self.stamp,
+            middle..end,
+            &first.state,
+            method,
+        )?;
         if first.state.modes != second.state.modes || full.state.modes != second.state.modes {
             return Ok(Trial::ModeChange);
         }
@@ -331,30 +359,25 @@ impl ScheduledStepper<'_, '_> {
     }
 
     fn advance(
-        &mut self,
-        time: f64,
-        end: f64,
+        stepper: &mut TransientStepper<'_, '_>,
+        schedule: &BoundarySchedule,
+        stamp: &ModelStamp,
+        interval: std::ops::Range<f64>,
         previous: &TransientState,
         method: Integrator,
     ) -> Result<TransientResult, SolveError> {
-        let seconds = end - time;
-        let stamp = self.stamp.with_integrator(method);
-        let final_conditions = self
-            .schedule
-            .interval_end(end)
+        let seconds = interval.end - interval.start;
+        let stamp = stamp.with_integrator(method);
+        let final_conditions = schedule
+            .interval_end(interval.end)
             .map_err(|error| ill_posed(&stamp, error, vec![]))?;
         let solution = match method {
-            Integrator::ImplicitEuler => {
-                self.stepper
-                    .euler(&final_conditions, previous, seconds, stamp)
-            }
+            Integrator::ImplicitEuler => stepper.euler(&final_conditions, previous, seconds, stamp),
             Integrator::TrBdf2 => {
-                let intermediate = self
-                    .schedule
-                    .sample(time + TR_BDF2_GAMMA * seconds)
+                let intermediate = schedule
+                    .sample(interval.start + TR_BDF2_GAMMA * seconds)
                     .map_err(|error| ill_posed(&stamp, error, vec![]))?;
-                self.stepper
-                    .tr_bdf2(&intermediate, &final_conditions, previous, seconds, stamp)
+                stepper.tr_bdf2(&intermediate, &final_conditions, previous, seconds, stamp)
             }
         }?;
         Ok(solution.into_values())
