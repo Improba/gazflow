@@ -193,3 +193,34 @@ fn tr_bdf2_closes_its_weighted_mass_ledger_during_a_demand_ramp() {
     );
     assert!((result.state.pipes["p"].last().unwrap().mass_flow_kg_s - 4.0).abs() < 1e-12);
 }
+
+#[test]
+fn slowly_changing_steps_reuse_the_numeric_factorization() {
+    use gazflow_core::transient::TransientStepper;
+
+    let (n, c) = fixture(false);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let stationary = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let mut previous = initial_state(&n, &config, &stationary).unwrap();
+    let mut stepper = TransientStepper::new(&n, &config);
+    let mut factor_count = 0;
+    for k in 1..=40 {
+        let mut conditions = c.clone();
+        conditions.mass_injection_kg_s.insert(
+            "b".into(),
+            MassFlow::from_kg_per_second(-2.0 - 0.002 * k as f64).unwrap(),
+        );
+        let next = stepper
+            .euler(&conditions, &previous, 60.0, stamp(&n, &conditions))
+            .unwrap();
+        factor_count += next.values().numeric_factorizations;
+        assert!(next.values().linepack_balance_error_kg.abs() < 1e-8);
+        previous = next.values().state.clone();
+    }
+    assert!(
+        factor_count > 0 && factor_count < 12,
+        "{factor_count} factorizations for 40 nonstationary steps"
+    );
+}

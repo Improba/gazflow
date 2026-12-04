@@ -3,8 +3,10 @@
 use crate::assembly::structure::{FloatingState, Partition};
 use crate::assembly::system::{ActiveAssembly, Evaluation, PseudoTime, System, TimeTerm};
 use crate::elements::complementarity::NcpMethod;
-use crate::linalg::{FaerSparseLu, FaerSymbolicLu, SparseError, SparseSolver};
-use crate::options::SolverOptions;
+use crate::linalg::{
+    CscPattern, FaerNumericLu, FaerSparseLu, FaerSymbolicLu, SparseError, SparseSolver,
+};
+use crate::options::{ModelOptions, SolverOptions};
 use crate::result::ConvergenceReport;
 use crate::transient::CellBalance;
 
@@ -14,6 +16,9 @@ const ARMIJO: f64 = 1e-4;
 const MAX_BACKTRACKS: usize = 32;
 const STAGNANT_PROGRESS: f64 = 1e-3;
 const MAX_STAGNANT_STEPS: u32 = 3;
+const MAX_REUSED_STEP_RATIO: f64 = 1.5;
+const MAX_REUSED_SCALE_RATIO: f64 = 1.25;
+const MIN_MODIFIED_NEWTON_CONTRACTION_SQUARED: f64 = 0.25;
 
 pub(crate) struct Failure {
     pub reason: String,
@@ -28,6 +33,10 @@ pub(super) struct Newton<'a, 'system> {
     pub floating: FloatingState,
     symbolic: Option<FaerSymbolicLu>,
     time: TimeTerm<'system>,
+    numeric: Option<FaerNumericLu>,
+    reuse_numeric: bool,
+    used_cached_direction: bool,
+    factorizations: u32,
     eval: Evaluation,
     trial_eval: Evaluation,
     trial_state: Vec<f64>,
@@ -76,22 +85,84 @@ fn analyze(system: &System<'_>) -> Result<Option<FaerSymbolicLu>, Failure> {
         })
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct LinearizationContext {
+    pub seconds: f64,
+    pub model: ModelOptions,
+    pub pressure_ref: f64,
+    pub flow_ref: f64,
+}
+
+impl LinearizationContext {
+    fn compatible_with(self, next: Self) -> bool {
+        let near = |old: f64, new: f64, limit| old / new <= limit && new / old <= limit;
+        self.model == next.model
+            && near(self.seconds, next.seconds, MAX_REUSED_STEP_RATIO)
+            && near(self.pressure_ref, next.pressure_ref, MAX_REUSED_SCALE_RATIO)
+            && near(self.flow_ref, next.flow_ref, MAX_REUSED_SCALE_RATIO)
+    }
+}
+
+/// Reused symbolic analysis and the numerical linearization of a smooth transient study.
+#[derive(Default)]
+pub(crate) struct TransientLinearCache {
+    pattern: Option<CscPattern>,
+    symbolic: Option<FaerSymbolicLu>,
+    numeric: Option<FaerNumericLu>,
+    context: Option<LinearizationContext>,
+}
+
 pub(crate) fn solve_step(
     system: &System<'_>,
     seed: Vec<f64>,
     time: TimeTerm<'_>,
     options: &SolverOptions,
-) -> Result<(Vec<f64>, ConvergenceReport, CellBalance), Failure> {
-    let mut solver = Newton::new(system, options, analyze(system)?, time, seed);
-    let report = solver.stage(None, options.max_iterations)?;
+    cache: &mut TransientLinearCache,
+    context: LinearizationContext,
+) -> Result<(Vec<f64>, ConvergenceReport, CellBalance, u32), Failure> {
+    let same_structure = match (&cache.pattern, &system.pattern) {
+        (Some(old), Some(next)) => old.same_structure(next),
+        (None, None) => true,
+        _ => false,
+    };
+    if !same_structure {
+        cache.pattern = system.pattern.clone();
+        cache.symbolic = analyze(system)?;
+        cache.numeric = None;
+        cache.context = None;
+    }
+    let mut solver = Newton::new(system, options, cache.symbolic.take(), time, seed);
+    // Complementarity needs the derivative of the current branch at every factorization.
+    solver.reuse_numeric = !system.has_active();
+    if solver.reuse_numeric
+        && cache
+            .context
+            .is_some_and(|origin| origin.compatible_with(context))
+    {
+        solver.numeric = cache.numeric.take();
+    } else {
+        cache.numeric = None;
+        cache.context = None;
+    }
+    let result = solver.stage(None, options.max_iterations);
+    cache.symbolic = solver.symbolic.take();
+    let report = result?;
     if system.has_retained_station() {
-        solver.direction().map_err(|reason| Failure {
+        // Put back the analysis during the full rank check of the accepted endpoint.
+        solver.symbolic = cache.symbolic.take();
+        let rank_check = solver.direction();
+        cache.symbolic = solver.symbolic.take();
+        rank_check.map_err(|reason| Failure {
             reason: format!("final implicit Jacobian at station operating point: {reason}"),
             report: report.clone(),
         })?;
     }
+    if solver.numeric.is_some() && solver.factorizations > 0 {
+        cache.context = Some(context);
+    }
+    cache.numeric = solver.numeric.take();
     let balances = system.transient_cell_balance(&solver.eval);
-    Ok((solver.state, report, balances))
+    Ok((solver.state, report, balances, solver.factorizations))
 }
 
 impl<'a, 'system> Newton<'a, 'system> {
@@ -108,6 +179,10 @@ impl<'a, 'system> Newton<'a, 'system> {
             symbolic,
             time,
             state,
+            numeric: None,
+            reuse_numeric: false,
+            used_cached_direction: false,
+            factorizations: 0,
             iteration: 0,
             floating: FloatingState::default(),
             eval: system.evaluation(),
@@ -293,7 +368,7 @@ impl Newton<'_, '_> {
                     report,
                 });
             }
-            let direction = match self.direction() {
+            let mut direction = match self.direction() {
                 Ok(direction) => direction,
                 Err(_) if self.system.has_active() => {
                     // The other generalized derivative can supply a pivot without changing the state.
@@ -309,7 +384,7 @@ impl Newton<'_, '_> {
                 }
                 Err(reason) => return Err(Failure { reason, report }),
             };
-            let full_step = step_norm(&self.state, &direction, 1.0);
+            let mut full_step = step_norm(&self.state, &direction, 1.0);
             if method == NcpMethod::Min
                 && self.residual_converged(&report)
                 && full_step <= self.options.relative_tolerance
@@ -319,20 +394,30 @@ impl Newton<'_, '_> {
                     ..report
                 });
             }
-            let alpha = self
-                .accepted_step(&direction, pseudo, method)
-                .ok_or_else(|| Failure {
-                    reason:
-                        "line search could not reduce scaled residual within the pressure domain"
-                            .into(),
-                    report,
+            let mut alpha = self.accepted_step(&direction, pseudo, method);
+            if alpha.is_none() && self.used_cached_direction {
+                self.numeric = None;
+                direction = self.direction().map_err(|reason| Failure {
+                    reason,
+                    report: report.clone(),
                 })?;
+                full_step = step_norm(&self.state, &direction, 1.0);
+                alpha = self.accepted_step(&direction, pseudo, method);
+            }
+            let alpha = alpha.ok_or_else(|| Failure {
+                reason: "line search could not reduce scaled residual within the pressure domain"
+                    .into(),
+                report,
+            })?;
             scaled_step = alpha * full_step;
             std::mem::swap(&mut self.state, &mut self.trial_state);
             self.iteration += 1;
             if pseudo.is_none() {
                 let previous = squared_norm(&self.eval.residual);
                 let current = squared_norm(&self.trial_eval.residual);
+                if current > MIN_MODIFIED_NEWTON_CONTRACTION_SQUARED * previous {
+                    self.numeric = None;
+                }
                 stagnant_steps = if current >= previous * (1.0 - STAGNANT_PROGRESS) {
                     stagnant_steps + 1
                 } else {
@@ -342,7 +427,8 @@ impl Newton<'_, '_> {
         }
     }
 
-    fn direction(&self) -> Result<Vec<f64>, String> {
+    fn direction(&mut self) -> Result<Vec<f64>, String> {
+        self.used_cached_direction = false;
         let (Some(pattern), Some(symbolic)) = (&self.system.pattern, &self.symbolic) else {
             return Ok(vec![]);
         };
@@ -360,6 +446,15 @@ impl Newton<'_, '_> {
                 "zero Jacobian column for {name} in the current active set"
             ));
         }
+        let rhs: Vec<_> = self.eval.residual.iter().map(|value| -value).collect();
+        if let Some(numeric) = &self.numeric {
+            if let Ok(direction) = FaerSparseLu.solve(numeric, &rhs) {
+                self.used_cached_direction = true;
+                return Ok(direction);
+            }
+            self.numeric = None;
+        }
+        self.factorizations += 1;
         let factors = FaerSparseLu
             .factorize(symbolic, pattern, &self.eval.jacobian)
             .map_err(|error| match error {
@@ -372,10 +467,13 @@ impl Newton<'_, '_> {
                 }
                 _ => error.to_string(),
             })?;
-        let rhs: Vec<_> = self.eval.residual.iter().map(|value| -value).collect();
-        FaerSparseLu
+        let result = FaerSparseLu
             .solve(&factors, &rhs)
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.to_string());
+        if self.reuse_numeric && result.is_ok() {
+            self.numeric = Some(factors);
+        }
+        result
     }
 
     fn residual_converged(&self, report: &ConvergenceReport) -> bool {
@@ -532,6 +630,10 @@ mod tests {
         // Start deliberately away from the steady solution, with low pressure and reversed flow.
         let mut solver = Newton {
             time: TimeTerm::Steady,
+            numeric: None,
+            reuse_numeric: false,
+            used_cached_direction: false,
+            factorizations: 0,
             system: &system,
             options: &options,
             state: vec![0.4, -0.5],
@@ -598,6 +700,10 @@ mod tests {
         };
         let mut solver = Newton {
             time: TimeTerm::Steady,
+            numeric: None,
+            reuse_numeric: false,
+            used_cached_direction: false,
+            factorizations: 0,
             system: &system,
             options: &options,
             state: init::initial_state(&system, symbolic.as_ref(), Some(&warm)),

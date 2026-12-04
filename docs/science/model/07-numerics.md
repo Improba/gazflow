@@ -282,3 +282,13 @@ la même tolérance de bilan. L'EOS idéale directe évalue la variation
 isotherme par `Δp/(Rₛ T)` quand la pression historique est disponible. La
 correction de l'historique conserve la valeur de densité effectivement
 mémorisée. Les rapports dimensionnels et relatifs bruts restent disponibles.
+
+Un `TransientStepper` réutilise l'analyse symbolique d'un motif CSC identique.
+Sur les branches passives, il conserve une factorisation numérique tant que
+le rapport des pas reste dans `[1/1,5 ; 1,5]`, les rapports des échelles
+dans `[1/1,25 ; 1,25]` et que la norme du résidu décroît au moins de moitié.
+Le contrôle applique ces rapports à la dernière factorisation réelle. Une
+recherche linéaire en échec déclenche une refactorisation. Les organes actifs
+utilisent les dérivées de leur branche courante. Chaque résultat rapporte le
+nombre d'appels à la factorisation numérique; le test de rampe en impose
+moins de douze sur quarante pas. [Sentinelle de réemploi](../../../back/crates/gazflow-core/tests/transient_network.rs)

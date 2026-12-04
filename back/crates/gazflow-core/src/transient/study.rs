@@ -11,7 +11,10 @@ use crate::{
     network::{Element, Network, SimulationConditions},
     options::Integrator,
     result::{ConvergenceReport, ModelStamp, Solution, SolveError},
-    steady::{self, SteadyConfig, SteadyResult},
+    steady::{
+        self, SteadyConfig, SteadyResult,
+        newton::{LinearizationContext, TransientLinearCache},
+    },
 };
 
 use super::{
@@ -73,6 +76,7 @@ pub struct TransientResult {
     pub linepack_balance_error_kg: f64,
     pub linepack_relative_imbalance: f64,
     pub cell_balance: CellBalance,
+    pub numeric_factorizations: u32,
 }
 
 fn ill_posed(stamp: &ModelStamp, reason: impl ToString, objects: Vec<String>) -> SolveError {
@@ -171,7 +175,115 @@ pub fn initial_state(
     })
 }
 
-/// Takes one implicit Euler step without changing the recorded old densities.
+/// Advances a succession of steps on one network while reusing compatible sparse factors.
+pub struct TransientStepper<'a, 'study> {
+    network: &'a Network,
+    config: &'a TransientConfig<'study>,
+    cache: TransientLinearCache,
+}
+
+impl<'a, 'study> TransientStepper<'a, 'study> {
+    pub fn new(network: &'a Network, config: &'a TransientConfig<'study>) -> Self {
+        Self {
+            network,
+            config,
+            cache: TransientLinearCache::default(),
+        }
+    }
+
+    /// Discards the numerical and symbolic factors before an explicit topology restart.
+    pub fn reset_factors(&mut self) {
+        self.cache = TransientLinearCache::default();
+    }
+
+    /// Takes one implicit Euler step without changing the recorded old densities.
+    pub fn euler(
+        &mut self,
+        conditions: &SimulationConditions,
+        previous: &TransientState,
+        seconds: f64,
+        stamp: ModelStamp,
+    ) -> Result<Solution<TransientResult>, SolveError> {
+        validate_step(
+            Integrator::ImplicitEuler,
+            self.config,
+            previous,
+            seconds,
+            &stamp,
+        )?;
+        let stage = self.solve_stage(conditions, previous, seconds, StageScheme::Euler, &stamp)?;
+        let net_boundary_mass = seconds * stage.boundary_flow;
+        finish(stage, previous, net_boundary_mass, stamp)
+    }
+
+    /// Advances one TR-BDF2 step. The intermediate conditions are at `t + γ Δt`.
+    pub fn tr_bdf2(
+        &mut self,
+        intermediate_conditions: &SimulationConditions,
+        final_conditions: &SimulationConditions,
+        previous: &TransientState,
+        seconds: f64,
+        stamp: ModelStamp,
+    ) -> Result<Solution<TransientResult>, SolveError> {
+        validate_step(Integrator::TrBdf2, self.config, previous, seconds, &stamp)?;
+        if intermediate_conditions.closed_elements != final_conditions.closed_elements {
+            return Err(ill_posed(
+                &stamp,
+                "restart with Euler at a topology change",
+                vec![],
+            ));
+        }
+        let stage_seconds = IMPLICIT_WEIGHT * seconds;
+        let intermediate = self.solve_stage(
+            intermediate_conditions,
+            previous,
+            stage_seconds,
+            StageScheme::Trapezoidal,
+            &stamp,
+        )?;
+        let mut last = self.solve_stage(
+            final_conditions,
+            &intermediate.state,
+            stage_seconds,
+            StageScheme::Bdf { initial: previous },
+            &stamp,
+        )?;
+        let previous_boundary: f64 = previous
+            .pipes
+            .values()
+            .map(|points| {
+                points
+                    .first()
+                    .zip(points.last())
+                    .map_or(0.0, |(first, last)| {
+                        first.mass_flow_kg_s - last.mass_flow_kg_s
+                    })
+            })
+            .sum();
+        let weights = tr_bdf2_mass_weights();
+        let net_boundary_mass = seconds
+            * (weights[0] * previous_boundary
+                + weights[1] * intermediate.boundary_flow
+                + weights[2] * last.boundary_flow);
+        last.change += intermediate.change;
+        last.report.iterations = last
+            .report
+            .iterations
+            .saturating_add(intermediate.report.iterations);
+        last.numeric_factorizations += intermediate.numeric_factorizations;
+        last.balances.max_error_kg_s = last
+            .balances
+            .max_error_kg_s
+            .max(intermediate.balances.max_error_kg_s);
+        last.balances.max_relative_to_dynamic_terms = last
+            .balances
+            .max_relative_to_dynamic_terms
+            .max(intermediate.balances.max_relative_to_dynamic_terms);
+        finish(last, previous, net_boundary_mass, stamp)
+    }
+}
+
+/// Takes one implicit Euler step. A stepper retains factors across multiple steps.
 pub fn step_euler(
     network: &Network,
     conditions: &SimulationConditions,
@@ -180,23 +292,10 @@ pub fn step_euler(
     seconds: f64,
     stamp: ModelStamp,
 ) -> Result<Solution<TransientResult>, SolveError> {
-    validate_step(Integrator::ImplicitEuler, config, previous, seconds, &stamp)?;
-    let stage = solve_stage(
-        network,
-        conditions,
-        config,
-        previous,
-        seconds,
-        StageScheme::Euler,
-        &stamp,
-    )?;
-    let net_boundary_mass = seconds * stage.boundary_flow;
-    finish(stage, previous, net_boundary_mass, stamp)
+    TransientStepper::new(network, config).euler(conditions, previous, seconds, stamp)
 }
 
 /// Advances one L-stable TR-BDF2 step using the supplied intermediate and final boundaries.
-///
-/// The intermediate boundary is evaluated at `t + TR_BDF2_GAMMA * seconds`.
 pub fn step_tr_bdf2(
     network: &Network,
     intermediate_conditions: &SimulationConditions,
@@ -206,64 +305,13 @@ pub fn step_tr_bdf2(
     seconds: f64,
     stamp: ModelStamp,
 ) -> Result<Solution<TransientResult>, SolveError> {
-    validate_step(Integrator::TrBdf2, config, previous, seconds, &stamp)?;
-    if intermediate_conditions.closed_elements != final_conditions.closed_elements {
-        return Err(ill_posed(
-            &stamp,
-            "restart with Euler at a topology change",
-            vec![],
-        ));
-    }
-    let stage_seconds = IMPLICIT_WEIGHT * seconds;
-    let intermediate = solve_stage(
-        network,
+    TransientStepper::new(network, config).tr_bdf2(
         intermediate_conditions,
-        config,
-        previous,
-        stage_seconds,
-        StageScheme::Trapezoidal,
-        &stamp,
-    )?;
-    let mut last = solve_stage(
-        network,
         final_conditions,
-        config,
-        &intermediate.state,
-        stage_seconds,
-        StageScheme::Bdf { initial: previous },
-        &stamp,
-    )?;
-    let previous_boundary: f64 = previous
-        .pipes
-        .values()
-        .map(|points| {
-            points
-                .first()
-                .zip(points.last())
-                .map_or(0.0, |(first, last)| {
-                    first.mass_flow_kg_s - last.mass_flow_kg_s
-                })
-        })
-        .sum();
-    let weights = tr_bdf2_mass_weights();
-    let net_boundary_mass = seconds
-        * (weights[0] * previous_boundary
-            + weights[1] * intermediate.boundary_flow
-            + weights[2] * last.boundary_flow);
-    last.change += intermediate.change;
-    last.report.iterations = last
-        .report
-        .iterations
-        .saturating_add(intermediate.report.iterations);
-    last.balances.max_error_kg_s = last
-        .balances
-        .max_error_kg_s
-        .max(intermediate.balances.max_error_kg_s);
-    last.balances.max_relative_to_dynamic_terms = last
-        .balances
-        .max_relative_to_dynamic_terms
-        .max(intermediate.balances.max_relative_to_dynamic_terms);
-    finish(last, previous, net_boundary_mass, stamp)
+        previous,
+        seconds,
+        stamp,
+    )
 }
 
 fn validate_step(
@@ -307,101 +355,115 @@ struct AcceptedStage {
     hydraulics: SteadyResult,
     report: ConvergenceReport,
     balances: CellBalance,
+    numeric_factorizations: u32,
     linepack: f64,
     change: f64,
     boundary_flow: f64,
 }
 
-fn solve_stage(
-    network: &Network,
-    conditions: &SimulationConditions,
-    config: &TransientConfig<'_>,
-    previous: &TransientState,
-    seconds: f64,
-    scheme: StageScheme<'_>,
-    stamp: &ModelStamp,
-) -> Result<AcceptedStage, SolveError> {
-    let report_error = |reason| ill_posed(stamp, reason, vec![]);
-    let topology = structure::build_transient(network, conditions)
-        .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
-    let system = System::prepare_transient(
-        network,
-        &topology,
-        config,
-        stamp.model_options(),
-        conditions,
-        previous,
-    )
-    .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
-    let (seed, historical) = system.transient_seed(previous).map_err(report_error)?;
-    system
-        .check_inverse_cfl(&seed, seconds)
-        .map_err(report_error)?;
-    let forcing = system
-        .transient_forcing(&historical, previous, seconds, scheme)
-        .map_err(report_error)?;
-    let time = TimeTerm::Implicit { forcing: &forcing };
-    let (state, report, balances) =
-        steady::newton::solve_step(&system, seed, time, stamp.solver_options()).map_err(
-            |failure| SolveError::NotConverged {
-                reason: failure.reason,
-                report: failure.report,
-                model_stamp: Box::new(stamp.clone()),
-            },
-        )?;
-    let failure = |reason| SolveError::NotConverged {
-        reason,
-        report: report.clone(),
-        model_stamp: Box::new(stamp.clone()),
-    };
-    system.check_inverse_cfl(&state, seconds).map_err(failure)?;
-    let hydraulics = system
-        .results(
-            &state,
-            conditions,
-            &config.hydraulic,
+impl TransientStepper<'_, '_> {
+    fn solve_stage(
+        &mut self,
+        conditions: &SimulationConditions,
+        previous: &TransientState,
+        seconds: f64,
+        scheme: StageScheme<'_>,
+        stamp: &ModelStamp,
+    ) -> Result<AcceptedStage, SolveError> {
+        let report_error = |reason| ill_posed(stamp, reason, vec![]);
+        let topology = structure::build_transient(self.network, conditions)
+            .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
+        let system = System::prepare_transient(
+            self.network,
+            &topology,
+            self.config,
             stamp.model_options(),
-            stamp.solver_options().relative_tolerance,
-        )
-        .map_err(failure)?;
-    if let Some(objects) =
-        system.station_bypass_circulation(&state, &hydraulics, stamp.solver_options())
-    {
-        return Err(ill_posed(
-            stamp,
-            "indeterminate station bypass circulation during step",
-            objects,
-        ));
-    }
-    topology
-        .check_solution_parallel_sharing(
-            network,
             conditions,
-            &hydraulics.element_modes,
-            &hydraulics.mass_flow_kg_s,
+            previous,
         )
-        .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
-    let (state, linepack, change) = system
-        .transient_result(&state, &historical, &hydraulics)
-        .map_err(failure)?;
-    let fuel: f64 = hydraulics
-        .compressor_stations
-        .values()
-        .map(|station| station.fuel_kg_s)
-        .sum();
-    let boundary_flow = hydraulics.net_injection_kg_s.values().copied().sum::<f64>() - fuel;
-    if !boundary_flow.is_finite() {
-        return Err(failure("nonfinite net boundary flow".into()));
+        .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
+        let (seed, historical) = system.transient_seed(previous).map_err(report_error)?;
+        system
+            .check_inverse_cfl(&seed, seconds)
+            .map_err(report_error)?;
+        let forcing = system
+            .transient_forcing(&historical, previous, seconds, scheme)
+            .map_err(report_error)?;
+        let time = TimeTerm::Implicit { forcing: &forcing };
+        let context = LinearizationContext {
+            seconds,
+            model: *stamp.model_options(),
+            pressure_ref: system.pressure_ref,
+            flow_ref: system.flow_ref,
+        };
+        let (state, report, balances, numeric_factorizations) = steady::newton::solve_step(
+            &system,
+            seed,
+            time,
+            stamp.solver_options(),
+            &mut self.cache,
+            context,
+        )
+        .map_err(|failure| SolveError::NotConverged {
+            reason: failure.reason,
+            report: failure.report,
+            model_stamp: Box::new(stamp.clone()),
+        })?;
+        let failure = |reason| SolveError::NotConverged {
+            reason,
+            report: report.clone(),
+            model_stamp: Box::new(stamp.clone()),
+        };
+        system.check_inverse_cfl(&state, seconds).map_err(failure)?;
+        let hydraulics = system
+            .results(
+                &state,
+                conditions,
+                &self.config.hydraulic,
+                stamp.model_options(),
+                stamp.solver_options().relative_tolerance,
+            )
+            .map_err(failure)?;
+        if let Some(objects) =
+            system.station_bypass_circulation(&state, &hydraulics, stamp.solver_options())
+        {
+            return Err(ill_posed(
+                stamp,
+                "indeterminate station bypass circulation during step",
+                objects,
+            ));
+        }
+        topology
+            .check_solution_parallel_sharing(
+                self.network,
+                conditions,
+                &hydraulics.element_modes,
+                &hydraulics.mass_flow_kg_s,
+            )
+            .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
+        let (state, linepack, change) = system
+            .transient_result(&state, &historical, &hydraulics)
+            .map_err(failure)?;
+        let fuel: f64 = hydraulics
+            .compressor_stations
+            .values()
+            .map(|station| station.fuel_kg_s)
+            .sum();
+        let boundary_flow = hydraulics.net_injection_kg_s.values().copied().sum::<f64>() - fuel;
+        if !boundary_flow.is_finite() {
+            return Err(failure("nonfinite net boundary flow".into()));
+        }
+        Ok(AcceptedStage {
+            state,
+            hydraulics,
+            report,
+            balances,
+            numeric_factorizations,
+            linepack,
+            change,
+            boundary_flow,
+        })
     }
-    Ok(AcceptedStage {
-        state,
-        hydraulics,
-        report,
-        balances,
-        linepack,
-        change,
-        boundary_flow,
-    })
 }
 
 fn finish(
@@ -440,6 +502,7 @@ fn finish(
         linepack_relative_imbalance: error.abs()
             / (stage.change.abs() + net.abs()).max(f64::MIN_POSITIVE),
         cell_balance: stage.balances,
+        numeric_factorizations: stage.numeric_factorizations,
     };
     Solution::checked(values, stamp, stage.report)
 }

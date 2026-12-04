@@ -7,6 +7,6 @@ pub mod pipe;
 mod study;
 
 pub use study::{
-    CellBalance, PipePointState, TransientConfig, TransientResult, TransientState, initial_state,
-    step_euler, step_tr_bdf2,
+    CellBalance, PipePointState, TransientConfig, TransientResult, TransientState,
+    TransientStepper, initial_state, step_euler, step_tr_bdf2,
 };
