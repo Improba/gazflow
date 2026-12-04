@@ -138,3 +138,21 @@ Feasibility under the corrected 0.2.0 model remains unestablished. See [audit A-
 ## Machines dans le noyau v2
 
 Les machines sont évaluées en régime établi. Le pompage et l'étouffement sont des limites du domaine, et la dynamique de démarrage et d'anti-pompage ne fait pas partie des essais. Le fonctionnement réduit du piston GasLib-582 et le sens de son couple maximal déclaré à zéro attendent une équation documentée. La [fiche piston](model/piston-gaslib.md) décrit les diagnostics rendus. Les essais électriques de la [fiche entraînements](model/04a-drives.md) utilisent des équipements synthétiques.
+
+## Transitoire isotherme du noyau v2
+
+Le noyau L6 représente un écoulement monophasique subsonique par le
+système isotherme 1D. La dérivée isotherme de l'EOS fixe la célérité et
+le plancher du pas de temps. La formulation et la qualification se
+limitent aux vitesses éloignées du son, aux conduites intactes et aux
+commandes algébriques des organes. Les ruptures de conduite, les chocs
+compressibles, le démarrage mécanique des machines et la dynamique de
+leurs contrôleurs demandent d'autres modèles. [Équations et maillage](model/02-pipe.md)
+
+Les références Cha09 et GasLib-11 TRR154 couvrent respectivement les
+pressions et débits de Cha09 sur 24 h et l'hydraulique initiale de
+GasLib-11 sous ses contraintes actives publiées. Pour le triangle
+original, la fermeture thermodynamique et la base massique restent à
+documenter. La reproduction indépendante Hafsi présente une incohérence
+entre ses paramètres imprimés et les pressions initiales de ses figures.
+[Inventaire des références transitoires](validation/transient/README.md)

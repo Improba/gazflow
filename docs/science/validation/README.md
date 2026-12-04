@@ -120,6 +120,7 @@ effectuées par le solveur sans état initial fourni. La CI exige au plus
 | [v4_pandapipes_gaslib40](cases/v4_pandapipes_gaslib40/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.884e-6 | Réussi | 79/79 conformes, Newton à froid 5/15 |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 0.000e0 | Réussi | 5/5 conformes |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.334e-10 | Réussi | 5/5 conformes |
+| [v4_trr154_gaslib11_initial](cases/v4_trr154_gaslib11_initial/README.md) | V4 | GazFlow | Intégrale analytique p² avec entrées TRR154 FAU | voir le cas | 1.421e-8 | Réussi | 14/14 conformes |
 | [viscosity-owuna](cases/viscosity-owuna/README.md) | V2 | GazFlow | Owuna et al., capillary viscometer | voir le cas | 7.074e-1 | Réussi | 15/15 conformes |
 
 <!-- validation-matrix:end -->

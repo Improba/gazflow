@@ -48,3 +48,13 @@ La maille boîte conserve une pression absolue et un débit massique orienté à
 La loi de quantité de mouvement partage la fermeture au centre de la maille, le frottement et l'ajustement exponentiel avec le solveur stationnaire. Le frottement est la moyenne des deux contributions de débit calculées avec la même viscosité de maille. L'inertie retranche au résidu stationnaire `p̄ Δx_e [Δm₁ + Δm₂] / (A Δt)`. En option, on retranche aussi le gradient centré de `m²/ρ` multiplié par `2 p̄ Δx_e /(A² Δx)`. La pression moyenne de ces deux termes inertiels est arithmétique. Le maillage est commun aux deux régimes. [Équations du plan §4.3](../../plans/plan-noyau-v2.md#43-conduite-régime-transitoire-euler-isotherme)
 
 Une maille courte quasi stationnaire conserve son volume et emploie la perte de charge algébrique. Le modèle sans frottement est une fermeture distincte pour les références acoustiques. Les essais locaux vérifient l'inertie, le stockage, l'orientation avec ou sans transport convectif et la limite stationnaire sur une conduite inclinée. [ADR du stockage](../../architecture/adr/l6-stockage-conduites-courtes.md) · [Oracles locaux](../../../back/crates/gazflow-core/tests/transient_box.rs)
+
+La célérité isotherme de la boîte est
+`c_T = [(∂ρ/∂p)_(T,x)]^(-1/2)`. La continuité et la quantité de mouvement
+donnent les caractéristiques `±c_T` sans transport convectif et
+`u ± c_T` avec transport convectif. Pour le pas implicite, le calcul
+requiert à chaque maille une durée strictement supérieure à
+`Δx / (2 min|λ|)`, où le minimum porte sur les deux vitesses
+caractéristiques aux deux ports. Une maille à quantité de mouvement
+algébrique suit le bilan de stockage, sans caractéristique d'onde propre.
+[Kolb, Lang et Bales](https://link.springer.com/article/10.1007/s11075-009-9287-y) · [Qualification acoustique](../validation/transient/l6-synthetic.md)
