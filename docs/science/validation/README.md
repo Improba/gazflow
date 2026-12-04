@@ -52,8 +52,9 @@ Les essais de réseau du Newton semi-lisse et de la détection des zones flottan
 | Continuité de ρ en H₂ | T2 | Dérivées unilatérales du même GERG, à 70 bar et 288,15 K | Limites gauche et droite en accord sur la grille au pas de 1 % | `gas_validation::gerg_density_has_no_blend_breakpoints_in_hydrogen` |
 | [Viscosité des mélanges H₂/CH₄](cases/viscosity-owuna/README.md) | V2 | 15 mesures de viscosimètre capillaire, Owuna et al. (2024) | Incertitude élargie et dispersion de la corrélation, écart maximal 4,04 % | `gas_transport::viscosity_matches_independent_capillary_measurements` |
 | Tables pression, pression-température et simplexe | V2, différentiel | GERG évalué directement sur des grilles fines indépendantes | `1e-6` relatif sur Z. Écarts maximaux `3,46e-10`, `1,29e-8`, `4,59e-8` | `gas_tables` |
+| Spline locale ternaire isotherme | V2, différentiel | GERG évalué directement sur 27 541 sondes à chacune de huit isothermes du ternaire CH₄/H₂/N₂ | `1e-6` relatif sur Z, écart maximal `8,406e-7`. Raccords, dérivées en bord et hors nœud vérifiés | `local_gas_table` et exemple `simplex_local_validation -- --api` |
 | [Propriétés calorifiques](../model/calorific-iso6976.md) | V2 | Classeur de l'annexe D d'ISO 6976:2016, trois recettes | `2e-12` relatif au calcul du classeur, seuil satisfait | `calorific::annex_d_dry_and_wet_gases` |
-| [Coût de GERG direct et tabulé](../model/01-gas.md#coût-dévaluation) | TP | Criterion, GERG direct à 1, 5 ou 21 constituants et trois régimes tabulés | Z avec gradient et Hessien à 0,111 / 0,088 / 1,236 µs pour une cible de 0,2 µs, écart restant sur le simplexe | `cargo bench -p gazflow-core --bench gas_eos` |
+| [Coût de GERG direct et tabulé](../model/01-gas.md#coût-dévaluation) | TP | Criterion, GERG direct à 1, 5 ou 21 constituants et quatre régimes tabulés | Z avec gradient et Hessien à 0,111 / 0,088 / 1,236 / 0,140 µs pour une cible de 0,2 µs, écart restant sur Bernstein | `cargo bench -p gazflow-core --bench gas_eos` |
 
 ## Comparaisons des cas neutres
 
@@ -68,6 +69,10 @@ Les [références transitoires](transient/README.md) précisent quelles pression
 | [Triangle d’Osiadacz](transient/osiadacz_triangle/README.md) | V4 | Référence partielle | Pressions graphiques Osiadacz, débits graphiques Pambour et SIMONE, paramètres de fermeture et base massique à documenter avant une comparaison qualifiante. |
 
 Le profil rapide Rust a pris 0,74 s, lancement du conteneur compris, sur le poste local après compilation le 4 décembre 2026. La CI mesure de nouveau sa durée avec un plafond de 60 s.
+
+Pour les quatre cas V4 GasLib, la matrice indique les itérations réellement
+effectuées par le solveur sans état initial fourni. La CI exige au plus
+15 itérations à froid et vérifie aussi les tolérances de pression et de débit.
 
 <!-- validation-matrix:start -->
 | Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |
@@ -87,10 +92,10 @@ Le profil rapide Rust a pris 0,74 s, lancement du conteneur compris, sur le post
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 1.899e-10 | Réussi | 3/3 conformes |
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | GazFlow | GasModels.jl WPGasModel / Ipopt | voir le cas | 0.000e0 | Réussi | 3/3 conformes |
 | [v4_morgen_cha09_period](cases/v4_morgen_cha09_period/README.md) | V4 | GazFlow | morgen ode_end / imex1 | voir le cas | n/d | En attente | observation GazFlow attendue |
-| [v4_pandapipes_gaslib11](cases/v4_pandapipes_gaslib11/README.md) | V4 | GazFlow | pandapipes | voir le cas | 6.265e-8 | Réussi | 20/20 conformes |
-| [v4_pandapipes_gaslib135](cases/v4_pandapipes_gaslib135/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.158e-5 | Réussi | 276/276 conformes |
-| [v4_pandapipes_gaslib24](cases/v4_pandapipes_gaslib24/README.md) | V4 | GazFlow | pandapipes | voir le cas | 9.810e-6 | Réussi | 45/45 conformes |
-| [v4_pandapipes_gaslib40](cases/v4_pandapipes_gaslib40/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.884e-6 | Réussi | 79/79 conformes |
+| [v4_pandapipes_gaslib11](cases/v4_pandapipes_gaslib11/README.md) | V4 | GazFlow | pandapipes | voir le cas | 6.265e-8 | Réussi | 20/20 conformes, Newton à froid 3/15 |
+| [v4_pandapipes_gaslib135](cases/v4_pandapipes_gaslib135/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.158e-5 | Réussi | 276/276 conformes, Newton à froid 8/15 |
+| [v4_pandapipes_gaslib24](cases/v4_pandapipes_gaslib24/README.md) | V4 | GazFlow | pandapipes | voir le cas | 9.810e-6 | Réussi | 45/45 conformes, Newton à froid 4/15 |
+| [v4_pandapipes_gaslib40](cases/v4_pandapipes_gaslib40/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.884e-6 | Réussi | 79/79 conformes, Newton à froid 5/15 |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 0.000e0 | Réussi | 5/5 conformes |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.334e-10 | Réussi | 5/5 conformes |
 | [viscosity-owuna](cases/viscosity-owuna/README.md) | V2 | GazFlow | Owuna et al., capillary viscometer | voir le cas | 7.074e-1 | Réussi | 15/15 conformes |

@@ -1,5 +1,10 @@
 //! Loads external GasLib topologies through the normal importer before timing the steady solve.
 
+#[path = "support/gaslib4197.rs"]
+mod gaslib4197;
+#[path = "support/passive_case.rs"]
+mod passive_case;
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     hint::black_box,
@@ -16,12 +21,9 @@ use gazflow_core::{
     options::{ModelOptions, SolverOptions},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{AssemblyMode, SteadyConfig, WarmStart, solve},
-    units::{MassFlow, Pressure, Temperature},
+    units::{MassFlow, Temperature},
 };
-use gazflow_io::{
-    v2::{gaslib, validation_case},
-    workspace,
-};
+use gazflow_io::{v2::validation_case, workspace};
 
 fn pressure_case(name: &str) -> (Network, SimulationConditions) {
     if name == "GasLib-135" {
@@ -33,73 +35,7 @@ fn pressure_case(name: &str) -> (Network, SimulationConditions) {
         return validation_case::read_simulation(&case)
             .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     }
-    let dir = workspace::data_dir();
-    let mut network = gaslib::load_network(
-        &dir.join(format!("{name}.net")),
-        Some(&dir.join(format!("{name}.cs"))),
-    )
-    .unwrap_or_else(|error| panic!("{name}: {error}"))
-    .network;
-    // Keep passive physical geometry and remove all active links for this timing fixture.
-    network.elements.retain(|element| {
-        matches!(
-            element,
-            Element::Pipe { .. }
-                | Element::ShortPipe { .. }
-                | Element::Valve { .. }
-                | Element::Resistor { .. }
-        )
-    });
-    let node_index: BTreeMap<_, _> = network
-        .nodes
-        .iter()
-        .enumerate()
-        .map(|(i, node)| (node.id.as_str(), i))
-        .collect();
-    let mut adjacency = vec![vec![]; network.nodes.len()];
-    for element in &network.elements {
-        let link = element.link();
-        let a = node_index[link.from.as_str()];
-        let b = node_index[link.to.as_str()];
-        adjacency[a].push(b);
-        adjacency[b].push(a);
-    }
-    let mut visited = vec![false; network.nodes.len()];
-    let mut conditions = SimulationConditions::default();
-    for index in 0..network.nodes.len() {
-        if std::mem::replace(&mut visited[index], true) {
-            continue;
-        }
-        let mut stack = vec![index];
-        let mut component = Vec::new();
-        while let Some(node) = stack.pop() {
-            component.push(node);
-            for &next in &adjacency[node] {
-                if !std::mem::replace(&mut visited[next], true) {
-                    stack.push(next);
-                }
-            }
-        }
-        let priority = |&i: &usize| {
-            let node = &network.nodes[i];
-            (node.kind != NodeKind::Entry, node.id.as_str())
-        };
-        let anchor = *component.iter().min_by_key(|i| priority(i)).unwrap();
-        conditions.pressure_pa_abs.insert(
-            network.nodes[anchor].id.clone(),
-            Pressure::from_bar_abs(60.0).unwrap(),
-        );
-        for node in component {
-            let terminal = &network.nodes[node];
-            if node != anchor && terminal.kind == NodeKind::Exit {
-                conditions.mass_injection_kg_s.insert(
-                    terminal.id.clone(),
-                    MassFlow::from_kg_per_second(-0.02).unwrap(),
-                );
-            }
-        }
-    }
-    (network, conditions)
+    passive_case::original_passive_case(name)
 }
 
 fn stamp(
@@ -142,7 +78,17 @@ fn run(c: &mut Criterion) {
         return;
     }
     for name in ["GasLib-135", "GasLib-582", "GasLib-4197"] {
-        let (network, conditions) = pressure_case(name);
+        let bounded =
+            (name == "GasLib-4197").then(|| gaslib4197::Case::load(&workspace::data_dir()));
+        let original;
+        let (network, conditions) = if let Some(case) = &bounded {
+            passive_case::check_prescribed_pressure_bounds(&case.network, &case.conditions)
+                .unwrap();
+            (&case.network, &case.conditions)
+        } else {
+            original = pressure_case(name);
+            (&original.0, &original.1)
+        };
         let mut group = c.benchmark_group(name);
         let mut direct = SteadyConfig::new(&Gerg2008, &composition, temperature);
         direct.assembly = AssemblyMode::Parallel;
@@ -153,8 +99,8 @@ fn run(c: &mut Criterion) {
             ("gerg_direct", &direct, EosEvaluation::Direct),
             ("gerg_pressure_table", &tabulated, table.evaluation()),
         ] {
-            let template = stamp(&network, &conditions, evaluation);
-            let cold = solve(&network, &conditions, config, None, template.clone())
+            let template = stamp(network, conditions, evaluation);
+            let cold = solve(network, conditions, config, None, template.clone())
                 .unwrap_or_else(|failure| panic!("{name}/{regime}: {failure:?}"));
             let warm = WarmStart::from(cold.values());
             // Perturb withdrawal to time a neighboring solve and not an identical replay.
@@ -163,15 +109,35 @@ fn run(c: &mut Criterion) {
                 *injection =
                     MassFlow::from_kg_per_second(injection.kg_per_second() * 1.01).unwrap();
             }
-            let neighboring = stamp(&network, &perturbed, evaluation);
+            let neighboring = stamp(network, &perturbed, evaluation);
             let warm_probe = solve(
-                &network,
+                network,
                 &perturbed,
                 config,
                 Some(&warm),
                 neighboring.clone(),
             )
             .unwrap_or_else(|failure| panic!("{name}/{regime} warm: {failure:?}"));
+            if let Some(case) = &bounded {
+                let selected_table = (evaluation != EosEvaluation::Direct).then_some(&table);
+                let cold_check = case.verify(
+                    conditions,
+                    cold.values(),
+                    &composition,
+                    temperature,
+                    selected_table,
+                );
+                let warm_check = case.verify(
+                    &perturbed,
+                    warm_probe.values(),
+                    &composition,
+                    temperature,
+                    selected_table,
+                );
+                eprintln!(
+                    "{name}/{regime} independent checks: cold {cold_check:?}; warm {warm_check:?}"
+                );
+            }
             eprintln!(
                 "{name}/{regime}: {} nodes, {} retained/passive links, cold {} iterations, warm {} iterations",
                 network.nodes.len(),
@@ -181,14 +147,14 @@ fn run(c: &mut Criterion) {
             );
             group.bench_function(format!("{regime}_cold"), |bencher| {
                 bencher.iter(|| {
-                    black_box(solve(&network, &conditions, config, None, template.clone()).unwrap())
+                    black_box(solve(network, conditions, config, None, template.clone()).unwrap())
                 });
             });
             group.bench_function(format!("{regime}_warm"), |bencher| {
                 bencher.iter(|| {
                     black_box(
                         solve(
-                            &network,
+                            network,
                             &perturbed,
                             config,
                             Some(&warm),
@@ -200,8 +166,8 @@ fn run(c: &mut Criterion) {
             });
             if name == "GasLib-135" && evaluation == EosEvaluation::Direct {
                 mesh_comparison(
-                    &network,
-                    &conditions,
+                    network,
+                    conditions,
                     cold.values(),
                     &composition,
                     temperature,
