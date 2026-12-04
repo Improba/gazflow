@@ -97,11 +97,36 @@ pub enum SolveStatus {
     IllPosed,
 }
 
+/// Units of the residual before normalization. Complementarity rows can be intrinsically scaled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub enum ResidualUnit {
+    #[serde(rename = "kg/s")]
+    MassFlow,
+    #[serde(rename = "(kg/s)^2")]
+    MassFlowSquared,
+    #[serde(rename = "Pa")]
+    Pressure,
+    #[serde(rename = "Pa^2")]
+    PressureSquared,
+    #[serde(rename = "1")]
+    Dimensionless,
+}
+
+/// Signed physical residual and the magnitude used to compare unlike equations.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct ResidualDiagnostic {
+    pub value: f64,
+    pub unit: ResidualUnit,
+    pub scaled_magnitude: f64,
+}
+
 /// Diagnostics computed on the final state, with residuals expressed as scaled norms.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ConvergenceReport {
     pub iterations: u32,
     pub worst_equation: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub worst_residual: Option<ResidualDiagnostic>,
     pub scaled_residual: f64,
     pub relative_mass_imbalance: f64,
     pub scaled_step: f64,

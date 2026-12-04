@@ -3,7 +3,7 @@
 use crate::assembly::structure::{FloatingState, Partition};
 use crate::assembly::system::{ActiveAssembly, Evaluation, PseudoTime, System, TimeTerm};
 use crate::elements::complementarity::NcpMethod;
-use crate::linalg::{FaerSparseLu, FaerSymbolicLu, SparseSolver};
+use crate::linalg::{FaerSparseLu, FaerSymbolicLu, SparseError, SparseSolver};
 use crate::options::SolverOptions;
 use crate::result::ConvergenceReport;
 
@@ -317,22 +317,23 @@ impl Newton<'_, '_> {
         {
             // A provisionally blocked island can make the current generalized
             // Jacobian singular. Leave this expected case to globalization.
-            let name = self
-                .system
-                .points
-                .iter()
-                .find(|point| point.column == Some(column))
-                .map_or_else(
-                    || format!("unknown {column}"),
-                    |point| format!("pressure at {}", point.id),
-                );
+            let name = self.system.unknown_label(column);
             return Err(format!(
                 "zero Jacobian column for {name} in the current active set"
             ));
         }
         let factors = FaerSparseLu
             .factorize(symbolic, pattern, &self.eval.jacobian)
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| match error {
+                SparseError::NumericBreakdown | SparseError::StructuralSingularity { .. } => {
+                    format!(
+                        "{error}; {}",
+                        self.system
+                            .active_jacobian_rank(pattern, &self.eval.jacobian),
+                    )
+                }
+                _ => error.to_string(),
+            })?;
         let rhs: Vec<_> = self.eval.residual.iter().map(|value| -value).collect();
         FaerSparseLu
             .solve(&factors, &rhs)
@@ -438,6 +439,7 @@ fn unavailable_report_at(iterations: u32) -> ConvergenceReport {
         relative_mass_imbalance: f64::INFINITY,
         scaled_step: f64::INFINITY,
         worst_equation: "residual cannot be evaluated".into(),
+        worst_residual: None,
     }
 }
 

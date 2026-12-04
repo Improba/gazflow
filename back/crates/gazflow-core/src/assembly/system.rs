@@ -21,7 +21,7 @@ use crate::linalg::CscPattern;
 use crate::network::{Element, Network, SimulationConditions, StationControl};
 use crate::options::{ModelOptions, SolverOptions};
 use crate::real::{Dual, Real};
-use crate::result::ConvergenceReport;
+use crate::result::{ConvergenceReport, ResidualDiagnostic, ResidualUnit};
 use crate::steady::{
     AssemblyMode, PipeCellResult, SteadyClosure, SteadyConfig, SteadyResult, TableClosure,
 };
@@ -132,6 +132,37 @@ impl Law {
             Self::Active(_) | Self::Station(_) => 1.0,
         }
     }
+
+    fn residual_unit(&self) -> ResidualUnit {
+        match self {
+            Self::Pipe(_) => ResidualUnit::PressureSquared,
+            Self::Resistance(_) => ResidualUnit::Pressure,
+            Self::Active(ActiveDevice::Cv { effective_cv, .. }) if *effective_cv > 0.0 => {
+                ResidualUnit::MassFlowSquared
+            }
+            Self::Active(ActiveDevice::Cv { .. }) => ResidualUnit::MassFlow,
+            Self::Active(_) | Self::Station(_) => ResidualUnit::Dimensionless,
+        }
+    }
+}
+
+fn residual_diagnostic(
+    normalized: f64,
+    scale: f64,
+    unit: ResidualUnit,
+    scaled_magnitude: f64,
+) -> ResidualDiagnostic {
+    let dimensional = normalized * scale;
+    let (value, unit) = if dimensional.is_finite() {
+        (dimensional, unit)
+    } else {
+        (normalized, ResidualUnit::Dimensionless)
+    };
+    ResidualDiagnostic {
+        value,
+        unit,
+        scaled_magnitude,
+    }
 }
 
 fn terminal_loss<R: Real>(
@@ -232,6 +263,7 @@ pub(crate) struct System<'a> {
     has_retained_active: bool,
     pub pressure_count: usize,
     labels: Vec<String>,
+    unknowns: Vec<String>,
     pub pattern: Option<CscPattern>,
     storage_slots: Vec<usize>,
     pub pressure_ref: f64,
@@ -568,6 +600,7 @@ impl<'a> System<'a> {
                 has_retained_active,
                 pressure_count,
                 labels,
+                unknowns,
                 pattern: None,
                 storage_slots: Vec::new(),
                 pressure_ref,
@@ -636,6 +669,7 @@ impl<'a> System<'a> {
             has_retained_active,
             pressure_count,
             labels,
+            unknowns,
             pattern: Some(pattern),
             storage_slots,
             pressure_ref,
@@ -1079,44 +1113,132 @@ impl<'a> System<'a> {
         Ok(())
     }
 
+    pub fn unknown_label(&self, column: usize) -> &str {
+        &self.unknowns[column]
+    }
+
+    /// Name the deficient blocks of the active sparsity pattern after a failed factorization.
+    pub fn active_jacobian_rank(&self, pattern: &CscPattern, values: &[f64]) -> String {
+        let n = pattern.dimension();
+        let mut rows = vec![vec![]; n];
+        for (column, offsets) in pattern.col_offsets().windows(2).enumerate() {
+            for index in offsets[0]..offsets[1] {
+                if values[index] != 0.0 {
+                    rows[pattern.row_indices()[index]].push(column);
+                }
+            }
+        }
+        let rank = structural_rank(&rows, n);
+        if rank.rank == n {
+            return format!(
+                "active Jacobian has full structural rank {n}/{n} on its nonzero entries"
+            );
+        }
+        let objects: BTreeSet<_> = rank
+            .underdetermined_columns
+            .iter()
+            .chain(&rank.free_columns)
+            .map(|&column| self.unknown_label(column))
+            .chain(
+                rank.overdetermined_rows
+                    .iter()
+                    .chain(&rank.excess_rows)
+                    .map(|&row| self.labels[row].as_str()),
+            )
+            .collect();
+        const DISPLAY_LIMIT: usize = 8;
+        let names = objects
+            .iter()
+            .copied()
+            .take(DISPLAY_LIMIT)
+            .collect::<Vec<_>>()
+            .join(", ");
+        let omitted = objects.len().saturating_sub(DISPLAY_LIMIT);
+        let suffix = if omitted > 0 {
+            format!(" and {omitted} more")
+        } else {
+            String::new()
+        };
+        format!(
+            "active Jacobian structural rank {}/{n}; deficient blocks: {names}{suffix}",
+            rank.rank
+        )
+    }
+
     pub fn report(
         &self,
         evaluation: &Evaluation,
         iterations: u32,
         scaled_step: f64,
     ) -> ConvergenceReport {
-        let mut worst = ("", 0.0_f64);
+        let mut worst: Option<(usize, bool, ResidualDiagnostic)> = None;
         let mut scaled_residual = 0.0_f64;
         let mut relative_mass_imbalance = 0.0_f64;
         for (index, value) in evaluation.residual.iter().copied().enumerate() {
-            let scaled = if index < self.pressure_count {
-                let mass = if evaluation.anchored[index] {
+            let (diagnostic, is_anchor) = if index < self.pressure_count {
+                let anchored = evaluation.anchored[index];
+                let mass = if anchored {
                     evaluation.physical_mass_residual[index]
                 } else {
                     value
                 };
                 let relative = mass.abs() / evaluation.throughflow[index].max(MASS_NORM_FLOOR);
                 relative_mass_imbalance = relative_mass_imbalance.max(relative);
-                if evaluation.anchored[index] {
+                if anchored {
                     scaled_residual = scaled_residual.max(value.abs());
-                    relative.max(value.abs())
+                }
+                if anchored && value.abs() > relative {
+                    (
+                        residual_diagnostic(
+                            value,
+                            self.pressure_ref,
+                            ResidualUnit::Pressure,
+                            value.abs(),
+                        ),
+                        true,
+                    )
                 } else {
-                    relative
+                    (
+                        residual_diagnostic(mass, self.flow_ref, ResidualUnit::MassFlow, relative),
+                        false,
+                    )
                 }
             } else {
                 scaled_residual = scaled_residual.max(value.abs());
-                value.abs()
+                let (scale, unit) = self.cells.get(index - self.pressure_count).map_or(
+                    (1.0, ResidualUnit::Dimensionless),
+                    |cell| {
+                        (
+                            cell.law.reference(self.pressure_ref, self.flow_ref),
+                            cell.law.residual_unit(),
+                        )
+                    },
+                );
+                (residual_diagnostic(value, scale, unit, value.abs()), false)
             };
-            if scaled > worst.1 {
-                worst = (&self.labels[index], scaled);
+            let previous = worst.map_or(0.0, |(_, _, last)| last.scaled_magnitude);
+            if diagnostic.scaled_magnitude > previous {
+                worst = Some((index, is_anchor, diagnostic));
             }
         }
+        let (worst_equation, worst_residual) = worst.map_or_else(
+            || (String::new(), None),
+            |(row, is_anchor, diagnostic)| {
+                let label = if is_anchor {
+                    self.labels[row].replacen("mass balance", "pressure anchor", 1)
+                } else {
+                    self.labels[row].clone()
+                };
+                (label, Some(diagnostic))
+            },
+        );
         ConvergenceReport {
             iterations,
             scaled_residual,
             relative_mass_imbalance,
             scaled_step,
-            worst_equation: worst.0.into(),
+            worst_equation,
+            worst_residual,
         }
     }
 
@@ -1510,6 +1632,38 @@ mod tests {
         let report = system.report(&batch, 1, 0.);
         assert_eq!(report.relative_mass_imbalance, 1.0);
         assert!((report.scaled_residual - 0.05).abs() < 1e-14);
+        assert_eq!(report.worst_equation, "mass balance at exit");
+        let rank = system.active_jacobian_rank(pattern, &batch.jacobian);
+        assert!(
+            rank.contains("structural rank 1/2") && rank.contains("flow in check[1]"),
+            "{rank}"
+        );
+        let diagnostic = serde_json::to_value(report).unwrap();
+        assert_eq!(
+            diagnostic["worst_residual"],
+            json!({
+                "value": -0.1, "unit": "kg/s", "scaled_magnitude": 1.0
+            })
+        );
+
+        system
+            .assemble_with_modes(
+                &[state[0], 0.0],
+                TimeTerm::Steady,
+                None,
+                true,
+                ActiveAssembly {
+                    method: NcpMethod::Min,
+                    floating: &floating,
+                },
+                &mut batch,
+            )
+            .unwrap();
+        let report = system.report(&batch, 1, 0.);
+        assert_eq!(report.worst_equation, "pressure anchor at exit");
+        let diagnostic = serde_json::to_value(report).unwrap();
+        assert_eq!(diagnostic["worst_residual"]["unit"], "Pa");
+        assert!((diagnostic["worst_residual"]["value"].as_f64().unwrap() - 3e5).abs() < 1e-8);
     }
 
     #[test]

@@ -147,7 +147,13 @@ la table utilisée.
 `IllPosed` identifie les données ou objets incompatibles, les composantes
 initialement sans pression et les défauts de rang structurel.
 `NotConverged` joint la raison, le nombre d'itérations et le nom de la pire
-équation évaluée. Seule une solution vérifiée expose les pressions et les
+équation évaluée. Lorsqu'un résidu est disponible, le rapport donne sa valeur
+signée avec son unité et sa magnitude adimensionnée. Un bilan physique reste
+en kg/s même lorsque sa ligne est occupée par un ancrage de pression. Le
+résidu de cet ancrage est alors une grandeur distincte en Pa. Au moment
+d'un échec de factorisation, le diagnostic distingue le rang structurel des
+entrées non nulles de l'échec du pivotement numérique.
+Seule une solution vérifiée expose les pressions et les
 débits. Le résultat inclut le débit volumique de référence et les indicateurs
 de vitesse, Reynolds, Darcy et Mach par maille.
 

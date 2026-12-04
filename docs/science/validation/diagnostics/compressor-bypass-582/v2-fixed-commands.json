@@ -124,13 +124,18 @@
         },
         "version": "0.1.0"
       },
-      "reason": "sparse numerical factorization broke down; pseudo-transient continuation did not converge: Newton iteration limit reached",
+      "reason": "sparse numerical factorization broke down; active Jacobian structural rank 574/575; deficient blocks: mass balance at innode_10, mass balance at sink_1, mass balance at source_21, pressure at innode_10, pressure at sink_1, pressure at source_21; pseudo-transient continuation did not converge: Newton iteration limit reached",
       "report": {
         "iterations": 48,
         "relative_mass_imbalance": 1.0,
         "scaled_residual": 0.8889368731676144,
         "scaled_step": 0.0,
-        "worst_equation": "mass balance at innode_10"
+        "worst_equation": "mass balance at innode_10",
+        "worst_residual": {
+          "scaled_magnitude": 1.0,
+          "unit": "kg/s",
+          "value": -8.388144444444444
+        }
       },
       "status": "not_converged"
     }

@@ -18,10 +18,12 @@ Le modèle de référence GasLib associe au by-pass d’un groupe de compression
 
 Dans les deux cas, on fixe chaque entrée à sa borne supérieure publiée de 8 101 325 Pa. Les soutirages de `nomination_1` sont conservés. Les injections des entrées sont calculées dans les limites du fichier .net. Toutes les stations sont maintenues dans le réseau et placées en by-pass interne signé. Aucune décision CDF n’est sélectionnée pour ces deux études. Le gaz idéal synthétique est défini par `Rₛ = p₀/(ρ₀ T₀)`, une température de 288,15 K et un rapport des capacités thermiques de 1,3. L’ambiance et le PCI n’interviennent en mode by-pass. Les bornes d’aspiration et de refoulement d’une station active s’appliquent en compression. Les plafonds de pression nodaux et des conduites demeurent contrôlés en by-pass.
 
-| Jeu complet | GazModels d’après le contrôle SI | GazFlow v2 à froid | Écart absolu maximal de pression | Écart absolu maximal de débit |
+| Jeu complet | GazModels d’après le contrôle SI | GazFlow v2 à froid, pire équation | Écart absolu maximal de pression | Écart absolu maximal de débit |
 | --- | --- | --- | ---: | ---: |
-| [GasLib-40](v4_gasmodels_gaslib40/case.json), 40 nœuds, 39 conduites, 6 stations | Faisable. Résidu Weymouth adimensionné 1,003e-9 | 5 itérations. Résidu 1,042e-9. Bilan relatif 5,72e-17 | 0,007533 Pa à `sink_12` | 2,50e-7 kg/s sur `pipe_27` |
-| [GasLib-135](v4_gasmodels_gaslib135/case.json), 135 nœuds, 141 conduites, 29 stations | Faisable. Résidu Weymouth adimensionné 7,78e-14 | 8 itérations. Résidu 5,31e-15. Bilan relatif 1,05e-16 | 1,17e-7 Pa à `sink_48` | 5,89e-10 kg/s sur `pipe_7` |
+| [GasLib-40](v4_gasmodels_gaslib40/case.json), 40 nœuds, 39 conduites, 6 stations | Faisable. Résidu Weymouth adimensionné 1,003e-9 | 5 itérations. Quantité de mouvement `pipe_18[1]`, −68 387,40 Pa², soit 1,042e−9 après normalisation. Bilan relatif 5,72e−17 | 0,007533 Pa à `sink_12` | 2,50e-7 kg/s sur `pipe_27` |
+| [GasLib-135](v4_gasmodels_gaslib135/case.json), 135 nœuds, 141 conduites, 29 stations | Faisable. Résidu Weymouth adimensionné 7,78e-14 | 8 itérations. Quantité de mouvement `pipe_28[1]`, +0,348297 Pa², soit 5,307e−15 après normalisation. Bilan relatif 1,04e−16 | 1,17e-7 Pa à `sink_48` | 5,89e-10 kg/s sur `pipe_7` |
+
+Les résidus de quantité de mouvement en Pa² sont normalisés par le carré de la pression de référence.
 
 Sur GasLib-40, la pression minimale est de 2 559 539,60 Pa et les injections des sources 1 à 3 sont 162,522943, 150,490142 et 161,257749 kg/s. Sur GasLib-135, la pression minimale est de 5 809 059,34 Pa et les injections des sources 1 à 6 sont 120,799531, 123,825869, 70,152060, 51,179588, 198,736678 et 298,806275 kg/s. Cinq stations de GasLib-135 sont traversées en sens inverse. La station 27 donne −23,31983187 kg/s dans son sens déclaré. Les comparaisons portent sur toutes les pressions et tous les débits, à 0,1 % relatif avec un plancher de 1e-9 kg/s pour le débit.
 

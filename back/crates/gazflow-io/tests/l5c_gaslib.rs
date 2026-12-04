@@ -201,6 +201,10 @@ fn check_station_replay(size: usize, reversed_stations: usize, cold_iteration_bu
     )
     .unwrap();
     let solution = solve(&network, &conditions, &config, None, stamp).unwrap();
+    eprintln!(
+        "GasLib-{size} {}",
+        serde_json::to_string(solution.report()).unwrap()
+    );
     let actual = solution.values();
     assert!(
         solution.report().iterations <= cold_iteration_budget,
