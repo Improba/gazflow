@@ -26,19 +26,19 @@ docker compose build
 
 echo ""
 echo "--- [2/8] Rust : cargo check ---"
-docker compose run --rm back cargo check
+docker compose run --rm back cargo check --workspace --locked
 
 echo ""
 echo "--- [3/8] Rust : clippy ---"
-docker compose run --rm back cargo clippy -- -D warnings
+docker compose run --rm back cargo clippy --workspace --locked -- -D warnings
 
 echo ""
 echo "--- [4/8] Rust : cargo test ---"
-docker compose run --rm back cargo test
+docker compose run --rm back cargo test --workspace --locked
 
 echo ""
 echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"
-docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --features nlp-ipopt
+docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --workspace --locked --features gazflow-server/nlp-ipopt
 
 echo ""
 echo "--- [5/8] Frontend : npm install ---"

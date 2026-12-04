@@ -975,32 +975,77 @@ dependencies = [
 ]
 
 [[package]]
-name = "gazflow-back"
+name = "gazflow-core"
+version = "0.1.0"
+dependencies = [
+ "criterion",
+ "dyn-stack",
+ "faer",
+ "proc-macro2",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "gazflow-io"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "approx",
+ "csv",
+ "insta",
+ "petgraph",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "serial_test",
+ "shapefile",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
+name = "gazflow-legacy"
 version = "0.2.0"
 dependencies = [
  "aga8",
  "anyhow",
  "approx",
- "axum",
- "base64",
  "criterion",
  "csv",
  "faer",
- "futures-util",
- "insta",
+ "gazflow-io",
  "petgraph",
- "quick-xml",
+ "rayon",
+ "serde",
+ "serde_json",
+ "serial_test",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
+name = "gazflow-server"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "approx",
+ "axum",
+ "base64",
+ "futures-util",
+ "gazflow-io",
+ "gazflow-legacy",
  "rayon",
  "reqwest",
  "rusqlite",
  "rust_xlsxwriter",
  "serde",
  "serde_json",
- "serde_yaml",
  "serial_test",
  "sha2",
- "shapefile",
- "thiserror 2.0.18",
  "tokio",
  "tokio-test",
  "tokio-tungstenite 0.24.0",

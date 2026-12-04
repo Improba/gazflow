@@ -772,7 +772,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 | Lot | Statut | Demande de fusion | Date | Remarques |
 |---|---|---|---|---|
 | L0 | en vérification | [#4](https://github.com/Improba/gazflow/pull/4) | 2026-12-04 | Sentinelles de convergence et TRR154 reproduites avant correction. |
-| L1 | à faire | | | |
+| L1 | en vérification | | 2026-12-04 | Workspace, contrats du noyau, AD locale et LU creuse. |
 | LV | à faire | | | |
 | L2 | à faire | | | |
 | L3 | à faire | | | |

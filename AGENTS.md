@@ -10,7 +10,9 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 - Science index: `docs/science/README.md`
 - Scientific validation protocol and thresholds: `docs/science/validation.md`
 - Validation pack script (T1–T16): `scripts/validation-pack.sh`
-- Project priorities and detailed scientific protocol (shared): `docs/plans/implementation-plan.md`
+- Engine implementation and acceptance gates: `docs/plans/plan-noyau-v2.md` and `docs/plans/plan-noyau-v2-lots.md`
+- Core units, options and provenance: `docs/science/model/00-conventions.md`
+- Validation matrix: `docs/science/validation/README.md`
 - Local unversioned plans/drafts: `docs/temp/` (`docs/temp/.gitignore` ignores new files; already-tracked plans such as `plan-interface-natran-nova.md` stay in git)
 - Physical model / equations: `docs/science/equations.md`
 
@@ -20,10 +22,14 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 2. **Before modifying**: read the affected files and the corresponding phase of the plan.
 3. **After modifying**: run at least the targeted tests for the modified scope.
 4. **If physical logic is modified**: update the scientific documentation (`docs/science/equations.md`, `docs/science/validation.md` if thresholds change, `docs/science/limitations.md` if scope/limits change) and related tests.
-5. **If plan tasks are impacted**: update the status in `docs/plans/implementation-plan.md`.
+5. **If plan tasks are impacted**: update the status in `docs/plans/plan-noyau-v2-lots.md`.
 6. **Never version GasLib data** in `back/dat/`.
 7. **Temporary plan files**: use `docs/temp/` (new files ignored by git unless already tracked).
 8. **If the study UI or demo path changes**: update `README.md` (Interface), `docs/quickstart.md`, `docs/personas/ingenieur-natran.md` §8, and `docs/science/limitations.md` §2.2.
+
+### Docker checks for the Cargo workspace
+
+From the repository root, `docker compose run --rm --no-deps back cargo test --workspace` and `docker compose run --rm --no-deps back cargo clippy --workspace -- -D warnings` check the four crates. Repeat tests with `--features nlp-ipopt` for the optional native solver. Use `scripts/validation.sh` for the validation cases and `scripts/bench-ci.sh bench-results` for Criterion. Always supply the local GasLib data and the external corpus when verifying dataset-specific tests.
 
 ## Minimal technical conventions
 
@@ -69,7 +75,7 @@ Use `sudo` for all `docker` / `docker compose` commands (the `ubuntu` user is in
 
 - Backend: `sudo docker compose exec back cargo test`
 - Frontend: `sudo docker compose exec front npm test`
-- Full CI: `sudo docker compose run --rm back cargo test && sudo docker compose run --rm front npx quasar build`
+- Full CI: `sudo docker compose run --rm back cargo test --workspace && sudo docker compose run --rm front npx quasar build`
 - See `docs/testing/README.md` for targeted tests and validation packs.
 
 ### Key gotchas
@@ -79,4 +85,4 @@ Use `sudo` for all `docker` / `docker compose` commands (the `ubuntu` user is in
 - The `back/dat/` directory is `.gitignored` — always re-run `fetch_gaslib.sh` on a fresh clone.
 - After changing `docker/Dockerfile.back` (Ipopt, CMD features), rebuild the image: `docker compose build back`. Volume mounts do not pick up apt packages.
 - Compose sets `OMP_NUM_THREADS=1` on `back` (IPOPT reproducibility). Keep it for `cargo test --features nlp-ipopt`.
-- `./docs` is mounted at `/docs` in both `back` and `front` (`include_str` / `gas-presets.spec.ts`). Do not drop that volume.
+- `./docs` is mounted at `/app/docs` for the Cargo workspace and `/docs` for the frontend (`include_str` / `gas-presets.spec.ts`). Do not drop that volume.

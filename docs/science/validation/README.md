@@ -12,3 +12,13 @@ Ces tests vérifient la présentation des résultats du moteur 0.2.x. Leur réus
 | Comparaison TRR154 | Pressions identiques à la référence | Le test accepte un écart nul | `test_trr154_steady_smoke_accepts_exact_pressure_match` |
 
 Le [protocole historique](../validation.md) décrit les seuils de non-régression de la version 0.2.x.
+
+## Contrats de fondation L1
+
+| Cas | Référence | Test ou cible |
+|---|---|---|
+| Pression absolue et relative, débit orienté, conditions de volume | Valeurs SI explicites et conversions réversibles | `gazflow-core --test foundations` |
+| Diagnostic de convergence et provenance | Bornes des options et empreintes des entrées | `gazflow-core --test foundations` |
+| Isolement du calcul | Bibliothèque sans accès à l’environnement d’exécution, au stockage et au web | `gazflow-core --test architecture` |
+| Dérivation locale et absence d’allocation | Polynômes à gradient et hessien fermés | Tests `real`, `elements` et `ad_no_alloc` |
+| LU creuse sur une selle de 100 000 inconnues | Résidu du système, remplissage, médianes de la base Git | Banc Criterion `sparse_saddle` |

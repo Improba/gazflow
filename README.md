@@ -126,7 +126,7 @@ That’s it. Rust and Node toolchains live inside the containers.
 | `./scripts/stop.sh`         | Stops all containers                               |
 | `./scripts/back-shell.sh`   | Shell in the back container (`cargo add`, etc.)    |
 | `./scripts/front-shell.sh`  | Shell in the front container (`npm install`, etc.) |
-| `./scripts/back-test.sh`    | Runs `cargo test` in the container                 |
+| `./scripts/back-test.sh`    | Runs the Rust workspace tests in Docker                 |
 | `./scripts/front-test.sh`   | Runs `npm test` in the container                   |
 | `./scripts/ci.sh`           | Full CI (build + back & front tests, including `--features nlp-ipopt`) |
 | `./scripts/fetch_gaslib.sh` | Downloads GasLib data                              |
@@ -158,7 +158,7 @@ The `Cargo.toml` and `package.json` files are on the shared volume: changes are 
 ./scripts/validation-pack.sh  # Scientific protocol T1→T16
 ```
 
-Current baseline (2026-08): **~458** Rust lib tests without `nlp-ipopt` (**~459** with the feature, recount via `cargo test --lib`); frontend: see vitest. Scientific thresholds and pack mapping: [validation](docs/science/validation.md). Execution details: [Testing](docs/testing/README.md).
+The backend suite covers the Cargo workspace. Scientific thresholds and pack mapping are in the [validation protocol](docs/science/validation.md). See [Testing](docs/testing/README.md) for individual suites and fixture requirements.
 
 Large transport networks (GasLib-582, GasLib-4197): optional smoke tests and env knobs are documented in [Testing](docs/testing/README.md). Model limits (compressor MVP, `.cdf` routing, convergence) are in [Limitations](docs/science/limitations.md). The Docker back image compiles with `--features nlp-ipopt` so IPOPT is the NoVa researcher when Newton does not establish a point (`GAZFLOW_NOVA_IPOPT_ESCALATION=off` to disable).
 

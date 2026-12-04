@@ -45,8 +45,8 @@ GasLib classique (11, 582, …) reste dans `back/dat/` via `./scripts/fetch_gasl
 # Chemin racine du corpus (depuis le backend Rust)
 export GAZFLOW_TEST_CORPUS=../docs/testing/corpus
 
-cargo test test_geojson_import_minimal
-cargo test test_gravity_uphill_increases_pressure_drop
+cargo test -p gazflow-io test_geojson_import_minimal
+cargo test -p gazflow-legacy test_gravity_uphill_increases_pressure_drop
 ```
 
 Constante recommandée côté Rust : lire `GAZFLOW_TEST_CORPUS` ou `CARGO_MANIFEST_DIR/../docs/testing/corpus`.

@@ -24,14 +24,14 @@ For the GasLib-11 reference comparison test (`test_gaslib_11_vs_reference_soluti
 Regenerating the internal reference (after model/solver change):
 
 ```bash
-cd back
-cargo run --bin generate_gaslib11_reference
+docker compose run --rm back cargo run -p gazflow-legacy --bin generate_gaslib11_reference
 ```
 
-You can also provide an external reference with:
+To run the quarantined comparison explicitly, place the external reference in `back/dat/` and pass its container path.
 
 ```bash
-GAZFLOW_REFERENCE_SOLUTION_PATH=/path/to/reference.sol cargo test test_gaslib_11_vs_reference_solution
+docker compose run --rm -e GAZFLOW_REFERENCE_SOLUTION_PATH=/app/back/dat/reference.sol back \
+  cargo test -p gazflow-legacy --lib test_gaslib_11_vs_reference_solution -- --ignored
 ```
 
 ## Recommended commands
@@ -41,11 +41,11 @@ From the project root:
 ```bash
 ./scripts/back-test.sh     # Rust backend tests (Docker)
 ./scripts/front-test.sh    # Frontend tests (Docker)
-./scripts/ci.sh            # Full build + tests, including cargo test --features nlp-ipopt
+./scripts/ci.sh            # Full build and tests, including the IPOPT feature
 ./scripts/validation-pack.sh # Backend scientific protocol T1→T16
 ```
 
-`docker-compose.yml` mounts `./docs` at `/docs` on `back` and `front` (needed for `include_str` of `docs/contracts/gas-presets.json` and the frontend spec). Compose sets `OMP_NUM_THREADS=1` on `back`.
+`docker-compose.yml` mounts `./docs` at `/app/docs` in the backend and `/docs` in the frontend so both can read the gas presets and test corpus. Compose sets `OMP_NUM_THREADS=1` in the backend.
 
 ## Backend tests
 
@@ -53,14 +53,14 @@ Full run:
 
 ```bash
 ./scripts/back-shell.sh
-cargo test
-cargo test --features nlp-ipopt   # IPOPT researcher + FFI; keep OMP_NUM_THREADS=1
+cargo test --workspace --locked
+cargo test --workspace --locked --features gazflow-server/nlp-ipopt
 ```
 
 Targeted test:
 
 ```bash
-cargo test steady_state_two_nodes
+cargo test -p gazflow-legacy steady_state_two_nodes
 ```
 
 ## Frontend tests
@@ -78,7 +78,7 @@ Common alternative:
 npx vitest run
 ```
 
-Current baseline (2026-08): **~458** Rust lib tests without `nlp-ipopt` (**~459** with the feature); frontend: see vitest.
+The legacy, IO and server suites run independently within the Cargo workspace. Vitest runs the frontend suite.
 
 Current frontend coverage includes:
 - `src/services/ws.spec.ts`, `apiContracts.spec.ts`, `gas-presets.spec.ts`
@@ -124,8 +124,8 @@ Notes:
 Large network smoke tests (optional):
 
 ```bash
-GAZFLOW_ENABLE_LARGE_DATASET_TESTS=1 cargo test test_solve_gaslib_582
-GAZFLOW_ENABLE_LARGE_DATASET_TESTS=1 cargo test test_solve_gaslib_4197
+GAZFLOW_ENABLE_LARGE_DATASET_TESTS=1 cargo test -p gazflow-legacy test_solve_gaslib_582
+GAZFLOW_ENABLE_LARGE_DATASET_TESTS=1 cargo test -p gazflow-legacy test_solve_gaslib_4197
 ```
 
 GasLib-582 smoke test (`test_solve_gaslib_582`) runs in **robust mode** when `GAZFLOW_ENABLE_LARGE_DATASET_TESTS=1`: the solver must not panic; convergence to tolerance is logged but not required. Set `GAZFLOW_REQUIRE_FULL_CONVERGENCE=1` to enforce residual < tolerance and demand scale ≥ 0.999 (expected to fail on the MVP compressor model until `.cs` maps). Automatic `.cdf` routing is skipped when it would fragment the graph or not beat the default open topology.
@@ -186,15 +186,15 @@ Run diagnostic:
 
 ```bash
 cd back
-cargo run --bin compressor_diag -- GasLib-582
+cargo run -p gazflow-legacy --bin compressor_diag -- GasLib-582
 ```
 
 Options:
 
 ```bash
-cargo run --bin compressor_diag -- GasLib-582 --no-r2-cap
-cargo run --bin compressor_diag -- GasLib-582 --map-mode measurement --json /tmp/582-map.json
-cargo run --bin compressor_diag -- GasLib-582 --json /tmp/582-diag.json --csv /tmp/582-stations.csv
+cargo run -p gazflow-legacy --bin compressor_diag -- GasLib-582 --no-r2-cap
+cargo run -p gazflow-legacy --bin compressor_diag -- GasLib-582 --map-mode measurement --json /tmp/582-map.json
+cargo run -p gazflow-legacy --bin compressor_diag -- GasLib-582 --json /tmp/582-diag.json --csv /tmp/582-stations.csv
 ```
 
 If `dat/GasLib-582.net` or a scenario file is missing, the binary exits gracefully with `status: "skipped"` JSON (no solve).
@@ -232,7 +232,7 @@ Bench results (I-A0, juin 2026) : [gaslib-582-compressor-bench.md](./gaslib-582-
 | `GAZFLOW_NOVA_IPOPT_ESCALATION` | NoVa researcher: after Newton, run IPOPT on the in-repo NLP (`nlp-ipopt`). `on-notsolved` / `on` / `off` | `on-notsolved` when the binary is built with `nlp-ipopt`; otherwise off |
 | `GAZFLOW_NOVA_LOCAL_RESTARTS` | Scaled-pressure Newton restarts before IPOPT | `2` |
 
-There is no `GAZFLOW_NOVA_IPOPT` env. CI step `[4b/8]` runs `docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --features nlp-ipopt`. See also `scripts/nova/README.md` (Compose back image and optional `gazflow-ipopt` smoke).
+There is no `GAZFLOW_NOVA_IPOPT` env. CI step `[4b/8]` runs `docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --workspace --locked --features gazflow-server/nlp-ipopt`. See also `scripts/nova/README.md` (Compose back image and optional `gazflow-ipopt` smoke).
 
 See also the transport `.cdf` routing variables in the [GasLib datasets](#gaslib-datasets-smokescaling) section above.
 
@@ -256,7 +256,7 @@ By default the pack sets `GAZFLOW_REQUIRE_GASLIB_DATA=1`: if GasLib data is miss
 | T15 | `segment_conductance` | Segment conductance (chord G) in transient FV |
 | T16 | `gravity` | Gravity term in transient / steady coupling |
 
-TRR154 GasLib-11 smokes (`cargo test -p gazflow-back --lib trr154`) are **outside** the pack; see `docs/science/validation.md` § TRR154. Requires `./scripts/fetch_test_corpus.sh`.
+TRR154 GasLib-11 smokes (`cargo test -p gazflow-legacy --lib trr154`) are **outside** the pack; see `docs/science/validation.md` § TRR154. Requires `./scripts/fetch_test_corpus.sh`.
 
 Quantitative thresholds for T2–T6 content IDs and T11–T16: [`docs/science/validation.md`](../science/validation.md).
 

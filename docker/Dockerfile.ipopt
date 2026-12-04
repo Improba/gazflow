@@ -9,9 +9,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Le code source est monté en volume à /app (racine du crate `gazsim`).
+# Monter le dépôt à /app pour conserver les chemins de back/ et docs/.
 # Le cache Cargo est dans un volume nommé pour persister entre les builds.
 WORKDIR /app/back
 
-# Build par défaut : `cargo build --release --features nlp-ipopt --bin compressor_diag`
-CMD ["cargo", "build", "--release", "--features", "nlp-ipopt", "--bin", "compressor_diag"]
+CMD ["cargo", "build", "-p", "gazflow-legacy", "--release", "--features", "nlp-ipopt", "--bin", "compressor_diag"]

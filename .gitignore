@@ -2,7 +2,7 @@
 back/dat/
 
 # === Rust ===
-back/target/
+/back/**/target/
 **/*.rs.bk
 
 # === Node / Frontend ===
@@ -32,3 +32,6 @@ Thumbs.db
 # Python bytecode (scripts/nova etc.)
 __pycache__/
 *.pyc
+
+# Local output from scripts/bench-ci.sh when using this directory
+/bench-results/

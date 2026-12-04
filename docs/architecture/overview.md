@@ -1,223 +1,28 @@
-# Architecture — GazFlow
+# Architecture de GazFlow
 
-## Guiding principles
+## Parcours d’une simulation
 
-1. **Systematic multi-threading:** computation never blocks I/O.
-2. **Streaming:** results are sent to the client during solving, not after.
-3. **Data parallelism:** Rayon for pipe traversal, faer for linear algebra.
+L’interface Vue/Quasar envoie les entrées par HTTP ou ouvre une connexion WebSocket pour suivre les itérations. Le serveur Axum prépare la requête, réserve une place de calcul et exécute le solveur historique via `spawn_blocking`. Le résultat contient le statut de convergence et la fraction de charge atteinte. Pour les noms de messages et les routes, voir le [contrat v1](../contracts/openapi-stub.yaml).
 
----
+Le serveur utilise toujours le moteur 0.2.x pour les calculs applicatifs pendant L1. La bascule vers le nouveau noyau et son contrat HTTP est prévue au lot L11.
 
-## Flow diagram
+## Espace de travail Rust
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                           Web Browser                                │
-│  ┌──────────────┐  ┌──────────┐  ┌──────────┐  ┌────────────────┐  │
-│  │  QuasarJS UI  │  │  Pinia   │  │ WS client│  │  CesiumJS       │  │
-│  │  SimPanel     │◄►│  Stores  │◄►│ (live)   │  │  Globe 3D       │  │
-│  │  LogPanel     │  │          │  │          │  │  (live colors)   │  │
-│  │  DemandCtrl   │  │          │  │          │  │                 │  │
-│  └──────────────┘  └────┬─────┘  └────┬─────┘  └────────────────┘  │
-│                         │              │                            │
-│                         │ HTTP         │ WebSocket                  │
-└─────────────────────────┼──────────────┼────────────────────────────┘
-                          │              │
-               ┌──────────▼──────────────▼──────────┐
-               │         Axum Server :3001          │
-               │  ┌──────────┐  ┌─────────────────┐  │
-               │  │ REST API │  │ WebSocket handler│  │
-               │  │ /network │  │ /ws/simulation   │  │
-               │  │ /health  │  │                  │  │
-               │  └──────────┘  └────────┬────────┘  │
-               │                         │          │
-               │         tokio::spawn_blocking       │
-               │                         │          │
-               │  ┌──────────────────────▼─────────┐  │
-               │  │        Solver Thread Pool      │  │
-               │  │  ┌─────────────────────────┐   │  │
-               │  │  │   Newton-Raphson Loop    │   │  │
-               │  │  │                          │   │  │
-               │  │  │  ┌──────────────────┐   │   │  │
-               │  │  │  │  Rayon par_iter   │   │   │  │
-               │  │  │  │  (pipes → residual)│   │   │  │
-               │  │  │  └──────────────────┘   │   │  │
-               │  │  │                          │   │  │
-               │  │  │  ┌──────────────────┐   │   │  │
-               │  │  │  │  faer sparse LU   │   │   │  │
-               │  │  │  │  (Jacobian solve) │   │   │  │
-               │  │  │  └──────────────────┘   │   │  │
-               │  │  │           │              │   │  │
-               │  │  │     mpsc::Sender         │   │  │
-               │  │  │     (progress)           │   │  │
-               │  │  └─────────────────────────┘   │  │
-               │  └────────────────────────────────┘  │
-               └──────────────────────────────────────┘
-                          │
-               ┌──────────▼──────────┐
-               │   GasNetwork        │  Arc<GasNetwork>
-               │   (petgraph, immutable, thread-safe)
-               └──────────┬──────────┘
-                          │
-               ┌──────────▼──────────┐
-               │   GasLib Parser     │  (quick-xml)
-               │   .net + .scn       │
-               │   + .cdf routing    │  (transport: baseline guard, skip if N>500 connected)
-               └──────────┬──────────┘
-                          │
-               ┌──────────▼──────────┐
-               │   back/dat/         │
-               │   GasLib-11, 24…   │
-               └─────────────────────┘
-```
+| Caisse | Responsabilité en L1 | Principales dépendances internes |
+|---|---|---|
+| `gazflow-core` | Grandeurs SI, options, estampille, résultat, calcul différentiel et algèbre creuse du noyau v2 | Aucune autre caisse GazFlow |
+| `gazflow-io` | Graphe et formats historiques, lecture GasLib et catalogue de stations, import géographique | Aucune caisse de solveur |
+| `gazflow-legacy` | Résolution 0.2.x, réglages des compresseurs, sélection des routes selon le calcul, études et calibration | `gazflow-io` |
+| `gazflow-server` | Binaire `gazflow-back`, API, flux WebSocket et persistance SQLite | `gazflow-legacy`, `gazflow-io` |
 
----
+La lecture du fichier de décisions GasLib distingue les groupes et leurs choix. Le choix d’une route à l’aide du résultat hydraulique appartient au solveur historique. Cette frontière évite un cycle entre les caisses d’import et de calcul. Les types et les réexportations de compatibilité permettent au serveur de conserver le contrat v1.
 
-## Multi-threading strategy
+Le noyau v2 reçoit ses données et options en paramètres. Les tests d’architecture vérifient les accès au système de fichiers, aux variables d’environnement et les dépendances web. La sortie conserve les entrées sous forme d’empreintes distinctes du réseau et des conditions aux limites. Les [conventions](../science/model/00-conventions.md) précisent les unités et les options.
 
-### Level 1: I/O vs computation (tokio + spawn_blocking)
+## Vérifications
 
-The tokio runtime handles HTTP and WebSocket connections asynchronously. The solver is pure CPU-bound work and runs via `tokio::spawn_blocking` so it does not block I/O tasks.
+Le manifeste du workspace se trouve dans `back/Cargo.toml`. Docker monte le workspace dans `/app/back`, les données non versionnées dans `/app/back/dat` et la documentation dans `/app/docs`. Les jeux de test externes sont vérifiés par `scripts/verify_test_corpus.sh`. Le frontend garde son montage distinct et ses tests Vitest.
 
-```rust
-// api/ws.rs (simplified)
-let (tx, mut rx) = tokio::sync::mpsc::channel(64);
+La CI exécute les tests de toutes les caisses avec et sans IPOPT, Clippy, les tests et la compilation du frontend. La cible de validation porte les cas scientifiques disponibles. La cible de performance compare les médianes Criterion de la base et de la proposition sur le même runner. Un rapport supérieur à 1,20 pour un banc déjà suivi fait échouer le contrôle. Le premier ajout d’un banc établit sa référence.
 
-tokio::spawn_blocking(move || {
-    solve_with_progress(&network, &demands, tx);
-});
-
-while let Some(msg) = rx.recv().await {
-    ws_sender.send(Message::Text(serde_json::to_string(&msg)?)).await?;
-}
-```
-
-### Level 2: Data parallelism (Rayon)
-
-At each solver iteration, nodal residual and Jacobian computation traverse all pipes. This traversal is parallelised via Rayon:
-
-```rust
-use rayon::prelude::*;
-
-// Parallel computation of pipe → (f_node, j_diag) contributions
-let contributions: Vec<(usize, usize, f64, f64)> = pipes
-    .par_iter()
-    .map(|pipe| {
-        let k = pipe_resistance(pipe);
-        let dp = pressures_sq[pipe.from_idx] - pressures_sq[pipe.to_idx];
-        let q = dp.signum() * (dp.abs() / k).sqrt();
-        let g = 1.0 / (2.0 * (k * dp.abs().max(1e-10)).sqrt());
-        (pipe.from_idx, pipe.to_idx, q, g)
-    })
-    .collect();
-
-// Sequential reduction (fast, just additions)
-for (a, b, q, g) in contributions {
-    f_node[a] -= q;
-    f_node[b] += q;
-    j_diag[a] += g;
-    j_diag[b] += g;
-}
-```
-
-**Expected gain:** significant from ~100 pipes (GasLib-135+). For GasLib-11, Rayon overhead dominates — parallelism can be conditioned on pipe count.
-
-### Level 3: Sparse linear algebra (faer)
-
-For full Newton-Raphson, the system `J · Δπ = -F` is solved with sparse LU decomposition (faer). faer uses internal parallelism for matrix operations.
-
-```rust
-use faer::sparse::*;
-
-// Sparse Jacobian assembly (CSC format)
-let jacobian = assemble_sparse_jacobian(&network, &pressures_sq);
-let lu = jacobian.sp_lu(); // faer parallelises internally
-let delta = lu.solve(&rhs);
-```
-
-### Level 4: Concurrent simulations
-
-Multiple WebSocket clients can run simulations at the same time with different demand parameters. Each simulation runs in its own `spawn_blocking`, sharing the network (`Arc<GasNetwork>`, immutable and thread-safe without mutex).
-
----
-
-## Backend components
-
-| Module | Responsibility | Thread model | Crate |
-|--------|----------------|-------------|-------|
-| `api::rest` | REST endpoints (network, health) | tokio async | `axum` |
-| `api::ws` | WebSocket simulation streaming | tokio async → spawn_blocking | `axum`, `tokio` |
-| `gaslib` | GasLib XML parsing (.net, .scn) | single-threaded (startup) | `quick-xml` |
-| `graph` | Network model (`Arc<GasNetwork>`) | immutable, thread-safe | `petgraph` |
-| `solver` | Newton-Raphson + Jacobi | CPU-bound, Rayon parallel | `faer`, `rayon` |
-
-## Frontend components
-
-| Component | Responsibility |
-|-----------|----------------|
-| `StudyContextBar` | Persistent study trail: network → nomination → holding [→ N-1], plus the study question |
-| `DashboardPage` | Study landing (`/`, title **Étude**): demo CTA, post-run verdict, recent networks |
-| `CesiumViewer` | 3D globe; after NoVa, colour by **contract margin** (else pressure / flow) |
-| `SimulationPanel` | Nomination, validate, compact cause, capacity, export (Tenue pression `/map`) |
-| `MapCauseCard` | Cause on a selected delivery point that misses its contractual bound |
-| `StudyNextSteps` | Equal-weight follow-ups after a verdict (other nomination, N-1, study dossier) |
-| `NominationPanel` | `.scn` selection, including the jour / pointe demo pair on GasLib-11 |
-| `ResultsRail` | Workspace counterpart of the map panel (same validation chain) |
-| `ProgressBar` | Progress + current residual (solver detail, collapsed by default on the NoVa path) |
-| `DemandControls` | Demand sliders per sink (overrides on top of the active `.scn`) |
-| `Legend` | Colour scale (contract margin, pressure, or flow) |
-| `ws` service | WebSocket connection, auto-reconnect |
-| `network` store | Network topology (REST) |
-| `simulate` store | Simulation / NoVa state (WS + optional `?run=` hydration) |
-| `nomination` store | Active `.scn` and imported demo nominations |
-
----
-
-## Communication
-
-| Channel | Transport | Direction | Usage |
-|---------|-----------|-----------|-------|
-| Network topology | REST GET | Front → Back | On load |
-| Start simulation | WebSocket | Front → Back | Start + parameters |
-| Iteration progress | WebSocket | Back → Front | Each iteration |
-| Intermediate snapshots | WebSocket | Back → Front | Every N iterations |
-| Final result | WebSocket | Back → Front | On convergence |
-| Result export | REST GET | Front → Back | JSON/CSV/ZIP download post-convergence |
-
----
-
-## Transient simulation API
-
-`POST /api/simulate/transient` and WebSocket `start_transient_simulation` run an isothermal transient on the active network.
-
-- **Modes** : `quasi_steady` (steady solve per time step) or `pde` (1D isothermal FV on meshable pipes: trees + cycles; algebraic regulators/compressors).
-- **Parameters** : `duration_s`, `dt_s`, `n_cells_per_pipe`, `adaptive_dt`, optional `events`, optional nodal `initial_pressures` (bar), optional `picard_relax` ∈ (0, 1] (default 0.35 when omitted).
-- **Not on HTTP** : spatial pipe IC (`initial_pipe_states` / TRR154 `edgedata`) remains Rust/corpus-only.
-- **Response steps** : nodal `pressures`, `flows` [Nm³/s], `linepack_kg`, `flows_in` / `flows_out`, `converged`.
-- **UI** : `/transient` with `TransientPlayer` ; WS streams `transient_step` / `transient_finished`. Optional reuse of last steady pressures as CI.
-- **Contract** : [`docs/contracts/openapi-stub.yaml`](../contracts/openapi-stub.yaml).
-
----
-
-## Deployment
-
-### Development (Docker Compose)
-
-```bash
-./scripts/dev.sh   # docker compose up --build
-# back:3001  (Axum + cargo-watch)
-# front:9000 (Quasar dev + proxy → back:3001)
-```
-
-### Production
-
-```bash
-# Optimised build
-cd back && cargo build --release
-cd front && quasar build
-
-# Rust binary serves both API and static files
-./target/release/gazflow-back
-# :3001/api/*      → REST API + WebSocket
-# :3001/*          → Quasar static files (tower-http::fs)
-```
+Les [décisions d’architecture](adr/) relient les exigences scientifiques aux frontières du code. Le [tableau des lots](../plans/plan-noyau-v2-lots.md) indique leur avancement.

@@ -1,0 +1,22 @@
+[package]
+name = "gazflow-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license-file = "../../../LICENSE"
+
+[dependencies]
+dyn-stack = "0.13"
+faer = "0.22.6"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+thiserror = "2"
+
+[dev-dependencies]
+proc-macro2 = "1"
+criterion = "0.5"
+serde_json = "1"
+
+[[bench]]
+name = "sparse_saddle"
+harness = false

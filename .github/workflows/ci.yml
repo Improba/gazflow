@@ -4,6 +4,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: gazflow-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -19,3 +23,44 @@ jobs:
           ./scripts/fetch_test_corpus.sh
       - name: Vérifier le backend et le frontend dans Docker
         run: ./scripts/ci.sh
+
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/fetch_gaslib.sh GasLib-11
+      - run: ./scripts/fetch_test_corpus.sh
+      - run: ./scripts/verify_test_corpus.sh
+      - run: docker compose build back
+      - name: Cas de validation disponibles
+        run: ./scripts/validation.sh
+
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base-revision
+      - name: Mesurer la révision de base sur le même runner
+        if: hashFiles('base-revision/scripts/bench-ci.sh') != ''
+        run: base-revision/scripts/bench-ci.sh "$RUNNER_TEMP/bench/base"
+      - name: Mesurer la révision proposée
+        run: ./scripts/bench-ci.sh "$RUNNER_TEMP/bench/candidate"
+      - name: Contrôler le seuil de régression de 20 %
+        shell: bash
+        run: |
+          baseline=()
+          if [[ -d "$RUNNER_TEMP/bench/base" ]]; then
+            baseline=(--base "$RUNNER_TEMP/bench/base")
+          fi
+          python3 scripts/compare-bench.py "$RUNNER_TEMP/bench/candidate" "${baseline[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: criterion-${{ github.sha }}
+          path: ${{ runner.temp }}/bench/
+          if-no-files-found: warn

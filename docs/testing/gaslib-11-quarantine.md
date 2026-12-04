@@ -16,7 +16,7 @@ L'archive officielle GasLib-11 (`GasLib-11-v1-20211130.zip`) ne contient **aucun
 
 ### 1. Problème sous-déterminé
 
-`dat/GasLib-11.scn` ne fixe **aucune pression d'entry** (uniquement des débits). Sans pression imposée, le niveau de pression du réseau est indéterminé : il existe une famille de solutions valides paramétrée par le nœud « slack » qu'on ancre. Le solveur ancre un nœud au débit max à 70 bar (`back/src/solver/newton.rs`, picker d'ancrage introduit en `93fd558`).
+`dat/GasLib-11.scn` ne fixe **aucune pression d'entry** (uniquement des débits). Sans pression imposée, le niveau de pression du réseau est indéterminé : il existe une famille de solutions valides paramétrée par le nœud « slack » qu'on ancre. Le solveur ancre un nœud au débit max à 70 bar (`back/crates/gazflow-legacy/src/solver/newton.rs`, picker d'ancrage introduit en `93fd558`).
 
 - ancien picker : ancre `exit01` → la référence flotte (`entry01/03 = 64,81 bar`, `entry02 = 70 bar`).
 - picker actuel : ancre `entry01` (amont du compresseur CS01) → pousse `N01/N03` à 75,6 bar → force `entry02` à 75,6 bar.
@@ -25,7 +25,7 @@ L'archive officielle GasLib-11 (`GasLib-11-v1-20211130.zip`) ne contient **aucun
 
 ### 2. Référence auto-générée invalide
 
-`GasLib-11.reference.internal.csv` est produite par `back/src/bin/generate_gaslib11_reference.rs` (le solveur lui-même), **pas** par un oracle externe. Elle **viole les `pressureMax` natifs du `.net`** :
+`GasLib-11.reference.internal.csv` est produite par `back/crates/gazflow-legacy/src/bin/generate_gaslib11_reference.rs` (le solveur lui-même), **pas** par un oracle externe. Elle **viole les `pressureMax` natifs du `.net`** :
 
 | Nœud | pression résolue (référence) | `pressureMax` `.net` |
 |------|---|---|
@@ -62,7 +62,7 @@ Ne réactiver ce test qu'après l'une de ces deux voies :
 ## Lancer le test malgré la quarantaine
 
 ```bash
-cargo test --lib test_gaslib_11_vs_reference_solution -- --ignored
+docker compose run --rm back cargo test -p gazflow-legacy --lib test_gaslib_11_vs_reference_solution -- --ignored
 ```
 
 ## Mise à jour novembre 2026 (GazFlow 0.2.0)

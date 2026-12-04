@@ -20,7 +20,7 @@ cd "$BACK"
 if cargo flamegraph --help >/dev/null 2>&1; then
   OUT_FILE="$OUT_DIR/flamegraph-${BENCH_FILTER}-$(date +%Y%m%d-%H%M%S).svg"
   echo "Using cargo flamegraph -> $OUT_FILE"
-  cargo flamegraph --bench solver_bench --output "$OUT_FILE" -- "$BENCH_FILTER"
+  cargo flamegraph -p gazflow-legacy --bench solver_bench --output "$OUT_FILE" -- "$BENCH_FILTER"
   echo "Done: $OUT_FILE"
   exit 0
 fi
@@ -32,7 +32,7 @@ if command -v perf >/dev/null 2>&1 && command -v inferno-flamegraph >/dev/null 2
   OUT_FILE="$OUT_DIR/flamegraph-${BENCH_FILTER}-${TS}.svg"
 
   echo "Using perf + inferno-flamegraph"
-  cargo bench --bench solver_bench --no-run
+  cargo bench -p gazflow-legacy --bench solver_bench --no-run
 
   BENCH_BIN=""
   for candidate in target/release/deps/solver_bench-*; do
@@ -59,4 +59,4 @@ echo "  - cargo flamegraph (recommended), or"
 echo "  - perf + inferno-flamegraph"
 echo
 echo "Fallback benchmark command:"
-echo "  cd back && cargo bench --bench solver_bench -- \"$BENCH_FILTER\""
+echo "  cd back && cargo bench -p gazflow-legacy --bench solver_bench -- \"$BENCH_FILTER\""

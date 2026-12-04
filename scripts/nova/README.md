@@ -85,7 +85,7 @@ Le feature Cargo `nlp-ipopt` lie la lib C Ipopt (`coinor-libipopt-dev`). **Pas i
 
 ```bash
 # tests lib avec le feature (même image que le service back)
-docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --features nlp-ipopt
+docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --workspace --locked --features gazflow-server/nlp-ipopt
 
 # image smoke dédiée (optionnel, si on n'utilise pas Compose)
 docker build -t gazflow-ipopt -f docker/Dockerfile.ipopt docker/

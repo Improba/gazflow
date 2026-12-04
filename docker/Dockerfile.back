@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # des resolutions de dependances incompatibles avec cette toolchain.
 RUN rustup component add clippy && cargo install cargo-watch --locked
 
-WORKDIR /app
+WORKDIR /app/back
 
 # Le code source est monté en volume — pas de COPY.
 # Le cache Cargo est dans un volume nommé pour persister entre les builds.
@@ -24,4 +24,4 @@ WORKDIR /app
 EXPOSE 3001
 
 # IPOPT est le chercheur NoVa derrière le contrat compact (feature nlp-ipopt).
-CMD ["cargo", "watch", "-x", "run --features nlp-ipopt --bin gazflow-back"]
+CMD ["cargo", "watch", "-x", "run -p gazflow-server --features nlp-ipopt --bin gazflow-back"]

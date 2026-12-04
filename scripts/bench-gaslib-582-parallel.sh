@@ -34,7 +34,7 @@ fi
 echo "parallel bench: jobs=$JOBS tags=${TAGS[*]} nproc=$NPROC"
 
 cd "$ROOT/back"
-cargo build --release --bin compressor_diag
+cargo build -p gazflow-legacy --release --bin compressor_diag
 
 export GAZFLOW_582_SKIP_BUILD=1
 export GAZFLOW_RAYON_THREADS="${GAZFLOW_RAYON_THREADS:-6}"

@@ -6,7 +6,7 @@
 #   - Image `gazflow-ipopt:latest` (sinon : docker build -t gazflow-ipopt -f docker/Dockerfile.ipopt docker/)
 #
 # Ce que ce script vérifie :
-#   1. `cargo check --features nlp-ipopt` (link pkg-config ipopt dans l'image)
+#   1. `cargo check -p gazflow-server --features nlp-ipopt` (link pkg-config ipopt dans l'image)
 #   2. Gates `GAZFLOW_NOVA_IPOPT_ESCALATION` (On / OnNotSolved / Off) via unit tests
 #   3. Path FFI IPOPT in-repo : `ipopt_solves_two_node_feasible`
 #
@@ -55,14 +55,14 @@ run() {
     bash -c "$1"
 }
 
-echo "==> [1/3] cargo check --features nlp-ipopt"
-run 'set -e; cargo check --features nlp-ipopt --lib 2>&1 | tee /tmp/check.log | tail -8; grep -q "Finished" /tmp/check.log'
+echo "==> [1/3] cargo check -p gazflow-server --features nlp-ipopt"
+run 'set -e; cargo check -p gazflow-server --features nlp-ipopt --lib 2>&1 | tee /tmp/check.log | tail -8; grep -q "Finished" /tmp/check.log'
 
 echo "==> [2/3] unit tests api::nova_finalize (escalation gates)"
-run 'set -e; cargo test --features nlp-ipopt --lib nova_finalize -- --nocapture 2>&1 | tee /tmp/nf.log | tail -30; grep -q "test result: ok" /tmp/nf.log'
+run 'set -e; cargo test -p gazflow-server --features nlp-ipopt --lib nova_finalize -- --nocapture 2>&1 | tee /tmp/nf.log | tail -30; grep -q "test result: ok" /tmp/nf.log'
 
 echo "==> [3/3] FFI IPOPT two_node (solve_nova_with_ipopt)"
-run 'set -e; cargo test --features nlp-ipopt --lib ipopt_solves_two_node_feasible -- --nocapture 2>&1 | tee /tmp/ip.log | tail -40; grep -q "1 passed" /tmp/ip.log'
+run 'set -e; cargo test -p gazflow-legacy --features nlp-ipopt --lib ipopt_solves_two_node_feasible -- --nocapture 2>&1 | tee /tmp/ip.log | tail -40; grep -q "1 passed" /tmp/ip.log'
 
 echo
 echo "OK smoke IPOPT NoVa (gates + FFI)."

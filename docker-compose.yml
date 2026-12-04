@@ -7,16 +7,17 @@ services:
     ports:
       - "3001:3001"
     volumes:
-      - ./back:/app                    # code source partagé
-      - ./docs:/docs                   # include_str ../../../docs depuis back/src
+      - ./back:/app/back               # espace de travail Cargo et données locales
+      - ./docs:/app/docs               # documentation et corpus de validation
+      - ./scripts:/app/scripts:ro
       - cargo-registry:/usr/local/cargo/registry
       - cargo-git:/usr/local/cargo/git
-      - back-target:/app/target        # cache de compilation
+      - back-target:/app/back/target   # cache de compilation
     environment:
       - RUST_LOG=info
       - CARGO_HOME=/usr/local/cargo
       - OMP_NUM_THREADS=1
-    working_dir: /app
+    working_dir: /app/back
     tty: true
 
   front:

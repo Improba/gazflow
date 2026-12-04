@@ -98,7 +98,7 @@ via `GAZFLOW_REFERENCE_SOLUTION_PATH` (CSV-like text or XML) or `dat/GasLib-11.s
   - injection of a compression factor on upstream pressure in flow equations;
   - Newton/Jacobi Jacobian adjusted with asymmetric upstream/downstream weighting.
 - Forced smoke dataset campaign:
-  - command: `GAZFLOW_ENABLE_LARGE_DATASET_TESTS=1 cargo test test_solve_gaslib_ -- --nocapture`;
+  - command: `GAZFLOW_ENABLE_LARGE_DATASET_TESTS=1 cargo test -p gazflow-legacy test_solve_gaslib_ -- --nocapture`;
   - GasLib-24 / GasLib-40: OK;
   - GasLib-582: robust run, explicit non-convergence accepted in smoke mode (observed final residual: `5.000e0`);
   - GasLib-4197: robust run, explicit non-convergence accepted in smoke mode (very short profile, continuation + warm-start).
@@ -154,7 +154,7 @@ via `GAZFLOW_REFERENCE_SOLUTION_PATH` (CSV-like text or XML) or `dat/GasLib-11.s
 
 ## Scientific quantitative tests — tranches 2–5 (juillet 2026)
 
-Nouveaux tests backend (`gazflow-back`, `cargo test --lib`) et seuils associés.
+Tests quantitatifs du moteur historique (`gazflow-legacy`) et seuils associés.
 
 > **Distinction d'IDs.** Les IDs **T2–T6** (et sous-IDs T3b, T5b, …) ci-dessous sont des **IDs de contenu** (tranches scientifiques). Les IDs **pack T11–T16** du script `scripts/validation-pack.sh` sont **distincts** : ils regroupent des filtres `cargo test` pour l'industrialisation CI (voir tableau « Pack mapping »).
 
@@ -187,15 +187,14 @@ Le pack exécute T1–T16 en séquence. Par défaut `GAZFLOW_REQUIRE_GASLIB_DATA
 | T6b | `test_eos_z_clamp_on_pressure_h2_grid` | Z ∈ **[0,2 ; 1,5]** | Grille P × H₂ (Papay+Kay) |
 | T6c | `test_eos_ch4_density_monotone_in_pressure` | ρ(P) strictement croissante | CH₄ pur |
 
-Commandes de contrôle :
+Commandes de contrôle depuis le shell Docker du backend.
 
 ```bash
-cd gazsim/back
-cargo test -p gazflow-back --lib test_two_node_closed_form
-cargo test -p gazflow-back --lib mass_balance
-cargo test -p gazflow-back --lib linepack_capacitance
-cargo test -p gazflow-back --lib test_pde
-cargo test -p gazflow-back --lib eos_
+cargo test -p gazflow-legacy --lib test_two_node_closed_form
+cargo test -p gazflow-legacy --lib mass_balance
+cargo test -p gazflow-legacy --lib linepack_capacitance
+cargo test -p gazflow-legacy --lib test_pde
+cargo test -p gazflow-legacy --lib eos_
 ```
 
 ---
@@ -206,8 +205,8 @@ cargo test -p gazflow-back --lib eos_
 ### Locked internal reference (regression)
 
 - File: `docs/testing/references/GasLib-11.reference.internal.csv`
-- Generation: `cargo run --bin generate_gaslib11_reference` (from `back/`)
-- Control run: `cargo test test_gaslib_11_vs_reference_solution -- --nocapture`
+- Generation: `cargo run -p gazflow-legacy --bin generate_gaslib11_reference` (backend container)
+- Control run: `cargo test -p gazflow-legacy --lib test_gaslib_11_vs_reference_solution -- --ignored --nocapture`
 - Observed result:
   - n=11 nodes compared
   - max_err=0.000%

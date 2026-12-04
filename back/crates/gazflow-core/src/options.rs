@@ -1,0 +1,126 @@
+//! Options par requête. Les valeurs par défaut sont décrites dans le document des conventions.
+use crate::units::ReferenceConditions;
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EosModel {
+    #[default]
+    Gerg2008,
+    IdealGas,
+    PseudoCriticalPapay,
+    PseudoCriticalAgaLinear,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FrictionLaw {
+    #[default]
+    ColebrookWhite,
+    Hofer,
+    Nikuradse,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Integrator {
+    #[default]
+    ImplicitEuler,
+    TrBdf2,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ModelOptions {
+    pub eos: EosModel,
+    pub friction: FrictionLaw,
+    pub convective_term: bool,
+    pub thermal: bool,
+    pub quality: bool,
+    pub reference_conditions: ReferenceConditions,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct StepControl {
+    pub adaptive: bool,
+    pub min_seconds: f64,
+    pub max_seconds: f64,
+    pub max_step_ratio: f64,
+    pub relative_tolerance: f64,
+    pub absolute_density_kg_m3: f64,
+    pub absolute_flow_kg_s: f64,
+}
+impl Default for StepControl {
+    fn default() -> Self {
+        Self {
+            adaptive: true,
+            min_seconds: 0.1,
+            max_seconds: 300.0,
+            max_step_ratio: 2.0,
+            relative_tolerance: 1e-4,
+            absolute_density_kg_m3: 1e-6,
+            absolute_flow_kg_s: 1e-6,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SolverOptions {
+    pub relative_tolerance: f64,
+    pub continuity_tolerance: f64,
+    pub max_iterations: u32,
+    pub integrator: Integrator,
+    pub step_control: StepControl,
+}
+
+impl Default for SolverOptions {
+    fn default() -> Self {
+        Self {
+            relative_tolerance: 1e-8,    // plan §5.1
+            continuity_tolerance: 1e-12, // plan §4.3
+            max_iterations: 80,
+            integrator: Integrator::default(),
+            step_control: StepControl::default(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
+#[error("invalid solver option: {0}")]
+pub struct InvalidOption(pub &'static str);
+
+impl SolverOptions {
+    /// Check the complete configuration before creating a model stamp.
+    pub fn validate(&self) -> Result<(), InvalidOption> {
+        let step = self.step_control;
+        for (field, value) in [
+            ("relative_tolerance", self.relative_tolerance),
+            ("continuity_tolerance", self.continuity_tolerance),
+            ("step_control.min_seconds", step.min_seconds),
+            ("step_control.max_seconds", step.max_seconds),
+            ("step_control.relative_tolerance", step.relative_tolerance),
+            (
+                "step_control.absolute_density_kg_m3",
+                step.absolute_density_kg_m3,
+            ),
+            ("step_control.absolute_flow_kg_s", step.absolute_flow_kg_s),
+        ] {
+            if !value.is_finite() || value <= 0.0 {
+                return Err(InvalidOption(field));
+            }
+        }
+        if self.max_iterations == 0 {
+            return Err(InvalidOption("max_iterations"));
+        }
+        if !step.max_step_ratio.is_finite() || step.max_step_ratio < 1.0 {
+            return Err(InvalidOption("step_control.max_step_ratio"));
+        }
+        if step.max_seconds < step.min_seconds {
+            return Err(InvalidOption("step_control.max_seconds"));
+        }
+        Ok(())
+    }
+}

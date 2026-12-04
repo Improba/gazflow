@@ -7,4 +7,4 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$SCRIPT_DIR/.."
 
 cd "$ROOT"
-docker compose exec back cargo test "$@"
+docker compose exec back cargo test --locked "$@"

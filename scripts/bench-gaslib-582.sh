@@ -9,7 +9,7 @@ OUT="${GAZFLOW_582_BENCH_OUT:-/tmp/582-${TAG}.json}"
 
 cd "$ROOT/back"
 if [[ "${GAZFLOW_582_SKIP_BUILD:-0}" != "1" ]]; then
-  cargo build --release --bin compressor_diag
+  cargo build -p gazflow-legacy --release --bin compressor_diag
 fi
 
 export GAZFLOW_COMPRESSOR_MAP_MODE="${GAZFLOW_COMPRESSOR_MAP_MODE:-measurement}"
