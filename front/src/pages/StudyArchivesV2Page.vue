@@ -1,0 +1,119 @@
+<template>
+  <q-page padding class="q-gutter-md">
+    <h1 class="text-h5 q-mb-none">Archives d’étude</h1>
+    <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
+    <q-card flat bordered class="bg-dark text-grey-2">
+      <q-form @submit="loadRun">
+        <q-card-section class="row q-col-gutter-md items-center">
+          <q-input v-model.trim="runId" label="Identifiant d’exécution" class="col" dark outlined :disable="busy" />
+          <q-btn type="submit" color="primary" label="Ouvrir" :disable="!runId || busy" />
+        </q-card-section>
+      </q-form>
+      <q-card-section>
+        <q-file v-model="file" accept=".json,application/json" label="Lire un fichier JSON GazFlow"
+          dark outlined :disable="busy" @update:model-value="readFile" />
+      </q-card-section>
+    </q-card>
+    <q-card v-if="recent.length" flat bordered class="bg-dark text-grey-2">
+      <q-list dark separator>
+        <q-item v-for="entry in recent" :key="entry.run_id" clickable
+          @click="runId = entry.run_id; loadRun()">
+          <q-item-section>
+            <q-item-label>{{ entry.kind }} · {{ entry.status }} · {{ entry.network_id }}</q-item-label>
+            <q-item-label caption>{{ entry.run_id }} · modèle {{ entry.model_version }}</q-item-label>
+          </q-item-section>
+        </q-item>
+      </q-list>
+    </q-card>
+    <q-card v-if="archive" flat bordered class="bg-dark text-grey-2">
+      <q-card-section v-if="'compatibility' in archive" aria-live="polite">
+        <div class="text-h6">{{ archive.compatibility }}</div>
+        <details><summary>Données originales</summary><pre>{{ pretty(archive.original) }}</pre></details>
+      </q-card-section>
+      <template v-else>
+        <q-card-section aria-live="polite">
+          <div class="text-h6">{{ archive.kind }} · {{ archive.result.status }}</div>
+          <div>{{ archive.network_id }} · {{ archive.result.run_id }}</div>
+          <div class="text-caption">Modèle {{ archive.result.model_stamp.version }} · {{ archive.result.model_stamp.eos_evaluation }}</div>
+          <div class="text-caption">Pression en Pa absolus · débit en kg/s et m³/s aux références de l’estampille</div>
+          <details><summary>Rapport et estampille</summary><pre>{{ pretty(archive) }}</pre></details>
+        </q-card-section>
+        <q-card-actions>
+          <q-btn flat label="Enregistrer le JSON" icon="download" @click="save" />
+          <q-btn v-if="isServerRun" flat label="Télécharger le ZIP" icon="archive"
+            @click="downloadZip(archive.result.run_id)" />
+          <q-btn v-if="isServerRun && ['steady', 'nova', 'transient'].includes(archive.kind)"
+            flat label="Voir sur la carte" icon="map" :to="{ name: 'map', query: { run: archive.result.run_id } }" />
+        </q-card-actions>
+      </template>
+    </q-card>
+  </q-page>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { apiV2, type RunSummary, type SavedExport, type SavedExportView } from 'src/services/apiV2';
+import { formatApiError } from 'src/utils/importError';
+import { downloadBlob } from 'src/utils/downloadBlob';
+
+const route = useRoute();
+const runId = ref('');
+const recent = ref<RunSummary[]>([]);
+const file = ref<File>();
+const archive = ref<SavedExportView>();
+const error = ref('');
+const busy = ref(false);
+const isServerRun = ref(false);
+
+function pretty(value: unknown): string {
+  return JSON.stringify(value, null, 2);
+}
+
+async function view(read: () => Promise<SavedExportView>, server: boolean) {
+  busy.value = true;
+  error.value = '';
+  archive.value = undefined;
+  try {
+    archive.value = await read();
+    isServerRun.value = server;
+  } catch (failure) {
+    error.value = formatApiError(failure);
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function loadRun() {
+  if (runId.value && !busy.value) await view(() => apiV2.readRun(runId.value), true);
+}
+
+async function readFile(selected: File | null) {
+  if (selected) await view(async () => apiV2.readSavedExport(JSON.parse(await selected.text()) as SavedExport), false);
+}
+
+function save() {
+  if (!archive.value || 'compatibility' in archive.value) return;
+  downloadBlob(new Blob([pretty(archive.value)], { type: 'application/json' }), `${archive.value.result.run_id}.json`);
+}
+
+async function downloadZip(id: string) {
+  try {
+    downloadBlob(await apiV2.downloadRun(id, 'zip'), `${id}.zip`);
+  } catch (failure) {
+    error.value = formatApiError(failure);
+  }
+}
+
+onMounted(async () => {
+  if (typeof route.query.run === 'string') {
+    runId.value = route.query.run;
+    await loadRun();
+  }
+  try { recent.value = await apiV2.listRuns(); } catch (failure) { error.value ||= formatApiError(failure); }
+});
+</script>
+
+<style scoped>
+pre { max-height: 34rem; overflow: auto; }
+</style>

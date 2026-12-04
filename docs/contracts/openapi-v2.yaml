@@ -326,6 +326,18 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
+  /runs:
+    get:
+      operationId: listRuns
+      summary: Lister les cent dernières exécutions archivées
+      responses:
+        '200':
+          description: Exécutions classées par ordre inverse de publication.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/RunSummary'}
   /runs/{run_id}/export:
     parameters:
     - in: path
@@ -916,6 +928,15 @@ components:
         temperature_k: {$ref: '#/components/schemas/PositiveMap'}
         inlet_energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
         outlet_energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
+    RunSummary:
+      type: object
+      required: [run_id, network_id, kind, status, model_version]
+      properties:
+        run_id: {$ref: '#/components/schemas/Id'}
+        network_id: {$ref: '#/components/schemas/Id'}
+        kind: {enum: [steady, transient, nova, capacity, comparison, n_minus_one, calibration]}
+        status: {type: string}
+        model_version: {type: string}
     RunHeader:
       type: object
       required: [run_id, status, model_stamp, units]

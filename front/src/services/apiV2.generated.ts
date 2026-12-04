@@ -193,6 +193,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les cent dernières exécutions archivées */
+        get: operations["listRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/runs/{run_id}/export": {
         parameters: {
             query?: never;
@@ -627,6 +644,14 @@ export interface components {
             temperature_k?: components["schemas"]["PositiveMap"];
             inlet_energy_flow_w?: components["schemas"]["NumericMap"];
             outlet_energy_flow_w?: components["schemas"]["NumericMap"];
+        };
+        RunSummary: {
+            run_id: components["schemas"]["Id"];
+            network_id: components["schemas"]["Id"];
+            /** @enum {unknown} */
+            kind: "steady" | "transient" | "nova" | "capacity" | "comparison" | "n_minus_one" | "calibration";
+            status: string;
+            model_version: string;
         };
         RunHeader: {
             run_id: components["schemas"]["Id"];
@@ -1800,6 +1825,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    listRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exécutions classées par ordre inverse de publication. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummary"][];
                 };
             };
         };

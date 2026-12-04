@@ -14,7 +14,7 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
             ("atmosphere_pa_abs", b"101325"),
             ("net", NETWORK.as_bytes()),
         ],
-        StatusCode::OK,
+        StatusCode::CREATED,
     )
     .await;
     let network = &imported["document"];
@@ -185,43 +185,51 @@ async fn calibration_recovers_synthetic_roughness_and_reports_rejected_measureme
             ("atmosphere_pa_abs", b"101325"),
             ("net", NETWORK.as_bytes()),
         ],
-        StatusCode::OK,
+        StatusCode::CREATED,
     )
     .await;
     let network = &imported["document"];
+    use gazflow_core::options::{EosModel, FrictionLaw, ModelOptions, SolverOptions};
+
+    const DIAMETER_M: f64 = 0.5;
+    const LENGTH_M: f64 = 1000.0;
+    const TRUE_ROUGHNESS_M: f64 = 0.00025;
+    const SOURCE_PRESSURE_PA: f64 = 5e6;
+    const REFERENCE_TEMPERATURE_K: f64 = 288.15;
+    const SYNTHETIC_GAS_CONSTANT: f64 = 518.0;
+    let model = ModelOptions {
+        eos: EosModel::IdealGas,
+        friction: FrictionLaw::Nikuradse,
+        ..ModelOptions::default()
+    };
+    let solver = SolverOptions {
+        relative_tolerance: 1e-12,
+        ..SolverOptions::default()
+    };
     let mut fitting_input = json!({
-        "network_id": network["network_id"], "preset": "pure_ch4",
+        "network_id": network["network_id"], "model_options": model, "solver_options": solver,
+        "closure": {
+            "temperature_k": REFERENCE_TEMPERATURE_K, "mole_fractions": {"CH4": 1},
+            "eos": {"model": "ideal_gas", "cp_j_kg_k": 2200, "specific_gas_constant_j_kg_k": SYNTHETIC_GAS_CONSTANT},
+        },
         "parameters": [{"id": "test-section", "pipe_ids": ["pipe"], "quantity": "roughness_m",
                         "lower": 1e-6, "upper": 0.002, "initial": 0.0007}],
         "operating_points": [], "measurements": [],
     });
-    for (time, flow) in [
-        ("2026-01-01T00:00:00Z", -15.0),
-        ("2026-01-01T01:00:00Z", -22.0),
-    ] {
-        let conditions =
-            json!({"pressure_pa_abs": {"source": 5e6}, "mass_injection_kg_s": {"sink": flow}});
-        let observed = json_request(
-            &app,
-            "/simulate/steady",
-            "POST",
-            json!({
-                "network_id": network["network_id"], "preset": "pure_ch4", "conditions": conditions,
-            }),
-            StatusCode::OK,
-        )
-        .await;
-        assert_eq!(observed["status"], "converged", "{observed}");
-        fitting_input["operating_points"]
-            .as_array_mut()
-            .unwrap()
-            .push(json!({
-                "time": time, "conditions": conditions
-            }));
+    let area = std::f64::consts::PI * DIAMETER_M.powi(2) / 4.0;
+    // Fully rough stationary limit, as in the analytical L10 acceptance.
+    let darcy = (-2.0 * (TRUE_ROUGHNESS_M / (3.7 * DIAMETER_M)).log10()).powi(-2);
+    for (time, flow) in [("2026-01-01T00:00:00Z", -15.0_f64), ("2026-01-01T01:00:00Z", -22.0)] {
+        let conditions = json!({"pressure_pa_abs": {"source": SOURCE_PRESSURE_PA}, "mass_injection_kg_s": {"sink": flow}});
+        let pressure_drop_squared = darcy * LENGTH_M * SYNTHETIC_GAS_CONSTANT
+            * REFERENCE_TEMPERATURE_K * flow.powi(2) / (DIAMETER_M * area.powi(2));
+        let observed = (SOURCE_PRESSURE_PA.powi(2) - pressure_drop_squared).sqrt();
+        fitting_input["operating_points"].as_array_mut().unwrap().push(json!({
+            "time": time, "conditions": conditions
+        }));
         fitting_input["measurements"].as_array_mut().unwrap().push(json!({
             "time": time, "object_id": "sink", "quantity": "pressure", "unit": "Pa",
-            "pressure_basis": "absolute", "value": observed["values"]["pressure_pa_abs"]["sink"],
-            "standard_deviation": 1.0,
+            "pressure_basis": "absolute", "value": observed, "standard_deviation": 100.0,
         }));
     }
     fitting_input["measurements"].as_array_mut().unwrap().push(json!({
@@ -243,17 +251,11 @@ async fn calibration_recovers_synthetic_roughness_and_reports_rejected_measureme
     );
     assert_eq!(fit["identifiability"], "identified");
     assert_eq!(fit["estimates"][0]["object_id"], "test-section");
-    let measured = NETWORK
-        .split("roughness value=\"")
-        .nth(1)
-        .unwrap()
-        .split('"')
-        .next()
-        .unwrap()
-        .parse::<f64>()
-        .unwrap();
     let estimate = fit["estimates"][0]["value"].as_f64().unwrap();
-    assert!((estimate - measured).abs() < 1e-9, "{fit}");
+    assert!((estimate - TRUE_ROUGHNESS_M).abs() < 1e-9, "{fit}");
+    let confidence_interval = fit["estimates"][0]["confidence_interval"].as_array().unwrap();
+    assert!(confidence_interval[0].as_f64().unwrap() < TRUE_ROUGHNESS_M);
+    assert!(confidence_interval[1].as_f64().unwrap() > TRUE_ROUGHNESS_M);
     assert_eq!(fit["statistics"]["pressure"]["count"], 2);
     assert_eq!(fit["statistics"]["flow"]["count"], 0);
     assert_eq!(fit["statistics"]["flow"]["weighted_rmse"], Value::Null);

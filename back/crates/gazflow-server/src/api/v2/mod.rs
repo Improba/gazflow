@@ -96,6 +96,7 @@ pub(super) fn router(
             "/networks/import",
             post(network::import).layer(DefaultBodyLimit::max(64 * 1024 * 1024)),
         )
+        .route("/runs", get(archive::list))
         .route("/runs/{run_id}/export", get(archive::download))
         .route("/exports/read", post(archive::read))
         .with_state(runtime)

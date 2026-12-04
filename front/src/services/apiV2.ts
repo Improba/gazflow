@@ -15,6 +15,7 @@ export type NovaResponse = Schema['NovaResponse'];
 export type TransientRequest = Schema['TransientRequest'];
 export type TransientStep = Schema['TransientStep'];
 export type TransientResponse = Schema['TransientResponse'];
+export type RunSummary = Schema['RunSummary'];
 export type StreamTicket = Schema['StreamTicket'];
 export type StreamMessage = Schema['StreamMessage'];
 export type StreamTerminal = Extract<StreamMessage, { last_accepted_time_s: number | null }>;
@@ -89,6 +90,10 @@ export const apiV2 = {
   },
   async simulateContingency(request: ContingencyRequest, signal?: AbortSignal): Promise<ContingencyResponse> {
     const { data } = await client.post<ContingencyResponse>('/studies/n-1', request, { signal });
+    return data;
+  },
+  async listRuns(signal?: AbortSignal): Promise<RunSummary[]> {
+    const { data } = await client.get<RunSummary[]>('/runs', { signal });
     return data;
   },
   async readRun(runId: string, signal?: AbortSignal): Promise<Schema['ExportV2']> {

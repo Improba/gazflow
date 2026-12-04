@@ -656,7 +656,9 @@ async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_ou
 
 fn save_http_example(name: &str, value: &Value) {
     if let Some(directory) = std::env::var_os("GAZFLOW_V2_HTTP_EXAMPLES") {
-        let path = PathBuf::from(directory).join(format!("{name}.json"));
+        let directory = PathBuf::from(directory);
+        fs::create_dir_all(&directory).unwrap();
+        let path = directory.join(format!("{name}.json"));
         fs::write(path, serde_json::to_vec_pretty(value).unwrap()).unwrap();
     }
 }

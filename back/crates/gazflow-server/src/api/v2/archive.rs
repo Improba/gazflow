@@ -64,6 +64,12 @@ impl Run {
     }
 }
 
+pub(super) async fn list(
+    RouteState(state): RouteState<State>,
+) -> Result<Json<Vec<crate::store::V2RunSummary>>> {
+    blocking(move || state.repository.list_v2_runs().map(Json).map_err(Problem::internal)).await
+}
+
 pub(super) async fn download(
     RouteState(state): RouteState<State>,
     Path(run_id): Path<String>,

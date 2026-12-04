@@ -35,6 +35,12 @@
           <q-input v-model.number="pressureBar" :label="pressureLabel" suffix="bar abs"
             class="col-12 col-sm-6" min="0" step="any" type="number" dark outlined :disable="busy" />
         </q-card-section>
+        <q-card-section v-if="studyKind === 'steady'">
+          <q-expansion-item label="Injections et commandes des organes" icon="tune">
+            <q-input v-model="conditionsText" type="textarea" label="Conditions supplémentaires (JSON)"
+              dark outlined :disable="busy" hint="Débits en kg/s et pressions absolues en Pa." />
+          </q-expansion-item>
+        </q-card-section>
         <q-card-actions>
           <q-btn type="submit" color="primary" icon="play_arrow" label="Calculer"
             :disable="!canRun" :loading="busy" />
@@ -62,6 +68,7 @@
       <q-card-actions>
         <q-btn flat icon="download" label="Résultat JSON" @click="download(result.run_id, 'json')" />
         <q-btn flat icon="archive" label="Archive ZIP" @click="download(result.run_id, 'zip')" />
+        <q-btn flat icon="map" label="Voir sur la carte" :to="{ name: 'map', query: { run: result.run_id } }" />
         <q-btn v-if="replayId" flat icon="download" label="Rejeu hydraulique ZIP" @click="download(replayId, 'zip')" />
       </q-card-actions>
     </q-card>
@@ -70,13 +77,15 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
 import {
-  apiV2, type ExportFormat, type NetworkCatalog, type NetworkDocument, type NovaResponse, type SteadyResponse,
+  apiV2, type ExportFormat, type NetworkCatalog, type NetworkDocument, type NovaResponse, type SteadyRequest, type SteadyResponse,
 } from 'src/services/apiV2';
 import { formatApiError } from 'src/utils/importError';
 import { nominationDisplayLabel } from 'src/utils/demoNominations';
 
+const route = useRoute();
 const presets = [
   { label: 'Gaz H', value: 'gaz_h' },
   { label: 'Gaz B', value: 'gaz_b' },
@@ -91,6 +100,7 @@ const networkId = ref<string>();
 const nominationId = ref<string>();
 const pressureNode = ref<string>();
 const pressureBar = ref<number>(60);
+const conditionsText = ref('{}');
 const preset = ref('gaz_h');
 const multiplier = ref<number>(1);
 const result = ref<NovaResponse | SteadyResponse>();
@@ -170,10 +180,11 @@ async function runStudy() {
   replay.value = undefined;
   try {
     if (studyKind.value === 'steady' && pressureNode.value) {
+      const additional = JSON.parse(conditionsText.value) as Partial<SteadyRequest['conditions']>;
       result.value = await apiV2.simulateSteady({
         network_id: networkId.value,
         preset: preset.value,
-        conditions: { pressure_pa_abs: { [pressureNode.value]: pressureBar.value * 1e5 } },
+        conditions: { ...additional, pressure_pa_abs: { ...additional.pressure_pa_abs, [pressureNode.value]: pressureBar.value * 1e5 } },
       });
     } else if (nominationId.value) {
       const explicitReference = usingDemoProfile.value ? {} : {
@@ -226,8 +237,25 @@ onMounted(async () => {
   loadingCatalog.value = true;
   try {
     catalog.value = await apiV2.listNetworks();
-    networkId.value = catalog.value.networks.find(item => item.recommended_demo)?.id ?? networkIds.value[0];
-    if (networkId.value) await selectNetwork(networkId.value);
+    const requested = typeof route.query.network === 'string' ? route.query.network : undefined;
+    if (typeof route.query.run === 'string') {
+      const archive = await apiV2.readRun(route.query.run);
+      networkId.value = archive.network_id;
+      await selectNetwork(archive.network_id);
+      if (archive.kind === 'nova') {
+        result.value = archive.result;
+        if (archive.result.outcome.verdict === 'feasible') {
+          const hydraulic = await apiV2.readRun(archive.result.outcome.replay_run_id);
+          if (hydraulic.kind === 'steady') replay.value = hydraulic.result;
+        }
+      } else if (archive.kind === 'steady') {
+        studyKind.value = 'steady';
+        result.value = archive.result;
+      }
+    } else {
+      networkId.value = requested ?? catalog.value.networks.find(item => item.recommended_demo)?.id ?? networkIds.value[0];
+      if (networkId.value) await selectNetwork(networkId.value);
+    }
   } catch (failure) {
     error.value = formatApiError(failure);
   } finally {

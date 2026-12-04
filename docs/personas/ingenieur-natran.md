@@ -66,7 +66,7 @@ Camille **valide les nominations** des expéditeurs (shippers) contre la capacit
 
 ### Parcours v2
 
-Camille ouvre **Démo nomination v2** depuis le tableau de bord, choisit la nomination du jour ou de pointe et lance la recherche. Elle peut archiver le rapport avec son estampille et consulter les modes, l’équation active et les marges des stations lorsqu’un rejeu a vérifié la nomination. Dans **Transitoire v2**, elle suit les pas acceptés et récupère la trajectoire effectivement intégrée.
+Camille ouvre **Études**, choisit la nomination du jour ou de pointe et lance la recherche. Elle peut archiver le rapport avec son estampille et consulter les modes, l’équation active et les marges des stations lorsqu’un rejeu a vérifié la nomination. Dans **Transitoire v2**, elle suit les pas acceptés et récupère la trajectoire effectivement intégrée.
 
 ### État produit (septembre 2026)
 
