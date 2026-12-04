@@ -1,0 +1,19 @@
+0c41bea7963ca93f190c04698389a48b3b212e7e
+test a_demand_free_zone_behind_an_automatic_closure_keeps_its_last_pressure ... FAILED
+test audit_a_c1_hp70_dn700_regulator_delivers_eight_normal_cubic_metres_per_second ... FAILED
+test audit_a_m3_cv_network_matches_subcritical_and_choked_hand_calculations ... FAILED
+test audit_a_m4_cascade_30_then_35_bar_opens_the_second_regulator ... FAILED
+test cascade_switches_both_regulators_from_wrong_initial_modes ... FAILED
+test check_valve_passes_forward_flow_or_blocks_reverse_pressure ... FAILED
+test downstream_injection_closes_the_regulator_and_returns_to_the_other_boundary ... FAILED
+test equal_parallel_setpoints_with_identical_droop_share_flow_equally ... FAILED
+test equal_parallel_setpoints_without_droop_name_both_indeterminate_flows ... FAILED
+test forced_regulator_bypass_carries_declared_reverse_flow ... FAILED
+test forced_regulator_closure_decouples_two_pressure_boundaries ... FAILED
+test higher_setpoint_alone_supplies_the_parallel_load ... FAILED
+test insufficient_upstream_pressure_opens_the_regulator ... FAILED
+test regulator_inside_a_contracted_group_has_zero_flow_and_a_named_warning ... FAILED
+test regulator_maximum_flow_binds_with_available_pressure_margin ... FAILED
+test regulator_opens_with_a_pressure_gap_smaller_than_its_reference_loss ... FAILED
+
+test result: FAILED. 0 passed; 16 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
