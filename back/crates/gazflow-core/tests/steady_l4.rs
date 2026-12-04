@@ -213,6 +213,10 @@ fn parallel_local_evaluation_is_bit_reproducible() {
     }
 
     impl Eos for RecordingGas {
+        fn specification(&self) -> Option<gazflow_core::gas::eos::EosSpecification> {
+            self.gas.specification()
+        }
+
         fn evaluate(
             &self,
             pressure: Pressure,

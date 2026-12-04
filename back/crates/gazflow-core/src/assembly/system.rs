@@ -771,6 +771,10 @@ impl<'a> System<'a> {
             .map(|(node, injection)| (node.id.clone(), injection))
             .collect();
         let closure = SteadyClosure {
+            eos: config
+                .eos
+                .specification()
+                .ok_or("EOS specification missing at publication")?,
             temperature_k: config.temperature,
             composition: *config.composition,
             friction: config

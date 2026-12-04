@@ -90,8 +90,50 @@ pub enum EosError {
     InvalidState,
 }
 
+/// Reproducible EOS identity including the numerical parameters of reduced models.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(tag = "model", rename_all = "snake_case")]
+pub enum EosSpecification {
+    Gerg2008,
+    IdealGas {
+        cp_j_kg_k: f64,
+        specific_gas_constant_j_kg_k: Option<f64>,
+    },
+    PseudoCritical {
+        pressure_pa_abs: Pressure,
+        temperature_k: Temperature,
+        molar_mass_kg_mol: f64,
+        ideal_cp_j_kg_k: f64,
+        form: PseudoCriticalForm,
+    },
+}
+
+impl EosSpecification {
+    pub fn model(self) -> crate::options::EosModel {
+        use crate::options::EosModel;
+        match self {
+            Self::Gerg2008 => EosModel::Gerg2008,
+            Self::IdealGas { .. } => EosModel::IdealGas,
+            Self::PseudoCritical {
+                form: PseudoCriticalForm::Papay,
+                ..
+            } => EosModel::PseudoCriticalPapay,
+            Self::PseudoCritical {
+                form: PseudoCriticalForm::AgaLinear,
+                ..
+            } => EosModel::PseudoCriticalAgaLinear,
+        }
+    }
+}
+
 /// Thermodynamic properties at a pressure, temperature and checked composition.
 pub trait Eos {
+    /// An external evaluator may omit its identity for stand-alone evaluation.
+    /// Publishing a stamped solution requires a verifiable specification.
+    fn specification(&self) -> Option<EosSpecification> {
+        None
+    }
+
     /// Evaluates a point and returns physical derivatives. Failed solves do not use a substitute EOS.
     fn evaluate(
         &self,

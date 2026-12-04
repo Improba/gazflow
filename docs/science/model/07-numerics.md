@@ -1,5 +1,7 @@
 # Résolution numérique stationnaire
 
+Le résultat stationnaire publie l’équation d’état réellement employée, sa composition et les paramètres des gaz parfaits ou pseudo-critiques. Le solveur compare l’identité déclarée dans l’estampille à celle de l’évaluateur. Avec une table, ses données doivent provenir de la même équation et des mêmes paramètres que la référence directe. Le test `steady_eos_stamp` exerce une étiquette GERG erronée et deux gaz parfaits de constantes massiques différentes.
+
 ## État et assemblage
 
 Le modèle L4 couvre un gaz homogène isotherme, des conduites, des résistances, des

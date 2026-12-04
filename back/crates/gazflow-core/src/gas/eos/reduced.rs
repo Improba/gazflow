@@ -37,6 +37,13 @@ impl IdealGas {
 }
 
 impl Eos for IdealGas {
+    fn specification(&self) -> Option<super::EosSpecification> {
+        Some(super::EosSpecification::IdealGas {
+            cp_j_kg_k: self.cp,
+            specific_gas_constant_j_kg_k: self.specific_gas_constant,
+        })
+    }
+
     fn evaluate(
         &self,
         pressure: Pressure,
@@ -76,7 +83,8 @@ impl Eos for IdealGas {
 }
 
 /// Choice of reduced-pressure and reduced-temperature correlation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum PseudoCriticalForm {
     Papay,
     AgaLinear,
@@ -136,6 +144,16 @@ impl PseudoCritical {
 }
 
 impl Eos for PseudoCritical {
+    fn specification(&self) -> Option<super::EosSpecification> {
+        Some(super::EosSpecification::PseudoCritical {
+            pressure_pa_abs: self.pressure,
+            temperature_k: self.temperature,
+            molar_mass_kg_mol: self.molar_mass_kg_mol,
+            ideal_cp_j_kg_k: self.ideal_cp,
+            form: self.form,
+        })
+    }
+
     fn evaluate(
         &self,
         pressure: Pressure,
