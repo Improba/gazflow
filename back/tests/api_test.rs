@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
+use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
 use gazflow_back::api;
@@ -177,52 +178,77 @@ async fn test_ws_start_simulation() {
     assert!(got_converged, "expected converged message");
 }
 
-#[tokio::test]
-async fn test_ws_cancel_simulation() {
-    let (addr, _server) = spawn_server(true).await;
-    let url = format!("ws://{addr}/api/ws/sim");
-    let (mut ws, _) = connect_async(url).await.expect("connect ws");
+#[test]
+fn test_ws_cancel_simulation() {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .expect("runtime");
+    runtime
+        .block_on(async {
+            tokio::time::timeout(Duration::from_secs(5), async {
+                // Hold the only blocking worker so the solve cannot finish before cancellation.
+                let (worker_ready, ready) = tokio::sync::oneshot::channel();
+                let (release_worker, released) = tokio::sync::oneshot::channel();
+                tokio::task::spawn_blocking(move || {
+                    worker_ready.send(()).expect("test waiting for worker");
+                    let _ = released.blocking_recv();
+                });
+                ready.await.expect("blocking worker ready");
 
-    ws.send(WsMessage::Text(
-        serde_json::json!({
-            "type": "start_simulation",
-            "run_id": "it-ws-cancel",
-            "demands": {"sink": -5.0, "isolated": -1.0},
-            "options": {"max_iter": 1_000_000, "tolerance": 1e-12, "iteration_every": 1000, "snapshot_every": 1000, "timeout_ms": 60_000}
-        })
-        .to_string(),
-    ))
-    .await
-    .expect("send start");
+                let (addr, _server) = spawn_server(true).await;
+                let url = format!("ws://{addr}/api/ws/sim");
+                let (mut ws, _) = connect_async(url).await.expect("connect ws");
+                let run_id = "it-ws-cancel";
+                let start = serde_json::json!({
+                    "type": "start_simulation",
+                    "run_id": run_id,
+                    "demands": {"sink": -5.0, "isolated": -1.0},
+                    "options": {"max_iter": 1_000_000, "tolerance": 1e-12, "iteration_every": 1000, "snapshot_every": 1000, "timeout_ms": 60_000}
+                });
+                ws.send(WsMessage::Text(start.to_string()))
+                    .await
+                    .expect("send start");
+                let started = ws
+                    .next()
+                    .await
+                    .expect("started frame")
+                    .expect("read started");
+                let started: Value =
+                    serde_json::from_str(started.to_text().expect("started JSON")).expect("JSON");
+                assert_eq!(started["type"], "started");
+                assert_eq!(started["run_id"], run_id);
 
-    let mut got_cancelled = false;
-    for _ in 0..200 {
-        let Some(Ok(WsMessage::Text(txt))) = ws.next().await else {
-            continue;
-        };
-        let msg: Value = serde_json::from_str(&txt).expect("json");
-        match msg.get("type").and_then(Value::as_str) {
-            Some("started") => {
-                ws.send(WsMessage::Text(
-                    serde_json::json!({
-                        "type": "cancel_simulation",
-                        "run_id": "it-ws-cancel"
-                    })
-                    .to_string(),
-                ))
-                .await
-                .expect("send cancel");
-            }
-            Some("cancelled") => {
-                got_cancelled = msg.get("reason").and_then(Value::as_str) == Some("client_request");
-                if got_cancelled {
-                    break;
-                }
-            }
-            _ => {}
-        }
-    }
-    assert!(got_cancelled, "expected cancelled(client_request)");
+                let cancel = serde_json::json!({"type": "cancel_simulation", "run_id": run_id});
+                ws.send(WsMessage::Text(cancel.to_string()))
+                    .await
+                    .expect("send cancel");
+                // The Pong acknowledges a later frame on this same connection.
+                let checkpoint = vec![1];
+                ws.send(WsMessage::Ping(checkpoint.clone()))
+                    .await
+                    .expect("send ping");
+                assert_eq!(
+                    ws.next().await.expect("Pong frame").expect("read Pong"),
+                    WsMessage::Pong(checkpoint),
+                );
+                release_worker.send(()).expect("release blocking worker");
+
+                let cancelled = ws
+                    .next()
+                    .await
+                    .expect("cancelled frame")
+                    .expect("read cancelled");
+                let cancelled: Value = serde_json::from_str(cancelled.to_text().expect("cancelled JSON"))
+                    .expect("JSON");
+                assert_eq!(cancelled["type"], "cancelled", "{cancelled}");
+                assert_eq!(cancelled["run_id"], run_id);
+                assert_eq!(cancelled["reason"], "client_request");
+            })
+            .await
+            .expect("timed out waiting for WebSocket cancellation");
+        });
 }
 
 #[tokio::test]
