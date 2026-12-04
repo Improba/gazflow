@@ -11,6 +11,12 @@ const SCHEMA: &str = "validation-case/v1";
 
 /// Lit le réseau d'un cas LV sans modifier les conditions aux limites ou les comparaisons.
 pub fn read_network(case: &Value) -> Result<Network, ImportError> {
+    let network = decode_network(case)?;
+    network.validate()?;
+    Ok(network)
+}
+
+fn decode_network(case: &Value) -> Result<Network, ImportError> {
     let input = input(case)?;
     let mut neutral = input.get("network").cloned().ok_or_else(|| {
         ImportError::new("validation-case", "input.network", "network is required")
@@ -68,7 +74,6 @@ pub fn read_network(case: &Value) -> Result<Network, ImportError> {
     }
     let network: Network = serde_json::from_value(neutral.clone())
         .map_err(|error| ImportError::new("validation-case", "input.network", error.to_string()))?;
-    network.validate()?;
     let normalized = serde_json::to_value(&network)
         .map_err(|error| ImportError::new("validation-case", "input.network", error.to_string()))?;
     let mut path = String::from("input.network");
@@ -126,7 +131,7 @@ pub fn write_network(case: &mut Value, network: &Network) -> Result<(), ImportEr
 
 /// Lit et valide les conditions explicites d'une simulation à partir de son cas LV.
 pub fn read_simulation(case: &Value) -> Result<(Network, SimulationConditions), ImportError> {
-    let network = read_network(case)?;
+    let network = decode_network(case)?;
     let boundary = input(case)?
         .get("boundary_conditions")
         .cloned()
@@ -195,4 +200,32 @@ fn check_retained(
         _ => {}
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn neutral_simulation_checks_pressure_boundaries_across_separate_components() {
+        let mut case = json!({
+            "schema":SCHEMA, "input":{
+                "network":{"nodes":[{"id":"a","kind":"entry","elevation_m":0.0},
+                                    {"id":"b","kind":"entry","elevation_m":0.0}],"edges":[]},
+                "boundary_conditions":{"pressure_pa_abs":{"a":4e6,"b":5e6}}}
+        });
+        read_simulation(&case).unwrap();
+        assert!(read_network(&case).is_err());
+        case["input"]["boundary_conditions"]["pressure_pa_abs"]
+            .as_object_mut()
+            .unwrap()
+            .remove("b");
+        assert!(
+            read_simulation(&case)
+                .unwrap_err()
+                .to_string()
+                .contains("b.")
+        );
+    }
 }
