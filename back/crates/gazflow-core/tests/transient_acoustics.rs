@@ -9,13 +9,13 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, ModelOptions, SolverOptions},
+    options::{EosModel, Integrator, ModelOptions, SolverOptions},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
     transient::{
         TransientConfig, initial_state,
         pipe::{PipeHistory, PipePorts, euler_box},
-        step_euler,
+        step_euler, step_tr_bdf2,
     },
     units::Temperature,
 };
@@ -113,6 +113,15 @@ fn box_characteristic_alternates_only_below_its_reverse_courant_floor() {
 
 #[test]
 fn the_full_euler_network_has_first_order_temporal_accuracy_for_a_standing_wave() {
+    check_standing_wave_order(Integrator::ImplicitEuler, 0.9);
+}
+
+#[test]
+fn the_full_tr_bdf2_network_has_second_order_temporal_accuracy_for_a_standing_wave() {
+    check_standing_wave_order(Integrator::TrBdf2, 1.8);
+}
+
+fn check_standing_wave_order(integrator: Integrator, required: f64) {
     let n: Network = serde_json::from_value(json!({
         "nodes":[{"id":"a","kind":"entry","elevation_m":0.0},
                  {"id":"b","kind":"exit","elevation_m":0.0}],
@@ -135,7 +144,10 @@ fn the_full_euler_network_has_first_order_temporal_accuracy_for_a_standing_wave(
             eos: EosModel::IdealGas,
             ..Default::default()
         },
-        SolverOptions::default(),
+        SolverOptions {
+            integrator,
+            ..Default::default()
+        },
         Fingerprint::from_bytes(&serde_json::to_vec(&n).unwrap()),
         Fingerprint::from_bytes(&serde_json::to_vec(&c).unwrap()),
         EosEvaluation::Direct,
@@ -156,25 +168,48 @@ fn the_full_euler_network_has_first_order_temporal_accuracy_for_a_standing_wave(
     // One eighth of the analytic period 4L/c.
     let seconds = LENGTH / (2.0 * CHI.sqrt());
     let exact = MEAN_PRESSURE + AMPLITUDE * (FRAC_PI_2 * CHI.sqrt() * seconds / LENGTH).cos();
+    let mut worst_euler = None;
     let errors = [8, 16, 32].map(|count| {
         let mut state = initial.clone();
-        for _ in 0..count {
-            let step = step_euler(
-                &n,
-                &c,
-                &config,
-                &state,
-                seconds / count as f64,
-                stamp.clone(),
-            )
-            .unwrap();
+        for step_index in 0..count {
+            let dt = seconds / count as f64;
+            let step = match integrator {
+                Integrator::ImplicitEuler => step_euler(&n,&c,&config,&state,dt,stamp.clone()),
+                Integrator::TrBdf2 => step_tr_bdf2(&n,&c,&c,&config,&state,dt,stamp.clone()),
+            }.unwrap();
             assert!(step.values().linepack_balance_error_kg.abs() < 1e-8);
+            if integrator == Integrator::ImplicitEuler {
+                let current = &step.values().state.pipes["line"];
+                let previous = &state.pipes["line"];
+                for (i,(old,next)) in previous.windows(2).zip(current.windows(2)).enumerate() {
+                    let before = [old[0].pressure_pa_abs, old[1].pressure_pa_abs];
+                    let after = [next[0].pressure_pa_abs, next[1].pressure_pa_abs];
+                    let rates = [next[0].mass_flow_kg_s, next[1].mass_flow_kg_s];
+                    let length = LENGTH / intervals as f64;
+                    let coefficient = FRAC_PI_4 * DIAMETER.powi(2) * length / (2.0 * dt * CHI);
+                    let storage = coefficient * ((after[0]-before[0])+(after[1]-before[1]));
+                    let error = storage + (rates[1]-rates[0]);
+                    let relative = error.abs()/(storage.abs()+rates[0].abs()+rates[1].abs()).max(1e-3);
+                    if worst_euler.as_ref().is_none_or(|(last, _)| relative > *last) {
+                        worst_euler = Some((relative, json!({
+                            "steps":count, "step":step_index+1, "cell":i+1, "dt_s":dt, "length_m":length,
+                            "diameter_m":DIAMETER, "rt_j_kg":CHI,
+                            "previous_pressure_pa":before, "current_pressure_pa":after,
+                            "previous_density_kg_m3":[old[0].density_kg_m3,old[1].density_kg_m3],
+                            "mass_kg_s":rates, "defect_kg_s":error, "relative_to_dynamic_terms":relative
+                        })));
+                    }
+                }
+            }
             state = step.values().state.clone();
         }
         (state.pressure_pa_abs["b"] - exact).abs()
     });
-    eprintln!("Euler standing-wave pressure errors in Pa: {errors:?}");
+    eprintln!("{integrator:?} standing-wave pressure errors in Pa: {errors:?}");
+    if let Some((_, worst)) = worst_euler {
+        eprintln!("Worst Euler density-difference witness {worst}");
+    }
     for pair in errors.windows(2) {
-        assert!((pair[0] / pair[1]).log2() >= 0.9, "{errors:?}");
+        assert!((pair[0] / pair[1]).log2() >= required, "{errors:?}");
     }
 }

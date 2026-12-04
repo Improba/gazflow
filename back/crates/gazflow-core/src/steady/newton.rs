@@ -6,6 +6,7 @@ use crate::elements::complementarity::NcpMethod;
 use crate::linalg::{FaerSparseLu, FaerSymbolicLu, SparseError, SparseSolver};
 use crate::options::SolverOptions;
 use crate::result::ConvergenceReport;
+use crate::transient::CellBalance;
 
 use super::{WarmStart, init, ptc};
 
@@ -80,7 +81,7 @@ pub(crate) fn solve_step(
     seed: Vec<f64>,
     time: TimeTerm<'_>,
     options: &SolverOptions,
-) -> Result<(Vec<f64>, ConvergenceReport), Failure> {
+) -> Result<(Vec<f64>, ConvergenceReport, CellBalance), Failure> {
     let mut solver = Newton::new(system, options, analyze(system)?, time, seed);
     let report = solver.stage(None, options.max_iterations)?;
     if system.has_retained_station() {
@@ -89,7 +90,8 @@ pub(crate) fn solve_step(
             report: report.clone(),
         })?;
     }
-    Ok((solver.state, report))
+    let balances = system.transient_cell_balance(&solver.eval);
+    Ok((solver.state, report, balances))
 }
 
 impl<'a, 'system> Newton<'a, 'system> {

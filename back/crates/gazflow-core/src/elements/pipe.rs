@@ -126,6 +126,15 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
         Ok((rho, state.values))
     }
 
+    pub(crate) fn ideal_isothermal_coefficient(&self) -> Option<f64> {
+        if self.table.is_some() {
+            return None;
+        }
+        self.eos
+            .specification()?
+            .ideal_isothermal_coefficient(self.temperature, self.composition)
+    }
+
     /// Mass density and the caloric heat-capacity ratio at one valve port.
     pub(crate) fn cv_port<R: Real>(
         &self,

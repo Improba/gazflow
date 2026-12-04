@@ -7,21 +7,28 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, ModelOptions, SolverOptions},
+    options::{EosModel, Integrator, ModelOptions, SolverOptions},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
-    transient::{TransientConfig, initial_state, step_euler},
+    transient::{TransientConfig, initial_state, step_euler, step_tr_bdf2},
     units::{MassFlow, Temperature},
 };
 use serde_json::json;
 
 fn stamp(n: &Network, c: &SimulationConditions) -> ModelStamp {
+    integrator_stamp(n, c, Integrator::ImplicitEuler)
+}
+
+fn integrator_stamp(n: &Network, c: &SimulationConditions, integrator: Integrator) -> ModelStamp {
     ModelStamp::new(
         ModelOptions {
             eos: EosModel::IdealGas,
             ..Default::default()
         },
-        SolverOptions::default(),
+        SolverOptions {
+            integrator,
+            ..Default::default()
+        },
         Fingerprint::from_bytes(&serde_json::to_vec(n).unwrap()),
         Fingerprint::from_bytes(&serde_json::to_vec(c).unwrap()),
         EosEvaluation::Direct,
@@ -144,4 +151,45 @@ fn dynamic_step_below_inverse_cfl_is_rejected_with_pipe_and_seconds() {
         "{reason}"
     );
     assert!(step_euler(&n, &c, &config, &previous, 0.4, stamp(&n, &c)).is_ok());
+}
+
+#[test]
+fn tr_bdf2_closes_its_weighted_mass_ledger_during_a_demand_ramp() {
+    let (n, c) = fixture(false);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let stationary = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let previous = initial_state(&n, &config, &stationary).unwrap();
+    let mut middle = c.clone();
+    let mut end = c;
+    let gamma = 2.0 - 2.0_f64.sqrt();
+    middle.mass_injection_kg_s.insert(
+        "b".into(),
+        MassFlow::from_kg_per_second(-2.0 * (1.0 + gamma)).unwrap(),
+    );
+    end.mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(-4.0).unwrap());
+    let solution = step_tr_bdf2(
+        &n,
+        &middle,
+        &end,
+        &config,
+        &previous,
+        60.0,
+        integrator_stamp(&n, &end, Integrator::TrBdf2),
+    )
+    .unwrap();
+    let result = solution.values();
+    assert!(result.linepack_balance_error_kg.abs() < 1e-8, "{result:?}");
+    assert!(result.linepack_change_kg.abs() > 1e-3);
+    assert_eq!(
+        result.state.cumulative_boundary_mass_kg,
+        result.net_boundary_mass_kg
+    );
+    assert_eq!(
+        result.state.cumulative_balance_error_kg,
+        result.linepack_balance_error_kg
+    );
+    assert!((result.state.pipes["p"].last().unwrap().mass_flow_kg_s - 4.0).abs() < 1e-12);
 }

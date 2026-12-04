@@ -1,10 +1,12 @@
 //! Isothermal Euler discretization, sharing pipe closures with the steady solver.
 
+pub mod integrator;
 pub mod mesh;
 pub mod pipe;
 
 mod study;
 
 pub use study::{
-    PipePointState, TransientConfig, TransientResult, TransientState, initial_state, step_euler,
+    CellBalance, PipePointState, TransientConfig, TransientResult, TransientState, initial_state,
+    step_euler, step_tr_bdf2,
 };

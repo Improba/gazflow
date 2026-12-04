@@ -29,7 +29,7 @@ mod transient;
 
 use station::{StationBlock, StationEvaluation};
 
-use crate::transient::{TransientConfig, TransientState, mesh::PipeMesh, pipe::PipeHistory};
+use crate::transient::{TransientConfig, TransientState, mesh::PipeMesh, pipe::PipeForcing};
 use transient::{BoxLayout, TransientPreparation};
 
 const MIN_FLOW_SCALE_KG_S: f64 = 1.0;
@@ -54,10 +54,7 @@ impl PreparationError {
 #[derive(Clone, Copy)]
 pub(crate) enum TimeTerm<'a> {
     Steady,
-    Implicit {
-        dt: f64,
-        previous_state: &'a [PipeHistory],
-    },
+    Implicit { forcing: &'a [PipeForcing] },
 }
 
 #[derive(Clone, Copy)]
@@ -288,6 +285,7 @@ pub(crate) struct Evaluation {
     pub residual: Vec<f64>,
     pub jacobian: Vec<f64>,
     throughflow: Vec<f64>,
+    dynamic_throughflow: Vec<f64>,
     pub physical_mass_residual: Vec<f64>,
     anchored: Vec<bool>,
 }
@@ -847,6 +845,14 @@ impl<'a> System<'a> {
             residual: vec![0.0; self.dimension()],
             jacobian: vec![0.0; self.pattern.as_ref().map_or(0, CscPattern::nnz)],
             throughflow: vec![0.0; self.dimension()],
+            dynamic_throughflow: vec![
+                0.0;
+                if self.transient.is_some() {
+                    self.dimension()
+                } else {
+                    0
+                }
+            ],
             physical_mass_residual: vec![0.0; self.pressure_count],
             anchored: vec![false; self.pressure_count],
         }
@@ -1012,10 +1018,8 @@ impl<'a> System<'a> {
     ) -> Result<(), String> {
         let box_step = match (&self.transient, time) {
             (None, TimeTerm::Steady) => None,
-            (Some(layout), TimeTerm::Implicit { dt, previous_state })
-                if previous_state.len() == layout.count =>
-            {
-                Some((layout, dt, previous_state))
+            (Some(layout), TimeTerm::Implicit { forcing }) if forcing.len() == layout.count => {
+                Some((layout, forcing))
             }
             _ => return Err("implicit pipe layout and time history do not match".into()),
         };
@@ -1027,7 +1031,7 @@ impl<'a> System<'a> {
             .as_ref()
             .map_or(NcpMethod::Min, |selection| selection.method);
         let solve_cell = |(index, value): (usize, &mut Result<Local, String>)| {
-            *value = if box_step.is_some_and(|(layout, _, _)| layout.cells[index].is_some())
+            *value = if box_step.is_some_and(|(layout, _)| layout.cells[index].is_some())
                 || matches!(self.cells[index].law, Law::Station(_))
                 || (active.is_none() && matches!(self.cells[index].law, Law::Active(_)))
             {
@@ -1049,10 +1053,17 @@ impl<'a> System<'a> {
         }
         for (index, cell) in self.cells.iter().enumerate() {
             let row = self.pressure_count + index;
-            if let Some((layout, dt, previous)) = box_step
+            if let Some((layout, forcing)) = box_step
                 && let Some(pipe) = &layout.cells[index]
             {
-                pipe.assemble(self, cell, state, (dt, previous), output, derivatives)?;
+                pipe.assemble(
+                    self,
+                    cell,
+                    state,
+                    forcing[pipe.old_index],
+                    output,
+                    derivatives,
+                )?;
                 continue;
             }
             if let Law::Station(station) = &cell.law {
@@ -1273,7 +1284,15 @@ impl<'a> System<'a> {
                 } else {
                     value
                 };
-                let relative = mass.abs() / evaluation.throughflow[index].max(MASS_NORM_FLOOR);
+                let stock_scale = evaluation.throughflow[index].max(MASS_NORM_FLOOR);
+                let mut relative = mass.abs() / stock_scale;
+                if box_balance {
+                    // Absolute floating-point uncertainty of differencing stored densities.
+                    // It bounds only the part of the actual residual indistinguishable from rounding.
+                    let roundoff = 8.0 * f64::EPSILON * stock_scale;
+                    let dynamics = evaluation.dynamic_throughflow[index].max(MASS_NORM_FLOOR);
+                    relative = relative.max((mass.abs() - roundoff).max(0.0) / dynamics);
+                }
                 relative_mass_imbalance = relative_mass_imbalance.max(relative);
                 if anchored {
                     scaled_residual = scaled_residual.max(value.abs());
@@ -1771,6 +1790,88 @@ mod tests {
         let diagnostic = serde_json::to_value(report).unwrap();
         assert_eq!(diagnostic["worst_residual"]["unit"], "Pa");
         assert!((diagnostic["worst_residual"]["value"].as_f64().unwrap() - 3e5).abs() < 1e-8);
+    }
+
+    #[test]
+    fn large_pipe_inventory_does_not_hide_a_dynamic_mass_residual() {
+        use crate::options::{EosModel, SolverOptions};
+        use crate::result::{EosEvaluation, Fingerprint, ModelStamp};
+        use crate::transient::{TransientConfig, initial_state, integrator::StageScheme};
+
+        let (network, conditions): (Network, SimulationConditions) =
+            serde_json::from_value(json!([{
+            "nodes": [
+                {"id":"a","kind":"entry","elevation_m":0.0},
+                {"id":"b","kind":"exit","elevation_m":0.0}
+            ],
+            "edges": [
+                {"kind":"pipe","id":"p","from":"a","to":"b","length_m":4.0,
+                 "diameter_m":2.0,"roughness_m":0.0}
+            ]
+        },{"pressure_pa_abs":{"a":3e6}}]))
+            .unwrap();
+        let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+        let composition = Composition::pure(Component::Methane);
+        let mut hydraulic =
+            SteadyConfig::new(&eos, &composition, Temperature::from_kelvin(300.0).unwrap());
+        hydraulic.friction = Some(PipeFriction::Frictionless);
+        let mut config = TransientConfig::new(hydraulic);
+        config.quasi_steady_below_m = Some(5.0);
+        let options = ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        };
+        let solver_options = SolverOptions::default();
+        let stamp = ModelStamp::new(
+            options,
+            solver_options,
+            Fingerprint::from_bytes(b"pipe"),
+            Fingerprint::from_bytes(b"conditions"),
+            EosEvaluation::Direct,
+        )
+        .unwrap();
+        let steady =
+            crate::steady::solve(&network, &conditions, &config.hydraulic, None, stamp).unwrap();
+        let previous = initial_state(&network, &config, &steady).unwrap();
+        let structure = structure::build_transient(&network, &conditions).unwrap();
+        let system = System::prepare_transient(
+            &network,
+            &structure,
+            &config,
+            &options,
+            &conditions,
+            &previous,
+        )
+        .unwrap();
+        let (mut perturbation, history) = system.transient_seed(&previous).unwrap();
+        let forcing = system
+            .transient_forcing(&history, &previous, 0.1, StageScheme::Euler)
+            .unwrap();
+        // Inject a finite mass-flow error at the fixed-pressure inlet, leaving the outlet
+        // flow and both stored pressures alone. Nodal and momentum rows retain zero residual.
+        perturbation[system.pressure_count] = 1e-9 / system.flow_ref;
+        let mut evaluation = system.evaluation();
+        system
+            .assemble_with_modes(
+                &perturbation,
+                TimeTerm::Implicit { forcing: &forcing },
+                None,
+                true,
+                ActiveAssembly {
+                    method: NcpMethod::Min,
+                    floating: &FloatingState::default(),
+                },
+                &mut evaluation,
+            )
+            .unwrap();
+        let layout = system.transient.as_ref().unwrap();
+        let row = *layout.continuity_rows.first().unwrap();
+        let stock_only = evaluation.residual[row].abs() / evaluation.throughflow[row];
+        assert!(stock_only < solver_options.continuity_tolerance);
+        let report = system.report(&evaluation, 1, 0.0);
+        assert!(report.relative_mass_imbalance > solver_options.continuity_tolerance);
+        assert_eq!(report.worst_equation, "continuity in p[1]");
+        assert!((report.worst_residual.unwrap().value.abs() - 1e-9).abs() < 1e-15);
     }
 
     #[test]

@@ -11,10 +11,11 @@ use crate::{
     real::{Dual, Real},
     steady::SteadyResult,
     transient::{
-        PipePointState, TransientState,
+        CellBalance, PipePointState, TransientState,
+        integrator::{INITIAL_BDF_WEIGHT, StageScheme},
         pipe::{
-            MomentumModel, PipeHistory, PipePorts, euler_box_with_momentum,
-            inverse_cfl_bound_seconds,
+            MomentumModel, PipeForcing, PipeHistory, PipePorts, box_with_forcing,
+            inverse_cfl_bound_seconds, previous_momentum_rate,
         },
     },
 };
@@ -36,7 +37,7 @@ pub(super) struct BoxLayout {
 
 pub(super) struct BoxCell {
     pub outlet: usize,
-    old_index: usize,
+    pub(super) old_index: usize,
     columns: [Option<usize>; 4],
     rows: [usize; 2],
     terminal: [Option<usize>; 2],
@@ -142,7 +143,7 @@ impl BoxCell {
         system: &System<'_>,
         cell: &Cell,
         state: &[f64],
-        (dt, old): (f64, &[PipeHistory]),
+        forcing: PipeForcing,
         evaluation: &mut Evaluation,
         derivatives: bool,
     ) -> Result<(), String> {
@@ -162,23 +163,16 @@ impl BoxCell {
                 cell.local_index + 1
             )
         };
-        let eval = |ports| -> Result<_, crate::elements::pipe::ElementError> {
-            euler_box_with_momentum(
-                pipe,
-                ports,
-                old[self.old_index],
-                dt,
-                &system.gas,
-                self.model,
-            )
-        };
         // Build derivatives of the normalized rows in the local four-column stencil.
         if derivatives {
             let seed = input.map(Dual::<4>::from_f64);
             let dual: [Dual<4>; 4] = std::array::from_fn(|i| seed[i] + Dual::variable(0.0, i));
             let ports = scaled_ports(dual, system.pressure_ref, system.flow_ref);
-            let result = eval(ports).map_err(compute)?;
+            let result =
+                box_with_forcing(pipe, ports, forcing, &system.gas, self.model).map_err(compute)?;
             evaluation.throughflow[self.rows[1]] = result.continuity_scale_kg_s / system.flow_ref;
+            evaluation.dynamic_throughflow[self.rows[1]] =
+                result.dynamic_scale_kg_s / system.flow_ref;
             let normalized = [
                 result.momentum_pa_squared / Dual::from_f64(system.pressure_ref.powi(2)),
                 result.continuity_kg_s / Dual::from_f64(system.flow_ref),
@@ -195,11 +189,10 @@ impl BoxCell {
                 }
             }
         } else {
-            let result = euler_box_with_momentum(
+            let result = box_with_forcing(
                 pipe,
                 scaled_ports(input, system.pressure_ref, system.flow_ref),
-                old[self.old_index],
-                dt,
+                forcing,
                 &system.gas,
                 self.model,
             )
@@ -208,6 +201,8 @@ impl BoxCell {
                 result.momentum_pa_squared / system.pressure_ref.powi(2);
             evaluation.residual[self.rows[1]] = result.continuity_kg_s / system.flow_ref;
             evaluation.throughflow[self.rows[1]] = result.continuity_scale_kg_s / system.flow_ref;
+            evaluation.dynamic_throughflow[self.rows[1]] =
+                result.dynamic_scale_kg_s / system.flow_ref;
         }
 
         for (((row, slot), flux), sign) in self
@@ -238,6 +233,84 @@ fn scaled_ports<R: Real>([a, b, l, r]: [R; 4], pressure: f64, flow: f64) -> Pipe
 }
 
 impl System<'_> {
+    pub fn transient_forcing(
+        &self,
+        old: &[PipeHistory],
+        previous: &TransientState,
+        seconds: f64,
+        scheme: StageScheme<'_>,
+    ) -> Result<Vec<PipeForcing>, String> {
+        let layout = self.transient.as_ref().expect("transient system");
+        let earlier = if let StageScheme::Bdf { initial } = scheme {
+            Some((initial, self.transient_seed(initial)?.1))
+        } else {
+            None
+        };
+        let mut forcing = Vec::with_capacity(layout.count);
+        for (element, range) in &self.cell_ranges {
+            if layout.cells[range.start].is_none() {
+                continue;
+            }
+            let id = &self.network.elements[*element].link().id;
+            let states = &previous.pipes[id];
+            for index in range.clone() {
+                let box_cell = layout.cells[index].as_ref().expect("pipe box");
+                let local = self.cells[index].local_index;
+                let ports = [states[local], states[local + 1]].map(|state| state.pressure_pa_abs);
+                let old_state = old[box_cell.old_index];
+                let base = PipeForcing::euler(old_state, Some(ports), seconds);
+                let value = match scheme {
+                    StageScheme::Euler => base,
+                    StageScheme::Trapezoidal => {
+                        let Law::Pipe(pipe) = &self.cells[index].law else {
+                            unreachable!("pipe box");
+                        };
+                        let rate = previous_momentum_rate(
+                            pipe,
+                            PipePorts {
+                                pressure_pa_abs: ports,
+                                mass_flow_kg_s: old_state.mass_flow_kg_s,
+                            },
+                            old_state,
+                            &self.gas,
+                            box_cell.model,
+                        )
+                        .map_err(|error| format!("{id}[{}]: {error}", local + 1))?;
+                        base.trapezoid(rate)
+                    }
+                    StageScheme::Bdf { .. } => {
+                        let (initial, histories) =
+                            earlier.as_ref().expect("earlier accepted history");
+                        let initial_points = &initial.pipes[id];
+                        let pressures = [initial_points[local], initial_points[local + 1]]
+                            .map(|state| state.pressure_pa_abs);
+                        base.with_earlier(
+                            histories[box_cell.old_index],
+                            pressures,
+                            INITIAL_BDF_WEIGHT,
+                        )
+                    }
+                };
+                forcing.push(value);
+            }
+        }
+        Ok(forcing)
+    }
+
+    pub fn transient_cell_balance(&self, evaluation: &Evaluation) -> CellBalance {
+        let layout = self.transient.as_ref().expect("transient system");
+        let mut report = CellBalance::default();
+        for &row in &layout.continuity_rows {
+            let error = evaluation.residual[row].abs();
+            let dynamic_scale = evaluation.dynamic_throughflow[row].max(super::MASS_NORM_FLOOR);
+            report.max_error_kg_s = report.max_error_kg_s.max(error * self.flow_ref);
+            report.max_relative_to_dynamic_terms = report
+                .max_relative_to_dynamic_terms
+                .max(error / dynamic_scale);
+        }
+        report
+    }
+
     pub fn check_inverse_cfl(&self, state: &[f64], seconds: f64) -> Result<(), String> {
         let layout = self.transient.as_ref().expect("transient system");
         let mut worst = None;
@@ -432,6 +505,8 @@ impl System<'_> {
             TransientState {
                 pressure_pa_abs: hydraulics.pressure_pa_abs.clone(),
                 element_inlet_flow_kg_s: hydraulics.mass_flow_kg_s.clone(),
+                cumulative_boundary_mass_kg: 0.0,
+                cumulative_balance_error_kg: 0.0,
                 pipes,
             },
             total,
