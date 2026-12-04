@@ -38,7 +38,7 @@ fn verified(
     matches.then_some(point)
 }
 
-pub(super) fn fractions(
+pub(crate) fn fractions(
     sources: &[Composition],
     target: &Composition,
 ) -> Result<Vec<f64>, &'static str> {

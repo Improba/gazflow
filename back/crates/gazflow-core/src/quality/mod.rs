@@ -1,7 +1,9 @@
-//! Stationary upwind gas quality, local properties and energy delivery.
+//! Gas quality, constituent transport, local properties and energy delivery.
 
+pub mod batches;
 mod mixing;
-mod table_basis;
+pub(crate) mod table_basis;
+pub mod transport;
 
 use std::collections::BTreeMap;
 
@@ -53,7 +55,7 @@ impl QualityInput {
         }
     }
 
-    fn sources(
+    pub(crate) fn sources(
         &self,
         network: &Network,
         conditions: &SimulationConditions,
