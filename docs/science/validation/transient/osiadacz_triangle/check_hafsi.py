@@ -1,4 +1,4 @@
-"""Stationary consistency check and figure 6/7 extraction for Hafsi, Ayed & Elaoud (2019)."""
+"""Stationary consistency check and figure 6/7 extraction for Hafsi, Ayed & Elaoud (2020)."""
 import argparse
 import csv
 import hashlib
@@ -9,7 +9,6 @@ import subprocess
 import sys
 import tempfile
 
-from PIL import Image
 
 
 def bisect(func, low, high):
@@ -54,7 +53,8 @@ def figure_trace(image, axes, legend):
             for j in range(yhigh+1, ylow):
                 if legend[0] <= i <= legend[1] and legend[2] <= j <= legend[3]:
                     continue
-                red, green, blue = image.getpixel((i,j))
+                offset = 3*(j*993+i)
+                red, green, blue = image[offset:offset+3]
                 if red > 175 and green < 105 and blue < 105:
                     pixels.append(j)
         if pixels:
@@ -71,11 +71,14 @@ def main():
         parser.error("PDF differs from the edition used to calibrate the figure axes")
     with tempfile.TemporaryDirectory() as directory:
         prefix = str(Path(directory)/"figures")
-        subprocess.run(["pdftoppm","-f","10","-l","10","-r","120","-png","-singlefile",
+        subprocess.run(["pdftoppm","-f","10","-l","10","-r","120","-singlefile",
                         str(args.pdf),prefix], check=True)
-        with Image.open(prefix+".png") as raw:
-            image = raw.convert("RGB")
-            assert image.size == (993,1404)
+        with open(prefix+".ppm", "rb") as raw:
+            if [raw.readline().strip() for _ in range(3)] != [b"P6", b"993 1404", b"255"]:
+                raise ValueError("unexpected Poppler raster dimensions or RGB encoding")
+            image = raw.read()
+            if len(image) != 993*1404*3:
+                raise ValueError("incomplete raster")
             n2 = dict(figure_trace(image,(342,686,479,239,47.5,50.),(531,685,242,305)))
             n3 = dict(figure_trace(image,(348,693,796,565,47.5,50.5),(530,691,565,635)))
     flow, pressure = stationary()
