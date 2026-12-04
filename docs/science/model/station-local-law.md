@@ -16,14 +16,22 @@ En marche, la pression d’aspiration interne est la pression amont
 diminuée de la perte d’entrée. La pression de refoulement interne est la
 pression aval augmentée de la perte de sortie. Chaque extrémité prend
 soit la perte fixe GasLib, soit ζ·ṁ·|ṁ|/(2ρA²) avec la masse volumique
-au port réseau. Le by-pass déclaré est un passage unidirectionnel sans
-perte propre avec 0 ≤ ṁ ⟂ p_aval − p_amont ≥ 0. À débit et
-différentiel nuls, le rapport signale le point de contact des deux
-régions du clapet. Les résistances
-terminales appartiennent au chemin de compression. L’arrêt impose
-le débit nul et libère les deux pressions. Une consigne de refoulement
-inférieure à l’aspiration active le by-pass déclaré ou l’arrêt.
-[Schmidt et al., §2.2.1, figures 13 et 14](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=11)
+au port réseau. Les résistances terminales appartiennent au chemin de
+compression. Le by-pass d’une station native est un clapet sans perte
+propre avec 0 ≤ ṁ ⟂ p_aval − p_amont ≥ 0. À débit et différentiel
+nuls, le rapport signale le point de contact des deux régions du
+clapet. La vanne de by-pass d’une station importée de GasLib impose
+p_aval = p_amont. Son débit signé reste déterminé par les bilans
+réseau, dans les limites du lien. Une direction CDF choisie
+explicitement intersecte ces limites avec ṁ ≥ 0 ou ṁ ≤ 0.
+Le rapport conserve le débit issu des bilans, identifie toute borne
+violée et enregistre la caractéristique du by-pass et la direction
+demandée. La branche de compression active reste en sens direct.
+L’arrêt impose le débit nul et libère les deux pressions. Une consigne
+de refoulement inférieure à l’aspiration active le by-pass déclaré ou
+l’arrêt.
+[Schmidt et al., §2.2.1, figures 13 et 14](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=11) ·
+[Pfetsch et al., §2.3 et équation (12)](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf#page=6)
 
 Chaque turbo lie sa vitesse et son débit d’aspiration à la hauteur
 isentropique calculée par la même EOS que la masse volumique. Le piston

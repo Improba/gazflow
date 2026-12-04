@@ -8,7 +8,8 @@ use crate::elements::pipe::{ElementError, IsothermalGas};
 use crate::gas::calorific::CombustionTemperature;
 use crate::gas::eos::Eos;
 use crate::network::{
-    ActiveLimits, DriveKind, Element, StationControl, StationService, StationSetpoint, TerminalLoss,
+    ActiveLimits, DriveKind, Element, StationBypassCharacteristic, StationBypassDirection,
+    StationControl, StationService, StationSetpoint, TerminalLoss,
 };
 use crate::real::Real;
 
@@ -195,6 +196,8 @@ pub struct StationDrivePoint {
 pub struct StationReport {
     pub mode: StationMode,
     pub configuration_id: Option<String>,
+    pub bypass_characteristic: StationBypassCharacteristic,
+    pub bypass_direction: Option<StationBypassDirection>,
     pub setpoint: Option<StationSetpoint>,
     pub active_equation: StationEquation,
     pub active_limits: Vec<StationMargin>,
@@ -219,6 +222,8 @@ pub struct StationLaw {
     limits: ActiveLimits,
     link_flow_bounds: [Option<f64>; 2],
     bypass: bool,
+    bypass_characteristic: StationBypassCharacteristic,
+    bypass_direction: Option<StationBypassDirection>,
     external_fuel: Option<String>,
     unknowns: Vec<StationUnknown>,
 }
@@ -307,6 +312,11 @@ impl StationLaw {
             return Err(StationError::Invalid("compressor station element"));
         };
         let bypass = limits.internal_bypass_required == Some(true);
+        let bypass_characteristic = equipment
+            .as_ref()
+            .map_or_else(StationBypassCharacteristic::default, |equipment| {
+                equipment.bypass_characteristic
+            });
         let mut external_fuel = None;
         let mut unknowns = Vec::new();
         let mode = match control {
@@ -354,6 +364,8 @@ impl StationLaw {
             scales,
             limits: limits.clone(),
             bypass,
+            bypass_characteristic,
+            bypass_direction: None,
             external_fuel,
             unknowns,
             link_flow_bounds: [
@@ -370,6 +382,31 @@ impl StationLaw {
 
     pub fn fuel_node_id(&self) -> Option<&str> {
         self.external_fuel.as_deref()
+    }
+
+    /// The topology of the declared internal bypass, including its flow direction.
+    pub fn bypass_characteristic(&self) -> StationBypassCharacteristic {
+        self.bypass_characteristic
+    }
+
+    /// Applies a direction explicitly selected for the bypass branch of this study.
+    pub fn with_bypass_direction(mut self, direction: Option<StationBypassDirection>) -> Self {
+        self.bypass_direction = direction;
+        self
+    }
+
+    /// The link's signed limits intersected with the selected bypass direction.
+    pub fn bypass_bounds_kg_s(&self) -> [Option<f64>; 2] {
+        let [mut min, mut max] = self.link_flow_bounds;
+        if self.bypass_characteristic == StationBypassCharacteristic::NativeCheckValve
+            || self.bypass_direction == Some(StationBypassDirection::Forward)
+        {
+            min = Some(min.map_or(0.0, |q| q.max(0.0)));
+        }
+        if self.bypass_direction == Some(StationBypassDirection::Backward) {
+            max = Some(max.map_or(0.0, |q| q.min(0.0)));
+        }
+        [min, max]
     }
 
     pub fn initial_values(&self, ports: StationPorts<f64>) -> Vec<f64> {
@@ -601,7 +638,8 @@ impl StationLaw {
         let mut residuals = vec![0.0; local.len() + 1];
         let result = self.work(ports, local, gas, NcpMethod::Min, &mut residuals)?;
         let mut mode = result.mode;
-        if matches!(mode, StationMode::Bypass | StationMode::BypassClosed)
+        if self.bypass_characteristic == StationBypassCharacteristic::NativeCheckValve
+            && matches!(mode, StationMode::Bypass | StationMode::BypassClosed)
             && ports.m_in_kg_s.abs() <= tolerance * self.scales.flow
             && (ports.p_out_pa_abs - ports.p_in_pa_abs).abs() <= tolerance * self.scales.pressure
         {
@@ -670,6 +708,8 @@ impl StationLaw {
                 PreparedMode::Service(service) => Some(service.configuration.id.clone()),
                 _ => None,
             },
+            bypass_characteristic: self.bypass_characteristic,
+            bypass_direction: self.bypass_direction,
             setpoint,
             active_equation: result.equation,
             active_limits,
@@ -709,20 +749,52 @@ impl StationLaw {
         let bypass = || {
             let pressure =
                 (ports.p_out_pa_abs - ports.p_in_pa_abs) / R::from_f64(self.scales.pressure);
-            let mode = if m.value() > pressure.value() {
-                StationMode::Bypass
-            } else {
-                StationMode::BypassClosed
-            };
-            let equation = if mode == StationMode::Bypass {
-                StationEquation::BypassPressure
-            } else {
-                StationEquation::BypassClosed
-            };
-            (
-                method.lower_bound(m, pressure),
-                Worked::idle(mode, equation, ports.m_in_kg_s),
-            )
+            let bounds = self.bypass_bounds_kg_s();
+            if matches!(bounds, [Some(lo), Some(hi)] if lo > hi) {
+                return Err(StationError::Invalid(
+                    "incompatible bypass direction and link flow bounds",
+                ));
+            }
+            let (row, mode, equation) =
+                if self.bypass_characteristic == StationBypassCharacteristic::GasLibOpenValve {
+                    (
+                        pressure,
+                        StationMode::Bypass,
+                        StationEquation::BypassPressure,
+                    )
+                } else if m.value() > pressure.value() {
+                    (
+                        method.lower_bound(m, pressure),
+                        StationMode::Bypass,
+                        StationEquation::BypassPressure,
+                    )
+                } else {
+                    (
+                        method.lower_bound(m, pressure),
+                        StationMode::BypassClosed,
+                        StationEquation::BypassClosed,
+                    )
+                };
+            let mut result = Worked::idle(mode, equation, ports.m_in_kg_s);
+            for (bound, lower) in bounds.into_iter().zip([true, false]) {
+                if let Some(bound) = bound {
+                    let bound = R::from_f64(bound);
+                    let (equation, signed) = if lower {
+                        (StationEquation::MinimumInletFlow, ports.m_in_kg_s - bound)
+                    } else {
+                        (StationEquation::MaximumInletFlow, bound - ports.m_in_kg_s)
+                    };
+                    result.margins.push(Margin::new(
+                        equation,
+                        None,
+                        signed,
+                        self.scales.flow,
+                        StationMarginUnit::KilogramPerSecond,
+                        Role::Check,
+                    ));
+                }
+            }
+            Ok((row, result))
         };
         match &self.mode {
             PreparedMode::Stopped => {
@@ -734,7 +806,7 @@ impl StationLaw {
                 ))
             }
             PreparedMode::Bypass => {
-                let (row, result) = bypass();
+                let (row, result) = bypass()?;
                 residuals[0] = row;
                 Ok(result)
             }
@@ -750,7 +822,7 @@ impl StationLaw {
                             (value - R::from_f64(unknown.initial_si)) / R::from_f64(unknown.scale);
                     }
                     if self.bypass {
-                        let (row, result) = bypass();
+                        let (row, result) = bypass()?;
                         residuals[0] = row;
                         return Ok(result);
                     }

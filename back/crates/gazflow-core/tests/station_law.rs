@@ -11,7 +11,7 @@ use gazflow_core::{
         composition::{Component, Composition},
         eos::IdealGas,
     },
-    network::{Element, StationControl},
+    network::{Element, StationBypassCharacteristic, StationBypassDirection, StationControl},
     units::Temperature,
 };
 use serde_json::{Value, json};
@@ -323,19 +323,22 @@ fn terminal_resistors_apply_only_to_the_compression_path() {
     close(report.machines[0].outlet_pressure_pa_abs, p2 + 100000.0);
 }
 
-#[test]
-fn turbo_speed_and_chart_head_close_the_station_row() {
+fn synthetic_turbo() -> Value {
     // At 240 rpm the synthetic map yields 10 + 0.01·240 kJ/kg.
-    let turbo = json!({
+    json!({
         "kind":"turbo","id":"u","drive_id":"d",
         "speed_bounds_per_s":{"min":1.0,"max":20.0},
         "head_coefficients":[10.0,0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
         "efficiency_coefficients":[0.8,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],
         "surge_coefficients":[100.0,0.0,0.0],"choke_coefficients":[0.0,0.0,0.0],
         "characteristic":[],"surge_line":[]
-    });
+    })
+}
+
+#[test]
+fn turbo_speed_and_chart_head_close_the_station_row() {
     let element = station(
-        vec![turbo],
+        vec![synthetic_turbo()],
         vec![drive("d", 10000.0)],
         json!([{"number":1,"parallel_units":[{"compressor_id":"u","nominal_speed_per_s":4.0}]}]),
         json!({}),
@@ -349,4 +352,106 @@ fn turbo_speed_and_chart_head_close_the_station_row() {
     close(report.machines[0].head_j_kg, 12400.0);
     close(report.machines[0].speed_per_s, 4.0);
     close(report.drives[0].shaft_power_w, 124000.0);
+}
+
+fn with_gaslib_bypass(mut element: Value) -> Value {
+    element["equipment"]["bypass_characteristic"] = json!("gas_lib_open_valve");
+    element["mass_flow_bounds_kg_s"] = json!({"min": -50.0, "max": 80.0});
+    element
+}
+
+#[test]
+fn gaslib_bypass_reports_the_signed_flow_and_obeys_explicit_direction() {
+    let element = with_gaslib_bypass(single(
+        10000.0,
+        json!({"internal_bypass_required":true}),
+        false,
+    ));
+    let command = json!({"command":"forced_bypass"});
+    let law = prepare(element.clone(), command.clone()).unwrap();
+    assert_eq!(law.bypass_bounds_kg_s(), [Some(-50.0), Some(80.0)]);
+    for flow in [-23.31, 0.0, 50.0] {
+        let report = evaluate(&law, ports(3e6, flow), &[]);
+        assert_eq!(
+            report.bypass_characteristic,
+            StationBypassCharacteristic::GasLibOpenValve
+        );
+        assert_eq!(report.mode, StationMode::Bypass);
+        assert_eq!(report.active_equation, StationEquation::BypassPressure);
+        close(report.m_in_kg_s, flow);
+        close(report.m_out_kg_s, flow);
+        close(report.fuel_kg_s, 0.0);
+        assert!(report.drives.is_empty());
+    }
+    let limit = evaluate(&law, ports(3e6, -51.0), &[]);
+    assert_eq!(limit.mode, StationMode::OutsideEnvelope);
+    assert_eq!(
+        limit.violated_limits[0].equation,
+        StationEquation::MinimumInletFlow
+    );
+    close(limit.violated_limits[0].value_si, -1.0);
+
+    let forward = prepare(element.clone(), command.clone())
+        .unwrap()
+        .with_bypass_direction(Some(StationBypassDirection::Forward));
+    assert_eq!(forward.bypass_bounds_kg_s(), [Some(0.0), Some(80.0)]);
+    let reverse = evaluate(&forward, ports(3e6, -23.31), &[]);
+    assert_eq!(reverse.mode, StationMode::OutsideEnvelope);
+    assert_eq!(
+        reverse.bypass_direction,
+        Some(StationBypassDirection::Forward)
+    );
+    assert_eq!(
+        reverse.violated_limits[0].equation,
+        StationEquation::MinimumInletFlow
+    );
+    close(reverse.violated_limits[0].value_si, -23.31);
+    assert_eq!(
+        evaluate(&forward, ports(3e6, 0.0), &[]).mode,
+        StationMode::Bypass
+    );
+
+    let backward = prepare(element.clone(), command)
+        .unwrap()
+        .with_bypass_direction(Some(StationBypassDirection::Backward));
+    assert_eq!(backward.bypass_bounds_kg_s(), [Some(-50.0), Some(0.0)]);
+    let positive = evaluate(&backward, ports(3e6, 1.0), &[]);
+    assert_eq!(positive.mode, StationMode::OutsideEnvelope);
+    assert_eq!(
+        positive.violated_limits[0].equation,
+        StationEquation::MaximumInletFlow
+    );
+
+    let below_suction = service(2.9e6, json!({"d":1.0}), json!({}));
+    let automatic = prepare(element, below_suction).unwrap();
+    let reverse = evaluate(&automatic, ports(3e6, -23.31), &[]);
+    assert_eq!(reverse.mode, StationMode::Bypass);
+    close(reverse.m_out_kg_s, -23.31);
+    assert!(reverse.drives.is_empty());
+}
+
+#[test]
+fn gaslib_active_compression_still_refuses_reverse_flow() {
+    let element = with_gaslib_bypass(station(
+        vec![synthetic_turbo()],
+        vec![drive("d", 10000.0)],
+        json!([{"number":1,"parallel_units":[{"compressor_id":"u","nominal_speed_per_s":4.0}]}]),
+        json!({"internal_bypass_required":true}),
+        false,
+    ));
+    let exponent = 500.0 / 1750.0;
+    let p2 = 3e6 * (1.0_f64 + exponent * 12400.0 / 150000.0).powf(1.0 / exponent);
+    let law = prepare(element, service(p2, json!({"d":1.0}), json!({})))
+        .unwrap()
+        .with_bypass_direction(Some(StationBypassDirection::Backward));
+    let forward = evaluate(&law, ports(p2, 8.0), &[]);
+    assert_eq!(forward.mode, StationMode::Compression);
+    let reverse = evaluate(&law, ports(p2, -23.31), &[]);
+    assert_eq!(reverse.mode, StationMode::OutsideEnvelope);
+    assert!(
+        reverse
+            .violated_limits
+            .iter()
+            .any(|m| m.equation == StationEquation::NonnegativeMachineFlow)
+    );
 }
