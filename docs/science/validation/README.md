@@ -45,16 +45,25 @@ Le rapport compare chaque champ selon son pointeur JSON. Le rapport écart/seuil
 | Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |
 |---|---|---|---|---|---|---|---|
 | [gerg-nist-grid](cases/gerg-nist-grid/README.md) | V2 | GazFlow | NIST AGA8 Part 2 C++ GERG-2008 | voir le cas | 5.577e-8 | Réussi | 2940/2940 conformes |
-| [v1_horizontal](cases/v1_horizontal/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
-| [v1_incline](cases/v1_incline/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
-| [v1_laminar](cases/v1_laminar/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
-| [v1_loop](cases/v1_loop/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
-| [v1_parallel](cases/v1_parallel/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
-| [v1_series](cases/v1_series/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
-| [v1_zero_branch](cases/v1_zero_branch/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | n/d | Rouge | résultat hydraulique du noyau v2 manquant (L4) |
+| [v1_dead_end_open_valve](cases/v1_dead_end_open_valve/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 1.899e-8 | Réussi | 7/7 conformes |
+| [v1_equal_end_pressures](cases/v1_equal_end_pressures/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 0.000e0 | Réussi | 3/3 conformes |
+| [v1_horizontal](cases/v1_horizontal/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 1.899e-8 | Réussi | 3/3 conformes |
+| [v1_hydrostatic_column](cases/v1_hydrostatic_column/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 0.000e0 | Réussi | 3/3 conformes |
+| [v1_incline](cases/v1_incline/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 0.000e0 | Réussi | 3/3 conformes |
+| [v1_laminar](cases/v1_laminar/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 6.890e-2 | Réussi | 3/3 conformes |
+| [v1_loop](cases/v1_loop/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 3.850e-4 | Réussi | 6/6 conformes |
+| [v1_parallel](cases/v1_parallel/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 2.072e-7 | Réussi | 4/4 conformes |
+| [v1_series](cases/v1_series/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 2.594e-4 | Réussi | 5/5 conformes |
+| [v1_zero_branch](cases/v1_zero_branch/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 1.899e-8 | Réussi | 5/5 conformes |
 | [v2_coolprop_heos](cases/v2_coolprop_heos/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | n/d | En attente | observation GazFlow attendue |
+| [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 1.899e-10 | Réussi | 3/3 conformes |
+| [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | GazFlow | GasModels.jl WPGasModel / Ipopt | voir le cas | 0.000e0 | Réussi | 3/3 conformes |
+| [v4_pandapipes_gaslib11](cases/v4_pandapipes_gaslib11/README.md) | V4 | GazFlow | pandapipes | voir le cas | 6.265e-8 | Réussi | 20/20 conformes |
+| [v4_pandapipes_gaslib135](cases/v4_pandapipes_gaslib135/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.158e-5 | Réussi | 276/276 conformes |
+| [v4_pandapipes_gaslib24](cases/v4_pandapipes_gaslib24/README.md) | V4 | GazFlow | pandapipes | voir le cas | 9.810e-6 | Réussi | 45/45 conformes |
+| [v4_pandapipes_gaslib40](cases/v4_pandapipes_gaslib40/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.884e-6 | Réussi | 79/79 conformes |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 0.000e0 | Réussi | 5/5 conformes |
-| [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | GazFlow | pandapipes | voir le cas | n/d | En attente | observation GazFlow attendue |
-| [viscosity-owuna](cases/viscosity-owuna/README.md) | V2 | GazFlow | Owuna et al., capillary viscometer | voir le cas | 1.394e0 | Rouge | 13/15 conformes |
+| [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.334e-10 | Réussi | 5/5 conformes |
+| [viscosity-owuna](cases/viscosity-owuna/README.md) | V2 | GazFlow | Owuna et al., capillary viscometer | voir le cas | 7.074e-1 | Réussi | 15/15 conformes |
 
 <!-- validation-matrix:end -->
