@@ -223,7 +223,8 @@ pub struct PipeDiagnostics {
     pub density_kg_m3: f64,
     pub viscosity_pa_s: f64,
     pub reynolds: f64,
-    /// Effective Darcy factor, including efficiency. A singular zero-flow value is absent.
+    /// Effective Darcy factor, including efficiency. The dynamic factor is absent at zero
+    /// flow or when its near-zero divergence exceeds the finite f64 range.
     pub darcy_factor: Option<f64>,
     /// Velocity with the sign of the mass flow in the chosen orientation.
     pub velocity_m_s: f64,
@@ -312,7 +313,10 @@ impl PipeCell {
         let darcy_factor = match self.friction {
             PipeFriction::Constant(lambda) => Some(lambda / self.efficiency.powi(2)),
             PipeFriction::Frictionless => Some(0.0),
-            _ if mass != 0.0 => Some(weight / (mass.abs() * self.efficiency.powi(2))),
+            _ if mass != 0.0 => {
+                let lambda = weight / mass.abs();
+                lambda.is_finite().then(|| lambda / self.efficiency.powi(2))
+            }
             _ => None,
         };
         let velocity_m_s = mass / (density_kg_m3 * cross_section(self.diameter_m));
