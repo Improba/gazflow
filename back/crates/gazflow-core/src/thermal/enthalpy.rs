@@ -15,7 +15,7 @@ pub(super) fn caloric_state(
         .evaluate(pressure, temperature, mix)
         .map_err(|why| why.to_string())?
         .values;
-    if !point.enthalpy_j_kg.is_finite() || !(point.cp_j_kg_k.is_finite() && point.cp_j_kg_k > 0.0) {
+    if !(point.enthalpy_j_kg.is_finite() && point.cp_j_kg_k.is_finite() && point.cp_j_kg_k > 0.0) {
         return Err("caloric inversion requires finite enthalpy and positive heat capacity".into());
     }
     Ok((point.enthalpy_j_kg, point.cp_j_kg_k))
