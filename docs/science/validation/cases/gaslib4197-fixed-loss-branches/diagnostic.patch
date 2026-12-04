@@ -1,0 +1,346 @@
+diff --git a/back/crates/gazflow-core/src/assembly/system.rs b/back/crates/gazflow-core/src/assembly/system.rs
+index 1e03b86..8621999 100644
+--- a/back/crates/gazflow-core/src/assembly/system.rs
++++ b/back/crates/gazflow-core/src/assembly/system.rs
+@@ -57,0 +58 @@ enum Law {
++    OrientedFixedLoss { sign: f64, loss_pa: f64 },
+@@ -69,0 +71,3 @@ impl Law {
++            Self::OrientedFixedLoss { sign, loss_pa } => {
++                Ok(state[0] - state[1] - R::from_f64(sign * loss_pa))
++            }
+@@ -78 +82 @@ impl Law {
+-            ))
++            )) | Self::OrientedFixedLoss { .. }
+@@ -85 +89 @@ impl Law {
+-            Self::Resistance(_) => pressure_ref,
++            Self::Resistance(_) | Self::OrientedFixedLoss { .. } => pressure_ref,
+@@ -277 +281,10 @@ impl<'a> System<'a> {
+-                    law: Law::Resistance(PassiveElement::Resistor(*resistance)),
++                    law: match (resistance, config.fixed_loss_signs.get(&link.id)) {
++                        (
++                            crate::network::Resistance::FixedLoss { pressure_loss_pa },
++                            Some(&sign),
++                        ) => Law::OrientedFixedLoss {
++                            sign,
++                            loss_pa: *pressure_loss_pa,
++                        },
++                        _ => Law::Resistance(PassiveElement::Resistor(*resistance)),
++                    },
+@@ -589,0 +603,5 @@ impl<'a> System<'a> {
++            let slope = if let Law::OrientedFixedLoss { loss_pa, .. } = cell.law {
++                -(loss_pa / self.pressure_ref).max(1e-8)
++            } else {
++                slope
++            };
+diff --git a/back/crates/gazflow-core/src/steady/mod.rs b/back/crates/gazflow-core/src/steady/mod.rs
+index 448680c..414bb78 100644
+--- a/back/crates/gazflow-core/src/steady/mod.rs
++++ b/back/crates/gazflow-core/src/steady/mod.rs
+@@ -40,0 +41 @@ pub struct SteadyConfig<'a> {
++    pub fixed_loss_signs: BTreeMap<String, f64>,
+@@ -60,0 +62 @@ impl<'a> SteadyConfig<'a> {
++            fixed_loss_signs: BTreeMap::new(),
+diff --git a/back/crates/gazflow-io/benches/steady_gaslib.rs b/back/crates/gazflow-io/benches/steady_gaslib.rs
+index 4951072..6e25347 100644
+--- a/back/crates/gazflow-io/benches/steady_gaslib.rs
++++ b/back/crates/gazflow-io/benches/steady_gaslib.rs
+@@ -122,0 +123,4 @@ fn run(c: &mut Criterion) {
++    if let Ok(case) = std::env::var("GAZFLOW_SIGN_DIAGNOSTIC") {
++        sign_probe(&case, &composition, temperature);
++        return;
++    }
+@@ -307,0 +312,294 @@ fn keep_component(network: &mut Network, conditions: &mut SimulationConditions,
++fn sign_probe(case: &str, composition: &Composition, t: Temperature) {
++    use gazflow_core::network::Resistance;
++    let (mut n, mut c): (Network, SimulationConditions) = if case == "small" {
++        serde_json::from_value(serde_json::json!([{
++            "nodes": [
++                {"id":"a","kind":"entry","elevation_m":0.0},
++                {"id":"b","kind":"interior","elevation_m":0.0}
++            ],
++            "edges": [
++                {"kind":"resistor","id":"r1","from":"a","to":"b","resistance":{"model":"fixed_loss","pressure_loss_pa":50000.0}},
++                {"kind":"resistor","id":"r2","from":"b","to":"a","resistance":{"model":"fixed_loss","pressure_loss_pa":50000.0}}
++            ]
++        },{"pressure_pa_abs":{"a":6000000.0}}])).unwrap()
++    } else {
++        pressure_case("GasLib-4197")
++    };
++    if case == "component" {
++        keep_component(&mut n, &mut c, "resistor_20");
++    }
++    if case == "certificate" {
++        let node = n.nodes.iter().find(|node| node.id == "sink_178").unwrap();
++        let limit = node.pressure_bounds_pa_abs.max.unwrap().pascals();
++        let fixed = c.pressure_pa_abs[&node.id].pascals();
++        assert!(
++            !n.elements
++                .iter()
++                .any(|e| e.link().from == node.id || e.link().to == node.id)
++        );
++        assert_eq!(fixed, 6_000_000.0);
++        assert!((limit - 4_701_325.0).abs() < 1e-8);
++        assert!(fixed > limit);
++        eprintln!(
++            "certificate: {} isolated, fixed pressure {fixed:.9e} Pa > bound {limit:.9e} Pa",
++            node.id
++        );
++        return;
++    }
++    if case != "small" {
++        use gazflow_core::gas::eos::Eos;
++        let dir = workspace::data_dir();
++        let raw = gaslib::load_network(
++            &dir.join("GasLib-4197.net"),
++            Some(&dir.join("GasLib-4197.cs")),
++        )
++        .unwrap();
++        let reference = ModelOptions::default().reference_conditions;
++        let rho = Gerg2008
++            .evaluate(reference.pressure_pa, reference.temperature_k, composition)
++            .unwrap()
++            .values
++            .density_kg_m3;
++        let published = raw
++            .to_mass_flow_network(&gaslib::FlowDensities {
++                common_kg_m3: Some(rho),
++                ..Default::default()
++            })
++            .unwrap();
++        let node_bounds: BTreeMap<_, _> = published
++            .nodes
++            .iter()
++            .map(|node| (node.id.as_str(), node.mass_flow_bounds_kg_s))
++            .collect();
++        let edge_bounds: BTreeMap<_, _> = published
++            .elements
++            .iter()
++            .map(|edge| (edge.link().id.as_str(), edge.link().mass_flow_bounds_kg_s))
++            .collect();
++        for node in &mut n.nodes {
++            node.mass_flow_bounds_kg_s = node_bounds[node.id.as_str()];
++        }
++        for edge in &mut n.elements {
++            let link = edge.link_mut();
++            link.mass_flow_bounds_kg_s = edge_bounds[link.id.as_str()];
++        }
++        eprintln!(
++            "flow bounds audit fallback rho={rho:.9e} kg/m3 at {} Pa and {} K",
++            reference.pressure_pa.pascals(),
++            reference.temperature_k.kelvin()
++        );
++    }
++    let losses: Vec<_> = n
++        .elements
++        .iter()
++        .filter_map(|edge| match edge {
++            Element::Resistor {
++                link,
++                resistance: Resistance::FixedLoss { pressure_loss_pa },
++            } if *pressure_loss_pa > 0.0 => Some((&link.id, *pressure_loss_pa)),
++            _ => None,
++        })
++        .collect();
++    eprintln!(
++        "case {case}: {} nodes, {} edges, {} anchors, {} loads, losses {losses:?}",
++        n.nodes.len(),
++        n.elements.len(),
++        c.pressure_pa_abs.len(),
++        c.mass_injection_kg_s.len()
++    );
++    let mut config = SteadyConfig::new(&Gerg2008, composition, t);
++    config.assembly = AssemblyMode::Parallel;
++    for mask in 0..(1usize << losses.len()) {
++        config.fixed_loss_signs = losses
++            .iter()
++            .enumerate()
++            .map(|(i, (id, _))| ((*id).clone(), if mask & (1 << i) == 0 { -1.0 } else { 1.0 }))
++            .collect();
++        match solve(&n, &c, &config, None, stamp(&n, &c, EosEvaluation::Direct)) {
++            Ok(answer) => {
++                let failures = audit_original(&n, &c, composition, t, answer.values());
++                eprintln!(
++                    "branch {mask}: CONVERGED oriented {} iterations, original {failures}",
++                    answer.report().iterations
++                );
++            }
++            Err(gazflow_core::result::SolveError::NotConverged { reason, report, .. }) => {
++                eprintln!("branch {mask}: NONCONVERGED {reason} {report:?}")
++            }
++            Err(error) => eprintln!("branch {mask}: {error:?}"),
++        }
++        if case == "small" {
++            let sign_sum: f64 = config.fixed_loss_signs.values().sum();
++            eprintln!(
++                "branch {mask}: analytic sum of drops around cycle = {} Pa, witness with q=0 exists iff sum = 0",
++                sign_sum * losses[0].1
++            );
++        }
++    }
++}
++
++fn audit_original(
++    n: &Network,
++    c: &SimulationConditions,
++    composition: &Composition,
++    t: Temperature,
++    out: &gazflow_core::steady::SteadyResult,
++) -> String {
++    use gazflow_core::elements::{
++        passive::PassiveElement,
++        pipe::{IsothermalGas, PipeCell, PipeFriction},
++    };
++    use gazflow_core::network::Resistance;
++    let gas = IsothermalGas::new(&Gerg2008, composition, t);
++    let p_ref = c
++        .pressure_pa_abs
++        .values()
++        .map(|p| p.pascals())
++        .fold(0.0, f64::max);
++    let q_ref = c
++        .mass_injection_kg_s
++        .values()
++        .map(|q| q.kg_per_second().abs())
++        .fold(1.0, f64::max);
++    let mut mass = BTreeMap::<_, f64>::new();
++    let mut conditions = Vec::new();
++    let mut bounds = Vec::new();
++    let mut directions = Vec::new();
++    let mut loss_flows = Vec::new();
++    let elevations: BTreeMap<_, _> = n
++        .nodes
++        .iter()
++        .map(|node| (node.id.as_str(), node.elevation_m))
++        .collect();
++    let mut worst = 0.0_f64;
++    let check = |id: &str,
++                 field: &str,
++                 value: f64,
++                 lower: Option<f64>,
++                 upper: Option<f64>,
++                 failures: &mut Vec<String>| {
++        if lower.is_some_and(|x| value < x) || upper.is_some_and(|x| value > x) {
++            failures.push(format!(
++                "{id}:{field}={value:.9e} outside {lower:?}..{upper:?}"
++            ));
++        }
++    };
++    for edge in &n.elements {
++        let link = edge.link();
++        let a = out.pressure_pa_abs[&link.from];
++        let b = out.pressure_pa_abs[&link.to];
++        let q = out.mass_flow_kg_s[&link.id];
++        *mass.entry(link.from.as_str()).or_default() += q;
++        *mass.entry(link.to.as_str()).or_default() -= q;
++        check(
++            &link.id,
++            "q",
++            q,
++            link.mass_flow_bounds_kg_s.min.map(|x| x.kg_per_second()),
++            link.mass_flow_bounds_kg_s.max.map(|x| x.kg_per_second()),
++            &mut bounds,
++        );
++        let x = [a, b, q];
++        let residual = match edge {
++            Element::Pipe {
++                length_m,
++                diameter_m,
++                roughness_m,
++                pressure_max_pa_abs,
++                ..
++            } => {
++                check(
++                    &link.id,
++                    "p_end",
++                    a.max(b),
++                    None,
++                    pressure_max_pa_abs.map(|x| x.pascals()),
++                    &mut bounds,
++                );
++                let pipe = PipeCell {
++                    length_m: length_m.metres(),
++                    diameter_m: diameter_m.metres(),
++                    roughness_m: roughness_m.metres(),
++                    elevation_change_m: elevations[link.to.as_str()]
++                        - elevations[link.from.as_str()],
++                    efficiency: 1.0,
++                    friction: PipeFriction::Dynamic(ModelOptions::default().friction),
++                };
++                pipe.residual(&x, &gas).unwrap() / p_ref.powi(2)
++            }
++            Element::Valve {
++                max_differential_pa,
++                ..
++            } => {
++                check(
++                    &link.id,
++                    "delta_p",
++                    (a - b).abs(),
++                    None,
++                    *max_differential_pa,
++                    &mut bounds,
++                );
++                (a - b) / p_ref
++            }
++            Element::ShortPipe { .. } => (a - b) / p_ref,
++            Element::Resistor {
++                resistance: Resistance::FixedLoss { pressure_loss_pa },
++                ..
++            } => {
++                let dp = a - b;
++                loss_flows.push(format!("{}:q={q:.9e},dp={dp:.9e}", link.id));
++                if q * dp < 0.0 {
++                    directions.push(format!("{}:qdp={:.9e}", link.id, q * dp));
++                }
++                (dp.abs() - pressure_loss_pa) / p_ref
++            }
++            Element::Resistor { resistance, .. } => {
++                PassiveElement::Resistor(*resistance)
++                    .residual(&x, &gas, q_ref)
++                    .unwrap()
++                    / p_ref
++            }
++            _ => panic!("unexpected active edge"),
++        };
++        worst = worst.max(residual.abs());
++    }
++    let mut max_mass = 0.0_f64;
++    for node in &n.nodes {
++        let p = out.pressure_pa_abs[&node.id];
++        let q = mass.get(node.id.as_str()).copied().unwrap_or_default();
++        check(
++            &node.id,
++            "p",
++            p,
++            node.pressure_bounds_pa_abs.min.map(|x| x.pascals()),
++            node.pressure_bounds_pa_abs.max.map(|x| x.pascals()),
++            &mut bounds,
++        );
++        // Link and boundary mass-flow limits, in imported signed-injection convention.
++        check(
++            &node.id,
++            "q",
++            q,
++            node.mass_flow_bounds_kg_s.min.map(|x| x.kg_per_second()),
++            node.mass_flow_bounds_kg_s.max.map(|x| x.kg_per_second()),
++            &mut bounds,
++        );
++        if let Some(expected) = c.pressure_pa_abs.get(&node.id) {
++            if p != expected.pascals() {
++                conditions.push(format!("{}: anchor p={p}", node.id));
++            }
++        } else {
++            let assigned = c
++                .mass_injection_kg_s
++                .get(&node.id)
++                .map_or(0.0, |x| x.kg_per_second());
++            max_mass = max_mass.max((assigned - q).abs());
++        }
++    }
++    format!(
++        "worst_eq={worst:.9e} max_abs_mass={max_mass:.9e} anchors={conditions:?} signs={directions:?} losses={loss_flows:?} bounds_count={} bounds_first={:?}",
++        bounds.len(),
++        &bounds[..bounds.len().min(12)]
++    )
++}
++

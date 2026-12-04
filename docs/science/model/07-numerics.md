@@ -154,26 +154,25 @@ relatif de pression de `2,2364e-6` et un écart maximal absolu de débit de
 `2,6854e-4 kg/s` aux sorties de conduites. Le maillage à une maille conserve
 donc la précision requise dans ce scénario stationnaire isotherme.
 
-GasLib-4197 conserve son scénario synthétique complet. Sur la charge nominale,
-le résidu hydraulique maximal reste à `5,234e-4`, avec un bilan relatif
-inférieur à `7,2e-15`, dans les deux régimes. Newton stagne puis la continuation
-échoue. La cible de 300 ms pour une solution à froid reste ouverte.
+Le scénario synthétique initial de GasLib-4197 est conservé comme cas rejeté. Son
+ancrage du nœud isolé `sink_178` à 60 bar absolus contredit le plafond publié de
+47,01325 bar absolus. La vérification unitaire de la borne démontre donc
+l'incompatibilité du scénario complet avec les limites déclarées. Sur les seules
+équations hydrauliques, le calcul nominal stagne à un résidu maximal de `5,234e-4`
+malgré un bilan relatif inférieur à `7,2e-15`, en direct comme en table.
 
-Le diagnostic séparé balaie des facteurs de demande 0, 0,01, 0,1, 0,25, 0,5 et 1.
-Le réseau complet échoue à tous ces points. La composante de `pipe_1708`, dont
-l'équation a le plus grand résidu global à pleine charge, comprend 886 nœuds
-et 905 liens. Isolée avec la même frontière et les mêmes soutirages, elle
-converge aux six points. À pleine charge les deux régimes donnent
-59,32 à 60,86 bar absolus en six itérations à froid.
-La composante de `resistor_20`, comprenant 776 nœuds et 826 liens, échoue à
-toutes les charges. À pleine charge, la pire équation est `resistor_19`,
-avec un résidu relatif de `1,385e-4`. Ces deux résistances sont sur un même
-cycle et ont une perte fixe de 0,5 bar. Le défaut d'initialisation lié à la
-sélection arbitraire du signe est couvert par une sentinelle. La faisabilité
-du scénario complet reste indéterminée. La loi GasLib impose la magnitude de
-la chute et le sens descendant du débit, avec deux signes admis à débit nul.
-[Équations de chute fixe, Tasseff et al.](https://www.osti.gov/servlets/purl/1896440#page=8)
-[Schéma GasLib](https://gaslib.zib.de/download/schemaDocumentation.pdf#page=150)
+Le diagnostic hydraulique séparé balaie des facteurs de demande 0, 0,01, 0,1, 0,25,
+0,5 et 1. Le réseau complet échoue à tous ces points. La composante de
+`pipe_1708`, dont l'équation a le plus grand résidu global à pleine charge,
+comprend 886 nœuds et 905 liens. Isolée avec la même frontière et les mêmes
+soutirages, elle converge aux six points. À pleine charge les deux régimes
+donnent 59,32 à 60,86 bar absolus en six itérations à froid.
+
+Dans la composante de `resistor_20` (776 nœuds, 826 liens), les 64 branches de
+pression orientées convergent dans une préparation auxiliaire. Tous les
+points obtenus violent la direction du débit d'au moins une résistance et
+des plafonds nodaux. La recherche ne démontre pas l'infaisabilité hydraulique
+de la composante. [Certificat et résultats des 64 branches](../validation/cases/gaslib4197-fixed-loss-branches/README.md)
 
 Pour reproduire le diagnostic, ajouter `GAZFLOW_L4_STEADY_DIAGNOSTIC=4197`
 à l'environnement du banc dans Docker. Les valeurs `4197-pipe` et
