@@ -34,6 +34,8 @@ def main():
     for name, body, valid in [
         ("explicit", request, True), ("preset", preset, True),
         ("ambiguous", request | {"preset": "a"}, False),
+        ("preset plus closure", preset | {"closure": request["closure"]}, False),
+        ("preset plus two explicit options", preset | {k: request[k] for k in ("model_options", "solver_options")}, False),
         ("missing solver options", short | {"model_options": request["model_options"]}, False),
         ("missing pressure", preset | {"conditions": {"pressure_pa_abs": {}}}, False),
     ]:
@@ -71,7 +73,26 @@ def main():
         "status": "not_converged", "accepted_steps": [step], "reason": "step rejected"}, True)
     check("TransientResponse", "energy missing in stored steps", common | {
         "status": "converged", "model_stamp": quality["model_stamp"], "accepted_steps": [step]}, False)
-    print(f"OpenAPI {spec['openapi']} valid, steady, transient and stream contracts checked")
+    nomination = {"boundaries": {"source": {"mass_injection_kg_s": 1.0},
+                                  "sink": {"min_mass_injection_kg_s": -1.0}},
+                  "verification_pressure_node": "source"}
+    study = {"network_id": request["network_id"], "preset": "isothermal-ground",
+             "nomination": nomination, "search": {"seed": 1, "max_starts": 3,
+             "max_configurations": 10, "mass_tolerance_kg_s": 1e-8}}
+    check("NovaRequest", "fixed and bounded nomination", study, True)
+    check("NovaVerdict", "no evidence of infeasibility", {"verdict": "infeasible"}, False)
+    check("NovaVerdict", "unverified feasible", {"verdict": "feasible"}, False)
+    check("NovaVerdict", "search without witness", {"verdict": "not_found", "search_diagnostics": []}, True)
+    check("Outage", "machine needs its station", {"kind": "machine", "id": "unit"}, False)
+    check("ContingencyRequest", "outage with frozen commands", study | {
+        "mode": "fixed_controls", "fixed_conditions": request["conditions"], "outages": [{"kind": "entry", "id": "source"}]}, True)
+    gauge = {"object_id":"source", "time":"2026-01-01T00:00:00Z", "quantity":"pressure",
+             "value":1, "unit":"bar", "standard_deviation":0.1, "pressure_basis":"gauge"}
+    check("Measurement", "gauge with local atmosphere", gauge | {"atmospheric_pressure_pa_abs": 101325}, True)
+    check("Measurement", "gauge without atmosphere", gauge, False)
+    check("CalibrationParameter", "log-positive parameter group", {"pipe_ids":["p1","p2"],
+        "quantity":"roughness_m","lower":1e-6,"upper":1e-2,"initial":1e-4}, True)
+    print(f"OpenAPI {spec['openapi']} valid, calculation and study contracts checked")
 
 
 if __name__ == "__main__":

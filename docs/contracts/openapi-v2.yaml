@@ -2,7 +2,7 @@ openapi: 3.1.1
 info:
   title: GazFlow
   version: 2.0.0-draft
-  description: Contrat des études stationnaires et transitoires. Les requêtes désignent explicitement le réseau, les conditions et le modèle.
+  description: Contrat des calculs et des études réseau. Les requêtes désignent explicitement le réseau, les conditions et le modèle.
 servers:
   - url: /api/v2
 paths:
@@ -73,6 +73,121 @@ paths:
           description: Exécution inconnue
           content:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /nova/validate:
+    post:
+      operationId: validateNomination
+      summary: Chercher et vérifier une solution pour une nomination
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovaRequest'
+      responses:
+        '200':
+          description: Rapport de l’étude avec le statut et les références du calcul.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NovaResponse'
+        '400':
+          description: Options ou données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+  /nova/capacity:
+    post:
+      operationId: estimateCapacity
+      summary: Évaluer la capacité honorée à une sortie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapacityRequest'
+      responses:
+        '200':
+          description: Rapport de l’étude avec le statut et les références du calcul.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapacityResponse'
+        '400':
+          description: Options ou données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+  /nova/compare:
+    post:
+      operationId: compareNominations
+      summary: Comparer deux nominations sur le même réseau
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComparisonRequest'
+      responses:
+        '200':
+          description: Rapport de l’étude avec le statut et les références du calcul.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparisonResponse'
+        '400':
+          description: Options ou données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+  /studies/n-1:
+    post:
+      operationId: runContingencies
+      summary: Évaluer les indisponibilités avec commandes figées ou réajustables
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContingencyRequest'
+      responses:
+        '200':
+          description: Rapport de l’étude avec le statut et les références du calcul.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContingencyResponse'
+        '400':
+          description: Options ou données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+  /calibrate:
+    post:
+      operationId: calibrateNetwork
+      summary: Ajuster des paramètres bornés à des mesures horodatées
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalibrationRequest'
+      responses:
+        '200':
+          description: Rapport de l’étude avec le statut et les références du calcul.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalibrationResponse'
+        '400':
+          description: Options ou données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
 components:
   schemas:
     Positive:
@@ -144,7 +259,7 @@ components:
         solver_options: {$ref: '#/components/schemas/SolverOptions'}
         network_sha256: {$ref: '#/components/schemas/Fingerprint'}
         boundaries_sha256: {$ref: '#/components/schemas/Fingerprint'}
-        eos_evaluation: {enum: [direct, pressure_table, pressure_temperature_table, composition_table, local_ternary_isothermal_table]}
+        eos_evaluation: {enum: [direct, pressure_table, pressure_temperature_table, composition_table, local_binary_isothermal_table, local_ternary_isothermal_table]}
     RegulationControl:
       oneOf:
         - type: object
@@ -225,8 +340,9 @@ components:
         - required: [preset]
         - required: [model_options, solver_options, closure]
       dependentRequired:
-        model_options: [solver_options]
-        solver_options: [model_options]
+        model_options: [solver_options, closure]
+        solver_options: [model_options, closure]
+        closure: [model_options, solver_options]
       properties:
         network_id: {$ref: '#/components/schemas/Id'}
         closure: {$ref: '#/components/schemas/IsothermalInput'}
@@ -341,8 +457,9 @@ components:
         - required: [preset]
         - required: [model_options, solver_options, closure]
       dependentRequired:
-        model_options: [solver_options]
-        solver_options: [model_options]
+        model_options: [solver_options, closure]
+        solver_options: [model_options, closure]
+        closure: [model_options, solver_options]
       properties:
         network_id: {$ref: '#/components/schemas/Id'}
         duration_s: {$ref: '#/components/schemas/Positive'}
@@ -480,3 +597,608 @@ components:
             properties: {model_stamp: {properties: {model_options: {properties: {thermal: {const: true}}}}}}
           then:
             properties: {step: {required: [temperature_k]}}
+    StudySetup:
+      type: object
+      properties:
+        network_id:
+          $ref: '#/components/schemas/Id'
+        preset:
+          $ref: '#/components/schemas/Id'
+        model_options:
+          $ref: '#/components/schemas/ModelOptions'
+        solver_options:
+          $ref: '#/components/schemas/SolverOptions'
+        closure:
+          $ref: '#/components/schemas/IsothermalInput'
+      required:
+      - network_id
+      oneOf:
+      - required:
+        - preset
+      - required:
+        - model_options
+        - solver_options
+        - closure
+      dependentRequired:
+        model_options: [solver_options, closure]
+        solver_options: [model_options, closure]
+        closure: [model_options, solver_options]
+    NominatedBoundary:
+      type: object
+      properties:
+        mass_injection_kg_s:
+          type: number
+        pressure_min_pa_abs:
+          $ref: '#/components/schemas/Positive'
+        pressure_max_pa_abs:
+          $ref: '#/components/schemas/Positive'
+        min_mass_injection_kg_s: {type: number}
+        max_mass_injection_kg_s: {type: number}
+      oneOf:
+        - required: [mass_injection_kg_s]
+          not: {anyOf: [{required: [min_mass_injection_kg_s]}, {required: [max_mass_injection_kg_s]}]}
+        - anyOf: [{required: [min_mass_injection_kg_s]}, {required: [max_mass_injection_kg_s]}]
+          not: {required: [mass_injection_kg_s]}
+    Nomination:
+      type: object
+      properties:
+        boundaries:
+          type: object
+          minProperties: 1
+          additionalProperties:
+            $ref: '#/components/schemas/NominatedBoundary'
+        verification_pressure_node:
+          $ref: '#/components/schemas/Id'
+      required:
+      - boundaries
+      - verification_pressure_node
+    SearchOptions:
+      type: object
+      properties:
+        seed:
+          type: integer
+          minimum: 0
+        max_starts:
+          type: integer
+          minimum: 1
+        max_configurations:
+          type: integer
+          minimum: 1
+        mass_tolerance_kg_s:
+          $ref: '#/components/schemas/Positive'
+      required:
+      - seed
+      - max_starts
+      - max_configurations
+      - mass_tolerance_kg_s
+    NovaRequest:
+      allOf:
+      - $ref: '#/components/schemas/StudySetup'
+      - type: object
+        properties:
+          nomination:
+            $ref: '#/components/schemas/Nomination'
+          search:
+            $ref: '#/components/schemas/SearchOptions'
+        required:
+        - nomination
+        - search
+      unevaluatedProperties: false
+    CapacityRequest:
+      allOf:
+      - $ref: '#/components/schemas/StudySetup'
+      - type: object
+        properties:
+          nomination:
+            $ref: '#/components/schemas/Nomination'
+          search:
+            $ref: '#/components/schemas/SearchOptions'
+          exit_id:
+            $ref: '#/components/schemas/Id'
+          maximum_fraction:
+            type: number
+            minimum: 0
+        required:
+        - nomination
+        - search
+        - exit_id
+        - maximum_fraction
+      unevaluatedProperties: false
+    ComparisonRequest:
+      allOf:
+      - $ref: '#/components/schemas/StudySetup'
+      - type: object
+        properties:
+          first:
+            $ref: '#/components/schemas/Nomination'
+          second:
+            $ref: '#/components/schemas/Nomination'
+          search:
+            $ref: '#/components/schemas/SearchOptions'
+        required:
+        - first
+        - second
+        - search
+      unevaluatedProperties: false
+    Outage:
+      type: object
+      properties:
+        kind:
+          enum:
+          - pipe
+          - valve
+          - regulator
+          - station
+          - machine
+          - entry
+        id:
+          $ref: '#/components/schemas/Id'
+        station_id:
+          $ref: '#/components/schemas/Id'
+      required:
+      - kind
+      - id
+      if:
+        properties:
+          kind:
+            const: machine
+      then:
+        required:
+        - station_id
+    ContingencyRequest:
+      allOf:
+      - $ref: '#/components/schemas/StudySetup'
+      - type: object
+        properties:
+          nomination:
+            $ref: '#/components/schemas/Nomination'
+          search:
+            $ref: '#/components/schemas/SearchOptions'
+          mode:
+            enum:
+            - fixed_controls
+            - adjustable_controls
+          fixed_conditions:
+            $ref: '#/components/schemas/Boundaries'
+          outages:
+            type: array
+            items:
+              $ref: '#/components/schemas/Outage'
+        required:
+        - mode
+        - nomination
+        - outages
+      - if:
+          properties:
+            mode:
+              const: fixed_controls
+        then:
+          required:
+          - fixed_conditions
+        else:
+          required:
+          - search
+      unevaluatedProperties: false
+    BoundaryOutcome:
+      type: object
+      properties:
+        nominated_mass_injection_kg_s:
+          type: number
+        delivered_mass_injection_kg_s:
+          type: number
+      required:
+      - nominated_mass_injection_kg_s
+      - delivered_mass_injection_kg_s
+    BoundMargin:
+      type: object
+      properties:
+        object:
+          $ref: '#/components/schemas/Id'
+        quantity:
+          $ref: '#/components/schemas/Id'
+        margin:
+          type: number
+        unit:
+          $ref: '#/components/schemas/Id'
+        bound:
+          enum:
+          - min
+          - max
+      required:
+      - object
+      - quantity
+      - bound
+      - margin
+      - unit
+    NovaVerdict:
+      oneOf:
+      - type: object
+        properties:
+          verdict:
+            const: feasible
+          replay_run_id:
+            $ref: '#/components/schemas/Id'
+          pressure_anchor:
+            $ref: '#/components/schemas/Id'
+          boundaries:
+            type: object
+            additionalProperties:
+              $ref: '#/components/schemas/BoundaryOutcome'
+          margins:
+            type: array
+            items:
+              $ref: '#/components/schemas/BoundMargin'
+        required:
+        - verdict
+        - replay_run_id
+        - pressure_anchor
+        - boundaries
+        - margins
+      - type: object
+        properties:
+          verdict:
+            const: not_found
+          search_diagnostics:
+            type: array
+            items:
+              type: string
+          violations:
+            type: array
+            items:
+              $ref: '#/components/schemas/BoundMargin'
+        required:
+        - verdict
+        - search_diagnostics
+      - type: object
+        properties:
+          verdict:
+            const: infeasible
+          proof_kind:
+            enum:
+            - mass_balance
+            - disconnected_exit
+          objects:
+            type: array
+            items:
+              $ref: '#/components/schemas/Id'
+          reason:
+            $ref: '#/components/schemas/Id'
+        required:
+        - verdict
+        - proof_kind
+        - objects
+        - reason
+    NovaResponse:
+      allOf:
+      - $ref: '#/components/schemas/RunHeader'
+      - type: object
+        properties:
+          status:
+            const: completed
+          outcome:
+            $ref: '#/components/schemas/NovaVerdict'
+        required:
+        - outcome
+    CapacityTrial:
+      type: object
+      properties:
+        fraction:
+          type: number
+          minimum: 0
+        outcome:
+          $ref: '#/components/schemas/NovaVerdict'
+      required:
+      - fraction
+      - outcome
+    CapacityResponse:
+      allOf:
+      - $ref: '#/components/schemas/RunHeader'
+      - type: object
+        properties:
+          status:
+            const: completed
+          exit_id:
+            $ref: '#/components/schemas/Id'
+          verified_fraction:
+            type:
+            - number
+            - 'null'
+            minimum: 0
+          trials:
+            type: array
+            items:
+              $ref: '#/components/schemas/CapacityTrial'
+        required:
+        - exit_id
+        - verified_fraction
+        - trials
+    ComparisonResponse:
+      allOf:
+      - $ref: '#/components/schemas/RunHeader'
+      - type: object
+        properties:
+          status:
+            const: completed
+          first:
+            $ref: '#/components/schemas/NovaResponse'
+          second:
+            $ref: '#/components/schemas/NovaResponse'
+        required:
+        - first
+        - second
+    ContingencyResponse:
+      allOf:
+      - $ref: '#/components/schemas/RunHeader'
+      - type: object
+        properties:
+          status:
+            const: completed
+          mode:
+            enum:
+            - fixed_controls
+            - adjustable_controls
+          cases:
+            type: array
+            items:
+              type: object
+              properties:
+                outage:
+                  $ref: '#/components/schemas/Outage'
+                islands:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Id'
+                adjustable_result:
+                  $ref: '#/components/schemas/NovaVerdict'
+                fixed_result:
+                  $ref: '#/components/schemas/SteadyResponse'
+              required:
+              - outage
+              - islands
+        required:
+        - mode
+        - cases
+      - if:
+          properties:
+            mode:
+              const: fixed_controls
+        then:
+          properties:
+            cases:
+              items:
+                required:
+                - fixed_result
+                not:
+                  required:
+                  - adjustable_result
+        else:
+          properties:
+            cases:
+              items:
+                required:
+                - adjustable_result
+                not:
+                  required:
+                  - fixed_result
+    Measurement:
+      type: object
+      properties:
+        object_id:
+          $ref: '#/components/schemas/Id'
+        time:
+          type: string
+          format: date-time
+        quantity:
+          enum:
+          - pressure
+          - mass_flow
+          - normal_volume_flow
+        value:
+          type: number
+        unit:
+          enum:
+          - Pa
+          - bar
+          - kg/s
+          - m3/s
+        standard_deviation:
+          $ref: '#/components/schemas/Positive'
+        pressure_basis:
+          enum:
+          - absolute
+          - gauge
+        atmospheric_pressure_pa_abs:
+          $ref: '#/components/schemas/Positive'
+        normal_reference:
+          $ref: '#/components/schemas/ReferenceConditions'
+      required:
+      - object_id
+      - time
+      - quantity
+      - value
+      - unit
+      - standard_deviation
+      allOf:
+      - if:
+          properties:
+            quantity:
+              const: pressure
+        then:
+          required:
+          - pressure_basis
+          properties:
+            unit:
+              enum:
+              - Pa
+              - bar
+      - if:
+          properties:
+            quantity:
+              const: mass_flow
+        then:
+          properties:
+            unit:
+              const: kg/s
+      - if:
+          properties:
+            quantity:
+              const: normal_volume_flow
+        then:
+          required:
+          - normal_reference
+          properties:
+            unit:
+              const: m3/s
+      - if:
+          required:
+          - pressure_basis
+          properties:
+            pressure_basis:
+              const: gauge
+        then:
+          required:
+          - atmospheric_pressure_pa_abs
+    CalibrationParameter:
+      type: object
+      properties:
+        pipe_ids: {type: array, minItems: 1, uniqueItems: true, items: {$ref: '#/components/schemas/Id'}}
+        quantity:
+          enum:
+          - roughness_m
+          - pipe_efficiency
+        lower:
+          $ref: '#/components/schemas/Positive'
+        upper:
+          $ref: '#/components/schemas/Positive'
+        initial:
+          $ref: '#/components/schemas/Positive'
+      required:
+      - pipe_ids
+      - quantity
+      - lower
+      - upper
+      - initial
+    CalibrationRequest:
+      allOf:
+      - $ref: '#/components/schemas/StudySetup'
+      - type: object
+        properties:
+          measurements:
+            type: array
+            items:
+              $ref: '#/components/schemas/Measurement'
+          parameters:
+            type: array
+            items:
+              $ref: '#/components/schemas/CalibrationParameter'
+          operating_points:
+            type: array
+            items:
+              type: object
+              properties:
+                time:
+                  type: string
+                  format: date-time
+                conditions:
+                  $ref: '#/components/schemas/Boundaries'
+              required:
+              - time
+              - conditions
+        required:
+        - measurements
+        - parameters
+        - operating_points
+      unevaluatedProperties: false
+    CalibrationResponse:
+      allOf:
+      - $ref: '#/components/schemas/RunHeader'
+      - type: object
+        properties:
+          status:
+            enum:
+            - completed
+            - not_converged
+            - ill_posed
+          estimates:
+            type: array
+            items:
+              type: object
+              properties:
+                object_id:
+                  $ref: '#/components/schemas/Id'
+                quantity:
+                  $ref: '#/components/schemas/Id'
+                value:
+                  type: number
+                confidence_interval:
+                  type: array
+                  items:
+                    type: number
+                  minItems: 2
+                  maxItems: 2
+              required:
+              - object_id
+              - quantity
+              - value
+          covariance:
+            type: array
+            items:
+              type: array
+              items:
+                type: number
+          condition_number:
+            type:
+            - number
+            - 'null'
+            minimum: 0
+          identifiability:
+            enum:
+            - identified
+            - rank_deficient
+            - undetermined
+          statistics:
+            type: object
+            additionalProperties:
+              type: object
+              properties:
+                count:
+                  type: integer
+                  minimum: 0
+                weighted_rmse:
+                  type: number
+                  minimum: 0
+              required:
+              - count
+              - weighted_rmse
+          rejected_rows:
+            type: array
+            items:
+              type: object
+              properties:
+                index:
+                  type: integer
+                  minimum: 0
+                reason:
+                  $ref: '#/components/schemas/Id'
+              required:
+              - index
+              - reason
+          reason:
+            $ref: '#/components/schemas/Id'
+        required:
+        - rejected_rows
+      - if:
+          properties:
+            status:
+              const: completed
+        then:
+          required:
+          - estimates
+          - condition_number
+          - identifiability
+          - statistics
+        else:
+          required:
+          - reason
