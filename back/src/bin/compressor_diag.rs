@@ -1115,7 +1115,7 @@ fn main() -> Result<()> {
     let stations = match &solve_result {
         Ok(result) => {
             let mut report_network = network.clone();
-            let demand_scale = result.demand_scale_achieved.unwrap_or(1.0);
+            let demand_scale = result.demand_scale_achieved;
             let mode = compressor_map_mode();
             if matches!(
                 mode,
@@ -1238,7 +1238,7 @@ fn main() -> Result<()> {
                 network: network_display,
                 scenario: Some(scenario_path.display().to_string()),
                 residual: Some(result.residual),
-                demand_scale: result.demand_scale_achieved,
+                demand_scale: Some(result.demand_scale_achieved),
                 iterations: Some(result.iterations),
                 continuation_scales,
                 flags,

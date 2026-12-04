@@ -724,17 +724,15 @@ fn run_nova_solve_with_demands(
             if !msg.contains("did not converge") {
                 return Err(msg);
             }
-            crate::solver::SolverResult::from_core(
-                HashMap::new(),
-                HashMap::new(),
-                0,
-                f64::INFINITY,
-            )
+            crate::solver::SolverResult {
+                residual: f64::INFINITY,
+                ..Default::default()
+            }
         }
     };
 
     let newton_diag = crate::solver::compute_nova_diagnostics(network, scenario, &result);
-    let converged = result.residual <= preset.tolerance && !result.pressures.is_empty();
+    let converged = result.converged;
     let (verdict, working) = super::nova_finalize::finalize_nova_verdict(
         network,
         Some(scenario),
@@ -1069,9 +1067,10 @@ pub(super) async fn post_nova_validate(
                     outcome.flows.clone(),
                     outcome.iterations,
                     outcome.residual,
+                    outcome.solver_established,
                 );
                 stored.warnings = outcome.warnings.clone();
-                stored.demand_scale_achieved = outcome.demand_scale_achieved;
+                stored.demand_scale_achieved = outcome.demand_scale_achieved.unwrap_or(0.0);
                 stored
             },
             outcome.pressure_slips.clone(),

@@ -218,6 +218,7 @@ fn simulate_transient_quasi_steady_progress(
         compute_linepack(&network_state, &previous_pressures, &config.gas_composition);
 
     let initial_flows = initial.flows.clone();
+    let initial_converged = initial.is_full_demand_solution();
     let mut steps = vec![TransientStepResult {
         time_s: 0.0,
         demands: demands.clone(),
@@ -227,7 +228,7 @@ fn simulate_transient_quasi_steady_progress(
         flows_out: initial_flows,
         iterations: initial.iterations,
         residual: initial.residual,
-        converged: initial.residual < 1.0,
+        converged: initial_converged,
         linepack_kg: previous_linepack,
         linepack_delta_kg: 0.0,
     }];
@@ -273,6 +274,7 @@ fn simulate_transient_quasi_steady_progress(
         previous_pressures = solved.pressures.clone();
 
         let step_flows = solved.flows.clone();
+        let converged = solved.is_full_demand_solution();
         let step = TransientStepResult {
             time_s,
             demands: demands.clone(),
@@ -282,7 +284,7 @@ fn simulate_transient_quasi_steady_progress(
             flows_out: step_flows,
             iterations: solved.iterations,
             residual: solved.residual,
-            converged: solved.residual < 1.0,
+            converged,
             linepack_kg: linepack,
             linepack_delta_kg: linepack_delta,
         };
@@ -414,7 +416,7 @@ fn simulate_transient_pde_progress(
         flows_out: initial_flows_out,
         iterations: pde_seed.iterations,
         residual: pde_seed.residual,
-        converged: pde_seed.residual < 1.0,
+        converged: pde_seed.converged,
         linepack_kg: previous_linepack,
         linepack_delta_kg: 0.0,
     }];
@@ -942,6 +944,7 @@ struct PdeInitialSeed {
     flows: HashMap<String, f64>,
     iterations: usize,
     residual: f64,
+    converged: bool,
 }
 
 /// Initialise le PDE : Newton/synthétique par défaut ; CI externe si `initial_pressures` fourni.
@@ -971,6 +974,7 @@ fn seed_pde_initial(
             flows,
             iterations,
             residual: 0.0,
+            converged: true,
         });
     }
 
@@ -986,6 +990,7 @@ fn seed_pde_initial(
         flows: initial.flows.clone(),
         iterations: initial.iterations,
         residual: initial.residual,
+        converged: initial.is_full_demand_solution(),
     })
 }
 
@@ -1063,7 +1068,8 @@ fn synthetic_pde_initial(
         residual: 1.0,
         equipment_states: Vec::new(),
         warnings: vec!["PDE initialised from synthetic pressures (steady Newton failed)".into()],
-        demand_scale_achieved: None,
+        converged: false,
+        demand_scale_achieved: 0.0,
     })
 }
 
@@ -2492,7 +2498,7 @@ mod tests {
         }
     }
 
-    /// T4d (validation.md) : bilan masse strict ∫(Q_in−Q_out)dt ≈ ΔM/ρ_n (schéma FV conservatif).
+    /// T5b (validation.md). Bilan massique cumulatif approché ∫(Q_in−Q_out)dt ≈ ΔM/ρ_n.
     /// Règle rectangle sur les flux de fin de pas (cohérents avec l'Euler implicite).
     #[test]
     fn test_pde_mass_balance_integrated() {

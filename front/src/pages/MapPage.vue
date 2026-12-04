@@ -58,6 +58,9 @@
           />
         </div>
       </div>
+      <div v-else-if="showUnresolved" class="map-awaiting" role="status">
+        <div class="text-subtitle2 text-amber-3">{{ simulationStatusLabel('unresolved') }}</div>
+      </div>
       <div v-else-if="showAwaitingValidation" class="map-awaiting">
         <div class="text-subtitle2 text-white">Pas encore évaluée</div>
         <p class="text-caption text-grey-4 q-mb-none">{{ awaitingHint }}</p>
@@ -86,6 +89,7 @@ import { useSimulateStore } from 'src/stores/simulate';
 import { useTimeseriesStore } from 'src/stores/timeseries';
 import { useDemo } from 'src/composables/useDemo';
 import { findDemoPair } from 'src/utils/nominationPicker';
+import { simulationStatusLabel } from 'src/utils/simulationStatus';
 
 const networkStore = useNetworkStore();
 const editorStore = useEditorStore();
@@ -102,6 +106,10 @@ const showEmptyState = computed(
 );
 
 const hasNetwork = computed(() => networkStore.nodes.length > 0);
+const showUnresolved = computed(
+  () => hasNetwork.value && !editorStore.editMode &&
+    !simulateStore.nominationChangedSinceLastRun && simulateStore.status === 'unresolved',
+);
 const showAwaitingValidation = computed(
   () =>
     hasNetwork.value &&

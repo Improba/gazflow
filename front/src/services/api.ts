@@ -202,6 +202,7 @@ export interface NovaRunState {
   iterations: number;
   residual: number;
   warnings: string[];
+  converged?: boolean;
   demand_scale_achieved?: number | null;
   pressure_slips: ScenarioPressureSlip[];
   pressure_margins: ScenarioPressureMargin[];
@@ -221,14 +222,15 @@ export interface NovaScenarioSummary {
 export interface SinkCapacityReport {
   sink_id: string;
   nominal_q_m3s: number;
-  max_feasible_q_m3s: number;
-  feasible_fraction: number;
+  status?: 'resolved' | 'unresolved';
+  max_feasible_q_m3s: number | null;
+  feasible_fraction: number | null;
   pressure_lower_bar: number | null;
   pressure_at_max_bar: number | null;
-  pressure_shortfall_bar: number;
-  residual_at_max_m3s: number;
+  pressure_shortfall_bar: number | null;
+  residual_at_max_m3s: number | null;
   bisection_steps: number;
-  feasible_at_nominal: boolean;
+  feasible_at_nominal: boolean | null;
 }
 
 export type CompressorMapMode = 'legacy' | 'measurement' | 'biquadratic';
@@ -357,6 +359,7 @@ export interface SimulationResult {
   infeasibility_diagnostic?: string | null;
   equipment_states?: EquipmentState[];
   warnings?: string[];
+  converged?: boolean;
   demand_scale_achieved?: number;
   // NoVa (présents si un scenario_id a été fourni au démarrage de la simulation)
   pressure_slips?: ScenarioPressureSlip[];
@@ -410,6 +413,7 @@ export interface ContingencyReport {
   results: ContingencyResult[];
   red_cases: ContingencyCase[];
   green_cases: ContingencyCase[];
+  unresolved_cases?: ContingencyCase[];
 }
 
 export interface ContingencyRequest {

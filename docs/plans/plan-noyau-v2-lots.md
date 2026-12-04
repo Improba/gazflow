@@ -771,7 +771,7 @@ sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
 
 | Lot | Statut | Demande de fusion | Date | Remarques |
 |---|---|---|---|---|
-| L0 | à faire | | | |
+| L0 | en vérification | | 2026-12-04 | Sentinelles de convergence et TRR154 reproduites avant correction. |
 | L1 | à faire | | | |
 | LV | à faire | | | |
 | L2 | à faire | | | |

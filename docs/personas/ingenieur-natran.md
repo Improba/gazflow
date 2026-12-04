@@ -75,6 +75,7 @@ Le parcours NoVa Camille est livré sur `main`, recentré **étude de tenue pres
 - **Démo GasLib-11** : **Nomination du jour** (bornes 20–70 barg) et **Nomination de pointe** (68–72 barg sur `exit01`), **mêmes débits**. La démo sélectionne la pointe et lance Valider.
 - **Suites après verdict** : `StudyNextSteps` à poids égal (valider l'autre nomination, N-1, dossier d'étude). Le stepper Verdict → Causes → Capacité → Export n'est plus monté.
 - **Verdict** explicite (faisable / non faisable / verdict non établi) avec cause actionnable et signature moteur.
+- La carte et le panneau de simulation affichent **Calcul non résolu** si le solveur stationnaire ne converge pas ou s'arrête à charge partielle. La carte suspend la coloration des pressions. Un cas N-1 dans l'une de ces situations est marqué **Non résolu**.
 - **Nomination** first-class : sélection `.scn`, panneau dédié, import et comparaison.
 - **Chaîne unique** carte / Espace d'analyse : `Valider la nomination`, soutirages partagés, réduction capacité, re-validation.
 - **Marges pression** contractuelles exposées avec les slips.

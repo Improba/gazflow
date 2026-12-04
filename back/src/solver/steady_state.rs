@@ -27,14 +27,18 @@ pub struct SolverResult {
     /// Avertissements métier (ex. poste livraison sous P_min).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
-    /// Palier de continuation atteint (1.0 = demandes nominales).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub demand_scale_achieved: Option<f64>,
+    /// Le résidu satisfait le critère du solveur au palier retourné.
+    pub converged: bool,
+    /// Charge du problème résolu ou tenté (1.0 = demandes de la requête).
+    pub demand_scale_achieved: f64,
 }
 
 impl Default for SolverResult {
     fn default() -> Self {
-        Self::from_core(HashMap::new(), HashMap::new(), 0, 0.0)
+        Self {
+            demand_scale_achieved: 0.0,
+            ..Self::from_core(HashMap::new(), HashMap::new(), 0, 0.0, false)
+        }
     }
 }
 
@@ -44,16 +48,23 @@ impl SolverResult {
         flows: HashMap<String, f64>,
         iterations: usize,
         residual: f64,
+        converged: bool,
     ) -> Self {
         Self {
             pressures,
             flows,
             iterations,
             residual,
+            converged: converged && residual.is_finite(),
             equipment_states: Vec::new(),
             warnings: Vec::new(),
-            demand_scale_achieved: None,
+            demand_scale_achieved: 1.0,
         }
+    }
+
+    /// L’état est convergé à la pleine charge de la requête.
+    pub fn is_full_demand_solution(&self) -> bool {
+        self.converged && self.demand_scale_achieved >= 1.0 && !self.pressures.is_empty()
     }
 }
 
@@ -1048,7 +1059,13 @@ pub fn solve_steady_state_jacobi(
         );
     }
 
-    let result = SolverResult::from_core(result_pressures, result_flows, iterations, residual);
+    let result = SolverResult::from_core(
+        result_pressures,
+        result_flows,
+        iterations,
+        residual,
+        residual < tolerance,
+    );
     validate_solution_physics(network, demands, &result, tolerance)?;
     Ok(result)
 }
@@ -2748,7 +2765,7 @@ mod tests {
                     assert!(result.residual.is_finite(), "residual should be finite");
                     assert_eq!(result.pressures.len(), network.node_count());
                     assert_eq!(result.flows.len(), network.edge_count());
-                    let scale = result.demand_scale_achieved.unwrap_or(1.0);
+                    let scale = result.demand_scale_achieved;
                     if require_full {
                         assert!(
                             scale >= 0.999 && result.residual < tolerance,
@@ -3390,7 +3407,7 @@ mod tests {
 
         let mut pressures = HashMap::new();
         pressures.insert("N1".to_string(), 70.0);
-        let result = SolverResult::from_core(pressures, HashMap::new(), 0, 0.0);
+        let result = SolverResult::from_core(pressures, HashMap::new(), 0, 0.0, true);
         let demands = HashMap::new();
 
         let err = validate_solution_physics_with_options(&net, &demands, &result, 1e-6, true, 0.0)

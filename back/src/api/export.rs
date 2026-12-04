@@ -370,7 +370,12 @@ pub(super) fn new_export_record(
         created_at: format!("unix-ms-{created_ms}"),
         created_ms,
         kind: ExportKind::Steady,
-        status: "converged".to_string(),
+        status: if result.is_full_demand_solution() {
+            "converged"
+        } else {
+            "unresolved"
+        }
+        .to_string(),
         network_id,
         scenario_id: "default".to_string(),
         demands,
@@ -401,12 +406,22 @@ pub(super) fn new_constrained_export_record(
         pipe_meta.insert(pipe.id.clone(), (pipe.from.clone(), pipe.to.clone()));
     }
     let created_ms = now_ms();
+    let mut solver_result = SolverResult::from_core(
+        result.pressures,
+        result.flows,
+        result.iterations,
+        result.residual,
+        result.converged,
+    );
+    solver_result.demand_scale_achieved = result.demand_scale_achieved;
     ExportRecord {
         simulation_id,
         created_at: format!("unix-ms-{created_ms}"),
         created_ms,
         kind: ExportKind::Constrained,
-        status: if result.infeasibility_diagnostic.is_some() {
+        status: if !solver_result.is_full_demand_solution() {
+            "unresolved".to_string()
+        } else if result.infeasibility_diagnostic.is_some() {
             "infeasible".to_string()
         } else {
             "converged".to_string()
@@ -415,12 +430,7 @@ pub(super) fn new_constrained_export_record(
         scenario_id: "default".to_string(),
         demands: target_demands,
         solver_method: "constrained_projection".to_string(),
-        result: SolverResult::from_core(
-            result.pressures,
-            result.flows,
-            result.iterations,
-            result.residual,
-        ),
+        result: solver_result,
         elapsed_ms,
         node_count: network.node_count(),
         pipe_count: network.edge_count(),
@@ -870,6 +880,7 @@ fn build_contingency_csv(report: &solver::ContingencyReport) -> String {
         format!("# Total cases: {}", report.results.len()),
         format!("# Red cases: {}", report.red_cases.len()),
         format!("# Green cases: {}", report.green_cases.len()),
+        format!("# Unresolved cases: {}", report.unresolved_cases.len()),
         String::new(),
         "## Cases".to_string(),
         "index,element_id,element_type,action,converged,min_pressure_bar,violation_count"
@@ -877,14 +888,19 @@ fn build_contingency_csv(report: &solver::ContingencyReport) -> String {
     ];
 
     for (index, result) in report.results.iter().enumerate() {
+        let min_pressure = if result.converged {
+            format!("{:.6}", result.min_pressure_bar)
+        } else {
+            String::new()
+        };
         let row = format!(
-            "{},{},{},{},{},{:.6},{}",
+            "{},{},{},{},{},{},{}",
             index + 1,
             result.case.element_id,
             contingency_element_type_label(result.case.element_type),
             contingency_action_label(result.case.action),
             result.converged,
-            result.min_pressure_bar,
+            min_pressure,
             result.violations.len()
         );
         lines.push(row);
@@ -936,10 +952,11 @@ fn build_contingency_xlsx(report: &solver::ContingencyReport) -> Result<Vec<u8>,
             1,
             0,
             format!(
-                "Total: {} | Red: {} | Green: {}",
+                "Total: {} | Red: {} | Green: {} | Unresolved: {}",
                 report.results.len(),
                 report.red_cases.len(),
-                report.green_cases.len()
+                report.green_cases.len(),
+                report.unresolved_cases.len()
             ),
         )
         .map_err(|e| e.to_string())?;
@@ -981,9 +998,11 @@ fn build_contingency_xlsx(report: &solver::ContingencyReport) -> Result<Vec<u8>,
         cases
             .write_string(row, 4, if result.converged { "yes" } else { "no" })
             .map_err(|e| e.to_string())?;
-        cases
-            .write_number_with_format(row, 5, result.min_pressure_bar, &number_fmt)
-            .map_err(|e| e.to_string())?;
+        if result.converged {
+            cases
+                .write_number_with_format(row, 5, result.min_pressure_bar, &number_fmt)
+                .map_err(|e| e.to_string())?;
+        }
         cases
             .write_number(row, 6, result.violations.len() as f64)
             .map_err(|e| e.to_string())?;
@@ -1217,7 +1236,7 @@ mod tests {
                 "custom".to_string(),
                 &network,
                 HashMap::new(),
-                SolverResult::from_core(pressures.clone(), flows.clone(), 1, 1e-4),
+                SolverResult::from_core(pressures.clone(), flows.clone(), 1, 1e-4, true),
                 10,
             ),
         );
@@ -1233,6 +1252,8 @@ mod tests {
                     flows: flows.clone(),
                     iterations: 2,
                     residual: 1e-4,
+                    converged: true,
+                    demand_scale_achieved: 1.0,
                     adjusted_demands: HashMap::new(),
                     active_bounds: Vec::new(),
                     capacity_violations: Vec::new(),
@@ -1273,7 +1294,7 @@ mod tests {
                 .read()
                 .expect("network lock should not be poisoned"),
             HashMap::new(),
-            SolverResult::from_core(pressures, flows, 7, 1e-4),
+            SolverResult::from_core(pressures, flows, 7, 1e-4, true),
             42,
         );
 
@@ -1300,7 +1321,7 @@ mod tests {
                 .read()
                 .expect("network lock should not be poisoned"),
             HashMap::new(),
-            SolverResult::from_core(pressures, flows, 3, 1e-4),
+            SolverResult::from_core(pressures, flows, 3, 1e-4, true),
             12,
         );
         let csv = build_csv(&state, &record);
@@ -1328,7 +1349,7 @@ mod tests {
             [("A".to_string(), 0.0), ("B".to_string(), -10.0)]
                 .into_iter()
                 .collect(),
-            SolverResult::from_core(pressures, flows, 3, 1e-4),
+            SolverResult::from_core(pressures, flows, 3, 1e-4, true),
             12,
         );
         let csv = build_csv(&state, &record);
@@ -1355,7 +1376,7 @@ mod tests {
             "custom".to_string(),
             &state.network.read().expect("lock"),
             HashMap::new(),
-            SolverResult::from_core(pressures, flows, 7, 1e-4),
+            SolverResult::from_core(pressures, flows, 7, 1e-4, true),
             42,
         );
         let xlsx = build_xlsx(&state, &record).expect("xlsx generation should succeed");

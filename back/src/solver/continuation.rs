@@ -6,7 +6,7 @@ use std::time::Instant;
 use anyhow::{Result, anyhow};
 
 use crate::graph::{ConnectionKind, GasNetwork};
-use crate::solver::compressor_loop::{apply_map_ratios_after_continuation_step, solve_with_compressor_loop};
+use crate::solver::compressor_loop::solve_with_compressor_loop;
 use crate::solver::config::SteadyStateConfig;
 use crate::solver::gas_properties::GasComposition;
 use crate::solver::steady_state::{
@@ -220,10 +220,11 @@ where
 
     if let Some(mut result) = last_success {
         if let Some(scale) = last_success_scale {
-            result.demand_scale_achieved = Some(scale);
-            if scale < 0.999 {
+            result.demand_scale_achieved = scale;
+            result.converged &= result.residual <= steady_config.tolerance;
+            if scale < 1.0 {
                 result.warnings.push(format!(
-                    "Continuation partielle : convergence atteinte à {:.0} % des demandes cibles seulement.",
+                    "Continuation partielle : état retourné à {:.0} % des demandes cibles.",
                     scale * 100.0
                 ));
             }
@@ -276,7 +277,7 @@ where
             on_continuation_step,
         ) {
             Ok(result) => {
-                if result.demand_scale_achieved.unwrap_or(1.0) >= 0.95 {
+                if result.demand_scale_achieved >= 0.95 {
                     let has_active_compressor = network.pipes().any(|p| {
                         p.kind == ConnectionKind::CompressorStation && p.hydraulically_active()
                     });
@@ -285,14 +286,14 @@ where
                     }
                     if super::compressor_loop::compressor_map_mode()
                         == super::compressor_loop::CompressorMapMode::Legacy
-                        && result.residual <= steady_config.tolerance
+                        && result.converged
                     {
                         return Ok(result);
                     }
                     let continuation_iterations = result.iterations;
                     let continuation_warnings = result.warnings.clone();
                     let continuation_warm_start = result.pressures.clone();
-                    let continuation_converged = result.residual <= steady_config.tolerance;
+                    let continuation_converged = result.converged;
                     let map_mode = super::compressor_loop::compressor_map_mode();
                     let mut solve_network = network.clone();
                     if matches!(
@@ -318,7 +319,6 @@ where
                     ) {
                         Ok(mut outer) => {
                             outer.iterations += continuation_iterations;
-                            outer.demand_scale_achieved = Some(1.0);
                             outer.warnings.extend(continuation_warnings);
                             Ok(outer)
                         }
@@ -332,7 +332,6 @@ where
                             ) {
                                 Ok(mut fallback) => {
                                     fallback.iterations += continuation_iterations;
-                                    fallback.demand_scale_achieved = Some(1.0);
                                     fallback.warnings.extend(continuation_warnings);
                                     Ok(fallback)
                                 }
@@ -538,9 +537,8 @@ mod tests {
         )
         .expect("partial continuation should return best scale");
 
-        let scale = result
-            .demand_scale_achieved
-            .expect("demand_scale_achieved should be set");
+        let scale = result.demand_scale_achieved;
+        assert!(!result.is_full_demand_solution());
         assert!(scale < 0.999, "expected partial scale, got {scale}");
         assert!(
             result

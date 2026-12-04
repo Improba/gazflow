@@ -3,17 +3,19 @@ import { useContingencyStore } from 'src/stores/contingency';
 import { useNetworkStore } from 'src/stores/network';
 import { useNominationStore } from 'src/stores/nomination';
 import { useSimulateStore } from 'src/stores/simulate';
-import { isGreenCase } from 'src/utils/contingencyViolations';
+import { isGreenCase, isUnresolvedCase } from 'src/utils/contingencyViolations';
 import { novaOutcomeBadgeLabel } from 'src/utils/novaLabels';
 import { nominationPickerLabel } from 'src/utils/nominationPicker';
+import { simulationStatusLabel, type SimulationStatus } from 'src/utils/simulationStatus';
 
-export type RunStatusKey = 'idle' | 'running' | 'converged' | 'cancelled' | 'error';
+export type RunStatusKey = SimulationStatus;
 export type StatusTone = 'success' | 'warning' | 'danger' | 'neutral';
 
 export const RUN_STATUS_LABEL: Record<RunStatusKey, string> = {
   idle: 'Pas encore évaluée',
   running: 'Calcul en cours',
   converged: 'Calcul terminé',
+  unresolved: simulationStatusLabel('unresolved'),
   cancelled: 'Annulé',
   error: 'Échec',
 };
@@ -22,6 +24,7 @@ export const RUN_STATUS_TONE: Record<RunStatusKey, StatusTone> = {
   idle: 'neutral',
   running: 'warning',
   converged: 'success',
+  unresolved: 'warning',
   cancelled: 'warning',
   error: 'danger',
 };
@@ -59,7 +62,7 @@ export type GlobalStatus = {
   studyQuestion: ComputedRef<string>;
 };
 
-function n1Label(status: N1Status['status'], passed: number, total: number): string {
+function n1Label(status: N1Status['status'], passed: number, total: number, unresolved: number): string {
   if (status === 'running') {
     return total > 0 ? `Analyse N-1 en cours (${passed}/${total})` : 'Analyse N-1 en cours';
   }
@@ -68,6 +71,9 @@ function n1Label(status: N1Status['status'], passed: number, total: number): str
   }
   if (status === 'n/a' || total === 0) {
     return 'N-1 non lancé';
+  }
+  if (unresolved > 0) {
+    return `N-1 non résolu (${passed}/${total})`;
   }
   return passed === total ? `N-1 conforme (${passed}/${total})` : `N-1 non conforme (${passed}/${total})`;
 }
@@ -142,6 +148,9 @@ export function useGlobalStatus(): GlobalStatus {
     if (simulateStore.nominationChangedSinceLastRun) {
       return 'Validez pour évaluer cette nomination.';
     }
+    if (simulateStore.status === 'unresolved') {
+      return simulationStatusLabel('unresolved');
+    }
     if (simulateStore.novaActive && simulateStore.novaVerdict) {
       if (simulateStore.novaVerdict.feasible) {
         return 'Les bornes de livraison sont tenues.';
@@ -161,12 +170,13 @@ export function useGlobalStatus(): GlobalStatus {
     const results = contingencyStore.results;
     const total = contingencyStore.totalCases || results.length;
     const passed = results.filter(isGreenCase).length;
+    const unresolved = results.filter(isUnresolvedCase).length;
     const rawStatus = contingencyStore.status;
     const status: N1Status['status'] = rawStatus === 'idle' && total === 0 ? 'n/a' : rawStatus;
     const tone: StatusTone =
       status === 'error'
         ? 'danger'
-        : status === 'running'
+        : status === 'running' || unresolved > 0
           ? 'warning'
           : status === 'finished' && total > 0 && passed === total
             ? 'success'
@@ -176,7 +186,7 @@ export function useGlobalStatus(): GlobalStatus {
 
     return {
       status,
-      label: n1Label(status, passed, total),
+      label: n1Label(status, passed, total, unresolved),
       tone,
       passed,
       total,

@@ -2,10 +2,10 @@ import { computed, type ComputedRef } from 'vue';
 import { useAlertCenter } from 'src/composables/useAlertCenter';
 import { useContingencyStore } from 'src/stores/contingency';
 import { useSimulateStore } from 'src/stores/simulate';
-import { isGreenCase } from 'src/utils/contingencyViolations';
+import { isGreenCase, isUnresolvedCase } from 'src/utils/contingencyViolations';
 import type { CapacityViolation, SimulationResult } from 'src/services/api';
 
-export type N1ComplianceStatus = 'ok' | 'danger' | 'running' | 'error' | 'n/a';
+export type N1ComplianceStatus = 'ok' | 'danger' | 'unresolved' | 'running' | 'error' | 'n/a';
 
 export type N1Compliance = {
   passed: number;
@@ -172,7 +172,7 @@ export function useOperationalKpis(): OperationalKpis {
     return {
       passed,
       total,
-      status: passed === total ? 'ok' : 'danger',
+      status: results.some(isUnresolvedCase) ? 'unresolved' : passed === total ? 'ok' : 'danger',
     };
   });
 

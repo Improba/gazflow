@@ -8,9 +8,9 @@
       <q-card-section>
         <div class="text-h6">Analyse de contingence N-1</div>
         <div class="text-caption text-grey-5">
-          Analyse N-1 : retrait successif de chaque source, vanne ou compresseur. Cas verts = régime
-          convergé sans violation de P minimale aux points de livraison. Cas rouges = non-convergence
-          ou pression sous le seuil contractuel / technique.
+          L’analyse retire successivement chaque source, vanne ou compresseur. Les cas verts tiennent
+          les seuils de pression et les cas rouges présentent une violation. Un cas reste non résolu
+          si le calcul ne converge pas à la charge demandée.
         </div>
       </q-card-section>
 
@@ -119,16 +119,21 @@
         />
       </q-card-section>
 
-      <q-card-section v-if="report">
-        <div class="row q-col-gutter-md q-mb-md">
+      <q-card-section v-if="report || sortedRows.length">
+        <div v-if="report" class="row q-col-gutter-md q-mb-md">
           <div class="col-auto">
             <q-badge color="green-8" class="q-pa-sm">
-              {{ report.green_cases.length }} cas verts
+              {{ greenCount }} cas verts
             </q-badge>
           </div>
           <div class="col-auto">
             <q-badge color="red-8" class="q-pa-sm">
-              {{ report.red_cases.length }} cas rouges
+              {{ redCount }} cas rouges
+            </q-badge>
+          </div>
+          <div v-if="unresolvedCount > 0" class="col-auto">
+            <q-badge color="amber-10" class="q-pa-sm">
+              {{ unresolvedCount }} {{ unresolvedCount === 1 ? 'cas non résolu' : 'cas non résolus' }}
             </q-badge>
           </div>
           <div class="col-auto">
@@ -182,21 +187,19 @@
           </template>
           <template #body-cell-converged="props">
             <q-td :props="props">
-              <q-icon
-                :name="props.row.converged ? 'check_circle' : 'cancel'"
-                :color="props.row.converged ? 'green-5' : 'red-5'"
-                size="18px"
-              />
+              <q-badge v-if="!props.row.converged" color="amber-10">Non résolu</q-badge>
+              <q-badge v-else-if="props.row.is_red" color="red-8">Non tenu</q-badge>
+              <q-badge v-else color="green-8">Tenu</q-badge>
             </q-td>
           </template>
           <template #body-cell-min_pressure_bar="props">
             <q-td :props="props">
-              {{ props.row.min_pressure_bar.toFixed(2) }}
+              {{ props.row.min_pressure_bar?.toFixed(2) ?? 'n/d' }}
             </q-td>
           </template>
           <template #body-cell-violation_count="props">
             <q-td :props="props">
-              {{ props.row.violation_count }}
+              {{ props.row.violation_count ?? 'n/d' }}
             </q-td>
           </template>
         </q-table>
@@ -238,7 +241,7 @@ import { useNetworkStore } from 'src/stores/network';
 import { useNominationStore } from 'src/stores/nomination';
 import { useSimulateStore } from 'src/stores/simulate';
 import ScenarioContextBanner from 'src/components/ScenarioContextBanner.vue';
-import { isRedCase, violationsOf } from 'src/utils/contingencyViolations';
+import { isGreenCase, isRedCase, isUnresolvedCase, violationsOf } from 'src/utils/contingencyViolations';
 import { formatApiError } from 'src/utils/importError';
 
 const networkStore = useNetworkStore();
@@ -302,7 +305,7 @@ const scopeOptions = [
 const columns = [
   { name: 'element_id', label: 'Élément', field: 'element_id', align: 'left' as const, sortable: true },
   { name: 'action', label: 'Action', field: 'action', align: 'left' as const },
-  { name: 'converged', label: 'Convergé', field: 'converged', align: 'center' as const },
+  { name: 'converged', label: 'Verdict', field: 'converged', align: 'center' as const },
   {
     name: 'min_pressure_bar',
     label: 'P min (bar)',
@@ -319,23 +322,30 @@ const columns = [
   },
 ];
 
+const unresolvedCount = computed(() => contingencyStore.results.filter(isUnresolvedCase).length);
+const greenCount = computed(() => contingencyStore.results.filter(isGreenCase).length);
+const redCount = computed(() => contingencyStore.results.filter(isRedCase).length);
+
 const sortedRows = computed(() => {
   const source = contingencyStore.results;
   if (source.length === 0) return [];
   return [...source]
-    .map((r) => ({
-      row_key: `${r.case.element_id}::${r.case.element_type}::${r.case.action}`,
-      raw: r,
-      element_id: r.case.element_id,
-      action: r.case.action,
-      converged: r.converged,
-      min_pressure_bar: r.min_pressure_bar,
-      violation_count: violationsOf(r).length,
-      is_red: isRedCase(r),
-    }))
+    .map((result) => {
+      const resolved = !isUnresolvedCase(result);
+      return {
+        row_key: `${result.case.element_id}::${result.case.element_type}::${result.case.action}`,
+        raw: result,
+        element_id: result.case.element_id,
+        action: result.case.action,
+        converged: resolved,
+        min_pressure_bar: resolved ? result.min_pressure_bar : null,
+        violation_count: resolved ? violationsOf(result).length : null,
+        is_red: isRedCase(result),
+      };
+    })
     .sort((a, b) => {
-      if (a.is_red !== b.is_red) return a.is_red ? -1 : 1;
-      return b.violation_count - a.violation_count;
+      if (a.converged !== b.converged) return a.converged ? 1 : -1;
+      return (b.violation_count ?? 0) - (a.violation_count ?? 0);
     });
 });
 
@@ -347,8 +357,9 @@ function casesMatch(a: ContingencyCase, b: ContingencyCase): boolean {
   );
 }
 
-function rowClass(row: { is_red: boolean; raw: { case: ContingencyCase } }) {
-  const base = row.is_red ? 'contingency-row--red' : 'contingency-row--green';
+function rowClass(row: { converged: boolean; is_red: boolean; raw: { case: ContingencyCase } }) {
+  const color = !row.converged ? 'unresolved' : row.is_red ? 'red' : 'green';
+  const base = `contingency-row--${color}`;
   const selected =
     contingencyStore.selectedCase != null
     && casesMatch(contingencyStore.selectedCase.case, row.raw.case);
@@ -372,9 +383,11 @@ async function runAnalysis() {
   try {
     const payload = buildContingencyPayload();
     const nextReport = await contingencyStore.runContingency(payload);
+    const unresolved = nextReport.results.filter(isUnresolvedCase).length;
+    const red = nextReport.results.filter(isRedCase).length;
     Notify.create({
-      type: nextReport.red_cases.length === 0 ? 'positive' : 'warning',
-      message: `${nextReport.results.length} cas analysés - ${nextReport.red_cases.length} rouge(s)`,
+      type: red === 0 && unresolved === 0 ? 'positive' : 'warning',
+      message: `${nextReport.results.length} cas analysés, ${red} rouge(s), ${unresolved} non résolu(s)`,
     });
   } catch (err) {
     Notify.create({
@@ -487,6 +500,10 @@ async function exportReport(format: 'xlsx' | 'csv') {
 .contingency-page {
   max-width: 1100px;
   margin: 0 auto;
+}
+
+:deep(.contingency-row--unresolved) {
+  background: rgba(255, 160, 0, 0.15);
 }
 
 :deep(.contingency-row--red) {

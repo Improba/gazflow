@@ -293,8 +293,7 @@ fn pick_routing_with_full_solve(
             None::<fn(ContinuationStepEvent)>,
         ) {
             Ok(result) => {
-                let scale = result.demand_scale_achieved.unwrap_or(1.0);
-                if result.residual <= validation_preset.tolerance && scale >= 0.999 {
+                if result.is_full_demand_solution() && result.residual <= validation_preset.tolerance {
                     info!(
                         decisions = ?candidate.decision_ids,
                         residual = result.residual,
@@ -692,11 +691,11 @@ fn routing_score_from_result(
     if !result.residual.is_finite() || result.residual > 1.0e6 {
         return f64::INFINITY;
     }
-    let scale = result.demand_scale_achieved.unwrap_or(1.0);
+    let scale = result.demand_scale_achieved;
     let scale_gap = (1.0 - scale).max(0.0);
     // Pénalité forte si le palier cible n'est pas atteint ; priorité à la convergence.
     let scale_penalty = scale_gap * 1.0e4;
-    let converged_bonus = if result.residual <= tolerance && scale >= 0.999 {
+    let converged_bonus = if result.is_full_demand_solution() && result.residual <= tolerance {
         -1.0
     } else {
         0.0
@@ -826,7 +825,8 @@ mod tests {
         let ok = routing_score_from_result(
             &SolverResult {
                 residual: 1e-4,
-                demand_scale_achieved: Some(1.0),
+                converged: true,
+                demand_scale_achieved: 1.0,
                 ..Default::default()
             },
             1e-3,
@@ -835,7 +835,8 @@ mod tests {
         let bad = routing_score_from_result(
             &SolverResult {
                 residual: 5.0,
-                demand_scale_achieved: Some(0.5),
+                converged: true,
+                demand_scale_achieved: 0.5,
                 ..Default::default()
             },
             1e-3,

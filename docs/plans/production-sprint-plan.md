@@ -1,5 +1,7 @@
 # Plan sprint production — GazFlow (juin 2026)
 
+> Pour le moteur de calcul, ce plan est remplacé par le [plan noyau v2](plan-noyau-v2.md) et ses [lots de travail](plan-noyau-v2-lots.md).
+
 > Objectif : fermer les écarts MVP → production par vagues parallèles, sans bloquer sur P11 PDE (XL, 6–10 semaines).
 
 ## Priorisation

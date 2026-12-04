@@ -67,7 +67,7 @@
     </div>
 
     <p
-      v-if="novaScenarioId && !hasCurrentVerdict && !simulateStore.loading && !showDemoLaunch"
+      v-if="novaScenarioId && !hasCurrentVerdict && !simulateStore.loading && !showDemoLaunch && simulateStore.status !== 'unresolved'"
       class="text-caption text-grey-5 q-mb-sm"
     >
       Validez pour savoir si le contrat tient. Le réseau se colorera selon l'écart à la borne.
@@ -79,12 +79,13 @@
       v-if="simulateStore.errorMessage"
       dense
       rounded
-      class="bg-red-10 text-red-2 q-mb-md"
+      class="q-mb-md"
+      :class="simulateStore.status === 'unresolved' ? 'bg-amber-10 text-amber-2' : 'bg-red-10 text-red-2'"
     >
       {{ simulateStore.errorMessage }}
       <template #action>
         <q-btn
-          v-if="simulateStore.status === 'cancelled'"
+          v-if="simulateStore.status === 'cancelled' || simulateStore.status === 'unresolved'"
           flat
           dense
           color="white"

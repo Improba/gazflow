@@ -1,12 +1,12 @@
-//! Lecteur minimal des fixtures TRR154 (GasLib-11 sinus) pour validation PDE.
+//! Lecteur minimal des fixtures TRR154 (GasLib-11 sinus) pour les tests smoke PDE.
 //!
 //! Formats XML TRR154 (`https://www.trr154.fau.de/transient-data`) :
 //! - `.state` : pressions et massflows initiaux [bar], [kg/s]
 //! - `.bcd` : séries temporelles de massflow aux boundary nodes
 //!
 //! Conversion vers GazFlow : $\dot V_n = \dot m / \rho$ [Nm³/s].
-//! Préférer $\rho_*$ calée sur le `.scn` ([`rho_ref_calibrated_to_scn`]) plutôt que
-//! $\rho_n^{\mathrm{G20}}$ brut (écart volumique ~1,25× sur GasLib-11).
+//! Les tests smoke utilisent $\rho_*$, ajustée sur le `.scn` avec
+//! [`rho_ref_calibrated_to_scn`]. Cet ajustement dépend du débit de la sortie pivot.
 
 use std::collections::HashMap;
 use std::fs;
@@ -461,6 +461,19 @@ mod tests {
     };
     use std::path::Path;
 
+    fn assert_steady_smoke_pressure_gap(max_rel: f64, worst: &str) {
+        assert!(
+            max_rel < 0.55,
+            "model gap vs TRR154 .state too large: {:.1}% at {worst} (limit 55 %)",
+            100.0 * max_rel
+        );
+    }
+
+    #[test]
+    fn test_trr154_steady_smoke_accepts_exact_pressure_match() {
+        assert_steady_smoke_pressure_gap(0.0, "exit01");
+    }
+
     fn assert_pde_smoke_band(pde: &TransientResult, label: &str) -> (f64, f64) {
         assert!(
             !pde.limitation.to_lowercase().contains("fallback"),
@@ -599,7 +612,7 @@ mod tests {
         assert!(exit[0].1 < 0.0);
     }
 
-    /// Smoke corpus TRR154 (GasLib-11) — **pas** une validation de trajectoire.
+    /// Smoke en un pas avec le corpus TRR154 GasLib-11.
     ///
     /// Vérifie uniquement :
     /// 1. parse `.state` / `.bcd` + métadonnée `speedOfSound≈340`
@@ -608,9 +621,9 @@ mod tests {
     /// 4. steady solvable (demandes **scn**, P entries TRR154) — pas de match P vs `.state`
     /// 5. un pas PDE sans explosion numérique
     ///
-    /// Voir aussi `test_trr154_gaslib11_consistent_bc_and_bcd` (ρ_* + BCD).
+    /// Voir aussi `test_trr154_gaslib11_steady_smoke_bcd` (ρ_* et BCD).
     #[test]
-    fn test_trr154_gaslib11_pde_smoke_validation() {
+    fn test_trr154_gaslib11_pde_smoke_one_step() {
         use crate::solver::steady_state::solve_steady_state;
 
         let Some((state_path, bcd_path)) = trr154_gaslib11_paths() else {
@@ -733,18 +746,18 @@ mod tests {
         );
     }
 
-    /// Cran scientifique : BC TRR154 volumiques cohérentes via $\rho_*$ + BCD.
+    /// Smoke stationnaire avec les conditions aux limites TRR154 et les instantanés BCD.
     ///
     /// 1. $\rho_* = |m_{\mathrm{exit01}}| / |Q_{\mathrm{scn,exit01}}|$ (≠ `normDensity` GasLib 0,785
     ///    et ≠ $\rho_n^{\mathrm{G20}}$ ≈ 0,82 ; le corpus TRR154 implique ≈ 1,02)
     /// 2. $Q_n = m / \rho_*$ reproduit les débits `.scn` sur les exits
-    /// 3. steady avec P entries TRR154 : **ancrages OK**, mais écart P vs `.state`
-    ///    reste large (~30–40 %) car modèle P²/compresseurs ≠ Euler isotherme TRR154
+    /// 3. Pressions d'entrée imposées par TRR154 et contrôle de l'intervalle de pression
+    ///    avec une borne supérieure historique sur l'écart à `.state`.
     /// 4. snapshots BCD (0 / 1 / 2 h, même $\rho_*$) : pressions dans bande opérationnelle
     ///
     /// Ce n'est **pas** une validation de trajectoire / oracle `.sol`.
     #[test]
-    fn test_trr154_gaslib11_consistent_bc_and_bcd() {
+    fn test_trr154_gaslib11_steady_smoke_bcd() {
         use crate::solver::steady_state::solve_steady_state_with_initial_pressures;
 
         let Some((state_path, bcd_path)) = trr154_gaslib11_paths() else {
@@ -840,7 +853,7 @@ mod tests {
                 n.pressure_bar,
                 100.0 * rel
             );
-            if rel > max_rel {
+            if rel >= max_rel {
                 max_rel = rel;
                 worst = id.clone();
             }
@@ -849,21 +862,10 @@ mod tests {
                 "{id} pressure out of band: {p}"
             );
         }
-        // Garde-fou : écart modèle connu (aujourd'hui ~50 % max). Pas de borne basse
-        // (une amélioration future ne doit pas faire échouer le test).
-        assert!(
-            max_rel < 0.55,
-            "model gap vs TRR154 .state too large: {:.1}% at {worst} (limit 55 %)",
-            100.0 * max_rel
-        );
-        assert!(
-            max_rel > 0.05,
-            "unexpected near-match vs TRR154 .state ({:.1}% at {worst}): check BC / units",
-            100.0 * max_rel
-        );
+        assert_steady_smoke_pressure_gap(max_rel, &worst);
         eprintln!(
-            "TRR154 consistent BC: ρ_*={rho_star:.4} (ρ_n G20={rho_g20:.4}), \
-             max P gap={:.1}% at {worst} (model mismatch, not unit error)",
+            "TRR154 steady smoke: ρ_*={rho_star:.4} (ρ_n G20={rho_g20:.4}), \
+             max P gap={:.1}% at {worst}",
             100.0 * max_rel
         );
 
@@ -911,9 +913,9 @@ mod tests {
         }
     }
 
-    /// PDE avec CI externe TRR154 `.state` : vérifie uniquement t=0 (pas de trajectoire).
+    /// Smoke de la prise en compte des conditions initiales TRR154 à t=0.
     #[test]
-    fn test_trr154_gaslib11_pde_ic_from_state() {
+    fn test_trr154_gaslib11_pde_smoke_initial_state() {
         let Some((net, demands, warm, pipe_states, state, _, _)) = trr154_gaslib11_pde_fixture()
         else {
             eprintln!("skip: TRR154 GasLib-11 corpus absent");

@@ -110,13 +110,13 @@ $$
 
 where $\rho_n$ is density at standard conditions (not line density).
 
-**Implementation status:** ✅ `reynolds_from_standard_flow()` in `gas_properties.rs`; used in `pipe_resistance_hydraulic()` when $|Q| > 0$. The Newton Jacobian uses $Re = 10^7$ when $Q = 0$ (turbulent plateau, numerical stability).
+`pipe_resistance_hydraulic()` supports flow-dependent Reynolds via `reynolds_from_standard_flow()`. The steady-state, IPOPT and PDE solver paths evaluate friction at the fixed turbulent plateau $Re = 10^7$ by passing zero as the flow argument when evaluating pipe resistance.
 
 ---
 
 ## 2. Gas properties
 
-### 2.1 Equation of state (simplified BWRS)
+### 2.1 Equation of state (Kay and Papay by default)
 
 **Status:** ✅ Implemented (MVP+): $\rho(P,T)$ computed in `solver/gas_properties.rs` and injected into pipe resistances (Newton/Jacobi) via segment mean pressure.
 
@@ -152,9 +152,7 @@ $$
 \mu = 10^{-4} \cdot K_\mu \cdot \exp\left(X_\mu \cdot \rho^{Y_\mu}\right)
 $$
 
-For the MVP, constant value: $\mu = 1.1 \times 10^{-5}$ Pa·s (legacy).
-
-**Implementation status:** ✅ Lee-Gonzalez-Eakin (SPE-1340-PA) in `gas_properties.rs::lee_gonzalez_eakin_viscosity_pa_s()` — temperature in °R, $Y = 2.4 - 0.2X$, factor $10^{-4}$ ; repli limite diluée si $\rho < 0.1\ \text{kg/m}^3$.
+`gas_properties.rs::lee_gonzalez_eakin_viscosity_pa_s()` evaluates the Lee-Gonzalez-Eakin correlation (SPE-1340-PA) using gas temperature, density and molar mass. The implementation uses temperature in °R, $Y = 2.4 - 0.2X$ and a conversion factor of $10^{-4}$. It uses the dilute-gas limit for $\rho < 0.1\ \text{kg/m}^3$.
 
 ### 2.4 Reference states (hydraulics vs calorific values)
 
@@ -171,7 +169,7 @@ Hydraulic and calorific quantities are therefore reported at different standard 
 
 **H₂ blends:** Papay + Kay for classical natural gas (H₂ ≲ 15 %). On $H_2\in[15\,\%,\,25\,\%]$ the solver applies an **engineering C¹ blend** of $Z_{\mathrm{Papay}}$ and $Z_{\mathrm{PR78}}$ (smoothstep weight) so $\rho(H_2)$ stays continuous — **not** a thermodynamic mixing rule. Above 25 % H₂: **PR-78**; above ~50 % H₂: **GERG-2008** (`aga8` / NIST port, 5 GazFlow components mapped into the 21-component mixture, unused species at 0) with PR-78 fallback if the density iteration fails. The API returns an informational warning on the active EOS / blend band.
 
-At fixed normal flow $Q_n$, Reynolds based on $\rho_{\mathrm{std}}$ and $\mu(P_{\mathrm{ligne}})$ **decreases** when H₂ is added (lower standard density dominates over lower viscosity); turbulent regime is nevertheless maintained and total $\Delta P_{\mathrm{friction}}$ still drops because $\rho(P_{\mathrm{moy}})$ in the resistance term decreases faster than $f(Re)$ adjusts.
+At fixed normal flow $Q_n$, gas composition changes the resistance in §1.2b through $\rho_n$, $Z$ and $Z_n$. The active solve paths hold Reynolds fixed as described in §1.4.
 
 ---
 
@@ -399,7 +397,7 @@ $$
 
 **Implementation:** `solver/transient/system.rs`, `solver/transient/linepack.rs`.
 
-#### Schéma volumes finis conservatif (implicit Euler)
+#### Parabolic finite-volume scheme (implicit Euler)
 
 Toutes les cellules $i = 0 \ldots n-1$ sont des cellules de stockage. La continuité discrète par cellule :
 
@@ -420,7 +418,7 @@ Dernière cellule ($n > 1$) : $-\alpha_{\mathrm{left}} P_{n-2} + (1 + \alpha_{\m
 
 Après résolution : $Q_0 = G_0 (P_{\mathrm{source}} - P_0)$, $Q_i = G_i (P_{i-1} - P_i)$ pour $i = 1 \ldots n-1$, $Q_n = -\dot V_{\mathrm{sink}}$.
 
-Le bilan masse $\Delta M \approx \rho_n \int (Q_{\mathrm{in}} - Q_{\mathrm{out}})\, dt$ est vérifié par `test_pde_mass_balance_integrated` (seuil relatif 5 %).
+The model is parabolic because it uses an algebraic momentum closure. The scheme advances storage using $C(P_{\mathrm{old}})\Delta P$ and reports linepack from cell densities. The cumulative mass balance $\Delta M \approx \rho_n \int (Q_{\mathrm{in}} - Q_{\mathrm{out}})\, dt$ is approximate, with a 5 % relative tolerance in `test_pde_mass_balance_integrated` (audit A-M20).
 
 ---
 
@@ -472,19 +470,12 @@ The active-element decisions are adjusted by the existing outer loops between Ne
 "not solved to feasibility locally", **not** "infeasible". A definitive infeasibility verdict
 requires a global solver (SCIP/Couenne/BARON).
 
-**External verification (Phase VIII-bis, July 2026):** the same bounded NoVa NLP was rebuilt
-**independently** in Pyomo directly from the GasLib `.net`/`.scn`
-(`scripts/nova/nova_pyomo.py`) using the P² model of §1.2b (smooth reformulation
-$P_u^2 - P_v^2 = K\,Q\sqrt{Q^2+\varepsilon^2}$, compressor $P_{\text{out}} = r\,P_{\text{in}}$
-with $P_{\text{out}} \le \text{pressureOutMax}$, CV as bounded reducer, gauge fixed at the
-scenario slack), and solved with **IPOPT** (COIN-OR interior-point NLP) in a Docker image
-(`scripts/nova/Dockerfile`). On `nomination_mild_618`, IPOPT **exhibits a feasible point**
-under the full nomination (mass violation $\le 2.6\!\times\!10^{-12}$, 0 bound violations,
-all marginal sinks in contract bounds). This is a constructive proof of feasibility, so no
-global solver is needed for `mild_618`. The NLP is non-convex: multithreaded IPOPT reaches
-the feasible point only ~20% of runs from a naive start (others stop at non-feasible local
-minima of the Phase-1 slack objective); pinning `OMP_NUM_THREADS=1` makes it reliable (5/5).
-The in-repo bounded local Newton still reports `NotSolvedLocal` on `mild_618` from a cold start. The product path then asks **IPOPT on the same in-repo NLP** (`feature nlp-ipopt`, default `GAZFLOW_NOVA_IPOPT_ESCALATION=on-notsolved`) and publishes that point when found. An independent Pyomo/IPOPT model (ρ_eff=50) also exhibits a feasible point — see below. A Newton `NotSolvedLocal` without an IPOPT point is a local-solver weakness, not evidence against feasibility.
+**Historical Pyomo benchmark (Phase VIII-bis, July 2026).** The external Pyomo model in
+`scripts/nova/nova_pyomo.py` uses the pipe resistance from before 0.2.0 with fixed
+$\rho_{\mathrm{eff}} = 50\ \mathrm{kg/m^3}$ for the logged run (audit A-C9). IPOPT found a point for
+the full `nomination_mild_618` under that model. Feasibility under the corrected law in §1.2b
+remains unestablished. The product can escalate a local Newton miss to IPOPT on the in-repo
+model (`nlp-ipopt`, `GAZFLOW_NOVA_IPOPT_ESCALATION=on-notsolved`).
 
 **Implementation:** `solver/newton.rs` (`PressureBoundContext::from_network_nova`),
 `gaslib/scenario.rs` (`nova_feasibility_enabled`, entry-anchor bypass),
@@ -502,16 +493,16 @@ investigation (see `docs/science/validation.md`).
 | Feature                           | Status        | Notes |
 | --------------------------------- | ------------- | ----- |
 | Compressibility Z (Papay)         | ✅ implemented | Kay pseudo-criticals + Papay |
-| Density $\rho(P,T)$               | ✅ implemented | Composition + Papay |
+| Density $\rho(P,T)$               | ✅ implemented | Gas composition and selected EOS |
 | Dynamic viscosity (Lee-Gonzalez)  | ✅ implemented | SPE-1340-PA |
-| Dynamic Re in `pipe_resistance_hydraulic` | ✅ implemented | When $|Q|>0$ |
-| Newton Jacobian Re                | ✅ $10^7$ plateau | Stabilité numérique ($Q=0$) |
+| Flow-dependent Re                 | Helper only | Available in `pipe_resistance_hydraulic` with a nonzero flow |
+| Re on solver paths               | Fixed at $10^7$ | Steady, IPOPT and PDE resistance calculations |
 | Uniform temperature 288 K         | ✅ implemented | Thermal profile ⬜ |
 | Gravity $\rho g \Delta h$         | ✅ implemented | §1.2 |
 | Multi-component gas (G20 default) | ✅ implemented | `GasComposition` |
 | Compressors (MVP uplift)          | ✅ implemented | Enthalpic model ⬜ |
 | Steady state                      | ✅ implemented | — |
-| Transient PDE (1D isothermal)     | 🟨 MVP         | Trees+cycles FV ; algebraic equipment ; API CI nodale + `picard_relax` ; TRR154 smoke stabilité (ρ_*, CI spatiale Rust) — pas oracle trajectoire |
+| Transient PDE (1D isothermal, parabolic) | 🟨 MVP | Finite volumes on trees and cycles, algebraic equipment and TRR154 smoke tests |
 | Hybrid Newton + Jacobi fallback   | ✅ implemented | `newton.rs` |
 | Régulateurs / détendeurs (P8)     | ✅ MVP         | Boucle externe + slack aval |
 | Vannes Cv (P8)                    | 🟨 MVP         | $D_{\text{eff}} \propto \sqrt{C_v \cdot \text{ouverture}}$ |
@@ -520,22 +511,12 @@ investigation (see `docs/science/validation.md`).
 
 ---
 
-## 5b. Validation against reference solutions ✅ (pressions)
+## 5b. GasLib-11 pressure reference
 
-GasLib provides `.sol` files with reference pressures and flows for each instance. Validation is done in two tiers:
-
-| Tier                         | Max relative error (pressure) | Conditions                                   |
-| ---------------------------- | ----------------------------- | ------------------------------------------- |
-| MVP (fixed ρ, Z=1)           | < 5%                          | Acceptable for nodes at ~50–80 bar pressure  |
-| Post-upgrade (ρ(P,T), Papay)  | < 5% (GasLib-11 OK)           | Cible < 1 % sur jeux élargis ⬜               |
-
-**Method:**
-
-$$
-e_i = \frac{|P_i^{\text{calc}} - P_i^{\text{ref}}|}{P_i^{\text{ref}}} \times 100
-$$
-
-The test `test_gaslib_11_vs_reference_solution` (T2-8) will load the `.sol`, run the solver with the same demands, and check $\max_i(e_i) < \text{threshold}$.
+The GasLib-11 archive contains network and scenario inputs. The versioned pressure reference for
+T9 came from GazFlow, and the historical 0.000 % result measured agreement with the solver's own
+output. The 5 % check is quarantined pending an independent reference. See the [quarantine
+record](../testing/gaslib-11-quarantine.md) and [validation protocol](validation.md).
 
 ---
 

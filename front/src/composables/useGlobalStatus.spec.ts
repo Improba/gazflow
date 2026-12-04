@@ -16,6 +16,7 @@ describe('useGlobalStatus', () => {
       idle: 'Pas encore évaluée',
       running: 'Calcul en cours',
       converged: 'Calcul terminé',
+      unresolved: 'Calcul non résolu',
       cancelled: 'Annulé',
       error: 'Échec',
     });
@@ -23,6 +24,7 @@ describe('useGlobalStatus', () => {
       idle: 'neutral',
       running: 'warning',
       converged: 'success',
+      unresolved: 'warning',
       cancelled: 'warning',
       error: 'danger',
     });
@@ -100,8 +102,8 @@ describe('useGlobalStatus', () => {
 
     expect(status.n1Status.value).toEqual({
       status: 'finished',
-      label: 'N-1 non conforme (1/2)',
-      tone: 'danger',
+      label: 'N-1 non résolu (1/2)',
+      tone: 'warning',
       passed: 1,
       total: 2,
     });

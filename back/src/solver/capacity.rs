@@ -104,6 +104,10 @@ pub fn check_capacity_violations(
     demands: &HashMap<String, f64>,
     bounds: &CapacityBounds,
 ) -> Vec<CapacityViolation> {
+    if !result.is_full_demand_solution() {
+        return Vec::new();
+    }
+
     let effective_flows = compute_node_effective_flows(network, result, demands);
     let mut violations = Vec::new();
 
@@ -191,6 +195,8 @@ pub struct ConstrainedSolverResult {
     pub flows: HashMap<String, f64>,
     pub iterations: usize,
     pub residual: f64,
+    pub converged: bool,
+    pub demand_scale_achieved: f64,
     pub outer_iterations: usize,
     pub adjusted_demands: HashMap<String, f64>,
     pub capacity_violations: Vec<CapacityViolation>,
@@ -409,6 +415,9 @@ where
             },
         )?;
 
+        if !result.is_full_demand_solution() {
+            bail!("capacity inner solve did not converge at the requested load");
+        }
         let effective_flows = compute_node_effective_flows(network, &result, &demands);
         let slack_excess = compute_slack_excess(&slack_ids, &effective_flows, bounds);
 
@@ -425,6 +434,8 @@ where
                 flows: result.flows,
                 iterations: result.iterations,
                 residual: result.residual,
+                converged: result.converged,
+                demand_scale_achieved: result.demand_scale_achieved,
                 outer_iterations: outer_iter + 1,
                 adjusted_demands: demands,
                 capacity_violations: violations,
@@ -449,6 +460,8 @@ where
                 flows: result.flows,
                 iterations: result.iterations,
                 residual: result.residual,
+                converged: result.converged,
+                demand_scale_achieved: result.demand_scale_achieved,
                 outer_iterations: outer_iter + 1,
                 adjusted_demands: demands,
                 capacity_violations: violations,
@@ -482,6 +495,8 @@ where
         flows: result.flows,
         iterations: result.iterations,
         residual: result.residual,
+        converged: result.converged,
+        demand_scale_achieved: result.demand_scale_achieved,
         outer_iterations: config.max_outer_iter,
         adjusted_demands: demands,
         capacity_violations: violations,

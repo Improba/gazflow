@@ -98,6 +98,8 @@ const simulationLine = computed(() => {
       return simulateStore.result
         ? `Simulation : convergée (${simulateStore.result.iterations} it.)`
         : 'Simulation : convergée';
+    case 'unresolved':
+      return 'Calcul non résolu';
     case 'running':
       return 'Simulation : en cours…';
     case 'error':

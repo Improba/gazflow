@@ -168,7 +168,7 @@ fn run_one_case(
     match solve {
         Ok(result) => {
             let newton_diag = crate::solver::compute_nova_diagnostics(&net, scenario, &result);
-            let converged = result.residual <= preset.tolerance && !result.pressures.is_empty();
+            let converged = result.converged;
             let (verdict, working) = super::nova_finalize::finalize_nova_verdict(
                 &net,
                 Some(scenario),

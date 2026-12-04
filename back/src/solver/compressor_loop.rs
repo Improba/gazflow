@@ -524,7 +524,8 @@ where
         initial_pressures,
         config,
         &mut *on_progress,
-    ) && result.residual <= config.tolerance
+    ) && result.converged
+        && result.residual <= config.tolerance
     {
         return Ok(result);
     }
@@ -545,7 +546,7 @@ where
                 total_iterations += result.iterations;
                 warm_start = Some(result.pressures.clone());
                 result.iterations = total_iterations;
-                if result.residual <= config.tolerance {
+                if result.converged && result.residual <= config.tolerance {
                     return Ok(result);
                 }
                 last_error = Some(anyhow!(
@@ -1003,12 +1004,15 @@ where
             (updates.updated, updates.max_delta)
         };
 
-        if result.residual <= config.tolerance && (updated == 0 || max_delta <= RATIO_SETTLE_EPS) {
+        if result.converged
+            && result.residual <= config.tolerance
+            && (updated == 0 || max_delta <= RATIO_SETTLE_EPS)
+        {
             return Ok(result);
         }
 
         if updated == 0 {
-            if result.residual <= config.tolerance {
+            if result.converged && result.residual <= config.tolerance {
                 return Ok(result);
             }
             tracing::debug!(
@@ -1031,7 +1035,7 @@ where
     }
 
     if let Some(result) = best_result {
-        if result.residual <= config.tolerance {
+        if result.converged && result.residual <= config.tolerance {
             return Ok(result);
         }
         if let Ok(blended) = solve_legacy_blend_sequence(
@@ -1063,6 +1067,8 @@ where
                 after = refined.residual,
                 "compressor map outer loop improved via demand continuation refine"
             );
+            let mut refined = refined;
+            refined.converged &= refined.residual <= config.tolerance;
             return Ok(refined);
         }
         tracing::info!(
@@ -1070,10 +1076,13 @@ where
             tolerance = config.tolerance,
             "compressor map outer loop returning best partial hydraulic state"
         );
+        let mut result = result;
+        result.converged = false;
         return Ok(result);
     }
 
     if let Some(result) = last_result
+        && result.converged
         && result.residual <= config.tolerance
     {
         return Ok(result);

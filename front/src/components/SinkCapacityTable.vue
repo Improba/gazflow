@@ -112,7 +112,7 @@
             <td class="text-right">{{ formatQ(r.max_feasible_q_m3s) }}</td>
             <td class="text-right">
               <q-badge :color="fractionColor(r.feasible_fraction)">
-                {{ Math.round(r.feasible_fraction * 100) }} %
+                {{ formatCapacityFraction(r) }}
               </q-badge>
             </td>
             <td class="text-right">{{ formatBar(r.pressure_at_max_bar) }}</td>
@@ -129,7 +129,7 @@
               >
                 <q-tooltip v-if="scenarioDirty">Nomination modifiée — re-validez avant de réduire.</q-tooltip>
               </q-btn>
-              <q-icon v-else name="check" color="green-4" size="18px">
+              <q-icon v-else-if="r.feasible_at_nominal === true" name="check" color="green-4" size="18px">
                 <q-tooltip>Tenue pression OK à la nomination.</q-tooltip>
               </q-icon>
             </td>
@@ -144,7 +144,7 @@
 import { computed } from 'vue';
 import { useSimulateStore } from 'src/stores/simulate';
 import { toSinkOverrideFlow } from 'src/utils/demandOverrides';
-import { needsCapacityReduction } from 'src/utils/sinkCapacity';
+import { formatCapacityFraction, needsCapacityReduction } from 'src/utils/sinkCapacity';
 
 const simulateStore = useSimulateStore();
 
@@ -182,14 +182,15 @@ function saveReduced() {
   emit('save-reduced', demands);
 }
 
-function formatQ(value: number): string {
-  return value.toFixed(3);
+function formatQ(value: number | null): string {
+  return value == null ? 'n/d' : value.toFixed(3);
 }
 function formatBar(value: number | null): string {
   return value == null ? '—' : value.toFixed(2);
 }
-function fractionColor(f: number): string {
-  if (f >= 0.99) return 'green-8';
+function fractionColor(f: number | null): string {
+  if (f == null) return 'amber-10';
+  if (f >= 1) return 'green-8';
   if (f >= 0.5) return 'orange-9';
   return 'red-9';
 }

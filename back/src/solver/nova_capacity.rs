@@ -22,18 +22,27 @@ pub fn default_marginal_sink_ids() -> Vec<&'static str> {
     vec!["sink_88", "sink_83", "sink_108", "sink_125", "sink_122"]
 }
 
+/// État du calcul de capacité pour un sink.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SinkCapacityStatus {
+    Resolved,
+    Unresolved,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct SinkCapacityReport {
+    pub status: SinkCapacityStatus,
     pub sink_id: String,
     pub nominal_q_m3s: f64,
-    pub max_feasible_q_m3s: f64,
-    pub feasible_fraction: f64,
+    pub max_feasible_q_m3s: Option<f64>,
+    pub feasible_fraction: Option<f64>,
     pub pressure_lower_bar: Option<f64>,
     pub pressure_at_max_bar: Option<f64>,
-    pub pressure_shortfall_bar: f64,
-    pub residual_at_max_m3s: f64,
+    pub pressure_shortfall_bar: Option<f64>,
+    pub residual_at_max_m3s: Option<f64>,
     pub bisection_steps: usize,
-    pub feasible_at_nominal: bool,
+    pub feasible_at_nominal: Option<bool>,
 }
 
 fn bisection_steps() -> usize {
@@ -71,33 +80,32 @@ fn sink_contractual_lower_bar(
     sink_pressure_lower_bar(&boundary_net, sink_id)
 }
 
-/// Garde-fou divergence : résidu explosé (solve non convergé / divergé). Au-dessus, on
-/// considère le solve inexploitable. La pénalité soft-setpoint peut gonfler le résidu
-/// (~60 m³/s) sans divergence : on reste large.
-fn divergence_guard_m3s(preset: &SolverPreset) -> f64 {
-    std::env::var("GAZFLOW_NOVA_CAPACITY_DIVERGENCE_GUARD")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .filter(|g: &f64| g.is_finite() && *g > 0.0)
-        .unwrap_or(1.0e6)
+struct DeliveryCheck {
+    pressure_bar: f64,
+    shortfall_bar: f64,
+    residual_m3s: f64,
 }
 
-fn sink_delivery_feasible(
+fn check_sink_delivery(
     network: &GasNetwork,
     result: &SolverResult,
     sink_id: &str,
-    divergence_guard: f64,
-    pressure_tol_bar: f64,
-) -> (bool, f64, Option<f64>) {
-    let p = result.pressures.get(sink_id).copied().unwrap_or(0.0);
-    let lower = sink_pressure_lower_bar(network, sink_id);
-    let shortfall = lower.map(|lo| (lo - p).max(0.0)).unwrap_or(0.0);
-    let pressure_ok = shortfall <= pressure_tol_bar;
-    // Critère NoVa capacité = pression du sink sous sa borne contractuelle. Le résidu
-    // global n'est qu'un garde-fou de divergence (la nomination mild_618 reste globalement
-    // infeasible à cause des autres sinks, c'est attendu).
-    let not_diverged = result.residual.is_finite() && result.residual < divergence_guard;
-    (pressure_ok && not_diverged, shortfall, Some(p))
+) -> Option<DeliveryCheck> {
+    if !result.is_full_demand_solution() {
+        return None;
+    }
+    let pressure_bar = result
+        .pressures
+        .get(sink_id)
+        .copied()
+        .filter(|p| p.is_finite())?;
+    let shortfall_bar = sink_pressure_lower_bar(network, sink_id)
+        .map_or(0.0, |lower| (lower - pressure_bar).max(0.0));
+    Some(DeliveryCheck {
+        pressure_bar,
+        shortfall_bar,
+        residual_m3s: result.residual,
+    })
 }
 
 fn solve_at_sink_scale(
@@ -144,78 +152,77 @@ pub fn study_sink_max_feasible_delivery(
         .unwrap_or(0.0)
         .abs();
     let pressure_lower = sink_contractual_lower_bar(base_network, scenario, sink_id);
-    let divergence_guard = divergence_guard_m3s(preset);
     let pressure_tol = pressure_tolerance_bar();
-    let steps = bisection_steps;
+    let mut report = SinkCapacityReport {
+        status: SinkCapacityStatus::Unresolved,
+        sink_id: sink_id.to_string(),
+        nominal_q_m3s: nominal_q,
+        max_feasible_q_m3s: None,
+        feasible_fraction: None,
+        pressure_lower_bar: pressure_lower,
+        pressure_at_max_bar: None,
+        pressure_shortfall_bar: None,
+        residual_at_max_m3s: None,
+        bisection_steps: 0,
+        feasible_at_nominal: None,
+    };
 
-    if nominal_q <= 1e-12 {
-        return Ok(SinkCapacityReport {
-            sink_id: sink_id.to_string(),
-            nominal_q_m3s: nominal_q,
-            max_feasible_q_m3s: 0.0,
-            feasible_fraction: 1.0,
-            pressure_lower_bar: pressure_lower,
-            pressure_at_max_bar: None,
-            pressure_shortfall_bar: 0.0,
-            residual_at_max_m3s: 0.0,
-            bisection_steps: 0,
-            feasible_at_nominal: true,
-        });
+    if !scenario.demands.contains_key(sink_id)
+        || !base_network.nodes().any(|node| node.id == sink_id)
+    {
+        return Ok(report);
     }
 
-    let (boundary_nominal, result_nominal) =
-        solve_at_sink_scale(base_network, scenario, sink_id, 1.0, preset, gas)?;
-    let (feasible_nominal, shortfall_nominal, p_nominal) = sink_delivery_feasible(
-        &boundary_nominal,
-        &result_nominal,
-        sink_id,
-        divergence_guard,
-        pressure_tol,
-    );
+    let check_scale = |scale| {
+        match solve_at_sink_scale(base_network, scenario, sink_id, scale, preset, gas) {
+            Ok((network, result)) => check_sink_delivery(&network, &result, sink_id),
+            Err(error) => {
+                tracing::debug!(sink_id, scale, %error, "NoVa capacity probe did not resolve");
+                None
+            }
+        }
+    };
+    let Some(nominal) = check_scale(1.0) else {
+        return Ok(report);
+    };
+    let feasible_nominal = nominal.shortfall_bar <= pressure_tol;
+    let (mut best_scale, mut best) = if feasible_nominal {
+        (1.0, nominal)
+    } else if nominal_q == 0.0 {
+        (0.0, nominal)
+    } else {
+        // Établit la borne basse avant de publier une capacité, même nulle.
+        let Some(zero) = check_scale(0.0) else {
+            return Ok(report);
+        };
+        (0.0, zero)
+    };
 
-    let mut lo = 0.0_f64;
-    let mut hi = 1.0_f64;
-    let mut best_scale = if feasible_nominal { 1.0 } else { 0.0 };
-    let mut best_result = result_nominal.clone();
-    let mut best_shortfall = shortfall_nominal;
-    let mut best_p = p_nominal;
-
-    if !feasible_nominal {
-        for _ in 0..steps {
-            let mid = (lo + hi) * 0.5;
-            let (boundary_mid, result) =
-                solve_at_sink_scale(base_network, scenario, sink_id, mid, preset, gas)?;
-            let (ok, shortfall, p) = sink_delivery_feasible(
-                &boundary_mid,
-                &result,
-                sink_id,
-                divergence_guard,
-                pressure_tol,
-            );
-            if ok {
+    if !feasible_nominal && nominal_q > 0.0 && best.shortfall_bar <= pressure_tol {
+        let mut hi = 1.0_f64;
+        for _ in 0..bisection_steps {
+            report.bisection_steps += 1;
+            let mid = (best_scale + hi) * 0.5;
+            let Some(probe) = check_scale(mid) else {
+                return Ok(report);
+            };
+            if probe.shortfall_bar <= pressure_tol {
                 best_scale = mid;
-                best_result = result;
-                best_shortfall = shortfall;
-                best_p = p;
-                lo = mid;
+                best = probe;
             } else {
                 hi = mid;
             }
         }
     }
 
-    Ok(SinkCapacityReport {
-        sink_id: sink_id.to_string(),
-        nominal_q_m3s: nominal_q,
-        max_feasible_q_m3s: nominal_q * best_scale,
-        feasible_fraction: best_scale,
-        pressure_lower_bar: pressure_lower,
-        pressure_at_max_bar: best_p,
-        pressure_shortfall_bar: best_shortfall,
-        residual_at_max_m3s: best_result.residual,
-        bisection_steps: steps,
-        feasible_at_nominal: feasible_nominal,
-    })
+    report.status = SinkCapacityStatus::Resolved;
+    report.max_feasible_q_m3s = Some(nominal_q * best_scale);
+    report.feasible_fraction = Some(best_scale);
+    report.pressure_at_max_bar = Some(best.pressure_bar);
+    report.pressure_shortfall_bar = Some(best.shortfall_bar);
+    report.residual_at_max_m3s = Some(best.residual_m3s);
+    report.feasible_at_nominal = Some(feasible_nominal);
+    Ok(report)
 }
 
 /// Étude capacité pour des sinks explicites (pas de gate env — pour l'API `/api/nova/capacity`).
@@ -352,6 +359,28 @@ mod tests {
     }
 
     #[test]
+    fn study_sink_does_not_report_a_fraction_at_unconverged_nomination() {
+        let net = tiny_network();
+        let mut scenario = scenario_with_high_bound();
+        scenario.pressure_envelopes.clear();
+        let mut preset = preset_for_node_count(net.node_count());
+        preset.continuation_scales = vec![0.1, 0.2];
+
+        let report = study_sink_max_feasible_delivery(
+            &net,
+            &scenario,
+            "sink",
+            &preset,
+            GasComposition::pure_ch4(),
+            6,
+        )
+        .expect("unresolved report");
+        let json = serde_json::to_value(report).unwrap();
+        assert_eq!(json["status"], "unresolved");
+        assert!(json["feasible_fraction"].is_null());
+    }
+
+    #[test]
     fn study_sinks_capacity_reports_zero_when_bound_unreachable() {
         // Source fixé à 70 bar, borne contractuelle sink = 80 bar → irréalisable même à
         // débit nul (P_sink = 70 < 80). La dichotomie doit converger vers fraction = 0.
@@ -374,23 +403,45 @@ mod tests {
         let r = &reports[0];
         assert_eq!(r.sink_id, "sink");
         assert_eq!(r.pressure_lower_bar, Some(80.0));
-        assert!(!r.feasible_at_nominal, "nominal should be infeasible");
+        assert_eq!(r.feasible_at_nominal, Some(false));
         assert!(
-            r.max_feasible_q_m3s <= r.nominal_q_m3s,
+            r.max_feasible_q_m3s.unwrap() <= r.nominal_q_m3s,
             "Q max faisable doit être borné par l'enveloppe scénario"
         );
         assert!(
-            r.feasible_fraction <= 1e-6,
-            "fraction should be ~0 (unreachable bound), got {}",
+            r.feasible_fraction.unwrap() <= 1e-6,
+            "fraction should be ~0 (unreachable bound), got {:?}",
             r.feasible_fraction
         );
     }
 
     #[test]
-    fn study_sink_zero_nomination_is_vacuously_at_full_fraction() {
+    fn shut_off_sink_is_unresolved_if_the_other_delivery_is_only_partially_solved() {
+        let mut net = tiny_network();
+        let mut target = net.nodes().find(|node| node.id == "source").unwrap().clone();
+        target.id = "target".into();
+        net.add_node(target);
+        let mut scenario = scenario_with_high_bound();
+        scenario.pressure_envelopes.clear();
+        scenario.demands.insert("target".into(), 0.0);
+        let mut preset = preset_for_node_count(net.node_count());
+        preset.continuation_scales = vec![0.1, 0.2];
+
+        let report = study_sink_max_feasible_delivery(
+            &net, &scenario, "target", &preset, GasComposition::pure_ch4(), 6,
+        )
+        .expect("unresolved report for shut-off sink");
+        assert_eq!(report.status, SinkCapacityStatus::Unresolved);
+        assert_eq!(report.feasible_fraction, None);
+        assert_eq!(report.residual_at_max_m3s, None);
+    }
+
+    #[test]
+    fn study_sink_zero_nomination_checks_the_actual_state() {
         let net = tiny_network();
         let mut scenario = scenario_with_high_bound();
         scenario.demands.insert("sink".to_string(), 0.0);
+        scenario.pressure_envelopes.clear();
         let preset = preset_for_node_count(net.node_count());
         let sink_ids = vec!["sink".to_string()];
 
@@ -408,13 +459,11 @@ mod tests {
         let r = &reports[0];
         assert_eq!(r.sink_id, "sink");
         assert_eq!(r.nominal_q_m3s, 0.0);
-        assert_eq!(r.max_feasible_q_m3s, 0.0);
-        assert!(
-            r.feasible_at_nominal,
-            "no delivery requested: vacuously feasible at nominal"
-        );
+        assert_eq!(r.max_feasible_q_m3s, Some(0.0));
+        assert_eq!(r.feasible_at_nominal, Some(true));
+        assert!((r.pressure_at_max_bar.unwrap() - 70.0).abs() < 1e-6);
         assert_eq!(
-            r.feasible_fraction, 1.0,
+            r.feasible_fraction, Some(1.0),
             "a shut-off sink must not look like a reduction target"
         );
     }

@@ -1,5 +1,7 @@
 # GazFlow
 
+> **Engine rebuild in progress. GazFlow 0.2.x results are indicative.** See the [December 2026 scientific audit](docs/science/audit-2026-12.md) and the [v2 engine plan](docs/plans/plan-noyau-v2.md).
+
 Natural gas network flow simulator, inspired by SIMONE.
 
 ## Visual overview
@@ -37,24 +39,26 @@ The UI is organised around a **pressure-holding study** (tenue pression / NoVa),
 - **Navigation**: two study entries (Tableau de bord, Tenue pression). N-1, SCADA calibration, Transient, Workspace, Import, Exports, and Batch live under **Outils**.
 - **Espace d'analyse** (`/workspace`, under Outils): 2D nodal schematic, pressure profile, or results table, next to a results rail that shares the same validation chain as the map.
 
+The simulation panel and map show **Calcul non résolu** when a steady solve fails to converge or reaches only a fraction of the requested load. The map withholds pressure colouring for that state. N-1 marks individual cases in either condition **Non résolu**.
+
 After a current NoVa verdict, **StudyNextSteps** proposes three equal-weight follow-ups: validate the other nomination, run N-1 on this one, or export the study dossier. The old NoVa stepper (Verdict → Causes → Capacity → Export) is not mounted.
 
 ### Built-in demo (GasLib-11)
 
 **Démo nomination** (dashboard, map empty state, or study panels) loads **GasLib-11** and two Improba `.scn` files generated in the session (not files from the GasLib archive):
 
-| Nomination | Entry/exit flows | `exit01` pressure bound | Expected |
+| Nomination | Entry/exit flows | `exit01` pressure bound | Result with `entry02` fixed at 60 bar via the API |
 | --- | --- | --- | --- |
 | Nomination du jour | identical | 20–70 barg | Holds |
-| Nomination de pointe | identical | 68–72 barg | Deficit after line drop |
+| Nomination de pointe | identical | 68–72 barg | Deficit at `exit01` |
 
 The demo selects **pointe** and runs validation, then opens the map. Do not describe pointe as “higher demand”: only the contractual pressure bound changes.
 
-> **Since 0.2.0 (corrected pipe friction):** these two nominations fix no entry pressure, so GazFlow anchors the zero-flow `entry03` at its 40 bar lower bound and both nominations now show a pressure deficit (exits at 34 to 37 bar). With an explicit boundary condition (`pressure_reference`, e.g. `entry02` at 60 bar, `POST /api/nova/validate`) jour holds and pointe misses on `exit01`. The UI demo does not send a pressure reference yet; see `docs/science/limitations.md` §2.2.
+> In the built-in 0.2.x demo, GazFlow automatically anchors the zero-flow `entry03` at its 40 bar lower bound. Both nominations show a pressure deficit, with exits at 34 to 37 bar. To reproduce the results in the table, send `pressure_reference` in `POST /api/nova/validate`. [Demo pressure reference](docs/science/limitations.md#22-nova-product-path-ui--api)
 
 ## What GazFlow does (business vision)
 
-GazFlow simulates gas flow in transport and distribution networks. Beyond the original GasLib steady-state workflow, it supports **real network import**, **multi-component gas**, **regulation equipment**, **hourly demand scenarios**, **N-1 contingency analysis**, **SCADA calibration**, **topological editing with scenario compare**, and a **transient** mode (quasi-steady or 1D PDE MVP on simple topologies).
+GazFlow simulates gas flow in transport and distribution networks. Beyond the original GasLib steady-state workflow, it supports **real network import**, **multi-component gas**, **regulation equipment**, **hourly demand scenarios**, **N-1 contingency analysis**, **SCADA calibration**, **topological editing with scenario compare**, and a **transient** mode with quasi-steady or 1D parabolic pressure diffusion on supported topologies.
 
 The tool computes hydraulic operating points (nodal pressures, pipe flows in Nm³/s), presents them on a **Cesium 3D map**, streams progress over **WebSocket**, and exports results (JSON/CSV/XLSX/ZIP). Optional **min/max flow bounds** per node support **check** and **optimize** capacity workflows.
 
@@ -67,7 +71,7 @@ The tool computes hydraulic operating points (nodal pressures, pipe flows in Nm�
 - **N-1 security analysis** with parallel contingency runs, map overlay, Excel/CSV export
 - **Calibrate** roughness (and limited demand scale) against SCADA pressure/flow measurements
 - Save **topological variants** as scenarios and **compare** ΔP/ΔQ between variants
-- Explore **transient** response on simple topologies: **quasi-steady** or **1D PDE** modes (`POST /api/simulate/transient`), **linepack** tracking, boundary mass balance via `flows_in` / `flows_out` (Qin/Qout per step), and the **TransientPlayer** UI (`/transient`)
+- Explore **transient** response on simple topologies in **quasi-steady** or **parabolic PDE** mode (`POST /api/simulate/transient`), with **linepack** tracking, boundary flows via `flows_in` and `flows_out`, and the **TransientPlayer** UI (`/transient`). The PDE mode models pressure diffusion and omits acoustic propagation.
 - Document results via export history (`/exports` page)
 
 ### What the tool is not
@@ -89,7 +93,7 @@ For the algorithm and limitations in depth, see [Capacity constraints plan](docs
 
 ## Architecture
 
-- **back/** — Rust backend: computation engine (Darcy-Weisbach, Newton-Raphson) + REST API (Axum)
+- **back/**. Rust backend with an Axum API, an isothermal P² steady model with Darcy friction at fixed Reynolds, and a parabolic transient model advanced by implicit Euler.
 - **front/** — Vue 3 / QuasarJS / CesiumJS frontend: study-first UI (tenue pression on the map), analysis workspace, and 3D geospatial visualisation
 - **docker/** — Dockerfiles for back and front services
 - **docs/** — Documentation (architecture, science, plans)
@@ -160,6 +164,8 @@ Large transport networks (GasLib-582, GasLib-4197): optional smoke tests and env
 
 **GasLib-582 transport (Phase I, juin–juillet 2026)** : bench `nomination_mild_618.scn` via `compressor_diag`. Résidu **2,045 m³/s** avec nomination intacte (partial accept, cible 3×10⁻³). v18 (abandon Q sur boundaries) abaisse le résidu effectif à ~2,0 m³/s mais **viole la nomination** — voir `nomination_mass_balance` et `boundary_nomination_slips` dans le JSON diag. Détails : [bench 582](docs/testing/gaslib-582-compressor-bench.md), [diagnosis 582](docs/testing/gaslib-582-compressor-diagnosis.md).
 
+The historical Pyomo/IPOPT benchmark for `mild_618` used the pipe law from before 0.2.0. Feasibility under the corrected law remains unestablished. [GasLib-582 model limitations](docs/science/limitations.md#31-gaslib-582-nomination_mild_618-phase-viii-july-2026)
+
 ## Licensing
 
 GazFlow source code is published under the [GazFlow Public License v1.0](LICENSE):
@@ -181,6 +187,7 @@ See [LICENSING.md](LICENSING.md) and [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.
 - [Testing & validation](docs/testing/README.md)
 - [Scientific validation protocol](docs/science/validation.md)
 - [GasLib-582 compressor bench (Phase I)](docs/testing/gaslib-582-compressor-bench.md)
+- [v2 engine plan](docs/plans/plan-noyau-v2.md)
 - [Operational roadmap P6–P13](docs/plans/operational-roadmap.md)
 - [Completion plan](docs/plans/completion-plan.md)
 - [Production sprint plan](docs/plans/production-sprint-plan.md)

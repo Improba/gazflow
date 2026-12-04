@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import type { WsServerMessage } from 'src/services/ws';
 
 const wsSpies = vi.hoisted(() => ({
   connect: vi.fn(async () => {}),
   startSimulation: vi.fn(),
   cancelSimulation: vi.fn(),
+  dispatch: (_message: WsServerMessage) => {},
 }));
 
 const apiSpies = vi.hoisted(() => ({
@@ -71,8 +73,12 @@ const networkStoreMock = vi.hoisted(() => ({
   fetchNetwork: vi.fn(async () => {}),
 }));
 
-vi.mock('src/services/ws', () => ({
+vi.mock('src/services/ws', async (importOriginal) => ({
+  ...await importOriginal<typeof import('src/services/ws')>(),
   SimulationWsClient: class {
+    constructor({ onMessage }: { onMessage: (message: WsServerMessage) => void }) {
+      wsSpies.dispatch = onMessage;
+    }
     connect = wsSpies.connect;
     startSimulation = wsSpies.startSimulation;
     cancelSimulation = wsSpies.cancelSimulation;
@@ -109,6 +115,53 @@ describe('useSimulateStore', () => {
     apiSpies.applyNovaRun.mockClear();
     networkStoreMock.fetchNetwork.mockClear();
     notifySpy.mockClear();
+  });
+
+  it.each([
+    { converged: false, demand_scale_achieved: 1 },
+    { converged: true, demand_scale_achieved: 0.75 },
+  ])('marks an incomplete solver result unresolved (%o)', async (completion) => {
+    const store = useSimulateStore();
+    await store.runSimulation(undefined, { scenario_id: 'nom' });
+    wsSpies.dispatch({
+      type: 'converged',
+      run_id: store.currentRunId!,
+      seq: 1,
+      total_ms: 10,
+      result: {
+        ...completion,
+        pressures: { N1: 50 },
+        flows: { P1: 10 },
+        iterations: 3,
+        residual: 0.01,
+      },
+      nova_verdict: { feasible: true, deficit_sinks: [], cause: 'Feasible' },
+    });
+
+    expect(store.status).toBe('unresolved');
+    expect(store.loading).toBe(false);
+    expect(store.result).toBeNull();
+    expect(store.livePressures).toEqual({});
+    expect(store.liveFlows).toEqual({});
+    expect(store.novaVerdict).toBeNull();
+    expect(store.sessionVerdictFor('nom')).toBeNull();
+  });
+
+  it('marks divergence without a terminal solution as unresolved and clears the live preview', async () => {
+    const store = useSimulateStore();
+    await store.runSimulation();
+    const runId = store.currentRunId!;
+    wsSpies.dispatch({
+      type: 'snapshot', run_id: runId, seq: 1, iter: 1,
+      pressures: { N1: 50 }, flows: { P1: 10 },
+    });
+    expect(store.livePressures).toEqual({ N1: 50 });
+
+    wsSpies.dispatch({ type: 'cancelled', run_id: runId, seq: 2, reason: 'diverged' });
+
+    expect(store.status).toBe('unresolved');
+    expect(store.livePressures).toEqual({});
+    expect(store.liveFlows).toEqual({});
   });
 
   it('passes warm-start pressures from previous result', async () => {

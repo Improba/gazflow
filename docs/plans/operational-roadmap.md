@@ -1,5 +1,7 @@
 # Plan d'implémentation — GazFlow Post-MVP opérationnel
 
+> Pour le moteur de calcul, ce plan est remplacé par le [plan noyau v2](plan-noyau-v2.md) et ses [lots de travail](plan-noyau-v2-lots.md).
+
 > Feuille de route pour transformer GazFlow d'un démonstrateur académique (GasLib) en outil utilisable par un exploitant de réseau gaz. Chaque phase est conçue pour apporter de la valeur métier indépendamment, tout en construisant les fondations des phases suivantes.
 
 ## État d'avancement (2026-06-29, plan complétion)

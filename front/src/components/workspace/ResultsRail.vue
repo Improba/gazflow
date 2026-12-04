@@ -1,5 +1,10 @@
 <template>
-  <div v-if="!simulateStore.result" class="results-rail results-rail--empty dark">
+  <div v-if="simulateStore.status === 'unresolved'" class="results-rail results-rail--empty dark">
+    <q-banner dense rounded class="bg-amber-10 text-amber-2">
+      {{ simulateStore.errorMessage }}
+    </q-banner>
+  </div>
+  <div v-else-if="!simulateStore.result" class="results-rail results-rail--empty dark">
     <q-banner dense rounded class="bg-blue-grey-10 text-blue-grey-2">
       <template #avatar>
         <q-icon name="insights" color="blue-grey-4" />

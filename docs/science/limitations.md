@@ -2,11 +2,24 @@
 
 This document describes the known limits of the solver in its current state. It complements `docs/science/equations.md` (model) and `docs/science/validation.md` (tests).
 
+## Défauts connus (audit décembre 2026)
+
+Les résultats du moteur 0.2.x sont indicatifs. L'[audit scientifique](audit-2026-12.md) décrit les défauts du modèle à l'origine du [plan noyau v2](../plans/plan-noyau-v2.md) :
+
+- **A-C1**. Le régulateur transforme son aval en nœud à pression imposée qui peut fournir ou absorber du gaz en rompant le bilan de masse.
+- **A-C2**. Le calcul stationnaire impose un débit plancher de signe arbitraire aux éléments quasi transparents, y compris à différence de pression nulle.
+- **A-C4**. Le modèle transitoire parabolique omet l'inertie, ce qui empêche la propagation acoustique.
+- **A-C8**. L'implémentation de Peng-Robinson omet le carré dans $\alpha(T)$.
+- **A-M2**. Le parseur interprète le coefficient de perte singulière `dragFactor` des résistances GasLib comme une rugosité de conduite en millimètres.
+- **A-M7**. Le parseur ignore les propriétés du gaz déclarées par GasLib. L'API impose du méthane pur pour ces jeux de données.
+- **A-M13**. Le modèle de station autorise le débit inverse et la jacobienne omet la dérivée du coefficient en régime plafonné.
+- **A-M14**. La conversion de la hauteur adiabatique en taux utilise le rendement dans le calcul du taux. La conversion du débit à l'aspiration omet le rapport de compressibilité $Z_{\mathrm{in}}/Z_n$.
+
 ## 1. Physical limits
 
 - **Steady state** is the default operational mode; **transient** supports two modes:
   - `quasi_steady`: re-solves steady-state at each step (MVP, no wave propagation between steps).
-  - `pde`: 1D isothermal implicit Euler on meshable pipes (Pipe/ShortPipe/Valve/Resistor); **trees** use leaf→root flow sweep; **cycles** use spanning-tree + chord Dirichlet; **regulators/compressors** are algebraic links (P_set / r·P_in). Fallback to quasi-steady only if disconnected / no pressure anchor.
+  - `pde` uses a parabolic, 1D isothermal diffusion model advanced by implicit Euler on meshable pipes (Pipe/ShortPipe/Valve/Resistor). Trees use a leaf-to-root flow sweep, and cycles use a spanning tree and chord Dirichlet conditions. Regulators and compressors are algebraic links (P_set / r·P_in). Disconnected networks and missing pressure anchors trigger a quasi-steady fallback.
 - Isothermal assumption (uniform gas temperature 288.15 K in pipes; outdoor $T_{\mathrm{ext}}$ affects demand only).
 - **EOS**: Kay pseudo-criticals + Papay Z by default; **smooth blend Papay↔PR-78** on H₂ ∈ [15 %, 25 %] (smoothstep C¹); **PR-78** above 25 %; **GERG-2008 auto** when H₂ > 50 % (`solver/eos/gerg.rs`, crate `aga8` / NIST), with PR-78 fallback if density iteration fails.
 - Lee-Gonzalez-Eakin viscosity; G20 or custom composition via `PATCH /api/network/gas-composition`.
@@ -34,7 +47,7 @@ This document describes the known limits of the solver in its current state. It 
 - **PDE `flows` / `flows_in` / `flows_out`**: keys = meshable pipes still hydraulically active only (a closed pipe disappears from the maps; clients must not assume `Q=0` ghost entries). Picard non-convergence inflates step `residual` (≥ 1) and sets `converged: false`; reported `residual` on trees is the nodal mass imbalance [Nm³/s], not pressure delta. `total_iterations` sums Picard effort. One automatic `dt/2` Picard retry is attempted on non-convergence before keeping the original step with `converged: false`.
 - If an event (e.g. disconnecting `ValveClose`) makes the network PDE-ineligible mid-run, the remainder of the horizon falls back to quasi-steady (`limitation` mentions `PDE→quasi-steady fallback`). The first QS solve is warm-started from the last PDE nodal pressures.
 - **Transient WebSocket**: `start_transient_simulation` streams `transient_step` / `transient_finished` (same pattern as timeseries).
-- **PDE boundary mass balance (transient)**: schéma volumes finis conservatif (BC pression amont sur le bord, pas Dirichlet sur cellule 0) ; bilan cumulatif $|ΔM − ρ_n ∫(Q_{in}−Q_{out})\\,dt| / |ΔM|$ vérifié à **5 %** par `test_pde_mass_balance_integrated` ; régime stationnaire : $|Q_{in} − Q_{out}| < 10^{-4}$ Nm³/s et $|ΔM| < 10^{-3}$ kg/pas.
+- **PDE boundary mass balance (transient)**. The scheme advances storage with $C(P_{\mathrm{old}})\Delta P$, computes linepack separately from cell densities and recomputes reported boundary flows. `test_pde_mass_balance_integrated` checks the resulting cumulative mass-balance error against a **5 %** relative tolerance on its demand-step case (A-M20). Steady-state smoke tests check $|Q_{in} − Q_{out}| < 10^{-4}$ Nm³/s and $|ΔM| < 10^{-3}$ kg per step.
 - **PDE segment conductance**: $G = 2 P_{\mathrm{ref}} / (R \sqrt{Q_{\mathrm{prev}}^2 + \varepsilon^2})$ with $\varepsilon = 10^{-3}$ Nm³/s. Chord consistent with $P_1^2 - P_2^2 = R Q|Q|$ and $\Delta\pi \approx 2 P_{\mathrm{ref}} \Delta P$ ($\Delta P = R Q^2 / (2 P_{\mathrm{ref}})$), regularized at zero flow. Coupling $Q \approx G\,\Delta P$ (bar) in the implicit Euler step. **$G$ is lagged** at $Q_{\mathrm{prev}}$ (previous-step interface flow), not the implicit $Q$ of the current step: quasi-Newton chord linearization. The factor **2** in $2 P_{\mathrm{ref}}$ is intentional to recover steady $\Delta P = R Q^2 / (2 P_{\mathrm{ref}})$.
 - **PDE storage capacitance** (corrected): $C = A L\, (\partial\rho/\partial P) / \rho_n$ in Nm³/bar, consistent with $Q$ in Nm³/s and linepack $M = \rho A L$ aggregated in Nm³ via $\rho_n$.
 
@@ -63,20 +76,18 @@ This document describes the known limits of the solver in its current state. It 
 - **Dataset isolé** : `dataset_id` optionnel sur validate / capacité / compare / N-1 / batch / liste des nominations, **sans** changer le réseau actif de l'UI. `POST /api/network` reste l'action explicite de Camille / `select_network`.
 - **Runs NoVa** : chaque validation HTTP ou WS enregistre un `run_id` (registre borné). Workproba relit le compact ; la carte hydrate l'état nodal.
 - **Reduced nomination** (`POST /api/nova/nominations/reduced`): mass-balance entries at fixed flow; not a substitute for certification without re-validation.
-- **GasLib-582 `mild_618`**: feasible with IPOPT on the in-repo NLP (`nlp-ipopt`) and with the independent external Pyomo model. The Newton local solver may still return `NotSolvedLocal` before escalation. Do not treat a local `NotSolvedLocal` without an IPOPT point as a UI bug or fake a feasible verdict.
+- The simulation panel and map show **Calcul non résolu** for a non-converged or partial-load steady solve. The map withholds pressure colouring. Individual N-1 cases meeting either condition show **Non résolu**. The NoVa capacity study requires full-load convergence of its baseline before reporting a feasible fraction.
+- **GasLib-582 `mild_618`**. Newton may return `NotSolvedLocal`, which can trigger a search with in-repo IPOPT. Read the resulting local verdict for the active model. The historical Pyomo run used the pipe law from before 0.2.0 (§3.1).
 - **No systematic `.sol` validation** against external reference solutions.
 
 ## 3. Data and validation limits
 
-- GasLib-11 pressure validation: max relative error < 5 % (`test_gaslib_11_vs_reference_solution`).
+- The GasLib-11 pressure comparison `test_gaslib_11_vs_reference_solution` is quarantined. The versioned reference was generated by GazFlow. See the [quarantine record](../testing/gaslib-11-quarantine.md).
 - GasLib-135 (135 nodes): recommended transport demo with continuation preset; steady-state smoke test passes (faer LU stable with component anchoring on fragmented subgraphs).
-- GasLib-582 (582 nodes): `nomination_mild_618` is **feasible** (proven constructively in Phase VIII-bis by an independent external IPOPT NLP solve — see §3.1 below and [diagnosis](../testing/gaslib-582-compressor-diagnosis.md)). Earlier phases concluded "topological infeasibility" for sink_88/83/108; a zero-demand reachability probe (single anchor source_14 at 86 bar) shows these sinks reach ~86 bar at zero flow, far above their contractual floors (26/21/16 bar). The earlier "capacity = 0 even at zero flow" was an artifact of multiple conflicting pressure anchors (slack 51 bar + sources 70-121 bar + non-convergence), not a real topological infeasibility. The in-repo local Newton solver still reports `NotSolvedLocal` under the full nomination flow because the NoVa NLP is non-convex and the penalty-Newton is weaker than IPOPT. The product path then asks IPOPT on the **same** in-repo model (`nlp-ipopt`, `OMP_NUM_THREADS=1`). A Newton miss without an IPOPT point is a local-solver weakness, not evidence against feasibility.
+- For GasLib-582, feasibility of `nomination_mild_618` under the corrected 0.2.0 pipe law remains unestablished. §3.1 records the separate zero-flow probe and historical Pyomo run.
 - Flow comparison against external `.sol` references: not yet systematic. **GasLib-11 ZIP (ZIB)** does not ship a `.sol` file ; oracle externe indisponible pour ce réseau (voir `docs/testing/gaslib-11-quarantine.md`).
 - PDE transient: monotonicity on single pipe; Y-tree / cycles / regulator; adaptive_dt; **optional external nodal IC** (`initial_pressures` on API/WS) ; optional **`picard_relax`** on API/WS ∈ (0, 1] (défaut solveur 0,35) ; **CI spatiale conduites** (`initial_pipe_states` / TRR154 `edgedata`) = Rust/corpus only (HTTP passe `None`) ; **TRR154 GasLib-11** :
-  - IC from `.state` (`test_trr154_gaslib11_pde_ic_from_state`) : CI nodale libre + **CI spatiale** conduites (profils P/ṁ `edgedata`) + **projection** sorties CS sur ratios catalogue GazFlow (préserver la CI brute CS ou caler r sur TRR154 → Picard instable) ; t=0 match strict hors CS, tolérante sur N01/N05 ;
-  - smoke court (`test_trr154_gaslib11_pde_smoke_validation`) : parse `.state`/`.bcd`, $\dot m/\rho_n^{\mathrm{G20}}$ ≈ 1,25× $Q_{\mathrm{scn}}$, PDE 1 pas ;
-  - smoke multi-heure (`test_trr154_gaslib11_pde_smoke_900s` ; `test_trr154_gaslib11_pde_smoke_24h` `#[ignore]`, vert en `--release`) : BC TRR154 ($\rho_*$, BCD), CI spatiale `edgedata`, projection CS catalogue, `adaptive_dt` + `dt_s=60` + `picard_relax=0.25` ; mesuré 900 s P∈[40,62], 24 h P∈[40,68], exit01→56 bar (attracteur GazFlow). **`dt_s=300` fixe diverge** (P négatives). Ce n'est **pas** un match vs trajectoire TRR154 ;
-  - BC cohérentes (`test_trr154_gaslib11_consistent_bc_and_bcd`) : $\rho_*\approx 1{,}02$ calée pour retrouver les $Q_{\mathrm{scn}}$ (≠ `normDensity` GasLib 0,785 ; ≠ $\rho_n^{\mathrm{G20}}$) ; snapshots BCD (0/1/2 h) dans bande physique. Écart P vs `.state` **&lt; 55 %** (max mesuré ~52 % sur exit02 ; modèle P² ≠ Euler TRR154) : ce n'est **pas** une validation de trajectoire. Full acoustic / Saint-Venant validation still pending.
+  - The corpus smoke tests cover input parsing, initial-state handling, steady snapshots and short- and long-duration stability. They use $\rho_*\approx 1.02$ fitted to recover the `exit01` scenario flow and project compressor outlet pressures onto GazFlow's catalogue ratios. The cause of the historical pressure gap remains open (audit A-H3). See [TRR154 smoke criteria](validation.md#trr154-gaslib-11-p11-smoke-tests).
 
 ### 3.2 EOS H₂ — bande de transition [15 %, 25 %] (juillet 2026)
 
@@ -93,7 +104,7 @@ Le test `test_eos_h2_continuity_at_20_percent_threshold` vérifie :
 
 Cible ultérieure : GERG (ou PR-78) unique sur toute la plage, sans blend.
 
-### 3.1 GasLib-582 `nomination_mild_618` — corrected NoVa status (Phase VIII, July 2026)
+### 3.1 GasLib-582 `nomination_mild_618` (Phase VIII, July 2026)
 
 The earlier verdicts in `gaslib-582-compressor-diagnosis.md` (Phases II-VII-bis) stated that sink_88/83/108 are "topologiquement infeasible" / "hydrauliquement non alimentés" with "capacity = 0 même à débit nul". **These verdicts are retracted**: they were artifacts of the solver's boundary handling, not real infeasibility.
 
@@ -105,24 +116,12 @@ Evidence (`scripts/trace_sink_reachability.py` + `compressor_diag --reachability
 
 **Root cause of the earlier false verdict:** the capacity study anchored multiple pressure nodes simultaneously at conflicting values (slack sink_109 at 51 bar + all sources at 70 bar + scenario hubs) and ran at non-convergence; the resulting low-pressure iterates were misread as a reachability limit. With a single consistent anchor, pressure propagates correctly through the passive CVs.
 
-**Correct scientific status:** `nomination_mild_618` is **feasible** — proven constructively in
-Phase VIII-bis by an independent external NLP solver. At zero flow it is feasible with large
-margins (all sinks reach their floors). Under the **full** nomination flow (≈256 m³/s to
-sink_109), a bounded NoVa feasibility NLP built independently in Pyomo from the GasLib
-`.net`/`.scn` (`scripts/nova/nova_pyomo.py`) and solved with IPOPT (COIN-OR interior-point)
-**exhibits a feasible point**: mass-conservation violation `≤ 2.6e-12`, max nodal slack
-`3.4e-7 Nm³/s`, 0 bound violations, all marginal sinks in contract bounds (sink_88 40.99 bar
-[26,51], sink_83 41.01 [21,71], sink_108 40.99 [16,51], sink_122 74.01 [74,81], sink_125
-63.47 [41,84]). Log: `scripts/nova/results/mild_618_ipopt_FEASIBLE.log`.
-
-The NoVa NLP is genuinely **non-convex**: from a naive uniform start, multithreaded IPOPT
-reaches the feasible point only ~20% of runs (others stop at non-feasible local minima of the
-Phase-1 slack objective); pinning `OMP_NUM_THREADS=1` makes IPOPT reach it reliably (5/5).
-This is the phenomenon ZIB reports for local solvers on hard NoVa instances and the reason
-GazFlow's weaker penalty-Newton reports `NotSolvedLocal` from a cold start. The product path
-then escalates to **IPOPT on the in-repo NLP** (`feature nlp-ipopt`, default
-`GAZFLOW_NOVA_IPOPT_ESCALATION=on-notsolved` in the Docker back image). The independent
-Pyomo/IPOPT model (ρ_eff=50) remains a separate constructive proof, not the same model.
+**Full nomination.** In Phase VIII-bis, IPOPT found a point under full load (about 256 m³/s
+to `sink_109`) on the external Pyomo model. That run used the pipe law from before 0.2.0
+with $\rho_{\mathrm{eff}} = 50\ \mathrm{kg/m^3}$. Its recorded mass-conservation violation
+was at most `2.6e-12`, with a maximum nodal slack of `3.4e-7 Nm³/s` and zero bound violations
+on that model. The run is recorded in `scripts/nova/results/mild_618_ipopt_FEASIBLE.log`.
+Feasibility under the corrected 0.2.0 model remains unestablished. See [audit A-C9](audit-2026-12.md#1-constats-critiques).
 
 ## 4. Impact on usage
 
@@ -138,9 +137,5 @@ Pyomo/IPOPT model (ρ_eff=50) remains a separate constructive proof, not the sam
 - Outer-loop Re–Q in Newton Jacobian for sub-1 % accuracy.
 - Systematic external reference validation (pressure and flow).
 - Export edited network as GeoJSON/CSV from UI.
-- **NoVa feasibility** (Phase VIII + VIII-bis + in-repo IPOPT): Newton still reports
-  `NotSolvedLocal` on `mild_618` from a cold start. The product path escalates to IPOPT on
-  the in-repo NLP (`nlp-ipopt`). Feasibility is also proven by the independent Pyomo/IPOPT
-  model (`scripts/nova/nova_pyomo.py`). Remaining work is Newton robustness (parity without
-  escalation) and a global solver (Couenne/BARON) to **prove infeasibility** of other
-  nominations. A global solver is no longer needed to settle `mild_618`.
+- **NoVa feasibility**. Reassess the full `mild_618` nomination with a reference model using
+  the corrected pipe law, and improve the local solver's robustness on transport cases.

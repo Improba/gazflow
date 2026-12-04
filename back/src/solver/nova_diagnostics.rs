@@ -119,11 +119,8 @@ pub fn nova_verdict(
         .filter(|s| s.excess_bar > 0.0)
         .map(|s| s.node_id.clone())
         .collect();
-    let effectively_converged = converged && result.residual <= tol_m3s;
-    let scale_ok = result
-        .demand_scale_achieved
-        .map(|s| s >= 1.0)
-        .unwrap_or(true);
+    let effectively_converged = converged && result.converged && result.residual <= tol_m3s;
+    let scale_ok = result.demand_scale_achieved >= 1.0;
     let feasible = effectively_converged
         && scale_ok
         && deficit_sinks.is_empty()
@@ -159,7 +156,7 @@ pub fn nova_verdict(
         deficit_sinks,
         cause,
         converged: effectively_converged,
-        demand_scale_achieved: result.demand_scale_achieved,
+        demand_scale_achieved: (!result.pressures.is_empty()).then_some(result.demand_scale_achieved),
         residual_m3s: result.residual,
         iterations: result.iterations,
         solver_signature,
@@ -371,14 +368,13 @@ mod tests {
     }
 
     fn synthetic_result(p_t: f64) -> SolverResult {
-        let mut r = SolverResult::from_core(
+        SolverResult::from_core(
             HashMap::from([("S".to_string(), 70.0), ("T".to_string(), p_t)]),
             HashMap::new(),
             1,
             0.0,
-        );
-        r.demand_scale_achieved = Some(1.0);
-        r
+            true,
+        )
     }
 
     #[test]
@@ -461,7 +457,7 @@ mod tests {
         let net = tiny_network();
         let scenario = scenario_with_lower_bound("T", 40.0, 120.0);
         let mut result = synthetic_result(50.0);
-        result.demand_scale_achieved = Some(0.8);
+        result.demand_scale_achieved = 0.8;
         let diag = compute_nova_diagnostics(&net, &scenario, &result);
 
         let verdict = nova_verdict(&diag, true, 1e-3, &result);
@@ -471,17 +467,17 @@ mod tests {
     }
 
     #[test]
-    fn verdict_feasible_when_scale_none_and_converged() {
+    fn verdict_unresolved_when_solver_did_not_converge() {
         let net = tiny_network();
         let scenario = scenario_with_lower_bound("T", 40.0, 120.0);
         let mut result = synthetic_result(50.0);
-        result.demand_scale_achieved = None;
+        result.converged = false;
         let diag = compute_nova_diagnostics(&net, &scenario, &result);
 
         let verdict = nova_verdict(&diag, true, 1e-3, &result);
-        assert!(verdict.feasible);
-        assert_eq!(verdict.cause, NovaCause::Feasible);
-        assert_eq!(verdict.solver_signature, NovaSolverSignature::NewtonPosthoc);
+        assert!(!verdict.feasible);
+        assert_eq!(verdict.cause, NovaCause::NotSolvedLocal);
+        assert_eq!(verdict.solver_signature, NovaSolverSignature::Unresolved);
     }
 
     #[test]
@@ -642,7 +638,8 @@ mod tests {
             residual: 0.0,
             equipment_states: Vec::new(),
             warnings: Vec::new(),
-            demand_scale_achieved: Some(1.0),
+            converged: true,
+            demand_scale_achieved: 1.0,
         };
 
         let diag = compute_nova_diagnostics(&network, &scenario, &result);

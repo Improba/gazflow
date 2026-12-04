@@ -579,8 +579,8 @@ struct SimulationResponse {
     equipment_states: Vec<solver::EquipmentState>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     warnings: Vec<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    demand_scale_achieved: Option<f64>,
+    converged: bool,
+    demand_scale_achieved: f64,
 }
 
 impl From<solver::SolverResult> for SimulationResponse {
@@ -598,6 +598,7 @@ impl From<solver::SolverResult> for SimulationResponse {
             infeasibility_diagnostic: None,
             equipment_states: r.equipment_states,
             warnings: r.warnings,
+            converged: r.converged,
             demand_scale_achieved: r.demand_scale_achieved,
         }
     }
@@ -618,7 +619,8 @@ impl From<solver::ConstrainedSolverResult> for SimulationResponse {
             infeasibility_diagnostic: r.infeasibility_diagnostic,
             equipment_states: Vec::new(),
             warnings: Vec::new(),
-            demand_scale_achieved: None,
+            converged: r.converged,
+            demand_scale_achieved: r.demand_scale_achieved,
         }
     }
 }
@@ -1551,13 +1553,17 @@ async fn run_simulation_with_demands(
         }
     };
 
+    let mut snapshot_result = solver::SolverResult::from_core(
+        response.pressures.clone(),
+        response.flows.clone(),
+        response.iterations,
+        response.residual,
+        response.converged,
+    );
+    snapshot_result.demand_scale_achieved = response.demand_scale_achieved;
+    snapshot_result.warnings = response.warnings.clone();
+    snapshot_result.equipment_states = response.equipment_states.clone();
     if !export_stored {
-        let export_result = solver::SolverResult::from_core(
-            response.pressures.clone(),
-            response.flows.clone(),
-            response.iterations,
-            response.residual,
-        );
         let export_id = format!(
             "rest-{}",
             SystemTime::now()
@@ -1572,18 +1578,12 @@ async fn run_simulation_with_demands(
                 network_id,
                 &network,
                 demands_for_export,
-                export_result,
+                snapshot_result.clone(),
                 0,
             ),
         );
     }
 
-    let snapshot_result = solver::SolverResult::from_core(
-        response.pressures.clone(),
-        response.flows.clone(),
-        response.iterations,
-        response.residual,
-    );
     store_last_simulation(state, demands_for_snapshot, snapshot_result);
 
     Ok(Json(response))
@@ -1961,6 +1961,8 @@ mod tests {
         let json: Value = serde_json::from_slice(&body).expect("json body");
         assert!(json.get("pressures").is_some(), "pressures field missing");
         assert!(json.get("flows").is_some(), "flows field missing");
+        assert_eq!(json["converged"], true);
+        assert_eq!(json["demand_scale_achieved"], 1.0);
     }
 
     #[tokio::test]
@@ -2147,6 +2149,7 @@ mod tests {
             json.get("green_cases").is_some(),
             "green_cases field missing"
         );
+        assert!(json["unresolved_cases"].is_array());
     }
 
     fn contingency_scratch_dir(suffix: &str) -> PathBuf {

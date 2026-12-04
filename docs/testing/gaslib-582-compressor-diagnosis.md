@@ -1,5 +1,7 @@
 # GasLib-582 — diagnostic compresseur (mild_618, juin–juillet 2026)
 
+> Bilan de décembre 2026. Les phases ci-dessous retracent les essais sur l’ancien moteur. La faisabilité à pleine charge sous la loi corrigée en 0.2.0 reste indéterminée. [Audit scientifique](../science/audit-2026-12.md#1-constats-critiques)
+
 > ⚠ **Retraction (Phase VIII, juillet 2026)** — les verdicts « infeasibilité topologique réelle »,
 > « hydrauliquement non alimentés » et « capacity = 0 même à débit nul » pour sink_88/83/108
 > énoncés dans les Phases II à VII-bis ci-dessous sont **rétractés**: ils sont des artefacts de
@@ -649,14 +651,12 @@ Pour les 4 sinks infeasibles, la pression amont reachable est inférieure à la 
 **Oui.** Le plan de diagnostic NoVa GasLib-582 (Phases I → VII-bis) est clos :
 
 1. Le solveur est **fiable** sur 582 (compresseur dur capé, CV setpoint, ancrages entries) — la physique est cohérente.
-2. L'infeasibilité mild_618 est **caractérisée et prouvée** : topologique, pas un bug solver.
+2. Le solveur signalait un déficit de pression pour `mild_618` dans les conditions d’ancrage de cet essai. La phase VIII réexamine ce constat.
 3. Les sinks problématiques sont **identifiés et quantifiés** (capacity study).
 4. Aucun levier solver supplémentaire n'est attendu — la suite est opérationnelle.
 
-> ⚠ **Point 2 ci-dessus rétracté par Phase VIII** (voir en fin de document): l'infeasibilité
-> n'est **pas** prouvée. C'était un artefact d'ancrage. Les points 1, 3, 4 restent valides
-> (le solveur est fiable, les sinks sont identifiés, les leviers solver sont épuisés — mais
-> la conclusion « infeasible » ne tient pas).
+> La phase VIII attribue le déficit observé aux conditions d’ancrage. Ces essais documentent le
+> comportement de l’ancien solveur et de ses réglages sur ce cas.
 
 ### Suite possible (hors plan solver, si demandé)
 
@@ -762,40 +762,15 @@ et consignes CV en variables de décision, bornes pression en pénalité Newton,
 renvoie `NotSolvedLocal` (le Newton de base ne converge pas sur ce NLP non-convexe dur) — la
 réponse honnête.
 
-## Phase VIII-bis — preuve externe de faisabilité par IPOPT (juillet 2026)
+## Phase VIII-bis. Essai Pyomo/IPOPT sur l’ancienne loi (juillet 2026)
 
-La « suite naturelle » (solveur global) a été partiellement complétée : un modèle NoVa NLP
-**indépendant** a été construit en Pyomo directement depuis les fichiers GasLib
-(`scripts/nova/nova_pyomo.py`), avec le même modèle P² isotherme documenté
-(`equations.md` §1.2b), et résolu avec **IPOPT** (COIN-OR, solveur NLP local par
-points intérieurs) dans une image Docker dédiée (`scripts/nova/Dockerfile`).
+Le modèle Pyomo (`scripts/nova/nova_pyomo.py`) lit les fichiers GasLib et utilise la résistance
+de conduite d’avant 0.2.0 avec une densité effective fixe de 50 kg/m³. IPOPT a trouvé un point
+à la charge nominale de 255,6 Nm³/s vers `sink_109` sur ce modèle. Le journal rapporte un écart
+maximal de `2,6e-12` sur les contraintes, un slack massique maximal de `3,4e-7 Nm³/s` et zéro
+violation des bornes de ce modèle. Le point a été retrouvé sur cinq essais avec
+`OMP_NUM_THREADS=1`. Journal `scripts/nova/results/mild_618_ipopt_FEASIBLE.log`.
 
-**Résultat : IPOPT exhibe un point faisable** sous la nomination complète (255,6 Nm³/s via
-sink_109) — violation des contraintes `≤ 2,6e-12`, slack massique max `3,4e-7 Nm³/s`,
-**0 violation de bornes**, tous les sinks marginaux dans leurs enveloppes contrat :
-sink_88 = 40,99 bar [26, 51], sink_83 = 41,01 [21, 71], sink_108 = 40,99 [16, 51],
-sink_122 = 74,01 [74,01, 81,01], sink_125 = 63,47 [41, 84]. Log :
-`scripts/nova/results/mild_618_ipopt_FEASIBLE.log`.
-
-Ceci **prouve constructivement que `nomination_mild_618` est faisable** (un point faisable
-existe et est exhibé par un solveur externe indépendant). L'exhibition d'un point faisable
-dispense de solveur global : Couenne/BARON ne seraient requis que pour prouver une
-**infeasibilité**, ici caduque.
-
-**Caveat de reproductibilité (important).** Le NLP NoVa est **non-convexe** : depuis un
-départ uniforme 70 bar, IPOPT multithreadé n'atteint le point faisable que ~20% des runs ;
-les autres s'arrêtent sur des minima locaux non-faisables de l'objectif Phase-1 (slacks
-75-3691 Nm³/s). En forçant `OMP_NUM_THREADS=1` (le solveur linéaire OpenMP d'IPOPT est
-non-déterministe), IPOPT atteint le point faisable **de façon fiable (5/5)**. C'est
-exactement le phénomène rapporté par ZIB (solveurs locaux ratent les points faisables sur
-les NoVa durs même quand ils existent) et la cause pour laquelle le Newton-pénalité plus
-faible de GazFlow renvoie systématiquement `NotSolvedLocal`. La faisabilité, elle, n'est
-plus en doute.
-
-**Conclusion scientifique définitive (Phase VIII-bis).** `nomination_mild_618` est
-**faisable**. Les verdicts d'infeasibilité des Phases II-VII-bis étaient des artefacts du
-solveur (ancres multiples en conflit + Newton-pénalité sur un NLP non-convexe), confirmés
-indépendamment par IPOPT. Le travail d'ingénierie restant est d'améliorer la convergence
-non-convexe du solveur in-repo (multistart, continuation, ou backend SQP/IPOPT) pour que le
-verdict local rejoigne le verdict externe.
-
+La faisabilité sous la loi de conduite corrigée en 0.2.0 reste indéterminée. L’audit A-C9
+relève également des écarts de modélisation sur les résistances, les compresseurs et les
+vannes de régulation. [Audit scientifique](../science/audit-2026-12.md#1-constats-critiques)

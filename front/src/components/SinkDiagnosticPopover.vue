@@ -52,13 +52,13 @@
 
     <q-card-actions class="q-pa-sm">
       <q-btn
-        v-if="capacityReport"
+        v-if="maxFeasibleQ != null"
         dense
         color="secondary"
         icon="trending_down"
-        :label="`Réduire à ${formatQ(capacityReport.max_feasible_q_m3s)} m³/s`"
+        :label="`Réduire à ${formatQ(maxFeasibleQ)} m³/s`"
         :disable="simulateStore.loading"
-        @click="$emit('reduce', diagnostic.node_id, capacityReport.max_feasible_q_m3s)"
+        @click="$emit('reduce', diagnostic.node_id, maxFeasibleQ)"
       >
         <q-tooltip>Négame la demande à son débit max faisable puis re-valide.</q-tooltip>
       </q-btn>
@@ -83,6 +83,7 @@
 import { computed } from 'vue';
 import { useEditorStore } from 'src/stores/editor';
 import { useSimulateStore } from 'src/stores/simulate';
+import { needsCapacityReduction } from 'src/utils/sinkCapacity';
 
 const editorStore = useEditorStore();
 const simulateStore = useSimulateStore();
@@ -98,10 +99,11 @@ const diagnostic = computed(() => {
   return simulateStore.sinkDiagnostics.find((d) => d.node_id === id) ?? null;
 });
 
-const capacityReport = computed(() => {
+const maxFeasibleQ = computed(() => {
   const id = diagnostic.value?.node_id;
   if (!id) return null;
-  return simulateStore.sinkCapacity.find((r) => r.sink_id === id) ?? null;
+  const report = simulateStore.sinkCapacity.find((r) => r.sink_id === id);
+  return report && needsCapacityReduction(report) ? report.max_feasible_q_m3s : null;
 });
 
 function close() {

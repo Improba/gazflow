@@ -1,9 +1,10 @@
-export type SimulationStatus = 'idle' | 'running' | 'converged' | 'cancelled' | 'error';
+export type SimulationStatus = 'idle' | 'running' | 'converged' | 'unresolved' | 'cancelled' | 'error';
 
 const STATUS_LABELS: Record<SimulationStatus, string> = {
   idle: 'En attente',
   running: 'Calcul en cours',
   converged: 'Calcul terminé',
+  unresolved: 'Calcul non résolu',
   cancelled: 'Annulé',
   error: 'Erreur',
 };
@@ -19,3 +20,7 @@ export const SIMULATION_MODE_HELP = {
   optimize:
     'Ajuste les soutirages pour respecter les bornes de débit des nœuds.',
 } as const;
+
+export function isUnresolvedSimulation(result: { converged?: boolean | null; demand_scale_achieved?: number | null }): boolean {
+  return result.converged === false || (result.demand_scale_achieved ?? 1) < 1;
+}

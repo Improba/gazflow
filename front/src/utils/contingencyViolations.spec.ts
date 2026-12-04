@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isGreenCase, isRedCase, violationsOf } from './contingencyViolations';
+import { isGreenCase, isRedCase, isUnresolvedCase, violationsOf } from './contingencyViolations';
 
 const violation = {
   node_id: 'exit01',
@@ -23,10 +23,23 @@ describe('contingencyViolations', () => {
     expect(isRedCase({ converged: true, violations: [] })).toBe(false);
   });
 
-  it('reads a non-converged case as red even without violations', () => {
+  it('reads a non-converged case as unresolved', () => {
     // Cas réel du backend : retrait de compresseur, non convergé, aucun champ violations.
-    expect(isRedCase({ converged: false })).toBe(true);
+    expect(isUnresolvedCase({ converged: false })).toBe(true);
+    expect(isRedCase({ converged: false })).toBe(false);
     expect(isGreenCase({ converged: false })).toBe(false);
+  });
+
+  it('reads an older case with a partial solution as unresolved', () => {
+    const result = {
+      converged: true,
+      solver_result: {
+        pressures: {}, flows: {}, iterations: 3, residual: 0,
+        demand_scale_achieved: 0.75,
+      },
+    };
+    expect(isUnresolvedCase(result)).toBe(true);
+    expect(isGreenCase(result)).toBe(false);
   });
 
   it('reads a converged case under its bound as red', () => {

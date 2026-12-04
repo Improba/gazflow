@@ -948,7 +948,7 @@ fn run_solver_stream(ctx: SolverStreamContext) {
         match scenario {
             Some(sc) => {
                 let newton_diag = solver::compute_nova_diagnostics(network, sc, result);
-                let converged = result.residual <= tol_m3s && !result.pressures.is_empty();
+                let converged = result.converged;
                 let (v, working) = super::nova_finalize::finalize_nova_verdict(
                     network,
                     Some(sc),
@@ -1188,12 +1188,14 @@ fn run_solver_stream(ctx: SolverStreamContext) {
         }
         SolveOutcome::Constrained(Ok(constrained)) => {
             let total_ms = started.elapsed().as_millis() as u64;
-            let ws_result = SolverResult::from_core(
+            let mut ws_result = SolverResult::from_core(
                 constrained.pressures.clone(),
                 constrained.flows.clone(),
                 constrained.iterations,
                 constrained.residual,
+                constrained.converged,
             );
+            ws_result.demand_scale_achieved = constrained.demand_scale_achieved;
             let ws_violations = constrained.capacity_violations.clone();
             let ws_adjusted = constrained.adjusted_demands.clone();
             let ws_active = constrained.active_bounds.clone();
@@ -1275,12 +1277,10 @@ fn run_solver_stream(ctx: SolverStreamContext) {
                     reason: reason.to_string(),
                 });
             } else if err.to_string().contains("did not converge") {
-                let empty = SolverResult::from_core(
-                    HashMap::new(),
-                    HashMap::new(),
-                    0,
-                    f64::INFINITY,
-                );
+                let empty = SolverResult {
+                    residual: f64::INFINITY,
+                    ..SolverResult::default()
+                };
                 let (
                     pressure_slips,
                     pressure_margins,
@@ -1897,6 +1897,8 @@ mod tests {
             match v.get("type").and_then(|x| x.as_str()) {
                 Some("iteration") => got_iteration = true,
                 Some("converged") => {
+                    assert_eq!(v["result"]["converged"], true);
+                    assert_eq!(v["result"]["demand_scale_achieved"], 1.0);
                     got_converged = true;
                     break;
                 }

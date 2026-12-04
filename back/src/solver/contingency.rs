@@ -61,6 +61,7 @@ pub struct ContingencyReport {
     pub results: Vec<ContingencyResult>,
     pub red_cases: Vec<ContingencyCase>,
     pub green_cases: Vec<ContingencyCase>,
+    pub unresolved_cases: Vec<ContingencyCase>,
 }
 
 pub fn generate_n_minus_1_cases(network: &GasNetwork) -> Vec<ContingencyCase> {
@@ -155,7 +156,7 @@ pub fn evaluate_contingency_case(
     let scenario = apply_contingency(network, case);
     let solve_result = solve_contingency_steady(&scenario, demands, None, &config);
     match solve_result {
-        Ok(solver_result) => {
+        Ok(solver_result) if solver_result.is_full_demand_solution() => {
             let min_pressure_bar = solver_result
                 .pressures
                 .values()
@@ -171,12 +172,12 @@ pub fn evaluate_contingency_case(
                 solver_result: Some(solver_result),
             }
         }
-        Err(_) => ContingencyResult {
+        unresolved => ContingencyResult {
             case: case.clone(),
             converged: false,
             min_pressure_bar: 0.0,
             violations: Vec::new(),
-            solver_result: None,
+            solver_result: unresolved.ok(),
         },
     }
 }
@@ -210,8 +211,11 @@ fn solve_contingency_steady(
 pub fn finalize_contingency_report(results: Vec<ContingencyResult>) -> ContingencyReport {
     let mut red_cases = Vec::new();
     let mut green_cases = Vec::new();
+    let mut unresolved_cases = Vec::new();
     for result in &results {
-        if !result.converged || !result.violations.is_empty() {
+        if !result.converged {
+            unresolved_cases.push(result.case.clone());
+        } else if !result.violations.is_empty() {
             red_cases.push(result.case.clone());
         } else {
             green_cases.push(result.case.clone());
@@ -222,6 +226,7 @@ pub fn finalize_contingency_report(results: Vec<ContingencyResult>) -> Contingen
         results,
         red_cases,
         green_cases,
+        unresolved_cases,
     }
 }
 
@@ -360,6 +365,34 @@ mod tests {
             equipment: EquipmentSpec::default(),
         });
         network
+    }
+
+    #[test]
+    fn contingency_does_not_count_an_unconverged_iterate_as_held() {
+        let network = contingency_test_network();
+        let demands = HashMap::from([("D".into(), -5.0)]);
+        let case = ContingencyCase {
+            element_id: "C1".into(),
+            element_type: ContingencyElementType::Compressor,
+            action: ContingencyAction::RemovePipe,
+        };
+        let config = SteadyStateConfig {
+            max_iter: 0,
+            tolerance: 1e-8,
+            accept_partial_solution: true,
+            ..SteadyStateConfig::default()
+        };
+        let scenario = apply_contingency(&network, &case);
+        let iterate = solve_contingency_steady(&scenario, &demands, None, &config)
+            .expect("diagnostic iterate returned as Ok");
+        assert!(iterate.residual > config.tolerance);
+
+        let report = run_contingency_analysis(&network, &demands, &[case], config);
+        assert!(!report.results[0].converged);
+        assert!(report.green_cases.is_empty());
+        assert!(report.red_cases.is_empty());
+        assert_eq!(report.unresolved_cases, vec![report.results[0].case.clone()]);
+        assert!(!report.results[0].solver_result.as_ref().unwrap().converged);
     }
 
     #[test]

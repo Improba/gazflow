@@ -1,7 +1,7 @@
 import { computed, type ComputedRef } from 'vue';
 import { useContingencyStore } from 'src/stores/contingency';
 import { useSimulateStore } from 'src/stores/simulate';
-import { violationsOf } from 'src/utils/contingencyViolations';
+import { isUnresolvedCase, violationsOf } from 'src/utils/contingencyViolations';
 import { userFacingSolverWarning } from 'src/utils/novaLabels';
 
 export type AlertTone = 'danger' | 'warning' | 'info';
@@ -114,6 +114,15 @@ export function useAlertCenter(): { alerts: ComputedRef<Alert[]> } {
       });
     }
 
+    if (simulateStore.status === 'unresolved') {
+      nextAlerts.push({
+        id: 'simulation-unresolved',
+        tone: 'warning',
+        title: 'Calcul non résolu',
+        body: simulateStore.errorMessage ?? 'Le solveur n’a pas résolu le régime demandé.',
+      });
+    }
+
     const scaleAchieved = result?.demand_scale_achieved;
     if (typeof scaleAchieved === 'number' && Number.isFinite(scaleAchieved) && scaleAchieved < 1) {
       nextAlerts.push({
@@ -126,16 +135,17 @@ export function useAlertCenter(): { alerts: ComputedRef<Alert[]> } {
 
     for (const contingencyResult of contingencyStore.results) {
       const violationCount = violationsOf(contingencyResult).length;
-      if (contingencyResult.converged && violationCount === 0) {
+      const unresolved = isUnresolvedCase(contingencyResult);
+      if (!unresolved && violationCount === 0) {
         continue;
       }
       nextAlerts.push({
         id: `n1:${contingencyResult.case.element_type}:${contingencyResult.case.element_id}:${contingencyResult.case.action}`,
-        tone: contingencyResult.converged ? 'warning' : 'danger',
+        tone: unresolved ? 'danger' : 'warning',
         title: 'Alerte N-1',
-        body: contingencyResult.converged
-          ? `${violationCount} violation(s) de pression sur le cas ${contingencyResult.case.element_id}.`
-          : `Le cas ${contingencyResult.case.element_id} ne converge pas.`,
+        body: unresolved
+          ? `Cas ${contingencyResult.case.element_id} non résolu.`
+          : `${violationCount} violation(s) de pression sur le cas ${contingencyResult.case.element_id}.`,
       });
     }
 

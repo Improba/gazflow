@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # cargo-watch pour le hot-reload en dev.
 # --locked force l'utilisation du Cargo.lock du crate pour eviter
 # des resolutions de dependances incompatibles avec cette toolchain.
-RUN cargo install cargo-watch --locked
+RUN rustup component add clippy && cargo install cargo-watch --locked
 
 WORKDIR /app
 

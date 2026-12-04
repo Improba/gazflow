@@ -1,0 +1,13 @@
+# Matrice de validation du noyau v2
+
+## Contrôles de transition du lot L0
+
+Ces tests vérifient la présentation des résultats du moteur 0.2.x. Leur réussite établit que les consommateurs distinguent un état exploitable d'un calcul inachevé. La qualification physique du noyau v2 commence avec les cas V1 à V4 du lot LV.
+
+| Cas | Entrée | Résultat attendu | Test |
+|---|---|---|---|
+| N-1 non convergé | Itéré de Newton retourné avec un résidu supérieur à la tolérance | Cas compté parmi les non résolus | `contingency_does_not_count_an_unconverged_iterate_as_held` |
+| Capacité à charge partielle | Continuation plafonnée en dessous de la charge demandée | Fraction de débit indisponible | `study_sink_does_not_report_a_fraction_at_unconverged_nomination` |
+| Comparaison TRR154 | Pressions identiques à la référence | Le test accepte un écart nul | `test_trr154_steady_smoke_accepts_exact_pressure_match` |
+
+Le [protocole historique](../validation.md) décrit les seuils de non-régression de la version 0.2.x.

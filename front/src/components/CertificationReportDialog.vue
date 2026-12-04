@@ -104,8 +104,8 @@
             <tr v-for="r in simulateStore.sinkCapacity" :key="r.sink_id">
               <td class="text-bold">{{ r.sink_id }}</td>
               <td class="text-right">{{ r.nominal_q_m3s.toFixed(3) }}</td>
-              <td class="text-right">{{ r.max_feasible_q_m3s.toFixed(3) }}</td>
-              <td class="text-right">{{ Math.round(r.feasible_fraction * 100) }} %</td>
+              <td class="text-right">{{ r.max_feasible_q_m3s?.toFixed(3) ?? 'n/d' }}</td>
+              <td class="text-right">{{ formatCapacityFraction(r) }}</td>
               <td class="text-right">{{ formatBar(r.pressure_at_max_bar) }}</td>
               <td class="text-right">{{ formatBar(r.pressure_lower_bar) }}</td>
             </tr>
@@ -139,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatCapacityFraction } from 'src/utils/sinkCapacity';
 import { computed } from 'vue';
 import { useNetworkStore } from 'src/stores/network';
 import { useNominationStore } from 'src/stores/nomination';
@@ -369,8 +370,8 @@ function printReport() {
       (r) => `<tr>
         <td>${escapeHtml(r.sink_id)}</td>
         <td class="r">${r.nominal_q_m3s.toFixed(3)}</td>
-        <td class="r">${r.max_feasible_q_m3s.toFixed(3)}</td>
-        <td class="r">${Math.round(r.feasible_fraction * 100)} %</td>
+        <td class="r">${r.max_feasible_q_m3s?.toFixed(3) ?? 'n/d'}</td>
+        <td class="r">${formatCapacityFraction(r)}</td>
         <td class="r">${formatBar(r.pressure_at_max_bar)}</td>
         <td class="r">${formatBar(r.pressure_lower_bar)}</td>
       </tr>`,

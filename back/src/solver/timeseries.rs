@@ -150,8 +150,15 @@ pub fn simulate_timeseries_with_progress(
             Ok(result) => {
                 total_iterations += result.iterations;
                 let (min_p, max_p) = pressure_range(&result.pressures);
-                prev_pressures = Some(result.pressures.clone());
-                prev_demands = Some(demands.clone());
+                let converged = result.is_full_demand_solution();
+                if converged {
+                    prev_pressures = Some(result.pressures.clone());
+                    prev_demands = Some(demands.clone());
+                } else {
+                    failed_hours.push(step.hour);
+                    prev_pressures = None;
+                    prev_demands = None;
+                }
                 TimeseriesStepResult {
                     hour: step.hour,
                     t_ext_c: step.t_ext_c,
@@ -160,7 +167,7 @@ pub fn simulate_timeseries_with_progress(
                     flows: result.flows,
                     iterations: result.iterations,
                     residual: result.residual,
-                    converged: true,
+                    converged,
                     min_pressure_bar: min_p,
                     max_pressure_bar: max_p,
                     retried_cold,

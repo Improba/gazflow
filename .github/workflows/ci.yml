@@ -1,0 +1,21 @@
+name: GazFlow
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer les données de test
+        run: |
+          ./scripts/fetch_gaslib.sh GasLib-11
+          ./scripts/fetch_test_corpus.sh
+      - name: Vérifier le backend et le frontend dans Docker
+        run: ./scripts/ci.sh

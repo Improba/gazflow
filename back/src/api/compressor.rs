@@ -92,7 +92,7 @@ pub(super) async fn get_operating_points(
         return Ok(Json(OperatingPointsResponse { points: Vec::new() }));
     };
     let network = active_network(&state);
-    let demand_scale = result.demand_scale_achieved.unwrap_or(1.0);
+    let demand_scale = result.demand_scale_achieved;
     let points = solver::compressor_operating_points(&network, &result, &demands, demand_scale);
     Ok(Json(OperatingPointsResponse { points }))
 }
@@ -171,13 +171,13 @@ mod tests {
     #[test]
     fn operating_points_lists_active_compressor() {
         let net = network_with_compressor();
-        let mut result = SolverResult::from_core(
+        let result = SolverResult::from_core(
             HashMap::from([("in".to_string(), 48.0), ("out".to_string(), 55.0)]),
             HashMap::from([("CS1".to_string(), 12.0)]),
             3,
             1e-7,
+            true,
         );
-        result.demand_scale_achieved = Some(1.0);
         let demands = HashMap::from([("out".to_string(), -12.0)]);
         let points = compressor_operating_points(&net, &result, &demands, 1.0);
         assert_eq!(points.len(), 1);

@@ -1,9 +1,11 @@
-import type { PressureViolation } from 'src/services/api';
+import type { ContingencyResult, PressureViolation } from 'src/services/api';
+import { isUnresolvedSimulation } from './simulationStatus';
 
-/** Vue minimale d'un cas N-1 : suffisant pour trancher vert / rouge. */
+/** Vue minimale d'un cas N-1 : suffisant pour établir son statut. */
 export interface ContingencyOutcomeLike {
   converged: boolean;
   violations?: PressureViolation[];
+  solver_result?: ContingencyResult['solver_result'];
 }
 
 /**
@@ -18,12 +20,16 @@ export function violationsOf(result: ContingencyOutcomeLike): PressureViolation[
   return result.violations ?? [];
 }
 
-/** Cas rouge : non convergé, ou au moins un point de livraison sous sa borne. */
-export function isRedCase(result: ContingencyOutcomeLike): boolean {
-  return !result.converged || violationsOf(result).length > 0;
+export function isUnresolvedCase(result: ContingencyOutcomeLike): boolean {
+  return !result.converged || (result.solver_result != null && isUnresolvedSimulation(result.solver_result));
 }
 
-/** Cas vert : régime convergé et toutes les bornes tenues. */
+/** Cas rouge : régime résolu avec au moins un point de livraison sous sa borne. */
+export function isRedCase(result: ContingencyOutcomeLike): boolean {
+  return !isUnresolvedCase(result) && violationsOf(result).length > 0;
+}
+
+/** Cas vert : régime résolu et toutes les bornes tenues. */
 export function isGreenCase(result: ContingencyOutcomeLike): boolean {
-  return !isRedCase(result);
+  return !isUnresolvedCase(result) && violationsOf(result).length === 0;
 }

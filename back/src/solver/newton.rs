@@ -685,12 +685,7 @@ where
     } = *config;
     let n = network.node_count();
     if n == 0 {
-        return Ok(SolverResult::from_core(
-            HashMap::new(),
-            HashMap::new(),
-            0,
-            0.0,
-        ));
+        return Ok(SolverResult::default());
     }
 
     let node_ids: Vec<String> = network.nodes().map(|n| n.id.clone()).collect();
@@ -1257,6 +1252,7 @@ where
                             result_flows,
                             iterations,
                             contract_residual,
+                            false,
                         ));
                     }
                 }
@@ -1274,6 +1270,7 @@ where
                 result_flows,
                 iterations,
                 final_state.residual,
+                false,
             ));
         }
         bail!(
@@ -1299,6 +1296,7 @@ where
         result_flows,
         iterations,
         final_state.residual,
+        final_state.residual < tolerance,
     ))
 }
 
@@ -2982,6 +2980,7 @@ pub(crate) fn solver_result_from_pressures(
         flows,
         iterations,
         state.residual,
+        false,
     ))
 }
 

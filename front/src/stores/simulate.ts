@@ -16,8 +16,7 @@ import { presetForNodeCount, presetRobust } from 'src/utils/solverPresets';
 import { useNetworkStore } from 'src/stores/network';
 import { useNominationStore } from 'src/stores/nomination';
 import { nominationDisplayLabel } from 'src/utils/demoNominations';
-
-type SimulationStatus = 'idle' | 'running' | 'converged' | 'cancelled' | 'error';
+import { isUnresolvedSimulation, simulationStatusLabel, type SimulationStatus } from 'src/utils/simulationStatus';
 
 export type SimulationMode = 'free' | 'check' | 'optimize';
 
@@ -563,52 +562,26 @@ export const useSimulateStore = defineStore('simulate', () => {
       case 'converged':
         if (!isCurrentRun(msg.run_id)) return;
         clearSnapshotQueue();
-        {
-          const merged = mergeConvergedMessage(msg);
-          result.value = merged;
-          livePressures.value = { ...merged.pressures };
-          liveFlows.value = { ...merged.flows };
-          iteration.value = merged.iterations;
-          residual.value = merged.residual;
-          capacityViolations.value = merged.capacity_violations ?? [];
-          adjustedDemands.value = merged.adjusted_demands ?? {};
-          activeBounds.value = merged.active_bounds ?? [];
-          equipmentStates.value = merged.equipment_states ?? [];
-          warnings.value = merged.warnings ?? [];
-          pressureSlips.value = merged.pressure_slips ?? [];
-          pressureMargins.value = merged.pressure_margins ?? [];
-          boundarySupply.value = merged.boundary_supply ?? [];
-          sinkDiagnostics.value = merged.sink_diagnostics ?? [];
-          novaVerdict.value = merged.nova_verdict ?? null;
-          recordSessionVerdict();
-          const scaleAchieved = merged.demand_scale_achieved;
-          if (scaleAchieved !== undefined && scaleAchieved < 1) {
-            addLog(
-              `attention: convergence partielle à ${Math.round(scaleAchieved * 100)} % des soutirages`,
-            );
-          }
+        publishSimulationResult(mergeConvergedMessage(msg));
+        addLog(`${simulationStatusLabel(status.value)} (${msg.total_ms} ms)`);
+        if (status.value === 'converged') {
+          void loadCompressorOperatingPoints();
         }
-        status.value = 'converged';
-        loading.value = false;
-        continuationLabel.value = null;
-        addLog(`converged in ${msg.total_ms}ms`);
-        void loadCompressorOperatingPoints();
         break;
       case 'cancelled':
         if (!isCurrentRun(msg.run_id)) return;
         clearSnapshotQueue();
-        status.value = 'cancelled';
         loading.value = false;
         continuationLabel.value = null;
-        if (msg.reason === 'timeout') {
-          errorMessage.value =
-            'Délai dépassé — activez la convergence renforcée ou réduisez le scénario.';
-        } else if (msg.reason === 'diverged') {
-          errorMessage.value =
-            'Non-convergence — essayez la convergence renforcée.';
-        } else {
-          errorMessage.value = null;
+        if (msg.reason === 'diverged') {
+          markUnresolved();
+          addLog(simulationStatusLabel('unresolved'));
+          break;
         }
+        status.value = 'cancelled';
+        errorMessage.value = msg.reason === 'timeout'
+          ? 'Délai dépassé, activez la convergence renforcée ou réduisez le scénario.'
+          : null;
         addLog(`cancelled: ${msg.reason}`);
         break;
       case 'error':
@@ -620,6 +593,47 @@ export const useSimulateStore = defineStore('simulate', () => {
         addLog(`error: ${msg.message}`);
         break;
     }
+  }
+
+  function markUnresolved(scale?: number) {
+    result.value = null;
+    livePressures.value = {};
+    liveFlows.value = {};
+    novaVerdict.value = null;
+    const scenarioId = lastRunScenarioId.value;
+    if (scenarioId) delete sessionVerdicts.value[scenarioId];
+    status.value = 'unresolved';
+    errorMessage.value = scale != null && scale < 1
+      ? `Calcul non résolu à la charge demandée (${(scale * 100).toLocaleString('fr-FR')} % atteints).`
+      : 'Calcul non résolu. Le solveur n’a pas convergé.';
+  }
+
+  function publishSimulationResult(completed: SimulationResult) {
+    loading.value = false;
+    continuationLabel.value = null;
+    iteration.value = completed.iterations;
+    residual.value = completed.residual;
+    warnings.value = completed.warnings ?? [];
+
+    if (isUnresolvedSimulation(completed)) {
+      markUnresolved(completed.demand_scale_achieved);
+      return;
+    }
+
+    result.value = completed;
+    livePressures.value = { ...completed.pressures };
+    liveFlows.value = { ...completed.flows };
+    capacityViolations.value = completed.capacity_violations ?? [];
+    adjustedDemands.value = completed.adjusted_demands ?? {};
+    activeBounds.value = completed.active_bounds ?? [];
+    equipmentStates.value = completed.equipment_states ?? [];
+    pressureSlips.value = completed.pressure_slips ?? [];
+    pressureMargins.value = completed.pressure_margins ?? [];
+    boundarySupply.value = completed.boundary_supply ?? [];
+    sinkDiagnostics.value = completed.sink_diagnostics ?? [];
+    novaVerdict.value = completed.nova_verdict ?? null;
+    recordSessionVerdict();
+    status.value = 'converged';
   }
 
   function isCurrentRun(runId: string): boolean {
@@ -712,6 +726,7 @@ export const useSimulateStore = defineStore('simulate', () => {
   }
 
   function applyNovaRunState(applied: NovaRunState) {
+    resetRuntimeState();
     const nominationStore = useNominationStore();
     if (applied.scenario_id) {
       nominationStore.selectById(applied.scenario_id);
@@ -721,33 +736,20 @@ export const useSimulateStore = defineStore('simulate', () => {
     lastRunScenarioId.value = applied.scenario_id;
     activeScenarioId.value = applied.scenario_id;
     currentRunId.value = applied.run_id;
-    loading.value = false;
-    errorMessage.value = null;
-    iteration.value = applied.iterations;
-    residual.value = applied.residual;
-    warnings.value = applied.warnings ?? [];
-    pressureSlips.value = applied.pressure_slips ?? [];
-    pressureMargins.value = applied.pressure_margins ?? [];
-    boundarySupply.value = applied.boundary_supply ?? [];
-    sinkDiagnostics.value = applied.sink_diagnostics ?? [];
-    novaVerdict.value = applied.nova_verdict ?? null;
-    recordSessionVerdict();
-    livePressures.value = { ...applied.pressures };
-    liveFlows.value = { ...applied.flows };
-    result.value = {
+    publishSimulationResult({
+      converged: applied.converged ?? applied.nova_verdict?.converged,
       pressures: { ...applied.pressures },
       flows: { ...applied.flows },
       iterations: applied.iterations,
       residual: applied.residual,
       warnings: applied.warnings,
-      demand_scale_achieved: applied.demand_scale_achieved ?? undefined,
+      demand_scale_achieved: applied.demand_scale_achieved ?? applied.nova_verdict?.demand_scale_achieved ?? undefined,
       pressure_slips: applied.pressure_slips,
       pressure_margins: applied.pressure_margins,
       boundary_supply: applied.boundary_supply,
       sink_diagnostics: applied.sink_diagnostics,
       nova_verdict: applied.nova_verdict ?? undefined,
-    };
-    status.value = 'converged';
+    });
     addLog(`run ${applied.run_id} chargé`);
   }
 
@@ -760,7 +762,9 @@ export const useSimulateStore = defineStore('simulate', () => {
     const applied = await api.applyNovaRun(trimmed);
     await networkStore.fetchNetwork();
     applyNovaRunState(applied);
-    void loadCompressorOperatingPoints();
+    if (status.value === 'converged') {
+      void loadCompressorOperatingPoints();
+    }
   }
 
   async function exportResult(format: 'json' | 'csv' | 'zip' | 'xlsx') {
