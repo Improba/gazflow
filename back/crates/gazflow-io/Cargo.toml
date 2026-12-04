@@ -20,5 +20,10 @@ tracing = "0.1"
 
 [dev-dependencies]
 approx = "0.5"
+criterion = "0.5"
 insta = { version = "1", features = ["yaml"] }
 serial_test = "3.5.0"
+
+[[bench]]
+name = "steady_gaslib"
+harness = false

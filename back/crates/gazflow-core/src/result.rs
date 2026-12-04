@@ -180,6 +180,11 @@ impl<T> Solution<T> {
         &self.values
     }
 
+    /// Numerical convergence diagnostics for this checked state.
+    pub fn report(&self) -> &ConvergenceReport {
+        &self.report
+    }
+
     pub fn stamp(&self) -> &ModelStamp {
         &self.model_stamp
     }

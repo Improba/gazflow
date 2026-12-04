@@ -1,0 +1,243 @@
+//! Stationary isothermal simulation of passive gas networks.
+
+mod init;
+mod newton;
+mod ptc;
+
+use std::collections::BTreeMap;
+
+use serde::Serialize;
+
+use crate::assembly::structure;
+use crate::assembly::system::System;
+use crate::elements::pipe::PipeFriction;
+use crate::gas::composition::Composition;
+use crate::gas::eos::Eos;
+use crate::gas::table::{GasTable, TableSpec};
+use crate::network::{Network, SimulationConditions};
+use crate::options::ModelOptions;
+use crate::result::{EosEvaluation, ModelStamp, Solution, SolveError};
+use crate::units::Temperature;
+
+/// Isothermal gas input and optional passive discretization and benchmark closures.
+pub struct SteadyConfig<'a> {
+    pub eos: &'a (dyn Eos + Sync),
+    pub composition: &'a Composition,
+    pub temperature: Temperature,
+    pub friction: Option<PipeFriction>,
+    pub constant_viscosity_pa_s: Option<f64>,
+    pub max_cell_length_m: Option<f64>,
+    pub velocity_warning_m_s: Option<f64>,
+    pub table: Option<(&'a GasTable, &'a [f64])>,
+}
+
+impl<'a> SteadyConfig<'a> {
+    /// Build a one-cell-per-pipe configuration with the transport correlation of the mixture.
+    pub fn new(
+        eos: &'a (dyn Eos + Sync),
+        composition: &'a Composition,
+        temperature: Temperature,
+    ) -> Self {
+        Self {
+            eos,
+            composition,
+            temperature,
+            friction: None,
+            constant_viscosity_pa_s: None,
+            max_cell_length_m: None,
+            velocity_warning_m_s: None,
+            table: None,
+        }
+    }
+
+    fn validate(
+        &self,
+        options: &ModelOptions,
+        evaluation: EosEvaluation,
+    ) -> Result<(), &'static str> {
+        if options.thermal || options.quality || options.convective_term {
+            return Err(
+                "this solve supports isothermal homogeneous gas without the convective term",
+            );
+        }
+        let actual = self
+            .table
+            .map_or(EosEvaluation::Direct, |(table, _)| table.evaluation());
+        if evaluation != actual {
+            return Err("the model stamp must describe the selected EOS evaluation regime");
+        }
+        for (value, name) in [
+            (self.max_cell_length_m, "maximum pipe cell length"),
+            (self.constant_viscosity_pa_s, "constant dynamic viscosity"),
+            (self.velocity_warning_m_s, "velocity warning threshold"),
+        ] {
+            if value.is_some_and(|v| !v.is_finite() || v <= 0.0) {
+                return Err(name);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Pressures and mass flows from a prior solve. Missing entries use the cold initializer.
+#[derive(Clone, Debug, Default)]
+pub struct WarmStart {
+    pub pressure_pa_abs: BTreeMap<String, f64>,
+    pub mass_flow_kg_s: BTreeMap<String, f64>,
+    pub pipe_internal_pressure_pa_abs: BTreeMap<String, Vec<f64>>,
+}
+
+impl From<&SteadyResult> for WarmStart {
+    fn from(solution: &SteadyResult) -> Self {
+        Self {
+            pressure_pa_abs: solution.pressure_pa_abs.clone(),
+            mass_flow_kg_s: solution.mass_flow_kg_s.clone(),
+            pipe_internal_pressure_pa_abs: solution.pipe_internal_pressure_pa_abs.clone(),
+        }
+    }
+}
+
+/// Diagnostics at a pipe cell's isothermal reference state.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct PipeCellResult {
+    pub mean_pressure_pa: f64,
+    pub density_kg_m3: f64,
+    pub viscosity_pa_s: f64,
+    pub velocity_m_s: f64,
+    pub reynolds: f64,
+    pub darcy_factor: Option<f64>,
+    pub mach: f64,
+}
+
+/// Selected isothermal closure and refinement settings that supplement the model stamp.
+#[derive(Clone, Debug, Serialize)]
+pub struct SteadyClosure {
+    pub temperature_k: Temperature,
+    pub composition: Composition,
+    pub friction: PipeFriction,
+    pub constant_viscosity_pa_s: Option<f64>,
+    pub max_cell_length_m: Option<f64>,
+    pub velocity_warning_m_s: Option<f64>,
+    pub table: Option<TableClosure>,
+}
+
+/// Grid and fixed source weights used for table interpolation throughout the solve.
+#[derive(Clone, Debug, Serialize)]
+pub struct TableClosure {
+    pub specification: TableSpec,
+    pub source_fractions: Vec<f64>,
+}
+
+/// Results by original network identifier. Positive mass flow follows edge orientation.
+#[derive(Clone, Debug, Serialize)]
+pub struct SteadyResult {
+    pub closure: SteadyClosure,
+    pub pressure_pa_abs: BTreeMap<String, f64>,
+    pub mass_flow_kg_s: BTreeMap<String, f64>,
+    pub net_injection_kg_s: BTreeMap<String, f64>,
+    pub normal_flow_m3_s: BTreeMap<String, f64>,
+    pub pipe_internal_pressure_pa_abs: BTreeMap<String, Vec<f64>>,
+    pub floating_pressure_anchors_pa_abs: BTreeMap<String, f64>,
+    pub pipe_cells: BTreeMap<String, Vec<PipeCellResult>>,
+    pub warnings: Vec<String>,
+}
+
+/// Solve a passive network and publish values only after the convergence criteria are checked.
+pub fn solve(
+    network: &Network,
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    warm_start: Option<&WarmStart>,
+    stamp: ModelStamp,
+) -> Result<Solution<SteadyResult>, SolveError> {
+    solve_impl(
+        network,
+        conditions,
+        config,
+        warm_start,
+        stamp,
+        EventData::default(),
+    )
+}
+
+/// Continue after an explicit topology event, holding demand-free isolated zones at prior pressure.
+///
+/// New anchors are documented with the result. A normal cold or warm solve still requires a
+/// prescribed pressure in every connected component.
+pub fn solve_after_event(
+    network: &Network,
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    prior: &SteadyResult,
+    stamp: ModelStamp,
+) -> Result<Solution<SteadyResult>, SolveError> {
+    let (effective, warnings) =
+        structure::continue_after_event(network, conditions, &prior.pressure_pa_abs).map_err(
+            |error| SolveError::IllPosed {
+                reason: error.to_string(),
+                objects: error.objects(),
+                model_stamp: Box::new(stamp.clone()),
+            },
+        )?;
+    let anchors = effective
+        .pressure_pa_abs
+        .iter()
+        .filter(|(id, _)| !conditions.pressure_pa_abs.contains_key(*id))
+        .map(|(id, pressure)| (id.clone(), pressure.pascals()))
+        .collect();
+    let warm = WarmStart::from(prior);
+    solve_impl(
+        network,
+        &effective,
+        config,
+        Some(&warm),
+        stamp,
+        EventData { anchors, warnings },
+    )
+}
+
+#[derive(Default)]
+struct EventData {
+    anchors: BTreeMap<String, f64>,
+    warnings: Vec<String>,
+}
+
+fn solve_impl(
+    network: &Network,
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    warm_start: Option<&WarmStart>,
+    stamp: ModelStamp,
+    event: EventData,
+) -> Result<Solution<SteadyResult>, SolveError> {
+    let ill_posed = |reason: String, objects: Vec<String>| SolveError::IllPosed {
+        reason,
+        objects,
+        model_stamp: Box::new(stamp.clone()),
+    };
+    config
+        .validate(stamp.model_options(), stamp.eos_evaluation())
+        .map_err(|reason| ill_posed(reason.into(), vec![]))?;
+    let structure = structure::build(network, conditions)
+        .map_err(|error| ill_posed(error.to_string(), error.objects()))?;
+    let system = System::prepare(network, &structure, config, stamp.model_options())
+        .map_err(|error| ill_posed(error.reason, error.objects))?;
+    let (state, report) =
+        newton::solve(&system, warm_start, stamp.solver_options()).map_err(|failure| {
+            SolveError::NotConverged {
+                reason: failure.reason,
+                report: failure.report,
+                model_stamp: Box::new(stamp.clone()),
+            }
+        })?;
+    let mut values = system
+        .results(&state, conditions, config, stamp.model_options())
+        .map_err(|reason| SolveError::NotConverged {
+            reason,
+            report: report.clone(),
+            model_stamp: Box::new(stamp.clone()),
+        })?;
+    values.floating_pressure_anchors_pa_abs = event.anchors;
+    values.warnings.extend(event.warnings);
+    Solution::checked(values, stamp, report)
+}
