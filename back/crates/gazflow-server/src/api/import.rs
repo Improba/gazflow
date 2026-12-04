@@ -177,6 +177,25 @@ pub async fn post_import_network(
 
     validate_topology(&raw).map_err(validation_http_error)?;
 
+    let gas_composition = payload
+        .gas_composition
+        .or_else(|| {
+            mapping.defaults.gas_composition.map(|gas| GasComposition {
+                ch4: gas.ch4,
+                c2h6: gas.c2h6,
+                co2: gas.co2,
+                n2: gas.n2,
+                h2: gas.h2,
+            })
+        })
+        .unwrap_or_default();
+    gas_composition.validate().map_err(|error| {
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({ "error": error.to_string() })),
+        )
+    })?;
+
     let preview = preview_geometry_from_raw(&raw);
 
     if payload.validate_only {
@@ -195,18 +214,6 @@ pub async fn post_import_network(
     } else {
         payload.default_demands
     };
-    let gas_composition = payload
-        .gas_composition
-        .unwrap_or_else(|| {
-            mapping.defaults.gas_composition.map(|gas| GasComposition {
-                ch4: gas.ch4,
-                c2h6: gas.c2h6,
-                co2: gas.co2,
-                n2: gas.n2,
-                h2: gas.h2,
-            }).unwrap_or_default().normalize()
-        });
-
     let network = GasNetwork::from_raw(raw).map_err(|err| {
         (
             StatusCode::UNPROCESSABLE_ENTITY,

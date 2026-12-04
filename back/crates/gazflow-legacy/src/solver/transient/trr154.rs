@@ -747,7 +747,7 @@ mod tests {
     /// Smoke stationnaire avec les conditions aux limites TRR154 et les instantanés BCD.
     ///
     /// 1. $\rho_* = |m_{\mathrm{exit01}}| / |Q_{\mathrm{scn,exit01}}|$ (≠ `normDensity` GasLib 0,785
-    ///    et ≠ $\rho_n^{\mathrm{G20}}$ ≈ 0,82 ; le corpus TRR154 implique ≈ 1,02)
+    ///    et ≠ $\rho_n^{\mathrm{G20}}$ ≈ 0,68 ; le corpus TRR154 implique ≈ 1,02)
     /// 2. $Q_n = m / \rho_*$ reproduit les débits `.scn` sur les exits
     /// 3. Pressions d'entrée imposées par TRR154 et contrôle de l'intervalle de pression
     ///    avec une borne supérieure historique sur l'écart à `.state`.

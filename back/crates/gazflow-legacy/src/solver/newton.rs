@@ -683,6 +683,7 @@ where
         disable_compressor_r2_cap: _,
         accept_partial_solution: _,
     } = *config;
+    gas_composition.validate()?;
     let n = network.node_count();
     if n == 0 {
         return Ok(SolverResult::default());
@@ -982,6 +983,9 @@ where
             pressure_bounds_ref,
         );
         let residual = state.residual;
+        if !residual.is_finite() {
+            bail!("GERG-2008 or hydraulic evaluation produced an invalid state");
+        }
         iterations += 1;
 
         let snapshot_due = snapshot_every > 0 && iterations.is_multiple_of(snapshot_every);
@@ -1229,6 +1233,9 @@ where
         pressure_bounds_ref,
     );
 
+    if !final_state.residual.is_finite() {
+        bail!("GERG-2008 or hydraulic evaluation produced an invalid state");
+    }
     if final_state.residual >= tolerance && !free_indices.is_empty() {
         if config.accept_partial_solution && final_state.residual.is_finite() {
             if scenario_boundary_active_envelopes_enabled()
@@ -1556,7 +1563,7 @@ fn pipe_flow_derivatives(
         gas_composition,
         0.0,
     )
-    .max(MIN_ABS_DP);
+    .clamp(MIN_ABS_DP, f64::INFINITY);
     let rho = gas_density_kg_per_m3_with_composition(avg_p, t_local, &gas_composition);
     let elev = PipeElevationContext {
         height_from_m: pipe.height_from_m,
@@ -1630,7 +1637,7 @@ fn pipe_flow_derivatives_enthalpic(
         gas_composition,
         0.0,
     )
-    .max(MIN_ABS_DP);
+    .clamp(MIN_ABS_DP, f64::INFINITY);
     let rho = gas_density_kg_per_m3_with_composition(avg_p, t_local, &gas_composition);
     let elev = PipeElevationContext {
         height_from_m: pipe.height_from_m,
@@ -1848,6 +1855,12 @@ fn evaluate_state(
             let viol = bounds.violation_m3s(idx, pressures_sq[idx].sqrt());
             residual = residual.max(viol);
         }
+    }
+
+    if flows.iter().any(|flow| !flow.is_finite())
+        || free_indices.iter().any(|&idx| !f_node[idx].is_finite())
+    {
+        residual = f64::INFINITY;
     }
 
     IterationState {

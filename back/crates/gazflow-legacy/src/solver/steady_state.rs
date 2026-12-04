@@ -158,7 +158,7 @@ pub(crate) fn standard_flow_effective_density(
     standard_density_kg_per_m3: f64,
     average_pressure_bar: f64,
 ) -> f64 {
-    let rho_line = line_density_kg_per_m3.max(1e-9);
+    let rho_line = line_density_kg_per_m3.clamp(1e-9, f64::INFINITY);
     let p_pa = average_pressure_bar.max(0.0) * 1e5;
     2.0 * standard_density_kg_per_m3 * standard_density_kg_per_m3 * p_pa / rho_line
 }
@@ -179,8 +179,8 @@ pub(crate) fn pipe_resistance_with_density(
     let area = std::f64::consts::PI * d * d / 4.0;
 
     // Conversion Pa² → bar² : diviser par 1e10.
-    let rho_eff = density_kg_per_m3.max(1e-6);
-    (f * l * rho_eff / (2.0 * d * area * area * 1e10)).max(MIN_PIPE_RESISTANCE)
+    let rho_eff = density_kg_per_m3.clamp(1e-6, f64::INFINITY);
+    (f * l * rho_eff / (2.0 * d * area * area * 1e10)).clamp(MIN_PIPE_RESISTANCE, f64::INFINITY)
 }
 
 pub(crate) fn reynolds_for_standard_flow(
@@ -254,6 +254,18 @@ pub(crate) fn pipe_resistance_at_pressure_with_composition(
         temperature_k,
         &gas_composition,
     );
+    if flow_m3s.abs() <= 1e-9 {
+        let rho_std =
+            gas_composition.density_kg_per_m3(STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K);
+        let rho_eff = standard_flow_effective_density(rho, rho_std, average_pressure_bar);
+        return pipe_resistance_with_density(
+            length_km,
+            diameter_mm,
+            roughness_mm,
+            rho_eff,
+            DEFAULT_TURBULENT_REYNOLDS,
+        );
+    }
     let mu = gas_composition.dynamic_viscosity_pa_s(average_pressure_bar, temperature_k);
     pipe_resistance_hydraulic(
         length_km,
@@ -841,7 +853,7 @@ where
 /// **Équation nodale :**
 ///   F_i = Σ Q_entering_i − Σ Q_leaving_i + d_i = 0
 ///
-/// **Hypothèses** : isotherme 288 K ; ρ(P,T) Papay + composition ; Re=10⁷ au Jacobian Newton ;
+/// **Hypothèses** : isotherme 288 K ; ρ(P,T) GERG-2008 ; Re=10⁷ au Jacobian Newton ;
 /// nœuds slack à pression fixée ; compresseurs en uplift MVP.
 pub fn solve_steady_state_jacobi(
     network: &GasNetwork,
@@ -964,6 +976,9 @@ pub fn solve_steady_state_jacobi(
                 DEFAULT_GAS_TEMPERATURE_K,
                 &GasComposition::g20_nominal(),
             );
+            if !k.is_finite() {
+                bail!("GERG-2008 evaluation failed at {avg_p} bar absolute");
+            }
             let (q, dq_dpi_from, dq_dpi_to) = pipe_flow_with_gravity(
                 pressures_sq[*a],
                 pressures_sq[*b],
@@ -1045,6 +1060,9 @@ pub fn solve_steady_state_jacobi(
             DEFAULT_GAS_TEMPERATURE_K,
             &GasComposition::g20_nominal(),
         );
+        if !k.is_finite() {
+            bail!("GERG-2008 evaluation failed at {avg_p} bar absolute");
+        }
         let (q, _, _) = pipe_flow_with_gravity(
             pressures_sq[*a],
             pressures_sq[*b],
@@ -2456,14 +2474,9 @@ mod tests {
         let low = pipe_resistance_at_pressure(100.0, 500.0, 0.012, 30.0, DEFAULT_GAS_TEMPERATURE_K);
         let high =
             pipe_resistance_at_pressure(100.0, 500.0, 0.012, 70.0, DEFAULT_GAS_TEMPERATURE_K);
-        let z_low = crate::solver::gas_properties::compressibility_factor_papay(
-            30.0,
-            DEFAULT_GAS_TEMPERATURE_K,
-        );
-        let z_high = crate::solver::gas_properties::compressibility_factor_papay(
-            70.0,
-            DEFAULT_GAS_TEMPERATURE_K,
-        );
+        let methane = GasComposition::pure_ch4();
+        let z_low = methane.compressibility(30.0, DEFAULT_GAS_TEMPERATURE_K);
+        let z_high = methane.compressibility(70.0, DEFAULT_GAS_TEMPERATURE_K);
         assert!(high < low, "K doit suivre Z(P): low={low}, high={high}");
         let ratio = high / low;
         let expected = z_high / z_low;
@@ -3261,7 +3274,6 @@ mod tests {
     fn test_pressure_drop_dimension_consistency() {
         // Forme classique isotherme (débit normal Q_n) :
         //   P1² − P2² = f · L · ρ_n · p_n · Z · T / (Z_n · T_n · D · A²) · Q_n²   [Pa²]
-        use crate::solver::gas_properties::compressibility_factor_papay;
         let length_km = 55.0;
         let diameter_mm = 500.0;
         let roughness_mm = 0.1;
@@ -3275,8 +3287,8 @@ mod tests {
         let area = std::f64::consts::PI * d * d / 4.0;
         let f = darcy_friction(roughness_mm, diameter_mm, 1e7);
         let rho_n = gas_density_kg_per_m3(STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K);
-        let z = compressibility_factor_papay(p_bar, t);
-        let z_n = compressibility_factor_papay(STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K);
+        let z = GasComposition::pure_ch4().compressibility(p_bar, t);
+        let z_n = GasComposition::pure_ch4().compressibility(STANDARD_PRESSURE_BAR, STANDARD_TEMPERATURE_K);
         let p_n = STANDARD_PRESSURE_BAR * 1e5;
         let k_pa2 = f * l * rho_n * p_n * z * t / (z_n * STANDARD_TEMPERATURE_K * d * area * area);
         let k_bar2 = k_pa2 / 1e10;

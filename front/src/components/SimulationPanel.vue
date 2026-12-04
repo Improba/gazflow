@@ -186,8 +186,8 @@
             </div>
           </div>
           <div class="row q-gutter-sm q-px-sm q-pb-sm">
-            <q-btn dense outline label="G20" color="secondary" @click="applyPreset('g20')" />
-            <q-btn dense outline label="CH₄ pur" color="secondary" @click="applyPreset('ch4')" />
+            <q-btn dense outline label="G20 (CH₄ pur)" color="secondary" @click="applyPreset(G20_NOMINAL)" />
+            <q-btn dense outline label="G25" color="secondary" @click="applyPreset(G25)" />
             <q-btn
               dense
               label="Appliquer"
@@ -281,7 +281,7 @@ import { useNominationStore } from 'src/stores/nomination';
 import { useSimulateStore } from 'src/stores/simulate';
 import { useEditorStore } from 'src/stores/editor';
 import { useTimeseriesStore } from 'src/stores/timeseries';
-import { G20_NOMINAL, PURE_CH4, type GasCompositionDto } from 'src/services/api';
+import { G20_NOMINAL, G25, type GasCompositionDto } from 'src/services/api';
 import { SIMULATION_MODE_HELP } from 'src/utils/simulationStatus';
 import {
   MODIFIED_WITHDRAWALS_EQUIPMENT_BANNER,
@@ -348,8 +348,8 @@ watch(
   { immediate: true, deep: true },
 );
 
-function applyPreset(preset: 'g20' | 'ch4') {
-  gasDraft.value = { ...(preset === 'g20' ? G20_NOMINAL : PURE_CH4) };
+function applyPreset(preset: GasCompositionDto) {
+  gasDraft.value = { ...preset };
 }
 
 async function applyGasComposition() {

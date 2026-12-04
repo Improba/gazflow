@@ -11,7 +11,7 @@ const apiSpies = vi.hoisted(() => ({
 }));
 
 vi.mock('src/services/api', () => ({
-  G20_NOMINAL: { ch4: 0.78, c2h6: 0.115, co2: 0.025, n2: 0.08, h2: 0 },
+  G20_NOMINAL: { ch4: 1, c2h6: 0, co2: 0, n2: 0, h2: 0 },
   api: {
     getNetwork: apiSpies.getNetwork,
     createNode: apiSpies.createNode,

@@ -911,7 +911,7 @@ pub(crate) fn set_active_gas_composition(state: &SharedState, composition: solve
     *state
         .gas_composition
         .write()
-        .expect("gas composition lock should not be poisoned") = composition.normalize();
+        .expect("gas composition lock should not be poisoned") = composition;
 }
 
 async fn update_gas_composition(
@@ -927,7 +927,7 @@ async fn update_gas_composition(
         ));
     }
 
-    let composition = payload.gas_composition.normalize();
+    let composition = payload.gas_composition;
     set_active_gas_composition(&state, composition);
 
     let active_id = active_dataset_id(&state);
