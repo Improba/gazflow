@@ -534,3 +534,141 @@ fn an_automatic_check_valve_mode_change_restarts_even_on_the_first_step() {
     );
     assert!(first.normalized_error.is_none());
 }
+
+#[test]
+fn supplied_history_reports_initial_imbalance_and_advances_it() {
+    use gazflow_core::transient::{BoundaryKnot, BoundarySchedule, Transition, simulate};
+    let (n, c) = fixture(false);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let steady = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let equilibrium = initial_state(&n, &config, &steady).unwrap();
+    let mut supplied = equilibrium.clone();
+    supplied.pipes.get_mut("p").unwrap()[2].mass_flow_kg_s += 0.1;
+    let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+        time_s: 0.0,
+        conditions: c,
+        transition: Transition::Hold,
+    }])
+    .unwrap();
+    let model = ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        SolverOptions {
+            step_control: gazflow_core::options::StepControl {
+                adaptive: false,
+                min_seconds: 1.0,
+                max_seconds: 10.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        Fingerprint::from_bytes(b"fixture"),
+        Fingerprint::from_bytes(b"initial history"),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    assert!(
+        simulate(&n, &schedule, &config, &equilibrium, 10.0, model.clone())
+            .unwrap()
+            .initial_equilibrium
+            .is_equilibrium
+    );
+    let result = simulate(&n, &schedule, &config, &supplied, 10.0, model).unwrap();
+    assert!(!result.initial_equilibrium.is_equilibrium);
+    assert!(
+        result
+            .initial_equilibrium
+            .report
+            .worst_equation
+            .contains("continuity in p")
+    );
+    assert_eq!(result.samples.last().unwrap().time_s, 10.0);
+    assert!(
+        result
+            .samples
+            .last()
+            .unwrap()
+            .values
+            .linepack_balance_error_kg
+            .abs()
+            < 1e-8
+    );
+}
+
+#[test]
+fn slowing_a_demand_ramp_brings_the_transient_closer_to_the_steady_sequence() {
+    use gazflow_core::transient::TransientStepper;
+    let (n, c) = fixture(false);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let steady = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let initial = initial_state(&n, &config, &steady).unwrap();
+    let errors = [180, 720].map(|count| {
+        let mut state = initial.clone();
+        let mut stepper = TransientStepper::new(&n, &config);
+        let mut forcing = c.clone();
+        for index in 1..=count {
+            let demand = 2.0 + 14.0 * index as f64 / count as f64;
+            forcing
+                .mass_injection_kg_s
+                .insert("b".into(), MassFlow::from_kg_per_second(-demand).unwrap());
+            let next = stepper
+                .euler(&forcing, &state, 20.0, stamp(&n, &forcing))
+                .unwrap();
+            state = next.values().state.clone();
+        }
+        let stationary = solve(&n, &forcing, &config.hydraulic, None, stamp(&n, &forcing)).unwrap();
+        (state.pipes["p"][0].mass_flow_kg_s - stationary.values().mass_flow_kg_s["p"]).abs()
+    });
+    eprintln!("Inlet flow error at the end of one- and four-hour ramps: {errors:?} kg/s.");
+    assert!(errors[0] < 0.02);
+    assert!(errors[1] > 0.0 && errors[0] / errors[1] > 3.0);
+}
+
+#[test]
+fn the_controller_accounts_for_the_half_step_inverse_courant_floor() {
+    use gazflow_core::transient::{BoundaryKnot, BoundarySchedule, Transition, simulate};
+    let (n, c) = fixture(false);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let steady = solve(&n, &c, &config.hydraulic, None, stamp(&n, &c)).unwrap();
+    let initial = initial_state(&n, &config, &steady).unwrap();
+    let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+        time_s: 0.0,
+        conditions: c,
+        transition: Transition::Hold,
+    }])
+    .unwrap();
+    let model = ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        SolverOptions::default(),
+        Fingerprint::from_bytes(b"fixture"),
+        Fingerprint::from_bytes(b"constant"),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    // The full 0.5 s trial is above the 0.3227 s bound. Its two implicit stages are not.
+    let error = simulate(&n, &schedule, &config, &initial, 0.5, model.clone())
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("inverse CFL at p[") && error.contains("0.322748"),
+        "{error}"
+    );
+    let result = simulate(&n, &schedule, &config, &initial, 0.7, model).unwrap();
+    assert_eq!(result.samples.len(), 1);
+    assert!(
+        result.samples[0]
+            .normalized_error
+            .is_some_and(|error| error <= 1.0)
+    );
+}

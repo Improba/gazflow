@@ -175,7 +175,7 @@ pub(crate) struct PipeForcing {
     density_correction: [f64; 2],
     flow_correction: [f64; 2],
     density_scale: f64,
-    pub seconds: f64,
+    seconds: Option<f64>,
     old_flux: f64,
     old_momentum_rate: f64,
 }
@@ -189,9 +189,16 @@ impl PipeForcing {
             density_correction: [0.0; 2],
             flow_correction: [0.0; 2],
             density_scale: history.density_kg_m3.into_iter().sum(),
-            seconds,
+            seconds: Some(seconds),
             old_flux: 0.0,
             old_momentum_rate: 0.0,
+        }
+    }
+
+    pub fn equilibrium(history: PipeHistory) -> Self {
+        Self {
+            seconds: None,
+            ..Self::euler(history, None, 1.0)
         }
     }
 
@@ -290,7 +297,7 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
     gas: &IsothermalGas<'_, E>,
     model: MomentumModel,
 ) -> Result<PipeBoxResidual<R>, ElementError> {
-    if !forcing.seconds.is_finite() || forcing.seconds <= 0.0 {
+    if forcing.seconds.is_some_and(|s| !s.is_finite() || s <= 0.0) {
         return Err(ElementError::InvalidParameter("implicit box time step"));
     }
     let [p_in, p_out] = current.pressure_pa_abs;
@@ -302,7 +309,9 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
         density,
         gas.ideal_isothermal_coefficient(),
     );
-    let half_volume_per_second = 0.5 * area * cell.length_m / forcing.seconds;
+    let half_volume_per_second = forcing
+        .seconds
+        .map_or(0.0, |seconds| 0.5 * area * cell.length_m / seconds);
     let stock_rate = R::from_f64(half_volume_per_second) * density_change;
     let continuity = stock_rate + (m_out - m_in) + R::from_f64(forcing.old_flux);
     let boundary_scale = m_in.value().abs() + m_out.value().abs() + forcing.old_flux.abs();
@@ -315,10 +324,10 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
         let [old_in, old_out] = forcing.history.mass_flow_kg_s.map(R::from_f64);
         let correction = R::from_f64(forcing.flow_correction.into_iter().sum::<f64>());
         let flow_change = ((m_in - old_in) + (m_out - old_out)) - correction;
-        spatial
-            - inertia
-                * (flow_change / R::from_f64(forcing.seconds)
-                    - R::from_f64(forcing.old_momentum_rate))
+        let derivative = forcing.seconds.map_or(R::from_f64(0.0), |seconds| {
+            flow_change / R::from_f64(seconds)
+        });
+        spatial - inertia * (derivative - R::from_f64(forcing.old_momentum_rate))
     } else {
         spatial
     };

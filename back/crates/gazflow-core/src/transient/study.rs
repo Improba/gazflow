@@ -5,10 +5,11 @@ use serde::{Deserialize, Serialize};
 use crate::{
     assembly::{
         structure,
-        system::{System, TimeTerm},
+        system::{ActiveAssembly, System, TimeTerm},
     },
     elements::{
         active::ActiveMode,
+        complementarity::NcpMethod,
         pipe::IsothermalGas,
         station::law::{StationEquation, StationMode},
     },
@@ -24,6 +25,7 @@ use crate::{
 use super::{
     integrator::{IMPLICIT_WEIGHT, StageScheme, tr_bdf2_mass_weights},
     mesh::PipeMesh,
+    pipe::PipeForcing,
 };
 
 /// Hydraulic closures shared with the stationary study and the optional short-pipe reduction.
@@ -91,6 +93,13 @@ pub struct CellBalance {
     pub max_relative_to_dynamic_terms: f64,
 }
 
+/// Strict lower bound on an implicit stage at the given physical state.
+#[derive(Clone, Debug, Serialize)]
+pub struct InverseCourantFloor {
+    pub pipe_cell: String,
+    pub seconds: f64,
+}
+
 /// Hydraulic state and conservative step balance.
 #[derive(Clone, Debug, Serialize)]
 pub struct TransientResult {
@@ -103,6 +112,7 @@ pub struct TransientResult {
     pub linepack_relative_imbalance: f64,
     pub cell_balance: CellBalance,
     pub numeric_factorizations: u32,
+    pub inverse_cfl: Option<InverseCourantFloor>,
 }
 
 pub(super) fn ill_posed(
@@ -115,6 +125,68 @@ pub(super) fn ill_posed(
         objects,
         model_stamp: Box::new(stamp.clone()),
     }
+}
+
+/// Residuals of the initial state with the physical time derivatives set to zero.
+#[derive(Clone, Debug, Serialize)]
+pub struct InitialEquilibrium {
+    pub is_equilibrium: bool,
+    pub report: ConvergenceReport,
+    pub max_relative_pressure_mismatch: f64,
+    pub max_relative_density_mismatch: f64,
+    pub inverse_cfl: Option<InverseCourantFloor>,
+}
+
+pub(super) fn initial_equilibrium(
+    network: &Network,
+    conditions: &SimulationConditions,
+    config: &TransientConfig<'_>,
+    state: &TransientState,
+    stamp: &ModelStamp,
+) -> Result<InitialEquilibrium, SolveError> {
+    let report_error = |reason| ill_posed(stamp, reason, vec![]);
+    let topology = structure::build_transient(network, conditions)
+        .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
+    let system = System::prepare_transient(
+        network,
+        &topology,
+        config,
+        stamp.model_options(),
+        conditions,
+        state,
+    )
+    .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
+    let (seed, old) = system.transient_seed(state).map_err(report_error)?;
+    let forcing: Vec<_> = old.into_iter().map(PipeForcing::equilibrium).collect();
+    let mut evaluation = system.evaluation();
+    system
+        .assemble_with_modes(
+            &seed,
+            TimeTerm::Implicit { forcing: &forcing },
+            None,
+            false,
+            ActiveAssembly {
+                method: NcpMethod::Min,
+                floating: &structure::FloatingState::default(),
+            },
+            &mut evaluation,
+        )
+        .map_err(report_error)?;
+    let report = system.report(&evaluation, 0, 0.0);
+    let (pressure, density) = system
+        .transient_history_mismatch(&seed, state)
+        .map_err(report_error)?;
+    let options = stamp.solver_options();
+    Ok(InitialEquilibrium {
+        is_equilibrium: report.scaled_residual <= options.relative_tolerance
+            && report.relative_mass_imbalance <= options.continuity_tolerance
+            && pressure <= options.relative_tolerance
+            && density <= options.relative_tolerance,
+        report,
+        max_relative_pressure_mismatch: pressure,
+        max_relative_density_mismatch: density,
+        inverse_cfl: system.inverse_cfl_floor(&seed).map_err(report_error)?,
+    })
 }
 
 /// Builds the conservative pipe history from a checked stationary result on the common mesh.
@@ -387,6 +459,7 @@ struct AcceptedStage {
     report: ConvergenceReport,
     balances: CellBalance,
     numeric_factorizations: u32,
+    inverse_cfl: Option<InverseCourantFloor>,
     linepack: f64,
     change: f64,
     boundary_flow: f64,
@@ -445,7 +518,7 @@ impl TransientStepper<'_, '_> {
             report: report.clone(),
             model_stamp: Box::new(stamp.clone()),
         };
-        system.check_inverse_cfl(&state, seconds).map_err(failure)?;
+        let inverse_cfl = system.check_inverse_cfl(&state, seconds).map_err(failure)?;
         let hydraulics = system
             .results(
                 &state,
@@ -490,6 +563,7 @@ impl TransientStepper<'_, '_> {
             report,
             balances,
             numeric_factorizations,
+            inverse_cfl,
             linepack,
             change,
             boundary_flow,
@@ -534,6 +608,7 @@ fn finish(
             / (stage.change.abs() + net.abs()).max(f64::MIN_POSITIVE),
         cell_balance: stage.balances,
         numeric_factorizations: stage.numeric_factorizations,
+        inverse_cfl: stage.inverse_cfl,
     };
     Solution::checked(values, stamp, stage.report)
 }

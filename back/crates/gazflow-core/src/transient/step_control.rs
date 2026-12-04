@@ -9,8 +9,10 @@ use crate::{
 };
 
 use super::{
-    BoundarySchedule, TransientConfig, TransientResult, TransientState, TransientStepper,
-    integrator::TR_BDF2_GAMMA, study::ill_posed,
+    BoundarySchedule, InitialEquilibrium, TransientConfig, TransientResult, TransientState,
+    TransientStepper,
+    integrator::{IMPLICIT_WEIGHT, TR_BDF2_GAMMA},
+    study::{ill_posed, initial_equilibrium},
 };
 
 #[derive(Clone, Debug, Serialize)]
@@ -23,6 +25,7 @@ pub struct TimedSample {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct TransientSeries {
+    pub initial_equilibrium: InitialEquilibrium,
     pub samples: Vec<TimedSample>,
     pub rejected_steps: u32,
     pub model_stamp: ModelStamp,
@@ -45,6 +48,11 @@ pub fn simulate(
             .validate_transient(&knot.conditions)
             .map_err(|error| ill_posed(&stamp, &error, vec![error.object.clone()]))?;
     }
+    let initial_conditions = schedule
+        .sample(0.0)
+        .map_err(|error| ill_posed(&stamp, error, vec![]))?;
+    let initial_equilibrium =
+        initial_equilibrium(network, &initial_conditions, config, initial, &stamp)?;
     let options = stamp.solver_options();
     let controls = options.step_control;
     let algebraic_momentum = network
@@ -89,20 +97,58 @@ pub fn simulate(
             study.stepper.reset_factors();
             proposed = last_seconds.map_or(proposed, |h| h / controls.max_step_ratio);
         }
-        let mut seconds = fit_interval(remaining, proposed, controls);
+        let floor = start.map_or(initial_equilibrium.inverse_cfl.as_ref(), |sample| {
+            sample.values.inverse_cfl.as_ref()
+        });
+        let mut attempt_seconds = proposed;
         loop {
-            let must_fit = controls
-                .min_seconds
-                .max(last_seconds.map_or(0.0, |h| h / controls.max_step_ratio));
-            if seconds < must_fit && must_fit - seconds > time.max(1.0) * f64::EPSILON * 8.0 {
+            let method = if restart {
+                Integrator::ImplicitEuler
+            } else {
+                options.integrator
+            };
+            let stage_fraction = if method == Integrator::TrBdf2 {
+                IMPLICIT_WEIGHT
+            } else {
+                1.0
+            };
+            let implicit_fraction = if controls.adaptive && !restart {
+                stage_fraction / 2.0
+            } else {
+                stage_fraction
+            };
+            let mut limits = controls;
+            if let Some(floor) = floor {
+                let bound = floor.seconds / implicit_fraction;
+                limits.min_seconds = limits
+                    .min_seconds
+                    .max(bound + 8.0 * f64::EPSILON * (time + bound).max(1.0));
+            }
+            let physical_minimum = limits.min_seconds;
+            if let Some(last) = last_seconds {
+                limits.min_seconds = limits.min_seconds.max(last / controls.max_step_ratio);
+                limits.max_seconds = limits.max_seconds.min(last * controls.max_step_ratio);
+            }
+            if limits.min_seconds > remaining || limits.min_seconds > limits.max_seconds {
+                let cause = floor.map_or_else(String::new, |floor| {
+                    format!(
+                        "; inverse CFL at {} requires each implicit stage above {:.9} s",
+                        floor.pipe_cell, floor.seconds
+                    )
+                });
                 return Err(ill_posed(
                     &stamp,
                     format!(
-                        "at {time:.9} s cannot fit a step above {must_fit:.9} s before {stop:.9} s while preserving the step-ratio bound"
+                        "at {time:.9} s cannot fit a step of at least {:.9} s before {stop:.9} s within the step limits{cause}",
+                        limits.min_seconds
                     ),
                     vec![],
                 ));
             }
+            let seconds = fit_interval(remaining, attempt_seconds, limits, physical_minimum)
+                .ok_or_else(|| ill_posed(&stamp, format!(
+                    "at {time:.9} s cannot fit consecutive admissible steps before {stop:.9} s"
+                ), vec![]))?;
             let end = if seconds >= remaining {
                 stop
             } else {
@@ -115,11 +161,6 @@ pub fn simulate(
                     vec![],
                 ));
             }
-            let method = if restart {
-                Integrator::ImplicitEuler
-            } else {
-                options.integrator
-            };
             let trial = study.trial(time, end, previous, method, restart);
             match trial {
                 Ok(Trial::Accepted(values, error)) => {
@@ -142,19 +183,17 @@ pub fn simulate(
                     rejected_steps += 1;
                     restart = true;
                     study.stepper.reset_factors();
-                    seconds = fit_interval(
-                        remaining,
-                        (seconds / controls.max_step_ratio).max(must_fit),
-                        controls,
-                    );
+                    attempt_seconds = seconds / controls.max_step_ratio;
                 }
                 Ok(Trial::Rejected(error)) => {
                     rejected_steps += 1;
                     let smaller = fit_interval(
                         remaining,
-                        (seconds * resize_factor(error, method, controls)).max(must_fit),
-                        controls,
-                    );
+                        seconds * resize_factor(error, method, controls),
+                        limits,
+                        physical_minimum,
+                    )
+                    .unwrap_or(seconds);
                     if smaller >= seconds {
                         return Err(ill_posed(
                             &stamp,
@@ -164,19 +203,21 @@ pub fn simulate(
                             vec![],
                         ));
                     }
-                    seconds = smaller;
+                    attempt_seconds = smaller;
                 }
                 Err(error @ SolveError::NotConverged { .. }) if controls.adaptive && !restart => {
                     let smaller = fit_interval(
                         remaining,
-                        (seconds / controls.max_step_ratio).max(must_fit),
-                        controls,
-                    );
+                        seconds / controls.max_step_ratio,
+                        limits,
+                        physical_minimum,
+                    )
+                    .unwrap_or(seconds);
                     if smaller >= seconds {
                         return Err(error);
                     }
                     rejected_steps += 1;
-                    seconds = smaller;
+                    attempt_seconds = smaller;
                     study.stepper.reset_factors();
                 }
                 Err(error) => return Err(error),
@@ -184,24 +225,33 @@ pub fn simulate(
         }
     }
     Ok(TransientSeries {
+        initial_equilibrium,
         samples,
         rejected_steps,
         model_stamp: stamp,
     })
 }
 
-fn fit_interval(remaining: f64, proposed: f64, controls: StepControl) -> f64 {
-    let candidate = proposed.clamp(controls.min_seconds, controls.max_seconds);
+fn fit_interval(
+    remaining: f64,
+    proposed: f64,
+    limits: StepControl,
+    physical_minimum: f64,
+) -> Option<f64> {
+    let candidate = proposed.clamp(limits.min_seconds, limits.max_seconds);
     if remaining <= candidate {
-        return remaining;
+        return Some(remaining);
     }
-    // Make the remaining steps similar enough to reach the break without a short remainder.
-    let max_steps = (remaining / controls.min_seconds).floor().max(1.0);
-    let count = (remaining / candidate).ceil().min(max_steps);
-    if count <= 2.0 {
-        remaining / count
+    // Leave room for another step that respects both the physical floor and the ratio.
+    let split = candidate
+        .min(remaining - physical_minimum)
+        .min(remaining / (1.0 + limits.max_step_ratio.recip()));
+    if split >= limits.min_seconds {
+        Some(split)
+    } else if remaining <= limits.max_seconds {
+        Some(remaining)
     } else {
-        candidate.min(remaining / (1.0 + controls.max_step_ratio.recip()))
+        None
     }
 }
 

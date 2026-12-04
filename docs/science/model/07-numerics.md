@@ -326,3 +326,14 @@ implicites de TR-BDF2, doivent dépasser le plancher inverse de Courant.
 Le calcul signale un échec si le pas minimal, le rapport maximal ou une
 rupture datée empêchent de réduire le pas en restant admissible.
 [Sentinelles réseau](../../../back/crates/gazflow-core/tests/transient_network.rs)
+
+Pour un état initial fourni, la série rapporte les résidus de la boîte
+en annulant les dérivées temporelles. Elle mesure également les écarts
+entre pressions de connexion et pressions mémorisées, et entre les
+masses volumiques mémorisées et celles de l'EOS. Une histoire physique
+hors équilibre peut servir de condition initiale, avec son diagnostic.
+
+Le contrôleur utilise le plancher inverse de Courant du dernier état
+accepté pour choisir le prochain pas. Il tient compte de la plus
+petite durée implicite utilisée par l'estimateur. Au sein de chaque
+étape, la borne est aussi réévaluée avant Newton et après convergence.
