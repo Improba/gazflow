@@ -50,3 +50,7 @@ Le plafond appliqué est la plus petite valeur déclarée entre le maximum de d�
 | By-pass interne demandé sans chemin interne autorisé | Configuration invalide | Si le by-pass est un élément distinct, commander cet élément dans la topologie |
 
 Pour GasLib, `internalBypassRequired=1` demande de représenter le by-pass interne. À `0`, le chemin correspondant est déjà fourni dans la topologie. Les pertes terminales de l'organe concernent le mode actif. Le by-pass laisse passer le débit signé autorisé par `flowMin` et `flowMax`, y compris un petit débit inverse si la borne basse est négative. En service, le régulateur reste unidirectionnel. [Schmidt et al., §2.2.1, figure 13 et paragraphe suivant](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=11) · [Pfetsch et al., §2.2, équations (12) et (13)](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf#page=6)
+
+## Vanne à coefficient de débit Cv
+
+La [fiche de la vanne Cv](03-cv.md) donne les équations CEI 60534, les coefficients directionnels, les régions de fonctionnement et la table de vérité.

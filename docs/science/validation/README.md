@@ -13,6 +13,15 @@ Ces tests vérifient la présentation des résultats du moteur 0.2.x. Leur réus
 
 Le [protocole historique](../validation.md) décrit les seuils de non-régression de la version 0.2.x.
 
+## Lois locales des organes L5a
+
+| Organe | Cas de référence | Portée du test |
+|---|---|---|
+| Clapet et régulateur | Tables de vérité, chute de 70 à 20 bar, cascade, partage avec ou sans statisme, modes aux frontières | Résidus locaux et contraintes, dérivées et complémentarité. [Tests locaux](../../../back/crates/gazflow-core/tests/complementary_elements_l5a.rs) |
+| Vanne à Cv | Calcul manuel CEI 60534 en sous-critique et au blocage sonique, sens direct et inverse | Débit massique, contraintes, domaine et dérivées à la transition. [Tests Cv](../../../back/crates/gazflow-core/tests/cv_valve.rs) |
+
+Les essais de réseau du Newton semi-lisse et de la détection des zones flottantes restent à exécuter pour qualifier le lot L5a.
+
 ## Import et intégrité des données L3
 
 | Contrôle | Référence | Résultat et sentinelle |
