@@ -1,0 +1,63 @@
+{
+  "conditions": {
+    "stations": {
+      "compressorStation_1": {
+        "command": "in_service",
+        "configuration_id": "config_1",
+        "setpoint": {
+          "quantity": "outlet_pressure_pa_abs",
+          "value": 5500000
+        },
+        "ambient_temperature_k": 288.15
+      },
+      "compressorStation_2": {
+        "command": "in_service",
+        "configuration_id": "config_1",
+        "setpoint": {
+          "quantity": "outlet_pressure_pa_abs",
+          "value": 5500000
+        },
+        "ambient_temperature_k": 288.15
+      },
+      "compressorStation_3": {
+        "command": "in_service",
+        "configuration_id": "config_1",
+        "setpoint": {
+          "quantity": "outlet_pressure_pa_abs",
+          "value": 5500000
+        },
+        "ambient_temperature_k": 288.15
+      },
+      "compressorStation_4": {
+        "command": "in_service",
+        "configuration_id": "config_1",
+        "setpoint": {
+          "quantity": "outlet_pressure_pa_abs",
+          "value": 5500000
+        },
+        "ambient_temperature_k": 288.15
+      },
+      "compressorStation_5": {
+        "command": "in_service",
+        "configuration_id": "config_2",
+        "setpoint": {
+          "quantity": "outlet_pressure_pa_abs",
+          "value": 5500000
+        },
+        "ambient_temperature_k": 288.15
+      }
+    },
+    "closed_elements": [
+      "valve_1",
+      "valve_9",
+      "valve_10",
+      "valve_20",
+      "valve_25"
+    ],
+    "regulation": {
+      "controlValve_1": {
+        "command": "forced_closed"
+      }
+    }
+  }
+}

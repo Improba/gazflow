@@ -1,0 +1,35 @@
+# Nominations complètes au 4 décembre 2026
+
+Le fichier `.scn` fixe les débits de toutes les frontières. Les essais suivants conservent le débit demandé à la source qui sert de frontière de pression lors du rejeu. Les recettes JSON précisent la pression initiale de recherche, les propriétés du gaz, les commandes initiales, la graine et les budgets. Le résultat intégral contient les bornes, les marges, le meilleur candidat disponible, les réglages et l’empreinte des données. [Sens des verdicts](../../model/08-nova.md)
+
+| Cas | Verdict v2 et niveau de preuve |
+|---|---|
+| GasLib-11, jour | `NotFound` avec `entry01` et avec `entry02`. Quatre configurations arrêt/service explorées. Meilleures sommes de violations normalisées de 0,59053 et 0,58942 selon la référence. |
+| GasLib-11, pointe | `NotFound` avec les deux mêmes frontières. Meilleures sommes de 0,99470 et 0,99358. Les marges du meilleur candidat incluent le pompage et la pression demandée. |
+| GasLib-40, nomination fournie | `Feasible`. Rejeu hydraulique avec consignes calculées, 32 frontières et 502 marges. Écart maximal de débit nominé de 1,42 × 10⁻¹⁴ kg/s. GasModels.jl fournit indépendamment un point dans les mêmes limites avec un défaut de bilan maximal de 2,84 × 10⁻¹⁴ kg/s. |
+| GasLib-135, nomination fournie | `NotFound`. Deux départs, meilleure somme de 0,103394. Sur les mêmes commandes de station, GasModels.jl/IPOPT termine en `LOCALLY_INFEASIBLE`. Ces deux recherches locales laissent ouverte la faisabilité globale. |
+| GasLib-582, `mild_618` | `NotFound`. Avec la première topologie, l’assemblage détecte une station active dont les deux ports sont à la même pression dans le réseau contracté. La seconde recette atteint effectivement la phase 1. Deux départs de 160 itérations conservent un candidat à 582 pressions et une somme de 125,5433. Le calcul signale aussi une évaluation hors domaine de la puissance d’entraînement. Aucun des deux essais ne fournit de point certifié. |
+
+Les deux scénarios de démonstration sont les fichiers XML du front, sous `front/src/fixtures/gaslib11/`. La hausse de pression minimale à `exit01` est la différence entre les scénarios. Leurs deux stations n’ont pas de by-pass interne déclaré. Chaque configuration conserve l’arrêt ou le groupe en service prévu dans la fiche de station. Les nombres obtenus sont des diagnostics de recherche, sensibles à la configuration et au départ.
+
+Les études à 40 et 135 nœuds utilisent le gaz parfait et le frottement de Nikuradse avec les paramètres de l’oracle WP de L5c. Chaque station est en by-pass dans les deux modèles. Le comparateur Julia lit les cas indépendants, remet les débits originaux à toutes les entrées, libère les pressions dans leurs bornes et vérifie le bilan et les limites sur son point. La pression absolue peut différer lorsque plusieurs positions dans l’intervalle sont admissibles. [Résultats de l’oracle](gasmodels-results.json) · [Adaptateur Julia](../../../../back/oracles/gasmodels/full_nomination.jl)
+
+L’étude à 582 nœuds emploie Gaz H à 288,15 K et la référence atmosphérique de 101 325 Pa. La densité normale de repli de 0,82 kg/m³ est celle de la source 14. Les valeurs locales déclarées à l’import restent prioritaires. La recherche utilise une table GERG en pression et température et le vérificateur utilise GERG direct. Les deux configurations reprennent les commandes déclarées dans l’étude de station L5c. [Étude hydraulique à commandes fixées](../diagnostics/compressor-bypass-582/)
+
+## Reproduction
+
+Depuis la racine du dépôt, ces commandes compilent et exécutent les recherches avec le corpus épinglé. Le contrôle `--full` inclut la seconde configuration du réseau à 582 nœuds.
+
+```bash
+./scripts/fetch-import-corpus.sh
+docker compose run --rm --no-deps -T back cargo build --locked -p gazflow-io --features nlp-ipopt --example nominated_study
+docker compose run --rm --no-deps -T back python3 /app/scripts/validate-nominations.py --full
+docker compose run --rm --no-deps -T back target/debug/examples/nominated_study /app/docs/science/validation/nominations/gaslib11-pointe.json --anchor entry02
+```
+
+L’oracle utilise le projet Julia épinglé par LV. La sortie JSON résume les bilans et les bornes au point rendu. Un échec de résolution local conserve son statut.
+
+```bash
+docker build -t gazflow-lv-gasmodels:0.13.4 -f back/oracles/gasmodels/Dockerfile back/oracles
+docker run --rm --network none -v "$PWD/back/oracles/gasmodels:/src:ro" -v "$PWD/docs/science/validation/stations:/cases:ro" --entrypoint julia gazflow-lv-gasmodels:0.13.4 --startup-file=no --project=/oracle /src/full_nomination.jl /cases/v4_gasmodels_gaslib40/case.json /cases/v4_gasmodels_gaslib135/case.json
+```

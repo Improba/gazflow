@@ -1,0 +1,13 @@
+{
+  "network": "GasLib-40",
+  "nomination": "back/dat/GasLib-40.scn",
+  "anchor": "source_1",
+  "initial_pressure_pa_abs": 8101325,
+  "normal_density_kg_m3": 0.785,
+  "temperature_k": 288.15,
+  "ideal_cp_over_cv": 1.3,
+  "starts": 2,
+  "iterations": 160,
+  "seed": 421,
+  "configuration_budget": 1
+}

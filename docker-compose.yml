@@ -10,6 +10,7 @@ services:
       - ./back:/app/back               # espace de travail Cargo et données locales
       - ./docs:/app/docs               # documentation et corpus de validation
       - ./scripts:/app/scripts:ro
+      - ./front/src/fixtures/gaslib11:/app/front/src/fixtures/gaslib11:ro
       - cargo-registry:/usr/local/cargo/registry
       - cargo-git:/usr/local/cargo/git
       - back-target:/app/back/target   # cache de compilation

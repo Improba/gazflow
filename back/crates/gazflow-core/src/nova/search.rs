@@ -27,6 +27,9 @@ pub struct StudyOptions<'a> {
 
 #[derive(Debug, Serialize)]
 pub struct SearchReport {
+    pub nomination: Nomination,
+    pub optimizer: NlpOptions,
+    pub configuration_budget: usize,
     pub outcome: Verdict,
     pub examined: usize,
     pub conflicting_combinations: usize,
@@ -180,6 +183,9 @@ pub fn search(
         tolerance.mass_kg_s,
     ) {
         return Ok(SearchReport {
+            nomination: nomination.clone(),
+            optimizer: options.optimizer,
+            configuration_budget: options.configuration_budget,
             outcome: Verdict::Infeasible(certificate),
             examined: 0,
             conflicting_combinations: 0,
@@ -287,6 +293,9 @@ pub fn search(
             ),
         };
     Ok(SearchReport {
+        nomination: nomination.clone(),
+        optimizer: options.optimizer,
+        configuration_budget: options.configuration_budget,
         outcome,
         examined: result.examined,
         conflicting_combinations: result.conflicting_combinations,

@@ -1,0 +1,38 @@
+[
+  {
+    "case": "v4_gasmodels_gaslib40",
+    "result": {
+      "bypassed_stations": [
+        "compressorStation_1",
+        "compressorStation_2",
+        "compressorStation_3",
+        "compressorStation_4",
+        "compressorStation_5",
+        "compressorStation_6"
+      ],
+      "gas": {
+        "cp_over_cv": 1.3,
+        "eos": "ideal",
+        "normal_density_kg_m3": 0.785,
+        "specific_gas_constant_j_kg_k": 472.5478056782688,
+        "temperature_k": 288.15
+      },
+      "maximum_flow_bound_violation_kg_s": 0.0,
+      "maximum_mass_error_kg_s": 2.842170943040401e-14,
+      "maximum_pressure_bound_violation_pa": 0.0,
+      "source_sha256": {
+        "GasLib-40.cs": "be431d8db8044906cab961d7de0836ceeca2aa442bcfa51d3ed09615439a1d86",
+        "GasLib-40.net": "2ec2df95185eb26a91d588b2f133af95e620ee0399f8823cebdb86a1723c5b5b",
+        "GasLib-40.scn": "e21134e1bc9481d17f58a1af1b0b4a4f2551ffba0d6297411f5e6ac6a0bee56c"
+      },
+      "verified_nomination": true
+    }
+  },
+  {
+    "case": "v4_gasmodels_gaslib135",
+    "result": {
+      "solver_error": "unresolved WP solve: LOCALLY_INFEASIBLE",
+      "verified_nomination": false
+    }
+  }
+]

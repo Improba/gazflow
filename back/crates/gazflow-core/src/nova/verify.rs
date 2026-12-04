@@ -23,7 +23,7 @@ pub struct Nomination {
     pub boundaries: BTreeMap<String, NominatedBoundary>,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize)]
 pub struct Tolerance {
     pub mass_kg_s: f64,
     pub pressure_pa: f64,
