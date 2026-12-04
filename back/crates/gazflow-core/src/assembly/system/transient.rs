@@ -311,7 +311,27 @@ impl System<'_> {
         report
     }
 
-    pub fn check_inverse_cfl(&self, state: &[f64], seconds: f64) -> Result<(), String> {
+    pub fn check_inverse_cfl(
+        &self,
+        state: &[f64],
+        seconds: f64,
+    ) -> Result<Option<crate::transient::InverseCourantFloor>, String> {
+        let floor = self.inverse_cfl_floor(state)?;
+        if let Some(floor) = &floor
+            && seconds <= floor.seconds
+        {
+            return Err(format!(
+                "{}: inverse CFL requires a step above {:.9} s, received {seconds:.9} s",
+                floor.pipe_cell, floor.seconds
+            ));
+        }
+        Ok(floor)
+    }
+
+    pub fn inverse_cfl_floor(
+        &self,
+        state: &[f64],
+    ) -> Result<Option<crate::transient::InverseCourantFloor>, String> {
         let layout = self.transient.as_ref().expect("transient system");
         let mut worst = None;
         for (index, box_cell) in layout.cells.iter().enumerate() {
@@ -341,16 +361,54 @@ impl System<'_> {
             };
             let minimum = inverse_cfl_bound_seconds(pipe, ports, &self.gas, box_cell.model)
                 .map_err(|error| format!("{}: {error}", name()))?;
-            if seconds <= minimum && worst.as_ref().is_none_or(|(last, _)| minimum > *last) {
+            if minimum > 0.0 && worst.as_ref().is_none_or(|(last, _)| minimum > *last) {
                 worst = Some((minimum, name()));
             }
         }
-        if let Some((minimum, name)) = worst {
-            return Err(format!(
-                "{name}: inverse CFL requires a step above {minimum:.9} s, received {seconds:.9} s"
-            ));
+        Ok(worst.map(
+            |(seconds, pipe_cell)| crate::transient::InverseCourantFloor { pipe_cell, seconds },
+        ))
+    }
+
+    pub fn transient_history_mismatch(
+        &self,
+        seed: &[f64],
+        previous: &TransientState,
+    ) -> Result<(f64, f64), String> {
+        let mut pressure: f64 = 0.0;
+        let mut density: f64 = 0.0;
+        let relative = |a: f64, b: f64| (a - b).abs() / a.abs().max(b.abs());
+        for (i, node) in self.network.nodes.iter().enumerate() {
+            let expected = self.pressure(self.structure.node_group[i], seed) * self.pressure_ref;
+            let stored = previous
+                .pressure_pa_abs
+                .get(&node.id)
+                .copied()
+                .filter(|value| value.is_finite() && *value > 0.0)
+                .ok_or_else(|| format!("{}: missing valid previous pressure", node.id))?;
+            pressure = pressure.max(relative(expected, stored));
         }
-        Ok(())
+        let layout = self.transient.as_ref().expect("transient system");
+        for (edge, range) in &self.cell_ranges {
+            if layout.cells[range.start].is_none() {
+                continue;
+            }
+            let id = &self.network.elements[*edge].link().id;
+            for (index, pair) in range.clone().zip(previous.pipes[id].windows(2)) {
+                let cell = &self.cells[index];
+                for (port, point) in [cell.from, cell.to].into_iter().zip(pair) {
+                    let expected = self.pressure(port, seed) * self.pressure_ref;
+                    pressure = pressure.max(relative(expected, point.pressure_pa_abs));
+                    let expected = self
+                        .gas
+                        .density(point.pressure_pa_abs)
+                        .map_err(|error| format!("{id}: {error}"))?
+                        .0;
+                    density = density.max(relative(expected, point.density_kg_m3));
+                }
+            }
+        }
+        Ok((pressure, density))
     }
 
     pub fn transient_seed(

@@ -343,11 +343,11 @@ fn rapid_closure_gives_the_joukowsky_jump_and_the_acoustic_arrival() {
     let arrival = LENGTH / sound;
     let area = FRAC_PI_4 * DIAMETER.powi(2);
     let exact_jump = sound * initial_flow / area;
-    let dt = arrival / 48.0;
+    let dt = arrival / 68.0;
     let mut stepper = TransientStepper::new(&n, &config);
     let mut observed = None;
     let mut jump = 0.0;
-    for k in 1..=60 {
+    for k in 1..=85 {
         let advance = if k == 1 {
             stepper.euler(
                 &closed,
@@ -360,7 +360,7 @@ fn rapid_closure_gives_the_joukowsky_jump_and_the_acoustic_arrival() {
         }
         .unwrap();
         let next = &advance.values().state;
-        if k == 24 {
+        if k == 34 {
             jump = next.pressure_pa_abs["b"] - MEAN_PRESSURE;
         }
         let a = previous.pipes["line"][0].mass_flow_kg_s;
@@ -375,5 +375,5 @@ fn rapid_closure_gives_the_joukowsky_jump_and_the_acoustic_arrival() {
         "Rapid closure: jump {jump:.6} Pa vs {exact_jump:.6} Pa, arrival {observed:.8} s vs {arrival:.8} s."
     );
     assert!((jump / exact_jump - 1.0).abs() < 0.01);
-    assert!((observed - arrival).abs() < 2.0 * dt);
+    assert!((observed - arrival).abs() < LENGTH / (120.0 * sound));
 }

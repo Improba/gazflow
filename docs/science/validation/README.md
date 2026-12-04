@@ -111,6 +111,7 @@ effectuées par le solveur sans état initial fourni. La CI exige au plus
 | [v1_series](cases/v1_series/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 2.594e-4 | Réussi | 5/5 conformes |
 | [v1_zero_branch](cases/v1_zero_branch/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 1.899e-8 | Réussi | 5/5 conformes |
 | [v2_coolprop_heos](cases/v2_coolprop_heos/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | n/d | En attente | observation GazFlow attendue |
+| [v2_isenthalpic_throttle](cases/v2_isenthalpic_throttle/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | n/d | En attente | observation GazFlow attendue |
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 1.899e-10 | Réussi | 3/3 conformes |
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | GazFlow | GasModels.jl WPGasModel / Ipopt | voir le cas | 0.000e0 | Réussi | 3/3 conformes |
 | [v4_morgen_cha09_period](cases/v4_morgen_cha09_period/README.md) | V4 | GazFlow | morgen ode_end / imex1 | voir le cas | 5.674e-1 | Réussi | 16/16 conformes |
@@ -120,6 +121,7 @@ effectuées par le solveur sans état initial fourni. La CI exige au plus
 | [v4_pandapipes_gaslib40](cases/v4_pandapipes_gaslib40/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.884e-6 | Réussi | 79/79 conformes, Newton à froid 5/15 |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 0.000e0 | Réussi | 5/5 conformes |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.334e-10 | Réussi | 5/5 conformes |
+| [v4_trr154_gaslib11_initial](cases/v4_trr154_gaslib11_initial/README.md) | V4 | GazFlow | Intégrale analytique p² avec entrées TRR154 FAU | voir le cas | 1.421e-8 | Réussi | 14/14 conformes |
 | [viscosity-owuna](cases/viscosity-owuna/README.md) | V2 | GazFlow | Owuna et al., capillary viscometer | voir le cas | 7.074e-1 | Réussi | 15/15 conformes |
 
 <!-- validation-matrix:end -->

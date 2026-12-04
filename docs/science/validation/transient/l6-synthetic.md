@@ -51,8 +51,9 @@ initialement à 2 kg/s impose une surpression de `c Δṁ / A`, soit
 1 541,011110 Pa. À la moitié du temps de parcours, le calcul avec reprise
 Euler puis TR-BDF2 donne 1 541,011110 Pa au port fermé. Au port amont,
 l'instant où le débit atteint le milieu des deux plateaux est de
-2,61106177 s pour une valeur analytique de 2,58198890 s. Le pas est de
-0,05379144 s et la maille mesure 8,33 m.
+2,59895722 s pour une valeur analytique de 2,58198890 s. Le pas est de
+0,03797043 s et la maille mesure 8,33 m. L’écart de 0,01697 s est
+inférieur au temps de traversée d’une maille, 0,02152 s.
 [Essai de fermeture](../../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
 
 ## Calendrier et inversion
@@ -70,3 +71,8 @@ près et inverse les débits de port à 1e−8 kg/s près, avec Euler et
 TR-BDF2. Le défaut absolu de masse reste inférieur à 1e−8 kg par
 pas et le défaut cumulé à 1e−7 kg.
 [Essais réseau](../../../../back/crates/gazflow-core/tests/transient_network.rs)
+
+Pour un même retrait final, étendre la rampe de 1 h à 4 h réduit
+l'écart absolu entre le débit transitoire et le débit stationnaire
+à l'entrée de 5,14574e−4 à 1,28884e−4 kg/s. Le maillage et le pas
+de 20 s restent constants. [Essai de cohérence](../../../../back/crates/gazflow-core/tests/transient_network.rs)
