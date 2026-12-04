@@ -13,6 +13,17 @@ Ces tests vérifient la présentation des résultats du moteur 0.2.x. Leur réus
 
 Le [protocole historique](../validation.md) décrit les seuils de non-régression de la version 0.2.x.
 
+## Import et intégrité des données L3
+
+| Contrôle | Référence | Résultat et sentinelle |
+|---|---|---|
+| Réseaux et équipements des six instances GasLib | 16 empreintes du corpus, topologies et catalogues publiés | Lecture de 11, 24, 40, 135, 582 et 4197 nœuds, conservation des gaz, ζ et cartes. `published_topologies_and_catalogs_load_without_normalizing_mixed_densities` |
+| Nominations et pressions | Bornes GasLib, densités normales déclarées et référence de pression explicite | Une borne reste une borne. Une densité ambiguë demande une valeur explicite. `two_distinct_source_densities_require_explicit_exit_density` |
+| Consigne de régulateur local | Alternative `pressureSet` ou différentiels dans `Gas.xsd` | 20 barg donnent 2 101 325 Pa absolus avec l’atmosphère de référence. `local_regulator_setpoint_survives_network_import` |
+| Cartographie | CSV, GeoJSON, Shapefile et corpus d’erreurs topologiques | Identifiants, unités, projection, longueurs géodésiques et erreurs nommées. `projected_shapefile_uses_prj_and_rejects_conflict`, `named_diagnostics_for_mixed_geojson_topology_corpus` |
+
+[Modèle de données](../../architecture/data-model.md) · [Guide cartographique](../../architecture/cartographic-import.md) · [Empreintes des fichiers](../../testing/references/gaslib-import.sha256)
+
 ## Contrats de fondation L1
 
 | Cas | Référence | Test ou cible |
