@@ -21,6 +21,8 @@ Le [protocole historique](../validation.md) décrit les seuils de non-régressio
 | Même alimentation sur un petit réseau maillé | Résidu molaire normalisé par constituant au plus 10⁻¹⁰. Sens du débit, composition des branches et masse volumique locale vérifiés. |
 | Livraison en énergie, composition des entrées modifiée | Puissance soutirée et conversion du débit aux conditions de comptage. |
 | Gaz uniforme ou deux sources à des températures différentes | Rejeu hydraulique homogène bit à bit. Température de mélange vérifiée par bilan enthalpique. |
+| Combustible local d’une station | Consommation établie par le PCI massique du mélange à l’aspiration ou de l’H₂ fourni par le nœud externe, d’après les valeurs molaires à 0 °C de l’ISO 6976. Débit de combustible à 10⁻¹⁰ relatif, bilan des deux ports et recette livrée contrôlés. [Essai sur une station](../../../back/crates/gazflow-core/tests/steady_l5c.rs) |
+| Table EOS à deux recettes sources | Solution maillée à 50 % molaire d’H₂. Pressions et masse volumique de maille à 10⁻⁶ relatif de GERG direct. Une recette hors du segment CH₄/H₂ rend le problème mal posé. |
 
 [Essais du lot](../../../back/crates/gazflow-core/tests/steady_quality.rs) · [Hypothèses et unités](../model/06-quality-energy.md)
 

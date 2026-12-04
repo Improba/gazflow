@@ -3,7 +3,8 @@ use gazflow_core::{
     gas::{
         calorific::{CombustionTemperature, MeteringTemperature},
         composition::{Component, Composition},
-        eos::{Eos, IdealGas},
+        eos::{Eos, Gerg2008, IdealGas},
+        table::{GasTable, GasTableCache},
     },
     network::{Network, SimulationConditions},
     options::{EosModel, ModelOptions, SolverOptions},
@@ -239,4 +240,76 @@ fn thermal_and_molar_mixing_keep_the_actual_temperatures_and_compositions() {
     assert!((actual.kelvin() - expected).abs() < 1e-7);
     assert_eq!(exit.temperature_k, actual);
     assert!((exit.composition.fraction(Component::Hydrogen) - 0.5).abs() < 1e-10);
+}
+
+#[test]
+fn source_table_reproduces_the_direct_mixed_eos_and_rejects_an_outside_recipe() {
+    let methane = Composition::pure(Component::Methane);
+    let hydrogen = Composition::pure(Component::Hydrogen);
+    let mixture = Composition::methane_hydrogen(0.5).unwrap();
+    let temperature = t(295.0);
+    // Source coordinates are intentionally ordered H2, CH4 rather than CH4, H2.
+    let mut cache = GasTableCache::new(Gerg2008);
+    let table = cache
+        .get_or_build_local_isothermal(temperature, &[hydrogen, methane])
+        .unwrap();
+    let (net, boundary) = setup(true);
+    let network: Network = serde_json::from_value(net.clone()).unwrap();
+    let conditions: SimulationConditions = serde_json::from_value(boundary.clone()).unwrap();
+    let solve_with = |input: &QualityInput, table: Option<&GasTable>| {
+        let mut config = SteadyConfig::new(&Gerg2008, &methane, temperature);
+        config.friction = Some(PipeFriction::Constant(0.012));
+        config.quality = Some(input);
+        config.table = table.map(|table| (table, &[0.0, 1.0][..]));
+        let stamp = ModelStamp::new(
+            ModelOptions {
+                eos: EosModel::Gerg2008,
+                quality: true,
+                ..Default::default()
+            },
+            SolverOptions {
+                relative_tolerance: 1e-11,
+                continuity_tolerance: 1e-12,
+                ..Default::default()
+            },
+            Fingerprint::from_bytes(&serde_json::to_vec(&net).unwrap()),
+            Fingerprint::from_bytes(&serde_json::to_vec(&(&boundary, input)).unwrap()),
+            table.map_or(EosEvaluation::Direct, GasTable::evaluation),
+        )
+        .unwrap();
+        steady::solve(&network, &conditions, &config, None, stamp)
+    };
+    let input = quality();
+    let tabulated = solve_with(&input, Some(&table)).unwrap();
+    let direct = solve_with(&input, None).unwrap();
+    let result = tabulated.values();
+    let field = result.quality.as_ref().unwrap();
+    assert!((field.node_properties["exit"].hydrogen_mole_fraction - 0.5).abs() < 1e-10);
+    for id in ["join", "aux", "exit"] {
+        assert!(
+            (result.pressure_pa_abs[id] / direct.values().pressure_pa_abs[id] - 1.0).abs() < 1e-6
+        );
+    }
+    let outlet = result.pipe_cells["stem"][0];
+    let direct_at_cell = Gerg2008
+        .evaluate(
+            Pressure::from_pascals(outlet.mean_pressure_pa).unwrap(),
+            temperature,
+            &mixture,
+        )
+        .unwrap()
+        .values;
+    assert!((outlet.density_kg_m3 / direct_at_cell.density_kg_m3 - 1.0).abs() < 1e-6);
+
+    let mut outside = input;
+    outside
+        .injection_composition
+        .insert("hydrogen".into(), Composition::pure(Component::Nitrogen));
+    let err = solve_with(&outside, Some(&table)).unwrap_err();
+    assert!(matches!(err, SolveError::IllPosed { .. }), "{err}");
+    assert!(
+        err.to_string()
+            .contains("outside the declared EOS source simplex"),
+        "{err}"
+    );
 }
