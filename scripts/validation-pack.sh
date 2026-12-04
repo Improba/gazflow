@@ -13,13 +13,14 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$SCRIPT_DIR/.."
 BACK="$ROOT/back"
 
-if [[ "${1:-}" != "--in-container" ]]; then
+if [[ "${1:-}" == "--in-container" ]]; then
+  shift
+elif [[ ! -e /.dockerenv ]]; then
   exec docker compose --project-directory "$ROOT" run --rm \
     -e GAZFLOW_REQUIRE_GASLIB_DATA -e GAZFLOW_REGEN_REFERENCE \
     -e GAZFLOW_RUN_LARGE_SMOKE -e GAZFLOW_REFERENCE_OUTPUT \
     back bash ../scripts/validation-pack.sh --in-container "$@"
 fi
-shift
 
 run_step() {
   local label="$1"
