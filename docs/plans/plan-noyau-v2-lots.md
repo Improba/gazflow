@@ -201,6 +201,10 @@ lois de fermeture) ; une fiche par cas.
 
 ## L2 — Gaz
 
+**État.** Implémentation de la PR L2 avec oracles NIST, mesures de viscosité et exemples ISO.
+Les limites de la comparaison HEOS, les domaines des tables et les références sont consignés
+par cas dans la [matrice de validation](../science/validation/README.md).
+
 **But.** Propriétés du gaz justes, sur une seule équation d'état de référence. Traite A-C8, A-M8,
 A-M9, A-M10.
 

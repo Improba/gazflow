@@ -3,3 +3,5 @@
 pub mod calorific;
 pub mod composition;
 pub mod eos;
+pub mod table;
+pub mod transport;

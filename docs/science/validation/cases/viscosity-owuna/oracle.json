@@ -1,0 +1,60 @@
+{
+  "schema": "validation-output/v1",
+  "case_id": "viscosity-owuna",
+  "provenance": {
+    "tool": "Owuna et al., capillary viscometer",
+    "version": "10.1007/s10765-024-03394-4, tables 6\u201310",
+    "generated_on": "2026-12-04",
+    "command": "Transcription of 15 published measurements in Tables 6\u201310, then SI conversion",
+    "input_sha256": "90f53009ac112bdc4baea6fb0e2d5cc72b319ff003c848004f7639152a6b8e72"
+  },
+  "results": {
+    "points": {
+      "owuna-01": {
+        "dynamic_viscosity_pa_s": 1.1079999999999999e-05
+      },
+      "owuna-02": {
+        "dynamic_viscosity_pa_s": 2.1989999999999998e-05
+      },
+      "owuna-03": {
+        "dynamic_viscosity_pa_s": 1.8699999999999997e-05
+      },
+      "owuna-04": {
+        "dynamic_viscosity_pa_s": 1.067e-05
+      },
+      "owuna-05": {
+        "dynamic_viscosity_pa_s": 1.956e-05
+      },
+      "owuna-06": {
+        "dynamic_viscosity_pa_s": 1.513e-05
+      },
+      "owuna-07": {
+        "dynamic_viscosity_pa_s": 1.086e-05
+      },
+      "owuna-08": {
+        "dynamic_viscosity_pa_s": 1.6649999999999998e-05
+      },
+      "owuna-09": {
+        "dynamic_viscosity_pa_s": 1.832e-05
+      },
+      "owuna-10": {
+        "dynamic_viscosity_pa_s": 1.1289999999999999e-05
+      },
+      "owuna-11": {
+        "dynamic_viscosity_pa_s": 1.4859999999999998e-05
+      },
+      "owuna-12": {
+        "dynamic_viscosity_pa_s": 1.441e-05
+      },
+      "owuna-13": {
+        "dynamic_viscosity_pa_s": 9.55e-06
+      },
+      "owuna-14": {
+        "dynamic_viscosity_pa_s": 9.3e-06
+      },
+      "owuna-15": {
+        "dynamic_viscosity_pa_s": 9.13e-06
+      }
+    }
+  }
+}

@@ -1,0 +1,106 @@
+# Propriétés du gaz dans le noyau v2
+
+## Composition et choix d'EOS
+
+`Composition` contient les 21 fractions molaires GERG. Le constructeur exige des fractions
+finies dans [0 ; 1] et une somme à 1 à `1e-12` près. La tolérance couvre les arrondis en
+arithmétique flottante. Les fractions fournies restent inchangées. La masse molaire est
+`M = Σ xᵢ Mᵢ`, en kg/mol, avec les masses utilisées par le NIST pour GERG.
+[Composition et masses](../../../back/crates/gazflow-core/src/gas/composition.rs)
+[Source NIST](https://github.com/usnistgov/AGA8/blob/3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce/AGA8CODE/C/GERG2008.cpp#L676-L696)
+
+| Préréglage | Composition molaire | Source |
+|---|---|---|
+| `methane_pur` | CH₄ pur, gaz d'essai G20 | [EN 437:2021, tableau 2](https://preview.sist.si/sist-preview/71721/68e0f2380d46411aa7695c5c48b2e9f5/SIST-EN-437-2021.pdf#page=12) |
+| `g25` | CH₄ 86 %, N₂ 14 %, gaz d'essai de la famille L | [EN 437:2021, tableau 2](https://preview.sist.si/sist-preview/71721/68e0f2380d46411aa7695c5c48b2e9f5/SIST-EN-437-2021.pdf#page=14) |
+| `gaz_h` | NIST1, exemple de gaz riche en méthane, avec N₂, CO₂, éthane, propane, butanes, pentanes et hexane | [GERG TM15, tableau 8.1](https://www.gerg.eu/wp-content/uploads/2019/10/TM15.pdf#page=284) |
+| `gaz_b` | GU1, exemple de gaz riche en azote, avec CH₄, CO₂, éthane, propane et butanes | [GERG TM15, tableau 8.1](https://www.gerg.eu/wp-content/uploads/2019/10/TM15.pdf#page=284) |
+| `h2_10`, `h2_20`, `h2_50`, `h2_100` | 10 %, 20 %, 50 % ou 100 % H₂, solde CH₄ | Recettes d’essai L2 employées par le cas NIST |
+
+NIST1 et GU1 illustrent leurs familles. Les compositions effectivement livrées dépendent du
+point du réseau et de la période. Le préréglage NIST1 divise explicitement les parts publiées
+par leur total de 100,001 pour traiter l'arrondi du tableau. [Familles H et B selon NaTran](https://www.natrangroupe.com/nos-actions/continuite-dapprovisionnement/Projet-de-conversion-du-gaz-B-au-gaz-H)
+
+`Gerg2008` est le choix de référence sur toute la gamme de composition. Le port Rust `aga8`
+calcule le point homogène à pression et température données. Une erreur de densité sort avec
+un statut explicite. L'adaptateur applique les limites de coordonnées de la plage étendue
+(60 à 700 K, pression absolue positive jusqu'à 70 MPa). La plage normale publiée est 90 à
+450 K jusqu'à 35 MPa. Le contrôle numérique de stabilité ne tient pas lieu de calcul
+flash en présence de plusieurs phases. [Kunz et Wagner, 2012](https://doi.org/10.1021/je300655b)
+
+Les valeurs sont renvoyées dans les unités SI du modèle. La masse volumique `ρ` est en
+kg/m³, les capacités et l'enthalpie en base massique, le coefficient de Joule-Thomson en
+K/Pa et la vitesse du son en m/s. `Z` et l'exposant isentropique sont sans dimension. Pour la
+densité molaire `D` et la masse molaire `M`, les dérivées analytiques à composition fixée
+proviennent des dérivées de pression du NIST. Les expressions qui suivent supposent que toutes
+les quantités ont déjà été converties en SI.
+
+```text
+ρ          = M D
+ρ_p|T      = M / p_D|T
+ρ_T|p      = -M p_T|D / p_D|T
+Z_p|T      = Z (1/p - ρ_p|T / ρ)
+Z_T|p      = -Z (1/T + ρ_T|p / ρ)
+```
+
+La [grille V2 NIST](../validation/cases/gerg-nist-grid/README.md) couvre 294 états de 1 à
+250 bar et 250 à 350 K. Elle compare dix valeurs et dérivées au C++ NIST à `1e-6` relatif.
+Le [recoupement HEOS](../validation/cases/gerg-nist-grid/recoupement-heos.md) conserve les
+écarts de modèle et les échecs de flash HEOS. La qualification de la grille concerne la
+branche homogène calculée par GERG. [Adaptateur GERG](../../../back/crates/gazflow-core/src/gas/eos/gerg.rs)
+
+`IdealGas` utilise `Z = 1`, `ρ = p/(RₛT)` et une capacité thermique massique fournie par
+l'appelant. `PseudoCritical` reproduit les corrélations Papay ou AGA linéaire du plan avec
+`p_c`, `T_c`, `M` et une capacité idéale fournis. Leurs grandeurs thermiques sont calculées
+par intégration de `(∂h/∂p)ₜ = v - T (∂v/∂T)ₚ` à partir de la pression nulle. Ce choix
+fournit une approximation calorique cohérente avec `Z(p,T)` pour les comparaisons de
+littérature. [EOS et contrôles différentiels](../../../back/crates/gazflow-core/src/gas/eos/reduced.rs)
+[Comparaisons GasLib, Steinbach](https://www.ifam.uni-hannover.de/fileadmin/ifam/ordner/steinbach/publications/final/MO-21-Chapter-10.pdf#page=3)
+
+## Tables et dérivées
+
+Le cache construit des tables immuables pour une instance d'EOS et une spécification de
+grille. En isotherme, l'interpolant est une spline cubique en pression. Avec thermique, il
+est le produit tensoriel de splines cubiques en pression et température. Les pentes aux
+extrémités suivent la formule de différentiation unilatérale à cinq points. Les raccords
+intérieurs sont C². Hors plage, chaque axe prolonge sa tangente avec des raccords C¹. Les
+dérivées de la table isotherme portent sur la pression. [Fornberg, 1988](https://doi.org/10.1090/S0025-5718-1988-0935077-0)
+
+Avec deux ou trois sources, des polynômes de Bernstein exprimés sur le simplexe des
+fractions interpolent les coefficients de spline. Les compositions aux nœuds sont les
+mélanges réels des sources. La dérivation utilise les fractions des sources 1 et 2, la source
+0 portant le solde. Une demande à plus de trois sources choisit l'évaluation directe avant
+de résoudre. `GasTable::evaluation` donne la valeur `EosEvaluation` transmise à
+`ModelStamp`. Les dérivées et Hessiens de `Z` et `ρ` calculent exactement les dérivées de
+l'interpolant, y compris les termes mixtes. [Implémentation](../../../back/crates/gazflow-core/src/gas/table.rs)
+
+Les contrôles sur des grilles fines indépendantes atteignent `1e-6` relatif sur `Z`. Pour le
+simplexe CH₄-H₂-N₂, le degré 10 a échoué à 72,5 bar avec `1,96e-6` d'écart relatif. Le
+degré 14, testé avec le même seuil, satisfait cette grille de référence. Une grille ou une
+composition différente doit vérifier l'erreur sur son propre domaine. Les tests comparent
+les dérivées renvoyées aux différences finies de la table et contrôlent les raccords.
+[Test des trois régimes](../../../back/crates/gazflow-core/tests/gas_tables.rs)
+
+## Transport et bases calorifiques
+
+Pour le gaz naturel sans H₂, la viscosité suit Lee, Gonzalez et Eakin avec la masse volumique
+calculée à l'état courant. Une fraction H₂ positive sélectionne le modèle dense à un fluide
+Lennard–Jones avec les règles de Lorentz–Berthelot. Le seuil nul reflète l'absence de domaine
+LGE démontré pour l'enrichissement. Une étude à composition variable choisit la corrélation
+avant de résoudre, y compris à ses états limites. Les paramètres Lennard–Jones couvrent les
+espèces du tableau 6 d'Owuna et al. (2025). Le modèle retourne une erreur pour les autres
+espèces présentes dans le gaz.
+[Lee, Gonzalez et Eakin, 1966](https://doi.org/10.2118/1340-PA)
+[Galliéro et al., 2005](https://doi.org/10.1021/ie050154t)
+[Paramètres et formulation dense, Owuna et al., 2025](https://doi.org/10.1021/acs.jced.5c00401)
+
+La comparaison indépendante sur 15 mesures de méthane et de mélanges secs H₂/CH₄ obtient
+au plus 4,04 % d'écart aux points retenus. Les incertitudes de mesure et les dispersions
+des corrélations fixent le seuil de chaque comparaison. [Cas V2 viscosité](../validation/cases/viscosity-owuna/README.md)
+
+Les propriétés calorifiques suivent l'ISO 6976:2016. La température de combustion et les
+conditions du volume de comptage sont indépendantes. Les bases molaires et massiques sont
+accessibles indépendamment du domaine des corrections de volume. Le calcul du débit
+d'énergie conserve la référence de volume employée par le PCS ou le PCI. Les trois recettes
+d'essai de l'annexe D utilisent les références du classeur ISO correspondant à chaque
+couple de températures. [Calcul ISO 6976 et références NaTran](calorific-iso6976.md)

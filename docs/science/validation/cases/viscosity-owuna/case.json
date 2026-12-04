@@ -1,0 +1,225 @@
+{
+  "schema": "validation-case/v1",
+  "id": "viscosity-owuna",
+  "level": "V2",
+  "kind": "gas_properties",
+  "input": {
+    "gas": {
+      "eos": "gerg2008"
+    },
+    "points": [
+      {
+        "id": "owuna-01",
+        "pressure_pa_abs": 1220000,
+        "temperature_k": 298.37,
+        "mole_fractions": {
+          "methane": 1,
+          "hydrogen": 0
+        }
+      },
+      {
+        "id": "owuna-02",
+        "pressure_pa_abs": 24750000,
+        "temperature_k": 298.37,
+        "mole_fractions": {
+          "methane": 1,
+          "hydrogen": 0
+        }
+      },
+      {
+        "id": "owuna-03",
+        "pressure_pa_abs": 21390000,
+        "temperature_k": 323.63,
+        "mole_fractions": {
+          "methane": 1,
+          "hydrogen": 0
+        }
+      },
+      {
+        "id": "owuna-04",
+        "pressure_pa_abs": 1270000,
+        "temperature_k": 298.37,
+        "mole_fractions": {
+          "methane": 0.9,
+          "hydrogen": 0.1
+        }
+      },
+      {
+        "id": "owuna-05",
+        "pressure_pa_abs": 24350000,
+        "temperature_k": 298.37,
+        "mole_fractions": {
+          "methane": 0.9,
+          "hydrogen": 0.1
+        }
+      },
+      {
+        "id": "owuna-06",
+        "pressure_pa_abs": 14070000,
+        "temperature_k": 323.73,
+        "mole_fractions": {
+          "methane": 0.9,
+          "hydrogen": 0.1
+        }
+      },
+      {
+        "id": "owuna-07",
+        "pressure_pa_abs": 1070000,
+        "temperature_k": 298.27,
+        "mole_fractions": {
+          "methane": 0.8003,
+          "hydrogen": 0.1997
+        }
+      },
+      {
+        "id": "owuna-08",
+        "pressure_pa_abs": 20900000,
+        "temperature_k": 298.27,
+        "mole_fractions": {
+          "methane": 0.8003,
+          "hydrogen": 0.1997
+        }
+      },
+      {
+        "id": "owuna-09",
+        "pressure_pa_abs": 23990000,
+        "temperature_k": 273.42,
+        "mole_fractions": {
+          "methane": 0.8003,
+          "hydrogen": 0.1997
+        }
+      },
+      {
+        "id": "owuna-10",
+        "pressure_pa_abs": 1290000,
+        "temperature_k": 298.37,
+        "mole_fractions": {
+          "methane": 0.4981,
+          "hydrogen": 0.5019
+        }
+      },
+      {
+        "id": "owuna-11",
+        "pressure_pa_abs": 24400000,
+        "temperature_k": 298.37,
+        "mole_fractions": {
+          "methane": 0.4981,
+          "hydrogen": 0.5019
+        }
+      },
+      {
+        "id": "owuna-12",
+        "pressure_pa_abs": 24300000,
+        "temperature_k": 273.42,
+        "mole_fractions": {
+          "methane": 0.4981,
+          "hydrogen": 0.5019
+        }
+      },
+      {
+        "id": "owuna-13",
+        "pressure_pa_abs": 13230000,
+        "temperature_k": 323.13,
+        "mole_fractions": {
+          "methane": 0,
+          "hydrogen": 1
+        }
+      },
+      {
+        "id": "owuna-14",
+        "pressure_pa_abs": 21710000,
+        "temperature_k": 298.07,
+        "mole_fractions": {
+          "methane": 0,
+          "hydrogen": 1
+        }
+      },
+      {
+        "id": "owuna-15",
+        "pressure_pa_abs": 24550000,
+        "temperature_k": 283.14,
+        "mole_fractions": {
+          "methane": 0,
+          "hydrogen": 1
+        }
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "path": "/points/owuna-01/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 4.3999999999999997e-07,
+      "relative_tolerance": 0.027
+    },
+    {
+      "path": "/points/owuna-02/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 5.9e-07,
+      "relative_tolerance": 0.027
+    },
+    {
+      "path": "/points/owuna-03/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 4.9e-07,
+      "relative_tolerance": 0.027
+    },
+    {
+      "path": "/points/owuna-04/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 5e-07,
+      "relative_tolerance": 0.0239
+    },
+    {
+      "path": "/points/owuna-05/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 6e-07,
+      "relative_tolerance": 0.0239
+    },
+    {
+      "path": "/points/owuna-06/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 5e-07,
+      "relative_tolerance": 0.0239
+    },
+    {
+      "path": "/points/owuna-07/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 6.4e-07,
+      "relative_tolerance": 0.0315
+    },
+    {
+      "path": "/points/owuna-08/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 6.9e-07,
+      "relative_tolerance": 0.0315
+    },
+    {
+      "path": "/points/owuna-09/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 7.799999999999999e-07,
+      "relative_tolerance": 0.0315
+    },
+    {
+      "path": "/points/owuna-10/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 4.0999999999999994e-07,
+      "relative_tolerance": 0.0387
+    },
+    {
+      "path": "/points/owuna-11/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 4.6e-07,
+      "relative_tolerance": 0.0387
+    },
+    {
+      "path": "/points/owuna-12/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 4.6999999999999995e-07,
+      "relative_tolerance": 0.0387
+    },
+    {
+      "path": "/points/owuna-13/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 2.7e-07,
+      "relative_tolerance": 0.0387
+    },
+    {
+      "path": "/points/owuna-14/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 2.8e-07,
+      "relative_tolerance": 0.0387
+    },
+    {
+      "path": "/points/owuna-15/dynamic_viscosity_pa_s",
+      "absolute_tolerance": 2.9e-07,
+      "relative_tolerance": 0.0387
+    }
+  ]
+}
