@@ -219,6 +219,24 @@ impl StationBlock {
         Ok(())
     }
 
+    pub(super) fn balance_tangent(
+        &self,
+        evaluation: &StationEvaluation,
+        state_tangent: &[f64],
+    ) -> [f64; 2] {
+        let project = |gradient: &[f64]| -> f64 {
+            self.columns
+                .iter()
+                .zip(gradient)
+                .filter_map(|(column, &coefficient)| column.map(|i| coefficient * state_tangent[i]))
+                .sum()
+        };
+        [
+            project(&evaluation.discharge_gradient),
+            project(&evaluation.fuel_gradient),
+        ]
+    }
+
     pub fn scatter(
         &self,
         evaluation: &StationEvaluation,
