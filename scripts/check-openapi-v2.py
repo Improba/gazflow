@@ -31,6 +31,16 @@ def main():
         if (not errors) != valid:
             raise ValueError(f"{name}: {[e.message for e in errors] or 'accepted unexpectedly'}")
 
+    station = {"command": "in_service", "configuration_id": "series",
+               "setpoint": {"quantity": "outlet_pressure_pa_abs", "value": 5e6}}
+    check("StationControl", "discharge setpoint", station, True)
+    check("StationControl", "speed requires a machine", station | {
+        "setpoint": {"quantity": "speed_per_s", "value": 60}}, False)
+    check("StationControl", "bypass takes no pressure setpoint", station | {"command": "forced_bypass"}, False)
+    check("Boundaries", "explicit directional bypass", {"pressure_pa_abs": {"source": 5e6},
+          "stations": {"cs": {"command": "forced_bypass"}}, "bypass_directions": {"cs": "backward"}}, True)
+    check("StationMargin", "signed surge margin", {"equation": "surge", "subject": "unit",
+          "value_si": -0.5, "scale_si": 2, "unit": "cubic_meter_per_second"}, True)
     for name, body, valid in [
         ("explicit", request, True), ("preset", preset, True),
         ("ambiguous", request | {"preset": "a"}, False),

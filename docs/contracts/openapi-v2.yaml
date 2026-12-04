@@ -416,6 +416,54 @@ components:
           properties:
             command: {const: effective_cv}
             cv: {type: number, minimum: 0}
+    BypassCharacteristic: {enum: [native_check_valve, gas_lib_open_valve]}
+    BypassDirection: {enum: [forward, backward]}
+    StationSetpoint:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [quantity, value]
+          properties:
+            quantity: {enum: [outlet_pressure_pa_abs, inlet_pressure_pa_abs]}
+            value: {$ref: '#/components/schemas/Positive'}
+        - type: object
+          additionalProperties: false
+          required: [quantity, value]
+          properties:
+            quantity: {const: inlet_mass_flow_kg_s}
+            value: {type: number, minimum: 0}
+        - type: object
+          additionalProperties: false
+          required: [quantity, value]
+          properties:
+            quantity: {const: pressure_ratio}
+            value: {type: number, minimum: 1}
+        - type: object
+          additionalProperties: false
+          required: [quantity, value, machine_id]
+          properties:
+            quantity: {const: speed_per_s}
+            machine_id: {$ref: '#/components/schemas/Id'}
+            value: {$ref: '#/components/schemas/Positive'}
+    StationControl:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [command]
+          properties:
+            command: {enum: [stopped, forced_bypass]}
+        - type: object
+          additionalProperties: false
+          required: [command, configuration_id, setpoint]
+          properties:
+            command: {const: in_service}
+            configuration_id: {$ref: '#/components/schemas/Id'}
+            setpoint: {$ref: '#/components/schemas/StationSetpoint'}
+            ambient_temperature_k: {$ref: '#/components/schemas/Positive'}
+            cooler_setpoint_k: {$ref: '#/components/schemas/Positive'}
+            fuel_lhv_j_kg: {$ref: '#/components/schemas/Positive'}
+            fixed_machine_speed_per_s: {$ref: '#/components/schemas/PositiveMap'}
+            electric_efficiency: {type: object, additionalProperties: {type: number, exclusiveMinimum: 0, maximum: 1}}
     Boundaries:
       type: object
       additionalProperties: false
@@ -430,6 +478,8 @@ components:
           description: Valeurs positives pour une injection et négatives pour un soutirage.
         closed_elements: {type: array, uniqueItems: true, items: {$ref: '#/components/schemas/Id'}}
         regulation: {type: object, additionalProperties: {$ref: '#/components/schemas/RegulationControl'}}
+        stations: {type: object, additionalProperties: {$ref: '#/components/schemas/StationControl'}}
+        bypass_directions: {type: object, additionalProperties: {$ref: '#/components/schemas/BypassDirection'}}
     IsothermalInput:
       type: object
       additionalProperties: false
@@ -503,6 +553,73 @@ components:
         scaled_residual: {type: number, minimum: 0}
         relative_mass_imbalance: {type: number, minimum: 0}
         scaled_step: {type: number, minimum: 0}
+    StationEquation:
+      enum: [stopped, below_suction, bypass_pressure, bypass_closed, setpoint, minimum_inlet_pressure,
+        maximum_outlet_pressure, maximum_inlet_flow, minimum_inlet_flow, maximum_speed, minimum_speed,
+        surge, choke, maximum_power, maximum_torque, maximum_ratio, nonnegative_head,
+        nonnegative_delivered_flow, nonnegative_machine_flow, piston_torque_undeclared, piston_reduced_displacement_undeclared]
+    StationMargin:
+      type: object
+      additionalProperties: false
+      required: [equation, subject, value_si, scale_si, unit]
+      properties:
+        equation: {$ref: '#/components/schemas/StationEquation'}
+        subject: {type: [string, 'null']}
+        value_si: {type: number}
+        scale_si: {$ref: '#/components/schemas/Positive'}
+        unit: {enum: [pascal, kilogram_per_second, revolution_per_second, joule_per_kilogram, cubic_meter_per_second, watt, newton_meter, ratio]}
+    StationMachinePoint:
+      type: object
+      additionalProperties: false
+      required: [machine_id, stage, inlet_pressure_pa_abs, outlet_pressure_pa_abs, inlet_temperature_k, discharge_temperature_k, mass_flow_kg_s, inlet_volume_flow_m3_s, speed_per_s, head_j_kg, adiabatic_efficiency, shaft_power_w]
+      properties:
+        machine_id: {$ref: '#/components/schemas/Id'}
+        stage: {type: integer, minimum: 1}
+        inlet_pressure_pa_abs: {type: number}
+        outlet_pressure_pa_abs: {type: number}
+        inlet_temperature_k: {type: number}
+        discharge_temperature_k: {type: number}
+        mass_flow_kg_s: {type: number}
+        inlet_volume_flow_m3_s: {type: number}
+        speed_per_s: {type: number}
+        head_j_kg: {type: number}
+        adiabatic_efficiency: {type: number}
+        shaft_power_w: {type: number}
+    StationDrivePoint:
+      type: object
+      additionalProperties: false
+      required: [drive_id, shaft_power_w, maximum_shaft_power_w, input_power_w, electrical_input_w, fuel_kg_s, net_calorific_value_j_kg]
+      properties:
+        drive_id: {$ref: '#/components/schemas/Id'}
+        shaft_power_w: {type: number}
+        maximum_shaft_power_w: {type: [number, 'null']}
+        input_power_w: {type: number}
+        electrical_input_w: {type: number}
+        fuel_kg_s: {type: number}
+        net_calorific_value_j_kg: {type: [number, 'null']}
+    StationReport:
+      type: object
+      additionalProperties: false
+      required: [mode, configuration_id, bypass_characteristic, bypass_direction, setpoint, active_equation, active_limits, violated_limits, margins, machines, drives, m_in_kg_s, m_out_kg_s, fuel_kg_s, fuel_node_id, recycle_kg_s, discharge_temperature_k, max_normalized_residual]
+      properties:
+        mode: {enum: [stopped, bypass, bypass_closed, bypass_coincident, compression, recycling, outside_envelope]}
+        configuration_id: {type: [string, 'null']}
+        bypass_characteristic: {$ref: '#/components/schemas/BypassCharacteristic'}
+        bypass_direction: {anyOf: [{$ref: '#/components/schemas/BypassDirection'}, {type: 'null'}]}
+        setpoint: {anyOf: [{$ref: '#/components/schemas/StationSetpoint'}, {type: 'null'}]}
+        active_equation: {$ref: '#/components/schemas/StationEquation'}
+        active_limits: {type: array, items: {$ref: '#/components/schemas/StationMargin'}}
+        violated_limits: {type: array, items: {$ref: '#/components/schemas/StationMargin'}}
+        margins: {type: array, items: {$ref: '#/components/schemas/StationMargin'}}
+        machines: {type: array, items: {$ref: '#/components/schemas/StationMachinePoint'}}
+        drives: {type: array, items: {$ref: '#/components/schemas/StationDrivePoint'}}
+        m_in_kg_s: {type: number}
+        m_out_kg_s: {type: number}
+        fuel_kg_s: {type: number}
+        fuel_node_id: {type: [string, 'null']}
+        recycle_kg_s: {type: number}
+        discharge_temperature_k: {type: [number, 'null']}
+        max_normalized_residual: {type: number, minimum: 0}
     SteadyValues:
       type: object
       required: [pressure_pa_abs, mass_flow_kg_s, normal_flow_m3_s, net_injection_kg_s, closure, warnings, element_modes]
@@ -513,6 +630,7 @@ components:
         net_injection_kg_s: {$ref: '#/components/schemas/NumericMap'}
         energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
         temperature_k: {$ref: '#/components/schemas/PositiveMap', description: Températures absolues en kelvins.}
+        compressor_stations: {type: object, additionalProperties: {$ref: '#/components/schemas/StationReport'}}
         element_modes:
           type: object
           additionalProperties:
@@ -1621,6 +1739,8 @@ components:
     StationEquipment:
       type: object
       properties:
+        bypass_characteristic: {$ref: '#/components/schemas/BypassCharacteristic'}
+        recycle_installed: {type: boolean, default: false}
         compressors:
           type: array
           items: {$ref: '#/components/schemas/Compressor'}
