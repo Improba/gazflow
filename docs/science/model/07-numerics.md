@@ -127,13 +127,13 @@ par GERG direct ou par une table en pression construite hors mesure, de 1 à
 régimes. Le banc de performance utilise ainsi ses propres fermetures pour
 GasLib-135, dont il reprend la topologie réduite et les conditions du cas V4.
 
-Pour GasLib-582 et GasLib-4197, les fichiers de réseau et de stations sont
-chargés puis seuls les organes passifs sont conservés. Une pression de 60 bar
-absolus est imposée par composante, à la première entrée par identifiant ou au
-premier nœud si la composante est sans entrée. Chaque sortie non ancrée
-prélève 0,02 kg/s. Ces conditions synthétiques rendent la taille et la
-géométrie reproductibles. Les trois bancs sélectionnent explicitement
-l'assemblage parallèle avec quatre fils Rayon sur un Intel Core Ultra 7 155H
+Pour GasLib-582, le banc conserve les organes passifs et impose 60 bar absolus
+par composante. Chaque sortie non ancrée prélève 0,02 kg/s. Le banc GasLib-4197
+charge [un scénario passif vérifié indépendamment](../validation/benchmarks/gaslib4197-passive/README.md)
+qui impose une seule pression par composante, conserve les six pertes fixes
+traversées et contrôle les limites publiées. Les trois bancs sélectionnent
+l'assemblage parallèle avec quatre fils Rayon, comme le script CI. Les
+mesures ci-dessous sont effectuées localement sur un Intel Core Ultra 7 155H
 (x86-64), sous Rust 1.88 dans Docker.
 
 ```sh
@@ -145,10 +145,14 @@ RAYON_NUM_THREADS=4 cargo bench --locked --offline -p gazflow-io --bench steady_
 |---|---:|---:|---:|
 | GasLib-135 | 6,49 / 3,97 ms | 5,20 / 2,22 ms | 6 / 2 |
 | GasLib-582 | 12,38 / 7,13 ms | 7,38 / 4,96 ms | 5 / 2 |
-| GasLib-4197 | Non convergé à froid | Non convergé à froid | 9 à froid |
+| GasLib-4197 | 77,46 / 51,24 ms | 41,67 / 42,83 ms | 4 / 2 |
 
-Les deux temps froids en évaluation directe et tabulée sont sous les cibles de
-10 et 50 ms pour les scénarios mesurés. Pour GasLib-135 en GERG direct, la
+Les temps froids en évaluation directe et tabulée sont sous les cibles de
+10, 50 et 300 ms pour les trois scénarios mesurés. Sur la même machine
+avec huit cœurs physiques (six P, deux E, sans frère SMT sélectionné),
+GasLib-4197 donne 76,10 / 42,00 ms en direct et 46,92 / 36,98 ms en table,
+à froid puis à chaud. Ces médianes caractérisent deux configurations locales.
+Pour GasLib-135 en GERG direct, la
 comparaison entre une et 32 mailles égales par conduite donne un écart maximal
 relatif de pression de `2,2364e-6` et un écart maximal absolu de débit de
 `2,6854e-4 kg/s` aux sorties de conduites. Le maillage à une maille conserve
@@ -177,7 +181,8 @@ de la composante. [Certificat et résultats des 64 branches](../validation/diagn
 Pour reproduire le diagnostic, ajouter `GAZFLOW_L4_STEADY_DIAGNOSTIC=4197`
 à l'environnement du banc dans Docker. Les valeurs `4197-pipe` et
 `4197-resistor` restreignent ce diagnostic à chacune des composantes.
-La commande de mesure normale garde le scénario complet.
+La commande de mesure normale utilise les conditions bornées du nouveau
+banc et conserve tous les éléments passifs.
 
 [Cas GasLib-135 réduit](../validation/cases/v4_pandapipes_gaslib135/README.md)
 [Procédure et cas du banc](../../../back/crates/gazflow-io/benches/steady_gaslib.rs)
