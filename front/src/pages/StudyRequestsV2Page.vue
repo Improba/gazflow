@@ -7,8 +7,9 @@
         <q-card-section v-if="!batch" class="row q-col-gutter-md">
           <q-select v-model="networkId" :options="networkIds" label="Réseau" dark outlined
             class="col-12 col-sm-6" :disable="busy" @update:model-value="reset" />
-          <q-select v-if="mode === 'contingency'" v-model="nominationId" :options="nominations"
-            label="Nomination du réseau" dark outlined class="col-12 col-sm-6" :disable="busy" />
+          <q-select v-if="mode === 'contingency'" :model-value="nominationId" :options="nominations"
+            label="Nomination du réseau" dark outlined class="col-12 col-sm-6" :disable="busy"
+            @update:model-value="selectNomination" />
         </q-card-section>
         <q-card-section class="q-gutter-md">
           <q-file v-model="inputFile" label="Ouvrir une configuration d’étude JSON" dark outlined
@@ -81,7 +82,6 @@ const inputLabel = computed(() => labels[props.mode]);
 const batch = computed(() => props.mode === 'batch');
 const catalog = ref<NetworkCatalog>();
 const networkId = ref<string>();
-const nominationId = ref<string>();
 const inputFile = ref<File>();
 const input = ref('');
 const busy = ref(false);
@@ -90,6 +90,15 @@ const results = ref<Outcome[]>([]);
 const lifetime = new AbortController();
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
 const nominations = computed(() => catalog.value?.networks.find(item => item.id === networkId.value)?.nomination_ids ?? []);
+const nominationId = computed(() => {
+  try {
+    const request = JSON.parse(input.value) as Partial<ContingencyRequest> | null;
+    const id = request?.nomination?.nomination_id;
+    return typeof id === 'string' ? id : undefined;
+  } catch {
+    return undefined;
+  }
+});
 const search = { seed: 421, max_starts: 2, max_configurations: 4, mass_tolerance_kg_s: 1e-6 };
 
 function pretty(value: unknown): string {
@@ -97,8 +106,7 @@ function pretty(value: unknown): string {
 }
 
 function reset() {
-  nominationId.value = nominations.value[0];
-  const nomination = { nomination_id: nominationId.value ?? '', verification_pressure_node: '', verification_initial_pressure_pa_abs: 6e6 };
+  const nomination = { nomination_id: nominations.value[0] ?? '', verification_pressure_node: '', verification_initial_pressure_pa_abs: 6e6 };
   const draft = {
     batch: [{
       kind: 'steady',
@@ -117,12 +125,32 @@ function reset() {
   input.value = pretty(draft[props.mode]);
 }
 
+function configuredRequest(parsed: unknown): Draft['request'] {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Saisir un objet JSON.');
+  }
+  return networkId.value ? { ...parsed, network_id: networkId.value } : { ...parsed };
+}
+
+function selectNomination(id: string) {
+  error.value = '';
+  try {
+    const request = configuredRequest(JSON.parse(input.value));
+    const nomination = { ...(request.nomination as ContingencyRequest['nomination']), nomination_id: id };
+    delete nomination.boundaries;
+    delete nomination.gaslib_scn;
+    input.value = pretty({ ...request, nomination });
+  } catch (failure) {
+    error.value = formatApiError(failure);
+  }
+}
+
 async function loadFile(file: File | null) {
   if (!file) return;
   error.value = '';
   try {
     const next = JSON.parse(await file.text());
-    if (!batch.value && typeof next.network_id === 'string') networkId.value = next.network_id;
+    if (!batch.value && typeof next?.network_id === 'string') networkId.value = next.network_id;
     input.value = pretty(next);
   } catch (failure) {
     error.value = formatApiError(failure);
@@ -133,7 +161,7 @@ function saveConfiguration() {
   let payload: unknown;
   try {
     payload = JSON.parse(input.value);
-    if (!batch.value && networkId.value) payload = { ...(payload as object), network_id: networkId.value };
+    if (!batch.value) payload = configuredRequest(payload);
   } catch (failure) {
     error.value = formatApiError(failure);
     return;
@@ -167,12 +195,7 @@ async function run() {
       if (!Array.isArray(parsed) || !parsed.length) throw new Error('Une liste d’études est requise.');
       requests = parsed;
     } else {
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Saisir un objet JSON.');
-      const request = { ...parsed, network_id: networkId.value };
-      if (props.mode === 'contingency' && nominationId.value) {
-        request.nomination = { ...request.nomination, nomination_id: nominationId.value };
-      }
-      requests = [{ kind: props.mode, request }];
+      requests = [{ kind: props.mode, request: configuredRequest(parsed) }];
     }
     for (const draft of requests) {
       if (lifetime.signal.aborted) break;
@@ -192,8 +215,8 @@ async function run() {
 onMounted(async () => {
   try {
     catalog.value = await apiV2.listNetworks(lifetime.signal);
-    networkId.value = catalog.value.networks.find(item => item.recommended_demo)?.id ?? networkIds.value[0];
-    reset();
+    networkId.value ??= catalog.value.networks.find(item => item.recommended_demo)?.id ?? networkIds.value[0];
+    if (!input.value.trim()) reset();
   } catch (failure) {
     if (!lifetime.signal.aborted) error.value = formatApiError(failure);
   }
