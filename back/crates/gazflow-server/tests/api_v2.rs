@@ -194,9 +194,10 @@ async fn import_revision_solve_and_archive_retain_the_typed_inputs() {
         next["network_sha256"]
     );
     let boundaries: SimulationConditions = serde_json::from_value(conditions).unwrap();
-    assert_eq!(
+    assert_ne!(
         solved["model_stamp"]["boundaries_sha256"],
-        hash(&boundaries)
+        hash(&boundaries),
+        "the steady stamp also covers the gas closure"
     );
     assert_eq!(solved["values"]["closure"]["composition"][0], 1.0);
     assert_eq!(solved["values"]["mass_flow_kg_s"]["pipe"], 2.0);
@@ -296,6 +297,41 @@ async fn import_revision_solve_and_archive_retain_the_typed_inputs() {
     )
     .await;
     assert_eq!(status, StatusCode::NOT_ACCEPTABLE);
+}
+
+#[tokio::test]
+async fn steady_stamp_distinguishes_gas_closures_and_repeats_for_identical_requests() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", &b"gaslib"[..]),
+            ("net", NETWORK.as_bytes()),
+            ("atmosphere_pa_abs", &b"101325"[..]),
+            ("flow_densities", &br#"{"by_id_kg_m3":{"pipe":1.0}}"#[..]),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let network_id = imported["document"]["network_id"].as_str().unwrap();
+    let conditions =
+        json!({"pressure_pa_abs":{"source":6000000}, "mass_injection_kg_s":{"sink":-2.0}});
+    let stamp = async |preset: &str| {
+        let solved = json_request(
+            &app,
+            "/simulate/steady",
+            "POST",
+            json!({"network_id": network_id, "conditions": conditions, "preset": preset}),
+            StatusCode::OK,
+        )
+        .await;
+        assert_eq!(solved["status"], "converged", "{solved}");
+        solved["model_stamp"]["boundaries_sha256"].clone()
+    };
+    let methane = stamp("pure_ch4").await;
+    assert_eq!(stamp("pure_ch4").await, methane);
+    assert_ne!(stamp("g25").await, methane);
 }
 
 #[tokio::test]
