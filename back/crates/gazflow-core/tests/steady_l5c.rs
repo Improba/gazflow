@@ -793,3 +793,157 @@ fn station_fuel_uses_the_local_suction_or_external_recipe_without_an_override() 
         assert!(field.max_relative_component_imbalance <= 1e-10);
     }
 }
+
+fn downstream_pipe(length_m: f64) -> Value {
+    json!({"kind":"pipe","id":"downstream","from":"b","to":"c","length_m":length_m,
+           "diameter_m":0.25,"roughness_m":0.0})
+}
+
+#[test]
+fn reachable_discharge_setpoint_keeps_pressures_and_power_through_a_downstream_pipe() {
+    // Non-regression of the in-service branch of the closing law. Horizontal isothermal
+    // ideal pipe: p_b² - p_c² = f L R T m²/(D A²). L is sized so that m = 8 kg/s with
+    // p_b = 4 MPa (the setpoint) and p_c = 3.6 MPa.
+    let (discharge_pa, delivery_pa) = (4e6_f64, 3.6e6_f64);
+    let area_m2 = std::f64::consts::FRAC_PI_4 * 0.25_f64.powi(2);
+    let length_m = (discharge_pa.powi(2) - delivery_pa.powi(2)) * 0.25 * area_m2.powi(2)
+        / (0.02 * 500.0 * 300.0 * 8.0_f64.powi(2));
+    let solution = run_with_nodes(
+        &["a", "b", "c"],
+        vec![station(piston_equipment(), false), downstream_pipe(length_m)],
+        json!({"a":3e6,"c":delivery_pa}),
+        json!({}),
+        service(discharge_pa),
+    )
+    .unwrap();
+    let result = solution.values();
+    let station = &result.compressor_stations["station"];
+    close(result.pressure_pa_abs["b"], discharge_pa);
+    close(result.mass_flow_kg_s["downstream"], 8.0);
+    close(station.m_in_kg_s, 8.0);
+    assert_eq!(station.mode, StationMode::Compression);
+    assert_eq!(station.active_equation, StationEquation::Setpoint);
+    // H = 3.5 R T [(p2/p1)^(2/7) - 1], P = m H / eta with eta = 0.8.
+    let head = 3.5 * 500.0 * 300.0 * ((4.0_f64 / 3.0).powf(2.0 / 7.0) - 1.0);
+    close(station.machines[0].head_j_kg, head);
+    close(station.machines[0].shaft_power_w, 8.0 * head / 0.8);
+    close(station.machines[0].speed_per_s, 4.0);
+}
+
+#[test]
+fn unreachable_discharge_setpoint_closes_the_station_instead_of_reversing_the_flow() {
+    // a is held at 3 MPa, the setpoint asks 4 MPa at b, but c holds b at 5 MPa through a pipe.
+    // Compression cannot lower p_b. In service the old law gave p_b = 4 MPa and a flow
+    // c -> b -> a through the station. The only root now is the closed station: no flow,
+    // p_b = p_c = 5 MPa, setpoint margin 4 - 5 = -1 MPa named as the limit in cause.
+    let solution = run_with_nodes(
+        &["a", "b", "c"],
+        vec![station(piston_equipment(), false), downstream_pipe(1000.0)],
+        json!({"a":3e6,"c":5e6}),
+        json!({}),
+        service(4e6),
+    )
+    .unwrap();
+    let result = solution.values();
+    let station = &result.compressor_stations["station"];
+    assert!(result.mass_flow_kg_s["station"].abs() < 1e-9);
+    assert!(result.mass_flow_kg_s["downstream"].abs() < 1e-9);
+    close(result.pressure_pa_abs["a"], 3e6);
+    close(result.pressure_pa_abs["b"], 5e6);
+    assert_eq!(station.mode, StationMode::Stopped);
+    assert_eq!(station.active_equation, StationEquation::Setpoint);
+    assert!(station.violated_limits.is_empty(), "{:?}", station.violated_limits);
+    assert!(
+        station
+            .active_limits
+            .iter()
+            .any(|m| m.equation == StationEquation::Setpoint && m.value_si < 0.0)
+    );
+    assert!(station.machines.is_empty() && station.drives.is_empty());
+    close(station.fuel_kg_s, 0.0);
+    close(station.m_out_kg_s, 0.0);
+}
+
+#[test]
+fn suction_pressure_below_its_minimum_closes_the_station_with_a_named_limit() {
+    // p_a = 2.5 MPa is under the 3 MPa minimum suction pressure: the margin p_a - 3 MPa is
+    // a negative constant, no operating point has a zero margin. The station is closed and
+    // p_b follows c (4 MPa) with no flow, instead of a failed convergence.
+    let mut machine = station(piston_equipment(), false);
+    machine["limits"]["inlet_min_pressure_pa_abs"] = json!(3e6);
+    let solution = run_with_nodes(
+        &["a", "b", "c"],
+        vec![machine, downstream_pipe(1000.0)],
+        json!({"a":2.5e6,"c":4e6}),
+        json!({}),
+        service(5e6),
+    )
+    .unwrap();
+    let result = solution.values();
+    let station = &result.compressor_stations["station"];
+    assert!(result.mass_flow_kg_s["station"].abs() < 1e-9);
+    close(result.pressure_pa_abs["b"], 4e6);
+    assert_eq!(station.mode, StationMode::Stopped);
+    assert_eq!(station.active_equation, StationEquation::MinimumInletPressure);
+    let limit = station
+        .active_limits
+        .iter()
+        .find(|m| m.equation == StationEquation::MinimumInletPressure)
+        .unwrap();
+    close(limit.value_si, -0.5e6);
+}
+
+#[test]
+fn maximum_discharge_below_suction_never_throttles_with_a_negative_head() {
+    // The maximum discharge pressure (2 MPa) is below the suction (3 MPa): any in-service
+    // point would throttle with a negative head. Without bypass the station is closed and
+    // p_b = p_c = 1.5 MPa. With a native bypass it passes the flow without loss: p_b = p_a.
+    let build = |bypass| {
+        let mut machine = station(piston_equipment(), bypass);
+        machine["limits"]["outlet_max_pressure_pa_abs"] = json!(2e6);
+        run_with_nodes(
+            &["a", "b", "c"],
+            vec![machine, downstream_pipe(1000.0)],
+            json!({"a":3e6,"c":1.5e6}),
+            json!({}),
+            service(5e6),
+        )
+        .unwrap()
+    };
+    let closed = build(false);
+    let station = &closed.values().compressor_stations["station"];
+    assert_eq!(station.mode, StationMode::Stopped);
+    assert_eq!(station.active_equation, StationEquation::BelowSuction);
+    assert!(closed.values().mass_flow_kg_s["station"].abs() < 1e-9);
+    // The merit function stops at a relative 1e-8 on p², i.e. about 1e-8 on p_b.
+    assert!((closed.values().pressure_pa_abs["b"] - 1.5e6).abs() <= 1e-7 * 1.5e6);
+    let bypassed = build(true);
+    let station = &bypassed.values().compressor_stations["station"];
+    assert_eq!(station.mode, StationMode::Bypass);
+    close(bypassed.values().pressure_pa_abs["b"], 3e6);
+    assert!(bypassed.values().mass_flow_kg_s["station"] > 0.0);
+}
+
+#[test]
+fn drive_power_limit_is_not_evaluated_on_a_closed_piston_at_zero_speed() {
+    // With Q1 = V n, zero flow means n = 0, where the maximum shaft power curve is not
+    // defined. A closed station must not turn this into a hard parameter error.
+    let mut recipe = piston_equipment();
+    recipe["drives"][0]["kind"] = json!("gas_driven_motor");
+    recipe["drives"][0]["energy_rate_coefficients"] = json!([1_000.0, 0, 0]);
+    let mut command = service(4e6);
+    command.as_object_mut().unwrap().remove("electric_efficiency");
+    command["fuel_lhv_j_kg"] = json!(50e6);
+    let solution = run_with_nodes(
+        &["a", "b", "c"],
+        vec![station(recipe, false), downstream_pipe(1000.0)],
+        json!({"a":3e6,"c":5e6}),
+        json!({}),
+        command,
+    )
+    .unwrap();
+    let station = &solution.values().compressor_stations["station"];
+    assert_eq!(station.mode, StationMode::Stopped);
+    close(station.fuel_kg_s, 0.0);
+    close(station.m_in_kg_s, 0.0);
+}

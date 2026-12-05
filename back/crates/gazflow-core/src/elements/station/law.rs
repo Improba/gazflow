@@ -11,6 +11,7 @@ use crate::network::{
     ActiveLimits, DriveKind, Element, StationBypassCharacteristic, StationBypassDirection,
     StationControl, StationService, StationSetpoint, TerminalLoss,
 };
+use crate::units::Pressure;
 use crate::real::Real;
 
 use super::configuration::{Allocation, Configuration, MachineLaw};
@@ -77,12 +78,15 @@ fn positive(value: f64) -> bool {
     value.is_finite() && value > 0.0
 }
 
-/// A fixed discharge demand below suction cannot be met by compression.
-pub(crate) fn outlet_setpoint_below_suction(
+/// A fixed discharge target below suction cannot be met by compression: the
+/// discharge setpoint, or the maximum discharge pressure that caps every operating point.
+pub(crate) fn compression_target_below_suction(
     setpoint: &StationSetpoint,
+    outlet_max_pa_abs: Option<Pressure>,
     suction_pa_abs: f64,
 ) -> bool {
     matches!(*setpoint, StationSetpoint::OutletPressurePaAbs { value } if value.pascals() < suction_pa_abs)
+        || outlet_max_pa_abs.is_some_and(|limit| limit.pascals() < suction_pa_abs)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -615,6 +619,8 @@ struct Worked<'a, R> {
     drives: Vec<super::drive::DrivePoint<R>>,
     recycle: R,
     temperature: Option<R>,
+    /// The command row closed the station: no limit can vanish at positive flow.
+    closed: bool,
 }
 
 impl<R: Real> Worked<'_, R> {
@@ -632,6 +638,7 @@ impl<R: Real> Worked<'_, R> {
             drives: Vec::new(),
             recycle: zero,
             temperature: None,
+            closed: false,
         }
     }
 }
@@ -682,7 +689,14 @@ impl StationLaw {
         }
         let zero = R::from_f64(0.);
         let mut rows = vec![zero; 1 + local.len()];
-        let point = self.compress(service, ports, local, gas, NcpMethod::Min, &mut rows)?;
+        let point = self.compress(
+            service,
+            ports,
+            local,
+            gas,
+            (NcpMethod::Min, false),
+            &mut rows,
+        )?;
         let mechanical_power_w = point
             .drives
             .iter()
@@ -739,16 +753,28 @@ impl StationLaw {
         {
             mode = StationMode::BypassCoincident;
         }
+        // A station closed by the law at zero flow is not outside its envelope: the
+        // negative margins are the limits in cause and no operating point is published.
+        let closed = result.closed
+            && (result.balance.m_out_kg_s.abs() <= tolerance * self.scales.flow)
+            && ports.m_in_kg_s.abs() <= tolerance * self.scales.flow;
         let active_limits = result
             .margins
             .iter()
-            .filter(|m| m.normalized().abs() <= tolerance)
+            .filter(|m| {
+                let value = m.normalized();
+                if closed {
+                    m.role == Role::Control && value <= tolerance
+                } else {
+                    value.abs() <= tolerance
+                }
+            })
             .map(|m| m.report())
             .collect();
         let violated_limits: Vec<_> = result
             .margins
             .iter()
-            .filter(|m| m.normalized() < -tolerance)
+            .filter(|m| !closed && m.normalized() < -tolerance)
             .map(|m| m.report())
             .collect();
         if !violated_limits.is_empty() {
@@ -905,8 +931,9 @@ impl StationLaw {
                 Ok(result)
             }
             PreparedMode::Service(service) => {
-                if outlet_setpoint_below_suction(
+                if compression_target_below_suction(
                     &service.parameters.setpoint,
+                    self.limits.outlet_max_pressure_pa_abs,
                     ports.p_in_pa_abs.value(),
                 ) {
                     for ((row, &value), unknown) in
@@ -927,7 +954,7 @@ impl StationLaw {
                         zero,
                     ));
                 }
-                self.compress(service, ports, local, gas, method, residuals)
+                self.compress(service, ports, local, gas, (method, true), residuals)
             }
         }
     }
@@ -940,7 +967,7 @@ impl StationLaw {
         ports: StationPorts<R>,
         local: &[R],
         gas: &IsothermalGas<'_, E>,
-        method: NcpMethod,
+        (method, allow_closure): (NcpMethod, bool),
         residuals: &mut [R],
     ) -> Result<Worked<'a, R>, StationError> {
         use StationEquation as Eqn;
@@ -1022,6 +1049,63 @@ impl StationLaw {
             Unit::KilogramPerSecond,
             Role::Check,
         ));
+
+        // Command row: 0 <= m ⟂ -c >= 0, with m the delivered flow and c the smallest
+        // control margin. Row = -min(m, -c) = max(c, -m), equal to c whenever c >= -m.
+        // A station closes when a port margin is negative and still below -m: its
+        // internal unknowns then have no physical meaning and are held at their seeds.
+        let flow_scale = R::from_f64(s.flow);
+        let delivered = net / flow_scale;
+        let speed_setpoint = matches!(
+            service.parameters.setpoint,
+            StationSetpoint::SpeedPerS { .. }
+        );
+        let port_margins = || {
+            margins
+                .iter()
+                .copied()
+                .enumerate()
+                .filter(|(i, m)| m.role == Role::Control && (*i > 0 || !speed_setpoint))
+                .map(|(_, m)| m)
+        };
+        let port_control = port_margins()
+            .map(Margin::normalized)
+            .reduce(|a, b| method.lower_bound(a, b));
+        if let Some(port_control) = port_control
+            && allow_closure
+            && port_control.value() < 0.0
+            && port_control.value() < -delivered.value()
+        {
+            for ((row, &value), unknown) in residuals[1..].iter_mut().zip(local).zip(&self.unknowns)
+            {
+                *row = (value - R::from_f64(unknown.initial_si)) / R::from_f64(unknown.scale);
+            }
+            residuals[0] = -method.lower_bound(delivered, -port_control);
+            let active = port_margins()
+                .min_by(|a, b| {
+                    a.normalized()
+                        .value()
+                        .total_cmp(&b.normalized().value())
+                })
+                .map_or(margins[0].equation, |m| m.equation);
+            if residuals.iter().any(|r| !r.value().is_finite()) {
+                return Err(StationError::Invalid("nonfinite station equations"));
+            }
+            return Ok(Worked {
+                mode: StationMode::Stopped,
+                equation: active,
+                balance: StationBalance {
+                    m_out_kg_s: net,
+                    fuel_kg_s: layout.fuel.map_or(zero, |_| fuel_at_suction),
+                },
+                margins,
+                machines: Vec::new(),
+                drives: Vec::new(),
+                recycle: zero,
+                temperature: None,
+                closed: true,
+            });
+        }
 
         let mut points: Vec<MachinePoint<R>> = Vec::with_capacity(config.machines.len());
         for (stage_index, stage) in config.stages.iter().enumerate() {
@@ -1258,14 +1342,18 @@ impl StationLaw {
                     ))
                 }
             };
-            let point = drive.law.evaluate(
+            // Without shaft power the drive is off: a piston at zero flow has zero speed,
+            // where its power curve is undefined, and no limit applies.
+            let operation = if power.value() > 0.0 {
                 DriveOperation::Running {
                     shaft_power_w: power,
                     speed_per_s: speed,
                     ambient_temperature_k: parameters.ambient_temperature_k,
-                },
-                energy,
-            )?;
+                }
+            } else {
+                DriveOperation::Off
+            };
+            let point = drive.law.evaluate(operation, energy)?;
             if let Some(margin) = point.shaft_power_margin_w {
                 margins.push(Margin::new(
                     Eqn::MaximumPower,
@@ -1327,7 +1415,7 @@ impl StationLaw {
             }
             control = method.lower_bound(control, candidate.normalized());
         }
-        residuals[0] = control;
+        residuals[0] = -method.lower_bound(delivered, -control);
         if residuals.iter().any(|r| !r.value().is_finite())
             || margins.iter().any(|m| !m.normalized().value().is_finite())
         {
@@ -1347,6 +1435,7 @@ impl StationLaw {
             drives,
             recycle,
             temperature: Some(t),
+            closed: false,
         })
     }
 

@@ -79,7 +79,11 @@ fn ports(p2: f64, m: f64) -> StationPorts<f64> {
     }
 }
 
-fn evaluate(law: &StationLaw, ports: StationPorts<f64>, partial: &[(&str, f64)]) -> StationReport {
+fn gas_report(
+    law: &StationLaw,
+    ports: StationPorts<f64>,
+    partial: &[(&str, f64)],
+) -> (Vec<f64>, StationReport) {
     let mut local = law.initial_values(ports);
     for &(id, value) in partial {
         let index = law.unknowns().iter().position(|u| u.id == id).unwrap();
@@ -90,6 +94,31 @@ fn evaluate(law: &StationLaw, ports: StationPorts<f64>, partial: &[(&str, f64)])
     let temperature = Temperature::from_kelvin(300.0).unwrap();
     let gas = IsothermalGas::new(&eos, &composition, temperature);
     let report = law.report(ports, &local, &gas, 1e-8).unwrap();
+    (local, report)
+}
+
+fn command_row(
+    law: &StationLaw,
+    ports: StationPorts<f64>,
+    local: &[f64],
+    method: NcpMethod,
+) -> Vec<f64> {
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let temperature = Temperature::from_kelvin(300.0).unwrap();
+    let gas = IsothermalGas::new(&eos, &composition, temperature);
+    let mut rows = vec![0.0; local.len() + 1];
+    law.evaluate(ports, local, &gas, method, &mut rows).unwrap();
+    rows
+}
+
+/// Report of a point that satisfies every equation of the law.
+fn evaluate(law: &StationLaw, ports: StationPorts<f64>, partial: &[(&str, f64)]) -> StationReport {
+    let (local, report) = gas_report(law, ports, partial);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let temperature = Temperature::from_kelvin(300.0).unwrap();
+    let gas = IsothermalGas::new(&eos, &composition, temperature);
     for method in [NcpMethod::Min, NcpMethod::FischerBurmeister] {
         let mut rows = vec![0.0; local.len() + 1];
         let balance = law
@@ -446,7 +475,10 @@ fn gaslib_active_compression_still_refuses_reverse_flow() {
         .with_bypass_direction(Some(StationBypassDirection::Backward));
     let forward = evaluate(&law, ports(p2, 8.0), &[]);
     assert_eq!(forward.mode, StationMode::Compression);
-    let reverse = evaluate(&law, ports(p2, -23.31), &[]);
+    // A reverse flow is reported outside the envelope and is no longer a root of the
+    // command row 0 <= m ⟂ -c >= 0: the row is max(c, -m) = 23.31 / 8 > 0 with c = 0.
+    let reverse_ports = ports(p2, -23.31);
+    let (local, reverse) = gas_report(&law, reverse_ports, &[]);
     assert_eq!(reverse.mode, StationMode::OutsideEnvelope);
     assert!(
         reverse
@@ -454,6 +486,9 @@ fn gaslib_active_compression_still_refuses_reverse_flow() {
             .iter()
             .any(|m| m.equation == StationEquation::NonnegativeMachineFlow)
     );
+    let row = command_row(&law, reverse_ports, &local, NcpMethod::Min);
+    close(row[0], 23.31 / 8.0);
+    assert!(command_row(&law, reverse_ports, &local, NcpMethod::FischerBurmeister)[0] > 1.0);
 }
 
 #[test]
@@ -492,4 +527,43 @@ fn active_power_limit_row_differentiates_the_actual_pressure_response() {
     let slope = (row(p2 + 1.) - row(p2 - 1.)) / 2.;
     assert!(slope.abs() > 1e-10);
     assert!((jac[0].gradient()[0] / slope - 1.).abs() < 1e-6);
+}
+
+#[test]
+fn command_row_is_a_complementarity_between_delivered_flow_and_the_smallest_margin() {
+    // Setpoint 4 MPa on a 3 MPa suction. Scales: 1 MPa and 8 kg/s.
+    let law = prepare(
+        single(10000.0, json!({"inlet_min_pressure_pa_abs":2e6}), false),
+        service(4e6, json!({"d":1.0}), json!({})),
+    )
+    .unwrap();
+    // Network holds b at 5 MPa: margin -1 MPa. No flow: closed, limit named, no violation.
+    let closed = evaluate(&law, ports(5e6, 0.0), &[]);
+    assert_eq!(closed.mode, StationMode::Stopped);
+    assert_eq!(closed.active_equation, StationEquation::Setpoint);
+    assert!(closed.violated_limits.is_empty(), "{:?}", closed.violated_limits);
+    assert!(closed.machines.is_empty() && closed.drives.is_empty());
+    close(closed.active_limits[0].value_si, -1e6);
+    // Positive flow against the same margin is not a root: row = -min(m, -c) = -0.25.
+    let (local, positive) = gas_report(&law, ports(5e6, 2.0), &[]);
+    assert_eq!(positive.mode, StationMode::OutsideEnvelope);
+    close(command_row(&law, ports(5e6, 2.0), &local, NcpMethod::Min)[0], -0.25);
+    // Reachable setpoint with no flow is not a root either: the station does not close.
+    let (local, idle) = gas_report(&law, ports(3.5e6, 0.0), &[]);
+    assert_ne!(idle.mode, StationMode::Stopped);
+    close(command_row(&law, ports(3.5e6, 0.0), &local, NcpMethod::Min)[0], 0.5);
+}
+
+#[test]
+fn drive_power_curve_is_not_evaluated_at_zero_piston_speed() {
+    // Q1 = V n: zero flow gives n = 0, where the maximum shaft power curve is undefined.
+    let p2 = 3e6 * 1.1_f64.powf(3.5);
+    let law = prepare(
+        single(10000.0, json!({}), false),
+        service(p2, json!({"d":1.0}), json!({})),
+    )
+    .unwrap();
+    let (_, report) = gas_report(&law, ports(p2, 0.0), &[("machine/u/speed", 0.0)]);
+    assert_eq!(report.drives[0].shaft_power_w, 0.0);
+    assert_eq!(report.drives[0].maximum_shaft_power_w, None);
 }
