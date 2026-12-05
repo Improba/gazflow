@@ -136,3 +136,26 @@ fn disconnected_passive_reduction_requires_a_pressure_in_each_component() {
     c.pressure_pa_abs.remove("c");
     assert!(gazflow_core::assembly::structure::build(&n, &c).is_err());
 }
+
+#[test]
+fn the_group_balance_residual_does_not_flow_through_an_idle_terminal() {
+    let (mut network, conditions) = structure_fixture(
+        &[("idle", "b", "a"), ("supply", "source", "b")],
+        &[("source", 5e6)],
+        &[("b", -2.0)],
+    );
+    network.elements[1] = serde_json::from_value(json!({
+        "kind": "pipe", "id": "supply", "from": "source", "to": "b",
+        "length_m": 1.0, "diameter_m": 0.2, "roughness_m": 0.0001
+    }))
+    .unwrap();
+    let structure = gazflow_core::assembly::structure::build(&network, &conditions).unwrap();
+    for retained_flow in [2.0 - 1e-10, 2.0 + 1e-10] {
+        let mut flows = [f64::NAN, retained_flow];
+        let injections = structure
+            .recover_flows(&network, &conditions, &mut flows)
+            .unwrap();
+        assert_eq!(flows, [0.0, retained_flow]);
+        assert_eq!(injections, [0.0, -2.0, retained_flow]);
+    }
+}

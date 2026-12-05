@@ -540,16 +540,19 @@ impl PassiveStructure {
             return Err(StructureError::InvalidFlow);
         }
         let mut external = vec![0.0; self.node_group.len()];
+        let mut port_throughput = vec![0.0; self.node_group.len()];
         for &i in &self.retained {
             let (a, b) = self.endpoints[i];
-            external[a] += flows[i];
-            if let Some(transfer) = transfers.get(&i) {
-                external[b] -= transfer.discharge;
-                if let Some((fuel_node, mass)) = transfer.external_fuel {
-                    external[fuel_node] += mass;
-                }
-            } else {
-                external[b] -= flows[i];
+            let transfer = transfers.get(&i);
+            let sent = flows[i];
+            let received = transfer.map_or(sent, |ports| ports.discharge);
+            external[a] += sent;
+            external[b] -= received;
+            port_throughput[a] += sent.abs();
+            port_throughput[b] += received.abs();
+            if let Some((fuel_node, mass)) = transfer.and_then(|ports| ports.external_fuel) {
+                external[fuel_node] += mass;
+                port_throughput[fuel_node] += mass.abs();
             }
         }
         for &i in self
@@ -576,7 +579,20 @@ impl PassiveStructure {
             .collect();
         let mut visited = vec![false; n.nodes.len()];
         for (g, nodes) in self.groups.iter().enumerate() {
-            let root = self.anchor[g].unwrap_or(nodes[0]);
+            // An unanchored group has one hydraulic balance. Keep its residual
+            // at a node carrying external flow, so an idle spur remains at zero.
+            let root = self.anchor[g].unwrap_or_else(|| {
+                nodes
+                    .iter()
+                    .copied()
+                    .max_by(|&left, &right| {
+                        let lhs = port_throughput[left] + injection[left].abs();
+                        let rhs = port_throughput[right] + injection[right].abs();
+                        lhs.total_cmp(&rhs)
+                            .then_with(|| n.nodes[right].id.cmp(&n.nodes[left].id))
+                    })
+                    .expect("nonempty lossless group")
+            });
             visited[root] = true;
             let mut queue = VecDeque::from([root]);
             let mut edges = Vec::new();
