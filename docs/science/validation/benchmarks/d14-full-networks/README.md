@@ -49,7 +49,7 @@ GasLib et inscrit l'hypothèse comme source de la référence.
 La fermeture d'un organe est
 une commande et conserve son arc dans le réseau. Les cartes de
 commandes et les empreintes des fichiers et des conditions sont
-imprimées par le banc. [Conditions de la contre-épreuve 582](../../diagnostics/compressor-bypass-582/README.md)
+imprimées par le banc. [Conditions de la contre-épreuve 582](../../diagnostics/compressor-bypass-582/README.md) · [Convention des pertes de détendeur](../../../../architecture/adr/l5a-pertes-regulateur-gaslib.md)
 
 Le stationnaire rapporte la médiane de cinq résolutions à froid.
 L'import et la construction de la table GERG sont hors chronométrage.
@@ -91,9 +91,11 @@ docker run --rm --network host --cpuset-cpus=0,1,3,6,8,10,12,13 \
 
 `GAZFLOW_D14_DATASET` peut sélectionner un réseau et
 `GAZFLOW_D14_STUDY` une étude parmi `steady`, `thermal_quality`,
-`transient`, `n1` et `nova`. Le banc imprime un enregistrement JSON
-par étude et renvoie un code non nul si une cible est dépassée ou
-si une étude échoue ou reste non résolue.
+`transient`, `n1` et `nova`. Avec `GAZFLOW_D14_SCENARIO=synthetic`,
+le lancement applique les faibles débits et les commandes détaillés
+plus haut. Le banc imprime un enregistrement JSON par étude et
+renvoie un code non nul si une cible est dépassée ou si une étude
+échoue ou reste non résolue.
 
 ## Relevés sur le poste de référence
 
@@ -107,8 +109,9 @@ et compilations concurrentes ont chargé le poste pendant plusieurs
 reprises. Les mesures sous forte charge sont signalées.
 
 - **GasLib-135, stationnaire.** La première médiane est 6,659884 ms et
-  la reprise sous forte charge donne 18,870069 ms. Le solveur utilise
-  neuf itérations à chacun des cinq échantillons des deux passages.
+  les reprises sous forte charge donnent 18,870069 et 28,536634 ms.
+  Le solveur utilise neuf itérations à chacun des cinq échantillons
+  de chaque passage.
 - **GasLib-135, transitoire.** Les deux passages achèvent 86 400 s
   simulées en 81,076531 s puis en 567,421207 s sous forte charge.
   L'initialisation stationnaire est hors chronométrage. Dans les deux
@@ -128,13 +131,39 @@ reprises. Les mesures sous forte charge sont signalées.
   deux essais à froid qui suivent sont arrêtés par l'absence de débit
   de référence des pertes terminales fixes de détendeur. Le contrôle
   à deux fils a pris 42,364 ms en stationnaire et 59,549 ms à
+  l'initialisation du transitoire. Les mêmes rejets sont confirmés
+  sur huit fils avec 150,823 et 125,821 ms au rejet.
+- **GasLib-4197, faible débit synthétique.** Les références de pertes
+  déclarées permettent d'assembler le système. Newton atteint un
+  palier de mérite et la continuation épuise sa limite d'itérations
+  sur les 4 466 arcs, après 4,118 s au stationnaire et 10,042 s à
   l'initialisation du transitoire.
+- **GasLib-582, faible débit synthétique.** La simulation stationnaire
+  isotherme converge sur les 609 arcs en 29,416507 ms, avec quatre
+  itérations aux cinq résolutions à froid. Le couplage thermique et
+  qualité est rejeté après 1,790 s car une circulation à `source_4`
+  demeure sans provenance dans l'état transmis au mélangeur. La
+  sonde hydraulique avant correction donne `−1,387779e-17 kg/s` dans
+  `shortPipe_31`, orienté de `source_22` vers `source_4`. Ces deux
+  entrées ont des injections exactement nulles. Le vrai débit de
+  `pipe_248` vaut `0,04 kg/s`. Le résidu relatif de bilan, `1,013e-16`,
+  est inférieur au seuil de `1e-12`. Le test de récupération des
+  débits contractés reproduit ce résidu aux deux signes. Après
+  correction, la sonde retrouve un débit exactement nul sur
+  `shortPipe_31`, avec le même débit de `pipe_248` et le même résidu
+  relatif de bilan. Le transitoire isotherme achève 86 400 s simulées en 189,532276 s sur
+  huit fils sous charge. Il couvre 896 cellules sur 278 conduites
+  avec 288 pas acceptés, aucun rejet et 5 184 factorisations.
+  Le bilan cumulé du stock est de `−6,751130e-9 kg`.
 - **N−1 GasLib-582, nomination publiée.** Les 641 demandes couvrent
   601 arcs, neuf machines et 31 entrées. Le nominal ayant échoué, le
   banc mesure une campagne diagnostique à froid et signale
-  l'indisponibilité du démarrage à chaud. Sur quatre fils, les 641
-  demandes reviennent en 59,761 s avec 96 isolements, huit cas dont
+  l'indisponibilité du démarrage à chaud. Les 641 demandes reviennent
+  en 42,450 s sur huit fils sous charge et 59,761 s sur quatre fils.
+  Les deux passages aboutissent à 96 isolements, huit cas dont
   l'impossibilité hydraulique est prouvée et 537 cas non résolus.
+  Le synthétique réemploie le nominal à chaud. Il prend 22,803 s pour
+  259 isolements et 382 cas non résolus sur les 641 demandes.
 - **NoVa GasLib-135.** Le calcul continu à commandes fixées examine
   une configuration sur les 170 arcs et rejoue un point faisable.
   IPOPT termine la seconde phase avec le statut 0. Le passage à

@@ -17,6 +17,12 @@ débit massique par maille ou résistance. Une conduite utilise une maille par
 défaut. Une longueur maximale découpe chaque conduite en mailles de même
 longueur et du même différentiel d'altitude. Après résolution, les équations de
 bilan reconstituent les débits des organes contractés dans un arbre couvrant.
+Si le groupe fixe une pression, son nœud d'ancrage est la racine de l'arbre.
+Sinon la racine est le nœud dont la somme des modules des flux aux ports
+externes et de l'injection prescrite est la plus grande. L'identifiant
+départage les égalités. Le résidu du bilan de groupe reste ainsi à un
+nœud participant au transport et le branchement d'un terminal au repos
+conserve son débit nul.
 La circulation indéterminée portée par chaque corde sans perte est fixée à zéro
 et signalée.
 
@@ -272,14 +278,14 @@ dans la section précédente. [Protocole, commandes, inventaires et relevés D14
 
 | Cible du §5.3 | Nœuds / arcs | Budget | Périmètre et résultat |
 |---|---:|---:|---|
-| Stationnaire isotherme GasLib-135 | 135 / 170 | < 10 ms | Nomination publiée, 29 stations en by-pass. 6,660 ms au premier passage, 18,870 ms lors de la reprise, avec dispersion de 5,422 à 44,023 ms. |
-| Stationnaire isotherme GasLib-582 | 582 / 609 | < 50 ms | Nomination publiée, cinq stations en service. Échec, rang structurel 574/575 après 178 ms. |
-| Stationnaire isotherme GasLib-4197 | 4 197 / 4 466 | < 300 ms | Nomination publiée, commandes CDF imposées. Échec de préparation faute de débit de référence pour les pertes terminales des détendeurs, 42 ms au rejet sur deux fils. |
-| Stationnaire thermique et qualité GasLib-582 | 582 / 609 | < 500 ms | Deux recettes, échange avec le sol, stations en service. Échec du calcul hydraulique à froid, 552 ms jusqu'au rejet. |
+| Stationnaire isotherme GasLib-135 | 135 / 170 | < 10 ms | Nomination publiée, 29 stations en by-pass. 6,660 ms au premier passage, 18,870 et 28,537 ms aux reprises sous forte charge. |
+| Stationnaire isotherme GasLib-582 | 582 / 609 | < 50 ms | Nomination publiée, cinq stations en service. Échec, rang structurel 574/575 après 178 ms. Synthétique complet à commandes distinctes, 29,417 ms. |
+| Stationnaire isotherme GasLib-4197 | 4 197 / 4 466 | < 300 ms | Nomination publiée, commandes CDF imposées. Échec de préparation faute de débit de référence pour les pertes terminales des détendeurs, 151 ms au rejet. Synthétique avec données de pertes déclarées, échec de convergence après 4,118 s. |
+| Stationnaire thermique et qualité GasLib-582 | 582 / 609 | < 500 ms | Deux recettes, échange avec le sol, stations en service. Échec du calcul hydraulique à froid, 552 ms jusqu'au rejet. La variante synthétique est rejetée après 1,790 s, lors de la propagation des recettes à `source_4`. |
 | Transitoire contrôlé 24 h GasLib-135 | 135 / 170 | < 2 s | 81,077 s au premier passage, avec 3 533 cellules, 288 pas acceptés, zéro rejet et 5 184 factorisations. Reprise sous forte charge, 567,421 s avec les mêmes résultats. Budget dépassé dans les deux passages. |
-| Transitoire contrôlé 24 h GasLib-582 | 582 / 609 | < 10 s | Nomination publiée, échec de l'initialisation stationnaire après 663 ms, rang structurel 1 810/1 811. |
-| Transitoire contrôlé 24 h GasLib-4197 | 4 197 / 4 466 | < 120 s | Nomination publiée, mêmes commandes CDF. Initialisation rejetée faute de débit de référence pour les pertes de détendeur, après 60 ms sur deux fils. |
-| N−1 complet, GasLib-582 | 582 / 609 | < 20 s à chaud | Nomination publiée. Le nominal échoue et prive la campagne du démarrage à chaud. Tous les 641 cas ont un résultat, dont 96 isolements, 8 impossibilités prouvées et 537 non résolus. Relevé diagnostique à froid de 59,761 s sur quatre fils. |
+| Transitoire contrôlé 24 h GasLib-582 | 582 / 609 | < 10 s | Nomination publiée, échec de l'initialisation stationnaire après 663 ms, rang structurel 1 810/1 811. Le synthétique complet achève les 24 h en 189,532 s avec 896 cellules. Budget dépassé. |
+| Transitoire contrôlé 24 h GasLib-4197 | 4 197 / 4 466 | < 120 s | Nomination publiée, mêmes commandes CDF. Initialisation rejetée faute de débit de référence pour les pertes de détendeur, après 126 ms. Variante synthétique, échec de convergence de l'initialiseur après 10,042 s. |
+| N−1 complet, GasLib-582 | 582 / 609 | < 20 s à chaud | Nomination publiée. Le nominal échoue et prive la campagne du démarrage à chaud. Tous les 641 cas ont un résultat, dont 96 isolements, 8 impossibilités prouvées et 537 non résolus. Campagne diagnostique à froid de 42,450 s sur huit fils sous charge, 59,761 s sur quatre fils. Synthétique à chaud, 22,803 s avec 259 isolements et 382 cas non résolus. |
 | NoVa, GasLib-135 | 135 / 170 | < 5 s | Nomination publiée, point faisable rejoué, une configuration examinée. 3,892 s sur quatre fils, puis 6,564 s sur huit fils sous forte charge. Cible non confirmée. |
 | État du gaz tabulé, Z et dérivées | Objet EOS | < 0,2 µs | 0,111 µs en pression, 0,088 µs en pression-température monosource, 0,058 à 0,130 µs pour les splines isothermes locales. Binaire thermique 0,151 puis 0,304 µs, cible non confirmée. Ternaire thermique public 0,874 et 0,898 µs aux dernières reprises, hors budget. GERG direct complet 1,585 / 5,364 / 14,302 µs pour 1, 5 et 21 constituants. Mesures sur un cœur du même poste. |
 
