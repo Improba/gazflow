@@ -1,12 +1,9 @@
-use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, anyhow};
-use gazflow_server::{api, gaslib};
+use anyhow::Context;
+use gazflow_server::api;
 use tracing_subscriber::EnvFilter;
-
-const DEFAULT_DATASET: &str = "GasLib-11";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -17,76 +14,9 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("GazFlow backend starting…");
 
     let data_dir = Path::new("dat");
+    fs::create_dir_all(data_dir).context("préparer le répertoire des réseaux et des études")?;
     let available_datasets = discover_available_datasets(data_dir)?;
-    if available_datasets.is_empty() {
-        return Err(anyhow!(
-            "Aucun dataset détecté dans {data_dir:?} (attendu: GasLib-<id>.net)"
-        ));
-    }
-
-    let requested_dataset = std::env::var("GAZFLOW_DATASET")
-        .ok()
-        .unwrap_or_else(|| DEFAULT_DATASET.to_string());
-    let active_dataset = if available_datasets.iter().any(|d| d == &requested_dataset) {
-        requested_dataset
-    } else {
-        let fallback = available_datasets
-            .first()
-            .cloned()
-            .expect("at least one dataset");
-        tracing::warn!(
-            "Dataset demandé {:?} indisponible, fallback vers {:?}",
-            requested_dataset,
-            fallback
-        );
-        fallback
-    };
-
-    let network_path = data_dir.join(format!("{active_dataset}.net"));
-    let network = gaslib::load_network(&network_path)
-        .with_context(|| format!("chargement réseau {network_path:?}"))?;
-    tracing::info!(
-        "Réseau actif {} chargé : {} nœuds, {} arêtes",
-        active_dataset,
-        network.node_count(),
-        network.edge_count()
-    );
-
-    let scenario_path = data_dir.join(format!("{active_dataset}.scn"));
-    let (default_demands, network) = if scenario_path.exists() {
-        match gaslib::load_scenario_demands(&scenario_path) {
-            Ok(mut scenario) => {
-                let network =
-                    gaslib::prepare_transport_scenario(&network, &mut scenario);
-                tracing::info!(
-                    "Scénario chargé pour {} : id={:?}, {} demandes, slack={:?}, hub={:?}",
-                    active_dataset,
-                    scenario.scenario_id,
-                    scenario.demands.len(),
-                    scenario.pressure_slack.as_ref().map(|s| &s.node_id),
-                    scenario.balance_hubs.first().map(|s| &s.node_id)
-                );
-                (
-                    gaslib::effective_solver_demands_for_network(
-                        &network,
-                        &scenario.demands,
-                        &scenario,
-                    ),
-                    network,
-                )
-            }
-            Err(err) => {
-                tracing::warn!("Impossible de charger {:?}: {err:#}", scenario_path);
-                (HashMap::new(), network)
-            }
-        }
-    } else {
-        tracing::warn!(
-            "Fichier scénario absent: {:?} (utilisation des demandes par défaut)",
-            scenario_path
-        );
-        (HashMap::new(), network)
-    };
+    tracing::info!(?available_datasets, "Catalogue des réseaux installés");
 
     let db_path = std::env::var("GAZFLOW_DB_PATH")
         .map(PathBuf::from)
@@ -94,14 +24,10 @@ async fn main() -> anyhow::Result<()> {
     let scenario_repo = gazflow_server::store::ScenarioRepo::open(Some(&db_path))?;
     tracing::info!("Persistance scénarios : {:?}", db_path);
 
-    let app = api::create_router_with_repo_and_datasets(
-        network,
-        default_demands,
-        active_dataset,
+    let app = api::create_v2_router(
         available_datasets,
         data_dir.to_path_buf(),
         api::max_concurrent_simulations_from_env(),
-        api::rayon_threads_from_env(api::max_concurrent_simulations_from_env()),
         scenario_repo,
     );
 

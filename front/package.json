@@ -10,7 +10,8 @@
     "build": "quasar build",
     "lint": "eslint --ext .js,.ts,.vue src",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "generate:api-v2": "openapi-typescript ../docs/contracts/openapi-v2.yaml -o src/services/apiV2.generated.ts"
   },
   "dependencies": {
     "@quasar/extras": "^1.16.0",
@@ -26,12 +27,13 @@
     "@types/node": "^22.0.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
+    "autoprefixer": "^10.4.0",
     "eslint": "^9.0.0",
     "eslint-plugin-vue": "^9.30.0",
+    "openapi-typescript": "7.13.0",
     "sass": "^1.80.0",
     "typescript": "~5.7.0",
     "vite-plugin-static-copy": "^2.2.0",
-    "vitest": "^3.0.0",
-    "autoprefixer": "^10.4.0"
+    "vitest": "^3.0.0"
   }
 }

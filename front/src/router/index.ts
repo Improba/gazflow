@@ -1,55 +1,32 @@
 import { createRouter, createMemoryHistory, createWebHistory } from 'vue-router';
 
+const studyPage = () => import('src/pages/StudiesV2Page.vue');
+const mapPage = () => import('src/pages/StudyMapV2Page.vue');
+const requestPage = () => import('src/pages/StudyRequestsV2Page.vue');
+
 const routes = [
   {
     path: '/',
-    component: () => import('src/layouts/MainLayout.vue'),
+    component: () => import('src/layouts/StudiesLayout.vue'),
     children: [
-      {
-        path: '',
-        name: 'dashboard',
-        component: () => import('src/pages/DashboardPage.vue'),
-      },
-      { path: 'map', name: 'map', component: () => import('src/pages/MapPage.vue') },
-      { path: 'import', name: 'import', component: () => import('src/pages/ImportPage.vue') },
-      {
-        path: 'workspace',
-        name: 'workspace',
-        component: () => import('src/pages/WorkspacePage.vue'),
-      },
-      {
-        path: 'contingency',
-        name: 'contingency',
-        component: () => import('src/pages/ContingencyPage.vue'),
-      },
-      {
-        path: 'calibration',
-        name: 'calibration',
-        component: () => import('src/pages/CalibrationPage.vue'),
-      },
-      {
-        path: 'transient',
-        name: 'transient',
-        component: () => import('src/pages/TransientPage.vue'),
-      },
-      {
-        path: 'exports',
-        name: 'exports',
-        component: () => import('src/pages/ExportsPage.vue'),
-      },
-      {
-        path: 'batch',
-        name: 'batch',
-        component: () => import('src/pages/BatchPage.vue'),
-      },
+      { path: '', name: 'dashboard', component: studyPage },
+      { path: 'studies-v2', name: 'studies-v2', redirect: { name: 'dashboard' } },
+      { path: 'map', name: 'map', component: mapPage },
+      { path: 'workspace', name: 'workspace', component: mapPage },
+      { path: 'import', name: 'import', component: () => import('src/pages/ImportV2Page.vue') },
+      { path: 'contingency', name: 'contingency', component: requestPage, props: { mode: 'contingency' } },
+      { path: 'calibration', name: 'calibration', component: requestPage, props: { mode: 'calibration' } },
+      { path: 'compare', name: 'comparison', component: requestPage, props: { mode: 'comparison' } },
+      { path: 'capacity', name: 'capacity', component: requestPage, props: { mode: 'capacity' } },
+      { path: 'batch', name: 'batch', component: requestPage, props: { mode: 'batch' } },
+      { path: 'transient', name: 'transient', component: () => import('src/pages/TransientV2Page.vue') },
+      { path: 'transient-v2', name: 'transient-v2', redirect: { name: 'transient' } },
+      { path: 'exports', name: 'exports', component: () => import('src/pages/StudyArchivesV2Page.vue') },
     ],
   },
 ];
 
 export default createRouter({
-  history:
-    typeof window !== 'undefined'
-      ? createWebHistory()
-      : createMemoryHistory(),
+  history: typeof window !== 'undefined' ? createWebHistory() : createMemoryHistory(),
   routes,
 });

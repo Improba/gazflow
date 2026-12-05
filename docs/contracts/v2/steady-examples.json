@@ -1,0 +1,139 @@
+{
+  "explicit_request": {
+    "network_id": "closed-lab",
+    "conditions": {
+      "pressure_pa_abs": {
+        "source": 100000.0
+      }
+    },
+    "model_options": {
+      "eos": "gerg2008",
+      "friction": "colebrook_white",
+      "convective_term": false,
+      "thermal": false,
+      "quality": false,
+      "reference_conditions": {
+        "temperature_k": 273.15,
+        "pressure_pa": 101325
+      }
+    },
+    "solver_options": {
+      "relative_tolerance": 1e-08,
+      "continuity_tolerance": 1e-12,
+      "ncp_switch_residual": 0.0001,
+      "max_iterations": 80,
+      "integrator": "implicit_euler",
+      "step_control": {
+        "adaptive": true,
+        "min_seconds": 0.1,
+        "max_seconds": 300,
+        "max_step_ratio": 2,
+        "relative_tolerance": 0.0001,
+        "absolute_density_kg_m3": 1e-06,
+        "absolute_flow_kg_s": 1e-06
+      }
+    },
+    "closure": {
+      "temperature_k": 300.0,
+      "eos": {
+        "model": "gerg2008"
+      },
+      "mole_fractions": {
+        "CH4": 1.0
+      }
+    }
+  },
+  "converged_response": {
+    "run_id": "example-1",
+    "units": {
+      "pressure": "Pa",
+      "pressure_basis": "absolute",
+      "mass_flow": "kg/s",
+      "normal_volume_flow": "m3/s",
+      "temperature": "K"
+    },
+    "model_stamp": {
+      "version": "0.1.0",
+      "model_options": {
+        "eos": "gerg2008",
+        "friction": "colebrook_white",
+        "convective_term": false,
+        "thermal": false,
+        "quality": false,
+        "reference_conditions": {
+          "temperature_k": 273.15,
+          "pressure_pa": 101325
+        }
+      },
+      "solver_options": {
+        "relative_tolerance": 1e-08,
+        "continuity_tolerance": 1e-12,
+        "ncp_switch_residual": 0.0001,
+        "max_iterations": 80,
+        "integrator": "implicit_euler",
+        "step_control": {
+          "adaptive": true,
+          "min_seconds": 0.1,
+          "max_seconds": 300,
+          "max_step_ratio": 2,
+          "relative_tolerance": 0.0001,
+          "absolute_density_kg_m3": 1e-06,
+          "absolute_flow_kg_s": 1e-06
+        }
+      },
+      "network_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "boundaries_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "eos_evaluation": "direct"
+    },
+    "status": "converged",
+    "report": {
+      "iterations": 0,
+      "worst_equation": "source",
+      "scaled_residual": 0,
+      "relative_mass_imbalance": 0,
+      "scaled_step": 0
+    },
+    "values": {
+      "pressure_pa_abs": {
+        "source": 100000.0
+      },
+      "mass_flow_kg_s": {},
+      "normal_flow_m3_s": {},
+      "net_injection_kg_s": {
+        "source": 0
+      },
+      "element_modes": {},
+      "closure": {
+        "eos": {
+          "model": "gerg2008"
+        },
+        "temperature_k": 300,
+        "composition": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "friction": {"dynamic": "colebrook_white"}
+      },
+      "warnings": []
+    }
+  }
+}

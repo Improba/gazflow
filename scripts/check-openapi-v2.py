@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Check the OpenAPI v2 document and representative solver contracts inside Docker."""
+import argparse
+import json
+from pathlib import Path
+
+import yaml
+from jsonschema import Draft202012Validator
+from openapi_spec_validator import validate
+
+CONTRACTS = Path(__file__).resolve().parents[1] / "docs" / "contracts"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--http-examples", type=Path)
+    args = parser.parse_args()
+    spec = yaml.safe_load((CONTRACTS / "openapi-v2.yaml").read_text())
+    validate(spec)
+    examples = json.loads((CONTRACTS / "v2" / "steady-examples.json").read_text())
+    request = examples["explicit_request"]
+    short = {key: request[key] for key in ("network_id", "conditions")}
+    preset = short | {"preset": "gaz_h"}
+    response = examples["converged_response"]
+    common = {key: response[key] for key in ("model_stamp", "run_id", "units")}
+    error = common | {"status": "ill_posed", "reason": "missing pressure anchor", "objects": ["isolated"]}
+
+    def with_model(**settings):
+        stamp = response["model_stamp"]
+        return response | {"model_stamp": stamp | {"model_options": stamp["model_options"] | settings}}
+
+    def check(schema_name, name, body, valid):
+        schema = {"$ref": "#/components/schemas/" + schema_name, "components": spec["components"]}
+        errors = list(Draft202012Validator(schema).iter_errors(body))
+        if (not errors) != valid:
+            raise ValueError(f"{name}: {[e.message for e in errors] or 'accepted unexpectedly'}")
+
+    diagnostic = response["report"] | {"worst_residual": {"value": -8.38, "unit": "kg/s", "scaled_magnitude": 1.0}}
+    check("ConvergenceReport", "signed mass residual", diagnostic, True)
+    check("ConvergenceReport", "residual without units", diagnostic | {"worst_residual": {"value": -8.38}}, False)
+    station = {"command": "in_service", "configuration_id": "series",
+               "setpoint": {"quantity": "outlet_pressure_pa_abs", "value": 5e6}}
+    check("StationControl", "discharge setpoint", station, True)
+    check("StationControl", "speed requires a machine", station | {
+        "setpoint": {"quantity": "speed_per_s", "value": 60}}, False)
+    check("StationControl", "bypass takes no pressure setpoint", station | {"command": "forced_bypass"}, False)
+    check("Boundaries", "explicit directional bypass", {"pressure_pa_abs": {"source": 5e6},
+          "stations": {"cs": {"command": "forced_bypass"}}, "bypass_directions": {"cs": "backward"}}, True)
+    check("StationMargin", "signed surge margin", {"equation": "surge", "subject": "unit",
+          "value_si": -0.5, "scale_si": 2, "unit": "cubic_meter_per_second"}, True)
+    for name, body, valid in [
+        ("explicit", request, True), ("preset", preset, True),
+        ("ambiguous", request | {"preset": "a"}, False),
+        ("preset plus closure", preset | {"closure": request["closure"]}, False),
+        ("preset plus two explicit options", preset | {k: request[k] for k in ("model_options", "solver_options")}, False),
+        ("missing solver options", short | {"model_options": request["model_options"]}, False),
+        ("missing pressure", preset | {"conditions": {"pressure_pa_abs": {}}}, False),
+    ]:
+        check("SteadyRequest", name, body, valid)
+    quality = with_model(quality=True)
+    for name, body, valid in [
+        ("converged", response, True), ("ill posed", error, True),
+        ("not converged", common | {"status": "not_converged", "reason": "iteration limit",
+                                    "report": response["report"] | {"scaled_residual": 0.3}}, True),
+        ("unverified values", error | {"values": response["values"]}, False),
+        ("gauge units", response | {"units": response["units"] | {"pressure_basis": "gauge"}}, False),
+        ("missing energy", quality, False),
+        ("energy computed", quality | {"units": response["units"] | {"energy_flow": "W"},
+                                       "values": response["values"] | {"energy_flow_w": {}}}, True),
+        ("missing thermal result", with_model(thermal=True), False),
+    ]:
+        check("SteadyResponse", name, body, valid)
+    transient = {
+        "network_id": request["network_id"], "preset": "gaz_h", "duration_s": 60,
+        "initial": {"method": "steady", "conditions": request["conditions"]},
+        "boundary_profiles": {}, "delivery": "stream",
+    }
+    check("TransientRequest", "steady initial state", transient, True)
+    check("TransientRequest", "event missing its new setpoint", transient | {
+        "events": [{"time_s": 20, "element_id": "r", "action": "regulate"}]}, False)
+    step = {"time_s": 0, "pressure_pa_abs": {"source": 1e5}, "linepack_kg": 1,
+            "inlet_mass_flow_kg_s": {}, "outlet_mass_flow_kg_s": {},
+            "inlet_normal_flow_m3_s": {}, "outlet_normal_flow_m3_s": {}}
+    header = common | {"status": "step_accepted"}
+    check("StreamMessage", "accepted step", header | {"step": step}, True)
+    check("StreamMessage", "partial step", header | {"step": {"time_s": 1}}, False)
+    check("StreamMessage", "failed before any step", common | {
+        "status": "ill_posed", "last_accepted_time_s": None, "reason": "invalid initial state"}, True)
+    check("TransientResponse", "aborted after one step", common | {
+        "status": "not_converged", "accepted_steps": [step], "reason": "step rejected"}, True)
+    check("TransientResponse", "energy missing in stored steps", common | {
+        "status": "converged", "model_stamp": quality["model_stamp"], "accepted_steps": [step]}, False)
+    nomination = {"boundaries": {"source": {"mass_injection_kg_s": 1.0},
+                                  "sink": {"min_mass_injection_kg_s": -1.0}},
+                  "verification_pressure_node": "source", "verification_initial_pressure_pa_abs": 5e6}
+    study = {"network_id": request["network_id"], "preset": "gaz_h",
+             "nomination": nomination, "search": {"seed": 1, "max_starts": 3,
+             "max_configurations": 10, "mass_tolerance_kg_s": 1e-8}}
+    check("NovaRequest", "fixed and bounded nomination", study, True)
+    check("NovaVerdict", "no evidence of infeasibility", {"verdict": "infeasible"}, False)
+    check("NovaVerdict", "unverified feasible", {"verdict": "feasible"}, False)
+    check("NovaVerdict", "search without witness", {"verdict": "not_found", "search_diagnostics": []}, True)
+    check("Outage", "machine needs its station", {"kind": "machine", "id": "unit"}, False)
+    fixed = {key: value for key, value in study.items() if key != "search"} | {
+        "mode": "fixed_controls", "fixed_conditions": request["conditions"], "outages": [{"kind": "entry", "id": "source"}]}
+    check("ContingencyRequest", "outage with frozen commands", fixed, True)
+    check("ContingencyRequest", "search forbidden in fixed mode", fixed | {"search": study["search"]}, False)
+    gauge = {"object_id":"source", "time":"2026-01-01T00:00:00Z", "quantity":"pressure",
+             "value":1, "unit":"bar", "standard_deviation":0.1, "pressure_basis":"gauge"}
+    check("Measurement", "gauge with local atmosphere", gauge | {"atmospheric_pressure_pa_abs": 101325}, True)
+    check("Measurement", "gauge without atmosphere", gauge, False)
+    check("CalibrationParameter", "log-positive parameter group", {"pipe_ids":["p1","p2"],
+        "quantity":"roughness_m","lower":1e-6,"upper":1e-2,"initial":1e-4}, True)
+    network = {"nodes": [{"kind": "entry", "id": "s", "elevation_m": 0.0},
+                         {"kind": "exit", "id": "d", "elevation_m": 8.0}],
+               "edges": [{"kind": "pipe", "id": "p", "from": "s", "to": "d",
+                          "length_m": 100.0, "diameter_m": 0.4, "roughness_m": 1e-5}]}
+    check("Network", "typed line", network, True)
+    check("Network", "missing diameter", network | {"edges": [
+        {k: v for k, v in network["edges"][0].items() if k != "diameter_m"}]}, False)
+    check("Network", "ambiguous pressure", network | {"nodes": [
+        network["nodes"][0] | {"pressure_bar": 5.0}]}, False)
+    check("GasLibImport", "missing explicit atmosphere", {"format": "gaslib", "net": "xml"}, False)
+    check("NetworkEdge", "regulator calibration", {"kind": "regulator", "id": "r", "from": "s", "to": "d",
+          "open_loss": {"inlet_reference": {"source": "bench-valve-2", "mass_flow_kg_s": 0.5}}}, True)
+    archive = {"schema_version": "gazflow-export/v1", "simulation": {}, "units": {},
+               "results": {}, "stats": {}}
+    view = {"compatibility": "modèle 0.x, non comparable", "original": archive}
+    check("LegacyExportView", "archive labelled", view, True)
+    check("LegacyExportView", "archive without warning", {"original": archive}, False)
+    exported = {"schema_version": "gazflow-export/v2", "network_id": request["network_id"],
+                "kind": "steady", "result": response}
+    check("ExportV2", "stationary export", exported, True)
+    check("ExportV2", "old data tagged as comparable", exported | {"result": archive}, False)
+    check("ExportV2", "transient result required", exported | {"kind": "transient"}, False)
+    if args.http_examples:
+        for name, schema in {
+            "run-catalogue": "RunSummary",
+            "steady-thermal-quality": "SteadyResponse",
+            "transient-thermal-quality": "TransientResponse",
+            "transient-batch": "TransientResponse",
+            "transient-ticket": "StreamTicket",
+            "transient-frame": "StreamMessage",
+            "transient-terminal": "StreamMessage",
+            "transient-export": "ExportV2",
+            "calibration": "CalibrationResponse",
+            "calibration-export": "ExportV2",
+            "gaslib11-workproba": "NovaResponse",
+            "nomination_jour": "NovaResponse",
+            "nomination_pointe": "NovaResponse",
+            "nova-feasible": "NovaResponse",
+            "nova-infeasible": "NovaResponse",
+            "nova-comparison": "ComparisonResponse",
+            "nova-capacity": "CapacityResponse",
+            "contingency-fixed": "ContingencyResponse",
+            "contingency-adjustable": "ContingencyResponse",
+            "nova-direct-replay": "ExportV2",
+        }.items():
+            body = json.loads((args.http_examples / f"{name}.json").read_text())
+            check(schema, f"HTTP response {name}", body, True)
+
+    print(f"OpenAPI {spec['openapi']} valid, calculation, study, topology and export contracts checked")
+
+
+if __name__ == "__main__":
+    main()

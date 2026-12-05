@@ -20,12 +20,30 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Valider les contrats OpenAPI v2 et leurs exemples
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" python:3.12-slim sh -ec '
+            pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2
+            python /repo/scripts/check-openapi-v2.py
+          '
       - name: Préparer les données de test
         run: |
           ./scripts/fetch-import-corpus.sh
           ./scripts/fetch_test_corpus.sh
       - name: Vérifier le backend et le frontend dans Docker
         run: ./scripts/ci.sh
+      - name: Vérifier les réponses réelles du serveur avec le contrat v2
+        run: |
+          examples_dir="$(mktemp -d)"
+          trap 'rm -rf "$examples_dir"' EXIT
+          docker compose run --rm --no-deps -T \
+            -v "$examples_dir:/contract-examples" \
+            -e GAZFLOW_V2_HTTP_EXAMPLES=/contract-examples back \
+            cargo test --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt --test api_v2
+          docker run --rm -v "$PWD:/repo:ro" -v "$examples_dir:/contract-examples:ro" python:3.12-slim sh -ec '
+            pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2
+            python /repo/scripts/check-openapi-v2.py --http-examples /contract-examples
+          '
 
   validation:
     if: github.event_name != 'schedule'

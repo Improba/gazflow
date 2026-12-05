@@ -1,0 +1,217 @@
+//! HTTP contract for the typed solver, independent of the legacy active network.
+
+use std::{
+    collections::{BTreeSet, HashMap},
+    path::PathBuf,
+    sync::{Arc, RwLock},
+};
+
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, rejection::JsonRejection},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    routing::{get, post},
+};
+use gazflow_io::v2::ImportError;
+use serde::Serialize;
+use tokio::sync::Semaphore;
+
+mod archive;
+mod calibration;
+mod network;
+#[cfg(feature = "nlp-ipopt")]
+mod nova;
+mod steady;
+mod transient;
+
+use crate::store::{ScenarioRepo, V2RunRecord};
+use archive::Run;
+use network::NetworkDocument;
+
+type Result<T> = std::result::Result<T, Problem>;
+
+struct Runtime {
+    data_dir: Arc<PathBuf>,
+    datasets: BTreeSet<String>,
+    simulation_slots: Arc<Semaphore>,
+    catalog: RwLock<Catalog>,
+    repository: ScenarioRepo,
+    transient_streams: RwLock<HashMap<String, Arc<transient::stream::LiveRun>>>,
+    #[cfg(feature = "nlp-ipopt")]
+    gerg_tables:
+        std::sync::Mutex<gazflow_core::gas::table::GasTableCache<gazflow_core::gas::eos::Gerg2008>>,
+}
+
+#[derive(Default)]
+struct Catalog {
+    networks: HashMap<String, Arc<NetworkDocument>>,
+    nominations: HashMap<(String, String), network::StoredNomination>,
+}
+
+type State = Arc<Runtime>;
+
+pub(super) fn router(
+    data_dir: Arc<PathBuf>,
+    datasets: Vec<String>,
+    simulation_slots: Arc<Semaphore>,
+    repository: ScenarioRepo,
+) -> Router {
+    let runtime = Arc::new(Runtime {
+        data_dir,
+        datasets: datasets.into_iter().collect(),
+        simulation_slots,
+        catalog: RwLock::new(Catalog::default()),
+        repository,
+        transient_streams: RwLock::default(),
+        #[cfg(feature = "nlp-ipopt")]
+        gerg_tables: std::sync::Mutex::new(gazflow_core::gas::table::GasTableCache::new(
+            gazflow_core::gas::eos::Gerg2008,
+        )),
+    });
+    let router = Router::new()
+        .route("/networks", get(network::list))
+        .route("/simulate/steady", post(steady::simulate))
+        .route("/simulate/transient", post(transient::simulate))
+        .route("/runs/{run_id}/stream", get(transient::stream::open))
+        .route("/calibrate", post(calibration::run));
+    #[cfg(feature = "nlp-ipopt")]
+    let router = router
+        .route("/nova/validate", post(nova::validate))
+        .route("/nova/capacity", post(nova::estimate_capacity))
+        .route("/nova/compare", post(nova::compare))
+        .route("/studies/n-1", post(nova::outages::run));
+    #[cfg(not(feature = "nlp-ipopt"))]
+    let router = router
+        .route("/nova/validate", post(ipopt_unavailable))
+        .route("/nova/capacity", post(ipopt_unavailable))
+        .route("/nova/compare", post(ipopt_unavailable))
+        .route("/studies/n-1", post(ipopt_unavailable));
+    router
+        .route(
+            "/networks/{network_id}",
+            get(network::read).put(network::replace),
+        )
+        .route(
+            "/networks/import",
+            post(network::import).layer(DefaultBodyLimit::max(64 * 1024 * 1024)),
+        )
+        .route("/runs", get(archive::list))
+        .route("/runs/{run_id}/export", get(archive::download))
+        .route("/exports/read", post(archive::read))
+        .with_state(runtime)
+}
+
+#[cfg(not(feature = "nlp-ipopt"))]
+async fn ipopt_unavailable() -> Problem {
+    Problem::new(
+        StatusCode::NOT_IMPLEMENTED,
+        "solver_options",
+        "cette route exige un serveur compilé avec nlp-ipopt",
+    )
+}
+
+impl Runtime {
+    fn run_id(&self, kind: &str) -> String {
+        format!("{kind}-{:032x}", rand::random::<u128>())
+    }
+
+    fn publish(&self, run: Run) -> Result<Json<serde_json::Value>> {
+        let response = serde_json::to_value(run.result).map_err(Problem::internal)?;
+        let result_json = serde_json::to_string(&response).map_err(Problem::internal)?;
+        self.repository
+            .insert_v2_run(&V2RunRecord {
+                id: run.id,
+                network_id: run.network_id,
+                study_kind: run.kind.to_owned(),
+                result_json,
+            })
+            .map_err(Problem::internal)?;
+        Ok(Json(response))
+    }
+}
+
+#[derive(Debug)]
+struct Problem {
+    status: StatusCode,
+    body: InputError,
+}
+
+#[derive(Debug, Serialize)]
+struct InputError {
+    field: String,
+    reason: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    object: Option<String>,
+}
+
+impl Problem {
+    fn new(status: StatusCode, field: impl Into<String>, reason: impl Into<String>) -> Self {
+        Self {
+            status,
+            body: InputError {
+                field: field.into(),
+                reason: reason.into(),
+                object: None,
+            },
+        }
+    }
+
+    fn input(field: impl Into<String>, reason: impl Into<String>) -> Self {
+        Self::new(StatusCode::BAD_REQUEST, field, reason)
+    }
+
+    fn not_found(field: &str, id: &str) -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            field,
+            format!("identifiant inconnu {id}"),
+        )
+    }
+
+    fn internal(error: impl std::fmt::Display) -> Self {
+        tracing::error!(%error, "échec de la route v2");
+        Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "server",
+            "erreur interne du serveur",
+        )
+    }
+
+    fn with_object(mut self, object: String) -> Self {
+        self.body.object = (!object.is_empty()).then_some(object);
+        self
+    }
+}
+
+impl IntoResponse for Problem {
+    fn into_response(self) -> Response {
+        (self.status, Json(self.body)).into_response()
+    }
+}
+
+impl From<JsonRejection> for Problem {
+    fn from(error: JsonRejection) -> Self {
+        Self::input("request", error.body_text())
+    }
+}
+
+impl From<gazflow_core::network::NetworkError> for Problem {
+    fn from(error: gazflow_core::network::NetworkError) -> Self {
+        Self::input(error.field, error.message).with_object(error.object)
+    }
+}
+
+impl From<ImportError> for Problem {
+    fn from(error: ImportError) -> Self {
+        Self::input(error.field, error.message).with_object(error.object)
+    }
+}
+
+async fn blocking<T: Send + 'static>(
+    operation: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+    tokio::task::spawn_blocking(operation)
+        .await
+        .map_err(Problem::internal)?
+}

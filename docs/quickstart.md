@@ -29,25 +29,26 @@ The app opens on **Tableau de bord** (`/`), titled **Étude**. The other study e
 In the simulation panel, use **G20 (CH₄ pur)** or **G25** as a reference gas, or
 enter five mole fractions whose sum is 1, then click **Appliquer**.
 
-## 4) Validate a nomination (NoVa)
+## 4) Validate a nomination
 
-1. On the dashboard or on an empty map, click **Démo nomination** (or load a network and pick a `.scn`).
-2. The demo loads **GasLib-11**, imports **Nomination du jour** and **Nomination de pointe** (same flows; pointe has a tighter pressure bound on `exit01`), selects pointe, and runs **Valider la nomination**.
-3. You land on the map: colour by contract margin, cause on the delivery point that misses its bound.
-4. **StudyNextSteps** proposes validating the other nomination, running N-1 on this one, or exporting the study dossier. The 0.2.x demo can show a pressure deficit for both nominations because it uses an automatic pressure reference. With an explicit reference of 60 bar at `entry02` in the API, jour holds and pointe misses at `exit01`. [Demo pressure reference](science/limitations.md#22-nova-product-path-ui--api)
-5. Advanced solver logs stay collapsed. JSON/CSV/ZIP export remains available after convergence.
+1. Open **Études** and select **GasLib-11**.
+2. Select **Nomination du jour** or **Nomination de pointe** and choose **Calculer**. Both fixtures use the same flow nominations. Pointe tightens the pressure bounds at `exit01`. The search starts at 60 bar absolute on `entry01` with the published station commands.
+3. Read the verdict. The two local browser replays ended with no verified point. A feasible result includes a separate hydraulic replay, and the proof fields explain a certified infeasibility.
+4. Save the JSON or ZIP, or choose **Voir sur la carte** to inspect the network and the archived study.
 
-Deep link: `?run=<run_id>` hydrates a previous NoVa run (Workproba / shared run).
+The link `/?run=<run_id>` loads a v2 NoVa or stationary execution directly. In the **Stationnaire** tab, choose a reference node and enter its absolute pressure before calculating. [OpenAPI v2](contracts/openapi-v2.yaml)
 
-The simulation panel and map show **Calcul non résolu** for a steady solve that fails to converge or reaches partial load. The map withholds pressure colouring. Individual N-1 cases meeting either condition show **Non résolu**.
+## 5) Follow a transient run
 
-## 5) Optional — transient simulation
+1. Open **Transitoire** and choose the network and the initial absolute pressure reference.
+2. Enter the duration in seconds. Use **Conditions initiales et profils** to supply initial commands and boundary profiles when needed.
+3. Start the study. Browse accepted steps with the slider. The final status identifies a completed or interrupted integration. The JSON archive keeps the accepted states even if a later step fails.
 
-1. Open **Transitoire** (`/transient`) from the **Outils** menu.
-2. Choose **PDE** for parabolic pressure diffusion on supported trees and cycles. The GasLib-11 smoke configuration uses `dt_s=60`, **adaptive dt** and `picard_relax=0.25` for longer runs.
-3. Set duration and time step, then run. Use the player to inspect pressures, flows, and `flows_in` / `flows_out` per step.
+## 6) Import, edit and archive
 
-Transient results are not included in the steady-state ZIP export v1.
+**Outils → Importer un réseau** accepts GasLib files or cartographic layers and their typed mapping. After import, open **Carte → Éditer** to save a revised typed topology. The revision is checked against the fingerprint you opened.
+
+**Outils → Archives** lists recent v2 executions. Enter a run identifier to open another saved result, or open a JSON archive from your computer. An archived v1 result carries its historical model label.
 
 ## Stop
 

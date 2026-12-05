@@ -216,6 +216,7 @@ pub(crate) fn couple(
             if final_delta <= input.temperature_tolerance_k {
                 let report = next.report().clone();
                 let mut values = next.into_values();
+                values.temperature_k = Some(final_transport.nodes.clone());
                 values.thermal = Some(ThermalResult {
                     input: input.clone(),
                     iterations,

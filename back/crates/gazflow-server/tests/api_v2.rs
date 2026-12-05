@@ -1,0 +1,729 @@
+use std::{fs, io::Cursor, path::PathBuf};
+
+use axum::{
+    Router,
+    body::{Body, Bytes, to_bytes},
+    http::{Request, StatusCode, header},
+};
+use gazflow_core::{
+    network::{Network, SimulationConditions},
+    result::Fingerprint,
+};
+use gazflow_server::api;
+use serde_json::{Value, json};
+use tower::ServiceExt;
+
+const NETWORK: &str = r#"<network xmlns="http://gaslib.zib.de/Gas">
+<nodes>
+<source id="source"><height value="0" unit="m"/><gasTemperature value="288.15" unit="K"/><normDensity value="0.785" unit="kg_per_m_cube"/></source>
+<sink id="sink"><height value="0" unit="m"/></sink>
+</nodes>
+<connections>
+<pipe id="pipe" from="source" to="sink">
+  <length value="1000" unit="m"/><diameter value="0.5" unit="m"/><roughness value="0.00001" unit="m"/>
+  <flowMin value="-360" unit="1000m_cube_per_hour"/><flowMax value="540" unit="1000m_cube_per_hour"/>
+</pipe>
+</connections>
+</network>"#;
+
+fn app(data_dir: PathBuf, datasets: &[&str]) -> Router {
+    api::create_v2_router(
+        datasets.iter().map(|id| (*id).into()).collect(),
+        data_dir,
+        2,
+        gazflow_server::store::ScenarioRepo::open(None).unwrap(),
+    )
+}
+
+async fn send(
+    app: &Router,
+    path: &str,
+    method: &str,
+    content_type: &str,
+    accept: &str,
+    body: impl Into<Body>,
+) -> (StatusCode, String, Bytes) {
+    let request = Request::builder()
+        .method(method)
+        .uri(format!("/api/v2{path}"))
+        .header(header::CONTENT_TYPE, content_type)
+        .header(header::ACCEPT, accept)
+        .body(body.into())
+        .unwrap();
+    let response = app.clone().oneshot(request).await.unwrap();
+    let content_type = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    (
+        response.status(),
+        content_type,
+        to_bytes(response.into_body(), usize::MAX).await.unwrap(),
+    )
+}
+
+async fn json_request(
+    app: &Router,
+    path: &str,
+    method: &str,
+    body: Value,
+    expected: StatusCode,
+) -> Value {
+    let (status, content_type, body) = send(
+        app,
+        path,
+        method,
+        "application/json",
+        "application/json",
+        body.to_string(),
+    )
+    .await;
+    assert_eq!(content_type, "application/json");
+    assert_eq!(status, expected, "{}", String::from_utf8_lossy(&body));
+    serde_json::from_slice(&body).unwrap()
+}
+
+fn multipart(parts: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut body = Vec::new();
+    for (name, value) in parts {
+        body.extend_from_slice(
+            format!("--gazflow-test\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n")
+                .as_bytes(),
+        );
+        body.extend_from_slice(value);
+        body.extend_from_slice(b"\r\n");
+    }
+    body.extend_from_slice(b"--gazflow-test--\r\n");
+    body
+}
+
+async fn upload(app: &Router, parts: &[(&str, &[u8])], expected: StatusCode) -> Value {
+    let (status, _, result) = send(
+        app,
+        "/networks/import",
+        "POST",
+        "multipart/form-data; boundary=gazflow-test",
+        "application/json",
+        multipart(parts),
+    )
+    .await;
+    assert_eq!(status, expected, "{}", String::from_utf8_lossy(&result));
+    serde_json::from_slice(&result).unwrap()
+}
+
+fn hash<T: serde::Serialize>(value: &T) -> Value {
+    json!(Fingerprint::from_bytes(&serde_json::to_vec(value).unwrap()))
+}
+
+#[tokio::test]
+async fn import_revision_solve_and_archive_retain_the_typed_inputs() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let multipart = [
+        ("format", &b"gaslib"[..]),
+        ("net", NETWORK.as_bytes()),
+        ("atmosphere_pa_abs", &b"101325"[..]),
+        ("flow_densities", &br#"{"by_id_kg_m3":{"pipe":1.0}}"#[..]),
+    ];
+    let imported = upload(&app, &multipart, StatusCode::CREATED).await;
+    let document = &imported["document"];
+    assert_eq!(
+        document["network"]["edges"][0]["mass_flow_bounds_kg_s"],
+        json!({"min": -100.0, "max": 150.0})
+    );
+    let network: Network = serde_json::from_value(document["network"].clone()).unwrap();
+    assert_eq!(document["network_sha256"], hash(&network));
+    let network_id = document["network_id"].as_str().unwrap();
+    let path = format!("/networks/{network_id}");
+    assert_eq!(
+        &json_request(&app, &path, "GET", Value::Null, StatusCode::OK).await,
+        document
+    );
+
+    let mut edited = document["network"].clone();
+    edited["nodes"][1]["elevation_m"] = json!(2.0);
+    let next = json_request(
+        &app,
+        &path,
+        "PUT",
+        json!({
+            "base_sha256": document["network_sha256"], "network": edited,
+        }),
+        StatusCode::OK,
+    )
+    .await;
+    assert_ne!(next["network_sha256"], document["network_sha256"]);
+    assert_eq!(next["network"]["edges"], document["network"]["edges"]);
+    let conflict = json_request(
+        &app,
+        &path,
+        "PUT",
+        json!({
+            "base_sha256": document["network_sha256"], "network": document["network"],
+        }),
+        StatusCode::CONFLICT,
+    )
+    .await;
+    assert_eq!(conflict["field"], "base_sha256");
+    let other = upload(&app, &multipart, StatusCode::CREATED).await;
+    assert_ne!(other["document"]["network_id"], document["network_id"]);
+    assert_eq!(
+        other["document"]["network_sha256"],
+        document["network_sha256"]
+    );
+
+    let conditions =
+        json!({"pressure_pa_abs":{"source":6000000}, "mass_injection_kg_s":{"sink":-2.0}});
+    let mut request =
+        json!({"network_id":network_id, "conditions": conditions, "preset":"g20_nominal"});
+    let solved = json_request(
+        &app,
+        "/simulate/steady",
+        "POST",
+        request.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(solved["status"], "converged", "{solved}");
+    assert_eq!(solved["units"]["pressure_basis"], "absolute");
+    assert_eq!(
+        solved["model_stamp"]["network_sha256"],
+        next["network_sha256"]
+    );
+    let boundaries: SimulationConditions = serde_json::from_value(conditions).unwrap();
+    assert_eq!(
+        solved["model_stamp"]["boundaries_sha256"],
+        hash(&boundaries)
+    );
+    assert_eq!(solved["values"]["closure"]["composition"][0], 1.0);
+    assert_eq!(solved["values"]["mass_flow_kg_s"]["pipe"], 2.0);
+
+    let export_path = format!("/runs/{}/export", solved["run_id"].as_str().unwrap());
+    let archive = json_request(&app, &export_path, "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(
+        archive,
+        json!({
+            "schema_version": "gazflow-export/v2", "kind": "steady", "network_id": network_id, "result": solved,
+        })
+    );
+    assert_eq!(
+        json_request(
+            &app,
+            "/exports/read",
+            "POST",
+            archive.clone(),
+            StatusCode::OK
+        )
+        .await,
+        archive
+    );
+    let (status, media, csv) = send(
+        &app,
+        &export_path,
+        "GET",
+        "application/json",
+        "application/json;q=0.1,text/csv;q=0.9",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(
+        (status, media.as_str()),
+        (StatusCode::OK, "text/csv; charset=utf-8")
+    );
+    let mut rows = csv::Reader::from_reader(csv.as_ref());
+    let columns = rows.headers().unwrap().clone();
+    assert_eq!(columns.get(2), Some("network_sha256"));
+    assert_eq!(columns.get(16), Some("reference_temperature_k"));
+    let measurements: Vec<_> = rows.records().map(|row| row.unwrap()).collect();
+    assert!(measurements.iter().any(|row| row.get(9) == Some("pipe")
+        && row.get(11) == Some("mass_flow_kg_s")
+        && row.get(12).and_then(|value| value.parse::<f64>().ok()) == Some(2.0)));
+    let (status, _, zip) = send(
+        &app,
+        &export_path,
+        "GET",
+        "application/json",
+        "application/zip",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let mut zip = zip::ZipArchive::new(Cursor::new(zip)).unwrap();
+    assert_eq!(
+        serde_json::from_reader::<_, Value>(zip.by_name("result.json").unwrap()).unwrap(),
+        archive
+    );
+    assert!(zip.by_name("result.csv").is_ok());
+    let (status, _, _) = send(
+        &app,
+        &export_path,
+        "GET",
+        "application/json",
+        "image/png",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_ACCEPTABLE);
+
+    request["conditions"]["closed_elements"] = json!(["pipe"]);
+    let diagnostic = json_request(&app, "/simulate/steady", "POST", request, StatusCode::OK).await;
+    assert_eq!(diagnostic["status"], "ill_posed", "{diagnostic}");
+    assert!(diagnostic.get("values").is_none());
+    let path = format!("/runs/{}/export", diagnostic["run_id"].as_str().unwrap());
+    let (status, _, bytes) = send(
+        &app,
+        &path,
+        "GET",
+        "application/json",
+        "application/zip",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    assert!(zip.by_name("result.json").is_ok());
+    assert!(zip.by_name("result.csv").is_err());
+    let (status, _, _) = send(
+        &app,
+        &path,
+        "GET",
+        "application/json",
+        "text/csv",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_ACCEPTABLE);
+}
+
+#[tokio::test]
+async fn input_and_archive_errors_are_structured() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let missing = json!({"network_id":"absent", "conditions":{"pressure_pa_abs":{"source":600000}}, "preset":"g25"});
+    let unknown = json_request(
+        &app,
+        "/simulate/steady",
+        "POST",
+        missing.clone(),
+        StatusCode::NOT_FOUND,
+    )
+    .await;
+    assert_eq!(unknown["field"], "network_id");
+    let mut preset = missing.clone();
+    preset["preset"] = json!("inconnu");
+    let unknown = json_request(
+        &app,
+        "/simulate/steady",
+        "POST",
+        preset,
+        StatusCode::NOT_FOUND,
+    )
+    .await;
+    assert_eq!(unknown["field"], "preset");
+    let mut bad = missing;
+    bad["conditions"]["pressure_pa_abs"] = json!({});
+    let error = json_request(
+        &app,
+        "/simulate/steady",
+        "POST",
+        bad,
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    assert_eq!(error["field"], "conditions.pressure_pa_abs");
+
+    let legacy = json!({"schema_version":"gazflow-export/v1","simulation":{},"stats":{},"results":{},"units":{}});
+    let view = json_request(
+        &app,
+        "/exports/read",
+        "POST",
+        legacy.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(view["compatibility"], "modèle 0.x, non comparable");
+    assert_eq!(view["original"], legacy);
+    let wrong = json_request(
+        &app,
+        "/exports/read",
+        "POST",
+        json!({"schema_version":"gazflow-export/v2","kind":"steady"}),
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    assert_eq!(wrong["field"], "network_id");
+}
+
+#[tokio::test]
+async fn gaslib_service_reports_survive_the_http_contract() {
+    let docs = gazflow_io::workspace::docs_dir();
+    let data = gazflow_io::workspace::data_dir();
+    let app = app(data.clone(), &["GasLib-11", "GasLib-24"]);
+    for size in [11, 24] {
+        let path = docs.join(format!(
+            "science/validation/stations/gaslib{size}-service.json"
+        ));
+        let study: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        for (name, expected) in study["source_sha256"].as_object().unwrap() {
+            assert_eq!(
+                &json!(Fingerprint::from_bytes(&fs::read(data.join(name)).unwrap())),
+                expected,
+                "{name}"
+            );
+        }
+        let network_id = format!("GasLib-{size}");
+        let path = format!("/networks/{network_id}");
+        let document = json_request(&app, &path, "GET", Value::Null, StatusCode::OK).await;
+        let mut network = document["network"].clone();
+        for element in network["edges"].as_array_mut().unwrap() {
+            if let Some(reference) = study["gaslib_losses"].get(element["id"].as_str().unwrap()) {
+                element["open_loss"]["inlet_reference"] = reference.clone();
+                element["open_loss"]["outlet_reference"] = reference.clone();
+            }
+        }
+        let revised = json_request(
+            &app,
+            &path,
+            "PUT",
+            json!({
+                "base_sha256": document["network_sha256"], "network": network,
+            }),
+            StatusCode::OK,
+        )
+        .await;
+        let gas = &study["gas"];
+        let r = 101325.0 / (273.15 * gas["normal_density_kg_m3"].as_f64().unwrap());
+        let gamma = gas["cp_over_cv"].as_f64().unwrap();
+        let request = json!({
+            "network_id": network_id,
+            "conditions": study["conditions"],
+            "model_options": gazflow_core::options::ModelOptions {
+                eos: gazflow_core::options::EosModel::IdealGas,
+                friction: gazflow_core::options::FrictionLaw::Nikuradse,
+                ..Default::default()
+            },
+            "solver_options": gazflow_core::options::SolverOptions::default(),
+            "closure": {
+                "temperature_k": gas["temperature_k"],
+                "mole_fractions": {"CH4":1.0},
+                "eos": {"model":"ideal_gas", "cp_j_kg_k":gamma*r/(gamma-1.0), "specific_gas_constant_j_kg_k":r}
+            }
+        });
+        let result = json_request(&app, "/simulate/steady", "POST", request, StatusCode::OK).await;
+        assert_eq!(result["status"], "converged", "{network_id}: {result}");
+        assert_eq!(
+            result["model_stamp"]["network_sha256"],
+            revised["network_sha256"]
+        );
+        let stations = result["values"]["compressor_stations"].as_object().unwrap();
+        assert_eq!(json!(stations.len()), study["required_station_count"]);
+        for (id, expected) in study["expected_station_equations"].as_object().unwrap() {
+            assert_eq!(&stations[id]["active_equation"], expected, "{id}");
+            assert!(stations[id]["margins"].is_array());
+        }
+    }
+}
+
+#[cfg(feature = "nlp-ipopt")]
+#[tokio::test]
+async fn v2_catalogue_resolves_the_internal_gaslib_nomination_id() {
+    let dir = gazflow_io::workspace::data_dir();
+    let app = app(dir, &["GasLib-11"]);
+    let catalog = json_request(&app, "/networks", "GET", Value::Null, StatusCode::OK).await;
+    assert!(catalog.get("active").is_none());
+    assert_eq!(catalog["networks"][0]["id"], "GasLib-11");
+    assert_eq!(catalog["networks"][0]["node_count"], 11);
+    assert_eq!(
+        catalog["networks"][0]["nomination_ids"],
+        json!(["GasLib_11_scenario", "nomination_jour", "nomination_pointe"])
+    );
+    let payload = json!({
+        "network_id": "GasLib-11",
+        "preset": "gaz_h",
+        "nomination": {"nomination_id": "GasLib_11_scenario", "outlet_flow_multiplier": 0.9},
+        "search": {"seed": 421, "max_starts": 1, "max_configurations": 1, "mass_tolerance_kg_s": 1e-6},
+    });
+    let outcome = json_request(&app, "/nova/validate", "POST", payload, StatusCode::OK).await;
+    assert_eq!(outcome["status"], "completed", "{outcome}");
+    assert_eq!(
+        outcome["reference_pressure"],
+        json!({
+            "node_id": "entry01",
+            "initial_pressure_pa_abs": 6e6,
+            "fixed_pressure_pa_abs": null,
+            "source": "gaslib11_nomination_profile",
+        })
+    );
+    assert_eq!(outcome["outlet_flow_multiplier"], 0.9);
+    let path = format!("/runs/{}/export", outcome["run_id"].as_str().unwrap());
+    assert_eq!(
+        json_request(&app, &path, "GET", Value::Null, StatusCode::OK).await["result"],
+        outcome
+    );
+    save_http_example("gaslib11-workproba", &outcome);
+    assert_eq!(
+        outcome["initial_controls_source"],
+        "gaslib11_service_profile"
+    );
+    assert_eq!(
+        outcome["initial_controls"]["stations"]
+            .as_object()
+            .unwrap()
+            .len(),
+        2
+    );
+    for id in ["nomination_jour", "nomination_pointe"] {
+        let demo = json_request(&app, "/nova/validate", "POST", json!({
+            "network_id": "GasLib-11",
+            "preset": "gaz_h",
+            "nomination": {"nomination_id": id},
+            "search": {"seed": 421, "max_starts": 1, "max_configurations": 1, "mass_tolerance_kg_s": 1e-6},
+        }), StatusCode::OK).await;
+        assert_eq!(demo["status"], "completed", "{demo}");
+        let lower = demo["nomination"]["boundaries"]["exit01"]["pressure_pa_abs"]["min"]
+            .as_f64()
+            .unwrap();
+        assert_eq!(
+            lower,
+            if id == "nomination_jour" {
+                2_101_325.0
+            } else {
+                6_901_325.0
+            }
+        );
+        save_http_example(id, &demo);
+    }
+}
+
+#[cfg(feature = "nlp-ipopt")]
+#[cfg(feature = "nlp-ipopt")]
+#[tokio::test]
+async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_outlets() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("net", NETWORK.as_bytes()),
+            ("atmosphere_pa_abs", b"101325"),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let network_id = imported["document"]["network_id"].as_str().unwrap();
+    let mut payload = json!({
+        "network_id": network_id,
+        "preset": "g20_nominal",
+        "nomination": {
+            "boundaries": {
+                "source": {"min_mass_injection_kg_s": 1.0, "max_mass_injection_kg_s": 4.0},
+                "sink": {"mass_injection_kg_s": -4.0, "pressure_min_pa_abs": 4e6}
+            },
+            "outlet_flow_multiplier": 0.5,
+            "verification_pressure_node": "source",
+            "verification_initial_pressure_pa_abs": 6e6,
+            "verification_fixed_pressure_pa_abs": 5e6
+        },
+        "search": {
+            "seed": 421, "max_starts": 1, "max_configurations": 1, "mass_tolerance_kg_s": 1e-6,
+            "table_pressure_pa_abs": [1e6, 8e6]
+        }
+    });
+    let study = json_request(
+        &app,
+        "/nova/validate",
+        "POST",
+        payload.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(study["outcome"]["verdict"], "feasible", "{study}");
+    assert_eq!(study["model_stamp"]["eos_evaluation"], "pressure_table");
+    assert_eq!(
+        study["nomination"]["boundaries"]["source"]["injection_kg_s"],
+        json!({"min":1.0,"max":4.0})
+    );
+    assert_eq!(
+        study["nomination"]["boundaries"]["sink"]["injection_kg_s"],
+        json!({"min":-2.0,"max":-2.0})
+    );
+    let replay_id = study["outcome"]["replay_run_id"].as_str().unwrap();
+    assert!(replay_id.starts_with("steady-"));
+    assert_eq!(replay_id.len(), 39);
+    let replay = json_request(
+        &app,
+        &format!("/runs/{replay_id}/export"),
+        "GET",
+        Value::Null,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(replay["result"]["model_stamp"]["eos_evaluation"], "direct");
+    assert!(
+        (replay["result"]["values"]["pressure_pa_abs"]["source"]
+            .as_f64()
+            .unwrap()
+            - 5e6)
+            .abs()
+            <= 1.0
+    );
+    save_http_example("nova-feasible", &study);
+    save_http_example("nova-direct-replay", &replay);
+
+    payload["nomination"]["outlet_flow_multiplier"] = json!(2.0);
+    let rejected = json_request(
+        &app,
+        "/nova/validate",
+        "POST",
+        payload.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(rejected["outcome"]["verdict"], "infeasible");
+    assert_eq!(rejected["outcome"]["proof_kind"], "mass_balance");
+    assert!(rejected["outcome"].get("replay_run_id").is_none());
+    save_http_example("nova-infeasible", &rejected);
+    let mut first = payload["nomination"].clone();
+    first["outlet_flow_multiplier"] = json!(0.5);
+    let compared = json_request(
+        &app,
+        "/nova/compare",
+        "POST",
+        json!({
+            "network_id": network_id, "preset": "g20_nominal", "search": payload["search"],
+            "first": first, "second": payload["nomination"],
+        }),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(compared["first"]["outcome"]["verdict"], "feasible");
+    assert_eq!(compared["second"]["outcome"]["verdict"], "infeasible");
+    save_http_example("nova-comparison", &compared);
+
+    let capacity = json_request(
+        &app,
+        "/nova/capacity",
+        "POST",
+        json!({
+            "network_id": network_id, "preset": "g20_nominal", "search": payload["search"],
+            "nomination": first, "exit_id": "sink", "maximum_fraction": 1.5, "evaluation_budget": 4,
+        }),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(capacity["verified_fraction"], 1.5, "{capacity}");
+    assert_eq!(capacity["capacity_status"], "non_monotone");
+    save_http_example("nova-capacity", &capacity);
+
+    let mut outage = json!({
+        "network_id": network_id,
+        "preset": "g20_nominal",
+        "nomination": first,
+        "mode": "fixed_controls",
+        "fixed_conditions": {"pressure_pa_abs":{"source":5000000}, "mass_injection_kg_s":{"sink":-2}},
+        "outages": [{"kind":"pipe","id":"pipe"}]
+    });
+    let fixed = json_request(&app, "/studies/n-1", "POST", outage.clone(), StatusCode::OK).await;
+    assert_eq!(fixed["cases"][0]["islands"], json!([["sink"], ["source"]]));
+    assert_eq!(fixed["cases"][0]["fixed_result"]["status"], "ill_posed");
+    assert!(fixed["cases"][0]["fixed_result"].get("values").is_none());
+    save_http_example("contingency-fixed", &fixed);
+
+    outage.as_object_mut().unwrap().remove("fixed_conditions");
+    outage["mode"] = json!("adjustable_controls");
+    outage["search"] = payload["search"].clone();
+    let adjustable = json_request(&app, "/studies/n-1", "POST", outage, StatusCode::OK).await;
+    assert_eq!(
+        adjustable["cases"][0]["islands"],
+        json!([["sink"], ["source"]])
+    );
+    assert_eq!(
+        adjustable["cases"][0]["adjustable_result"]["verdict"],
+        "infeasible"
+    );
+    assert_eq!(
+        adjustable["cases"][0]["adjustable_result"]["proof_kind"],
+        "disconnected_exit"
+    );
+    save_http_example("contingency-adjustable", &adjustable);
+}
+
+fn save_http_example(name: &str, value: &Value) {
+    if let Some(directory) = std::env::var_os("GAZFLOW_V2_HTTP_EXAMPLES") {
+        let directory = PathBuf::from(directory);
+        fs::create_dir_all(&directory).unwrap();
+        let path = directory.join(format!("{name}.json"));
+        fs::write(path, serde_json::to_vec_pretty(value).unwrap()).unwrap();
+    }
+}
+
+#[tokio::test]
+async fn v2_archives_survive_reopening_the_sqlite_repository() {
+    let temp = tempfile::tempdir().unwrap();
+    let database = temp.path().join("scenarios.db");
+    let open = || {
+        api::create_v2_router(
+            vec![],
+            temp.path().into(),
+            2,
+            gazflow_server::store::ScenarioRepo::open(Some(&database)).unwrap(),
+        )
+    };
+    let app = open();
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("net", NETWORK.as_bytes()),
+            ("atmosphere_pa_abs", b"101325"),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let request = json!({
+        "network_id": imported["document"]["network_id"],
+        "preset": "g20_nominal",
+        "conditions": {"pressure_pa_abs":{"source":6000000}, "mass_injection_kg_s":{"sink":-2}}
+    });
+    let outcome = json_request(&app, "/simulate/steady", "POST", request, StatusCode::OK).await;
+    assert_eq!(outcome["status"], "converged", "{outcome}");
+    let path = format!("/runs/{}/export", outcome["run_id"].as_str().unwrap());
+    let original = json_request(&app, &path, "GET", Value::Null, StatusCode::OK).await;
+    drop(app);
+    let reopened = open();
+    let recovered = json_request(&reopened, &path, "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(original, recovered);
+    assert_eq!(recovered["result"], outcome);
+    let catalogue = json_request(&reopened, "/runs", "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(catalogue[0]["run_id"], outcome["run_id"]);
+    assert_eq!(catalogue[0]["kind"], "steady");
+    save_http_example("run-catalogue", &catalogue[0]);
+    let (status, _, bundle) = send(
+        &reopened,
+        &path,
+        "GET",
+        "application/json",
+        "application/zip",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let mut zip = zip::ZipArchive::new(Cursor::new(bundle)).unwrap();
+    assert!(zip.by_name("result.csv").is_ok());
+    let error = json_request(
+        &reopened,
+        "/runs/steady-unknown/export",
+        "GET",
+        Value::Null,
+        StatusCode::NOT_FOUND,
+    )
+    .await;
+    assert_eq!(error["field"], "run_id");
+}
+
+#[path = "api_v2/extended.rs"]
+mod extended;

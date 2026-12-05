@@ -59,6 +59,8 @@ pub struct ScheduleError(String);
 pub struct BoundarySchedule {
     knots: Vec<BoundaryKnot>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
+    left_limits: Vec<SimulationConditions>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     injection_composition_knots: Vec<InjectionCompositionKnot>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     injection_temperature_knots: Vec<InjectionTemperatureKnot>,
@@ -69,6 +71,8 @@ pub struct BoundarySchedule {
 struct ScheduleInput {
     knots: Vec<BoundaryKnot>,
     #[serde(default)]
+    left_limits: Vec<SimulationConditions>,
+    #[serde(default)]
     injection_composition_knots: Vec<InjectionCompositionKnot>,
     #[serde(default)]
     injection_temperature_knots: Vec<InjectionTemperatureKnot>,
@@ -78,7 +82,12 @@ impl TryFrom<ScheduleInput> for BoundarySchedule {
     type Error = ScheduleError;
 
     fn try_from(input: ScheduleInput) -> Result<Self, Self::Error> {
-        Self::new(input.knots)?
+        let schedule = if input.left_limits.is_empty() {
+            Self::new(input.knots)?
+        } else {
+            Self::with_left_limits(input.knots, input.left_limits)?
+        };
+        schedule
             .with_injection_composition(input.injection_composition_knots)?
             .with_injection_temperature(input.injection_temperature_knots)
     }
@@ -86,10 +95,30 @@ impl TryFrom<ScheduleInput> for BoundarySchedule {
 
 impl BoundarySchedule {
     pub fn new(knots: Vec<BoundaryKnot>) -> Result<Self, ScheduleError> {
+        Self::checked(knots, Vec::new())
+    }
+
+    /// Builds a schedule that can ramp and jump at the same instant, for example when
+    /// a pressure ramp crosses a mass-flow step. Each entry describes the interval's
+    /// left-hand value before applying the corresponding knot's right-hand conditions.
+    pub fn with_left_limits(
+        knots: Vec<BoundaryKnot>,
+        left_limits: Vec<SimulationConditions>,
+    ) -> Result<Self, ScheduleError> {
+        if left_limits.len() != knots.len() {
+            return Err(ScheduleError("expected one left limit per knot".into()));
+        }
+        Self::checked(knots, left_limits)
+    }
+
+    fn checked(
+        knots: Vec<BoundaryKnot>,
+        left_limits: Vec<SimulationConditions>,
+    ) -> Result<Self, ScheduleError> {
         if knots.first().is_none_or(|first| first.time_s != 0.0) {
             return Err(ScheduleError("boundary schedule must start at 0 s".into()));
         }
-        for pair in knots.windows(2) {
+        for (index, pair) in knots.windows(2).enumerate() {
             let [from, to] = [&pair[0], &pair[1]];
             if !to.time_s.is_finite() || to.time_s <= from.time_s {
                 return Err(ScheduleError(
@@ -97,13 +126,15 @@ impl BoundarySchedule {
                 ));
             }
             if to.transition == Transition::Linear {
-                blend(&from.conditions, &to.conditions, 0.5).map_err(|error| {
+                let left = left_limits.get(index + 1).unwrap_or(&to.conditions);
+                blend(&from.conditions, left, 0.5).map_err(|error| {
                     ScheduleError(format!("linear segment ending at {} s: {error}", to.time_s))
                 })?;
             }
         }
         Ok(Self {
             knots,
+            left_limits,
             injection_composition_knots: Vec::new(),
             injection_temperature_knots: Vec::new(),
         })
@@ -209,11 +240,12 @@ impl BoundarySchedule {
         let from = &self.knots[next - 1];
         match self.knots.get(next) {
             Some(to) if to.transition == Transition::Linear && from.time_s < time_s => {
+                let left = self.left_limits.get(next).unwrap_or(&to.conditions);
                 if time_s == to.time_s {
-                    return Ok(to.conditions.clone());
+                    return Ok(left.clone());
                 }
                 let fraction = (time_s - from.time_s) / (to.time_s - from.time_s);
-                blend(&from.conditions, &to.conditions, fraction)
+                blend(&from.conditions, left, fraction)
             }
             _ => Ok(from.conditions.clone()),
         }
@@ -249,8 +281,13 @@ impl BoundarySchedule {
         let hydraulic_jump = next > 0
             && self.knots.get(next).is_some_and(|knot| {
                 knot.time_s == time_s
-                    && knot.transition == Transition::Hold
-                    && knot.conditions != self.knots[next - 1].conditions
+                    && match knot.transition {
+                        Transition::Hold => knot.conditions != self.knots[next - 1].conditions,
+                        Transition::Linear => self
+                            .left_limits
+                            .get(next)
+                            .is_some_and(|left| *left != knot.conditions),
+                    }
             });
         let recipe = |left_limit| {
             self.injection_composition_side(time_s, left_limit)

@@ -299,7 +299,7 @@ pub struct GasTable {
 
 impl GasTable {
     /// Samples an EOS and builds an immutable interpolant before solving.
-    pub fn build(eos: &impl Eos, spec: &TableSpec) -> Result<Self, TableError> {
+    pub fn build(eos: &(impl Eos + ?Sized), spec: &TableSpec) -> Result<Self, TableError> {
         let k = spec.sources.len();
         let d = spec.simplex_degree;
         if !(1..=MAX_SOURCES).contains(&k)
@@ -1027,7 +1027,7 @@ fn spline_basis<R: Real>(u: R) -> [R; 4] {
 }
 
 fn sample_splines(
-    eos: &impl Eos,
+    eos: &(impl Eos + ?Sized),
     spec: &TableSpec,
     composition: &Composition,
 ) -> Result<Vec<Fields>, TableError> {

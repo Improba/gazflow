@@ -22,7 +22,7 @@
               color="primary"
               unelevated
               icon="verified"
-              label="Démo nomination"
+              label="Démo nomination v2"
               :loading="isLoadingDemo"
               :disable="isLoadingDemo"
               @click="onLaunchNominationDemo"
@@ -78,7 +78,7 @@
               color="primary"
               unelevated
               icon="verified"
-              label="Démo nomination"
+              label="Démo nomination v2"
               :loading="isLoadingDemo"
               :disable="isLoadingDemo"
               @click="onLaunchNominationDemo"
@@ -266,6 +266,10 @@ const headerSubtitle = computed(() =>
 async function onLaunchNominationDemo(): Promise<void> {
   const raw = route.query.run;
   const fallbackRunId = typeof raw === 'string' ? raw : undefined;
+  if (!fallbackRunId) {
+    await router.push({ name: 'studies-v2' });
+    return;
+  }
   try {
     await launchDemo(fallbackRunId);
     await router.push({ name: 'map' });

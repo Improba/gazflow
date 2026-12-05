@@ -15,7 +15,7 @@ pub use schedule::{
     BoundaryKnot, BoundarySchedule, InjectionCompositionKnot, InjectionTemperatureKnot,
     ScheduleError, Transition,
 };
-pub use step_control::{TimedSample, TransientSeries, simulate};
+pub use step_control::{TimedSample, TransientSeries, simulate, simulate_observed};
 pub use study::{
     CellBalance, InitialEquilibrium, InverseCourantFloor, ModeSnapshot, PipePointState,
     TransientConfig, TransientResult, TransientState, TransientStepper, initial_state, step_euler,

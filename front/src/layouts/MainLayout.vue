@@ -59,6 +59,7 @@
         <q-space />
 
         <q-btn
+          v-if="!isV2Route"
           flat
           round
           icon="refresh"
@@ -73,7 +74,7 @@
         </q-btn>
       </q-toolbar>
 
-      <StudyContextBar />
+      <StudyContextBar v-if="!isV2Route" />
     </q-header>
 
     <q-drawer
@@ -193,15 +194,19 @@ const refreshTooltip = computed(() =>
     : 'Relancer la dernière validation (mêmes paramètres)',
 );
 
+const isV2Route = computed(() => route.name === 'studies-v2' || route.name === 'transient-v2');
+
 const studyLinks = [
   { name: 'dashboard', label: 'Tableau de bord', icon: 'dashboard' },
   { name: 'map', label: 'Tenue pression', icon: 'verified' },
 ] as const;
 
 const toolLinks = [
+  { name: 'studies-v2', label: 'Études v2', icon: 'science' },
   { name: 'contingency', label: 'Analyser N-1', icon: 'shield' },
   { name: 'calibration', label: 'Caler sur SCADA', icon: 'tune' },
-  { name: 'transient', label: 'Transitoire', icon: 'timeline' },
+  { name: 'transient-v2', label: 'Transitoire v2', icon: 'timeline' },
+  { name: 'transient', label: 'Transitoire historique', icon: 'history' },
   { name: 'workspace', label: "Espace d'analyse", icon: 'analytics' },
   { name: 'import', label: 'Importer un réseau', icon: 'upload' },
   { name: 'exports', label: 'Exports', icon: 'download' },

@@ -3,10 +3,12 @@ use crate::network::{
     Element, Network, RegulationControl, SimulationConditions, StationBypassDirection,
     StationControl,
 };
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(tag = "equipment", content = "settings", rename_all = "snake_case")]
 pub enum Switch {
     Valve {
         open: bool,
@@ -18,7 +20,8 @@ pub enum Switch {
     },
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct Alternative {
     pub id: String,
     pub switches: BTreeMap<String, Switch>,

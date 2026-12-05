@@ -1,4 +1,18 @@
-# Results export contract — GazFlow (v1)
+# Exports de résultats GazFlow
+
+## Contrat v2
+
+La représentation JSON de `GET /api/v2/runs/{run_id}/export` identifie le format `gazflow-export/v2`, le réseau, la famille d’étude et son résultat typé. Le résultat conserve le statut, le `run_id`, l’estampille, les unités et les conditions du volume normal. La trajectoire transitoire conserve les pas acceptés. Une simulation stationnaire en échec conserve son diagnostic. Le contrat définit ces variantes dans [OpenAPI v2](../contracts/openapi-v2.yaml).
+
+Un export tabulaire stationnaire ou transitoire peut être demandé avec `Accept: text/csv`. Chaque ligne de mesure porte `run_id`, `network_id`, `network_sha256`, `boundaries_sha256`, `model_version`, `model_options_json`, `solver_options_json`, `eos_evaluation`, `status`, `object_id`, `time_s`, `quantity`, `value`, `unit`, `pressure_basis`, `reference_pressure_pa_abs` et `reference_temperature_k`. Les champs temporels sont vides en stationnaire. Les lignes sont ordonnées par instant, identifiant et grandeur. Les unités, le séparateur virgule, les guillemets CSV pour les champs JSON et le point décimal restent identiques quelle que soit la langue du client. Une représentation tabulaire indisponible reçoit le statut HTTP 406. Le JSON et le ZIP conservent les diagnostics hiérarchisés.
+
+Une archive ZIP contient `result.json` et, pour une étude avec des mesures tabulaires, `result.csv`. Le lecteur `POST /api/v2/exports/read` conserve le JSON v1 dans le champ `original` et affiche l’étiquette « modèle 0.x, non comparable ». Le client reconnaît la version à partir de `schema_version`. Les champs et unités historiques sont reproduits ci-dessous pour la lecture des archives.
+
+Le catalogue `GET /api/v2/runs` expose les cent dernières exécutions publiées. Il restitue leur identifiant, le réseau, la famille d’étude, le statut et la version du modèle. La lecture par identifiant reste disponible pour les exécutions plus anciennes.
+
+Le serveur enregistre les exécutions v2 dans le dépôt SQLite configuré par `GAZFLOW_DB_PATH`. Un redémarrage conserve les identifiants et les représentations exportables tant que ce dépôt reste disponible. Les imports et les révisions de réseau restent en mémoire. Le lecteur d’archives fonctionne indépendamment du catalogue des réseaux.
+
+## Contrat historique v1
 
 ## Objective
 

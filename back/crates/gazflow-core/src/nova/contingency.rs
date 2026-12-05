@@ -9,11 +9,11 @@ use crate::{
     units::MassFlow,
 };
 use rayon::prelude::*;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Outage {
     Pipe { id: String },
     Valve { id: String },
@@ -23,7 +23,7 @@ pub enum Outage {
     Entry { id: String },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ControlMode {
     FixedControls,
@@ -43,6 +43,7 @@ pub struct CaseResult {
     pub outage: Outage,
     pub mode: ControlMode,
     pub outcome: Outcome,
+    pub islands: Vec<Vec<String>>,
 }
 
 pub fn catalogue(net: &Network) -> Vec<Outage> {
@@ -90,7 +91,8 @@ pub struct OutageStudy {
     unavailable_edges: BTreeSet<String>,
 }
 
-fn prepare(
+/// Build the independent topology and commands for one explicit outage.
+pub fn prepare(
     network: &Network,
     n: &Nomination,
     c: &SimulationConditions,
@@ -216,63 +218,92 @@ pub fn run(
     requests
         .par_iter()
         .map(|outage| {
-            let outcome = match prepare(network, nomination, conditions, outage) {
-                Err(e) => Outcome::Invalid(e),
+            let (islands, outcome) = match prepare(network, nomination, conditions, outage) {
+                Err(error) => (Vec::new(), Outcome::Invalid(error)),
                 Ok(study) => {
+                    let closed = study.closed_in_mode(mode);
+                    let islands = study.islands_with(&closed);
                     let mut unavailable = study.unavailable_edges.clone();
-                    if mode == ControlMode::FixedControls {
-                        unavailable.extend(study.conditions.closed_elements.iter().cloned());
-                        unavailable.extend(
-                            study
-                                .conditions
-                                .stations
-                                .iter()
-                                .filter(|(_, c)| matches!(c, StationControl::Stopped))
-                                .map(|(id, _)| id.clone()),
-                        );
-                        unavailable.extend(
-                            study
-                                .conditions
-                                .regulation
-                                .iter()
-                                .filter(|(_, c)| {
-                                    matches!(
-                                        c,
-                                        crate::network::RegulationControl::ForcedClosed
-                                            | crate::network::RegulationControl::EffectiveCv {
-                                                cv: 0.
-                                            }
-                                    )
-                                })
-                                .map(|(id, _)| id.clone()),
-                        );
-                    }
-                    if let Some(proof) = prove(
+                    unavailable.extend(closed);
+                    let outcome = match prove(
                         network,
                         &study.nomination,
                         &unavailable,
                         mass_tolerance_kg_s,
                     ) {
-                        if proof.kind() == ProofKind::DisconnectedExit {
+                        Some(proof) if proof.kind() == ProofKind::DisconnectedExit => {
                             Outcome::Isolated(proof)
-                        } else {
-                            Outcome::Evaluated(Verdict::Infeasible(proof))
                         }
-                    } else {
-                        Outcome::Evaluated(evaluate(mode, study))
-                    }
+                        Some(proof) => Outcome::Evaluated(Verdict::Infeasible(proof)),
+                        None => Outcome::Evaluated(evaluate(mode, study)),
+                    };
+                    (islands, outcome)
                 }
             };
             CaseResult {
                 outage: outage.clone(),
                 mode,
                 outcome,
+                islands,
             }
         })
         .collect()
 }
 
 impl OutageStudy {
+    fn closed_in_mode(&self, mode: ControlMode) -> BTreeSet<String> {
+        if mode == ControlMode::AdjustableControls {
+            return BTreeSet::new();
+        }
+        let mut closed = self.conditions.closed_elements.clone();
+        closed.extend(
+            self.conditions
+                .stations
+                .iter()
+                .filter(|(_, command)| matches!(command, StationControl::Stopped))
+                .map(|(id, _)| id.clone()),
+        );
+        closed.extend(
+            self.conditions
+                .regulation
+                .iter()
+                .filter(|(_, command)| {
+                    matches!(
+                        command,
+                        crate::network::RegulationControl::ForcedClosed
+                            | crate::network::RegulationControl::EffectiveCv { cv: 0. }
+                    )
+                })
+                .map(|(id, _)| id.clone()),
+        );
+        closed
+    }
+
+    fn islands_with(&self, closed: &BTreeSet<String>) -> Vec<Vec<String>> {
+        let index = self.network.node_index();
+        let mut islands: Vec<_> = self
+            .network
+            .components(&index, closed)
+            .into_iter()
+            .map(|nodes| {
+                let mut ids: Vec<_> = nodes
+                    .into_iter()
+                    .map(|n| self.network.nodes[n].id.clone())
+                    .collect();
+                ids.sort_unstable();
+                ids
+            })
+            .collect();
+        islands.sort_unstable();
+        islands
+    }
+
+    /// The connected node sets after removing the failed equipment and, in fixed mode, the
+    /// equipment declared closed. The result includes every node, including singletons.
+    pub fn islands(&self, mode: ControlMode) -> Vec<Vec<String>> {
+        self.islands_with(&self.closed_in_mode(mode))
+    }
+
     /// A replacement pressure reference is supplied by the study owner if the nominated
     /// anchor fails. Its former injection is made free and checked against its nomination.
     pub fn replace_unavailable_anchor(

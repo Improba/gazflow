@@ -1,0 +1,2541 @@
+openapi: 3.1.1
+info:
+  title: GazFlow
+  version: 2.0.0-draft
+  description: Contrat des calculs et des études réseau. Les requêtes désignent explicitement le réseau, les conditions et le modèle.
+servers:
+  - url: /api/v2
+paths:
+  /simulate/steady:
+    post:
+      operationId: simulateSteady
+      summary: Résoudre un réseau en régime stationnaire
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SteadyRequest'
+      responses:
+        '200':
+          description: Résultat du calcul ou diagnostic du noyau
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SteadyResponse'
+        '400':
+          description: Requête mal formée ou données physiques non valides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau ou préréglage inconnu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+  /simulate/transient:
+    post:
+      operationId: simulateTransient
+      summary: Intégrer le réseau en temps ou démarrer une exécution suivie par WebSocket
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/TransientRequest'}}
+      responses:
+        '200':
+          description: Trajectoire et statut final
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/TransientResponse'}}
+        '202':
+          description: Exécution créée pour le mode de livraison stream
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StreamTicket'}}
+        '400':
+          description: Profil, état initial ou options invalides
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '404':
+          description: Réseau ou préréglage inconnu
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /runs/{run_id}/stream:
+    get:
+      operationId: streamTransient
+      summary: Suivre les sorties du calcul transitoire
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      x-websocket-message-schema: {$ref: '#/components/schemas/StreamMessage'}
+      responses:
+        '101':
+          description: Connexion WebSocket établie, une suite de pas acceptés puis un message terminal.
+        '404':
+          description: Exécution inconnue
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /nova/validate:
+    post:
+      operationId: validateNomination
+      summary: Chercher et vérifier une solution pour une nomination
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovaRequest'
+      responses:
+        '200':
+          description: Rapport de l’étude avec le statut et les références du calcul.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NovaResponse'
+        '400':
+          description: Options ou données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau, nomination enregistrée ou préréglage inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '501':
+          description: Serveur compilé sans le solveur natif IPOPT.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /nova/capacity:
+    post:
+      operationId: estimateCapacity
+      summary: Évaluer la capacité honorée à une sortie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapacityRequest'
+      responses:
+        '200':
+          description: Rapport de l’étude avec le statut et les références du calcul.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CapacityResponse'
+        '400':
+          description: Options ou données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau, nomination enregistrée ou préréglage inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '501':
+          description: Serveur compilé sans le solveur natif IPOPT.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /nova/compare:
+    post:
+      operationId: compareNominations
+      summary: Comparer deux nominations sur le même réseau
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComparisonRequest'
+      responses:
+        '200':
+          description: Rapport de l’étude avec le statut et les références du calcul.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparisonResponse'
+        '400':
+          description: Options ou données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau, nomination enregistrée ou préréglage inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '501':
+          description: Serveur compilé sans le solveur natif IPOPT.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /studies/n-1:
+    post:
+      operationId: runContingencies
+      summary: Évaluer les indisponibilités avec commandes figées ou réajustables
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContingencyRequest'
+      responses:
+        '200':
+          description: Rapport de l’étude avec le statut et les références du calcul.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContingencyResponse'
+        '400':
+          description: Options ou données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau, nomination enregistrée ou préréglage inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '501':
+          description: Serveur compilé sans le solveur natif IPOPT.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /calibrate:
+    post:
+      operationId: calibrateNetwork
+      summary: Ajuster des paramètres bornés à des mesures horodatées
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalibrationRequest'
+      responses:
+        '200':
+          description: Rapport de l’étude avec le statut et les références du calcul.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalibrationResponse'
+        '400':
+          description: Options ou données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InputError'
+        '404':
+          description: Réseau ou préréglage inconnu
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /networks:
+    get:
+      operationId: listNetworks
+      summary: Lister les réseaux disponibles pour les calculs v2
+      responses:
+        '200':
+          description: Catalogue de réseaux sans notion de sélection active.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkCatalog'}
+  /networks/{network_id}:
+    parameters:
+    - in: path
+      name: network_id
+      required: true
+      schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: readNetwork
+      responses:
+        '200':
+          description: Topologie typée et empreinte de révision.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkDocument'}
+        '400':
+          description: Le réseau installé ne peut être converti en SI avec ses données déclarées.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '404':
+          description: Réseau inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+    put:
+      operationId: replaceNetwork
+      summary: Enregistrer atomiquement une révision validée
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                base_sha256: {$ref: '#/components/schemas/Fingerprint'}
+                network: {$ref: '#/components/schemas/Network'}
+              required:
+              - base_sha256
+              - network
+              additionalProperties: false
+      responses:
+        '200':
+          description: Révision enregistrée.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkDocument'}
+        '400':
+          description: Topologie ou équipement invalide.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '404':
+          description: Réseau inconnu.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '409':
+          description: La révision du réseau a changé.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+  /networks/import:
+    post:
+      operationId: importNetwork
+      summary: Importer un réseau GasLib ou deux couches cartographiques
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              oneOf:
+              - {$ref: '#/components/schemas/GasLibImport'}
+              - {$ref: '#/components/schemas/CartographicImport'}
+      responses:
+        '201':
+          description: Réseau validé et hypothèses appliquées.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportReceipt'}
+        '400':
+          description: Fichier, unité ou référence invalide.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+  /runs:
+    get:
+      operationId: listRuns
+      summary: Lister les cent dernières exécutions archivées
+      responses:
+        '200':
+          description: Exécutions classées par ordre inverse de publication.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/RunSummary'}
+  /runs/{run_id}/export:
+    parameters:
+    - in: path
+      name: run_id
+      required: true
+      schema: {$ref: '#/components/schemas/Id'}
+    get:
+      operationId: exportRun
+      summary: Exporter une exécution et son contexte physique
+      responses:
+        '200':
+          description: Représentation sélectionnée par le champ HTTP Accept.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExportV2'}
+            text/csv:
+              schema: {type: string}
+            application/zip:
+              schema: {type: string, format: binary}
+        '404':
+          description: Exécution inconnue.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '406':
+          description: Représentation non disponible pour ce type de résultat.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+  /exports/read:
+    post:
+      operationId: readSavedExport
+      summary: Lire un export JSON archivé
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - {$ref: '#/components/schemas/LegacyExport'}
+              - {$ref: '#/components/schemas/ExportV2'}
+      responses:
+        '200':
+          description: Export v2 ou archive historique étiquetée.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - {$ref: '#/components/schemas/LegacyExportView'}
+                - {$ref: '#/components/schemas/ExportV2'}
+        '400':
+          description: Version ou contenu invalide.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+components:
+  schemas:
+    Positive:
+      type: number
+      exclusiveMinimum: 0
+    Id:
+      type: string
+      minLength: 1
+    Fingerprint:
+      type: string
+      pattern: '^[0-9a-f]{64}$'
+    NumericMap:
+      type: object
+      propertyNames: {minLength: 1}
+      additionalProperties: {type: number}
+    PositiveMap:
+      type: object
+      propertyNames: {minLength: 1}
+      additionalProperties: {$ref: '#/components/schemas/Positive'}
+    ReferenceConditions:
+      type: object
+      additionalProperties: false
+      required: [temperature_k, pressure_pa]
+      properties:
+        temperature_k: {$ref: '#/components/schemas/Positive'}
+        pressure_pa:
+          description: Pression absolue de référence du débit volumique.
+          $ref: '#/components/schemas/Positive'
+    ModelOptions:
+      type: object
+      additionalProperties: false
+      required: [eos, friction, convective_term, thermal, quality, reference_conditions]
+      properties:
+        eos: {enum: [gerg2008, ideal_gas, pseudo_critical_papay, pseudo_critical_aga_linear]}
+        friction: {enum: [colebrook_white, hofer, nikuradse]}
+        convective_term: {type: boolean}
+        thermal: {type: boolean}
+        quality: {type: boolean}
+        reference_conditions: {$ref: '#/components/schemas/ReferenceConditions'}
+    StepControl:
+      type: object
+      additionalProperties: false
+      required: [adaptive, min_seconds, max_seconds, max_step_ratio, relative_tolerance, absolute_density_kg_m3, absolute_flow_kg_s]
+      properties:
+        adaptive: {type: boolean}
+        min_seconds: {$ref: '#/components/schemas/Positive'}
+        max_seconds: {$ref: '#/components/schemas/Positive'}
+        max_step_ratio: {type: number, minimum: 1}
+        relative_tolerance: {$ref: '#/components/schemas/Positive'}
+        absolute_density_kg_m3: {$ref: '#/components/schemas/Positive'}
+        absolute_flow_kg_s: {$ref: '#/components/schemas/Positive'}
+        absolute_temperature_k: {type: number, exclusiveMinimum: 0, default: 0.001}
+    SolverOptions:
+      type: object
+      additionalProperties: false
+      required: [relative_tolerance, continuity_tolerance, ncp_switch_residual, max_iterations, integrator, step_control]
+      properties:
+        relative_tolerance: {$ref: '#/components/schemas/Positive'}
+        continuity_tolerance: {$ref: '#/components/schemas/Positive'}
+        ncp_switch_residual: {$ref: '#/components/schemas/Positive'}
+        max_iterations: {type: integer, minimum: 1}
+        integrator: {enum: [implicit_euler, tr_bdf2]}
+        step_control: {$ref: '#/components/schemas/StepControl'}
+    ModelStamp:
+      type: object
+      required: [version, model_options, solver_options, network_sha256, boundaries_sha256, eos_evaluation]
+      properties:
+        version: {$ref: '#/components/schemas/Id'}
+        model_options: {$ref: '#/components/schemas/ModelOptions'}
+        solver_options: {$ref: '#/components/schemas/SolverOptions'}
+        network_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        boundaries_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        eos_evaluation: {enum: [direct, pressure_table, pressure_temperature_table, composition_table, local_binary_isothermal_table, local_ternary_isothermal_table, local_binary_thermal_table, local_ternary_thermal_table]}
+    RegulationControl:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [command]
+          properties:
+            command: {const: in_service}
+            pressure_setpoint_pa_abs: {$ref: '#/components/schemas/Positive'}
+            flow_setpoint_kg_s: {type: number, minimum: 0}
+            max_flow_kg_s: {type: number, minimum: 0}
+            droop_pa_per_kg_s: {type: number, minimum: 0}
+        - type: object
+          additionalProperties: false
+          required: [command]
+          properties:
+            command: {enum: [forced_closed, forced_bypass]}
+        - type: object
+          additionalProperties: false
+          required: [command, cv]
+          properties:
+            command: {const: effective_cv}
+            cv: {type: number, minimum: 0}
+    BypassCharacteristic: {enum: [native_check_valve, gas_lib_open_valve]}
+    BypassDirection: {enum: [forward, backward]}
+    StationSetpoint:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [quantity, value]
+          properties:
+            quantity: {enum: [outlet_pressure_pa_abs, inlet_pressure_pa_abs]}
+            value: {$ref: '#/components/schemas/Positive'}
+        - type: object
+          additionalProperties: false
+          required: [quantity, value]
+          properties:
+            quantity: {const: inlet_mass_flow_kg_s}
+            value: {type: number, minimum: 0}
+        - type: object
+          additionalProperties: false
+          required: [quantity, value]
+          properties:
+            quantity: {const: pressure_ratio}
+            value: {type: number, minimum: 1}
+        - type: object
+          additionalProperties: false
+          required: [quantity, value, machine_id]
+          properties:
+            quantity: {const: speed_per_s}
+            machine_id: {$ref: '#/components/schemas/Id'}
+            value: {$ref: '#/components/schemas/Positive'}
+    StationControl:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [command]
+          properties:
+            command: {enum: [stopped, forced_bypass]}
+        - type: object
+          additionalProperties: false
+          required: [command, configuration_id, setpoint]
+          properties:
+            command: {const: in_service}
+            configuration_id: {$ref: '#/components/schemas/Id'}
+            setpoint: {$ref: '#/components/schemas/StationSetpoint'}
+            ambient_temperature_k: {$ref: '#/components/schemas/Positive'}
+            cooler_setpoint_k: {$ref: '#/components/schemas/Positive'}
+            fuel_lhv_j_kg: {$ref: '#/components/schemas/Positive'}
+            fixed_machine_speed_per_s: {$ref: '#/components/schemas/PositiveMap'}
+            electric_efficiency: {type: object, additionalProperties: {type: number, exclusiveMinimum: 0, maximum: 1}}
+    BoundaryData:
+      type: object
+      additionalProperties: false
+      properties:
+        pressure_pa_abs:
+          $ref: '#/components/schemas/PositiveMap'
+        mass_injection_kg_s:
+          $ref: '#/components/schemas/NumericMap'
+          description: Valeurs positives pour une injection et négatives pour un soutirage.
+        closed_elements: {type: array, uniqueItems: true, items: {$ref: '#/components/schemas/Id'}}
+        regulation: {type: object, additionalProperties: {$ref: '#/components/schemas/RegulationControl'}}
+        stations: {type: object, additionalProperties: {$ref: '#/components/schemas/StationControl'}}
+        bypass_directions: {type: object, additionalProperties: {$ref: '#/components/schemas/BypassDirection'}}
+    Boundaries:
+      allOf:
+        - $ref: '#/components/schemas/BoundaryData'
+        - required: [pressure_pa_abs]
+          properties:
+            pressure_pa_abs:
+              $ref: '#/components/schemas/PositiveMap'
+              minProperties: 1
+              description: Une pression de référence au moins dans chaque composante hydraulique du stationnaire.
+    SteadyEos:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [model]
+          properties: {model: {const: gerg2008}}
+        - type: object
+          additionalProperties: false
+          required: [model, cp_j_kg_k]
+          properties:
+            model: {const: ideal_gas}
+            cp_j_kg_k: {$ref: '#/components/schemas/Positive'}
+            specific_gas_constant_j_kg_k: {$ref: '#/components/schemas/Positive'}
+        - type: object
+          additionalProperties: false
+          required: [model, pressure_pa_abs, temperature_k, molar_mass_kg_mol, ideal_cp_j_kg_k, form]
+          properties:
+            model: {const: pseudo_critical}
+            pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+            temperature_k: {$ref: '#/components/schemas/Positive'}
+            molar_mass_kg_mol: {$ref: '#/components/schemas/Positive'}
+            ideal_cp_j_kg_k: {$ref: '#/components/schemas/Positive'}
+            form: {enum: [papay, aga_linear]}
+    CompositionVector:
+      type: array
+      description: Fractions molaires dans l’ordre des 21 constituants GERG-2008.
+      minItems: 21
+      maxItems: 21
+      items: {type: number, minimum: 0, maximum: 1}
+    ThermalInput:
+      type: object
+      additionalProperties: false
+      required: [max_iterations, damping, temperature_tolerance_k, pressure_tolerance_pa]
+      properties:
+        ground_temperature_k: {type: [number, 'null'], exclusiveMinimum: 0}
+        pipe_ground_temperature_k: {$ref: '#/components/schemas/PositiveMap'}
+        default_heat_transfer_w_m2_k: {type: [number, 'null'], minimum: 0}
+        pipe_heat_transfer_w_m2_k: {type: object, additionalProperties: {type: number, minimum: 0}}
+        injection_temperature_k: {$ref: '#/components/schemas/PositiveMap'}
+        max_iterations: {type: integer, minimum: 1}
+        damping: {type: number, exclusiveMinimum: 0, maximum: 1}
+        temperature_tolerance_k: {$ref: '#/components/schemas/Positive'}
+        pressure_tolerance_pa: {$ref: '#/components/schemas/Positive'}
+    QualityInput:
+      type: object
+      additionalProperties: false
+      required: [combustion_temperature, metering_temperature, max_iterations, damping, mole_fraction_tolerance]
+      properties:
+        injection_composition: {type: object, additionalProperties: {$ref: '#/components/schemas/CompositionVector'}}
+        energy_withdrawal_w: {type: object, additionalProperties: {type: number, minimum: 0}}
+        combustion_temperature: {enum: [c0, c15, f60, c20, c25]}
+        metering_temperature: {enum: [c0, c15, f60, c20]}
+        max_iterations: {type: integer, minimum: 1}
+        damping: {type: number, exclusiveMinimum: 0, maximum: 1}
+        mole_fraction_tolerance: {type: number, exclusiveMinimum: 0, maximum: 1}
+    NodeQuality:
+      type: object
+      required: [composition, temperature_k, hydrogen_mole_fraction, pcs_j_mol, pcs_j_kg, pcs_j_m3, gross_wobbe_j_m3, relative_density]
+      properties:
+        composition: {$ref: '#/components/schemas/CompositionVector'}
+        temperature_k: {$ref: '#/components/schemas/Positive'}
+        hydrogen_mole_fraction: {type: number, minimum: 0, maximum: 1}
+        pcs_j_mol: {type: number}
+        pcs_j_kg: {type: number}
+        pcs_j_m3: {type: [number, 'null']}
+        gross_wobbe_j_m3: {type: [number, 'null']}
+        relative_density: {type: [number, 'null']}
+    NodeQualityResult:
+      type: object
+      required: [node_properties]
+      properties:
+        node_properties: {type: object, additionalProperties: {$ref: '#/components/schemas/NodeQuality'}}
+    IsothermalInput:
+      type: object
+      additionalProperties: false
+      required: [temperature_k, mole_fractions, eos]
+      properties:
+        temperature_k: {$ref: '#/components/schemas/Positive'}
+        mole_fractions:
+          type: object
+          description: Fractions molaires des constituants GERG identifiés par leurs symboles. Le noyau vérifie leur somme.
+          minProperties: 1
+          additionalProperties: {type: number, minimum: 0, maximum: 1}
+        eos: {$ref: '#/components/schemas/SteadyEos'}
+        max_cell_length_m: {$ref: '#/components/schemas/Positive'}
+        velocity_warning_m_s: {$ref: '#/components/schemas/Positive'}
+        thermal: {$ref: '#/components/schemas/ThermalInput'}
+        quality: {$ref: '#/components/schemas/QualityInput'}
+    SteadyRequest:
+      type: object
+      additionalProperties: false
+      required: [network_id, conditions]
+      oneOf:
+        - type: object
+          required: [preset]
+          properties:
+            preset: {$ref: '#/components/schemas/Id'}
+            closure: false
+            model_options: false
+            solver_options: false
+        - type: object
+          required: [model_options, solver_options, closure]
+          properties:
+            preset: false
+            closure: {$ref: '#/components/schemas/IsothermalInput'}
+            model_options: {$ref: '#/components/schemas/ModelOptions'}
+            solver_options: {$ref: '#/components/schemas/SolverOptions'}
+      properties:
+        network_id: {$ref: '#/components/schemas/Id'}
+        closure: {$ref: '#/components/schemas/IsothermalInput'}
+        conditions: {$ref: '#/components/schemas/Boundaries'}
+        preset:
+          $ref: '#/components/schemas/Id'
+          description: Préréglages g20_nominal, pure_ch4, methane_pur, g25, gaz_h, gaz_b et h2_10, h2_20, h2_50, h2_100. Ils utilisent GERG-2008, 288,15 K et les options par défaut.
+        model_options: {$ref: '#/components/schemas/ModelOptions'}
+        solver_options: {$ref: '#/components/schemas/SolverOptions'}
+    Units:
+      type: object
+      required: [pressure, pressure_basis, mass_flow, normal_volume_flow, temperature]
+      properties:
+        pressure: {const: Pa}
+        pressure_basis: {const: absolute}
+        mass_flow: {const: kg/s}
+        normal_volume_flow: {const: m3/s}
+        temperature: {const: K}
+        energy_flow: {const: W}
+    ConvergenceReport:
+      type: object
+      required: [iterations, worst_equation, scaled_residual, relative_mass_imbalance, scaled_step]
+      properties:
+        iterations: {type: integer, minimum: 0}
+        worst_equation: {type: string}
+        worst_residual:
+          type: object
+          additionalProperties: false
+          required: [value, unit, scaled_magnitude]
+          properties:
+            value: {type: number}
+            unit: {enum: ['kg/s', '(kg/s)^2', Pa, 'Pa^2', '1']}
+            scaled_magnitude: {type: number, minimum: 0}
+        scaled_residual: {type: number, minimum: 0}
+        relative_mass_imbalance: {type: number, minimum: 0}
+        scaled_step: {type: number, minimum: 0}
+    StationEquation:
+      enum: [stopped, below_suction, bypass_pressure, bypass_closed, setpoint, minimum_inlet_pressure,
+        maximum_outlet_pressure, maximum_inlet_flow, minimum_inlet_flow, maximum_speed, minimum_speed,
+        surge, choke, maximum_power, maximum_torque, maximum_ratio, nonnegative_head,
+        nonnegative_delivered_flow, nonnegative_machine_flow, piston_torque_undeclared, piston_reduced_displacement_undeclared]
+    StationMargin:
+      type: object
+      additionalProperties: false
+      required: [equation, subject, value_si, scale_si, unit]
+      properties:
+        equation: {$ref: '#/components/schemas/StationEquation'}
+        subject: {type: [string, 'null']}
+        value_si: {type: number}
+        scale_si: {$ref: '#/components/schemas/Positive'}
+        unit: {enum: [pascal, kilogram_per_second, revolution_per_second, joule_per_kilogram, cubic_meter_per_second, watt, newton_meter, ratio]}
+    StationMachinePoint:
+      type: object
+      additionalProperties: false
+      required: [machine_id, stage, inlet_pressure_pa_abs, outlet_pressure_pa_abs, inlet_temperature_k, discharge_temperature_k, mass_flow_kg_s, inlet_volume_flow_m3_s, speed_per_s, head_j_kg, adiabatic_efficiency, shaft_power_w]
+      properties:
+        machine_id: {$ref: '#/components/schemas/Id'}
+        stage: {type: integer, minimum: 1}
+        inlet_pressure_pa_abs: {type: number}
+        outlet_pressure_pa_abs: {type: number}
+        inlet_temperature_k: {type: number}
+        discharge_temperature_k: {type: number}
+        mass_flow_kg_s: {type: number}
+        inlet_volume_flow_m3_s: {type: number}
+        speed_per_s: {type: number}
+        head_j_kg: {type: number}
+        adiabatic_efficiency: {type: number}
+        shaft_power_w: {type: number}
+    StationDrivePoint:
+      type: object
+      additionalProperties: false
+      required: [drive_id, shaft_power_w, maximum_shaft_power_w, input_power_w, electrical_input_w, fuel_kg_s, net_calorific_value_j_kg]
+      properties:
+        drive_id: {$ref: '#/components/schemas/Id'}
+        shaft_power_w: {type: number}
+        maximum_shaft_power_w: {type: [number, 'null']}
+        input_power_w: {type: number}
+        electrical_input_w: {type: number}
+        fuel_kg_s: {type: number}
+        net_calorific_value_j_kg: {type: [number, 'null']}
+    StationReport:
+      type: object
+      additionalProperties: false
+      required: [mode, configuration_id, bypass_characteristic, bypass_direction, setpoint, active_equation, active_limits, violated_limits, margins, machines, drives, m_in_kg_s, m_out_kg_s, fuel_kg_s, fuel_node_id, recycle_kg_s, discharge_temperature_k, max_normalized_residual]
+      properties:
+        mode: {enum: [stopped, bypass, bypass_closed, bypass_coincident, compression, recycling, outside_envelope]}
+        configuration_id: {type: [string, 'null']}
+        bypass_characteristic: {$ref: '#/components/schemas/BypassCharacteristic'}
+        bypass_direction: {anyOf: [{$ref: '#/components/schemas/BypassDirection'}, {type: 'null'}]}
+        setpoint: {anyOf: [{$ref: '#/components/schemas/StationSetpoint'}, {type: 'null'}]}
+        active_equation: {$ref: '#/components/schemas/StationEquation'}
+        active_limits: {type: array, items: {$ref: '#/components/schemas/StationMargin'}}
+        violated_limits: {type: array, items: {$ref: '#/components/schemas/StationMargin'}}
+        margins: {type: array, items: {$ref: '#/components/schemas/StationMargin'}}
+        machines: {type: array, items: {$ref: '#/components/schemas/StationMachinePoint'}}
+        drives: {type: array, items: {$ref: '#/components/schemas/StationDrivePoint'}}
+        m_in_kg_s: {type: number}
+        m_out_kg_s: {type: number}
+        fuel_kg_s: {type: number}
+        fuel_node_id: {type: [string, 'null']}
+        recycle_kg_s: {type: number}
+        discharge_temperature_k: {type: [number, 'null']}
+        max_normalized_residual: {type: number, minimum: 0}
+    SteadyValues:
+      type: object
+      required: [pressure_pa_abs, mass_flow_kg_s, normal_flow_m3_s, net_injection_kg_s, closure, warnings, element_modes]
+      properties:
+        quality: {$ref: '#/components/schemas/NodeQualityResult'}
+        pressure_pa_abs: {$ref: '#/components/schemas/PositiveMap'}
+        mass_flow_kg_s: {$ref: '#/components/schemas/NumericMap'}
+        normal_flow_m3_s: {$ref: '#/components/schemas/NumericMap'}
+        net_injection_kg_s: {$ref: '#/components/schemas/NumericMap'}
+        energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
+        temperature_k: {$ref: '#/components/schemas/PositiveMap', description: Températures absolues en kelvins.}
+        compressor_stations: {type: object, additionalProperties: {$ref: '#/components/schemas/StationReport'}}
+        element_modes:
+          type: object
+          additionalProperties:
+            type: object
+            required: [element, mode]
+            properties:
+              element: {enum: [check_valve, regulator, cv_valve, compressor_station]}
+              mode: {oneOf: [{type: string}, {type: object}]}
+        closure: {$ref: '#/components/schemas/SteadyClosure'}
+        warnings: {type: array, items: {type: string}}
+    SteadyClosure:
+      type: object
+      required: [eos, temperature_k, composition, friction]
+      properties:
+        eos: {$ref: '#/components/schemas/SteadyEos'}
+        temperature_k: {$ref: '#/components/schemas/Positive'}
+        composition:
+          type: array
+          description: Fractions molaires dans l’ordre des 21 constituants GERG-2008.
+          minItems: 21
+          maxItems: 21
+          items: {type: number, minimum: 0, maximum: 1}
+        friction:
+          oneOf:
+            - const: pandapipes_nikuradse
+            - type: object
+              additionalProperties: false
+              required: [dynamic]
+              properties:
+                dynamic: {enum: [colebrook_white, hofer, nikuradse]}
+            - type: object
+              additionalProperties: false
+              required: [constant]
+              properties:
+                constant: {$ref: '#/components/schemas/Positive'}
+        constant_viscosity_pa_s: {type: [number, 'null'], exclusiveMinimum: 0}
+        max_cell_length_m: {type: [number, 'null'], exclusiveMinimum: 0}
+        velocity_warning_m_s: {type: [number, 'null'], exclusiveMinimum: 0}
+        table: {type: [object, 'null'], additionalProperties: true}
+        assembly: {enum: [sequential, parallel]}
+    SteadyResponse:
+      type: object
+      required: [run_id, status, model_stamp, units]
+      properties:
+        run_id: {$ref: '#/components/schemas/Id'}
+        model_stamp: {$ref: '#/components/schemas/ModelStamp'}
+        units: {$ref: '#/components/schemas/Units'}
+        status: {enum: [converged, not_converged, ill_posed]}
+        report: {$ref: '#/components/schemas/ConvergenceReport'}
+        values: {$ref: '#/components/schemas/SteadyValues'}
+        reason: {type: string}
+        objects: {type: array, items: {$ref: '#/components/schemas/Id'}}
+      oneOf:
+        - type: object
+          required: [status, report, values]
+          properties:
+            status: {const: converged}
+            report: {$ref: '#/components/schemas/ConvergenceReport'}
+            values: {$ref: '#/components/schemas/SteadyValues'}
+        - type: object
+          required: [status, reason, report]
+          properties:
+            status: {const: not_converged}
+            reason: {type: string}
+            report: {$ref: '#/components/schemas/ConvergenceReport'}
+            values: false
+        - type: object
+          required: [status, reason, objects]
+          properties:
+            status: {const: ill_posed}
+            reason: {type: string}
+            objects: {type: array, items: {$ref: '#/components/schemas/Id'}}
+            values: false
+      allOf:
+        - if:
+            properties:
+              status: {const: converged}
+              model_stamp: {properties: {model_options: {properties: {quality: {const: true}}}}}
+          then:
+            properties:
+              values: {required: [energy_flow_w]}
+              units: {required: [energy_flow]}
+        - if:
+            properties:
+              status: {const: converged}
+              model_stamp: {properties: {model_options: {properties: {thermal: {const: true}}}}}
+          then:
+            properties: {values: {required: [temperature_k]}}
+    InputError:
+      type: object
+      required: [field, reason]
+      properties:
+        field: {type: string}
+        reason: {type: string}
+        object: {type: string}
+    TimeSeries:
+      type: object
+      additionalProperties: false
+      required: [interpolation, points]
+      properties:
+        interpolation: {enum: [step, linear]}
+        points:
+          type: array
+          minItems: 1
+          description: Instants en secondes depuis le début de la simulation, strictement croissants.
+          items:
+            type: object
+            required: [time_s, value]
+            additionalProperties: false
+            properties:
+              time_s: {type: number, minimum: 0}
+              value: {type: number}
+    TransientRequest:
+      type: object
+      additionalProperties: false
+      required: [network_id, initial, duration_s, delivery, boundary_profiles]
+      oneOf:
+        - required: [preset]
+        - required: [model_options, solver_options, closure]
+      dependentRequired:
+        model_options: [solver_options, closure]
+        solver_options: [model_options, closure]
+        closure: [model_options, solver_options]
+      properties:
+        network_id: {$ref: '#/components/schemas/Id'}
+        duration_s: {$ref: '#/components/schemas/Positive'}
+        delivery: {enum: [batch, stream]}
+        preset: {$ref: '#/components/schemas/Id'}
+        model_options: {$ref: '#/components/schemas/ModelOptions'}
+        solver_options: {$ref: '#/components/schemas/SolverOptions'}
+        closure: {$ref: '#/components/schemas/IsothermalInput'}
+        initial:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [method, conditions]
+              properties:
+                method: {const: steady}
+                conditions: {$ref: '#/components/schemas/Boundaries'}
+            - type: object
+              additionalProperties: false
+              required: [method, pressure_pa_abs, pipe_profiles]
+              properties:
+                method: {const: supplied}
+                conditions: {$ref: '#/components/schemas/BoundaryData'}
+                pressure_pa_abs: {$ref: '#/components/schemas/PositiveMap'}
+                pipe_profiles:
+                  type: object
+                  additionalProperties:
+                    type: array
+                    minItems: 2
+                    items:
+                      type: object
+                      required: [position_m, pressure_pa_abs, mass_flow_kg_s]
+                      properties:
+                        position_m: {type: number, minimum: 0}
+                        pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+                        mass_flow_kg_s: {type: number}
+        boundary_profiles:
+          type: object
+          additionalProperties: false
+          properties:
+            pressure_pa_abs: {type: object, additionalProperties: {$ref: '#/components/schemas/TimeSeries'}}
+            mass_injection_kg_s: {type: object, additionalProperties: {$ref: '#/components/schemas/TimeSeries'}}
+        events:
+          type: array
+          items:
+            type: object
+            required: [time_s, element_id, action]
+            properties:
+              time_s: {type: number, minimum: 0}
+              element_id: {$ref: '#/components/schemas/Id'}
+              action: {enum: [open, close, regulate]}
+              regulation: {$ref: '#/components/schemas/RegulationControl'}
+            if: {properties: {action: {const: regulate}}}
+            then: {required: [regulation]}
+            else: {not: {required: [regulation]}}
+        injection_composition_knots:
+          type: array
+          description: Recettes d’injection en qualité transitoire, maintenues depuis l’instant déclaré.
+          items:
+            type: object
+            additionalProperties: false
+            required: [time_s, injection_composition]
+            properties:
+              time_s: {type: number, minimum: 0}
+              injection_composition: {type: object, additionalProperties: {$ref: '#/components/schemas/CompositionVector'}}
+        injection_temperature_knots:
+          type: array
+          description: Températures d’injection absolues en kelvins, maintenues depuis l’instant déclaré.
+          items:
+            type: object
+            additionalProperties: false
+            required: [time_s, injection_temperature_k]
+            properties:
+              time_s: {type: number, minimum: 0}
+              injection_temperature_k: {$ref: '#/components/schemas/PositiveMap'}
+        output_times_s:
+          type: array
+          uniqueItems: true
+          description: Fins de pas imposées en plus des pas acceptés du solveur. L’état initial fourni reste distinct de la trajectoire intégrée.
+          items: {type: number, minimum: 0}
+    TransientStep:
+      type: object
+      required: [time_s, pressure_pa_abs, inlet_mass_flow_kg_s, outlet_mass_flow_kg_s, inlet_normal_flow_m3_s, outlet_normal_flow_m3_s, linepack_kg]
+      properties:
+        quality: {$ref: '#/components/schemas/NodeQualityResult'}
+        time_s: {type: number, minimum: 0}
+        pressure_pa_abs: {$ref: '#/components/schemas/PositiveMap'}
+        inlet_mass_flow_kg_s: {$ref: '#/components/schemas/NumericMap'}
+        outlet_mass_flow_kg_s: {$ref: '#/components/schemas/NumericMap'}
+        inlet_normal_flow_m3_s: {$ref: '#/components/schemas/NumericMap'}
+        outlet_normal_flow_m3_s: {$ref: '#/components/schemas/NumericMap'}
+        linepack_kg: {type: number, minimum: 0}
+        linepack_balance_error_kg: {type: number}
+        element_modes: {$ref: '#/components/schemas/SteadyValues/properties/element_modes'}
+        compressor_stations:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/StationReport'}
+        temperature_k: {$ref: '#/components/schemas/PositiveMap'}
+        inlet_energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
+        outlet_energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
+    RunSummary:
+      type: object
+      required: [run_id, network_id, kind, status, model_version]
+      properties:
+        run_id: {$ref: '#/components/schemas/Id'}
+        network_id: {$ref: '#/components/schemas/Id'}
+        kind: {enum: [steady, transient, nova, capacity, comparison, n_minus_one, calibration]}
+        status: {type: string}
+        model_version: {type: string}
+    RunHeader:
+      type: object
+      required: [run_id, status, model_stamp, units]
+      properties:
+        run_id: {$ref: '#/components/schemas/Id'}
+        status: {type: string}
+        model_stamp: {$ref: '#/components/schemas/ModelStamp'}
+        units: {$ref: '#/components/schemas/Units'}
+    StreamTicket:
+      allOf:
+        - {$ref: '#/components/schemas/RunHeader'}
+        - type: object
+          required: [stream_path]
+          properties: {status: {const: accepted}, stream_path: {type: string, format: uri-reference}}
+    TransientResponse:
+      allOf:
+        - {$ref: '#/components/schemas/RunHeader'}
+        - type: object
+          required: [accepted_steps]
+          properties:
+            status: {enum: [converged, not_converged, ill_posed]}
+            accepted_steps: {type: array, items: {$ref: '#/components/schemas/TransientStep'}}
+            failed_time_s: {type: number, minimum: 0}
+            reason: {type: string}
+          if: {properties: {status: {enum: [not_converged, ill_posed]}}}
+          then: {required: [reason]}
+        - if:
+            properties: {model_stamp: {properties: {model_options: {properties: {quality: {const: true}}}}}}
+          then:
+            properties:
+              accepted_steps: {items: {required: [inlet_energy_flow_w, outlet_energy_flow_w]}}
+              units: {required: [energy_flow]}
+        - if:
+            properties: {model_stamp: {properties: {model_options: {properties: {thermal: {const: true}}}}}}
+          then:
+            properties: {accepted_steps: {items: {required: [temperature_k]}}}
+    StreamMessage:
+      oneOf:
+        - allOf:
+            - {$ref: '#/components/schemas/RunHeader'}
+            - type: object
+              required: [step]
+              properties: {status: {const: step_accepted}, step: {$ref: '#/components/schemas/TransientStep'}}
+        - allOf:
+            - {$ref: '#/components/schemas/RunHeader'}
+            - type: object
+              required: [last_accepted_time_s]
+              properties:
+                status: {enum: [converged, not_converged, ill_posed]}
+                last_accepted_time_s: {type: [number, 'null'], minimum: 0}
+                reason: {type: string}
+              if: {properties: {status: {enum: [not_converged, ill_posed]}}}
+              then: {required: [reason]}
+      allOf:
+        - if:
+            required: [step]
+            properties: {model_stamp: {properties: {model_options: {properties: {quality: {const: true}}}}}}
+          then:
+            properties:
+              step: {required: [inlet_energy_flow_w, outlet_energy_flow_w]}
+              units: {required: [energy_flow]}
+        - if:
+            required: [step]
+            properties: {model_stamp: {properties: {model_options: {properties: {thermal: {const: true}}}}}}
+          then:
+            properties: {step: {required: [temperature_k]}}
+    StudySetup:
+      type: object
+      properties:
+        network_id:
+          $ref: '#/components/schemas/Id'
+        preset:
+          $ref: '#/components/schemas/Id'
+        model_options:
+          $ref: '#/components/schemas/ModelOptions'
+        solver_options:
+          $ref: '#/components/schemas/SolverOptions'
+        closure:
+          $ref: '#/components/schemas/IsothermalInput'
+      required:
+      - network_id
+      oneOf:
+      - required:
+        - preset
+      - required:
+        - model_options
+        - solver_options
+        - closure
+      dependentRequired:
+        model_options: [solver_options, closure]
+        solver_options: [model_options, closure]
+        closure: [model_options, solver_options]
+    NominatedBoundary:
+      type: object
+      properties:
+        mass_injection_kg_s:
+          type: number
+        pressure_min_pa_abs:
+          $ref: '#/components/schemas/Positive'
+        pressure_max_pa_abs:
+          $ref: '#/components/schemas/Positive'
+        min_mass_injection_kg_s: {type: number}
+        max_mass_injection_kg_s: {type: number}
+      oneOf:
+        - required: [mass_injection_kg_s]
+          not: {anyOf: [{required: [min_mass_injection_kg_s]}, {required: [max_mass_injection_kg_s]}]}
+        - anyOf: [{required: [min_mass_injection_kg_s]}, {required: [max_mass_injection_kg_s]}]
+          not: {required: [mass_injection_kg_s]}
+    FlowDensities:
+      type: object
+      description: Densités normales explicites pour convertir les débits GasLib en kg/s.
+      additionalProperties: false
+      properties:
+        common_kg_m3: {$ref: '#/components/schemas/Positive'}
+        by_id_kg_m3: {$ref: '#/components/schemas/PositiveMap'}
+    Nomination:
+      type: object
+      additionalProperties: false
+      oneOf:
+        - type: object
+          required: [boundaries]
+        - type: object
+          required: [nomination_id]
+        - type: object
+          required: [gaslib_scn]
+      dependentRequired:
+        verification_pressure_node: [verification_initial_pressure_pa_abs]
+        verification_initial_pressure_pa_abs: [verification_pressure_node]
+      allOf:
+        - if:
+            anyOf: [{required: [boundaries]}, {required: [gaslib_scn]}]
+          then:
+            required: [verification_pressure_node, verification_initial_pressure_pa_abs]
+      properties:
+        boundaries:
+          type: object
+          minProperties: 1
+          additionalProperties: {$ref: '#/components/schemas/NominatedBoundary'}
+        nomination_id:
+          $ref: '#/components/schemas/Id'
+          description: Identifiant interne .scn d’une nomination enregistrée ou installée sur ce réseau.
+        gaslib_scn:
+          type: object
+          additionalProperties: false
+          required: [xml, atmosphere_pa_abs]
+          properties:
+            xml: {type: string, minLength: 1}
+            atmosphere_pa_abs: {$ref: '#/components/schemas/Positive'}
+            flow_densities: {$ref: '#/components/schemas/FlowDensities'}
+        verification_pressure_node:
+          $ref: '#/components/schemas/Id'
+          description: Nœud nominé dont le rejeu fixe la pression du candidat calculé.
+        verification_initial_pressure_pa_abs:
+          $ref: '#/components/schemas/Positive'
+          description: Pression absolue initiale de recherche. La pression peut varier dans l’enveloppe. Le profil de la nomination GasLib_11_scenario commence à 6 MPa à entry01 si la requête omet la référence.
+        verification_fixed_pressure_pa_abs:
+          $ref: '#/components/schemas/Positive'
+          description: Pression contractuelle imposée au nœud de référence, dans les autres bornes déclarées.
+        outlet_flow_multiplier:
+          type: number
+          minimum: 0
+          default: 1
+          description: Multiplie uniquement les valeurs négatives des bornes d’injection aux sorties. Les injections et les bornes de pression restent identiques.
+        controls: {$ref: '#/components/schemas/BoundaryData'}
+    DecisionAlternative:
+      type: object
+      additionalProperties: false
+      required: [id, switches]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        switches:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: object
+                required: [equipment, settings]
+                properties:
+                  equipment: {const: valve}
+                  settings:
+                    type: object
+                    required: [open]
+                    properties: {open: {type: boolean}}
+              - type: object
+                required: [equipment, settings]
+                properties:
+                  equipment: {const: regulator}
+                  settings: {$ref: '#/components/schemas/RegulationControl'}
+              - type: object
+                required: [equipment, settings]
+                properties:
+                  equipment: {const: station}
+                  settings:
+                    type: object
+                    required: [command]
+                    properties:
+                      command: {$ref: '#/components/schemas/StationControl'}
+                      bypass_direction:
+                        anyOf: [{$ref: '#/components/schemas/BypassDirection'}, {type: 'null'}]
+    SearchOptions:
+      type: object
+      additionalProperties: false
+      properties:
+        seed: {type: integer, minimum: 0}
+        max_starts: {type: integer, minimum: 1}
+        max_configurations: {type: integer, minimum: 1}
+        mass_tolerance_kg_s: {$ref: '#/components/schemas/Positive'}
+        alternatives:
+          type: object
+          additionalProperties:
+            type: array
+            minItems: 1
+            items: {$ref: '#/components/schemas/DecisionAlternative'}
+        table_pressure_pa_abs:
+          type: array
+          description: Domaine de recherche de l’interpolant non idéal, bornes croissantes. Par défaut de 100 000 à 25 000 000 Pa.
+          minItems: 2
+          maxItems: 2
+          items: {$ref: '#/components/schemas/Positive'}
+        table_temperature_k:
+          type: array
+          description: Domaine thermique de l’interpolant non idéal, optionnel, bornes croissantes.
+          minItems: 2
+          maxItems: 2
+          items: {$ref: '#/components/schemas/Positive'}
+      required: [seed, max_starts, max_configurations, mass_tolerance_kg_s]
+    NovaRequest:
+      allOf:
+      - $ref: '#/components/schemas/StudySetup'
+      - type: object
+        properties:
+          nomination:
+            $ref: '#/components/schemas/Nomination'
+          search:
+            $ref: '#/components/schemas/SearchOptions'
+        required:
+        - nomination
+        - search
+      unevaluatedProperties: false
+    CapacityRequest:
+      allOf:
+      - $ref: '#/components/schemas/StudySetup'
+      - type: object
+        properties:
+          nomination:
+            $ref: '#/components/schemas/Nomination'
+          search:
+            $ref: '#/components/schemas/SearchOptions'
+          exit_id:
+            $ref: '#/components/schemas/Id'
+          maximum_fraction:
+            type: number
+            minimum: 0
+          fraction_resolution: {$ref: '#/components/schemas/Positive', default: 0.01}
+          evaluation_budget: {type: integer, minimum: 3, default: 12}
+        required:
+        - nomination
+        - search
+        - exit_id
+        - maximum_fraction
+      unevaluatedProperties: false
+    ComparisonRequest:
+      allOf:
+      - $ref: '#/components/schemas/StudySetup'
+      - type: object
+        properties:
+          first:
+            $ref: '#/components/schemas/Nomination'
+          second:
+            $ref: '#/components/schemas/Nomination'
+          search:
+            $ref: '#/components/schemas/SearchOptions'
+        required:
+        - first
+        - second
+        - search
+      unevaluatedProperties: false
+    Outage:
+      type: object
+      properties:
+        kind:
+          enum:
+          - pipe
+          - valve
+          - regulator
+          - station
+          - machine
+          - entry
+        id:
+          $ref: '#/components/schemas/Id'
+        station_id:
+          $ref: '#/components/schemas/Id'
+      required:
+      - kind
+      - id
+      if:
+        properties:
+          kind:
+            const: machine
+      then:
+        required:
+        - station_id
+    ContingencyRequest:
+      allOf:
+      - $ref: '#/components/schemas/StudySetup'
+      - type: object
+        properties:
+          nomination:
+            $ref: '#/components/schemas/Nomination'
+          search:
+            $ref: '#/components/schemas/SearchOptions'
+          mode:
+            enum:
+            - fixed_controls
+            - adjustable_controls
+          fixed_conditions:
+            $ref: '#/components/schemas/Boundaries'
+          outages:
+            type: array
+            minItems: 1
+            uniqueItems: true
+            items:
+              $ref: '#/components/schemas/Outage'
+        required:
+        - mode
+        - nomination
+        - outages
+      - if:
+          properties:
+            mode:
+              const: fixed_controls
+        then:
+          required:
+          - fixed_conditions
+          not: {required: [search]}
+        else:
+          required:
+          - search
+          not: {required: [fixed_conditions]}
+      unevaluatedProperties: false
+    BoundaryOutcome:
+      type: object
+      properties:
+        nominated_mass_injection_kg_s:
+          type: [number, 'null']
+        nominated_injection_bounds_kg_s:
+          $ref: '#/components/schemas/Bounds'
+        pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        pressure_anchor: {type: boolean}
+        delivered_mass_injection_kg_s:
+          type: number
+      required:
+      - nominated_mass_injection_kg_s
+      - delivered_mass_injection_kg_s
+      - nominated_injection_bounds_kg_s
+      - pressure_pa_abs
+      - pressure_anchor
+    BoundMargin:
+      type: object
+      properties:
+        object:
+          $ref: '#/components/schemas/Id'
+        quantity:
+          $ref: '#/components/schemas/Id'
+        margin:
+          type: number
+        unit:
+          $ref: '#/components/schemas/Id'
+        bound:
+          enum:
+          - min
+          - max
+      required:
+      - object
+      - quantity
+      - bound
+      - margin
+      - unit
+    NovaVerdict:
+      oneOf:
+      - type: object
+        properties:
+          verdict:
+            const: feasible
+          replay_run_id:
+            $ref: '#/components/schemas/Id'
+          pressure_anchor:
+            $ref: '#/components/schemas/Id'
+          boundaries:
+            type: object
+            additionalProperties:
+              $ref: '#/components/schemas/BoundaryOutcome'
+          margins:
+            type: array
+            items:
+              $ref: '#/components/schemas/BoundMargin'
+        required:
+        - verdict
+        - replay_run_id
+        - pressure_anchor
+        - boundaries
+        - margins
+      - type: object
+        properties:
+          verdict:
+            const: not_found
+          search_diagnostics:
+            type: array
+            items:
+              type: string
+          violations:
+            type: array
+            items:
+              $ref: '#/components/schemas/BoundMargin'
+        required:
+        - verdict
+        - search_diagnostics
+      - type: object
+        properties:
+          verdict:
+            const: infeasible
+          proof_kind:
+            enum:
+            - mass_balance
+            - disconnected_exit
+          objects:
+            type: array
+            items:
+              $ref: '#/components/schemas/Id'
+          reason:
+            $ref: '#/components/schemas/Id'
+        required:
+        - verdict
+        - proof_kind
+        - objects
+        - reason
+    NovaResponse:
+      allOf:
+      - $ref: '#/components/schemas/RunHeader'
+      - type: object
+        properties:
+          status:
+            const: completed
+          outcome:
+            $ref: '#/components/schemas/NovaVerdict'
+          reference_pressure:
+            type: object
+            required: [node_id, initial_pressure_pa_abs, source]
+            properties:
+              node_id: {$ref: '#/components/schemas/Id'}
+              initial_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+              fixed_pressure_pa_abs: {type: [number, 'null'], exclusiveMinimum: 0}
+              source: {enum: [request, gaslib11_nomination_profile]}
+          initial_controls: {$ref: '#/components/schemas/BoundaryData'}
+          initial_controls_source: {enum: [request, gaslib11_service_profile]}
+          outlet_flow_multiplier: {type: number, minimum: 0}
+        required:
+        - outcome
+        - reference_pressure
+        - outlet_flow_multiplier
+    CapacityTrial:
+      type: object
+      properties:
+        fraction:
+          type: number
+          minimum: 0
+        outcome:
+          $ref: '#/components/schemas/NovaVerdict'
+      required:
+      - fraction
+      - outcome
+    CapacityResponse:
+      allOf:
+      - $ref: '#/components/schemas/RunHeader'
+      - type: object
+        properties:
+          status:
+            const: completed
+          exit_id:
+            $ref: '#/components/schemas/Id'
+          verified_fraction:
+            type:
+            - number
+            - 'null'
+            minimum: 0
+          trials:
+            type: array
+            items:
+              $ref: '#/components/schemas/CapacityTrial'
+        required:
+        - exit_id
+        - verified_fraction
+        - trials
+    ComparisonResponse:
+      allOf:
+      - $ref: '#/components/schemas/RunHeader'
+      - type: object
+        properties:
+          status:
+            const: completed
+          first:
+            $ref: '#/components/schemas/NovaResponse'
+          second:
+            $ref: '#/components/schemas/NovaResponse'
+        required:
+        - first
+        - second
+    ContingencyResponse:
+      allOf:
+      - $ref: '#/components/schemas/RunHeader'
+      - type: object
+        properties:
+          status:
+            const: completed
+          mode:
+            enum:
+            - fixed_controls
+            - adjustable_controls
+          cases:
+            type: array
+            items:
+              type: object
+              properties:
+                outage:
+                  $ref: '#/components/schemas/Outage'
+                islands:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Id'
+                adjustable_result:
+                  $ref: '#/components/schemas/NovaVerdict'
+                fixed_result:
+                  $ref: '#/components/schemas/SteadyResponse'
+                contract_check:
+                  $ref: '#/components/schemas/NovaVerdict'
+              required:
+              - outage
+              - islands
+        required:
+        - mode
+        - cases
+      - if:
+          properties:
+            mode:
+              const: fixed_controls
+        then:
+          properties:
+            cases:
+              items:
+                required:
+                - fixed_result
+                not:
+                  required:
+                  - adjustable_result
+        else:
+          properties:
+            cases:
+              items:
+                required:
+                - adjustable_result
+                not:
+                  required:
+                  - fixed_result
+    Measurement:
+      type: object
+      properties:
+        object_id:
+          $ref: '#/components/schemas/Id'
+        time:
+          type: string
+          format: date-time
+        quantity:
+          enum:
+          - pressure
+          - mass_flow
+          - normal_volume_flow
+        value:
+          type: number
+        unit:
+          enum:
+          - Pa
+          - bar
+          - kg/s
+          - m3/s
+        standard_deviation:
+          $ref: '#/components/schemas/Positive'
+        pressure_basis:
+          enum:
+          - absolute
+          - gauge
+        atmospheric_pressure_pa_abs:
+          $ref: '#/components/schemas/Positive'
+        normal_reference:
+          $ref: '#/components/schemas/ReferenceConditions'
+      required:
+      - object_id
+      - time
+      - quantity
+      - value
+      - unit
+      - standard_deviation
+      allOf:
+      - if:
+          properties:
+            quantity:
+              const: pressure
+        then:
+          required:
+          - pressure_basis
+          properties:
+            unit:
+              enum:
+              - Pa
+              - bar
+      - if:
+          properties:
+            quantity:
+              const: mass_flow
+        then:
+          properties:
+            unit:
+              const: kg/s
+      - if:
+          properties:
+            quantity:
+              const: normal_volume_flow
+        then:
+          required:
+          - normal_reference
+          properties:
+            unit:
+              const: m3/s
+      - if:
+          required:
+          - pressure_basis
+          properties:
+            pressure_basis:
+              const: gauge
+        then:
+          required:
+          - atmospheric_pressure_pa_abs
+    CalibrationParameter:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+          description: Identifiant de groupe. Par défaut parameter-N avec le rang de la déclaration à partir de 1.
+        pipe_ids: {type: array, minItems: 1, uniqueItems: true, items: {$ref: '#/components/schemas/Id'}}
+        quantity:
+          enum:
+          - roughness_m
+          - pipe_efficiency
+        lower:
+          $ref: '#/components/schemas/Positive'
+        upper:
+          $ref: '#/components/schemas/Positive'
+        initial:
+          $ref: '#/components/schemas/Positive'
+      required:
+      - pipe_ids
+      - quantity
+      - lower
+      - upper
+      - initial
+    CalibrationRequest:
+      allOf:
+      - $ref: '#/components/schemas/StudySetup'
+      - type: object
+        properties:
+          measurements:
+            type: array
+            items:
+              $ref: '#/components/schemas/Measurement'
+          parameters:
+            type: array
+            items:
+              $ref: '#/components/schemas/CalibrationParameter'
+          operating_points:
+            type: array
+            items:
+              type: object
+              properties:
+                time:
+                  type: string
+                  format: date-time
+                conditions:
+                  $ref: '#/components/schemas/Boundaries'
+              required:
+              - time
+              - conditions
+        required:
+        - measurements
+        - parameters
+        - operating_points
+      unevaluatedProperties: false
+    CalibrationResponse:
+      allOf:
+      - $ref: '#/components/schemas/RunHeader'
+      - type: object
+        properties:
+          status:
+            enum:
+            - completed
+            - not_converged
+            - ill_posed
+          estimates:
+            type: array
+            items:
+              type: object
+              properties:
+                object_id:
+                  $ref: '#/components/schemas/Id'
+                quantity:
+                  $ref: '#/components/schemas/Id'
+                value:
+                  type: number
+                pipe_ids:
+                  type: array
+                  items: {$ref: '#/components/schemas/Id'}
+                active_bound:
+                  enum: [lower, upper, null]
+                confidence_interval:
+                  type: [array, 'null']
+                  items:
+                    type: number
+                  minItems: 2
+                  maxItems: 2
+              required:
+              - object_id
+              - quantity
+              - value
+          covariance:
+            type: [array, 'null']
+            items:
+              type: array
+              items:
+                type: number
+          condition_number:
+            type:
+            - number
+            - 'null'
+            minimum: 0
+          identifiability:
+            enum:
+            - identified
+            - rank_deficient
+            - undetermined
+          statistics:
+            type: object
+            additionalProperties:
+              type: object
+              properties:
+                count:
+                  type: integer
+                  minimum: 0
+                weighted_rmse:
+                  type: [number, 'null']
+                  minimum: 0
+                bias_si: {type: [number, 'null']}
+                rmse_si: {type: [number, 'null'], minimum: 0}
+              required:
+              - count
+              - weighted_rmse
+          rejected_rows:
+            type: array
+            items:
+              type: object
+              properties:
+                index:
+                  type: integer
+                  minimum: 0
+                  description: Position dans measurements à partir de zéro.
+                object_id: {$ref: '#/components/schemas/Id'}
+                time: {type: [string, 'null']}
+                reason:
+                  $ref: '#/components/schemas/Id'
+              required:
+              - index
+              - reason
+          reason:
+            $ref: '#/components/schemas/Id'
+        required:
+        - rejected_rows
+      - if:
+          properties:
+            status:
+              const: completed
+        then:
+          required:
+          - estimates
+          - condition_number
+          - identifiability
+          - statistics
+        else:
+          required:
+          - reason
+    Bounds:
+      type: object
+      properties:
+        min: {type: number}
+        max: {type: number}
+      additionalProperties: false
+    AbsolutePressureBounds:
+      type: object
+      properties:
+        min: {$ref: '#/components/schemas/Positive'}
+        max: {$ref: '#/components/schemas/Positive'}
+      additionalProperties: false
+    Coordinates:
+      type: object
+      properties:
+        longitude_deg: {type: number, minimum: -180, maximum: 180}
+        latitude_deg: {type: number, minimum: -90, maximum: 90}
+      required:
+      - longitude_deg
+      - latitude_deg
+      additionalProperties: false
+    NetworkNode:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        kind:
+          enum:
+          - entry
+          - exit
+          - interior
+        elevation_m: {type: number}
+        coordinates: {$ref: '#/components/schemas/Coordinates'}
+        pressure_bounds_pa_abs: {$ref: '#/components/schemas/AbsolutePressureBounds'}
+        mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+      required:
+      - id
+      - kind
+      - elevation_m
+      additionalProperties: false
+    GasSource:
+      type: object
+      properties:
+        mole_fractions:
+          type: object
+          additionalProperties: {type: number, minimum: 0, maximum: 1}
+        temperature_k: {$ref: '#/components/schemas/Positive'}
+        normal_density_kg_m3: {$ref: '#/components/schemas/Positive'}
+        molar_mass_kg_mol: {$ref: '#/components/schemas/Positive'}
+        pseudocritical_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        pseudocritical_temperature_k: {$ref: '#/components/schemas/Positive'}
+        calorific_value_j_m3: {$ref: '#/components/schemas/Positive'}
+        heat_capacity_coefficients:
+          type: array
+          items: {type: number}
+          minItems: 3
+          maxItems: 3
+      additionalProperties: false
+    TerminalLoss:
+      type: object
+      properties:
+        diameter_m: {$ref: '#/components/schemas/Positive'}
+        drag_factor: {type: number, minimum: 0}
+        pressure_loss_pa: {type: number, minimum: 0}
+      additionalProperties: false
+    ActiveLimits:
+      type: object
+      properties:
+        inlet_loss: {$ref: '#/components/schemas/TerminalLoss'}
+        outlet_loss: {$ref: '#/components/schemas/TerminalLoss'}
+        inlet_min_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        outlet_max_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        internal_bypass_required: {type: boolean}
+      additionalProperties: false
+    LossReference:
+      type: object
+      properties:
+        mass_flow_kg_s: {$ref: '#/components/schemas/Positive'}
+        source: {$ref: '#/components/schemas/Id'}
+      required:
+      - mass_flow_kg_s
+      - source
+      additionalProperties: false
+    RegulatorLossData:
+      type: object
+      properties:
+        inlet_reference: {$ref: '#/components/schemas/LossReference'}
+        outlet_reference: {$ref: '#/components/schemas/LossReference'}
+        quadratic_pa_per_kg_s_squared: {type: number, minimum: 0}
+      additionalProperties: false
+    CvFactors:
+      type: object
+      properties:
+        x_t: {$ref: '#/components/schemas/Positive'}
+        x_tp: {$ref: '#/components/schemas/Positive'}
+        piping_factor: {$ref: '#/components/schemas/Positive'}
+      required:
+      - x_t
+      - x_tp
+      - piping_factor
+      additionalProperties: false
+    CvSizing:
+      type: object
+      properties:
+        diameter_mm: {$ref: '#/components/schemas/Positive'}
+        forward: {$ref: '#/components/schemas/CvFactors'}
+        reverse: {$ref: '#/components/schemas/CvFactors'}
+      required:
+      - diameter_mm
+      - forward
+      additionalProperties: false
+    CompressorMeasurement:
+      type: object
+      properties:
+        speed_per_s: {type: number}
+        inlet_flow_m3_s: {type: number}
+        adiabatic_head_j_kg: {type: number}
+        efficiency:
+          anyOf:
+          - {type: number, minimum: 0, maximum: 1}
+          - {type: 'null'}
+      required:
+      - speed_per_s
+      - inlet_flow_m3_s
+      - adiabatic_head_j_kg
+      additionalProperties: false
+    Compressor:
+      oneOf:
+      - type: object
+        properties:
+          kind: {const: turbo}
+          id: {$ref: '#/components/schemas/Id'}
+          drive_id: {$ref: '#/components/schemas/Id'}
+          speed_bounds_per_s: {$ref: '#/components/schemas/Bounds'}
+          head_coefficients:
+            anyOf:
+            - type: array
+              items: {type: number}
+              minItems: 9
+              maxItems: 9
+            - {type: 'null'}
+          efficiency_coefficients:
+            anyOf:
+            - type: array
+              items: {type: number}
+              minItems: 9
+              maxItems: 9
+            - {type: 'null'}
+          surge_coefficients:
+            anyOf:
+            - type: array
+              items: {type: number}
+              minItems: 3
+              maxItems: 3
+            - {type: 'null'}
+          choke_coefficients:
+            anyOf:
+            - type: array
+              items: {type: number}
+              minItems: 3
+              maxItems: 3
+            - {type: 'null'}
+          choke_efficiency:
+            anyOf:
+            - {type: number, minimum: 0, maximum: 1}
+            - {type: 'null'}
+          characteristic:
+            type: array
+            items: {$ref: '#/components/schemas/CompressorMeasurement'}
+          surge_line:
+            type: array
+            items: {$ref: '#/components/schemas/CompressorMeasurement'}
+        required:
+        - kind
+        - id
+        - drive_id
+        - speed_bounds_per_s
+        - characteristic
+        - surge_line
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: piston}
+          id: {$ref: '#/components/schemas/Id'}
+          drive_id: {$ref: '#/components/schemas/Id'}
+          speed_bounds_per_s: {$ref: '#/components/schemas/Bounds'}
+          operating_volume_m3: {$ref: '#/components/schemas/Positive'}
+          max_torque_nm: {$ref: '#/components/schemas/Positive'}
+          max_compression_ratio:
+            anyOf:
+            - {$ref: '#/components/schemas/Positive'}
+            - {type: 'null'}
+          adiabatic_efficiency:
+            anyOf:
+            - {type: number, minimum: 0, maximum: 1}
+            - {type: 'null'}
+          additional_volume_flow_reduction:
+            anyOf:
+            - {type: number}
+            - {type: 'null'}
+        required:
+        - kind
+        - id
+        - drive_id
+        - speed_bounds_per_s
+        - operating_volume_m3
+        - max_torque_nm
+        additionalProperties: false
+    PowerMeasurement:
+      type: object
+      properties:
+        speed_per_s: {type: number}
+        ambient_temperature_k:
+          anyOf:
+          - {$ref: '#/components/schemas/Positive'}
+          - {type: 'null'}
+        max_power_w: {type: number, minimum: 0}
+      required:
+      - speed_per_s
+      - max_power_w
+      additionalProperties: false
+    EnergyConsumptionMeasurement:
+      type: object
+      properties:
+        compressor_power_w: {type: number, minimum: 0}
+        fuel_consumption_w: {type: number, minimum: 0}
+      required:
+      - compressor_power_w
+      - fuel_consumption_w
+      additionalProperties: false
+    Drive:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        kind:
+          enum:
+          - gas_turbine
+          - gas_driven_motor
+          - electric_motor
+        max_power_coefficients:
+          anyOf:
+          - type: array
+            items: {type: number}
+          - {type: 'null'}
+        energy_rate_coefficients:
+          anyOf:
+          - type: array
+            items: {type: number}
+          - {type: 'null'}
+        max_power_measurements:
+          type: array
+          items: {$ref: '#/components/schemas/PowerMeasurement'}
+        energy_consumption_measurements:
+          type: array
+          items: {$ref: '#/components/schemas/EnergyConsumptionMeasurement'}
+      required:
+      - id
+      - kind
+      - max_power_measurements
+      - energy_consumption_measurements
+      additionalProperties: false
+    ParallelUnit:
+      type: object
+      properties:
+        compressor_id: {$ref: '#/components/schemas/Id'}
+        nominal_speed_per_s:
+          anyOf:
+          - {$ref: '#/components/schemas/Positive'}
+          - {type: 'null'}
+      required:
+      - compressor_id
+      additionalProperties: false
+    Stage:
+      type: object
+      properties:
+        number: {type: integer, minimum: 1}
+        parallel_units:
+          type: array
+          items: {$ref: '#/components/schemas/ParallelUnit'}
+      required:
+      - number
+      - parallel_units
+      additionalProperties: false
+    StationEquipment:
+      type: object
+      properties:
+        bypass_characteristic: {$ref: '#/components/schemas/BypassCharacteristic'}
+        recycle_installed: {type: boolean, default: false}
+        compressors:
+          type: array
+          items: {$ref: '#/components/schemas/Compressor'}
+        drives:
+          type: array
+          items: {$ref: '#/components/schemas/Drive'}
+        configurations:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              stages:
+                type: array
+                items: {$ref: '#/components/schemas/Stage'}
+            required:
+            - id
+            - stages
+            additionalProperties: false
+      required:
+      - compressors
+      - drives
+      - configurations
+      additionalProperties: false
+    NetworkEdge:
+      oneOf:
+      - type: object
+        properties:
+          kind: {const: pipe}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          length_m: {$ref: '#/components/schemas/Positive'}
+          diameter_m: {$ref: '#/components/schemas/Positive'}
+          pressure_max_pa_abs: {$ref: '#/components/schemas/Positive'}
+          roughness_m: {type: number, minimum: 0}
+          heat_transfer_w_m2_k: {type: number, minimum: 0}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        - length_m
+        - diameter_m
+        - roughness_m
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: short_pipe}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: check_valve}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: valve}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          max_differential_pa: {type: number, minimum: 0}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: resistor}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          resistance:
+            oneOf:
+            - type: object
+              properties:
+                model: {const: drag}
+                zeta: {type: number, minimum: 0}
+                diameter_m: {$ref: '#/components/schemas/Positive'}
+              required:
+              - model
+              - zeta
+              - diameter_m
+              additionalProperties: false
+            - type: object
+              properties:
+                model: {const: fixed_loss}
+                pressure_loss_pa: {type: number, minimum: 0}
+              required:
+              - model
+              - pressure_loss_pa
+              additionalProperties: false
+        required:
+        - kind
+        - id
+        - from
+        - to
+        - resistance
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: regulator}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          limits: {$ref: '#/components/schemas/ActiveLimits'}
+          differential_bounds_pa: {$ref: '#/components/schemas/Bounds'}
+          pressure_set_pa_abs: {$ref: '#/components/schemas/Positive'}
+          gas_preheater_existing: {type: boolean}
+          open_loss: {$ref: '#/components/schemas/RegulatorLossData'}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: cv_valve}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          cv: {$ref: '#/components/schemas/Positive'}
+          sizing: {$ref: '#/components/schemas/CvSizing'}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        - cv
+        additionalProperties: false
+      - type: object
+        properties:
+          kind: {const: compressor_station}
+          id: {$ref: '#/components/schemas/Id'}
+          from: {$ref: '#/components/schemas/Id'}
+          to: {$ref: '#/components/schemas/Id'}
+          mass_flow_bounds_kg_s: {$ref: '#/components/schemas/Bounds'}
+          limits: {$ref: '#/components/schemas/ActiveLimits'}
+          fuel_gas_node: {$ref: '#/components/schemas/Id'}
+          gas_cooler_existing: {type: boolean}
+          equipment: {$ref: '#/components/schemas/StationEquipment'}
+        required:
+        - kind
+        - id
+        - from
+        - to
+        additionalProperties: false
+    Network:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items: {$ref: '#/components/schemas/NetworkNode'}
+          minItems: 1
+        edges:
+          type: array
+          items: {$ref: '#/components/schemas/NetworkEdge'}
+        gas_sources:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/GasSource'}
+      required:
+      - nodes
+      - edges
+      additionalProperties: false
+    NetworkCatalog:
+      type: object
+      additionalProperties: false
+      required: [networks]
+      properties:
+        networks:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, tier, node_count, recommended_demo, nomination_ids]
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              tier: {enum: [demo, standard, large, x_large]}
+              node_count: {type: integer, minimum: 1}
+              recommended_demo: {type: boolean}
+              nomination_ids:
+                type: array
+                items: {$ref: '#/components/schemas/Id'}
+    NetworkDocument:
+      type: object
+      properties:
+        network_id: {$ref: '#/components/schemas/Id'}
+        network_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        network: {$ref: '#/components/schemas/Network'}
+      required:
+      - network_id
+      - network_sha256
+      - network
+      additionalProperties: false
+    MappingField:
+      type: object
+      properties:
+        field:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        unit:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        optional: {type: boolean}
+        default: {}
+        values:
+          type: object
+          additionalProperties: {type: string}
+      additionalProperties: false
+    MappingLayer:
+      type: object
+      properties:
+        crs:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        x:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        y:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        wkt:
+          anyOf:
+          - {$ref: '#/components/schemas/Id'}
+          - {type: 'null'}
+        fields:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/MappingField'}
+      required:
+      - fields
+      additionalProperties: false
+    CartographicMapping:
+      type: object
+      properties:
+        format:
+          enum:
+          - csv
+          - geojson
+          - shapefile
+        atmosphere_pa_abs:
+          anyOf:
+          - {$ref: '#/components/schemas/Positive'}
+          - {type: 'null'}
+        nodes: {$ref: '#/components/schemas/MappingLayer'}
+        edges: {$ref: '#/components/schemas/MappingLayer'}
+      required:
+      - format
+      - nodes
+      - edges
+      additionalProperties: false
+    GasLibImport:
+      type: object
+      properties:
+        format: {const: gaslib}
+        net: {type: string, format: binary}
+        cs: {type: string, format: binary}
+        scn: {type: string, format: binary}
+        atmosphere_pa_abs: {$ref: '#/components/schemas/Positive'}
+        flow_densities: {$ref: '#/components/schemas/FlowDensities'}
+      required:
+      - format
+      - net
+      - atmosphere_pa_abs
+      additionalProperties: false
+    CartographicImport:
+      type: object
+      properties:
+        format: {const: cartography}
+        mapping: {$ref: '#/components/schemas/CartographicMapping'}
+        nodes: {type: string, format: binary}
+        edges: {type: string, format: binary}
+      required:
+      - format
+      - mapping
+      - nodes
+      - edges
+      additionalProperties: false
+    ImportReceipt:
+      type: object
+      properties:
+        document: {$ref: '#/components/schemas/NetworkDocument'}
+        conditions: {$ref: '#/components/schemas/BoundaryData', description: Conditions initiales déclarées dans les couches cartographiques.}
+        applied:
+          type: array
+          items:
+            type: object
+            properties:
+              object: {$ref: '#/components/schemas/Id'}
+              field: {$ref: '#/components/schemas/Id'}
+              source: {$ref: '#/components/schemas/Id'}
+              value: {}
+            required:
+            - object
+            - field
+            - source
+            - value
+            additionalProperties: false
+        nomination_ids:
+          type: array
+          items: {$ref: '#/components/schemas/Id'}
+      required:
+      - document
+      - applied
+      - nomination_ids
+      additionalProperties: false
+    ExportV2:
+      oneOf:
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: steady}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/SteadyResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: transient}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/TransientResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: nova}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/NovaResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: capacity}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/CapacityResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: comparison}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/ComparisonResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: n_minus_one}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/ContingencyResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+      - type: object
+        properties:
+          schema_version: {const: gazflow-export/v2}
+          kind: {const: calibration}
+          network_id: {$ref: '#/components/schemas/Id'}
+          result: {$ref: '#/components/schemas/CalibrationResponse'}
+        required:
+        - schema_version
+        - kind
+        - network_id
+        - result
+        additionalProperties: false
+    LegacyExport:
+      type: object
+      properties:
+        schema_version: {const: gazflow-export/v1}
+        simulation: {type: object}
+        units: {type: object}
+        results: {type: object}
+        stats: {type: object}
+      required:
+      - schema_version
+      - simulation
+      - units
+      - results
+      - stats
+    LegacyExportView:
+      type: object
+      properties:
+        compatibility: {const: 'modèle 0.x, non comparable'}
+        original: {$ref: '#/components/schemas/LegacyExport'}
+      required:
+      - compatibility
+      - original
+      additionalProperties: false

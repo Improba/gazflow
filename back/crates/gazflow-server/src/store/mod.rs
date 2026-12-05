@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result, anyhow};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 const SCHEMA: &str = "
@@ -41,6 +41,13 @@ CREATE TABLE IF NOT EXISTS batch_runs (
     results_json  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_batch_dataset ON batch_runs(dataset_id);
+
+CREATE TABLE IF NOT EXISTS v2_runs (
+    id           TEXT PRIMARY KEY NOT NULL,
+    network_id   TEXT NOT NULL,
+    study_kind   TEXT NOT NULL,
+    result_json  TEXT NOT NULL
+);
 ";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -71,6 +78,22 @@ pub struct BatchRunRecord {
     pub config_json: String,
     pub status: String,
     pub results_json: String,
+}
+
+pub(crate) struct V2RunRecord {
+    pub id: String,
+    pub network_id: String,
+    pub study_kind: String,
+    pub result_json: String,
+}
+
+#[derive(Serialize)]
+pub(crate) struct V2RunSummary {
+    pub run_id: String,
+    pub network_id: String,
+    pub kind: String,
+    pub status: String,
+    pub model_version: String,
 }
 
 /// Dépôt SQLite partagé. Cloneable (l'`Arc<Mutex>` est partagé).
@@ -105,9 +128,58 @@ impl ScenarioRepo {
         data_dir.join("scenarios.db")
     }
 
+    pub(crate) fn insert_v2_run(&self, run: &V2RunRecord) -> Result<()> {
+        let conn = self.conn.lock().expect("db lock");
+        conn.execute(
+            "INSERT INTO v2_runs (id, network_id, study_kind, result_json) VALUES (?1, ?2, ?3, ?4)",
+            params![run.id, run.network_id, run.study_kind, run.result_json],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn v2_run(&self, id: &str) -> Result<Option<V2RunRecord>> {
+        let conn = self.conn.lock().expect("db lock");
+        Ok(conn
+            .query_row(
+                "SELECT id, network_id, study_kind, result_json FROM v2_runs WHERE id = ?1",
+                [id],
+                |row| {
+                    Ok(V2RunRecord {
+                        id: row.get(0)?,
+                        network_id: row.get(1)?,
+                        study_kind: row.get(2)?,
+                        result_json: row.get(3)?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
+    pub(crate) fn list_v2_runs(&self) -> Result<Vec<V2RunSummary>> {
+        let conn = self.conn.lock().expect("db lock");
+        let mut stmt = conn.prepare(
+            "SELECT id, network_id, study_kind, json_extract(result_json, '$.status'),
+                    json_extract(result_json, '$.model_stamp.version')
+             FROM v2_runs ORDER BY rowid DESC LIMIT 100",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok(V2RunSummary {
+                run_id: row.get(0)?,
+                network_id: row.get(1)?,
+                kind: row.get(2)?,
+                status: row.get(3)?,
+                model_version: row.get(4)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     // --- Scénarios topologiques ---
 
-    pub fn list_topological_scenarios(&self, dataset_id: &str) -> Result<Vec<TopologicalScenarioRecord>> {
+    pub fn list_topological_scenarios(
+        &self,
+        dataset_id: &str,
+    ) -> Result<Vec<TopologicalScenarioRecord>> {
         let conn = self.conn.lock().expect("db lock");
         let mut stmt = conn.prepare(
             "SELECT id, dataset_id, name, created_at_ms, diff_json FROM topological_scenarios WHERE dataset_id = ?1 ORDER BY created_at_ms ASC",
@@ -175,7 +247,10 @@ impl ScenarioRepo {
 
     // --- Nominations importées ---
 
-    pub fn list_imported_nominations(&self, dataset_id: &str) -> Result<Vec<ImportedNominationRecord>> {
+    pub fn list_imported_nominations(
+        &self,
+        dataset_id: &str,
+    ) -> Result<Vec<ImportedNominationRecord>> {
         let conn = self.conn.lock().expect("db lock");
         let mut stmt = conn.prepare(
             "SELECT id, dataset_id, filename, source, created_at_ms, xml FROM imported_nominations WHERE dataset_id = ?1 ORDER BY created_at_ms ASC",
@@ -261,7 +336,10 @@ impl ScenarioRepo {
 
     pub fn delete_imported_nomination(&self, id: &str) -> Result<bool> {
         let conn = self.conn.lock().expect("db lock");
-        let affected = conn.execute("DELETE FROM imported_nominations WHERE id = ?1", params![id])?;
+        let affected = conn.execute(
+            "DELETE FROM imported_nominations WHERE id = ?1",
+            params![id],
+        )?;
         Ok(affected > 0)
     }
 
@@ -358,7 +436,11 @@ mod tests {
         let fetched = repo.get_topological_scenario("scn-1").unwrap().unwrap();
         assert_eq!(fetched.diff_json, "{\"nodes\":{}}");
         assert!(repo.delete_topological_scenario("scn-1").unwrap());
-        assert!(repo.list_topological_scenarios("GasLib-11").unwrap().is_empty());
+        assert!(
+            repo.list_topological_scenarios("GasLib-11")
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -373,7 +455,10 @@ mod tests {
             xml: "<scenario/>".into(),
         };
         repo.insert_imported_nomination(&rec).unwrap();
-        let found = repo.find_imported_nomination("nom-custom-1").unwrap().unwrap();
+        let found = repo
+            .find_imported_nomination("nom-custom-1")
+            .unwrap()
+            .unwrap();
         assert_eq!(found.xml, "<scenario/>");
         assert!(repo.delete_imported_nomination("nom-custom-1").unwrap());
     }

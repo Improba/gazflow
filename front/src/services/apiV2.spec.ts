@@ -1,0 +1,68 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiV2, type NetworkDocument, type SteadyRequest } from './apiV2';
+
+const calls = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
+vi.mock('axios', () => ({ default: { create: () => calls } }));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+});
+
+describe('the typed v2 GazFlow client', () => {
+  it('passes a stationary diagnostic to the caller without constructing values', async () => {
+    const input = {
+      network_id: 'GasLib-11',
+      preset: 'gaz_h',
+      conditions: { pressure_pa_abs: { entry02: 6_000_000 } },
+    } satisfies SteadyRequest;
+    const diagnostic = {
+      status: 'ill_posed',
+      reason: 'missing pressure anchor',
+      objects: ['isolated'],
+    };
+    calls.post.mockResolvedValue({ data: diagnostic });
+    expect(await apiV2.simulateSteady(input)).toBe(diagnostic);
+    expect(calls.post).toHaveBeenCalledWith('/simulate/steady', input, { signal: undefined });
+  });
+
+  it('edits the exact network revision and URL-encodes identifiers', async () => {
+    const document: NetworkDocument = {
+      network_id: 'test station',
+      network_sha256: 'a'.repeat(64),
+      network: {
+        nodes: [{ id: 's', kind: 'entry', elevation_m: 0 }],
+        edges: [],
+      },
+    };
+    calls.get.mockResolvedValue({ data: document });
+    calls.put.mockResolvedValue({ data: document });
+    const read = await apiV2.readNetwork(document.network_id);
+    expect(calls.get).toHaveBeenCalledWith('/networks/test%20station', { signal: undefined });
+    const revision = { base_sha256: read.network_sha256, network: read.network };
+    expect(await apiV2.replaceNetwork(read.network_id, revision)).toBe(document);
+    expect(calls.put).toHaveBeenCalledWith('/networks/test%20station', revision);
+  });
+
+  it('sends explicit GasLib reference conditions, and negotiates the export representation', async () => {
+    calls.post.mockResolvedValue({ data: {} });
+    const net = new File(['<network/>'], 'local.net');
+    await apiV2.importNetwork({
+      format: 'gaslib', net, atmosphere_pa_abs: 101_325,
+      flow_densities: { by_id_kg_m3: { pipe1: 0.785 } },
+    });
+    const [url, form] = calls.post.mock.calls[0] as [string, FormData];
+    expect(url).toBe('/networks/import');
+    expect(form.get('net')).toBe(net);
+    expect(form.get('atmosphere_pa_abs')).toBe('101325');
+    expect(await (form.get('flow_densities') as Blob).text())
+      .toBe('{"by_id_kg_m3":{"pipe1":0.785}}');
+
+    const archive = new Blob(['content'], { type: 'application/zip' });
+    calls.get.mockResolvedValue({ data: archive });
+    expect(await apiV2.downloadRun('steady-42', 'zip')).toBe(archive);
+    expect(calls.get).toHaveBeenCalledWith('/runs/steady-42/export', {
+      headers: { Accept: 'application/zip' },
+      responseType: 'blob',
+    });
+  });
+});

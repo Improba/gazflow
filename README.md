@@ -29,32 +29,15 @@ Natural gas network flow simulator, inspired by SIMONE.
   </tr>
 </table>
 
-## Interface: study-first
+## Interface
 
-The UI is organised around a **pressure-holding study** (tenue pression / NoVa), not an operational KPI dashboard.
+- **Études** (`/`) opens the GasLib-11 demo when it is installed. Select **Nomination du jour** or **Nomination de pointe** and choose **Calculer**. The two fixtures share the same flows. Pointe raises the pressure bounds at `exit01` to 68–72 barg. The search starts at 60 bar absolute on `entry01` and may move within the declared bounds. During the local browser replay, neither search returned a verified point. A verified result links to its hydraulic replay.
+- **Stationnaire** requires an explicit absolute pressure reference. Use **Injections et commandes des organes** for signed mass injections and equipment commands. Converged results include pressures and the active station equations and margins.
+- **Carte** displays the network in Cesium, with a schematic, typed results and an edit panel. A revision is saved with the fingerprint read from the server. **Espace d’étude** opens the same tools with the schematic selected.
+- **Transitoire** streams the accepted steps and final status. Adjust the boundary profiles and inspect absolute pressures and linepack at each accepted time.
+- **Outils** opens import, N-1, calibration, comparison, capacity, batch studies and archives. Batch applies the chosen studies in sequence and each result is archived. Study configurations can be opened or saved as JSON. Archives open JSON v1 with the historical model label and list recent runs v2.
 
-- **Tableau de bord** (`/`) is the study landing (page title **Étude**). With no network: **Démo nomination** or load a network. After a NoVa run: verdict card and a link to the map. Optional alert center and recent networks. There are no KPI cards.
-- **Tenue pression** (`/map`) is the primary study surface: Cesium 3D map coloured by **contract margin**, `SimulationPanel` (nomination, validate, compact cause, capacity, export), and `MapCauseCard` on a selected delivery point. An empty map stays on `/map` (it does not redirect).
-- **Study context bar** (under the header, every page): trail `network → nomination → holding [→ N-1]` plus the study question. It replaces the former global status bar.
-- **Navigation**: two study entries (Tableau de bord, Tenue pression). N-1, SCADA calibration, Transient, Workspace, Import, Exports, and Batch live under **Outils**.
-- **Espace d'analyse** (`/workspace`, under Outils): 2D nodal schematic, pressure profile, or results table, next to a results rail that shares the same validation chain as the map.
-
-The simulation panel and map show **Calcul non résolu** when a steady solve fails to converge or reaches only a fraction of the requested load. The map withholds pressure colouring for that state. N-1 marks individual cases in either condition **Non résolu**.
-
-After a current NoVa verdict, **StudyNextSteps** proposes three equal-weight follow-ups: validate the other nomination, run N-1 on this one, or export the study dossier. The old NoVa stepper (Verdict → Causes → Capacity → Export) is not mounted.
-
-### Built-in demo (GasLib-11)
-
-**Démo nomination** (dashboard, map empty state, or study panels) loads **GasLib-11** and two Improba `.scn` files generated in the session (not files from the GasLib archive):
-
-| Nomination | Entry/exit flows | `exit01` pressure bound | Result with `entry02` fixed at 60 bar via the API |
-| --- | --- | --- | --- |
-| Nomination du jour | identical | 20–70 barg | Holds |
-| Nomination de pointe | identical | 68–72 barg | Deficit at `exit01` |
-
-The demo selects **pointe** and runs validation, then opens the map. Do not describe pointe as “higher demand”: only the contractual pressure bound changes.
-
-> In the built-in 0.2.x demo, GazFlow automatically anchors the zero-flow `entry03` at its 40 bar lower bound. Both nominations show a pressure deficit, with exits at 34 to 37 bar. To reproduce the results in the table, send `pressure_reference` in `POST /api/nova/validate`. [Demo pressure reference](docs/science/limitations.md#22-nova-product-path-ui--api)
+The calculation contract, physical unit conventions and field changes are in the [v2 API guide](docs/architecture/api-v2.md).
 
 ## What GazFlow does (business vision)
 
@@ -67,6 +50,7 @@ The tool computes hydraulic operating points (nodal pressures, pipe flows in Nm�
 - Study hydraulic behaviour under different withdrawal/injection levels and gas compositions (G20 pure methane, G25, and custom blends evaluated with GERG-2008)
 - **Validate transport nominations (NoVa)**: Tenue pression (`/map`) and Workspace share one chain (verdict, deficit causes, per-sink capacity, reduce and re-validate, save reduced `.scn`, N-1 on the last validated nomination, study dossier). HTTP `POST /api/nova/validate` returns a compact verdict plus `run_id` (no nodal P/Q maps). Workproba and the map can share that run (`GET /api/nova/runs/{id}`, `?run=`). The built-in **Démo nomination** (GasLib-11, jour / pointe) is the short path for a first look.
 - Import a network from **GeoJSON, CSV + YAML mapping, or Shapefile** and run operational scenarios
+- Open **Outils → Études v2** to run a nomination search or steady hydraulic study with an explicit reference pressure. Each result includes its model stamp and can be downloaded as JSON or ZIP.
 - Convert cartographic layers to a validated v2 network with explicit units and a per-object import report. [Strict v2 import guide](docs/architecture/cartographic-import.md)
 - **24 h timeseries** with thermosensitive demand profiles, weather CSV, weekday/weekend curves
 - **N-1 security analysis** with parallel contingency runs, map overlay, Excel/CSV export
@@ -181,6 +165,7 @@ See [LICENSING.md](LICENSING.md) and [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.
 - [Quickstart](docs/quickstart.md)
 - [Architecture](docs/architecture/overview.md)
 - [Results export contract](docs/architecture/export-contract.md)
+- [Typed API v2 (OpenAPI)](docs/contracts/openapi-v2.yaml)
 - [API stub (OpenAPI)](docs/contracts/openapi-stub.yaml)
 - [Science (index)](docs/science/README.md)
 - [Physical equations](docs/science/equations.md)

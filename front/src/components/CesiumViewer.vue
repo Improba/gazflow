@@ -149,9 +149,11 @@ const CONTINGENCY_NODE_COLOR = Color.fromCssColorString('#FF5252');
 const props = withDefaults(
   defineProps<{
     contingencyViolationNodeIds?: string[];
+    fetchWhenEmpty?: boolean;
   }>(),
   {
     contingencyViolationNodeIds: () => [],
+    fetchWhenEmpty: true,
   },
 );
 const contingencyViolationSet = computed(
@@ -280,7 +282,7 @@ onMounted(async () => {
     console.warn('Failed to load OSM imagery', e);
   }
 
-  if (networkStore.nodes.length === 0 && networkStore.pipes.length === 0) {
+  if (props.fetchWhenEmpty && networkStore.nodes.length === 0 && networkStore.pipes.length === 0) {
     await networkStore.fetchNetwork();
   }
   renderNetwork();

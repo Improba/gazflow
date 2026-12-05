@@ -375,6 +375,11 @@ pub(crate) fn couple(
             }
             let report = next.report().clone();
             let mut values = next.into_values();
+            values.energy_flow_w = Some(
+                elements.iter().map(|(id, composition)| {
+                    (id.clone(), values.mass_flow_kg_s[id] * input.calorific(composition).gross_j_kg)
+                }).collect()
+            );
             values.quality = Some(QualityResult {
                 input: input.clone(),
                 iterations,

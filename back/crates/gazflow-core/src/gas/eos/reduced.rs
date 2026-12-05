@@ -83,7 +83,7 @@ impl Eos for IdealGas {
 }
 
 /// Choice of reduced-pressure and reduced-temperature correlation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PseudoCriticalForm {
     Papay,
