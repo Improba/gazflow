@@ -19,23 +19,26 @@
       <q-card-section v-if="study" aria-live="polite">
         <div>{{ study.kind }} · {{ study.result.status }}</div>
         <div class="text-caption">Calcul {{ study.result.run_id }} · {{ study.result.model_stamp.eos_evaluation }}</div>
-        <div v-if="!matchingRevision" class="text-caption">
-          Les résultats proviennent d’une révision différente de la topologie affichée.
+        <div v-if="geometryError" role="status" class="text-caption">
+          {{ geometryError }}
+        </div>
+        <div v-else-if="document && !matchingRevision" role="status" class="text-caption">
+          La topologie disponible correspond à une autre révision du réseau. Les mesures de l’archive sont accessibles dans l’onglet Résultats.
         </div>
       </q-card-section>
-      <q-tabs v-if="document" v-model="section" align="left" active-color="blue-3">
-        <q-tab name="map" label="Carte" no-caps />
-        <q-tab name="schema" label="Schéma" no-caps />
+      <q-tabs v-if="document || study" v-model="section" align="left" active-color="blue-3">
+        <q-tab v-if="document" name="map" label="Carte" no-caps />
+        <q-tab v-if="document" name="schema" label="Schéma" no-caps />
         <q-tab name="results" label="Résultats" no-caps />
-        <q-tab name="edit" label="Éditer" no-caps />
+        <q-tab v-if="document" name="edit" label="Éditer" no-caps />
       </q-tabs>
-      <q-tab-panels v-if="document" v-model="section" class="bg-dark">
-        <q-tab-panel name="map">
+      <q-tab-panels v-if="document || study" v-model="section" class="bg-dark">
+        <q-tab-panel v-if="document" name="map">
           <div class="map-frame">
             <CesiumViewer v-if="scene.nodes.length" :fetch-when-empty="false" />
           </div>
         </q-tab-panel>
-        <q-tab-panel name="schema">
+        <q-tab-panel v-if="document" name="schema">
           <SchematicView :selected-node-id="selectedNode" @select-node="selectedNode = $event" />
           <div v-if="selectedNode" class="q-mt-sm">
             {{ selectedNode }}<template v-if="selectedPressure != null">
@@ -50,7 +53,7 @@
             :energy="result.energy" :modes="result.modes" :stations="result.stations" />
           <div v-else>Aucune donnée hydraulique vérifiée pour cette exécution.</div>
         </q-tab-panel>
-        <q-tab-panel name="edit">
+        <q-tab-panel v-if="document" name="edit">
           <q-form @submit="saveRevision">
             <p class="text-caption">Révision {{ document.network_sha256 }}</p>
             <q-input v-model="revisionText" type="textarea" label="Topologie typée (JSON)"
@@ -65,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+import axios from 'axios';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import CesiumViewer from 'src/components/CesiumViewer.vue';
@@ -87,6 +91,7 @@ const runId = ref('');
 const archive = ref<StudyArchive>();
 const replay = ref<StudyArchive>();
 const error = ref('');
+const geometryError = ref('');
 const busy = ref(false);
 const section = ref(route.name === 'workspace' ? 'schema' : 'map');
 const selectedNode = ref<string>();
@@ -94,30 +99,34 @@ const pressureFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3
 const lifetime = new AbortController();
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
 const study = computed(() => archive.value);
+const rendered = computed(() => replay.value ?? archive.value);
 const result = computed(() => {
-  const rendered = replay.value ?? archive.value;
-  if (rendered?.kind === 'steady' && rendered.result.status === 'converged') {
-    const values = rendered.result.values;
+  const study = rendered.value;
+  if (study?.kind === 'steady' && study.result.status === 'converged') {
+    const values = study.result.values;
     return {
       pressure: values.pressure_pa_abs, mass: values.mass_flow_kg_s, normal: values.normal_flow_m3_s,
       temperature: values.temperature_k, energy: values.energy_flow_w, quality: values.quality?.node_properties,
       modes: values.element_modes, stations: values.compressor_stations,
-      outlet: false, reference: rendered.result.model_stamp.model_options.reference_conditions,
+      outlet: false, reference: study.result.model_stamp.model_options.reference_conditions,
     };
   }
-  if (rendered?.kind === 'transient') {
-    const step = rendered.result.accepted_steps.at(-1);
+  if (study?.kind === 'transient') {
+    const step = study.result.accepted_steps.at(-1);
     if (step) return {
       pressure: step.pressure_pa_abs, mass: step.outlet_mass_flow_kg_s, normal: step.outlet_normal_flow_m3_s,
       temperature: step.temperature_k, energy: step.outlet_energy_flow_w, quality: step.quality?.node_properties,
       modes: step.element_modes, stations: step.compressor_stations,
-      outlet: true, reference: rendered.result.model_stamp.model_options.reference_conditions,
+      outlet: true, reference: study.result.model_stamp.model_options.reference_conditions,
     };
   }
   return undefined;
 });
-const selectedPressure = computed(() => selectedNode.value ? result.value?.pressure[selectedNode.value] : undefined);
-const matchingRevision = computed(() => (replay.value ?? archive.value)?.result.model_stamp.network_sha256 === document.value?.network_sha256);
+const matchingRevision = computed(() => document.value != null &&
+  rendered.value?.network_id === document.value.network_id &&
+  rendered.value.result.model_stamp.network_sha256 === document.value.network_sha256);
+const selectedPressure = computed(() => matchingRevision.value && selectedNode.value
+  ? result.value?.pressure[selectedNode.value] : undefined);
 
 function pressureLabel(pressurePa: number): string {
   return pressureFormat.format(pressurePa / 1e5);
@@ -154,6 +163,7 @@ watch([result, matchingRevision], ([values, matching]) => {
 async function selectNetwork(id: string) {
   archive.value = undefined;
   replay.value = undefined;
+  geometryError.value = '';
   await execute(async () => applyNetwork(await apiV2.readNetwork(id, lifetime.signal)));
 }
 
@@ -173,10 +183,27 @@ async function loadRun() {
   if (!runId.value || busy.value) return;
   await execute(async () => {
     const next = await apiV2.readRun(runId.value, lifetime.signal);
-    if (document.value?.network_id !== next.network_id) applyNetwork(await apiV2.readNetwork(next.network_id, lifetime.signal));
+    const requestedSection = section.value;
     archive.value = next;
+    replay.value = undefined;
+    document.value = undefined;
+    selectedNode.value = undefined;
+    networkId.value = next.network_id;
+    geometryError.value = '';
+    section.value = 'results';
+
+    try {
+      applyNetwork(await apiV2.readNetwork(next.network_id, lifetime.signal));
+    } catch (failure) {
+      if (lifetime.signal.aborted) return;
+      geometryError.value = axios.isAxiosError(failure) && failure.response?.status === 404
+        ? `Le réseau ${next.network_id} n’est plus disponible dans le catalogue. La géométrie de l’archive ne peut pas être affichée.`
+        : `Impossible de charger la topologie du réseau. ${formatApiError(failure)}`;
+    }
+
     replay.value = next.kind === 'nova' && next.result.outcome.verdict === 'feasible'
       ? await apiV2.readRun(next.result.outcome.replay_run_id, lifetime.signal) : undefined;
+    if (matchingRevision.value) section.value = requestedSection;
   });
 }
 
@@ -190,16 +217,18 @@ async function saveRevision() {
 }
 
 onMounted(async () => {
+  const requestedRun = typeof route.query.run === 'string' ? route.query.run : undefined;
+  if (requestedRun) {
+    runId.value = requestedRun;
+    await loadRun();
+  }
   await execute(async () => {
     catalog.value = await apiV2.listNetworks(lifetime.signal);
+    if (archive.value) return;
     const requested = typeof route.query.network === 'string' ? route.query.network : undefined;
     const id = requested ?? catalog.value.networks.find(item => item.recommended_demo)?.id ?? networkIds.value[0];
     if (id) applyNetwork(await apiV2.readNetwork(id, lifetime.signal));
   });
-  if (typeof route.query.run === 'string') {
-    runId.value = route.query.run;
-    await loadRun();
-  }
 });
 
 onUnmounted(() => {
