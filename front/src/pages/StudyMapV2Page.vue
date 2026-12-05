@@ -35,9 +35,18 @@
             <CesiumViewer v-if="scene.nodes.length" :fetch-when-empty="false" />
           </div>
         </q-tab-panel>
-        <q-tab-panel name="schema"><SchematicView /></q-tab-panel>
+        <q-tab-panel name="schema">
+          <SchematicView :selected-node-id="selectedNode" @select-node="selectedNode = $event" />
+          <div v-if="selectedNode" class="q-mt-sm">
+            {{ selectedNode }}<template v-if="selectedPressure != null">
+              · {{ pressureLabel(selectedPressure) }} bar abs
+            </template>
+          </div>
+        </q-tab-panel>
         <q-tab-panel name="results">
           <HydraulicResultsV2 v-if="result" :pressure="result.pressure" :temperature="result.temperature" :quality="result.quality"
+            :mass-flow="result.mass" :normal-flow="result.normal" :outlet="result.outlet"
+            :reference="result.reference"
             :energy="result.energy" :modes="result.modes" :stations="result.stations" />
           <div v-else>Aucune donnée hydraulique vérifiée pour cette exécution.</div>
         </q-tab-panel>
@@ -80,6 +89,8 @@ const replay = ref<StudyArchive>();
 const error = ref('');
 const busy = ref(false);
 const section = ref(route.name === 'workspace' ? 'schema' : 'map');
+const selectedNode = ref<string>();
+const pressureFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
 const lifetime = new AbortController();
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
 const study = computed(() => archive.value);
@@ -91,6 +102,7 @@ const result = computed(() => {
       pressure: values.pressure_pa_abs, mass: values.mass_flow_kg_s, normal: values.normal_flow_m3_s,
       temperature: values.temperature_k, energy: values.energy_flow_w, quality: values.quality?.node_properties,
       modes: values.element_modes, stations: values.compressor_stations,
+      outlet: false, reference: rendered.result.model_stamp.model_options.reference_conditions,
     };
   }
   if (rendered?.kind === 'transient') {
@@ -99,13 +111,20 @@ const result = computed(() => {
       pressure: step.pressure_pa_abs, mass: step.outlet_mass_flow_kg_s, normal: step.outlet_normal_flow_m3_s,
       temperature: step.temperature_k, energy: step.outlet_energy_flow_w, quality: step.quality?.node_properties,
       modes: step.element_modes, stations: step.compressor_stations,
+      outlet: true, reference: rendered.result.model_stamp.model_options.reference_conditions,
     };
   }
   return undefined;
 });
+const selectedPressure = computed(() => selectedNode.value ? result.value?.pressure[selectedNode.value] : undefined);
 const matchingRevision = computed(() => (replay.value ?? archive.value)?.result.model_stamp.network_sha256 === document.value?.network_sha256);
 
+function pressureLabel(pressurePa: number): string {
+  return pressureFormat.format(pressurePa / 1e5);
+}
+
 function applyNetwork(next: NetworkDocument) {
+  selectedNode.value = undefined;
   document.value = next;
   networkId.value = next.network_id;
   revisionText.value = JSON.stringify(next.network, null, 2);

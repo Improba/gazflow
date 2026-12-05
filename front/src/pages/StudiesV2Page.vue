@@ -59,6 +59,8 @@
       <q-card-section v-if="steady">
         <HydraulicResultsV2
           :pressure="steady.values.pressure_pa_abs" :temperature="steady.values.temperature_k"
+          :mass-flow="steady.values.mass_flow_kg_s" :normal-flow="steady.values.normal_flow_m3_s"
+          :reference="steady.model_stamp.model_options.reference_conditions"
           :energy="steady.values.energy_flow_w" :quality="steady.values.quality?.node_properties" :modes="steady.values.element_modes"
           :stations="steady.values.compressor_stations" />
       </q-card-section>

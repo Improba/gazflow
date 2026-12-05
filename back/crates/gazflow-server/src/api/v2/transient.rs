@@ -88,6 +88,7 @@ struct Job {
     initial: InitialInput,
     duration_s: f64,
     stamp: ModelStamp,
+    normal_density_kg_m3: f64,
 }
 
 pub(super) async fn simulate(
@@ -215,6 +216,12 @@ impl Job {
             .with_injection_temperature(request.injection_temperature_knots)
             .map_err(|why| Problem::input("injection_temperature_knots", why.to_string()))?;
         let config = study.engine()?;
+        let normal_density_kg_m3 = normal_density(
+            config.as_ref(),
+            study.model.reference_conditions,
+            &study.composition,
+        )
+        .map_err(|why| Problem::input("model_options.reference_conditions", why))?;
         if let InitialInput::Supplied { .. } = &request.initial {
             request
                 .initial
@@ -248,6 +255,7 @@ impl Job {
             initial: request.initial,
             duration_s: request.duration_s,
             stamp,
+            normal_density_kg_m3,
         })
     }
 
@@ -273,8 +281,6 @@ impl Job {
         let eos = self.study.engine()?;
         let config = TransientConfig::new(self.study.config(eos.as_ref()));
         let reference = self.study.model.reference_conditions;
-        let normal_density = normal_density(eos.as_ref(), reference, &self.study.composition)
-            .map_err(|error| Problem::input("model_options.reference_conditions", error))?;
         let initial = self.initial_state(eos.as_ref(), &config)?;
         let mut steps = Vec::new();
         let mut publication_error = None;
@@ -292,7 +298,7 @@ impl Job {
                     }
                     match step_frame(
                         sample,
-                        normal_density,
+                        self.normal_density_kg_m3,
                         &self.document.network,
                         eos.as_ref(),
                         reference,
@@ -522,48 +528,46 @@ fn step_frame(
             .get(id)
             .ok_or_else(|| format!("{id}: composition absente"))
     };
-    let power = |mass, composition| {
+    let mixed = |id: &str, mass: f64, composition: &Composition| {
         let pcs = calorific::calculate(
             composition,
             quality.combustion_temperature,
             quality.metering_temperature,
         )
         .gross_j_kg;
-        mass * pcs
-    };
-    let mixed = |id: &str, mass: f64, composition: &Composition| {
         normal_density(eos, reference, composition)
-            .map(|density| (mass / density, power(mass, composition)))
+            .map(|density| (mass / density, mass * pcs))
             .map_err(|why| format!("{id}: volume normal indisponible : {why}"))
     };
-    let positive_port = |link: &gazflow_core::network::Link, flow: f64, at_inlet: bool, is_pipe: bool| {
-        if flow == 0.0 {
-            return Ok((0.0, 0.0));
-        }
-        let upstream_at_from = flow > 0.0;
-        let composition = if !is_pipe || upstream_at_from == at_inlet {
-            node(if upstream_at_from {
-                &link.from
+    let positive_port =
+        |link: &gazflow_core::network::Link, flow: f64, at_inlet: bool, is_pipe: bool| {
+            if flow == 0.0 {
+                return Ok((0.0, 0.0));
+            }
+            let upstream_at_from = flow > 0.0;
+            let composition = if !is_pipe || upstream_at_from == at_inlet {
+                node(if upstream_at_from {
+                    &link.from
+                } else {
+                    &link.to
+                })?
             } else {
-                &link.to
-            })?
-        } else {
-            let mut parcels = transport
-                .columns()
-                .get(&link.id)
-                .ok_or_else(|| format!("{}: historique de conduite absent", link.id))?
-                .parcels();
-            let parcel = if at_inlet {
-                parcels.next()
-            } else {
-                parcels.next_back()
+                let mut parcels = transport
+                    .columns()
+                    .get(&link.id)
+                    .ok_or_else(|| format!("{}: historique de conduite absent", link.id))?
+                    .parcels();
+                let parcel = if at_inlet {
+                    parcels.next()
+                } else {
+                    parcels.next_back()
+                };
+                &parcel
+                    .ok_or_else(|| format!("{}: conduite sans inventaire qualité", link.id))?
+                    .composition
             };
-            &parcel
-                .ok_or_else(|| format!("{}: conduite sans inventaire qualité", link.id))?
-                .composition
+            mixed(&link.id, flow, composition)
         };
-        mixed(&link.id, flow, composition)
-    };
     let mut inlet_normal = BTreeMap::new();
     let mut outlet_normal = BTreeMap::new();
     let mut inlet_energy = BTreeMap::new();

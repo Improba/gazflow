@@ -34,7 +34,7 @@
     <q-card v-if="ticket" flat bordered class="bg-dark text-grey-2">
       <q-card-section aria-live="polite">
         <div class="text-h6">{{ statusLabel }}</div>
-        <div class="text-caption">Calcul {{ ticket.run_id }} · {{ steps.length }} pas acceptés</div>
+        <div class="text-caption">Calcul {{ ticket.run_id }} · {{ steps.length }} {{ steps.length === 1 ? 'pas accepté' : 'pas acceptés' }}</div>
         <div v-if="terminal?.reason" class="text-body2">{{ terminal.reason }}</div>
       </q-card-section>
       <q-card-section v-if="step">
@@ -42,6 +42,8 @@
           :step="1" dark label :label-value="`${step.time_s} s`" aria-label="Pas transitoire accepté" />
         <p>Temps {{ format(step.time_s) }} s · Stock {{ format(step.linepack_kg) }} kg</p>
         <HydraulicResultsV2 :pressure="step.pressure_pa_abs" :temperature="step.temperature_k"
+          :mass-flow="step.outlet_mass_flow_kg_s" :normal-flow="step.outlet_normal_flow_m3_s" outlet
+          :reference="ticket.model_stamp.model_options.reference_conditions"
           :energy="step.outlet_energy_flow_w" :quality="step.quality?.node_properties" :modes="step.element_modes" :stations="step.compressor_stations" />
       </q-card-section>
       <q-card-actions v-if="terminal">

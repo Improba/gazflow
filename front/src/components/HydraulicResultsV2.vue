@@ -16,6 +16,25 @@
         </tr>
       </tbody>
     </q-markup-table>
+    <q-expansion-item v-if="massFlow && normalFlow && Object.keys(massFlow).length"
+      :label="outlet ? 'Débits côté sortie des ouvrages' : 'Débits des ouvrages'" icon="swap_horiz">
+      <div v-if="reference" class="q-px-md q-pb-sm text-caption">
+        Référence du volume normal {{ format(reference.pressure_pa) }} Pa abs et {{ format(reference.temperature_k) }} K
+      </div>
+      <q-markup-table flat bordered dense dark>
+        <thead><tr>
+          <th class="text-left">Ouvrage</th>
+          <th class="text-right">Débit (kg/s)</th>
+          <th class="text-right">Débit normal (m³/s)</th>
+        </tr></thead>
+        <tbody>
+          <tr v-for="(value, id) in massFlow" :key="id">
+            <td>{{ id }}</td><td class="text-right">{{ format(value) }}</td>
+            <td class="text-right">{{ format(normalFlow[id]) }}</td>
+          </tr>
+        </tbody>
+      </q-markup-table>
+    </q-expansion-item>
     <q-expansion-item v-if="Object.keys(modes ?? {}).length" label="Modes des organes" icon="settings">
       <q-list dark dense separator>
         <q-item v-for="(organ, id) in modes" :key="id">
@@ -73,6 +92,10 @@ import type { NodeQuality, SteadyValues } from 'src/services/apiV2';
 
 defineProps<{
   pressure: Record<string, number>;
+  massFlow?: Record<string, number>;
+  normalFlow?: Record<string, number>;
+  reference?: { pressure_pa: number; temperature_k: number };
+  outlet?: boolean;
   quality?: Record<string, NodeQuality>;
   temperature?: Record<string, number>;
   energy?: Record<string, number>;
