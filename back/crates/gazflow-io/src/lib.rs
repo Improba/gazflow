@@ -1,9 +1,5 @@
-//! File formats and the graph data used by the GazFlow 0.2.x engine.
+//! Input and output formats of the GazFlow v2 engine: GasLib readers, cartographic import and
+//! the workspace paths used by tests, benches and examples.
 
-pub mod compressor;
-pub mod demand;
-pub mod gaslib;
-pub mod graph;
-pub mod import;
 pub mod v2;
 pub mod workspace;

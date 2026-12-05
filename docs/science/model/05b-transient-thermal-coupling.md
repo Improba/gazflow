@@ -63,6 +63,19 @@ les lots sur la base de l'état transmis par le demi-pas précédent.
 Un pas accepté conserve le second état et additionne les bilans
 des deux intervalles.
 
+Les lots entrants fusionnent avec le dernier lot de l'extrémité lorsque
+leurs températures diffèrent d'au plus `absolute_temperature_k` (même
+option que ci-dessus, 0,001 K par défaut) et que les compositions
+coïncident. La fusion conserve la masse, les moles et `m (h + gz)` ; la
+température du lot fusionné vient de l'inversion de l'EOS sur l'enthalpie
+moyenne, à la pression et à l'altitude du nœud d'entrée. Sans cette
+fusion, l'échange avec le sol ou le travail de pression sépare la dernière
+tranche d'entrée du gaz frais à chaque sous-intervalle : chaque tranche
+engendrerait un événement de front qui découpe le pas du réseau entier.
+Les variations de température inférieures à ce seuil ne sont donc plus
+résolues (voir [05-thermal.md](05-thermal.md)) ; l'enthalpie reste
+conservée.
+
 ## Températures d'injection
 
 Le calendrier `injection_temperature_knots` fournit des surcharges

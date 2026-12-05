@@ -277,6 +277,7 @@ impl BatchColumn {
         end: End,
         incoming: Batch,
         merge_tolerance: f64,
+        thermal_merge: Option<&ThermalMerge<'_>>,
     ) -> Result<(), String> {
         if incoming.mass_kg == 0. {
             return Ok(());
@@ -292,33 +293,35 @@ impl BatchColumn {
                 .zip(incoming.composition.fractions())
                 .map(|(x, y)| (x - y).abs())
                 .fold(0., f64::max);
-            let thermal = match (b.thermal, incoming.thermal) {
-                (None, None) => Some(None),
-                (Some(a), Some(c)) => a
-                    .merge(c, incoming.mass_kg / (b.mass_kg + incoming.mass_kg))
-                    .map(Some),
-                _ => None,
-            };
-            if distance <= merge_tolerance
-                && let Some(thermal) = thermal
-            {
+            if distance <= merge_tolerance {
                 let mass = b.mass_kg + incoming.mass_kg;
                 if !mass.is_finite() {
                     return Err("nonfinite merged parcel mass".into());
                 }
-                if b.composition != incoming.composition {
+                let w = incoming.mass_kg / mass;
+                let composition = if b.composition == incoming.composition {
+                    b.composition
+                } else {
                     let old = b.composition.molar_concentrations_mol_kg();
                     let new = incoming.composition.molar_concentrations_mol_kg();
-                    let w = incoming.mass_kg / mass;
-                    b.composition =
-                        Composition::from_molar_concentrations(std::array::from_fn(|i| {
-                            old[i] * (1. - w) + new[i] * w
-                        }))
-                        .map_err(|why| why.to_string())?;
+                    Composition::from_molar_concentrations(std::array::from_fn(|i| {
+                        old[i] * (1. - w) + new[i] * w
+                    }))
+                    .map_err(|why| why.to_string())?
+                };
+                let thermal = match (b.thermal, incoming.thermal) {
+                    (None, None) => Some(None),
+                    (Some(a), Some(c)) => thermal_merge
+                        .and_then(|rule| rule.merge(a, c, w, &composition))
+                        .map(Some),
+                    _ => None,
+                };
+                if let Some(thermal) = thermal {
+                    b.composition = composition;
+                    b.mass_kg = mass;
+                    b.thermal = thermal;
+                    return Ok(());
                 }
-                b.mass_kg = mass;
-                b.thermal = thermal;
-                return Ok(());
             }
         }
         match end {
@@ -326,6 +329,48 @@ impl BatchColumn {
             End::Right => self.0.push_back(incoming),
         }
         Ok(())
+    }
+}
+
+/// Rule for merging two thermal parcels at an inlet. Two parcels merge when
+/// their temperatures differ by at most `tolerance_k`. The merged parcel keeps
+/// the total mass, the moles of each constituent and the total `m (h + gz)`
+/// exactly; its temperature is the EOS inversion of the merged enthalpy at
+/// the pressure and elevation of the feeding node, never an average of `T`.
+pub(super) struct ThermalMerge<'a> {
+    pub eos: &'a dyn Eos,
+    pub pressure: Pressure,
+    pub potential_j_kg: f64,
+    pub tolerance_k: f64,
+}
+
+impl ThermalMerge<'_> {
+    fn merge(
+        &self,
+        old: BatchThermal,
+        new: BatchThermal,
+        weight: f64,
+        composition: &Composition,
+    ) -> Option<BatchThermal> {
+        let (ta, tb) = (old.temperature_k.kelvin(), new.temperature_k.kelvin());
+        if (ta - tb).abs() > self.tolerance_k {
+            return None;
+        }
+        let a = old.enthalpy_with_elevation_j_kg;
+        let h = a + weight * (new.enthalpy_with_elevation_j_kg - a);
+        let guess = Temperature::from_kelvin(ta + weight * (tb - ta)).ok()?;
+        let temperature = temperature_at_enthalpy(
+            self.eos,
+            composition,
+            self.pressure,
+            h - self.potential_j_kg,
+            guess,
+        )
+        .ok()?;
+        Some(BatchThermal {
+            enthalpy_with_elevation_j_kg: h,
+            temperature_k: temperature,
+        })
     }
 }
 
@@ -346,21 +391,5 @@ impl TryFrom<VecDeque<Batch>> for BatchColumn {
             return Err("pipe inventory requires finite positive parcel masses".into());
         }
         Ok(Self(parcels))
-    }
-}
-
-impl BatchThermal {
-    fn merge(self, next: Self, weight: f64) -> Option<Self> {
-        let a = self.enthalpy_with_elevation_j_kg;
-        let b = next.enthalpy_with_elevation_j_kg;
-        let ta = self.temperature_k.kelvin();
-        let tb = next.temperature_k.kelvin();
-        if (a - b).abs() > 1e-12 * a.abs().max(b.abs()).max(1.0) || (ta - tb).abs() > 1e-9 {
-            return None;
-        }
-        Some(Self {
-            enthalpy_with_elevation_j_kg: a + weight * (b - a),
-            temperature_k: Temperature::from_kelvin(ta + weight * (tb - ta)).ok()?,
-        })
     }
 }

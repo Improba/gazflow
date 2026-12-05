@@ -122,22 +122,26 @@ pub(super) async fn simulate(
     blocking(move || {
         let _permit = permit;
         let document = state.network(&request.network_id)?;
+        let eos = study.engine()?;
+        let config = study.config(eos.as_ref());
         let stamp = ModelStamp::new(
             study.model,
             study.solver,
             document.network_sha256.clone(),
-            if study.thermal.is_some() || study.quality.is_some() {
-                fingerprint(&(&request.conditions, &study.thermal, &study.quality))?
-            } else {
-                fingerprint(&request.conditions)?
-            },
+            fingerprint(&(
+                &request.conditions,
+                study.eos,
+                study.temperature,
+                &study.composition,
+                &study.quality,
+                &study.thermal,
+                config.max_cell_length_m,
+            ))?,
             EosEvaluation::Direct,
         )
         .map_err(|error| {
             Problem::input(format!("solver_options.{}", error.0), error.to_string())
         })?;
-        let eos = study.engine()?;
-        let config = study.config(eos.as_ref());
         let simulation =
             steady::solve(&document.network, &request.conditions, &config, None, stamp);
         state.publish(Run::steady(

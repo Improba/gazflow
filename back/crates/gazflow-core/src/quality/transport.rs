@@ -16,7 +16,7 @@ use crate::{
 };
 
 use super::{
-    batches::{Batch, BatchColumn, End},
+    batches::{Batch, BatchColumn, End, ThermalMerge},
     mixing::{self, Transfer},
 };
 
@@ -391,8 +391,9 @@ impl TransportState {
                         || Batch::isothermal(mass_kg, nodes[node]),
                         |thermal| thermal.parcel(mass_kg, nodes[node], node),
                     );
+                    let merge = thermal.as_ref().map(|thermal| thermal.merge_rule(node));
                     column
-                        .feed(end, parcel, MERGE_MOLE_FRACTION_TOLERANCE)
+                        .feed(end, parcel, MERGE_MOLE_FRACTION_TOLERANCE, merge.as_ref())
                         .map_err(|why| format!("{}: {why}", pipe.id))?;
                 }
                 if column.at(End::Left).is_none() {

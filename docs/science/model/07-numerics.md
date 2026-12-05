@@ -148,7 +148,12 @@ la table utilisée.
   et des modules des débits qui lui sont incidents, avec un plancher à
   `1e-3` de la référence de débit. Son maximum respecte `1e-12` par défaut.
 - La norme maximale du pas, rapportée à la plus grande valeur entre 1 et le
-  module de la variable normalisée, respecte `1e-8` par défaut.
+  module de la variable normalisée, respecte `1e-8` par défaut. Ce critère
+  porte sur une direction de Newton réellement calculée : l'état initial d'une
+  étape n'est jamais déclaré convergé avant qu'une direction ait été résolue et
+  que la norme de son pas complet respecte le critère, même si ses résidus
+  passent déjà. Un démarrage à chaud déjà convergé coûte donc une résolution
+  de contrôle, sans itération comptée.
 
 `IllPosed` identifie les données ou objets incompatibles, les composantes
 initialement sans pression et les défauts de rang structurel.
@@ -312,6 +317,36 @@ aux trois dates selon les poids de l'intégrateur. La masse de frontière
 et le défaut sont cumulés à chaque état accepté. Le rapport donne aussi
 le défaut maximal de continuité en kg/s et son rapport aux variations de
 stock et aux flux. [ADR de l'intégrateur et identité du bilan](../../architecture/adr/l6-tr-bdf2.md)
+
+Le plancher `Δt_étage > Δx/(2Λ)` du pas Euler implicite garantit une
+solution sans oscillation de maille à maille derrière un front. Il ne vaut
+que pour Euler implicite. Pour TR-BDF2, le premier étage trapézoïdal n'est
+pas monotone et la solution peut dépasser le niveau de Joukowsky derrière
+un front raide, au-dessus du plancher. Le test
+`tr_bdf2_closure_front_overshoot_is_measured_and_bounded` caractérise ce
+comportement sans l'exclure. Il ferme instantanément l'extrémité aval d'une
+conduite de 1 000 m qui débite 2 kg/s (sans frottement, EOS idéale) et relève
+la variation totale de `p` le long de la conduite avant le retour de
+l'onde, rapportée au saut de Joukowsky exact `ρ c Δv`. Le saut atteint à la
+paroi reste exact à 0,01. Dépassement maximal de `p` au-dessus du plateau et
+variation totale, selon le nombre de Courant `c Δt/Δx` du pas complet :
+
+| Maillage | Courant | Euler : variation / saut | TR-BDF2 : dépassement | TR-BDF2 : variation / saut |
+|---|---|---|---|---|
+| 120 mailles | 1,77 | 1,0000 | 14 % | 1,40 |
+| 60 mailles | 2,4 | 1,0000 | 15 % | 1,48 |
+| 60 mailles | 3,0 | 1,0000 | 15 % | 1,51 |
+
+Le test Euler `implicit_euler_closure_front_has_no_cell_to_cell_overshoot`
+exige une variation totale d'au plus 1,001 fois le saut, soit la valeur
+monotone au résidu de Newton près. Un rejeu linéaire indépendant a donné un
+dépassement persistant de 16 à 21 % et une variation totale de 1,46 à 1,78
+fois le saut pour des nombres de Courant de 1,8 à 3 ; les valeurs du
+réseau ci-dessus sont dans cet ordre de grandeur, un peu plus faibles. L'intégrateur et la stratégie de redémarrage ne sont pas modifiés. Pour
+une étude qui exige l'absence de dépassement derrière un front, utiliser
+Euler implicite ; avec TR-BDF2, lire les pressions derrière un front raide
+avec une marge d'au moins 20 % du saut de pression de l'onde.
+[Essais acoustiques](../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
 
 La décision de convergence d'une maille vérifie la norme rapportée aux
 stocks ainsi que le défaut rapporté aux termes dynamiques après une marge

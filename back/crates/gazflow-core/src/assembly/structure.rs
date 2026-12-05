@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::elements::active::ActiveMode;
 use crate::elements::regulator::{PressureBranch, RegulatorMode};
-use crate::elements::station::law::outlet_setpoint_below_suction;
+use crate::elements::station::law::compression_target_below_suction;
 use crate::network::{
     Element, Network, NetworkError, RegulationControl, Resistance, SimulationConditions,
     StationBypassCharacteristic, StationControl,
@@ -357,7 +357,11 @@ fn build_with_mode(
         let suction = fixed_pressure_pa.get(&from_group).copied();
         let below_suction = !adjustable_controls
             && matches!(command, Some(StationControl::InService(service))
-            if suction.is_some_and(|p| outlet_setpoint_below_suction(&service.setpoint, p)));
+            if suction.is_some_and(|p| compression_target_below_suction(
+                &service.setpoint,
+                limits.outlet_max_pressure_pa_abs,
+                p,
+            )));
         let has_bypass = limits.internal_bypass_required == Some(true);
         let bypass =
             matches!(command, Some(StationControl::ForcedBypass)) || (below_suction && has_bypass);

@@ -78,6 +78,7 @@ pub(super) fn phase<'a>(
     station_discharge_temperature_k: &BTreeMap<String, Temperature>,
     injection_temperature_k: &BTreeMap<String, Temperature>,
     pressure_rates: &BTreeMap<String, Vec<f64>>,
+    merge_temperature_tolerance_k: f64,
 ) -> Result<ThermalPhase<'a>, String> {
     let thermal = config.thermal.expect("active thermal input");
     let node_pressure_pa_abs = hydraulic
@@ -143,6 +144,7 @@ pub(super) fn phase<'a>(
         injection_temperature_k: injection_temperature_k.clone(),
         station_discharge_temperature_k: station_discharge_temperature_k.clone(),
         pipes,
+        merge_temperature_tolerance_k,
     })
 }
 

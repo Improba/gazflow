@@ -29,9 +29,65 @@ violée et enregistre la caractéristique du by-pass et la direction
 demandée. La branche de compression active reste en sens direct.
 L’arrêt impose le débit nul et libère les deux pressions. Une consigne
 de refoulement inférieure à l’aspiration active le by-pass déclaré ou
-l’arrêt.
+l’arrêt. Il en va de même d’une pression de refoulement maximale
+inférieure à l’aspiration : la limite interdit alors toute compression
+et la hauteur demandée serait négative. Le by-pass d’une station native
+lamine sans perte et n’est donc jamais un laminage à hauteur négative.
 [Schmidt et al., §2.2.1, figures 13 et 14](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=11) ·
 [Pfetsch et al., §2.3 et équation (12)](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf#page=6)
+
+## Commande en service : complémentarité avec le débit
+
+Notation : `m` est le débit net livré par la station (débit d’entrée moins le
+carburant d’aspiration), `c = min(r₀, …, r_k)` est la plus petite des marges
+de commande normalisées (consigne, aspiration minimale, refoulement maximal,
+débit d’entrée maximal, vitesse haute, étouffement, puissance disponible).
+La ligne de commande en service est la complémentarité
+`0 ≤ m ⟂ −c ≥ 0`. Sous forme de résidu, avec la fonction `min` de
+`complementarity.rs`, `r = −min(m, −c) = max(c, −m)`. La forme de
+Fischer-Burmeister, `r = −φ(m, −c)`, a les mêmes racines. Dès que `c ≥ −m`,
+ce qui est le cas de tout point en service, `r = c` : le comportement du
+régime en service est celui qui précédait.
+
+| `m` | `c` | Lecture |
+|---|---|---|
+| `m > 0` | `c = 0` | En service : une marge est nulle et les autres sont positives. Mode compression ou recyclage. Seule racine avec un débit direct. |
+| `m > 0` | `c > 0` | Pas une racine. Aucune limite n’est atteinte alors que la station pourrait encore agir. |
+| `m > 0` | `c < 0` | Pas une racine. Un point qui viole une limite n’est plus une solution. |
+| `m = 0` | `c ≤ 0` | Fermée par la loi. Aucune marge ne peut s’annuler à débit positif. Mode arrêtée, équation active égale à la marge la plus négative. |
+| `m = 0` | `c > 0` | Pas une racine. La consigne peut être servie : la station ne se ferme pas. |
+| `m < 0` | quelconque | Pas une racine. Le clapet de la machine interdit tout débit inverse. |
+
+Fermeture : la région fermée est celle où une marge de port (consigne de
+pression ou de rapport, aspiration minimale, refoulement maximal, débit
+d’entrée maximal) vérifie `r < −m`. Les inconnues internes (vitesses,
+pressions intermédiaires, partages, carburant, recyclage) n’ont alors aucun
+sens physique : elles sont ramenées à leur valeur de départ, aucune machine
+ni aucun entraînement n’est évalué, et la puissance, le carburant et le
+recyclage sont nuls. Une limite de machine (vitesse, étouffement, puissance)
+ne ferme jamais la station : à débit nul ces marges sont positives, et à débit
+positif la limite atteinte fixe le point de fonctionnement.
+
+Cas d’illustration, avec `a` fixé à 30 bar et la station orientée de `a` vers `b`.
+
+| Situation | Racine | Observation |
+|---|---|---|
+| Consigne de refoulement 40 bar, conduite `b`–`c`, `c` fixé à 50 bar | `m = 0`, `p_b = 50 bar` | `r₀ = −10 bar`. Fermée, limite nommée : consigne. Aucun débit inverse. |
+| Aspiration imposée à 25 bar, aspiration minimale 30 bar | `m = 0` | Marge d’aspiration constante négative. Fermée, limite nommée : aspiration minimale. |
+| Consigne de refoulement 40 bar, `c` fixé à 35 bar | `m > 0`, `p_b = 40 bar` | En service, `c = 0`. Comportement inchangé. |
+
+Une station fermée ne produit aucune erreur de paramètre : le compresseur à
+piston à débit nul a une vitesse nulle, et la puissance maximale d’un
+entraînement n’est évaluée que pour une puissance d’arbre positive.
+
+Hauteur négative. Une station ne lamine jamais, par un moteur ni par une
+machine à hauteur négative. Quand la cible de refoulement (consigne ou limite
+maximale) est inférieure à la pression d’aspiration, la station prend le
+by-pass déclaré, sinon elle se ferme. Quand la hauteur dépend du point de
+réseau seul (consigne d’aspiration, de débit ou de vitesse), le signe de la
+hauteur n’est pas une propriété locale de la loi : le rapport reste
+alors hors enveloppe avec la limite de hauteur nommée, et ce point ne peut pas
+servir de témoin de faisabilité. [Plan §4.4 et §4.5](../../plans/plan-noyau-v2.md)
 
 Chaque turbo lie sa vitesse et son débit d’aspiration à la hauteur
 isentropique calculée par la même EOS que la masse volumique. Le piston

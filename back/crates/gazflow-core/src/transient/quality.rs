@@ -464,6 +464,7 @@ pub(super) fn advance(
     config: &SteadyConfig<'_>,
     snapshot: PhaseSnapshot,
     forcing: TransportQuadrature<'_>,
+    merge_temperature_tolerance_k: f64,
 ) -> Result<TransportResult, String> {
     let mut transport = previous.transport.clone();
     let mut stages = forcing.auxiliary.iter().copied().chain([TransportStage {
@@ -484,6 +485,7 @@ pub(super) fn advance(
                 step.station_discharge_temperature_k,
                 &forcing.boundary.temperatures,
                 &pressure_work.rates_pa_s,
+                merge_temperature_tolerance_k,
             )?;
             transport.advance_thermal(step.flows, &forcing.boundary.recipes, step.seconds, &phase)
         };

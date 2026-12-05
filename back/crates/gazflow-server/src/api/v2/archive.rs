@@ -395,33 +395,37 @@ pub(super) async fn read(
             Problem::from(error)
         }
     })?;
-    let export: Value = serde_json::from_str(raw.get())
-        .map_err(|error| Problem::input("request", error.to_string()))?;
-    match export["schema_version"].as_str() {
-        Some(HISTORICAL) => {
-            for field in ["simulation", "units", "results", "stats"] {
-                require(&export, field, Value::is_object)?;
+    // Parsing up to 64 MiB of JSON and validating it is CPU-bound work.
+    blocking(move || {
+        let export: Value = serde_json::from_str(raw.get())
+            .map_err(|error| Problem::input("request", error.to_string()))?;
+        match export["schema_version"].as_str() {
+            Some(HISTORICAL) => {
+                for field in ["simulation", "units", "results", "stats"] {
+                    require(&export, field, Value::is_object)?;
+                }
+                #[derive(Serialize)]
+                struct HistoricalView {
+                    compatibility: &'static str,
+                    original: Box<RawValue>,
+                }
+                Ok(Json(HistoricalView {
+                    compatibility: "modèle 0.x, non comparable",
+                    original: raw,
+                })
+                .into_response())
             }
-            #[derive(Serialize)]
-            struct HistoricalView {
-                compatibility: &'static str,
-                original: Box<RawValue>,
+            Some(CURRENT) => {
+                validate_v2(&export)?;
+                Ok(Json(raw).into_response())
             }
-            Ok(Json(HistoricalView {
-                compatibility: "modèle 0.x, non comparable",
-                original: raw,
-            })
-            .into_response())
+            _ => Err(Problem::input(
+                "schema_version",
+                "version d’export inconnue",
+            )),
         }
-        Some(CURRENT) => {
-            validate_v2(&export)?;
-            Ok(Json(raw).into_response())
-        }
-        _ => Err(Problem::input(
-            "schema_version",
-            "version d’export inconnue",
-        )),
-    }
+    })
+    .await
 }
 
 fn require(value: &Value, field: &str, check: impl FnOnce(&Value) -> bool) -> Result<()> {

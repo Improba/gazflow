@@ -241,28 +241,36 @@ fn hydrostatic_cell_has_zero_residual_without_friction() {
 }
 
 #[test]
-fn prescribed_loss_is_signed_even_on_a_stationary_link() {
+fn prescribed_loss_is_signed_with_the_flow_and_vanishes_at_zero_flow() {
     let c = Composition::pure(Component::Methane);
     let ideal = IdealGas::new(2200.0).unwrap();
     let gas = IsothermalGas::new(&ideal, &c, Temperature::from_kelvin(288.15).unwrap());
-    // Schmidt et al., GasLib §2.3 and Tasseff et al., constraints (10a,b).
+    // Schmidt et al., GasLib §2.3 and Tasseff et al., constraints (10a,b), with the sign
+    // regularized as ξ·ṁ/√(ṁ² + ε²), ε = 1e-10 ṁ_ref (same ε as the drag resistor).
     let resistor = PassiveElement::Resistor(Resistance::FixedLoss {
         pressure_loss_pa: 40_000.0,
     });
-    for m in [0.0, 2.0] {
+    let m_ref = 1.0;
+    for m in [2.0, 1e-6 * m_ref] {
+        let forward = resistor.residual(&[4.04e6, 4e6, m], &gas, m_ref).unwrap();
+        let backward = resistor.residual(&[4e6, 4.04e6, -m], &gas, m_ref).unwrap();
+        // The loss equals ξ within 1e-6 (relative to ξ) at and above 1e-6 ṁ_ref.
+        assert!(forward.abs() <= 1e-6 * 40_000.0, "{forward}");
+        assert!(backward.abs() <= 1e-6 * 40_000.0, "{backward}");
+    }
+    // The flow derivative is finite and nonzero at zero flow: -ξ/ε.
+    let state = [4e6, 4e6, 0.0].map(f64::from);
+    let dual = resistor
+        .residual(&std::array::from_fn(|i| Dual::<3>::variable(state[i], i)), &gas, m_ref)
+        .unwrap();
+    relative(dual.gradient()[2], -40_000.0 / (1e-10 * m_ref), 1e-9);
+    // No offset at zero flow: the residual is the plain pressure difference.
+    for (from, to) in [(4e6, 4e6), (4.04e6, 4e6), (4e6, 4.04e6)] {
         assert_eq!(
-            resistor.residual(&[4.04e6, 4e6, m], &gas, 1.0).unwrap(),
-            0.0
-        );
-        assert_eq!(
-            resistor.residual(&[4e6, 4.04e6, -m], &gas, 1.0).unwrap(),
-            0.0
+            resistor.residual(&[from, to, 0.0], &gas, m_ref).unwrap(),
+            from - to
         );
     }
-    assert_eq!(
-        resistor.residual(&[4e6, 4e6, 0.0], &gas, 1.0).unwrap(),
-        -40_000.0
-    );
 }
 
 #[test]

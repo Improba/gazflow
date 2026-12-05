@@ -737,7 +737,11 @@ impl<'a> System<'a> {
                 continue;
             }
             let flow = pressure_count + index;
-            // The prescribed fixed-loss branch has no stationary derivative with respect to flow.
+            // Structural rank only: away from zero flow the prescribed fixed loss does not depend
+            // on the flow, so a loss between two pressure boundaries leaves the flow undetermined
+            // and must stay reported as ill-posed. The regularized law has a nonzero flow
+            // derivative near zero; its slot is always in the numerical pattern (diagonal
+            // slots added below) and carries that derivative.
             if !cell.law.is_fixed_loss() {
                 rows[flow].insert(flow);
             }
@@ -1678,20 +1682,22 @@ impl<'a> System<'a> {
                         self.gas_at(cell.element, cell.local_index),
                     )
                     .map_err(|error| format!("{id}[{}]: {error}", cell.local_index + 1))?;
-                if result.mach > 0.2 {
+                // Warnings use the low-pressure end of the cell, where velocity is largest;
+                // the published cell fields stay at the mean pressure.
+                if result.maximum_mach > 0.2 {
                     warnings.push(format!(
                         "{id}[{}]: Mach {:.4} exceeds 0.2",
                         cell.local_index + 1,
-                        result.mach
+                        result.maximum_mach
                     ));
                 }
                 if let Some(threshold) = config.velocity_warning_m_s
-                    && result.velocity_m_s.abs() > threshold
+                    && result.maximum_velocity_m_s > threshold
                 {
                     warnings.push(format!(
                         "{id}[{}]: speed {:.4} m/s exceeds {threshold} m/s",
                         cell.local_index + 1,
-                        result.velocity_m_s.abs()
+                        result.maximum_velocity_m_s
                     ));
                 }
                 if index + 1 < range.end {
@@ -1847,6 +1853,31 @@ impl<'a> System<'a> {
                 source_fractions: source_fractions.to_vec(),
             }),
         };
+        if let Some((table, _)) = config.table {
+            // The table continues affinely beyond its specification (gas/table.rs): the solution
+            // stays published, but any node, cell boundary or cell mean pressure outside the
+            // calibrated range is named.
+            let [low, high] = table.specification().pressure.endpoints();
+            let outside = |pressure: f64| pressure < low || pressure > high;
+            let mut named = |what: &str, name: &str, pressure: f64| {
+                warnings.push(format!(
+                    "{what} {name}: pressure {pressure:.1} Pa outside the EOS table range \
+                     [{low:.1}, {high:.1}] Pa, tangent extension used"
+                ));
+            };
+            for (node, &pressure) in &pressure_pa_abs {
+                if outside(pressure) {
+                    named("node", node, pressure);
+                }
+            }
+            for (pipe, cells) in &pipe_cells {
+                let boundaries = pipe_internal_pressure_pa_abs[pipe].iter().copied();
+                let means = cells.iter().map(|cell| cell.mean_pressure_pa);
+                if let Some(pressure) = boundaries.chain(means).find(|&value| outside(value)) {
+                    named("pipe", pipe, pressure);
+                }
+            }
+        }
         Ok(SteadyResult {
             quality: None,
             thermal: None,

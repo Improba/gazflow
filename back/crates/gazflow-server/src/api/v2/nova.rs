@@ -156,7 +156,7 @@ pub(super) async fn validate(
             &state,
             &request.network_id,
             &nominated,
-            &study,
+            &search,
             &request.search,
             report,
         )
@@ -251,7 +251,7 @@ pub(super) async fn compare(
             &state,
             &request.network_id,
             &first,
-            &study,
+            &search,
             &request.search,
             first_report,
         )?
@@ -260,7 +260,7 @@ pub(super) async fn compare(
             &state,
             &request.network_id,
             &second,
-            &study,
+            &search,
             &request.search,
             second_report,
         )?
@@ -680,7 +680,7 @@ fn publish_report(
     state: &Runtime,
     network_id: &str,
     nominated: &NominatedStudy,
-    study: &Study,
+    search: &PreparedSearch,
     settings: &SearchInput,
     report: SearchReport,
 ) -> Result<Json<Value>> {
@@ -706,21 +706,10 @@ fn publish_report(
     });
     let stamp = match &optimization_stamp {
         Some(stamp) => stamp.clone(),
-        None => ModelStamp::new(
-            study.model,
-            study.solver,
-            fingerprint(&nominated.network)?,
-            fingerprint(&(
-                &nominated.nomination,
-                &nominated.initial,
-                study.eos,
-                study.composition,
-                study.temperature,
-                settings,
-            ))?,
-            EosEvaluation::Direct,
-        )
-        .map_err(|err| Problem::input("solver_options", err.to_string()))?,
+        None => search.aggregate_stamp(
+            &nominated.network,
+            &(&nominated.nomination, &nominated.initial),
+        )?,
     };
     let outcome = publish_verdict(state, network_id, &nominated.nomination.anchor_id, outcome)?;
     let run_id = state.run_id("nova");
