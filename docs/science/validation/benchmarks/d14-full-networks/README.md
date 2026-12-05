@@ -175,6 +175,33 @@ reprises. Les mesures sous forte charge sont signalées.
   quatre fils prend 3,892 s et celui à huit fils sous forte charge
   6,564 s. La conformité au budget de 5 s reste non confirmée.
 
+## Reprises du transitoire 135
+
+Le réemploi des facteurs seuls (`cbbad9b`) conserve la nomination,
+les commandes, le maillage, les 288 pas acceptés et zéro rejet. Il
+réduit le nombre de LU numériques de 5 184 à 1 730, soit 66,6 %.
+Le résidu cumulé de linépack est de `6,111289e-6 kg`, à
+`8,136285e-9 kg` du relevé de référence. Sur les huit mêmes cœurs,
+cette reprise a duré 645,972408 s. La charge moyenne du poste sur
+une minute a varié de 56,69 à 74,41 pendant la mesure.
+
+La contraction des by-pass avec le réemploi (`d3a449a`) ramène le
+compteur à deux factorisations numériques sur 24 h. La nomination
+et les commandes ont les mêmes empreintes, l'affinité CPU est
+identique et le maillage compte toujours 3 533 cellules. Les 288 pas
+sont acceptés sans rejet et les 29 stations restent en mode by-pass.
+Le maximum
+local du résidu de continuité est de `9,102e-12 kg/s`, soit au plus
+`3,105e-12` en relatif aux termes dynamiques. Le résidu cumulé de
+linépack est de `1,195e-5 kg`, à `5,844e-6 kg` du relevé de
+référence. L'empreinte des pressions et débits de l'état terminal
+figure dans le relevé JSONL.
+
+Cette reprise a duré 518,265138 s avec une charge moyenne sur une
+minute observée entre 38,83 et 48,16. La cible de 2 s reste dépassée.
+Les variations de charge entre passages empêchent d'attribuer
+l'écart des durées à la seule variante.
+
 ## Profil du transitoire intégral 135
 
 Le profil gperftools du premier passage complet compte 25 641
