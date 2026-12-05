@@ -23,7 +23,9 @@ convertis à 101 325 Pa et 273,15 K avec la masse volumique de méthane
 pur calculée par GERG-2008. Ce choix explicite fournit une convention
 commune aux trois réseaux. Dans `synthetic`, les sorties actives
 soutirent chacune 0,02 kg/s et les pressions de référence sont choisies
-selon la même règle.
+selon la même règle. Sur 582, la première autre entrée par ordre
+lexicographique fournit aussi 0,02 kg/s, ce qui active les deux recettes
+dans le calcul de qualité.
 
 Les commandes sont fournies explicitement. Les stations disposant
 d'un by-pass interne sont placées en by-pass, sauf pour la variante
@@ -32,7 +34,19 @@ lorsqu'elle existe. Les autres sont placés en by-pass s'il est déclaré,
 ou reçoivent une consigne aval calculée à partir des données ou valeurs
 déclarées dans le banc. GasLib-582 emploie les coupures de la
 contre-épreuve A-H1, une pression de référence sur `source_14` et les
-cinq stations en service à 55 bar absolus. La fermeture d'un organe est
+cinq stations en service à 55 bar absolus pour la nomination publiée.
+Le synthétique 582 rouvre les chemins externes, met les stations 1 à 4
+à l'arrêt et sélectionne le by-pass interne de la station 5. Il ferme
+les régulateurs 1 et 2, dont les ports sont reliés par des chemins
+externes sans pertes. Pour GasLib-4197, la décision `dG_11_d_1`
+de `GasLib-4197-v1-20211129.cdf` ferme `valve_425` et `valve_427`,
+fixe le sens avant du by-pass de `compressorStation_10` et place
+`controlValve_8` en service. Les pertes terminales positives importées
+nécessitent un débit de référence. Le scénario publié conserve
+l'absence de cette donnée. Le scénario synthétique attribue
+explicitement chaque perte au débit maximal de l'organe dans le fichier
+GasLib et inscrit l'hypothèse comme source de la référence.
+La fermeture d'un organe est
 une commande et conserve son arc dans le réseau. Les cartes de
 commandes et les empreintes des fichiers et des conditions sont
 imprimées par le banc. [Conditions de la contre-épreuve 582](../../diagnostics/compressor-bypass-582/README.md)
@@ -45,8 +59,13 @@ TR-BDF2 avec pas contrôlé de 60 à 300 s, mailles d'au plus 2 km, et une
 rampe symétrique augmentant les soutirages de 0,01 % à mi-journée. La
 durée du calcul stationnaire initial est donnée séparément. N−1
 parcourt le catalogue complet du noyau à commandes figées et réemploie
-l'état nominal lorsqu'il est disponible. La publication distingue
-l'achèvement de la campagne, ses diagnostics et le respect du budget.
+l'état nominal lorsqu'il est disponible. Le catalogue énumère conduites,
+raccords courts, vannes, détendeurs, stations, machines et entrées.
+Les résistances restent dans le réseau et n'ont pas de type de panne
+propre dans ce catalogue. Dans la variante synthétique chaque entrée
+peut fournir jusqu'à la demande cumulée et chaque sortie conserve
+son débit imposé. La publication distingue l'achèvement de la campagne,
+ses diagnostics et le respect du budget.
 NoVa conserve son verdict et les diagnostics d'IPOPT.
 
 ## Reproduction
@@ -75,3 +94,74 @@ docker run --rm --network host --cpuset-cpus=0,1,3,6,8,10,12,13 \
 `transient`, `n1` et `nova`. Le banc imprime un enregistrement JSON
 par étude et renvoie un code non nul si une cible est dépassée ou
 si une étude échoue ou reste non résolue.
+
+## Relevés sur le poste de référence
+
+Les [relevés JSONL](measurements.jsonl) conservent les inventaires, les
+empreintes, les commandes, les tours de Newton, les verdicts, la taille
+du pool Rayon et la liste des CPU épinglés par exécution. Le
+[tableau D14](../../../model/07-numerics.md#budget-d14-sur-les-réseaux-complets)
+reprend les dix cibles. Le laboratoire de mesure est un seul poste
+Core Ultra 7 155H (Linux x86-64, Rust 1.88 dans Docker). Des simulations
+et compilations concurrentes ont chargé le poste pendant plusieurs
+reprises. Les mesures sous forte charge sont signalées.
+
+- **GasLib-135, stationnaire.** La première médiane est 6,659884 ms et
+  la reprise sous forte charge donne 18,870069 ms. Le solveur utilise
+  neuf itérations à chacun des cinq échantillons des deux passages.
+- **GasLib-135, transitoire.** Les deux passages achèvent 86 400 s
+  simulées en 81,076531 s puis en 567,421207 s sous forte charge.
+  L'initialisation stationnaire est hors chronométrage. Dans les deux
+  cas, les 141 conduites couvrent 3 533 cellules, la rampe s'achève
+  avec 288 pas acceptés, aucun rejet et 5 184 factorisations. L'erreur
+  cumulée de bilan du stock vaut `6,103153e-6 kg`.
+- **GasLib-582, nomination publiée.** Le premier calcul à froid
+  s'arrête sur le rang structurel 574/575 et un pivot numérique nul.
+  Les temps au rejet sont 177,793 ms pour l'isotherme, 551,711 ms pour
+  la thermique et les deux recettes, et 662,714 ms pour
+  l'initialisation du transitoire. Dans le transitoire, le rang du
+  système maillé est 1 810/1 811. La continuation pseudo-transitoire
+  épuise sa limite d'itérations aux trois passages.
+- **GasLib-4197, nomination publiée.** Avec toutes les vannes ouvertes
+  le solveur rejette la circulation indéterminée au by-pass de la
+  station 10. Les commandes CDF suppriment ce premier obstacle. Les
+  deux essais à froid qui suivent sont arrêtés par l'absence de débit
+  de référence des pertes terminales fixes de détendeur. Le contrôle
+  à deux fils a pris 42,364 ms en stationnaire et 59,549 ms à
+  l'initialisation du transitoire.
+- **N−1 GasLib-582, nomination publiée.** Les 641 demandes couvrent
+  601 arcs, neuf machines et 31 entrées. Le nominal ayant échoué, le
+  banc mesure une campagne diagnostique à froid et signale
+  l'indisponibilité du démarrage à chaud. Sur quatre fils, les 641
+  demandes reviennent en 59,761 s avec 96 isolements, huit cas dont
+  l'impossibilité hydraulique est prouvée et 537 cas non résolus.
+- **NoVa GasLib-135.** Le calcul continu à commandes fixées examine
+  une configuration sur les 170 arcs et rejoue un point faisable.
+  IPOPT termine la seconde phase avec le statut 0. Le passage à
+  quatre fils prend 3,892 s et celui à huit fils sous forte charge
+  6,564 s. La conformité au budget de 5 s reste non confirmée.
+
+## Profil du transitoire intégral 135
+
+Le profil gperftools du premier passage complet compte 25 641
+échantillons CPU sur quatre cœurs Efficient distincts de la mesure de
+référence. L’exécution profilée atteint les mêmes 86 400 s simulées,
+3 533 cellules, 288 pas acceptés et 5 184 factorisations. Le temps de
+cette exécution instrumentée, 282,374 s, caractérise uniquement ce
+profil.
+
+| Fonction | Part des échantillons, fonction et appels |
+|---|---:|
+| Fermeture locale des cellules dans l’assemblage | 48,1 % |
+| Calcul de masse volumique | 23,5 % |
+| Interpolation hydraulique de la table GERG | 16,2 % |
+| Facteur de Darcy via Colebrook, variante principale | 15,5 % |
+| Factorisation numérique LU | 11,9 % |
+
+Les pourcentages inclusifs se recouvrent. Les 18 factorisations par
+pas accepté comprennent l’essai sur le pas entier et les deux
+demi-pas. Les deux leviers à éprouver sur ce cas sont la réutilisation
+des facteurs lorsque les branches actives restent compatibles et la
+réduction du coût local des évaluations de table et de Colebrook.
+La condensation locale des conduites peut aussi réduire la taille
+du système. [Profil détaillé](profile-135.txt)

@@ -258,6 +258,38 @@ banc et conserve tous les éléments passifs.
 [Cas GasLib-135 réduit](../validation/cases/v4_pandapipes_gaslib135/README.md)
 [Procédure et cas du banc](../../../back/crates/gazflow-io/benches/steady_gaslib.rs)
 
+## Budget D14 sur les réseaux complets
+
+Les mesures réseau utilisent un Intel Core Ultra 7 155H (x86-64),
+six cœurs Performance et deux cœurs Efficient épinglés, Rust 1.88
+dans Docker et IPOPT 3.11.9 pour NoVa. Le banc contrôle les inventaires
+des fichiers GasLib complets avant et après conversion. Les durées
+stationnaires sont les médianes de cinq résolutions à froid. Elles
+incluent la préparation et la résolution, avec import et construction
+de la table hors mesure. Les temps au rejet servent uniquement au
+diagnostic. Les mesures sur les variantes passives ou réduites figurent
+dans la section précédente. [Protocole, commandes, inventaires et relevés D14](../validation/benchmarks/d14-full-networks/README.md)
+
+| Cible du §5.3 | Nœuds / arcs | Budget | Périmètre et résultat |
+|---|---:|---:|---|
+| Stationnaire isotherme GasLib-135 | 135 / 170 | < 10 ms | Nomination publiée, 29 stations en by-pass. 6,660 ms au premier passage, 18,870 ms lors de la reprise, avec dispersion de 5,422 à 44,023 ms. |
+| Stationnaire isotherme GasLib-582 | 582 / 609 | < 50 ms | Nomination publiée, cinq stations en service. Échec, rang structurel 574/575 après 178 ms. |
+| Stationnaire isotherme GasLib-4197 | 4 197 / 4 466 | < 300 ms | Nomination publiée, commandes CDF imposées. Échec de préparation faute de débit de référence pour les pertes terminales des détendeurs, 42 ms au rejet sur deux fils. |
+| Stationnaire thermique et qualité GasLib-582 | 582 / 609 | < 500 ms | Deux recettes, échange avec le sol, stations en service. Échec du calcul hydraulique à froid, 552 ms jusqu'au rejet. |
+| Transitoire contrôlé 24 h GasLib-135 | 135 / 170 | < 2 s | 81,077 s au premier passage, avec 3 533 cellules, 288 pas acceptés, zéro rejet et 5 184 factorisations. Reprise sous forte charge, 567,421 s avec les mêmes résultats. Budget dépassé dans les deux passages. |
+| Transitoire contrôlé 24 h GasLib-582 | 582 / 609 | < 10 s | Nomination publiée, échec de l'initialisation stationnaire après 663 ms, rang structurel 1 810/1 811. |
+| Transitoire contrôlé 24 h GasLib-4197 | 4 197 / 4 466 | < 120 s | Nomination publiée, mêmes commandes CDF. Initialisation rejetée faute de débit de référence pour les pertes de détendeur, après 60 ms sur deux fils. |
+| N−1 complet, GasLib-582 | 582 / 609 | < 20 s à chaud | Nomination publiée. Le nominal échoue et prive la campagne du démarrage à chaud. Tous les 641 cas ont un résultat, dont 96 isolements, 8 impossibilités prouvées et 537 non résolus. Relevé diagnostique à froid de 59,761 s sur quatre fils. |
+| NoVa, GasLib-135 | 135 / 170 | < 5 s | Nomination publiée, point faisable rejoué, une configuration examinée. 3,892 s sur quatre fils, puis 6,564 s sur huit fils sous forte charge. Cible non confirmée. |
+| État du gaz tabulé, Z et dérivées | Objet EOS | < 0,2 µs | 0,111 µs en pression, 0,088 µs en pression-température monosource, 0,058 à 0,130 µs pour les splines isothermes locales. Binaire thermique 0,151 puis 0,304 µs, cible non confirmée. Ternaire thermique public 0,874 et 0,898 µs aux dernières reprises, hors budget. GERG direct complet 1,585 / 5,364 / 14,302 µs pour 1, 5 et 21 constituants. Mesures sur un cœur du même poste. |
+
+Les transitoires utilisent TR-BDF2 avec un contrôle adaptatif de 60 à
+300 s et des mailles d'au plus 2 km. Le profil du GasLib-135 complet
+repère un coût inclusif de 48,1 % pour la fermeture locale à
+l'assemblage et de 11,9 % pour la factorisation numérique LU.
+Les reprises sous forte charge rendent visible la dispersion du poste
+local. [Profil 135](../validation/benchmarks/d14-full-networks/README.md#profil-du-transitoire-intégral-135) · [Mesures EOS](01-gas.md#coût-dévaluation) · [Détail des tables thermiques](01-gas.md#tables-thermiques-locales-à-plusieurs-sources)
+
 ## Premier pas transitoire Euler
 
 Le pas Euler implicite utilise le même maillage que l'état stationnaire. Il associe un débit à chaque point de conduite et réutilise les lois algébriques des organes. Les équations de continuité aux points internes appartiennent aux mailles. Celles aux ports réseau décomptent les débits signés d'entrée et de sortie. Une pression de frontière est imposée au pas courant. Les anciennes masses volumiques restent celles de l'état accepté. Après fermeture d'une vanne, le volume d'une conduite isolée fournit la référence de pression par son bilan de masse.
