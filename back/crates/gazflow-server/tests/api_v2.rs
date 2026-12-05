@@ -652,6 +652,7 @@ async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_ou
     save_http_example("contingency-adjustable", &adjustable);
 }
 
+#[cfg(feature = "nlp-ipopt")]
 const NOMINATION_FOR_OUTAGES: fn() -> Value = || {
     json!({
         "boundaries": {
@@ -663,6 +664,74 @@ const NOMINATION_FOR_OUTAGES: fn() -> Value = || {
         "verification_fixed_pressure_pa_abs": 5e6
     })
 };
+
+#[cfg(feature = "nlp-ipopt")]
+#[tokio::test]
+async fn fixed_controls_outage_reports_an_islanded_exit_like_adjustable_controls() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("net", NETWORK.as_bytes()),
+            ("atmosphere_pa_abs", b"101325"),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let network_id = imported["document"]["network_id"].as_str().unwrap();
+    let fixed_conditions =
+        json!({"pressure_pa_abs":{"source":5000000}, "mass_injection_kg_s":{"sink":-2}});
+    let mut by_mode = Vec::new();
+    for (mode, key) in [
+        ("fixed_controls", "contract_check"),
+        ("adjustable_controls", "adjustable_result"),
+    ] {
+        let mut request = json!({
+            "network_id": network_id,
+            "preset": "g20_nominal",
+            "nomination": NOMINATION_FOR_OUTAGES(),
+            "mode": mode,
+            "outages": [{"kind":"pipe","id":"pipe"}, {"kind":"entry","id":"source"}]
+        });
+        if mode == "fixed_controls" {
+            request["fixed_conditions"] = fixed_conditions.clone();
+        } else {
+            request["search"] = json!({
+                "seed": 1, "max_starts": 1, "max_configurations": 1, "mass_tolerance_kg_s": 1e-6,
+                "table_pressure_pa_abs": [1e6, 8e6]
+            });
+        }
+        let response = json_request(&app, "/studies/n-1", "POST", request, StatusCode::OK).await;
+        by_mode.push((response, key));
+    }
+    for index in 0..2 {
+        let verdicts: Vec<_> = by_mode
+            .iter()
+            .map(|(response, key)| {
+                let case = &response["cases"][index];
+                (case["islands"].clone(), case[*key].clone())
+            })
+            .collect();
+        assert_eq!(verdicts[0].0, verdicts[1].0, "islands, case {index}");
+        assert_eq!(
+            verdicts[0].1["verdict"], "infeasible",
+            "fixed mode, case {index}: {}",
+            verdicts[0].1
+        );
+        assert_eq!(
+            verdicts[0].1["proof_kind"], verdicts[1].1["proof_kind"],
+            "case {index}"
+        );
+    }
+    assert_eq!(
+        by_mode[0].0["cases"][0]["contract_check"]["proof_kind"],
+        "disconnected_exit"
+    );
+    // The published steady result of the fixed mode is unchanged.
+    assert_eq!(by_mode[0].0["cases"][0]["fixed_result"]["status"], "ill_posed");
+}
 
 #[cfg(feature = "nlp-ipopt")]
 #[tokio::test]

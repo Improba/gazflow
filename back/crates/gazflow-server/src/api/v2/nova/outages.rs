@@ -1,4 +1,7 @@
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::{Arc, Mutex},
+};
 
 use axum::{
     Json,
@@ -13,7 +16,7 @@ use gazflow_core::{
         verify::{self, Nomination},
     },
     result::{EosEvaluation, ModelStamp},
-    steady::{self, SteadyConfig, WarmStart},
+    steady::{self, WarmStart},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -85,6 +88,29 @@ pub(in crate::api::v2) async fn run(
     }).await
 }
 
+type SteadyOutcome = std::result::Result<
+    gazflow_core::result::Solution<steady::SteadyResult>,
+    gazflow_core::result::SolveError,
+>;
+
+/// Stamp of the stationary solve and replay of one outage scenario.
+fn subcase_stamp(subcase: &OutageStudy, study: &Study) -> Result<ModelStamp> {
+    ModelStamp::new(
+        study.model,
+        study.solver,
+        fingerprint(&subcase.network)?,
+        fingerprint(&(
+            &subcase.nomination,
+            &subcase.conditions,
+            study.eos,
+            study.composition,
+            study.temperature,
+        ))?,
+        EosEvaluation::Direct,
+    )
+    .map_err(|error| Problem::input("solver_options", error.to_string()))
+}
+
 fn fixed(
     state: &Runtime,
     network_id: &str,
@@ -111,74 +137,94 @@ fn fixed(
         EosEvaluation::Direct,
     )
     .map_err(|error| Problem::input("solver_options", error.to_string()))?;
-    let mut cases = Vec::with_capacity(outages.len());
-    for outage in outages {
-        let subcase = contingency::prepare(network, &nominated.nomination, conditions, outage)
+    // The stationary solves done by the evaluator are kept to publish them without a second
+    // solve; they are looked up by the stamp of their scenario.
+    let solved: Mutex<BTreeMap<String, SteadyOutcome>> = Mutex::new(BTreeMap::new());
+    let tolerance = NlpOptions::default().tolerance;
+    let evaluated = contingency::run(
+        network,
+        &nominated.nomination,
+        conditions,
+        outages,
+        ControlMode::FixedControls,
+        NlpOptions::default().tolerance.mass_kg_s,
+        |_, subcase| {
+            if subcase.anchor_unavailable {
+                return Verdict::NotFound(Box::new(SearchFailure::from_reason(
+                    "frontière de référence indisponible après l’aléa",
+                )));
+            }
+            let stamp = match subcase_stamp(&subcase, study) {
+                Ok(stamp) => stamp,
+                Err(error) => {
+                    return Verdict::NotFound(Box::new(SearchFailure::from_reason(
+                        error.body.reason,
+                    )));
+                }
+            };
+            let result = steady::solve(
+                &subcase.network,
+                &subcase.conditions,
+                &config,
+                None,
+                stamp.clone(),
+            );
+            let verdict = match &result {
+                Ok(solution) => match verify::verify(
+                    &subcase.network,
+                    &subcase.nomination,
+                    &subcase.conditions,
+                    &WarmStart::from(solution.values()),
+                    &config,
+                    stamp.clone(),
+                    tolerance,
+                ) {
+                    Ok(point) => Verdict::Feasible(Box::new(point)),
+                    Err(reject) => Verdict::NotFound(Box::new(SearchFailure::from_replay(reject))),
+                },
+                Err(error) => Verdict::NotFound(Box::new(SearchFailure::from_replay(
+                    verify::Reject::Simulation(Box::new(error.clone())),
+                ))),
+            };
+            if let (Ok(key), Ok(mut map)) = (serde_json::to_string(&stamp), solved.lock()) {
+                map.insert(key, result);
+            }
+            verdict
+        },
+    );
+    let mut solved = solved.into_inner().map_err(Problem::internal)?;
+    let mut cases = Vec::with_capacity(evaluated.len());
+    for CaseResult {
+        outage, outcome, ..
+    } in evaluated
+    {
+        let verdict = match outcome {
+            Outcome::Evaluated(verdict) => verdict,
+            Outcome::Isolated(proof) => Verdict::Infeasible(proof),
+            Outcome::Invalid(error) => return Err(Problem::input("outages", error)),
+        };
+        let subcase = contingency::prepare(network, &nominated.nomination, conditions, &outage)
             .map_err(|error| Problem::input("outages", error))?;
-        cases.push(fixed_case(
-            state, network_id, outage, &subcase, study, &config,
-        )?);
+        let stamp = subcase_stamp(&subcase, study)?;
+        let key = serde_json::to_string(&stamp).map_err(Problem::internal)?;
+        // An islanded or structurally infeasible case has no stored solve; the stationary
+        // solver still reports its own diagnosis, as the contract requires a fixed result.
+        let result = solved.remove(&key).unwrap_or_else(|| {
+            steady::solve(&subcase.network, &subcase.conditions, &config, None, stamp)
+        });
+        let run = Run::steady(
+            network_id.to_owned(),
+            SteadyResponse::new(state.run_id("steady"), result),
+        );
+        let fixed_result = state.publish(run)?.0;
+        cases.push(json!({
+            "outage": outage,
+            "islands": subcase.islands(ControlMode::FixedControls),
+            "fixed_result": fixed_result,
+            "contract_check": with_anchor(state, network_id, &subcase.nomination, verdict)?,
+        }));
     }
     Ok((stamp, cases))
-}
-
-fn fixed_case(
-    state: &Runtime,
-    network_id: &str,
-    outage: &Outage,
-    subcase: &OutageStudy,
-    study: &Study,
-    config: &SteadyConfig<'_>,
-) -> Result<Value> {
-    let stamp = ModelStamp::new(
-        study.model,
-        study.solver,
-        fingerprint(&subcase.network)?,
-        fingerprint(&(
-            &subcase.nomination,
-            &subcase.conditions,
-            study.eos,
-            study.composition,
-            study.temperature,
-        ))?,
-        EosEvaluation::Direct,
-    )
-    .map_err(|error| Problem::input("solver_options", error.to_string()))?;
-    let result = steady::solve(
-        &subcase.network,
-        &subcase.conditions,
-        config,
-        None,
-        stamp.clone(),
-    );
-    let verdict = match &result {
-        Ok(solution) => match verify::verify(
-            &subcase.network,
-            &subcase.nomination,
-            &subcase.conditions,
-            &WarmStart::from(solution.values()),
-            config,
-            stamp,
-            NlpOptions::default().tolerance,
-        ) {
-            Ok(point) => Verdict::Feasible(Box::new(point)),
-            Err(reject) => Verdict::NotFound(Box::new(SearchFailure::from_replay(reject))),
-        },
-        Err(error) => Verdict::NotFound(Box::new(SearchFailure::from_replay(
-            verify::Reject::Simulation(Box::new(error.clone())),
-        ))),
-    };
-    let run = Run::steady(
-        network_id.to_owned(),
-        SteadyResponse::new(state.run_id("steady"), result),
-    );
-    let fixed_result = state.publish(run)?.0;
-    Ok(json!({
-        "outage": outage,
-        "islands": subcase.islands(ControlMode::FixedControls),
-        "fixed_result": fixed_result,
-        "contract_check": with_anchor(state, network_id, &subcase.nomination, verdict)?,
-    }))
 }
 
 fn adjustable(
