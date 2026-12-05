@@ -904,18 +904,49 @@ fn perturb(state: &mut [f64], bounds: &[[f64; 2]], seed: &mut u64) {
     }
 }
 
-fn maximum_bound_residual(values: &[f64], bounds: &[[f64; 2]]) -> f64 {
-    values
-        .iter()
-        .zip(bounds)
-        .map(|(&value, &[lo, hi])| {
-            if value.is_finite() {
-                (lo - value).max(value - hi).max(0.0)
-            } else {
-                f64::INFINITY
+/// Acceptance of a point on the constraint rows. Every row but the relaxed products is judged
+/// against `acceptance` (so a complementarity factor may be negative by at most `acceptance`).
+/// A product row `a·b ≤ τ` is judged against its own level τ, the bound it carries, with only
+/// the constraint tolerance given to the solver (`product_slack`) as allowance: judging it with
+/// `acceptance` would admit `a·b` up to `acceptance`, although τ_target is `acceptance²`.
+/// Returns the largest violation (a product counts for its excess over τ beyond the allowance)
+/// and whether the point is acceptable.
+fn judge_rows(
+    values: &[f64],
+    bounds: &[[f64; 2]],
+    relaxations: &[usize],
+    acceptance: f64,
+    product_slack: f64,
+) -> (f64, bool) {
+    let mut residual = 0.0_f64;
+    let mut excess = 0.0_f64;
+    for (row, (&value, &[lo, hi])) in values.iter().zip(bounds).enumerate() {
+        if !value.is_finite() {
+            return (f64::INFINITY, false);
+        }
+        if relaxations.contains(&row) {
+            excess = excess.max(value - hi - product_slack);
+        } else {
+            residual = residual.max(lo - value).max(value - hi);
+        }
+    }
+    let residual = residual.max(excess);
+    (residual, residual <= acceptance && excess <= 0.0)
+}
+
+/// Relaxation levels `a·b ≤ τ`, solved in order: strictly decreasing, the target last, no level
+/// below the target. Without complementarity the single level is the target.
+pub(crate) fn relaxation_schedule(target_tau: f64, has_relaxations: bool) -> Vec<f64> {
+    let mut schedule = Vec::new();
+    if has_relaxations {
+        for tau in [1e-3, 1e-5, 1e-7, 1e-9] {
+            if tau > target_tau {
+                schedule.push(tau)
             }
-        })
-        .fold(0.0, f64::max)
+        }
+    }
+    schedule.push(target_tau);
+    schedule
 }
 
 pub(crate) fn optimize(
@@ -975,15 +1006,7 @@ pub(crate) fn optimize(
         .min(options.tolerance.replay_relative);
     let ipopt_tolerance = (acceptance * 0.1).clamp(1e-12, 1e-8);
     let target_tau = acceptance.powi(2);
-    let mut schedule = vec![target_tau];
-    if !relaxations.is_empty() {
-        for tau in [1e-3, 1e-5, 1e-7, 1e-9] {
-            if tau > target_tau {
-                schedule.push(tau)
-            }
-        }
-        schedule.reverse();
-    }
+    let schedule = relaxation_schedule(target_tau, !relaxations.is_empty());
     let mut values = vec![0.0; definition.constraint_bounds.len()];
     let mut chosen = None;
     let mut report = PhaseOneReport {
@@ -1032,8 +1055,13 @@ pub(crate) fn optimize(
             continue;
         }
         let (sum, violations) = information(&slack, &x, &values);
-        let residual = maximum_bound_residual(&values, &definition.constraint_bounds);
-        let feasible = residual <= acceptance;
+        let (residual, feasible) = judge_rows(
+            &values,
+            &definition.constraint_bounds,
+            &relaxations,
+            acceptance,
+            ipopt_tolerance,
+        );
         let improves = match (report.maximum_constraint_residual, report.normalized_sum) {
             (Some(old_residual), Some(old_sum)) => match (feasible, old_residual <= acceptance) {
                 (true, false) => true,
@@ -1096,7 +1124,14 @@ pub(crate) fn optimize(
     };
     let phase_two_objective_si = if matches!(result.status, 0 | 1 | 6)
         && second.constraints(&x, &mut values).is_ok()
-        && maximum_bound_residual(&values, &definition.constraint_bounds) <= acceptance
+        && judge_rows(
+            &values,
+            &definition.constraint_bounds,
+            &relaxations,
+            acceptance,
+            ipopt_tolerance,
+        )
+        .1
     {
         Some(result.objective * objective_scale)
     } else {
@@ -1115,4 +1150,48 @@ pub(crate) fn optimize(
         interpolant: config.table.map(|(table, _)| table.specification().clone()),
         interpolant_source_fractions: config.table.map(|(_, fractions)| fractions.to_vec()),
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relaxation_levels_decrease_to_the_target() {
+        for target in [1e-12, 1e-8, 5e-6, 1e-3, 1e-2] {
+            let schedule = relaxation_schedule(target, true);
+            assert_eq!(*schedule.last().unwrap(), target);
+            assert!(schedule.windows(2).all(|w| w[0] > w[1]), "{schedule:?}");
+            assert!(schedule.iter().all(|&tau| tau >= target), "{schedule:?}");
+        }
+        assert_eq!(
+            relaxation_schedule(1e-12, true),
+            vec![1e-3, 1e-5, 1e-7, 1e-9, 1e-12]
+        );
+        assert_eq!(relaxation_schedule(1e-12, false), vec![1e-12]);
+    }
+
+    #[test]
+    fn relaxed_products_are_judged_against_their_own_level() {
+        let acceptance = 1e-6;
+        let slack = 1e-7;
+        let tau = acceptance * acceptance;
+        // rows: factor a, factor b, product a*b <= tau
+        let bounds = [
+            [0.0, f64::INFINITY],
+            [0.0, f64::INFINITY],
+            [f64::NEG_INFINITY, tau],
+        ];
+        let judge = |a: f64, b: f64, product: f64| {
+            judge_rows(&[a, b, product], &bounds, &[2], acceptance, slack).1
+        };
+        assert!(judge(0.0, 0.3, 0.0));
+        assert!(judge(1e-3, 1e-9, tau));
+        // a product below `acceptance` but far above tau, once accepted, is now refused
+        assert!(!judge(1e-3, 9e-4, 9e-7));
+        // a negative factor within the acceptance is tolerated, beyond it is not
+        assert!(judge(-0.5e-6, 0.3, 0.0));
+        assert!(!judge(-2e-6, 0.3, 0.0));
+        assert!(!judge(0.0, f64::NAN, 0.0));
+    }
 }
