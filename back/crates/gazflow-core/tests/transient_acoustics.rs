@@ -377,3 +377,108 @@ fn rapid_closure_gives_the_joukowsky_jump_and_the_acoustic_arrival() {
     assert!((jump / exact_jump - 1.0).abs() < 0.01);
     assert!((observed - arrival).abs() < LENGTH / (120.0 * sound));
 }
+
+/// Largest total variation of `p` along the meshed pipe divided by the
+/// Joukowsky jump, over the instants at which the reflected wave has not yet
+/// returned. The pipe flows at 2 kg/s and the downstream end closes at once.
+/// Returns (largest variation / jump, jump / exact jump, Courant number,
+/// largest pressure excess over the exact jump level / exact jump).
+fn closure_total_variation(method: Integrator, cells: usize, steps_per_transit: usize) -> [f64; 4] {
+    use gazflow_core::{transient::TransientStepper, units::MassFlow};
+    let (n, mut closed) = acoustic_fixture();
+    let mut flowing = closed.clone();
+    let initial_flow = 2.0;
+    flowing.mass_injection_kg_s.insert(
+        "b".into(),
+        MassFlow::from_kg_per_second(-initial_flow).unwrap(),
+    );
+    closed
+        .mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(0.0).unwrap());
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let mut hydraulic = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    hydraulic.friction = Some(PipeFriction::Frictionless);
+    hydraulic.max_cell_length_m = Some(LENGTH / cells as f64);
+    let config = TransientConfig::new(hydraulic);
+    let steady = solve(
+        &n,
+        &flowing,
+        &config.hydraulic,
+        None,
+        acoustic_stamp(method),
+    )
+    .unwrap();
+    let mut previous = initial_state(&n, &config, &steady).unwrap();
+    let sound = CHI.sqrt();
+    let arrival = LENGTH / sound;
+    let exact_jump = sound * initial_flow / FRAC_PI_4 / DIAMETER.powi(2);
+    let dt = arrival / steps_per_transit as f64;
+    let mut stepper = TransientStepper::new(&n, &config);
+    let mut worst: f64 = 0.0;
+    let mut peak: f64 = 0.0;
+    let mut jump = 0.0;
+    // The front reaches the fixed-pressure end at k = steps_per_transit.
+    for k in 1..steps_per_transit {
+        let advance = if k == 1 || method == Integrator::ImplicitEuler {
+            stepper.euler(
+                &closed,
+                &previous,
+                dt,
+                acoustic_stamp(Integrator::ImplicitEuler),
+            )
+        } else {
+            stepper.tr_bdf2(&closed, &closed, &previous, dt, acoustic_stamp(method))
+        }
+        .unwrap();
+        let next = &advance.values().state;
+        let pipe = &next.pipes["line"];
+        let variation: f64 = pipe
+            .windows(2)
+            .map(|pair| (pair[1].pressure_pa_abs - pair[0].pressure_pa_abs).abs())
+            .sum();
+        jump = next.pressure_pa_abs["b"] - MEAN_PRESSURE;
+        worst = worst.max(variation / exact_jump);
+        let highest = pipe.iter().map(|q| q.pressure_pa_abs).fold(f64::MIN, f64::max);
+        peak = peak.max((highest - MEAN_PRESSURE) / exact_jump - 1.0);
+        previous = next.clone();
+    }
+    let courant = sound * dt / (LENGTH / cells as f64);
+    eprintln!(
+        "{method:?}: cells {cells}, Courant {courant:.3}, max total variation / Joukowsky jump {worst:.4}, peak excess {peak:.4}, final jump / exact {:.4}",
+        jump / exact_jump
+    );
+    [worst, jump / exact_jump, courant, peak]
+}
+
+#[test]
+fn implicit_euler_closure_front_has_no_cell_to_cell_overshoot() {
+    for (cells, steps) in [(120, 68), (60, 25), (60, 20)] {
+        let [variation, jump, courant, _] =
+            closure_total_variation(Integrator::ImplicitEuler, cells, steps);
+        assert!(courant > 1.5);
+        assert!((jump - 1.0).abs() < 0.01, "jump ratio {jump}");
+        // A monotone front has total variation equal to the jump. Measured
+        // 1.0000 to four digits; the margin covers the 1e-8 Newton tolerance
+        // and the fixed-pressure end, not any oscillation.
+        assert!(variation <= 1.001, "Euler variation ratio {variation}");
+    }
+}
+
+/// TR-BDF2 is not monotone behind a steep front: the plateau overshoots the
+/// Joukowsky level, so the Courant floor of Euler does not apply to it.
+/// Measured (peak excess, variation / jump): 120 cells at Courant 1.77 gives
+/// (0.14, 1.40); 60 cells at 2.4 gives (0.15, 1.48); at 3.0 gives (0.15, 1.51).
+/// The bounds below (0.20 and 1.6) follow those measurements with about a
+/// third and 6 % of margin, and assert no monotonicity.
+#[test]
+fn tr_bdf2_closure_front_overshoot_is_measured_and_bounded() {
+    for (cells, steps) in [(120, 68), (60, 25), (60, 20)] {
+        let [variation, jump, courant, peak] =
+            closure_total_variation(Integrator::TrBdf2, cells, steps);
+        assert!(courant > 1.5);
+        assert!((jump - 1.0).abs() < 0.01, "jump ratio {jump}");
+        assert!(peak > 0.0 && peak <= 0.20, "TR-BDF2 peak excess {peak}");
+        assert!(variation <= 1.6, "TR-BDF2 variation ratio {variation}");
+    }
+}
