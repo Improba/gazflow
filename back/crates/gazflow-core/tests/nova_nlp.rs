@@ -420,3 +420,104 @@ fn closed_valve_differential_cap_is_a_constraint_of_the_search() {
         "closed valve differential {differential}"
     );
 }
+
+#[test]
+fn parallel_regulators_get_a_replayable_split_of_the_nlp_point() {
+    // Two regulators in parallel without droop. The point of the search is replayed with the
+    // commands deduced from it: identical outlet setpoints would leave the flow sharing
+    // indeterminate, so the commands must separate pressure control and flow sharing.
+    let network: Network = serde_json::from_value(json!({
+        "nodes": [
+            {"id":"source","kind":"entry","elevation_m":0.0,"pressure_bounds_pa_abs":{"min":4e6,"max":4e6}},
+            {"id":"high","kind":"interior","elevation_m":0.0},
+            {"id":"low","kind":"interior","elevation_m":0.0},
+            {"id":"demand","kind":"exit","elevation_m":0.0,"pressure_bounds_pa_abs":{"min":2e6,"max":4.2e6}}
+        ],
+        "edges": [
+            {"kind":"pipe","id":"feed","from":"source","to":"high","length_m":1000.0,"diameter_m":0.4,"roughness_m":0.0001},
+            {"kind":"regulator","id":"reg","from":"high","to":"low"},
+            {"kind":"regulator","id":"reg2","from":"high","to":"low"},
+            {"kind":"pipe","id":"pipe","from":"low","to":"demand","length_m":20000.0,"diameter_m":0.4,"roughness_m":0.0001}
+        ]
+    })).unwrap();
+    let defaults: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"source":4e6},
+        "mass_injection_kg_s":{"demand":-2.0},
+        "regulation":{
+            "reg":{"command":"in_service","pressure_setpoint_pa_abs":3e6},
+            "reg2":{"command":"in_service","pressure_setpoint_pa_abs":3e6}
+        }
+    }))
+    .unwrap();
+    let mut nominal = BTreeMap::new();
+    for (name, q) in [("source", 2.0), ("demand", -2.0)] {
+        let q = Some(MassFlow::from_kg_per_second(q).unwrap());
+        nominal.insert(
+            name.into(),
+            NominatedBoundary {
+                injection_kg_s: Bounds { min: q, max: q },
+                pressure_pa_abs: Bounds::default(),
+            },
+        );
+    }
+    let nomination = Nomination {
+        anchor_id: "source".into(),
+        boundaries: nominal,
+    };
+    let tolerance = Tolerance {
+        mass_kg_s: 1e-7,
+        pressure_pa: 1e-2,
+        replay_relative: 1e-6,
+    };
+    let options = NlpOptions {
+        tolerance,
+        starts: 1,
+        ..Default::default()
+    };
+    let stamp = |conditions: &SimulationConditions| {
+        ModelStamp::new(
+            ModelOptions {
+                eos: EosModel::IdealGas,
+                friction: FrictionLaw::Nikuradse,
+                ..Default::default()
+            },
+            SolverOptions::default(),
+            Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+            Fingerprint::from_bytes(&serde_json::to_vec(conditions).unwrap()),
+            EosEvaluation::Direct,
+        )
+        .unwrap()
+    };
+    let gas = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let temperature = Temperature::from_kelvin(300.).unwrap();
+    let config = SteadyConfig::new(&gas, &composition, temperature);
+    let result = optimize(&network, &nomination, &defaults, &config, stamp(&defaults), &options)
+        .unwrap();
+    let SearchResult::Candidate(candidate) = result else {
+        panic!("no point: {result:?}")
+    };
+    let verified = verify(
+        &network,
+        &nomination,
+        &candidate.conditions,
+        &candidate.state,
+        &config,
+        stamp(&candidate.conditions),
+        tolerance,
+    );
+    let replay = match verified {
+        Ok(point) => point,
+        Err(gazflow_core::nova::verify::Reject::Operating { margins, .. }) => {
+            let violated: Vec<_> = margins
+                .iter()
+                .filter(|m| m.value_si < -m.tolerance_si)
+                .map(|m| (&m.object, &m.quantity, m.value_si))
+                .collect();
+            panic!("the replay refuses the point of the search: {violated:?}")
+        }
+        Err(reject) => panic!("the replay refuses the point of the search: {reject:?}"),
+    };
+    let values = replay.replay().values();
+    assert!((values.mass_flow_kg_s["reg"] + values.mass_flow_kg_s["reg2"] - 2.0).abs() <= 1e-6);
+}

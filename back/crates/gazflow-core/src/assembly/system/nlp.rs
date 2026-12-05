@@ -1,7 +1,10 @@
 //! Stationary optimization blocks. Each nonlinear contribution is evaluated by the
 //! simulation element law, with its discrete mode selected before optimization.
 
-use std::{collections::BTreeMap, ops::Range};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::Range,
+};
 
 use crate::{
     assembly::structure,
@@ -691,6 +694,54 @@ impl System<'_> {
 }
 
 impl Projection {
+    /// Retained regulators in parallel between the same two pressure zones, without droop and
+    /// without a flow setpoint from the user, would all receive the same outlet setpoint: the
+    /// replay refuses such a command as an indeterminate flow sharing. The first of each group
+    /// (by identifier) keeps the pressure setpoint; the identifiers returned here are the
+    /// others, which take a flow setpoint instead.
+    fn flow_sharing_regulators(
+        &self,
+        system: &System<'_>,
+        commands: &SimulationConditions,
+    ) -> BTreeSet<String> {
+        let nodes: BTreeMap<_, _> = system
+            .network
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, node)| (node.id.as_str(), i))
+            .collect();
+        let mut groups = BTreeMap::<(usize, usize), Vec<&str>>::new();
+        for (i, element) in system.network.elements.iter().enumerate() {
+            if !matches!(element, Element::Regulator { .. }) || !self.retained.contains_key(&i) {
+                continue;
+            }
+            let link = element.link();
+            let free = match commands.regulation.get(&link.id) {
+                Some(RegulationControl::InService(service)) => {
+                    service.flow_setpoint_kg_s.is_none() && service.droop_pa_per_kg_s == 0.0
+                }
+                _ => true,
+            };
+            if free {
+                groups
+                    .entry((
+                        system.structure.node_group[nodes[link.from.as_str()]],
+                        system.structure.node_group[nodes[link.to.as_str()]],
+                    ))
+                    .or_default()
+                    .push(&link.id);
+            }
+        }
+        groups
+            .into_values()
+            .flat_map(|mut ids| {
+                ids.sort_unstable();
+                ids.into_iter().skip(1).map(str::to_owned).collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
     fn candidate(
         &self,
         system: &System<'_>,
@@ -725,6 +776,7 @@ impl Projection {
                     .insert(id.clone(), as_rate(x[column] * system.flow_ref)?);
             }
         }
+        let flow_sharing = self.flow_sharing_regulators(system, &commands);
         for (i, element) in system.network.elements.iter().enumerate() {
             let link = element.link();
             let id = &link.id;
@@ -795,14 +847,24 @@ impl Projection {
                     };
                     let at_flow =
                         state.pressure_pa_abs[&link.to] + command.droop_pa_per_kg_s * value;
-                    commands.regulation.insert(
-                        id.clone(),
-                        RegulationControl::InService(ServiceControl {
+                    let service = if flow_sharing.contains(id) {
+                        // The pressure is held by another regulator of the parallel group;
+                        // this one carries the flow of the point.
+                        ServiceControl {
+                            pressure_setpoint_pa_abs: None,
+                            flow_setpoint_kg_s: Some(as_rate(value.max(0.0))?),
+                            ..command
+                        }
+                    } else {
+                        ServiceControl {
                             pressure_setpoint_pa_abs: Some(as_pressure(at_flow)?),
                             flow_setpoint_kg_s: None,
                             ..command
-                        }),
-                    );
+                        }
+                    };
+                    commands
+                        .regulation
+                        .insert(id.clone(), RegulationControl::InService(service));
                 }
             }
         }
