@@ -432,7 +432,6 @@ async fn api_exposes_calculated_temperature_quality_and_heating_power() {
     save_http_example("transient-thermal-quality", &transient);
 }
 
-
 #[tokio::test]
 async fn production_router_only_mounts_the_calculation_api_v2() {
     let temp = tempfile::tempdir().unwrap();
@@ -446,8 +445,55 @@ async fn production_router_only_mounts_the_calculation_api_v2() {
         ("POST", "/api/nova/validate", StatusCode::NOT_FOUND),
         ("GET", "/api/ws/sim", StatusCode::NOT_FOUND),
     ] {
-        let response = app.clone().oneshot(Request::builder()
-            .uri(path).method(method).body(Body::empty()).unwrap()).await.unwrap();
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(path)
+                    .method(method)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
         assert_eq!(response.status(), status, "{method} {path}");
     }
+}
+
+#[tokio::test]
+async fn historical_export_retains_its_report_units_and_numeric_encoding() {
+    let directory = tempfile::tempdir().unwrap();
+    let app = app(directory.path().into(), &[]);
+    let original = r#"{
+      "schema_version": "gazflow-export/v1",
+      "simulation": {
+        "id": "sim-historical",
+        "model": {"version": "0.2.0", "solver": "historical"},
+        "solver": {"converged": true, "iterations": 4}
+      },
+      "units": {"pressure": "bar", "flow": "m3/s"},
+      "results": {
+        "pressures": [{"node_id": "B", "pressure": 66.30}],
+        "flows": [{"pipe_id": "SJ", "from": "S", "to": "J", "flow": -10.0, "abs_flow": 10.0, "direction": "reverse"}]
+      },
+      "stats": {"node_count": 1, "pipe_count": 1, "min_pressure": 66.30, "max_abs_flow": 10.0}
+    }"#;
+    let (status, content_type, response) = send(
+        &app,
+        "/exports/read",
+        "POST",
+        "application/json",
+        "application/json",
+        original,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(content_type, "application/json");
+    let view: Value = serde_json::from_slice(&response).unwrap();
+    assert_eq!(view["compatibility"], "modèle 0.x, non comparable");
+    assert_eq!(
+        view["original"],
+        serde_json::from_str::<Value>(original).unwrap()
+    );
+    assert!(std::str::from_utf8(&response).unwrap().contains(original));
 }
