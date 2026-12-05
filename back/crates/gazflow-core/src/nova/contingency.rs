@@ -307,6 +307,18 @@ impl OutageStudy {
         stamp: crate::result::ModelStamp,
         tolerance: super::verify::Tolerance,
     ) -> Verdict {
+        self.fixed_verdict_with_warm_start(config, stamp, tolerance, None)
+    }
+
+    /// Reuses a neighboring state for the primary solve of a fixed-control outage.
+    /// The independent replay still starts from the candidate it verifies.
+    pub fn fixed_verdict_with_warm_start(
+        &self,
+        config: &crate::steady::SteadyConfig<'_>,
+        stamp: crate::result::ModelStamp,
+        tolerance: super::verify::Tolerance,
+        warm: Option<&crate::steady::WarmStart>,
+    ) -> Verdict {
         use super::{
             capacity::SearchFailure,
             verify::{Reject, verify},
@@ -317,7 +329,7 @@ impl OutageStudy {
             )));
         }
         let result =
-            crate::steady::solve(&self.network, &self.conditions, config, None, stamp.clone())
+            crate::steady::solve(&self.network, &self.conditions, config, warm, stamp.clone())
                 .map_err(|e| Reject::Simulation(Box::new(e)))
                 .and_then(|state| {
                     verify(

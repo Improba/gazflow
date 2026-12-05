@@ -14,16 +14,22 @@ use gazflow_core::{
         eos::Gerg2008,
         table::{GasTable, GridAxis, TableSpec, TemperatureGrid},
     },
-    network::{Network, NodeKind, SimulationConditions},
+    network::{Network, NodeKind},
+    nova::{
+        capacity::{SearchFailure, Verdict},
+        contingency::{self, ControlMode, Outcome},
+        nlp::NlpOptions,
+        verify::Nomination,
+    },
     options::{Integrator, ModelOptions, SolverOptions, StepControl},
     quality::QualityInput,
     result::{EosEvaluation, Fingerprint, ModelStamp},
-    steady::{self, AssemblyMode, SteadyConfig, SteadyResult},
+    steady::{self, AssemblyMode, SteadyConfig, SteadyResult, WarmStart},
     thermal::ThermalInput,
     transient::{
         BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state, simulate,
     },
-    units::{MassFlow, Temperature},
+    units::{MassFlow, Pressure, Temperature},
 };
 use gazflow_io::workspace;
 use serde::Serialize;
@@ -38,6 +44,8 @@ enum Study {
     Steady,
     ThermalQuality,
     Transient,
+    Contingency,
+    Nomination,
 }
 
 impl Study {
@@ -46,6 +54,8 @@ impl Study {
             Self::Steady => "steady",
             Self::ThermalQuality => "thermal_quality",
             Self::Transient => "transient",
+            Self::Contingency => "n1",
+            Self::Nomination => "nova",
         }
     }
 
@@ -54,6 +64,8 @@ impl Study {
             Self::Steady => dataset.cold_budget_ms,
             Self::ThermalQuality => 500.0,
             Self::Transient => dataset.transient_budget_ms,
+            Self::Contingency => 20_000.0,
+            Self::Nomination => 5_000.0,
         }
     }
 }
@@ -101,13 +113,31 @@ fn run() -> Result<bool> {
         .into_iter()
         .filter(|dataset| dataset_filter == "all" || dataset.name == dataset_filter)
     {
-        let cases = [Study::Steady, Study::ThermalQuality, Study::Transient]
-            .into_iter()
-            .filter(|&study| {
-                (study_filter == "all" || study_filter == study.name())
-                    && (study != Study::ThermalQuality || dataset.name == "GasLib-582")
-            })
-            .collect::<Vec<_>>();
+        let cases = [
+            Study::Steady,
+            Study::ThermalQuality,
+            Study::Transient,
+            Study::Contingency,
+            Study::Nomination,
+        ]
+        .into_iter()
+        .filter(|&study| {
+            (study_filter == "all" || study_filter == study.name())
+                && match study {
+                    Study::Steady | Study::Transient => true,
+                    Study::ThermalQuality => dataset.name == "GasLib-582",
+                    Study::Contingency => {
+                        dataset.name == "GasLib-582" && scenario == Scenario::PublishedFlows
+                    }
+                    Study::Nomination => {
+                        dataset.name == "GasLib-135" && scenario == Scenario::PublishedFlows
+                    }
+                }
+        })
+        .collect::<Vec<_>>();
+        if cases.is_empty() {
+            continue;
+        }
         let setup = FullNetwork::load(
             &workspace::data_dir(),
             dataset,
@@ -139,17 +169,25 @@ fn run() -> Result<bool> {
                     Study::Steady => measure_steady(case, &hydraulic),
                     Study::ThermalQuality => measure_thermal_quality(case, &hydraulic),
                     Study::Transient => measure_transient(case, hydraulic.clone()),
+                    Study::Contingency => measure_contingencies(case, &hydraulic),
+                    Study::Nomination => measure_nomination(case, &hydraulic),
                 };
                 match result {
                     Ok((duration_ms, detail)) => {
+                        let qualified = detail
+                            .get("qualified")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(true);
                         record["duration_ms"] = json!(duration_ms);
                         record["detail"] = detail;
-                        record["outcome"] = json!(if duration_ms < budget_ms {
+                        record["outcome"] = json!(if !qualified {
+                            "unresolved"
+                        } else if duration_ms < budget_ms {
                             "within_budget"
                         } else {
                             "over_budget"
                         });
-                        passed &= duration_ms < budget_ms;
+                        passed &= qualified && duration_ms < budget_ms;
                     }
                     Err(error) => {
                         record["outcome"] = json!("failed");
@@ -440,4 +478,173 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
             "linepack_balance_error_kg": last.values.state.cumulative_balance_error_kg,
         }),
     ))
+}
+
+fn study_nomination(case: &FullNetwork) -> Result<(Network, Nomination)> {
+    let source = case
+        .nomination
+        .as_ref()
+        .context("requires the published nomination")?;
+    ensure!(
+        case.conditions.pressure_pa_abs.len() == 1,
+        "requires one designated pressure anchor"
+    );
+    let anchor = case.conditions.pressure_pa_abs.keys().next().unwrap();
+    let (network, nomination) = source.to_nova_study(&case.network, &case.density, anchor)?;
+    ensure!(
+        network.elements.iter().map(|e| &e.link().id).eq(case
+            .network
+            .elements
+            .iter()
+            .map(|e| &e.link().id))
+            && network
+                .nodes
+                .iter()
+                .map(|n| &n.id)
+                .eq(case.network.nodes.iter().map(|n| &n.id)),
+        "nomination conversion changed topology"
+    );
+    Ok((network, nomination))
+}
+
+fn measure_contingencies(case: &FullNetwork, config: &SteadyConfig<'_>) -> Result<(f64, Value)> {
+    let (network, nomination) = study_nomination(case)?;
+    let list = contingency::catalogue(&network);
+    let provenance = stamp(&network, &case.conditions, config, SolverOptions::default())?;
+    let setup_start = Instant::now();
+    let base = steady::solve(&network, &case.conditions, config, None, provenance);
+    let initializer_ms = setup_start.elapsed().as_secs_f64() * 1000.0;
+    let warm = base
+        .as_ref()
+        .ok()
+        .map(|result| WarmStart::from(result.values()));
+    let fallback_pressure = case.conditions.pressure_pa_abs[&nomination.anchor_id];
+    let optimizer = NlpOptions::default();
+    let mut hydraulic = config.clone();
+    // Rayon's eight workers run independent outages. A case assembles sequentially.
+    hydraulic.assembly = AssemblyMode::Sequential;
+    let start = Instant::now();
+    let result = contingency::run(
+        &network,
+        &nomination,
+        &case.conditions,
+        &list,
+        ControlMode::FixedControls,
+        optimizer.tolerance.mass_kg_s,
+        |_, mut study| {
+            if study.anchor_unavailable {
+                let next_anchor = study
+                    .network
+                    .nodes
+                    .iter()
+                    .filter(|n| {
+                        n.kind == NodeKind::Entry
+                            && n.id != nomination.anchor_id
+                            && study.nomination.boundaries.contains_key(&n.id)
+                    })
+                    .min_by_key(|n| n.id.as_str());
+                if let Some(node) = next_anchor {
+                    let id = node.id.clone();
+                    let pressure = warm
+                        .as_ref()
+                        .and_then(|state| state.pressure_pa_abs.get(&id).copied())
+                        .and_then(|pascal| Pressure::from_pascals(pascal).ok())
+                        .unwrap_or(fallback_pressure);
+                    if let Err(why) = study.replace_unavailable_anchor(&id, pressure) {
+                        return Verdict::NotFound(Box::new(SearchFailure::from_reason(why)));
+                    }
+                }
+            }
+            match stamp(
+                &study.network,
+                &study.conditions,
+                &hydraulic,
+                SolverOptions::default(),
+            ) {
+                Ok(value) => study.fixed_verdict_with_warm_start(
+                    &hydraulic,
+                    value,
+                    optimizer.tolerance,
+                    warm.as_ref(),
+                ),
+                Err(error) => {
+                    Verdict::NotFound(Box::new(SearchFailure::from_reason(error.to_string())))
+                }
+            }
+        },
+    );
+    let duration_ms = start.elapsed().as_secs_f64() * 1000.0;
+    ensure!(
+        result.len() == list.len()
+            && result
+                .iter()
+                .zip(&list)
+                .all(|(item, requested)| &item.outage == requested),
+        "campaign omitted or reordered cases"
+    );
+    let mut counts = BTreeMap::<_, usize>::new();
+    for item in &result {
+        let key = match &item.outcome {
+            Outcome::Isolated(_) => "isolated",
+            Outcome::Invalid(_) => "invalid",
+            Outcome::Evaluated(Verdict::Infeasible(_)) => "infeasible",
+            Outcome::Evaluated(Verdict::Feasible(_)) => "feasible",
+            Outcome::Evaluated(Verdict::NotFound(_)) => "not_found",
+        };
+        *counts.entry(key).or_default() += 1;
+    }
+    let qualified =
+        warm.is_some() && !counts.contains_key("not_found") && !counts.contains_key("invalid");
+    Ok((
+        duration_ms,
+        json!({
+            "qualified": qualified,
+            "requests": list.len(),
+            "outcomes": counts,
+            "warm_start_available": warm.is_some(),
+            "initializer_ms": initializer_ms,
+            "initializer_error": base.err().map(|e| e.to_string()),
+        }),
+    ))
+}
+
+#[cfg(feature = "nlp-ipopt")]
+fn measure_nomination(case: &FullNetwork, config: &SteadyConfig<'_>) -> Result<(f64, Value)> {
+    use gazflow_core::nova::search::{StudyOptions, search};
+    let (network, nomination) = study_nomination(case)?;
+    let alternatives = BTreeMap::new();
+    let options = StudyOptions {
+        hydraulic: config,
+        model: ModelOptions::default(),
+        solver: SolverOptions::default(),
+        optimizer: NlpOptions::default(),
+        alternatives: &alternatives,
+        configuration_budget: 1,
+    };
+    let start = Instant::now();
+    let result = search(&network, &nomination, &case.conditions, &options);
+    let duration_ms = start.elapsed().as_secs_f64() * 1000.0;
+    let result = result.with_context(|| format!("NoVa failed after {duration_ms:.3} ms"))?;
+    let (verdict, diagnostics) = match &result.outcome {
+        Verdict::Feasible(_) => ("feasible", None),
+        Verdict::Infeasible(_) => ("infeasible", None),
+        Verdict::NotFound(failure) => ("not_found", Some(&failure.diagnostics)),
+    };
+    Ok((
+        duration_ms,
+        json!({
+            "qualified": verdict != "not_found",
+            "verdict": verdict,
+            "diagnostics": diagnostics,
+            "configurations_examined": result.examined,
+            "configurations_remaining": result.configurations_remaining,
+            "optimizer": result.optimizer,
+            "phase_two_status": result.phase_two_solver_status,
+        }),
+    ))
+}
+
+#[cfg(not(feature = "nlp-ipopt"))]
+fn measure_nomination(_case: &FullNetwork, _config: &SteadyConfig<'_>) -> Result<(f64, Value)> {
+    anyhow::bail!("build gazflow-io with --features nlp-ipopt for a timed NoVa study")
 }
