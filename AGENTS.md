@@ -75,7 +75,7 @@ Use `sudo` for all `docker` / `docker compose` commands (the `ubuntu` user is in
 
 - Backend: `sudo docker compose exec back cargo test`
 - Frontend: `sudo docker compose exec front npm test`
-- Full CI: `sudo docker compose run --rm back cargo test --workspace && sudo docker compose run --rm front npx quasar build`
+- Run `./scripts/ci.sh` for the backend and frontend CI checks, including both IPOPT configurations and the generated API types.
 - See `docs/testing/README.md` for targeted tests and validation packs.
 
 ### Key gotchas
