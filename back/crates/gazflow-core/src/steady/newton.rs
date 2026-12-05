@@ -326,6 +326,9 @@ impl Newton<'_, '_> {
         limit: u32,
     ) -> Result<ConvergenceReport, Failure> {
         let mut scaled_step = 0.0;
+        // The step criterion needs a computed Newton direction: the initial zero above is only a
+        // placeholder for the report, never evidence that the state is a fixed point.
+        let mut step_computed = false;
         let mut stagnant_steps = 0;
         let final_iteration = self
             .iteration
@@ -355,7 +358,7 @@ impl Newton<'_, '_> {
                 report = self.assemble_current(method, pseudo, true, scaled_step)?;
             }
             if method == NcpMethod::Min {
-                if converged(&report, self.options) {
+                if step_computed && converged(&report, self.options) {
                     return Ok(report);
                 }
                 if report.scaled_residual == 0.0 && report.relative_mass_imbalance == 0.0 {
@@ -418,6 +421,7 @@ impl Newton<'_, '_> {
                 report,
             })?;
             scaled_step = alpha * full_step;
+            step_computed = true;
             std::mem::swap(&mut self.state, &mut self.trial_state);
             self.iteration += 1;
             if pseudo.is_none() {

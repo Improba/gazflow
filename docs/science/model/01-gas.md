@@ -64,7 +64,11 @@ grille. En isotherme, l'interpolant est une spline cubique en pression. Avec the
 est le produit tensoriel de splines cubiques en pression et température. Les pentes aux
 extrémités suivent la formule de différentiation unilatérale à cinq points. Les raccords
 intérieurs sont C². Hors plage, chaque axe prolonge sa tangente avec des raccords C¹. Les
-dérivées de la table isotherme portent sur la pression. [Fornberg, 1988](https://doi.org/10.1090/S0025-5718-1988-0935077-0)
+dérivées de la table isotherme portent sur la pression. Une solution stationnaire ou transitoire
+calculée avec une table n'est pas refusée hors de la plage de pression de la spécification : le
+résultat publie un avertissement nommé par nœud, et par conduite pour ses frontières et pressions
+moyennes de maille, indiquant que la continuation tangente a été utilisée (la plage de la table
+n'est alors plus garantie par son étalonnage). [Fornberg, 1988](https://doi.org/10.1090/S0025-5718-1988-0935077-0)
 
 Avec deux ou trois sources, des polynômes de Bernstein exprimés sur le simplexe des
 fractions interpolent les coefficients de spline. Les compositions aux nœuds sont les
