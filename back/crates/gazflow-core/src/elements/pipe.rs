@@ -334,7 +334,13 @@ impl PipeCell {
     ) -> Result<R, ElementError> {
         let [p_from, p_to, mass] = *state;
         Ok(self
-            .momentum([p_from, p_to], mass, None, gas, Some((roughness_m, efficiency)))?
+            .momentum(
+                [p_from, p_to],
+                mass,
+                None,
+                gas,
+                Some((roughness_m, efficiency)),
+            )?
             .residual_pa_squared)
     }
 
