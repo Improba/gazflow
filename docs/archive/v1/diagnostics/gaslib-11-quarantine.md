@@ -1,5 +1,7 @@
 # Quarantaine : `test_gaslib_11_vs_reference_solution`
 
+> Archive du noyau 0.2.x. Les comportements et résultats décrits correspondent à cette version.
+
 **Statut** : test ignoré (`#[ignore]`) depuis juillet 2026. À ne pas réactiver sans résoudre les causes ci-dessous.
 
 ## Symptôme
@@ -73,4 +75,4 @@ docker compose run --rm back cargo test -p gazflow-legacy --lib test_gaslib_11_v
 
 ## Contexte projet
 
-La faisabilité de `nomination_mild_618` sur GasLib-582 reste indéterminée avec la loi de conduite corrigée. Le point obtenu avec Pyomo utilisait une loi antérieure. Le lot L9 prévoit de réévaluer cette nomination. Voir [l'audit, constat A-C9](../science/audit-2026-12.md) et [l'historique du diagnostic](gaslib-582-compressor-diagnosis.md).
+La faisabilité de `nomination_mild_618` sur GasLib-582 reste indéterminée avec la loi de conduite corrigée. Le point obtenu avec Pyomo utilisait une loi antérieure. Le lot L9 prévoit de réévaluer cette nomination. Voir [l'audit, constat A-C9](../../../science/audit-2026-12.md) et [l'historique du diagnostic](gaslib-582-compressor-diagnosis.md).

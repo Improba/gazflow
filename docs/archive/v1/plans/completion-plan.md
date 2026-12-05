@@ -1,6 +1,8 @@
 # Plan de complétion — GazFlow (100 % opérationnel)
 
-> Pour le moteur de calcul, ce plan est remplacé par le [plan noyau v2](plan-noyau-v2.md) et ses [lots de travail](plan-noyau-v2-lots.md).
+> Archive du noyau 0.2.x. Les comportements et résultats décrits correspondent à cette version.
+
+> Pour le moteur de calcul, ce plan est remplacé par le [plan noyau v2](../../../plans/plan-noyau-v2.md) et ses [lots de travail](../../../plans/plan-noyau-v2-lots.md).
 
 > Document maître pour terminer le post-MVP P6–P13. Mode équipe, exécution autonome par vagues parallélisables.
 > Complète `production-sprint-plan.md` (vagues A–C ✅) et remplace le backlog D–G par un découpage exécutable.

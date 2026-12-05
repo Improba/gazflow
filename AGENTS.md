@@ -8,20 +8,20 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 - Test execution: `docs/testing/README.md`
 - Operational test corpus (P6–P13): `docs/testing/corpus/README.md`
 - Science index: `docs/science/README.md`
-- Scientific validation protocol and thresholds: `docs/science/validation.md`
-- Validation pack script (T1–T16): `scripts/validation-pack.sh`
+- Scientific validation protocol and thresholds: `docs/science/validation/README.md`
+- Validation profiles: `scripts/validation.sh`
 - Engine implementation and acceptance gates: `docs/plans/plan-noyau-v2.md` and `docs/plans/plan-noyau-v2-lots.md`
 - Core units, options and provenance: `docs/science/model/00-conventions.md`
 - Validation matrix: `docs/science/validation/README.md`
 - Local unversioned plans/drafts: `docs/temp/` (`docs/temp/.gitignore` ignores new files; already-tracked plans such as `plan-interface-natran-nova.md` stay in git)
-- Physical model / equations: `docs/science/equations.md`
+- Physical model / equations: `docs/science/README.md` and `docs/science/model/`
 
 ## Contribution rules
 
 1. **Docker required**: do not run `cargo`/`npm`/`npx` on the host.
 2. **Before modifying**: read the affected files and the corresponding phase of the plan.
 3. **After modifying**: run at least the targeted tests for the modified scope.
-4. **If physical logic is modified**: update the scientific documentation (`docs/science/equations.md`, `docs/science/validation.md` if thresholds change, `docs/science/limitations.md` if scope/limits change) and related tests.
+4. **If physical logic is modified**: update the scientific documentation (`docs/science/model/`, `docs/science/validation/README.md` if thresholds change, `docs/science/limitations.md` if scope or limits change) and related tests.
 5. **If plan tasks are impacted**: update the status in `docs/plans/plan-noyau-v2-lots.md`.
 6. **Never version GasLib data** in `back/dat/`.
 7. **Temporary plan files**: use `docs/temp/` (new files ignored by git unless already tracked).
@@ -29,7 +29,7 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 
 ### Docker checks for the Cargo workspace
 
-From the repository root, `docker compose run --rm --no-deps back cargo test --workspace` and `docker compose run --rm --no-deps back cargo clippy --workspace -- -D warnings` check the four crates. Repeat tests with `--features nlp-ipopt` for the optional native solver. Use `scripts/validation.sh` for the validation cases and `scripts/bench-ci.sh bench-results` for Criterion. Use `scripts/fetch-import-corpus.sh` to fetch and verify the six GasLib import fixtures before the workspace tests. Use `scripts/fetch_test_corpus.sh` for the external scientific corpus.
+From the repository root, `docker compose run --rm --no-deps back cargo test --workspace` and `docker compose run --rm --no-deps back cargo clippy --workspace -- -D warnings` check the three crates. Repeat tests with `--features nlp-ipopt` for the optional native solver. Use `scripts/validation.sh` for the validation cases and `scripts/bench-ci.sh bench-results` for Criterion. Use `scripts/fetch-import-corpus.sh` to fetch and verify the six GasLib import fixtures before the workspace tests. Use `scripts/fetch_test_corpus.sh` for the external scientific corpus.
 
 ## Minimal technical conventions
 

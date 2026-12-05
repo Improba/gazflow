@@ -1,5 +1,7 @@
 # GasLib-582 — bench compresseur (Phase I, juin–juillet 2026)
 
+> Archive du noyau 0.2.x. Les comportements et résultats décrits correspondent à cette version.
+
 Protocole figé : `compressor_diag`, réseau baseline connecté, CDF off, scénario `nomination_mild_618.scn`, preset `robust` (release).
 
 ## Définitions (à ne pas confondre)
@@ -33,7 +35,7 @@ Progression (résidu **effectif**, nomination intacte sauf mention) :
 
 v19 (Jacobian carte→P² opt-in) : pas de gain ; ON légèrement pire (2,045, run unique). Ce n'est **pas** un modèle enthalpique : toujours MVP P² avec coefficient issu de `had_to_pressure_ratio`.
 
-Référence architecture : [gaslib-582-compressor-diagnosis.md](./gaslib-582-compressor-diagnosis.md).
+Référence architecture : [gaslib-582-compressor-diagnosis.md](gaslib-582-compressor-diagnosis.md).
 
 ## Méthodologie et limites
 

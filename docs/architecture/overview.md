@@ -2,22 +2,17 @@
 
 ## Parcours d’une simulation
 
-L’interface Vue/Quasar envoie les entrées par HTTP ou ouvre une connexion WebSocket pour suivre les itérations. Le serveur Axum prépare la requête, réserve une place de calcul et exécute le solveur historique via `spawn_blocking`. Le résultat contient le statut de convergence et la fraction de charge atteinte. Pour les noms de messages et les routes, voir le [contrat v1](../contracts/openapi-stub.yaml).
-
-Le serveur utilise toujours le moteur 0.2.x pour les calculs applicatifs pendant L1. La bascule vers le nouveau noyau et son contrat HTTP est prévue au lot L11.
+L’interface Vue/Quasar envoie une requête typée sous `/api/v2`. Le serveur Axum contrôle les entrées, réserve une place de calcul et exécute le noyau dans `spawn_blocking`. HTTP expose le résultat final et les archives. Le flux WebSocket du transitoire publie les pas acceptés et l’état terminal. Les données archivées conservent leur estampille de version et leurs unités. [Contrat de l’API v2](api-v2.md)
 
 ## Espace de travail Rust
 
-| Caisse | Responsabilité en L1 | Principales dépendances internes |
+| Caisse | Responsabilité | Dépendances internes |
 |---|---|---|
-| `gazflow-core` | Grandeurs SI, options, estampille, résultat, calcul différentiel et algèbre creuse du noyau v2 | Aucune autre caisse GazFlow |
-| `gazflow-io` | Graphe et formats historiques, lecture GasLib et catalogue de stations, import géographique | Aucune caisse de solveur |
-| `gazflow-legacy` | Résolution 0.2.x, réglages des compresseurs, sélection des routes selon le calcul, études et calibration | `gazflow-io` |
-| `gazflow-server` | Binaire `gazflow-back`, API, flux WebSocket et persistance SQLite | `gazflow-legacy`, `gazflow-io` |
+| `gazflow-core` | Grandeurs SI, modèles physiques, options, estampilles, solveurs et contrôle des bilans | Aucune autre caisse GazFlow |
+| `gazflow-io` | Import GasLib et cartographique, conversions explicites, documents de réseau | `gazflow-core` |
+| `gazflow-server` | Binaire `gazflow-back`, API v2, flux WebSocket et persistance SQLite des études | `gazflow-core`, `gazflow-io` |
 
-La lecture du fichier de décisions GasLib distingue les groupes et leurs choix. Le choix d’une route à l’aide du résultat hydraulique appartient au solveur historique. Cette frontière évite un cycle entre les caisses d’import et de calcul. Les types et les réexportations de compatibilité permettent au serveur de conserver le contrat v1.
-
-Le noyau v2 reçoit ses données et options en paramètres. Les tests d’architecture vérifient les accès au système de fichiers, aux variables d’environnement et les dépendances web. La sortie conserve les entrées sous forme d’empreintes distinctes du réseau et des conditions aux limites. Les [conventions](../science/model/00-conventions.md) précisent les unités et les options.
+Le noyau reçoit tous ses paramètres et données d’étude par son API Rust. L’accès aux fichiers, le réseau HTTP et les réglages de processus relèvent des adaptateurs. Chaque résultat contient les empreintes distinctes du réseau et des conditions aux limites, ainsi que l’EOS, les options et les références du modèle. [Conventions](../science/model/00-conventions.md)
 
 ## Vérifications
 

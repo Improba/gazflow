@@ -1,6 +1,8 @@
 # Implementation plan — GazFlow MVP
 
-> Pour le moteur de calcul, ce plan est remplacé par le [plan noyau v2](plan-noyau-v2.md) et ses [lots de travail](plan-noyau-v2-lots.md).
+> Archive du noyau 0.2.x. Les comportements et résultats décrits correspondent à cette version.
+
+> Pour le moteur de calcul, ce plan est remplacé par le [plan noyau v2](../../../plans/plan-noyau-v2.md) et ses [lots de travail](../../../plans/plan-noyau-v2-lots.md).
 
 > Convention note: local drafts live in `docs/temp/` (new files unversioned). `docs/plans/` is for shared plans.
 

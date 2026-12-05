@@ -1,9 +1,5 @@
-# Scientific validation protocol (alias)
+# Protocole de validation scientifique
 
-Sources of truth:
+Les entrées, références, tolérances et résultats du noyau actif figurent dans la [matrice de validation v2](../science/validation/README.md). Les [procédures de test](README.md) indiquent les commandes de reproduction.
 
-- Quantitative thresholds and pack T1→T16: `docs/science/validation.md`
-- Phase 2 protocol narrative: `docs/plans/implementation-plan.md` (section "Detailed scientific validation protocol (v1)")
-- Run pack: `scripts/validation-pack.sh`
-
-This file is kept for external link compatibility.
+Le [protocole historique](../archive/v1/validation.md) documente la version 0.2.x.

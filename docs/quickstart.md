@@ -24,10 +24,7 @@ Fastest way to run a GazFlow simulation locally.
 - Frontend: `http://localhost:9000`
 - Backend API: `http://localhost:3001`
 
-The app opens on **Tableau de bord** (`/`), titled **Étude**. The other study entry is **Tenue pression** (`/map`). N-1, SCADA calibration, Transient, Workspace, Import, Exports, and Batch are under **Outils**.
-
-In the simulation panel, use **G20 (CH₄ pur)** or **G25** as a reference gas, or
-enter five mole fractions whose sum is 1, then click **Appliquer**.
+The app opens on **Études** (`/`). Use **Carte** or **Espace d’étude** to inspect and edit a network, or **Outils** for transient simulation, N-1, calibration, import and archives. In the **Stationnaire** tab, choose a gas preset or enter the typed composition supported by the request. The API uses absolute pressure and signed mass flow. [Input units and fields](architecture/api-v2.md)
 
 ## 4) Validate a nomination
 

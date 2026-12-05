@@ -17,7 +17,7 @@ La figure 1 du rapport montre un exemple de métadonnée `pipemodel=ISO2`. Le fi
 
 `bar` est converti en Pa absolus pour les pressions et en Pa pour les différences de pression. Le signe des débits de frontière est positif à l'injection et négatif au prélèvement. Le §2.1 explique que les retraits ont été calculés à l'origine à partir d'une nomination volumique GasLib et d'une masse volumique normale. Le `.bcd` fournit déjà les débits massiques à utiliser. [Gabriel et Krug, §1.1 à §2.2](https://www.trr154.fau.de/wp-content/uploads/2022/01/Report.pdf)
 
-[`scripts/fetch_test_corpus.sh`](../../../../../scripts/fetch_test_corpus.sh) récupère les deux fichiers sous `docs/testing/corpus/external/transient/gaslib-11/`. Le rejeu quantitatif A-H3 à t=0 utilise les mêmes fermetures avec les stations coupées aux pressions de refoulement reconstruites. La matrice compare à l'intégrale analytique et la fiche conserve séparément l'écart descriptif aux sorties FAU. La trajectoire après t=0 reste à qualifier. [Validation scientifique historique](../../../validation.md)
+[`scripts/fetch_test_corpus.sh`](../../../../../scripts/fetch_test_corpus.sh) récupère les deux fichiers sous `docs/testing/corpus/external/transient/gaslib-11/`. Le rejeu quantitatif A-H3 à t=0 utilise les mêmes fermetures avec les stations coupées aux pressions de refoulement reconstruites. La matrice compare à l'intégrale analytique et la fiche conserve séparément l'écart descriptif aux sorties FAU. La trajectoire après t=0 reste à qualifier. [Validation scientifique historique](../../../../archive/v1/validation.md)
 
 ## Reproduction du cas initial
 

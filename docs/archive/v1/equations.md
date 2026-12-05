@@ -1,6 +1,8 @@
 # Physical equations — GazFlow
 
-Le [modèle de conduite du noyau v2](model/02-pipe.md) décrit les équations stationnaires et la maille boîte transitoire. La [résolution numérique](model/07-numerics.md) présente l’assemblage stationnaire.
+> Archive du noyau 0.2.x. Les comportements et résultats décrits correspondent à cette version.
+
+Le [modèle de conduite du noyau v2](../../science/model/02-pipe.md) décrit les équations stationnaires et la maille boîte transitoire. La [résolution numérique](../../science/model/07-numerics.md) présente l’assemblage stationnaire.
 
 See also: `docs/science/limitations.md` for known limits of the model.
 
@@ -142,14 +144,14 @@ the five legacy constituents to the core component order, with zero fractions fo
 the other constituents. The same equation is used across the hydrogen range.
 At 70 bar and 288 K, NIST gives $Z \approx 0.871031$ for pure methane and
 $Z \approx 0.931013$ for 80 % methane and 20 % hydrogen.
-[GERG-2008 model and domain](model/01-gas.md) · [NIST grid](validation/cases/gerg-nist-grid/oracle.json)
+[GERG-2008 model and domain](../../science/model/01-gas.md) · [NIST grid](../../science/validation/cases/gerg-nist-grid/oracle.json)
 
 ### 2.3 Dynamic viscosity
 
 Where the hydraulic law evaluates dynamic Reynolds, the gas adapter uses the core
 viscosity model at the GERG-2008 density. The model uses Lee-Gonzalez-Eakin for gas
 without hydrogen and the one-fluid Lennard-Jones mixture correlation for positive
-hydrogen fractions. [Viscosity methods and experimental checks](model/01-gas.md)
+hydrogen fractions. [Viscosity methods and experimental checks](../../science/model/01-gas.md)
 
 ### 2.4 Reference states (hydraulics vs calorific values)
 
@@ -166,7 +168,7 @@ Hydraulic and calorific quantities are therefore reported at different standard 
 
 The volumetric ISO 6976 indicators are unavailable when the metering compression factor
 is at or below 0.9. The API reports this condition with a warning.
-[Calorific calculation and applicability](model/calorific-iso6976.md)
+[Calorific calculation and applicability](../../science/model/calorific-iso6976.md)
 
 At fixed normal flow $Q_n$, gas composition changes the resistance in §1.2b through $\rho_n$, $Z$ and $Z_n$. The active solve paths hold Reynolds fixed as described in §1.4.
 
@@ -515,7 +517,7 @@ investigation (see `docs/science/validation.md`).
 The GasLib-11 archive contains network and scenario inputs. The versioned pressure reference for
 T9 came from GazFlow, and the historical 0.000 % result measured agreement with the solver's own
 output. The 5 % check is quarantined pending an independent reference. See the [quarantine
-record](../testing/gaslib-11-quarantine.md) and [validation protocol](validation.md).
+record](diagnostics/gaslib-11-quarantine.md) and [validation protocol](validation.md).
 
 ---
 

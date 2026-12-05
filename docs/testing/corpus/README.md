@@ -39,17 +39,16 @@ Les fixtures synthétiques dans `synthetic/` sont déjà versionnées ; aucune a
 
 GasLib classique (11, 582, …) reste dans `back/dat/` via `./scripts/fetch_gaslib.sh`.
 
-## Usage prévu (quand P6+ seront codées)
+## Vérifications ciblées
+
+Depuis la racine du dépôt, après installation des données et construction de l’image serveur.
 
 ```bash
-# Chemin racine du corpus (depuis le backend Rust)
-export GAZFLOW_TEST_CORPUS=../docs/testing/corpus
-
-cargo test -p gazflow-io test_geojson_import_minimal
-cargo test -p gazflow-legacy test_gravity_uphill_increases_pressure_drop
+docker compose run --rm --no-deps back cargo test --locked -p gazflow-io --test cartography
+docker compose run --rm --no-deps back cargo test --locked -p gazflow-core --test elements_l4
 ```
 
-Constante recommandée côté Rust : lire `GAZFLOW_TEST_CORPUS` ou `CARGO_MANIFEST_DIR/../docs/testing/corpus`.
+La [matrice v2](../../science/validation/README.md) indique les cas scientifiques qui utilisent des références externes.
 
 ## Couverture par phase
 

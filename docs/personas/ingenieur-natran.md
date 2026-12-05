@@ -62,41 +62,13 @@ Camille **valide les nominations** des expéditeurs (shippers) contre la capacit
 - **Interruptions** : fréquentes (appels expéditeurs, opérateurs terrain) → doit pouvoir reprendre une session à l'identique.
 - **Données** : réseaux de taille moyenne à grande (jusqu'à ~600 nœuds type GasLib-582).
 
-## 8. Frustrations actuelles avec GazFlow
+## 8. Parcours d’étude v2
 
-### Parcours v2
+Camille ouvre **Études**, choisit la nomination du jour ou de pointe et lance la recherche. Les deux exemples GasLib-11 conservent les mêmes débits et diffèrent par les bornes à `exit01`. Le résultat distingue un point vérifié, une preuve structurelle d’infaisabilité et une recherche sans point vérifié. Les deux démos locales, jour et pointe, ont abouti à une recherche sans point vérifié. Les pressions d’un rejeu vérifié, lorsqu’il existe, sont consultables sur **Carte** avec les modes et marges des ouvrages.
 
-Camille ouvre **Études**, choisit la nomination du jour ou de pointe et lance la recherche. Elle peut archiver le rapport avec son estampille et consulter les modes, l’équation active et les marges des stations lorsqu’un rejeu a vérifié la nomination. Dans **Transitoire v2**, elle suit les pas acceptés et récupère la trajectoire effectivement intégrée.
+Les résultats portent un identifiant et une estampille de modèle. Camille peut envoyer ce lien à un collègue ou télécharger le JSON ou ZIP. **Outils** donne accès aux études N-1, de capacité et au calage. **Transitoire** expose les pas acceptés et l’état final ou interrompu.
 
-### État produit (septembre 2026)
-
-Le parcours NoVa Camille est livré sur `main`, recentré **étude de tenue pression** :
-
-- **Nav** : deux entrées d'étude (**Tableau de bord**, **Tenue pression**). N-1, calage SCADA, transitoire, Espace d'analyse, import, exports, batch sont sous **Outils**.
-- **StudyContextBar** : fil `réseau → nomination → tenue [→ N-1]` et la question d'étude (plus de barre de statut KPI).
-- **Tableau de bord** (`/`, titre **Étude**) : CTA **Démo nomination** / charger un réseau, puis carte de verdict. Pas de cartes KPI.
-- **Tenue pression** (`/map`) : surface principale. Coloration **écart à la borne contractuelle**, cause compacte, `MapCauseCard` sur un point de livraison sélectionné. Carte vide : on reste sur `/map`.
-- **Démo GasLib-11** : **Nomination du jour** (bornes 20–70 barg) et **Nomination de pointe** (68–72 barg sur `exit01`), **mêmes débits**. La démo sélectionne la pointe et lance Valider.
-- **Suites après verdict** : `StudyNextSteps` à poids égal (valider l'autre nomination, N-1, dossier d'étude). Le stepper Verdict → Causes → Capacité → Export n'est plus monté.
-- **Verdict** explicite (faisable / non faisable / verdict non établi) avec cause actionnable et signature moteur.
-- La carte et le panneau de simulation affichent **Calcul non résolu** si le solveur stationnaire ne converge pas ou s'arrête à charge partielle. La carte suspend la coloration des pressions. Un cas N-1 dans l'une de ces situations est marqué **Non résolu**.
-- **Nomination** first-class : sélection `.scn`, panneau dédié, import et comparaison.
-- **Chaîne unique** carte / Espace d'analyse : `Valider la nomination`, soutirages partagés, réduction capacité, re-validation.
-- **Marges pression** contractuelles exposées avec les slips.
-- **Capacité par sink** : étude opt-in, réduction par sink ou globale, re-validation **sans perdre la table** (même nomination) ; enregistrer la version réduite ensuite.
-- **Enregistrer nomination réduite** : `POST /api/nova/nominations/reduced` (entries mass-balance à débit fixe).
-- **N-1** : CTA et page d'analyse exigent que la nomination active soit celle du dernier run validé.
-- **Dossier d'étude** exportable (impression / PDF / JSON). C'est un dossier d'étude, pas un agrément.
-- **Composition du gaz** dans le panneau de simulation. Les préréglages G20 (méthane pur) et G25 peuvent servir de point de départ pour saisir cinq fractions molaires.
-
-- **Vocabulaire métier** NoVa (nomination, soutirages, réglages équipements, écart de convergence).
-
-### Limites restantes
-
-- **Science GasLib-582** : Newton peut renvoyer `NotSolvedLocal` sur `mild_618` ; IPOPT in-repo (feature `nlp-ipopt`, défaut Docker) cherche alors un point. Ce n'est pas un bug d'interface. `GAZFLOW_NOVA_IPOPT_ESCALATION=off` désactive.
-- **Étude capacité** : lit le `.scn` enregistré, pas les soutirages locaux non sauvegardés. Enregistrer la nomination réduite avant de re-étudier ce cas.
-- **Pas certifié SIMONE** : outil de simulation comparative, pas un simulateur d'exploitation certifié.
-- **Jargon solveur** encore possible sur les écrans périphériques (calage SCADA, transitoire).
+Le résultat fournit des éléments pour l’étude comparative. La qualification des conditions contractuelles et des données d’exploitation reste du ressort du gestionnaire. [Règles de qualification des verdicts](../science/model/08-nova.md) · [Démarrage](../quickstart.md)
 
 ## 9. Critère de succès (le test Camille)
 
@@ -116,7 +88,7 @@ Le parcours NoVa Camille est livré sur `main`, recentré **étude de tenue pres
 
 - Plan d'implémentation associé : `docs/temp/plan-interface-natran-nova.md`
 - Audit UX et dialogue persona/designer : transcription de session (juillet 2026)
-- Diagnostic NoVa 582 consolidé : `docs/testing/gaslib-582-compressor-diagnosis.md` (synthèse post Phase VII-bis)
+- Diagnostic NoVa 582 consolidé : [diagnostic historique (Phase VII-bis)](../archive/v1/diagnostics/gaslib-582-compressor-diagnosis.md)
 
 ### Lecture d’une étude de nomination v2
 

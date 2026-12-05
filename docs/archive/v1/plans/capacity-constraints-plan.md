@@ -1,5 +1,7 @@
 # Plan d'implémentation — Capacités d'entrée/sortie
 
+> Archive du noyau 0.2.x. Les comportements et résultats décrits correspondent à cette version.
+
 > Extension du solveur GazFlow pour intégrer les contraintes de capacité (min/max débit) aux nœuds d'entrée/sortie, via un solveur à projection itérative avec barrière.
 
 ## Vue d'ensemble

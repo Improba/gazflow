@@ -1,6 +1,8 @@
 # GasLib-582 — diagnostic compresseur (mild_618, juin–juillet 2026)
 
-> Bilan de décembre 2026. Les phases ci-dessous retracent les essais sur l’ancien moteur. La faisabilité à pleine charge sous la loi corrigée en 0.2.0 reste indéterminée. [Audit scientifique](../science/audit-2026-12.md#1-constats-critiques)
+> Archive du noyau 0.2.x. Les comportements et résultats décrits correspondent à cette version.
+
+> Bilan de décembre 2026. Les phases ci-dessous retracent les essais sur l’ancien moteur. La faisabilité à pleine charge sous la loi corrigée en 0.2.0 reste indéterminée. [Audit scientifique](../../../science/audit-2026-12.md#1-constats-critiques)
 
 > ⚠ **Retraction (Phase VIII, juillet 2026)** — les verdicts « infeasibilité topologique réelle »,
 > « hydrauliquement non alimentés » et « capacity = 0 même à débit nul » pour sink_88/83/108
@@ -15,7 +17,7 @@
 > non-convergence d'un solveur local n'est pas une preuve d'infeasibilité, Pfetsch et al. ZIB-12-41).
 > Voir la section « Phase VIII » en fin de document et `docs/science/validation.md`.
 
-Document de référence architecture et décisions. Bench chiffré : [gaslib-582-compressor-bench.md](./gaslib-582-compressor-bench.md).
+Document de référence architecture et décisions. Bench chiffré : [gaslib-582-compressor-bench.md](gaslib-582-compressor-bench.md).
 
 ## Sémantique GasLib (mild_618)
 
@@ -302,7 +304,7 @@ Objectif Phase I : convergence nomination intacte vers **3×10⁻³ m³/s** sur 
   - `sink_122` (entry 70 < bound 74) et `sink_125` (alimenté 70 → 35 bar par friction) : **marginaux**. Un compresseur est présent sur le chemin (`innode_63 → innode_53`, CS4 ratio 1,226) ; son activation pourrait combler le gap restant. C'est la voie d'avancée retenue (Phase III).
   - Baselines intactes : nominal 2,045 m³/s ; entry-anchor 23,50 m³/s.
 
-- **GasLib-11 — en quarantaine** (`#[ignore]`, commit `a9b03aa`) : le test `test_gaslib_11_vs_reference_solution` échouait à ~8 % sur `exit02`, mais l'échec n'est pas un bug modèle. Diagnostic complet dans [gaslib-11-quarantine.md](./gaslib-11-quarantine.md) : `.scn` sous-déterminé (aucune P d'entry fixée) + référence auto-générée qui viole les `pressureMax` natifs du `.net` (N05/exit02/exit03 à 75,6 bar > 70/60). Oracle invalide ; le compresseur CS02 applique bien son ratio 1,08. Prototype « bornes pressureMax natives + cap compresseur » reverté (rend GasLib-11 infeasible, neutre sur 582). Réactivation conditionnée à un oracle officiel ZIB `.sol` ou à un ancrage physique + réseau feasible sous bornes strictes.
+- **GasLib-11 — en quarantaine** (`#[ignore]`, commit `a9b03aa`) : le test `test_gaslib_11_vs_reference_solution` échouait à ~8 % sur `exit02`, mais l'échec n'est pas un bug modèle. Diagnostic complet dans [gaslib-11-quarantine.md](gaslib-11-quarantine.md) : `.scn` sous-déterminé (aucune P d'entry fixée) + référence auto-générée qui viole les `pressureMax` natifs du `.net` (N05/exit02/exit03 à 75,6 bar > 70/60). Oracle invalide ; le compresseur CS02 applique bien son ratio 1,08. Prototype « bornes pressureMax natives + cap compresseur » reverté (rend GasLib-11 infeasible, neutre sur 582). Réactivation conditionnée à un oracle officiel ZIB `.sol` ou à un ancrage physique + réseau feasible sous bornes strictes.
 
 ## Phase III — compresseurs en variables de décision (suite, juillet 2026)
 
@@ -768,4 +770,4 @@ violation des bornes de ce modèle. Le point a été retrouvé sur cinq essais a
 
 La faisabilité sous la loi de conduite corrigée en 0.2.0 reste indéterminée. L’audit A-C9
 relève également des écarts de modélisation sur les résistances, les compresseurs et les
-vannes de régulation. [Audit scientifique](../science/audit-2026-12.md#1-constats-critiques)
+vannes de régulation. [Audit scientifique](../../../science/audit-2026-12.md#1-constats-critiques)
