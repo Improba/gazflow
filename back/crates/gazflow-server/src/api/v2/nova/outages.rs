@@ -205,8 +205,24 @@ fn adjustable(
                     "frontière de référence indisponible après l’aléa",
                 )));
             }
-            match search.report(&subcase.network, &subcase.nomination, &subcase.conditions) {
-                Ok(report) => report.outcome,
+            // Decisions on the failed equipment no longer exist: they must not reject the case.
+            let restricted = subcase.restrict_alternatives(&search.settings.alternatives);
+            match search.report_with(
+                &subcase.network,
+                &subcase.nomination,
+                &subcase.conditions,
+                &restricted.groups,
+            ) {
+                Ok(report) => match report.outcome {
+                    Verdict::NotFound(mut failure) if !restricted.dropped.is_empty() => {
+                        failure.diagnostics.push(format!(
+                            "choix écartés car portant sur l’ouvrage indisponible : {}",
+                            restricted.dropped.join("; ")
+                        ));
+                        Verdict::NotFound(failure)
+                    }
+                    outcome => outcome,
+                },
                 Err(error) => {
                     Verdict::NotFound(Box::new(SearchFailure::from_reason(error.body.reason)))
                 }

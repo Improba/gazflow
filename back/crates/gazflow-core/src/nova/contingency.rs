@@ -1,6 +1,7 @@
 //! Single-component availability studies. Each evaluation owns the changed data.
 use super::{
     capacity::Verdict,
+    enumerate::Alternative,
     proof::{PhysicalProof, ProofKind, prove},
     verify::Nomination,
 };
@@ -10,7 +11,7 @@ use crate::{
 };
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -250,7 +251,72 @@ pub fn run(
         .collect()
 }
 
+/// Alternatives of a study restricted to the equipment still present after an outage.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct RestrictedAlternatives {
+    pub groups: BTreeMap<String, Vec<Alternative>>,
+    /// One line per removed choice, in deterministic order.
+    pub dropped: Vec<String>,
+}
+
 impl OutageStudy {
+    /// The decision groups of the study minus every switch on equipment removed by the outage:
+    /// an alternative that only named the failed equipment is dropped, one that also names
+    /// available equipment keeps its other switches, and an empty group disappears. Without
+    /// this the enumeration rejects the whole case as incompatible before examining anything.
+    /// The state of the failed equipment is no longer a decision, so the restriction cannot
+    /// admit a verdict the full study would refuse.
+    pub fn restrict_alternatives(
+        &self,
+        groups: &BTreeMap<String, Vec<Alternative>>,
+    ) -> RestrictedAlternatives {
+        let mut restricted = RestrictedAlternatives::default();
+        for (group, alternatives) in groups {
+            let mut kept = Vec::with_capacity(alternatives.len());
+            for alternative in alternatives {
+                let removed: Vec<_> = alternative
+                    .switches
+                    .keys()
+                    .filter(|id| self.unavailable_edges.contains(*id))
+                    .collect();
+                if removed.is_empty() {
+                    kept.push(alternative.clone());
+                    continue;
+                }
+                let switches: BTreeMap<_, _> = alternative
+                    .switches
+                    .iter()
+                    .filter(|(id, _)| !self.unavailable_edges.contains(*id))
+                    .map(|(id, switch)| (id.clone(), switch.clone()))
+                    .collect();
+                restricted.dropped.push(format!(
+                    "{group}/{}: {} unavailable{}",
+                    alternative.id,
+                    removed
+                        .iter()
+                        .map(|id| id.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    if switches.is_empty() {
+                        ", alternative removed"
+                    } else {
+                        ", remaining switches kept"
+                    }
+                ));
+                if !switches.is_empty() {
+                    kept.push(Alternative {
+                        id: alternative.id.clone(),
+                        switches,
+                    });
+                }
+            }
+            if !kept.is_empty() {
+                restricted.groups.insert(group.clone(), kept);
+            }
+        }
+        restricted
+    }
+
     fn closed_in_mode(&self, mode: ControlMode) -> BTreeSet<String> {
         if mode == ControlMode::AdjustableControls {
             return BTreeSet::new();

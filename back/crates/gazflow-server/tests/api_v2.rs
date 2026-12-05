@@ -652,6 +652,59 @@ async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_ou
     save_http_example("contingency-adjustable", &adjustable);
 }
 
+const NOMINATION_FOR_OUTAGES: fn() -> Value = || {
+    json!({
+        "boundaries": {
+            "source": {"min_mass_injection_kg_s": 1.0, "max_mass_injection_kg_s": 4.0},
+            "sink": {"mass_injection_kg_s": -2.0, "pressure_min_pa_abs": 4e6}
+        },
+        "verification_pressure_node": "source",
+        "verification_initial_pressure_pa_abs": 6e6,
+        "verification_fixed_pressure_pa_abs": 5e6
+    })
+};
+
+#[cfg(feature = "nlp-ipopt")]
+#[tokio::test]
+async fn adjustable_outage_ignores_alternatives_naming_the_failed_valve() {
+    let net = NETWORK.replace(
+        "</connections>",
+        r#"<valve id="gate" from="source" to="sink"/></connections>"#,
+    );
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("net", net.as_bytes()),
+            ("atmosphere_pa_abs", b"101325"),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let network_id = imported["document"]["network_id"].as_str().unwrap();
+    let valve = |open: bool| json!({"gate": {"equipment": "valve", "settings": {"open": open}}});
+    let request = json!({
+        "network_id": network_id,
+        "preset": "g20_nominal",
+        "nomination": NOMINATION_FOR_OUTAGES(),
+        "mode": "adjustable_controls",
+        "search": {
+            "seed": 1, "max_starts": 1, "max_configurations": 4, "mass_tolerance_kg_s": 1e-6,
+            "table_pressure_pa_abs": [1e6, 8e6],
+            "alternatives": {"gate": [
+                {"id": "open", "switches": valve(true)},
+                {"id": "closed", "switches": valve(false)}
+            ]}
+        },
+        "outages": [{"kind":"valve","id":"gate"}]
+    });
+    let response = json_request(&app, "/studies/n-1", "POST", request, StatusCode::OK).await;
+    let result = &response["cases"][0]["adjustable_result"];
+    assert_eq!(result["verdict"], "feasible", "{response}");
+}
+
 fn save_http_example(name: &str, value: &Value) {
     if let Some(directory) = std::env::var_os("GAZFLOW_V2_HTTP_EXAMPLES") {
         let directory = PathBuf::from(directory);

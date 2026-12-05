@@ -376,3 +376,87 @@ fn fixed_control_outage_keeps_real_replay_and_machine_failure_preserves_declared
         },
     );
 }
+
+#[test]
+fn an_alternative_naming_the_failed_equipment_does_not_lose_the_outage_case() {
+    use gazflow_core::nova::{
+        capacity::{SearchFailure, Verdict},
+        contingency::{self, ControlMode, Outage, Outcome},
+        enumerate::{Alternative, Switch, enumerate},
+    };
+    let network: Network = serde_json::from_value(json!({"nodes":[
+        {"id":"s","kind":"entry","elevation_m":0},{"id":"d","kind":"exit","elevation_m":0}],
+        "edges":[
+            {"id":"p","kind":"pipe","from":"s","to":"d","length_m":1e4,"diameter_m":0.5,"roughness_m":1e-5},
+            {"id":"v","kind":"valve","from":"s","to":"d"},
+            {"id":"w","kind":"valve","from":"s","to":"d"}]}))
+    .unwrap();
+    let study = Nomination {
+        anchor_id: "s".into(),
+        boundaries: [("s".into(), bound(10.)), ("d".into(), bound(-10.))].into(),
+    };
+    let c: SimulationConditions = serde_json::from_value(
+        json!({"pressure_pa_abs":{"s":5e6},"mass_injection_kg_s":{"d":-10.}}),
+    )
+    .unwrap();
+    let alternative = |id: &str, switches: &[(&str, bool)]| Alternative {
+        id: id.into(),
+        switches: switches
+            .iter()
+            .map(|(equipment, open)| (equipment.to_string(), Switch::Valve { open: *open }))
+            .collect(),
+    };
+    let groups = std::collections::BTreeMap::from([
+        (
+            "gate".to_string(),
+            vec![alternative("open_v", &[("v", true)]), alternative("closed_v", &[("v", false)])],
+        ),
+        (
+            "pair".to_string(),
+            vec![alternative("both", &[("v", false), ("w", false)]), alternative("w_open", &[("w", true)])],
+        ),
+    ]);
+    let results = contingency::run(
+        &network,
+        &study,
+        &c,
+        &[Outage::Valve { id: "v".into() }],
+        ControlMode::AdjustableControls,
+        1e-8,
+        |_, contingent| {
+            let restricted = contingent.restrict_alternatives(&groups);
+            let mut seen = Vec::new();
+            let found = enumerate(
+                &contingent.network,
+                &contingent.conditions,
+                &restricted.groups,
+                8,
+                |conditions| {
+                    seen.push(conditions.closed_elements.contains("w"));
+                    None::<()>
+                },
+            );
+            let enumeration = found.expect("alternatives on the failed valve must not abort the case");
+            // The gate group has nothing left and disappears; `pair` keeps the two w choices.
+            assert_eq!(restricted.groups.keys().collect::<Vec<_>>(), ["pair"]);
+            assert_eq!(enumeration.examined, 2);
+            assert_eq!(seen, [true, false]);
+            assert_eq!(restricted.dropped.len(), 3, "{:?}", restricted.dropped);
+            Verdict::NotFound(Box::new(SearchFailure::from_reason("examined")))
+        },
+    );
+    assert!(matches!(results[0].outcome, Outcome::Evaluated(Verdict::NotFound(_))));
+    // The study itself is untouched for another outage.
+    let kept = contingency::prepare(&network, &study, &c, &Outage::Valve { id: "w".into() })
+        .unwrap()
+        .restrict_alternatives(&groups);
+    let ids = |group: &str| {
+        kept.groups[group]
+            .iter()
+            .map(|a| (a.id.as_str(), a.switches.keys().cloned().collect::<Vec<_>>()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids("gate"), [("open_v", vec!["v".to_string()]), ("closed_v", vec!["v".to_string()])]);
+    assert_eq!(ids("pair"), [("both", vec!["v".to_string()])]);
+    assert_eq!(kept.dropped.len(), 2, "{:?}", kept.dropped);
+}

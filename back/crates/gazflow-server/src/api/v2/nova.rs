@@ -591,6 +591,17 @@ impl<'a> PreparedSearch<'a> {
         nomination: &Nomination,
         initial: &SimulationConditions,
     ) -> Result<SearchReport> {
+        self.report_with(network, nomination, initial, &self.settings.alternatives)
+    }
+
+    /// Same search with explicit decision groups, for studies whose equipment set changed.
+    fn report_with(
+        &self,
+        network: &Network,
+        nomination: &Nomination,
+        initial: &SimulationConditions,
+        alternatives: &BTreeMap<String, Vec<Alternative>>,
+    ) -> Result<SearchReport> {
         if let Some(table) = &self.table {
             let [low, high] = table.specification().pressure.endpoints();
             if initial
@@ -621,7 +632,7 @@ impl<'a> PreparedSearch<'a> {
             model: self.study.model,
             solver: self.study.solver,
             optimizer,
-            alternatives: &self.settings.alternatives,
+            alternatives,
             configuration_budget: self.settings.max_configurations,
         };
         search::search(network, nomination, initial, &options)
