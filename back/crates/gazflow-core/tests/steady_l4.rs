@@ -504,3 +504,71 @@ fn mach_warning_uses_the_low_pressure_end_of_the_cell() {
     assert!(values.warnings.iter().any(|w| w.contains("line[1]: Mach")), "{:?}", values.warnings);
     assert!(values.warnings.iter().any(|w| w.contains("line[1]: speed")), "{:?}", values.warnings);
 }
+
+fn tabulated_stamp() -> ModelStamp {
+    let direct = stamp();
+    ModelStamp::new(
+        *direct.model_options(),
+        *direct.solver_options(),
+        Fingerprint::from_bytes(b"fixture network"),
+        Fingerprint::from_bytes(b"fixture conditions"),
+        EosEvaluation::PressureTable,
+    )
+    .unwrap()
+}
+
+// The table continues affinely outside its range (gas/table.rs). The solution is published, but
+// every node or pipe whose pressure leaves the specification is named in the warnings.
+#[test]
+fn pressures_outside_the_eos_table_range_are_named_in_the_warnings() {
+    use gazflow_core::gas::table::{GasTable, GridAxis, TableSpec, TemperatureGrid};
+
+    let (network, conditions) = fixture();
+    let gas = IdealGas::new(2200.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let temperature = Temperature::from_kelvin(288.0).unwrap();
+    let build = |low: f64, high: f64| {
+        GasTable::build(
+            &gas,
+            &TableSpec {
+                pressure: GridAxis::new(low, high, 9).unwrap(),
+                temperature: TemperatureGrid::Isothermal(temperature),
+                sources: vec![composition],
+                simplex_degree: 0,
+            },
+        )
+        .unwrap()
+    };
+    let solve_with = |table: &GasTable| {
+        let mut config = SteadyConfig::new(&gas, &composition, temperature);
+        config.table = Some((table, &[1.0]));
+        config.constant_viscosity_pa_s = Some(1e-5);
+        config.friction = Some(PipeFriction::Constant(0.01));
+        solve(&network, &conditions, &config, None, tabulated_stamp()).unwrap()
+    };
+
+    let narrow = build(4.0e6, 5.0e6);
+    let result = solve_with(&narrow);
+    assert_eq!(result.status(), SolveStatus::Converged);
+    let warnings = &result.values().warnings;
+    for name in ["node source", "node sink", "pipe main"] {
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.contains(name) && w.contains("outside the EOS table range")),
+            "{name}: {warnings:?}"
+        );
+    }
+
+    let wide = build(4.0e6, 8.0e6);
+    let result = solve_with(&wide);
+    assert!(
+        !result
+            .values()
+            .warnings
+            .iter()
+            .any(|w| w.contains("EOS table range")),
+        "{:?}",
+        result.values().warnings
+    );
+}

@@ -1853,6 +1853,31 @@ impl<'a> System<'a> {
                 source_fractions: source_fractions.to_vec(),
             }),
         };
+        if let Some((table, _)) = config.table {
+            // The table continues affinely beyond its specification (gas/table.rs): the solution
+            // stays published, but any node, cell boundary or cell mean pressure outside the
+            // calibrated range is named.
+            let [low, high] = table.specification().pressure.endpoints();
+            let outside = |pressure: f64| pressure < low || pressure > high;
+            let mut named = |what: &str, name: &str, pressure: f64| {
+                warnings.push(format!(
+                    "{what} {name}: pressure {pressure:.1} Pa outside the EOS table range \
+                     [{low:.1}, {high:.1}] Pa, tangent extension used"
+                ));
+            };
+            for (node, &pressure) in &pressure_pa_abs {
+                if outside(pressure) {
+                    named("node", node, pressure);
+                }
+            }
+            for (pipe, cells) in &pipe_cells {
+                let boundaries = pipe_internal_pressure_pa_abs[pipe].iter().copied();
+                let means = cells.iter().map(|cell| cell.mean_pressure_pa);
+                if let Some(pressure) = boundaries.chain(means).find(|&value| outside(value)) {
+                    named("pipe", pipe, pressure);
+                }
+            }
+        }
         Ok(SteadyResult {
             quality: None,
             thermal: None,
