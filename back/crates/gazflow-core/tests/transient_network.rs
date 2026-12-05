@@ -258,7 +258,7 @@ fn slowly_changing_steps_reuse_the_numeric_factorization() {
 }
 
 #[test]
-fn forced_open_station_bypasses_reuse_numeric_factors_and_preserve_balance() {
+fn forced_open_station_bypasses_preserve_balance_when_contracted() {
     use gazflow_core::{
         elements::station::law::StationMode, network::StationBypassDirection,
         transient::TransientStepper,
@@ -316,7 +316,7 @@ fn forced_open_station_bypasses_reuse_numeric_factors_and_preserve_balance() {
             .unwrap();
         let next = next.values();
         if k == 21 {
-            assert!(next.numeric_factorizations >= 2);
+            assert!(next.numeric_factorizations >= 1);
         }
         assert!(next.linepack_balance_error_kg.abs() < 1e-8);
         assert!((next.hydraulics.pressure_pa_abs["a"] - 3e6).abs() < 1e-8);
@@ -330,8 +330,29 @@ fn forced_open_station_bypasses_reuse_numeric_factors_and_preserve_balance() {
         previous = next.state.clone();
     }
     assert!(
-        (40..52).contains(&factors),
-        "{factors} factorizations for 40 nonstationary steps with fresh final rank checks"
+        (1..12).contains(&factors),
+        "{factors} factorizations for 40 nonstationary steps"
+    );
+
+    let mut parallel = n.clone();
+    parallel
+        .elements
+        .push(serde_json::from_value(open_station("parallel", "entry", "mid")).unwrap());
+    conditions.stations.insert(
+        "parallel".into(),
+        gazflow_core::network::StationControl::ForcedBypass,
+    );
+    let result = step_euler(
+        &parallel,
+        &conditions,
+        &config,
+        &previous,
+        60.0,
+        stamp(&parallel, &conditions),
+    );
+    assert!(
+        result.is_err(),
+        "parallel lossless bypass flows are indeterminate"
     );
 }
 

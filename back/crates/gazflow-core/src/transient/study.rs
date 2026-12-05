@@ -179,7 +179,7 @@ pub(super) fn initial_equilibrium(
     let report_error = |reason| ill_posed(stamp, reason, vec![]);
     validate_config(config, stamp, false)?;
     let quality = quality::field(network, &config.hydraulic, state).map_err(report_error)?;
-    let topology = structure::build_transient(network, conditions)
+    let topology = structure::build_transient(network, conditions, false)
         .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
     let system = System::prepare_transient(
         network,
@@ -786,7 +786,11 @@ impl TransientStepper<'_, '_> {
         quality: Option<&GasField<'_>>,
     ) -> Result<AcceptedStage, SolveError> {
         let report_error = |reason| ill_posed(stamp, reason, vec![]);
-        let topology = structure::build_transient(self.network, conditions)
+        // A pipe with algebraic momentum can provide an undamped flow split.
+        // Keep the explicit station checks for configurations outside inertial low Mach.
+        let contract_bypasses =
+            self.config.quasi_steady_below_m.is_none() && !stamp.model_options().convective_term;
+        let topology = structure::build_transient(self.network, conditions, contract_bypasses)
             .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
         let system = System::prepare_transient(
             self.network,

@@ -153,7 +153,7 @@ pub(crate) fn solve_step(
     let result = solver.stage(None, options.max_iterations);
     cache.symbolic = solver.symbolic.take();
     let report = result?;
-    if system.has_retained_station() {
+    if system.requires_implicit_rank_check(&solver.eval) {
         // Check the rank at the accepted endpoint using its current Jacobian.
         solver.symbolic = cache.symbolic.take();
         solver.numeric = None;

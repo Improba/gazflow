@@ -326,10 +326,54 @@ Sur les branches passives, il conserve une factorisation numérique tant que
 le rapport des pas reste dans `[1/1,5 ; 1,5]`, les rapports des échelles
 dans `[1/1,25 ; 1,25]` et que la norme du résidu décroît au moins de moitié.
 Le contrôle applique ces rapports à la dernière factorisation réelle. Une
-recherche linéaire en échec déclenche une refactorisation. Les organes actifs
-utilisent les dérivées de leur branche courante. Chaque résultat rapporte le
-nombre d'appels à la factorisation numérique. Le test de rampe en impose
-moins de douze sur quarante pas. [Sentinelle de réemploi](../../../back/crates/gazflow-core/tests/transient_network.rs)
+recherche linéaire en échec déclenche une refactorisation. Les bypass GasLib
+explicitement ouverts ont une ligne affine et bénéficient du même réemploi,
+avec invalidation si la liste des stations ou le sens commandé change.
+Pour les autres organes retenus, le solveur factorise la jacobienne de la
+branche courante. Le résultat indique le nombre de factorisations numériques.
+Le test de rampe passive en impose moins de douze sur quarante pas.
+[Sentinelle de réemploi](../../../back/crates/gazflow-core/tests/transient_network.rs)
+
+### Contraction des bypass GasLib à ouverture forcée
+
+La résolution des étages transitoires inertiels sans convection peut
+éliminer les égalités `p_amont = p_aval` et `m_amont = m_aval` des stations
+GasLib en bypass forcé. La contraction est réservée aux configurations sans
+option de conduite quasi stationnaire et dont les seuls éléments encore
+retenus sont des conduites. Les bypass doivent former une forêt après
+contraction des raccords sans perte. Aucun groupe fusionné ne peut contenir
+deux pressions imposées. Chaque composante doit contenir une pression imposée
+ou une conduite avec stock. Si ces conditions échouent, les stations restent
+explicites, avec leurs contrôles de rang et de circulation. Le stationnaire
+et le contrôle d'équilibre de l'état initial gardent aussi les stations explicites.
+
+La continuité d'un groupe fusionné est la somme des bilans nodaux avant
+contraction. Le calcul restitue les débits signés sur l'arbre par les bilans
+de ses sous-arbres. Les rapports de station utilisent ces débits pour les
+bornes, le sens et l'estampille du mode. Le combustible d'un bypass est nul.
+
+Pour certifier le rang à l'état accepté, on note `(u, v, r, s)` les dérivées
+normalisées de la quantité de mouvement d'une maille selon
+`(p_amont, p_aval, m_amont, m_aval)`. La continuité linéarisée donne
+`δm_aval = δm_amont − a δp_amont − b δp_aval`. On élimine les deux débits avec
+ces relations. Les coefficients hors diagonale du bloc de pression sont
+`(u + r a)/(r + s)` et `−(v − s b)/(r + s)`, et les sommes de ses colonnes
+valent `a` et `b`. Le contrôle impose `r + s < 0`, deux coefficients hors
+diagonale strictement négatifs et deux sommes strictement positives, avec
+une marge de `64 ε` rapportée à la taille des numérateurs. L'assemblage
+identifie les pressions communes et supprime les pressions imposées. Le bloc
+global conserve sa dominance diagonale stricte par colonne, donc son rang
+plein. Si une maille ne permet pas cette certification, le solveur vérifie
+le rang avec une LU fraîche de la jacobienne réduite.
+
+`contracted_station_bypass_matches_the_explicit_transient_equations` compare
+les pressions, les débits et le rapport d'un bypass à débit inversé à ceux du
+système explicite et vérifie le rejet de deux ancrages.
+`forced_open_station_bypasses_preserve_balance_when_contracted` contrôle le
+bilan sur quarante pas, le changement de direction et le refus d'une branche
+parallèle indéterminée. `sufficient_rank_test_rejects_a_positive_pressure_off_diagonal`
+vérifie que le critère refuse un coefficient hors diagonale positif.
+[Comparaison des formulations](../../../back/crates/gazflow-core/src/assembly/system.rs) · [Sentinelle réseau](../../../back/crates/gazflow-core/tests/transient_network.rs) · [Critère de rang](../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
 
 ## Calendrier et contrôle du pas
 

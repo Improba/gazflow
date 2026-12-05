@@ -271,7 +271,7 @@ pub(crate) struct System<'a> {
     pub cell_ranges: Vec<(usize, Range<usize>)>,
     transient: Option<BoxLayout>,
     active_without_cells: BTreeMap<usize, ActiveDevice>,
-    stopped_stations: BTreeMap<usize, StationLaw>,
+    stations_without_cells: BTreeMap<usize, StationLaw>,
     has_retained_active: bool,
     pub pressure_count: usize,
     labels: Vec<String>,
@@ -517,7 +517,7 @@ impl<'a> System<'a> {
         let scales = Scales::new(flow_ref, pressure_ref)
             .map_err(|error| PreparationError::new(error, vec![]))?;
         let mut active_without_cells = BTreeMap::new();
-        let mut stopped_stations = BTreeMap::new();
+        let mut stations_without_cells = BTreeMap::new();
         let mut station_laws = BTreeMap::new();
         for (index, element) in network.elements.iter().enumerate() {
             if matches!(
@@ -547,8 +547,10 @@ impl<'a> System<'a> {
                 {
                     law.set_local_fuel_composition(fuel_mix);
                 }
-                if matches!(control, StationControl::Stopped) {
-                    stopped_stations.insert(index, law);
+                if matches!(control, StationControl::Stopped)
+                    || structure.contracted.contains(&index)
+                {
+                    stations_without_cells.insert(index, law);
                 } else {
                     station_laws.insert(index, law);
                 }
@@ -798,7 +800,7 @@ impl<'a> System<'a> {
                 cell_ranges,
                 transient,
                 active_without_cells,
-                stopped_stations,
+                stations_without_cells,
                 has_retained_active,
                 pressure_count,
                 labels,
@@ -877,7 +879,7 @@ impl<'a> System<'a> {
             cell_ranges,
             transient,
             active_without_cells,
-            stopped_stations,
+            stations_without_cells,
             has_retained_active,
             pressure_count,
             labels,
@@ -912,6 +914,14 @@ impl<'a> System<'a> {
                 }
             }
         }
+        bypasses.extend(
+            self.stations_without_cells
+                .iter()
+                .filter_map(|(&element, law)| {
+                    let direction = law.fixed_open_bypass_direction()?;
+                    Some(FixedStationBypass { element, direction })
+                }),
+        );
         Some(bypasses)
     }
 
@@ -919,6 +929,19 @@ impl<'a> System<'a> {
         self.cells
             .iter()
             .any(|cell| matches!(cell.law, Law::Station(_)))
+    }
+
+    pub fn requires_implicit_rank_check(&self, evaluation: &Evaluation) -> bool {
+        if self.has_active() && self.has_retained_station() {
+            return true;
+        }
+        self.stations_without_cells
+            .values()
+            .any(|law| law.fixed_open_bypass_direction().is_some())
+            && !evaluation.box_evaluations.iter().all(|cell| {
+                cell.as_ref()
+                    .is_ok_and(|box_evaluation| box_evaluation.certifies_pressure_rank())
+            })
     }
 
     pub fn active_connectivity(
@@ -1689,19 +1712,22 @@ impl<'a> System<'a> {
                 pipe_internal_pressure_pa_abs.insert(id.clone(), internal);
             }
         }
-        for (&index, law) in &self.stopped_stations {
+        let injections = self
+            .structure
+            .recover_flows_with_ports(self.network, conditions, &mut flows, &port_transfers)
+            .map_err(|error| error.to_string())?;
+        for (&index, law) in &self.stations_without_cells {
             let link = self.network.elements[index].link();
-            let ports =
-                station::ports(&[pressure_pa_abs[&link.from], pressure_pa_abs[&link.to], 0.0]);
+            let ports = station::ports(&[
+                pressure_pa_abs[&link.from],
+                pressure_pa_abs[&link.to],
+                flows[index],
+            ]);
             let result = law
                 .report(ports, &[], self.gas_at(index, 0), mode_tolerance)
                 .map_err(|error| format!("{}: {error}", link.id))?;
             compressor_stations.insert(link.id.clone(), result);
         }
-        let injections = self
-            .structure
-            .recover_flows_with_ports(self.network, conditions, &mut flows, &port_transfers)
-            .map_err(|error| error.to_string())?;
         for &index in &self.structure.zero_active {
             warnings.push(format!(
                 "{}: both ports in the same contracted point, flow set to zero",
@@ -1847,12 +1873,14 @@ impl<'a> System<'a> {
         values: &SteadyResult,
         options: &SolverOptions,
     ) -> Option<Vec<String>> {
-        if !values.compressor_stations.values().any(|station| {
-            matches!(
-                station.mode,
-                StationMode::Bypass | StationMode::BypassCoincident
-            )
-        }) {
+        if !self.has_active()
+            || !values.compressor_stations.values().any(|station| {
+                matches!(
+                    station.mode,
+                    StationMode::Bypass | StationMode::BypassCoincident
+                )
+            })
+        {
             return None;
         }
         let mut graph = station::CirculationGraph::new(self.points.len());
@@ -1929,6 +1957,138 @@ mod tests {
     use crate::gas::eos::{Gerg2008, IdealGas};
     use crate::gas::table::{GasTable, GridAxis, TableSpec, TemperatureGrid};
     use crate::units::{Pressure, Temperature};
+
+    #[test]
+    fn contracted_station_bypass_matches_the_explicit_transient_equations() {
+        use crate::options::EosModel;
+        use crate::result::{EosEvaluation, Fingerprint, ModelStamp};
+        use crate::steady::newton::{LinearizationContext, solve_step};
+        use crate::transient::{initial_state, integrator::StageScheme};
+        use crate::units::MassFlow;
+
+        let network: Network = serde_json::from_value(json!({
+            "nodes":[
+                {"id":"a","kind":"entry","elevation_m":0.0},
+                {"id":"b","kind":"interior","elevation_m":0.0},
+                {"id":"c","kind":"exit","elevation_m":0.0}
+            ],
+            "edges":[
+                {"kind":"compressor_station","id":"s","from":"a","to":"b",
+                 "limits":{"internal_bypass_required":true},
+                 "equipment":{"bypass_characteristic":"gas_lib_open_valve",
+                              "compressors":[],"drives":[],"configurations":[]}},
+                {"kind":"pipe","id":"p","from":"b","to":"c","length_m":1000.0,
+                 "diameter_m":0.8,"roughness_m":0.0}
+            ]
+        }))
+        .unwrap();
+        let mut conditions: SimulationConditions = serde_json::from_value(json!({
+            "pressure_pa_abs":{"a":3e6},"mass_injection_kg_s":{"c":2.0},
+            "stations":{"s":{"command":"forced_bypass"}}
+        }))
+        .unwrap();
+        let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+        let composition = Composition::pure(Component::Methane);
+        let config = TransientConfig::new(SteadyConfig::new(
+            &eos,
+            &composition,
+            Temperature::from_kelvin(300.0).unwrap(),
+        ));
+        let options = ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        };
+        let solver_options = SolverOptions::default();
+        let stamp = ModelStamp::new(
+            options,
+            solver_options,
+            Fingerprint::from_bytes(b"network"),
+            Fingerprint::from_bytes(b"conditions"),
+            EosEvaluation::Direct,
+        )
+        .unwrap();
+        let steady =
+            crate::steady::solve(&network, &conditions, &config.hydraulic, None, stamp).unwrap();
+        let previous = initial_state(&network, &config, &steady).unwrap();
+        conditions
+            .mass_injection_kg_s
+            .insert("c".into(), MassFlow::from_kg_per_second(2.1).unwrap());
+        // The hydraulic root carries reverse flow. Change the direction command to check
+        // that reporting still evaluates the recovered signed flow against the bounds.
+        conditions
+            .bypass_directions
+            .insert("s".into(), StationBypassDirection::Forward);
+        let explicit = structure::build_transient(&network, &conditions, false).unwrap();
+        let contracted = structure::build_transient(&network, &conditions, true).unwrap();
+        let [explicit, contracted] = [&explicit, &contracted].map(|topology| {
+            let system = System::prepare_transient(
+                &network,
+                topology,
+                &config,
+                &options,
+                &conditions,
+                &previous,
+                None,
+            )
+            .unwrap();
+            let (seed, history) = system.transient_seed(&previous).unwrap();
+            let seconds = 60.0;
+            let forcing = system
+                .transient_forcing(&history, &previous, seconds, StageScheme::Euler)
+                .unwrap();
+            let (state, _, _, _) = solve_step(
+                &system,
+                seed,
+                TimeTerm::Implicit { forcing: &forcing },
+                &solver_options,
+                &mut Default::default(),
+                LinearizationContext {
+                    seconds,
+                    model: options,
+                    pressure_ref: system.pressure_ref,
+                    flow_ref: system.flow_ref,
+                },
+            )
+            .map_err(|error| error.reason)
+            .unwrap();
+            let hydraulic = system
+                .results(
+                    &state,
+                    &conditions,
+                    &config.hydraulic,
+                    &options,
+                    solver_options.relative_tolerance,
+                )
+                .unwrap();
+            (system.dimension(), hydraulic)
+        });
+        assert_eq!(explicit.0 - contracted.0, 2);
+        for id in ["a", "b", "c"] {
+            assert!(
+                (explicit.1.pressure_pa_abs[id] - contracted.1.pressure_pa_abs[id]).abs() < 1e-7
+            );
+            assert!(
+                (explicit.1.net_injection_kg_s[id] - contracted.1.net_injection_kg_s[id]).abs()
+                    < 1e-9
+            );
+        }
+        for id in ["s", "p"] {
+            assert!((explicit.1.mass_flow_kg_s[id] - contracted.1.mass_flow_kg_s[id]).abs() < 1e-9);
+        }
+        let report = &contracted.1.compressor_stations["s"];
+        assert_eq!(report.mode, StationMode::OutsideEnvelope);
+        assert_eq!(report.m_in_kg_s, report.m_out_kg_s);
+        assert!(report.m_in_kg_s < 0.0);
+        assert_eq!(report.fuel_kg_s, 0.0);
+        assert_eq!(report.violated_limits.len(), 1);
+
+        let mut two_anchors = conditions.clone();
+        two_anchors
+            .pressure_pa_abs
+            .insert("b".into(), Pressure::from_pascals(3e6).unwrap());
+        let error = structure::build_transient(&network, &two_anchors, true).unwrap_err();
+        assert!(error.to_string().contains("indeterminate bypass flow"));
+    }
 
     #[test]
     fn floating_reference_keeps_the_physical_balance_and_fixed_csc_coordinates() {
@@ -2064,7 +2224,7 @@ mod tests {
         let steady =
             crate::steady::solve(&network, &conditions, &config.hydraulic, None, stamp).unwrap();
         let previous = initial_state(&network, &config, &steady).unwrap();
-        let structure = structure::build_transient(&network, &conditions).unwrap();
+        let structure = structure::build_transient(&network, &conditions, false).unwrap();
         let system = System::prepare_transient(
             &network,
             &structure,

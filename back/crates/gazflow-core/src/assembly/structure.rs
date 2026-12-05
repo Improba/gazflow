@@ -1,6 +1,6 @@
 //! Structural reduction for the stationary passive model (D13).
 use std::borrow::Cow;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::elements::active::ActiveMode;
 use crate::elements::regulator::{PressureBranch, RegulatorMode};
@@ -58,6 +58,7 @@ pub(crate) struct FloatingState {
     pub anchors: BTreeMap<usize, f64>,
 }
 
+#[derive(Clone)]
 pub(crate) struct Partition(Vec<usize>);
 
 impl Partition {
@@ -88,6 +89,13 @@ fn lossless(e: &Element) -> bool {
         },
         _ => false,
     }
+}
+
+fn is_forced_open_station_bypass(element: &Element, conditions: &SimulationConditions) -> bool {
+    matches!(element, Element::CompressorStation { link, limits, equipment: Some(equipment), .. }
+        if limits.internal_bypass_required == Some(true)
+            && equipment.bypass_characteristic == StationBypassCharacteristic::GasLibOpenValve
+            && matches!(conditions.stations.get(&link.id), Some(StationControl::ForcedBypass)))
 }
 
 fn with_forced_closures(conditions: &SimulationConditions) -> Cow<'_, SimulationConditions> {
@@ -139,7 +147,7 @@ pub fn build(
     n: &Network,
     conditions: &SimulationConditions,
 ) -> Result<PassiveStructure, StructureError> {
-    build_with_modes(n, conditions, false, false)
+    build_with_mode(n, conditions, BuildMode::Steady)
 }
 
 #[cfg(feature = "nlp-ipopt")]
@@ -147,23 +155,43 @@ pub(crate) fn build_for_optimization(
     network: &Network,
     conditions: &SimulationConditions,
 ) -> Result<PassiveStructure, StructureError> {
-    build_with_modes(network, conditions, true, false)
+    build_with_mode(network, conditions, BuildMode::Adjustable)
 }
 
 /// Retained pipe inventories supply pressure references through transient storage.
 pub(crate) fn build_transient(
     n: &Network,
     conditions: &SimulationConditions,
+    contract_bypasses: bool,
 ) -> Result<PassiveStructure, StructureError> {
-    build_with_modes(n, conditions, false, true)
+    build_with_mode(n, conditions, BuildMode::Transient { contract_bypasses })
 }
 
-fn build_with_modes(
+enum BuildMode {
+    Steady,
+    #[cfg(feature = "nlp-ipopt")]
+    Adjustable,
+    Transient {
+        contract_bypasses: bool,
+    },
+}
+
+fn build_with_mode(
     n: &Network,
     conditions: &SimulationConditions,
-    adjustable_controls: bool,
-    transient: bool,
+    mode: BuildMode,
 ) -> Result<PassiveStructure, StructureError> {
+    let transient = matches!(mode, BuildMode::Transient { .. });
+    let contract_bypasses = matches!(
+        mode,
+        BuildMode::Transient {
+            contract_bypasses: true
+        }
+    );
+    #[cfg(feature = "nlp-ipopt")]
+    let adjustable_controls = matches!(mode, BuildMode::Adjustable);
+    #[cfg(not(feature = "nlp-ipopt"))]
+    let adjustable_controls = false;
     let c = with_forced_closures(conditions);
     if transient {
         n.validate_transient(&c)?;
@@ -183,6 +211,7 @@ fn build_with_modes(
     let mut closed = Vec::new();
     let mut contracted = Vec::new();
     let mut zero_circulation = Vec::new();
+    let mut station_bypasses = Vec::new();
     let endpoints: Vec<_> = n
         .elements
         .iter()
@@ -215,6 +244,8 @@ fn build_with_modes(
             } else {
                 zero_circulation.push(i);
             }
+        } else if contract_bypasses && is_forced_open_station_bypass(e, &c) {
+            station_bypasses.push(i);
         } else if active(e)
             || matches!(
                 e,
@@ -227,6 +258,51 @@ fn build_with_modes(
                 objects: vec![e.link().id.clone()],
                 reason: "element requires the active hydraulic model",
             });
+        }
+    }
+    if !station_bypasses.is_empty() {
+        let mut candidate = partition.clone();
+        // Keep the explicit rank and circulation checks when a retained element can
+        // contribute an additional lossless path or change its pressure relation.
+        let pipes_only = retained
+            .iter()
+            .all(|&i| matches!(n.elements[i], Element::Pipe { .. }));
+        let is_forest = pipes_only
+            && station_bypasses.iter().all(|&i| {
+                let (a, b) = endpoints[i];
+                candidate.join(a, b)
+            });
+        let mut anchors = BTreeSet::new();
+        let anchors_distinct = is_forest
+            && c.pressure_pa_abs
+                .keys()
+                .all(|id| anchors.insert(candidate.root(ids[id.as_str()])));
+        let referenced = anchors_distinct && {
+            // A detached bypass tree cannot determine its absolute pressure.
+            let mut components = candidate.clone();
+            for &i in &retained {
+                let (a, b) = endpoints[i];
+                components.join(a, b);
+            }
+            let references: BTreeSet<_> = anchors
+                .iter()
+                .copied()
+                .chain(retained.iter().map(|&i| endpoints[i].0))
+                .map(|node| components.root(node))
+                .collect();
+            (0..count).all(|node| references.contains(&components.root(node)))
+        };
+        if referenced {
+            partition = candidate;
+            for i in station_bypasses {
+                let (a, b) = endpoints[i];
+                tree[a].push((b, i));
+                tree[b].push((a, i));
+                contracted.push(i);
+            }
+        } else {
+            retained.extend(station_bypasses);
+            retained.sort_by_key(|&i| &n.elements[i].link().id);
         }
     }
     let mut by_root: BTreeMap<_, Vec<usize>> = BTreeMap::new();
