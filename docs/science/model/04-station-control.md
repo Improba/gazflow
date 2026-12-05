@@ -15,10 +15,12 @@ Les marges sont mises à l'échelle par leur unité et une référence positive 
 | Situation | Équation active ou statut | Observation à vérifier |
 |---|---|---|
 | Arrêt forcé | Débit à travers la station nul | Chaque port conserve sa pression réseau. Puissance et carburant nuls. |
-| By-pass natif forcé disponible, sens passant | Égalité des pressions après perte déclarée du by-pass | Débits d'entrée et de sortie égaux. Machines arrêtées. |
+| By-pass natif forcé disponible, sens passant | Égalité des pressions : le by-pass de station est sans perte | Débits d'entrée et de sortie égaux. Machines arrêtées. |
 | By-pass natif contre une pression aval supérieure | Clapet fermé | Débit, puissance et carburant nuls. |
 | By-pass ouvert sur une station importée de GasLib | Pressions égales, débit signé dans les bornes et le sens des décisions choisies | Passage inverse possible machines arrêtées, débit carburant nul. [Décision de modélisation](../../architecture/adr/l5c-bypass-station-gaslib.md) |
-| Consigne de refoulement inférieure à l'aspiration | By-pass si installé, sinon arrêt de la compression signalé | Aucune hauteur machine négative. |
+| Consigne de refoulement, ou refoulement maximal, inférieur à l'aspiration | By-pass si installé, sinon arrêt de la compression signalé | Aucune hauteur machine négative. |
+| Consigne ou limite de pression inatteignable à débit positif (pression aval tenue plus haut que la consigne par le réseau, aspiration imposée sous le minimum) | Station fermée par la loi : `0 ≤ ṁ ⟂ −min(marges) ≥ 0` donne débit nul | Mode arrêtée, limite en cause nommée par l'équation active, aucun débit inverse, puissance et carburant nuls. [Table de vérité](station-local-law.md) |
+| Consigne d'aspiration, de débit ou de vitesse dont le point en service exigerait une pression de refoulement inférieure à l'aspiration | Non détecté localement : le rapport reste hors enveloppe | Marge de hauteur négative nommée. Le point ne sert pas de témoin de faisabilité. |
 | Pression de consigne atteignable | Pression réseau aval égale à la consigne | Marges de vitesse, puissance et enveloppe admissibles. |
 | Puissance disponible épuisée avant la consigne | Puissance à l'arbre égale à la puissance disponible de l'entraînement concerné | Pression aval inférieure à la consigne. |
 | Aspiration au minimum | Pression d'aspiration égale à sa borne basse | L'augmentation de charge de la station s'arrête à cette limite. |
