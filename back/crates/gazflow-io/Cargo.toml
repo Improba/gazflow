@@ -11,21 +11,14 @@ nlp-ipopt = ["gazflow-core/nlp-ipopt"]
 [dependencies]
 gazflow-core = { path = "../gazflow-core" }
 anyhow = "1"
-csv = "1"
-petgraph = "0.8"
 quick-xml = { version = "0.37", features = ["serialize"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml = "0.9"
-shapefile = "0.6"
 thiserror = "2"
-tracing = "0.1"
 
 [dev-dependencies]
-approx = "0.5"
 criterion = "0.5"
-insta = { version = "1", features = ["yaml"] }
-serial_test = "3.5.0"
 
 [[bench]]
 name = "steady_gaslib"
@@ -34,6 +27,7 @@ harness = false
 [[bench]]
 name = "d14_full_networks"
 harness = false
+required-features = ["nlp-ipopt"]
 
 [[example]]
 name = "nominated_study"

@@ -1,6 +1,6 @@
 # Modèle de données du réseau v2
 
-`gazflow_core::network::Network` contient les nœuds, les éléments orientés et les données de gaz indexées par identifiant de source. L’API de calcul valide la structure, puis prend des `SimulationConditions` explicites. Le lecteur GasLib v2 est exposé sous `gazflow_io::v2::gaslib`. Les modules v1 continuent de servir les points d’entrée de production jusqu’à la bascule prévue en L11.
+`gazflow_core::network::Network` contient les nœuds, les éléments orientés et les données de gaz indexées par identifiant de source. L’API de calcul valide la structure, puis prend des `SimulationConditions` explicites. Le lecteur GasLib v2 est exposé sous `gazflow_io::v2::gaslib`.
 
 Un `controlValve` GasLib peut porter une consigne de sortie locale (`pressureSet`) ou des limites de différentiel. Le modèle garde la première dans `Regulator.pressure_set_pa_abs` en Pa absolus et les secondes dans `differential_bounds_pa` en Pa. Les deux représentations s’excluent selon le schéma XML. [Conditions de référence](../science/model/00-conventions.md)
 
