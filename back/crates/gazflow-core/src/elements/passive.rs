@@ -42,14 +42,18 @@ impl PassiveElement {
                 if !pressure_loss_pa.is_finite() || pressure_loss_pa < 0.0 {
                     return Err(ElementError::InvalidParameter("fixed pressure loss"));
                 }
-                // Schmidt et al., GasLib §2.3; Tasseff et al., equations (10a,b).
-                // At zero flow, either sign of Δp with |Δp| = ξ satisfies the law.
-                let sign = if mass.value() == 0.0 {
-                    delta_p.value().signum()
-                } else {
-                    mass.value().signum()
-                };
-                delta_p - R::from_f64(sign * pressure_loss_pa)
+                // Schmidt et al., GasLib §2.3; Tasseff et al., equations (10a,b), where the sign
+                // of the loss follows the flow. The sign is regularized as ṁ/√(ṁ² + ε²), with
+                // the same ε as the drag resistor below: Δp = 0 at zero flow, so the result does
+                // not depend on the orientation of the link, and ξ is recovered within 5e-9
+                // (relative) at |ṁ| ≥ 1e-6 ṁ_ref.
+                let epsilon = flow_reference_kg_s * RELATIVE_DRAG_SMOOTHING;
+                validate_positive(epsilon, "resistor regularization scale")?;
+                let scale = mass.value().abs().max(epsilon);
+                let sign = (mass / R::from_f64(scale))
+                    / ((mass / R::from_f64(scale)).powi(2) + R::from_f64((epsilon / scale).powi(2)))
+                        .sqrt();
+                delta_p - R::from_f64(pressure_loss_pa) * sign
             }
             Self::Resistor(Resistance::Drag { zeta, diameter_m }) => {
                 if !zeta.is_finite() || zeta < 0.0 {

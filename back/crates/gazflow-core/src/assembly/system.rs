@@ -737,7 +737,11 @@ impl<'a> System<'a> {
                 continue;
             }
             let flow = pressure_count + index;
-            // The prescribed fixed-loss branch has no stationary derivative with respect to flow.
+            // Structural rank only: away from zero flow the prescribed fixed loss does not depend
+            // on the flow, so a loss between two pressure boundaries leaves the flow undetermined
+            // and must stay reported as ill-posed. The regularized law has a nonzero flow
+            // derivative near zero; its slot is always in the numerical pattern (diagonal
+            // slots added below) and carries that derivative.
             if !cell.law.is_fixed_loss() {
                 rows[flow].insert(flow);
             }

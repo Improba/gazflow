@@ -440,3 +440,32 @@ fn parallel_laminar_split_follows_the_fourth_power_of_the_diameter() {
     assert!((small / (big + small) * 17.0 - 1.0).abs() < 1e-6, "{small} {big}");
     relative(small + big, 0.005);
 }
+
+// A fixed-loss resistor feeds a dead-end branch: no flow, so the law Δp = ξ·sign(ṁ) must give
+// Δp = 0 and the antenna sits at the source pressure, whatever the orientation of the arc.
+#[test]
+fn fixed_loss_antenna_without_demand_is_orientation_invariant() {
+    let gas = IdealGas::new(2200.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
+    for (from, to) in [("source", "tip"), ("tip", "source")] {
+        let (network, conditions): (Network, SimulationConditions) =
+            serde_json::from_value(json!([{
+                "nodes": [
+                    {"id":"source", "kind":"entry", "elevation_m":0.0},
+                    {"id":"tip", "kind":"interior", "elevation_m":0.0}
+                ],
+                "edges": [
+                    {"kind":"resistor", "id":"loss", "from":from, "to":to,
+                     "resistance":{"model":"fixed_loss","pressure_loss_pa":50000.0}}
+                ]
+            }, {
+                "pressure_pa_abs":{"source":6000000.0}
+            }]))
+            .unwrap();
+        let result = solve(&network, &conditions, &config, None, stamp()).unwrap();
+        let values = result.values();
+        assert_eq!(values.mass_flow_kg_s["loss"], 0.0, "{from}->{to}");
+        relative(values.pressure_pa_abs["tip"], 6_000_000.0);
+    }
+}
