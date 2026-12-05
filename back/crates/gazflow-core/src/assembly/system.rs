@@ -1682,20 +1682,22 @@ impl<'a> System<'a> {
                         self.gas_at(cell.element, cell.local_index),
                     )
                     .map_err(|error| format!("{id}[{}]: {error}", cell.local_index + 1))?;
-                if result.mach > 0.2 {
+                // Warnings use the low-pressure end of the cell, where velocity is largest;
+                // the published cell fields stay at the mean pressure.
+                if result.maximum_mach > 0.2 {
                     warnings.push(format!(
                         "{id}[{}]: Mach {:.4} exceeds 0.2",
                         cell.local_index + 1,
-                        result.mach
+                        result.maximum_mach
                     ));
                 }
                 if let Some(threshold) = config.velocity_warning_m_s
-                    && result.velocity_m_s.abs() > threshold
+                    && result.maximum_velocity_m_s > threshold
                 {
                     warnings.push(format!(
                         "{id}[{}]: speed {:.4} m/s exceeds {threshold} m/s",
                         cell.local_index + 1,
-                        result.velocity_m_s.abs()
+                        result.maximum_velocity_m_s
                     ));
                 }
                 if index + 1 < range.end {

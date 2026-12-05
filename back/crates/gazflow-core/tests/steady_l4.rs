@@ -469,3 +469,38 @@ fn fixed_loss_antenna_without_demand_is_orientation_invariant() {
         relative(values.pressure_pa_abs["tip"], 6_000_000.0);
     }
 }
+
+// The velocity is largest where the density is smallest, at the low-pressure end of a cell.
+// A single 60 -> ~20 bar cell has a mean-pressure Mach below 0.2 while the outlet Mach is above
+// it: the warning must be evaluated at min(p₁, p₂), not at the mean pressure.
+#[test]
+fn mach_warning_uses_the_low_pressure_end_of_the_cell() {
+    let (network, conditions): (Network, SimulationConditions) = serde_json::from_value(json!([{
+        "nodes": [
+            {"id":"source", "kind":"entry", "elevation_m":0.0},
+            {"id":"sink", "kind":"exit", "elevation_m":0.0}
+        ],
+        "edges": [
+            {"kind":"pipe", "id":"line", "from":"source", "to":"sink", "length_m":4900.0,
+             "diameter_m":0.5, "roughness_m":0.0}
+        ]
+    }, {
+        "pressure_pa_abs":{"source":6000000.0},
+        "mass_injection_kg_s":{"sink":-290.0}
+    }]))
+    .unwrap();
+    let gas = IdealGas::new(2200.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let mut config = SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
+    config.friction = Some(PipeFriction::Constant(0.01));
+    config.velocity_warning_m_s = Some(60.0);
+    let result = solve(&network, &conditions, &config, None, stamp()).unwrap();
+    let values = result.values();
+    let cell = &values.pipe_cells["line"][0];
+    let outlet = values.pressure_pa_abs["sink"];
+    assert!(cell.mach < 0.2, "mean Mach {}", cell.mach);
+    // Ideal gas, isothermal: velocity ∝ 1/p, so the outlet Mach is mean Mach × p_mean / p_out.
+    assert!(cell.mach * cell.mean_pressure_pa / outlet > 0.2);
+    assert!(values.warnings.iter().any(|w| w.contains("line[1]: Mach")), "{:?}", values.warnings);
+    assert!(values.warnings.iter().any(|w| w.contains("line[1]: speed")), "{:?}", values.warnings);
+}

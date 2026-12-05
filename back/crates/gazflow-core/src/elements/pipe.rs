@@ -299,8 +299,14 @@ pub struct PipeDiagnostics {
     pub darcy_factor: Option<f64>,
     /// Velocity with the sign of the mass flow in the chosen orientation.
     pub velocity_m_s: f64,
-    /// Magnitude of velocity divided by the EOS speed of sound.
+    /// Magnitude of velocity divided by the EOS speed of sound, both at the mean pressure.
     pub mach: f64,
+    /// Magnitude of the velocity at the low-pressure end of the cell, where the density is
+    /// smallest and the velocity largest. Warning thresholds apply to this value.
+    pub maximum_velocity_m_s: f64,
+    /// Mach number at the low-pressure end of the cell (velocity and speed of sound at
+    /// min(p₁, p₂)). Warning thresholds apply to this value.
+    pub maximum_mach: f64,
 }
 
 pub(crate) struct FittedMomentum<R> {
@@ -439,7 +445,13 @@ impl PipeCell {
         };
         let velocity_m_s = mass / (density_kg_m3 * cross_section(self.diameter_m));
         let mach = velocity_m_s.abs() / values.speed_of_sound_m_s;
-        if !mach.is_finite() || !re.is_finite() || darcy_factor.is_some_and(|x| !x.is_finite()) {
+        let [p_from, p_to, _] = *state;
+        let (low_density, low_values) = gas.density(p_from.min(p_to))?;
+        let maximum_velocity_m_s = mass.abs() / (low_density * cross_section(self.diameter_m));
+        let maximum_mach = maximum_velocity_m_s / low_values.speed_of_sound_m_s;
+        if !mach.is_finite()
+            || !maximum_mach.is_finite()
+            || !re.is_finite() || darcy_factor.is_some_and(|x| !x.is_finite()) {
             return Err(ElementError::InvalidParameter("nonfinite pipe diagnostic"));
         }
         Ok(PipeDiagnostics {
@@ -450,6 +462,8 @@ impl PipeCell {
             darcy_factor,
             velocity_m_s,
             mach,
+            maximum_velocity_m_s,
+            maximum_mach,
         })
     }
 
