@@ -487,6 +487,32 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         "transient result lost pipe inventories"
     );
     let cells: usize = last.values.state.pipes.values().map(|p| p.len() - 1).sum();
+    let max_local_balance_error_kg_s = series
+        .samples
+        .iter()
+        .map(|s| s.values.cell_balance.max_error_kg_s)
+        .fold(0.0, f64::max);
+    let max_local_relative_imbalance = series
+        .samples
+        .iter()
+        .map(|s| s.values.cell_balance.max_relative_to_dynamic_terms)
+        .fold(0.0, f64::max);
+    let station_modes_at_end: BTreeMap<_, _> = last
+        .values
+        .hydraulics
+        .compressor_stations
+        .iter()
+        .map(|(id, station)| (id, station.mode))
+        .collect();
+    let accepted_mode_changes = series
+        .samples
+        .iter()
+        .filter(|s| s.values.active_mode_changed)
+        .count();
+    let terminal_state_hash = fingerprint(&(
+        &last.values.hydraulics.pressure_pa_abs,
+        &last.values.hydraulics.mass_flow_kg_s,
+    ))?;
     Ok((
         duration_ms,
         json!({
@@ -498,6 +524,11 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
             "cells": cells,
             "factorizations": series.samples.iter().map(|s| u64::from(s.values.numeric_factorizations)).sum::<u64>(),
             "linepack_balance_error_kg": last.values.state.cumulative_balance_error_kg,
+            "max_local_balance_error_kg_s": max_local_balance_error_kg_s,
+            "max_local_relative_imbalance": max_local_relative_imbalance,
+            "station_modes_at_end": station_modes_at_end,
+            "accepted_mode_changes": accepted_mode_changes,
+            "terminal_state_hash": terminal_state_hash,
         }),
     ))
 }
