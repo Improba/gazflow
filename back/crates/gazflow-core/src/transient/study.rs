@@ -768,6 +768,7 @@ impl TransientStepper<'_, '_> {
             &self.config.hydraulic,
             snapshot,
             forcing,
+            stamp.solver_options().step_control.absolute_temperature_k,
         )
         .map_err(|reason| SolveError::NotConverged {
             reason,
