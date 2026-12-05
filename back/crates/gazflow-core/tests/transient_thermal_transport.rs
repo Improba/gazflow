@@ -19,6 +19,8 @@ use serde_json::{Value, json};
 
 const CP: f64 = 1750.0;
 const R: f64 = 500.0;
+/// Default `absolute_temperature_k` of the step controller.
+const MERGE_K: f64 = 1e-3;
 
 fn t(k: f64) -> Temperature {
     Temperature::from_kelvin(k).unwrap()
@@ -136,6 +138,7 @@ fn outlet_enthalpy_follows_analytic_attenuation_after_the_flight_time() {
                     },
                 )]
                 .into(),
+                merge_temperature_tolerance_k: MERGE_K,
             };
             let (material, energy) = state
                 .advance_thermal(&flows, &recipes, dt, &thermal)
@@ -204,6 +207,7 @@ fn material_pressure_work_recovers_the_ideal_adiabatic_temperature_law() {
                     },
                 )]
                 .into(),
+                merge_temperature_tolerance_k: MERGE_K,
             };
             let (_, energy) = state
                 .advance_thermal(&flows, &recipes, 1.0, &thermal)
@@ -298,6 +302,7 @@ fn nodal_enthalpy_and_station_fuel_use_the_actual_local_mixtures() {
         .into(),
         station_discharge_temperature_k: [("drive".into(), t(325.0))].into(),
         pipes: BTreeMap::new(),
+        merge_temperature_tolerance_k: MERGE_K,
     };
     let (_, energy) = transport
         .advance_thermal(&flows, &recipes, 1.0, &phase)
@@ -377,6 +382,7 @@ fn pressure_work_is_applied_by_cell_and_thermal_checkpoints_are_atomic() {
             },
         )]
         .into(),
+        merge_temperature_tolerance_k: MERGE_K,
     };
     let (_, energy) = transport
         .advance_thermal(&flows, &BTreeMap::new(), 1.0, &phase)
@@ -402,4 +408,118 @@ fn pressure_work_is_applied_by_cell_and_thermal_checkpoints_are_atomic() {
             .is_err()
     );
     assert_eq!(serde_json::to_value(restart).unwrap(), checkpoint);
+}
+
+/// Three pipes in series with weak ground exchange. The gas relaxes by about
+/// 1e-4 K/s, so the last parcel fed at an inlet differs from fresh gas by far
+/// less than the step temperature tolerance. Parcels must then merge instead of
+/// creating one front event per pipe and sub-interval (162 parcels after 60 s
+/// with the former 1e-9 K merge criterion).
+#[test]
+fn weak_ground_exchange_keeps_the_parcel_count_bounded() {
+    let eos = IdealGas::with_specific_gas_constant(CP, R).unwrap();
+    let pressure = p(3e6);
+    let ids = ["p1", "p2", "p3"];
+    let nodes = ["a", "b", "c", "d"];
+    let network = network(
+        &nodes,
+        ids.iter()
+            .enumerate()
+            .map(|(i, id)| {
+                json!({
+                    "id": id, "kind": "pipe", "from": nodes[i], "to": nodes[i + 1],
+                    "diameter_m": 1.0, "length_m": 1.0, "roughness_m": 0.00015
+                })
+            })
+            .collect(),
+    );
+    let mass = 7.3;
+    let run = |tolerance_k: f64| {
+        let initial = Batch::thermal(mass, methane(), &eos, pressure, t(290.0), 0.0).unwrap();
+        let mut transport = TransportState::new_thermal(
+            &network,
+            ids.iter()
+                .map(|id| {
+                    (
+                        id.to_string(),
+                        BatchColumn::from_batches([initial]).unwrap(),
+                    )
+                })
+                .collect(),
+            nodes.iter().map(|n| (n.to_string(), methane())).collect(),
+            nodes.iter().map(|n| (n.to_string(), t(290.0))).collect(),
+        )
+        .unwrap();
+        let flows = TransportFlows {
+            element_ports_kg_s: ids.iter().map(|id| (id.to_string(), [1.0; 2])).collect(),
+            external_kg_s: [("a".into(), 1.0), ("d".into(), -1.0)].into(),
+            ..Default::default()
+        };
+        let recipes = [("a".into(), methane())].into();
+        let phase = ThermalPhase {
+            eos: &eos,
+            node_pressure_pa_abs: nodes.iter().map(|n| (n.to_string(), pressure)).collect(),
+            injection_temperature_k: [("a".into(), t(300.0))].into(),
+            station_discharge_temperature_k: BTreeMap::new(),
+            pipes: ids
+                .iter()
+                .map(|id| {
+                    (
+                        id.to_string(),
+                        PipeThermalForcing {
+                            length_m: 1.0,
+                            diameter_m: 1.0,
+                            // dT/dt = 4 h V / (D m) (Tg - T) / cp, about -1e-4 K/s here.
+                            transfer_w_m2_k: 0.025,
+                            ground: t(280.0),
+                            cells: vec![PipeThermalCell {
+                                mass_kg: mass,
+                                pressure_pa_abs: pressure,
+                                pressure_rate_pa_s: 0.0,
+                            }],
+                        },
+                    )
+                })
+                .collect(),
+            merge_temperature_tolerance_k: tolerance_k,
+        };
+        let mut accumulated: Option<ThermalTransportBalance> = None;
+        let mut material_residual: f64 = 0.0;
+        for _ in 0..60 {
+            let (material, energy) = transport
+                .advance_thermal(&flows, &recipes, 1.0, &phase)
+                .unwrap();
+            material_residual = material_residual.max(material.mass_residual_kg().abs());
+            assert!(energy.enthalpy_residual_j().abs() < 1e-10 * energy.energy_scale_j());
+            match accumulated.as_mut() {
+                Some(total) => total.accumulate(energy),
+                None => accumulated = Some(energy),
+            }
+        }
+        assert!(material_residual < 1e-10 * 3.0 * mass);
+        let total = accumulated.unwrap();
+        assert!(total.enthalpy_residual_j().abs() < 1e-10 * total.energy_scale_j());
+        assert!(total.ground_to_gas_j < 0.0);
+        let parcels: usize = transport
+            .columns()
+            .values()
+            .map(|column| column.parcels().count())
+            .sum();
+        let outlet = transport.node_temperatures().unwrap()["d"].kelvin();
+        // Total inventory enthalpy: merging must not move it.
+        (parcels, outlet, total.final_enthalpy_with_elevation_j)
+    };
+    let (parcels, outlet, inventory) = run(MERGE_K);
+    let (unmerged_parcels, unmerged_outlet, unmerged_inventory) = run(0.0);
+    eprintln!("parcels {parcels} (unmerged {unmerged_parcels}), outlet {outlet} vs {unmerged_outlet}");
+    // Steady state needs one parcel per pipe; allow three times that.
+    assert!(parcels <= 3 * ids.len(), "{parcels} parcels");
+    assert!(unmerged_parcels > 10 * parcels, "{unmerged_parcels} unmerged parcels");
+    // Merging only moves the heat balance by a fraction of the tolerance.
+    assert!((outlet - unmerged_outlet).abs() <= MERGE_K, "{outlet} vs {unmerged_outlet}");
+    // Equivalent to at most `MERGE_K` of temperature on the whole inventory.
+    assert!(
+        (inventory - unmerged_inventory).abs() <= MERGE_K * CP * 3.0 * mass,
+        "{inventory} vs {unmerged_inventory}"
+    );
 }

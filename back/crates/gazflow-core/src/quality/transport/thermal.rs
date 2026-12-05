@@ -11,7 +11,7 @@ use crate::{
     units::{Pressure, Temperature},
 };
 
-use super::{Batch, BatchColumn, End, FluxPlan, TransportState};
+use super::{Batch, BatchColumn, End, FluxPlan, ThermalMerge, TransportState};
 use crate::quality::batches::BatchThermal;
 
 /// Frozen hydraulic and boundary forcing for one of the conservative flux intervals.
@@ -22,6 +22,11 @@ pub struct ThermalPhase<'a> {
     /// Discharge temperature after the cooler for each active compression station.
     pub station_discharge_temperature_k: BTreeMap<String, Temperature>,
     pub pipes: BTreeMap<String, PipeThermalForcing>,
+    /// Two thermal parcels entering a pipe merge when their temperatures differ
+    /// by at most this many kelvin (and their compositions agree). The merge
+    /// keeps mass, moles and enthalpy exactly. Zero merges only equal
+    /// temperatures. The transient solver passes `absolute_temperature_k`.
+    pub merge_temperature_tolerance_k: f64,
 }
 
 /// Geometry, heat transfer and cell states in the stored orientation of a pipe.
@@ -273,6 +278,7 @@ impl AveragedCell {
 
 pub(super) struct ThermalRun<'a> {
     eos: &'a dyn Eos,
+    merge_tolerance_k: f64,
     pipes: BTreeMap<&'a str, PipeGeometry<'a>>,
     pressure: Vec<Pressure>,
     elevation_potential_j_kg: Vec<f64>,
@@ -355,8 +361,13 @@ impl<'a> ThermalRun<'a> {
             absolute_inventory_scale_j,
             ..Default::default()
         };
+        if !phase.merge_temperature_tolerance_k.is_finite() || phase.merge_temperature_tolerance_k < 0.0
+        {
+            return Err("thermal parcel merge tolerance must be finite and nonnegative".into());
+        }
         Ok(Self {
             eos: phase.eos,
+            merge_tolerance_k: phase.merge_temperature_tolerance_k,
             pipes,
             pressure,
             elevation_potential_j_kg,
@@ -476,6 +487,16 @@ impl<'a> ThermalRun<'a> {
         }
         self.enthalpies = mixed;
         Ok(())
+    }
+
+    /// Merge rule for parcels entering a pipe from node `i`.
+    pub(super) fn merge_rule(&self, i: usize) -> ThermalMerge<'a> {
+        ThermalMerge {
+            eos: self.eos,
+            pressure: self.pressure[i],
+            potential_j_kg: self.elevation_potential_j_kg[i],
+            tolerance_k: self.merge_tolerance_k,
+        }
     }
 
     pub(super) fn parcel(&self, mass_kg: f64, composition: Composition, i: usize) -> Batch {
