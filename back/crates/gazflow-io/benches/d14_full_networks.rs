@@ -308,11 +308,26 @@ fn measure_thermal_quality(case: &FullNetwork, base: &SteadyConfig<'_>) -> Resul
         .map(|n| n.id.as_str())
         .collect::<Vec<_>>();
     sources.sort_unstable();
-    let special = sources.first().context("missing entry for the blend")?;
+    let special = sources
+        .iter()
+        .copied()
+        .find(|&id| {
+            case.conditions
+                .mass_injection_kg_s
+                .get(id)
+                .is_some_and(|q| q.kg_per_second() > 0.0)
+        })
+        .or_else(|| {
+            sources
+                .iter()
+                .copied()
+                .find(|&id| case.conditions.pressure_pa_abs.contains_key(id))
+        })
+        .context("missing active entry for the blend")?;
     for &source in &sources {
         quality.injection_composition.insert(
             source.into(),
-            if source == *special {
+            if source == special {
                 blend
             } else {
                 composition
@@ -340,7 +355,7 @@ fn measure_thermal_quality(case: &FullNetwork, base: &SteadyConfig<'_>) -> Resul
             .keys()
             .chain(case.conditions.mass_injection_kg_s.keys())
             .map(|id| {
-                let t = if id == *special {
+                let t = if id == special {
                     Temperature::from_kelvin(293.15).unwrap()
                 } else {
                     base.temperature

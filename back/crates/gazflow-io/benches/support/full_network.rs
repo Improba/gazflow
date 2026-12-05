@@ -373,6 +373,9 @@ fn configure_elements(
                 ..
             } => {
                 if conditions.closed_elements.contains(&link.id) {
+                    conditions
+                        .regulation
+                        .insert(link.id.clone(), RegulationControl::ForcedClosed);
                     continue;
                 }
                 let command = if pressure_set_pa_abs.is_some()

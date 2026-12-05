@@ -29,6 +29,13 @@ pub struct Nomination {
     pub boundaries: BTreeMap<String, BoundaryNomination>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub pipes: BTreeMap<String, PipeNomination>,
+    /// Recorded scenario metadata, independent of the gas temperature used for a solve.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scenario_temperature_k: Option<Temperature>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ambient_temperature_k: Option<Temperature>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contract_date: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub soil_temperature_k: Option<Temperature>,
 }
@@ -166,40 +173,77 @@ impl Nomination {
 
         let flows = self.to_mass_flows(network, densities)?;
         if !self.boundaries.contains_key(anchor_id) {
-            return Err(ImportError::new(anchor_id, "verification_pressure_node", "missing nominated boundary"));
+            return Err(ImportError::new(
+                anchor_id,
+                "verification_pressure_node",
+                "missing nominated boundary",
+            ));
         }
         let mut boundaries = BTreeMap::new();
         for (id, source) in &self.boundaries {
             let declared = source.pressure_bounds_pa_abs;
             let contractual = source.contract_pressure_bounds_pa_abs;
             let by_pressure = |a: &Pressure, b: &Pressure| a.pascals().total_cmp(&b.pascals());
-            let min = [declared.min, contractual.min].into_iter().flatten().max_by(by_pressure);
-            let max = [declared.max, contractual.max].into_iter().flatten().min_by(by_pressure);
-            if min.zip(max).is_some_and(|(lo, hi)| lo.pascals() > hi.pascals()) {
-                return Err(ImportError::new(id, "pressure", "empty intersection of nominated and contractual pressure bounds"));
+            let min = [declared.min, contractual.min]
+                .into_iter()
+                .flatten()
+                .max_by(by_pressure);
+            let max = [declared.max, contractual.max]
+                .into_iter()
+                .flatten()
+                .min_by(by_pressure);
+            if min
+                .zip(max)
+                .is_some_and(|(lo, hi)| lo.pascals() > hi.pascals())
+            {
+                return Err(ImportError::new(
+                    id,
+                    "pressure",
+                    "empty intersection of nominated and contractual pressure bounds",
+                ));
             }
             let injection_kg_s = flows[id].bounds_kg_s;
             if injection_kg_s.is_empty() {
-                return Err(ImportError::new(id, "flow", "NoVa requires a nominated rate or a rate bound"));
+                return Err(ImportError::new(
+                    id,
+                    "flow",
+                    "NoVa requires a nominated rate or a rate bound",
+                ));
             }
-            boundaries.insert(id.clone(), NominatedBoundary {
-                injection_kg_s,
-                pressure_pa_abs: Bounds { min, max },
-            });
+            boundaries.insert(
+                id.clone(),
+                NominatedBoundary {
+                    injection_kg_s,
+                    pressure_pa_abs: Bounds { min, max },
+                },
+            );
         }
         let mut study_network = network.clone();
         for element in &mut study_network.elements {
-            if let Element::Pipe { link, pressure_max_pa_abs, .. } = element
+            if let Element::Pipe {
+                link,
+                pressure_max_pa_abs,
+                ..
+            } = element
                 && let Some(limits) = self.pipes.get(&link.id)
             {
                 *pressure_max_pa_abs = [
                     *pressure_max_pa_abs,
                     limits.contract_pressure_max_pa_abs,
                     limits.physical_pressure_max_pa_abs,
-                ].into_iter().flatten().min_by(|a, b| a.pascals().total_cmp(&b.pascals()));
+                ]
+                .into_iter()
+                .flatten()
+                .min_by(|a, b| a.pascals().total_cmp(&b.pascals()));
             }
         }
-        Ok((study_network, Study { anchor_id: anchor_id.into(), boundaries }))
+        Ok((
+            study_network,
+            Study {
+                anchor_id: anchor_id.into(),
+                boundaries,
+            },
+        ))
     }
 
     /// Assemble des conditions de simulation uniquement à partir de consignes explicites.
@@ -260,15 +304,35 @@ pub fn parse_nomination_with_options(
     let id = scenario.required_attr("scenario", "id")?;
     let mut boundaries = BTreeMap::new();
     let mut pipes = BTreeMap::new();
-    let soil_temperature_k = optional(id, scenario, "soilTemperature", Quantity::Temperature)?
-        .map(|value| temperature(id, "soilTemperature", value))
+    let scenario_temperature = |field| {
+        optional(id, scenario, field, Quantity::Temperature)?
+            .map(|value| temperature(id, field, value))
+            .transpose()
+    };
+    let soil_temperature_k = scenario_temperature("soilTemperature")?;
+    let scenario_temperature_k = scenario_temperature("scenarioTemperature")?;
+    let ambient_temperature_k = scenario_temperature("ambientTemperature")?;
+    let contract_date = scenario
+        .child(id, "contractDate")?
+        .map(|tag| tag.required_attr(id, "value").map(str::to_owned))
         .transpose()?;
     let probability = optional(id, scenario, "scenarioProbability", Quantity::Ratio)?;
     if probability.is_some_and(|p| !(0.0..=1.0).contains(&p)) {
-        return Err(ImportError::new(id, "scenarioProbability", "probability outside [0,1]"));
+        return Err(ImportError::new(
+            id,
+            "scenarioProbability",
+            "probability outside [0,1]",
+        ));
     }
     for tag in &scenario.children {
-        if matches!(tag.name.as_str(), "soilTemperature" | "scenarioProbability") {
+        if matches!(
+            tag.name.as_str(),
+            "soilTemperature"
+                | "scenarioProbability"
+                | "scenarioTemperature"
+                | "ambientTemperature"
+                | "contractDate"
+        ) {
             continue;
         }
         if tag.name == "pipe" {
@@ -418,6 +482,9 @@ pub fn parse_nomination_with_options(
         probability,
         boundaries,
         pipes,
+        scenario_temperature_k,
+        ambient_temperature_k,
+        contract_date,
         soil_temperature_k,
     })
 }
