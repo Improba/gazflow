@@ -16,7 +16,9 @@ use crate::elements::regulator::RegulatorMode;
 use crate::elements::station::law::{StationLaw, StationMode, StationScales};
 use crate::gas::eos::Eos;
 use crate::linalg::CscPattern;
-use crate::network::{Element, Network, SimulationConditions, StationControl};
+use crate::network::{
+    Element, Network, SimulationConditions, StationBypassDirection, StationControl,
+};
 use crate::options::{ModelOptions, SolverOptions};
 use crate::real::{Dual, Real};
 use crate::result::{ConvergenceReport, ResidualDiagnostic, ResidualUnit};
@@ -278,6 +280,12 @@ pub(crate) struct System<'a> {
     storage_slots: Vec<usize>,
     pub pressure_ref: f64,
     pub flow_ref: f64,
+}
+
+#[derive(PartialEq, Eq)]
+pub(crate) struct FixedStationBypass {
+    element: usize,
+    direction: Option<StationBypassDirection>,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -887,6 +895,24 @@ impl<'a> System<'a> {
 
     pub fn has_active(&self) -> bool {
         self.has_retained_active
+    }
+
+    /// Returns the active command signature when every retained law is smooth.
+    pub fn fixed_bypasses(&self) -> Option<Vec<FixedStationBypass>> {
+        let mut bypasses = Vec::new();
+        if self.has_active() {
+            for cell in &self.cells {
+                match &cell.law {
+                    Law::Station(station) => bypasses.push(FixedStationBypass {
+                        element: cell.element,
+                        direction: station.law.fixed_open_bypass_direction()?,
+                    }),
+                    Law::Active(_) => return None,
+                    Law::Pipe(_) | Law::Resistance(_) => {}
+                }
+            }
+        }
+        Some(bypasses)
     }
 
     pub fn has_retained_station(&self) -> bool {

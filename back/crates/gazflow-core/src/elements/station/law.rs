@@ -407,6 +407,13 @@ impl StationLaw {
         self.bypass_characteristic
     }
 
+    /// Outer `Some` certifies the affine pressure row of an explicitly open bypass.
+    pub(crate) fn fixed_open_bypass_direction(&self) -> Option<Option<StationBypassDirection>> {
+        (matches!(self.mode, PreparedMode::Bypass)
+            && self.bypass_characteristic == StationBypassCharacteristic::GasLibOpenValve)
+            .then_some(self.bypass_direction)
+    }
+
     /// Applies a direction explicitly selected for the bypass branch of this study.
     pub fn with_bypass_direction(mut self, direction: Option<StationBypassDirection>) -> Self {
         self.bypass_direction = direction;

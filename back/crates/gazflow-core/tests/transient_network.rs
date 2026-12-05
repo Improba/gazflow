@@ -258,6 +258,84 @@ fn slowly_changing_steps_reuse_the_numeric_factorization() {
 }
 
 #[test]
+fn forced_open_station_bypasses_reuse_numeric_factors_and_preserve_balance() {
+    use gazflow_core::{
+        elements::station::law::StationMode, network::StationBypassDirection,
+        transient::TransientStepper,
+    };
+
+    let open_station = |id, from, to| {
+        json!({
+            "kind":"compressor_station", "id":id, "from":from, "to":to,
+            "limits":{"internal_bypass_required":true},
+            "equipment":{"bypass_characteristic":"gas_lib_open_valve",
+                "compressors":[],"drives":[],"configurations":[]}
+        })
+    };
+    let n: Network = serde_json::from_value(json!({
+        "nodes":[
+            {"id":"entry","kind":"entry","elevation_m":0.0},
+            {"id":"mid","kind":"interior","elevation_m":0.0},
+            {"id":"a","kind":"interior","elevation_m":0.0},
+            {"id":"b","kind":"exit","elevation_m":12.0}
+        ],
+        "edges":[open_station("s1", "entry", "mid"), open_station("s2", "mid", "a"), pipe()]
+    }))
+    .unwrap();
+    let mut conditions: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"entry":3e6}, "mass_injection_kg_s":{"b":-2.0},
+        "stations":{"s1":{"command":"forced_bypass"},"s2":{"command":"forced_bypass"}}
+    }))
+    .unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let config = config(&eos, &mixture);
+    let stationary = solve(
+        &n,
+        &conditions,
+        &config.hydraulic,
+        None,
+        stamp(&n, &conditions),
+    )
+    .unwrap();
+    let mut previous = initial_state(&n, &config, &stationary).unwrap();
+    let mut stepper = TransientStepper::new(&n, &config);
+    let mut factors = 0;
+    for k in 1..=40 {
+        if k == 21 {
+            conditions
+                .bypass_directions
+                .insert("s1".into(), StationBypassDirection::Forward);
+        }
+        conditions.mass_injection_kg_s.insert(
+            "b".into(),
+            MassFlow::from_kg_per_second(-2.0 - 0.002 * f64::from(k)).unwrap(),
+        );
+        let next = stepper
+            .euler(&conditions, &previous, 60.0, stamp(&n, &conditions))
+            .unwrap();
+        let next = next.values();
+        if k == 21 {
+            assert!(next.numeric_factorizations >= 2);
+        }
+        assert!(next.linepack_balance_error_kg.abs() < 1e-8);
+        assert!((next.hydraulics.pressure_pa_abs["a"] - 3e6).abs() < 1e-8);
+        assert_eq!(next.hydraulics.compressor_stations.len(), 2);
+        for station in next.hydraulics.compressor_stations.values() {
+            assert_eq!(station.mode, StationMode::Bypass);
+            assert_eq!(station.m_in_kg_s, station.m_out_kg_s);
+            assert_eq!(station.fuel_kg_s, 0.0);
+        }
+        factors += next.numeric_factorizations;
+        previous = next.state.clone();
+    }
+    assert!(
+        (40..52).contains(&factors),
+        "{factors} factorizations for 40 nonstationary steps with fresh final rank checks"
+    );
+}
+
+#[test]
 fn scheduled_valve_event_lands_on_the_break_and_restarts_in_euler() {
     use gazflow_core::transient::{BoundaryKnot, BoundarySchedule, Transition, simulate};
     let (n, c) = fixture(true);

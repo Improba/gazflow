@@ -1,7 +1,9 @@
 //! Sparse Newton with a positivity-limited Armijo line search.
 
 use crate::assembly::structure::{FloatingState, Partition};
-use crate::assembly::system::{ActiveAssembly, Evaluation, PseudoTime, System, TimeTerm};
+use crate::assembly::system::{
+    ActiveAssembly, Evaluation, FixedStationBypass, PseudoTime, System, TimeTerm,
+};
 use crate::elements::complementarity::NcpMethod;
 use crate::linalg::{
     CscPattern, FaerNumericLu, FaerSparseLu, FaerSymbolicLu, SparseError, SparseSolver,
@@ -110,6 +112,7 @@ pub(crate) struct TransientLinearCache {
     symbolic: Option<FaerSymbolicLu>,
     numeric: Option<FaerNumericLu>,
     context: Option<LinearizationContext>,
+    fixed_bypasses: Vec<FixedStationBypass>,
 }
 
 pub(crate) fn solve_step(
@@ -132,9 +135,12 @@ pub(crate) fn solve_step(
         cache.context = None;
     }
     let mut solver = Newton::new(system, options, cache.symbolic.take(), time, seed);
-    // Complementarity needs the derivative of the current branch at every factorization.
-    solver.reuse_numeric = !system.has_active();
+    // Branch-selecting laws need the current derivative. Explicit GasLib bypasses
+    // have an affine pressure row, independent of flow and the NCP method.
+    let fixed_bypasses = system.fixed_bypasses();
+    solver.reuse_numeric = fixed_bypasses.is_some();
     if solver.reuse_numeric
+        && fixed_bypasses.as_ref() == Some(&cache.fixed_bypasses)
         && cache
             .context
             .is_some_and(|origin| origin.compatible_with(context))
@@ -148,8 +154,9 @@ pub(crate) fn solve_step(
     cache.symbolic = solver.symbolic.take();
     let report = result?;
     if system.has_retained_station() {
-        // Put back the analysis during the full rank check of the accepted endpoint.
+        // Check the rank at the accepted endpoint using its current Jacobian.
         solver.symbolic = cache.symbolic.take();
+        solver.numeric = None;
         let rank_check = solver.direction();
         cache.symbolic = solver.symbolic.take();
         rank_check.map_err(|reason| Failure {
@@ -160,6 +167,7 @@ pub(crate) fn solve_step(
     if solver.numeric.is_some() && solver.factorizations > 0 {
         cache.context = Some(context);
     }
+    cache.fixed_bypasses = fixed_bypasses.unwrap_or_default();
     cache.numeric = solver.numeric.take();
     let balances = system.transient_cell_balance(&solver.eval);
     Ok((solver.state, report, balances, solver.factorizations))
