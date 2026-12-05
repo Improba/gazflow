@@ -8,7 +8,6 @@ use gazflow_core::network::{Network, SimulationConditions};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::import::mapping::resolve_field;
 use crate::v2::ImportError;
 
 type Result<T> = std::result::Result<T, ImportError>;
@@ -124,6 +123,24 @@ fn read_layers(nodes: &Path, edges: &Path, mapping: &Mapping) -> Result<Layers> 
     write.map_err(|e| err("mapping", "reader", e.to_string()))?;
     serde_json::from_slice(&response.stdout)
         .map_err(|e| err("cartography", "reader", e.to_string()))
+}
+
+/// Resolves a dotted path (`a.b`, `a[1].b`) inside a JSON properties object.
+fn resolve_field<'a>(props: &'a Value, path: &str) -> Option<&'a Value> {
+    let mut current = props;
+    for segment in path.split('.') {
+        if let Some(bracket) = segment.find('[') {
+            let key = &segment[..bracket];
+            let idx: usize = segment[bracket + 1..].trim_end_matches(']').parse().ok()?;
+            if !key.is_empty() {
+                current = current.get(key)?;
+            }
+            current = current.get(idx)?;
+        } else {
+            current = current.get(segment)?;
+        }
+    }
+    Some(current)
 }
 
 fn identifier(value: &Value) -> Option<String> {
@@ -503,4 +520,36 @@ pub fn import(nodes: &Path, edges: &Path, mapping: &Mapping) -> Result<Cartograp
     }
     result.network.validate()?;
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolve_field_follows_keys_and_indices() {
+        let props = json!({"a": {"b": [10, {"c": "x"}]}, "flat": 1, "list": [[1, 2]]});
+        assert_eq!(resolve_field(&props, "flat"), Some(&json!(1)));
+        assert_eq!(resolve_field(&props, "a.b[0]"), Some(&json!(10)));
+        assert_eq!(resolve_field(&props, "a.b[1].c"), Some(&json!("x")));
+        assert_eq!(resolve_field(&props, "list[0]"), Some(&json!([1, 2])));
+    }
+
+    #[test]
+    fn resolve_field_returns_none_for_missing_or_malformed_paths() {
+        let props = json!({"a": {"b": [10]}});
+        assert_eq!(resolve_field(&props, "z"), None);
+        assert_eq!(resolve_field(&props, "a.z"), None);
+        assert_eq!(resolve_field(&props, "a.b[3]"), None);
+        assert_eq!(resolve_field(&props, "a.b[x]"), None);
+    }
+
+    #[test]
+    fn identifier_keeps_text_and_normalizes_integral_numbers() {
+        assert_eq!(identifier(&json!("0012")).as_deref(), Some("0012"));
+        assert_eq!(identifier(&json!(12.0)).as_deref(), Some("12"));
+        assert_eq!(identifier(&json!(12)).as_deref(), Some("12"));
+        assert_eq!(identifier(&json!(12.5)), None);
+        assert_eq!(identifier(&json!(" ")), None);
+    }
 }
