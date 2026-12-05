@@ -384,7 +384,17 @@ fn zip(export: &Export<'_>, tabular: bool) -> Result<Vec<u8>> {
 pub(super) async fn read(
     body: std::result::Result<Json<Box<RawValue>>, JsonRejection>,
 ) -> Result<Response> {
-    let Json(raw) = body?;
+    let Json(raw) = body.map_err(|error| {
+        if error.status() == StatusCode::PAYLOAD_TOO_LARGE {
+            Problem::new(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "request",
+                "la taille du JSON dépasse la limite de 64 Mio",
+            )
+        } else {
+            Problem::from(error)
+        }
+    })?;
     let export: Value = serde_json::from_str(raw.get())
         .map_err(|error| Problem::input("request", error.to_string()))?;
     match export["schema_version"].as_str() {

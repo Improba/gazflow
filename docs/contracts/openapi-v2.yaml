@@ -371,6 +371,7 @@ paths:
     post:
       operationId: readSavedExport
       summary: Lire un export JSON archivé
+      description: Taille maximale du corps JSON de 64 Mio.
       requestBody:
         required: true
         content:
@@ -390,6 +391,11 @@ paths:
                 - {$ref: '#/components/schemas/ExportV2'}
         '400':
           description: Version ou contenu invalide.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '413':
+          description: Le corps JSON dépasse la limite de 64 Mio.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}

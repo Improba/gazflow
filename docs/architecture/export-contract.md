@@ -8,6 +8,8 @@ Un export tabulaire stationnaire ou transitoire peut être demandé avec `Accept
 
 Une archive ZIP contient `result.json` et, pour une étude avec des mesures tabulaires, `result.csv`. Le lecteur `POST /api/v2/exports/read` conserve le JSON v1 dans le champ `original` et affiche l’étiquette « modèle 0.x, non comparable ». Le client reconnaît la version à partir de `schema_version`. Les champs et unités historiques sont reproduits ci-dessous pour la lecture des archives.
 
+Le corps JSON transmis au lecteur est limité à 64 Mio (67 108 864 octets), comme l’import de réseau. Le lecteur répond par un HTTP 413 au-delà de cette limite.
+
 Le catalogue `GET /api/v2/runs` expose les cent dernières exécutions publiées. Il restitue leur identifiant, le réseau, la famille d’étude, le statut et la version du modèle. La lecture par identifiant reste disponible pour les exécutions plus anciennes.
 
 Le serveur enregistre les exécutions v2 dans le dépôt SQLite configuré par `GAZFLOW_DB_PATH`. Un redémarrage conserve les identifiants et les représentations exportables tant que ce dépôt reste disponible. Les imports et les révisions de réseau restent en mémoire. Le lecteur d’archives fonctionne indépendamment du catalogue des réseaux.

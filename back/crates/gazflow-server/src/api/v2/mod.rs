@@ -30,6 +30,7 @@ use archive::Run;
 use network::NetworkDocument;
 
 type Result<T> = std::result::Result<T, Problem>;
+const MAX_UPLOAD_BYTES: usize = 64 * 1024 * 1024;
 
 struct Runtime {
     data_dir: Arc<PathBuf>,
@@ -94,11 +95,14 @@ pub(super) fn router(
         )
         .route(
             "/networks/import",
-            post(network::import).layer(DefaultBodyLimit::max(64 * 1024 * 1024)),
+            post(network::import).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
         )
         .route("/runs", get(archive::list))
         .route("/runs/{run_id}/export", get(archive::download))
-        .route("/exports/read", post(archive::read))
+        .route(
+            "/exports/read",
+            post(archive::read).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
+        )
         .with_state(runtime)
 }
 

@@ -238,7 +238,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Lire un export JSON archivé */
+        /**
+         * Lire un export JSON archivé
+         * @description Taille maximale du corps JSON de 64 Mio.
+         */
         post: operations["readSavedExport"];
         delete?: never;
         options?: never;
@@ -1978,6 +1981,15 @@ export interface operations {
             };
             /** @description Version ou contenu invalide. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Le corps JSON dépasse la limite de 64 Mio. */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

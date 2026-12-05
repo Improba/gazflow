@@ -1,6 +1,96 @@
 use super::*;
 
 #[tokio::test]
+async fn long_transient_exports_can_be_reopened_within_the_upload_limit() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("atmosphere_pa_abs", b"101325"),
+            ("net", NETWORK.as_bytes()),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let step_count = 8192;
+    let interval_s = 10;
+    let run = json_request(
+        &app,
+        "/simulate/transient",
+        "POST",
+        json!({
+            "network_id": imported["document"]["network_id"],
+            "delivery": "batch", "duration_s": step_count * interval_s,
+            "model_options": {"eos": "ideal_gas", "friction": "nikuradse"},
+            "solver_options": {"step_control": {"adaptive": false, "max_seconds": interval_s}},
+            "closure": {
+                "temperature_k": 288.15,
+                "mole_fractions": {"CH4": 1.0},
+                "eos": {"model": "ideal_gas", "cp_j_kg_k": 2200.0, "specific_gas_constant_j_kg_k": 518.0}
+            },
+            "initial": {"method": "steady", "conditions": {"pressure_pa_abs": {"source": 5e6}}},
+            "boundary_profiles": {
+                "pressure_pa_abs": {"source": {"interpolation": "step", "points": [
+                    {"time_s": 0, "value": 5e6}
+                ]}},
+                "mass_injection_kg_s": {"sink": {"interpolation": "step", "points": [
+                    {"time_s": 0, "value": 0}
+                ]}}
+            },
+            "output_times_s": (1..=step_count).map(|step| step * interval_s).collect::<Vec<_>>(),
+        }),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(run["status"], "converged", "{}", run["reason"]);
+    assert_eq!(run["accepted_steps"].as_array().unwrap().len(), step_count);
+
+    let path = format!("/runs/{}/export", run["run_id"].as_str().unwrap());
+    let (status, _, export) = send(
+        &app,
+        &path,
+        "GET",
+        "application/json",
+        "application/json",
+        "",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(export.len() > 2 * 1024 * 1024);
+    let (status, _, reopened) = send(
+        &app,
+        "/exports/read",
+        "POST",
+        "application/json",
+        "application/json",
+        export.clone(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(reopened, export);
+
+    let chunk = Bytes::from_static(&[b' '; 64 * 1024]);
+    let oversized = Body::from_stream(futures_util::stream::iter(std::iter::repeat_n(
+        Ok::<_, std::convert::Infallible>(chunk),
+        1025,
+    )));
+    let (status, _, response) = send(
+        &app,
+        "/exports/read",
+        "POST",
+        "application/json",
+        "application/json",
+        oversized,
+    )
+    .await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+    let problem: Value = serde_json::from_slice(&response).unwrap();
+    assert_eq!(problem["field"], "request");
+}
+
+#[tokio::test]
 async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
     use futures_util::StreamExt;
     use tokio_tungstenite::{connect_async, tungstenite::Message};
