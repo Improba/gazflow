@@ -3,12 +3,11 @@ resolver = "3"
 members = [
     "crates/gazflow-core",
     "crates/gazflow-io",
-    "crates/gazflow-legacy",
     "crates/gazflow-server",
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "1.0.0-rc"
 edition = "2024"
 license-file = "../LICENSE"
 

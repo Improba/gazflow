@@ -30,7 +30,7 @@ docker compose run --rm back cargo check --workspace --locked
 
 echo ""
 echo "--- [3/8] Rust : clippy ---"
-docker compose run --rm back cargo clippy --workspace --locked --features gazflow-io/nlp-ipopt -- -D warnings
+docker compose run --rm back cargo clippy --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt -- -D warnings
 
 echo ""
 echo "--- [4/8] Rust : cargo test ---"

@@ -1,4 +1,4 @@
-//! HTTP contract for the typed solver, independent of the legacy active network.
+//! HTTP contract for the typed GazFlow solver.
 
 use std::{
     collections::{BTreeSet, HashMap},

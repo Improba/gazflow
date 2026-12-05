@@ -24,7 +24,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::{Problem, Result, Runtime, State, blocking};
-use crate::solver;
 
 #[derive(Clone, Serialize)]
 pub(super) struct NetworkDocument {
@@ -82,10 +81,31 @@ pub(super) struct NetworkCatalog {
 #[derive(Serialize)]
 struct NetworkInfo {
     id: String,
-    tier: solver::NetworkTier,
+    tier: NetworkTier,
     node_count: usize,
     recommended_demo: bool,
     nomination_ids: Vec<String>,
+}
+
+// Public catalog labels only. The solver uses explicitly requested options.
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum NetworkTier {
+    Demo,
+    Standard,
+    Large,
+    XLarge,
+}
+
+impl NetworkTier {
+    fn for_network(id: &str, nodes: usize) -> Self {
+        match (id, nodes) {
+            ("GasLib-11", _) | (_, 0..=50) => Self::Demo,
+            (_, 51..=199) => Self::Standard,
+            (_, 200..=2000) => Self::Large,
+            _ => Self::XLarge,
+        }
+    }
 }
 
 impl Runtime {
@@ -236,8 +256,8 @@ pub(super) async fn list(RouteState(state): RouteState<State>) -> Result<Json<Ne
             }
             let node_count = document.network.nodes.len();
             networks.push(NetworkInfo {
-                tier: solver::tier_for_dataset(&id, node_count),
-                recommended_demo: solver::recommended_demo_for_dataset(&id),
+                tier: NetworkTier::for_network(&id, node_count),
+                recommended_demo: matches!(id.as_str(), "GasLib-11" | "GasLib-135"),
                 node_count,
                 id,
                 nomination_ids: nomination_ids.into_iter().collect(),

@@ -1,6 +1,6 @@
 {
   "name": "gazflow-front",
-  "version": "0.1.0",
+  "version": "1.0.0-rc",
   "private": true,
   "description": "GazFlow — Visualisation CesiumJS du réseau gazier",
   "license": "LicenseRef-GazFlow-Public-1.0",

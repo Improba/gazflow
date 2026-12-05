@@ -42,8 +42,9 @@ case "$profile" in
     nocturne)
         (($# == 0)) || { echo 'Le profil nocturne ne reçoit aucun argument.' >&2; exit 2; }
         ./scripts/verify_test_corpus.sh
-        "${compose[@]}" back cargo test --locked --release -p gazflow-legacy trr154
-        "${compose[@]}" back cargo test --locked --release -p gazflow-legacy test_trr154_gaslib11_pde_smoke_24h -- --ignored
+        "${compose[@]}" back cargo test --locked --release -p gazflow-core \
+            --test transient_box --test transient_network --test transient_quality_coupling \
+            --test transient_thermal_coupling
         "${compose[@]}" back cargo bench --locked -p gazflow-core --bench sparse_saddle
         ;;
     *) echo "Usage: $0 [rapide|validation|nocturne]" >&2; exit 2 ;;

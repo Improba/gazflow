@@ -15,4 +15,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Le cache Cargo est dans un volume nommé pour persister entre les builds.
 WORKDIR /app/back
 
-CMD ["cargo", "build", "-p", "gazflow-legacy", "--release", "--features", "nlp-ipopt", "--bin", "compressor_diag"]
+CMD ["cargo", "run", "--release", "-p", "gazflow-server", "--features", "nlp-ipopt", "--bin", "gazflow-back"]
