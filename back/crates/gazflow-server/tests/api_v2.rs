@@ -688,6 +688,47 @@ async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_ou
     save_http_example("contingency-adjustable", &adjustable);
 }
 
+#[cfg(feature = "nlp-ipopt")]
+#[tokio::test]
+async fn nova_fallback_stamp_declares_the_configured_eos_table() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("net", NETWORK.as_bytes()),
+            ("atmosphere_pa_abs", b"101325"),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let network_id = imported["document"]["network_id"].as_str().unwrap();
+    // The source cannot supply the sink demand: the infeasibility is proved without any
+    // optimization, so the response carries no optimization stamp.
+    let payload = json!({
+        "network_id": network_id,
+        "preset": "g20_nominal",
+        "nomination": {
+            "boundaries": {
+                "source": {"min_mass_injection_kg_s": 0.5, "max_mass_injection_kg_s": 1.0},
+                "sink": {"mass_injection_kg_s": -4.0, "pressure_min_pa_abs": 4e6}
+            },
+            "verification_pressure_node": "source",
+            "verification_initial_pressure_pa_abs": 6e6,
+            "verification_fixed_pressure_pa_abs": 5e6
+        },
+        "search": {
+            "seed": 421, "max_starts": 1, "max_configurations": 1, "mass_tolerance_kg_s": 1e-6,
+            "table_pressure_pa_abs": [1e6, 8e6]
+        }
+    });
+    let with_table =
+        json_request(&app, "/nova/validate", "POST", payload, StatusCode::OK).await;
+    assert_eq!(with_table["outcome"]["verdict"], "infeasible", "{with_table}");
+    assert_eq!(with_table["model_stamp"]["eos_evaluation"], "pressure_table");
+}
+
 fn save_http_example(name: &str, value: &Value) {
     if let Some(directory) = std::env::var_os("GAZFLOW_V2_HTTP_EXAMPLES") {
         let directory = PathBuf::from(directory);
