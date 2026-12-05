@@ -13,8 +13,9 @@ use gazflow_core::{
         eos::{Eos, Gerg2008},
     },
     network::{
-        Element, Network, Node, NodeKind, RegulationControl, SimulationConditions, StationControl,
-        StationService, StationSetpoint, regulation::ServiceControl,
+        Element, Network, Node, NodeKind, RegulationControl, SimulationConditions,
+        StationBypassDirection, StationControl, StationService, StationSetpoint,
+        regulation::{LossReference, ServiceControl},
     },
     result::Fingerprint,
     units::{MassFlow, Pressure, ReferenceConditions, Temperature},
@@ -162,7 +163,7 @@ impl FullNetwork {
                 .map(|name| (name.clone(), normal_density))
                 .collect(),
         };
-        let network = source.to_mass_flow_network(&density)?;
+        let mut network = source.to_mass_flow_network(&density)?;
         let after = dataset.check(&network)?;
         ensure!(
             source
@@ -201,7 +202,10 @@ impl FullNetwork {
             None
         };
         let mut conditions = SimulationConditions::default();
-        configure_elements(dataset, &network, &mut conditions, temperature)?;
+        configure_elements(dataset, scenario, &network, &mut conditions, temperature)?;
+        if scenario == Scenario::SyntheticLightFlow && dataset.name == "GasLib-4197" {
+            synthetic_regulator_references(&mut network, &conditions)?;
+        }
         let supplied_flows = nomination
             .as_ref()
             .map(|nomination| nomination.to_mass_flows(&network, &density))
@@ -257,6 +261,21 @@ impl FullNetwork {
                 }
             }
         }
+        if scenario == Scenario::SyntheticLightFlow && dataset.name == "GasLib-582" {
+            let second_source = network
+                .nodes
+                .iter()
+                .filter(|node| {
+                    node.kind == NodeKind::Entry
+                        && !conditions.pressure_pa_abs.contains_key(&node.id)
+                })
+                .min_by_key(|node| node.id.as_str())
+                .context("GasLib-582 requires a second light-flow source")?;
+            conditions.mass_injection_kg_s.insert(
+                second_source.id.clone(),
+                MassFlow::from_kg_per_second(0.02)?,
+            );
+        }
         network.validate_simulation(&conditions)?;
         Ok(Self {
             network,
@@ -268,6 +287,48 @@ impl FullNetwork {
             density,
         })
     }
+}
+
+fn synthetic_regulator_references(
+    network: &mut Network,
+    conditions: &SimulationConditions,
+) -> Result<()> {
+    for element in &mut network.elements {
+        let Element::Regulator {
+            link,
+            limits,
+            open_loss,
+            ..
+        } = element
+        else {
+            continue;
+        };
+        if !matches!(
+            conditions.regulation.get(&link.id),
+            Some(RegulationControl::InService(_))
+        ) {
+            continue;
+        }
+        for (loss, reference) in [
+            (limits.inlet_loss, &mut open_loss.inlet_reference),
+            (limits.outlet_loss, &mut open_loss.outlet_reference),
+        ] {
+            if loss.pressure_loss_pa.is_some_and(|pa| pa > 0.0) && reference.is_none() {
+                let max_flow = link
+                    .mass_flow_bounds_kg_s
+                    .max
+                    .filter(|flow| flow.kg_per_second() > 0.0)
+                    .with_context(|| {
+                        format!("{}: missing positive synthetic flow reference", link.id)
+                    })?;
+                *reference = Some(LossReference {
+                    mass_flow_kg_s: max_flow,
+                    source: "D14 synthetic loss datum at the declared maximum flow".into(),
+                });
+            }
+        }
+    }
+    Ok(())
 }
 
 fn nominal_pressure(
@@ -302,13 +363,19 @@ fn nominal_pressure(
 
 fn configure_elements(
     dataset: Dataset,
+    scenario: Scenario,
     network: &Network,
     conditions: &mut SimulationConditions,
     temperature: Temperature,
 ) -> Result<()> {
-    // Operating states of the external bypasses use the existing complete-network
-    // diagnostic's explicit cuts. Their equipment and capacities remain present.
-    if dataset.name == "GasLib-582" {
+    let synthetic_582 = dataset.name == "GasLib-582" && scenario == Scenario::SyntheticLightFlow;
+    // The published-flow 582 scenario uses the A-H1 cuts with five running stations.
+    // The light-flow scenario instead opens their external bypasses.
+    if synthetic_582 {
+        conditions
+            .closed_elements
+            .extend(["controlValve_1", "controlValve_2"].map(str::to_owned));
+    } else if dataset.name == "GasLib-582" {
         conditions.closed_elements.extend(
             [
                 "valve_1",
@@ -321,14 +388,28 @@ fn configure_elements(
             .map(str::to_owned),
         );
     }
+    if dataset.name == "GasLib-4197" {
+        // Published group dG_11, decision dG_11_d_1. It removes the
+        // lossless path parallel to compressor station 10 without deleting arcs.
+        conditions
+            .closed_elements
+            .extend(["valve_425", "valve_427"].map(str::to_owned));
+        conditions.bypass_directions.insert(
+            "compressorStation_10".into(),
+            StationBypassDirection::Forward,
+        );
+    }
     for element in &network.elements {
         let link = element.link();
         match element {
             Element::CompressorStation {
                 limits, equipment, ..
             } => {
-                let command = if limits.internal_bypass_required == Some(true)
-                    && dataset.name != "GasLib-582"
+                let command = if synthetic_582 && limits.internal_bypass_required != Some(true) {
+                    conditions.closed_elements.insert(link.id.clone());
+                    StationControl::Stopped
+                } else if limits.internal_bypass_required == Some(true)
+                    && (dataset.name != "GasLib-582" || synthetic_582)
                 {
                     StationControl::ForcedBypass
                 } else {
@@ -385,6 +466,7 @@ fn configure_elements(
                 }
                 let command = if pressure_set_pa_abs.is_some()
                     || limits.internal_bypass_required != Some(true)
+                    || (dataset.name == "GasLib-4197" && link.id == "controlValve_8")
                 {
                     let setpoint = pressure_set_pa_abs
                         .or_else(|| {

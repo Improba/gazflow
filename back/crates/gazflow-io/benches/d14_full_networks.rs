@@ -14,12 +14,12 @@ use gazflow_core::{
         eos::Gerg2008,
         table::{GasTable, GridAxis, TableSpec, TemperatureGrid},
     },
-    network::{Network, NodeKind},
+    network::{Bounds, Network, NodeKind},
     nova::{
         capacity::{SearchFailure, Verdict},
         contingency::{self, ControlMode, Outcome},
         nlp::NlpOptions,
-        verify::Nomination,
+        verify::{NominatedBoundary, Nomination},
     },
     options::{Integrator, ModelOptions, SolverOptions, StepControl},
     quality::QualityInput,
@@ -71,6 +71,10 @@ impl Study {
 }
 
 fn main() -> ExitCode {
+    // Cargo also invokes harness-free benches during `test --all-targets`.
+    if !std::env::args().any(|arg| arg == "--bench") {
+        return ExitCode::SUCCESS;
+    }
     match run() {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
@@ -107,6 +111,7 @@ fn run() -> Result<bool> {
     let mut hydraulic = SteadyConfig::new(&Gerg2008, &composition, temperature);
     hydraulic.assembly = AssemblyMode::Parallel;
     hydraulic.table = Some((&table, &fractions));
+    let rayon_threads = rayon_threads()?;
     let mut passed = true;
     let mut executed = 0;
     for dataset in DATASETS
@@ -126,9 +131,7 @@ fn run() -> Result<bool> {
                 && match study {
                     Study::Steady | Study::Transient => true,
                     Study::ThermalQuality => dataset.name == "GasLib-582",
-                    Study::Contingency => {
-                        dataset.name == "GasLib-582" && scenario == Scenario::PublishedFlows
-                    }
+                    Study::Contingency => dataset.name == "GasLib-582",
                     Study::Nomination => {
                         dataset.name == "GasLib-135" && scenario == Scenario::PublishedFlows
                     }
@@ -150,7 +153,7 @@ fn run() -> Result<bool> {
             let budget_ms = study.budget_ms(dataset);
             let mut record = json!({
                 "dataset": dataset.name, "study": study, "scenario": scenario,
-                "budget_ms": budget_ms, "rayon_threads": rayon_threads()?,
+                "budget_ms": budget_ms, "rayon_threads": rayon_threads,
             });
             if let Ok(case) = &setup {
                 record["input_hashes"] = json!(case.inputs);
@@ -158,9 +161,11 @@ fn run() -> Result<bool> {
                 record["after"] = json!(case.after);
                 record["nomination"] = json!(case.nomination.as_ref().map(|n| n.id.as_str()));
                 record["conditions_hash"] = json!(fingerprint(&case.conditions)?);
+                record["network_hash"] = json!(fingerprint(&case.network)?);
                 record["station_commands"] = json!(case.conditions.stations);
                 record["regulation_commands"] = json!(case.conditions.regulation);
                 record["closed_elements"] = json!(case.conditions.closed_elements);
+                record["bypass_directions"] = json!(case.conditions.bypass_directions);
                 record["pressure_boundaries"] = json!(case.conditions.pressure_pa_abs);
                 record["mass_boundaries"] = json!(case.conditions.mass_injection_kg_s.len());
                 record["reference_density_kg_m3"] = json!(case.density.common_kg_m3);
@@ -214,10 +219,12 @@ fn run() -> Result<bool> {
 
 // The benchmark launcher must set and record the explicit Rayon pool size.
 fn rayon_threads() -> Result<usize> {
-    std::env::var("RAYON_NUM_THREADS")
+    let threads = std::env::var("RAYON_NUM_THREADS")
         .context("declare RAYON_NUM_THREADS (D14 reference: 8)")?
         .parse()
-        .context("invalid RAYON_NUM_THREADS")
+        .context("invalid RAYON_NUM_THREADS")?;
+    ensure!(threads > 0, "RAYON_NUM_THREADS must be positive");
+    Ok(threads)
 }
 
 fn fingerprint<T: Serialize>(value: &T) -> Result<Fingerprint> {
@@ -496,15 +503,57 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
 }
 
 fn study_nomination(case: &FullNetwork) -> Result<(Network, Nomination)> {
-    let source = case
-        .nomination
-        .as_ref()
-        .context("requires the published nomination")?;
     ensure!(
         case.conditions.pressure_pa_abs.len() == 1,
         "requires one designated pressure anchor"
     );
     let anchor = case.conditions.pressure_pa_abs.keys().next().unwrap();
+    let Some(source) = &case.nomination else {
+        let minimum_injection = MassFlow::from_kg_per_second(0.0)?;
+        let supply_capacity = MassFlow::from_kg_per_second(
+            -case
+                .conditions
+                .mass_injection_kg_s
+                .values()
+                .map(|rate| rate.kg_per_second().min(0.0))
+                .sum::<f64>(),
+        )?;
+        let boundaries = case
+            .network
+            .nodes
+            .iter()
+            .filter_map(|node| {
+                let injection_kg_s = match node.kind {
+                    NodeKind::Entry => Bounds {
+                        min: Some(minimum_injection),
+                        max: Some(supply_capacity),
+                    },
+                    NodeKind::Exit => {
+                        let flow = *case.conditions.mass_injection_kg_s.get(&node.id)?;
+                        Bounds {
+                            min: Some(flow),
+                            max: Some(flow),
+                        }
+                    }
+                    NodeKind::Interior => return None,
+                };
+                Some((
+                    node.id.clone(),
+                    NominatedBoundary {
+                        injection_kg_s,
+                        pressure_pa_abs: node.pressure_bounds_pa_abs,
+                    },
+                ))
+            })
+            .collect();
+        return Ok((
+            case.network.clone(),
+            Nomination {
+                anchor_id: anchor.clone(),
+                boundaries,
+            },
+        ));
+    };
     let (network, nomination) = source.to_nova_study(&case.network, &case.density, anchor)?;
     ensure!(
         network.elements.iter().map(|e| &e.link().id).eq(case
