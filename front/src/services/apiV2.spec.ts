@@ -65,4 +65,16 @@ describe('the typed v2 GazFlow client', () => {
       responseType: 'blob',
     });
   });
+
+  it('passes saved archive text to the compatibility reader without reserializing it', async () => {
+    const original = '{"schema_version":"gazflow-export/v1","results":{"pressures":[{"node_id":"A","pressure":66.30}]}}';
+    const view = { compatibility: 'modèle 0.x, non comparable', original: JSON.parse(original) };
+    calls.post.mockResolvedValue({ data: view });
+
+    expect(await apiV2.readSavedExport(original)).toBe(view);
+    expect(calls.post).toHaveBeenCalledWith('/exports/read', original, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+
 });

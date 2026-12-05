@@ -29,6 +29,7 @@
       <q-card-section v-if="'compatibility' in archive" aria-live="polite">
         <div class="text-h6">{{ archive.compatibility }}</div>
         <details><summary>Données originales</summary><pre>{{ pretty(archive.original) }}</pre></details>
+        <q-btn v-if="file" flat icon="download" label="Enregistrer le fichier original" @click="saveOriginal" />
       </q-card-section>
       <template v-else>
         <q-card-section aria-live="polite">
@@ -53,7 +54,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { apiV2, type RunSummary, type SavedExport, type SavedExportView } from 'src/services/apiV2';
+import { apiV2, type RunSummary, type SavedExportView } from 'src/services/apiV2';
 import { formatApiError } from 'src/utils/importError';
 import { downloadBlob } from 'src/utils/downloadBlob';
 
@@ -89,7 +90,11 @@ async function loadRun() {
 }
 
 async function readFile(selected: File | null) {
-  if (selected) await view(async () => apiV2.readSavedExport(JSON.parse(await selected.text()) as SavedExport), false);
+  if (selected) await view(async () => apiV2.readSavedExport(await selected.text()), false);
+}
+
+function saveOriginal() {
+  if (file.value) downloadBlob(file.value, file.value.name);
 }
 
 function save() {

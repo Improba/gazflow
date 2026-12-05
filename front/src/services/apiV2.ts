@@ -139,8 +139,10 @@ export const apiV2 = {
     });
     return data;
   },
-  async readSavedExport(archive: SavedExport): Promise<SavedExportView> {
-    const { data } = await client.post<SavedExportView>('/exports/read', archive);
+  async readSavedExport(archive: SavedExport | string): Promise<SavedExportView> {
+    const { data } = await client.post<SavedExportView>('/exports/read', archive, {
+      headers: { 'Content-Type': 'application/json' },
+    });
     return data;
   },
 };
