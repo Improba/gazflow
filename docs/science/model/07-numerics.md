@@ -148,7 +148,12 @@ la table utilisée.
   et des modules des débits qui lui sont incidents, avec un plancher à
   `1e-3` de la référence de débit. Son maximum respecte `1e-12` par défaut.
 - La norme maximale du pas, rapportée à la plus grande valeur entre 1 et le
-  module de la variable normalisée, respecte `1e-8` par défaut.
+  module de la variable normalisée, respecte `1e-8` par défaut. Ce critère
+  porte sur une direction de Newton réellement calculée : l'état initial d'une
+  étape n'est jamais déclaré convergé avant qu'une direction ait été résolue et
+  que la norme de son pas complet respecte le critère, même si ses résidus
+  passent déjà. Un démarrage à chaud déjà convergé coûte donc une résolution
+  de contrôle, sans itération comptée.
 
 `IllPosed` identifie les données ou objets incompatibles, les composantes
 initialement sans pression et les défauts de rang structurel.

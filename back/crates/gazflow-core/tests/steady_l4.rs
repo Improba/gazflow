@@ -403,3 +403,40 @@ fn fixed_drop_uses_the_physical_sign_after_the_linear_initializer() {
         assert!(delta * output.values().mass_flow_kg_s["main"] > 0.0);
     }
 }
+
+// Two parallel laminar pipes (Re < 2000) between the same two nodes. With the laminar weight
+// g = 16·π·D·μ (src/elements/pipe.rs and friction.rs), the residual of one cell reads
+//   p₁² − p₂² = χ·L·g·ṁ / (D·(A·η)²),  A = π·D²/4,  η = 1,
+// so ṁ = π·D⁴·(p₁² − p₂²) / (256·χ·L·μ). With one cell per pipe, a common drop and a constant
+// viscosity, the flow split is the ratio of D⁴: the small branch (D = 0.5 m) carries
+// 0.5⁴ / (1 + 0.5⁴) = 1/17 of the total.
+#[test]
+fn parallel_laminar_split_follows_the_fourth_power_of_the_diameter() {
+    let (network, conditions): (Network, SimulationConditions) = serde_json::from_value(json!([{
+        "nodes": [
+            {"id":"source", "kind":"entry", "elevation_m":0.0},
+            {"id":"sink", "kind":"exit", "elevation_m":0.0}
+        ],
+        "edges": [
+            {"kind":"pipe", "id":"big", "from":"source", "to":"sink", "length_m":10000.0,
+             "diameter_m":1.0, "roughness_m":0.0},
+            {"kind":"pipe", "id":"small", "from":"source", "to":"sink", "length_m":10000.0,
+             "diameter_m":0.5, "roughness_m":0.0}
+        ]
+    }, {
+        "pressure_pa_abs":{"source":6000000.0},
+        "mass_injection_kg_s":{"sink":-0.005}
+    }]))
+    .unwrap();
+    let gas = IdealGas::new(2200.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let mut config = SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(288.0).unwrap());
+    config.constant_viscosity_pa_s = Some(1.1e-5);
+    let result = solve(&network, &conditions, &config, None, stamp()).unwrap();
+    let values = result.values();
+    let big = values.mass_flow_kg_s["big"];
+    let small = values.mass_flow_kg_s["small"];
+    assert!(result.report().iterations > 0, "no Newton direction was computed");
+    assert!((small / (big + small) * 17.0 - 1.0).abs() < 1e-6, "{small} {big}");
+    relative(small + big, 0.005);
+}
