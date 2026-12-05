@@ -537,6 +537,34 @@ impl System<'_> {
                 self.flow_ref,
                 range(&link.mass_flow_bounds_kg_s, MassFlow::kg_per_second),
             );
+            // A closed valve holds back two pressure zones; its published differential cap
+            // is still certified by the replay, so the search must respect it as well.
+            if let Element::Valve {
+                max_differential_pa: Some(cap),
+                ..
+            } = &self.network.elements[i]
+                && self.structure.closed.contains(&i)
+            {
+                let column = |id: &str| {
+                    self.points[self.structure.node_group[nodes[id]]]
+                        .column
+                        .unwrap()
+                };
+                let (p_from, p_to) = (column(link.from.as_str()), column(link.to.as_str()));
+                if p_from != p_to {
+                    for (side, sign) in [("positive", 1.0), ("negative", -1.0)] {
+                        let row = builder.row(NONNEGATIVE);
+                        builder.affine(
+                            sparse::Output::Constraint(row),
+                            cap / self.pressure_ref,
+                            vec![p_from, p_to],
+                            vec![-sign, sign],
+                            false,
+                        );
+                        builder.soften(format!("{}: {side} valve differential", link.id), row);
+                    }
+                }
+            }
         }
         for (index, cell) in self.cells.iter().enumerate() {
             let flow = self.pressure_count + index;
