@@ -795,3 +795,26 @@ Les liens identifient les révisions de chaque lot intégrées dans la version c
 | L10 | validé en CI | [9badc9d](https://github.com/Improba/gazflow/commit/9badc9dfc8f5ff8fc5fae77679a39f3acb9383ac) | 2026-12-05 | [Expérience jumelle, rang et efficacité](../science/model/09-calibration.md#validation) |
 | L11 | bascule et contrats validés, performance suivie en L12 | [103ccde](https://github.com/Improba/gazflow/commit/103ccde0cc0b05c689e34db92bbba8c4cf47d232) | 2026-12-05 | Routes et archives v2 validées avec et sans IPOPT. Jour et pointe rejoués dans Chrome, tous deux sans point vérifié. Transitoire thermique et qualité vérifié via WebSocket, contrat Workproba validé sur HTTP. Le binaire conserve la sonde `/api/health`. Les tests Docker, la validation et les mutations passent en CI. Sur le banc différentiel L11, les lectures de cache de composition binaire et ternaire ont dépassé le seuil de 20 %. |
 | L12 | version candidate retenue avec les réserves L2, L6 et D14 | [8512eb9](https://github.com/Improba/gazflow/commit/8512eb91b180aa1d8eaf5514557c12519aaa3313) | 2026-12-05 | Moteur historique retiré, trois crates à 1.0.0-rc. Vingt-quatre cas validés et une comparaison intermodèles entièrement quantifiée. [Matrice](../science/validation/README.md), [bancs sur réseaux complets](../science/validation/benchmarks/d14-full-networks/README.md). |
+
+## 4. Revue de conformité du 5 décembre 2026
+
+Relecture du noyau contre ce plan après la clôture de L12. Aucune erreur de formule, de signe ou d'unité relevée. Corrections intégrées :
+
+| Lot | Correction | Vérification |
+|---|---|---|
+| L4 | Newton ne déclare plus la convergence sans avoir calculé une direction. Perte fixe régularisée, nulle à débit nul et indépendante de l'orientation de l'arc. Avertissements de vitesse et de Mach évalués à l'extrémité basse pression. Avertissement nommé quand une pression publiée sort de la plage de la table EOS. | `parallel_laminar_split_follows_the_fourth_power_of_the_diameter`, `fixed_loss_antenna_without_demand_is_orientation_invariant`, `mach_warning_uses_the_low_pressure_end_of_the_cell`, `pressures_outside_the_eos_table_range_are_named_in_the_warnings` |
+| L5c | Commande de station écrite en complémentarité avec le débit livré : débit inverse exclu, fermeture par la loi quand aucune limite de port ne s'annule à débit positif, entraînement arrêté à puissance nulle. | Essais de fermeture de `steady_l5c` et table de vérité de `station_law` |
+| L6, L7b | Fusion des tranches thermiques selon la tolérance de température du pas, à masse, moles et enthalpie conservées. Dépassement de TR-BDF2 derrière un front raide mesuré. | `weak_ground_exchange_keeps_the_parcel_count_bounded`, `tr_bdf2_closure_front_overshoot_is_measured_and_bounded` |
+| L9 | Paliers de relaxation décroissants, produits jugés contre leur palier. Différentiel maximal des vannes fermées contraint dans le NLP. Consignes distinctes pour des régulateurs en parallèle. Alternatives portant sur l'ouvrage indisponible écartées. Îlotage qualifié en N-1 à commandes figées. | `nova_nlp`, `nova_verify`, essais `api_v2` avec IPOPT |
+| L11, L12 | Modules du moteur 0.2.x retirés de `gazflow-io`. Empreinte du stationnaire étendue au gaz, à la température et au maillage. Lecture d'archive hors de l'exécuteur. Estampille de repli de NoVa alignée sur la table configurée. | Essais `gazflow-io` et `api_v2` |
+
+Écarts au plan qui restent ouverts, décrits dans [les limites](../science/limitations.md) et les fiches de modèle :
+
+- §4.2, terme cinétique optionnel en stationnaire : absent. Un transitoire convectif part d'un état initial calculé sans ce terme.
+- §4.5, station : une consigne d'aspiration, de débit ou de vitesse qui exigerait `p₂ < p₁` reste publiée en service avec le statut hors enveloppe. La variante exacte GERG (h, s) n'est pas raccordée à la loi de station.
+- §5.1, équilibrage des lignes et des colonnes : les lignes de conduite sont rapportées à une pression de référence globale.
+- §5.2, remontée d'ordre après une discontinuité : un seul pas d'Euler précède la reprise de TR-BDF2, dont le plancher de monotonie ne garantit pas l'absence de dépassement.
+- L6 tâche 2, règle de maillage liée au plancher de monotonie : le maillage transitoire reste à la charge de l'appelant.
+- L9, tolérance des enveloppes au rejeu : plus stricte que celle du NLP et absente des tolérances déclarées, ce qui peut conduire à une recherche sans point vérifié.
+- L11 : GasLib-4197 installé n'est pas utilisable sans import avec densités déclarées et n'apparaît pas au catalogue. Une calibration non aboutie publie ses dernières valeurs dans `estimates`.
+- §5.3 et D14 : budgets de performance non tenus sur les transitoires et sur les réseaux complets de 582 et 4197 nœuds, dont les nominations publiées n'aboutissent pas. [Mesures](../science/model/07-numerics.md#budget-d14-sur-les-réseaux-complets)
