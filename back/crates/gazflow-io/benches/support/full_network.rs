@@ -186,7 +186,12 @@ impl FullNetwork {
         );
 
         let nomination = if scenario == Scenario::PublishedFlows {
-            let path = data.join(format!("{}.scn", dataset.name));
+            let relative = match dataset.name {
+                "GasLib-582" => "Nominations-582-v2-20211129/nomination_mild_618.scn",
+                "GasLib-4197" => "Nominations-4197-v1-20220119/nomination_hot_2476.scn",
+                _ => "GasLib-135.scn",
+            };
+            let path = data.join(relative);
             inputs.insert(
                 path.file_name().unwrap().to_string_lossy().into(),
                 Fingerprint::from_bytes(&fs::read(&path)?),

@@ -360,7 +360,7 @@ fn mild_618_probability_is_metadata_and_never_rescales_the_nomination() {
 fn full_gaslib4197_nomination_preserves_metadata_and_every_boundary() {
     let source = dataset("GasLib-4197");
     let nomination = gaslib::load_nomination(
-        &workspace::data_dir().join("GasLib-4197.scn"),
+        &workspace::data_dir().join("Nominations-4197-v1-20220119/nomination_hot_2476.scn"),
         &source.network,
     )
     .unwrap();

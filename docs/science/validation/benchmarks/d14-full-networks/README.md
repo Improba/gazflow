@@ -5,7 +5,7 @@ Le banc `d14_full_networks` importe l'intégralité des fichiers GasLib
 par famille et l'identité des objets avant et après conversion des
 débits en SI. Lorsqu'une résolution converge, il contrôle aussi la
 couverture des pressions, des débits et des stocks de conduite dans le
-résultat.
+résultat. [Topologies GasLib](https://gaslib.zib.de/data.html) · [GasLib-135](https://gaslib.zib.de/testData.html)
 
 | Réseau | Nœuds | Conduites | Raccords courts | Vannes | Résistances | Stations | Régulateurs | Total des arcs |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -14,7 +14,8 @@ résultat.
 | GasLib-4197 | 4 197 | 3 537 | 343 | 426 | 28 | 12 | 120 | 4 466 |
 
 Les débits du scénario `published` viennent des nominations `.scn`
-présentes dans le corpus épinglé. Une valeur fixe est conservée. Le
+présentes dans le corpus épinglé. Les cas 582 et 4197 utilisent
+`nomination_mild_618.scn` et `nomination_hot_2476.scn`. Une valeur fixe est conservée. Le
 milieu est retenu lorsque la nomination fournit une fourchette de
 débit. Le débit de la source choisie comme référence de pression
 reste une inconnue de la simulation. Les débits volumiques sont
