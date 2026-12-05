@@ -274,6 +274,51 @@ La fusion expérimentale de l’indexation et des poids dans le
 dispatch SIMD a été écartée après régression du temps public.
 [Banc de diagnostic tensoriel](../../../back/crates/gazflow-core/benches/thermal_local.rs)
 
+### Profilage et essais de disposition mémoire
+
+Le profil gperftools du chemin public `compressibility_with_derivatives`
+a enregistré 7 979 échantillons pendant la collecte Criterion, après
+construction et échauffement de la table. Le noyau AVX concentre 62,1 %
+des échantillons. La construction du stencil et de ses poids en
+représente 19,9 %, dont 11,8 % pour `axis_stencil`. Le profil précédent
+du microbanc préindexé comptait 93,2 % des 1 204 échantillons dans la
+contraction AVX. Désassemblé, le corps de la contraction contient 32
+sauts de contrôle de plages et 121 instructions qui accèdent à la pile
+avec un registre YMM.
+
+Trois prototypes ont conservé les coefficients de spline, l'ordre de
+dérivation analytique et les contrôles du domaine. Les mesures ci-dessous
+sont des estimations centrales, en µs, sur le Core Ultra 7 155H, avec
+Docker et Rust 1.88 en release. Le banc public parcourt les mêmes 64 états
+et exécute les trois appels réels. Chaque mesure comporte 24 échantillons
+et 2 s de collecte, sur le CPU logique 20 sauf le prototype de bornes
+sur le CPU 21. Les exécutions ont subi des variations de fréquence et
+de charge. Le coût de calibration de la même table a varié de 46 à
+92 s sur ces passages. La table de référence est inchangée.
+
+| Variante | Z seul | Z, gradient et Hessien | État complet | Octets de coefficients |
+|---|---:|---:|---:|---:|
+| Référence, deux reprises | 0,460 / 0,553 | 0,874 / 0,898 | 3,931 / 4,644 | 658 791 936 |
+| Contraction décomposée par plan de composition | 0,531 | 0,844 | 6,321 | 658 791 936 |
+| Vérification des plages une fois par plan AVX | 0,443 | 0,794 | 5,854 | 658 791 936 |
+| Panneaux pression et température pour Z | 0,286 | 0,634 | 3,651 | 723 733 824 |
+
+Le découpage isole les accumulateurs du Hessien des boucles internes.
+Le contrôle par plan vérifie la portée maximale d'un chargement de
+quatre coefficients avant la contraction. Les comparaisons préindexées
+de ces deux variantes recouvrent la dispersion des témoins, tandis que
+l'appel à l'état complet est plus coûteux dans leurs captures publiques.
+Le pavage regroupe les contrôles de pression et de température en
+panneaux de huit cellules avec un halo de trois contrôles. Sur le même
+exécutable et la même série synthétique, il donne 0,442 µs avec indexation
+et 0,306 µs après indexation, pour 0,413 et 0,308 µs avec la disposition
+actuelle. Les résultats synthétiques sont égaux bit à bit. Le pavage
+ajoute 64 941 888 octets à la table réelle. Dans les quatre cas, la
+calibration sur 170 650 sondes donne le même maximum relatif de Z,
+8,303 × 10⁻⁷. Aucun prototype n'établit la cible de 0,2 µs ni un gain
+reproductible justifiant son coût ou sa complexité. [Banc public](../../../back/crates/gazflow-core/benches/gas_eos.rs) ·
+[Banc de contraction](../../../back/crates/gazflow-core/benches/thermal_local.rs)
+
 `GasTable::build_local_thermal` et
 `GasTableCache<Gerg2008>::get_or_build_local_thermal` demandent
 explicitement la spline locale thermique et une grille de température.
