@@ -43,4 +43,4 @@ Le profil rapide couvre le noyau. Le profil de validation confronte les résulta
 ./scripts/ci.sh
 ```
 
-La CI contrôle aussi les types générés depuis OpenAPI. Les [archives du noyau 0.2.x](../archive/v1/README.md) conservent le protocole et les résultats antérieurs à la bascule.
+La CI contrôle aussi les types générés depuis OpenAPI et s’exécute pour chaque mise à jour de `main`. Sur cette branche, le banc Criterion compare les médianes au commit qui précédait le push. Si ce commit ne contient pas encore le banc, la CI enregistre les premières mesures. Les [archives du noyau 0.2.x](../archive/v1/README.md) conservent le protocole et les résultats antérieurs à la bascule.
