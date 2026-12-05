@@ -19,11 +19,12 @@ PROPERTIES = (
     "drho_dt_kg_m3_k",
 )
 VERSION = "3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce"
+FORMULAE = {"CH4": "methane", "H2": "hydrogen", "N2": "nitrogen", "CO2": "carbon_dioxide", "C2H6": "ethane"}
 COMMAND = (
     "c++ -O2 -std=c++17 -I NIST/AGA8CODE/C back/oracles/nist-gerg/probe.cpp "
     "NIST/AGA8CODE/C/GERG2008.cpp -o /tmp/nist-gerg && "
     "python3 back/oracles/nist-gerg/generate.py /tmp/nist-gerg "
-    "docs/science/validation/cases/gerg-nist-grid/case.json --date 2026-12-04"
+    "docs/science/validation/cases/{case_id}/case.json --date {date}"
 )
 
 
@@ -40,10 +41,11 @@ def main():
     lines = []
     for point in points:
         fractions = point.get("mole_fractions", gas.get("mole_fractions", {}))
-        if set(fractions) - set(COMPONENTS):
+        names = {FORMULAE.get(key, key): value for key, value in fractions.items()}
+        if len(names) != len(fractions) or set(names) - set(COMPONENTS):
             raise ValueError(f"unknown components in {point['id']}")
         numbers = (point["pressure_pa_abs"], point["temperature_k"],
-                   *(fractions.get(name, 0.0) for name in COMPONENTS))
+                   *(names.get(name, 0.0) for name in COMPONENTS))
         lines.append(" ".join(str(value) for value in numbers))
     proc = subprocess.run([args.probe], input="\n".join(lines) + "\n", text=True,
                           stdout=subprocess.PIPE, check=True)
@@ -57,7 +59,7 @@ def main():
             "tool": "NIST AGA8 Part 2 C++ GERG-2008",
             "version": VERSION,
             "generated_on": args.date,
-            "command": COMMAND,
+            "command": COMMAND.format(case_id=case["id"], date=args.date),
             "input_sha256": hashlib.sha256(raw_case).hexdigest(),
         },
         "results": {"points": results},

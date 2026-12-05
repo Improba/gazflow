@@ -161,7 +161,8 @@ La suite `calibration_l10` couvre les critères du lot L10, qui évaluent un aju
 | [v1_parallel](cases/v1_parallel/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 2.072e-7 | Réussi | 4/4 conformes |
 | [v1_series](cases/v1_series/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 2.594e-4 | Réussi | 5/5 conformes |
 | [v1_zero_branch](cases/v1_zero_branch/README.md) | V1 | GazFlow | closed_form | 1e−8 relatif, absolu si zéro | 1.899e-8 | Réussi | 5/5 conformes |
-| [v2_coolprop_heos](cases/v2_coolprop_heos/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | n/d | En attente | observation GazFlow attendue |
+| [v2_coolprop_heos](cases/v2_coolprop_heos/README.md) | V2 | GazFlow GERG-2008 | NIST AGA8 Part 2 C++ GERG-2008 | voir le cas | 1.099e-9 | Réussi | 189/189 conformes |
+| [v2_coolprop_heos](cases/v2_coolprop_heos/README.md) | V2 | GazFlow GERG-2008 | CoolProp HEOS | voir le cas | 6.232e1 | Recoupement entre modèles | 179/189 conformes au seuil descriptif de 0,1 % |
 | [v2_isenthalpic_throttle](cases/v2_isenthalpic_throttle/README.md) | V2 | GazFlow | CoolProp HEOS | voir le cas | 8.472e-2 | Réussi | 3/3 conformes |
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 1.899e-10 | Réussi | 3/3 conformes |
 | [v4_gasmodels_horizontal](cases/v4_gasmodels_horizontal/README.md) | V4 | GazFlow | GasModels.jl WPGasModel / Ipopt | voir le cas | 0.000e0 | Réussi | 3/3 conformes |

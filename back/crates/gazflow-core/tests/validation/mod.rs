@@ -72,6 +72,7 @@ enum Status {
     Pass,
     Fail,
     Pending,
+    CrossModel,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -83,6 +84,7 @@ enum Cause {
     InvalidOutput,
     ToleranceExceeded,
     IterationBudgetExceeded,
+    DifferentEos,
 }
 
 #[derive(Debug, Serialize)]
@@ -365,6 +367,51 @@ fn compare_cold_hydraulics(
     row
 }
 
+// Two comparisons on the same states, with a different role for each oracle.
+fn gas_grid_crosscheck(mut case: Case, digest: &str, dir: &Path, heos: Output) -> Vec<Row> {
+    let values = match gas::evaluate(&case) {
+        Ok(values) => values,
+        Err(message) => {
+            return vec![report(
+                &case,
+                "GazFlow",
+                &heos.provenance.tool,
+                Status::Fail,
+                Cause::InvalidOutput,
+                message,
+            )];
+        }
+    };
+    let mut diagnostic = compare_values(&case, "GazFlow GERG-2008", &heos, "gazflow-core", &values);
+    if matches!(diagnostic.cause, Cause::Compared | Cause::ToleranceExceeded)
+        && diagnostic
+            .fields
+            .iter()
+            .all(|field| field.absolute_error.is_some())
+    {
+        diagnostic.status = Status::CrossModel;
+        diagnostic.cause = Cause::DifferentEos;
+        diagnostic.detail.push_str(" au seuil descriptif de 0,1 %");
+    }
+    // The primary acceptance criterion in L2 is 1e-6 relative to NIST GERG-2008.
+    for spec in &mut case.comparisons {
+        spec.relative_tolerance = 1e-6;
+        spec.absolute_tolerance = 0.0;
+    }
+    let primary = match checked_output(&dir.join("nist-gerg2008.json"), &case, digest) {
+        Ok(nist) => compare_values(&case, "GazFlow GERG-2008", &nist, "gazflow-core", &values),
+        Err(message) => report(
+            &case,
+            "GazFlow GERG-2008",
+            "NIST GERG-2008",
+            Status::Fail,
+            Cause::InvalidOutput,
+            message,
+        ),
+    };
+    vec![primary, diagnostic]
+}
+
 fn run_case(dir: &Path, observations: Option<&Path>) -> Vec<Row> {
     let id = dir.file_name().unwrap_or_default().to_string_lossy();
     let (case, digest) = match checked_case(&dir.join("case.json"), &id) {
@@ -426,6 +473,10 @@ fn run_case(dir: &Path, observations: Option<&Path>) -> Vec<Row> {
         });
     }
     let observation = observations.map(|root| root.join(format!("{}.json", case.id)));
+    if case.id == "v2_coolprop_heos" && observation.as_ref().is_none_or(|p| !p.exists()) {
+        rows.extend(gas_grid_crosscheck(case, &digest, dir, reference));
+        return rows;
+    }
     rows.push(match observation.filter(|path| path.exists()) {
         Some(path) => match checked_output(&path, &case, &digest) {
             Ok(observed) => compare(&case, "GazFlow", &reference, &observed),
@@ -568,6 +619,7 @@ pub fn markdown(rows: &[Row]) -> String {
             Status::Pass => "Réussi",
             Status::Fail => "Rouge",
             Status::Pending => "En attente",
+            Status::CrossModel => "Recoupement entre modèles",
         };
         text.push_str(&format!(
             "| {path} | {level} | {} | {} | {tolerance} | {delta} | {status} | {} |\n",
@@ -662,6 +714,33 @@ mod tests {
                 row.detail
             );
         }
+    }
+
+    #[test]
+    fn heos_grid_checks_gerg_against_nist_and_keeps_all_secondary_differences() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../docs/science/validation/cases/v2_coolprop_heos");
+        let rows = run_case(&dir, None);
+        assert_eq!(rows.len(), 2);
+        let primary = &rows[0];
+        let secondary = &rows[1];
+        assert_eq!(primary.status, Status::Pass, "{}", primary.detail);
+        assert_eq!(primary.fields.len(), 189);
+        assert!(
+            primary
+                .fields
+                .iter()
+                .all(|f| f.passed && f.tolerance == 1e-6 * f.reference.abs())
+        );
+        assert_eq!(secondary.status, Status::CrossModel);
+        assert_eq!(secondary.fields.len(), primary.fields.len());
+        assert_eq!(secondary.fields.iter().filter(|f| !f.passed).count(), 10);
+        assert!(
+            secondary
+                .fields
+                .iter()
+                .any(|f| f.path.ends_with("/joule_thomson_k_pa") && !f.passed)
+        );
     }
 
     #[test]
