@@ -151,7 +151,12 @@ reprises. Les mesures sous forte charge sont signalées.
   débits contractés reproduit ce résidu aux deux signes. Après
   correction, la sonde retrouve un débit exactement nul sur
   `shortPipe_31`, avec le même débit de `pipe_248` et le même résidu
-  relatif de bilan. Le transitoire isotherme achève 86 400 s simulées en 189,532276 s sur
+  relatif de bilan. En release, les cinq résolutions à froid du
+  couplage thermique convergent sur le même réseau. La médiane vaut
+  28,619123 s pour des temps allant de 27,138 à 30,581 s. La reprise
+  isotherme sous charge donne une médiane de 107,772689 ms et les
+  cinq résolutions conservent quatre itérations de Newton. Le
+  transitoire isotherme achève 86 400 s simulées en 189,532276 s sur
   huit fils sous charge. Il couvre 896 cellules sur 278 conduites
   avec 288 pas acceptés, aucun rejet et 5 184 factorisations.
   Le bilan cumulé du stock est de `−6,751130e-9 kg`.
