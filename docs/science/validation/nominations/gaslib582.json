@@ -11,8 +11,10 @@
   ],
   "commands": "nominations/gaslib582-commands.json",
   "regulator_pressure_pa_abs": 3500000,
+  "decisions": "back/dat/GasLib-582-v2-20211129.cdf",
+  "decision_priority": {"dG_1": ["d4"]},
   "starts": 2,
   "iterations": 160,
   "seed": 421,
-  "configuration_budget": 1
+  "configuration_budget": 8
 }

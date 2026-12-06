@@ -37,8 +37,7 @@ def evaluate(binary, case, anchor=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--full", action="store_true", help="also replay the reconfigured 582-node nomination")
-    args = parser.parse_args()
+    parser.parse_args()
     base = Path(__file__).resolve().parents[1]
     cases = base/"docs/science/validation/nominations"
     binary = base/"back/target/debug/examples/nominated_study"
@@ -51,7 +50,7 @@ def main():
     assert evaluate(binary, cases/"gaslib40.json") == "feasible", "lost independently verified GasLib-40 witness"
     # Real status: no verified point (local searches converge to infeasible points; see the
     # nominations README). A verified point would be an improvement to record, not an error.
-    for name in ["gaslib135", "gaslib582"] + (["gaslib582-reconfigured"] if args.full else []):
+    for name in ["gaslib135", "gaslib582"]:
         assert evaluate(binary, cases/f"{name}.json") == "not_found", f"{name} status changed: update the nominations README"
 
 

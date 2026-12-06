@@ -55,6 +55,22 @@ pub fn enumerate<W>(
     budget: usize,
     mut visit: impl FnMut(&SimulationConditions) -> Option<W>,
 ) -> Result<Enumeration<W>, EnumerationError> {
+    enumerate_choices(network, base, groups, budget, |_, c| visit(c))
+}
+
+/// [`enumerate`] whose callback also receives the choice of each group (group to alternative).
+///
+/// Order: the product of the groups is walked like an odometer. Groups are sorted by key and
+/// the last group varies fastest; within a group the alternatives follow the caller's order.
+/// Combinations whose alternatives give two different settings to one element are counted as
+/// conflicts and not visited; they consume budget.
+pub fn enumerate_choices<W>(
+    network: &Network,
+    base: &SimulationConditions,
+    groups: &BTreeMap<String, Vec<Alternative>>,
+    budget: usize,
+    mut visit: impl FnMut(&BTreeMap<String, String>, &SimulationConditions) -> Option<W>,
+) -> Result<Enumeration<W>, EnumerationError> {
     if budget == 0 {
         return Err(EnumerationError::ZeroBudget);
     }
@@ -144,7 +160,7 @@ pub fn enumerate<W>(
             conflicting_combinations += 1;
             None
         } else {
-            visit(&conditions).map(|w| (choices, w))
+            visit(&choices, &conditions).map(|w| (choices, w))
         };
         examined += 1;
         let pivot = (0..index.len())
