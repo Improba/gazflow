@@ -811,7 +811,7 @@ Relecture du noyau contre ce plan après la clôture de L12. Aucune erreur de fo
 Écarts au plan qui restent ouverts, décrits dans [les limites](../science/limitations.md) et les fiches de modèle :
 
 - §4.2, terme cinétique optionnel en stationnaire : absent. Un transitoire convectif part d'un état initial calculé sans ce terme.
-- §4.5, station : la variante exacte GERG (h, s) n'est pas raccordée à la loi de station.
+- §4.5, station : une consigne d'aspiration, de débit ou de vitesse qui exigerait `p₂ < p₁` reste publiée en service avec le statut hors enveloppe. La variante exacte GERG (h, s) n'est pas raccordée à la loi de station.
 - §5.1, équilibrage des lignes et des colonnes : les lignes de conduite sont rapportées à une pression de référence globale.
 - §5.2, remontée d'ordre après une discontinuité : un seul pas d'Euler précède la reprise de TR-BDF2, dont le plancher de monotonie ne garantit pas l'absence de dépassement.
 - L6 tâche 2, règle de maillage liée au plancher de monotonie : l'API v2 déduit désormais une longueur de maille par défaut (`Δx = 2·c·f·Δt`, 1 000 mailles au plus par conduite) ; le noyau garde une maille par conduite sans valeur fournie. Au-delà de la borne de mailles, l'étude peut encore échouer par « cannot fit a step ».

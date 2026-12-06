@@ -60,7 +60,7 @@ régime en service est celui qui précédait.
 
 Fermeture : la région fermée est celle où une marge de port (consigne de
 pression ou de rapport, aspiration minimale, refoulement maximal, débit
-d’entrée maximal, hauteur positive pour les consignes d’aspiration, de débit ou de vitesse) vérifie `r < −m`. Les inconnues internes (vitesses,
+d’entrée maximal) vérifie `r < −m`. Les inconnues internes (vitesses,
 pressions intermédiaires, partages, carburant, recyclage) n’ont alors aucun
 sens physique : elles sont ramenées à leur valeur de départ, aucune machine
 ni aucun entraînement n’est évalué, et la puissance, le carburant et le
@@ -83,19 +83,11 @@ entraînement n’est évaluée que pour une puissance d’arbre positive. Dans 
 Hauteur négative. Une station ne lamine jamais, par un moteur ni par une
 machine à hauteur négative. Quand la cible de refoulement (consigne ou limite
 maximale) est inférieure à la pression d’aspiration, la station prend le
-by-pass déclaré, sinon elle se ferme. Quand la consigne est une pression
-d’aspiration, un débit ou une vitesse, le réseau fixe le refoulement et la
-cible ne le borne pas : la loi ajoute la marge de port `p₂ − p₁ ≥ 0`
-(équation `NonnegativeHead`, sans machine, normalisée par l’échelle de
-pression) aux marges de commande. Elle suit la complémentarité
-`0 ≤ ṁ ⟂ −c ≥ 0` ci-dessus : si `p₂ < p₁` et `p₂ − p₁ < −ṁ` (en grandeurs
-normalisées), la station est fermée, débit nul, mode arrêtée, limite nommée
-`NonnegativeHead`, sans débit inverse. Sinon la marge est positive en service
-et ne change rien. Le résidu `max(c, −ṁ)` est continu à la frontière, et la
-jacobienne est exacte dans chaque région (en région fermée, `−ṁ` et les
-inconnues internes ramenées à leur valeur de départ). Comme pour les autres
-marges de port, le by-pass n’est pas pris : la station se ferme.
-[Plan §4.4 et §4.5](../../plans/plan-noyau-v2.md)
+by-pass déclaré, sinon elle se ferme. Quand la hauteur dépend du point de
+réseau seul (consigne d’aspiration, de débit ou de vitesse), le signe de la
+hauteur n’est pas une propriété locale de la loi : le rapport reste
+alors hors enveloppe avec la limite de hauteur nommée, et ce point ne peut pas
+servir de témoin de faisabilité. [Plan §4.4 et §4.5](../../plans/plan-noyau-v2.md)
 
 Chaque turbo lie sa vitesse et son débit d’aspiration à la hauteur
 isentropique calculée par la même EOS que la masse volumique. Le piston
