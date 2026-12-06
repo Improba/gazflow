@@ -213,6 +213,8 @@ impl Components {
 /// The anchor covers the fuel burnt in its own component only: another live component
 /// has its own pressure reference, which balances the fuel drawn inside it.
 pub(crate) struct AnchorZone {
+    // Read by the NLP and by the balance filter, both built with `nlp-ipopt` only.
+    #[cfg_attr(not(feature = "nlp-ipopt"), allow(dead_code))]
     pub nodes: BTreeSet<String>,
     pub fuel_stations: BTreeSet<String>,
 }
