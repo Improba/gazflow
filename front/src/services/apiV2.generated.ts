@@ -367,6 +367,8 @@ export interface components {
             setpoint: components["schemas"]["StationSetpoint"];
             ambient_temperature_k?: components["schemas"]["Positive"];
             cooler_setpoint_k?: components["schemas"]["Positive"];
+            /** @description Fraction de marche ou d'arrêt par rampe, qui module la marge de consigne (absent vaut un). Refusée avec une consigne de vitesse. */
+            ramp_fraction?: number;
             fuel_lhv_j_kg?: components["schemas"]["Positive"];
             /** @description Poids de partage de débit avec les stations en parallèle qui portent la même consigne de pression. Le poids implicite vaut un. */
             load_sharing?: components["schemas"]["Positive"];

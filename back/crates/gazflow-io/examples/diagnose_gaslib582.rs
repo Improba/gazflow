@@ -80,6 +80,7 @@ fn main() -> Result<()> {
                         electric_efficiency: Default::default(),
                         fixed_machine_speed_per_s: Default::default(),
                         cooler_setpoint_k: None,
+                        ramp_fraction: None,
                     }),
                 );
             }

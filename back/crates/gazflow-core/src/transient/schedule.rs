@@ -417,6 +417,7 @@ fn blend(
             };
             let mut intermediate = a.clone();
             intermediate.setpoint = b.setpoint.clone();
+            intermediate.ramp_fraction = b.ramp_fraction;
             if intermediate != *b {
                 return Err(ScheduleError(
                     "station configuration or auxiliary setting changes require a hold interval"
@@ -462,6 +463,15 @@ fn blend(
                     value: lerp(*a, *b, w),
                 },
                 _ => return Err(incompatible()),
+            };
+            // Absent is one; two absent values stay absent.
+            intermediate.ramp_fraction = match (a.ramp_fraction, b.ramp_fraction) {
+                (None, None) => None,
+                (a, b) => {
+                    let (a, b) = (a.unwrap_or(1.0), b.unwrap_or(1.0));
+                    // Equal ends stay exact: `(1 - w)·1 + w·1` need not round to one.
+                    Some(if a == b { a } else { lerp(a, b, w) })
+                }
             };
             Ok(StationControl::InService(intermediate))
         })?,
