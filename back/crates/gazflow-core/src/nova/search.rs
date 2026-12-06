@@ -548,7 +548,10 @@ pub fn explain_screen(
         network,
         defaults,
         options.alternatives,
-        options.configuration_budget.max(1).saturating_mul(16).min(4096).max(1),
+        options
+            .configuration_budget
+            .saturating_mul(16)
+            .min(options.configuration_budget.max(4096)),
         |candidate, commands| (candidate == choices).then(|| commands.clone()),
     )?;
     let (_, commands) = found
