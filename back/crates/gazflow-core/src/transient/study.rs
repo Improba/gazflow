@@ -25,6 +25,7 @@ use crate::{
 use super::{
     integrator::{IMPLICIT_WEIGHT, StageScheme, tr_bdf2_mass_weights},
     mesh::PipeMesh,
+    mode_change::counted_change_between,
     pipe::PipeForcing,
     quality::{
         self, GasField, PhaseSnapshot, TransientQualityResult, TransientQualityState,
@@ -69,6 +70,9 @@ pub struct PipePointState {
 pub struct ModeSnapshot {
     pub elements: BTreeMap<String, ActiveMode>,
     pub stations: BTreeMap<String, (StationMode, StationEquation)>,
+    /// Station equations active at their bound besides the selected one, without duplicates.
+    #[serde(default)]
+    pub station_limits: BTreeMap<String, Vec<StationEquation>>,
 }
 
 impl ModeSnapshot {
@@ -79,6 +83,19 @@ impl ModeSnapshot {
                 .compressor_stations
                 .iter()
                 .map(|(id, station)| (id.clone(), (station.mode, station.active_equation)))
+                .collect(),
+            station_limits: hydraulics
+                .compressor_stations
+                .iter()
+                .map(|(id, station)| {
+                    let mut limits: Vec<StationEquation> = Vec::new();
+                    for margin in &station.active_limits {
+                        if !limits.contains(&margin.equation) {
+                            limits.push(margin.equation);
+                        }
+                    }
+                    (id.clone(), limits)
+                })
                 .collect(),
         }
     }
@@ -936,7 +953,8 @@ impl TransientStepper<'_, '_> {
 }
 
 fn modes_changed(before: &TransientState, after: &TransientState) -> bool {
-    before.modes.is_some() && before.modes != after.modes
+    before.modes.is_some()
+        && counted_change_between(before.modes.as_ref(), after.modes.as_ref())
 }
 
 fn finish(

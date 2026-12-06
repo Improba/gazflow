@@ -12,6 +12,7 @@ use super::{
     BoundarySchedule, InitialEquilibrium, TransientConfig, TransientResult, TransientState,
     TransientStepper,
     integrator::{IMPLICIT_WEIGHT, TR_BDF2_GAMMA},
+    mode_change::counted_change_between,
     quality::TransportBoundary,
     study::{ill_posed, initial_equilibrium},
 };
@@ -590,7 +591,7 @@ impl ScheduledStepper<'_, '_> {
         )?;
         if first.active_mode_changed
             || second.active_mode_changed
-            || full.state.modes != second.state.modes
+            || counted_change_between(full.state.modes.as_ref(), second.state.modes.as_ref())
         {
             return Ok(Trial::ModeChange);
         }
