@@ -1,6 +1,62 @@
 use super::*;
 
 #[tokio::test]
+async fn convective_transient_steady_start_matches_the_convective_steady_endpoint() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("atmosphere_pa_abs", b"101325"),
+            ("net", NETWORK.as_bytes()),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let mut study = json!({
+        "network_id": imported["document"]["network_id"],
+        "model_options": {"eos": "ideal_gas", "convective_term": true},
+        "solver_options": {"relative_tolerance": 1e-12},
+        "closure": {
+            "temperature_k": 288.15,
+            "mole_fractions": {"CH4": 1.0},
+            "max_cell_length_m": 100.0,
+            "eos": {"model": "ideal_gas", "cp_j_kg_k": 2200.0, "specific_gas_constant_j_kg_k": 518.0}
+        }
+    });
+    let conditions = json!({
+        "pressure_pa_abs": {"source": 5e6},
+        "mass_injection_kg_s": {"sink": -110.0}
+    });
+    let mut steady_request = study.clone();
+    steady_request["conditions"] = conditions.clone();
+    let steady = json_request(
+        &app, "/simulate/steady", "POST", steady_request, StatusCode::OK,
+    )
+    .await;
+    assert_eq!(steady["status"], "converged", "{steady}");
+    assert_eq!(steady["model_stamp"]["model_options"]["convective_term"], true);
+
+    study["initial"] = json!({"method": "steady", "conditions": conditions});
+    study["delivery"] = json!("batch");
+    study["duration_s"] = json!(10.0);
+    study["boundary_profiles"] = json!({});
+    study["output_times_s"] = json!([10.0]);
+    let transient = json_request(
+        &app, "/simulate/transient", "POST", study, StatusCode::OK,
+    )
+    .await;
+    assert_eq!(transient["status"], "converged", "{transient}");
+    assert_eq!(transient["model_stamp"]["model_options"]["convective_term"], true);
+    let before = steady["values"]["pressure_pa_abs"]["sink"].as_f64().unwrap();
+    let after = transient["accepted_steps"][0]["pressure_pa_abs"]["sink"]
+        .as_f64()
+        .unwrap();
+    assert!((before - after).abs() < 1e-5, "{before} Pa / {after} Pa");
+}
+
+#[tokio::test]
 async fn long_transient_exports_can_be_reopened_within_the_upload_limit() {
     let temp = tempfile::tempdir().unwrap();
     let app = app(temp.path().into(), &[]);
@@ -495,6 +551,41 @@ async fn api_exposes_calculated_temperature_quality_and_heating_power() {
     )
     .await;
     assert_eq!(reread, historical);
+
+    let normal_density = 101_325.0 / (518.0 * 273.15);
+    let volume = json_request(
+        &app, "/simulate/steady", "POST",
+        json!({
+            "network_id": network["network_id"], "model_options": model,
+            "solver_options": SolverOptions::default(), "closure": closure,
+            "conditions": {
+                "pressure_pa_abs": {"source": 5e6},
+                "normal_volume_flow": {"sink": {
+                    "value": -1.0 / normal_density,
+                    "reference": {"temperature_k": 273.15, "pressure_pa": 101_325.0}
+                }},
+            },
+        }), StatusCode::OK,
+    )
+    .await;
+    assert_eq!(volume["status"], "converged", "{volume}");
+    let rho = volume["values"]["normal_density_kg_m3"]["sink"].as_f64().unwrap();
+    assert!((rho - normal_density).abs() < 1e-12);
+    assert!((volume["values"]["net_injection_kg_s"]["sink"].as_f64().unwrap() + 1.0).abs() < 1e-12);
+    assert_ne!(
+        volume["model_stamp"]["boundaries_sha256"],
+        steady["model_stamp"]["boundaries_sha256"]
+    );
+    save_http_example("steady-normal-volume", &volume);
+    let volume_archive = json!({
+        "schema_version": "gazflow-export/v2", "kind": "steady",
+        "network_id": network["network_id"], "result": volume
+    });
+    let reopened = json_request(
+        &app, "/exports/read", "POST", volume_archive.clone(), StatusCode::OK,
+    )
+    .await;
+    assert_eq!(reopened, volume_archive);
 
     let transient = json_request(
         &app, "/simulate/transient", "POST",

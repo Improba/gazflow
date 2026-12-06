@@ -272,6 +272,7 @@ export interface components {
             eos: "gerg2008" | "ideal_gas" | "pseudo_critical_papay" | "pseudo_critical_aga_linear";
             /** @enum {unknown} */
             friction: "colebrook_white" | "hofer" | "nikuradse";
+            /** @description Active l’inertie convective dans la loi de conduite stationnaire et dans le flux de quantité de mouvement transitoire. */
             convective_term: boolean;
             thermal: boolean;
             quality: boolean;
@@ -324,6 +325,10 @@ export interface components {
             command: "forced_closed" | "forced_bypass";
         } | {
             /** @constant */
+            command: "directed_bypass";
+            direction: components["schemas"]["BypassDirection"];
+        } | {
+            /** @constant */
             command: "effective_cv";
             cv: number;
         };
@@ -360,6 +365,8 @@ export interface components {
             ambient_temperature_k?: components["schemas"]["Positive"];
             cooler_setpoint_k?: components["schemas"]["Positive"];
             fuel_lhv_j_kg?: components["schemas"]["Positive"];
+            /** @description Poids de partage de débit avec les stations en parallèle qui portent la même consigne de pression. Le poids implicite vaut un. */
+            load_sharing?: components["schemas"]["Positive"];
             fixed_machine_speed_per_s?: components["schemas"]["PositiveMap"];
             electric_efficiency?: {
                 [key: string]: number;
@@ -369,6 +376,13 @@ export interface components {
             pressure_pa_abs?: components["schemas"]["PositiveMap"];
             /** @description Valeurs positives pour une injection et négatives pour un soutirage. */
             mass_injection_kg_s?: components["schemas"]["NumericMap"];
+            /** @description Débits aux nœuds de sortie en stationnaire avec qualité, en m³/s aux conditions de référence déclarées. Une valeur négative est un soutirage et une valeur positive une injection inverse. Ce nœud ne peut recevoir ni débit massique ni pression imposée. */
+            normal_volume_flow?: {
+                [key: string]: {
+                    value: number;
+                    reference: components["schemas"]["ReferenceConditions"];
+                };
+            };
             closed_elements?: components["schemas"]["Id"][];
             regulation?: {
                 [key: string]: components["schemas"]["RegulationControl"];
@@ -564,6 +578,8 @@ export interface components {
             pressure_pa_abs: components["schemas"]["PositiveMap"];
             mass_flow_kg_s: components["schemas"]["NumericMap"];
             normal_flow_m3_s: components["schemas"]["NumericMap"];
+            /** @description Masse volumique du mélange à chaque sortie dont le débit a été déclaré en volume normal. */
+            normal_density_kg_m3?: components["schemas"]["PositiveMap"];
             net_injection_kg_s: components["schemas"]["NumericMap"];
             energy_flow_w?: components["schemas"]["NumericMap"];
             /** @description Températures absolues en kelvins. */
@@ -571,6 +587,10 @@ export interface components {
             compressor_stations?: {
                 [key: string]: components["schemas"]["StationReport"];
             };
+            station_load_sharing?: {
+                leader: components["schemas"]["Id"];
+                weights: components["schemas"]["PositiveMap"];
+            }[];
             element_modes: {
                 [key: string]: {
                     /** @enum {unknown} */
@@ -713,6 +733,7 @@ export interface components {
             compressor_stations?: {
                 [key: string]: components["schemas"]["StationReport"];
             };
+            station_load_sharing?: components["schemas"]["SteadyValues"]["station_load_sharing"];
             temperature_k?: components["schemas"]["PositiveMap"];
             inlet_energy_flow_w?: components["schemas"]["NumericMap"];
             outlet_energy_flow_w?: components["schemas"]["NumericMap"];
@@ -826,11 +847,18 @@ export interface components {
                 };
             };
         };
+        /**
+         * @description Avec anchor_covers_fuel, seule l’entrée de référence peut dépasser sa borne haute et au plus du gaz effectivement consommé par les stations.
+         * @enum {unknown}
+         */
+        FuelAllowance: "fixed" | "anchor_covers_fuel";
         SearchOptions: {
             seed: number;
             max_starts: number;
             max_configurations: number;
             mass_tolerance_kg_s: components["schemas"]["Positive"];
+            /** @description La politique par défaut est fixed. */
+            fuel?: components["schemas"]["FuelAllowance"];
             alternatives?: {
                 [key: string]: components["schemas"]["DecisionAlternative"][];
             };
@@ -887,11 +915,25 @@ export interface components {
             /** @enum {unknown} */
             bound: "min" | "max";
         };
+        /** @description Composantes isolées sans débit nominé, identifiées par les nœuds de chaque zone. */
+        IsolatedZones: components["schemas"]["Id"][][];
+        FuelAccount: {
+            allowance: components["schemas"]["FuelAllowance"];
+            station_fuel_kg_s: number;
+            anchor_nominated_kg_s: number | null;
+            anchor_delivered_kg_s: number;
+            anchor_excess_kg_s: number | null;
+            anchor_excess_relative: number | null;
+        };
         NovaVerdict: {
             /** @constant */
             verdict: "feasible";
             replay_run_id: components["schemas"]["Id"];
             pressure_anchor: components["schemas"]["Id"];
+            fuel?: components["schemas"]["FuelAccount"];
+            /** @description Toutes les références de pression absolue utilisées pour le rejeu, en Pa. */
+            replay_references?: components["schemas"]["PositiveMap"];
+            out_of_service?: components["schemas"]["IsolatedZones"];
             boundaries: {
                 [key: string]: components["schemas"]["BoundaryOutcome"];
             };
@@ -924,13 +966,20 @@ export interface components {
             /** @enum {unknown} */
             initial_controls_source?: "request" | "gaslib11_service_profile";
             outlet_flow_multiplier: number;
-            /** @description Compte rendu de la recherche de configurations de stations. */
+            /** @description Compte rendu de la recherche de configurations d’ouvrages. */
             search?: {
                 configuration_budget?: number;
                 examined?: number;
+                discovery_budget?: number;
+                discovery_truncated?: boolean;
+                /** @description Nombre de configurations confiées à la recherche non linéaire, refus de préparation compris. */
+                nonlinear_attempts?: number;
+                untested_ranked_configurations?: number;
                 conflicting_combinations?: number;
                 configurations_remaining?: boolean;
-                /** @description Chaque configuration visitée, dans l’ordre, y compris celle qui a produit le point vérifié. */
+                replay_references?: components["schemas"]["PositiveMap"];
+                out_of_service?: components["schemas"]["IsolatedZones"];
+                /** @description Rejets avant optimisation, puis essais non linéaires effectivement lancés, dans leur ordre d’exécution. */
                 attempts: components["schemas"]["ConfigurationAttempt"][];
             };
         };
@@ -946,6 +995,9 @@ export interface components {
             reason: string | null;
             /** @description Somme normalisée des violations du meilleur point de la phase 1, lorsqu’il existe. */
             scaled_violation_sum: number | null;
+            out_of_service?: components["schemas"]["IsolatedZones"];
+            /** @description Score de pression indicatif pour l’ordre d’exploration. */
+            relaxation_score?: number | null;
         };
         CapacityTrial: {
             fraction: number;

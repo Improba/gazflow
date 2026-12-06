@@ -238,13 +238,13 @@ fn adjustable(
         &nominated.network,
         &(&nominated.nomination, &nominated.initial, outages),
     )?;
-    let evaluated = contingency::run(
+    let evaluated = contingency::run_with_fuel(
         &nominated.network,
         &nominated.nomination,
         &nominated.initial,
         outages,
         ControlMode::AdjustableControls,
-        search.settings.mass_tolerance_kg_s,
+        (search.settings.mass_tolerance_kg_s, search.settings.fuel),
         |_, subcase| {
             if subcase.anchor_unavailable {
                 return Verdict::NotFound(Box::new(SearchFailure::from_reason(

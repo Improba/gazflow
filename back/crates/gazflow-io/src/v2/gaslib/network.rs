@@ -303,6 +303,7 @@ fn connection(
         }
         "controlValve" => Element::Regulator {
             link,
+            // GasLib pressureLossIn/Out are fixed terminal drops, without quadratic calibration.
             open_loss: Default::default(),
             limits: active_limits(id, tag, options)?,
             differential_bounds_pa: Bounds {

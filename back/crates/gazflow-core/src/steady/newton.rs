@@ -27,6 +27,11 @@ pub(crate) struct Failure {
     pub report: ConvergenceReport,
 }
 
+pub(super) struct StationaryFailure {
+    pub failure: Box<Failure>,
+    pub state: Option<Vec<f64>>,
+}
+
 pub(super) struct Newton<'a, 'system> {
     pub system: &'system System<'a>,
     pub options: &'system SolverOptions,
@@ -48,8 +53,11 @@ pub(super) fn solve(
     system: &System<'_>,
     warm: Option<&WarmStart>,
     options: &SolverOptions,
-) -> Result<(Vec<f64>, ConvergenceReport, FloatingState), Failure> {
-    let symbolic = analyze(system)?;
+) -> Result<(Vec<f64>, ConvergenceReport, FloatingState), StationaryFailure> {
+    let symbolic = analyze(system).map_err(|failure| StationaryFailure {
+        failure: Box::new(failure),
+        state: None,
+    })?;
     let seed = init::initial_state(system, symbolic.as_ref(), warm);
     let mut solver = Newton::new(system, options, symbolic, TimeTerm::Steady, seed);
     let mut attempt = solver.stage(None, options.max_iterations);
@@ -63,14 +71,25 @@ pub(super) fn solve(
         solver.floating = FloatingState::default();
         attempt = solver.stage(None, options.max_iterations);
     }
-    let report = solver.globalize(attempt)?;
+    let report = match solver.globalize(attempt) {
+        Ok(report) => report,
+        Err(failure) => return Err(StationaryFailure {
+            failure: Box::new(failure),
+            state: Some(solver.state),
+        }),
+    };
     if system.has_retained_station() {
         // A zero residual by itself can certify an arbitrary flow split when a
         // station and another active path impose the same pressure equation.
-        solver.direction().map_err(|reason| Failure {
-            reason: format!("final stationary Jacobian at station operating point: {reason}"),
-            report: report.clone(),
-        })?;
+        if let Err(reason) = solver.direction() {
+            return Err(StationaryFailure {
+                failure: Box::new(Failure {
+                    reason: format!("final stationary Jacobian at station operating point: {reason}"),
+                    report,
+                }),
+                state: Some(solver.state),
+            });
+        }
     }
     Ok((solver.state, report, solver.floating))
 }
@@ -301,6 +320,10 @@ impl Newton<'_, '_> {
         derivatives: bool,
         scaled_step: f64,
     ) -> Result<ConvergenceReport, Failure> {
+        #[cfg(test)]
+        if derivatives {
+            tests::JACOBIAN_ASSEMBLIES.with(|count| count.set(count.get() + 1));
+        }
         self.system
             .assemble_with_modes(
                 &self.state,
@@ -348,7 +371,24 @@ impl Newton<'_, '_> {
             } else {
                 NcpMethod::Min
             };
-            let mut report = self.assemble_current(method, pseudo, true, scaled_step)?;
+            // A compatible cached factor can supply the next direction using only the
+            // residual. Check convergence and any active derivatives with full assembly.
+            let mut derivatives = self.numeric.is_none() || method != NcpMethod::Min;
+            let mut report = if !derivatives && step_computed {
+                // In the smooth case the line search already evaluated this state.
+                std::mem::swap(&mut self.eval, &mut self.trial_eval);
+                self.system.report(&self.eval, self.iteration, scaled_step)
+            } else {
+                self.assemble_current(method, pseudo, derivatives, scaled_step)?
+            };
+            if !derivatives
+                && (self.residual_converged(&report)
+                    || self.iteration >= final_iteration
+                    || stagnant_steps == MAX_STAGNANT_STEPS)
+            {
+                derivatives = true;
+                report = self.assemble_current(method, pseudo, true, scaled_step)?;
+            }
             if method == NcpMethod::FischerBurmeister
                 && (report.scaled_residual.max(report.relative_mass_imbalance)
                     <= self.options.ncp_switch_residual
@@ -379,7 +419,17 @@ impl Newton<'_, '_> {
                     report,
                 });
             }
-            let mut direction = match self.direction() {
+            let cached = if derivatives {
+                None
+            } else {
+                let cached = self.cached_direction();
+                if cached.is_none() {
+                    derivatives = true;
+                    report = self.assemble_current(method, pseudo, true, scaled_step)?;
+                }
+                cached
+            };
+            let mut direction = match cached.map_or_else(|| self.direction(), Ok) {
                 Ok(direction) => direction,
                 Err(_) if self.system.has_active() => {
                     // The other generalized derivative can supply a pivot without changing the state.
@@ -408,6 +458,9 @@ impl Newton<'_, '_> {
             let mut alpha = self.accepted_step(&direction, pseudo, method);
             if alpha.is_none() && self.used_cached_direction {
                 self.numeric = None;
+                if !derivatives {
+                    report = self.assemble_current(method, pseudo, true, scaled_step)?;
+                }
                 direction = self.direction().map_err(|reason| Failure {
                     reason,
                     report: report.clone(),
@@ -441,9 +494,13 @@ impl Newton<'_, '_> {
 
     fn direction(&mut self) -> Result<Vec<f64>, String> {
         self.used_cached_direction = false;
-        let (Some(pattern), Some(symbolic)) = (&self.system.pattern, &self.symbolic) else {
+        let system = self.system;
+        let Some(pattern) = &system.pattern else {
             return Ok(vec![]);
         };
+        if self.symbolic.is_none() {
+            return Ok(vec![]);
+        }
         if self.system.has_active()
             && let Some(column) = pattern.col_offsets().windows(2).position(|bounds| {
                 self.eval.jacobian[bounds[0]..bounds[1]]
@@ -458,14 +515,11 @@ impl Newton<'_, '_> {
                 "zero Jacobian column for {name} in the current active set"
             ));
         }
-        let rhs: Vec<_> = self.eval.residual.iter().map(|value| -value).collect();
-        if let Some(numeric) = &self.numeric {
-            if let Ok(direction) = FaerSparseLu.solve(numeric, &rhs) {
-                self.used_cached_direction = true;
-                return Ok(direction);
-            }
-            self.numeric = None;
+        if let Some(direction) = self.cached_direction() {
+            return Ok(direction);
         }
+        let symbolic = self.symbolic.as_ref().expect("checked symbolic factors");
+        let rhs: Vec<_> = self.eval.residual.iter().map(|value| -value).collect();
         self.factorizations += 1;
         let factors = FaerSparseLu
             .factorize(symbolic, pattern, &self.eval.jacobian)
@@ -486,6 +540,17 @@ impl Newton<'_, '_> {
             self.numeric = Some(factors);
         }
         result
+    }
+
+    fn cached_direction(&mut self) -> Option<Vec<f64>> {
+        let numeric = self.numeric.as_ref()?;
+        let rhs: Vec<_> = self.eval.residual.iter().map(|value| -value).collect();
+        if let Ok(direction) = FaerSparseLu.solve(numeric, &rhs) {
+            self.used_cached_direction = true;
+            return Some(direction);
+        }
+        self.numeric = None;
+        None
     }
 
     fn residual_converged(&self, report: &ConvergenceReport) -> bool {
@@ -602,6 +667,83 @@ mod tests {
     use crate::steady::SteadyConfig;
     use crate::units::Temperature;
     use serde_json::json;
+
+    thread_local! {
+        pub(super) static JACOBIAN_ASSEMBLIES: std::cell::Cell<u32> =
+            const { std::cell::Cell::new(0) };
+    }
+
+    #[test]
+    fn a_cached_transient_factor_uses_one_fresh_jacobian() {
+        use crate::options::EosModel;
+        use crate::result::{EosEvaluation, Fingerprint, ModelStamp};
+        use crate::transient::{TransientConfig, TransientStepper, initial_state};
+        use crate::units::MassFlow;
+
+        let (network, mut conditions): (Network, SimulationConditions) =
+            serde_json::from_value(json!([{
+                "nodes": [
+                    {"id":"source", "kind":"entry", "elevation_m":0.0},
+                    {"id":"sink", "kind":"exit", "elevation_m":0.0}
+                ],
+                "edges": [
+                    {"kind":"pipe", "id":"a", "from":"source", "to":"sink", "length_m":1_000.0,
+                     "diameter_m":0.75, "roughness_m":0.0001}
+                ]
+            }, {
+                "pressure_pa_abs":{"source":6000000.0},
+                "mass_injection_kg_s":{"sink":-50.0}
+            }]))
+            .unwrap();
+        let stamp = |conditions: &SimulationConditions| {
+            ModelStamp::new(
+                ModelOptions {
+                    eos: EosModel::IdealGas,
+                    ..Default::default()
+                },
+                SolverOptions::default(),
+                Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+                Fingerprint::from_bytes(&serde_json::to_vec(conditions).unwrap()),
+                EosEvaluation::Direct,
+            )
+            .unwrap()
+        };
+        let gas = IdealGas::new(2200.0).unwrap();
+        let composition = Composition::pure(Component::Methane);
+        let config = TransientConfig::new(SteadyConfig::new(
+            &gas,
+            &composition,
+            Temperature::from_kelvin(288.0).unwrap(),
+        ));
+        let stationary = crate::steady::solve(
+            &network,
+            &conditions,
+            &config.hydraulic,
+            None,
+            stamp(&conditions),
+        )
+        .unwrap();
+        let initial = initial_state(&network, &config, &stationary).unwrap();
+        let mut stepper = TransientStepper::new(&network, &config);
+        conditions.mass_injection_kg_s.insert(
+            "sink".into(),
+            MassFlow::from_kg_per_second(-50.1).unwrap(),
+        );
+        let first = stepper
+            .euler(&conditions, &initial, 60.0, stamp(&conditions))
+            .unwrap();
+        assert!(first.values().numeric_factorizations > 0);
+        conditions.mass_injection_kg_s.insert(
+            "sink".into(),
+            MassFlow::from_kg_per_second(-50.2).unwrap(),
+        );
+        JACOBIAN_ASSEMBLIES.with(|count| count.set(0));
+        let second = stepper
+            .euler(&conditions, &first.values().state, 60.0, stamp(&conditions))
+            .unwrap();
+        assert_eq!(second.values().numeric_factorizations, 0);
+        assert_eq!(JACOBIAN_ASSEMBLIES.with(|count| count.get()), 1);
+    }
 
     #[test]
     fn pseudo_time_recovers_and_checks_the_undamped_equations() {

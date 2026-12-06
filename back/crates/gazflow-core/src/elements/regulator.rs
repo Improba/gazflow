@@ -4,6 +4,7 @@ use crate::real::Real;
 
 use super::Constraint;
 use super::complementarity::{NcpMethod, Region, Scales, finite, region, validate_tolerance};
+use super::passive::fixed_pressure_drop;
 use super::pipe::{ElementError, validate_positive, validate_state};
 
 /// Declared measurement or benchmark matching a fixed pressure loss and a mass flow.
@@ -31,10 +32,11 @@ impl OpenLossReference {
     }
 }
 
-/// Fully open pressure drop `K·max(ṁ,0)²`, with optional calibration provenance.
+/// Fully open pressure drop, with optional calibration provenance.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct OpenLoss {
     coefficient: f64,
+    fixed_pressure_loss_pa: f64,
     reference: Option<OpenLossReference>,
 }
 
@@ -47,8 +49,19 @@ impl OpenLoss {
         )?;
         Ok(Self {
             coefficient,
+            fixed_pressure_loss_pa: 0.0,
             reference: None,
         })
+    }
+
+    /// Adds the fixed terminal losses in Pa without a calibration reference.
+    pub(crate) fn with_fixed_pressure_loss(
+        mut self,
+        pressure_loss_pa: f64,
+    ) -> Result<Self, ElementError> {
+        nonnegative(pressure_loss_pa, "fixed regulator pressure loss, Pa")?;
+        self.fixed_pressure_loss_pa = pressure_loss_pa;
+        Ok(self)
     }
 
     /// Matches a fixed loss at a documented positive mass flow. SI conversion
@@ -87,10 +100,24 @@ impl OpenLoss {
         self.reference.as_ref()
     }
 
-    /// Fully open pressure drop in Pa. Negative trial flow extends the loss as zero.
+    /// Quadratic part of the fully open pressure drop in Pa.
+    /// Negative trial flow extends this part as zero.
     pub fn pressure_loss<R: Real>(&self, flow_kg_s: R) -> R {
         let forward = flow_kg_s.max(R::from_f64(0.0));
         R::from_f64(self.coefficient) * forward * forward
+    }
+
+    fn service_pressure_loss<R: Real>(&self, flow_kg_s: R, scales: Scales) -> Result<R, ElementError> {
+        let quadratic = self.pressure_loss(flow_kg_s);
+        if self.fixed_pressure_loss_pa == 0.0 {
+            return Ok(quadratic);
+        }
+        Ok(quadratic
+            + fixed_pressure_drop(
+                self.fixed_pressure_loss_pa,
+                flow_kg_s,
+                scales.flow_reference_kg_s(),
+            )?)
     }
 }
 
@@ -281,7 +308,8 @@ impl RegulatorService {
             terminal_loss_pa.value(),
             "regulator terminal pressure loss, Pa",
         )?;
-        let open_target = finite(p1 - self.open_loss.pressure_loss(mass) - terminal_loss_pa)?;
+        let open_target =
+            finite(p1 - self.open_loss.service_pressure_loss(mass, scales)? - terminal_loss_pa)?;
         let setpoint = self
             .pressure_setpoint_pa_abs
             .map(|p| {
@@ -452,7 +480,8 @@ impl Regulator {
         };
         validate_state(state)?;
         let [p1, p2, mass] = *state;
-        let open_pressure = p1 - service.open_loss.pressure_loss(mass) - terminal_loss_pa;
+        let open_pressure =
+            p1 - service.open_loss.service_pressure_loss(mass, self.scales)? - terminal_loss_pa;
         let flow = self.scales.flow(mass);
         let physics = vec![
             Constraint::NonNegative(flow),

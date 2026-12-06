@@ -73,6 +73,7 @@ fn main() -> Result<()> {
                     link.id.clone(),
                     StationControl::InService(StationService {
                         configuration_id: configuration.to_owned(),
+                        load_sharing: None,
                         setpoint: StationSetpoint::OutletPressurePaAbs { value: target },
                         ambient_temperature_k: Some(ambient),
                         fuel_lhv_j_kg: None,

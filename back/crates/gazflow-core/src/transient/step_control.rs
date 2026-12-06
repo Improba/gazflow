@@ -235,11 +235,7 @@ pub fn simulate_observed(
                 .ok_or_else(|| ill_posed(&stamp, format!(
                     "at {time:.9} s cannot fit consecutive admissible steps before {stop:.9} s"
                 ), vec![]))?;
-            let end = if seconds >= remaining {
-                stop
-            } else {
-                time + seconds
-            };
+            let (end, seconds) = step_end(time, stop, seconds, limits, physical_minimum);
             if end <= time {
                 return Err(ill_posed(
                     &stamp,
@@ -354,6 +350,33 @@ fn fit_interval(
     } else {
         None
     }
+}
+
+fn step_end(
+    time: f64,
+    stop: f64,
+    seconds: f64,
+    limits: StepControl,
+    physical_minimum: f64,
+) -> (f64, f64) {
+    if seconds >= stop - time {
+        return (stop, seconds);
+    }
+    let end = time + seconds;
+    // Rounding the end time up can consume the room reserved by fit_interval.
+    // Move the split one float earlier only when both steps still meet the limits.
+    if end < stop && stop - end < physical_minimum.max(seconds / limits.max_step_ratio) {
+        let earlier = end.next_down();
+        let elapsed = earlier - time;
+        let remaining = stop - earlier;
+        if elapsed >= limits.min_seconds
+            && remaining >= physical_minimum.max(elapsed / limits.max_step_ratio)
+            && remaining <= limits.max_seconds.min(elapsed * limits.max_step_ratio)
+        {
+            return (earlier, elapsed);
+        }
+    }
+    (end, seconds)
 }
 
 fn resize_factor(error: f64, method: Integrator, quality: bool, controls: StepControl) -> f64 {
@@ -739,6 +762,34 @@ mod tests {
     const W: f64 = EXPLICIT_WEIGHT;
     const D: f64 = IMPLICIT_WEIGHT;
     const C: [f64; 3] = [0.0, TR_BDF2_GAMMA, 1.0];
+
+    #[test]
+    fn rounding_a_split_preserves_room_for_the_last_step() {
+        let time = 1153.6309127947286;
+        let stop = 1200.0;
+        let physical_minimum = 8.815461511646465;
+        let limits = StepControl {
+            min_seconds: physical_minimum,
+            max_seconds: 40.0,
+            max_step_ratio: 4.0,
+            ..Default::default()
+        };
+        let seconds = fit_interval(stop - time, 40.0, limits, physical_minimum).unwrap();
+        assert!(stop - (time + seconds) < seconds / limits.max_step_ratio);
+        let (end, seconds) = step_end(time, stop, seconds, limits, physical_minimum);
+        assert!(seconds >= physical_minimum);
+        let remaining = stop - end;
+        let next_minimum = physical_minimum.max(seconds / limits.max_step_ratio);
+        assert!(remaining >= next_minimum);
+        let next_limits = StepControl {
+            min_seconds: next_minimum,
+            ..limits
+        };
+        assert_eq!(
+            fit_interval(remaining, 40.0, next_limits, physical_minimum),
+            Some(remaining)
+        );
+    }
 
     fn moment(b: &[f64; 3], power: i32) -> f64 {
         b.iter().zip(C).map(|(b, c)| b * c.powi(power)).sum()

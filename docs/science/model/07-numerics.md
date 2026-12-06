@@ -442,6 +442,9 @@ s'additionnent. Les pas de calcul, y compris les demi-pas et les étapes
 implicites de TR-BDF2, doivent dépasser le plancher inverse de Courant.
 Le calcul signale un échec si le pas minimal, le rapport maximal ou une
 rupture datée empêchent de réduire le pas en restant admissible.
+Si l'arrondi du temps de fin consomme la marge d'un découpage, le
+contrôleur avance la coupure d'un flottant lorsque les deux pas
+respectent encore le plancher et le rapport imposé.
 Seul le dernier étage de l'état publié construit le résultat complet
 (diagnostics de mailles, avertissements, débits normaux). Les autres
 étages et les essais exécutent les mêmes calculs susceptibles d'échouer,
@@ -509,6 +512,39 @@ n'est pas appliqué : la factorisation de Newton n'est ni conservée à chaque
 by-pass fixes). L'estimation est brute et peut surestimer l'erreur des modes
 raides.
 
+L'essai de décembre 2026 a projeté l'erreur brute des moyennes de
+maille dans les lignes dynamiques normalisées de Newton et résolu le
+système avec le facteur LU du dernier étage, à durée implicite et
+échelles identiques. Les lignes algébriques avaient un second membre
+nul. Le filtre a ensuite reprojeté les corrections de pression et de
+débit aux ports vers les moyennes de maille, via la dérivée de l'EOS
+pour la masse volumique. Il a nécessité une factorisation
+supplémentaire lorsque le cache du solveur représentait un autre pas
+ou une autre normalisation.
+
+Sur le réseau maillé de `transient_estimator`, le prototype filtré
+rejette 5 pas à une tolérance relative de 0,03, contre 0 pour le
+doublement. À 0,01, l'embarqué brut atteint une erreur normalisée de
+1,112456 au pas minimal de 8,81546 s, à 88,383 s. Le prototype
+filtré échoue d'abord au raccord à 1 200 s car la durée restante est
+inférieure de 4,62 × 10⁻¹⁴ s au minimum déduit du rapport
+de pas, alors que le plancher physique de 8,81546 s est respecté.
+La correction d'arrondi permet de respecter les deux bornes et de
+terminer sans modifier les empreintes de `transient_reference`.
+Avec cette correction, le prototype filtré
+filtre totalise 41 pas acceptés et 11 rejets, contre 33 et 4 pour le
+doublement. Aux instants communs, le plus grand écart sur les sondes
+est de 0,120 fois la tolérance relative demandée.
+
+Sur GasLib-135 (D14, 24 h, pas maximal 300 s, 8 fils Rayon), les
+médianes de trois passages sont de 12,217 s pour le doublement
+(1 728 étages, 2 factorisations), 3,982 s pour l'embarqué brut
+(580 étages, 2 factorisations) et 4,413 s pour le prototype filtré
+(580 étages, 20 factorisations). Les trois variantes terminent sans
+rejet. Les résultats du réseau maillé et la cible D14 de 4 s
+conduisent à conserver le doublement de pas par défaut et l'embarqué
+brut en option.
+
 Le plancher inverse de Courant garde la borne du doublement de pas (étage
 d'un demi-pas), plus prudente que celle de l'estimateur embarqué : le
 premier pas et les reprises exigent les demi-pas.
@@ -523,6 +559,24 @@ séparément. Chaque série reste ainsi dans le voisinage du pas qui a
 déterminé sa factorisation, y compris au rapport deux du doublement
 de pas. Un changement de mode ou de topologie invalide les deux
 caches.
+
+Lorsqu'un facteur compatible est disponible et que l'assemblage
+ne conserve aucun organe actif, Newton
+calcule la direction avec le seul résidu. Après un pas accepté par
+la recherche linéaire, il réutilise le résidu de cet essai. Il
+assemble la jacobienne courante dès que le facteur ne suffit plus,
+pour vérifier la convergence et pour établir les diagnostics de
+rang. Les lois actives conservent l'assemblage différentié à chaque
+itération.
+
+Sur D14 GasLib-135, un passage instrumenté du doublement de pas a
+compté 4 943 assemblages différentiés (4,643 s), 3 215 recherches
+linéaires (2,107 s), 3 456 résolutions triangulaires (0,589 s) et
+2 factorisations (0,007 s). Après réutilisation du résidu, la
+médiane de trois passages est passée de 12,217 à 11,492 s
+(environ 6 %), avec 1 728 étages et la même trajectoire bit à bit.
+Sur un pas de test avec un facteur disponible, le solveur
+n'assemble qu'une jacobienne et ne refactorise pas.
 
 Les [mesures de 24 h sur les trois réseaux GasLib](../validation/transient/l6-gaslib-performance.md) donnent les paramètres de l’estimateur, les temps, la dérive de masse et le nombre de factorisations.
 

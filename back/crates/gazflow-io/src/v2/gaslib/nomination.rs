@@ -5,7 +5,7 @@ use std::{
 
 use gazflow_core::{
     network::{Bounds, Element, GasSource, Network, SimulationConditions},
-    units::{MassFlow, Pressure, Temperature},
+    units::{MassFlow, NormalVolumeFlow, Pressure, ReferenceConditions, Temperature},
 };
 use serde::Serialize;
 
@@ -124,18 +124,7 @@ impl Nomination {
         densities: &FlowDensities,
     ) -> Result<BTreeMap<String, MassFlowNomination>, ImportError> {
         self.validate_network(network)?;
-        let given = self
-            .boundaries
-            .iter()
-            .filter_map(|(id, boundary)| {
-                boundary
-                    .gas
-                    .as_ref()
-                    .and_then(|gas| gas.normal_density_kg_m3)
-                    .map(|rho| (id.as_str(), rho))
-            })
-            .collect();
-        let density = DensityContext::with_nomination(network, densities, given);
+        let density = self.density_context(network, densities);
         self.boundaries
             .iter()
             .map(|(id, boundary)| {
@@ -160,6 +149,25 @@ impl Nomination {
                 ))
             })
             .collect()
+    }
+
+    fn density_context<'a>(
+        &'a self,
+        network: &'a Network,
+        densities: &'a FlowDensities,
+    ) -> DensityContext<'a> {
+        let given = self
+            .boundaries
+            .iter()
+            .filter_map(|(id, boundary)| {
+                boundary
+                    .gas
+                    .as_ref()
+                    .and_then(|gas| gas.normal_density_kg_m3)
+                    .map(|rho| (id.as_str(), rho))
+            })
+            .collect();
+        DensityContext::with_nomination(network, densities, given)
     }
 
     /// Convert the nominated rates and intersect pressure limits on a study-specific network.
@@ -246,23 +254,39 @@ impl Nomination {
         ))
     }
 
-    /// Assemble des conditions de simulation uniquement à partir de consignes explicites.
+    /// Assemble uniquement les consignes explicites. Un soutirage volumique sans
+    /// densité déclarée reste exprimé en volume normal pour le calcul de qualité.
     pub fn to_simulation_conditions(
         &self,
         network: &Network,
         densities: &FlowDensities,
         pressure_pa_abs: BTreeMap<String, Pressure>,
     ) -> Result<SimulationConditions, ImportError> {
+        self.validate_network(network)?;
+        let density = self.density_context(network, densities);
         let mut conditions = SimulationConditions {
             pressure_pa_abs,
             ..SimulationConditions::default()
         };
-        for (id, flow) in self.to_mass_flows(network, densities)? {
-            if let Some(value) = flow.fixed_kg_s {
-                conditions.mass_injection_kg_s.insert(id, value);
-            } else if !flow.bounds_kg_s.is_empty() {
+        for (id, boundary) in &self.boundaries {
+            if let Some(flow) = boundary.fixed_flow {
+                if boundary.direction == BoundaryDirection::Exit
+                    && let Some(volume) = flow.normal_m3_s()
+                    && density.optional(id, "flow")?.is_none()
+                {
+                    let volume = NormalVolumeFlow::from_cubic_metres_per_second(
+                        -volume,
+                        ReferenceConditions::default(),
+                    )
+                    .map_err(|why| ImportError::new(id, "flow", why.to_string()))?;
+                    conditions.normal_volume_flow.insert(id.clone(), volume);
+                } else {
+                    let mass = flow.to_mass_flow(id, "flow", boundary.direction.sign(), &density)?;
+                    conditions.mass_injection_kg_s.insert(id.clone(), mass);
+                }
+            } else if !boundary.flow_bounds.is_empty() {
                 return Err(ImportError::new(
-                    &id,
+                    id,
                     "flow",
                     "simulation requires a fixed flow rather than bounds",
                 ));

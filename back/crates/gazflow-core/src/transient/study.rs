@@ -678,7 +678,6 @@ fn validate_config(
     from_stationary: bool,
 ) -> Result<(), SolveError> {
     let mut options = *stamp.model_options();
-    options.convective_term = false;
     if from_stationary {
         options.quality = config.hydraulic.quality.is_some();
         options.thermal = config.hydraulic.thermal.is_some();

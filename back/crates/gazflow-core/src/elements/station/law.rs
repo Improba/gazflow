@@ -147,6 +147,10 @@ pub enum StationEquation {
     PistonReducedDisplacementUndeclared,
 }
 
+fn sharing_mode(mode: StationMode, equation: StationEquation) -> bool {
+    mode == StationMode::Compression && equation == StationEquation::Setpoint
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StationMarginUnit {
@@ -216,6 +220,8 @@ pub struct StationReport {
     pub recycle_kg_s: f64,
     pub discharge_temperature_k: Option<f64>,
     pub max_normalized_residual: f64,
+    #[serde(skip)]
+    pub(crate) shares_load: bool,
 }
 
 /// Prepared local element. Row zero is always the station command or bypass row.
@@ -662,7 +668,19 @@ impl StationLaw {
         method: NcpMethod,
         residuals: &mut [R],
     ) -> Result<StationBalance<R>, StationError> {
-        Ok(self.work(ports, local, gas, method, residuals)?.balance)
+        Ok(self.evaluate_sharing(ports, local, gas, method, residuals)?.0)
+    }
+
+    pub(crate) fn evaluate_sharing<R: Real, E: Eos + ?Sized>(
+        &self,
+        ports: StationPorts<R>,
+        local: &[R],
+        gas: &IsothermalGas<'_, E>,
+        method: NcpMethod,
+        residuals: &mut [R],
+    ) -> Result<(StationBalance<R>, bool), StationError> {
+        let point = self.work(ports, local, gas, method, residuals)?;
+        Ok((point.balance, sharing_mode(point.mode, point.equation)))
     }
 
     /// Reuses the compression equations and envelope with the operating mode fixed and
@@ -844,6 +862,7 @@ impl StationLaw {
             recycle_kg_s: result.recycle,
             discharge_temperature_k: result.temperature,
             max_normalized_residual: residuals.into_iter().map(f64::abs).fold(0., f64::max),
+            shares_load: sharing_mode(result.mode, result.equation),
         })
     }
 

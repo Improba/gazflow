@@ -437,6 +437,7 @@ fn configure_elements(
                     .with_context(|| format!("{}: no station configuration", link.id))?;
                     StationControl::InService(StationService {
                         configuration_id: configuration.id.clone(),
+                        load_sharing: None,
                         setpoint: if dataset.name == "GasLib-582" {
                             StationSetpoint::OutletPressurePaAbs {
                                 value: Pressure::from_bar_abs(55.0)?,

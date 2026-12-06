@@ -114,7 +114,7 @@ pub(super) async fn simulate(
             "au moins une pression absolue doit être déclarée",
         ));
     }
-    let study = Study::configured(request.study, false, true, true)?;
+    let study = Study::configured(request.study, true, true)?;
     let permit = Arc::clone(&state.simulation_slots)
         .acquire_owned()
         .await
@@ -175,12 +175,11 @@ impl SteadyResponse {
 
 impl Study {
     pub(super) fn new(input: StudyInput) -> Result<Self> {
-        Self::configured(input, false, false, false)
+        Self::configured(input, false, false)
     }
 
     pub(super) fn configured(
         input: StudyInput,
-        transient: bool,
         allow_thermal: bool,
         allow_quality: bool,
     ) -> Result<Self> {
@@ -219,7 +218,6 @@ impl Study {
                 for (field, enabled) in [
                     ("thermal", !allow_thermal && model.thermal),
                     ("quality", !allow_quality && model.quality),
-                    ("convective_term", model.convective_term && !transient),
                 ] {
                     if enabled {
                         return Err(Problem::input(

@@ -1,4 +1,19 @@
-use gazflow_core::network::{Network, SimulationConditions};
+use gazflow_core::{
+    elements::{
+        active::ActiveMode,
+        regulator::{PressureBranch, RegulatorMode},
+    },
+    gas::{
+        composition::{Component, Composition},
+        eos::IdealGas,
+    },
+    network::{Network, SimulationConditions},
+    options::{EosModel, Integrator, ModelOptions, SolverOptions},
+    result::{EosEvaluation, Fingerprint, ModelStamp},
+    steady::{SteadyConfig, solve},
+    transient::{TransientConfig, initial_state, step_euler},
+    units::Temperature,
+};
 use serde_json::{Value, json};
 
 fn two_nodes(edge: Value) -> Network {
@@ -41,4 +56,232 @@ fn native_cv_installation_roundtrips() {
     );
     let restored = serde_json::to_value(&network).unwrap();
     assert_eq!(restored["edges"][0]["sizing"], sizing);
+}
+
+const INLET_LOSS_PA: f64 = 50_000.0;
+const OUTLET_LOSS_PA: f64 = 30_000.0;
+const INLET_PRESSURE_PA: f64 = 4e6;
+
+fn fixed_loss_regulator(up: &str, down: &str) -> Network {
+    let mut nodes = [(up, "entry"), (down, "exit")];
+    nodes.sort_unstable_by_key(|&(id, _)| id);
+    let nodes = nodes.map(|(id, kind)| json!({"id":id,"kind":kind,"elevation_m":0}));
+    serde_json::from_value(json!({
+        "nodes": nodes,
+        "edges":[{"id":"r","kind":"regulator","from":up,"to":down,
+                  "limits":{"internal_bypass_required":true,
+                            "inlet_loss":{"pressure_loss_pa":INLET_LOSS_PA},
+                            "outlet_loss":{"pressure_loss_pa":OUTLET_LOSS_PA}}}]
+    }))
+    .unwrap()
+}
+
+fn fixed_loss_conditions(up: &str, down: &str, flow: f64, setpoint: f64) -> SimulationConditions {
+    serde_json::from_value(json!({
+        "pressure_pa_abs":{(up):INLET_PRESSURE_PA},"mass_injection_kg_s":{(down):-flow},
+        "regulation":{"r":{"command":"in_service","pressure_setpoint_pa_abs":setpoint}}
+    }))
+    .unwrap()
+}
+
+fn stamp(network: &Network, conditions: &SimulationConditions) -> ModelStamp {
+    ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        SolverOptions {
+            integrator: Integrator::ImplicitEuler,
+            ..Default::default()
+        },
+        Fingerprint::from_bytes(&serde_json::to_vec(network).unwrap()),
+        Fingerprint::from_bytes(&serde_json::to_vec(conditions).unwrap()),
+        EosEvaluation::Direct,
+    )
+    .unwrap()
+}
+
+#[test]
+fn fixed_terminal_losses_apply_while_regulating_and_wide_open() {
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    // Exchange both ends of the physical installation and the corresponding boundaries.
+    // Active service remains one-way in the direction declared for the regulator.
+    for (up, down) in [("a", "b"), ("b", "a")] {
+        let network = fixed_loss_regulator(up, down);
+        for flow in [1e-6, 2.0, 5.0] {
+            for (setpoint, branch) in [
+                (3.8e6, PressureBranch::Regulating),
+                (4.1e6, PressureBranch::WideOpen),
+            ] {
+                let conditions = fixed_loss_conditions(up, down, flow, setpoint);
+                let solution = solve(
+                    &network,
+                    &conditions,
+                    &config,
+                    None,
+                    stamp(&network, &conditions),
+                )
+                .unwrap();
+                let data = solution.values();
+                let outlet = data.pressure_pa_abs[down];
+                let terminal_loss = INLET_LOSS_PA + OUTLET_LOSS_PA;
+                let target = setpoint.min(INLET_PRESSURE_PA - terminal_loss);
+                assert!(
+                    (outlet - target).abs() <= 1.0,
+                    "flow {flow}, outlet {outlet}"
+                );
+                assert!((data.mass_flow_kg_s["r"] - flow).abs() <= 1e-8);
+                assert_eq!(
+                    data.element_modes["r"],
+                    ActiveMode::Regulator(RegulatorMode::Pressure(branch))
+                );
+                let regulation_drop = (INLET_PRESSURE_PA - terminal_loss - setpoint).max(0.0);
+                assert!(
+                    (INLET_PRESSURE_PA - outlet - regulation_drop - terminal_loss).abs() <= 1.0
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn fixed_terminal_losses_vanish_at_zero_flow_and_apply_in_transient_service() {
+    let network = fixed_loss_regulator("a", "b");
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = TransientConfig::new(SteadyConfig::new(
+        &eos,
+        &mixture,
+        Temperature::from_kelvin(300.0).unwrap(),
+    ));
+    let rest = fixed_loss_conditions("a", "b", 0.0, INLET_PRESSURE_PA);
+    let solution = solve(
+        &network,
+        &rest,
+        &config.hydraulic,
+        None,
+        stamp(&network, &rest),
+    )
+    .unwrap();
+    let data = solution.values();
+    assert_eq!(data.pressure_pa_abs["b"], INLET_PRESSURE_PA);
+    assert_eq!(data.mass_flow_kg_s["r"], 0.0);
+
+    let still = initial_state(&network, &config, &solution).unwrap();
+    let step = step_euler(
+        &network,
+        &rest,
+        &config,
+        &still,
+        1.0,
+        stamp(&network, &rest),
+    )
+    .unwrap();
+    assert_eq!(
+        step.values().hydraulics.pressure_pa_abs["b"],
+        INLET_PRESSURE_PA
+    );
+    assert_eq!(step.values().hydraulics.mass_flow_kg_s["r"], 0.0);
+
+    let settled = fixed_loss_conditions("a", "b", 1.0, INLET_PRESSURE_PA);
+    let solution = solve(
+        &network,
+        &settled,
+        &config.hydraulic,
+        None,
+        stamp(&network, &settled),
+    )
+    .unwrap();
+    let initial = initial_state(&network, &config, &solution).unwrap();
+    let operating = fixed_loss_conditions("a", "b", 2.0, INLET_PRESSURE_PA);
+    let step = step_euler(
+        &network,
+        &operating,
+        &config,
+        &initial,
+        1.0,
+        stamp(&network, &operating),
+    )
+    .unwrap();
+    let data = &step.values().hydraulics;
+    let drop = INLET_PRESSURE_PA - data.pressure_pa_abs["b"];
+    assert!((drop - (INLET_LOSS_PA + OUTLET_LOSS_PA)).abs() <= 1.0);
+    assert!((data.mass_flow_kg_s["r"] - 2.0).abs() <= 1e-8);
+}
+
+#[cfg(feature = "nlp-ipopt")]
+#[test]
+fn nlp_enforces_the_fixed_terminal_losses_before_replay() {
+    use gazflow_core::{
+        network::Bounds,
+        nova::{
+            nlp::{NlpOptions, SearchResult, optimize},
+            verify::{NominatedBoundary, Nomination, verify},
+        },
+        units::{MassFlow, Pressure},
+    };
+
+    let network = fixed_loss_regulator("a", "b");
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    let conditions = fixed_loss_conditions("a", "b", 2.0, INLET_PRESSURE_PA);
+    let options = NlpOptions {
+        starts: 1,
+        ..Default::default()
+    };
+    let nominated = |flow, pressure| {
+        let q = Some(MassFlow::from_kg_per_second(flow).unwrap());
+        let p = Some(Pressure::from_pascals(pressure).unwrap());
+        NominatedBoundary {
+            injection_kg_s: Bounds { min: q, max: q },
+            pressure_pa_abs: Bounds { min: p, max: p },
+        }
+    };
+    let wide_open = INLET_PRESSURE_PA - INLET_LOSS_PA - OUTLET_LOSS_PA;
+    let mut nomination = Nomination {
+        anchor_id: "a".into(),
+        boundaries: [
+            ("a".into(), nominated(2.0, INLET_PRESSURE_PA)),
+            ("b".into(), nominated(-2.0, wide_open)),
+        ]
+        .into(),
+    };
+    let optimize_at = |nomination: &Nomination| {
+        optimize(
+            &network,
+            nomination,
+            &conditions,
+            &config,
+            stamp(&network, &conditions),
+            &options,
+        )
+        .unwrap()
+    };
+    let result = optimize_at(&nomination);
+    let SearchResult::Candidate(candidate) = result else {
+        panic!("fixed-loss wide-open point not found: {result:?}");
+    };
+    let replay = verify(
+        &network,
+        &nomination,
+        &candidate.conditions,
+        &candidate.state,
+        &config,
+        stamp(&network, &candidate.conditions),
+        options.tolerance,
+    )
+    .unwrap();
+    let outlet = replay.replay().values().pressure_pa_abs["b"];
+    assert!((outlet - wide_open).abs() <= 1.0);
+
+    nomination
+        .boundaries
+        .insert("b".into(), nominated(-2.0, wide_open + 10_000.0));
+    assert!(matches!(
+        optimize_at(&nomination),
+        SearchResult::NotFound(_)
+    ));
 }

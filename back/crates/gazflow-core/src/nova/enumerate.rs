@@ -99,6 +99,7 @@ pub fn enumerate_choices<W>(
                                 RegulationControl::InService(_)
                                     | RegulationControl::ForcedClosed
                                     | RegulationControl::ForcedBypass
+                                    | RegulationControl::DirectedBypass { .. }
                             )
                         )
                         | (

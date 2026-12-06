@@ -25,6 +25,8 @@
             class="col-12 col-sm-6" dark outlined :disable="busy" />
           <q-input v-model.number="multiplier" label="Coefficient des soutirages" class="col-12 col-sm-6"
             min="0" step="any" type="number" dark outlined :disable="busy" />
+          <q-select v-model="fuel" :options="fuelOptions" label="Gaz combustible des stations"
+            class="col-12 col-sm-6" emit-value map-options dark outlined :disable="busy" />
           <div v-if="usingDemoProfile" class="col-12 text-body2">
             Profil GasLib-11. Recherche initialisée à 60 bar absolus sur entry01.
           </div>
@@ -69,6 +71,30 @@
           <li v-for="(diagnostic, index) in diagnostics" :key="index">{{ diagnostic }}</li>
         </ul>
       </q-card-section>
+      <q-card-section v-if="attempts.length">
+        <q-markup-table dark flat wrap-cells>
+          <caption class="text-left text-weight-medium q-pa-sm">Configurations examinées</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="text-left">Configuration et décisions</th>
+              <th scope="col" class="text-left">Résultat</th>
+              <th scope="col" class="text-left">Diagnostic</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(attempt, index) in attempts" :key="index">
+              <td>
+                {{ attempt.label }}
+                <ul v-if="Object.keys(attempt.choices ?? {}).length" class="q-my-xs q-pl-md">
+                  <li v-for="(choice, group) in attempt.choices" :key="group">{{ group }} · {{ choice }}</li>
+                </ul>
+              </td>
+              <td>{{ attempt.verified ? 'Vérifiée' : 'Écartée' }}</td>
+              <td>{{ attempt.reason ?? 'Aucun écart relevé' }}</td>
+            </tr>
+          </tbody>
+        </q-markup-table>
+      </q-card-section>
       <q-card-actions>
         <q-btn flat icon="download" label="Résultat JSON" @click="download(result.run_id, 'json')" />
         <q-btn flat icon="archive" label="Archive ZIP" @click="download(result.run_id, 'zip')" />
@@ -97,6 +123,11 @@ const presets = [
   { label: 'G25', value: 'g25' },
 ];
 const search = { seed: 421, max_starts: 2, max_configurations: 4, mass_tolerance_kg_s: 1e-6 };
+const fuel = ref<'fixed' | 'anchor_covers_fuel'>('fixed');
+const fuelOptions = [
+  { value: 'fixed', label: 'Respecter les débits nominés' },
+  { value: 'anchor_covers_fuel', label: 'Faire couvrir le combustible par l’entrée de référence' },
+];
 const studyKind = ref<'nomination' | 'steady'>('nomination');
 const catalog = ref<NetworkCatalog>();
 const network = ref<NetworkDocument>();
@@ -144,6 +175,7 @@ const steady = computed(() => {
 });
 const replayId = computed(() => nova.value?.verdict === 'feasible' ? nova.value.replay_run_id : undefined);
 const diagnostics = computed(() => nova.value?.verdict === 'not_found' ? nova.value.search_diagnostics : []);
+const attempts = computed(() => result.value && 'outcome' in result.value ? result.value.search?.attempts ?? [] : []);
 const resultLabel = computed(() => {
   switch (nova.value?.verdict) {
     case 'feasible': return 'Nomination vérifiée';
@@ -199,6 +231,7 @@ async function runStudy() {
         conditions: { ...additional, pressure_pa_abs: { ...additional.pressure_pa_abs, [pressureNode.value]: pressureBar.value * 1e5 } },
       });
     } else if (nominationId.value) {
+      const settings = { ...search, fuel: fuel.value };
       const explicitReference = usingDemoProfile.value ? {} : {
         verification_pressure_node: pressureNode.value,
         verification_initial_pressure_pa_abs: pressureBar.value * 1e5,
@@ -211,7 +244,7 @@ async function runStudy() {
           outlet_flow_multiplier: multiplier.value,
           ...explicitReference,
         },
-        search: usingDemoProfile.value ? demoSearchOptions(search, stationIds()) : search,
+        search: usingDemoProfile.value ? demoSearchOptions(settings, stationIds()) : settings,
       });
       if (result.value.outcome.verdict === 'feasible') {
         const archive = await apiV2.readRun(result.value.outcome.replay_run_id);

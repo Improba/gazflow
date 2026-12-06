@@ -12,13 +12,13 @@ use serde::{Deserialize, Serialize, de::value::StrDeserializer};
 use crate::{
     gas::{
         calorific::{self, CombustionTemperature, MeteringTemperature},
-        composition::{Component, Composition},
+        composition::{COMPONENT_COUNT, Component, Composition},
         table::GasTable,
     },
     network::{Network, NodeKind, SimulationConditions},
     result::{ModelStamp, Solution, SolveError},
     steady::{SteadyConfig, SteadyResult, WarmStart},
-    units::{MassFlow, Temperature},
+    units::{MassFlow, ReferenceConditions, Temperature},
 };
 
 /// Measurements and references declared for a gas-quality simulation.
@@ -106,9 +106,10 @@ impl QualityInput {
             }
             if conditions.mass_injection_kg_s.contains_key(id)
                 || conditions.pressure_pa_abs.contains_key(id)
+                || conditions.normal_volume_flow.contains_key(id)
             {
                 return Err(format!(
-                    "{id}: energy withdrawal cannot share a mass or pressure boundary"
+                    "{id}: energy withdrawal cannot share a mass, volume or pressure boundary"
                 ));
             }
         }
@@ -225,6 +226,87 @@ fn energy_conditions(
     Ok(resolved)
 }
 
+fn volume_density(
+    id: &str,
+    config: &SteadyConfig<'_>,
+    reference: ReferenceConditions,
+    composition: &Composition,
+) -> Result<f64, String> {
+    let rho = config
+        .eos
+        .evaluate(reference.pressure_pa, reference.temperature_k, composition)
+        .map_err(|why| format!("{id}: normal density: {why}"))?
+        .values
+        .density_kg_m3;
+    if !(rho.is_finite() && rho > 0.0) {
+        return Err(format!("{id}: normal density must be finite and positive"));
+    }
+    Ok(rho)
+}
+
+fn volume_densities(
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    nodes: &BTreeMap<String, Composition>,
+    sources: &BTreeMap<String, Composition>,
+) -> Result<BTreeMap<String, f64>, String> {
+    conditions
+        .normal_volume_flow
+        .iter()
+        .map(|(id, flow)| {
+            let composition = if flow.cubic_metres_per_second() > 0.0 {
+                sources.get(id).ok_or_else(|| {
+                    format!("{id}: positive normal-volume injection requires a composition")
+                })?
+            } else {
+                &nodes[id]
+            };
+            volume_density(id, config, flow.reference(), composition).map(|rho| (id.clone(), rho))
+        })
+        .collect()
+}
+
+fn volume_initial_mixture(
+    sources: &BTreeMap<String, Composition>,
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+) -> Result<Option<Composition>, String> {
+    let mut molar_rates = [0.0; COMPONENT_COUNT];
+    let mut has_rate = false;
+    let mut add = |recipe: &Composition, kg_s| {
+        for (rate, concentration) in molar_rates
+            .iter_mut()
+            .zip(recipe.molar_concentrations_mol_kg())
+        {
+            *rate += kg_s * concentration;
+        }
+        has_rate = true;
+    };
+    for (id, flow) in &conditions.mass_injection_kg_s {
+        let kg_s = flow.kg_per_second();
+        if kg_s <= 0.0 {
+            continue;
+        }
+        let recipe = sources
+            .get(id)
+            .ok_or_else(|| format!("{id}: positive gas injection requires a composition"))?;
+        add(recipe, kg_s);
+    }
+    for (id, flow) in &conditions.normal_volume_flow {
+        let m3_s = flow.cubic_metres_per_second();
+        if m3_s <= 0.0 {
+            continue;
+        }
+        let recipe = sources.get(id).ok_or_else(|| {
+            format!("{id}: positive normal-volume injection requires a composition")
+        })?;
+        add(recipe, m3_s * volume_density(id, config, flow.reference(), recipe)?);
+    }
+    has_rate
+        .then(|| Composition::from_molar_concentrations(molar_rates).map_err(|why| why.to_string()))
+        .transpose()
+}
+
 fn delta(a: &Composition, b: &Composition) -> f64 {
     a.fractions()
         .iter()
@@ -257,6 +339,9 @@ pub(crate) fn couple(
         objects: vec![],
         model_stamp: Box::new(stamp.clone()),
     };
+    network
+        .validate_normal_volume_flows(conditions)
+        .map_err(|why| ill_posed(why.to_string()))?;
     let sources = input.sources(network, conditions).map_err(ill_posed)?;
     let candidate = sources.values().next().unwrap_or(config.composition);
     let uniform = sources
@@ -277,16 +362,23 @@ pub(crate) fn couple(
             base.table = Some((table, uniform_fractions.as_deref().unwrap_or(fractions)));
         }
     }
+    let initial_quality = if conditions.normal_volume_flow.is_empty() {
+        *base.composition
+    } else {
+        volume_initial_mixture(&sources, conditions, config)
+            .map_err(ill_posed)?
+            .unwrap_or(*base.composition)
+    };
     let initial_quality = if input.energy_withdrawal_w.values().any(|&power| power > 0.0)
-        && input.calorific(base.composition).gross_j_kg <= 0.0
+        && input.calorific(&initial_quality).gross_j_kg <= 0.0
     {
         sources
             .values()
             .copied()
             .find(|mix| input.calorific(mix).gross_j_kg > 0.0)
-            .unwrap_or(*base.composition)
+            .unwrap_or(initial_quality)
     } else {
-        *base.composition
+        initial_quality
     };
     let mut nodes: BTreeMap<_, _> = network
         .nodes
@@ -317,13 +409,30 @@ pub(crate) fn couple(
         };
         let mut local = base.clone();
         local.quality_field = field.as_ref();
-        let next = hydraulic(
-            &energy_conditions(conditions, input, &nodes).map_err(ill_posed)?,
-            &local,
-            guess.as_ref(),
-        )?;
+        let mut resolved = energy_conditions(conditions, input, &nodes).map_err(ill_posed)?;
+        let normal_densities =
+            volume_densities(conditions, &local, &nodes, &sources).map_err(ill_posed)?;
+        for (id, flow) in std::mem::take(&mut resolved.normal_volume_flow) {
+            let kg_s = flow.cubic_metres_per_second() * normal_densities[&id];
+            let mass =
+                MassFlow::from_kg_per_second(kg_s).map_err(|why| ill_posed(format!("{id}: {why}")))?;
+            resolved.mass_injection_kg_s.insert(id, mass);
+        }
+        let next = hydraulic(&resolved, &local, guess.as_ref())?;
         let state = next.values();
         let transport = mixing::solve(network, state, &sources, &nodes).map_err(ill_posed)?;
+        let updated_densities = volume_densities(conditions, &local, &transport.nodes, &sources)
+            .map_err(ill_posed)?;
+        let mut volume_mass_update: f64 = 0.0;
+        for (id, flow) in &conditions.normal_volume_flow {
+            let old = resolved.mass_injection_kg_s[id].kg_per_second();
+            let updated = flow.cubic_metres_per_second() * updated_densities[id];
+            if !updated.is_finite() {
+                return Err(ill_posed(format!("{id}: nonfinite normal-volume mass flow")));
+            }
+            let relative = (updated - old).abs() / updated.abs().max(old.abs()).max(1.0);
+            volume_mass_update = volume_mass_update.max(relative);
+        }
         let orientation_check = element_mixture(network, &nodes, Some(state));
         let update = nodes
             .iter()
@@ -336,6 +445,7 @@ pub(crate) fn couple(
             .fold(0.0, f64::max);
         if update <= conservation_tolerance
             && transport.max_relative_component_imbalance <= conservation_tolerance
+            && volume_mass_update <= stamp.solver_options().continuity_tolerance
         {
             let node_properties = nodes
                 .iter()
@@ -375,6 +485,7 @@ pub(crate) fn couple(
             }
             let report = next.report().clone();
             let mut values = next.into_values();
+            values.normal_density_kg_m3 = normal_densities;
             values.energy_flow_w = Some(
                 elements.iter().map(|(id, composition)| {
                     (id.clone(), values.mass_flow_kg_s[id] * input.calorific(composition).gross_j_kg)
@@ -396,8 +507,13 @@ pub(crate) fn couple(
         if iterations == input.max_iterations {
             return Err(SolveError::NotConverged {
                 reason: format!(
-                    "quality fixed point after {iterations} iterations: mole-fraction update {update}, component imbalance {}",
-                    transport.max_relative_component_imbalance
+                    "quality fixed point after {iterations} iterations: mole-fraction update {update}, component imbalance {}{}",
+                    transport.max_relative_component_imbalance,
+                    if conditions.normal_volume_flow.is_empty() {
+                        String::new()
+                    } else {
+                        format!(", normal-volume relative mass update {volume_mass_update}")
+                    }
                 ),
                 report: next.report().clone(),
                 model_stamp: Box::new(stamp.clone()),

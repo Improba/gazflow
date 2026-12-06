@@ -66,12 +66,15 @@ fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let path = args
         .next()
-        .context("usage: nominated_study STUDY.json [--anchor NODE]")?;
+        .context("usage: nominated_study STUDY.json [--anchor NODE] [--published-only]")?;
     let mut study: Scenario = serde_json::from_slice(&fs::read(path)?)?;
-    if let Some(flag) = args.next() {
-        ensure!(flag == "--anchor", "expected --anchor NODE");
-        study.anchor = args.next().context("missing anchor identifier")?;
-        ensure!(args.next().is_none(), "unexpected arguments");
+    let mut explore_equipment = true;
+    while let Some(flag) = args.next() {
+        match flag.as_str() {
+            "--anchor" => study.anchor = args.next().context("missing anchor identifier")?,
+            "--published-only" => explore_equipment = false,
+            _ => anyhow::bail!("unexpected argument {flag}"),
+        }
     }
     let data = workspace::data_dir();
     let dir = workspace::docs_dir().join("science/validation");
@@ -146,22 +149,13 @@ fn main() -> Result<()> {
                     );
                 }
             }
-            Element::Regulator { link, limits, .. }
-                if !defaults.regulation.contains_key(&link.id) =>
-            {
-                let cmd = if limits.internal_bypass_required == Some(true) {
-                    RegulationControl::ForcedBypass
-                } else {
+            Element::Regulator { link, .. } => {
+                defaults.regulation.entry(link.id.clone()).or_insert(
                     RegulationControl::InService(ServiceControl {
-                        pressure_setpoint_pa_abs: Some(
-                            study
-                                .regulator_pressure_pa_abs
-                                .context("missing regulator command")?,
-                        ),
+                        pressure_setpoint_pa_abs: study.regulator_pressure_pa_abs,
                         ..Default::default()
-                    })
-                };
-                defaults.regulation.insert(link.id.clone(), cmd);
+                    }),
+                );
             }
             _ => {}
         }
@@ -169,10 +163,17 @@ fn main() -> Result<()> {
     let mut cdf_report = serde_json::Value::Null;
     if let Some(path) = &study.decisions {
         let text = fs::read_to_string(workspace::docs_dir().join("..").join(path))?;
-        let cdf =
-            gaslib::decisions::decision_alternatives(&text, &defaults, &study.decision_priority)?;
-        // The file decides the state of every element it mentions: a station it fixes no longer
-        // takes the generic station alternatives.
+        let published = gaslib::decisions::published_decision_ids(&text, &study.decision_priority)?;
+        let mut cdf =
+            gaslib::decisions::study_alternatives(&network, &text, &defaults, &study.decision_priority)?;
+        if !explore_equipment {
+            cdf.retain(|group, alternatives| {
+                let Some(ids) = published.get(group) else { return false };
+                alternatives.retain(|alternative| ids.contains(&alternative.id));
+                true
+            });
+        }
+        // A station governed by the selected decision groups has no separate generic group.
         let governed: BTreeSet<_> = cdf
             .values()
             .flatten()
@@ -183,21 +184,11 @@ fn main() -> Result<()> {
             cdf.keys().all(|id| !groups.contains_key(id)),
             "decision group identifier clashes with a station group"
         );
-        // internalBypassRequired is read as an imposed by-pass: the active mode of a GasLib
-        // fixed-loss regulator cannot be assembled yet (known gap), so the file's choice between
-        // active and by-pass is not explored for these regulators.
-        let imposed: Vec<_> = defaults
-            .regulation
-            .iter()
-            .filter(|(_, command)| matches!(command, RegulationControl::ForcedBypass))
-            .map(|(id, _)| id.clone())
-            .collect();
         cdf_report = json!({
             "file": path,
-            "groups": cdf.iter().map(|(g, a)| (g.clone(), a.iter().map(|x| x.id.clone()).collect::<Vec<_>>())).collect::<BTreeMap<_, _>>(),
-            "combinations": cdf.values().map(Vec::len).product::<usize>(),
-            "imposed_regulator_bypass": imposed,
-            "imposed_regulator_bypass_note": "internalBypassRequired=1 is read as an imposed by-pass; the active fixed-loss mode is not assemblable (known gap)",
+            "groups": published,
+            "combinations": published.values().map(Vec::len).product::<usize>(),
+            "equipment_variants": explore_equipment.then(|| cdf.iter().map(|(g, a)| (g.clone(), a.len())).collect::<BTreeMap<_, _>>()),
         });
         groups.extend(cdf);
     }

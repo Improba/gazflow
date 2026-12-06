@@ -12,7 +12,7 @@ use gazflow_core::{
     result::{EosEvaluation, Fingerprint, ModelStamp, Solution, SolveError},
     steady::{self, SteadyConfig, SteadyResult},
     thermal::ThermalInput,
-    units::{Pressure, Temperature},
+    units::{Pressure, ReferenceConditions, Temperature},
 };
 use serde_json::{Value, json};
 
@@ -71,7 +71,7 @@ fn run(
     quality: Option<&QualityInput>,
     thermal: Option<&ThermalInput>,
 ) -> Result<Solution<SteadyResult>, SolveError> {
-    run_with_base(net, conditions, quality, thermal, Component::Methane)
+    run_with_base(net, conditions, quality, thermal, Component::Methane, 1e-12)
 }
 
 fn run_with_base(
@@ -80,6 +80,7 @@ fn run_with_base(
     quality: Option<&QualityInput>,
     thermal: Option<&ThermalInput>,
     baseline: Component,
+    continuity_tolerance: f64,
 ) -> Result<Solution<SteadyResult>, SolveError> {
     let network: Network = serde_json::from_value(net.clone()).unwrap();
     let boundary: SimulationConditions = serde_json::from_value(conditions.clone()).unwrap();
@@ -98,7 +99,7 @@ fn run_with_base(
         },
         SolverOptions {
             relative_tolerance: 1e-11,
-            continuity_tolerance: 1e-12,
+            continuity_tolerance,
             ..Default::default()
         },
         Fingerprint::from_bytes(&serde_json::to_vec(&net).unwrap()),
@@ -107,6 +108,117 @@ fn run_with_base(
     )
     .unwrap();
     steady::solve(&network, &boundary, &gas, None, stamp)
+}
+
+#[test]
+fn normal_volume_nomination_converges_with_the_local_mixture_and_mass_balance() {
+    let (network, _) = setup(false);
+    let normal = ReferenceConditions::default();
+    let mixture = Composition::from_components([
+        (Component::Methane, 0.5),
+        (Component::Hydrogen, 0.5),
+    ])
+    .unwrap();
+    let rho = IdealGas::new(6000.0)
+        .unwrap()
+        .evaluate(normal.pressure_pa, normal.temperature_k, &mixture)
+        .unwrap()
+        .values
+        .density_kg_m3;
+    let expected_mass = 500.0 * (M_METHANE + M_HYDROGEN);
+    let volume = expected_mass / rho;
+    let boundary = json!({
+        "pressure_pa_abs": {"methane": 3e6},
+        "mass_injection_kg_s": {"hydrogen": 500.0 * M_HYDROGEN},
+        "normal_volume_flow": {"exit": {"value": -volume, "reference": normal}}
+    });
+    let input = quality();
+    let result =
+        run_with_base(network, boundary, Some(&input), None, Component::Methane, 1e-14).unwrap();
+    let state = result.values();
+    let exit = &state.quality.as_ref().unwrap().node_properties["exit"];
+    assert!((exit.composition.fraction(Component::Hydrogen) - 0.5).abs() < 1e-10);
+    assert!((state.normal_density_kg_m3["exit"] - rho).abs() < 1e-10);
+    assert!((state.net_injection_kg_s["exit"] + expected_mass).abs() < 1e-10);
+    assert!((state.net_injection_kg_s["exit"] + volume * state.normal_density_kg_m3["exit"]).abs() < 1e-12);
+    let mass_balance = state.net_injection_kg_s.values().sum::<f64>();
+    assert!(mass_balance.abs() < 1e-12, "{mass_balance} kg/s");
+    assert!(result.report().relative_mass_imbalance <= 1e-14);
+}
+
+#[test]
+fn single_source_normal_volume_matches_the_same_mass_boundary_at_its_reference() {
+    let network = json!({
+        "nodes": [
+            {"id":"methane","kind":"entry","elevation_m":0.0},
+            {"id":"exit","kind":"exit","elevation_m":0.0}
+        ],
+        "edges":[pipe("line","methane","exit")]
+    });
+    let reference = ReferenceConditions {
+        pressure_pa: Pressure::from_pascals(103_000.0).unwrap(),
+        temperature_k: t(288.15),
+    };
+    let mut input = quality();
+    input.injection_composition.remove("hydrogen");
+    let rho = IdealGas::new(6000.0)
+        .unwrap()
+        .evaluate(
+            reference.pressure_pa,
+            reference.temperature_k,
+            &input.injection_composition["methane"],
+        )
+        .unwrap()
+        .values
+        .density_kg_m3;
+    let boundary = json!({
+        "pressure_pa_abs": {"methane": 3e6},
+        "normal_volume_flow": {"exit": {"value": -3.0, "reference": reference}}
+    });
+    let volume = run(network.clone(), boundary, Some(&input), None).unwrap();
+    let mass = run(
+        network,
+        json!({"pressure_pa_abs":{"methane":3e6},"mass_injection_kg_s":{"exit": -3.0*rho}}),
+        Some(&input),
+        None,
+    )
+    .unwrap();
+    assert_eq!(volume.values().normal_density_kg_m3["exit"], rho);
+    assert_eq!(volume.values().pressure_pa_abs, mass.values().pressure_pa_abs);
+    assert_eq!(volume.values().mass_flow_kg_s, mass.values().mass_flow_kg_s);
+}
+
+#[test]
+fn reverse_normal_volume_at_an_exit_uses_the_injected_recipe() {
+    let network = json!({
+        "nodes": [
+            {"id":"methane","kind":"entry","elevation_m":0.0},
+            {"id":"hydrogen","kind":"exit","elevation_m":0.0},
+            {"id":"exit","kind":"exit","elevation_m":0.0}
+        ],
+        "edges":[pipe("left","methane","hydrogen"), pipe("stem","hydrogen","exit")]
+    });
+    let reference = ReferenceConditions::default();
+    let hydrogen = Composition::pure(Component::Hydrogen);
+    let rho = IdealGas::new(6000.0)
+        .unwrap()
+        .evaluate(reference.pressure_pa, reference.temperature_k, &hydrogen)
+        .unwrap()
+        .values
+        .density_kg_m3;
+    let input = quality();
+    let injection = 500.0 * M_HYDROGEN;
+    let conditions = json!({
+        "pressure_pa_abs": {"methane": 3e6},
+        "mass_injection_kg_s": {"exit": -500.0 * (M_METHANE + M_HYDROGEN)},
+        "normal_volume_flow": {"hydrogen": {"value": injection / rho, "reference": reference}}
+    });
+    let result = run(network, conditions, Some(&input), None).unwrap();
+    let state = result.values();
+    assert_eq!(state.normal_density_kg_m3["hydrogen"], rho);
+    assert!((state.net_injection_kg_s["hydrogen"] - injection).abs() < 1e-12);
+    let mixed = &state.quality.as_ref().unwrap().node_properties["hydrogen"];
+    assert!((mixed.composition.fraction(Component::Hydrogen) - 0.5).abs() < 1e-10);
 }
 
 #[test]
@@ -190,7 +302,8 @@ fn uniform_quality_preserves_original_isothermal_hydraulics_bit_for_bit() {
             *composition = Composition::pure(component);
         }
         let comparison =
-            run_with_base(network.clone(), boundary.clone(), None, None, component).unwrap();
+            run_with_base(network.clone(), boundary.clone(), None, None, component, 1e-12)
+                .unwrap();
         let candidate = run(network.clone(), boundary.clone(), Some(&uniform), None).unwrap();
         for (old, new) in [
             (

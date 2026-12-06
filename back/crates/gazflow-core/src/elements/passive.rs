@@ -9,6 +9,25 @@ use super::pipe::{ElementError, IsothermalGas, cross_section, validate_positive,
 // Plan L4: at |ṁ| ≥ 10⁻⁶ ṁ_ref, this perturbs |ṁ| by at most 5 × 10⁻⁹ relative.
 const RELATIVE_DRAG_SMOOTHING: f64 = 1e-10;
 
+/// Signed drop from a fixed loss, using the drag smoothing scale and vanishing at zero flow.
+pub(super) fn fixed_pressure_drop<R: Real>(
+    pressure_loss_pa: f64,
+    mass: R,
+    flow_reference_kg_s: f64,
+) -> Result<R, ElementError> {
+    if !pressure_loss_pa.is_finite() || pressure_loss_pa < 0.0 {
+        return Err(ElementError::InvalidParameter("fixed pressure loss"));
+    }
+    // GasLib §2.3 and Tasseff et al., equations (10a,b): the loss follows the flow direction.
+    // Scaling the sign formula avoids overflow when the flow is large.
+    let epsilon = flow_reference_kg_s * RELATIVE_DRAG_SMOOTHING;
+    validate_positive(epsilon, "resistor regularization scale")?;
+    let scale = mass.value().abs().max(epsilon);
+    let ratio = mass / R::from_f64(scale);
+    let sign = ratio / (ratio.powi(2) + R::from_f64((epsilon / scale).powi(2))).sqrt();
+    Ok(R::from_f64(pressure_loss_pa) * sign)
+}
+
 /// A short pipe, a valve with a fixed state, or a resistive element.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PassiveElement {
@@ -39,21 +58,7 @@ impl PassiveElement {
             Self::ShortPipe | Self::Valve { open: true } => delta_p,
             Self::Valve { open: false } => mass,
             Self::Resistor(Resistance::FixedLoss { pressure_loss_pa }) => {
-                if !pressure_loss_pa.is_finite() || pressure_loss_pa < 0.0 {
-                    return Err(ElementError::InvalidParameter("fixed pressure loss"));
-                }
-                // Schmidt et al., GasLib §2.3; Tasseff et al., equations (10a,b), where the sign
-                // of the loss follows the flow. The sign is regularized as ṁ/√(ṁ² + ε²), with
-                // the same ε as the drag resistor below: Δp = 0 at zero flow, so the result does
-                // not depend on the orientation of the link, and ξ is recovered within 5e-9
-                // (relative) at |ṁ| ≥ 1e-6 ṁ_ref.
-                let epsilon = flow_reference_kg_s * RELATIVE_DRAG_SMOOTHING;
-                validate_positive(epsilon, "resistor regularization scale")?;
-                let scale = mass.value().abs().max(epsilon);
-                let sign = (mass / R::from_f64(scale))
-                    / ((mass / R::from_f64(scale)).powi(2) + R::from_f64((epsilon / scale).powi(2)))
-                        .sqrt();
-                delta_p - R::from_f64(pressure_loss_pa) * sign
+                delta_p - fixed_pressure_drop(pressure_loss_pa, mass, flow_reference_kg_s)?
             }
             Self::Resistor(Resistance::Drag { zeta, diameter_m }) => {
                 if !zeta.is_finite() || zeta < 0.0 {

@@ -434,7 +434,9 @@ components:
       properties:
         eos: {enum: [gerg2008, ideal_gas, pseudo_critical_papay, pseudo_critical_aga_linear]}
         friction: {enum: [colebrook_white, hofer, nikuradse]}
-        convective_term: {type: boolean}
+        convective_term:
+          type: boolean
+          description: Active l’inertie convective dans la loi de conduite stationnaire et dans le flux de quantité de mouvement transitoire.
         thermal: {type: boolean}
         quality: {type: boolean}
         reference_conditions: {$ref: '#/components/schemas/ReferenceConditions'}
@@ -494,6 +496,12 @@ components:
             command: {enum: [forced_closed, forced_bypass]}
         - type: object
           additionalProperties: false
+          required: [command, direction]
+          properties:
+            command: {const: directed_bypass}
+            direction: {$ref: '#/components/schemas/BypassDirection'}
+        - type: object
+          additionalProperties: false
           required: [command, cv]
           properties:
             command: {const: effective_cv}
@@ -544,6 +552,9 @@ components:
             ambient_temperature_k: {$ref: '#/components/schemas/Positive'}
             cooler_setpoint_k: {$ref: '#/components/schemas/Positive'}
             fuel_lhv_j_kg: {$ref: '#/components/schemas/Positive'}
+            load_sharing:
+              $ref: '#/components/schemas/Positive'
+              description: Poids de partage de débit avec les stations en parallèle qui portent la même consigne de pression. Le poids implicite vaut un.
             fixed_machine_speed_per_s: {$ref: '#/components/schemas/PositiveMap'}
             electric_efficiency: {type: object, additionalProperties: {type: number, exclusiveMinimum: 0, maximum: 1}}
     BoundaryData:
@@ -555,6 +566,16 @@ components:
         mass_injection_kg_s:
           $ref: '#/components/schemas/NumericMap'
           description: Valeurs positives pour une injection et négatives pour un soutirage.
+        normal_volume_flow:
+          type: object
+          description: Débits aux nœuds de sortie en stationnaire avec qualité, en m³/s aux conditions de référence déclarées. Une valeur négative est un soutirage et une valeur positive une injection inverse. Ce nœud ne peut recevoir ni débit massique ni pression imposée.
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [value, reference]
+            properties:
+              value: {type: number}
+              reference: {$ref: '#/components/schemas/ReferenceConditions'}
         closed_elements: {type: array, uniqueItems: true, items: {$ref: '#/components/schemas/Id'}}
         regulation: {type: object, additionalProperties: {$ref: '#/components/schemas/RegulationControl'}}
         stations: {type: object, additionalProperties: {$ref: '#/components/schemas/StationControl'}}
@@ -786,10 +807,21 @@ components:
         pressure_pa_abs: {$ref: '#/components/schemas/PositiveMap'}
         mass_flow_kg_s: {$ref: '#/components/schemas/NumericMap'}
         normal_flow_m3_s: {$ref: '#/components/schemas/NumericMap'}
+        normal_density_kg_m3:
+          $ref: '#/components/schemas/PositiveMap'
+          description: Masse volumique du mélange à chaque sortie dont le débit a été déclaré en volume normal.
         net_injection_kg_s: {$ref: '#/components/schemas/NumericMap'}
         energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
         temperature_k: {$ref: '#/components/schemas/PositiveMap', description: Températures absolues en kelvins.}
         compressor_stations: {type: object, additionalProperties: {$ref: '#/components/schemas/StationReport'}}
+        station_load_sharing:
+          type: array
+          items:
+            type: object
+            required: [leader, weights]
+            properties:
+              leader: {$ref: '#/components/schemas/Id'}
+              weights: {$ref: '#/components/schemas/PositiveMap'}
         element_modes:
           type: object
           additionalProperties:
@@ -1009,6 +1041,7 @@ components:
         compressor_stations:
           type: object
           additionalProperties: {$ref: '#/components/schemas/StationReport'}
+        station_load_sharing: {$ref: '#/components/schemas/SteadyValues/properties/station_load_sharing'}
         temperature_k: {$ref: '#/components/schemas/PositiveMap'}
         inlet_energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
         outlet_energy_flow_w: {$ref: '#/components/schemas/NumericMap'}
@@ -1226,6 +1259,9 @@ components:
                       command: {$ref: '#/components/schemas/StationControl'}
                       bypass_direction:
                         anyOf: [{$ref: '#/components/schemas/BypassDirection'}, {type: 'null'}]
+    FuelAllowance:
+      enum: [fixed, anchor_covers_fuel]
+      description: Avec anchor_covers_fuel, seule l’entrée de référence peut dépasser sa borne haute et au plus du gaz effectivement consommé par les stations.
     SearchOptions:
       type: object
       additionalProperties: false
@@ -1234,6 +1270,9 @@ components:
         max_starts: {type: integer, minimum: 1}
         max_configurations: {type: integer, minimum: 1}
         mass_tolerance_kg_s: {$ref: '#/components/schemas/Positive'}
+        fuel:
+          allOf: [{$ref: '#/components/schemas/FuelAllowance'}]
+          description: La politique par défaut est fixed.
         alternatives:
           type: object
           additionalProperties:
@@ -1405,6 +1444,20 @@ components:
       - bound
       - margin
       - unit
+    IsolatedZones:
+      type: array
+      description: Composantes isolées sans débit nominé, identifiées par les nœuds de chaque zone.
+      items: {type: array, items: {$ref: '#/components/schemas/Id'}}
+    FuelAccount:
+      type: object
+      required: [allowance, station_fuel_kg_s, anchor_nominated_kg_s, anchor_delivered_kg_s, anchor_excess_kg_s, anchor_excess_relative]
+      properties:
+        allowance: {$ref: '#/components/schemas/FuelAllowance'}
+        station_fuel_kg_s: {type: number, minimum: 0}
+        anchor_nominated_kg_s: {type: [number, 'null']}
+        anchor_delivered_kg_s: {type: number}
+        anchor_excess_kg_s: {type: [number, 'null']}
+        anchor_excess_relative: {type: [number, 'null']}
     NovaVerdict:
       oneOf:
       - type: object
@@ -1415,6 +1468,12 @@ components:
             $ref: '#/components/schemas/Id'
           pressure_anchor:
             $ref: '#/components/schemas/Id'
+          fuel:
+            $ref: '#/components/schemas/FuelAccount'
+          replay_references:
+            $ref: '#/components/schemas/PositiveMap'
+            description: Toutes les références de pression absolue utilisées pour le rejeu, en Pa.
+          out_of_service: {$ref: '#/components/schemas/IsolatedZones'}
           boundaries:
             type: object
             additionalProperties:
@@ -1485,15 +1544,24 @@ components:
           outlet_flow_multiplier: {type: number, minimum: 0}
           search:
             type: object
-            description: Compte rendu de la recherche de configurations de stations.
+            description: Compte rendu de la recherche de configurations d’ouvrages.
             properties:
               configuration_budget: {type: integer, minimum: 0}
               examined: {type: integer, minimum: 0}
+              discovery_budget: {type: integer, minimum: 1}
+              discovery_truncated: {type: boolean}
+              nonlinear_attempts:
+                type: integer
+                minimum: 0
+                description: Nombre de configurations confiées à la recherche non linéaire, refus de préparation compris.
+              untested_ranked_configurations: {type: integer, minimum: 0}
               conflicting_combinations: {type: integer, minimum: 0}
               configurations_remaining: {type: boolean}
+              replay_references: {$ref: '#/components/schemas/PositiveMap'}
+              out_of_service: {$ref: '#/components/schemas/IsolatedZones'}
               attempts:
                 type: array
-                description: Chaque configuration visitée, dans l’ordre, y compris celle qui a produit le point vérifié.
+                description: Rejets avant optimisation, puis essais non linéaires effectivement lancés, dans leur ordre d’exécution.
                 items: {$ref: '#/components/schemas/ConfigurationAttempt'}
             required:
             - attempts
@@ -1518,6 +1586,11 @@ components:
         scaled_violation_sum:
           type: [number, 'null']
           description: Somme normalisée des violations du meilleur point de la phase 1, lorsqu’il existe.
+        out_of_service: {$ref: '#/components/schemas/IsolatedZones'}
+        relaxation_score:
+          type: [number, 'null']
+          minimum: 0
+          description: Score de pression indicatif pour l’ordre d’exploration.
       required:
       - label
       - choices

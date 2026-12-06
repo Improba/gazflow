@@ -15,7 +15,7 @@ use gazflow_core::{
         enumerate::Alternative,
         nlp::NlpOptions,
         search::{self, SearchReport, StudyOptions},
-        verify::{Margin, NominatedBoundary, Nomination},
+        verify::{FuelAllowance, Margin, NominatedBoundary, Nomination},
     },
     result::{EosEvaluation, ModelStamp},
     units::{MassFlow, Pressure, Temperature},
@@ -109,6 +109,8 @@ struct SearchInput {
     max_starts: u32,
     max_configurations: usize,
     mass_tolerance_kg_s: f64,
+    #[serde(default)]
+    fuel: FuelAllowance,
     #[serde(default)]
     alternatives: BTreeMap<String, Vec<Alternative>>,
     table_pressure_pa_abs: Option<[Pressure; 2]>,
@@ -621,6 +623,7 @@ impl<'a> PreparedSearch<'a> {
         let optimizer = NlpOptions {
             seed: self.settings.seed,
             starts: self.settings.max_starts,
+            fuel: self.settings.fuel,
             tolerance: gazflow_core::nova::verify::Tolerance {
                 mass_kg_s: self.settings.mass_tolerance_kg_s,
                 ..defaults.tolerance
@@ -690,6 +693,10 @@ fn publish_report(
         configuration_budget,
         outcome,
         examined,
+        discovery_budget,
+        discovery_truncated,
+        nonlinear_attempts,
+        untested_ranked_configurations,
         conflicting_combinations,
         configurations_remaining,
         attempts,
@@ -697,6 +704,8 @@ fn publish_report(
         optimization_stamp,
         phase_two_objective_si,
         phase_two_solver_status,
+        replay_references,
+        out_of_service,
     } = report;
     let optimization_stamp = optimization_stamp.or_else(|| match &outcome {
         Verdict::NotFound(failure) => failure
@@ -730,6 +739,10 @@ fn publish_report(
             "optimizer": optimizer,
             "configuration_budget": configuration_budget,
             "examined": examined,
+            "discovery_budget": discovery_budget,
+            "discovery_truncated": discovery_truncated,
+            "nonlinear_attempts": nonlinear_attempts,
+            "untested_ranked_configurations": untested_ranked_configurations,
             "conflicting_combinations": conflicting_combinations,
             "configurations_remaining": configurations_remaining,
             "attempts": attempts,
@@ -737,6 +750,8 @@ fn publish_report(
             "optimization_stamp": optimization_stamp,
             "phase_two_objective_si": phase_two_objective_si,
             "phase_two_solver_status": phase_two_solver_status,
+            "replay_references": replay_references,
+            "out_of_service": out_of_service,
         },
     });
     state.publish(Run::study(network_id.to_owned(), run_id, "nova", body))
@@ -783,6 +798,9 @@ fn publish_verdict(
                 "pressure_anchor": anchor,
                 "boundaries": boundaries,
                 "margins": point.margins().iter().map(margin).collect::<Vec<_>>(),
+                "fuel": point.fuel(),
+                "replay_references": point.replay_references(),
+                "out_of_service": point.out_of_service(),
                 "replay_controls": point.controls(),
             })
         }

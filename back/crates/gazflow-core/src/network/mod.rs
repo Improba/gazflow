@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::units::{Length, MassFlow, Pressure, Temperature};
+use crate::units::{Length, MassFlow, NormalVolumeFlow, Pressure, Temperature};
 
 /// Intervalle technique dont les bornes peuvent être déclarées indépendamment.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -260,6 +260,9 @@ pub struct SimulationConditions {
     pub pressure_pa_abs: BTreeMap<String, Pressure>,
     #[serde(default)]
     pub mass_injection_kg_s: BTreeMap<String, MassFlow>,
+    /// Nominated normal volume injections at exits, positive for reverse injection.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub normal_volume_flow: BTreeMap<String, NormalVolumeFlow>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub closed_elements: BTreeSet<String>,
 }

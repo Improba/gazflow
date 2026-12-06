@@ -608,6 +608,7 @@ async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_ou
     )
     .await;
     assert_eq!(study["outcome"]["verdict"], "feasible", "{study}");
+    assert_eq!(study["outcome"]["fuel"]["allowance"], "fixed");
     assert_eq!(study["model_stamp"]["eos_evaluation"], "pressure_table");
     assert_eq!(
         study["nomination"]["boundaries"]["source"]["injection_kg_s"],
@@ -639,6 +640,21 @@ async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_ou
     );
     save_http_example("nova-feasible", &study);
     save_http_example("nova-direct-replay", &replay);
+
+    payload["search"]["fuel"] = json!("anchor_covers_fuel");
+    let covers_fuel = json_request(
+        &app,
+        "/nova/validate",
+        "POST",
+        payload.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(covers_fuel["outcome"]["verdict"], "feasible", "{covers_fuel}");
+    assert_eq!(covers_fuel["search"]["options"]["fuel"], "anchor_covers_fuel");
+    assert_eq!(covers_fuel["outcome"]["fuel"]["allowance"], "anchor_covers_fuel");
+    assert_eq!(covers_fuel["outcome"]["fuel"]["station_fuel_kg_s"], 0.0);
+    payload["search"].as_object_mut().unwrap().remove("fuel");
 
     payload["nomination"]["outlet_flow_multiplier"] = json!(2.0);
     let rejected = json_request(

@@ -1,8 +1,10 @@
 //! Stationary isothermal simulation of passive gas networks.
 
 mod init;
+mod isolation;
 pub(crate) mod newton;
 mod ptc;
+mod station_modes;
 
 use std::collections::BTreeMap;
 
@@ -117,9 +119,6 @@ impl<'a> SteadyConfig<'a> {
         if options.quality != self.quality.is_some() {
             return Err("quality model flag must agree with the declared quality inputs");
         }
-        if options.convective_term {
-            return Err("the stationary solve does not include the convective term");
-        }
         let identity = self
             .eos
             .specification()
@@ -206,6 +205,15 @@ pub struct TableClosure {
     pub source_fractions: Vec<f64>,
 }
 
+/// Flow allocation between stations with a common pressure command.
+#[derive(Clone, Debug, Serialize)]
+pub struct StationLoadSharing {
+    /// Station which supplies the pressure command.
+    pub leader: String,
+    /// Normalized shares of the inlet flow of participating stations, by identifier.
+    pub weights: BTreeMap<String, f64>,
+}
+
 /// Results by original network identifier. Positive mass flow follows edge orientation.
 #[derive(Clone, Debug, Serialize)]
 pub struct SteadyResult {
@@ -221,11 +229,16 @@ pub struct SteadyResult {
     pub element_modes: BTreeMap<String, crate::elements::active::ActiveMode>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub compressor_stations: BTreeMap<String, crate::elements::station::law::StationReport>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub station_load_sharing: Vec<StationLoadSharing>,
     pub closure: SteadyClosure,
     pub pressure_pa_abs: BTreeMap<String, f64>,
     pub mass_flow_kg_s: BTreeMap<String, f64>,
     pub net_injection_kg_s: BTreeMap<String, f64>,
     pub normal_flow_m3_s: BTreeMap<String, f64>,
+    /// Normal reference density used to convert each volume-based exit to mass.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub normal_density_kg_m3: BTreeMap<String, f64>,
     pub pipe_internal_pressure_pa_abs: BTreeMap<String, Vec<f64>>,
     pub floating_pressure_anchors_pa_abs: BTreeMap<String, f64>,
     pub pipe_cells: BTreeMap<String, Vec<PipeCellResult>>,
@@ -351,6 +364,19 @@ fn solve_fixed_quality(
     stamp: ModelStamp,
     event: &EventData,
 ) -> Result<Solution<SteadyResult>, SolveError> {
+    station_modes::solve(network, conditions, warm_start, &stamp, |effective, warm| {
+        solve_fixed_station_modes(network, effective, config, warm, stamp.clone(), event)
+    })
+}
+
+fn solve_fixed_station_modes(
+    network: &Network,
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    warm_start: Option<&WarmStart>,
+    stamp: ModelStamp,
+    event: &EventData,
+) -> Result<Solution<SteadyResult>, SolveError> {
     if let Some(thermal) = config.thermal {
         return crate::thermal::couple(
             network,
@@ -399,6 +425,12 @@ fn solve_hydraulic(
     config
         .validate_steady(stamp.model_options(), stamp.eos_evaluation())
         .map_err(|reason| ill_posed(reason.into(), vec![]))?;
+    if let Some((id, _)) = conditions.normal_volume_flow.first_key_value() {
+        return Err(ill_posed(
+            "normal-volume boundaries require a stationary gas-quality solve".into(),
+            vec![id.clone()],
+        ));
+    }
     let structure = structure::build(network, conditions)
         .map_err(|error| ill_posed(error.to_string(), error.objects()))?;
     let system = System::prepare(
@@ -410,29 +442,21 @@ fn solve_hydraulic(
     )
     .map_err(|error| ill_posed(error.reason, error.objects))?;
     let (state, report, floating) = newton::solve(&system, warm_start, stamp.solver_options())
-        .map_err(|failure| {
-            let singular = failure.reason.contains("structurally singular")
-                || failure.reason.contains("broke down");
-            let parallel = if singular {
-                structure.parallel_station_sharing(network, conditions)
-            } else {
-                Vec::new()
-            };
-            if parallel.is_empty() {
-                SolveError::NotConverged {
-                    reason: failure.reason,
-                    report: failure.report,
-                    model_stamp: Box::new(stamp.clone()),
-                }
-            } else {
-                ill_posed(
-                    format!(
-                        "stations in parallel with the same pressure setpoint: flow sharing is indeterminate ({}); {}",
-                        parallel.join(", "),
-                        failure.reason
-                    ),
-                    parallel,
-                )
+        .map_err(|newton::StationaryFailure { failure, state }| {
+            if let Some((reason, objects)) = state
+                .as_deref()
+                .and_then(|state| isolation::unreferenced_demand(
+                    &system,
+                    state,
+                    stamp.solver_options().continuity_tolerance,
+                ))
+            {
+                return ill_posed(reason, objects);
+            }
+            SolveError::NotConverged {
+                reason: failure.reason,
+                report: failure.report,
+                model_stamp: Box::new(stamp.clone()),
             }
         })?;
     let mut values = system

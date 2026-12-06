@@ -137,6 +137,7 @@ def main():
         for name, schema in {
             "run-catalogue": "RunSummary",
             "steady-thermal-quality": "SteadyResponse",
+            "steady-normal-volume": "SteadyResponse",
             "transient-thermal-quality": "TransientResponse",
             "transient-batch": "TransientResponse",
             "transient-ticket": "StreamTicket",
