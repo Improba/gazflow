@@ -13,6 +13,7 @@ use crate::result::ConvergenceReport;
 use crate::transient::CellBalance;
 
 use super::{WarmStart, init, ptc};
+use std::collections::BTreeMap;
 
 const ARMIJO: f64 = 1e-4;
 const MAX_BACKTRACKS: usize = 32;
@@ -21,6 +22,7 @@ const MAX_STAGNANT_STEPS: u32 = 3;
 const MAX_REUSED_STEP_RATIO: f64 = 1.5;
 const MAX_REUSED_SCALE_RATIO: f64 = 1.25;
 const MIN_MODIFIED_NEWTON_CONTRACTION_SQUARED: f64 = 0.25;
+const ZERO_COLUMN: &str = "zero Jacobian column";
 
 pub(crate) struct Failure {
     pub reason: String,
@@ -47,6 +49,9 @@ pub(super) struct Newton<'a, 'system> {
     eval: Evaluation,
     trial_eval: Evaluation,
     trial_state: Vec<f64>,
+    /// Pressures at the start of an implicit step, held by closed zones without storage.
+    /// Empty for a stationary solve, whose floating zones keep the current iterate.
+    step_start: Vec<f64>,
 }
 
 pub(super) fn solve(
@@ -154,6 +159,7 @@ pub(crate) fn solve_step(
         cache.context = None;
     }
     let mut solver = Newton::new(system, options, cache.symbolic.take(), time, seed);
+    solver.step_start = solver.state[..system.pressure_count].to_vec();
     // Branch-selecting laws need the current derivative. Explicit GasLib bypasses
     // have an affine pressure row, independent of flow and the NCP method.
     let fixed_bypasses = system.fixed_bypasses();
@@ -169,7 +175,16 @@ pub(crate) fn solve_step(
         cache.numeric = None;
         cache.context = None;
     }
-    let result = solver.stage(None, options.max_iterations);
+    let mut result = solver.stage(None, options.max_iterations);
+    if matches!(&result, Err(failure) if failure.reason.starts_with(ZERO_COLUMN)) {
+        // A closed regulator as the only supply of a zone without storage that carries a
+        // demand: the active set must change before the zone pressure enters the Jacobian.
+        // Nodal pseudo-time moves that pressure; the accepted state satisfies the undamped
+        // implicit equations, as in the stationary continuation.
+        solver.numeric = None;
+        solver.reuse_numeric = false;
+        result = solver.globalize(result);
+    }
     cache.symbolic = solver.symbolic.take();
     let report = result?;
     if system.requires_implicit_rank_check(&solver.eval) {
@@ -215,6 +230,7 @@ impl<'a, 'system> Newton<'a, 'system> {
             eval: system.evaluation(),
             trial_eval: system.evaluation(),
             trial_state: vec![0.0; system.dimension()],
+            step_start: Vec::new(),
         }
     }
 }
@@ -223,6 +239,7 @@ impl<'a, 'system> Newton<'a, 'system> {
 struct Island {
     has_pressure_reference: bool,
     has_mass_transfer: bool,
+    has_storage: bool,
     potential_anchor: Option<usize>,
 }
 
@@ -240,7 +257,10 @@ impl Newton<'_, '_> {
     }
 
     fn refresh_floating(&mut self) -> Result<(), String> {
-        if !matches!(self.time, TimeTerm::Steady) || !self.system.has_active() {
+        // An island with neither pressure reference, nor mass transfer, nor stored gas has a
+        // free pressure level. Stationary: keep the current iterate. Implicit step: the
+        // zero-volume limit of its mass balance keeps the pressure of the start of the step.
+        if !self.system.has_active() {
             return Ok(());
         }
         let points = &self.system.points;
@@ -282,6 +302,9 @@ impl Newton<'_, '_> {
                 island.potential_anchor = Some(index);
             }
         }
+        for point in self.system.storage_points() {
+            islands[point_island[point]].has_storage = true;
+        }
         for link in links {
             let from = point_island[link.from];
             let to = point_island[link.to];
@@ -295,21 +318,42 @@ impl Newton<'_, '_> {
                 islands[point_island[point]].has_mass_transfer |= fuel.abs() > tolerance;
             }
         }
-        self.floating.anchors = islands
+        let floating: Vec<_> = islands
             .into_iter()
-            .filter(|island| !island.has_pressure_reference && !island.has_mass_transfer)
-            .filter_map(|island| island.potential_anchor)
-            .map(|point| {
-                let column = points[point].column.unwrap();
-                let pressure = self
-                    .floating
+            .enumerate()
+            .filter(|(_, island)| {
+                !island.has_pressure_reference && !island.has_mass_transfer && !island.has_storage
+            })
+            .filter_map(|(root, island)| island.potential_anchor.map(|point| (root, point)))
+            .collect();
+        let mut anchors = BTreeMap::new();
+        for (root, point) in floating {
+            let column = points[point].column.unwrap();
+            let pressure = if self.step_start.is_empty() {
+                // Stationary: the level of a floating zone is arbitrary; keep the first one.
+                self.floating
                     .anchors
                     .get(&column)
                     .copied()
-                    .unwrap_or(self.state[column]);
-                (column, pressure)
-            })
-            .collect();
+                    .unwrap_or(self.state[column])
+            } else {
+                // Implicit step: vanishing-volume limit of the zone mass balance. The zone
+                // keeps its start-of-step pressure, raised to the opening pressure of an
+                // inflow law or lowered to that of an outflow law (anti-return or closed
+                // devices let no gas leave or enter otherwise). Recomputed at each iterate
+                // from the current boundary pressures, so the limit is path independent.
+                let inside: Vec<_> = point_island.iter().map(|&island| island == root).collect();
+                let mut trial = self.state.clone();
+                for (index, at) in points.iter().enumerate() {
+                    if let (true, Some(column)) = (inside[index], at.column) {
+                        trial[column] = self.step_start[column];
+                    }
+                }
+                self.step_start[column] + self.system.closed_zone_shift(&trial, &inside)?
+            };
+            anchors.insert(column, pressure);
+        }
+        self.floating.anchors = anchors;
         Ok(())
     }
 
@@ -511,9 +555,7 @@ impl Newton<'_, '_> {
             // A provisionally blocked island can make the current generalized
             // Jacobian singular. Leave this expected case to globalization.
             let name = self.system.unknown_label(column);
-            return Err(format!(
-                "zero Jacobian column for {name} in the current active set"
-            ));
+            return Err(format!("{ZERO_COLUMN} for {name} in the current active set"));
         }
         if let Some(direction) = self.cached_direction() {
             return Ok(direction);
@@ -797,6 +839,7 @@ mod tests {
             eval: system.evaluation(),
             trial_eval: system.evaluation(),
             trial_state: vec![0.0; system.dimension()],
+            step_start: Vec::new(),
         };
         let report = ptc::recover(
             &mut solver,
@@ -867,6 +910,7 @@ mod tests {
             eval: system.evaluation(),
             trial_eval: system.evaluation(),
             trial_state: vec![0.0; system.dimension()],
+            step_start: Vec::new(),
         };
         let attempt = solver.stage(None, options.max_iterations);
         let report = solver

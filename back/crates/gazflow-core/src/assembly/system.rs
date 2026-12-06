@@ -1032,6 +1032,41 @@ impl<'a> System<'a> {
         self.has_retained_active
     }
 
+    /// Points whose mass balance holds stored gas: the ends of every pipe cell whose
+    /// transient continuity carries a time derivative. Empty for a stationary system.
+    pub fn storage_points(&self) -> impl Iterator<Item = usize> + '_ {
+        self.transient
+            .iter()
+            .flat_map(|layout| layout.cells.iter().zip(&self.cells))
+            .filter(|(storage, _)| storage.is_some())
+            .flat_map(|(_, cell)| [cell.from, cell.to])
+    }
+
+    /// Uniform pressure shift of a closed zone, from `state`, that brings every active law on
+    /// its boundary back to its admissible side: the zone pressure must rise at least to the
+    /// opening pressure of an inflow law (positive shift) and must not exceed that of an
+    /// outflow law (negative shift). The zero-flow branches are affine in the end pressures,
+    /// so one linear estimate per law gives its boundary. `inside` flags the zone points.
+    pub fn closed_zone_shift(&self, state: &[f64], inside: &[bool]) -> Result<f64, String> {
+        let (mut rise, mut fall) = (0.0_f64, 0.0_f64);
+        for (index, cell) in self.cells.iter().enumerate() {
+            if !matches!(cell.law, Law::Active(_)) || inside[cell.from] == inside[cell.to] {
+                continue;
+            }
+            let local = self.local(index, state, NcpMethod::Min, true)?;
+            let slope = local.gradient[if inside[cell.from] { 0 } else { 1 }];
+            if local.residual < 0.0 && slope != 0.0 {
+                let shift = -local.residual / slope;
+                if slope > 0.0 {
+                    rise = rise.max(shift);
+                } else {
+                    fall = fall.min(shift);
+                }
+            }
+        }
+        Ok(if rise > 0.0 { rise } else { fall })
+    }
+
     /// Returns the active command signature when every retained law is smooth.
     pub fn fixed_bypasses(&self) -> Option<Vec<FixedStationBypass>> {
         let mut bypasses = Vec::new();
