@@ -49,8 +49,10 @@ def main():
     assert evaluate(binary, peak) == "feasible", "peak demo lost its verified point (both stations in service)"
     assert evaluate(binary, peak, "entry02") == "feasible", "peak demo depends on the designated anchor"
     assert evaluate(binary, cases/"gaslib40.json") == "feasible", "lost independently verified GasLib-40 witness"
-    for name in ["gaslib135","gaslib582"] + (["gaslib582-reconfigured"] if args.full else []):
-        evaluate(binary, cases/f"{name}.json")
+    # Real status: no verified point (local searches converge to infeasible points; see the
+    # nominations README). A verified point would be an improvement to record, not an error.
+    for name in ["gaslib135", "gaslib582"] + (["gaslib582-reconfigured"] if args.full else []):
+        assert evaluate(binary, cases/f"{name}.json") == "not_found", f"{name} status changed: update the nominations README"
 
 
 if __name__ == "__main__":
