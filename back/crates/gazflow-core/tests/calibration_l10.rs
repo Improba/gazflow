@@ -357,6 +357,28 @@ fn analytical_efficiency_and_active_bound() {
     assert!((result.estimates[0].value - EFFICIENCY).abs() < 1e-6);
     let [lo, hi] = result.estimates[0].confidence_interval.unwrap();
     assert!((lo..=hi).contains(&EFFICIENCY));
+    assert!(result.last_iterate.is_none());
+
+    // An unfinished fit publishes no estimates, only a clearly named last iterate.
+    let unfinished = calibrate(
+        &network,
+        std::slice::from_ref(&parameter),
+        &operating_points,
+        &measurements,
+        &config,
+        &CalibrationOptions {
+            max_iterations: 1,
+            ..options
+        },
+    )
+    .unwrap();
+    assert_eq!(unfinished.status, CalibrationStatus::NotConverged);
+    assert!(unfinished.estimates.is_empty());
+    assert!(unfinished.covariance.is_none());
+    let iterate = unfinished.last_iterate.as_ref().unwrap();
+    assert_eq!(iterate.len(), 1);
+    assert!(iterate[0].confidence_interval.is_none());
+    assert!(!unfinished.warnings.is_empty() || unfinished.iterations == 1);
 
     parameter.upper = 0.8;
     let constrained = calibrate(

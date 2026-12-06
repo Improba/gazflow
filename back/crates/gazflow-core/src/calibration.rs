@@ -180,7 +180,10 @@ pub struct FittedSnapshot {
 #[derive(Clone, Debug, Serialize)]
 pub struct CalibrationResult {
     pub status: CalibrationStatus,
+    /// Estimates presented as a result: filled only when the status is `Completed`.
     pub estimates: Vec<Estimate>,
+    /// Last iterate of an unfinished fit, kept for diagnosis only. It is never a result.
+    pub last_iterate: Option<Vec<Estimate>>,
     /// Covariance on the physical parameter scales in the same order as estimates.
     pub covariance: Option<Vec<Vec<f64>>>,
     pub condition_number: Option<f64>,
@@ -568,7 +571,8 @@ fn no_fit(
 ) -> CalibrationResult {
     CalibrationResult {
         status,
-        estimates: estimates(parameters, x, options.logarithmic_step_tolerance),
+        estimates: Vec::new(),
+        last_iterate: Some(estimates(parameters, x, options.logarithmic_step_tolerance)),
         covariance: None,
         condition_number: None,
         identifiability: Identifiability::Undetermined,
@@ -762,6 +766,11 @@ pub fn calibrate(
     }
     let mut residuals = current.residuals;
     residuals.sort_by_key(|row| row.row);
+    let (estimates, last_iterate) = if converged {
+        (estimates, None)
+    } else {
+        (Vec::new(), Some(estimates))
+    };
     Ok(CalibrationResult {
         status: if converged {
             CalibrationStatus::Completed
@@ -769,6 +778,7 @@ pub fn calibrate(
             CalibrationStatus::NotConverged
         },
         estimates,
+        last_iterate,
         covariance: published_covariance,
         condition_number,
         identifiability,

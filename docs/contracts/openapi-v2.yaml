@@ -1039,8 +1039,6 @@ components:
           properties:
             status: {enum: [converged, not_converged, ill_posed]}
             accepted_steps: {type: array, items: {$ref: '#/components/schemas/TransientStep'}}
-            failed_time_s: {type: number, minimum: 0}
-            reason: {type: string}
           if: {properties: {status: {enum: [not_converged, ill_posed]}}}
           then: {required: [reason]}
         - if:
@@ -1724,6 +1722,36 @@ components:
             - not_converged
             - ill_posed
           estimates:
+            description: Présent seulement si le statut est completed.
+            type: array
+            items:
+              type: object
+              properties:
+                object_id:
+                  $ref: '#/components/schemas/Id'
+                quantity:
+                  $ref: '#/components/schemas/Id'
+                value:
+                  type: number
+                pipe_ids:
+                  type: array
+                  items: {$ref: '#/components/schemas/Id'}
+                active_bound:
+                  enum: [lower, upper, null]
+                confidence_interval:
+                  type: [array, 'null']
+                  items:
+                    type: number
+                  minItems: 2
+                  maxItems: 2
+              required:
+              - object_id
+              - quantity
+              - value
+          last_iterate:
+            description: >-
+              Dernier itéré d'un calage non abouti, pour diagnostic seulement ; ce n'est jamais un résultat.
+              Présent seulement si le statut n'est pas completed.
             type: array
             items:
               type: object
@@ -1814,6 +1842,9 @@ components:
         else:
           required:
           - reason
+          not:
+            required:
+            - estimates
     Bounds:
       type: object
       properties:

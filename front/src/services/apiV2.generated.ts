@@ -989,6 +989,15 @@ export interface components {
                 active_bound?: "lower" | "upper" | null;
                 confidence_interval?: number[] | null;
             }[];
+            last_iterate?: {
+                object_id: components["schemas"]["Id"];
+                quantity: components["schemas"]["Id"];
+                value: number;
+                pipe_ids?: components["schemas"]["Id"][];
+                /** @enum {unknown} */
+                active_bound?: "lower" | "upper" | null;
+                confidence_interval?: number[] | null;
+            }[];
             covariance?: number[][] | null;
             condition_number?: number | null;
             /** @enum {unknown} */

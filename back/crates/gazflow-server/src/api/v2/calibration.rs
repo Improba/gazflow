@@ -104,14 +104,17 @@ pub(super) async fn run(
                 })).collect();
                 let mut body = json!({
                     "run_id": run_id, "units": UNITS, "model_stamp": stamp,
-                    "status": fit.status, "estimates": fit.estimates, "covariance": fit.covariance,
+                    "status": fit.status, "covariance": fit.covariance,
                     "condition_number": fit.condition_number, "identifiability": fit.identifiability,
                     "statistics": {"pressure": fit.pressure_statistics, "flow": fit.flow_statistics},
                     "rank": fit.rank, "objective": fit.objective,
                     "iterations": fit.iterations, "warnings": fit.warnings, "residuals": fit.residuals,
                     "snapshots": fit.snapshots, "rejected_rows": rejected_rows
                 });
-                if fit.status != CalibrationStatus::Completed {
+                if fit.status == CalibrationStatus::Completed {
+                    body["estimates"] = json!(fit.estimates);
+                } else {
+                    body["last_iterate"] = json!(fit.last_iterate);
                     body["reason"] = json!(fit.warnings.first().map_or("échec de la calibration", String::as_str));
                 }
                 body
@@ -121,7 +124,7 @@ pub(super) async fn run(
             }
             Err(CalibrationError::Numerical(reason)) => json!({
                 "run_id": run_id, "units": UNITS, "model_stamp": stamp,
-                "status": "not_converged", "reason": reason, "rejected_rows": [], "estimates": []
+                "status": "not_converged", "reason": reason, "rejected_rows": []
             }),
         };
         state.publish(Run::study(request.network_id, run_id, "calibration", body))

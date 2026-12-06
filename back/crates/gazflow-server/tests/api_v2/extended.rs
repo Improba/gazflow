@@ -356,6 +356,7 @@ async fn calibration_recovers_synthetic_roughness_and_reports_rejected_measureme
         network["network_sha256"]
     );
     assert_eq!(fit["identifiability"], "identified");
+    assert!(fit.get("last_iterate").is_none(), "{fit}");
     assert_eq!(fit["estimates"][0]["object_id"], "test-section");
     let estimate = fit["estimates"][0]["value"].as_f64().unwrap();
     assert!((estimate - TRUE_ROUGHNESS_M).abs() < 1e-9, "{fit}");
@@ -373,6 +374,9 @@ async fn calibration_recovers_synthetic_roughness_and_reports_rejected_measureme
     fitting_input["measurements"] = json!([]);
     let no_fit = json_request(&app, "/calibrate", "POST", fitting_input, StatusCode::OK).await;
     assert_eq!(no_fit["status"], "ill_posed");
+    assert!(no_fit.get("estimates").is_none(), "{no_fit}");
+    assert!(no_fit["last_iterate"].is_array(), "{no_fit}");
+    assert!(no_fit["reason"].is_string(), "{no_fit}");
     assert_ne!(
         fit["model_stamp"]["boundaries_sha256"],
         no_fit["model_stamp"]["boundaries_sha256"]
