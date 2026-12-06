@@ -10,10 +10,10 @@ export const DEMO_POINTE_FILENAME = 'nomination-pointe.scn';
 export const DEMO_JOUR_LABEL = 'Nomination du jour';
 export const DEMO_POINTE_LABEL = 'Nomination de pointe';
 
-/** Bornes larges : la tenue pression doit passer. */
+/** Débits modérés et bornes de pression larges. */
 export const DEMO_JOUR_SCN_XML = dayNominationXml;
 
-/** Borne basse serrée sur exit01 : déficit contractuel attendu après chute de ligne. */
+/** Débits élevés (compression nécessaire) et pression minimale de 46 barg à exit01. */
 export const DEMO_POINTE_SCN_XML = peakNominationXml;
 
 const FILENAME_LABELS: Record<string, string> = {
