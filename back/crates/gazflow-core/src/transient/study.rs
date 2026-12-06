@@ -145,6 +145,9 @@ pub struct TransientResult {
     pub thermal: Option<TransientThermalResult>,
     /// An implicit stage selected active equations distinct from a neighboring accepted state.
     pub active_mode_changed: bool,
+    /// State of the first implicit stage of a TR-BDF2 step, read by the embedded error estimator.
+    #[serde(skip)]
+    pub(super) stage_state: Option<Box<TransientState>>,
 }
 
 pub(super) fn ill_posed(
@@ -410,7 +413,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         stamp: ModelStamp,
     ) -> Result<Solution<TransientResult>, SolveError> {
         let boundary = self.transport_boundary(conditions, &stamp)?;
-        self.euler_with_boundary(conditions, previous, seconds, &boundary, stamp)
+        self.euler_with_boundary(conditions, previous, seconds, &boundary, stamp, true)
     }
 
     pub(super) fn euler_with_boundary(
@@ -420,6 +423,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         seconds: f64,
         boundary: &TransportBoundary,
         stamp: ModelStamp,
+        publish: bool,
     ) -> Result<Solution<TransientResult>, SolveError> {
         validate_step(
             Integrator::ImplicitEuler,
@@ -437,6 +441,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             StageScheme::Euler,
             &stamp,
             gas.as_ref(),
+            publish,
         )?;
         let net_boundary_mass = seconds * stage.boundary_flow;
         let residual = seconds * stage.balances.max_error_kg_s;
@@ -459,6 +464,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             net_boundary_mass,
             quality,
             mode_changed,
+            None,
             stamp,
         )
     }
@@ -480,9 +486,11 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             seconds,
             &boundary,
             stamp,
+            true,
         )
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn tr_bdf2_with_boundary(
         &mut self,
         intermediate_conditions: &SimulationConditions,
@@ -491,6 +499,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         seconds: f64,
         boundary: &TransportBoundary,
         stamp: ModelStamp,
+        publish: bool,
     ) -> Result<Solution<TransientResult>, SolveError> {
         validate_step(Integrator::TrBdf2, self.config, previous, seconds, &stamp)?;
         if intermediate_conditions.closed_elements != final_conditions.closed_elements {
@@ -510,6 +519,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             StageScheme::Trapezoidal,
             &stamp,
             gas.as_ref(),
+            false,
         )?;
         let mut last = self.solve_stage(
             final_conditions,
@@ -518,6 +528,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             StageScheme::Bdf { initial: previous },
             &stamp,
             gas.as_ref(),
+            publish,
         )?;
         let previous_boundary: f64 = previous
             .pipes
@@ -593,6 +604,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             net_boundary_mass,
             quality,
             mode_changed,
+            Some(Box::new(intermediate.state)),
             stamp,
         )
     }
@@ -780,6 +792,7 @@ impl TransientStepper<'_, '_> {
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn solve_stage(
         &mut self,
         conditions: &SimulationConditions,
@@ -788,6 +801,7 @@ impl TransientStepper<'_, '_> {
         scheme: StageScheme<'_>,
         stamp: &ModelStamp,
         quality: Option<&GasField<'_>>,
+        publish: bool,
     ) -> Result<AcceptedStage, SolveError> {
         let report_error = |reason| ill_posed(stamp, reason, vec![]);
         // A pipe with algebraic momentum can provide an undamped flow split.
@@ -841,12 +855,14 @@ impl TransientStepper<'_, '_> {
         };
         let inverse_cfl = system.check_inverse_cfl(&state, seconds).map_err(failure)?;
         let hydraulics = system
-            .results(
+            .results_detailed(
                 &state,
                 conditions,
                 &self.config.hydraulic,
                 stamp.model_options(),
                 stamp.solver_options().relative_tolerance,
+                // Parcel transport reads the full result of every stage.
+                publish || quality.is_some(),
             )
             .map_err(failure)?;
         if let Some(objects) =
@@ -923,6 +939,7 @@ fn finish(
     net_boundary_mass_kg: f64,
     transported: TransportResult,
     active_mode_changed: bool,
+    stage_state: Option<Box<TransientState>>,
     stamp: ModelStamp,
 ) -> Result<Solution<TransientResult>, SolveError> {
     let mut state = stage.state;
@@ -960,6 +977,7 @@ fn finish(
         quality: transported.quality,
         thermal: transported.thermal,
         active_mode_changed,
+        stage_state,
     };
     Solution::checked(values, stamp, stage.report)
 }

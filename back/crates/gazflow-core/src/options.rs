@@ -41,6 +41,24 @@ pub struct ModelOptions {
     pub reference_conditions: ReferenceConditions,
 }
 
+/// Local error estimator of the adaptive TR-BDF2 step control.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ErrorEstimator {
+    /// Compares one full step with two half steps (six implicit stages per accepted step).
+    #[default]
+    StepDoubling,
+    /// Embedded third-order pair of Hosea and Shampine (two implicit stages per accepted step).
+    /// A step without the previous derivative falls back to step doubling.
+    Embedded,
+}
+
+impl ErrorEstimator {
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct StepControl {
@@ -53,6 +71,9 @@ pub struct StepControl {
     pub absolute_flow_kg_s: f64,
     /// Absolute floor of the accepted thermal temperature difference between trial solutions.
     pub absolute_temperature_k: f64,
+    /// Local error estimator of the adaptive TR-BDF2 control. Omitted from the stamp when default.
+    #[serde(skip_serializing_if = "ErrorEstimator::is_default")]
+    pub error_estimator: ErrorEstimator,
 }
 impl Default for StepControl {
     fn default() -> Self {
@@ -65,6 +86,7 @@ impl Default for StepControl {
             absolute_density_kg_m3: 1e-6,
             absolute_flow_kg_s: 1e-6,
             absolute_temperature_k: 1e-3,
+            error_estimator: ErrorEstimator::StepDoubling,
         }
     }
 }

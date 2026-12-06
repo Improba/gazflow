@@ -1703,6 +1703,21 @@ impl<'a> System<'a> {
         options: &ModelOptions,
         mode_tolerance: f64,
     ) -> Result<SteadyResult, String> {
+        self.results_detailed(state, conditions, config, options, mode_tolerance, true)
+    }
+
+    /// Like [`Self::results`]. With `detail` false, the fields that only a published state needs
+    /// (cell diagnostics, warnings, normal volume flows) stay empty. Every computation that can
+    /// fail still runs in the same order, so the same errors are reported.
+    pub fn results_detailed(
+        &self,
+        state: &[f64],
+        conditions: &SimulationConditions,
+        config: &SteadyConfig<'_>,
+        options: &ModelOptions,
+        mode_tolerance: f64,
+        detail: bool,
+    ) -> Result<SteadyResult, String> {
         let pressure_pa_abs: BTreeMap<_, _> = self
             .network
             .nodes
@@ -1752,10 +1767,12 @@ impl<'a> System<'a> {
         let mut pipe_internal_pressure_pa_abs = BTreeMap::new();
         let mut warnings = Vec::new();
         for &index in &self.structure.zero_circulation {
-            warnings.push(format!(
-                "{}: indeterminate lossless circulation set to zero",
-                self.network.elements[index].link().id
-            ));
+            if detail {
+                warnings.push(format!(
+                    "{}: indeterminate lossless circulation set to zero",
+                    self.network.elements[index].link().id
+                ));
+            }
         }
         for (element, range) in &self.cell_ranges {
             let id = &self.network.elements[*element].link().id;
@@ -1813,6 +1830,9 @@ impl<'a> System<'a> {
                 let result = outcome
                     .expect("pipe cell diagnostics")
                     .map_err(|error| format!("{id}[{}]: {error}", cell.local_index + 1))?;
+                if !detail {
+                    continue;
+                }
                 // Warnings use the low-pressure end of the cell, where velocity is largest;
                 // the published cell fields stay at the mean pressure.
                 if result.maximum_mach > 0.2 {
@@ -1866,10 +1886,12 @@ impl<'a> System<'a> {
             compressor_stations.insert(link.id.clone(), result);
         }
         for &index in &self.structure.zero_active {
-            warnings.push(format!(
-                "{}: both ports in the same contracted point, flow set to zero",
-                self.network.elements[index].link().id
-            ));
+            if detail {
+                warnings.push(format!(
+                    "{}: both ports in the same contracted point, flow set to zero",
+                    self.network.elements[index].link().id
+                ));
+            }
         }
         let mut element_modes = BTreeMap::new();
         let retained_active = self.cell_ranges.iter().filter_map(|(index, range)| {
@@ -1900,11 +1922,13 @@ impl<'a> System<'a> {
                 let limits = terminal_loss(&inputs, self.gas_at(index, 0), *terminal_drag)
                     .and_then(|loss| law.violated_limits(&inputs, mode_tolerance, loss))
                     .map_err(|error| format!("{}: {error}", link.id))?;
-                warnings.push(format!(
-                    "{}: outside technical limits: {}",
-                    link.id,
-                    limits.join(", ")
-                ));
+                if detail {
+                    warnings.push(format!(
+                        "{}: outside technical limits: {}",
+                        link.id,
+                        limits.join(", ")
+                    ));
+                }
             }
             element_modes.insert(link.id.clone(), mode);
         }
@@ -1926,10 +1950,14 @@ impl<'a> System<'a> {
                     .collect::<Result<BTreeMap<_, _>, _>>()
             })
             .transpose()?;
+        // Per-element densities depend on the parcel composition when quality is tracked, and
+        // their evaluation can then fail at any state: keep it for every stage.
+        let normal_needed = detail || (options.quality && self.transient.is_some());
         let normal_flow_m3_s = self
             .network
             .elements
             .iter()
+            .filter(|_| normal_needed)
             .zip(&flows)
             .enumerate()
             .map(|(index, (element, flow))| {
@@ -1984,7 +2012,7 @@ impl<'a> System<'a> {
                 source_fractions: source_fractions.to_vec(),
             }),
         };
-        if let Some((table, _)) = config.table {
+        if let Some((table, _)) = config.table.filter(|_| detail) {
             // The table continues affinely beyond its specification (gas/table.rs): the solution
             // stays published, but any node, cell boundary or cell mean pressure outside the
             // calibrated range is named.

@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use crate::{
     network::{Element, Network},
-    options::{Integrator, StepControl},
+    options::{ErrorEstimator, Integrator, StepControl},
     result::{ModelStamp, SolveError},
 };
 
@@ -29,6 +29,8 @@ pub struct TransientSeries {
     pub initial_equilibrium: InitialEquilibrium,
     pub samples: Vec<TimedSample>,
     pub rejected_steps: u32,
+    /// Implicit stages solved, including those of rejected and fallback trials.
+    pub implicit_stages: u32,
     pub model_stamp: ModelStamp,
 }
 
@@ -160,6 +162,8 @@ pub fn simulate_observed(
         controls,
         lagged_transport,
         algebraic_momentum,
+        fsal: None,
+        stages: 0,
     };
     let mut samples: Vec<TimedSample> = Vec::new();
     let mut rejected_steps = 0;
@@ -253,11 +257,13 @@ pub fn simulate_observed(
                     if !controls.adaptive && !restart {
                         proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
                     }
+                    let mut values = *values;
+                    values.stage_state = None;
                     let sample = TimedSample {
                         time_s: end,
                         integrator: method,
                         normalized_error: error,
-                        values: *values,
+                        values,
                     };
                     observe(&sample);
                     samples.push(sample);
@@ -314,6 +320,7 @@ pub fn simulate_observed(
         initial_equilibrium,
         samples,
         rejected_steps,
+        implicit_stages: study.stages,
         model_stamp: stamp,
     })
 }
@@ -377,12 +384,22 @@ struct ScheduledStepper<'a, 'study> {
     controls: StepControl,
     lagged_transport: bool,
     algebraic_momentum: BTreeSet<&'a str>,
+    /// Step derivative `h·f` of the last accepted state, for the embedded estimator.
+    fsal: Option<Fsal>,
+    stages: u32,
+}
+
+/// `z₃ = h·f(y_{n+1})` of the last accepted TR-BDF2 step, which is `z₁` of the next one.
+struct Fsal {
+    z3: Vec<f64>,
+    seconds: f64,
 }
 
 impl ScheduledStepper<'_, '_> {
     fn reset_factors(&mut self) {
         self.stepper.reset_factors();
         self.half_stepper.reset_factors();
+        self.fsal = None;
     }
 
     fn trial(
@@ -393,6 +410,20 @@ impl ScheduledStepper<'_, '_> {
         method: Integrator,
         restart: bool,
     ) -> Result<Trial, SolveError> {
+        // Only the state that becomes the step result needs the full result of its last stage:
+        // the other stages and the trial solutions keep what the control and the error checks use.
+        let embedded = self.controls.error_estimator == ErrorEstimator::Embedded
+            && method == Integrator::TrBdf2
+            && !restart
+            && self.controls.adaptive
+            && !self.lagged_transport;
+        if !embedded {
+            // Euler restarts and non-TR-BDF2 steps give no derivative for the next step.
+            self.fsal = None;
+        }
+        let use_embedded = embedded && self.fsal.is_some();
+        let published_full = restart || !self.controls.adaptive || use_embedded;
+        self.stages += Self::stage_count(method);
         let full = Self::advance(
             &mut self.stepper,
             self.schedule,
@@ -401,6 +432,7 @@ impl ScheduledStepper<'_, '_> {
             time..end,
             previous,
             method,
+            published_full,
         )?;
         if !restart && full.active_mode_changed {
             return Ok(Trial::ModeChange);
@@ -408,7 +440,11 @@ impl ScheduledStepper<'_, '_> {
         if restart || !self.controls.adaptive {
             return Ok(Trial::Accepted(Box::new(full), None));
         }
+        if use_embedded {
+            return self.embedded_outcome(full, previous, end - time);
+        }
         let middle = time + (end - time) / 2.0;
+        self.stages += 2 * Self::stage_count(method);
         let first = Self::advance(
             &mut self.half_stepper,
             self.schedule,
@@ -417,6 +453,7 @@ impl ScheduledStepper<'_, '_> {
             time..middle,
             previous,
             method,
+            false,
         )?;
         let mut second = Self::advance(
             &mut self.half_stepper,
@@ -426,6 +463,7 @@ impl ScheduledStepper<'_, '_> {
             middle..end,
             &first.state,
             method,
+            true,
         )?;
         if first.active_mode_changed
             || second.active_mode_changed
@@ -437,6 +475,9 @@ impl ScheduledStepper<'_, '_> {
             / (2_f64.powf(order(method, self.lagged_transport)) - 1.0);
         if error > 1.0 {
             return Ok(Trial::Rejected(error));
+        }
+        if embedded {
+            self.fsal = self.stage_derivative_of(&second, &first.state, (end - time) / 2.0);
         }
         if let Some((mut initial, final_quality)) = first.quality.zip(second.quality.as_mut()) {
             initial
@@ -465,6 +506,73 @@ impl ScheduledStepper<'_, '_> {
         Ok(Trial::Accepted(Box::new(second), Some(error)))
     }
 
+    fn stage_count(method: Integrator) -> u32 {
+        if method == Integrator::TrBdf2 { 2 } else { 1 }
+    }
+
+    /// Error of a TR-BDF2 step by the embedded third-order pair, with no further solve.
+    fn embedded_outcome(
+        &mut self,
+        mut full: TransientResult,
+        previous: &TransientState,
+        seconds: f64,
+    ) -> Result<Trial, SolveError> {
+        let fsal = self.fsal.take().expect("derivative of the previous step");
+        let stage = full.stage_state.take().expect("TR-BDF2 stage state");
+        let start = components(previous, &self.controls, &self.algebraic_momentum);
+        let middle = components(&stage, &self.controls, &self.algebraic_momentum);
+        let end = components(&full.state, &self.controls, &self.algebraic_momentum);
+        if start.len() != fsal.z3.len() || start.len() != end.len() || start.len() != middle.len()
+        {
+            return Err(ill_posed(
+                self.stamp,
+                "embedded error estimator: component count changed between steps",
+                vec![],
+            ));
+        }
+        let ratio = seconds / fsal.seconds;
+        let mut error: f64 = 0.0;
+        let mut z3 = Vec::with_capacity(start.len());
+        for (i, ((y0, floor), ((yg, _), (y1, _)))) in start.iter().zip(middle.iter().zip(&end)).enumerate() {
+            let (estimate, next) = embedded_estimate(*y0, *yg, *y1, ratio * fsal.z3[i]);
+            error = error.max(estimate.abs() / (floor + self.controls.relative_tolerance * y1.abs()));
+            z3.push(next);
+        }
+        if !error.is_finite() {
+            return Err(ill_posed(self.stamp, "nonfinite embedded error estimate", vec![]));
+        }
+        if error > 1.0 {
+            // The state stays the same, so its derivative remains valid for the retry.
+            self.fsal = Some(fsal);
+            return Ok(Trial::Rejected(error));
+        }
+        self.fsal = Some(Fsal { z3, seconds });
+        Ok(Trial::Accepted(Box::new(full), Some(error)))
+    }
+
+    /// Derivative history of a step taken with step doubling, from its last half step.
+    fn stage_derivative_of(
+        &self,
+        second: &TransientResult,
+        before: &TransientState,
+        seconds: f64,
+    ) -> Option<Fsal> {
+        let stage = second.stage_state.as_deref()?;
+        let start = components(before, &self.controls, &self.algebraic_momentum);
+        let middle = components(stage, &self.controls, &self.algebraic_momentum);
+        let end = components(&second.state, &self.controls, &self.algebraic_momentum);
+        (start.len() == middle.len() && start.len() == end.len()).then(|| Fsal {
+            z3: start
+                .iter()
+                .zip(&middle)
+                .zip(&end)
+                .map(|(((y0, _), (yg, _)), (y1, _))| stage_derivative(*y0, *yg, *y1))
+                .collect(),
+            seconds,
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn advance(
         stepper: &mut TransientStepper<'_, '_>,
         schedule: &BoundarySchedule,
@@ -473,6 +581,7 @@ impl ScheduledStepper<'_, '_> {
         interval: std::ops::Range<f64>,
         previous: &TransientState,
         method: Integrator,
+        publish: bool,
     ) -> Result<TransientResult, SolveError> {
         let seconds = interval.end - interval.start;
         let stamp = stamp.with_integrator(method);
@@ -506,7 +615,14 @@ impl ScheduledStepper<'_, '_> {
         };
         let solution = match method {
             Integrator::ImplicitEuler => {
-                stepper.euler_with_boundary(&final_conditions, previous, seconds, boundary, stamp)
+                stepper.euler_with_boundary(
+                    &final_conditions,
+                    previous,
+                    seconds,
+                    boundary,
+                    stamp,
+                    publish,
+                )
             }
             Integrator::TrBdf2 => {
                 let intermediate = schedule
@@ -519,11 +635,52 @@ impl ScheduledStepper<'_, '_> {
                     seconds,
                     boundary,
                     stamp,
+                    publish,
                 )
             }
         }?;
         Ok(solution.into_values())
     }
+}
+
+/// Weight of the explicit stages in the TR-BDF2 update, `√2/4`.
+const EXPLICIT_WEIGHT: f64 = std::f64::consts::SQRT_2 / 4.0;
+
+/// `z₃ = h·f(y_{n+1})` of a TR-BDF2 step from its three states. The update
+/// `y_{n+1} = y_n + w·z₁ + w·z₂ + d·z₃` with `y_γ = y_n + d·z₁ + d·z₂` eliminates `z₁` and `z₂`.
+fn stage_derivative(start: f64, middle: f64, end: f64) -> f64 {
+    (end - start - EXPLICIT_WEIGHT / IMPLICIT_WEIGHT * (middle - start)) / IMPLICIT_WEIGHT
+}
+
+/// Embedded estimate `(b − b̂)·z` of the error of `y_{n+1}` (Hosea and Shampine 1996) with the
+/// derivative `z₁ = h·f(y_n)`, and the derivative `z₃` of the step.
+fn embedded_estimate(start: f64, middle: f64, end: f64, z1: f64) -> (f64, f64) {
+    let (w, d) = (EXPLICIT_WEIGHT, IMPLICIT_WEIGHT);
+    let z2 = (middle - start) / d - z1;
+    let z3 = stage_derivative(start, middle, end);
+    ((4.0 * w - 1.0) / 3.0 * z1 - z2 / 3.0 + 2.0 * d / 3.0 * z3, z3)
+}
+
+/// Differential components of the step error norm, with their absolute floor, in a fixed order.
+fn components(
+    state: &TransientState,
+    control: &StepControl,
+    algebraic_momentum: &BTreeSet<&str>,
+) -> Vec<(f64, f64)> {
+    let mut values = Vec::new();
+    for (id, points) in &state.pipes {
+        for (index, pair) in points.windows(2).enumerate() {
+            let [left, right] = state.cell_densities(id, index, pair);
+            values.push((0.5 * (left + right), control.absolute_density_kg_m3));
+            if !algebraic_momentum.contains(id.as_str()) {
+                values.push((
+                    0.5 * (pair[0].mass_flow_kg_s + pair[1].mass_flow_kg_s),
+                    control.absolute_flow_kg_s,
+                ));
+            }
+        }
+    }
+    values
 }
 
 fn error_estimate(
@@ -572,4 +729,83 @@ fn error_estimate(
         }
     }
     max_error
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::transient::integrator::INITIAL_BDF_WEIGHT;
+
+    const W: f64 = EXPLICIT_WEIGHT;
+    const D: f64 = IMPLICIT_WEIGHT;
+    const C: [f64; 3] = [0.0, TR_BDF2_GAMMA, 1.0];
+
+    fn moment(b: &[f64; 3], power: i32) -> f64 {
+        b.iter().zip(C).map(|(b, c)| b * c.powi(power)).sum()
+    }
+
+    #[test]
+    fn embedded_weights_satisfy_the_order_conditions() {
+        let hat = [(1.0 - W) / 3.0, (3.0 * W + 1.0) / 3.0, D / 3.0];
+        let advance = [W, W, D];
+        // Third order: sum b = 1, sum b c = 1/2, sum b c^2 = 1/3.
+        assert!((moment(&hat, 0) - 1.0).abs() < 1e-15);
+        assert!((moment(&hat, 1) - 0.5).abs() < 1e-15);
+        assert!((moment(&hat, 2) - 1.0 / 3.0).abs() < 1e-15);
+        // The advancing weights are second order and not third order.
+        assert!((moment(&advance, 0) - 1.0).abs() < 1e-15);
+        assert!((moment(&advance, 1) - 0.5).abs() < 1e-15);
+        assert!((moment(&advance, 2) - 1.0 / 3.0).abs() > 0.01);
+        // The estimate weights are b - b_hat.
+        let estimate = [(4.0 * W - 1.0) / 3.0, -1.0 / 3.0, 2.0 * D / 3.0];
+        for i in 0..3 {
+            assert!((estimate[i] - (advance[i] - hat[i])).abs() < 1e-15);
+        }
+        assert!((D - (1.0 - TR_BDF2_GAMMA) / (2.0 - TR_BDF2_GAMMA)).abs() < 1e-15);
+    }
+
+    /// One TR-BDF2 step of `y' = a·y + g(t)` with the stage equations of the integrator
+    /// (trapezoidal stage, then BDF2 stage with its weights), solved exactly.
+    fn step(a: f64, g: impl Fn(f64) -> f64, t: f64, y0: f64, h: f64) -> (f64, f64) {
+        let stage = D * h;
+        let tm = t + TR_BDF2_GAMMA * h;
+        let ym = (y0 + stage * (a * y0 + g(t) + g(tm))) / (1.0 - stage * a);
+        let y1 = ((1.0 - INITIAL_BDF_WEIGHT) * ym + INITIAL_BDF_WEIGHT * y0 + stage * g(t + h))
+            / (1.0 - stage * a);
+        (ym, y1)
+    }
+
+    #[test]
+    fn embedded_estimate_follows_the_true_local_error() {
+        let exact = |t: f64| 0.5 * (t.sin() - t.cos()) + 1.5 * (-t).exp();
+        let g = |t: f64| t.sin();
+        let mut previous: Option<f64> = None;
+        for h in [0.4, 0.2, 0.1, 0.05] {
+            let t = 0.7;
+            let y0 = exact(t);
+            let (ym, y1) = step(-1.0, g, t, y0, h);
+            let z1 = h * (-y0 + g(t));
+            let (estimate, z3) = embedded_estimate(y0, ym, y1, z1);
+            // The formulation of the integrator is the (w, d) form: z3 is h f(y_{n+1}).
+            assert!((z3 - h * (-y1 + g(t + h))).abs() < 1e-14, "z3 at h={h}");
+            let error = y1 - exact(t + h);
+            let ratio = estimate / error;
+            assert!((0.7..1.5).contains(&ratio), "estimate/error {ratio} at h={h}");
+            if let Some(coarse) = previous {
+                // Local error of order three: halving the step divides it by about eight.
+                let gain = coarse / estimate.abs();
+                assert!((6.0..10.0).contains(&gain), "gain {gain} at h={h}");
+            }
+            previous = Some(estimate.abs());
+        }
+    }
+
+    #[test]
+    fn derivative_history_does_not_need_the_previous_derivative() {
+        let (a, g) = (-3.0, |t: f64| (2.0 * t).cos());
+        let (t, y0, h) = (0.2, 0.9, 0.3);
+        let (ym, y1) = step(a, g, t, y0, h);
+        let z3 = stage_derivative(y0, ym, y1);
+        assert!((z3 - h * (a * y1 + g(t + h))).abs() < 1e-13);
+    }
 }

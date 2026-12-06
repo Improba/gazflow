@@ -287,7 +287,7 @@ dans la section précédente. [Protocole, commandes, inventaires et relevés D14
 | Stationnaire isotherme GasLib-582 | 582 / 609 | < 50 ms | Nomination publiée, cinq stations en service. Échec, rang structurel 574/575 après 178 ms. Synthétique complet à commandes distinctes, 29,417 ms au premier passage et 107,773 ms lors de la reprise sous charge. |
 | Stationnaire isotherme GasLib-4197 | 4 197 / 4 466 | < 300 ms | Nomination publiée, commandes CDF imposées. Échec de préparation faute de débit de référence pour les pertes terminales des détendeurs (donnée absente du format GasLib, densité commune déclarée par le banc et non publiée), 151 ms au rejet. Synthétique avec données de pertes déclarées, échec de convergence après 4,118 s. |
 | Stationnaire thermique et qualité GasLib-582 | 582 / 609 | < 500 ms | Deux recettes, échange avec le sol, stations en service. Échec du calcul hydraulique à froid, 552 ms jusqu'au rejet. Synthétique complet après correction de la récupération des débits, cinq résolutions convergées, médiane 28,619 s. Budget dépassé. |
-| Transitoire contrôlé 24 h GasLib-135 | 135 / 170 | < 2 s | 81,077 s au premier passage, avec 3 533 cellules, 288 pas acceptés, zéro rejet et 5 184 factorisations. Reprise sous forte charge, 567,421 s avec les mêmes résultats. Le réemploi LU seul descend à 1 730 factorisations en 645,972 s sous charge. La contraction des by-pass descend à 2 factorisations en 518,265 s sous charge. Ces valeurs d'environ 80 s avaient été mesurées sur un poste chargé par d'autres simulations. Le 6 décembre 2026, sur poste calme et 8 fils, le même banc (nomination publiée, 288 pas, 3 533 cellules, 2 factorisations) donne 20,8 s avant optimisation, 14,9 s avec le réemploi de la structure du système entre étages et 11,3 à 11,8 s en y ajoutant l'évaluation parallèle ordonnée des diagnostics, du forçage et du plancher CFL, avec une empreinte d'état terminal identique au bit près. Reste environ 6 s de Newton (assemblage, recherche linéique) et le post-traitement des demi-pas de l'estimation d'erreur. Budget dépassé (< 2 s). |
+| Transitoire contrôlé 24 h GasLib-135 | 135 / 170 | < 2 s | 81,077 s au premier passage, avec 3 533 cellules, 288 pas acceptés, zéro rejet et 5 184 factorisations. Reprise sous forte charge, 567,421 s avec les mêmes résultats. Le réemploi LU seul descend à 1 730 factorisations en 645,972 s sous charge. La contraction des by-pass descend à 2 factorisations en 518,265 s sous charge. Ces valeurs d'environ 80 s avaient été mesurées sur un poste chargé par d'autres simulations. Le 6 décembre 2026, sur poste calme et 8 fils, le même banc (nomination publiée, 288 pas, 3 533 cellules, 2 factorisations) donne 20,8 s avant optimisation, 14,9 s avec le réemploi de la structure du système entre étages et 11,3 à 11,8 s en y ajoutant l'évaluation parallèle ordonnée des diagnostics, du forçage et du plancher CFL, avec une empreinte d'état terminal identique au bit près. Reste environ 6 s de Newton (assemblage, recherche linéique) et le post-traitement des demi-pas de l'estimation d'erreur. Budget dépassé (< 2 s). Mesures du 6 décembre 2026 sur poste partagé avec d'autres simulations, 8 fils, pas maximal de 300 s : le post-traitement complet limité au dernier étage de l'état publié (1 728 étages dont 288 complets) ramène 12,6 à 13,3 s à 11,2 à 11,7 s, empreinte d'état terminal identique (profil : Newton 7,0 s, résultats 1,5 s, bilans 0,5 s sur 12,6 s). Avec l'estimateur embarqué en option : 3,5 s, 288 pas, zéro rejet, 580 étages, écart maximal aux trajectoires du doublement de pas de 0,7 % de la tolérance sur les débits (6·10⁻⁶ sur les pressions, 4·10⁻⁸ sur le stock). Avec un pas maximal de 1 800 s : doublement de pas 1,77 s (48 pas, 288 étages), embarqué 0,62 s (100 étages), écart 6,6 % de la tolérance. Le mode par défaut reste le doublement de pas ; l'objectif de 2 s n'est atteint que par un pas maximal de 1 800 s ou par l'option embarquée. |
 | Transitoire contrôlé 24 h GasLib-582 | 582 / 609 | < 10 s | Nomination publiée, échec de l'initialisation stationnaire après 663 ms, rang structurel 1 810/1 811. Le synthétique complet achève les 24 h en 189,532 s avec 896 cellules. Budget dépassé. |
 | Transitoire contrôlé 24 h GasLib-4197 | 4 197 / 4 466 | < 120 s | Nomination publiée, mêmes commandes CDF. Initialisation rejetée faute de débit de référence pour les pertes de détendeur, après 126 ms. Variante synthétique, échec de convergence de l'initialiseur après 10,042 s. |
 | N−1 complet, GasLib-582 | 582 / 609 | < 20 s à chaud | Nomination publiée. Le nominal échoue et prive la campagne du démarrage à chaud. Tous les 641 cas ont un résultat, dont 96 isolements, 8 impossibilités prouvées et 537 non résolus. Campagne diagnostique à froid de 42,450 s sur huit fils sous charge, 59,761 s sur quatre fils. Synthétique à chaud, 22,803 s avec 259 isolements et 382 cas non résolus. |
@@ -442,6 +442,13 @@ s'additionnent. Les pas de calcul, y compris les demi-pas et les étapes
 implicites de TR-BDF2, doivent dépasser le plancher inverse de Courant.
 Le calcul signale un échec si le pas minimal, le rapport maximal ou une
 rupture datée empêchent de réduire le pas en restant admissible.
+Seul le dernier étage de l'état publié construit le résultat complet
+(diagnostics de mailles, avertissements, débits normaux). Les autres
+étages et les essais exécutent les mêmes calculs susceptibles d'échouer,
+dans le même ordre, et ne remplissent que les champs dont le contrôle du
+pas, les bilans et les vérifications ont besoin ; avec suivi de parcelles,
+tous les étages gardent le résultat complet. Le résultat publié est
+inchangé au bit près (test `transient_reference`).
 [Sentinelles réseau](../../../back/crates/gazflow-core/tests/transient_network.rs)
 
 Pour un état initial fourni, la série rapporte les résidus de la boîte
@@ -449,6 +456,62 @@ en annulant les dérivées temporelles. Elle mesure également les écarts
 entre pressions de connexion et pressions mémorisées, et entre les
 masses volumiques mémorisées et celles de l'EOS. Une histoire physique
 hors équilibre peut servir de condition initiale, avec son diagnostic.
+
+#### Estimateur embarqué (option `error_estimator: "embedded"`)
+
+Le doublement de pas coûte six étages implicites par pas accepté. L'option
+`solver_options.step_control.error_estimator = "embedded"` le remplace par
+l'estimateur embarqué de TR-BDF2 (Hosea et Shampine, *Appl. Numer. Math.* 20,
+1996 ; Bank et al., 1985), qui n'en coûte que deux. Le mode par défaut reste
+`step_doubling` (valeur omise de l'estampille).
+
+La formulation du dépôt (étage trapézoïdal de poids `d·h`, puis BDF2 de poids
+`d·h` avec `INITIAL_BDF_WEIGHT`) équivaut à `y_{n+γ} = y_n + d·z₁ + d·z₂` et
+`y_{n+1} = y_n + w·z₁ + w·z₂ + d·z₃`, avec `γ = 2 − √2`, `d = γ/2`,
+`w = √2/4` et `z_i = h·f(Y_i)` (test `derivative_history_…` : `z₃` reconstitué
+égale `h·f(y_{n+1})` sur un problème linéaire). Les poids d'ordre trois
+`b̂ = ((1−w)/3, (3w+1)/3, d/3)` vérifient `Σb̂ = 1`, `Σb̂c = 1/2`,
+`Σb̂c² = 1/3` pour `c = (0, γ, 1)` (test `embedded_weights_…`). L'estimation
+`(b − b̂)·z = ((4w−1)/3)·z₁ − z₂/3 + (2d/3)·z₃` majore l'erreur locale de
+`y_{n+1}`.
+
+Le système est algébrique-différentiel : les `z` ne sont pas des `h·f`
+lisibles. Ils sont reconstitués à partir des états d'étage,
+`z₂ = (y_{n+γ} − y_n)/d − z₁` et `z₃ = (y_{n+1} − y_n − w·z₁ − w·z₂)/d`.
+Ce dernier ne dépend pas de `z₁` (`z₃ = (y_{n+1} − y_n − (w/d)(y_{n+γ} − y_n))/d`),
+ce qui donne la propriété FSAL sans dériver le système : `z₁` du pas suivant
+est le `z₃` du pas précédent, multiplié par le rapport des pas (les `z` valent
+`h·f`). L'estimation ne porte que sur les composantes différentielles de la
+norme du doublement de pas (masses volumiques moyennes de maille et débits
+moyens des mailles à inertie), avec les mêmes tolérances absolues, la
+tolérance relative s'appliquant à `|y_{n+1}|`. Le pas suivant un pas d'Euler,
+une reprise, un changement de mode, un échec de Newton ou le premier pas n'a
+pas de `z₁` : il retombe sur le doublement de pas, dont le dernier demi-pas
+fournit le `z₃` du suivant. Le transport de parcelles à composition non
+uniforme ou thermique (couplage retardé, ordre un) garde le doublement de pas.
+Un pas rejeté conserve le `z₃` de l'état de départ.
+
+L'ordre pour `resize_factor` reste deux, soit l'exposant `−1/3` : l'estimation
+est un `O(h³)` (erreur locale de la solution d'ordre deux), comme l'écart
+du doublement de pas divisé par `2² − 1`. Le test d'ordre
+(`embedded_estimate_follows_the_true_local_error`, `y' = −y + sin t`) donne un
+rapport estimation/erreur vraie entre 0,7 et 1,5 pour `h` de 0,4 à 0,05 et
+une division par 6 à 10 à chaque demi-pas.
+
+Deux différences avec le doublement de pas. (1) Le résultat publié est celui
+du pas entier : l'extrapolation locale des deux demi-pas disparaît, et
+l'estimation majore l'erreur de la solution publiée, environ quatre fois
+l'erreur des demi-pas pour le même `h`. À tolérance égale le pas se réduit
+donc d'un facteur voisin de `4^(1/3) ≈ 1,6` quand le contrôle agit. (2) Le
+filtre de raideur de Hosea et Shampine (résoudre `(M − d·h·J)·est' = M·est`)
+n'est pas appliqué : la factorisation de Newton n'est ni conservée à chaque
+étage ni de la forme requise (elle n'est réemployée que dans le cas des
+by-pass fixes). L'estimation est brute et peut surestimer l'erreur des modes
+raides.
+
+Le plancher inverse de Courant garde la borne du doublement de pas (étage
+d'un demi-pas), plus prudente que celle de l'estimateur embarqué : le
+premier pas et les reprises exigent les demi-pas.
 
 Le contrôleur utilise le plancher inverse de Courant du dernier état
 accepté pour choisir le prochain pas. Il tient compte de la plus
