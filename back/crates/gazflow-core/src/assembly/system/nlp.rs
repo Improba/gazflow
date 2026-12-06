@@ -402,6 +402,7 @@ impl System<'_> {
         warm: &WarmStart,
         domain_pressure: [f64; 2],
         allowance: FuelAllowance,
+        mass_tolerance_kg_s: f64,
     ) -> Result<(Builder, Projection), NlpError> {
         let mut builder = Builder {
             bounds: vec![FREE; self.dimension()],
@@ -422,13 +423,35 @@ impl System<'_> {
             .map(|(i, node)| (node.id.as_str(), i))
             .collect();
         // Anchor allowance: rate - sum(fuel) <= nominated maximum, as a softened row. The row is
-        // filled by the anchor below and by every station in service; no unbounded rate exists.
+        // filled by the anchor below and by every station in service.
         let anchor_max = nomination
             .boundaries
             .get(&nomination.anchor_id)
             .and_then(|b| b.injection_kg_s.max)
             .map(MassFlow::kg_per_second);
-        let allowance_row = (allowance == FuelAllowance::AnchorCoversFuel)
+        let covers = allowance == FuelAllowance::AnchorCoversFuel && anchor_max.is_some();
+        // When every other boundary is fixed, the exact node balances give
+        // rate = sum(fuel) - sum(others), so the row only restates the constant
+        // max + sum(others) >= 0. It is then linearly dependent on the equalities and Ipopt
+        // loses its constraint qualification: the row is left out, the bound being implied. The
+        // replay still applies the explicit bound, so a nomination that is unbalanced beyond the
+        // tolerance keeps the row and stays rejected.
+        let fixed_others: Option<f64> = nomination
+            .boundaries
+            .iter()
+            .filter(|(id, _)| **id != nomination.anchor_id)
+            .map(|(_, b)| match (b.injection_kg_s.min, b.injection_kg_s.max) {
+                (Some(lo), Some(hi)) if lo.kg_per_second() == hi.kg_per_second() => {
+                    Some(lo.kg_per_second())
+                }
+                _ => None,
+            })
+            .sum();
+        let implied = covers
+            && fixed_others
+                .zip(anchor_max)
+                .is_some_and(|(others, max)| max + others >= -mass_tolerance_kg_s);
+        let allowance_row = (covers && !implied)
             .then_some(anchor_max)
             .flatten()
             .map(|max| (builder.row(NONNEGATIVE), max));
@@ -476,8 +499,9 @@ impl System<'_> {
             );
             if let Some(source) = source {
                 let mut bounds = range(&source.injection_kg_s, MassFlow::kg_per_second);
-                if allowance_row.is_some() && *id == nomination.anchor_id {
-                    // The fixed upper bound is replaced by the coupled row, never dropped.
+                if covers && *id == nomination.anchor_id {
+                    // The fixed upper bound is replaced by the coupled row, or by the balance
+                    // itself when the row would be redundant.
                     bounds[1] = None;
                 }
                 let initial = defaults
@@ -1202,7 +1226,14 @@ pub(crate) fn optimize(
     )
     .map_err(|why| NlpError::Assembly(format!("{} ({:?})", why.reason, why.objects)))?;
     let (builder, projection) =
-        system.build_optimizer(nomination, defaults, &warm, pressure_domain, options.fuel)?;
+        system.build_optimizer(
+            nomination,
+            defaults,
+            &warm,
+            pressure_domain,
+            options.fuel,
+            options.tolerance.mass_kg_s,
+        )?;
     let Builder {
         bounds,
         constraints,

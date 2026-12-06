@@ -304,4 +304,43 @@ fn anchor_covering_the_fuel_turns_a_balanced_nomination_into_a_verified_point() 
     assert!((account.anchor_excess_kg_s.unwrap() - fuel).abs() < 1e-6, "{account:?}");
     assert!((account.anchor_excess_relative.unwrap() - fuel / 8.).abs() < 1e-6);
     assert!((point.boundaries()["delivery"].delivered_injection_kg_s + 8.).abs() < 1e-6);
+    // A ranged exit keeps the bounded row in the search: the excess stays within the fuel.
+    let ranged = Nomination {
+        boundaries: [
+            ("source".into(), fixed_rate(8.)),
+            (
+                "delivery".into(),
+                NominatedBoundary {
+                    injection_kg_s: Bounds {
+                        min: Some(MassFlow::from_kg_per_second(-9.).unwrap()),
+                        max: Some(MassFlow::from_kg_per_second(-8.).unwrap()),
+                    },
+                    pressure_pa_abs: Default::default(),
+                },
+            ),
+        ]
+        .into(),
+        ..nomination
+    };
+    let options = StudyOptions {
+        hydraulic: &config,
+        model: ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        solver: Default::default(),
+        optimizer: NlpOptions {
+            starts: 1,
+            fuel: FuelAllowance::AnchorCoversFuel,
+            ..Default::default()
+        },
+        alternatives: &alternatives,
+        configuration_budget: 1,
+    };
+    let report = search(&network, &ranged, &defaults, &options).unwrap();
+    let Verdict::Feasible(point) = report.outcome else {
+        panic!("expected a verified point with a ranged exit: {report:?}")
+    };
+    let excess = point.fuel().anchor_excess_kg_s.unwrap();
+    assert!(excess >= -1e-6 && excess <= point.fuel().station_fuel_kg_s + 1e-6);
 }
