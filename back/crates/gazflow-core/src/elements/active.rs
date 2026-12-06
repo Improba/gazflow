@@ -228,7 +228,7 @@ fn terminal(
 mod tests {
     use super::*;
     use crate::elements::complementarity::NcpMethod;
-    use crate::real::Dual;
+    use crate::real::{Dual, Real};
     use serde_json::json;
 
     fn limits_fixture() -> serde_json::Value {
@@ -280,8 +280,61 @@ mod tests {
         assert!(law.residual(&state, NcpMethod::Min).unwrap().abs() < 1e-14);
     }
 
+    /// Relative check of the AD gradient of `law` against central differences.
+    fn assert_jacobian_matches_central_differences(
+        law: &Regulator,
+        state: [f64; 3],
+        steps: [f64; 3],
+    ) {
+        let dual = std::array::from_fn(|i| Dual::<3>::variable(state[i], i));
+        let exact = law.residual(&dual, NcpMethod::Min).unwrap().gradient().to_owned();
+        for (i, step) in steps.into_iter().enumerate() {
+            let mut low = state;
+            let mut high = state;
+            low[i] -= step;
+            high[i] += step;
+            let fd = (law.residual(&high, NcpMethod::Min).unwrap()
+                - law.residual(&low, NcpMethod::Min).unwrap())
+                / (2.0 * step);
+            assert!(
+                (fd / exact[i] - 1.0).abs() < 1e-7,
+                "state {state:?}, derivative {i}: AD {}, FD {fd}",
+                exact[i]
+            );
+        }
+    }
+
     #[test]
-    fn fixed_terminal_loss_jacobian_matches_central_differences() {
+    fn calibrated_terminal_loss_jacobian_matches_central_differences() {
+        // With a calibration reference the terminal losses are quadratic in the flow
+        // (10 kPa at 1 kg/s inlet, 20 kPa at 2 kg/s outlet): the law is smooth for ṁ > 0.
+        let mut fixture = limits_fixture();
+        fixture["open_loss"] = json!({
+            "inlet_reference":{"mass_flow_kg_s":1.0,"source":"inlet test"},
+            "outlet_reference":{"mass_flow_kg_s":2.0,"source":"outlet test"}
+        });
+        let regulator = serde_json::from_value(fixture).unwrap();
+        let service = RegulationControl::InService(ServiceControl::default());
+        let ActiveDevice::Regulator { law, .. } =
+            prepare_active(&regulator, Some(&service), Scales::new(1.0, 1e5).unwrap()).unwrap()
+        else {
+            panic!("expected regulator");
+        };
+        // A negative pressure margin selects the pressure equation of the wide-open branch.
+        for flow in [0.5, 2.0, 5.0] {
+            assert_jacobian_matches_central_differences(
+                &law,
+                [2e6, 1.9e6, flow],
+                [1000.0, 1000.0, 1e-4],
+            );
+        }
+    }
+
+    #[test]
+    fn uncalibrated_fixed_terminal_loss_is_a_constant_of_the_service_branch() {
+        // Since 7334517 the fixed loss is exact: it does not depend on the flow, so the
+        // residual and its flow derivative are identical on both sides of zero flow and
+        // the pressure derivatives match central differences.
         let regulator = serde_json::from_value(limits_fixture()).unwrap();
         let service = RegulationControl::InService(ServiceControl::default());
         let ActiveDevice::Regulator { law, .. } =
@@ -289,14 +342,14 @@ mod tests {
         else {
             panic!("expected regulator");
         };
-        // A negative pressure margin selects the pressure equation of the wide-open branch,
-        // including both sides of the regularization region used by trial Newton iterates.
-        for flow in [-1e-10, 0.0, 1e-10, 3e-10] {
+        let reference = law.residual(&[2e6, 1.9e6, 1.0], NcpMethod::Min).unwrap();
+        for flow in [-1e-10, 0.0, 1e-10, 3e-10, 1.0] {
             let state = [2e6, 1.9e6, flow];
             let dual = std::array::from_fn(|i| Dual::<3>::variable(state[i], i));
             let residual = law.residual(&dual, NcpMethod::Min).unwrap();
-            let exact = residual.gradient();
-            for (i, step) in [1000.0, 1000.0, 1e-14].into_iter().enumerate() {
+            assert_eq!(residual.value(), reference, "flow {flow}");
+            assert_eq!(residual.gradient()[2], 0.0, "flow {flow}");
+            for (i, step) in [1000.0, 1000.0].into_iter().enumerate() {
                 let mut low = state;
                 let mut high = state;
                 low[i] -= step;
@@ -305,7 +358,49 @@ mod tests {
                     - law.residual(&low, NcpMethod::Min).unwrap())
                     / (2.0 * step);
                 assert!(
-                    (fd / exact[i] - 1.0).abs() < 1e-7,
+                    (fd / residual.gradient()[i] - 1.0).abs() < 1e-7,
+                    "flow {flow}, derivative {i}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn bidirectional_fixed_loss_resistor_keeps_its_regularized_jacobian() {
+        use crate::elements::passive::PassiveElement;
+        use crate::elements::pipe::IsothermalGas;
+        use crate::gas::composition::{Component, Composition};
+        use crate::gas::eos::IdealGas;
+        use crate::network::Resistance;
+        use crate::units::Temperature;
+        let composition = Composition::pure(Component::Methane);
+        let ideal = IdealGas::new(2200.0).unwrap();
+        let gas = IsothermalGas::new(
+            &ideal,
+            &composition,
+            Temperature::from_kelvin(288.15).unwrap(),
+        );
+        let resistor = PassiveElement::Resistor(Resistance::FixedLoss {
+            pressure_loss_pa: 40_000.0,
+        });
+        let m_ref = 1.0;
+        // Both sides of the regularization region ε = 1e-10 ṁ_ref, then ordinary flows.
+        for flow in [-1e-9, -1e-10, -3e-11, 0.0, 3e-11, 1e-10, 1e-9, 1.0, -1.0] {
+            let state = [4.04e6, 4e6, flow];
+            let dual = std::array::from_fn(|i| Dual::<3>::variable(state[i], i));
+            let exact = resistor.residual(&dual, &gas, m_ref).unwrap().gradient().to_owned();
+            let steps = [1.0, 1.0, 1e-12_f64.min(1e-3 * flow.abs().max(1e-11))];
+            for (i, step) in steps.into_iter().enumerate() {
+                let mut low = state;
+                let mut high = state;
+                low[i] -= step;
+                high[i] += step;
+                let fd = (resistor.residual(&high, &gas, m_ref).unwrap()
+                    - resistor.residual(&low, &gas, m_ref).unwrap())
+                    / (2.0 * step);
+                // Far from zero flow the flow derivative ~ ξ·ε²/ṁ³ is below f64 resolution.
+                assert!(
+                    (fd - exact[i]).abs() <= 1e-5 * exact[i].abs() + 1e-9,
                     "flow {flow}, derivative {i}: AD {}, FD {fd}",
                     exact[i]
                 );
