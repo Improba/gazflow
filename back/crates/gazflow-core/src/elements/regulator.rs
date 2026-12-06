@@ -4,7 +4,6 @@ use crate::real::Real;
 
 use super::Constraint;
 use super::complementarity::{NcpMethod, Region, Scales, finite, region, validate_tolerance};
-use super::passive::fixed_pressure_drop;
 use super::pipe::{ElementError, validate_positive, validate_state};
 
 /// Declared measurement or benchmark matching a fixed pressure loss and a mass flow.
@@ -107,17 +106,16 @@ impl OpenLoss {
         R::from_f64(self.coefficient) * forward * forward
     }
 
-    fn service_pressure_loss<R: Real>(&self, flow_kg_s: R, scales: Scales) -> Result<R, ElementError> {
-        let quadratic = self.pressure_loss(flow_kg_s);
-        if self.fixed_pressure_loss_pa == 0.0 {
-            return Ok(quadratic);
-        }
-        Ok(quadratic
-            + fixed_pressure_drop(
-                self.fixed_pressure_loss_pa,
-                flow_kg_s,
-                scales.flow_reference_kg_s(),
-            )?)
+    /// Fully open pressure drop of the service branch in Pa: the quadratic part plus the
+    /// fixed terminal losses `Δp_in + Δp_out`.
+    ///
+    /// The anti-return law of the service command admits only `ṁ ≥ 0`, so the fixed losses
+    /// are a constant of that branch: exact for every `ṁ > 0`, without any regularization of
+    /// the flow sign. At `ṁ = 0` the complementarity closes the regulator whenever
+    /// `p₂ ≥ min(setpoint, p₁ − Δp_in − Δp_out)`, the zero-flow limit of the set-valued loss.
+    /// Negative trial flows keep the same constant (see `docs/science/model/03-elements.md`).
+    fn service_pressure_loss<R: Real>(&self, flow_kg_s: R) -> R {
+        self.pressure_loss(flow_kg_s) + R::from_f64(self.fixed_pressure_loss_pa)
     }
 }
 
@@ -310,7 +308,7 @@ impl RegulatorService {
             "regulator terminal pressure loss, Pa",
         )?;
         let open_target =
-            finite(p1 - self.open_loss.service_pressure_loss(mass, scales)? - terminal_loss_pa)?;
+            finite(p1 - self.open_loss.service_pressure_loss(mass) - terminal_loss_pa)?;
         let setpoint = self
             .pressure_setpoint_pa_abs
             .map(|p| {
@@ -485,7 +483,7 @@ impl Regulator {
         validate_state(state)?;
         let [p1, p2, mass] = *state;
         let open_pressure =
-            p1 - service.open_loss.service_pressure_loss(mass, self.scales)? - terminal_loss_pa;
+            p1 - service.open_loss.service_pressure_loss(mass) - terminal_loss_pa;
         let flow = self.scales.flow(mass);
         let physics = vec![
             Constraint::NonNegative(flow),
@@ -701,4 +699,31 @@ fn optional(
     check: fn(f64, &'static str) -> Result<(), ElementError>,
 ) -> Result<(), ElementError> {
     value.map_or(Ok(()), |value| check(value, parameter))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Bound published in docs/science/model/03-elements.md: the fixed terminal losses of the
+    /// service branch carry no regularization error. At `p₂ = p₁ − Δp_in − Δp_out` the
+    /// wide-open margin is exactly zero for every positive flow, down to 10⁻¹² kg/s.
+    #[test]
+    fn fixed_terminal_losses_are_exact_at_every_positive_flow() {
+        let scales = Scales::new(2.0, 1e5).unwrap();
+        let service = RegulatorService {
+            pressure_setpoint_pa_abs: Some(4.1e6),
+            open_loss: OpenLoss::quadratic(0.0)
+                .unwrap()
+                .with_fixed_pressure_loss(80_000.0)
+                .unwrap(),
+            ..Default::default()
+        };
+        let p1 = 4e6;
+        let p2 = p1 - 80_000.0;
+        for flow in [1e-12, 1e-10, 1e-6, 1.0, 1e3] {
+            let margins = service.margins(&[p1, p2, flow], scales, 0.0).unwrap();
+            assert_eq!(margins.pressure, 0.0, "flow {flow}");
+        }
+    }
 }
