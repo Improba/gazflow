@@ -63,17 +63,22 @@ const OUTLET_LOSS_PA: f64 = 30_000.0;
 const INLET_PRESSURE_PA: f64 = 4e6;
 
 fn fixed_loss_regulator(up: &str, down: &str) -> Network {
+    fixed_loss_regulator_with(up, down, json!({}))
+}
+
+/// Same installation with extra edge fields (for example `differential_bounds_pa`).
+fn fixed_loss_regulator_with(up: &str, down: &str, extra: Value) -> Network {
     let mut nodes = [(up, "entry"), (down, "exit")];
     nodes.sort_unstable_by_key(|&(id, _)| id);
     let nodes = nodes.map(|(id, kind)| json!({"id":id,"kind":kind,"elevation_m":0}));
-    serde_json::from_value(json!({
-        "nodes": nodes,
-        "edges":[{"id":"r","kind":"regulator","from":up,"to":down,
+    let mut edge = json!({"id":"r","kind":"regulator","from":up,"to":down,
                   "limits":{"internal_bypass_required":true,
                             "inlet_loss":{"pressure_loss_pa":INLET_LOSS_PA},
-                            "outlet_loss":{"pressure_loss_pa":OUTLET_LOSS_PA}}}]
-    }))
-    .unwrap()
+                            "outlet_loss":{"pressure_loss_pa":OUTLET_LOSS_PA}}});
+    edge.as_object_mut()
+        .unwrap()
+        .extend(extra.as_object().unwrap().clone());
+    serde_json::from_value(json!({"nodes": nodes, "edges":[edge]})).unwrap()
 }
 
 fn fixed_loss_conditions(up: &str, down: &str, flow: f64, setpoint: f64) -> SimulationConditions {
@@ -102,12 +107,12 @@ fn stamp(network: &Network, conditions: &SimulationConditions) -> ModelStamp {
 }
 
 #[test]
-fn fixed_terminal_losses_apply_while_regulating_and_wide_open() {
+fn fixed_terminal_losses_apply_independently_of_node_names() {
     let eos = IdealGas::new(2200.0).unwrap();
     let mixture = Composition::pure(Component::Methane);
     let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
-    // Exchange both ends of the physical installation and the corresponding boundaries.
-    // Active service remains one-way in the direction declared for the regulator.
+    // Only the node names are exchanged: this is a renaming check, not a reverse-flow case
+    // (see `bypass_with_reverse_flow_does_not_apply_the_terminal_losses`).
     for (up, down) in [("a", "b"), ("b", "a")] {
         let network = fixed_loss_regulator(up, down);
         for flow in [1e-6, 2.0, 5.0] {
@@ -144,6 +149,33 @@ fn fixed_terminal_losses_apply_while_regulating_and_wide_open() {
             }
         }
     }
+}
+
+#[test]
+fn bypass_with_reverse_flow_does_not_apply_the_terminal_losses() {
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    // Same installation (regulator from "a" to "b" with 50 kPa and 30 kPa of terminal losses),
+    // but the flow goes from "b" to "a" through the internal bypass.
+    let network = fixed_loss_regulator_with("a", "b", json!({"mass_flow_bounds_kg_s":{"min":-5.0}}));
+    let mut nodes = serde_json::to_value(&network).unwrap();
+    nodes["nodes"] = json!([{"id":"a","kind":"exit","elevation_m":0},
+                            {"id":"b","kind":"entry","elevation_m":0}]);
+    let network: Network = serde_json::from_value(nodes).unwrap();
+    let conditions: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"b":INLET_PRESSURE_PA},"mass_injection_kg_s":{"a":-2.0},
+        "regulation":{"r":{"command":"forced_bypass"}}
+    }))
+    .unwrap();
+    let solution = solve(&network, &conditions, &config, None, stamp(&network, &conditions)).unwrap();
+    let data = solution.values();
+    assert!((data.mass_flow_kg_s["r"] + 2.0).abs() <= 1e-8);
+    assert!((data.pressure_pa_abs["a"] - INLET_PRESSURE_PA).abs() <= 1.0);
+    assert_eq!(
+        data.element_modes["r"],
+        ActiveMode::Regulator(RegulatorMode::BypassReverse)
+    );
 }
 
 #[test]
