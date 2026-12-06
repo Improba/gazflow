@@ -108,7 +108,11 @@ fn main() -> Result<()> {
                     let active = defaults.stations[&link.id].clone();
                     groups.insert(
                         link.id.clone(),
-                        [("stopped", StationControl::Stopped), ("default", active)]
+                        [
+                            ("default", active),
+                            ("forced_bypass", StationControl::ForcedBypass),
+                            ("stopped", StationControl::Stopped),
+                        ]
                             .into_iter()
                             .map(|(id, command)| Alternative {
                                 id: id.into(),
