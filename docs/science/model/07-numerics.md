@@ -543,6 +543,10 @@ fixe 56 Pa et 0,048 kg/s comme bornes. Le test
 `a_newton_failure_halves_the_imposed_step_then_returns_to_it` limite Newton à
 huit itérations pour provoquer des échecs et vérifie la réduction puis le retour.
 
+### Journée complète sur GasLib-582 (lot 2C)
+
+Test `back/crates/gazflow-io/tests/transient_day_582.rs` (assistant `tests/support/day_profile.rs`). Hypothèses d'étude, aucune n'est une donnée publiée : commandes, ancre de pression et soutirages du scénario « faible débit synthétique » du banc D14 (chaque sortie soutire 0,02 kg/s, une seconde entrée injecte 0,02 kg/s, méthane pur ; la nomination publiée `nomination_mild_618` n'a pas de stationnaire) ; profil de soutirage `1 + 0,1·sin(2πt/86 400)` appliqué à tous les soutirages des sorties, nœuds horaires, bilan absorbé par l'ancre ; TR-BDF2 à pas imposé de 300 s, mailles d'au plus 2 km, résultats détaillés aux heures rondes. Résultat du 6 décembre 2026 : 24 h intégrées sans arrêt, 313 pas acceptés (24 détaillés), 0 réduction de pas, 18 rejets comptés par `rejected_steps`, 896 cellules, bilan de masse cumulé `4,65e-8 kg` (tolérance de `transient_network.rs` : `1e-7 kg`, inchangée), bilan maximal d'un pas `1,28e-8 kg` (publié sans assertion : la tolérance de `1e-8 kg` des petits réseaux de `transient_network.rs` n'est pas assertée ici, et n'a pas été relâchée ailleurs), 62 s en debug (4 s en release). Les débits sont faibles : ce cas éprouve la tenue numérique et le bilan, pas un soutirage réaliste.
+
 ### Résultats à la demande
 
 `TransientConfig::output_times_s` fixe la grille de sortie (des ruptures du
