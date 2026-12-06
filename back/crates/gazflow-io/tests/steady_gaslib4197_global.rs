@@ -122,6 +122,22 @@ fn full_network_all_open_converges_and_closes_the_mass_balance() {
     let net: f64 = state.net_injection_kg_s.values().sum();
     assert!(net.abs() <= solver.continuity_tolerance * throughput, "{net:e}");
 
+    // The nominated flow removed from each anchor against the flow the solve finds there: the
+    // gap is the imbalance of the nomination of its component, which the anchor absorbs. It
+    // must stay within what the global balance closes to.
+    for (id, nominated) in &study.anchor_nominated_kg_s {
+        let computed = state.net_injection_kg_s[id];
+        let gap = computed - nominated;
+        eprintln!(
+            "anchor {id}: nominated {nominated:.6} kg/s removed, computed {computed:.6} kg/s, gap {gap:e} kg/s ({:e} of the throughput)",
+            gap / throughput
+        );
+        assert!(
+            gap.abs() <= solver.continuity_tolerance * throughput,
+            "{id}: gap {gap:e} kg/s between nominated and computed anchor flow"
+        );
+    }
+
     // Pressures outside the published bounds are expected at this operating point.
     let (mut below, mut above) = (0, 0);
     for node in &study.network.nodes {

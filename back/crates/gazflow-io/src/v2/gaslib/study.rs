@@ -296,6 +296,10 @@ pub struct AllOpenGlobalGasCase {
     pub injection_gas: BTreeMap<String, String>,
     /// Nœud de référence de chaque composante -> pression posée (hypothèse d'étude).
     pub anchors: BTreeMap<String, Pressure>,
+    /// Débit nominé (kg/s, positif en injection) retiré de chaque nœud d'ancre : à comparer au
+    /// débit que le calcul y trouve (`net_injection_kg_s`), l'écart étant le déséquilibre de
+    /// la nomination de sa composante.
+    pub anchor_nominated_kg_s: BTreeMap<String, f64>,
     pub temperature: gazflow_core::units::Temperature,
     /// Hypothèses d'étude, une phrase chacune, à reprendre dans le rapport.
     pub assumptions: Vec<String>,
@@ -355,6 +359,10 @@ pub fn all_open_global_gas_case(
         .filter_map(|(id, flow)| Some((id, flow.fixed_kg_s?.kg_per_second())))
         .collect();
     let anchors = reference_pressures(&network, &source_flows)?;
+    let anchor_nominated_kg_s: BTreeMap<String, f64> = anchors
+        .keys()
+        .map(|id| (id.clone(), source_flows.get(id).copied().unwrap_or(0.0)))
+        .collect();
     // Le débit nominé d'un nœud ancré est retiré : le nœud absorbe le bilan de sa composante.
     let mut nomination = nomination;
     for id in anchors.keys() {
@@ -373,6 +381,9 @@ pub fn all_open_global_gas_case(
             ImportError::new("network", "temperature", "no published gas temperature")
         })?;
     let assumptions = vec![
+        format!(
+            "ASSUMPTION flow bounds of nodes and elements are converted from normal volume to mass at the normal density of pure methane under GERG-2008 ({methane_density:.6} kg/m3 at 273.15 K, 101325 Pa); nominations stay in normal volume and are not affected"
+        ),
         format!(
             "ASSUMPTION all-open commands (not published data): every valve open, {} compressor stations in internal bypass, {} stations stopped because a lossless external path already joins their ports, {} regulators in internal bypass, {} regulators left open without setpoint",
             commands.stations.len() - commands.stations_stopped_lossless_path.len(),
@@ -395,6 +406,7 @@ pub fn all_open_global_gas_case(
         commands,
         injection_gas,
         anchors,
+        anchor_nominated_kg_s,
         temperature,
         assumptions,
     })
