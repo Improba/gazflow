@@ -489,6 +489,9 @@ components:
             flow_setpoint_kg_s: {type: number, minimum: 0}
             max_flow_kg_s: {type: number, minimum: 0}
             droop_pa_per_kg_s: {type: number, minimum: 0}
+            inlet_pressure_setpoint_pa_abs: {$ref: '#/components/schemas/Positive'}
+            min_inlet_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+            max_outlet_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
         - type: object
           additionalProperties: false
           required: [command]

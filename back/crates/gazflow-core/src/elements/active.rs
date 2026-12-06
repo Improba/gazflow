@@ -153,6 +153,11 @@ fn service_law(
             flow_setpoint_kg_s: control.flow_setpoint_kg_s.map(|q| q.kg_per_second()),
             max_flow_kg_s: max_flow,
             droop_pa_per_kg_s: control.droop_pa_per_kg_s,
+            inlet_pressure_setpoint_pa_abs: control
+                .inlet_pressure_setpoint_pa_abs
+                .map(|p| p.pascals()),
+            min_inlet_pressure_pa_abs: control.min_inlet_pressure_pa_abs.map(|p| p.pascals()),
+            max_outlet_pressure_pa_abs: control.max_outlet_pressure_pa_abs.map(|p| p.pascals()),
             open_loss,
             limits: ServiceLimits {
                 min_inlet_pressure_pa_abs: limits.inlet_min_pressure_pa_abs.map(|p| p.pascals()),

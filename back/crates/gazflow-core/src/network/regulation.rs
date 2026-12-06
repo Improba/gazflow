@@ -15,6 +15,15 @@ pub struct ServiceControl {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_flow_kg_s: Option<MassFlow>,
     pub droop_pa_per_kg_s: f64,
+    /// Upstream pressure setpoint, held while the flow can be adjusted to it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inlet_pressure_setpoint_pa_abs: Option<Pressure>,
+    /// Active lower limit of the upstream pressure.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_inlet_pressure_pa_abs: Option<Pressure>,
+    /// Active upper limit of the downstream pressure.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_outlet_pressure_pa_abs: Option<Pressure>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
