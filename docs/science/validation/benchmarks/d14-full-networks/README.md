@@ -175,6 +175,10 @@ reprises. Les mesures sous forte charge sont signalées.
   quatre fils prend 3,892 s et celui à huit fils sous forte charge
   6,564 s. La conformité au budget de 5 s reste non confirmée.
 
+## Journée à pas imposé sur 582 (lot 2C)
+
+Le test `gazflow-io/tests/transient_day_582.rs` reprend le scénario synthétique 582 de ce banc avec un profil de soutirage déclaré (±10 % sinusoïdal sur les sorties), un pas imposé de 300 s et des sorties horaires : 313 pas, aucune réduction de pas, bilan cumulé `4,65e-8 kg`, 62 s en debug. Détails et hypothèses : [07-numerics](../../../model/07-numerics.md). GasLib-4197 n'est pas couvert : le gaz par grandeurs globales n'est pas câblé en transitoire ([limites](../../../limitations.md)).
+
 ## Reprises du transitoire 135
 
 Le réemploi des facteurs seuls (`cbbad9b`) conserve la nomination,
