@@ -166,6 +166,8 @@ Nœud `s` à pression imposée `p_s`, conduite `s → a`, régulateur `a → b` 
 | 52 bar | limite amont (`Pressure(InletMinimum)`) | √((p_s² − p_min²)/K) = 36,205 066 | 5 000 000 |
 | bascule | frontière | 50 | 5 000 000 à `p_s* = √(p_min² + K·50²) = 5 375 010,089 Pa` |
 
+Tolérance des cas C1 à C3 en stationnaire (`regulator_limits.rs`) : débit à `10⁻⁹` kg/s au plafond, `10⁻⁸` en relatif lorsqu'une condition de pression intervient (branche de pression, point de bascule) ; pression à 1 Pa. Écart mesuré sur le débit : 3,4·10⁻⁹ kg/s sur 50 kg/s (7·10⁻¹¹ en relatif). Les points maintenus du transitoire (C5 à 7 200 s : 2·10⁻¹² en relatif ; C6 : 8·10⁻¹⁰) suivent la même tolérance de `10⁻⁸`.
+
 ### C2. Régulateur : consigne de débit puis limite aval maximale (nouveau champ ; comportement déjà atteignable aujourd'hui avec une consigne de pression)
 
 `a` imposé à 60 bar, régulateur `a → b` avec `flow_setpoint_kg_s = 50` et `max_outlet_pressure_pa_abs = 45 bar`, conduite `b → c`, `c` imposé.
@@ -228,6 +230,7 @@ En transitoire, rampe de `q` de 3 à 1 puis 1 à 3 kg/s : à chaque échantillon
 - Après `t*` plus un pas : débit positif.
 - À 7 200 s : `p_b = 40 bar` à 50 Pa, `ṁ = √((40² − 35²)·10¹⁰/K) = 49,087 385` kg/s à `10⁻⁴` en relatif.
 - Arrêt symétrique de 7 200 à 7 800 s : fermeture par la loi à `w = 0,5` à pression aval tenue, débit nul à 7 800 s, saut vers `Stopped` sans rejet.
+- Rejets en pas imposé de 60 s, maille de 250 m (mesurés, `c8_the_station_starts_by_ramp_at_900_s_and_closes_at_7500_s`) : 11 pas rejetés au total, dont 3 réductions de pas de Newton (7 440 s, puis deux fois 7 470 s) : la fermeture provoque des réductions de pas de Newton au coude de fermeture, où le débit délivré atteint zéro. Les 8 autres rejets sont des changements de mode : 1 à la mise en marche (entre 600 s et 1 200 s), aucun de 1 200 s à 7 200 s, 7 dans la fenêtre de fermeture. L'absence de rejet ne vaut donc que de 1 200 s à 7 200 s et pour le saut final vers `Stopped`. Bornes du test : au plus 3 réductions de pas et 8 rejets de mode.
 
 ### C9. Combustible en transitoire
 
