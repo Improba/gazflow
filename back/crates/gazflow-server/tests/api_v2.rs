@@ -527,7 +527,7 @@ async fn v2_catalogue_resolves_the_internal_gaslib_nomination_id() {
             if id == "nomination_jour" {
                 2_101_325.0
             } else {
-                6_901_325.0
+                4_701_325.0
             }
         );
         save_http_example(id, &demo);

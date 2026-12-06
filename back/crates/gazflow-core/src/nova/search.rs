@@ -7,7 +7,7 @@ use super::{
     verify::{self, Nomination},
 };
 use crate::{
-    network::{Network, SimulationConditions},
+    network::{Network, SimulationConditions, StationControl},
     options::{ModelOptions, SolverOptions},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::SteadyConfig,
@@ -25,6 +25,37 @@ pub struct StudyOptions<'a> {
     pub configuration_budget: usize,
 }
 
+/// One discrete configuration examined by the search, with the reason it was set aside.
+#[derive(Debug, Serialize)]
+pub struct ConfigurationAttempt {
+    /// Station commands of the configuration, e.g. `entry01-exit01=stopped`.
+    pub label: String,
+    pub verified: bool,
+    /// First diagnostic of a failed attempt (assembly error, local search or replay rejection).
+    pub reason: Option<String>,
+    /// Normalized violation sum of the best phase-1 point, when one exists.
+    pub scaled_violation_sum: Option<f64>,
+}
+
+fn configuration_label(commands: &SimulationConditions) -> String {
+    if commands.stations.is_empty() {
+        return "base configuration".into();
+    }
+    commands
+        .stations
+        .iter()
+        .map(|(id, command)| {
+            let mode = match command {
+                StationControl::Stopped => "stopped",
+                StationControl::ForcedBypass => "forced_bypass",
+                StationControl::InService(_) => "in_service",
+            };
+            format!("{id}={mode}")
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 #[derive(Debug, Serialize)]
 pub struct SearchReport {
     pub nomination: Nomination,
@@ -34,6 +65,8 @@ pub struct SearchReport {
     pub examined: usize,
     pub conflicting_combinations: usize,
     pub configurations_remaining: bool,
+    /// Every configuration visited, in order, including the one that produced the verified point.
+    pub attempts: Vec<ConfigurationAttempt>,
     pub verified_choices: Option<BTreeMap<String, String>>,
     pub optimization_stamp: Option<ModelStamp>,
     pub phase_two_objective_si: Option<f64>,
@@ -183,6 +216,7 @@ pub fn search(
         tolerance.mass_kg_s,
     ) {
         return Ok(SearchReport {
+            attempts: Vec::new(),
             nomination: nomination.clone(),
             optimizer: options.optimizer,
             configuration_budget: options.configuration_budget,
@@ -201,6 +235,7 @@ pub fn search(
         ..*hydraulic
     };
     let mut best: Option<SearchFailure> = None;
+    let mut attempts = Vec::new();
     let result = enumerate::enumerate(
         network,
         defaults,
@@ -258,9 +293,27 @@ pub fn search(
                 };
                 Ok(Err(failure))
             };
+            let label = configuration_label(commands);
             match evaluate() {
-                Ok(Ok(witness)) => Some(Ok(witness)),
+                Ok(Ok(witness)) => {
+                    attempts.push(ConfigurationAttempt {
+                        label,
+                        verified: true,
+                        reason: None,
+                        scaled_violation_sum: None,
+                    });
+                    Some(Ok(witness))
+                }
                 Ok(Err(failure)) => {
+                    attempts.push(ConfigurationAttempt {
+                        label,
+                        verified: false,
+                        reason: failure.diagnostics.first().cloned(),
+                        scaled_violation_sum: failure
+                            .best_phase_one
+                            .as_ref()
+                            .map(|p| p.scaled_violation_sum),
+                    });
                     if best.as_ref().is_none_or(|old| score(&failure) < score(old)) {
                         best = Some(failure);
                     }
@@ -300,6 +353,7 @@ pub fn search(
         examined: result.examined,
         conflicting_combinations: result.conflicting_combinations,
         configurations_remaining: result.remaining,
+        attempts,
         verified_choices,
         optimization_stamp: winning_stamp,
         phase_two_objective_si: objective,
