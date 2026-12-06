@@ -1,9 +1,10 @@
 //! A study owns both search passes and the independent direct-EOS replay.
 use super::{
     capacity::{PhaseOnePoint, SearchFailure, Verdict},
+    components::Components,
     enumerate::{self, Alternative},
     nlp::{self, NlpOptions, PhaseOneReport, SearchResult},
-    proof,
+    proof, relaxation, screen,
     verify::{self, Nomination},
 };
 use crate::{
@@ -37,6 +38,18 @@ pub struct ConfigurationAttempt {
     pub reason: Option<String>,
     /// Normalized violation sum of the best phase-1 point, when one exists.
     pub scaled_violation_sum: Option<f64>,
+    /// Node IDs of each component excluded from this configuration.
+    pub out_of_service: Vec<Vec<String>>,
+    /// Pressure score used to rank the configuration, when the relaxation supplied one.
+    pub relaxation_score: Option<f64>,
+}
+
+struct ScheduledConfiguration {
+    choices: BTreeMap<String, String>,
+    commands: SimulationConditions,
+    components: Components,
+    relaxation_score: Option<f64>,
+    stations_in_service: usize,
 }
 
 fn configuration_label(commands: &SimulationConditions) -> String {
@@ -65,14 +78,22 @@ pub struct SearchReport {
     pub configuration_budget: usize,
     pub outcome: Verdict,
     pub examined: usize,
+    pub discovery_budget: usize,
+    pub discovery_truncated: bool,
+    pub nonlinear_attempts: usize,
+    pub untested_ranked_configurations: usize,
     pub conflicting_combinations: usize,
     pub configurations_remaining: bool,
-    /// Every configuration visited, in order, including the one that produced the verified point.
+    /// Screening rejections followed by the nonlinear trials actually attempted.
     pub attempts: Vec<ConfigurationAttempt>,
     pub verified_choices: Option<BTreeMap<String, String>>,
     pub optimization_stamp: Option<ModelStamp>,
     pub phase_two_objective_si: Option<f64>,
     pub phase_two_solver_status: Option<i32>,
+    /// Absolute pressure references of the verified point, in Pa, by node ID.
+    pub replay_references: BTreeMap<String, f64>,
+    /// Node IDs of each out-of-service component of the verified configuration.
+    pub out_of_service: Vec<Vec<String>>,
 }
 
 #[derive(Debug, Error)]
@@ -141,6 +162,11 @@ pub fn search(
         .validate()
         .map_err(|why| StudyError::Options(why.to_string()))?;
     let tolerance = options.optimizer.tolerance;
+    if !defaults.normal_volume_flow.is_empty() {
+        return Err(StudyError::Options(
+            "normal-volume boundaries are supported only in stationary quality simulations".into(),
+        ));
+    }
     if options.configuration_budget == 0
         || options.optimizer.starts == 0
         || options.optimizer.max_iterations == 0
@@ -211,11 +237,18 @@ pub fn search(
             )
             .map_err(|err| StudyError::Options(err.to_string()))
         };
-    if let Some(certificate) = proof::prove(
+    // Screening and ranking can look beyond the nonlinear budget. The separate cap
+    // keeps the product of independent equipment groups finite and reports truncation.
+    let discovery_budget = options
+        .configuration_budget
+        .saturating_mul(16)
+        .min(options.configuration_budget.max(4096));
+    if let Some(certificate) = proof::prove_with_fuel(
         network,
         nomination,
         &Default::default(),
         tolerance.mass_kg_s,
+        options.optimizer.fuel,
     ) {
         return Ok(SearchReport {
             attempts: Vec::new(),
@@ -224,144 +257,424 @@ pub fn search(
             configuration_budget: options.configuration_budget,
             outcome: Verdict::Infeasible(certificate),
             examined: 0,
+            discovery_budget,
+            discovery_truncated: false,
+            nonlinear_attempts: 0,
+            untested_ranked_configurations: 0,
             conflicting_combinations: 0,
             configurations_remaining: false,
             verified_choices: None,
             optimization_stamp: None,
             phase_two_objective_si: None,
             phase_two_solver_status: None,
+            replay_references: BTreeMap::new(),
+            out_of_service: Vec::new(),
         });
     }
     let direct = SteadyConfig {
         table: None,
         ..*hydraulic
     };
-    let mut best: Option<SearchFailure> = None;
     let mut attempts = Vec::new();
-    let result = enumerate::enumerate_choices(
+    let mut pending = Vec::new();
+    let discovery = enumerate::enumerate_choices::<()>(
         network,
         defaults,
         options.alternatives,
-        options.configuration_budget,
+        discovery_budget,
         |choices, commands| {
-            let evaluate = || -> Result<_, StudyError> {
-                let stamp = stamped(commands, evaluation)?;
-                let failure = match nlp::optimize(
-                    network,
-                    nomination,
-                    commands,
-                    hydraulic,
-                    stamp.clone(),
-                    &options.optimizer,
-                ) {
-                    Ok(SearchResult::Candidate(candidate)) => {
-                        let replay_stamp = stamped(&candidate.conditions, EosEvaluation::Direct)?;
-                        match verify::verify_with_fuel(
-                            network,
-                            nomination,
-                            &candidate.conditions,
-                            &candidate.state,
-                            &direct,
-                            replay_stamp,
-                            tolerance,
-                            options.optimizer.fuel,
-                        ) {
-                            Ok(verified) => {
-                                return Ok(Ok((
-                                    verified,
-                                    candidate.optimization_stamp,
-                                    candidate.phase_two_objective_si,
-                                    candidate.phase_two_solver_status,
-                                )));
-                            }
-                            Err(rejected) => {
-                                let mut failure = SearchFailure::from_replay(rejected);
-                                phase_evidence(
-                                    candidate.phase_one,
-                                    candidate.optimization_stamp,
-                                    &mut failure,
-                                );
-                                failure
-                            }
-                        }
-                    }
-                    Ok(SearchResult::NotFound(report)) => {
-                        let mut failure = SearchFailure::from_reason(
-                            "local search did not produce a verified point",
-                        );
-                        phase_evidence(report, stamp, &mut failure);
-                        failure
-                    }
-                    Err(error) => SearchFailure::from_reason(error.to_string()),
-                };
-                Ok(Err(failure))
+            let mut reject = |reason, out_of_service| {
+                attempts.push(ConfigurationAttempt {
+                    label: configuration_label(commands),
+                    choices: choices.clone(),
+                    verified: false,
+                    reason: Some(reason),
+                    scaled_violation_sum: None,
+                    out_of_service,
+                    relaxation_score: None,
+                });
             };
-            let label = configuration_label(commands);
-            match evaluate() {
-                Ok(Ok(witness)) => {
-                    attempts.push(ConfigurationAttempt {
-                        label,
-                        choices: choices.clone(),
-                        verified: true,
-                        reason: None,
-                        scaled_violation_sum: None,
-                    });
-                    Some(Ok(witness))
+            let components = match nlp::plan(network, nomination, commands, &options.optimizer) {
+                Ok(components) => components,
+                Err(error) => {
+                    reject(error.to_string(), Vec::new());
+                    return None;
                 }
-                Ok(Err(failure)) => {
-                    attempts.push(ConfigurationAttempt {
-                        label,
-                        choices: choices.clone(),
-                        verified: false,
-                        reason: failure.diagnostics.first().cloned(),
-                        scaled_violation_sum: failure
-                            .best_phase_one
-                            .as_ref()
-                            .map(|p| p.scaled_violation_sum),
-                    });
-                    if best.as_ref().is_none_or(|old| score(&failure) < score(old)) {
-                        best = Some(failure);
-                    }
-                    None
-                }
-                Err(err) => Some(Err(err)),
+            };
+            if let Some(reason) = components.balance_failure.clone() {
+                reject(reason, components.out_of_service);
+                return None;
             }
+            let (active, nominated, controls) = components.restrict(network, nomination, commands);
+            let relaxation_score = match screen::check(
+                &active,
+                &nominated,
+                &controls,
+                options.optimizer.fuel,
+                tolerance.mass_kg_s,
+            ) {
+                Some(screen::Screen::Rejected(rejection)) => {
+                    reject(rejection.reason, components.out_of_service);
+                    return None;
+                }
+                Some(screen::Screen::Flow(flow)) => relaxation::score(
+                    &active,
+                    &nominated,
+                    &controls,
+                    &flow,
+                    hydraulic,
+                    options.model.friction,
+                    tolerance.mass_kg_s,
+                ),
+                None => None,
+            };
+            pending.push(ScheduledConfiguration {
+                choices: choices.clone(),
+                commands: commands.clone(),
+                components,
+                relaxation_score,
+                stations_in_service: commands
+                    .stations
+                    .values()
+                    .filter(|command| matches!(command, StationControl::InService(_)))
+                    .count(),
+            });
+            None
         },
     )?;
-    let (outcome, verified_choices, winning_stamp, objective, phase_two_status) =
-        match result.witness {
-            Some((choices, witness)) => {
-                let (point, stamp, objective, phase_two_status) = witness?;
-                (
-                    Verdict::Feasible(Box::new(point)),
-                    Some(choices),
-                    Some(stamp),
-                    objective,
-                    Some(phase_two_status),
-                )
-            }
-            None => (
-                Verdict::NotFound(Box::new(best.unwrap_or_else(|| {
-                    SearchFailure::from_reason("no compatible discrete configuration examined")
-                }))),
-                None,
-                None,
-                None,
-                None,
-            ),
+    pending.sort_by(|a, b| {
+        a.relaxation_score
+            .unwrap_or(f64::INFINITY)
+            .total_cmp(&b.relaxation_score.unwrap_or(f64::INFINITY))
+            // If pressure bounds are equally well served, prefer fewer stations that
+            // must operate inside a machine envelope and consume power.
+            .then_with(|| a.stations_in_service.cmp(&b.stations_in_service))
+    });
+    let discovered_candidates = pending.len();
+    let mut nonlinear_attempts = 0;
+    let mut witness = None;
+    let mut best: Option<SearchFailure> = None;
+    for ScheduledConfiguration {
+        choices,
+        commands,
+        components,
+        relaxation_score,
+        stations_in_service: _,
+    } in pending.into_iter().take(options.configuration_budget)
+    {
+        nonlinear_attempts += 1;
+        let evaluate = || -> Result<_, StudyError> {
+            let stamp = stamped(&commands, evaluation)?;
+            let failure = match nlp::optimize_planned(
+                network,
+                nomination,
+                &commands,
+                hydraulic,
+                stamp.clone(),
+                &options.optimizer,
+                &components,
+            ) {
+                Ok(SearchResult::Candidate(candidate)) => {
+                    let replay_stamp = stamped(&candidate.conditions, EosEvaluation::Direct)?;
+                    match verify::verify_with_fuel(
+                        network,
+                        nomination,
+                        &candidate.conditions,
+                        &candidate.state,
+                        &direct,
+                        replay_stamp,
+                        tolerance,
+                        options.optimizer.fuel,
+                    ) {
+                        Ok(verified) => {
+                            return Ok(Ok((
+                                verified,
+                                candidate.optimization_stamp,
+                                candidate.phase_two_objective_si,
+                                candidate.phase_two_solver_status,
+                            )));
+                        }
+                        Err(rejected) => {
+                            let mut failure = SearchFailure::from_replay(rejected);
+                            phase_evidence(
+                                candidate.phase_one,
+                                candidate.optimization_stamp,
+                                &mut failure,
+                            );
+                            failure
+                        }
+                    }
+                }
+                Ok(SearchResult::NotFound(report)) => {
+                    let mut failure =
+                        SearchFailure::from_reason("local search did not produce a verified point");
+                    phase_evidence(report, stamp, &mut failure);
+                    failure
+                }
+                Err(error) => SearchFailure::from_reason(error.to_string()),
+            };
+            Ok(Err(failure))
         };
+        let label = configuration_label(&commands);
+        match evaluate()? {
+            Ok(point) => {
+                attempts.push(ConfigurationAttempt {
+                    label,
+                    choices: choices.clone(),
+                    verified: true,
+                    reason: None,
+                    scaled_violation_sum: None,
+                    out_of_service: components.out_of_service,
+                    relaxation_score,
+                });
+                witness = Some((choices, point));
+                break;
+            }
+            Err(failure) => {
+                attempts.push(ConfigurationAttempt {
+                    label,
+                    choices,
+                    verified: false,
+                    reason: failure.diagnostics.first().cloned(),
+                    scaled_violation_sum: failure
+                        .best_phase_one
+                        .as_ref()
+                        .map(|p| p.scaled_violation_sum),
+                    out_of_service: components.out_of_service,
+                    relaxation_score,
+                });
+                if best.as_ref().is_none_or(|old| score(&failure) < score(old)) {
+                    best = Some(failure);
+                }
+            }
+        }
+    }
+    let (outcome, verified_choices, winning_stamp, objective, phase_two_status) = match witness {
+        Some((choices, (point, stamp, objective, phase_two_status))) => (
+            Verdict::Feasible(Box::new(point)),
+            Some(choices),
+            Some(stamp),
+            objective,
+            Some(phase_two_status),
+        ),
+        None => (
+            Verdict::NotFound(Box::new(best.unwrap_or_else(|| {
+                SearchFailure::from_reason(
+                    attempts
+                        .first()
+                        .and_then(|a| a.reason.as_deref())
+                        .unwrap_or("no compatible discrete configuration examined"),
+                )
+            }))),
+            None,
+            None,
+            None,
+            None,
+        ),
+    };
+    let (replay_references, out_of_service) = match &outcome {
+        Verdict::Feasible(point) => (
+            point.replay_references().clone(),
+            point.out_of_service().to_vec(),
+        ),
+        _ => (BTreeMap::new(), Vec::new()),
+    };
     Ok(SearchReport {
         nomination: nomination.clone(),
         optimizer: options.optimizer,
         configuration_budget: options.configuration_budget,
         outcome,
-        examined: result.examined,
-        conflicting_combinations: result.conflicting_combinations,
-        configurations_remaining: result.remaining,
+        examined: discovery.examined,
+        discovery_budget,
+        discovery_truncated: discovery.remaining,
+        nonlinear_attempts,
+        untested_ranked_configurations: discovered_candidates - nonlinear_attempts,
+        conflicting_combinations: discovery.conflicting_combinations,
+        configurations_remaining: discovery.remaining || discovered_candidates > nonlinear_attempts,
         attempts,
         verified_choices,
         optimization_stamp: winning_stamp,
         phase_two_objective_si: objective,
         phase_two_solver_status: phase_two_status,
+        replay_references,
+        out_of_service,
     })
+}
+
+/// One arc of a rejected balance cut, with what the nonlinear phase 1 says about it.
+#[derive(Debug, Serialize)]
+pub struct CutLine {
+    /// `link`, `boundary` or `fuel`.
+    pub kind: &'static str,
+    pub id: String,
+    pub from: String,
+    pub to: String,
+    /// `required` (lower bound of an arc entering the zone) or `capacity` (upper bound leaving it).
+    pub side: &'static str,
+    /// Bound used by the balance filter on this arc, in kg/s, tolerance included.
+    pub filter_bound_kg_s: f64,
+    /// Phase 1 value along `from` to `to`, in kg/s, when the point carries it.
+    pub phase_one_kg_s: Option<f64>,
+    /// Violated phase 1 rows of this link or node, in kg/s (label, violation).
+    pub nlp_violations_kg_s: Vec<(String, f64)>,
+}
+
+/// Diagnostic of the balance filter against the nonlinear phase 1, for one configuration.
+#[derive(Debug, Serialize)]
+pub struct ScreenExplanation {
+    /// The filter's message, or `None` if the filter does not reject the configuration.
+    pub rejection: Option<String>,
+    pub lines: Vec<CutLine>,
+    pub phase_one_normalized_sum: Option<f64>,
+    pub flow_reference_kg_s: f64,
+    /// Sum over the links and nodes of the cut of their largest phase 1 violation, in kg/s.
+    pub cut_violation_kg_s: f64,
+    pub phase_one_diagnostic: Option<String>,
+}
+
+/// Run the balance filter on the configuration `choices` (group to alternative), and, when it
+/// rejects it by a cut, still run phase 1 to compare each arc of the cut with the rows the
+/// nonlinear problem knows. By flow/cut duality a correct cut must leave the phase 1 point
+/// violating flow bounds of the cut by at least its deficit.
+pub fn explain_screen(
+    network: &Network,
+    nomination: &Nomination,
+    defaults: &SimulationConditions,
+    options: &StudyOptions<'_>,
+    choices: &BTreeMap<String, String>,
+) -> Result<ScreenExplanation, StudyError> {
+    let tolerance = options.optimizer.tolerance;
+    let found = enumerate::enumerate_choices(
+        network,
+        defaults,
+        options.alternatives,
+        options
+            .configuration_budget
+            .saturating_mul(16)
+            .min(options.configuration_budget.max(4096)),
+        |candidate, commands| (candidate == choices).then(|| commands.clone()),
+    )?;
+    let (_, commands) = found
+        .witness
+        .ok_or_else(|| StudyError::Options("no configuration matches the requested choices".into()))?;
+    let components = nlp::plan(network, nomination, &commands, &options.optimizer)
+        .map_err(|why| StudyError::Options(why.to_string()))?;
+    let (active, nominated, controls) = components.restrict(network, nomination, &commands);
+    let rejection = match screen::check(
+        &active,
+        &nominated,
+        &controls,
+        options.optimizer.fuel,
+        tolerance.mass_kg_s,
+    ) {
+        Some(screen::Screen::Rejected(rejection)) => rejection,
+        _ => {
+            return Ok(ScreenExplanation {
+                rejection: None,
+                lines: Vec::new(),
+                phase_one_normalized_sum: None,
+                flow_reference_kg_s: 0.0,
+                cut_violation_kg_s: 0.0,
+                phase_one_diagnostic: None,
+            });
+        }
+    };
+    let stamp = ModelStamp::new(
+        options.model,
+        options.solver,
+        fingerprint(network)?,
+        fingerprint(&(nomination, &commands))?,
+        hydraulic_evaluation(options),
+    )
+    .map_err(|err| StudyError::Options(err.to_string()))?;
+    let phase_one = match nlp::optimize_planned(
+        network,
+        nomination,
+        &commands,
+        options.hydraulic,
+        stamp,
+        &options.optimizer,
+        &components,
+    ) {
+        Ok(SearchResult::Candidate(candidate)) => candidate.phase_one,
+        Ok(SearchResult::NotFound(report)) => report,
+        Err(error) => return Err(StudyError::Options(error.to_string())),
+    };
+    let scale = phase_one.flow_reference_kg_s;
+    let name = |node: usize| {
+        active
+            .nodes
+            .get(node)
+            .map_or_else(|| "outside".to_owned(), |n| n.id.clone())
+    };
+    let nodes = active.node_index();
+    // One violation per link or node: both rows of an owner (node flow and nominated flow, say)
+    // bound the same flow, so the larger one counts.
+    let mut worst: BTreeMap<(&'static str, String), f64> = BTreeMap::new();
+    let mut lines = Vec::new();
+    for arc in rejection.arcs.iter().filter(|arc| {
+        !(arc.side == screen::Side::Required && arc.bound <= 0.0)
+    }) {
+        let (kind, id) = match &arc.owner {
+            screen::Owner::Link(id) => ("link", id.as_str()),
+            screen::Owner::Boundary(id) => ("boundary", id.as_str()),
+            screen::Owner::Fuel => ("fuel", ""),
+        };
+        let prefix = format!("{id}: ");
+        let violations: Vec<_> = phase_one
+            .all_violations
+            .iter()
+            .filter(|v| !id.is_empty() && v.label.starts_with(&prefix))
+            .map(|v| (v.label.clone(), v.normalized * scale))
+            .collect();
+        if let Some(largest) = violations.iter().map(|v| v.1).reduce(f64::max) {
+            let entry = worst.entry((kind, id.to_owned())).or_insert(0.0);
+            *entry = entry.max(largest);
+        }
+        let point = phase_one.best_point.as_deref();
+        let phase_one_kg_s = match (&arc.owner, point) {
+            (screen::Owner::Link(id), Some(p)) => {
+                let element = active.elements.iter().find(|e| e.link().id == *id);
+                let q = p.mass_flow_kg_s.get(id.as_str()).copied();
+                element.zip(q).map(|(element, q)| {
+                    let forward = nodes.get(element.link().from.as_str()) == Some(&arc.from);
+                    if forward { q } else { -q }
+                })
+            }
+            (screen::Owner::Boundary(id), Some(p)) => p
+                .boundary_injection_kg_s
+                .get(id.as_str())
+                .map(|&q| if arc.from == active.nodes.len() { q } else { -q }),
+            _ => None,
+        };
+        lines.push(CutLine {
+            kind,
+            id: id.to_owned(),
+            from: name(arc.from),
+            to: name(arc.to),
+            side: match arc.side {
+                screen::Side::Required => "required",
+                screen::Side::Capacity => "capacity",
+            },
+            filter_bound_kg_s: arc.bound,
+            phase_one_kg_s,
+            nlp_violations_kg_s: violations,
+        });
+    }
+    let cut_violation_kg_s = worst.values().sum();
+    Ok(ScreenExplanation {
+        rejection: Some(rejection.reason),
+        lines,
+        phase_one_normalized_sum: phase_one.normalized_sum,
+        flow_reference_kg_s: scale,
+        cut_violation_kg_s,
+        phase_one_diagnostic: phase_one.diagnostic,
+    })
+}
+
+fn hydraulic_evaluation(options: &StudyOptions<'_>) -> EosEvaluation {
+    options
+        .hydraulic
+        .table
+        .map_or(EosEvaluation::Direct, |(t, _)| t.evaluation())
 }

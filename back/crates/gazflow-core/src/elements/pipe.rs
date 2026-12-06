@@ -45,6 +45,7 @@ pub struct IsothermalGas<'a, E: Eos + ?Sized> {
     viscosity: ViscosityModel,
     constant_viscosity_pa_s: Option<f64>,
     pub(super) table: Option<(&'a GasTable, &'a [f64])>,
+    stationary_convection: bool,
     #[cfg(feature = "nlp-ipopt")]
     calibrated_domain_only: bool,
 }
@@ -59,6 +60,7 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             viscosity: ViscosityModel::from_composition(composition),
             constant_viscosity_pa_s: None,
             table: None,
+            stationary_convection: false,
             #[cfg(feature = "nlp-ipopt")]
             calibrated_domain_only: false,
         }
@@ -70,6 +72,11 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
 
     pub fn composition(&self) -> &Composition {
         self.composition
+    }
+
+    pub(crate) fn with_stationary_convection(mut self, enabled: bool) -> Self {
+        self.stationary_convection = enabled;
+        self
     }
 
     /// Holds viscosity at a prescribed value, for analytical and differential references.
@@ -315,6 +322,25 @@ pub(crate) struct FittedMomentum<R> {
     pub area_m2: f64,
 }
 
+impl<R: Real> FittedMomentum<R> {
+    pub(crate) fn inertia_factor(&self, [p_from, p_to]: [R; 2]) -> R {
+        let pressure_mean = R::from_f64(0.5) * (p_from + p_to);
+        pressure_mean * self.effective_length_m / R::from_f64(self.area_m2)
+    }
+
+    pub(crate) fn convective_residual(
+        &self,
+        length_m: f64,
+        inertia_factor: R,
+        [m_from, m_to]: [R; 2],
+        [rho_from, rho_to]: [R; 2],
+    ) -> R {
+        let flux_change = m_to * m_to / rho_to - m_from * m_from / rho_from;
+        let weight = R::from_f64(2.0 / (length_m * self.area_m2));
+        self.residual_pa_squared - weight * inertia_factor * flux_change
+    }
+}
+
 impl PipeCell {
     /// Evaluates the stationary limit of the exponentially fitted cell in Pa².
     ///
@@ -325,10 +351,7 @@ impl PipeCell {
         state: &[R; 3],
         gas: &IsothermalGas<'_, E>,
     ) -> Result<R, ElementError> {
-        let [p_from, p_to, mass] = *state;
-        Ok(self
-            .fitted_momentum([p_from, p_to], mass, None, gas)?
-            .residual_pa_squared)
+        self.stationary_residual(state, gas, None)
     }
 
     pub(crate) fn residual_with_parameters<R: Real, E: Eos + ?Sized>(
@@ -338,16 +361,31 @@ impl PipeCell {
         roughness_m: R,
         efficiency: R,
     ) -> Result<R, ElementError> {
-        let [p_from, p_to, mass] = *state;
-        Ok(self
-            .momentum(
-                [p_from, p_to],
-                mass,
-                None,
-                gas,
-                Some((roughness_m, efficiency)),
-            )?
-            .residual_pa_squared)
+        self.stationary_residual(state, gas, Some((roughness_m, efficiency)))
+    }
+
+    fn stationary_residual<R: Real, E: Eos + ?Sized>(
+        &self,
+        &[p_from, p_to, mass]: &[R; 3],
+        gas: &IsothermalGas<'_, E>,
+        calibrated: Option<(R, R)>,
+    ) -> Result<R, ElementError> {
+        let pressures = [p_from, p_to];
+        let fitted = self.momentum(pressures, mass, None, gas, calibrated)?;
+        if !gas.stationary_convection {
+            return Ok(fitted.residual_pa_squared);
+        }
+        let density = [gas.density_only(p_from)?, gas.density_only(p_to)?];
+        let residual = fitted.convective_residual(
+            self.length_m,
+            fitted.inertia_factor(pressures),
+            [mass; 2],
+            density,
+        );
+        if !residual.value().is_finite() {
+            return Err(ElementError::InvalidParameter("nonfinite pipe residual"));
+        }
+        Ok(residual)
     }
 
     /// The stationary momentum terms, with either uniform flow or separate port flows.

@@ -690,9 +690,8 @@ fn fixed_loss_residual_derivatives_match_finite_differences() {
 
 #[test]
 fn parallel_stations_get_a_replayable_split_of_the_nlp_point() {
-    // Two identical stations in parallel. The point of the search is replayed with the commands
-    // deduced from it: identical outlet setpoints would leave the flow sharing indeterminate,
-    // so one station keeps the pressure and the other receives its flow.
+    // Two identical stations in parallel share one effective pressure command in both
+    // the NLP and the direct replay.
     let equipment = json!({"compressors":[{"kind":"piston","id":"unit","drive_id":"motor","speed_bounds_per_s":{"min":1.0,"max":8.0},
                    "operating_volume_m3":0.025,"max_torque_nm":1e6,"max_compression_ratio":2.0,"adiabatic_efficiency":0.8}],
                 "drives":[{"id":"motor","kind":"electric_motor","max_power_coefficients":[1e4,0.0,0.0],"max_power_measurements":[],"energy_consumption_measurements":[]}],
@@ -788,7 +787,14 @@ fn parallel_stations_get_a_replayable_split_of_the_nlp_point() {
         Err(reject) => panic!("the replay refuses the point of the search: {reject:?}"),
     };
     let values = replay.replay().values();
-    assert!((values.mass_flow_kg_s["cs1"] + values.mass_flow_kg_s["cs2"] - 2.0).abs() <= 1e-6);
+    for id in ["cs1", "cs2"] {
+        assert!((values.mass_flow_kg_s[id] - 1.0).abs() <= 1e-6);
+    }
+    let [group] = &values.station_load_sharing[..] else {
+        panic!("one station sharing group expected");
+    };
+    assert_eq!(group.leader, "cs1");
+    assert_eq!(group.weights, [("cs1".into(), 0.5), ("cs2".into(), 0.5)].into());
     let StationControl::InService(first) = &candidate.conditions.stations["cs1"] else {
         panic!("cs1 is not running")
     };
@@ -796,5 +802,5 @@ fn parallel_stations_get_a_replayable_split_of_the_nlp_point() {
         panic!("cs2 is not running")
     };
     assert!(matches!(first.setpoint, StationSetpoint::OutletPressurePaAbs { .. }));
-    assert!(matches!(second.setpoint, StationSetpoint::InletMassFlowKgS { .. }));
+    assert_eq!(first.setpoint, second.setpoint);
 }

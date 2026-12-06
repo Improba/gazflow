@@ -1,5 +1,5 @@
 //! Sufficient certificates independent of a numerical search or a choice of operating point.
-use super::verify::Nomination;
+use super::verify::{FuelAllowance, Nomination};
 use crate::network::{DriveKind, Element, Network, NodeKind};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -38,6 +38,22 @@ pub fn prove(
     unavailable_edges: &BTreeSet<String>,
     mass_tolerance_kg_s: f64,
 ) -> Option<PhysicalProof> {
+    prove_with_fuel(
+        network,
+        n,
+        unavailable_edges,
+        mass_tolerance_kg_s,
+        FuelAllowance::Fixed,
+    )
+}
+
+pub(super) fn prove_with_fuel(
+    network: &Network,
+    n: &Nomination,
+    unavailable_edges: &BTreeSet<String>,
+    mass_tolerance_kg_s: f64,
+    allowance: FuelAllowance,
+) -> Option<PhysicalProof> {
     if !mass_tolerance_kg_s.is_finite()
         || mass_tolerance_kg_s <= 0.0
         || n.boundaries.is_empty()
@@ -71,6 +87,14 @@ pub fn prove(
     if !n.boundaries.contains_key(&n.anchor_id) {
         return None;
     }
+    let may_use_fuel = network.elements.iter().any(|e| match e {
+        Element::CompressorStation {
+            link, equipment, ..
+        } if !unavailable_edges.contains(&link.id) => equipment
+            .as_ref()
+            .is_none_or(|eq| eq.drives.iter().any(|d| d.kind != DriveKind::ElectricMotor)),
+        _ => false,
+    });
     let mut upper_injection = BTreeMap::new();
     let mut high = Some(0.);
     let mut low = Some(0.);
@@ -105,7 +129,16 @@ pub fn prove(
         }
         low = low.zip(lower).map(|(prev, q)| prev + q);
         high = high.zip(upper).map(|(prev, q)| prev + q);
-        upper_injection.insert(id.as_str(), upper);
+        let potentially_supplemented =
+            allowance == FuelAllowance::AnchorCoversFuel && may_use_fuel && id == &n.anchor_id;
+        upper_injection.insert(
+            id.as_str(),
+            if potentially_supplemented {
+                None
+            } else {
+                upper
+            },
+        );
     }
     let mut seen = BTreeSet::new();
     let mut disconnected = vec![];
@@ -167,14 +200,6 @@ pub fn prove(
             ),
         });
     }
-    let may_use_fuel = network.elements.iter().any(|e| match e {
-        Element::CompressorStation {
-            link, equipment, ..
-        } if !unavailable_edges.contains(&link.id) => equipment
-            .as_ref()
-            .is_none_or(|eq| eq.drives.iter().any(|d| d.kind != DriveKind::ElectricMotor)),
-        _ => false,
-    });
     if let Some(lower) = low
         && !may_use_fuel
         && lower.is_finite()
@@ -189,4 +214,67 @@ pub fn prove(
         });
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{network::Bounds, nova::verify::NominatedBoundary, units::MassFlow};
+    use serde_json::json;
+
+    #[test]
+    fn the_possible_fuel_allowance_of_the_anchor_is_not_proved_disconnected() {
+        let network: Network = serde_json::from_value(json!({
+            "nodes": [
+                {"id":"anchor", "kind":"entry", "elevation_m":0},
+                {"id":"demand", "kind":"exit", "elevation_m":0},
+                {"id":"fuel", "kind":"entry", "elevation_m":0},
+                {"id":"delivered", "kind":"exit", "elevation_m":0}
+            ],
+            "edges": [
+                {"id":"first", "kind":"short_pipe", "from":"anchor", "to":"demand"},
+                {"id":"second", "kind":"compressor_station", "from":"fuel", "to":"delivered"}
+            ]
+        }))
+        .unwrap();
+        let nomination = Nomination {
+            anchor_id: "anchor".into(),
+            boundaries: [
+                ("anchor", 0.0),
+                ("demand", -1.0),
+                ("fuel", 3.0),
+                ("delivered", -2.0),
+            ]
+            .into_iter()
+            .map(|(id, rate)| {
+                let flow = Some(MassFlow::from_kg_per_second(rate).unwrap());
+                (
+                    id.to_owned(),
+                    NominatedBoundary {
+                        injection_kg_s: Bounds {
+                            min: flow,
+                            max: flow,
+                        },
+                        pressure_pa_abs: Bounds::default(),
+                    },
+                )
+            })
+            .collect(),
+        };
+        let absent = BTreeSet::new();
+        assert_eq!(
+            prove(&network, &nomination, &absent, 1e-6).unwrap().kind(),
+            ProofKind::DisconnectedExit
+        );
+        assert!(
+            prove_with_fuel(
+                &network,
+                &nomination,
+                &absent,
+                1e-6,
+                FuelAllowance::AnchorCoversFuel
+            )
+            .is_none()
+        );
+    }
 }

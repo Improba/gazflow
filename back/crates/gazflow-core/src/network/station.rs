@@ -25,6 +25,9 @@ pub enum StationControl {
 pub struct StationService {
     pub configuration_id: String,
     pub setpoint: StationSetpoint,
+    /// Relative inlet-flow share when parallel stations use the same pressure setpoint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub load_sharing: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ambient_temperature_k: Option<Temperature>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -49,7 +52,8 @@ pub enum StationSetpoint {
 }
 
 impl StationControl {
-    pub(super) fn validate(&self, id: &str, element: &Element) -> Result<(), NetworkError> {
+    /// Validates a proposed command against the installed equipment and selected configuration.
+    pub fn validate(&self, id: &str, element: &Element) -> Result<(), NetworkError> {
         let invalid = |field, message| NetworkError::new(id, field, message);
         let Element::CompressorStation {
             limits,
@@ -68,6 +72,16 @@ impl StationControl {
             )),
             Self::ForcedBypass => Ok(()),
             Self::InService(service) => {
+                if service.load_sharing.is_some_and(|weight| {
+                    !weight.is_finite()
+                        || weight <= 0.0
+                        || service.setpoint.pressure_group().is_none()
+                }) {
+                    return Err(invalid(
+                        "load_sharing",
+                        "expected a positive weight and a pressure setpoint",
+                    ));
+                }
                 let equipment = equipment
                     .as_ref()
                     .ok_or_else(|| invalid("equipment", "missing station equipment"))?;
@@ -147,5 +161,17 @@ impl StationControl {
                 }
             }
         }
+    }
+}
+
+impl StationSetpoint {
+    pub(crate) fn pressure_group(&self) -> Option<(u8, u64)> {
+        let (kind, target) = match *self {
+            Self::OutletPressurePaAbs { value } => (0, value.pascals()),
+            Self::InletPressurePaAbs { value } => (1, value.pascals()),
+            Self::PressureRatio { value } => (2, value),
+            _ => return None,
+        };
+        Some((kind, target.to_bits()))
     }
 }

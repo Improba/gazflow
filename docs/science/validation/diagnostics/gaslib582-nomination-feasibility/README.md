@@ -77,3 +77,13 @@ Les recommandations 1 et 2 sont faites (commits « Brancher les décisions du .c
 Sur les 76 combinaisons, 4 s'assemblent dans le NLP. Les 72 autres échouent à l'assemblage : 60 isolent une composante nominée sans référence de pression (station fermée ou vannes qui coupent le réseau), 12 laissent un régulateur ouvert sans by-pass déclaré (`controlValve_1`), donc actif à perte fixe, ce que la loi ne sait pas assembler. Violations restantes du meilleur point : pression minimale nominée de `sink_109` (0,187), étouffement de la station 5 (0,149), débit maximal de `controlValve_9` (0,127), pression minimale de `innode_3` (0,071), débits minimaux nominés de plusieurs puits (0,053 chacun). Le verdict reste `not_found` : l'essai E10 (0,36) repose sur des régulateurs actifs, hors de portée tant que la recommandation 3 n'est pas faite.
 
 Une contrainte couplée `débit − Σ combustible ≤ max` ajoutée à l'ancre sans précaution a fait passer la somme de 1,35 à 127 : quand toutes les autres frontières sont fixées, les bilans l'impliquent déjà et IPOPT perd sa qualification de contraintes. Elle est omise dans ce cas (voir [08-nova](../../../model/08-nova.md)). Restent ouverts : les recommandations 3 (perte fixe GasLib en mode actif), 4 (premier étage discret) et 5 (135).
+
+## Banc du lot A1 avec les régulateurs actifs
+
+Avec la recette versionnée en release, à deux départs et 160 itérations, 16 des 76 combinaisons de `mild_618` s'assemblent contre 4 dans le diagnostic précédent. Les 12 refus liés à l'absence de débit de référence disparaissent. Les 60 autres refus concernent les composantes isolées sans référence de pression. La meilleure somme normalisée vaut 0,362997 pour `d2` et `d2_4a_4g`. Le verdict reste `not_found`. Sur GasLib-135, l'unique configuration s'assemble et la somme reste à 0,079374 avec le même verdict.
+
+## Banc des lots A1 et A2 avec des zones isolées
+
+Sur les mêmes 76 combinaisons et avec les mêmes budgets, 52 atteignent la phase 1, soit 36 de plus qu'après A1 seul. Le journal signale un îlot hors service dans 60 choix. Le bilan élimine 12 configurations avant IPOPT. Dans 12 autres, les deux ports de `compressorStation_1` appartiennent à la même zone après contraction des liaisons sans perte, ce qui empêche son assemblage en compression.
+
+La meilleure somme vaut 0,230036 pour `d3` et `d1_4`. Les deux violations principales portent sur les pressions maximales nominées de `source_27` (0,042053) et de `source_26` (0,041769). Le banc a pris 18 min 40 s et le verdict reste `not_found`. GasLib-135 garde sa somme de 0,079374 et son verdict.

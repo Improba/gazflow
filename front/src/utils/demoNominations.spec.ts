@@ -41,4 +41,13 @@ describe('demoNominations', () => {
     expect(demoSearchOptions({ ...base, max_configurations: 9 }, ['CS01']).max_configurations).toBe(9);
     expect(base).not.toHaveProperty('alternatives');
   });
+
+  it('keeps the selected fuel policy when adding the demo alternatives', () => {
+    const search = demoSearchOptions({
+      seed: 421, max_starts: 2, max_configurations: 1, mass_tolerance_kg_s: 1e-6,
+      fuel: 'anchor_covers_fuel',
+    }, ['CS01']);
+    expect(search.fuel).toBe('anchor_covers_fuel');
+    expect(search.max_configurations).toBe(2);
+  });
 });

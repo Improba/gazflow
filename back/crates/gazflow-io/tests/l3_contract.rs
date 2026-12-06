@@ -147,13 +147,9 @@ fn published_topologies_and_catalogs_load_without_normalizing_mixed_densities() 
     }
 }
 
-/// GasLib-4197 déclare huit masses volumiques normales distinctes aux sources et aucune aux
-/// sorties : sans densité déclarée par l'utilisateur, les débits volumiques sont refusés. Avec une
-/// densité déclarée, le réseau se charge, mais des bornes de détendeur portent une perte fixe
-/// positive sans débit de référence, donnée absente du jeu GasLib qui bloque la préparation du
-/// calcul (`gazflow-core/src/elements/active.rs`).
+/// Le convertisseur strict des enveloppes exige encore une densité pour chaque borne volumique.
 #[test]
-fn gaslib4197_needs_declared_densities_and_lacks_loss_reference_flows() {
+fn gaslib4197_needs_declared_outlet_densities() {
     let instance = dataset("GasLib-4197");
     let error = instance
         .to_mass_flow_network(&gaslib::FlowDensities::default())
@@ -167,26 +163,7 @@ fn gaslib4197_needs_declared_densities_and_lacks_loss_reference_flows() {
         common_kg_m3: Some(0.8),
         ..Default::default()
     };
-    let network = instance.to_mass_flow_network(&declared).unwrap();
-    let mut without_reference = 0;
-    for element in &network.elements {
-        let Element::Regulator {
-            limits, open_loss, ..
-        } = element
-        else {
-            continue;
-        };
-        for (loss, reference) in [
-            (limits.inlet_loss, &open_loss.inlet_reference),
-            (limits.outlet_loss, &open_loss.outlet_reference),
-        ] {
-            if loss.pressure_loss_pa.is_some_and(|pa| pa > 0.0) {
-                assert!(reference.is_none(), "{}", element.link().id);
-                without_reference += 1;
-            }
-        }
-    }
-    assert!(without_reference > 0);
+    instance.to_mass_flow_network(&declared).unwrap();
 }
 
 #[test]
@@ -222,7 +199,7 @@ fn nomination_requires_known_node_and_explicit_pressure_reference() {
 }
 
 #[test]
-fn two_distinct_source_densities_require_explicit_exit_density() {
+fn mixed_source_nomination_can_preserve_a_normal_volume_exit() {
     let xml = r#"<network><nodes>
         <source id="a"><height unit="m" value="0"/><gasTemperature unit="K" value="290"/><normDensity unit="kg_per_m_cube" value="0.8"/></source>
         <source id="b"><height unit="m" value="0"/><gasTemperature unit="K" value="290"/><normDensity unit="kg_per_m_cube" value="0.9"/></source>
@@ -238,12 +215,28 @@ fn two_distinct_source_densities_require_explicit_exit_density() {
     let error = scn.to_mass_flows(&instance.network, &unset).unwrap_err();
     assert_eq!(error.object, "exit");
     assert!(error.message.contains("reference density"));
+    let anchors = BTreeMap::from([("a".into(), Pressure::from_bar_abs(30.0).unwrap())]);
+    let conditions = scn
+        .to_simulation_conditions(&instance.network, &unset, anchors.clone())
+        .unwrap();
+    let volume = conditions.normal_volume_flow["exit"];
+    assert_eq!(volume.cubic_metres_per_second(), -2.0);
+    assert_eq!(
+        volume.reference(),
+        gazflow_core::units::ReferenceConditions::default()
+    );
+    assert!(conditions.mass_injection_kg_s.is_empty());
     let explicit = gaslib::FlowDensities {
         by_id_kg_m3: BTreeMap::from([("exit".into(), 0.82)]),
         ..unset
     };
     let flows = scn.to_mass_flows(&instance.network, &explicit).unwrap();
     assert_eq!(flows["exit"].fixed_kg_s.unwrap().kg_per_second(), -1.64);
+    let conditions = scn
+        .to_simulation_conditions(&instance.network, &explicit, anchors)
+        .unwrap();
+    assert!(conditions.normal_volume_flow.is_empty());
+    assert_eq!(conditions.mass_injection_kg_s["exit"].kg_per_second(), -1.64);
 }
 
 #[test]
@@ -360,16 +353,21 @@ fn validation_case_preserves_the_network_and_checks_supported_fields() {
 }
 
 #[test]
-fn local_regulator_setpoint_survives_network_import() {
+fn local_regulator_setpoint_and_terminal_losses_survive_network_import() {
     // Gas.xsd controlValveType, choice of a fixed local pressureSet or differential bounds.
     let xml = r#"<network><nodes><innode id="up"><height unit="m" value="0"/></innode>
     <sink id="down"><height unit="m" value="0"/></sink></nodes><connections>
-    <controlValve id="local" from="up" to="down"><pressureSet unit="barg" value="20"/></controlValve>
+    <controlValve id="local" from="up" to="down"><pressureSet unit="barg" value="20"/>
+    <pressureLossIn unit="bar" value="0.5"/><pressureLossOut unit="bar" value="0.3"/>
+    </controlValve>
     </connections></network>"#;
     let network = gaslib::parse_network(xml, None).unwrap().network;
     let edge = serde_json::to_value(&network.elements[0]).unwrap();
     assert_eq!(edge["pressure_set_pa_abs"], 2_101_325.0);
     assert_eq!(edge["limits"]["internal_bypass_required"], true);
+    assert_eq!(edge["limits"]["inlet_loss"]["pressure_loss_pa"], 50_000.0);
+    assert_eq!(edge["limits"]["outlet_loss"]["pressure_loss_pa"], 30_000.0);
+    assert!(edge.get("open_loss").is_none());
     let no_internal_bypass =
         xml.replace(r#"id="local""#, r#"id="local" internalBypassRequired="0""#);
     let explicit = gaslib::parse_network(&no_internal_bypass, None)
@@ -411,4 +409,44 @@ fn full_gaslib4197_nomination_preserves_metadata_and_every_boundary() {
     assert_eq!(nomination.ambient_temperature_k.unwrap().kelvin(), 298.15);
     assert_eq!(nomination.soil_temperature_k.unwrap().kelvin(), 293.15);
     assert_eq!(nomination.contract_date.as_deref(), Some("2015-10-02"));
+    assert!(nomination.boundaries.values().all(|boundary| {
+        boundary
+            .pressure_bounds_pa_abs
+            .min
+            .zip(boundary.pressure_bounds_pa_abs.max)
+            .is_none_or(|(low, high)| low != high)
+    }));
+    // Choose a published pressure bound explicitly for this import test. The nomination
+    // itself does not fix that pressure and this is not a hydraulic feasibility case.
+    let (anchor, pressure) = source
+        .network
+        .nodes
+        .iter()
+        .filter(|node| node.kind == gazflow_core::network::NodeKind::Entry)
+        .find_map(|node| node.pressure_bounds_pa_abs.max.map(|p| (node.id.clone(), p)))
+        .unwrap();
+    let boundary = nomination
+        .to_simulation_conditions(
+            &source.network,
+            &gaslib::FlowDensities::default(),
+            BTreeMap::from([(anchor, pressure)]),
+        )
+        .unwrap();
+    assert_eq!(boundary.mass_injection_kg_s.len(), 11);
+    assert_eq!(boundary.normal_volume_flow.len(), 1009);
+    assert_eq!(
+        boundary
+            .normal_volume_flow
+            .values()
+            .filter(|flow| flow.cubic_metres_per_second() > 0.0)
+            .count(),
+        32
+    );
+    assert!(
+        source
+            .network
+            .gas_sources
+            .values()
+            .all(|gas| gas.mole_fractions.is_empty())
+    );
 }

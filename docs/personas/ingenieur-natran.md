@@ -1,8 +1,8 @@
-# Persona — Ingénieure d'études réseau (GRT gaz / Natran)
+# Persona : ingénieure d'études réseau (GRT gaz / Natran)
 
 **Nom** : Camille Reynaud
 **Rôle** : Ingénieure d'études réseau, opérateur GRT gaz (transport)
-**Date** : septembre 2026 (parcours étude / démo jour–pointe). Le test Camille mild_618 (§9) date de juillet 2026.
+**Date** : septembre 2026 pour le parcours d’étude et la démonstration jour et pointe ; juillet 2026 pour le test Camille (§9).
 **Usage** : ancrer les décisions UX/UI de GazFlow sur un cas d'usage métier réel (validation de nominations — NoVa).
 
 ---
@@ -64,7 +64,7 @@ Camille **valide les nominations** des expéditeurs (shippers) contre la capacit
 
 ## 8. Parcours d’étude v2
 
-Camille ouvre **Études**, choisit la nomination du jour ou de pointe et lance la recherche. Les deux exemples GasLib-11 conservent les mêmes débits et diffèrent par les bornes à `exit01`. Le résultat distingue un point vérifié, une preuve structurelle d’infaisabilité et une recherche sans point vérifié. Les deux démos locales, jour et pointe, ont abouti à une recherche sans point vérifié. Les pressions d’un rejeu vérifié, lorsqu’il existe, sont consultables sur **Carte** avec les modes et marges des ouvrages.
+Camille ouvre **Études**, choisit la nomination du jour ou de pointe et lance la recherche. Le résultat distingue un point vérifié, une preuve structurelle d’infaisabilité et une recherche sans point vérifié. Les démonstrations couvrent une nomination du jour avec les stations en by-pass et une pointe qui demande de la compression. Camille peut lire les décisions et les diagnostics dans **Configurations examinées**. Les pressions d’un rejeu vérifié sont consultables sur **Carte** avec les modes et marges des ouvrages.
 
 Les résultats portent un identifiant et une estampille de modèle. Camille peut envoyer ce lien à un collègue ou télécharger le JSON ou ZIP. **Outils** donne accès aux études N-1, de capacité et au calage. **Transitoire** expose les pas acceptés et l’état final ou interrompu.
 

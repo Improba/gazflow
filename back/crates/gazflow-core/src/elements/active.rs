@@ -73,14 +73,24 @@ pub(crate) fn prepare_active(
         ) => {
             let (command, terminal_drag) = match command {
                 Some(RegulationControl::ForcedClosed) => (RegulatorCommand::ForcedClosed, [0.0; 2]),
-                Some(RegulationControl::ForcedBypass) => (
-                    RegulatorCommand::ForcedBypass(Bypass {
+                Some(RegulationControl::ForcedBypass | RegulationControl::DirectedBypass { .. }) => {
+                    use crate::network::StationBypassDirection::{Backward, Forward};
+                    let mut minimum = link.mass_flow_bounds_kg_s.min.map(|q| q.kg_per_second());
+                    let mut maximum = link.mass_flow_bounds_kg_s.max.map(|q| q.kg_per_second());
+                    match command {
+                        Some(RegulationControl::DirectedBypass { direction: Forward }) =>
+                            minimum = Some(minimum.map_or(0.0, |q| q.max(0.0))),
+                        Some(RegulationControl::DirectedBypass { direction: Backward }) =>
+                            maximum = Some(maximum.map_or(0.0, |q| q.min(0.0))),
+                        _ => {}
+                    }
+                    (RegulatorCommand::ForcedBypass(Bypass {
                         internal_available: limits.internal_bypass_required == Some(true),
-                        min_flow_kg_s: link.mass_flow_bounds_kg_s.min.map(|q| q.kg_per_second()),
-                        max_flow_kg_s: link.mass_flow_bounds_kg_s.max.map(|q| q.kg_per_second()),
+                        min_flow_kg_s: minimum,
+                        max_flow_kg_s: maximum,
                     }),
-                    [0.0; 2],
-                ),
+                    [0.0; 2])
+                }
                 Some(RegulationControl::InService(service)) => service_law(
                     *service,
                     link,
@@ -122,11 +132,12 @@ fn service_law(
     differential: &Bounds<f64>,
     data: &RegulatorLossData,
 ) -> Result<(RegulatorCommand, [f64; 2]), ElementError> {
-    let (inlet_k, inlet_drag) = terminal(limits.inlet_loss, data.inlet_reference.as_ref())?;
-    let (outlet_k, outlet_drag) = terminal(limits.outlet_loss, data.outlet_reference.as_ref())?;
+    let inlet = terminal(limits.inlet_loss, data.inlet_reference.as_ref())?;
+    let outlet = terminal(limits.outlet_loss, data.outlet_reference.as_ref())?;
     let open_loss = OpenLoss::quadratic(
-        data.quadratic_pa_per_kg_s_squared.unwrap_or(0.0) + inlet_k + outlet_k,
-    )?;
+        data.quadratic_pa_per_kg_s_squared.unwrap_or(0.0) + inlet.quadratic + outlet.quadratic,
+    )?
+    .with_fixed_pressure_loss(inlet.fixed_pa + outlet.fixed_pa)?;
     let installation_limit = link.mass_flow_bounds_kg_s.max.map(|q| q.kg_per_second());
     let command_limit = control.max_flow_kg_s.map(|q| q.kg_per_second());
     let max_flow = match (installation_limit, command_limit) {
@@ -150,15 +161,22 @@ fn service_law(
                 max_pressure_drop_pa: differential.max,
             },
         }),
-        [inlet_drag, outlet_drag],
+        [inlet.drag, outlet.drag],
     ))
 }
 
-/// Fixed-loss coefficient and coefficient of q²/rho for one terminal, in SI.
+#[derive(Default)]
+struct TerminalModel {
+    fixed_pa: f64,
+    quadratic: f64,
+    drag: f64,
+}
+
+/// Constant drop or coefficient of q² or q²/rho for one terminal, in SI.
 fn terminal(
     terminal: TerminalLoss,
     reference: Option<&LossReference>,
-) -> Result<(f64, f64), ElementError> {
+) -> Result<TerminalModel, ElementError> {
     let fixed = terminal.pressure_loss_pa.unwrap_or(0.0);
     let zeta = terminal.drag_factor.unwrap_or(0.0);
     if fixed > 0.0 && zeta > 0.0 {
@@ -166,19 +184,23 @@ fn terminal(
             "ambiguous fixed and drag losses for the same terminal",
         ));
     }
-    let quadratic = if fixed > 0.0 {
-        let point = reference.ok_or(ElementError::InvalidParameter(
-            "positive fixed regulator loss requires a reference flow and source",
-        ))?;
-        OpenLoss::from_fixed_loss(
-            fixed,
-            point.mass_flow_kg_s.kg_per_second(),
-            point.source.as_str(),
-        )?
-        .coefficient()
-    } else {
-        0.0
-    };
+    if fixed > 0.0 {
+        return match reference {
+            Some(point) => Ok(TerminalModel {
+                quadratic: OpenLoss::from_fixed_loss(
+                    fixed,
+                    point.mass_flow_kg_s.kg_per_second(),
+                    point.source.as_str(),
+                )?
+                .coefficient(),
+                ..Default::default()
+            }),
+            None => Ok(TerminalModel {
+                fixed_pa: fixed,
+                ..Default::default()
+            }),
+        };
+    }
     let drag = if zeta > 0.0 {
         let diameter = terminal
             .diameter_m
@@ -196,13 +218,17 @@ fn terminal(
             "terminal drag coefficient not representable",
         ));
     }
-    Ok((quadratic, drag))
+    Ok(TerminalModel {
+        drag,
+        ..Default::default()
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::elements::complementarity::NcpMethod;
+    use crate::real::Dual;
     use serde_json::json;
 
     fn limits_fixture() -> serde_json::Value {
@@ -213,17 +239,24 @@ mod tests {
     }
 
     #[test]
-    fn missing_fixed_loss_reference_is_named_only_when_loss_is_active() {
+    fn undeclared_reference_leaves_the_fixed_losses_active_only_in_service() {
         let regulator: Element = serde_json::from_value(limits_fixture()).unwrap();
         let scales = Scales::new(1.0, 100000.0).unwrap();
-        let service = RegulationControl::InService(ServiceControl::default());
-        let error = prepare_active(&regulator, Some(&service), scales).unwrap_err();
-        assert!(error.to_string().contains("reference flow"));
-        for command in [
-            RegulationControl::ForcedBypass,
-            RegulationControl::ForcedClosed,
+        for (command, state) in [
+            (
+                RegulationControl::InService(ServiceControl::default()),
+                [2e6, 1.97e6, 2.0],
+            ),
+            (RegulationControl::ForcedBypass, [2e6, 2e6, -2.0]),
+            (RegulationControl::ForcedClosed, [2e6, 1.95e6, 0.0]),
         ] {
-            assert!(prepare_active(&regulator, Some(&command), scales).is_ok());
+            let ActiveDevice::Regulator { law, terminal_drag } =
+                prepare_active(&regulator, Some(&command), scales).unwrap()
+            else {
+                panic!("expected regulator");
+            };
+            assert_eq!(terminal_drag, [0.0; 2]);
+            assert_eq!(law.residual(&state, NcpMethod::Min).unwrap(), 0.0);
         }
     }
 
@@ -245,5 +278,38 @@ mod tests {
         let state = [2e6, 1.94e6, 2.0];
         assert_eq!(terminal_drag, [0.0, 0.0]);
         assert!(law.residual(&state, NcpMethod::Min).unwrap().abs() < 1e-14);
+    }
+
+    #[test]
+    fn fixed_terminal_loss_jacobian_matches_central_differences() {
+        let regulator = serde_json::from_value(limits_fixture()).unwrap();
+        let service = RegulationControl::InService(ServiceControl::default());
+        let ActiveDevice::Regulator { law, .. } =
+            prepare_active(&regulator, Some(&service), Scales::new(1.0, 1e5).unwrap()).unwrap()
+        else {
+            panic!("expected regulator");
+        };
+        // A negative pressure margin selects the pressure equation of the wide-open branch,
+        // including both sides of the regularization region used by trial Newton iterates.
+        for flow in [-1e-10, 0.0, 1e-10, 3e-10] {
+            let state = [2e6, 1.9e6, flow];
+            let dual = std::array::from_fn(|i| Dual::<3>::variable(state[i], i));
+            let residual = law.residual(&dual, NcpMethod::Min).unwrap();
+            let exact = residual.gradient();
+            for (i, step) in [1000.0, 1000.0, 1e-14].into_iter().enumerate() {
+                let mut low = state;
+                let mut high = state;
+                low[i] -= step;
+                high[i] += step;
+                let fd = (law.residual(&high, NcpMethod::Min).unwrap()
+                    - law.residual(&low, NcpMethod::Min).unwrap())
+                    / (2.0 * step);
+                assert!(
+                    (fd / exact[i] - 1.0).abs() < 1e-7,
+                    "flow {flow}, derivative {i}: AD {}, FD {fd}",
+                    exact[i]
+                );
+            }
+        }
     }
 }

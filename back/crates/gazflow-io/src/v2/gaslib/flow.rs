@@ -122,6 +122,11 @@ impl DeclaredFlow {
         self.canonical() == other.canonical()
     }
 
+    pub(super) fn normal_m3_s(self) -> Option<f64> {
+        let (dimension, value) = self.canonical();
+        (dimension == Dimension::Volume).then_some(value)
+    }
+
     pub(super) fn to_mass_flow(
         self,
         id: &str,
@@ -212,7 +217,7 @@ impl<'a> DensityContext<'a> {
         }
     }
 
-    fn required(&self, id: &str, field: &str) -> Result<f64, ImportError> {
+    pub(super) fn optional(&self, id: &str, field: &str) -> Result<Option<f64>, ImportError> {
         let declared = self
             .supplied
             .by_id_kg_m3
@@ -228,17 +233,23 @@ impl<'a> DensityContext<'a> {
             .or(self.supplied.common_kg_m3)
             .or(self.common_from_sources);
         match declared {
-            Some(rho) if rho.is_finite() && rho > 0.0 => Ok(rho),
+            Some(rho) if rho.is_finite() && rho > 0.0 => Ok(Some(rho)),
             Some(_) => Err(ImportError::new(
                 id,
                 field,
                 "reference density must be finite and positive",
             )),
-            None => Err(ImportError::new(
+            None => Ok(None),
+        }
+    }
+
+    fn required(&self, id: &str, field: &str) -> Result<f64, ImportError> {
+        self.optional(id, field)?.ok_or_else(|| {
+            ImportError::new(
                 id,
                 field,
                 "reference density required for volumetric flow",
-            )),
-        }
+            )
+        })
     }
 }

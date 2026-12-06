@@ -126,7 +126,7 @@ impl Job {
                 "durée strictement positive attendue",
             ));
         }
-        let mut study = Study::configured(request.study, true, true, true)?;
+        let mut study = Study::configured(request.study, true, true)?;
         let mesh_source = if study.max_cell_length_m.is_some() { "declared" } else { "default" };
         if (study.quality.is_some() || study.thermal.is_some())
             && matches!(request.initial, InitialInput::Supplied { .. })
@@ -362,10 +362,8 @@ impl Job {
                 .supplied_state(&self.document, &self.study, eos)
                 .map(Ok);
         };
-        let mut initial_model = self.study.model;
-        initial_model.convective_term = false;
         let stamp = ModelStamp::new(
-            initial_model,
+            self.study.model,
             self.study.solver,
             self.document.network_sha256.clone(),
             fingerprint(conditions)?,
@@ -523,6 +521,9 @@ fn step_frame(
         "linepack_kg": step.linepack_kg, "linepack_balance_error_kg": step.linepack_balance_error_kg,
         "element_modes": step.hydraulics.element_modes, "compressor_stations": step.hydraulics.compressor_stations
     });
+    if !step.hydraulics.station_load_sharing.is_empty() {
+        output["station_load_sharing"] = json!(step.hydraulics.station_load_sharing);
+    }
     if let Some(thermal) = &step.thermal {
         output["temperature_k"] = json!(thermal.node_temperature_k);
         output["thermal"] = json!(thermal);

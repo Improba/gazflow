@@ -2,8 +2,8 @@
 use super::{
     capacity::Verdict,
     enumerate::Alternative,
-    proof::{PhysicalProof, ProofKind, prove},
-    verify::Nomination,
+    proof::{PhysicalProof, ProofKind, prove_with_fuel},
+    verify::{FuelAllowance, Nomination},
 };
 use crate::{
     network::{Bounds, Element, Network, NodeKind, SimulationConditions, StationControl},
@@ -216,6 +216,19 @@ pub fn run(
     mass_tolerance_kg_s: f64,
     evaluate: impl Fn(ControlMode, OutageStudy) -> Verdict + Sync,
 ) -> Vec<CaseResult> {
+    run_with_fuel(network, nomination, conditions, requests, mode, (mass_tolerance_kg_s, FuelAllowance::Fixed), evaluate)
+}
+
+/// Evaluate an outage with the same fuel policy for the structural check and the supplied solve.
+pub fn run_with_fuel(
+    network: &Network,
+    nomination: &Nomination,
+    conditions: &SimulationConditions,
+    requests: &[Outage],
+    mode: ControlMode,
+    (mass_tolerance_kg_s, allowance): (f64, FuelAllowance),
+    evaluate: impl Fn(ControlMode, OutageStudy) -> Verdict + Sync,
+) -> Vec<CaseResult> {
     requests
         .par_iter()
         .map(|outage| {
@@ -226,11 +239,12 @@ pub fn run(
                     let islands = study.islands_with(&closed);
                     let mut unavailable = study.unavailable_edges.clone();
                     unavailable.extend(closed);
-                    let outcome = match prove(
+                    let outcome = match prove_with_fuel(
                         network,
                         &study.nomination,
                         &unavailable,
                         mass_tolerance_kg_s,
+                        allowance,
                     ) {
                         Some(proof) if proof.kind() == ProofKind::DisconnectedExit => {
                             Outcome::Isolated(proof)

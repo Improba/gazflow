@@ -1,5 +1,6 @@
 //! Installed valve characteristics and operating commands, in the network's SI convention.
 
+use super::StationBypassDirection;
 use crate::elements::cv_valve::{CvError, CvValve, InstalledFactors};
 use crate::units::{MassFlow, Pressure};
 use serde::{Deserialize, Serialize};
@@ -21,6 +22,7 @@ pub struct ServiceControl {
 pub enum RegulationControl {
     InService(ServiceControl),
     ForcedBypass,
+    DirectedBypass { direction: StationBypassDirection },
     ForcedClosed,
     EffectiveCv { cv: f64 },
 }
@@ -59,7 +61,7 @@ impl CvSizing {
     }
 }
 
-/// A terminal with a fixed GasLib loss needs an independently identified flow at that loss.
+/// Documented operating point for calibrating a fixed terminal loss to a quadratic law.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LossReference {
@@ -70,8 +72,10 @@ pub struct LossReference {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct RegulatorLossData {
+    /// Optional quadratic calibration for the inlet. Without it, a fixed loss stays fixed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inlet_reference: Option<LossReference>,
+    /// Optional quadratic calibration for the outlet. Without it, a fixed loss stays fixed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub outlet_reference: Option<LossReference>,
     /// Native wide-open law in Pa/(kg/s)² where no terminal loss has been supplied.

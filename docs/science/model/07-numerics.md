@@ -285,13 +285,13 @@ dans la section précédente. [Protocole, commandes, inventaires et relevés D14
 |---|---:|---:|---|
 | Stationnaire isotherme GasLib-135 | 135 / 170 | < 10 ms | Nomination publiée, 29 stations en by-pass. 6,660 ms au premier passage, 18,870 et 28,537 ms aux reprises sous forte charge. |
 | Stationnaire isotherme GasLib-582 | 582 / 609 | < 50 ms | Nomination publiée, cinq stations en service. Échec, rang structurel 574/575 après 178 ms. Synthétique complet à commandes distinctes, 29,417 ms au premier passage et 107,773 ms lors de la reprise sous charge. |
-| Stationnaire isotherme GasLib-4197 | 4 197 / 4 466 | < 300 ms | Nomination publiée, commandes CDF imposées. Échec de préparation faute de débit de référence pour les pertes terminales des détendeurs (donnée absente du format GasLib, densité commune déclarée par le banc et non publiée), 151 ms au rejet. Synthétique avec données de pertes déclarées, échec de convergence après 4,118 s. |
+| Stationnaire isotherme GasLib-4197 | 4 197 / 4 466 | < 300 ms | Relevé antérieur à la prise en compte des pertes fixes de détendeur sans débit de référence. Nomination publiée, commandes CDF imposées. Échec de préparation faute de débit de référence pour les pertes terminales des détendeurs (donnée absente du format GasLib, densité commune déclarée par le banc et non publiée), 151 ms au rejet. Synthétique avec données de pertes déclarées, échec de convergence après 4,118 s. |
 | Stationnaire thermique et qualité GasLib-582 | 582 / 609 | < 500 ms | Deux recettes, échange avec le sol, stations en service. Échec du calcul hydraulique à froid, 552 ms jusqu'au rejet. Synthétique complet après correction de la récupération des débits, cinq résolutions convergées, médiane 28,619 s. Budget dépassé. |
-| Transitoire contrôlé 24 h GasLib-135 | 135 / 170 | < 2 s | 81,077 s au premier passage, avec 3 533 cellules, 288 pas acceptés, zéro rejet et 5 184 factorisations. Reprise sous forte charge, 567,421 s avec les mêmes résultats. Le réemploi LU seul descend à 1 730 factorisations en 645,972 s sous charge. La contraction des by-pass descend à 2 factorisations en 518,265 s sous charge. Ces valeurs d'environ 80 s avaient été mesurées sur un poste chargé par d'autres simulations. Le 6 décembre 2026, sur poste calme et 8 fils, le même banc (nomination publiée, 288 pas, 3 533 cellules, 2 factorisations) donne 20,8 s avant optimisation, 14,9 s avec le réemploi de la structure du système entre étages et 11,3 à 11,8 s en y ajoutant l'évaluation parallèle ordonnée des diagnostics, du forçage et du plancher CFL, avec une empreinte d'état terminal identique au bit près. Reste environ 6 s de Newton (assemblage, recherche linéique) et le post-traitement des demi-pas de l'estimation d'erreur. Budget dépassé (< 2 s). Mesures du 6 décembre 2026 sur poste partagé avec d'autres simulations, 8 fils, pas maximal de 300 s : le post-traitement complet limité au dernier étage de l'état publié (1 728 étages dont 288 complets) ramène 12,6 à 13,3 s à 11,2 à 11,7 s, empreinte d'état terminal identique (profil : Newton 7,0 s, résultats 1,5 s, bilans 0,5 s sur 12,6 s). Avec l'estimateur embarqué en option : 3,5 s, 288 pas, zéro rejet, 580 étages, écart maximal aux trajectoires du doublement de pas de 0,7 % de la tolérance sur les débits (6·10⁻⁶ sur les pressions, 4·10⁻⁸ sur le stock). Avec un pas maximal de 1 800 s : doublement de pas 1,77 s (48 pas, 288 étages), embarqué 0,62 s (100 étages), écart 6,6 % de la tolérance. Le mode par défaut reste le doublement de pas ; l'objectif de 2 s n'est atteint que par un pas maximal de 1 800 s ou par l'option embarquée. |
+| Transitoire contrôlé 24 h GasLib-135 | 135 / 170 | < 2 s | 81,077 s au premier passage, avec 3 533 cellules, 288 pas acceptés, zéro rejet et 5 184 factorisations. Reprise sous forte charge, 567,421 s avec les mêmes résultats. Le réemploi LU seul descend à 1 730 factorisations en 645,972 s sous charge. La contraction des by-pass descend à 2 factorisations en 518,265 s sous charge. Ces valeurs d'environ 80 s avaient été mesurées sur un poste chargé par d'autres simulations. Le 6 décembre 2026, sur poste calme et 8 fils, le même banc (nomination publiée, 288 pas, 3 533 cellules, 2 factorisations) donne 20,8 s avant optimisation, 14,9 s avec le réemploi de la structure du système entre étages et 11,3 à 11,8 s en y ajoutant l'évaluation parallèle ordonnée des diagnostics, du forçage et du plancher CFL, avec une empreinte d'état terminal identique au bit près. Reste environ 6 s de Newton (assemblage, recherche linéique) et le post-traitement des demi-pas de l'estimation d'erreur. Budget dépassé (< 2 s). Mesures du 6 décembre 2026 sur poste partagé avec d'autres simulations, 8 fils, pas maximal de 300 s : le post-traitement complet limité au dernier étage de l'état publié (1 728 étages dont 288 complets) ramène 12,6 à 13,3 s à 11,2 à 11,7 s, empreinte d'état terminal identique (profil : Newton 7,0 s, résultats 1,5 s, bilans 0,5 s sur 12,6 s). Avec l'estimateur embarqué en option : 3,5 s, 288 pas, zéro rejet, 580 étages, écart maximal aux trajectoires du doublement de pas de 0,7 % de la tolérance sur les débits (6·10⁻⁶ sur les pressions, 4·10⁻⁸ sur le stock). Avec un pas maximal de 1 800 s : doublement de pas 1,77 s (48 pas, 288 étages), embarqué 0,62 s (100 étages), écart 6,6 % de la tolérance. Le mode par défaut reste le doublement de pas ; au pas maximal de 300 s, ni le doublement de pas ni l'option embarquée n'atteignent l'objectif de 2 s, qui n'est tenu qu'avec un pas maximal de 1 800 s. Après réemploi du résidu dans Newton, la médiane de trois passages au pas maximal de 300 s est de 11,492 s (voir plus bas). |
 | Transitoire contrôlé 24 h GasLib-582 | 582 / 609 | < 10 s | Nomination publiée, échec de l'initialisation stationnaire après 663 ms, rang structurel 1 810/1 811. Le synthétique complet achève les 24 h en 189,532 s avec 896 cellules. Budget dépassé. |
-| Transitoire contrôlé 24 h GasLib-4197 | 4 197 / 4 466 | < 120 s | Nomination publiée, mêmes commandes CDF. Initialisation rejetée faute de débit de référence pour les pertes de détendeur, après 126 ms. Variante synthétique, échec de convergence de l'initialiseur après 10,042 s. |
+| Transitoire contrôlé 24 h GasLib-4197 | 4 197 / 4 466 | < 120 s | Relevé antérieur à la prise en compte des pertes fixes de détendeur sans débit de référence. Nomination publiée, mêmes commandes CDF. Initialisation rejetée faute de débit de référence pour les pertes de détendeur, après 126 ms. Variante synthétique, échec de convergence de l'initialiseur après 10,042 s. |
 | N−1 complet, GasLib-582 | 582 / 609 | < 20 s à chaud | Nomination publiée. Le nominal échoue et prive la campagne du démarrage à chaud. Tous les 641 cas ont un résultat, dont 96 isolements, 8 impossibilités prouvées et 537 non résolus. Campagne diagnostique à froid de 42,450 s sur huit fils sous charge, 59,761 s sur quatre fils. Synthétique à chaud, 22,803 s avec 259 isolements et 382 cas non résolus. |
-| NoVa, GasLib-135 | 135 / 170 | < 5 s | Nomination publiée, point faisable rejoué, une configuration examinée. 3,892 s sur quatre fils, puis 6,564 s sur huit fils sous forte charge. Cible non confirmée. |
+| NoVa, GasLib-135 | 135 / 170 | < 5 s | Nomination publiée, conditions physiques du banc D14, une configuration examinée, point faisable rejoué. L'étude de nomination de référence, au gaz parfait et avec l'ancre couvrant le combustible, reste `not_found` ([nominations complètes](../validation/nominations/README.md)). 3,892 s sur quatre fils, puis 6,564 s sur huit fils sous forte charge. Cible non confirmée. |
 | État du gaz tabulé, Z et dérivées | Objet EOS | < 0,2 µs | 0,111 µs en pression, 0,088 µs en pression-température monosource, 0,058 à 0,130 µs pour les splines isothermes locales. Binaire thermique 0,151 puis 0,304 µs, cible non confirmée. Ternaire thermique public 0,874 et 0,898 µs aux dernières reprises, hors budget. GERG direct complet 1,585 / 5,364 / 14,302 µs pour 1, 5 et 21 constituants. Mesures sur un cœur du même poste. |
 
 Les transitoires utilisent TR-BDF2 avec un contrôle adaptatif de 60 à
@@ -442,6 +442,9 @@ s'additionnent. Les pas de calcul, y compris les demi-pas et les étapes
 implicites de TR-BDF2, doivent dépasser le plancher inverse de Courant.
 Le calcul signale un échec si le pas minimal, le rapport maximal ou une
 rupture datée empêchent de réduire le pas en restant admissible.
+Si l'arrondi du temps de fin consomme la marge d'un découpage, le
+contrôleur avance la coupure d'un flottant lorsque les deux pas
+respectent encore le plancher et le rapport imposé.
 Seul le dernier étage de l'état publié construit le résultat complet
 (diagnostics de mailles, avertissements, débits normaux). Les autres
 étages et les essais exécutent les mêmes calculs susceptibles d'échouer,
@@ -509,6 +512,39 @@ n'est pas appliqué : la factorisation de Newton n'est ni conservée à chaque
 by-pass fixes). L'estimation est brute et peut surestimer l'erreur des modes
 raides.
 
+L'essai de décembre 2026 est un prototype qui a été retiré : son code n'est pas dans le dépôt et les chiffres qui suivent (41 pas, 11 rejets, 4,413 s, 20 factorisations) ne sont pas reproductibles depuis le dépôt. Il a projeté l'erreur brute des moyennes de
+maille dans les lignes dynamiques normalisées de Newton et résolu le
+système avec le facteur LU du dernier étage, à durée implicite et
+échelles identiques. Les lignes algébriques avaient un second membre
+nul. Le filtre a ensuite reprojeté les corrections de pression et de
+débit aux ports vers les moyennes de maille, via la dérivée de l'EOS
+pour la masse volumique. Il a nécessité une factorisation
+supplémentaire lorsque le cache du solveur représentait un autre pas
+ou une autre normalisation.
+
+Sur le réseau maillé de `transient_estimator`, le prototype filtré
+rejette 5 pas à une tolérance relative de 0,03, contre 0 pour le
+doublement. À 0,01, l'embarqué brut atteint une erreur normalisée de
+1,112456 au pas minimal de 8,81546 s, à 88,383 s. Le prototype
+filtré échoue d'abord au raccord à 1 200 s car la durée restante est
+inférieure de 4,62 × 10⁻¹⁴ s au minimum déduit du rapport
+de pas, alors que le plancher physique de 8,81546 s est respecté.
+La correction d'arrondi permet de respecter les deux bornes et de
+terminer sans modifier les empreintes de `transient_reference`.
+Avec cette correction, le prototype filtré
+totalise 41 pas acceptés et 11 rejets, contre 33 et 4 pour le
+doublement. Aux instants communs, le plus grand écart sur les sondes
+est de 0,120 fois la tolérance relative demandée.
+
+Sur GasLib-135 (D14, 24 h, pas maximal 300 s, 8 fils Rayon), les
+médianes de trois passages sont de 12,217 s pour le doublement
+(1 728 étages, 2 factorisations), 3,982 s pour l'embarqué brut
+(580 étages, 2 factorisations) et 4,413 s pour le prototype filtré
+(580 étages, 20 factorisations). Les trois variantes terminent sans
+rejet. Les rejets supplémentaires du prototype sur le réseau maillé,
+et des temps qui restent au-dessus de la cible D14 de 2 s, ont conduit
+à conserver le doublement de pas par défaut et l'embarqué brut en option.
+
 Le plancher inverse de Courant garde la borne du doublement de pas (étage
 d'un demi-pas), plus prudente que celle de l'estimateur embarqué : le
 premier pas et les reprises exigent les demi-pas.
@@ -523,6 +559,24 @@ séparément. Chaque série reste ainsi dans le voisinage du pas qui a
 déterminé sa factorisation, y compris au rapport deux du doublement
 de pas. Un changement de mode ou de topologie invalide les deux
 caches.
+
+Lorsqu'un facteur compatible est disponible et que l'assemblage
+ne conserve aucun organe actif, Newton
+calcule la direction avec le seul résidu. Après un pas accepté par
+la recherche linéaire, il réutilise le résidu de cet essai. Il
+assemble la jacobienne courante dès que le facteur ne suffit plus,
+pour vérifier la convergence et pour établir les diagnostics de
+rang. Les lois actives conservent l'assemblage différentié à chaque
+itération.
+
+Sur D14 GasLib-135, un passage instrumenté du doublement de pas a
+compté 4 943 assemblages différentiés (4,643 s), 3 215 recherches
+linéaires (2,107 s), 3 456 résolutions triangulaires (0,589 s) et
+2 factorisations (0,007 s). Après réutilisation du résidu, la
+médiane de trois passages est passée de 12,217 à 11,492 s
+(environ 6 %), avec 1 728 étages et la même trajectoire bit à bit.
+Sur un pas de test avec un facteur disponible, le solveur
+n'assemble qu'une jacobienne et ne refactorise pas.
 
 Les [mesures de 24 h sur les trois réseaux GasLib](../validation/transient/l6-gaslib-performance.md) donnent les paramètres de l’estimateur, les temps, la dérive de masse et le nombre de factorisations.
 

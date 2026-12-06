@@ -7,7 +7,7 @@ use crate::elements::regulator::{PressureBranch, RegulatorMode};
 use crate::elements::station::law::compression_target_below_suction;
 use crate::network::{
     Element, Network, NetworkError, RegulationControl, Resistance, SimulationConditions,
-    StationBypassCharacteristic, StationControl, StationSetpoint,
+    StationBypassCharacteristic, StationControl,
 };
 use thiserror::Error;
 
@@ -98,7 +98,7 @@ fn is_forced_open_station_bypass(element: &Element, conditions: &SimulationCondi
             && matches!(conditions.stations.get(&link.id), Some(StationControl::ForcedBypass)))
 }
 
-fn with_forced_closures(conditions: &SimulationConditions) -> Cow<'_, SimulationConditions> {
+pub(crate) fn with_forced_closures(conditions: &SimulationConditions) -> Cow<'_, SimulationConditions> {
     let mut effective = Cow::Borrowed(conditions);
     for (id, command) in &conditions.regulation {
         if matches!(command, RegulationControl::ForcedClosed)
@@ -193,8 +193,8 @@ fn build_with_mode(
     #[cfg(not(feature = "nlp-ipopt"))]
     let adjustable_controls = false;
     let c = with_forced_closures(conditions);
-    if transient {
-        n.validate_transient(&c)?;
+    if transient || adjustable_controls {
+        n.validate_unanchored_boundaries(&c)?;
     } else {
         n.validate_simulation(&c)?;
     }
@@ -234,7 +234,7 @@ fn build_with_mode(
         } else if lossless(e)
             || matches!(
                 c.regulation.get(&e.link().id),
-                Some(RegulationControl::ForcedBypass)
+                Some(RegulationControl::ForcedBypass | RegulationControl::DirectedBypass { .. })
             )
         {
             contracted.push(i);
@@ -441,8 +441,8 @@ impl PassiveStructure {
         &self,
         network: &Network,
         conditions: &SimulationConditions,
-    ) -> Vec<String> {
-        let mut groups = BTreeMap::<(usize, usize, u8, u64), Vec<String>>::new();
+    ) -> Vec<Vec<(usize, f64)>> {
+        let mut groups = BTreeMap::<_, Vec<_>>::new();
         for &index in &self.retained {
             let element = &network.elements[index];
             if !matches!(element, Element::CompressorStation { .. }) {
@@ -452,25 +452,25 @@ impl PassiveStructure {
             let Some(StationControl::InService(service)) = conditions.stations.get(id) else {
                 continue;
             };
-            let (kind, value) = match &service.setpoint {
-                StationSetpoint::OutletPressurePaAbs { value } => (0, value.pascals()),
-                StationSetpoint::InletPressurePaAbs { value } => (1, value.pascals()),
-                StationSetpoint::PressureRatio { value } => (2, *value),
-                _ => continue,
+            let Some(setpoint) = service.setpoint.pressure_group() else {
+                continue;
             };
             let (from, to) = self.endpoints[index];
             groups
-                .entry((self.node_group[from], self.node_group[to], kind, value.to_bits()))
+                .entry((self.node_group[from], self.node_group[to], setpoint))
                 .or_default()
-                .push(id.clone());
+                .push((index, service.load_sharing.unwrap_or(1.0)));
         }
-        let mut objects: Vec<_> = groups
+        let mut groups: Vec<_> = groups
             .into_values()
-            .filter(|ids| ids.len() > 1)
-            .flatten()
+            .filter(|members| members.len() > 1)
+            .map(|mut members| {
+                members.sort_unstable_by_key(|&(index, _)| &network.elements[index].link().id);
+                members
+            })
             .collect();
-        objects.sort_unstable();
-        objects
+        groups.sort_unstable_by_key(|members| &network.elements[members[0].0].link().id);
+        groups
     }
 
     fn check_free_parallel_sharing(
@@ -875,6 +875,10 @@ pub fn continue_after_event(
                 .mass_injection_kg_s
                 .get(*id)
                 .is_some_and(|q| q.kg_per_second() != 0.0)
+                || conditions
+                    .normal_volume_flow
+                    .get(*id)
+                    .is_some_and(|q| q.cubic_metres_per_second() != 0.0)
         }) {
             return Err(StructureError::IllPosed {
                 objects: names.into_iter().map(str::to_owned).collect(),
@@ -890,6 +894,7 @@ pub fn continue_after_event(
                 reason: "isolated component needs a previous positive pressure",
             })?;
         next.mass_injection_kg_s.remove(id);
+        next.normal_volume_flow.remove(id);
         next.pressure_pa_abs.insert(id.into(), reference);
         frozen.extend(names.into_iter().map(str::to_owned));
     }

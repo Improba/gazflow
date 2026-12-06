@@ -211,6 +211,7 @@ impl System<'_> {
 }
 
 enum BlockKind {
+    PressurePreference,
     Affine {
         constant: f64,
         coefficients: Vec<f64>,
@@ -229,12 +230,22 @@ struct Equations<'a, 'b> {
     system: &'b System<'a>,
     defaults: &'b SimulationConditions,
     objective: Option<Objective>,
+    pressure_preference: bool,
 }
+
+const PRESSURE_PREFERENCE_WEIGHT: f64 = 1e-8;
 
 impl sparse::Kernel<BlockKind> for Equations<'_, '_> {
     fn evaluate<R: Real>(&self, kind: &BlockKind, x: &[R], rows: &mut [R]) -> Result<(), String> {
         let zero = R::from_f64(0.);
         match kind {
+            BlockKind::PressurePreference => {
+                rows[0] = if self.pressure_preference {
+                    R::from_f64(PRESSURE_PREFERENCE_WEIGHT) * (x[0] - R::from_f64(1.0)).powi(2)
+                } else {
+                    zero
+                };
+            }
             BlockKind::Affine {
                 constant,
                 coefficients,
@@ -400,7 +411,7 @@ impl System<'_> {
         nomination: &Nomination,
         defaults: &SimulationConditions,
         warm: &WarmStart,
-        domain_pressure: [f64; 2],
+        (domain_pressure, preferred_pressure_nodes): ([f64; 2], &[&str]),
         allowance: FuelAllowance,
         mass_tolerance_kg_s: f64,
     ) -> Result<(Builder, Projection), NlpError> {
@@ -422,6 +433,14 @@ impl System<'_> {
             .enumerate()
             .map(|(i, node)| (node.id.as_str(), i))
             .collect();
+        for id in preferred_pressure_nodes {
+            let point = self.structure.node_group[nodes[id]];
+            builder.blocks.push(sparse::Block {
+                kernel: BlockKind::PressurePreference,
+                columns: vec![self.points[point].column.unwrap()],
+                rows: vec![sparse::Output::Objective],
+            });
+        }
         // Anchor allowance: rate - sum(fuel) <= nominated maximum, as a softened row. The row is
         // filled by the anchor below and by every station in service.
         let anchor_max = nomination
@@ -436,10 +455,13 @@ impl System<'_> {
         // loses its constraint qualification: the row is left out, the bound being implied. The
         // replay still applies the explicit bound, so a nomination that is unbalanced beyond the
         // tolerance keeps the row and stays rejected.
+        // The anchor covers the fuel drawn in its own component only, as the replay does.
+        let zone = crate::nova::components::anchor_zone(self.network, &nomination.anchor_id, defaults);
         let fixed_others: Option<f64> = nomination
             .boundaries
             .iter()
             .filter(|(id, _)| **id != nomination.anchor_id)
+            .filter(|(id, _)| zone.as_ref().is_none_or(|zone| zone.nodes.contains(id.as_str())))
             .map(|(_, b)| match (b.injection_kg_s.min, b.injection_kg_s.max) {
                 (Some(lo), Some(hi)) if lo.kg_per_second() == hi.kg_per_second() => {
                     Some(lo.kg_per_second())
@@ -460,6 +482,28 @@ impl System<'_> {
             retained: self.cell_ranges.iter().cloned().collect(),
             contracted: BTreeMap::new(),
         };
+        for group in self.structure.parallel_station_sharing(self.network, defaults) {
+            let columns: Vec<_> = group
+                .iter()
+                .map(|(edge, _)| self.pressure_count + projection.retained[edge].start)
+                .collect();
+            let weights: Vec<_> = group.iter().map(|(_, weight)| *weight).collect();
+            for (index, fraction) in super::sharing::normalized_weights(&weights)
+                .enumerate()
+                .skip(1)
+            {
+                let mut coefficients = vec![-fraction; columns.len()];
+                coefficients[index] += 1.0;
+                let row = builder.row([0.0, 0.0]);
+                builder.affine(
+                    sparse::Output::Constraint(row),
+                    0.0,
+                    columns.clone(),
+                    coefficients,
+                    false,
+                );
+            }
+        }
         for (i, p) in self.points.iter().enumerate() {
             let column = p
                 .column
@@ -587,6 +631,13 @@ impl System<'_> {
                 self.flow_ref,
                 range(&link.mass_flow_bounds_kg_s, MassFlow::kg_per_second),
             );
+            if let Some(RegulationControl::DirectedBypass { direction }) = defaults.regulation.get(&link.id) {
+                let direction_bound = match direction {
+                    crate::network::StationBypassDirection::Forward => [Some(0.0), None],
+                    crate::network::StationBypassDirection::Backward => [None, Some(0.0)],
+                };
+                builder.bounded(&link.id, "bypass direction", flow, self.flow_ref, direction_bound);
+            }
         }
         // Closed/contracted-off elements still certify their published bounds.
         for &i in self
@@ -740,7 +791,10 @@ impl System<'_> {
                 && matches!(
                     defaults.stations.get(&link.id),
                     Some(StationControl::InService(_))
-                );
+                )
+                && zone
+                    .as_ref()
+                    .is_none_or(|zone| zone.fuel_stations.contains(&link.id));
             if let (Some((row, _)), true) = (allowance_row, fuel_allowance) {
                 rows.push(sparse::Output::Constraint(row));
             }
@@ -816,11 +870,8 @@ impl Projection {
             .collect()
     }
 
-    /// Retained stations in service in parallel between the same two pressure zones with a
-    /// pressure-type setpoint (outlet, inlet or ratio) would all receive the same setpoint: the
-    /// replay refuses such a command as an indeterminate flow sharing. The first of each group
-    /// (by identifier) keeps the pressure setpoint; the identifiers returned here are the
-    /// others, which take the inlet flow of the point as setpoint instead.
+    /// Keep the common pressure command of one group between each pair of pressure zones.
+    /// Other commands would otherwise become incompatible with it after the NLP moves the pressures.
     fn flow_sharing_stations(
         &self,
         system: &System<'_>,
@@ -833,7 +884,7 @@ impl Projection {
             .enumerate()
             .map(|(i, node)| (node.id.as_str(), i))
             .collect();
-        let mut groups = BTreeMap::<(usize, usize), Vec<&str>>::new();
+        let mut groups = BTreeMap::<_, Vec<_>>::new();
         for (i, element) in system.network.elements.iter().enumerate() {
             if !matches!(element, Element::CompressorStation { .. })
                 || !self.retained.contains_key(&i)
@@ -842,12 +893,7 @@ impl Projection {
             }
             let link = element.link();
             if let Some(StationControl::InService(service)) = commands.stations.get(&link.id)
-                && matches!(
-                    service.setpoint,
-                    StationSetpoint::OutletPressurePaAbs { .. }
-                        | StationSetpoint::InletPressurePaAbs { .. }
-                        | StationSetpoint::PressureRatio { .. }
-                )
+                && let Some(setpoint) = service.setpoint.pressure_group()
             {
                 groups
                     .entry((
@@ -855,14 +901,18 @@ impl Projection {
                         system.structure.node_group[nodes[link.to.as_str()]],
                     ))
                     .or_default()
-                    .push(&link.id);
+                    .push((link.id.as_str(), setpoint));
             }
         }
         groups
             .into_values()
-            .flat_map(|mut ids| {
-                ids.sort_unstable();
-                ids.into_iter().skip(1).map(str::to_owned).collect::<Vec<_>>()
+            .flat_map(|mut members| {
+                members.sort_unstable();
+                let leader = members[0].1;
+                members
+                    .into_iter()
+                    .filter(move |(_, setpoint)| *setpoint != leader)
+                    .map(|(id, _)| id.to_owned())
             })
             .collect()
     }
@@ -933,6 +983,7 @@ impl Projection {
                         | StationSetpoint::PressureRatio { .. }
                             if sharing_stations.contains(id) =>
                         {
+                            service.load_sharing = None;
                             StationSetpoint::InletMassFlowKgS {
                                 value: as_rate(value.max(0.0))?,
                             }
@@ -1059,11 +1110,16 @@ fn variable_domains(
     }
 }
 
-fn validate_nomination(
+pub(crate) fn validate_nomination(
     network: &Network,
     nomination: &Nomination,
     defaults: &SimulationConditions,
 ) -> Result<f64, NlpError> {
+    if !defaults.normal_volume_flow.is_empty() {
+        return Err(NlpError::Input(
+            "normal-volume boundaries are supported only in stationary quality simulations".into(),
+        ));
+    }
     let anchor = &nomination.anchor_id;
     if defaults.pressure_pa_abs.len() != 1 || !nomination.boundaries.contains_key(anchor) {
         return Err(NlpError::Input(
@@ -1116,7 +1172,6 @@ fn information(
             .total_cmp(&a.normalized)
             .then_with(|| a.label.cmp(&b.label))
     });
-    violations.truncate(8);
     (sum, violations)
 }
 
@@ -1198,6 +1253,7 @@ pub(crate) fn optimize(
     config: &SteadyConfig<'_>,
     stamp: ModelStamp,
     options: &NlpOptions,
+    preferred_pressure_nodes: &[&str],
 ) -> Result<SearchResult, NlpError> {
     use ipopt::Evaluate;
     config
@@ -1230,7 +1286,7 @@ pub(crate) fn optimize(
             nomination,
             defaults,
             &warm,
-            pressure_domain,
+            (pressure_domain, preferred_pressure_nodes),
             options.fuel,
             options.tolerance.mass_kg_s,
         )?;
@@ -1248,6 +1304,7 @@ pub(crate) fn optimize(
         system: &system,
         defaults,
         objective: None,
+        pressure_preference: false,
     };
     let first = tape.evaluator(&first_equations);
     let acceptance = acceptance_level(
@@ -1267,6 +1324,8 @@ pub(crate) fn optimize(
         normalized_sum: None,
         maximum_constraint_residual: None,
         largest_violations: Vec::new(),
+        all_violations: Vec::new(),
+        flow_reference_kg_s: system.flow_ref,
         best_point: None,
         diagnostic: None,
     };
@@ -1326,7 +1385,8 @@ pub(crate) fn optimize(
         if improves {
             report.normalized_sum = Some(sum);
             report.maximum_constraint_residual = Some(residual);
-            report.largest_violations = violations;
+            report.largest_violations = violations.iter().take(8).cloned().collect();
+            report.all_violations = violations;
             report.solver_status = last_status;
             report.diagnostic = diagnostic;
             report.best_point = projection
@@ -1360,6 +1420,7 @@ pub(crate) fn optimize(
         system: &system,
         defaults,
         objective: Some(options.objective),
+        pressure_preference: !preferred_pressure_nodes.is_empty(),
     };
     let second = tape.evaluator(&phase_two_equations);
     let result = ipopt::solve(
@@ -1385,7 +1446,18 @@ pub(crate) fn optimize(
         )
         .1
     {
-        Some(result.objective * objective_scale)
+        let objective = if phase_two_equations.pressure_preference {
+            let physical_equations = Equations {
+                pressure_preference: false,
+                ..phase_two_equations
+            };
+            tape.evaluator(&physical_equations)
+                .objective(&x)
+                .map_err(NlpError::Assembly)?
+        } else {
+            result.objective
+        };
+        Some(objective * objective_scale)
     } else {
         x = phase_one_point;
         None
@@ -1407,6 +1479,97 @@ pub(crate) fn optimize(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pressure_preference_leaves_phase_one_and_the_physical_objective_unchanged() {
+        use crate::gas::{
+            composition::{Component, Composition},
+            eos::IdealGas,
+        };
+        use crate::options::{EosModel, ModelOptions, SolverOptions};
+        use crate::result::{EosEvaluation, Fingerprint};
+        use crate::units::Temperature;
+        use serde_json::json;
+
+        let network: Network = serde_json::from_value(json!({
+            "nodes": [{"id":"a","kind":"entry","elevation_m":0},
+                      {"id":"b","kind":"exit","elevation_m":0},
+                      {"id":"c","kind":"entry","elevation_m":0},
+                      {"id":"d","kind":"exit","elevation_m":0}],
+            "edges": [{"id":"ab","kind":"short_pipe","from":"a","to":"b"},
+                      {"id":"cd","kind":"short_pipe","from":"c","to":"d"},
+                      {"id":"bc","kind":"valve","from":"b","to":"c"}]
+        }))
+        .unwrap();
+        let defaults: SimulationConditions = serde_json::from_value(json!({
+            "pressure_pa_abs":{"a":4e6},
+            "mass_injection_kg_s":{"b":-2.0,"c":3.0,"d":-3.0},
+            "closed_elements":["bc"]
+        }))
+        .unwrap();
+        let nomination = Nomination {
+            anchor_id: "a".into(),
+            boundaries: [("a", 2.0), ("b", -2.0), ("c", 3.0), ("d", -3.0)]
+                .into_iter()
+                .map(|(id, q)| {
+                    let q = Some(MassFlow::from_kg_per_second(q).unwrap());
+                    (
+                        id.into(),
+                        crate::nova::verify::NominatedBoundary {
+                            injection_kg_s: Bounds { min: q, max: q },
+                            pressure_pa_abs: Bounds::default(),
+                        },
+                    )
+                })
+                .collect(),
+        };
+        let model = ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        };
+        let stamp = ModelStamp::new(
+            model,
+            SolverOptions::default(),
+            Fingerprint::from_bytes(b"detached run"),
+            Fingerprint::from_bytes(b"detached controls"),
+            EosEvaluation::Direct,
+        )
+        .unwrap();
+        let eos = IdealGas::new(2200.0).unwrap();
+        let gas = Composition::pure(Component::Methane);
+        let config = SteadyConfig::new(&eos, &gas, Temperature::from_kelvin(288.0).unwrap());
+        let options = NlpOptions {
+            starts: 1,
+            ..Default::default()
+        };
+        let run = |preference: &[&str]| {
+            let result = optimize(
+                &network,
+                &nomination,
+                &defaults,
+                &config,
+                stamp.clone(),
+                &options,
+                preference,
+            )
+            .unwrap();
+            let SearchResult::Candidate(candidate) = result else {
+                panic!("could not optimize balanced components: {result:?}");
+            };
+            candidate
+        };
+        let without = run(&[]);
+        let preferred = run(&["c"]);
+        assert_eq!(
+            preferred.phase_one.normalized_sum,
+            without.phase_one.normalized_sum
+        );
+        assert_eq!(preferred.phase_two_objective_si, Some(0.0));
+        for (id, flow) in &without.conditions.mass_injection_kg_s {
+            let actual = preferred.conditions.mass_injection_kg_s[id].kg_per_second();
+            assert!((actual - flow.kg_per_second()).abs() <= options.tolerance.mass_kg_s);
+        }
+    }
 
     #[test]
     fn acceptance_is_never_looser_than_the_replay_envelope_tolerance() {

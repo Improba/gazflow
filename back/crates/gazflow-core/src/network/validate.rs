@@ -147,11 +147,57 @@ impl Network {
         self.validate_boundaries(conditions, true)
     }
 
+    pub(crate) fn validate_unanchored_boundaries(
+        &self,
+        conditions: &SimulationConditions,
+    ) -> Result<(), NetworkError> {
+        if let Some((id, _)) = conditions.normal_volume_flow.first_key_value() {
+            return Err(NetworkError::new(
+                id,
+                "normal_volume_flow",
+                "normal-volume boundaries require a stationary gas-quality solve",
+            ));
+        }
+        self.validate_boundaries(conditions, false)
+    }
+
     pub(crate) fn validate_transient(
         &self,
         conditions: &SimulationConditions,
     ) -> Result<(), NetworkError> {
-        self.validate_boundaries(conditions, false)
+        self.validate_unanchored_boundaries(conditions)
+    }
+
+    pub(crate) fn validate_normal_volume_flows(
+        &self,
+        conditions: &SimulationConditions,
+    ) -> Result<(), NetworkError> {
+        if conditions.normal_volume_flow.is_empty() {
+            return Ok(());
+        }
+        let nodes = self.node_index();
+        for id in conditions.normal_volume_flow.keys() {
+            if nodes
+                .get(id.as_str())
+                .is_none_or(|&index| self.nodes[index].kind != NodeKind::Exit)
+            {
+                return Err(NetworkError::new(
+                    id,
+                    "normal_volume_flow",
+                    "normal-volume flow requires an exit node",
+                ));
+            }
+            if conditions.mass_injection_kg_s.contains_key(id)
+                || conditions.pressure_pa_abs.contains_key(id)
+            {
+                return Err(NetworkError::new(
+                    id,
+                    "normal_volume_flow",
+                    "normal-volume flow cannot share a mass or pressure boundary",
+                ));
+            }
+        }
+        Ok(())
     }
 
     fn validate_boundaries(
@@ -160,6 +206,7 @@ impl Network {
         require_pressure: bool,
     ) -> Result<(), NetworkError> {
         self.validate_fields()?;
+        self.validate_normal_volume_flows(conditions)?;
         let node_index = self.node_index();
         for id in conditions
             .pressure_pa_abs
@@ -419,7 +466,7 @@ fn check_regulation(
             )?;
             check_optional_nonnegative(id, "droop_pa_per_kg_s", Some(service.droop_pa_per_kg_s))
         }
-        (Element::Regulator { limits, .. }, ForcedBypass) => {
+        (Element::Regulator { limits, .. }, ForcedBypass | DirectedBypass { .. }) => {
             if limits.internal_bypass_required != Some(true) {
                 return Err(NetworkError::new(
                     id,

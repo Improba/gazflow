@@ -1,5 +1,12 @@
 # Diagnostic des pertes fixes dans GasLib-4197
 
+Depuis le lot A1, les pertes `pressureLossIn` et `pressureLossOut` des régulateurs
+GasLib sont assemblables en service sans débit de référence physique. Elles suivent
+la même régularisation au voisinage du débit nul que les résistances fixes étudiées
+ici. Le diagnostic ci-dessous porte sur la réduction passive du scénario initial.
+Les nominations publiées des sorties continuent d'exiger une masse volumique normale
+pour convertir leurs débits en kg/s. [Fiche des éléments](../../../model/03-elements.md#régulateur-en-service)
+
 ## Contradiction de borne du scénario initial
 
 La réduction de performance retire les organes actifs et fixe une pression de 60 bar absolus

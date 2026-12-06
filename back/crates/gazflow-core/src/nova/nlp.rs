@@ -5,11 +5,15 @@ use crate::{
     network::{Network, SimulationConditions},
     result::ModelStamp,
     steady::{SteadyConfig, WarmStart},
+    units::{MassFlow, Pressure},
 };
 use serde::Serialize;
 use thiserror::Error;
 
-use super::verify::{FuelAllowance, Nomination, Tolerance};
+use super::{
+    components::{self, Components},
+    verify::{FuelAllowance, Nomination, Tolerance},
+};
 
 pub(crate) mod ipopt;
 pub(crate) mod sparse;
@@ -79,6 +83,12 @@ pub struct PhaseOneReport {
     pub normalized_sum: Option<f64>,
     pub maximum_constraint_residual: Option<f64>,
     pub largest_violations: Vec<Violation>,
+    /// Every violated soft row of the best point, largest first (diagnostics only).
+    #[serde(skip)]
+    pub all_violations: Vec<Violation>,
+    /// Mass-flow scale that normalizes the violations, in kg/s (diagnostics only).
+    #[serde(skip)]
+    pub flow_reference_kg_s: f64,
     pub best_point: Option<Box<PhaseOnePoint>>,
     pub diagnostic: Option<String>,
 }
@@ -113,6 +123,8 @@ pub enum NlpError {
     Unsupported(String),
     #[error("NoVa NLP assembly: {0}")]
     Assembly(String),
+    #[error("{0}")]
+    ComponentBalance(String),
     #[error("Ipopt interface: {0}")]
     Ipopt(String),
 }
@@ -141,5 +153,117 @@ pub fn optimize(
             "starts, iteration limit, and tolerances must be positive".into(),
         ));
     }
-    nlp::optimize(network, nomination, defaults, config, stamp, options)
+    let components = plan(network, nomination, defaults, options)?;
+    optimize_planned(network, nomination, defaults, config, stamp, options, &components)
+}
+
+pub(super) fn plan(
+    network: &Network,
+    nomination: &Nomination,
+    defaults: &SimulationConditions,
+    options: &NlpOptions,
+) -> Result<Components, NlpError> {
+    nlp::validate_nomination(network, nomination, defaults)?;
+    components::analyze(network, nomination, defaults, options.tolerance.mass_kg_s)
+        .map_err(|why| NlpError::Assembly(why.to_string()))
+}
+
+pub(super) fn optimize_planned(
+    network: &Network,
+    nomination: &Nomination,
+    defaults: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    stamp: ModelStamp,
+    options: &NlpOptions,
+    components: &Components,
+) -> Result<SearchResult, NlpError> {
+    if let Some(reason) = &components.balance_failure {
+        return Err(NlpError::ComponentBalance(reason.clone()));
+    }
+    let (active, nominated, controls) = components.restrict(network, nomination, defaults);
+    let mut preferred_pressure_nodes = Vec::new();
+    if config.table.is_none() {
+        let nodes = network.node_index();
+        for zone in &components.live {
+            if !zone.contains(&nomination.anchor_id)
+                && !zone.iter().any(|id| {
+                    network.nodes[nodes[id.as_str()]].pressure_bounds_pa_abs.max.is_some()
+                        || nomination.boundaries.get(id).is_some_and(|b| b.pressure_pa_abs.max.is_some())
+                })
+            {
+                preferred_pressure_nodes.push(zone[0].as_str());
+            }
+        }
+    }
+    let mut result = nlp::optimize(
+        &active,
+        &nominated,
+        &controls,
+        config,
+        stamp,
+        options,
+        &preferred_pressure_nodes,
+    )?;
+    let phase_one = match &mut result {
+        SearchResult::Candidate(candidate) => {
+            replay_controls(
+                &mut candidate.conditions,
+                &candidate.state.pressure_pa_abs,
+                nomination,
+                defaults,
+                components,
+            )?;
+            &mut candidate.phase_one
+        }
+        SearchResult::NotFound(report) => report,
+    };
+    if let Some(point) = &mut phase_one.best_point {
+        replay_controls(
+            &mut point.replay_commands,
+            &point.pressure_pa_abs,
+            nomination,
+            defaults,
+            components,
+        )?;
+    }
+    Ok(result)
+}
+
+fn replay_controls(
+    controls: &mut SimulationConditions,
+    pressure_pa_abs: &std::collections::BTreeMap<String, f64>,
+    nomination: &Nomination,
+    defaults: &SimulationConditions,
+    components: &Components,
+) -> Result<(), NlpError> {
+    for zone in &components.live {
+        if zone.contains(&nomination.anchor_id) {
+            continue;
+        }
+        let reference = zone.iter().max_by(|a, b| {
+            let injection = |id: &str| {
+                controls.mass_injection_kg_s.get(id).copied()
+                    .map_or(0.0, MassFlow::kg_per_second).max(0.0)
+            };
+            injection(a).total_cmp(&injection(b)).then_with(|| b.cmp(a))
+        }).expect("components always contain a node");
+        let pressure = pressure_pa_abs.get(reference)
+            .and_then(|&p| Pressure::from_pascals(p).ok())
+            .ok_or_else(|| NlpError::Assembly(format!("missing replay pressure at {reference}")))?;
+        controls.pressure_pa_abs.insert(reference.clone(), pressure);
+        controls.mass_injection_kg_s.remove(reference);
+    }
+    // Keep the commands of omitted branches so the verifier can reconstruct the whole
+    // effective topology before excluding the same components.
+    if !components.out_of_service.is_empty() {
+        controls.bypass_directions.clone_from(&defaults.bypass_directions);
+        controls.closed_elements.clone_from(&defaults.closed_elements);
+        for (id, command) in &defaults.stations {
+            controls.stations.entry(id.clone()).or_insert_with(|| command.clone());
+        }
+        for (id, command) in &defaults.regulation {
+            controls.regulation.entry(id.clone()).or_insert(*command);
+        }
+    }
+    Ok(())
 }

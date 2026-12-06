@@ -31,6 +31,7 @@ pub(crate) mod calibration;
 #[cfg(feature = "nlp-ipopt")]
 pub(crate) mod nlp;
 mod layout;
+mod sharing;
 mod station;
 mod transient;
 
@@ -277,6 +278,7 @@ pub(crate) struct System<'a> {
     transient: Option<BoxLayout>,
     active_without_cells: BTreeMap<usize, ActiveDevice>,
     stations_without_cells: BTreeMap<usize, StationLaw>,
+    station_sharing: Vec<sharing::StationSharing>,
     has_retained_active: bool,
     pub pressure_count: usize,
     labels: Arc<Vec<String>>,
@@ -432,7 +434,8 @@ impl<'a> System<'a> {
         }
         let gas_at = |temperature, local: Option<&'a crate::quality::LocalComposition>| {
             let composition = local.map_or(config.composition, |v| &v.mixture);
-            let mut gas = IsothermalGas::new(config.eos, composition, temperature);
+            let mut gas = IsothermalGas::new(config.eos, composition, temperature)
+                .with_stationary_convection(options.convective_term && transient_setup.is_none());
             if let Some(mu) = config.constant_viscosity_pa_s {
                 gas = gas.with_constant_viscosity(mu)?;
             }
@@ -602,6 +605,9 @@ impl<'a> System<'a> {
             }
             Ok(())
         };
+        let sharing_groups = structure.parallel_station_sharing(network, conditions);
+        // Sharing dependencies depend on the command groups as well as the station shapes.
+        let layout = layout.filter(|_| sharing_groups.is_empty());
         let shape = layout::Inputs {
             structure,
             friction: options.friction,
@@ -639,6 +645,7 @@ impl<'a> System<'a> {
                 transient: reused.transient,
                 active_without_cells,
                 stations_without_cells,
+                station_sharing: Vec::new(),
                 has_retained_active,
                 pressure_count: reused.pressure_count,
                 labels: reused.labels,
@@ -821,6 +828,15 @@ impl<'a> System<'a> {
                 );
             }
         }
+        let mut station_sharing = if sharing_groups.is_empty() {
+            Vec::new()
+        } else {
+            let cell_by_element = cell_ranges.iter().map(|(edge, range)| (*edge, range.start)).collect();
+            sharing_groups
+                .into_iter()
+                .map(|group| sharing::StationSharing::prepare(group, &cells, &cell_by_element, pressure_count))
+                .collect()
+        };
         let mut transient = transient_setup.map(|setup| {
             BoxLayout::prepare(
                 &cells,
@@ -866,6 +882,9 @@ impl<'a> System<'a> {
                 }
             }
         }
+        for group in &station_sharing {
+            group.add_dependencies(&mut rows);
+        }
         let row_lists: Vec<_> = rows
             .iter()
             .map(|row| row.iter().copied().collect())
@@ -906,6 +925,7 @@ impl<'a> System<'a> {
                 transient,
                 active_without_cells,
                 stations_without_cells,
+                station_sharing,
                 has_retained_active,
                 pressure_count,
                 labels: Arc::new(labels),
@@ -970,6 +990,9 @@ impl<'a> System<'a> {
                     .flatten(),
             };
         }
+        for group in &mut station_sharing {
+            group.bind_slots(&slot);
+        }
         let pattern = CscPattern::try_new(columns, offsets, row_indices)
             .map_err(|error| PreparationError::new(error, vec![]))?;
         let system = Self {
@@ -985,6 +1008,7 @@ impl<'a> System<'a> {
             transient,
             active_without_cells,
             stations_without_cells,
+            station_sharing,
             has_retained_active,
             pressure_count,
             labels: Arc::new(labels),
@@ -1446,6 +1470,9 @@ impl<'a> System<'a> {
         output
             .physical_mass_residual
             .copy_from_slice(&output.residual[..self.pressure_count]);
+        for group in &self.station_sharing {
+            group.assemble(&self.cells, state, derivatives, output);
+        }
         if let Some(pseudo) = pseudo {
             for (row, &location) in self.storage_slots.iter().enumerate() {
                 output.residual[row] += pseudo.inverse_step * (state[row] - pseudo.old[row]);
@@ -2037,6 +2064,11 @@ impl<'a> System<'a> {
                 }
             }
         }
+        let station_load_sharing = self
+            .station_sharing
+            .iter()
+            .filter_map(|group| group.report(self.network, &self.cells, &compressor_stations))
+            .collect();
         Ok(SteadyResult {
             quality: None,
             thermal: None,
@@ -2047,10 +2079,12 @@ impl<'a> System<'a> {
             mass_flow_kg_s,
             net_injection_kg_s,
             normal_flow_m3_s,
+            normal_density_kg_m3: BTreeMap::new(),
             pipe_internal_pressure_pa_abs,
             floating_pressure_anchors_pa_abs: BTreeMap::new(),
             element_modes,
             compressor_stations,
+            station_load_sharing,
             pipe_cells,
             warnings,
         })

@@ -254,19 +254,20 @@ fn spatial_momentum<R: Real, E: Eos + ?Sized>(
     gas: &IsothermalGas<'_, E>,
     model: MomentumModel,
 ) -> Result<(R, R, f64), ElementError> {
-    let [p_in, p_out] = current.pressure_pa_abs;
     let [m_in, m_out] = current.mass_flow_kg_s;
-    let [rho_in, rho_out] = density;
     let fitted = cell.fitted_momentum(current.pressure_pa_abs, m_in, Some(m_out), gas)?;
     let area = fitted.area_m2;
-    let pressure_mean = R::from_f64(0.5) * (p_in + p_out);
-    let inertia_factor = pressure_mean * fitted.effective_length_m / R::from_f64(area);
-    let mut spatial = fitted.residual_pa_squared;
-    if matches!(model, MomentumModel::Inertial { convective: true }) {
-        let flux_change = m_out * m_out / rho_out - m_in * m_in / rho_in;
-        let weight = R::from_f64(2.0 / (cell.length_m * area));
-        spatial = spatial - weight * inertia_factor * flux_change;
-    }
+    let inertia_factor = fitted.inertia_factor(current.pressure_pa_abs);
+    let spatial = if matches!(model, MomentumModel::Inertial { convective: true }) {
+        fitted.convective_residual(
+            cell.length_m,
+            inertia_factor,
+            current.mass_flow_kg_s,
+            density,
+        )
+    } else {
+        fitted.residual_pa_squared
+    };
     Ok((spatial, inertia_factor, area))
 }
 

@@ -148,6 +148,13 @@ impl StationBlock {
         });
     }
 
+    pub fn command_slots(&self) -> impl Iterator<Item = usize> + '_ {
+        self.equation_slots[..self.columns.len()]
+            .iter()
+            .flatten()
+            .copied()
+    }
+
     pub fn input(
         &self,
         ports: [f64; PORT_COUNT],
@@ -179,9 +186,9 @@ impl StationBlock {
         output: &mut StationEvaluation,
     ) -> Result<(), String> {
         if !derivatives {
-            let balance = self
+            let (balance, shares_load) = self
                 .law
-                .evaluate(
+                .evaluate_sharing(
                     ports(input),
                     &input[PORT_COUNT..],
                     gas,
@@ -191,6 +198,7 @@ impl StationBlock {
                 .map_err(|error| error.to_string())?;
             output.discharge = balance.m_out_kg_s / references[1];
             output.fuel = balance.fuel_kg_s / references[1];
+            output.shares_load = shares_load;
         } else {
             self.differentiate(input, gas, method, references, output)?;
         }
@@ -226,13 +234,16 @@ impl StationBlock {
                     Dual::from_f64(value)
                 };
             }
-            let StationBalance {
-                m_out_kg_s,
-                fuel_kg_s,
-                ..
-            } = self
+            let (
+                StationBalance {
+                    m_out_kg_s,
+                    fuel_kg_s,
+                    ..
+                },
+                shares_load,
+            ) = self
                 .law
-                .evaluate(
+                .evaluate_sharing(
                     ports(&variables),
                     &variables[PORT_COUNT..],
                     gas,
@@ -244,6 +255,7 @@ impl StationBlock {
             let fuel = fuel_kg_s / Dual::from_f64(flow_ref);
             output.discharge = discharge.value();
             output.fuel = fuel.value();
+            output.shares_load = shares_load;
             for ((row, grad), value) in output
                 .residual
                 .iter_mut()
@@ -382,6 +394,7 @@ pub(super) struct StationEvaluation {
     discharge_gradient: Vec<f64>,
     pub fuel: f64,
     fuel_gradient: Vec<f64>,
+    pub shares_load: bool,
 }
 
 impl StationEvaluation {
@@ -395,6 +408,7 @@ impl StationEvaluation {
             discharge_gradient: vec![0.0; width],
             fuel: 0.0,
             fuel_gradient: vec![0.0; width],
+            shares_load: false,
         }
     }
 
@@ -403,6 +417,7 @@ impl StationEvaluation {
         self.equation_derivatives.fill(0.0);
         self.discharge = inlet;
         self.fuel = 0.0;
+        self.shares_load = false;
         self.discharge_gradient.fill(0.0);
         self.discharge_gradient[2] = 1.0;
         self.fuel_gradient.fill(0.0);

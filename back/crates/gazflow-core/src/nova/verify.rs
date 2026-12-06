@@ -6,9 +6,11 @@ use crate::{
     steady::{self, SteadyConfig, SteadyResult, WarmStart},
     units::{MassFlow, Pressure},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use thiserror::Error;
+
+use super::components;
 
 /// A fixed nomination has equal lower and upper flow bounds. Signs are net injections.
 #[derive(Clone, Debug, Serialize)]
@@ -27,7 +29,7 @@ pub struct Nomination {
 ///
 /// GasLib nominations balance entries and exits without the fuel of the stations, so with
 /// every boundary fixed the fuel has no source. The choice is explicit and published.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FuelAllowance {
     /// Every boundary rate, the anchor's included, stays within its nominated interval.
@@ -116,6 +118,8 @@ pub struct VerifiedPoint {
     boundaries: BTreeMap<String, BoundaryOutcome>,
     margins: Vec<Margin>,
     fuel: FuelAccount,
+    replay_references: BTreeMap<String, f64>,
+    out_of_service: Vec<Vec<String>>,
 }
 impl VerifiedPoint {
     pub fn fuel(&self) -> &FuelAccount {
@@ -132,6 +136,14 @@ impl VerifiedPoint {
     }
     pub fn margins(&self) -> &[Margin] {
         &self.margins
+    }
+    /// Absolute pressure imposed for the replay at each component's reference node, in Pa.
+    pub fn replay_references(&self) -> &BTreeMap<String, f64> {
+        &self.replay_references
+    }
+    /// Node IDs of each component excluded from the operating point.
+    pub fn out_of_service(&self) -> &[Vec<String>] {
+        &self.out_of_service
     }
 }
 
@@ -183,7 +195,7 @@ fn candidate_value(map: &BTreeMap<String, f64>, id: &str) -> Result<f64, Reject>
         .ok_or_else(|| input(id, "candidate lacks a finite value"))
 }
 
-/// Verify the supplied point with exactly one designated pressure boundary. A candidate may
+/// Verify the supplied point with one pressure reference per live component. A candidate may
 /// select the flow of a ranged nomination, but the replay must satisfy that range independently.
 pub fn verify(
     network: &Network,
@@ -226,10 +238,9 @@ pub fn verify_with_fuel(
         return Err(input("tolerance", "tolerances must be finite and positive"));
     }
     let anchor = &nomination.anchor_id;
-    if conditions.pressure_pa_abs.len() != 1
-        || !conditions.pressure_pa_abs.contains_key(anchor)
+    if !conditions.pressure_pa_abs.contains_key(anchor)
         || !nomination.boundaries.contains_key(anchor)
-        || conditions.mass_injection_kg_s.contains_key(anchor)
+        || conditions.pressure_pa_abs.keys().any(|id| conditions.mass_injection_kg_s.contains_key(id))
     {
         return Err(input(
             anchor,
@@ -253,6 +264,18 @@ pub fn verify_with_fuel(
             return Err(input(id, "unlisted injection or withdrawal"));
         }
     }
+    let components = components::analyze(network, nomination, conditions, tol.mass_kg_s)
+        .map_err(|why| input(&why.object, "invalid replay topology or boundaries"))?;
+    if conditions.pressure_pa_abs.len() != components.live.len()
+        || components.live.iter().any(|zone| {
+            zone.iter().filter(|id| conditions.pressure_pa_abs.contains_key(*id)).count() != 1
+        })
+    {
+        return Err(input(anchor, "expected one pressure reference in each live component"));
+    }
+    let original_conditions = conditions;
+    let (active, nominated, controls) = components.restrict(network, nomination, conditions);
+    let (network, nomination, conditions) = (&*active, &*nominated, &*controls);
     for node in &network.nodes {
         if candidate_value(&candidate.pressure_pa_abs, &node.id)? <= 0.0 {
             return Err(input(&node.id, "candidate pressure must be positive"));
@@ -267,7 +290,17 @@ pub fn verify_with_fuel(
     let station_fuel_kg_s: f64 = v.compressor_stations.values().map(|r| r.fuel_kg_s).sum();
     let fuel_margin = match allowance {
         FuelAllowance::Fixed => 0.0,
-        FuelAllowance::AnchorCoversFuel => station_fuel_kg_s,
+        FuelAllowance::AnchorCoversFuel => {
+            // Only the fuel drawn in the anchor's own component: the other components balance
+            // theirs with their own reference.
+            let zone = components::anchor_zone(network, anchor, conditions)
+                .ok_or_else(|| input(anchor, "the anchor belongs to no component"))?;
+            v.compressor_stations
+                .iter()
+                .filter(|(id, _)| zone.fuel_stations.contains(id.as_str()))
+                .map(|(_, r)| r.fuel_kg_s)
+                .sum()
+        }
     };
     let mut margins = Vec::new();
     let mut modes = Vec::new();
@@ -333,7 +366,7 @@ pub fn verify_with_fuel(
                     nominated_injection_kg_s: n.injection_kg_s,
                     delivered_injection_kg_s: q,
                     pressure_pa_abs: p,
-                    pressure_anchor: id == anchor,
+                    pressure_anchor: conditions.pressure_pa_abs.contains_key(id),
                 },
             );
         } else {
@@ -450,9 +483,15 @@ pub fn verify_with_fuel(
     };
     Ok(VerifiedPoint {
         replay,
-        controls: conditions.clone(),
+        controls: original_conditions.clone(),
         boundaries,
         margins,
         fuel,
+        replay_references: conditions
+            .pressure_pa_abs
+            .iter()
+            .map(|(id, pressure)| (id.clone(), pressure.pascals()))
+            .collect(),
+        out_of_service: components.out_of_service,
     })
 }

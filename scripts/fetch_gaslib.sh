@@ -50,7 +50,11 @@ fi
 
 echo "Extraction dans $DAT_DIR …"
 if [[ "$mode" == --topology-only ]]; then
-    unzip -o "$DEST" '*.net' '*.cs' -d "$DAT_DIR"
+    topology=('*.net' '*.cs')
+    if [[ "$REQUESTED" == GasLib-582 || "$REQUESTED" == GasLib-4197 ]]; then
+        topology+=('*.cdf')
+    fi
+    unzip -o "$DEST" "${topology[@]}" -d "$DAT_DIR"
 else
     unzip -o "$DEST" -d "$DAT_DIR"
 fi
