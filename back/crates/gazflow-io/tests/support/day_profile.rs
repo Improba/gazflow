@@ -122,7 +122,7 @@ pub fn run_day(
     hydraulic.max_cell_length_m = Some(2_000.0);
     let stamp = |conditions: &dyn erased::Fingerprintable, solver: SolverOptions| {
         ModelStamp::new(
-            model.clone(),
+            model,
             solver,
             Fingerprint::from_bytes(&serde_json::to_vec(network).unwrap()),
             conditions.fingerprint(),
