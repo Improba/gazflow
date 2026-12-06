@@ -27,17 +27,17 @@ use gazflow_core::{
 };
 use gazflow_io::{v2::gaslib::study::all_open_global_gas_case, workspace};
 
-/// ÉCHEC DIAGNOSTIQUÉ (6 décembre 2026), test ignoré tant que le point n'est pas levé : le
-/// stationnaire converge, le gaz global et la conversion des volumes normaux sont câblés, mais le
-/// premier pas hydraulique (intervalle [0 ; 11,28] s) échoue avec « zero Jacobian column for
-/// pressure at innode_978 in the current active set ». Le nœud appartient à un groupe mort
-/// {innode_978, 980, 983, 985} relié par des tuyaux courts et alimenté seulement par les
-/// régulateurs `controlValve_36`, `_37` et `_38`, laissés « en service sans consigne » par
-/// l'hypothèse tout ouvert (`ServiceControl::default()`) : l'assemblage transitoire n'écrit pour
-/// eux aucune équation qui dépende de la pression aval, contrairement au stationnaire. Cause
-/// hors du périmètre du lot (`elements/`, assemblage). Lancer avec `--ignored`.
+/// ÉCHEC DIAGNOSTIQUÉ (6 décembre 2026), test ignoré tant que le point n'est pas levé. Le premier
+/// obstacle (« zero Jacobian column » au groupe mort sans stockage {innode_978, 980, 983, 985}
+/// derrière les régulateurs sans consigne `controlValve_36/37/38`) est levé par la limite à
+/// volume nul des zones fermées sans stockage (`07-numerics.md`). La journée s'arrête désormais
+/// à t = 21 890,6 s (6 h 05) sur l'intervalle réduit [21 890,625 ; 21 901,906] s : le contrôle
+/// d'inverse CFL de `pipe_1827[1]` exige un étage d'au moins 3,304217038 s et reçoit
+/// 3,304217011 s (écart relatif 8e-9, Newton convergé, résidu 3e-15). Le pas réduit au plancher
+/// d'inverse CFL ne garde pas de marge quand ce plancher, réévalué sur l'état candidat, croît.
+/// Relève du contrôle de pas (`transient/step_control.rs`). Lancer avec `--ignored --release`.
 #[test]
-#[ignore = "zero Jacobian column au premier pas : régulateurs sans consigne du groupe innode_978"]
+#[ignore = "plancher d'inverse CFL de pipe_1827 franchi de 8e-9 en relatif à t = 21 890,6 s"]
 fn gaslib4197_global_gas_day_integrates_without_stopping() {
     let dir = workspace::data_dir();
     let scn = dir.join("Nominations-4197-v1-20220119/nomination_hot_2476.scn");

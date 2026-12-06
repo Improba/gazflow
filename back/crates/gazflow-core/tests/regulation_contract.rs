@@ -9,7 +9,7 @@ use gazflow_core::{
     },
     network::{Network, SimulationConditions},
     options::{EosModel, Integrator, ModelOptions, SolverOptions},
-    result::{EosEvaluation, Fingerprint, ModelStamp, SolveError},
+    result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
     transient::{TransientConfig, initial_state, step_euler},
     units::Temperature,
@@ -426,20 +426,61 @@ fn zero_to_two_kg_s_step_through_fixed_loss_regulator_holds_the_setpoint() {
     }
 }
 
-/// Known limit (limitations.md), independent of the fixed losses: a closed regulator, with a
-/// positive pressure margin, as the only supply of a node without storage. The current
-/// generalized Jacobian of the implicit step then has no entry for the outlet pressure, and the
-/// step reports this explicitly. The same happens with or without terminal losses.
-#[test]
-fn closed_regulator_feeding_a_node_without_storage_reports_the_singular_active_set() {
-    let plain = two_nodes(json!({"id":"r","kind":"regulator","from":"a","to":"b",
-        "limits":{"internal_bypass_required":true}}));
-    let plain: Network = {
-        let mut value = serde_json::to_value(&plain).unwrap();
-        value["nodes"] = json!([{"id":"a","kind":"entry","elevation_m":0},
-                                {"id":"b","kind":"exit","elevation_m":0}]);
-        serde_json::from_value(value).unwrap()
+/// Zone without storage at the outlet of a regulator in service: the node `b` alone, or `b`
+/// and `c` joined by a short pipe (zero geometric volume). The demand is drawn at the sink.
+fn zone_without_storage(losses: bool, group: bool) -> (Network, &'static str) {
+    let mut limits = json!({"internal_bypass_required":true});
+    if losses {
+        limits["inlet_loss"] = json!({"pressure_loss_pa":INLET_LOSS_PA});
+        limits["outlet_loss"] = json!({"pressure_loss_pa":OUTLET_LOSS_PA});
+    }
+    // A parallel pipe with a varying demand makes every step need Newton directions.
+    let mut nodes = vec![json!({"id":"a","kind":"entry","elevation_m":0}),
+                         json!({"id":"d","kind":"exit","elevation_m":0})];
+    let mut edges = vec![json!({"id":"r","kind":"regulator","from":"a","to":"b","limits":limits}),
+                         json!({"id":"p","kind":"pipe","from":"a","to":"d","length_m":10000.0,
+                                "diameter_m":0.2,"roughness_m":1e-5})];
+    let sink = if group {
+        nodes.push(json!({"id":"b","kind":"interior","elevation_m":0}));
+        nodes.push(json!({"id":"c","kind":"exit","elevation_m":0}));
+        edges.push(json!({"id":"s","kind":"short_pipe","from":"b","to":"c"}));
+        "c"
+    } else {
+        nodes.push(json!({"id":"b","kind":"exit","elevation_m":0}));
+        "b"
     };
+    let network = serde_json::from_value(json!({"nodes": nodes, "edges": edges})).unwrap();
+    (network, sink)
+}
+
+fn zone_conditions(
+    sink: &str,
+    inlet_pa: f64,
+    flow: f64,
+    setpoint: Option<f64>,
+    parallel_flow: f64,
+) -> SimulationConditions {
+    let mut command = json!({"command":"in_service"});
+    if let Some(setpoint) = setpoint {
+        command["pressure_setpoint_pa_abs"] = json!(setpoint);
+    }
+    serde_json::from_value(json!({
+        "pressure_pa_abs":{"a":inlet_pa},
+        "mass_injection_kg_s":{(sink):-flow,"d":-parallel_flow},
+        "regulation":{"r":command}
+    }))
+    .unwrap()
+}
+
+/// A closed regulator, with a positive pressure margin, as the only supply of a zone without
+/// storage (formerly a singular generalized Jacobian of the implicit step, limitations.md). In
+/// the zero-volume limit of the zone mass balance, the closed and demand-free zone keeps the
+/// pressure it had at the start of the step; it follows the upstream pressure when the
+/// regulator reaches its opening boundary, keeps that pressure when the upstream pressure falls
+/// again, and the regulator reopens when a downstream demand appears. The regulator flow
+/// equals the zone demand at the continuity tolerance at every step (no stored mass).
+#[test]
+fn closed_regulator_feeding_a_zone_without_storage_holds_its_pressure_then_reopens() {
     let eos = IdealGas::new(2200.0).unwrap();
     let mixture = Composition::pure(Component::Methane);
     let config = TransientConfig::new(SteadyConfig::new(
@@ -447,28 +488,57 @@ fn closed_regulator_feeding_a_node_without_storage_reports_the_singular_active_s
         &mixture,
         Temperature::from_kelvin(300.0).unwrap(),
     ));
-    for network in [fixed_loss_regulator("a", "b"), plain] {
-        let rest = fixed_loss_conditions("a", "b", 0.0, 3.8e6);
+    let setpoint = 3.8e6;
+    for (losses, group) in [(true, false), (false, false), (true, true)] {
+        let (network, sink) = zone_without_storage(losses, group);
+        let loss = if losses {
+            INLET_LOSS_PA + OUTLET_LOSS_PA
+        } else {
+            0.0
+        };
+        let case = format!("losses {losses}, group {group}");
+        let rest = zone_conditions(sink, INLET_PRESSURE_PA, 0.0, Some(setpoint), 1.0);
         let solution =
             solve(&network, &rest, &config.hydraulic, None, stamp(&network, &rest)).unwrap();
-        assert!(solution.values().pressure_pa_abs["b"] > 3.8e6);
-        let still = initial_state(&network, &config, &solution).unwrap();
-        let operating = fixed_loss_conditions("a", "b", 2.0, 3.8e6);
-        let error = step_euler(
-            &network,
-            &operating,
-            &config,
-            &still,
-            1.0,
-            stamp(&network, &operating),
-        )
-        .unwrap_err();
-        let SolveError::NotConverged { reason, .. } = error else {
-            panic!("expected an explicit non-convergence, got {error:?}");
+        let mut state = initial_state(&network, &config, &solution).unwrap();
+        let held = state.pressure_pa_abs["b"];
+        assert!(held > setpoint, "{case}: {held}");
+        let mut advance = |conditions: &SimulationConditions, demand: f64| {
+            let stamp = stamp(&network, conditions);
+            let tolerance = stamp.solver_options().continuity_tolerance;
+            let step = step_euler(&network, conditions, &config, &state, 60.0, stamp)
+                .unwrap_or_else(|error| panic!("{case}: {error:?}"));
+            assert!(step.report().relative_mass_imbalance <= tolerance, "{case}");
+            let data = step.values().hydraulics.clone();
+            let flow = data.mass_flow_kg_s["r"];
+            assert!((flow - demand).abs() <= tolerance * demand.max(1.0), "{case}: {flow}");
+            assert!((data.pressure_pa_abs["b"] - data.pressure_pa_abs[sink]).abs() <= 1.0);
+            state = step.values().state.clone();
+            data
         };
+        let closed = ActiveMode::Regulator(RegulatorMode::AutomaticClosed);
+        // Closed and demand-free: the zone keeps its pressure.
+        let still = zone_conditions(sink, INLET_PRESSURE_PA, 0.0, Some(setpoint), 2.0);
+        let data = advance(&still, 0.0);
+        assert!((data.pressure_pa_abs["b"] - held).abs() <= 1.0, "{case}");
+        assert_eq!(data.element_modes["r"], closed, "{case}");
+        // Without a setpoint the regulator is a wide-open anti-return valve: a higher upstream
+        // pressure brings the zone to the opening boundary, at zero flow.
+        let raised = held + loss + 50_000.0;
+        let data = advance(&zone_conditions(sink, raised, 0.0, None, 3.0), 0.0);
+        assert!((data.pressure_pa_abs["b"] - (raised - loss)).abs() <= 1.0, "{case}");
+        // The upstream pressure falls back: the anti-return law traps the zone pressure.
+        let data = advance(&zone_conditions(sink, INLET_PRESSURE_PA, 0.0, None, 4.0), 0.0);
+        assert!((data.pressure_pa_abs["b"] - (raised - loss)).abs() <= 1.0, "{case}");
+        assert_eq!(data.element_modes["r"], closed, "{case}");
+        // A downstream demand reopens the regulator on its pressure setpoint.
+        let reopening = zone_conditions(sink, INLET_PRESSURE_PA, 2.0, Some(setpoint), 5.0);
+        let data = advance(&reopening, 2.0);
+        assert!((data.pressure_pa_abs["b"] - setpoint).abs() <= 1.0, "{case}");
         assert_eq!(
-            reason,
-            "zero Jacobian column for pressure at b in the current active set"
+            data.element_modes["r"],
+            ActiveMode::Regulator(RegulatorMode::Pressure(PressureBranch::Regulating)),
+            "{case}"
         );
     }
 }
