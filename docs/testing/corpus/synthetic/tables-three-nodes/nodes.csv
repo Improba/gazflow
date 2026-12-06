@@ -1,0 +1,4 @@
+id;role;elevation[m];longitude[deg];latitude[deg];pressure_min[bar];pressure_max[bar]
+a;entry;0;;;;
+b;exit;0;;;;
+c;exit;0;;;;

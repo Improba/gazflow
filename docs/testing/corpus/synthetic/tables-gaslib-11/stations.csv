@@ -1,0 +1,3 @@
+id,from,to,flow_min[kg/s],flow_max[kg/s],inlet_loss_diameter[m],inlet_loss_drag_factor[1],inlet_loss_pressure[Pa],outlet_loss_diameter[m],outlet_loss_drag_factor[1],outlet_loss_pressure[Pa],inlet_min_pressure[Pa],outlet_max_pressure[Pa],internal_bypass_required,fuel_gas_node,gas_cooler_existing,equipment,bypass_characteristic,recycle_installed
+CS01_entry03_N01,entry03,N01,0,239.86111111111111,,,0,,,0,4000000,7000000,true,N01,,true,gaslib_open_valve,false
+CS02_N04_N05,N04,N05,0,239.86111111111111,,,0,,,0,4000000,7000000,true,N05,,true,gaslib_open_valve,false
