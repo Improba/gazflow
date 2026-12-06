@@ -259,6 +259,15 @@ impl sparse::Kernel<BlockKind> for Equations<'_, '_> {
                     .system
                     .optimize_cell(*index, &local, self.defaults)
                     .map_err(|error| error.to_string())?;
+                // The block was sized from the build point: the station law must keep the same
+                // rows at every iterate, otherwise report it instead of indexing past the end.
+                let needed = point.rows.len() + 3 + usize::from(*fuel_external);
+                if rows.len() != needed {
+                    return Err(format!(
+                        "station block row count changed: {} at the build point, {needed} here",
+                        rows.len()
+                    ));
+                }
                 // Scalar nozzle pressure/momentum rows, then signed mass contributions.
                 for (out, (_, value)) in rows.iter_mut().zip(&point.rows) {
                     *out = *value;

@@ -45,9 +45,11 @@ def main():
     day = cases/"gaslib11-jour.json"
     assert evaluate(binary, day) == "feasible", "day demo lost its verified point (both stations in forced bypass)"
     assert evaluate(binary, day, "entry02") == "feasible", "demo depends on the designated anchor"
-    # Open gap: with anchor entry02 the peak demo panics in assembly/system/nlp.rs (see plan, section 4).
     peak = cases/"gaslib11-pointe.json"
     assert evaluate(binary, peak) == "feasible", "peak demo lost its verified point (both stations in service)"
+    # Open gap: with anchor entry02 the peak demo ends without a verified point ("not_found"), but
+    # the replay must report it, never panic; the status is recorded, not forced.
+    assert evaluate(binary, peak, "entry02") in {"feasible", "not_found", "infeasible"}
     assert evaluate(binary, cases/"gaslib40.json") == "feasible", "lost independently verified GasLib-40 witness"
     for name in ["gaslib135","gaslib582"] + (["gaslib582-reconfigured"] if args.full else []):
         evaluate(binary, cases/f"{name}.json")

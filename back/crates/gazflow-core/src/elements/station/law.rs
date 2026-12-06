@@ -1371,7 +1371,16 @@ impl StationLaw {
                 DriveOperation::Off
             };
             let point = drive.law.evaluate(operation, energy)?;
-            if let Some(margin) = point.shaft_power_margin_w {
+            // The NLP needs the same rows at every iterate: a drive that is off at the
+            // start point can run later, so its power margin is always present there. Off,
+            // no limit applies and the margin is -power (zero at zero power, continuous with
+            // a maximum power that vanishes with the speed).
+            let margin = match point.shaft_power_margin_w {
+                Some(margin) => Some(margin),
+                None if !allow_closure => Some(zero - power),
+                None => None,
+            };
+            if let Some(margin) = margin {
                 margins.push(Margin::new(
                     Eqn::MaximumPower,
                     Some(drive.law.id()),
@@ -1517,5 +1526,82 @@ impl StationLaw {
             unit,
             Role::Control,
         ))
+    }
+}
+
+#[cfg(all(test, feature = "nlp-ipopt"))]
+mod tests {
+    use super::*;
+    use crate::{
+        elements::pipe::IsothermalGas,
+        gas::{
+            composition::{Component, Composition},
+            eos::IdealGas,
+        },
+        network::Element,
+        units::Temperature,
+    };
+    use serde_json::json;
+
+    /// The NLP sizes each station block from its start point: the rows of the compression
+    /// domain must not depend on whether the drive runs (shaft power > 0) or not.
+    #[test]
+    fn compression_domain_keeps_its_rows_whether_the_drive_runs_or_not() {
+        let element: Element = serde_json::from_value(json!({
+            "kind":"compressor_station","id":"station","from":"a","to":"b",
+            "gas_cooler_existing":false,"limits":{},
+            "equipment":{"recycle_installed":false,
+                "compressors":[{"kind":"piston","id":"u","drive_id":"d",
+                    "speed_bounds_per_s":{"min":1.0,"max":30.0},
+                    "operating_volume_m3":0.1,"max_torque_nm":1e7,
+                    "max_compression_ratio":4.0,"adiabatic_efficiency":0.8}],
+                "drives":[{"id":"d","kind":"electric_motor",
+                    "max_power_coefficients":[10000.0,0.0,0.0],
+                    "max_power_measurements":[],"energy_consumption_measurements":[]}],
+                "configurations":[{"id":"run","stages":[{"number":1,"parallel_units":
+                    [{"compressor_id":"u","nominal_speed_per_s":4.0}]}]}]}
+        }))
+        .unwrap();
+        let command: StationControl = serde_json::from_value(json!({
+            "command":"in_service","configuration_id":"run",
+            "setpoint":{"quantity":"inlet_pressure_pa_abs","value":3e6},
+            "electric_efficiency":{"d":1.0},"fixed_machine_speed_per_s":{}
+        }))
+        .unwrap();
+        let law =
+            StationLaw::prepare(&element, &command, StationScales::new(1e6, 8.0).unwrap())
+                .unwrap();
+        let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+        let composition = Composition::pure(Component::Methane);
+        let gas = IsothermalGas::new(
+            &eos,
+            &composition,
+            Temperature::from_kelvin(300.0).unwrap(),
+        );
+        let count = |mass: f64, speed: f64| {
+            let ports = StationPorts {
+                p_in_pa_abs: 3e6,
+                p_out_pa_abs: 3.4e6,
+                m_in_kg_s: mass,
+            };
+            let mut local = law.initial_values(ports);
+            let index = law
+                .unknowns()
+                .iter()
+                .position(|u| u.id == "machine/u/speed")
+                .unwrap();
+            local[index] = speed;
+            let domain = law.compression_domain(ports, &local, &gas).unwrap();
+            let power = domain
+                .margins
+                .iter()
+                .filter(|(equation, _)| *equation == StationEquation::MaximumPower)
+                .count();
+            (domain.margins.len(), power)
+        };
+        let off = count(0.0, 0.0);
+        let on = count(5.0, 4.0);
+        assert_eq!(off, on);
+        assert_eq!(on.1, 1);
     }
 }
