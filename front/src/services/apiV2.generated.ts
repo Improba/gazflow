@@ -931,6 +931,10 @@ export interface components {
         ConfigurationAttempt: {
             /** @description Commandes de station de la configuration, par exemple `entry01-exit01=stopped`, ou `base configuration`. */
             label: string;
+            /** @description Alternative retenue dans chaque groupe de décision de la configuration (identifiant de groupe, puis identifiant d’alternative ; par exemple un groupe et une décision d’un fichier `.cdf` GasLib). */
+            choices: {
+                [key: string]: string;
+            };
             verified: boolean;
             /** @description Premier diagnostic d’une tentative écartée (assemblage, recherche locale ou rejet du rejeu). */
             reason: string | null;
