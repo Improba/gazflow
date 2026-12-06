@@ -36,10 +36,6 @@ impl Scales {
         flow / R::from_f64(self.flow_kg_s)
     }
 
-    pub(super) fn flow_reference_kg_s(self) -> f64 {
-        self.flow_kg_s
-    }
-
     pub(super) fn pressure<R: Real>(self, pressure: R) -> R {
         pressure / R::from_f64(self.pressure_pa)
     }

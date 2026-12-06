@@ -10,7 +10,7 @@ use super::pipe::{ElementError, IsothermalGas, cross_section, validate_positive,
 const RELATIVE_DRAG_SMOOTHING: f64 = 1e-10;
 
 /// Signed drop from a fixed loss, using the drag smoothing scale and vanishing at zero flow.
-pub(super) fn fixed_pressure_drop<R: Real>(
+fn fixed_pressure_drop<R: Real>(
     pressure_loss_pa: f64,
     mass: R,
     flow_reference_kg_s: f64,
