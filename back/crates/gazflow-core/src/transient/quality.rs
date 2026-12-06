@@ -6,14 +6,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     elements::pipe::{IsothermalGas, cross_section},
-    gas::{
-        calorific,
-        composition::{Component, Composition},
-    },
+    gas::composition::Composition,
     network::{Element, Network},
     options::SolverOptions,
     quality::{
-        LocalComposition, NodeQuality, QualityInput,
+        Basis, Constituents, GlobalGasResult, GlobalGasSet, LocalComposition, NodeQuality,
+        QualityInput,
         batches::{Batch, BatchColumn},
         table_basis,
         transport::{
@@ -22,7 +20,7 @@ use crate::{
         },
     },
     steady::{SteadyConfig, SteadyResult},
-    units::{Pressure, Temperature},
+    units::{Pressure, ReferenceConditions, Temperature},
 };
 
 use super::{
@@ -48,6 +46,9 @@ pub struct TransientQualityState {
 pub struct TransientQualityResult {
     pub balance: TransportBalance,
     pub node_properties: BTreeMap<String, NodeQuality>,
+    /// Mixture properties at each node when the gas is described by global properties.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub global_gas: Option<GlobalGasResult>,
     /// Stored parcel mass minus hydraulic linepack, by pipe, in kilograms.
     pub pipe_linepack_error_kg: BTreeMap<String, f64>,
 }
@@ -60,6 +61,25 @@ pub(crate) struct GasField<'a> {
 pub(crate) struct LocalGas {
     pub composition: LocalComposition,
     pub temperature: Temperature,
+}
+
+/// Masses molaires des cases de composition : celles des sources en gaz décrit par grandeurs
+/// globales, celles de GERG-2008 sinon.
+pub(crate) fn constituents(config: &SteadyConfig<'_>) -> Constituents {
+    config
+        .source_gas
+        .map_or(Constituents::Gerg, |gas| gas.constituents())
+}
+
+/// Normal density of the local mixture, as in the stationary conversion of normal volumes.
+pub(super) fn normal_density(
+    id: &str,
+    config: &SteadyConfig<'_>,
+    global: Option<&GlobalGasSet>,
+    reference: ReferenceConditions,
+    composition: &Composition,
+) -> Result<f64, String> {
+    crate::quality::volume_density(id, config, global, reference, composition)
 }
 
 pub(super) fn tracks_parcels(config: &SteadyConfig<'_>) -> bool {
@@ -173,6 +193,7 @@ pub(super) fn field<'a>(
     if !tracks_parcels(config) {
         return Err("transient parcel history requires quality or thermal transport".into());
     }
+    let constituents = constituents(config);
     let temperatures = quality.transport.node_temperatures();
     if temperatures.is_some() != config.thermal.is_some() {
         return Err("restart thermal history must agree with the declared thermal inputs".into());
@@ -252,7 +273,10 @@ pub(super) fn field<'a>(
                             .thermal_mean_between(left, right, config.eos, pressure, elevation)
                             .map_err(|why| format!("{id}[{}]: {why}", index + 1))?
                     } else {
-                        (batches.mean_between(left, right)?, config.temperature)
+                        (
+                            batches.mean_between_in(&constituents, left, right)?,
+                            config.temperature,
+                        )
                     };
                     cells.push(convert(mixture, temperature)?);
                     left = right;
@@ -466,6 +490,7 @@ pub(super) fn advance(
     forcing: TransportQuadrature<'_>,
     merge_temperature_tolerance_k: f64,
 ) -> Result<TransportResult, String> {
+    let constituents = constituents(config);
     let mut transport = previous.transport.clone();
     let mut stages = forcing.auxiliary.iter().copied().chain([TransportStage {
         seconds: forcing.final_seconds,
@@ -497,10 +522,15 @@ pub(super) fn advance(
         }
         (material, Some((energy, pressure_work.integral_change_j)))
     } else {
-        let mut balance =
-            transport.advance(first.flows, &forcing.boundary.recipes, first.seconds)?;
+        let mut balance = transport.advance_in(
+            &constituents,
+            first.flows,
+            &forcing.boundary.recipes,
+            first.seconds,
+        )?;
         for step in stages {
-            balance.accumulate(transport.advance(
+            balance.accumulate(transport.advance_in(
+                &constituents,
                 step.flows,
                 &forcing.boundary.recipes,
                 step.seconds,
@@ -533,10 +563,21 @@ pub(super) fn advance(
         })
         .collect::<Result<_, String>>()?;
     let temperatures = transport.node_temperatures();
-    let quality = config.quality.map(|input| TransientQualityResult {
-        balance,
-        node_properties: node_properties(input, config, transport.nodes(), temperatures),
-        pipe_linepack_error_kg: pipe_linepack_error_kg.clone(),
+    let quality = config.quality.map(|input| {
+        let node_properties = node_properties(input, config, transport.nodes(), temperatures);
+        let global_gas = config.source_gas.map(|gas| GlobalGasResult {
+            source_ids: gas.set().source_ids().to_vec(),
+            node_mixtures: node_properties
+                .iter()
+                .map(|(id, p)| (id.clone(), gas.mixture(&p.composition)))
+                .collect(),
+        });
+        TransientQualityResult {
+            balance,
+            node_properties,
+            global_gas,
+            pipe_linepack_error_kg: pipe_linepack_error_kg.clone(),
+        }
     });
     state.quality = Some(TransientQualityState {
         transport,
@@ -633,25 +674,25 @@ fn node_properties(
     nodes: &BTreeMap<String, Composition>,
     temperatures: Option<&BTreeMap<String, Temperature>>,
 ) -> BTreeMap<String, NodeQuality> {
+    let basis = Basis {
+        input,
+        global: config.source_gas.map(|gas| gas.set()),
+    };
     nodes
         .iter()
         .map(|(id, &composition)| {
-            let values = calorific::calculate(
-                &composition,
-                input.combustion_temperature,
-                input.metering_temperature,
-            );
+            let values = basis.heating(&composition);
             (
                 id.clone(),
                 NodeQuality {
                     composition,
                     temperature_k: temperatures.map_or(config.temperature, |values| values[id]),
-                    hydrogen_mole_fraction: composition.fraction(Component::Hydrogen),
+                    hydrogen_mole_fraction: basis.hydrogen_fraction(&composition),
                     pcs_j_mol: values.gross_j_mol,
                     pcs_j_kg: values.gross_j_kg,
-                    pcs_j_m3: values.volume.map(|v| v.gross_j_m3),
-                    gross_wobbe_j_m3: values.volume.map(|v| v.gross_wobbe_j_m3),
-                    relative_density: values.volume.map(|v| v.relative_density),
+                    pcs_j_m3: values.gross_j_m3,
+                    gross_wobbe_j_m3: values.gross_wobbe_j_m3,
+                    relative_density: values.relative_density,
                 },
             )
         })

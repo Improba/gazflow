@@ -161,11 +161,13 @@ impl Network {
         self.validate_boundaries(conditions, false)
     }
 
+    /// Normal-volume boundaries are admitted: the transient step converts them to mass flows
+    /// with the normal density of the local gas.
     pub(crate) fn validate_transient(
         &self,
         conditions: &SimulationConditions,
     ) -> Result<(), NetworkError> {
-        self.validate_unanchored_boundaries(conditions)
+        self.validate_boundaries(conditions, false)
     }
 
     pub(crate) fn validate_normal_volume_flows(

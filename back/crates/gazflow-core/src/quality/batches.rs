@@ -6,6 +6,7 @@ use crate::{
         composition::{COMPONENT_COUNT, Composition},
         eos::Eos,
     },
+    quality::Constituents,
     thermal::enthalpy::temperature_at_enthalpy,
     units::{Pressure, Temperature},
 };
@@ -108,11 +109,16 @@ impl BatchColumn {
 
     /// Total inventory of each constituent, in moles and GERG order.
     pub fn component_moles(&self) -> [f64; COMPONENT_COUNT] {
+        self.component_moles_in(&Constituents::Gerg)
+    }
+
+    /// Total inventory of each case of the constituent set, in moles.
+    pub fn component_moles_in(&self, constituents: &Constituents) -> [f64; COMPONENT_COUNT] {
         let mut totals = [0.; COMPONENT_COUNT];
         for b in self.parcels() {
             for (sum, c) in totals
                 .iter_mut()
-                .zip(b.composition.molar_concentrations_mol_kg())
+                .zip(constituents.concentrations_mol_kg(&b.composition))
             {
                 *sum += b.mass_kg * c;
             }
@@ -122,6 +128,16 @@ impl BatchColumn {
 
     /// The mixture occupying a physical cell spanning this interval of cumulative stored mass.
     pub fn mean_between(&self, left_kg: f64, right_kg: f64) -> Result<Composition, String> {
+        self.mean_between_in(&Constituents::Gerg, left_kg, right_kg)
+    }
+
+    /// As `mean_between`, for any constituent set.
+    pub fn mean_between_in(
+        &self,
+        constituents: &Constituents,
+        left_kg: f64,
+        right_kg: f64,
+    ) -> Result<Composition, String> {
         let mut moles = [0.; COMPONENT_COUNT];
         let mut first = None;
         let mut homogeneous = true;
@@ -129,7 +145,7 @@ impl BatchColumn {
             homogeneous &= *first.get_or_insert(batch.composition) == batch.composition;
             for (sum, c) in moles
                 .iter_mut()
-                .zip(batch.composition.molar_concentrations_mol_kg())
+                .zip(constituents.concentrations_mol_kg(&batch.composition))
             {
                 *sum += overlap * c;
             }
@@ -278,6 +294,7 @@ impl BatchColumn {
         incoming: Batch,
         merge_tolerance: f64,
         thermal_merge: Option<&ThermalMerge<'_>>,
+        constituents: &Constituents,
     ) -> Result<(), String> {
         if incoming.mass_kg == 0. {
             return Ok(());
@@ -302,8 +319,8 @@ impl BatchColumn {
                 let composition = if b.composition == incoming.composition {
                     b.composition
                 } else {
-                    let old = b.composition.molar_concentrations_mol_kg();
-                    let new = incoming.composition.molar_concentrations_mol_kg();
+                    let old = constituents.concentrations_mol_kg(&b.composition);
+                    let new = constituents.concentrations_mol_kg(&incoming.composition);
                     Composition::from_molar_concentrations(std::array::from_fn(|i| {
                         old[i] * (1. - w) + new[i] * w
                     }))

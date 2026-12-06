@@ -86,8 +86,16 @@ pub fn simulate_observed(
     let initial_conditions = schedule
         .sample(0.0)
         .map_err(|error| ill_posed(&stamp, error, vec![]))?;
-    let initial_equilibrium =
-        initial_equilibrium(network, &initial_conditions, config, initial, &stamp)?;
+    let boundary = TransientStepper::new(network, config)
+        .transport_boundary(&initial_conditions, &stamp)?;
+    let initial_equilibrium = initial_equilibrium(
+        network,
+        &initial_conditions,
+        config,
+        initial,
+        &boundary.recipes,
+        &stamp,
+    )?;
     let options = stamp.solver_options();
     let controls = options.step_control;
     let algebraic_momentum = network
@@ -108,7 +116,6 @@ pub fn simulate_observed(
         })
         .collect();
     let stepper = TransientStepper::new(network, config);
-    let boundary = stepper.transport_boundary(&initial_conditions, &stamp)?;
     let scheduled_compositions = schedule.injection_composition_knots();
     if !scheduled_compositions.is_empty() && config.hydraulic.quality.is_none() {
         return Err(ill_posed(

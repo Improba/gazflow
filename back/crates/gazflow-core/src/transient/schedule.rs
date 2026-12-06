@@ -11,7 +11,7 @@ use crate::{
         RegulationControl, SimulationConditions, StationControl, StationSetpoint,
         regulation::ServiceControl,
     },
-    units::{MassFlow, Pressure, Temperature},
+    units::{MassFlow, NormalVolumeFlow, Pressure, Temperature},
 };
 
 /// Interpolation of the interval ending at a knot.
@@ -341,11 +341,6 @@ fn blend(
     b: &SimulationConditions,
     w: f64,
 ) -> Result<SimulationConditions, ScheduleError> {
-    if !a.normal_volume_flow.is_empty() || !b.normal_volume_flow.is_empty() {
-        return Err(ScheduleError(
-            "normal-volume boundaries require a stationary gas-quality solve".into(),
-        ));
-    }
     if a.closed_elements != b.closed_elements || a.bypass_directions != b.bypass_directions {
         return Err(ScheduleError(
             "topology and bypass direction changes require a hold interval".into(),
@@ -366,7 +361,19 @@ fn blend(
         mass_injection_kg_s: map(&a.mass_injection_kg_s, &b.mass_injection_kg_s, |a, b| {
             mass(*a, *b)
         })?,
-        normal_volume_flow: BTreeMap::new(),
+        // A ramp stays in normal volume: the step converts it with the local gas it meets.
+        normal_volume_flow: map(&a.normal_volume_flow, &b.normal_volume_flow, |a, b| {
+            if a.reference() != b.reference() {
+                return Err(ScheduleError(
+                    "a normal-volume ramp needs one reference between its knots".into(),
+                ));
+            }
+            NormalVolumeFlow::from_cubic_metres_per_second(
+                lerp(a.cubic_metres_per_second(), b.cubic_metres_per_second(), w),
+                a.reference(),
+            )
+            .map_err(|error| ScheduleError(error.to_string()))
+        })?,
         regulation: map(&a.regulation, &b.regulation, |a, b| {
             Ok(match (*a, *b) {
                 (RegulationControl::InService(a), RegulationControl::InService(b)) => {

@@ -13,6 +13,7 @@ use crate::{
         pipe::IsothermalGas,
         station::law::{StationEquation, StationMode},
     },
+    gas::composition::Composition,
     network::{Element, Network, SimulationConditions},
     options::Integrator,
     result::{ConvergenceReport, ModelStamp, Solution, SolveError},
@@ -20,6 +21,7 @@ use crate::{
         self, SteadyConfig, SteadyResult,
         newton::{LinearizationContext, TransientLinearCache},
     },
+    units::MassFlow,
 };
 
 use super::{
@@ -205,10 +207,13 @@ pub(super) fn initial_equilibrium(
     conditions: &SimulationConditions,
     config: &TransientConfig<'_>,
     state: &TransientState,
+    recipes: &BTreeMap<String, Composition>,
     stamp: &ModelStamp,
 ) -> Result<InitialEquilibrium, SolveError> {
     let report_error = |reason| ill_posed(stamp, reason, vec![]);
     validate_config(config, stamp, false)?;
+    let conditions = resolve_normal_volumes(config, conditions, state, recipes).map_err(report_error)?;
+    let conditions = conditions.as_ref();
     let quality = quality::field(network, &config.hydraulic, state).map_err(report_error)?;
     let topology = structure::build_transient(network, conditions, false)
         .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
@@ -279,6 +284,17 @@ pub fn initial_state(
         return Err(ill_posed(
             stamp,
             "a stationary thermal result requires transient thermal inputs",
+            vec![],
+        ));
+    }
+    let stationary_global = stationary
+        .quality
+        .as_ref()
+        .is_some_and(|quality| quality.global_gas.is_some());
+    if stationary_global != config.hydraulic.source_gas.is_some() {
+        return Err(ill_posed(
+            stamp,
+            "a gas described by global properties requires SteadyConfig::with_source_gas in the transient configuration, and only then",
             vec![],
         ));
     }
@@ -468,6 +484,9 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         )?;
         let error = |why| ill_posed(&stamp, why, vec![]);
         let gas = quality::field(self.network, &self.config.hydraulic, previous).map_err(error)?;
+        let conditions = resolve_normal_volumes(self.config, conditions, previous, &boundary.recipes)
+            .map_err(error)?;
+        let conditions = conditions.as_ref();
         let mut stage = self.solve_stage(
             conditions,
             previous,
@@ -545,6 +564,14 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         }
         let error = |why| ill_posed(&stamp, why, vec![]);
         let gas = quality::field(self.network, &self.config.hydraulic, previous).map_err(error)?;
+        let intermediate_conditions =
+            resolve_normal_volumes(self.config, intermediate_conditions, previous, &boundary.recipes)
+                .map_err(error)?;
+        let intermediate_conditions = intermediate_conditions.as_ref();
+        let final_conditions =
+            resolve_normal_volumes(self.config, final_conditions, previous, &boundary.recipes)
+                .map_err(error)?;
+        let final_conditions = final_conditions.as_ref();
         let stage_seconds = IMPLICIT_WEIGHT * seconds;
         let intermediate = self.solve_stage(
             intermediate_conditions,
@@ -675,6 +702,42 @@ pub fn step_tr_bdf2(
     )
 }
 
+/// Converts the normal-volume boundaries of a step to mass flows. A withdrawal uses the normal
+/// density of the gas at its node as accepted at the start of the step (the coupling is lagged by
+/// one step, like the transport of the gas field); an injection uses the density of its own gas.
+/// The mass flow, not the volume, is what the step conserves and publishes.
+pub(super) fn resolve_normal_volumes<'c>(
+    config: &TransientConfig<'_>,
+    conditions: &'c SimulationConditions,
+    state: &TransientState,
+    recipes: &BTreeMap<String, Composition>,
+) -> Result<std::borrow::Cow<'c, SimulationConditions>, String> {
+    if conditions.normal_volume_flow.is_empty() {
+        return Ok(std::borrow::Cow::Borrowed(conditions));
+    }
+    let hydraulic = &config.hydraulic;
+    let global = hydraulic.source_gas.map(|gas| gas.set());
+    let mut resolved = conditions.clone();
+    for (id, flow) in std::mem::take(&mut resolved.normal_volume_flow) {
+        let composition = if flow.cubic_metres_per_second() > 0.0 {
+            recipes.get(&id).copied().ok_or_else(|| {
+                format!("{id}: positive normal-volume injection requires a composition")
+            })?
+        } else {
+            state
+                .quality
+                .as_ref()
+                .and_then(|quality| quality.transport.nodes().get(&id).copied())
+                .unwrap_or(*hydraulic.composition)
+        };
+        let rho = quality::normal_density(&id, hydraulic, global, flow.reference(), &composition)?;
+        let mass = MassFlow::from_kg_per_second(flow.cubic_metres_per_second() * rho)
+            .map_err(|why| format!("{id}: {why}"))?;
+        resolved.mass_injection_kg_s.insert(id, mass);
+    }
+    Ok(std::borrow::Cow::Owned(resolved))
+}
+
 fn validate_step(
     expected: Integrator,
     config: &TransientConfig<'_>,
@@ -722,6 +785,18 @@ fn validate_config(
             .validate(&options, stamp.eos_evaluation())
             .map_err(|why| ill_posed(stamp, why, vec![]));
     }
+    if config.hydraulic.source_gas.is_some()
+        && (config.hydraulic.quality.is_none()
+            || config.hydraulic.table.is_some()
+            || config.hydraulic.thermal.is_some())
+    {
+        // Same refusals as the stationary solve: the correlations and tables read GERG cases.
+        return Err(ill_posed(
+            stamp,
+            "gas described by global properties requires quality tracking and excludes EOS tables and thermal coupling",
+            vec![],
+        ));
+    }
     if config
         .hydraulic
         .quality
@@ -762,12 +837,15 @@ impl TransientStepper<'_, '_> {
         if !quality::tracks_parcels(config) {
             return Ok(TransportBoundary::default());
         }
-        let mut recipes = config
-            .quality
-            .map(|input| input.sources(self.network, conditions))
-            .transpose()
-            .map_err(|why| ill_posed(stamp, why, vec![]))?
-            .unwrap_or_default();
+        let mut recipes = match (config.source_gas, config.quality) {
+            // One pseudo-constituent per source: the gas of an injection is the pure source gas.
+            (Some(gas), Some(input)) => gas.recipes(self.network, input),
+            (_, input) => input
+                .map(|input| input.sources(self.network, conditions))
+                .transpose()
+                .map(Option::unwrap_or_default),
+        }
+        .map_err(|why| ill_posed(stamp, why, vec![]))?;
         let temperatures = if let Some(thermal) = config.thermal {
             thermal
                 .check(self.network)

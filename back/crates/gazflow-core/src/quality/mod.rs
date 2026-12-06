@@ -1,12 +1,14 @@
 //! Gas quality, constituent transport, local properties and energy delivery.
 
 pub mod batches;
+mod constituents;
 mod global;
 mod mixing;
 pub(crate) mod table_basis;
 pub mod transport;
 
-pub use global::{GlobalGas, GlobalGasSet, GlobalMixture};
+pub use constituents::Constituents;
+pub use global::{GlobalGas, GlobalGasSet, GlobalMixture, SourceGas};
 
 use std::collections::BTreeMap;
 
@@ -153,32 +155,34 @@ impl QualityInput {
 }
 
 /// Heating values of a local gas, from ISO 6976 or from declared global properties.
-struct Heating {
-    gross_j_mol: f64,
-    gross_j_kg: f64,
-    gross_j_m3: Option<f64>,
-    gross_wobbe_j_m3: Option<f64>,
-    relative_density: Option<f64>,
-    metering_density_kg_m3: Option<f64>,
+pub(crate) struct Heating {
+    pub gross_j_mol: f64,
+    pub gross_j_kg: f64,
+    pub gross_j_m3: Option<f64>,
+    pub gross_wobbe_j_m3: Option<f64>,
+    pub relative_density: Option<f64>,
+    pub metering_density_kg_m3: Option<f64>,
 }
 
 /// How a composition vector is read: GERG constituents, or one pseudo-constituent per
 /// source described by global properties.
 #[derive(Clone, Copy)]
-struct Basis<'a> {
-    input: &'a QualityInput,
-    global: Option<&'a GlobalGasSet>,
+pub(crate) struct Basis<'a> {
+    pub(crate) input: &'a QualityInput,
+    pub(crate) global: Option<&'a GlobalGasSet>,
 }
 
 impl Basis<'_> {
-    fn concentrations(&self, composition: &Composition) -> [f64; COMPONENT_COUNT] {
-        self.global.map_or_else(
-            || composition.molar_concentrations_mol_kg(),
-            |set| set.concentrations_mol_kg(composition),
-        )
+    /// Masses molaires des cases de composition de ce jeu de constituants.
+    pub(crate) fn constituents(&self) -> Constituents {
+        self.global.map_or(Constituents::Gerg, GlobalGasSet::constituents)
     }
 
-    fn heating(&self, composition: &Composition) -> Heating {
+    fn concentrations(&self, composition: &Composition) -> [f64; COMPONENT_COUNT] {
+        self.constituents().concentrations_mol_kg(composition)
+    }
+
+    pub(crate) fn heating(&self, composition: &Composition) -> Heating {
         if let Some(set) = self.global {
             let mix = set.mixture(composition);
             return Heating {
@@ -201,7 +205,7 @@ impl Basis<'_> {
         }
     }
 
-    fn hydrogen_fraction(&self, composition: &Composition) -> f64 {
+    pub(crate) fn hydrogen_fraction(&self, composition: &Composition) -> f64 {
         if self.global.is_some() {
             0.0
         } else {
@@ -348,15 +352,16 @@ fn energy_conditions(
     Ok(resolved)
 }
 
-fn volume_density(
+/// Masse volumique normale du mélange local, en kg/m³. Commune au stationnaire et au transitoire.
+pub(crate) fn volume_density(
     id: &str,
     config: &SteadyConfig<'_>,
-    basis: Basis<'_>,
+    global: Option<&GlobalGasSet>,
     reference: ReferenceConditions,
     composition: &Composition,
 ) -> Result<f64, String> {
     // Declared global properties give the normal density of the local mixture directly.
-    if let Some(set) = basis.global {
+    if let Some(set) = global {
         return Ok(set.mixture(composition).normal_density_kg_m3);
     }
     let rho = config
@@ -389,7 +394,7 @@ fn volume_densities(
             } else {
                 &nodes[id]
             };
-            volume_density(id, config, basis, flow.reference(), composition)
+            volume_density(id, config, basis.global, flow.reference(), composition)
                 .map(|rho| (id.clone(), rho))
         })
         .collect()
@@ -430,7 +435,7 @@ fn volume_initial_mixture(
         })?;
         add(
             recipe,
-            m3_s * volume_density(id, config, basis, flow.reference(), recipe)?,
+            m3_s * volume_density(id, config, basis.global, flow.reference(), recipe)?,
         );
     }
     has_rate
@@ -491,23 +496,10 @@ pub(crate) fn couple(
                         .into(),
                 ));
             }
-            let Some(specification) = config.eos.specification() else {
-                return Err(ill_posed("gas described by global properties requires an EOS specification".into()));
-            };
-            let crate::gas::eos::EosSpecification::PseudoCritical { form, .. } = specification
-            else {
-                return Err(ill_posed(
-                    "gas described by global properties requires a pseudo-critical EOS".into(),
-                ));
-            };
             for (slot, id) in set.source_ids().iter().enumerate() {
                 sources.insert(id.clone(), set.pure_composition(slot));
             }
-            Ok(global::PseudoCriticalMixture {
-                set: set.clone(),
-                form,
-                specification,
-            })
+            SourceGas::new(set.clone(), config.eos).map_err(ill_posed)
         })
         .transpose()?;
     for (node, source) in &input.injection_gas {

@@ -11,9 +11,12 @@ use crate::{
         composition::{COMPONENT_COUNT, Component, Composition},
         eos::{Eos, EosError, EosSpecification, EosState, PseudoCritical, PseudoCriticalForm},
     },
-    network::GasSource,
+    network::{GasSource, Network},
     units::{Pressure, Temperature},
 };
+
+use super::{Constituents, QualityInput};
+use std::collections::BTreeMap;
 
 /// Grandeurs globales publiées pour une source.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -132,10 +135,11 @@ impl GlobalGasSet {
         Composition::new(fractions).unwrap_or_else(|_| self.pure_composition(0))
     }
 
-    /// Mol par kg du mélange, par case : `x_k / M`.
-    pub(crate) fn concentrations_mol_kg(&self, composition: &Composition) -> [f64; COMPONENT_COUNT] {
-        let molar_mass = self.mixture_of(composition.fractions()).molar_mass_kg_mol;
-        composition.fractions().map(|x| x / molar_mass)
+    /// Masses molaires des pseudo-constituants : une case par source.
+    pub fn constituents(&self) -> Constituents {
+        Constituents::sources(
+            &self.gases.iter().map(|g| g.molar_mass_kg_mol).collect::<Vec<_>>(),
+        )
     }
 
     /// Mélange défini par les débits molaires `ṅ_k` de chaque source, en mol/s.
@@ -190,17 +194,101 @@ impl GlobalGasSet {
     }
 }
 
-/// Équation d'état pseudo-critique dont les constantes sont celles du mélange local.
-/// La composition passée à `evaluate` porte les fractions molaires des sources.
+/// Gaz décrit par grandeurs globales : jeu de sources et équation d'état pseudo-critique dont
+/// les constantes sont celles du mélange local. La composition passée à `evaluate` porte les
+/// fractions molaires des sources.
+///
+/// Le même objet sert au stationnaire et au transitoire. En transitoire, il se pose dans la
+/// configuration par [`crate::steady::SteadyConfig::with_source_gas`], qui en fait aussi l'EOS.
 #[derive(Clone, Debug)]
-pub(crate) struct PseudoCriticalMixture {
-    pub set: GlobalGasSet,
-    pub form: PseudoCriticalForm,
+pub struct SourceGas {
+    set: GlobalGasSet,
+    form: PseudoCriticalForm,
     /// Identité de l'EOS pseudo-critique nominale fournie par l'étude, qui porte le modèle du sceau.
-    pub specification: EosSpecification,
+    specification: EosSpecification,
 }
 
-impl Eos for PseudoCriticalMixture {
+impl SourceGas {
+    /// `nominal` ne sert qu'à choisir la forme pseudo-critique et à porter l'identité du modèle.
+    pub fn new(set: GlobalGasSet, nominal: &dyn Eos) -> Result<Self, String> {
+        let Some(specification) = nominal.specification() else {
+            return Err("gas described by global properties requires an EOS specification".into());
+        };
+        let EosSpecification::PseudoCritical { form, .. } = specification else {
+            return Err("gas described by global properties requires a pseudo-critical EOS".into());
+        };
+        Ok(Self {
+            set,
+            form,
+            specification,
+        })
+    }
+
+    /// Sources du réseau décrites par grandeurs globales, ou `None` si une source porte une
+    /// composition molaire ou si aucune ne porte de grandeurs globales.
+    pub fn for_network(
+        network: &Network,
+        input: &QualityInput,
+        nominal: &dyn Eos,
+    ) -> Result<Option<Self>, String> {
+        let carried = network
+            .gas_sources
+            .values()
+            .any(|properties| !properties.mole_fractions.is_empty());
+        if carried || !input.injection_composition.is_empty() {
+            return Ok(None);
+        }
+        input
+            .global_sources(network, &BTreeMap::new())?
+            .map(|set| Self::new(set, nominal))
+            .transpose()
+    }
+
+    /// Sources, dans l'ordre des cases de composition.
+    pub fn set(&self) -> &GlobalGasSet {
+        &self.set
+    }
+
+    /// Grandeurs du mélange correspondant à une composition sur les cases de sources.
+    pub fn mixture(&self, composition: &Composition) -> GlobalMixture {
+        self.set.mixture(composition)
+    }
+
+    /// Masses molaires par case, pour le transport.
+    pub fn constituents(&self) -> Constituents {
+        self.set.constituents()
+    }
+
+    /// Recettes d'injection : le gaz pur de chaque source, puis celui qu'emprunte chaque nœud de
+    /// `injection_gas`. Les nœuds absents prennent le mélange à parts égales (référence).
+    pub fn recipes(
+        &self,
+        network: &Network,
+        input: &QualityInput,
+    ) -> Result<BTreeMap<String, Composition>, String> {
+        let mut recipes: BTreeMap<String, Composition> = self
+            .set
+            .source_ids()
+            .iter()
+            .enumerate()
+            .map(|(slot, id)| (id.clone(), self.set.pure_composition(slot)))
+            .collect();
+        for (node, source) in &input.injection_gas {
+            let recipe = *recipes
+                .get(source)
+                .ok_or_else(|| format!("{node}: gas source {source} carries no usable gas"))?;
+            recipes.entry(node.clone()).or_insert(recipe);
+        }
+        for node in &network.nodes {
+            recipes
+                .entry(node.id.clone())
+                .or_insert_with(|| self.set.uniform_composition());
+        }
+        Ok(recipes)
+    }
+}
+
+impl Eos for SourceGas {
     fn specification(&self) -> Option<EosSpecification> {
         Some(self.specification)
     }
