@@ -16,8 +16,6 @@ Une station arrêtée, en by-pass ou dont une limite pilote l'équation de comma
 
 Le partage concerne les stations du réseau. Dans `GasLib-582.cs` (SHA-256 `cbeba2ec201f00839c2653e4ec8e43b2fb37793f1eabc356dd68f21f5cdf98df`), `compressorStation_5/config_3` place dans le même étage `compressor_2` (piston, arbre `drive_2`) et `compressor_1` (turbo-compresseur, arbre `drive_1`). Deux cartes différentes et deux arbres indépendants permettent plusieurs répartitions sous la seule consigne de pression. Le calcul à commandes imposées exige une vitesse sur l'un des arbres et utilise l'autre pour tenir la consigne de station. Les vitesses nominales du fichier servent à initialiser les machines. [Configurations GasLib](https://gaslib.zib.de/testData.html) · [Données de stations](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=14)
 
-Le correctif estimé à deux ou trois jours ajouterait une préparation dédiée au NLP qui conserve le degré de vitesse libre, les bilans et les contraintes de chaque compresseur. Le candidat déclarerait dans `fixed_machine_speed_per_s` la vitesse calculée sur l'un des deux arbres. Le solveur direct rejouerait cette commande avec la consigne de station et contrôlerait indépendamment la répartition et les deux enveloppes. Les essais devraient couvrir une station synthétique à machines dissemblables et la configuration publiée.
-
 ## Régions et frontières de commande
 
 Les marges sont mises à l'échelle par leur unité et une référence positive déclarée dans le calcul. Une limite supérieure disponible est positive. Au point contraint, la marge de la limite active est nulle. Les limites atteintes simultanément sont toutes restituées. Le résidu numérique et les marges physiques se contrôlent séparément.

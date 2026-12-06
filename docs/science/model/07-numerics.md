@@ -512,7 +512,7 @@ n'est pas appliqué : la factorisation de Newton n'est ni conservée à chaque
 by-pass fixes). L'estimation est brute et peut surestimer l'erreur des modes
 raides.
 
-L'essai de décembre 2026 a projeté l'erreur brute des moyennes de
+L'essai de décembre 2026 est un prototype qui a été retiré : son code n'est pas dans le dépôt et les chiffres qui suivent (41 pas, 11 rejets, 4,413 s, 20 factorisations) ne sont pas reproductibles depuis le dépôt. Il a projeté l'erreur brute des moyennes de
 maille dans les lignes dynamiques normalisées de Newton et résolu le
 système avec le facteur LU du dernier étage, à durée implicite et
 échelles identiques. Les lignes algébriques avaient un second membre
