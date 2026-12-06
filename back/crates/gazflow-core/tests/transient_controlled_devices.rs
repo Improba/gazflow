@@ -165,14 +165,15 @@ fn check_round_trip(series: &TransientSeries, initial: &TransientState) {
     assert!((p_a_high - 5_666_503.909).abs() < 1e-2, "sheet value, {p_a_high}");
     assert!((flow_low - 36.205_066).abs() < 1e-6, "sheet value, {flow_low}");
 
-    // 7 200 s: pressure branch, the flow comes from the pressure condition (1e-6 relative as in
-    // `regulator_limits.rs`). 14 400 s: back at the flow cap.
+    // 7 200 s: pressure branch, the flow comes from the pressure condition (1e-8 relative as in
+    // `regulator_limits.rs`; measured 2e-12). 14 400 s: back at the flow cap.
     for (time_s, flow, p_a, flow_tolerance) in [
-        (7_200.0, flow_low, P_MIN, 1e-6 * flow_low),
+        (7_200.0, flow_low, P_MIN, 1e-8 * flow_low),
         (14_400.0, FLOW_SET, p_a_high, 1e-9),
     ] {
         let state = &sample_at(series, time_s).values.state;
         let measured = state.element_inlet_flow_kg_s["r"];
+        eprintln!("C5 regulator flow gap at {time_s} s: {:e} kg/s", (measured - flow).abs());
         assert!(
             (measured - flow).abs() <= flow_tolerance,
             "flow at {time_s} s: {measured} vs {flow}"
@@ -227,5 +228,7 @@ fn c6_holding_the_switch_point_does_not_reject_steps_repeatedly() {
     assert!(held <= 1.1 * free, "{held} accepted steps against {free}");
     let last = boundary.samples.last().unwrap();
     let flow = last.values.state.element_inlet_flow_kg_s["r"];
-    assert!((flow - FLOW_SET).abs() <= 1e-6 * FLOW_SET, "flow {flow}");
+    eprintln!("C6 flow gap: {:e} kg/s", (flow - FLOW_SET).abs());
+    // Held stationary point: 1e-8 relative as in `regulator_limits.rs` (measured 8e-10).
+    assert!((flow - FLOW_SET).abs() <= 1e-8 * FLOW_SET, "flow {flow}");
 }
