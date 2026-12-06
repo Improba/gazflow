@@ -61,3 +61,19 @@ Faire aussi bien que SIMONE sur ce cas suppose donc de simuler, et d'optimiser l
 3. Ne plus imposer le by-pass aux régulateurs à `internalBypassRequired=1`. Il faut pour cela représenter la perte fixe GasLib (Δp constant en mode actif) sans débit de référence arbitraire. C'est une modification de loi avec test et fiche, de quelques jours.
 4. Ajouter un premier étage discret, par exemple une relaxation MILP du bilan et des p² sur les décisions `.cdf` et les modes des régulateurs, avant le NLP. L'impasse de d2_2_1 se détecte par le seul bilan. Étendue : plusieurs semaines.
 5. Pour 135, chercher une configuration mixte de stations par un premier étage, et cesser de présenter le résultat « tout en by-pass » comme le statut de la nomination.
+
+## Suite du 6 décembre 2026 : décisions `.cdf` et combustible branchés
+
+Les recommandations 1 et 2 sont faites (commits « Brancher les décisions du .cdf GasLib… » et « Borner l'écart de l'ancre… »). L'exemple `nominated_study` lit le `.cdf` (`gaslib::decisions::decision_alternatives`) : chaque groupe devient un groupe d'alternatives, une alternative par décision, et le journal `attempts` porte `choices` (groupe vers décision). L'option `anchor_covers_fuel` borne le débit de l'ancre par `nomination ≤ débit ≤ nomination + combustible`, dans le NLP comme dans le rejeu, et le rapport publie l'écart (`fuel`). La recette « reconfigurée » est supprimée. Le défaut du cœur reste `fixed`.
+
+| Essai (release, 2 000 itérations, un départ) | Somme | Remarque |
+|---|---:|---|
+| avant : recette reconfigurée, ancre fixée | 2,41 | E1 |
+| `d4`/`d2_2_1`, ancre fixée | 1,843 | retrouve E2 |
+| `d4`/`d2_2_1`, ancre couvrant le combustible | 1,348 | retrouve E4 (1,35) ; meilleur point des 76 combinaisons |
+| `d2`/`d2_2_1`, ancre couvrant le combustible | 1,681 | |
+| 135, by-pass, ancre couvrant le combustible | 0,0794 | contre 0,1034 ; combustible nul, un autre point stationnaire |
+
+Sur les 76 combinaisons, 4 s'assemblent dans le NLP. Les 72 autres échouent à l'assemblage : 60 isolent une composante nominée sans référence de pression (station fermée ou vannes qui coupent le réseau), 12 laissent un régulateur ouvert sans by-pass déclaré (`controlValve_1`), donc actif à perte fixe, ce que la loi ne sait pas assembler. Violations restantes du meilleur point : pression minimale nominée de `sink_109` (0,187), étouffement de la station 5 (0,149), débit maximal de `controlValve_9` (0,127), pression minimale de `innode_3` (0,071), débits minimaux nominés de plusieurs puits (0,053 chacun). Le verdict reste `not_found` : l'essai E10 (0,36) repose sur des régulateurs actifs, hors de portée tant que la recommandation 3 n'est pas faite.
+
+Une contrainte couplée `débit − Σ combustible ≤ max` ajoutée à l'ancre sans précaution a fait passer la somme de 1,35 à 127 : quand toutes les autres frontières sont fixées, les bilans l'impliquent déjà et IPOPT perd sa qualification de contraintes. Elle est omise dans ce cas (voir [08-nova](../../../model/08-nova.md)). Restent ouverts : les recommandations 3 (perte fixe GasLib en mode actif), 4 (premier étage discret) et 5 (135).

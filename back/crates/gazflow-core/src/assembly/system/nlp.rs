@@ -19,7 +19,7 @@ use crate::{
             Candidate, NlpError, NlpOptions, Objective, PhaseOnePoint, PhaseOneReport,
             SearchResult, Violation, ipopt, sparse,
         },
-        verify::{Nomination, Tolerance},
+        verify::{FuelAllowance, Nomination, Tolerance},
     },
     result::ModelStamp,
     steady::{self, WarmStart},
@@ -220,6 +220,8 @@ enum BlockKind {
         index: usize,
         input: Vec<usize>,
         fuel_external: bool,
+        /// The station's fuel also enters the anchor's bounded allowance row.
+        fuel_allowance: bool,
     },
 }
 
@@ -253,6 +255,7 @@ impl sparse::Kernel<BlockKind> for Equations<'_, '_> {
                 index,
                 input,
                 fuel_external,
+                fuel_allowance,
             } => {
                 let local: Vec<_> = input.iter().map(|&i| x[i]).collect();
                 let point = self
@@ -261,7 +264,10 @@ impl sparse::Kernel<BlockKind> for Equations<'_, '_> {
                     .map_err(|error| error.to_string())?;
                 // The block was sized from the build point: the station law must keep the same
                 // rows at every iterate, otherwise report it instead of indexing past the end.
-                let needed = point.rows.len() + 3 + usize::from(*fuel_external);
+                let needed = point.rows.len()
+                    + 3
+                    + usize::from(*fuel_external)
+                    + usize::from(*fuel_allowance);
                 if rows.len() != needed {
                     return Err(format!(
                         "station block row count changed: {} at the build point, {needed} here",
@@ -277,6 +283,10 @@ impl sparse::Kernel<BlockKind> for Equations<'_, '_> {
                 rows[base + 1] = -point.discharge;
                 let mut next = base + 2;
                 if *fuel_external {
+                    rows[next] = point.fuel;
+                    next += 1;
+                }
+                if *fuel_allowance {
                     rows[next] = point.fuel;
                     next += 1;
                 }
@@ -391,6 +401,8 @@ impl System<'_> {
         defaults: &SimulationConditions,
         warm: &WarmStart,
         domain_pressure: [f64; 2],
+        allowance: FuelAllowance,
+        mass_tolerance_kg_s: f64,
     ) -> Result<(Builder, Projection), NlpError> {
         let mut builder = Builder {
             bounds: vec![FREE; self.dimension()],
@@ -410,6 +422,39 @@ impl System<'_> {
             .enumerate()
             .map(|(i, node)| (node.id.as_str(), i))
             .collect();
+        // Anchor allowance: rate - sum(fuel) <= nominated maximum, as a softened row. The row is
+        // filled by the anchor below and by every station in service.
+        let anchor_max = nomination
+            .boundaries
+            .get(&nomination.anchor_id)
+            .and_then(|b| b.injection_kg_s.max)
+            .map(MassFlow::kg_per_second);
+        let covers = allowance == FuelAllowance::AnchorCoversFuel && anchor_max.is_some();
+        // When every other boundary is fixed, the exact node balances give
+        // rate = sum(fuel) - sum(others), so the row only restates the constant
+        // max + sum(others) >= 0. It is then linearly dependent on the equalities and Ipopt
+        // loses its constraint qualification: the row is left out, the bound being implied. The
+        // replay still applies the explicit bound, so a nomination that is unbalanced beyond the
+        // tolerance keeps the row and stays rejected.
+        let fixed_others: Option<f64> = nomination
+            .boundaries
+            .iter()
+            .filter(|(id, _)| **id != nomination.anchor_id)
+            .map(|(_, b)| match (b.injection_kg_s.min, b.injection_kg_s.max) {
+                (Some(lo), Some(hi)) if lo.kg_per_second() == hi.kg_per_second() => {
+                    Some(lo.kg_per_second())
+                }
+                _ => None,
+            })
+            .sum();
+        let implied = covers
+            && fixed_others
+                .zip(anchor_max)
+                .is_some_and(|(others, max)| max + others >= -mass_tolerance_kg_s);
+        let allowance_row = (covers && !implied)
+            .then_some(anchor_max)
+            .flatten()
+            .map(|max| (builder.row(NONNEGATIVE), max));
         let mut projection = Projection {
             rates: BTreeMap::new(),
             retained: self.cell_ranges.iter().cloned().collect(),
@@ -453,7 +498,12 @@ impl System<'_> {
                 range(&node.pressure_bounds_pa_abs, Pressure::pascals),
             );
             if let Some(source) = source {
-                let bounds = range(&source.injection_kg_s, MassFlow::kg_per_second);
+                let mut bounds = range(&source.injection_kg_s, MassFlow::kg_per_second);
+                if covers && *id == nomination.anchor_id {
+                    // The fixed upper bound is replaced by the coupled row, or by the balance
+                    // itself when the row would be redundant.
+                    bounds[1] = None;
+                }
                 let initial = defaults
                     .mass_injection_kg_s
                     .get(id)
@@ -464,6 +514,21 @@ impl System<'_> {
                     .unwrap_or(0.0);
                 let rate = builder.variable(FREE, initial / self.flow_ref);
                 projection.rates.insert(id.clone(), rate);
+                if let Some((row, max)) = allowance_row
+                    && *id == nomination.anchor_id
+                {
+                    builder.affine(
+                        sparse::Output::Constraint(row),
+                        max / self.flow_ref,
+                        vec![rate],
+                        vec![-1.0],
+                        false,
+                    );
+                    builder.soften(
+                        format!("{id}: maximum nominated flow with fuel allowance"),
+                        row,
+                    );
+                }
                 builder.affine(
                     sparse::Output::Constraint(exact_mass_rows[i]),
                     0.0,
@@ -670,6 +735,15 @@ impl System<'_> {
                     .chain(external)
                     .map(|j| sparse::Output::Constraint(exact_mass_rows[j])),
             );
+            let fuel_allowance = allowance_row.is_some()
+                && matches!(cell.law, Law::Station(_))
+                && matches!(
+                    defaults.stations.get(&link.id),
+                    Some(StationControl::InService(_))
+                );
+            if let (Some((row, _)), true) = (allowance_row, fuel_allowance) {
+                rows.push(sparse::Output::Constraint(row));
+            }
             rows.push(sparse::Output::Objective);
             let mut unique = inputs.clone();
             unique.sort_unstable();
@@ -683,6 +757,7 @@ impl System<'_> {
                     index,
                     input,
                     fuel_external: external.is_some(),
+                    fuel_allowance,
                 },
                 columns: unique,
                 rows,
@@ -1151,7 +1226,14 @@ pub(crate) fn optimize(
     )
     .map_err(|why| NlpError::Assembly(format!("{} ({:?})", why.reason, why.objects)))?;
     let (builder, projection) =
-        system.build_optimizer(nomination, defaults, &warm, pressure_domain)?;
+        system.build_optimizer(
+            nomination,
+            defaults,
+            &warm,
+            pressure_domain,
+            options.fuel,
+            options.tolerance.mass_kg_s,
+        )?;
     let Builder {
         bounds,
         constraints,

@@ -1507,6 +1507,10 @@ components:
         label:
           type: string
           description: Commandes de station de la configuration, par exemple `entry01-exit01=stopped`, ou `base configuration`.
+        choices:
+          type: object
+          description: Alternative retenue dans chaque groupe de décision de la configuration (identifiant de groupe, puis identifiant d’alternative ; par exemple un groupe et une décision d’un fichier `.cdf` GasLib).
+          additionalProperties: {type: string}
         verified: {type: boolean}
         reason:
           type: [string, 'null']
@@ -1516,6 +1520,7 @@ components:
           description: Somme normalisée des violations du meilleur point de la phase 1, lorsqu’il existe.
       required:
       - label
+      - choices
       - verified
       - reason
       - scaled_violation_sum

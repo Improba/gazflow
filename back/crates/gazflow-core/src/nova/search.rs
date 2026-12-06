@@ -30,6 +30,8 @@ pub struct StudyOptions<'a> {
 pub struct ConfigurationAttempt {
     /// Station commands of the configuration, e.g. `entry01-exit01=stopped`.
     pub label: String,
+    /// Choice of every decision group (GasLib `.cdf` groups and station groups), by group id.
+    pub choices: BTreeMap<String, String>,
     pub verified: bool,
     /// First diagnostic of a failed attempt (assembly error, local search or replay rejection).
     pub reason: Option<String>,
@@ -236,12 +238,12 @@ pub fn search(
     };
     let mut best: Option<SearchFailure> = None;
     let mut attempts = Vec::new();
-    let result = enumerate::enumerate(
+    let result = enumerate::enumerate_choices(
         network,
         defaults,
         options.alternatives,
         options.configuration_budget,
-        |commands| {
+        |choices, commands| {
             let evaluate = || -> Result<_, StudyError> {
                 let stamp = stamped(commands, evaluation)?;
                 let failure = match nlp::optimize(
@@ -254,7 +256,7 @@ pub fn search(
                 ) {
                     Ok(SearchResult::Candidate(candidate)) => {
                         let replay_stamp = stamped(&candidate.conditions, EosEvaluation::Direct)?;
-                        match verify::verify(
+                        match verify::verify_with_fuel(
                             network,
                             nomination,
                             &candidate.conditions,
@@ -262,6 +264,7 @@ pub fn search(
                             &direct,
                             replay_stamp,
                             tolerance,
+                            options.optimizer.fuel,
                         ) {
                             Ok(verified) => {
                                 return Ok(Ok((
@@ -298,6 +301,7 @@ pub fn search(
                 Ok(Ok(witness)) => {
                     attempts.push(ConfigurationAttempt {
                         label,
+                        choices: choices.clone(),
                         verified: true,
                         reason: None,
                         scaled_violation_sum: None,
@@ -307,6 +311,7 @@ pub fn search(
                 Ok(Err(failure)) => {
                     attempts.push(ConfigurationAttempt {
                         label,
+                        choices: choices.clone(),
                         verified: false,
                         reason: failure.diagnostics.first().cloned(),
                         scaled_violation_sum: failure

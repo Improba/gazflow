@@ -14,6 +14,7 @@ use gazflow_core::{
         enumerate::{Alternative, Switch},
         nlp::NlpOptions,
         search::{StudyOptions, search},
+        verify::FuelAllowance,
     },
     options::{EosModel, FrictionLaw, ModelOptions},
     units::{Pressure, Temperature},
@@ -21,7 +22,11 @@ use gazflow_core::{
 use gazflow_io::{v2::gaslib, workspace};
 use serde::Deserialize;
 use serde_json::json;
-use std::{collections::BTreeMap, fs, path::PathBuf};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::PathBuf,
+};
 
 #[derive(Deserialize)]
 struct Scenario {
@@ -39,6 +44,18 @@ struct Scenario {
     stopped_or_active: bool,
     #[serde(default)]
     regulator_pressure_pa_abs: Option<Pressure>,
+    /// GasLib `.cdf` (path from the repository root). Each decision group becomes a group of
+    /// alternatives of the search, and replaces the station alternatives of the stations it fixes.
+    #[serde(default)]
+    decisions: Option<PathBuf>,
+    /// Decisions tried first in a `.cdf` group (group to decision ids); the others follow in file order.
+    #[serde(default)]
+    decision_priority: BTreeMap<String, Vec<String>>,
+    /// The anchor's rate may exceed its nomination by the fuel the stations burn (the published
+    /// GasLib nominations balance entries and exits without fuel). Absent or false: every rate,
+    /// the anchor's included, stays within its nomination.
+    #[serde(default)]
+    anchor_covers_fuel: bool,
     starts: u32,
     iterations: u32,
     seed: u64,
@@ -149,6 +166,41 @@ fn main() -> Result<()> {
             _ => {}
         }
     }
+    let mut cdf_report = serde_json::Value::Null;
+    if let Some(path) = &study.decisions {
+        let text = fs::read_to_string(workspace::docs_dir().join("..").join(path))?;
+        let cdf =
+            gaslib::decisions::decision_alternatives(&text, &defaults, &study.decision_priority)?;
+        // The file decides the state of every element it mentions: a station it fixes no longer
+        // takes the generic station alternatives.
+        let governed: BTreeSet<_> = cdf
+            .values()
+            .flatten()
+            .flat_map(|alternative| alternative.switches.keys().cloned())
+            .collect();
+        groups.retain(|id, _| !governed.contains(id));
+        ensure!(
+            cdf.keys().all(|id| !groups.contains_key(id)),
+            "decision group identifier clashes with a station group"
+        );
+        // internalBypassRequired is read as an imposed by-pass: the active mode of a GasLib
+        // fixed-loss regulator cannot be assembled yet (known gap), so the file's choice between
+        // active and by-pass is not explored for these regulators.
+        let imposed: Vec<_> = defaults
+            .regulation
+            .iter()
+            .filter(|(_, command)| matches!(command, RegulationControl::ForcedBypass))
+            .map(|(id, _)| id.clone())
+            .collect();
+        cdf_report = json!({
+            "file": path,
+            "groups": cdf.iter().map(|(g, a)| (g.clone(), a.iter().map(|x| x.id.clone()).collect::<Vec<_>>())).collect::<BTreeMap<_, _>>(),
+            "combinations": cdf.values().map(Vec::len).product::<usize>(),
+            "imposed_regulator_bypass": imposed,
+            "imposed_regulator_bypass_note": "internalBypassRequired=1 is read as an imposed by-pass; the active fixed-loss mode is not assemblable (known gap)",
+        });
+        groups.extend(cdf);
+    }
     let mix = Preset::GazH.composition();
     let ideal;
     let (eos, model): (&(dyn Eos + Sync), EosModel) = if let Some(gamma) = study.ideal_cp_over_cv {
@@ -193,6 +245,11 @@ fn main() -> Result<()> {
             starts: study.starts,
             max_iterations: study.iterations,
             seed: study.seed,
+            fuel: if study.anchor_covers_fuel {
+                FuelAllowance::AnchorCoversFuel
+            } else {
+                FuelAllowance::Fixed
+            },
             ..Default::default()
         },
         alternatives: &groups,
@@ -202,7 +259,7 @@ fn main() -> Result<()> {
     println!(
         "{}",
         serde_json::to_string(
-            &json!({"nomination":nomination.id,"anchor":study.anchor,"report":report})
+            &json!({"nomination":nomination.id,"anchor":study.anchor,"decisions":cdf_report,"report":report})
         )?
     );
     Ok(())

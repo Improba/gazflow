@@ -9,7 +9,7 @@ use crate::{
 use serde::Serialize;
 use thiserror::Error;
 
-use super::verify::{Nomination, Tolerance};
+use super::verify::{FuelAllowance, Nomination, Tolerance};
 
 pub(crate) mod ipopt;
 pub(crate) mod sparse;
@@ -33,6 +33,8 @@ pub struct NlpOptions {
     pub seed: u64,
     pub max_iterations: u32,
     pub tolerance: Tolerance,
+    /// Fuel semantics of the anchor, shared by the search and the replay.
+    pub fuel: FuelAllowance,
 }
 
 impl Default for NlpOptions {
@@ -47,6 +49,7 @@ impl Default for NlpOptions {
                 pressure_pa: 1.0,
                 replay_relative: 1e-6,
             },
+            fuel: FuelAllowance::Fixed,
         }
     }
 }
