@@ -74,6 +74,8 @@ fn either_designated_terminal_replays_the_same_imposed_physical_point() {
             panic!("expected replayed point: {report:?}")
         };
         assert_eq!(report.examined, 1);
+        assert_eq!(report.attempts.len(), 1);
+        assert!(report.attempts[0].verified && report.attempts[0].reason.is_none());
         assert!(point.boundaries()[anchor].pressure_anchor);
         assert_eq!(
             point.replay().stamp().eos_evaluation(),
