@@ -9,7 +9,7 @@ use gazflow_core::{
     },
     network::{Network, SimulationConditions},
     options::{EosModel, Integrator, ModelOptions, SolverOptions},
-    result::{EosEvaluation, Fingerprint, ModelStamp},
+    result::{EosEvaluation, Fingerprint, ModelStamp, SolveError},
     steady::{SteadyConfig, solve},
     transient::{TransientConfig, initial_state, step_euler},
     units::Temperature,
@@ -343,4 +343,37 @@ fn dead_zone_publishes_automatic_closed() {
             "drop {drop}"
         );
     }
+}
+
+/// Known limit (limitations.md): the slope ξ/ε of the regularized loss at zero flow makes
+/// Newton stall on a 0 → 2 kg/s step through a fixed-loss regulator. This freezes the current
+/// behaviour: an explicit non-convergence error, not a silent wrong state.
+#[test]
+fn zero_to_two_kg_s_step_through_fixed_loss_regulator_stalls_explicitly() {
+    let network = fixed_loss_regulator("a", "b");
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = TransientConfig::new(SteadyConfig::new(
+        &eos,
+        &mixture,
+        Temperature::from_kelvin(300.0).unwrap(),
+    ));
+    let rest = fixed_loss_conditions("a", "b", 0.0, INLET_PRESSURE_PA);
+    let solution =
+        solve(&network, &rest, &config.hydraulic, None, stamp(&network, &rest)).unwrap();
+    let still = initial_state(&network, &config, &solution).unwrap();
+    let operating = fixed_loss_conditions("a", "b", 2.0, INLET_PRESSURE_PA);
+    let error = step_euler(
+        &network,
+        &operating,
+        &config,
+        &still,
+        1.0,
+        stamp(&network, &operating),
+    )
+    .unwrap_err();
+    let SolveError::NotConverged { reason, .. } = error else {
+        panic!("expected an explicit non-convergence, got {error:?}");
+    };
+    assert_eq!(reason, "Newton merit function stalled");
 }

@@ -816,6 +816,7 @@ Relecture du noyau contre ce plan après la clôture de L12. Aucune erreur de fo
 - L9, tolérance des enveloppes au rejeu : le NLP vise désormais au plus la tolérance relative du solveur, que le rejeu applique ; elle reste absente des tolérances déclarées (`Tolerance`).
 - L9, démo de pointe GasLib-11 : le dépassement d'indice de `assembly/system/nlp.rs` est corrigé (la marge de puissance d'un entraînement arrêté au point de départ est désormais toujours présente dans le bloc de la station ; une erreur typée remplace tout dépassement). La démo de pointe conserve son point vérifié (`feasible`) avec `entry01` comme avec `entry02`. La démo du jour reste `feasible` avec les deux ancres (deux stations en by-pass forcé).
 - L11, démos du front : la page d'étude propose désormais, pour les démos GasLib-11, la commande publiée et le by-pass forcé de chaque station (budget de 4 configurations) ; la démo du jour y obtient son point vérifié. La démo de pointe en obtient un aussi, avec les deux stations en service. Les autres appels de l'API n'envoient toujours aucune alternative.
+- L5a, régulateur à pertes terminales fixes : un échelon de débit de 0 à 2 kg/s fait stagner Newton en transitoire (pente `ξ/ε` de la perte régularisée) et le pas échoue avec une erreur explicite ; fixé par `zero_to_two_kg_s_step_through_fixed_loss_regulator_stalls_explicitly`. Même échec en stationnaire dans la zone morte, à moins d'environ 100 Pa de la perte totale. Aucun correctif numérique n'est prévu à ce stade.
 
 ### Relevés antérieurs à la campagne d’amélioration du 6 décembre
 
