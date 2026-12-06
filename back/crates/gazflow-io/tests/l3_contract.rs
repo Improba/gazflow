@@ -147,6 +147,48 @@ fn published_topologies_and_catalogs_load_without_normalizing_mixed_densities() 
     }
 }
 
+/// GasLib-4197 déclare huit masses volumiques normales distinctes aux sources et aucune aux
+/// sorties : sans densité déclarée par l'utilisateur, les débits volumiques sont refusés. Avec une
+/// densité déclarée, le réseau se charge, mais des bornes de détendeur portent une perte fixe
+/// positive sans débit de référence, donnée absente du jeu GasLib qui bloque la préparation du
+/// calcul (`gazflow-core/src/elements/active.rs`).
+#[test]
+fn gaslib4197_needs_declared_densities_and_lacks_loss_reference_flows() {
+    let instance = dataset("GasLib-4197");
+    let error = instance
+        .to_mass_flow_network(&gaslib::FlowDensities::default())
+        .unwrap_err();
+    assert_eq!(error.field, "flowMin", "{error}");
+    assert!(
+        error.message.contains("reference density required"),
+        "{error}"
+    );
+    let declared = gaslib::FlowDensities {
+        common_kg_m3: Some(0.8),
+        ..Default::default()
+    };
+    let network = instance.to_mass_flow_network(&declared).unwrap();
+    let mut without_reference = 0;
+    for element in &network.elements {
+        let Element::Regulator {
+            limits, open_loss, ..
+        } = element
+        else {
+            continue;
+        };
+        for (loss, reference) in [
+            (limits.inlet_loss, &open_loss.inlet_reference),
+            (limits.outlet_loss, &open_loss.outlet_reference),
+        ] {
+            if loss.pressure_loss_pa.is_some_and(|pa| pa > 0.0) {
+                assert!(reference.is_none(), "{}", element.link().id);
+                without_reference += 1;
+            }
+        }
+    }
+    assert!(without_reference > 0);
+}
+
 #[test]
 fn nomination_requires_known_node_and_explicit_pressure_reference() {
     let instance = dataset("GasLib-11");
