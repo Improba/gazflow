@@ -85,7 +85,7 @@ Le plan demandait un changement de mode hors de Newton sur le modèle de `statio
 
 ### 3.4 Hystérésis des décisions discrètes
 
-Fermeture sur inversion (existant en stationnaire, à porter au transitoire) : fermer si `p₁ − p₂ > ε_N·max(p₁, p₂)` ; rouvrir si `p₂ − p₁ > max(ε_N·max(p₁,p₂), 10⁻⁶·p₁)`, où `ε_N` est la tolérance relative du solveur. Non-oscillation : entre une fermeture et une réouverture, `p₂ − p₁` doit traverser une bande de largeur au moins `10⁻⁶·p₁ > 0` ; une suite de décisions qui se répète est détectée (ensemble déjà vu) et signalée comme mal posée ; 32 bascules au plus en stationnaire, 2 par pas en transitoire.
+Fermeture sur inversion (existant en stationnaire ; portée au transitoire par le lot 3B2, fusionné ; état du plan dans `plan-parite-simone.md` §5) : fermer si `p₁ − p₂ > ε_N·max(p₁, p₂)` ; rouvrir si `p₂ − p₁ > max(ε_N·max(p₁,p₂), 10⁻⁶·p₁)`, où `ε_N` est la tolérance relative du solveur. Non-oscillation : entre une fermeture et une réouverture, `p₂ − p₁` doit traverser une bande de largeur au moins `10⁻⁶·p₁ > 0` ; une suite de décisions qui se répète est détectée (ensemble déjà vu) et signalée comme mal posée ; 32 bascules au plus en stationnaire, 2 par pas en transitoire.
 
 ## 4. Transitoire
 

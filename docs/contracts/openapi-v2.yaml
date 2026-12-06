@@ -660,7 +660,9 @@ components:
       type: object
       required: [composition, temperature_k, hydrogen_mole_fraction, pcs_j_mol, pcs_j_kg, pcs_j_m3, gross_wobbe_j_m3, relative_density]
       properties:
-        composition: {$ref: '#/components/schemas/CompositionVector'}
+        composition:
+          $ref: '#/components/schemas/CompositionVector'
+          description: Fractions molaires des constituants GERG. Lorsque `global_gas` est présent (gaz décrit par grandeurs globales), ce ne sont pas des constituants GERG mais les fractions molaires des sources, dans l’ordre de `global_gas.source_ids`.
         temperature_k: {$ref: '#/components/schemas/Positive'}
         hydrogen_mole_fraction: {type: number, minimum: 0, maximum: 1}
         pcs_j_mol: {type: number}
@@ -673,6 +675,37 @@ components:
       required: [node_properties]
       properties:
         node_properties: {type: object, additionalProperties: {$ref: '#/components/schemas/NodeQuality'}}
+        global_gas:
+          $ref: '#/components/schemas/GlobalGasResult'
+          description: Présent lorsque le gaz est décrit par grandeurs globales de sources. Publié par le résultat stationnaire ; le résultat transitoire du serveur ne le publie pas encore.
+    GlobalGasResult:
+      type: object
+      required: [source_ids, node_mixtures]
+      properties:
+        source_ids:
+          type: array
+          description: Source que représente chaque emplacement des vecteurs `composition` ; l’ordre est celui des fractions molaires.
+          items: {$ref: '#/components/schemas/Id'}
+        node_mixtures: {type: object, additionalProperties: {$ref: '#/components/schemas/GlobalMixture'}}
+    GlobalMixture:
+      type: object
+      description: Grandeurs d’un mélange de sources, en unités SI.
+      required: [molar_mass_kg_mol, molar_normal_volume_m3_mol, normal_density_kg_m3, gross_j_mol, gross_j_kg, gross_j_m3, pseudocritical_pressure_pa, pseudocritical_temperature_k, heat_capacity_coefficients]
+      properties:
+        molar_mass_kg_mol: {type: number}
+        molar_normal_volume_m3_mol: {type: number}
+        normal_density_kg_m3: {type: number}
+        gross_j_mol: {type: number}
+        gross_j_kg: {type: number}
+        gross_j_m3: {type: number}
+        pseudocritical_pressure_pa: {type: number}
+        pseudocritical_temperature_k: {type: number}
+        heat_capacity_coefficients:
+          type: array
+          description: Coefficients A, B, C de la chaleur molaire idéale A + B·T + C·T² (T en kelvins), en J/(mol·K), J/(mol·K²) et J/(mol·K³).
+          minItems: 3
+          maxItems: 3
+          items: {type: number}
     IsothermalInput:
       type: object
       additionalProperties: false

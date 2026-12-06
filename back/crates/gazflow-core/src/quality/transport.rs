@@ -142,6 +142,9 @@ struct FluxPlan<'a> {
     fuel: Vec<(usize, f64)>,
     incoming: Vec<f64>,
     outgoing: Vec<f64>,
+    /// Flow under which a node without upstream reference is idle: relative tolerance times the
+    /// gas injected at the boundaries.
+    negligible_kg_s: f64,
     element_defects: Vec<(usize, f64)>,
     constituents: Constituents,
 }
@@ -520,6 +523,7 @@ impl<'a> FluxPlan<'a> {
             fuel: Vec::new(),
             incoming: vec![0.0; n],
             outgoing: vec![0.0; n],
+            negligible_kg_s: 0.0,
             element_defects: Vec::new(),
             constituents,
         };
@@ -535,10 +539,12 @@ impl<'a> FluxPlan<'a> {
                         format!("{id}: positive injection requires a gas recipe")
                     })?);
                 plan.incoming[node] += q;
+                plan.negligible_kg_s += q;
             } else {
                 plan.outgoing[node] -= q;
             }
         }
+        plan.negligible_kg_s *= tolerance[0];
 
         for (id, element) in &state.topology {
             let ports = flows.element_ports_kg_s[id];
@@ -662,6 +668,7 @@ impl<'a> FluxPlan<'a> {
             &self.outgoing,
             &known,
             previous,
+            self.negligible_kg_s,
         )?;
         let nodes = mixed
             .values

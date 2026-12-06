@@ -473,6 +473,45 @@ fn closed_regulator_feeding_a_node_without_storage_reports_the_singular_active_s
     }
 }
 
+/// The stationary solve is not concerned by the limit above (limitations.md): on the same
+/// layouts, with the flow demanded at the node without storage, it converges to the open
+/// regulator holding its setpoint and delivering the demand, and at rest it converges too.
+#[test]
+fn steady_closed_regulator_feeding_a_node_without_storage_converges() {
+    let plain: Network = {
+        let base = two_nodes(json!({"id":"r","kind":"regulator","from":"a","to":"b",
+            "limits":{"internal_bypass_required":true}}));
+        let mut value = serde_json::to_value(&base).unwrap();
+        value["nodes"] = json!([{"id":"a","kind":"entry","elevation_m":0},
+                                {"id":"b","kind":"exit","elevation_m":0}]);
+        serde_json::from_value(value).unwrap()
+    };
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    for network in [fixed_loss_regulator("a", "b"), plain] {
+        for flow in [0.0, 2.0] {
+            let conditions = fixed_loss_conditions("a", "b", flow, 3.8e6);
+            let solution =
+                solve(&network, &conditions, &config, None, stamp(&network, &conditions))
+                    .unwrap_or_else(|error| panic!("demand {flow} kg/s: {error:?}"));
+            let state = solution.values();
+            assert!(
+                (state.mass_flow_kg_s["r"] - flow).abs() <= 1e-9,
+                "demand {flow} kg/s, regulator flow {}",
+                state.mass_flow_kg_s["r"]
+            );
+            if flow > 0.0 {
+                assert!(
+                    (state.pressure_pa_abs["b"] - 3.8e6).abs() <= 1.0,
+                    "outlet pressure {}",
+                    state.pressure_pa_abs["b"]
+                );
+            }
+        }
+    }
+}
+
 /// Regulator wide open between an imposed inlet pressure and a drag resistor ending at an
 /// imposed pressure: `p₁ − p₃ = Δp_in + Δp_out + δ`. For δ > 0 the regulator opens and the
 /// resistor takes δ; for δ ≤ 0 the available difference does not cover the fixed losses and the

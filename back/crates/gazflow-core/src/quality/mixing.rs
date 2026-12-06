@@ -9,12 +9,6 @@ use crate::{
     steady::SteadyResult,
 };
 
-/// Flow below which a node without upstream composition reference is idle, relative to the
-/// total flow received by the network. It equals the default continuity tolerance (plan §4.3):
-/// a flow under the mass imbalance the hydraulic solve accepts cannot be told from no flow, and
-/// dead-end branches of a solved network carry such rounding residues.
-pub(super) const NEGLIGIBLE_RELATIVE_FLOW: f64 = 1e-12;
-
 pub(super) struct Transfer {
     pub from: usize,
     pub to: usize,
@@ -33,6 +27,7 @@ pub(super) fn solve(
     input: &BTreeMap<String, Composition>,
     previous: &BTreeMap<String, Composition>,
     concentrations: &dyn Fn(&Composition) -> [f64; COMPONENT_COUNT],
+    continuity_tolerance: f64,
 ) -> Result<Transport, String> {
     let indices: BTreeMap<_, _> = network
         .nodes
@@ -45,6 +40,9 @@ pub(super) fn solve(
     let mut outgoing = vec![0.0; n];
     let mut incoming = vec![0.0; n];
     let mut source = vec![[0.0; COMPONENT_COUNT]; n];
+    // Gas that actually enters the network through its boundaries (positive injections): the
+    // scale of the noise floor, never the transfers between inner nodes.
+    let mut injected_kg_s = 0.0;
 
     for (i, node) in network.nodes.iter().enumerate() {
         let q = state.net_injection_kg_s[&node.id];
@@ -54,6 +52,7 @@ pub(super) fn solve(
             })?;
             source[i] = concentrations(recipe).map(|c| q * c);
             incoming[i] += q;
+            injected_kg_s += q;
         } else {
             outgoing[i] -= q;
         }
@@ -93,6 +92,7 @@ pub(super) fn solve(
         &outgoing,
         &source,
         &previous_recipes,
+        continuity_tolerance * injected_kg_s,
     )?;
     let undetermined = node_ids
         .into_iter()
@@ -126,6 +126,7 @@ pub(super) fn solve(
         .iter()
         .map(|node| concentrations(&previous[&node.id]))
         .collect();
+    let source_mol_s: f64 = source.iter().flatten().sum();
     let mut molar_in = source;
     for flow in &flows {
         for (inflow, &concentration) in molar_in[flow.to].iter_mut().zip(&actual[flow.from]) {
@@ -133,10 +134,10 @@ pub(super) fn solve(
         }
     }
     // Scale of a node balance: its own molar flow, but never less than the rounding floor of
-    // the hydraulic solve (NEGLIGIBLE_RELATIVE_FLOW of the molar flow of the whole network). A
-    // dead-end node whose mass balance closes only to the continuity tolerance has no scale of
-    // its own: its residue would otherwise count as a relative imbalance of one.
-    let floor = NEGLIGIBLE_RELATIVE_FLOW * molar_in.iter().flatten().sum::<f64>();
+    // the hydraulic solve: the continuity tolerance times the molar flow injected at the
+    // boundaries. A dead-end node whose mass balance closes only to the continuity tolerance has
+    // no scale of its own: its residue would otherwise count as a relative imbalance of one.
+    let floor = continuity_tolerance * source_mol_s;
     let max_relative_component_imbalance = molar_in
         .iter()
         .zip(actual.iter().zip(outgoing))
@@ -167,7 +168,10 @@ pub(super) struct MixedConcentrations {
 
 /// Solve node molar-concentration balances. Positive known feeds anchor the
 /// instantaneous transfers. A circulating inventory-free component needs an
-/// upstream reference just as it does in the stationary problem.
+/// upstream reference just as it does in the stationary problem. `negligible_kg_s` is the flow
+/// under which a node without upstream reference is idle (continuity tolerance times the gas
+/// injected at the boundaries): a flow under the imbalance the hydraulic solve accepts cannot be
+/// told from no flow, and dead-end branches of a solved network carry such rounding residues.
 pub(super) fn mix(
     node_ids: &[&str],
     flows: &[Transfer],
@@ -175,6 +179,7 @@ pub(super) fn mix(
     outgoing: &[f64],
     source: &[[f64; COMPONENT_COUNT]],
     previous: &[Composition],
+    negligible_kg_s: f64,
 ) -> Result<MixedConcentrations, String> {
     let n = node_ids.len();
     let mut outgoing_arcs = vec![vec![]; n];
@@ -196,11 +201,10 @@ pub(super) fn mix(
     }
     let mut columns = vec![BTreeMap::new(); n];
     let mut rhs = source.to_vec();
-    let negligible = NEGLIGIBLE_RELATIVE_FLOW * incoming.iter().sum::<f64>();
     for (i, node) in node_ids.iter().enumerate() {
         columns[i].insert(i, 1.0);
         if !reached[i] {
-            if incoming[i] > negligible || outgoing[i] > negligible {
+            if incoming[i] > negligible_kg_s || outgoing[i] > negligible_kg_s {
                 return Err(format!(
                     "{node}: flowing gas has no upstream composition reference (incoming {:e} kg/s, outgoing {:e} kg/s)",
                     incoming[i], outgoing[i]
@@ -286,6 +290,7 @@ mod tests {
             &[10.0, 10.0 + residue, residue],
             &source,
             &[composition(); 3],
+            1e-12 * 10.0,
         )
     }
 
@@ -311,9 +316,19 @@ mod tests {
             &[10.0, 1e-25, 1e-25],
             &source,
             &[composition(); 3],
+            1e-12 * 10.0,
         )
         .unwrap();
         assert_eq!(mixed.reached, [true, false, false]);
+    }
+
+    /// The threshold is the continuity tolerance times the injected flow (10 kg/s here, so
+    /// 1e-11 kg/s): noise just under it is ignored, a flow just above it is refused.
+    #[test]
+    fn the_noise_threshold_is_the_tolerance_times_the_injected_flow() {
+        assert_eq!(run(0.5e-11).unwrap().reached, [true, true, false]);
+        let error = run(2e-11).err().unwrap();
+        assert!(error.contains("c: flowing gas has no upstream composition reference"));
     }
 
     #[test]

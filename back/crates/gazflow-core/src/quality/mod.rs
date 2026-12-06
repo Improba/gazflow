@@ -605,6 +605,7 @@ pub(crate) fn couple(
             &sources,
             &nodes,
             &|composition| basis.concentrations(composition),
+            stamp.solver_options().continuity_tolerance,
         ).map_err(ill_posed)?;
         let updated_densities = volume_densities(conditions, &local, basis, &transport.nodes, &sources)
             .map_err(ill_posed)?;
