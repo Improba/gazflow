@@ -124,11 +124,12 @@ fn regulator_mode(sample: &gazflow_core::transient::TimedSample) -> RegulatorMod
 }
 
 // Blocked: at the end of the 3 600 s ramp (slope break of the imposed pressure, not a declared
-// jump) the step control fails with `IllPosed` ("normalized local error 6.5 exceeds 1 at the
-// smallest admissible step"), with or without the hysteresis: after an error rejection the step
-// cannot fall below `last / max_step_ratio`. See the report of lot 3B1.
+// jump) the local error decays only like h^0.9 (7.2 at 157 s, 3.8 at 39 s, 1.23 at 5 s) because the
+// break releases the quasi-steady ramp lag of the pipe (acoustic relaxation of a few seconds to
+// tens of seconds). Successive reductions are allowed after an error rejection, so the step
+// reaches the Courant floor (4.4 s with step doubling), where the error is still 1.086 > 1.
 #[test]
-#[ignore = "slope break of a ramp end defeats the step control (error 6.5 at the minimum step)"]
+#[ignore = "error 1.086 > 1 at the Courant floor (4.4 s) after the slope break at 3 600 s"]
 fn the_round_trip_of_c5_counts_exactly_two_changes_and_reaches_the_c2_values() {
     let p40 = 40.0 * BAR;
     let p43 = 43.0 * BAR;

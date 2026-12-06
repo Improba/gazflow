@@ -212,13 +212,9 @@ fn c9_fuel_is_drawn_at_the_suction_and_counted_in_the_transient_balance() {
     }
 }
 
-// Fails at the default step control: after the mode change the first TR-BDF2 step has a
-// normalized local error 1.546 > 1 at the smallest admissible step (37.5 s) at t = 2342.2 s,
-// and simulate() returns IllPosed. Not run until the step control handles the change
-// (rapport du lot 3B0). Tolerances are not relaxed here.
-#[test]
-#[ignore = "IllPosed at 2342 s: local error 1.546 at the 37.5 s floor after the station mode change"]
-fn c4_follows_the_c5_profile_through_the_outlet_limit_and_back() {
+/// Runs the C5 profile with the station and checks the C2 values at 7 200 s and 14 400 s and the
+/// sequence of active equations. Returns the number of rejected steps.
+fn c4_follows_the_c5_profile() -> u32 {
     let n = network(false);
     let low = conditions(40.0, false);
     let high = conditions(43.5, false);
@@ -279,5 +275,24 @@ fn c4_follows_the_c5_profile_through_the_outlet_limit_and_back() {
     );
     assert!(sequence[1].0 > 0.0 && sequence[1].0 <= 3_600.0, "{sequence:?}");
     assert!((7_200.0..=10_800.0).contains(&sequence[2].0), "{sequence:?}");
-    assert!(run.series.rejected_steps <= 4, "{} rejected", run.series.rejected_steps);
+    run.series.rejected_steps
+}
+
+// After an error rejection the step may fall to the study minimum (successive reductions): the
+// C5 profile now completes through its four slope breaks with the default tolerances, with the
+// C2 values and the two station changes.
+#[test]
+fn c4_completes_through_the_slope_breaks_after_successive_error_reductions() {
+    let rejected = c4_follows_the_c5_profile();
+    assert!(rejected > 0, "a slope break of the imposed pressure is expected to reject steps");
+}
+
+// Not run: each slope break (0, 3 600, 7 200 and 10 800 s) costs about ten rejections, since the
+// local error decays only like h^0.9 until the relaxation of the quasi-steady ramp lag is
+// resolved (steps of a few seconds). The 4-rejection budget cannot hold. Tolerances not relaxed.
+#[test]
+#[ignore = "about ten rejections per slope break: 50 rejected steps > 4"]
+fn c4_follows_the_c5_profile_through_the_outlet_limit_and_back() {
+    let rejected = c4_follows_the_c5_profile();
+    assert!(rejected <= 4, "{rejected} rejected");
 }

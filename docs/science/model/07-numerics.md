@@ -450,6 +450,20 @@ s'additionnent. Les pas de calcul, y compris les demi-pas et les étapes
 implicites de TR-BDF2, doivent dépasser le plancher inverse de Courant.
 Le calcul signale un échec si le pas minimal, le rapport maximal ou une
 rupture datée empêchent de réduire le pas en restant admissible.
+
+Après un rejet pour erreur, le pas peut être réduit à nouveau sans borne de
+rapport vers le bas, jusqu'au pas minimal de l'étude et au plancher inverse de
+Courant, qui restent en vigueur. Le rapport maximal ne limite que le premier essai d'un pas
+(`dernier pas accepté / rapport`) et la croissance qui suit. Auparavant, un seul
+niveau de réduction était possible, et l'étude s'arrêtait en `IllPosed` à une
+erreur supérieure à un alors que le pas pouvait encore diminuer.
+Une rupture de pente imposée (fin ou début de rampe) est déjà un point d'arrêt du
+pas (nœud du calendrier). Elle libère le retard quasi stationnaire de la rampe
+(relaxation acoustique de quelques secondes à quelques dizaines de secondes) et l'erreur locale
+ne décroît qu'en h^0,9 environ jusqu'à ce que les pas la résolvent : cas C5 à
+3 600 s, 7,2 (157 s), 3,8 (39 s), 1,23 (5 s), 1,09 (4,4 s, plancher de Courant du
+doublement de pas). Chaque rupture coûte donc une dizaine de rejets, et le cas C5
+complet de `transient_mode_hysteresis` reste arrêté au plancher.
 Si l'arrondi du temps de fin consomme la marge d'un découpage, le
 contrôleur avance la coupure d'un flottant lorsque les deux pas
 respectent encore le plancher et le rapport imposé.
