@@ -317,3 +317,30 @@ fn nlp_enforces_the_fixed_terminal_losses_before_replay() {
         SearchResult::NotFound(_)
     ));
 }
+
+/// With `p₁ − Δ < p₂ < p₁` the regularized loss gives a flow of the order of ε = 10⁻¹⁰ ṁ_scale.
+/// The published mode is nonetheless `AutomaticClosed`, not `ClosingBoundary`.
+#[test]
+fn dead_zone_publishes_automatic_closed() {
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    let network = fixed_loss_regulator("a", "b");
+    // Total terminal loss: 80 kPa.
+    for drop in [1.0, 40_000.0, 79_000.0] {
+        let conditions: SimulationConditions = serde_json::from_value(json!({
+            "pressure_pa_abs":{"a":INLET_PRESSURE_PA,"b":INLET_PRESSURE_PA - drop},
+            "regulation":{"r":{"command":"in_service","pressure_setpoint_pa_abs":4.1e6}}
+        }))
+        .unwrap();
+        let solution =
+            solve(&network, &conditions, &config, None, stamp(&network, &conditions)).unwrap();
+        let data = solution.values();
+        assert!(data.mass_flow_kg_s["r"].abs() <= 1e-6, "drop {drop}");
+        assert_eq!(
+            data.element_modes["r"],
+            ActiveMode::Regulator(RegulatorMode::AutomaticClosed),
+            "drop {drop}"
+        );
+    }
+}
