@@ -1,9 +1,12 @@
 //! Gas quality, constituent transport, local properties and energy delivery.
 
 pub mod batches;
+mod global;
 mod mixing;
 pub(crate) mod table_basis;
 pub mod transport;
+
+pub use global::{GlobalGas, GlobalGasSet, GlobalMixture};
 
 use std::collections::BTreeMap;
 
@@ -125,6 +128,88 @@ impl QualityInput {
     }
 }
 
+/// Heating values of a local gas, from ISO 6976 or from declared global properties.
+struct Heating {
+    gross_j_mol: f64,
+    gross_j_kg: f64,
+    gross_j_m3: Option<f64>,
+    gross_wobbe_j_m3: Option<f64>,
+    relative_density: Option<f64>,
+    metering_density_kg_m3: Option<f64>,
+}
+
+/// How a composition vector is read: GERG constituents, or one pseudo-constituent per
+/// source described by global properties.
+#[derive(Clone, Copy)]
+struct Basis<'a> {
+    input: &'a QualityInput,
+    global: Option<&'a GlobalGasSet>,
+}
+
+impl Basis<'_> {
+    fn concentrations(&self, composition: &Composition) -> [f64; COMPONENT_COUNT] {
+        self.global.map_or_else(
+            || composition.molar_concentrations_mol_kg(),
+            |set| set.concentrations_mol_kg(composition),
+        )
+    }
+
+    fn heating(&self, composition: &Composition) -> Heating {
+        if let Some(set) = self.global {
+            let mix = set.mixture(composition);
+            return Heating {
+                gross_j_mol: mix.gross_j_mol,
+                gross_j_kg: mix.gross_j_kg,
+                gross_j_m3: Some(mix.gross_j_m3),
+                gross_wobbe_j_m3: None,
+                relative_density: None,
+                metering_density_kg_m3: Some(mix.normal_density_kg_m3),
+            };
+        }
+        let values = self.input.calorific(composition);
+        Heating {
+            gross_j_mol: values.gross_j_mol,
+            gross_j_kg: values.gross_j_kg,
+            gross_j_m3: values.volume.map(|v| v.gross_j_m3),
+            gross_wobbe_j_m3: values.volume.map(|v| v.gross_wobbe_j_m3),
+            relative_density: values.volume.map(|v| v.relative_density),
+            metering_density_kg_m3: values.volume.map(|v| v.density_kg_m3),
+        }
+    }
+
+    fn hydrogen_fraction(&self, composition: &Composition) -> f64 {
+        if self.global.is_some() {
+            0.0
+        } else {
+            composition.fraction(Component::Hydrogen)
+        }
+    }
+}
+
+impl QualityInput {
+    /// Sources described only by global properties. They apply when no source carries a
+    /// molar composition, so that composition-based studies are unchanged.
+    pub(crate) fn global_sources(
+        &self,
+        network: &Network,
+        sources: &BTreeMap<String, Composition>,
+    ) -> Result<Option<GlobalGasSet>, String> {
+        if !sources.is_empty() {
+            return Ok(None);
+        }
+        let declared: Vec<_> = network
+            .gas_sources
+            .iter()
+            .filter(|(_, properties)| properties.mole_fractions.is_empty())
+            .filter_map(|(id, properties)| Some((id.clone(), GlobalGas::from_source(properties)?)))
+            .collect();
+        if declared.is_empty() {
+            return Ok(None);
+        }
+        GlobalGasSet::new(declared).map(Some)
+    }
+}
+
 /// Properties at a network node, with the ISO volume reference carried by the request.
 #[derive(Clone, Debug, Serialize)]
 pub struct NodeQuality {
@@ -149,9 +234,21 @@ pub struct QualityResult {
     /// Composition assigned to each element in its effective flow direction.
     pub element_composition: BTreeMap<String, Composition>,
     pub unconstrained_nodes: Vec<String>,
+    /// Present when the gas is described by global properties: the compositions above are then
+    /// molar fractions of the sources, in the order of `source_ids`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub global_gas: Option<GlobalGasResult>,
     pub delivered_energy_w: BTreeMap<String, f64>,
     /// Metered using the declared ISO 6976 reference, when that volume is defined.
     pub delivery_volume_m3_s: BTreeMap<String, Option<f64>>,
+}
+
+/// Mixture properties at each node when the gas is described by global properties.
+#[derive(Clone, Debug, Serialize)]
+pub struct GlobalGasResult {
+    /// Source that each composition slot stands for.
+    pub source_ids: Vec<String>,
+    pub node_mixtures: BTreeMap<String, GlobalMixture>,
 }
 
 pub(crate) struct LocalComposition {
@@ -207,11 +304,12 @@ fn materialize_elements(
 fn energy_conditions(
     original: &SimulationConditions,
     input: &QualityInput,
+    basis: Basis<'_>,
     nodes: &BTreeMap<String, Composition>,
 ) -> Result<SimulationConditions, String> {
     let mut resolved = original.clone();
     for (id, &power) in &input.energy_withdrawal_w {
-        let pcs = input.calorific(&nodes[id]).gross_j_kg;
+        let pcs = basis.heating(&nodes[id]).gross_j_kg;
         if power > 0.0 && !(pcs.is_finite() && pcs > 0.0) {
             return Err(format!(
                 "{id}: positive energy withdrawal requires positive local PCS"
@@ -229,9 +327,14 @@ fn energy_conditions(
 fn volume_density(
     id: &str,
     config: &SteadyConfig<'_>,
+    basis: Basis<'_>,
     reference: ReferenceConditions,
     composition: &Composition,
 ) -> Result<f64, String> {
+    // Declared global properties give the normal density of the local mixture directly.
+    if let Some(set) = basis.global {
+        return Ok(set.mixture(composition).normal_density_kg_m3);
+    }
     let rho = config
         .eos
         .evaluate(reference.pressure_pa, reference.temperature_k, composition)
@@ -247,6 +350,7 @@ fn volume_density(
 fn volume_densities(
     conditions: &SimulationConditions,
     config: &SteadyConfig<'_>,
+    basis: Basis<'_>,
     nodes: &BTreeMap<String, Composition>,
     sources: &BTreeMap<String, Composition>,
 ) -> Result<BTreeMap<String, f64>, String> {
@@ -261,7 +365,8 @@ fn volume_densities(
             } else {
                 &nodes[id]
             };
-            volume_density(id, config, flow.reference(), composition).map(|rho| (id.clone(), rho))
+            volume_density(id, config, basis, flow.reference(), composition)
+                .map(|rho| (id.clone(), rho))
         })
         .collect()
 }
@@ -270,13 +375,12 @@ fn volume_initial_mixture(
     sources: &BTreeMap<String, Composition>,
     conditions: &SimulationConditions,
     config: &SteadyConfig<'_>,
+    basis: Basis<'_>,
 ) -> Result<Option<Composition>, String> {
     let mut molar_rates = [0.0; COMPONENT_COUNT];
     let mut has_rate = false;
     let mut add = |recipe: &Composition, kg_s| {
-        for (rate, concentration) in molar_rates
-            .iter_mut()
-            .zip(recipe.molar_concentrations_mol_kg())
+        for (rate, concentration) in molar_rates.iter_mut().zip(basis.concentrations(recipe))
         {
             *rate += kg_s * concentration;
         }
@@ -300,7 +404,10 @@ fn volume_initial_mixture(
         let recipe = sources.get(id).ok_or_else(|| {
             format!("{id}: positive normal-volume injection requires a composition")
         })?;
-        add(recipe, m3_s * volume_density(id, config, flow.reference(), recipe)?);
+        add(
+            recipe,
+            m3_s * volume_density(id, config, basis, flow.reference(), recipe)?,
+        );
     }
     has_rate
         .then(|| Composition::from_molar_concentrations(molar_rates).map_err(|why| why.to_string()))
@@ -342,15 +449,62 @@ pub(crate) fn couple(
     network
         .validate_normal_volume_flows(conditions)
         .map_err(|why| ill_posed(why.to_string()))?;
-    let sources = input.sources(network, conditions).map_err(ill_posed)?;
-    let candidate = sources.values().next().unwrap_or(config.composition);
+    let mut sources = input.sources(network, conditions).map_err(ill_posed)?;
+    let global = input.global_sources(network, &sources).map_err(ill_posed)?;
+    let global_eos = global
+        .as_ref()
+        .map(|set| -> Result<_, SolveError> {
+            if config.table.is_some() || config.thermal.is_some() {
+                return Err(ill_posed(
+                    "gas described by global properties excludes EOS tables and thermal coupling"
+                        .into(),
+                ));
+            }
+            if config.constant_viscosity_pa_s.is_none() {
+                // The viscosity correlation reads GERG constituents, not source slots.
+                return Err(ill_posed(
+                    "gas described by global properties requires a declared constant viscosity"
+                        .into(),
+                ));
+            }
+            let Some(specification) = config.eos.specification() else {
+                return Err(ill_posed("gas described by global properties requires an EOS specification".into()));
+            };
+            let crate::gas::eos::EosSpecification::PseudoCritical { form, .. } = specification
+            else {
+                return Err(ill_posed(
+                    "gas described by global properties requires a pseudo-critical EOS".into(),
+                ));
+            };
+            for (slot, id) in set.source_ids().iter().enumerate() {
+                sources.insert(id.clone(), set.pure_composition(slot));
+            }
+            Ok(global::PseudoCriticalMixture {
+                set: set.clone(),
+                form,
+                specification,
+            })
+        })
+        .transpose()?;
+    let basis = Basis {
+        input,
+        global: global.as_ref(),
+    };
+    let reference_composition = global
+        .as_ref()
+        .map_or(*config.composition, GlobalGasSet::uniform_composition);
+    let candidate = sources.values().next().unwrap_or(&reference_composition);
     let uniform = sources
         .values()
         .all(|recipe| recipe == candidate)
         .then_some(*candidate);
-    let mut base = config.clone();
+    let mut base: SteadyConfig<'_> = config.clone();
+    if let Some(eos) = &global_eos {
+        base.eos = eos;
+        base.composition = &reference_composition;
+    }
     let uniform_fractions = match (uniform.as_ref(), config.table) {
-        (Some(mix), Some((table, _))) if mix != config.composition => Some(
+        (Some(mix), Some((table, _))) if *mix != reference_composition => Some(
             table_basis::fractions(&table.specification().sources, mix)
                 .map_err(|why| ill_posed(why.into()))?,
         ),
@@ -365,17 +519,17 @@ pub(crate) fn couple(
     let initial_quality = if conditions.normal_volume_flow.is_empty() {
         *base.composition
     } else {
-        volume_initial_mixture(&sources, conditions, config)
+        volume_initial_mixture(&sources, conditions, config, basis)
             .map_err(ill_posed)?
             .unwrap_or(*base.composition)
     };
     let initial_quality = if input.energy_withdrawal_w.values().any(|&power| power > 0.0)
-        && input.calorific(&initial_quality).gross_j_kg <= 0.0
+        && basis.heating(&initial_quality).gross_j_kg <= 0.0
     {
         sources
             .values()
             .copied()
-            .find(|mix| input.calorific(mix).gross_j_kg > 0.0)
+            .find(|mix| basis.heating(mix).gross_j_kg > 0.0)
             .unwrap_or(initial_quality)
     } else {
         initial_quality
@@ -409,9 +563,9 @@ pub(crate) fn couple(
         };
         let mut local = base.clone();
         local.quality_field = field.as_ref();
-        let mut resolved = energy_conditions(conditions, input, &nodes).map_err(ill_posed)?;
+        let mut resolved = energy_conditions(conditions, input, basis, &nodes).map_err(ill_posed)?;
         let normal_densities =
-            volume_densities(conditions, &local, &nodes, &sources).map_err(ill_posed)?;
+            volume_densities(conditions, &local, basis, &nodes, &sources).map_err(ill_posed)?;
         for (id, flow) in std::mem::take(&mut resolved.normal_volume_flow) {
             let kg_s = flow.cubic_metres_per_second() * normal_densities[&id];
             let mass =
@@ -420,8 +574,14 @@ pub(crate) fn couple(
         }
         let next = hydraulic(&resolved, &local, guess.as_ref())?;
         let state = next.values();
-        let transport = mixing::solve(network, state, &sources, &nodes).map_err(ill_posed)?;
-        let updated_densities = volume_densities(conditions, &local, &transport.nodes, &sources)
+        let transport = mixing::solve(
+            network,
+            state,
+            &sources,
+            &nodes,
+            &|composition| basis.concentrations(composition),
+        ).map_err(ill_posed)?;
+        let updated_densities = volume_densities(conditions, &local, basis, &transport.nodes, &sources)
             .map_err(ill_posed)?;
         // Scale of the problem: the largest injection of the study, in kg/s. The update of a
         // normal-volume flow is relative to its own magnitude or to this scale, so a small
@@ -460,7 +620,7 @@ pub(crate) fn couple(
             let node_properties = nodes
                 .iter()
                 .map(|(id, &composition)| {
-                    let calorific = input.calorific(&composition);
+                    let calorific = basis.heating(&composition);
                     let temperature_k = state
                         .thermal
                         .as_ref()
@@ -470,12 +630,12 @@ pub(crate) fn couple(
                         NodeQuality {
                             composition,
                             temperature_k,
-                            hydrogen_mole_fraction: composition.fraction(Component::Hydrogen),
+                            hydrogen_mole_fraction: basis.hydrogen_fraction(&composition),
                             pcs_j_mol: calorific.gross_j_mol,
                             pcs_j_kg: calorific.gross_j_kg,
-                            pcs_j_m3: calorific.volume.map(|v| v.gross_j_m3),
-                            gross_wobbe_j_m3: calorific.volume.map(|v| v.gross_wobbe_j_m3),
-                            relative_density: calorific.volume.map(|v| v.relative_density),
+                            pcs_j_m3: calorific.gross_j_m3,
+                            gross_wobbe_j_m3: calorific.gross_wobbe_j_m3,
+                            relative_density: calorific.relative_density,
                         },
                     )
                 })
@@ -487,10 +647,10 @@ pub(crate) fn couple(
                 let rate = (-state.net_injection_kg_s[id]).max(0.0);
                 let properties = &node_properties[id];
                 delivered_energy_w.insert(id.clone(), rate * properties.pcs_j_kg);
-                let value = input
-                    .calorific(&properties.composition)
-                    .volume
-                    .map(|v| rate / v.density_kg_m3);
+                let value = basis
+                    .heating(&properties.composition)
+                    .metering_density_kg_m3
+                    .map(|density| rate / density);
                 delivery_volume_m3_s.insert(id.clone(), value);
             }
             let report = next.report().clone();
@@ -498,11 +658,19 @@ pub(crate) fn couple(
             values.normal_density_kg_m3 = normal_densities;
             values.energy_flow_w = Some(
                 elements.iter().map(|(id, composition)| {
-                    (id.clone(), values.mass_flow_kg_s[id] * input.calorific(composition).gross_j_kg)
+                    (id.clone(), values.mass_flow_kg_s[id] * basis.heating(composition).gross_j_kg)
                 }).collect()
             );
+            let global_gas = global.as_ref().map(|set| GlobalGasResult {
+                source_ids: set.source_ids().to_vec(),
+                node_mixtures: node_properties
+                    .iter()
+                    .map(|(id, p)| (id.clone(), set.mixture(&p.composition)))
+                    .collect(),
+            });
             values.quality = Some(QualityResult {
                 input: input.clone(),
+                global_gas,
                 iterations,
                 max_mole_fraction_update: update,
                 max_relative_component_imbalance: transport.max_relative_component_imbalance,

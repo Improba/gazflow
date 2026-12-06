@@ -26,6 +26,7 @@ pub(super) fn solve(
     state: &SteadyResult,
     input: &BTreeMap<String, Composition>,
     previous: &BTreeMap<String, Composition>,
+    concentrations: &dyn Fn(&Composition) -> [f64; COMPONENT_COUNT],
 ) -> Result<Transport, String> {
     let indices: BTreeMap<_, _> = network
         .nodes
@@ -45,7 +46,7 @@ pub(super) fn solve(
             let recipe = input.get(&node.id).ok_or_else(|| {
                 format!("{}: positive gas injection requires a composition", node.id)
             })?;
-            source[i] = recipe.molar_concentrations_mol_kg().map(|c| q * c);
+            source[i] = concentrations(recipe).map(|c| q * c);
             incoming[i] += q;
         } else {
             outgoing[i] -= q;
@@ -117,7 +118,7 @@ pub(super) fn solve(
     let actual: Vec<_> = network
         .nodes
         .iter()
-        .map(|node| previous[&node.id].molar_concentrations_mol_kg())
+        .map(|node| concentrations(&previous[&node.id]))
         .collect();
     let mut molar_in = source;
     for flow in &flows {
