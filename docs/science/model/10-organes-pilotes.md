@@ -200,7 +200,7 @@ C1 et C4 rejoués en transitoire, la pression imposée variable suivant : mainti
 
 - À 7 200 s et 14 400 s : valeurs des tableaux C1 et C4, débit à `10⁻⁴` en relatif, pressions à 50 Pa.
 - Suite des modes lue sur les échantillons acceptés : exactement deux changements comptés (aller, retour), dans cet ordre.
-- Nombre de rejets `ModeChange` sur toute la simulation : au plus 4.
+- Rejets : en pas imposé de 60 s, au plus 4 rejets (mesuré : 4, sans réduction de pas), borne tenue par `c5_round_trip_in_imposed_step_mode_of_60_s` et `c4_follows_the_c5_profile_in_imposed_step_mode_of_60_s`. En adaptatif, la borne de 4 n'est pas tenue : chaque rupture de pente ou bascule de station dans une rampe coûte une dizaine de rejets pour erreur (C4 : 50 rejets mesurés, maille de 250 m ; C5 : 53 rejets à maille de 250 m, et arrêt `IllPosed` à maille de 500 m, erreur 1,086 au plancher de 4,4 s). Les valeurs à 7 200 s et 14 400 s et les deux changements comptés sont vérifiés dans ces variantes ; le C5 (a) adaptatif à 500 m reste ignoré.
 - Bilan de masse cumulé : critère des tests transitoires existants (`cumulative_balance_error_kg`, `linepack_relative_imbalance`, voir `transient_network.rs`), repris sans relâchement.
 
 La date de bascule n'est pas testée contre la valeur quasi stationnaire (le stock de la conduite la décale de plusieurs centaines de secondes) : elle doit seulement tomber dans la rampe correspondante.

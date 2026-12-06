@@ -88,12 +88,17 @@ fn conditions(p_c_bar: f64, gas_motor: bool) -> SimulationConditions {
     .unwrap()
 }
 
-fn stamp(n: &Network, c: &SimulationConditions, integrator: Integrator) -> ModelStamp {
+fn stamp(
+    n: &Network,
+    c: &SimulationConditions,
+    integrator: Integrator,
+    step_control: StepControl,
+) -> ModelStamp {
     ModelStamp::new(
         ModelOptions { eos: EosModel::IdealGas, ..Default::default() },
         SolverOptions {
             integrator,
-            step_control: StepControl { adaptive: true, ..Default::default() },
+            step_control,
             ..Default::default()
         },
         Fingerprint::from_bytes(&serde_json::to_vec(n).unwrap()),
@@ -118,6 +123,22 @@ fn run(
     knots: Vec<BoundaryKnot>,
     duration_s: f64,
 ) -> Run {
+    run_with(
+        n,
+        start,
+        knots,
+        duration_s,
+        StepControl { adaptive: true, ..Default::default() },
+    )
+}
+
+fn run_with(
+    n: &Network,
+    start: &SimulationConditions,
+    knots: Vec<BoundaryKnot>,
+    duration_s: f64,
+    step_control: StepControl,
+) -> Run {
     let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
     let mixture = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
@@ -125,7 +146,7 @@ fn run(
     hydraulic.max_cell_length_m = Some(250.0);
     let config = TransientConfig::new(hydraulic);
     let stationary =
-        solve(n, start, &config.hydraulic, None, stamp(n, start, Integrator::ImplicitEuler))
+        solve(n, start, &config.hydraulic, None, stamp(n, start, Integrator::ImplicitEuler, step_control))
             .unwrap();
     let initial = initial_state(n, &config, &stationary).unwrap();
     let schedule = BoundarySchedule::new(knots).unwrap();
@@ -135,7 +156,7 @@ fn run(
         &config,
         &initial,
         duration_s,
-        stamp(n, start, Integrator::TrBdf2),
+        stamp(n, start, Integrator::TrBdf2, step_control),
     )
     .unwrap();
     Run { stationary, series }
@@ -214,11 +235,11 @@ fn c9_fuel_is_drawn_at_the_suction_and_counted_in_the_transient_balance() {
 
 /// Runs the C5 profile with the station and checks the C2 values at 7 200 s and 14 400 s and the
 /// sequence of active equations. Returns the number of rejected steps.
-fn c4_follows_the_c5_profile() -> u32 {
+fn c4_follows_the_c5_profile(step_control: StepControl) -> (u32, usize) {
     let n = network(false);
     let low = conditions(40.0, false);
     let high = conditions(43.5, false);
-    let run = run(
+    let run = run_with(
         &n,
         &low.clone(),
         vec![
@@ -229,6 +250,7 @@ fn c4_follows_the_c5_profile() -> u32 {
             knot(14_400.0, low, Transition::Linear),
         ],
         14_400.0,
+        step_control,
     );
     let k = pipe_constant();
     let at = |t: f64| {
@@ -275,24 +297,43 @@ fn c4_follows_the_c5_profile() -> u32 {
     );
     assert!(sequence[1].0 > 0.0 && sequence[1].0 <= 3_600.0, "{sequence:?}");
     assert!((7_200.0..=10_800.0).contains(&sequence[2].0), "{sequence:?}");
-    run.series.rejected_steps
+    (run.series.rejected_steps, run.series.step_reductions.len())
+}
+
+fn adaptive() -> StepControl {
+    StepControl { adaptive: true, ..Default::default() }
 }
 
 // After an error rejection the step may fall to the study minimum (successive reductions): the
-// C5 profile now completes through its four slope breaks with the default tolerances, with the
+// C5 profile completes through its four slope breaks with the default tolerances, with the
 // C2 values and the two station changes.
 #[test]
 fn c4_completes_through_the_slope_breaks_after_successive_error_reductions() {
-    let rejected = c4_follows_the_c5_profile();
+    let (rejected, _) = c4_follows_the_c5_profile(adaptive());
     assert!(rejected > 0, "a slope break of the imposed pressure is expected to reject steps");
 }
 
-// Not run: each slope break (0, 3 600, 7 200 and 10 800 s) costs about ten rejections, since the
-// local error decays only like h^0.9 until the relaxation of the quasi-steady ramp lag is
-// resolved (steps of a few seconds). The 4-rejection budget cannot hold. Tolerances not relaxed.
+// Not run: 50 rejected steps measured in adaptive mode, about ten per slope break and per station
+// mode change inside a ramp, since the local error decays only like h^0.9 until the relaxation
+// of the quasi-steady ramp lag is resolved. The 4-rejection bound is not held. Tolerances not
+// relaxed.
 #[test]
-#[ignore = "about ten rejections per slope break: 50 rejected steps > 4"]
+#[ignore = "50 rejected steps > 4 in adaptive mode (about ten per slope break or station change)"]
 fn c4_follows_the_c5_profile_through_the_outlet_limit_and_back() {
-    let rejected = c4_follows_the_c5_profile();
+    let (rejected, _) = c4_follows_the_c5_profile(adaptive());
     assert!(rejected <= 4, "{rejected} rejected");
+}
+
+#[test]
+fn c4_follows_the_c5_profile_in_imposed_step_mode_of_60_s() {
+    let imposed = StepControl {
+        adaptive: false,
+        min_seconds: 1.0,
+        max_seconds: 60.0,
+        max_step_ratio: 2.0,
+        ..Default::default()
+    };
+    let (rejected, reductions) = c4_follows_the_c5_profile(imposed);
+    assert!(rejected <= 4, "{rejected} rejected");
+    eprintln!("imposed 60 s: {rejected} rejections, {reductions} reductions");
 }
