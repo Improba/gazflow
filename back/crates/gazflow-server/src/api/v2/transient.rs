@@ -337,14 +337,22 @@ impl Job {
                 },
             )
         });
+        let mut step_reductions = Vec::new();
         let (status, reason) = match (publication_error, outcome) {
             (Some(reason), _) => ("not_converged", Some(reason)),
-            (None, Ok(_)) => ("converged", None),
+            (None, Ok(series)) => {
+                step_reductions = series.step_reductions;
+                ("converged", None)
+            }
             (None, Err(SolveError::IllPosed { reason, .. })) => ("ill_posed", Some(reason)),
             (None, Err(SolveError::NotConverged { reason, .. })) => ("not_converged", Some(reason)),
         };
         let mut result = self.header(status);
         result["accepted_steps"] = json!(steps);
+        if !step_reductions.is_empty() {
+            // Imposed-step mode only: each Newton failure answered by a halved step.
+            result["step_reductions"] = json!(step_reductions);
+        }
         if let Some(reason) = reason {
             result["reason"] = json!(reason);
         }

@@ -454,6 +454,43 @@ tous les étages gardent le résultat complet. Le résultat publié est
 inchangé au bit près (test `transient_reference`).
 [Sentinelles réseau](../../../back/crates/gazflow-core/tests/transient_network.rs)
 
+### Mode d'exploitation à pas imposé
+
+Le doublement de pas reste le défaut et la référence. Avec
+`step_control.adaptive = false`, le transitoire impose le pas maximal :
+chaque pas fait exactement deux résolutions d'étage TR-BDF2, sans
+estimation d'erreur (`normalized_error` absent). Si Newton échoue sur un
+pas, hors reprise d'Euler, le pas est divisé par deux, sans limite de
+rapport vers le bas mais borné par le pas minimal et le plancher inverse
+de Courant ; il regrandit ensuite du rapport maximal à chaque pas
+accepté jusqu'au pas imposé. Chaque réduction est tracée (`step_reductions`
+de la série, `time_s`, `failed_seconds`, `retried_seconds`, et dans le
+rapport de l'étude de l'API v2) et comptée dans `rejected_steps`. Un échec
+au pas minimal arrête l'étude. Ce mode ne contrôle pas l'erreur de
+discrétisation : la borne ci-dessous mesure l'écart qu'il laisse.
+
+Sur le réseau maillé de `transient_reference` (rampe de demande,
+1 200 s, maille de 1 km), avec un pas imposé de 40 s contre le doublement
+(tolérance relative 0,01, pas de 1 à 40 s), l'écart en norme max aux sept
+instants communs vaut 55,85 Pa sur les pressions nodales (1,1 × 10⁻⁵ de
+l'ancrage à 5 MPa) et 0,04798 kg/s sur les débits aux points de
+conduite. Le test `imposed_step_stays_within_the_measured_gap_of_the_adaptive_reference`
+fixe 56 Pa et 0,048 kg/s comme bornes. Le test
+`a_newton_failure_halves_the_imposed_step_then_returns_to_it` limite Newton à
+huit itérations pour provoquer des échecs et vérifie la réduction puis le retour.
+
+### Résultats à la demande
+
+`TransientConfig::output_times_s` fixe la grille de sortie (des ruptures du
+calendrier, que l'API v2 ajoute déjà pour `output_times_s`). Hors de la grille et de
+l'instant final, le dernier étage de chaque pas ne construit pas le résultat
+détaillé (`TimedSample::detailed` faux). L'état, le chaînage des bilans cumulés
+et la suite des pas restent identiques, et les échantillons de la grille sont
+identiques au bit près à ceux d'un calcul sans la demande (test
+`results_at_the_output_instants_do_not_depend_on_computing_on_demand`). Le suivi
+de parcelles et le transport thermique conservent le résultat complet à chaque étage.
+L'API v2 n'active pas encore ce mode : elle publie chaque pas accepté.
+
 Pour un état initial fourni, la série rapporte les résidus de la boîte
 en annulant les dérivées temporelles. Elle mesure également les écarts
 entre pressions de connexion et pressions mémorisées, et entre les
