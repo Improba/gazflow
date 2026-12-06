@@ -521,8 +521,16 @@ fn validate_v2(export: &Value) -> Result<()> {
             require(result, "mode", is_id)?;
             require(result, "cases", Value::is_array)?;
         }
-        (Some("calibration"), Some("completed" | "not_converged" | "ill_posed")) => {
+        (Some("calibration"), Some("completed")) => {
             require(result, "estimates", Value::is_array)?;
+        }
+        (Some("calibration"), Some("not_converged" | "ill_posed")) => {
+            if result.get("estimates").is_some() {
+                return Err(Problem::input(
+                    "estimates",
+                    "un calage non abouti ne publie pas d’estimations",
+                ));
+            }
         }
         _ => {
             return Err(Problem::input(

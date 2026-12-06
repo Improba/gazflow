@@ -737,6 +737,12 @@ export interface components {
             accepted_steps: components["schemas"]["TransientStep"][];
             failed_time_s?: number;
             reason?: string;
+            /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
+            mesh?: {
+                max_cell_length_m: number;
+                /** @enum {unknown} */
+                source: "declared" | "default";
+            };
         } & unknown & unknown;
         StreamMessage: (unknown & unknown) & ((components["schemas"]["RunHeader"] & {
             /** @constant */
@@ -981,6 +987,15 @@ export interface components {
             /** @enum {unknown} */
             status?: "completed" | "not_converged" | "ill_posed";
             estimates?: {
+                object_id: components["schemas"]["Id"];
+                quantity: components["schemas"]["Id"];
+                value: number;
+                pipe_ids?: components["schemas"]["Id"][];
+                /** @enum {unknown} */
+                active_bound?: "lower" | "upper" | null;
+                confidence_interval?: number[] | null;
+            }[];
+            last_iterate?: {
                 object_id: components["schemas"]["Id"];
                 quantity: components["schemas"]["Id"];
                 value: number;

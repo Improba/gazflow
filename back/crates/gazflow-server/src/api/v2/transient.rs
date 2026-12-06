@@ -89,6 +89,7 @@ struct Job {
     duration_s: f64,
     stamp: ModelStamp,
     normal_density_kg_m3: f64,
+    mesh_source: &'static str,
 }
 
 pub(super) async fn simulate(
@@ -125,7 +126,8 @@ impl Job {
                 "durée strictement positive attendue",
             ));
         }
-        let study = Study::configured(request.study, true, true, true)?;
+        let mut study = Study::configured(request.study, true, true, true)?;
+        let mesh_source = if study.max_cell_length_m.is_some() { "declared" } else { "default" };
         if (study.quality.is_some() || study.thermal.is_some())
             && matches!(request.initial, InitialInput::Supplied { .. })
         {
@@ -222,6 +224,24 @@ impl Job {
             &study.composition,
         )
         .map_err(|why| Problem::input("model_options.reference_conditions", why))?;
+        if study.max_cell_length_m.is_none() {
+            let mut pressures: Vec<f64> = base
+                .pressure_pa_abs
+                .values()
+                .map(|pressure| pressure.pascals())
+                .collect();
+            if let InitialInput::Supplied { pressure_pa_abs, .. } = &request.initial {
+                pressures.extend(pressure_pa_abs.values().map(|pressure| pressure.pascals()));
+            }
+            let length = transient::mesh::default_max_cell_length_m(
+                &document.network,
+                &study.config(config.as_ref()),
+                &study.solver,
+                &pressures,
+            )
+            .map_err(|why| Problem::input("max_cell_length_m", why.to_string()))?;
+            study.max_cell_length_m = Some(length);
+        }
         if let InitialInput::Supplied { .. } = &request.initial {
             request
                 .initial
@@ -256,6 +276,7 @@ impl Job {
             duration_s: request.duration_s,
             stamp,
             normal_density_kg_m3,
+            mesh_source,
         })
     }
 
@@ -265,7 +286,10 @@ impl Job {
         } else {
             UNITS
         };
-        json!({"run_id": self.run_id, "status": status, "model_stamp": self.stamp, "units": units})
+        json!({
+            "run_id": self.run_id, "status": status, "model_stamp": self.stamp, "units": units,
+            "mesh": {"max_cell_length_m": self.study.max_cell_length_m, "source": self.mesh_source}
+        })
     }
 
     fn publish(&self, state: &State, result: Value) -> Result<Json<Value>> {

@@ -40,6 +40,10 @@ Le rang numérique compte les valeurs singulières de la Jacobienne pondérée s
 
 Les variances sont fixées par la métrologie déclarée. La covariance physique suit l’ordre des paramètres et s’exprime dans les produits de leurs unités. Les intervalles marginaux à 95 % sont obtenus en exponentiant \(z_j\pm1{,}95996\sqrt{(\Sigma_z)_{jj}}\). Ils sont locaux et sensibles à la linéarisation, aux biais de mesure et aux erreurs de fermeture. Les cas de rang déficient, de borne active ou d’ajustement non convergé affichent un diagnostic et omettent les intervalles et la covariance. Le rapport les omet aussi si le calcul de l’incertitude dépasse les valeurs numériques représentables. [Quantiles de la loi normale, NIST/SEMATECH](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3671.htm).
 
+## Ajustement non abouti
+
+Seul un ajustement de statut `completed` publie `estimates`. Pour `not_converged` et `ill_posed`, la réponse porte le statut, la raison, les avertissements et les lignes rejetées, mais aucun champ `estimates`. Si le calcul a produit un dernier itéré, il est publié sous le nom explicite `last_iterate` (même forme que `estimates`, sans intervalle), réservé au diagnostic : ce n'est jamais un résultat. Côté noyau, `CalibrationResult.estimates` est alors vide et `last_iterate` est renseigné.
+
 ## Validation
 
 L’expérience jumelle utilise deux conduites en parallèle, trois états et six observations, avec un mélange méthane déclaré, l’EOS du gaz parfait, le frottement de Colebrook–White et un bruit fixé. Les écarts-types sont de 300 Pa et 0,05 kg/s. Les erreurs ajoutées en pression sont +40, −95 et +55 Pa et celles de débit +0,015, −0,024 et +0,009 kg/s. Les mesures comprennent des pressions relatives et un débit ramené à une référence explicite de 100 000 Pa et 288,15 K.
@@ -51,4 +55,4 @@ L’expérience jumelle utilise deux conduites en parallèle, trois états et si
 
 Le rang est 2 sur 2 et le conditionnement vaut 1,5594. Les RMSE dimensionnelles sont de 67,44 Pa et 0,01709 kg/s. Quatre lignes ajoutées au jeu sont refusées pour unité absente, instant inconnu, écart-type nul ou référence atmosphérique absente. La sentinelle rejouée avec une seule mesure donne un rang de 1 sur 2. Un essai analytique avec une conduite horizontale et deux régimes connus vérifie le rendement de 0,86 et le comportement sous une borne supérieure imposée à 0,80.
 
-La cible Rust `calibration_l10` contient ces trois essais. Depuis la racine du dépôt, lancer `./scripts/validation.sh rapide` pour les inclure dans la suite rapide Docker de la CI.
+La cible Rust `calibration_l10` contient ces trois essais, dont le cas non abouti (aucune estimation publiée). Depuis la racine du dépôt, lancer `./scripts/validation.sh rapide` pour les inclure dans la suite rapide Docker de la CI.

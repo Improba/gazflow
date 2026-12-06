@@ -1,6 +1,73 @@
 //! Shared uniform partition of a pipe, with two distinct terminal points.
 
-use crate::elements::pipe::ElementError;
+use crate::{
+    elements::pipe::{ElementError, IsothermalGas},
+    network::{Element, Network},
+    options::{Integrator, SolverOptions},
+    real::Dual,
+    steady::SteadyConfig,
+};
+
+use super::integrator::IMPLICIT_WEIGHT;
+
+/// Upper bound on the number of cells given to one pipe by the default mesh.
+pub const DEFAULT_MESH_MAX_CELLS_PER_PIPE: f64 = 1_000.0;
+/// Fraction of the declared sound speed retained: covers real-gas variation and the
+/// convective term `c - |v|` of the slowest characteristic.
+pub const DEFAULT_MESH_SOUND_SPEED_MARGIN: f64 = 0.8;
+/// Fraction of the maximal step the default mesh is sized for, leaving room for the
+/// step-ratio limit and for breakpoints that shorten steps.
+pub const DEFAULT_MESH_STEP_SHARE: f64 = 0.5;
+
+/// Default maximal cell length `Δx = 2·c·f·Δt` ensuring that the inverse-CFL floor
+/// `Δx/(2Λ)/f` of the step controller stays below the maximal step.
+///
+/// `c` is the smallest isothermal sound speed over `pressures_pa_abs`, reduced by
+/// [`DEFAULT_MESH_SOUND_SPEED_MARGIN`]. `f` is the smallest implicit fraction of one stage
+/// (halved by the adaptive mode), `Δt` is [`DEFAULT_MESH_STEP_SHARE`] of the maximal step.
+/// The length is raised so that no pipe exceeds [`DEFAULT_MESH_MAX_CELLS_PER_PIPE`] cells;
+/// the study then fails explicitly rather than building an unbounded system.
+pub fn default_max_cell_length_m(
+    network: &Network,
+    config: &SteadyConfig<'_>,
+    solver: &SolverOptions,
+    pressures_pa_abs: &[f64],
+) -> Result<f64, ElementError> {
+    let gas = IsothermalGas::new(config.eos, config.composition, config.temperature);
+    let mut sound_speed = f64::INFINITY;
+    for &pressure in pressures_pa_abs {
+        if !(pressure.is_finite() && pressure > 0.0) {
+            continue;
+        }
+        let density = gas.density_only(Dual::<1>::variable(pressure, 0))?;
+        sound_speed = sound_speed.min(density.gradient()[0].recip().sqrt());
+    }
+    if !(sound_speed.is_finite() && sound_speed > 0.0) {
+        return Err(ElementError::InvalidParameter("default mesh sound speed"));
+    }
+    let control = solver.step_control;
+    let stage = match solver.integrator {
+        Integrator::TrBdf2 => IMPLICIT_WEIGHT,
+        Integrator::ImplicitEuler => 1.0,
+    };
+    let fraction = if control.adaptive { stage / 2.0 } else { stage };
+    let step = DEFAULT_MESH_STEP_SHARE * control.max_seconds;
+    let target = 2.0 * DEFAULT_MESH_SOUND_SPEED_MARGIN * sound_speed * fraction * step;
+    let longest = network
+        .elements
+        .iter()
+        .filter_map(|element| match element {
+            Element::Pipe { length_m, .. } => Some(length_m.metres()),
+            _ => None,
+        })
+        .fold(0.0, f64::max);
+    let length = target.max(longest / DEFAULT_MESH_MAX_CELLS_PER_PIPE);
+    if length.is_finite() && length > 0.0 {
+        Ok(length)
+    } else {
+        Err(ElementError::InvalidParameter("default mesh cell length"))
+    }
+}
 
 /// A uniform pipe partition along the declared orientation.
 #[derive(Clone, Copy, Debug, PartialEq)]

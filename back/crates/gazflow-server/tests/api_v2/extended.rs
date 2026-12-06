@@ -356,6 +356,7 @@ async fn calibration_recovers_synthetic_roughness_and_reports_rejected_measureme
         network["network_sha256"]
     );
     assert_eq!(fit["identifiability"], "identified");
+    assert!(fit.get("last_iterate").is_none(), "{fit}");
     assert_eq!(fit["estimates"][0]["object_id"], "test-section");
     let estimate = fit["estimates"][0]["value"].as_f64().unwrap();
     assert!((estimate - TRUE_ROUGHNESS_M).abs() < 1e-9, "{fit}");
@@ -373,6 +374,9 @@ async fn calibration_recovers_synthetic_roughness_and_reports_rejected_measureme
     fitting_input["measurements"] = json!([]);
     let no_fit = json_request(&app, "/calibrate", "POST", fitting_input, StatusCode::OK).await;
     assert_eq!(no_fit["status"], "ill_posed");
+    assert!(no_fit.get("estimates").is_none(), "{no_fit}");
+    assert!(no_fit["last_iterate"].is_array(), "{no_fit}");
+    assert!(no_fit["reason"].is_string(), "{no_fit}");
     assert_ne!(
         fit["model_stamp"]["boundaries_sha256"],
         no_fit["model_stamp"]["boundaries_sha256"]
@@ -586,4 +590,80 @@ async fn historical_export_retains_its_report_units_and_numeric_encoding() {
         serde_json::from_str::<Value>(original).unwrap()
     );
     assert!(std::str::from_utf8(&response).unwrap().contains(original));
+}
+
+#[tokio::test]
+async fn long_pipe_transient_defaults_to_a_mesh_that_fits_the_step_limits() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let long_network = NETWORK.replace(
+        r#"<length value="1000" unit="m"/>"#,
+        r#"<length value="100000" unit="m"/>"#,
+    );
+    assert_ne!(long_network, NETWORK);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("atmosphere_pa_abs", b"101325"),
+            ("net", long_network.as_bytes()),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let request = |declared: Option<f64>| {
+        let mut closure = json!({
+            "temperature_k": 288.15,
+            "mole_fractions": {"CH4": 1.0},
+            "eos": {"model": "ideal_gas", "cp_j_kg_k": 2200.0, "specific_gas_constant_j_kg_k": 518.0}
+        });
+        if let Some(length) = declared {
+            closure["max_cell_length_m"] = json!(length);
+        }
+        json!({
+            "network_id": imported["document"]["network_id"],
+            "delivery": "batch", "duration_s": 1200,
+            "model_options": {"eos": "ideal_gas", "friction": "nikuradse"},
+            "solver_options": {"integrator": "tr_bdf2"},
+            "closure": closure,
+            "initial": {"method": "steady", "conditions": {"pressure_pa_abs": {"source": 5e6}}},
+            "boundary_profiles": {
+                "pressure_pa_abs": {"source": {"interpolation": "step", "points": [
+                    {"time_s": 0, "value": 5e6}
+                ]}},
+                "mass_injection_kg_s": {"sink": {"interpolation": "step", "points": [
+                    {"time_s": 0, "value": 0}
+                ]}}
+            },
+            "output_times_s": [600, 1200],
+        })
+    };
+    // One cell for 100 km was the former default: the inverse-CFL floor exceeds the step.
+    let single_cell = json_request(
+        &app, "/simulate/transient", "POST", request(Some(1.0e9)), StatusCode::OK,
+    ).await;
+    assert_eq!(single_cell["status"], "ill_posed", "{single_cell}");
+    assert!(single_cell["reason"].as_str().unwrap().contains("cannot fit a step"));
+    assert_eq!(single_cell["mesh"]["source"], "declared");
+    assert_eq!(single_cell["mesh"]["max_cell_length_m"], 1.0e9);
+
+    let defaulted = json_request(
+        &app, "/simulate/transient", "POST", request(None), StatusCode::OK,
+    ).await;
+    assert_eq!(defaulted["status"], "converged", "{defaulted}");
+    assert_eq!(defaulted["mesh"]["source"], "default");
+    let length = defaulted["mesh"]["max_cell_length_m"].as_f64().unwrap();
+    assert!(length < 100_000.0 && 100_000.0 / length <= 1000.0, "{length}");
+
+    let declared = json_request(
+        &app, "/simulate/transient", "POST", request(Some(25_000.0)), StatusCode::OK,
+    ).await;
+    assert_eq!(declared["status"], "converged", "{declared}");
+    assert_eq!(declared["mesh"]["source"], "declared");
+    assert_eq!(declared["mesh"]["max_cell_length_m"], 25_000.0);
+    // The mesh is part of the stamped boundaries fingerprint.
+    assert_ne!(
+        declared["model_stamp"]["boundaries_sha256"],
+        defaulted["model_stamp"]["boundaries_sha256"]
+    );
 }
