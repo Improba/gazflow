@@ -535,6 +535,36 @@ async fn v2_catalogue_resolves_the_internal_gaslib_nomination_id() {
 }
 
 #[cfg(feature = "nlp-ipopt")]
+#[tokio::test]
+async fn nova_day_demo_is_verified_with_the_front_bypass_alternatives() {
+    let app = app(gazflow_io::workspace::data_dir(), &["GasLib-11"]);
+    let bypass = |station: &str| {
+        json!([
+            {"id": "default", "switches": {}},
+            {"id": "forced_bypass", "switches": {station: {
+                "equipment": "station", "settings": {"command": {"command": "forced_bypass"}}}}},
+        ])
+    };
+    let demo = json_request(&app, "/nova/validate", "POST", json!({
+        "network_id": "GasLib-11",
+        "preset": "gaz_h",
+        "nomination": {"nomination_id": "nomination_jour"},
+        "search": {
+            "seed": 421, "max_starts": 2, "max_configurations": 4, "mass_tolerance_kg_s": 1e-6,
+            "alternatives": {
+                "CS01_entry03_N01": bypass("CS01_entry03_N01"),
+                "CS02_N04_N05": bypass("CS02_N04_N05"),
+            },
+        },
+    }), StatusCode::OK).await;
+    assert_eq!(demo["outcome"]["verdict"], "feasible", "{demo}");
+    assert_eq!(
+        demo["search"]["verified_choices"],
+        json!({"CS01_entry03_N01": "forced_bypass", "CS02_N04_N05": "forced_bypass"})
+    );
+    assert_eq!(demo["search"]["attempts"].as_array().unwrap().last().unwrap()["verified"], true);
+}
+
 #[cfg(feature = "nlp-ipopt")]
 #[tokio::test]
 async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_outlets() {

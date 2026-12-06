@@ -87,7 +87,7 @@ import {
   apiV2, type ExportFormat, type NetworkCatalog, type NetworkDocument, type NovaResponse, type SteadyRequest, type SteadyResponse,
 } from 'src/services/apiV2';
 import { formatApiError } from 'src/utils/importError';
-import { nominationDisplayLabel } from 'src/utils/demoNominations';
+import { demoSearchOptions, nominationDisplayLabel } from 'src/utils/demoNominations';
 
 const route = useRoute();
 const presets = [
@@ -177,6 +177,10 @@ async function selectNetwork(id: string) {
   }
 }
 
+function stationIds(): string[] {
+  return network.value?.network.elements.filter(item => item.kind === 'compressor_station').map(item => item.id) ?? [];
+}
+
 async function runStudy() {
   if (!canRun.value || !networkId.value || busy.value) return;
   busy.value = true;
@@ -207,7 +211,7 @@ async function runStudy() {
           outlet_flow_multiplier: multiplier.value,
           ...explicitReference,
         },
-        search,
+        search: usingDemoProfile.value ? demoSearchOptions(search, stationIds()) : search,
       });
       if (result.value.outcome.verdict === 'feasible') {
         const archive = await apiV2.readRun(result.value.outcome.replay_run_id);
