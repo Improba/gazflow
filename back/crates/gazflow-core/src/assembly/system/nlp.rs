@@ -19,7 +19,7 @@ use crate::{
             Candidate, NlpError, NlpOptions, Objective, PhaseOnePoint, PhaseOneReport,
             SearchResult, Violation, ipopt, sparse,
         },
-        verify::Nomination,
+        verify::{Nomination, Tolerance},
     },
     result::ModelStamp,
     steady::{self, WarmStart},
@@ -193,18 +193,8 @@ impl System<'_> {
                 );
                 rows
             }
-            Law::Resistance(PassiveElement::Resistor(crate::network::Resistance::FixedLoss {
-                pressure_loss_pa,
-            })) => {
-                let pressure_loss = R::from_f64(pressure_loss_pa / self.pressure_ref);
-                let drop = a - b;
-                // Squaring the prescribed loss admits both published branches. The signed
-                // product excludes the anti-dissipative branch at nonzero flow.
-                vec![
-                    (RowType::Equality, drop.powi(2) - pressure_loss.powi(2)),
-                    (RowType::Nonnegative(None), q * drop),
-                ]
-            }
+            // A fixed loss goes through the default branch: the simulation's regularized law
+            // ξ·ṁ/√(ṁ²+ε²), with the same function and ε, so replay and NLP cannot diverge.
             _ => vec![(
                 RowType::Equality,
                 self.residual(cell, [a, b, q], NcpMethod::Min, R::DERIVATIVE_ORDER > 0)
@@ -1039,6 +1029,21 @@ pub(crate) fn relaxation_schedule(target_tau: f64, has_relaxations: bool) -> Vec
     schedule
 }
 
+/// Normalized violation the search tolerates on a constraint row. The replay judges machine and
+/// regulator envelopes with the solver's relative tolerance (`active_mode`, station margins), so
+/// the search never accepts a point looser than that, whatever the declared tolerances say.
+pub(crate) fn acceptance_level(
+    tolerance: Tolerance,
+    flow_ref: f64,
+    pressure_ref: f64,
+    replay_mode_tolerance: f64,
+) -> f64 {
+    (tolerance.mass_kg_s / flow_ref)
+        .min(tolerance.pressure_pa / pressure_ref)
+        .min(tolerance.replay_relative)
+        .min(replay_mode_tolerance)
+}
+
 pub(crate) fn optimize(
     network: &Network,
     nomination: &Nomination,
@@ -1091,9 +1096,12 @@ pub(crate) fn optimize(
         objective: None,
     };
     let first = tape.evaluator(&first_equations);
-    let acceptance = (options.tolerance.mass_kg_s / system.flow_ref)
-        .min(options.tolerance.pressure_pa / system.pressure_ref)
-        .min(options.tolerance.replay_relative);
+    let acceptance = acceptance_level(
+        options.tolerance,
+        system.flow_ref,
+        system.pressure_ref,
+        stamp.solver_options().relative_tolerance,
+    );
     let ipopt_tolerance = (acceptance * 0.1).clamp(1e-12, 1e-8);
     let target_tau = acceptance.powi(2);
     let schedule = relaxation_schedule(target_tau, !relaxations.is_empty());
@@ -1245,6 +1253,23 @@ pub(crate) fn optimize(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn acceptance_is_never_looser_than_the_replay_envelope_tolerance() {
+        let loose = Tolerance {
+            mass_kg_s: 1e-3,
+            pressure_pa: 1e3,
+            replay_relative: 1e-3,
+        };
+        assert_eq!(acceptance_level(loose, 10.0, 1e6, 1e-8), 1e-8);
+        // A declared tolerance already stricter than the replay's keeps governing.
+        let strict = Tolerance {
+            mass_kg_s: 1e-12,
+            pressure_pa: 1e-3,
+            replay_relative: 1e-6,
+        };
+        assert_eq!(acceptance_level(strict, 1.0, 1e6, 1e-8), 1e-12);
+    }
 
     #[test]
     fn relaxation_levels_decrease_to_the_target() {
