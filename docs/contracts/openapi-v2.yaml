@@ -451,6 +451,10 @@ components:
         absolute_density_kg_m3: {$ref: '#/components/schemas/Positive'}
         absolute_flow_kg_s: {$ref: '#/components/schemas/Positive'}
         absolute_temperature_k: {type: number, exclusiveMinimum: 0, default: 0.001}
+        error_estimator:
+          description: Estimateur de l'erreur locale du contrôle de pas TR-BDF2 adaptatif. `embedded` n'utilise que deux étages implicites par pas ; le défaut `step_doubling` en utilise six.
+          enum: [step_doubling, embedded]
+          default: step_doubling
     SolverOptions:
       type: object
       additionalProperties: false

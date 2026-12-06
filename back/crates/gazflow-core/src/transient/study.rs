@@ -145,6 +145,9 @@ pub struct TransientResult {
     pub thermal: Option<TransientThermalResult>,
     /// An implicit stage selected active equations distinct from a neighboring accepted state.
     pub active_mode_changed: bool,
+    /// State of the first implicit stage of a TR-BDF2 step, read by the embedded error estimator.
+    #[serde(skip)]
+    pub(super) stage_state: Option<Box<TransientState>>,
 }
 
 pub(super) fn ill_posed(
@@ -461,6 +464,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             net_boundary_mass,
             quality,
             mode_changed,
+            None,
             stamp,
         )
     }
@@ -486,6 +490,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         )
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn tr_bdf2_with_boundary(
         &mut self,
         intermediate_conditions: &SimulationConditions,
@@ -599,6 +604,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             net_boundary_mass,
             quality,
             mode_changed,
+            Some(Box::new(intermediate.state)),
             stamp,
         )
     }
@@ -786,6 +792,7 @@ impl TransientStepper<'_, '_> {
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn solve_stage(
         &mut self,
         conditions: &SimulationConditions,
@@ -932,6 +939,7 @@ fn finish(
     net_boundary_mass_kg: f64,
     transported: TransportResult,
     active_mode_changed: bool,
+    stage_state: Option<Box<TransientState>>,
     stamp: ModelStamp,
 ) -> Result<Solution<TransientResult>, SolveError> {
     let mut state = stage.state;
@@ -969,6 +977,7 @@ fn finish(
         quality: transported.quality,
         thermal: transported.thermal,
         active_mode_changed,
+        stage_state,
     };
     Solution::checked(values, stamp, stage.report)
 }

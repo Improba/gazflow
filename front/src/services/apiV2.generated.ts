@@ -287,6 +287,12 @@ export interface components {
             absolute_flow_kg_s: components["schemas"]["Positive"];
             /** @default 0.001 */
             absolute_temperature_k: number;
+            /**
+             * @description Estimateur de l'erreur locale du contrôle de pas TR-BDF2 adaptatif. `embedded` n'utilise que deux étages implicites par pas ; le défaut `step_doubling` en utilise six.
+             * @default step_doubling
+             * @enum {unknown}
+             */
+            error_estimator: "step_doubling" | "embedded";
         };
         SolverOptions: {
             relative_tolerance: components["schemas"]["Positive"];

@@ -21,7 +21,7 @@ use gazflow_core::{
         nlp::NlpOptions,
         verify::{NominatedBoundary, Nomination},
     },
-    options::{Integrator, ModelOptions, SolverOptions, StepControl},
+    options::{ErrorEstimator, Integrator, ModelOptions, SolverOptions, StepControl},
     quality::QualityInput,
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{self, AssemblyMode, SteadyConfig, SteadyResult, WarmStart},
@@ -449,7 +449,15 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
             integrator: Integrator::TrBdf2,
             step_control: StepControl {
                 min_seconds: 60.0,
-                max_seconds: 300.0,
+                max_seconds: std::env::var("GAZFLOW_D14_MAX_STEP")
+                    .ok()
+                    .and_then(|value| value.parse().ok())
+                    .unwrap_or(300.0),
+                // GAZFLOW_D14_ESTIMATOR=embedded selects the embedded TR-BDF2 error estimator.
+                error_estimator: match std::env::var("GAZFLOW_D14_ESTIMATOR").as_deref() {
+                    Ok("embedded") => ErrorEstimator::Embedded,
+                    _ => ErrorEstimator::StepDoubling,
+                },
                 ..Default::default()
             },
             ..Default::default()
@@ -467,6 +475,23 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
     let duration_ms = start.elapsed().as_secs_f64() * 1000.0;
     let series =
         series.with_context(|| format!("24-hour transient failed after {duration_ms:.3} ms"))?;
+    if let Ok(path) = std::env::var("GAZFLOW_D14_DUMP") {
+        // Trajectory of every accepted sample, for comparing step controllers.
+        let samples: Vec<_> = series
+            .samples
+            .iter()
+            .map(|s| {
+                json!({
+                    "time_s": s.time_s,
+                    "pressure_pa_abs": s.values.hydraulics.pressure_pa_abs,
+                    "mass_flow_kg_s": s.values.hydraulics.mass_flow_kg_s,
+                    "linepack_kg": s.values.linepack_kg,
+                })
+            })
+            .collect();
+        std::fs::write(&path, serde_json::to_vec(&samples)?)
+            .with_context(|| format!("cannot write the trajectory dump {path}"))?;
+    }
     let last = series
         .samples
         .last()
@@ -520,6 +545,7 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
             "simulated_seconds": last.time_s,
             "accepted_steps": series.samples.len(),
             "rejected_steps": series.rejected_steps,
+            "implicit_stages": series.implicit_stages,
             "physical_pipes": last.values.state.pipes.len(),
             "cells": cells,
             "factorizations": series.samples.iter().map(|s| u64::from(s.values.numeric_factorizations)).sum::<u64>(),
