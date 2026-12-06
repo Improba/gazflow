@@ -1686,6 +1686,14 @@ impl<'a> System<'a> {
         }
     }
 
+    /// Evaluates `f` for every cell index. The parallel mode keeps the order of the cells.
+    pub(super) fn map_cells<T: Send>(&self, f: impl Fn(usize) -> T + Sync + Send) -> Vec<T> {
+        match self.assembly {
+            AssemblyMode::Sequential => (0..self.cells.len()).map(f).collect(),
+            AssemblyMode::Parallel => (0..self.cells.len()).into_par_iter().map(f).collect(),
+        }
+    }
+
     pub fn results(
         &self,
         state: &[f64],
@@ -1710,6 +1718,32 @@ impl<'a> System<'a> {
                 (node.id.clone(), pressure)
             })
             .collect();
+        let diagnose = |index: usize| {
+            let cell = &self.cells[index];
+            let Law::Pipe(pipe) = &cell.law else {
+                return None;
+            };
+            let [a, b, mut q] = self.local_state(index, cell, state);
+            if let Some(layout) = &self.transient
+                && let Some(box_cell) = &layout.cells[index]
+            {
+                q = 0.5 * (q + state[box_cell.outlet]);
+            }
+            Some(pipe.diagnostics(
+                &[
+                    a * self.pressure_ref,
+                    b * self.pressure_ref,
+                    q * self.flow_ref,
+                ],
+                self.gas_at(cell.element, cell.local_index),
+            ))
+        };
+        // The cells are independent: a transient study evaluates them together and the loop below
+        // consumes the outcomes in its own order, so the first error and the warnings are unchanged.
+        let mut precomputed = self
+            .transient
+            .is_some()
+            .then(|| self.map_cells(|index| diagnose(index)));
         let mut flows = vec![0.0; self.network.elements.len()];
         let mut compressor_stations = BTreeMap::new();
         let mut port_transfers = BTreeMap::new();
@@ -1767,24 +1801,16 @@ impl<'a> System<'a> {
             let mut internal = Vec::new();
             for index in range.clone() {
                 let cell = &self.cells[index];
-                let Law::Pipe(pipe) = &cell.law else {
+                if !matches!(cell.law, Law::Pipe(_)) {
                     continue;
-                };
-                let [a, b, mut q] = self.local_state(index, cell, state);
-                if let Some(layout) = &self.transient
-                    && let Some(box_cell) = &layout.cells[index]
-                {
-                    q = 0.5 * (q + state[box_cell.outlet]);
                 }
-                let result = pipe
-                    .diagnostics(
-                        &[
-                            a * self.pressure_ref,
-                            b * self.pressure_ref,
-                            q * self.flow_ref,
-                        ],
-                        self.gas_at(cell.element, cell.local_index),
-                    )
+                let [_, b, _] = self.local_state(index, cell, state);
+                let outcome = match &mut precomputed {
+                    Some(outcomes) => outcomes[index].take(),
+                    None => diagnose(index),
+                };
+                let result = outcome
+                    .expect("pipe cell diagnostics")
                     .map_err(|error| format!("{id}[{}]: {error}", cell.local_index + 1))?;
                 // Warnings use the low-pressure end of the cell, where velocity is largest;
                 // the published cell fields stay at the mean pressure.

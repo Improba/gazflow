@@ -12,7 +12,7 @@ use gazflow_core::{
     network::{Network, SimulationConditions},
     options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
     result::{EosEvaluation, Fingerprint, ModelStamp},
-    steady::{SteadyConfig, solve},
+    steady::{AssemblyMode, SteadyConfig, solve},
     transient::{
         BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state, simulate,
     },
@@ -45,8 +45,9 @@ fn conditions(demand_c: f64, demand_d: f64) -> SimulationConditions {
     .unwrap()
 }
 
-#[test]
-fn adaptive_tr_bdf2_on_a_meshed_network_follows_the_frozen_trajectory() {
+type Probe = (f64, f64, f64, f64, f64, f64);
+
+fn trajectory(assembly: AssemblyMode) -> (usize, u32, Vec<Probe>) {
     let n = network();
     let start = conditions(-6.0, -4.0);
     let mixture = Composition::pure(Component::Methane);
@@ -54,6 +55,7 @@ fn adaptive_tr_bdf2_on_a_meshed_network_follows_the_frozen_trajectory() {
     let mut hydraulic =
         SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
     hydraulic.max_cell_length_m = Some(1_000.0);
+    hydraulic.assembly = assembly;
     let config = TransientConfig::new(hydraulic);
     let stamp = |conditions: &SimulationConditions| {
         ModelStamp::new(
@@ -112,20 +114,33 @@ fn adaptive_tr_bdf2_on_a_meshed_network_follows_the_frozen_trajectory() {
     }
     let probes = [seen.len() / 5, seen.len() / 2, seen.len() - 1];
     let captured: Vec<_> = probes.iter().map(|&i| seen[i]).collect();
-    eprintln!(
-        "FROZEN samples={} rejected={} {:?}",
-        series.samples.len(),
-        series.rejected_steps,
-        captured
-    );
-    assert_eq!(series.samples.len(), FROZEN_SAMPLES);
-    assert_eq!(series.rejected_steps, FROZEN_REJECTED);
-    assert_eq!(captured.as_slice(), FROZEN.as_slice());
     assert_eq!(
         series.samples.last().unwrap().time_s,
         1_200.0,
         "the run reaches its end"
     );
+    (series.samples.len(), series.rejected_steps, captured)
+}
+
+#[test]
+fn adaptive_tr_bdf2_on_a_meshed_network_follows_the_frozen_trajectory() {
+    let (samples, rejected, captured) = trajectory(AssemblyMode::Sequential);
+    eprintln!("FROZEN samples={samples} rejected={rejected} {captured:?}");
+    assert_eq!(samples, FROZEN_SAMPLES);
+    assert_eq!(rejected, FROZEN_REJECTED);
+    assert_eq!(captured.as_slice(), FROZEN.as_slice());
+}
+
+#[test]
+fn the_parallel_assembly_follows_the_same_frozen_trajectory_bit_for_bit() {
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(3)
+        .build()
+        .unwrap();
+    let (samples, rejected, captured) = pool.install(|| trajectory(AssemblyMode::Parallel));
+    assert_eq!(samples, FROZEN_SAMPLES);
+    assert_eq!(rejected, FROZEN_REJECTED);
+    assert_eq!(captured.as_slice(), FROZEN.as_slice());
 }
 
 const FROZEN_SAMPLES: usize = 33;
