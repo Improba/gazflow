@@ -388,6 +388,8 @@ impl<'a> System<'a> {
         )
     }
 
+    // En profil optimisé sans IPOPT, seul le contrôle sous `debug_assertions` l'appelle.
+    #[cfg_attr(not(debug_assertions), allow(dead_code))]
     fn prepare_with_pressure_reference(
         network: &'a Network,
         structure: &'a PassiveStructure,
