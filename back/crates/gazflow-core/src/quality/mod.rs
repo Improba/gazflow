@@ -423,6 +423,14 @@ pub(crate) fn couple(
         let transport = mixing::solve(network, state, &sources, &nodes).map_err(ill_posed)?;
         let updated_densities = volume_densities(conditions, &local, &transport.nodes, &sources)
             .map_err(ill_posed)?;
+        // Scale of the problem: the largest injection of the study, in kg/s. The update of a
+        // normal-volume flow is relative to its own magnitude or to this scale, so a small
+        // flow in a large network is not judged on a vanishing denominator.
+        let flow_scale = resolved
+            .mass_injection_kg_s
+            .values()
+            .map(|flow| flow.kg_per_second().abs())
+            .fold(0.0, f64::max);
         let mut volume_mass_update: f64 = 0.0;
         for (id, flow) in &conditions.normal_volume_flow {
             let old = resolved.mass_injection_kg_s[id].kg_per_second();
@@ -430,8 +438,10 @@ pub(crate) fn couple(
             if !updated.is_finite() {
                 return Err(ill_posed(format!("{id}: nonfinite normal-volume mass flow")));
             }
-            let relative = (updated - old).abs() / updated.abs().max(old.abs()).max(1.0);
-            volume_mass_update = volume_mass_update.max(relative);
+            let scale = updated.abs().max(old.abs()).max(flow_scale);
+            if scale > 0.0 {
+                volume_mass_update = volume_mass_update.max((updated - old).abs() / scale);
+            }
         }
         let orientation_check = element_mixture(network, &nodes, Some(state));
         let update = nodes
