@@ -208,3 +208,53 @@ impl Components {
         )
     }
 }
+
+/// Nodes of the anchor's component and the stations in service whose fuel is drawn there.
+/// The anchor covers the fuel burnt in its own component only: another live component
+/// has its own pressure reference, which balances the fuel drawn inside it.
+pub(crate) struct AnchorZone {
+    pub nodes: BTreeSet<String>,
+    pub fuel_stations: BTreeSet<String>,
+}
+
+pub(crate) fn anchor_zone(
+    network: &Network,
+    anchor_id: &str,
+    conditions: &SimulationConditions,
+) -> Option<AnchorZone> {
+    let effective = with_forced_closures(conditions);
+    let indices = network.node_index();
+    let anchor = *indices.get(anchor_id)?;
+    let nodes: BTreeSet<String> = network
+        .components(&indices, &effective.closed_elements)
+        .into_iter()
+        .find(|group| group.contains(&anchor))?
+        .into_iter()
+        .map(|i| network.nodes[i].id.clone())
+        .collect();
+    let fuel_stations = network
+        .elements
+        .iter()
+        .filter_map(|element| {
+            let Element::CompressorStation {
+                link,
+                fuel_gas_node,
+                ..
+            } = element
+            else {
+                return None;
+            };
+            let in_service = !effective.closed_elements.contains(&link.id)
+                && matches!(
+                    conditions.stations.get(&link.id),
+                    Some(StationControl::InService(_))
+                );
+            let fuel = fuel_gas_node.as_deref().unwrap_or(&link.from);
+            (in_service && nodes.contains(fuel)).then(|| link.id.clone())
+        })
+        .collect();
+    Some(AnchorZone {
+        nodes,
+        fuel_stations,
+    })
+}

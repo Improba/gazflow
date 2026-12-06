@@ -5,7 +5,7 @@ pub mod enumerate;
 pub mod proof;
 pub mod verify;
 
-mod components;
+pub(crate) mod components;
 
 #[cfg(feature = "nlp-ipopt")]
 mod circulation;

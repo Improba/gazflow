@@ -642,3 +642,80 @@ fn the_filter_with_a_fuel_covering_anchor_accepts_a_configuration_needing_the_fu
     assert_eq!(covered.nonlinear_attempts, 1);
     assert!(attempt.verified, "{covered:?}");
 }
+
+#[test]
+fn the_fuel_of_another_component_does_not_widen_the_anchor_bound() {
+    use gazflow_core::nova::verify::FuelAllowance;
+    // Two separate components. The anchor's own component has no station and its exit takes
+    // 5.02 kg/s against a nominated 5: that excess is no fuel. The gas-driven station of the
+    // second component burns 0.02 kg/s, which its own reference balances (its entry is ranged),
+    // and must not be credited to the anchor.
+    let network: Network = serde_json::from_value(json!({
+        "nodes":[{"id":"s1","kind":"entry","elevation_m":0,"pressure_bounds_pa_abs":{"min":2e6,"max":4e6}},
+                 {"id":"d1","kind":"exit","elevation_m":0},
+                 {"id":"s2","kind":"entry","elevation_m":0,"pressure_bounds_pa_abs":{"min":2e6,"max":4e6}},
+                 {"id":"a","kind":"interior","elevation_m":0},
+                 {"id":"b","kind":"interior","elevation_m":0},
+                 {"id":"d2","kind":"exit","elevation_m":0,"pressure_bounds_pa_abs":{"min":3e6,"max":6e6}}],
+        "edges":[{"kind":"short_pipe","id":"p1","from":"s1","to":"d1"},
+                 {"kind":"short_pipe","id":"feed","from":"s2","to":"a"},
+                 {"kind":"compressor_station","id":"station","from":"a","to":"b",
+                  "limits":{"internal_bypass_required":false},
+                  "equipment":{
+                    "compressors":[{"kind":"piston","id":"unit","drive_id":"drive",
+                       "speed_bounds_per_s":{"min":1.0,"max":8.0},"operating_volume_m3":0.1,
+                       "max_torque_nm":1e6,"max_compression_ratio":2.0,"adiabatic_efficiency":0.8}],
+                    "drives":[{"kind":"gas_driven_motor","id":"drive","max_power_coefficients":[1e4,0,0],
+                       "max_power_measurements":[],"energy_consumption_measurements":[],
+                       "energy_rate_coefficients":[1000.0,0,0]}],
+                    "configurations":[{"id":"one","stages":[{"number":1,
+                       "parallel_units":[{"compressor_id":"unit","nominal_speed_per_s":4.0}]}]}]}},
+                 {"kind":"short_pipe","id":"out","from":"b","to":"d2"}]
+    })).unwrap();
+    let range = |min: f64, max: f64| NominatedBoundary {
+        injection_kg_s: Bounds {
+            min: Some(MassFlow::from_kg_per_second(min).unwrap()),
+            max: Some(MassFlow::from_kg_per_second(max).unwrap()),
+        },
+        pressure_pa_abs: Default::default(),
+    };
+    let nomination = Nomination {
+        anchor_id: "s1".into(),
+        boundaries: [
+            ("s1".into(), fixed_rate(5.)),
+            ("d1".into(), fixed_rate(-5.02)),
+            ("s2".into(), range(2., 2.1)),
+            ("d2".into(), fixed_rate(-2.)),
+        ]
+        .into(),
+    };
+    let defaults: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"s1":3e6},
+        "mass_injection_kg_s":{"d1":-5.02,"s2":2.0,"d2":-2.},
+        "stations":{"station":{"command":"in_service","configuration_id":"one",
+            "setpoint":{"quantity":"outlet_pressure_pa_abs","value":3.5e6},
+            "fuel_lhv_j_kg":50e6}}
+    }))
+    .unwrap();
+    let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
+    let mix = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mix, Temperature::from_kelvin(300.).unwrap());
+    let alternatives = BTreeMap::new();
+    let options = StudyOptions {
+        hydraulic: &config,
+        model: ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
+        solver: Default::default(),
+        optimizer: NlpOptions {
+            starts: 1,
+            fuel: FuelAllowance::AnchorCoversFuel,
+            ..Default::default()
+        },
+        alternatives: &alternatives,
+        configuration_budget: 1,
+    };
+    let report = search(&network, &nomination, &defaults, &options).unwrap();
+    assert!(!matches!(report.outcome, Verdict::Feasible(_)), "{report:?}");
+}

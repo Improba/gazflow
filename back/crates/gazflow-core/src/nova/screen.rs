@@ -2,6 +2,7 @@
 
 use super::{
     circulation::{self, Arc, Circulation, Cut},
+    components,
     verify::{FuelAllowance, Nomination},
 };
 use crate::{
@@ -210,6 +211,13 @@ pub(super) fn check(
     for id in nomination.boundaries.keys() {
         nodes.get(id.as_str())?;
     }
+    // The anchor covers the fuel drawn in its own component only, as the replay does.
+    let anchor_fuel = components::anchor_zone(network, &nomination.anchor_id, commands)
+        .map_or(!fuel_nodes.is_empty(), |zone| {
+            fuel_nodes
+                .iter()
+                .any(|&node| zone.nodes.contains(&network.nodes[node].id))
+        });
     for (node, item) in network.nodes.iter().enumerate() {
         let (mut min, mut max) = nomination.boundaries.get(&item.id).map_or_else(
             || (-tolerance, tolerance),
@@ -217,7 +225,7 @@ pub(super) fn check(
         );
         if item.id == nomination.anchor_id
             && fuel == FuelAllowance::AnchorCoversFuel
-            && !fuel_nodes.is_empty()
+            && anchor_fuel
         {
             // A safe upper bound on the burn is not necessarily published by every drive.
             max = f64::INFINITY;
