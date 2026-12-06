@@ -41,7 +41,7 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 |---|---|
 | GasLib-11 et 24, stations en service | Huit itérations à froid pour chaque étude. Marges de machine et consommation de carburant contrôlées sur les commandes et débits de frontière publiés. [Études synthétiques sur réseaux complets](stations/service.md) |
 | GasLib-40 et 135, comparaison V4 | Écarts sur toutes les pressions et tous les débits signés, vérification indépendante des points GasModels et contrôle des limites aux ports. [Protocole, conditions et maxima](stations/README.md) |
-| GasLib-582, nomination mild_618 | Échec structurel nommé, puis échec de convergence après coupures avec le déséquilibre signé au nœud. [Diagnostic v2 et contre-épreuve historique](diagnostics/compressor-bypass-582/README.md) |
+| GasLib-582, nomination mild_618 | Échec structurel nommé, puis échec de convergence après coupures avec le déséquilibre signé au nœud. Stationnaire direct : des stations en parallèle à consigne identique sont nommées `ill_posed` à l'échec de factorisation. NoVa : `not_found` (limites violées localement, voir la [fiche des nominations](nominations/README.md)). [Diagnostic v2 et contre-épreuve historique](diagnostics/compressor-bypass-582/README.md) |
 | Rapport et dérivées des stations | Trois témoins historiques rouges et sentinelles v2 du débit, de la consigne effectivement active et de la dérivée en saturation. [A-M13, A-M17 et A-M18](diagnostics/legacy-station-reports/README.md) |
 
 ## Import et intégrité des données L3

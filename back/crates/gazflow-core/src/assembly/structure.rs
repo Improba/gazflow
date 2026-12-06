@@ -7,7 +7,7 @@ use crate::elements::regulator::{PressureBranch, RegulatorMode};
 use crate::elements::station::law::compression_target_below_suction;
 use crate::network::{
     Element, Network, NetworkError, RegulationControl, Resistance, SimulationConditions,
-    StationBypassCharacteristic, StationControl,
+    StationBypassCharacteristic, StationControl, StationSetpoint,
 };
 use thiserror::Error;
 
@@ -433,6 +433,46 @@ pub(crate) struct PortTransfer {
 }
 
 impl PassiveStructure {
+    /// Stations in service in parallel between the same two pressure groups with the same
+    /// pressure-type setpoint (outlet, inlet or ratio): the setpoint equations coincide and
+    /// nothing fixes how the flow is shared. The result is only meaningful as the explanation
+    /// of a singular Jacobian: a station closed by its law would not hold its setpoint.
+    pub(crate) fn parallel_station_sharing(
+        &self,
+        network: &Network,
+        conditions: &SimulationConditions,
+    ) -> Vec<String> {
+        let mut groups = BTreeMap::<(usize, usize, u8, u64), Vec<String>>::new();
+        for &index in &self.retained {
+            let element = &network.elements[index];
+            if !matches!(element, Element::CompressorStation { .. }) {
+                continue;
+            }
+            let id = &element.link().id;
+            let Some(StationControl::InService(service)) = conditions.stations.get(id) else {
+                continue;
+            };
+            let (kind, value) = match &service.setpoint {
+                StationSetpoint::OutletPressurePaAbs { value } => (0, value.pascals()),
+                StationSetpoint::InletPressurePaAbs { value } => (1, value.pascals()),
+                StationSetpoint::PressureRatio { value } => (2, *value),
+                _ => continue,
+            };
+            let (from, to) = self.endpoints[index];
+            groups
+                .entry((self.node_group[from], self.node_group[to], kind, value.to_bits()))
+                .or_default()
+                .push(id.clone());
+        }
+        let mut objects: Vec<_> = groups
+            .into_values()
+            .filter(|ids| ids.len() > 1)
+            .flatten()
+            .collect();
+        objects.sort_unstable();
+        objects
+    }
+
     fn check_free_parallel_sharing(
         &self,
         network: &Network,
