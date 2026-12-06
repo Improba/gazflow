@@ -1044,6 +1044,14 @@ components:
             if: {properties: {action: {const: regulate}}}
             then: {required: [regulation]}
             else: {not: {required: [regulation]}}
+        conditional_events:
+          type: array
+          description: >-
+            Événements conditionnels : une grandeur calculée franchit un seuil et déclenche une commande
+            existante sur un organe. Le franchissement est encadré dans le pas par bissection du pas,
+            à `time_tolerance_s` près (borne basse : plancher d'inverse CFL du pas), puis la commande
+            s'applique comme une discontinuité déclarée. Les instants sont publiés dans `events`.
+          items: {$ref: '#/components/schemas/ConditionalEvent'}
         injection_composition_knots:
           type: array
           description: Recettes d’injection en qualité transitoire, maintenues depuis l’instant déclaré.
@@ -1069,6 +1077,65 @@ components:
           uniqueItems: true
           description: Fins de pas imposées en plus des pas acceptés du solveur. L’état initial fourni reste distinct de la trajectoire intégrée.
           items: {type: number, minimum: 0}
+    ConditionalEvent:
+      type: object
+      additionalProperties: false
+      required: [id, quantity, direction, threshold, time_tolerance_s, action]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        quantity:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [kind, node_id]
+              properties:
+                kind: {const: node_pressure}
+                node_id: {$ref: '#/components/schemas/Id'}
+            - type: object
+              additionalProperties: false
+              required: [kind, element_id]
+              properties:
+                kind: {const: element_flow}
+                element_id: {$ref: '#/components/schemas/Id'}
+        direction: {enum: [above, below]}
+        threshold: {type: number, description: Pa pour `node_pressure`, kg/s pour `element_flow` (positif de `from` vers `to`).}
+        rearm_threshold:
+          type: number
+          description: Seuil de réarmement, du côté sûr du seuil (hystérésis). Absent, il vaut `threshold`.
+        time_tolerance_s: {type: number, exclusiveMinimum: 0}
+        delay_s: {type: number, minimum: 0, default: 0}
+        action:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [kind, element_id]
+              properties:
+                kind: {enum: [open, close]}
+                element_id: {$ref: '#/components/schemas/Id'}
+            - type: object
+              additionalProperties: false
+              required: [kind, element_id, regulation]
+              properties:
+                kind: {const: regulate}
+                element_id: {$ref: '#/components/schemas/Id'}
+                regulation: {$ref: '#/components/schemas/RegulationControl'}
+            - type: object
+              additionalProperties: false
+              required: [kind, element_id, control]
+              properties:
+                kind: {const: station}
+                element_id: {$ref: '#/components/schemas/Id'}
+                control: {$ref: '#/components/schemas/StationControl'}
+    ConditionalEventRecord:
+      type: object
+      required: [event_id, trigger_time_s, bracket_start_s, tolerance_met, action_time_s, trigger_value]
+      properties:
+        event_id: {$ref: '#/components/schemas/Id'}
+        trigger_time_s: {type: number, minimum: 0, description: Fin du premier pas accepté du côté déclenché du seuil.}
+        bracket_start_s: {type: number, minimum: 0, description: Dernier instant accepté de l'autre côté ; le franchissement est dans cet intervalle.}
+        tolerance_met: {type: boolean, description: Faux si le pas n'a pu être réduit jusqu'à la tolérance déclarée.}
+        action_time_s: {type: number, minimum: 0, description: Instant du déclenchement plus le délai.}
+        trigger_value: {type: number}
     TransientStep:
       type: object
       required: [time_s, pressure_pa_abs, inlet_mass_flow_kg_s, outlet_mass_flow_kg_s, inlet_normal_flow_m3_s, outlet_normal_flow_m3_s, linepack_kg]
@@ -1138,6 +1205,10 @@ components:
                   time_s: {type: number, minimum: 0}
                   failed_seconds: {type: number, exclusiveMinimum: 0}
                   retried_seconds: {type: number, exclusiveMinimum: 0}
+            events:
+              description: Déclenchements des événements conditionnels, dans l'ordre des instants de déclenchement.
+              type: array
+              items: {$ref: '#/components/schemas/ConditionalEventRecord'}
             failed_time_s: {type: number, minimum: 0}
             reason: {type: string}
           if: {properties: {status: {enum: [not_converged, ill_posed]}}}

@@ -736,6 +736,8 @@ export interface components {
                 action: "open" | "close" | "regulate";
                 regulation?: components["schemas"]["RegulationControl"];
             }[];
+            /** @description Événements conditionnels : une grandeur calculée franchit un seuil et déclenche une commande existante sur un organe. Le franchissement est encadré dans le pas par bissection du pas, à `time_tolerance_s` près (borne basse : plancher d'inverse CFL du pas), puis la commande s'applique comme une discontinuité déclarée. Les instants sont publiés dans `events`. */
+            conditional_events?: components["schemas"]["ConditionalEvent"][];
             /** @description Recettes d’injection en qualité transitoire, maintenues depuis l’instant déclaré. */
             injection_composition_knots?: {
                 time_s: number;
@@ -751,6 +753,54 @@ export interface components {
             /** @description Fins de pas imposées en plus des pas acceptés du solveur. L’état initial fourni reste distinct de la trajectoire intégrée. */
             output_times_s?: number[];
         } & (unknown | unknown);
+        ConditionalEvent: {
+            id: components["schemas"]["Id"];
+            quantity: {
+                /** @constant */
+                kind: "node_pressure";
+                node_id: components["schemas"]["Id"];
+            } | {
+                /** @constant */
+                kind: "element_flow";
+                element_id: components["schemas"]["Id"];
+            };
+            /** @enum {unknown} */
+            direction: "above" | "below";
+            /** @description Pa pour `node_pressure` */
+            threshold: number;
+            /** @description Seuil de réarmement, du côté sûr du seuil (hystérésis). Absent, il vaut `threshold`. */
+            rearm_threshold?: number;
+            time_tolerance_s: number;
+            /** @default 0 */
+            delay_s: number;
+            action: {
+                /** @enum {unknown} */
+                kind: "open" | "close";
+                element_id: components["schemas"]["Id"];
+            } | {
+                /** @constant */
+                kind: "regulate";
+                element_id: components["schemas"]["Id"];
+                regulation: components["schemas"]["RegulationControl"];
+            } | {
+                /** @constant */
+                kind: "station";
+                element_id: components["schemas"]["Id"];
+                control: components["schemas"]["StationControl"];
+            };
+        };
+        ConditionalEventRecord: {
+            event_id: components["schemas"]["Id"];
+            /** @description Fin du premier pas accepté du côté déclenché du seuil. */
+            trigger_time_s: number;
+            /** @description Dernier instant accepté de l'autre côté ; le franchissement est dans cet intervalle. */
+            bracket_start_s: number;
+            /** @description Faux si le pas n'a pu être réduit jusqu'à la tolérance déclarée. */
+            tolerance_met: boolean;
+            /** @description Instant du déclenchement plus le délai. */
+            action_time_s: number;
+            trigger_value: number;
+        };
         TransientStep: {
             quality?: components["schemas"]["NodeQualityResult"];
             time_s: number;
@@ -806,6 +856,8 @@ export interface components {
                 failed_seconds: number;
                 retried_seconds: number;
             }[];
+            /** @description Déclenchements des événements conditionnels, dans l'ordre des instants de déclenchement. */
+            events?: components["schemas"]["ConditionalEventRecord"][];
             failed_time_s?: number;
             reason?: string;
         } & unknown & unknown;

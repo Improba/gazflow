@@ -12,7 +12,7 @@ use gazflow_core::{
     result::{EosEvaluation, ModelStamp, SolveError},
     steady,
     transient::{
-        self, BoundarySchedule, InjectionCompositionKnot, InjectionTemperatureKnot, PipePointState,
+        self, BoundarySchedule, ConditionalEvent, InjectionCompositionKnot, InjectionTemperatureKnot, PipePointState,
         TimedSample, TransientConfig, TransientState, mesh::PipeMesh,
     },
     units::{MassFlow, Pressure, ReferenceConditions},
@@ -43,6 +43,9 @@ pub(super) struct TransientRequest {
     boundary_profiles: schedule::Profiles,
     #[serde(default)]
     events: Vec<schedule::Event>,
+    /// Threshold events: a computed quantity crossing a threshold triggers a command.
+    #[serde(default)]
+    conditional_events: Vec<ConditionalEvent>,
     #[serde(default)]
     output_times_s: Vec<f64>,
     #[serde(default)]
@@ -217,6 +220,14 @@ impl Job {
             .map_err(|why| Problem::input("injection_composition_knots", why.to_string()))?
             .with_injection_temperature(request.injection_temperature_knots)
             .map_err(|why| Problem::input("injection_temperature_knots", why.to_string()))?;
+        for event in &request.conditional_events {
+            event.check_network(&document.network).map_err(|(why, object)| {
+                Problem::input("conditional_events", why).with_object(object)
+            })?;
+        }
+        let schedule = schedule
+            .with_conditional_events(request.conditional_events)
+            .map_err(|why| Problem::input("conditional_events", why.to_string()))?;
         let config = study.engine()?;
         let normal_density_kg_m3 = normal_density(
             config.as_ref(),
@@ -339,11 +350,13 @@ impl Job {
         });
         let mut step_reductions = Vec::new();
         let mut restart_euler_steps = 0;
+        let mut events = Vec::new();
         let (status, reason) = match (publication_error, outcome) {
             (Some(reason), _) => ("not_converged", Some(reason)),
             (None, Ok(series)) => {
                 step_reductions = series.step_reductions;
                 restart_euler_steps = series.restart_euler_steps;
+                events = series.events;
                 ("converged", None)
             }
             (None, Err(SolveError::IllPosed { reason, .. })) => ("ill_posed", Some(reason)),
@@ -358,6 +371,10 @@ impl Job {
         if restart_euler_steps > 0 {
             // Accepted implicit Euler steps of the restarts after a discontinuity.
             result["restart_euler_steps"] = json!(restart_euler_steps);
+        }
+        if !events.is_empty() {
+            // Trigger and action instants of the conditional events.
+            result["events"] = json!(events);
         }
         if let Some(reason) = reason {
             result["reason"] = json!(reason);

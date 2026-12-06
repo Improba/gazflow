@@ -758,3 +758,94 @@ async fn long_pipe_transient_defaults_to_a_mesh_that_fits_the_step_limits() {
         defaulted["model_stamp"]["boundaries_sha256"]
     );
 }
+
+#[tokio::test]
+async fn transient_conditional_events_publish_their_trigger_and_action_instants() {
+    // Hypotheses of the test: a valve `gate` parallel to the pipe, a 5 kg/s withdrawal at the
+    // sink, and a source pressure falling linearly from 5.00 to 4.90 MPa over 400 s. The
+    // threshold of 4.95 MPa is therefore crossed at 200 s.
+    let net = NETWORK.replace(
+        "</connections>",
+        r#"<valve id="gate" from="source" to="sink"/></connections>"#,
+    );
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("atmosphere_pa_abs", b"101325"),
+            ("net", net.as_bytes()),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let request = |event: Value| {
+        json!({
+            "network_id": imported["document"]["network_id"],
+            "delivery": "batch", "duration_s": 400,
+            "model_options": {"eos": "ideal_gas", "friction": "nikuradse"},
+            "solver_options": {"step_control": {"adaptive": false, "max_seconds": 25}},
+            "closure": {
+                "temperature_k": 288.15,
+                "mole_fractions": {"CH4": 1.0},
+                "eos": {"model": "ideal_gas", "cp_j_kg_k": 2200.0, "specific_gas_constant_j_kg_k": 518.0}
+            },
+            "initial": {"method": "steady", "conditions": {
+                "pressure_pa_abs": {"source": 5e6}, "mass_injection_kg_s": {"sink": -5}
+            }},
+            "boundary_profiles": {
+                "pressure_pa_abs": {"source": {"interpolation": "linear", "points": [
+                    {"time_s": 0, "value": 5e6}, {"time_s": 400, "value": 4.9e6}
+                ]}},
+                "mass_injection_kg_s": {"sink": {"interpolation": "step", "points": [
+                    {"time_s": 0, "value": -5}
+                ]}}
+            },
+            "conditional_events": [event]
+        })
+    };
+    let event = |threshold: f64, node: &str| {
+        json!({
+            "id": "low-source",
+            "quantity": {"kind": "node_pressure", "node_id": node},
+            "direction": "below", "threshold": threshold, "rearm_threshold": 4.99e6,
+            "time_tolerance_s": 10, "delay_s": 50,
+            "action": {"kind": "close", "element_id": "gate"}
+        })
+    };
+    let run = json_request(
+        &app,
+        "/simulate/transient",
+        "POST",
+        request(event(4.95e6, "source")),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(run["status"], "converged", "{run}");
+    let events = run["events"].as_array().unwrap();
+    assert_eq!(events.len(), 1, "{run}");
+    let record = &events[0];
+    let (lower, trigger, action) = (
+        record["bracket_start_s"].as_f64().unwrap(),
+        record["trigger_time_s"].as_f64().unwrap(),
+        record["action_time_s"].as_f64().unwrap(),
+    );
+    assert_eq!(record["event_id"], "low-source");
+    assert_eq!(record["tolerance_met"], true);
+    assert!(lower <= 200.0 + 1e-6 && 200.0 <= trigger + 1e-6, "[{lower}, {trigger}]");
+    assert!(trigger - lower <= 10.0);
+    assert_eq!(action, trigger + 50.0);
+    let steps = run["accepted_steps"].as_array().unwrap();
+    assert!(steps.iter().any(|step| step["time_s"] == json!(action)), "a step ends at the action");
+    // Unknown identifiers are refused as inputs, with the object named.
+    let refused = json_request(
+        &app,
+        "/simulate/transient",
+        "POST",
+        request(event(4.95e6, "nowhere")),
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    assert!(refused.to_string().contains("nowhere"), "{refused}");
+}

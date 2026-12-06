@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use super::events::{ConditionalEvent, EventAction};
 use crate::{
     gas::composition::Composition,
     network::{
@@ -64,6 +65,8 @@ pub struct BoundarySchedule {
     injection_composition_knots: Vec<InjectionCompositionKnot>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     injection_temperature_knots: Vec<InjectionTemperatureKnot>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    conditional_events: Vec<ConditionalEvent>,
 }
 
 #[derive(Deserialize)]
@@ -76,6 +79,8 @@ struct ScheduleInput {
     injection_composition_knots: Vec<InjectionCompositionKnot>,
     #[serde(default)]
     injection_temperature_knots: Vec<InjectionTemperatureKnot>,
+    #[serde(default)]
+    conditional_events: Vec<ConditionalEvent>,
 }
 
 impl TryFrom<ScheduleInput> for BoundarySchedule {
@@ -89,7 +94,8 @@ impl TryFrom<ScheduleInput> for BoundarySchedule {
         };
         schedule
             .with_injection_composition(input.injection_composition_knots)?
-            .with_injection_temperature(input.injection_temperature_knots)
+            .with_injection_temperature(input.injection_temperature_knots)?
+            .with_conditional_events(input.conditional_events)
     }
 }
 
@@ -137,7 +143,98 @@ impl BoundarySchedule {
             left_limits,
             injection_composition_knots: Vec::new(),
             injection_temperature_knots: Vec::new(),
+            conditional_events: Vec::new(),
         })
+    }
+
+    /// Adds threshold events. Identifiers must be unique; each declaration is checked alone.
+    pub fn with_conditional_events(
+        mut self,
+        events: Vec<ConditionalEvent>,
+    ) -> Result<Self, ScheduleError> {
+        for (index, event) in events.iter().enumerate() {
+            event.check().map_err(ScheduleError)?;
+            if events[..index].iter().any(|other| other.id == event.id) {
+                return Err(ScheduleError(format!("duplicate event {}", event.id)));
+            }
+        }
+        self.conditional_events = events;
+        Ok(self)
+    }
+
+    pub fn conditional_events(&self) -> &[ConditionalEvent] {
+        &self.conditional_events
+    }
+
+    /// The schedule with commands applied from their instants on, each as a declared
+    /// discontinuity: a knot is inserted at the instant when none exists, and the command is
+    /// applied to that knot and to every later knot (and left limit), so that later knots do
+    /// not undo it. Commands at the same instant apply in the given order.
+    pub(crate) fn with_actions(
+        &self,
+        actions: &[(f64, &EventAction)],
+    ) -> Result<Self, ScheduleError> {
+        let initial = self.knots[0].conditions.clone();
+        let mut knots = self.knots.clone();
+        let mut lefts: Vec<SimulationConditions> = knots
+            .iter()
+            .enumerate()
+            .map(|(i, knot)| {
+                self.left_limits
+                    .get(i)
+                    .cloned()
+                    .unwrap_or_else(|| knot.conditions.clone())
+            })
+            .collect();
+        let mut ordered: Vec<_> = actions.to_vec();
+        ordered.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (time_s, action) in ordered {
+            check_time(time_s)?;
+            let mut index = knots.partition_point(|knot| knot.time_s < time_s);
+            if knots.get(index).is_none_or(|knot| knot.time_s != time_s) {
+                let current = Self {
+                    knots: knots.clone(),
+                    left_limits: lefts.clone(),
+                    injection_composition_knots: Vec::new(),
+                    injection_temperature_knots: Vec::new(),
+                    conditional_events: Vec::new(),
+                };
+                let left = current.sample_side(time_s, true)?;
+                let right = current.sample_side(time_s, false)?;
+                // Inside a ramp the new knot keeps ramping up to the instant, then jumps.
+                let transition = if knots
+                    .get(index)
+                    .is_some_and(|knot| knot.transition == Transition::Linear)
+                {
+                    Transition::Linear
+                } else {
+                    Transition::Hold
+                };
+                knots.insert(
+                    index,
+                    BoundaryKnot {
+                        time_s,
+                        conditions: right,
+                        transition,
+                    },
+                );
+                lefts.insert(index, left);
+            }
+            index = knots.partition_point(|knot| knot.time_s < time_s);
+            for (j, knot) in knots.iter_mut().enumerate().skip(index) {
+                action.apply(&mut knot.conditions, &initial);
+                if j > index {
+                    action.apply(&mut lefts[j], &initial);
+                }
+            }
+        }
+        let mut next = Self::with_left_limits(knots, lefts)?;
+        next.injection_composition_knots
+            .clone_from(&self.injection_composition_knots);
+        next.injection_temperature_knots
+            .clone_from(&self.injection_temperature_knots);
+        next.conditional_events.clone_from(&self.conditional_events);
+        Ok(next)
     }
 
     /// Adds right-continuous recipe overrides, held until the next composition knot.
