@@ -46,7 +46,7 @@ fn conditions(demand_c: f64, demand_d: f64) -> SimulationConditions {
 }
 
 const DURATION_S: f64 = 1_200.0;
-/// Instants every step lands on: breakpoints of the schedule.
+/// Instants every step lands on: breakpoints of the schedule, also used as output grid.
 const GRID_S: [f64; 7] = [150.0, 300.0, 450.0, 600.0, 900.0, 1_050.0, 1_200.0];
 
 /// Demand ramp of the reference case, with extra breakpoints on the linear segments so the
@@ -54,6 +54,7 @@ const GRID_S: [f64; 7] = [150.0, 300.0, 450.0, 600.0, 900.0, 1_050.0, 1_200.0];
 fn run(
     control: StepControl,
     max_iterations: Option<u32>,
+    output_times: Option<&[f64]>,
 ) -> Result<TransientSeries, SolveError> {
     let n = network();
     let start = conditions(-6.0, -4.0);
@@ -62,7 +63,8 @@ fn run(
     let mut hydraulic =
         SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
     hydraulic.max_cell_length_m = Some(1_000.0);
-    let config = TransientConfig::new(hydraulic);
+    let mut config = TransientConfig::new(hydraulic);
+    config.output_times_s = output_times.map(<[f64]>::to_vec);
     let stamp = |conditions: &SimulationConditions, solver: SolverOptions| {
         ModelStamp::new(
             ModelOptions {
@@ -183,8 +185,8 @@ const IMPOSED_FLOW_GAP_KG_S: f64 = 0.048;
 
 #[test]
 fn imposed_step_stays_within_the_measured_gap_of_the_adaptive_reference() {
-    let reference = run(adaptive(), None).unwrap();
-    let operating = run(imposed(40.0), None).unwrap();
+    let reference = run(adaptive(), None, None).unwrap();
+    let operating = run(imposed(40.0), None, None).unwrap();
     let (pressure, flow) = gap(&reference, &operating);
     eprintln!("GAP pressure_pa={pressure:e} flow_kg_s={flow:e}");
     assert!(pressure <= IMPOSED_PRESSURE_GAP_PA, "pressure gap {pressure}");
@@ -193,7 +195,7 @@ fn imposed_step_stays_within_the_measured_gap_of_the_adaptive_reference() {
 
 #[test]
 fn imposed_step_solves_exactly_two_stages_per_accepted_step() {
-    let operating = run(imposed(40.0), None).unwrap();
+    let operating = run(imposed(40.0), None, None).unwrap();
     assert!(operating.step_reductions.is_empty());
     assert_eq!(operating.rejected_steps, 0);
     assert!(operating.samples.iter().all(|s| s.normalized_error.is_none()));
@@ -214,7 +216,7 @@ const STIFF_MAX_ITERATIONS: u32 = 8;
 
 #[test]
 fn a_newton_failure_halves_the_imposed_step_then_returns_to_it() {
-    let operating = run(imposed(300.0), Some(STIFF_MAX_ITERATIONS)).unwrap();
+    let operating = run(imposed(300.0), Some(STIFF_MAX_ITERATIONS), None).unwrap();
     assert!(
         !operating.step_reductions.is_empty(),
         "the stiff case must make Newton fail at the imposed step"
@@ -246,4 +248,33 @@ fn a_newton_failure_halves_the_imposed_step_then_returns_to_it() {
     );
     assert_eq!(operating.samples.last().unwrap().time_s, DURATION_S);
     assert!(operating.implicit_stages as usize > 2 * operating.samples.len());
+}
+
+#[test]
+fn results_at_the_output_instants_do_not_depend_on_computing_on_demand() {
+    for control in [imposed(40.0), adaptive()] {
+        let full = run(control, None, None).unwrap();
+        let demanded = run(control, None, Some(&GRID_S)).unwrap();
+        assert_eq!(full.samples.len(), demanded.samples.len());
+        for (a, b) in full.samples.iter().zip(&demanded.samples) {
+            assert_eq!(a.time_s, b.time_s);
+            assert!(a.detailed);
+            // The trajectory is the same step by step.
+            assert_eq!(
+                serde_json::to_string(&a.values.state).unwrap(),
+                serde_json::to_string(&b.values.state).unwrap()
+            );
+            if GRID_S.contains(&b.time_s) {
+                assert!(b.detailed);
+                assert_eq!(
+                    serde_json::to_string(a).unwrap(),
+                    serde_json::to_string(b).unwrap(),
+                    "sample at {} s",
+                    a.time_s
+                );
+            } else {
+                assert!(!b.detailed, "no detailed result at {} s", b.time_s);
+            }
+        }
+    }
 }

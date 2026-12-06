@@ -21,6 +21,10 @@ pub struct TimedSample {
     pub time_s: f64,
     pub integrator: Integrator,
     pub normalized_error: Option<f64>,
+    /// False when the study computes results on demand and this instant is not on the output
+    /// grid: the state and the cumulative balances are exact, the detailed hydraulic result of
+    /// the step (`values.hydraulics`) is not computed.
+    pub detailed: bool,
     pub values: TransientResult,
 }
 
@@ -176,6 +180,13 @@ pub fn simulate_observed(
         fsal: None,
         stages: 0,
     };
+    // Results on demand: only the output instants and the end get the detailed result.
+    // Parcel and thermal transport read the detailed result of every stage, so they opt out.
+    let on_demand = config.output_times_s.is_some()
+        && initial.quality.is_none()
+        && config.hydraulic.thermal.is_none();
+    let mut output_times = config.output_times_s.clone().unwrap_or_default();
+    output_times.sort_by(f64::total_cmp);
     let mut samples: Vec<TimedSample> = Vec::new();
     let mut rejected_steps = 0;
     let mut step_reductions = Vec::new();
@@ -258,7 +269,11 @@ pub fn simulate_observed(
                     vec![],
                 ));
             }
-            let detail = true;
+            let detail = !on_demand
+                || end == duration_s
+                || output_times
+                    .binary_search_by(|time| time.total_cmp(&end))
+                    .is_ok();
             let trial = study.trial(time, end, previous, method, restart, detail);
             match trial {
                 Ok(Trial::Accepted(values, error)) => {
@@ -275,6 +290,7 @@ pub fn simulate_observed(
                         time_s: end,
                         integrator: method,
                         normalized_error: error,
+                        detailed: detail || !on_demand,
                         values,
                     };
                     observe(&sample);

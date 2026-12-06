@@ -38,6 +38,12 @@ pub struct TransientConfig<'a> {
     pub hydraulic: SteadyConfig<'a>,
     /// A one-cell pipe at or below this physical length retains storage with algebraic momentum.
     pub quasi_steady_below_m: Option<f64>,
+    /// Output instants of the series. When set, `simulate` computes the detailed hydraulic
+    /// result of a step only at these instants and at the end; the state, the chaining of the
+    /// cumulative balances and the step sequence are unchanged. Instants are expected to be
+    /// breakpoints of the schedule so that a step ends on each. Ignored with quality or thermal
+    /// transport.
+    pub output_times_s: Option<Vec<f64>>,
 }
 
 impl<'a> TransientConfig<'a> {
@@ -45,6 +51,7 @@ impl<'a> TransientConfig<'a> {
         Self {
             hydraulic,
             quasi_steady_below_m: None,
+            output_times_s: None,
         }
     }
 }

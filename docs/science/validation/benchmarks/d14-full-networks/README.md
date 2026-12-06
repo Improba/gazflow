@@ -240,3 +240,12 @@ le doublement et 3,80 et 3,75 s pour le pas imposé : l'écart entre passes
 dépasse celui des deux versions, qui exécutent le même code sur ce chemin.
 Le pas imposé divise le temps par 3 environ. L'écart de trajectoire entre
 les deux modes est publié sur `transient_reference` dans la fiche numérique.
+
+`GAZFLOW_D14_OUTPUT_EVERY=3600` ajoute des ruptures horaires (même courbe
+de demande) et calcule les résultats détaillés seulement à ces instants ;
+`GAZFLOW_D14_ON_DEMAND=0` garde les ruptures mais calcule tout. Sur six
+passes entrelacées sous charge (6 à 7), les trois variantes donnent
+10,98 à 11,99 s (doublement, hors une passe à 15,3 s sous charge) et 3,55 à 3,96 s
+(pas imposé), sans écart attribuable au calcul à la demande : le dernier
+étage seul construisait déjà le résultat détaillé, et les bilans, l'état
+et les diagnostics de cellules restent calculés à chaque pas.

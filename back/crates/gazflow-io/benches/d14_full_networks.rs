@@ -400,7 +400,7 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         &config,
         SolverOptions::default(),
     )?;
-    let config = TransientConfig::new(config);
+    let mut config = TransientConfig::new(config);
     let setup_start = Instant::now();
     let initial_solution = steady::solve(
         &case.network,
@@ -424,7 +424,7 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
             *flow = MassFlow::from_kg_per_second(1.0001 * flow.kg_per_second())?;
         }
     }
-    let schedule = BoundarySchedule::new(vec![
+    let coarse = BoundarySchedule::new(vec![
         BoundaryKnot {
             time_s: 0.0,
             conditions: case.conditions.clone(),
@@ -441,6 +441,36 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
             transition: Transition::Linear,
         },
     ])?;
+    // GAZFLOW_D14_OUTPUT_EVERY=<s> computes the detailed results only every <s> seconds
+    // (results on demand), with the same demand curve.
+    let schedule = match std::env::var("GAZFLOW_D14_OUTPUT_EVERY")
+        .ok()
+        .and_then(|value| value.parse::<f64>().ok())
+    {
+        Some(every) if every > 0.0 => {
+            let times: Vec<f64> = (1..=(DAY_SECONDS / every).floor() as u32)
+                .map(|k| f64::from(k) * every)
+                .collect();
+            let mut knots = vec![BoundaryKnot {
+                time_s: 0.0,
+                conditions: case.conditions.clone(),
+                transition: Transition::Hold,
+            }];
+            for &time_s in &times {
+                knots.push(BoundaryKnot {
+                    time_s,
+                    conditions: coarse.sample(time_s)?,
+                    transition: Transition::Linear,
+                });
+            }
+            // GAZFLOW_D14_ON_DEMAND=0 keeps the output breakpoints but computes every result.
+            if std::env::var("GAZFLOW_D14_ON_DEMAND").as_deref() != Ok("0") {
+                config.output_times_s = Some(times);
+            }
+            BoundarySchedule::new(knots)?
+        }
+        _ => coarse,
+    };
     let provenance = stamp(
         &case.network,
         &schedule,

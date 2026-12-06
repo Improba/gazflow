@@ -479,6 +479,18 @@ fixe 56 Pa et 0,048 kg/s comme bornes. Le test
 `a_newton_failure_halves_the_imposed_step_then_returns_to_it` limite Newton à
 huit itérations pour provoquer des échecs et vérifie la réduction puis le retour.
 
+### Résultats à la demande
+
+`TransientConfig::output_times_s` fixe la grille de sortie (des ruptures du
+calendrier, que l'API v2 ajoute déjà pour `output_times_s`). Hors de la grille et de
+l'instant final, le dernier étage de chaque pas ne construit pas le résultat
+détaillé (`TimedSample::detailed` faux). L'état, le chaînage des bilans cumulés
+et la suite des pas restent identiques, et les échantillons de la grille sont
+identiques au bit près à ceux d'un calcul sans la demande (test
+`results_at_the_output_instants_do_not_depend_on_computing_on_demand`). Le suivi
+de parcelles et le transport thermique conservent le résultat complet à chaque étage.
+L'API v2 n'active pas encore ce mode : elle publie chaque pas accepté.
+
 Pour un état initial fourni, la série rapporte les résidus de la boîte
 en annulant les dérivées temporelles. Elle mesure également les écarts
 entre pressions de connexion et pressions mémorisées, et entre les
