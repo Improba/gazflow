@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
+use std::sync::Arc;
 
 use rayon::prelude::*;
 
@@ -29,8 +30,11 @@ use crate::steady::{
 pub(crate) mod calibration;
 #[cfg(feature = "nlp-ipopt")]
 pub(crate) mod nlp;
+mod layout;
 mod station;
 mod transient;
+
+pub(crate) use layout::LayoutCache;
 
 use station::{StationBlock, StationEvaluation};
 
@@ -236,6 +240,7 @@ fn active_mode(
     })
 }
 
+#[derive(Clone, Debug)]
 pub(crate) struct Point {
     pub id: String,
     pub column: Option<usize>,
@@ -252,7 +257,7 @@ struct Cell {
     slots: CellSlots,
 }
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 struct CellSlots {
     equation: [Option<usize>; 3],
     from_balance: Option<usize>,
@@ -274,8 +279,8 @@ pub(crate) struct System<'a> {
     stations_without_cells: BTreeMap<usize, StationLaw>,
     has_retained_active: bool,
     pub pressure_count: usize,
-    labels: Vec<String>,
-    unknowns: Vec<String>,
+    labels: Arc<Vec<String>>,
+    unknowns: Arc<Vec<String>>,
     pub pattern: Option<CscPattern>,
     storage_slots: Vec<usize>,
     pub pressure_ref: f64,
@@ -314,7 +319,7 @@ impl<'a> System<'a> {
         options: &ModelOptions,
         conditions: &SimulationConditions,
     ) -> Result<Self, PreparationError> {
-        Self::prepare_layout(network, structure, config, options, conditions, None)
+        Self::prepare_layout(network, structure, config, options, conditions, None, None)
     }
 
     pub fn prepare_transient(
@@ -325,6 +330,7 @@ impl<'a> System<'a> {
         conditions: &SimulationConditions,
         previous: &TransientState,
         quality: Option<&'a GasField<'a>>,
+        layout: Option<&mut LayoutCache>,
     ) -> Result<Self, PreparationError> {
         let previous_pressure_ref = previous
             .pressure_pa_abs
@@ -344,6 +350,7 @@ impl<'a> System<'a> {
                 convective: options.convective_term,
                 quality,
             }),
+            layout,
         )
     }
 
@@ -354,6 +361,7 @@ impl<'a> System<'a> {
         options: &ModelOptions,
         conditions: &SimulationConditions,
         transient_setup: Option<TransientPreparation<'a>>,
+        layout: Option<&mut LayoutCache>,
     ) -> Result<Self, PreparationError> {
         let pressure_ref = structure
             .fixed_pressure_pa
@@ -365,7 +373,7 @@ impl<'a> System<'a> {
         } else {
             pressure_ref
         };
-        Self::prepare_with_pressure_reference(
+        Self::prepare_reusing_layout(
             network,
             structure,
             config,
@@ -373,6 +381,7 @@ impl<'a> System<'a> {
             conditions,
             pressure_ref,
             transient_setup,
+            layout,
         )
     }
 
@@ -384,6 +393,29 @@ impl<'a> System<'a> {
         conditions: &SimulationConditions,
         pressure_ref: f64,
         transient_setup: Option<TransientPreparation<'a>>,
+    ) -> Result<Self, PreparationError> {
+        Self::prepare_reusing_layout(
+            network,
+            structure,
+            config,
+            options,
+            conditions,
+            pressure_ref,
+            transient_setup,
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn prepare_reusing_layout(
+        network: &'a Network,
+        structure: &'a PassiveStructure,
+        config: &'a SteadyConfig<'a>,
+        options: &ModelOptions,
+        conditions: &SimulationConditions,
+        pressure_ref: f64,
+        transient_setup: Option<TransientPreparation<'a>>,
+        mut layout: Option<&mut LayoutCache>,
     ) -> Result<Self, PreparationError> {
         let flow_ref = structure
             .injection_kg_s
@@ -556,6 +588,83 @@ impl<'a> System<'a> {
                 }
             }
         }
+        let check_cell_gases = |cells: &[Cell]| {
+            if config.cell_temperature.is_some() || transient_quality.is_some() {
+                for cell in cells {
+                    if cell.local_index >= cell_gases[cell.element].len() {
+                        return Err(PreparationError::new(
+                            "missing local gas properties for cell",
+                            vec![network.elements[cell.element].link().id.clone()],
+                        ));
+                    }
+                }
+            }
+            Ok(())
+        };
+        let shape = layout::Inputs {
+            structure,
+            friction: options.friction,
+            convective: options.convective_term,
+            quasi_steady_below_m: transient_setup.and_then(|setup| setup.quasi_steady_below_m),
+            max_cell_length_m: config.max_cell_length_m,
+            quality: transient_quality.is_some(),
+        };
+        if let Some(reused) = layout.as_deref().and_then(|cache| {
+            cache.reuse(
+                &shape,
+                network,
+                flow_ref,
+                &mut points,
+                &mut station_laws,
+                &mut active_without_cells,
+            )
+        }) {
+            let reused = reused?;
+            check_cell_gases(&reused.cells)?;
+            let has_retained_active = reused
+                .cells
+                .iter()
+                .any(|cell| matches!(cell.law, Law::Active(_) | Law::Station(_)));
+            let system = Self {
+                network,
+                structure,
+                gas,
+                cell_gases,
+                node_composition,
+                assembly: config.assembly,
+                points: reused.points,
+                cells: reused.cells,
+                cell_ranges: reused.cell_ranges,
+                transient: reused.transient,
+                active_without_cells,
+                stations_without_cells,
+                has_retained_active,
+                pressure_count: reused.pressure_count,
+                labels: reused.labels,
+                unknowns: reused.unknowns,
+                pattern: Some(reused.pattern),
+                storage_slots: reused.storage_slots,
+                pressure_ref,
+                flow_ref,
+            };
+            #[cfg(debug_assertions)]
+            {
+                let fresh = Self::prepare_with_pressure_reference(
+                    network,
+                    structure,
+                    config,
+                    options,
+                    conditions,
+                    pressure_ref,
+                    transient_setup,
+                )?;
+                layout::assert_same_layout(&system, &fresh);
+            }
+            return Ok(system);
+        }
+        let pending = layout
+            .as_ref()
+            .map(|_| layout::Key::new(&shape, &station_laws));
         for &element in &structure.retained {
             let topology = &network.elements[element];
             let link = topology.link();
@@ -781,16 +890,7 @@ impl<'a> System<'a> {
                 objects,
             ));
         }
-        if config.cell_temperature.is_some() || transient_quality.is_some() {
-            for cell in &cells {
-                if cell.local_index >= cell_gases[cell.element].len() {
-                    return Err(PreparationError::new(
-                        "missing local gas properties for cell",
-                        vec![network.elements[cell.element].link().id.clone()],
-                    ));
-                }
-            }
-        }
+        check_cell_gases(&cells)?;
         if columns == 0 {
             return Ok(Self {
                 network,
@@ -807,8 +907,8 @@ impl<'a> System<'a> {
                 stations_without_cells,
                 has_retained_active,
                 pressure_count,
-                labels,
-                unknowns,
+                labels: Arc::new(labels),
+                unknowns: Arc::new(unknowns),
                 pattern: None,
                 storage_slots: Vec::new(),
                 pressure_ref,
@@ -871,7 +971,7 @@ impl<'a> System<'a> {
         }
         let pattern = CscPattern::try_new(columns, offsets, row_indices)
             .map_err(|error| PreparationError::new(error, vec![]))?;
-        Ok(Self {
+        let system = Self {
             network,
             structure,
             gas,
@@ -886,13 +986,17 @@ impl<'a> System<'a> {
             stations_without_cells,
             has_retained_active,
             pressure_count,
-            labels,
-            unknowns,
+            labels: Arc::new(labels),
+            unknowns: Arc::new(unknowns),
             pattern: Some(pattern),
             storage_slots,
             pressure_ref,
             flow_ref,
-        })
+        };
+        if let Some((cache, key)) = layout.as_deref_mut().zip(pending) {
+            cache.store(key, &system);
+        }
+        Ok(system)
     }
 
     pub fn dimension(&self) -> usize {
@@ -2060,6 +2164,7 @@ mod tests {
                 &conditions,
                 &previous,
                 None,
+                None,
             )
             .unwrap();
             let (seed, history) = system.transient_seed(&previous).unwrap();
@@ -2263,6 +2368,7 @@ mod tests {
             &options,
             &conditions,
             &previous,
+            None,
             None,
         )
         .unwrap();

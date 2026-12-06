@@ -30,12 +30,14 @@ pub(super) struct TransientPreparation<'a> {
     pub quality: Option<&'a crate::transient::quality::GasField<'a>>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct BoxLayout {
     pub cells: Vec<Option<BoxCell>>,
     pub count: usize,
     pub continuity_rows: BTreeSet<usize>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct BoxCell {
     pub outlet: usize,
     pub(super) old_index: usize,

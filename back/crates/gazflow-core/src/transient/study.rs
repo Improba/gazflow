@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     assembly::{
         structure,
-        system::{ActiveAssembly, System, TimeTerm},
+        system::{ActiveAssembly, LayoutCache, System, TimeTerm},
     },
     elements::{
         active::ActiveMode,
@@ -189,6 +189,7 @@ pub(super) fn initial_equilibrium(
         conditions,
         state,
         quality.as_ref(),
+        None,
     )
     .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
     let (seed, old) = system.transient_seed(state).map_err(report_error)?;
@@ -382,6 +383,7 @@ pub struct TransientStepper<'a, 'study> {
     network: &'a Network,
     config: &'a TransientConfig<'study>,
     cache: TransientLinearCache,
+    layout: LayoutCache,
 }
 
 impl<'a, 'study> TransientStepper<'a, 'study> {
@@ -390,6 +392,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             network,
             config,
             cache: TransientLinearCache::default(),
+            layout: LayoutCache::default(),
         }
     }
 
@@ -801,6 +804,7 @@ impl TransientStepper<'_, '_> {
             conditions,
             previous,
             quality,
+            Some(&mut self.layout),
         )
         .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
         let (seed, historical) = system.transient_seed(previous).map_err(report_error)?;

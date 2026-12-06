@@ -30,7 +30,48 @@ pub(super) struct StationBlock {
     balance_slots: [Vec<Option<usize>>; 3],
 }
 
+/// Scatter plan of a station block, without its law.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct StationShape {
+    index: usize,
+    fuel_node: Option<usize>,
+    extra: Range<usize>,
+    columns: Vec<Option<usize>>,
+    equation_rows: Vec<usize>,
+    port_balance_rows: [Option<usize>; 3],
+    equation_slots: Vec<Option<usize>>,
+    balance_slots: [Vec<Option<usize>>; 3],
+}
+
 impl StationBlock {
+    /// Copies the scatter plan so that a later stage can rebuild the block around its own law.
+    pub fn shape(&self) -> StationShape {
+        StationShape {
+            index: self.index,
+            fuel_node: self.fuel_node,
+            extra: self.extra.clone(),
+            columns: self.columns.clone(),
+            equation_rows: self.equation_rows.clone(),
+            port_balance_rows: self.port_balance_rows,
+            equation_slots: self.equation_slots.clone(),
+            balance_slots: self.balance_slots.clone(),
+        }
+    }
+
+    pub fn from_shape(law: StationLaw, shape: &StationShape) -> Self {
+        Self {
+            law,
+            index: shape.index,
+            fuel_node: shape.fuel_node,
+            extra: shape.extra.clone(),
+            columns: shape.columns.clone(),
+            equation_rows: shape.equation_rows.clone(),
+            port_balance_rows: shape.port_balance_rows,
+            equation_slots: shape.equation_slots.clone(),
+            balance_slots: shape.balance_slots.clone(),
+        }
+    }
+
     pub fn new(law: StationLaw, fuel_node: Option<usize>) -> Self {
         Self {
             law,
