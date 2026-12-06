@@ -16,6 +16,7 @@ use crate::{
 };
 
 use super::{
+    Constituents,
     batches::{Batch, BatchColumn, End, ThermalMerge},
     mixing::{self, Transfer},
 };
@@ -142,6 +143,7 @@ struct FluxPlan<'a> {
     incoming: Vec<f64>,
     outgoing: Vec<f64>,
     element_defects: Vec<(usize, f64)>,
+    constituents: Constituents,
 }
 
 fn topology(network: &Network) -> Result<BTreeMap<String, ElementPorts>, String> {
@@ -311,8 +313,20 @@ impl TransportState {
         injections: &BTreeMap<String, Composition>,
         duration_s: f64,
     ) -> Result<TransportBalance, String> {
+        self.advance_in(&Constituents::Gerg, flows, injections, duration_s)
+    }
+
+    /// As `advance`, for any constituent set: the cases of every composition are read with the
+    /// molar masses of `constituents`.
+    pub fn advance_in(
+        &mut self,
+        constituents: &Constituents,
+        flows: &TransportFlows,
+        injections: &BTreeMap<String, Composition>,
+        duration_s: f64,
+    ) -> Result<TransportBalance, String> {
         Ok(self
-            .advance_with_sources(flows, injections, duration_s, None)?
+            .advance_with_sources(constituents, flows, injections, duration_s, None)?
             .0)
     }
 
@@ -326,7 +340,7 @@ impl TransportState {
         phase: &ThermalPhase<'_>,
     ) -> Result<(TransportBalance, ThermalTransportBalance), String> {
         let (material, thermal) =
-            self.advance_with_sources(flows, injections, duration_s, Some(phase))?;
+            self.advance_with_sources(&Constituents::Gerg, flows, injections, duration_s, Some(phase))?;
         Ok((
             material,
             thermal.ok_or("missing thermal transport balance")?,
@@ -335,6 +349,7 @@ impl TransportState {
 
     fn advance_with_sources(
         &mut self,
+        constituents: &Constituents,
         flows: &TransportFlows,
         injections: &BTreeMap<String, Composition>,
         duration_s: f64,
@@ -347,13 +362,13 @@ impl TransportState {
         if self.node_temperatures.is_some() != phase.is_some() {
             return Err("thermal forcing does not match the transport history".into());
         }
-        let plan = FluxPlan::new(self, flows, injections)?;
+        let plan = FluxPlan::new(self, flows, injections, *constituents)?;
         let mut thermal = phase
             .map(|phase| ThermalRun::new(self, &plan, phase))
             .transpose()?;
         let mut columns = self.columns.clone();
         let mut nodes: Vec<_> = self.nodes.values().copied().collect();
-        let (initial_mass_kg, initial_moles) = inventory(&columns)?;
+        let (initial_mass_kg, initial_moles) = inventory(&columns, constituents)?;
         let mut balance = TransportBalance {
             initial_mass_kg,
             initial_moles,
@@ -393,7 +408,13 @@ impl TransportState {
                     );
                     let merge = thermal.as_ref().map(|thermal| thermal.merge_rule(node));
                     column
-                        .feed(end, parcel, MERGE_MOLE_FRACTION_TOLERANCE, merge.as_ref())
+                        .feed(
+                            end,
+                            parcel,
+                            MERGE_MOLE_FRACTION_TOLERANCE,
+                            merge.as_ref(),
+                            constituents,
+                        )
                         .map_err(|why| format!("{}: {why}", pipe.id))?;
                 }
                 if column.at(End::Left).is_none() {
@@ -414,7 +435,7 @@ impl TransportState {
             remaining = next;
         }
         nodes = plan.mix(&columns, &nodes)?;
-        (balance.final_mass_kg, balance.final_moles) = inventory(&columns)?;
+        (balance.final_mass_kg, balance.final_moles) = inventory(&columns, constituents)?;
         balance.check(&defect)?;
         let thermal = thermal
             .map(|mut thermal| {
@@ -450,6 +471,7 @@ impl<'a> FluxPlan<'a> {
         state: &'a TransportState,
         flows: &TransportFlows,
         injections: &BTreeMap<String, Composition>,
+        constituents: Constituents,
     ) -> Result<Self, String> {
         let indices: BTreeMap<_, _> = state
             .nodes
@@ -499,6 +521,7 @@ impl<'a> FluxPlan<'a> {
             incoming: vec![0.0; n],
             outgoing: vec![0.0; n],
             element_defects: Vec::new(),
+            constituents,
         };
         for (id, &q) in &flows.external_kg_s {
             if !q.is_finite() {
@@ -607,12 +630,13 @@ impl<'a> FluxPlan<'a> {
         columns: &BTreeMap<String, BatchColumn>,
         previous: &[Composition],
     ) -> Result<Vec<Composition>, String> {
+        let constituents = self.constituents;
         let mut known = vec![[0.0; COMPONENT_COUNT]; self.node_ids.len()];
         let mut first = None;
         let mut homogeneous = true;
         let mut include = |node: usize, rate: f64, recipe: Composition| {
             homogeneous &= *first.get_or_insert(recipe) == recipe;
-            add_scaled(&mut known[node], recipe.molar_concentrations_mol_kg(), rate);
+            add_scaled(&mut known[node], constituents.concentrations_mol_kg(&recipe), rate);
         };
         for (node, &recipe) in self.injection.iter().enumerate() {
             if let Some(recipe) = recipe {
@@ -659,7 +683,7 @@ impl<'a> FluxPlan<'a> {
 
         let actual: Vec<_> = nodes
             .iter()
-            .map(Composition::molar_concentrations_mol_kg)
+            .map(|composition| constituents.concentrations_mol_kg(composition))
             .collect();
         for transfer in &self.direct {
             add_scaled(
@@ -704,7 +728,7 @@ impl<'a> FluxPlan<'a> {
                 defect.mass += mass;
                 add_scaled(
                     &mut defect.moles,
-                    nodes[i].molar_concentrations_mol_kg(),
+                    self.constituents.concentrations_mol_kg(&nodes[i]),
                     mass,
                 );
             }
@@ -718,14 +742,14 @@ impl<'a> FluxPlan<'a> {
                 balance.injected_mass_kg += mass;
                 add_scaled(
                     &mut balance.injected_moles,
-                    recipe.molar_concentrations_mol_kg(),
+                    self.constituents.concentrations_mol_kg(&recipe),
                     mass,
                 );
             } else if q < 0.0 {
                 balance.withdrawn_mass_kg += mass;
                 add_scaled(
                     &mut balance.withdrawn_moles,
-                    nodes[i].molar_concentrations_mol_kg(),
+                    self.constituents.concentrations_mol_kg(&nodes[i]),
                     mass,
                 );
             }
@@ -735,7 +759,7 @@ impl<'a> FluxPlan<'a> {
             balance.fuel_mass_kg += mass;
             add_scaled(
                 &mut balance.fuel_moles,
-                nodes[i].molar_concentrations_mol_kg(),
+                self.constituents.concentrations_mol_kg(&nodes[i]),
                 mass,
             );
         }
@@ -794,12 +818,15 @@ impl TransportBalance {
     }
 }
 
-fn inventory(columns: &BTreeMap<String, BatchColumn>) -> Result<(f64, Moles), String> {
+fn inventory(
+    columns: &BTreeMap<String, BatchColumn>,
+    constituents: &Constituents,
+) -> Result<(f64, Moles), String> {
     let mut mass = 0.0;
     let mut moles = [0.0; COMPONENT_COUNT];
     for column in columns.values() {
         mass += column.mass_kg();
-        add_scaled(&mut moles, column.component_moles(), 1.0);
+        add_scaled(&mut moles, column.component_moles_in(constituents), 1.0);
     }
     if iter::once(&mass)
         .chain(&moles)

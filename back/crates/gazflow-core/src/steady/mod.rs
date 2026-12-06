@@ -43,6 +43,8 @@ pub struct PipeAdjustment {
 #[derive(Clone)]
 pub struct SteadyConfig<'a> {
     pub quality: Option<&'a crate::quality::QualityInput>,
+    /// Gaz décrit par grandeurs globales, requis en transitoire (voir `with_source_gas`).
+    pub source_gas: Option<&'a crate::quality::SourceGas>,
     pub(crate) quality_field: Option<&'a crate::quality::QualityField<'a>>,
     pub thermal: Option<&'a crate::thermal::ThermalInput>,
     pub(crate) cell_temperature: Option<&'a BTreeMap<String, Vec<Temperature>>>,
@@ -68,6 +70,7 @@ impl<'a> SteadyConfig<'a> {
     ) -> Self {
         Self {
             quality: None,
+            source_gas: None,
             quality_field: None,
             thermal: None,
             cell_temperature: None,
@@ -82,6 +85,15 @@ impl<'a> SteadyConfig<'a> {
             pipe_adjustments: None,
             assembly: AssemblyMode::default(),
         }
+    }
+
+    /// Décrit le gaz par grandeurs globales : `gas` devient l'équation d'état de la configuration
+    /// et porte les masses molaires des pseudo-constituants du transport de qualité.
+    #[must_use]
+    pub fn with_source_gas(mut self, gas: &'a crate::quality::SourceGas) -> Self {
+        self.eos = gas;
+        self.source_gas = Some(gas);
+        self
     }
 
     pub(crate) fn validate(

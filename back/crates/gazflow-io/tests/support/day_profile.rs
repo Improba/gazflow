@@ -1,7 +1,7 @@
 //! Journée de 24 h à pas imposé : profil de soutirage déclaré, intégration et vérifications.
 //!
 //! HYPOTHÈSE D'ÉTUDE (profil, pas une donnée publiée) : tous les soutirages des sorties
-//! (débits massiques négatifs) sont multipliés par `1 + 0,1·sin(2πt/86 400)`, avec des nœuds de
+//! (débits massiques négatifs, ou débits en volume normal négatifs) sont multipliés par `1 + 0,1·sin(2πt/86 400)`, avec des nœuds de
 //! profil toutes les heures et une interpolation linéaire entre eux. Les injections et les
 //! pressions imposées sont inchangées : l'ancre de pression absorbe le bilan.
 
@@ -20,7 +20,7 @@ use gazflow_core::{
     transient::{
         BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state, simulate,
     },
-    units::{MassFlow, Temperature},
+    units::{MassFlow, NormalVolumeFlow, Temperature},
 };
 
 pub const DAY_SECONDS: f64 = 86_400.0;
@@ -42,6 +42,16 @@ pub fn modulated(base: &SimulationConditions, time_s: f64) -> SimulationConditio
     for flow in conditions.mass_injection_kg_s.values_mut() {
         if flow.kg_per_second() < 0.0 {
             *flow = MassFlow::from_kg_per_second(factor * flow.kg_per_second()).unwrap();
+        }
+    }
+    // Withdrawals nominated in normal volume (GasLib-4197) follow the same profile.
+    for flow in conditions.normal_volume_flow.values_mut() {
+        if flow.cubic_metres_per_second() < 0.0 {
+            *flow = NormalVolumeFlow::from_cubic_metres_per_second(
+                factor * flow.cubic_metres_per_second(),
+                flow.reference(),
+            )
+            .unwrap();
         }
     }
     conditions
