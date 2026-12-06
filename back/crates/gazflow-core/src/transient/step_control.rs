@@ -11,7 +11,7 @@ use crate::{
 };
 
 use super::{
-    BoundarySchedule, InitialEquilibrium, TransientConfig, TransientResult, TransientState,
+    BoundarySchedule, EventAction, EventRecord, InitialEquilibrium, TransientConfig, TransientResult, TransientState,
     TransientStepper,
     integrator::{IMPLICIT_WEIGHT, TR_BDF2_GAMMA},
     mode_change::counted_change_between,
@@ -53,6 +53,8 @@ pub struct TransientSeries {
     /// declared jump or a mode change), counted over the whole series.
     #[serde(default)]
     pub restart_euler_steps: u32,
+    /// Firings of the conditional events, in the order of their trigger instants.
+    pub events: Vec<EventRecord>,
     pub model_stamp: ModelStamp,
 }
 
@@ -186,7 +188,7 @@ pub fn simulate_observed(
         network,
         stepper,
         half_stepper: TransientStepper::new(network, config),
-        schedule,
+        schedule: schedule.clone(),
         boundary,
         stamp: &stamp,
         controls,
@@ -212,16 +214,33 @@ pub fn simulate_observed(
     let mut smoothing: Option<TransientState> = None;
     let mut smoothing_steps = 0;
     let mut restart_euler_steps = 0_u32;
+    // Conditional events: armed flags, actions fired so far and the bracket being refined.
+    let conditional = schedule.conditional_events();
+    for event in conditional {
+        event
+            .check_network(network)
+            .map_err(|(reason, object)| ill_posed(&stamp, reason, vec![object]))?;
+    }
+    let mut armed: Vec<bool> = conditional
+        .iter()
+        .map(|event| event.value(initial).is_none_or(|value| !event.triggered(value)))
+        .collect();
+    let mut actions: Vec<(f64, &EventAction)> = Vec::new();
+    let mut records: Vec<EventRecord> = Vec::new();
+    // End of a trial on the triggered side and the finest tolerance of the events that crossed.
+    let mut bracket: Option<(f64, f64)> = None;
+    let mut actions_changed = false;
     while time < duration_s {
         let start = samples.last();
         let previous = start.map_or(initial, |sample| &sample.values.state);
-        let jump = schedule.jumps_at(time);
+        let jump = study.schedule.jumps_at(time);
         if jump {
             smoothing = Some(previous.clone());
             smoothing_steps = 0;
         }
         let mut restart = jump || smoothing.is_some();
-        let stop = schedule
+        let stop = study
+            .schedule
             .next_break(time)
             .unwrap_or(duration_s)
             .min(duration_s);
@@ -230,6 +249,15 @@ pub fn simulate_observed(
             study.reset_factors();
             proposed = last_seconds.map_or(proposed, |h| h / controls.max_step_ratio);
         }
+        if let Some((upper, tolerance)) = bracket {
+            if time >= upper {
+                bracket = None;
+            } else if upper - time <= tolerance {
+                proposed = upper - time;
+            } else {
+                proposed = (upper - time) / 2.0;
+            }
+        }
         let floor = start.map_or(initial_equilibrium.inverse_cfl.as_ref(), |sample| {
             sample.values.inverse_cfl.as_ref()
         });
@@ -237,7 +265,7 @@ pub fn simulate_observed(
         let mut stopped = previous.logic_stopped_stations.clone();
         let mut station_redos = 0;
         // After an error rejection the step may keep shrinking down to the study minimum.
-        let mut error_rejected = false;
+        let mut error_rejected = bracket.is_some();
         // The candidate state may refuse a step that the state at the start of the step accepted.
         let mut floor_redone = false;
         loop {
@@ -334,6 +362,66 @@ pub fn simulate_observed(
             }
             match trial {
                 Ok(Trial::Accepted(values, error)) => {
+                    let crossed: Vec<usize> = (0..conditional.len())
+                        .filter(|&i| {
+                            armed[i]
+                                && conditional[i]
+                                    .value(&values.state)
+                                    .is_some_and(|value| conditional[i].triggered(value))
+                        })
+                        .collect();
+                    if !crossed.is_empty() {
+                        // The crossing lies in `[time, end]`: bisect the step down to the
+                        // finest declared tolerance, unless the step limits forbid it.
+                        let tolerance = crossed
+                            .iter()
+                            .map(|&i| conditional[i].time_tolerance_s)
+                            .fold(f64::INFINITY, f64::min);
+                        let mut refine = limits;
+                        refine.min_seconds = physical_minimum;
+                        let smaller = if seconds > tolerance {
+                            fit_interval(remaining, seconds / 2.0, refine, physical_minimum)
+                                .filter(|smaller| *smaller < seconds)
+                        } else {
+                            None
+                        };
+                        if let Some(smaller) = smaller {
+                            bracket = Some((end, tolerance));
+                            error_rejected = true;
+                            study.reset_factors();
+                            attempt_seconds = smaller;
+                            continue;
+                        }
+                        for &i in &crossed {
+                            let event = &conditional[i];
+                            armed[i] = false;
+                            let action_time = end + event.delay_s;
+                            records.push(EventRecord {
+                                event_id: event.id.clone(),
+                                trigger_time_s: end,
+                                bracket_start_s: time,
+                                tolerance_met: seconds <= event.time_tolerance_s,
+                                action_time_s: action_time,
+                                trigger_value: event
+                                    .value(&values.state)
+                                    .unwrap_or(f64::NAN),
+                            });
+                            if action_time < duration_s {
+                                actions.push((action_time, &event.action));
+                                actions_changed = true;
+                            }
+                        }
+                        bracket = None;
+                    }
+                    for i in 0..conditional.len() {
+                        if !armed[i]
+                            && conditional[i]
+                                .value(&values.state)
+                                .is_some_and(|value| conditional[i].rearmed(value))
+                        {
+                            armed[i] = true;
+                        }
+                    }
                     let growth = error.map_or(1.0, |error| {
                         resize_factor(error, method, lagged_transport, controls)
                     });
@@ -364,6 +452,18 @@ pub fn simulate_observed(
                     samples.push(sample);
                     last_seconds = Some(seconds);
                     time = end;
+                    if actions_changed {
+                        actions_changed = false;
+                        let rebuilt = schedule
+                            .with_actions(&actions)
+                            .map_err(|error| ill_posed(&stamp, error, vec![]))?;
+                        for knot in rebuilt.knots() {
+                            network.validate_transient(&knot.conditions).map_err(|error| {
+                                ill_posed(&stamp, &error, vec![error.object.clone()])
+                            })?;
+                        }
+                        study.schedule = rebuilt;
+                    }
                     break;
                 }
                 Ok(Trial::ModeChange) => {
@@ -460,6 +560,7 @@ pub fn simulate_observed(
         step_reductions,
         implicit_stages: study.stages,
         restart_euler_steps,
+        events: records,
         model_stamp: stamp,
     })
 }
@@ -610,7 +711,7 @@ struct ScheduledStepper<'a, 'study> {
     network: &'a Network,
     stepper: TransientStepper<'a, 'study>,
     half_stepper: TransientStepper<'a, 'study>,
-    schedule: &'a BoundarySchedule,
+    schedule: BoundarySchedule,
     boundary: TransportBoundary,
     stamp: &'a ModelStamp,
     controls: StepControl,
@@ -671,7 +772,7 @@ impl ScheduledStepper<'_, '_> {
         self.stages += Self::stage_count(method);
         let full = Self::advance(
             &mut self.stepper,
-            self.schedule,
+            &self.schedule,
             &self.boundary,
             self.stamp,
             time..end,
@@ -696,7 +797,7 @@ impl ScheduledStepper<'_, '_> {
         self.stages += 2 * Self::stage_count(method);
         let first = Self::advance(
             &mut self.half_stepper,
-            self.schedule,
+            &self.schedule,
             &self.boundary,
             self.stamp,
             time..middle,
@@ -707,7 +808,7 @@ impl ScheduledStepper<'_, '_> {
         )?;
         let mut second = Self::advance(
             &mut self.half_stepper,
-            self.schedule,
+            &self.schedule,
             &self.boundary,
             self.stamp,
             middle..end,

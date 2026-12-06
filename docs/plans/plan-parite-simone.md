@@ -145,4 +145,6 @@ Décision d'architecture préalable sur le premier étage en optimisation mixte 
 | Journée GasLib-4197 | ouvert : basculement de classe de station (`compressorStation_6/7`, hors enveloppe ↔ by-pass) non résolu par le raccourcissement du pas |
 | Limite du mode adaptatif sur les manœuvres | ouvert |
 | 3E | ouvert |
-| Étapes 4 à 6 | ouvertes |
+| Étape 4A (inventaire des profils temporels) | fait : profils sur pressions et débits aux nœuds, consignes de régulateur et de station (rampe ou maintien), ouverture et fermeture d'organe (maintien), marche et arrêt de station, recettes et températures d'injection (maintien) ; aucun manque simple trouvé. Hors profil : ouverture fractionnaire d'une vanne ordinaire (binaire ; `EffectiveCv` pour une vanne à Cv), qualité imposée en rampe |
+| Étape 4B (événements conditionnels) | fait, `transient_events.rs` ; pas imposé qualifié, adaptatif limité comme pour les manœuvres programmées ([fiche](../science/model/07-numerics.md#événements-conditionnels-étape-4b)) |
+| Étapes 5 et 6 | ouvertes |
