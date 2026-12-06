@@ -1166,7 +1166,6 @@ fn information(
             .total_cmp(&a.normalized)
             .then_with(|| a.label.cmp(&b.label))
     });
-    violations.truncate(8);
     (sum, violations)
 }
 
@@ -1319,6 +1318,8 @@ pub(crate) fn optimize(
         normalized_sum: None,
         maximum_constraint_residual: None,
         largest_violations: Vec::new(),
+        all_violations: Vec::new(),
+        flow_reference_kg_s: system.flow_ref,
         best_point: None,
         diagnostic: None,
     };
@@ -1378,7 +1379,8 @@ pub(crate) fn optimize(
         if improves {
             report.normalized_sum = Some(sum);
             report.maximum_constraint_residual = Some(residual);
-            report.largest_violations = violations;
+            report.largest_violations = violations.iter().take(8).cloned().collect();
+            report.all_violations = violations;
             report.solver_status = last_status;
             report.diagnostic = diagnostic;
             report.best_point = projection

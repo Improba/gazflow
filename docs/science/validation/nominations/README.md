@@ -43,6 +43,26 @@ Avec A1 et A2, 12 combinaisons sont rejetées par bilan de composante et 12 bloq
 
 Les chiffres de `mild_618` se retrouvent avec les recettes du dépôt (`gaslib582.json` et ses commandes, exemple `nominated_study`). Ceux de `mild_2` et `cold_5`, le budget de 24 recherches non linéaires et les valeurs de l'exploration élargie de `mild_618` (1 216, 1 117, 99 et 0,449015) viennent de relevés de campagne dont ni la recette ni la sortie ne sont versionnées ni archivées : ils ne sont pas reproductibles en l'état. La recette `gaslib582.json` applique en outre une consigne commune de 35 bar (`regulator_pressure_pa_abs`) à ceux des 23 régulateurs que ni les commandes ni le `.cdf` ne fixent par ailleurs. C'est une hypothèse d'étude, non publiée par GasLib.
 
+### Vérification de la coupe de capacité sur `dG_1=d3`, `dG_2=d1_4`
+
+L'option `--explain-screen dG_1=d3,dG_2=d1_4` de `nominated_study` (avec `--published-only`) exécute la phase 1 sur une configuration que le filtre de bilan écarte par une coupe, puis rapproche chaque arc de la coupe des lignes que connaît le problème non linéaire. Par dualité flot/coupe, si la coupe est exacte, le point de phase 1 viole des bornes de débit de la coupe pour au moins son déficit. La phase 1 de cette configuration redonne la somme normalisée de 0,230036 (échelle de débit de 209,593 kg/s).
+
+La zone coupée comprend `sink_122`. La décision `d3` ferme `valve_7`, et `valve_10` ne laisse entrer aucun débit (`flowMax` nul du `.net` ; le filtre retient la tolérance de 1e-6 kg/s). Aucune source de la zone ne fournit de débit (nomination nulle) et `sink_122` exige 8,555105 kg/s. Débits en kg/s, comptés dans le sens où la borne est saturée :
+
+| Arc de la coupe | Borne du filtre | Valeur en phase 1 | Violation rapportée par le NLP |
+|---|---:|---:|---|
+| `sink_122` (soutirage requis) | 8,555105 | 7,764349 | 0,790757 (`maximum nominated flow`) |
+| `source_5` (apport maximal) | 1e-6 | 1,261870 | 1,261870 (`maximum nominated flow`) |
+| `source_6` | 1e-6 | 1,261148 | 1,261148 |
+| `source_9` | 1e-6 | 1,262012 | 1,262012 |
+| `source_10` | 1e-6 | 1,271386 | 1,271386 |
+| `source_16` | 1e-6 | 1,261148 | 1,261148 |
+| `source_17` | 1e-6 | 1,261870 | 1,261870 |
+| `sink_18`, `sink_19`, `sink_20`, `sink_111`, `sink_112` (apport maximal) | 1e-6 chacun | 0,039059 ; 0,039055 ; 0,039076 ; 0,039059 ; 0,039055 | mêmes valeurs (`maximum node flow` et `maximum nominated flow`) |
+| `valve_10` (entrée maximale) | 1e-6 | -0,010390 (sortie) | aucune (borne respectée) |
+
+La somme des violations de la coupe vaut 8,5655 kg/s pour un déficit annoncé de 8,5551 kg/s. L'écart de 0,0104 kg/s est le débit sortant par `valve_10`, que le point de phase 1 laisse partir. Chaque arc saturé de la coupe correspond donc à une borne que le NLP connaît aussi : le filtre a raison sur cette configuration, et la meilleure somme de 0,230 est atteinte par un point qui viole les bornes de débit de la nomination, non par un point admissible. Le point de phase 1 viole en outre une borne de pression de `sink_122` (0,300 normalisé).
+
 Deux autres nominations publiées ont été évaluées avec la même recette physique et les mêmes réglages IPOPT. Le budget de 24 recherches non linéaires suffit à épuiser les configurations survivant aux filtres dans les deux cas. Toutes les combinaisons publiées ont une raison dans le journal. Pour `cold_5`, les trois recherches assemblées s’arrêtent localement et aucune combinaison ne bloque à l’assemblage.
 
 | Nomination | Combinaisons examinées | Rejets par bilan ou capacité | Blocages d’assemblage | Phases 1 calculées | Verdict |
@@ -64,6 +84,7 @@ docker compose run --rm --no-deps -T back python3 /app/scripts/validate-nominati
 docker compose run --rm --no-deps -T back target/debug/examples/nominated_study /app/docs/science/validation/nominations/gaslib11-jour.json --anchor entry02
 docker compose run --rm --no-deps -T back target/debug/examples/nominated_study /app/docs/science/validation/nominations/gaslib582.json
 docker compose run --rm --no-deps -T back target/debug/examples/nominated_study /app/docs/science/validation/nominations/gaslib582.json --published-only
+docker compose run --rm --no-deps -T back target/debug/examples/nominated_study /app/docs/science/validation/nominations/gaslib582.json --published-only --explain-screen dG_1=d3,dG_2=d1_4
 ```
 
 Le premier lancement à 582 nœuds inclut les variantes d’ouvrage et les compte dans `decisions.equipment_variants`. Le lancement `--published-only` applique les commandes de la recette aux seules décisions du `.cdf`, pour rejouer la famille de 76 combinaisons publiée. Les deux rapports conservent le nombre de combinaisons publiées et le détail des tentatives effectivement examinées.

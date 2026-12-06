@@ -7,7 +7,7 @@ use super::{
 use crate::{
     network::{
         Bounds, DriveKind, Element, Network, RegulationControl, SimulationConditions,
-        StationBypassDirection, StationControl,
+        StationBypassCharacteristic, StationBypassDirection, StationControl,
     },
     units::MassFlow,
 };
@@ -30,7 +30,35 @@ fn interval(bounds: Bounds<MassFlow>, tolerance: f64) -> (f64, f64) {
     )
 }
 
-fn signed_arcs(arcs: &mut Vec<Arc>, from: usize, to: usize, lower: f64, upper: f64) -> Flow {
+/// Arcs of the flow problem and, for each, the link or node whose bound it carries.
+#[derive(Default)]
+struct Arcs {
+    arcs: Vec<Arc>,
+    owners: Vec<Owner>,
+}
+
+#[derive(Clone)]
+pub(super) enum Owner {
+    Link(String),
+    Boundary(String),
+    Fuel,
+}
+
+impl Arcs {
+    fn signed(&mut self, owner: Owner, from: usize, to: usize, lower: f64, upper: f64) -> Flow {
+        signed_arcs(&mut self.arcs, &mut self.owners, &owner, from, to, lower, upper)
+    }
+}
+
+fn signed_arcs(
+    arcs: &mut Vec<Arc>,
+    owners: &mut Vec<Owner>,
+    owner: &Owner,
+    from: usize,
+    to: usize,
+    lower: f64,
+    upper: f64,
+) -> Flow {
     let mut add = |from, to, lower, upper| {
         let index = arcs.len();
         arcs.push(Arc {
@@ -39,6 +67,7 @@ fn signed_arcs(arcs: &mut Vec<Arc>, from: usize, to: usize, lower: f64, upper: f
             lower,
             upper,
         });
+        owners.push(owner.clone());
         index
     };
     Flow {
@@ -47,9 +76,33 @@ fn signed_arcs(arcs: &mut Vec<Arc>, from: usize, to: usize, lower: f64, upper: f
     }
 }
 
+/// Which side of the cut an arc is on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Side {
+    /// The arc enters the zone: its lower bound is a requirement.
+    Required,
+    /// The arc leaves the zone: its upper bound is a capacity.
+    Capacity,
+}
+
+/// An arc of the violated cut with the bound the filter used (kg/s, tolerance included).
+pub(super) struct CutArc {
+    pub owner: Owner,
+    /// Signed direction of the arc relative to the element or node orientation.
+    pub from: usize,
+    pub to: usize,
+    pub side: Side,
+    pub bound: f64,
+}
+
+pub(super) struct Rejection {
+    pub reason: String,
+    pub arcs: Vec<CutArc>,
+}
+
 pub(super) enum Screen {
     Flow(BTreeMap<String, f64>),
-    Rejected(String),
+    Rejected(Rejection),
 }
 
 pub(super) fn is_closed(commands: &SimulationConditions, id: &str) -> bool {
@@ -76,7 +129,7 @@ pub(super) fn check(
     }
     let nodes = network.node_index();
     let outside = network.nodes.len();
-    let mut arcs = Vec::new();
+    let mut arcs = Arcs::default();
     let mut edges = BTreeMap::new();
     let mut fuel_nodes = Vec::new();
     for element in &network.elements {
@@ -101,6 +154,7 @@ pub(super) fn check(
             Element::CompressorStation {
                 equipment,
                 fuel_gas_node,
+                limits,
                 ..
             } => {
                 match commands.stations.get(id)? {
@@ -114,13 +168,29 @@ pub(super) fn check(
                         if potentially_burns_fuel {
                             let fuel_node = fuel_gas_node.as_deref().unwrap_or(&link.from);
                             fuel_nodes.push(*nodes.get(fuel_node)?);
-                            // Net transported flow omits fuel drawn at the inlet. Inlet lower
-                            // bounds then do not constrain the mass received at the outlet.
+                            // The link flow is the net transported flow, which omits the fuel
+                            // drawn at the inlet: a positive lower bound of the link does not
+                            // bound what the screen sees at the inlet. The assignment is not
+                            // dead, the sign condition below restores only the direction.
                             if fuel_node == link.from {
                                 lower = f64::NEG_INFINITY;
                             }
                         }
-                        lower = lower.max(-tolerance);
+                        // A GasLib station whose target falls below the suction pressure (known
+                        // only with the pressures) passes the gas through its open internal
+                        // bypass, in either direction, as the replay law does. The flow stays
+                        // nonnegative only when compressing or when the bypass is forward.
+                        let open_bypass = limits.internal_bypass_required == Some(true)
+                            && equipment.as_ref().is_some_and(|equipment| {
+                                equipment.bypass_characteristic
+                                    == StationBypassCharacteristic::GasLibOpenValve
+                            });
+                        if !open_bypass
+                            || commands.bypass_directions.get(id)
+                                == Some(&StationBypassDirection::Forward)
+                        {
+                            lower = lower.max(-tolerance);
+                        }
                     }
                     StationControl::ForcedBypass => match commands.bypass_directions.get(id) {
                         Some(StationBypassDirection::Forward) => lower = lower.max(-tolerance),
@@ -135,7 +205,7 @@ pub(super) fn check(
         if upper < lower {
             return None;
         }
-        edges.insert(id, signed_arcs(&mut arcs, from, to, lower, upper));
+        edges.insert(id, arcs.signed(Owner::Link(id.clone()), from, to, lower, upper));
     }
     for id in nomination.boundaries.keys() {
         nodes.get(id.as_str())?;
@@ -158,12 +228,12 @@ pub(super) fn check(
         if max < min {
             return None;
         }
-        signed_arcs(&mut arcs, outside, node, min, max);
+        arcs.signed(Owner::Boundary(item.id.clone()), outside, node, min, max);
     }
     for node in fuel_nodes {
-        signed_arcs(&mut arcs, node, outside, 0.0, f64::INFINITY);
+        arcs.signed(Owner::Fuel, node, outside, 0.0, f64::INFINITY);
     }
-    match circulation::solve(outside + 1, &arcs)? {
+    match circulation::solve(outside + 1, &arcs.arcs)? {
         Circulation::Feasible(flows) => Some(Screen::Flow(
             edges
                 .into_iter()
@@ -179,7 +249,8 @@ pub(super) fn check(
     }
 }
 
-fn describe(network: &Network, arcs: &[Arc], cut: &Cut) -> String {
+fn describe(network: &Network, all: &Arcs, cut: &Cut) -> Rejection {
+    let arcs = &all.arcs;
     // Keep the node set on the network side if the external node is in the cut.
     let inverted = cut.reachable[network.nodes.len()];
     let mut zone = network
@@ -211,10 +282,29 @@ fn describe(network: &Network, arcs: &[Arc], cut: &Cut) -> String {
         .filter(|arc| cut.reachable[arc.from] && !cut.reachable[arc.to])
         .map(|arc| arc.upper)
         .sum();
-    format!(
+    let crossing = arcs
+        .iter()
+        .zip(&all.owners)
+        .filter_map(|(arc, owner)| {
+            let (side, bound) = match (cut.reachable[arc.from], cut.reachable[arc.to]) {
+                (false, true) => (Side::Required, arc.lower),
+                (true, false) => (Side::Capacity, arc.upper),
+                _ => return None,
+            };
+            Some(CutArc {
+                owner: owner.clone(),
+                from: arc.from,
+                to: arc.to,
+                side,
+                bound,
+            })
+        })
+        .collect();
+    let reason = format!(
         "mass balance cut: zone [{}] needs {required:.9} kg/s of {direction} capacity across [{}], at most {capacity:.9} kg/s available (deficit {:.9} kg/s)",
         zone.join(", "),
         links.join(", "),
         cut.required - cut.carried,
-    )
+    );
+    Rejection { reason, arcs: crossing }
 }

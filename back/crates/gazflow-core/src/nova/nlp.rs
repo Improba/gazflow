@@ -83,6 +83,12 @@ pub struct PhaseOneReport {
     pub normalized_sum: Option<f64>,
     pub maximum_constraint_residual: Option<f64>,
     pub largest_violations: Vec<Violation>,
+    /// Every violated soft row of the best point, largest first (diagnostics only).
+    #[serde(skip)]
+    pub all_violations: Vec<Violation>,
+    /// Mass-flow scale that normalizes the violations, in kg/s (diagnostics only).
+    #[serde(skip)]
+    pub flow_reference_kg_s: f64,
     pub best_point: Option<Box<PhaseOnePoint>>,
     pub diagnostic: Option<String>,
 }

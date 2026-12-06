@@ -13,7 +13,7 @@ use gazflow_core::{
     nova::{
         enumerate::{Alternative, Switch},
         nlp::NlpOptions,
-        search::{StudyOptions, search},
+        search::{StudyOptions, explain_screen, search},
         verify::FuelAllowance,
     },
     options::{EosModel, FrictionLaw, ModelOptions},
@@ -66,13 +66,29 @@ fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let path = args
         .next()
-        .context("usage: nominated_study STUDY.json [--anchor NODE] [--published-only]")?;
+        .context("usage: nominated_study STUDY.json [--anchor NODE] [--published-only] [--explain-screen GROUP=ALT,...]")?;
     let mut study: Scenario = serde_json::from_slice(&fs::read(path)?)?;
     let mut explore_equipment = true;
+    let mut explain: Option<BTreeMap<String, String>> = None;
     while let Some(flag) = args.next() {
         match flag.as_str() {
             "--anchor" => study.anchor = args.next().context("missing anchor identifier")?,
             "--published-only" => explore_equipment = false,
+            "--explain-screen" => {
+                // Diagnostic: GROUP=ALTERNATIVE,GROUP=ALTERNATIVE. Runs phase 1 on a configuration
+                // that the balance filter rejects, and compares the arcs of the cut with the NLP.
+                let list = args.next().context("missing GROUP=ALTERNATIVE list")?;
+                explain = Some(
+                    list.split(',')
+                        .map(|item| {
+                            let (group, alternative) = item
+                                .split_once('=')
+                                .context("expected GROUP=ALTERNATIVE")?;
+                            Ok((group.to_owned(), alternative.to_owned()))
+                        })
+                        .collect::<Result<_>>()?,
+                );
+            }
             _ => anyhow::bail!("unexpected argument {flag}"),
         }
     }
@@ -246,6 +262,14 @@ fn main() -> Result<()> {
         alternatives: &groups,
         configuration_budget: study.configuration_budget,
     };
+    if let Some(choices) = &explain {
+        let all: BTreeSet<_> = groups.keys().collect();
+        let given: BTreeSet<_> = choices.keys().collect();
+        ensure!(all == given, "choices must cover exactly the groups {all:?}");
+        let explanation = explain_screen(&network, &nominated, &defaults, &opts, choices)?;
+        println!("{}", serde_json::to_string_pretty(&explanation)?);
+        return Ok(());
+    }
     let report = search(&network, &nominated, &defaults, &opts)?;
     println!(
         "{}",
