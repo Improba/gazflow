@@ -815,6 +815,6 @@ Relecture du noyau contre ce plan après la clôture de L12. Aucune erreur de fo
 - §5.1, équilibrage des lignes et des colonnes : les lignes de conduite sont rapportées à une pression de référence globale.
 - §5.2, remontée d'ordre après une discontinuité : un seul pas d'Euler précède la reprise de TR-BDF2, dont le plancher de monotonie ne garantit pas l'absence de dépassement.
 - L6 tâche 2, règle de maillage liée au plancher de monotonie : le maillage transitoire reste à la charge de l'appelant.
-- L9, tolérance des enveloppes au rejeu : plus stricte que celle du NLP et absente des tolérances déclarées, ce qui peut conduire à une recherche sans point vérifié.
+- L9, tolérance des enveloppes au rejeu : le NLP vise désormais au plus la tolérance relative du solveur, que le rejeu applique ; elle reste absente des tolérances déclarées (`Tolerance`).
 - L11 : GasLib-4197 installé n'est pas utilisable sans import avec densités déclarées et n'apparaît pas au catalogue. Une calibration non aboutie publie ses dernières valeurs dans `estimates`.
 - §5.3 et D14 : budgets de performance non tenus sur les transitoires et sur les réseaux complets de 582 et 4197 nœuds, dont les nominations publiées n'aboutissent pas. [Mesures](../science/model/07-numerics.md#budget-d14-sur-les-réseaux-complets)
