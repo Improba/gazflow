@@ -1479,10 +1479,42 @@ components:
           initial_controls: {$ref: '#/components/schemas/BoundaryData'}
           initial_controls_source: {enum: [request, gaslib11_service_profile]}
           outlet_flow_multiplier: {type: number, minimum: 0}
+          search:
+            type: object
+            description: Compte rendu de la recherche de configurations de stations.
+            properties:
+              configuration_budget: {type: integer, minimum: 0}
+              examined: {type: integer, minimum: 0}
+              conflicting_combinations: {type: integer, minimum: 0}
+              configurations_remaining: {type: boolean}
+              attempts:
+                type: array
+                description: Chaque configuration visitée, dans l’ordre, y compris celle qui a produit le point vérifié.
+                items: {$ref: '#/components/schemas/ConfigurationAttempt'}
+            required:
+            - attempts
         required:
         - outcome
         - reference_pressure
         - outlet_flow_multiplier
+    ConfigurationAttempt:
+      type: object
+      properties:
+        label:
+          type: string
+          description: Commandes de station de la configuration, par exemple `entry01-exit01=stopped`, ou `base configuration`.
+        verified: {type: boolean}
+        reason:
+          type: [string, 'null']
+          description: Premier diagnostic d’une tentative écartée (assemblage, recherche locale ou rejet du rejeu).
+        scaled_violation_sum:
+          type: [number, 'null']
+          description: Somme normalisée des violations du meilleur point de la phase 1, lorsqu’il existe.
+      required:
+      - label
+      - verified
+      - reason
+      - scaled_violation_sum
     CapacityTrial:
       type: object
       properties:

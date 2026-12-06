@@ -735,14 +735,14 @@ export interface components {
             /** @enum {unknown} */
             status?: "converged" | "not_converged" | "ill_posed";
             accepted_steps: components["schemas"]["TransientStep"][];
-            failed_time_s?: number;
-            reason?: string;
             /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
             mesh?: {
                 max_cell_length_m: number;
                 /** @enum {unknown} */
                 source: "declared" | "default";
             };
+            failed_time_s?: number;
+            reason?: string;
         } & unknown & unknown;
         StreamMessage: (unknown & unknown) & ((components["schemas"]["RunHeader"] & {
             /** @constant */
@@ -918,6 +918,24 @@ export interface components {
             /** @enum {unknown} */
             initial_controls_source?: "request" | "gaslib11_service_profile";
             outlet_flow_multiplier: number;
+            /** @description Compte rendu de la recherche de configurations de stations. */
+            search?: {
+                configuration_budget?: number;
+                examined?: number;
+                conflicting_combinations?: number;
+                configurations_remaining?: boolean;
+                /** @description Chaque configuration visitée, dans l’ordre, y compris celle qui a produit le point vérifié. */
+                attempts: components["schemas"]["ConfigurationAttempt"][];
+            };
+        };
+        ConfigurationAttempt: {
+            /** @description Commandes de station de la configuration, par exemple `entry01-exit01=stopped`, ou `base configuration`. */
+            label: string;
+            verified: boolean;
+            /** @description Premier diagnostic d’une tentative écartée (assemblage, recherche locale ou rejet du rejeu). */
+            reason: string | null;
+            /** @description Somme normalisée des violations du meilleur point de la phase 1, lorsqu’il existe. */
+            scaled_violation_sum: number | null;
         };
         CapacityTrial: {
             fraction: number;
@@ -986,6 +1004,7 @@ export interface components {
         CalibrationResponse: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
             status?: "completed" | "not_converged" | "ill_posed";
+            /** @description Présent seulement si le statut est completed. */
             estimates?: {
                 object_id: components["schemas"]["Id"];
                 quantity: components["schemas"]["Id"];
@@ -995,6 +1014,7 @@ export interface components {
                 active_bound?: "lower" | "upper" | null;
                 confidence_interval?: number[] | null;
             }[];
+            /** @description Dernier itéré d'un calage non abouti, pour diagnostic seulement ; ce n'est jamais un résultat. Présent seulement si le statut n'est pas completed. */
             last_iterate?: {
                 object_id: components["schemas"]["Id"];
                 quantity: components["schemas"]["Id"];
