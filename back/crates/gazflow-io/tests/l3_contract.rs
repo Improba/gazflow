@@ -4,6 +4,7 @@ use std::{collections::BTreeMap, fs};
 
 use gazflow_core::{
     network::{CompressorKind, Element, Resistance},
+    quality::{GlobalGas, GlobalGasSet},
     units::Pressure,
 };
 use gazflow_io::{v2::gaslib, workspace};
@@ -164,6 +165,32 @@ fn gaslib4197_needs_declared_outlet_densities() {
         ..Default::default()
     };
     instance.to_mass_flow_network(&declared).unwrap();
+}
+
+/// Les 11 sources de GasLib-4197 publient des grandeurs globales sans composition molaire : elles
+/// forment un jeu de pseudo-constituants que le transport de qualité sait mélanger, de sorte que
+/// l'erreur « requires a composition » ne se produit plus (elle protégeait l'absence de gaz).
+#[test]
+fn gaslib4197_sources_form_a_global_gas_set_instead_of_requiring_a_composition() {
+    let instance = dataset("GasLib-4197");
+    assert!(instance.network.gas_sources.values().all(|g| g.mole_fractions.is_empty()));
+    let gases: Vec<_> = instance
+        .network
+        .gas_sources
+        .iter()
+        .map(|(id, source)| {
+            let gas = GlobalGas::from_source(source)
+                .unwrap_or_else(|| panic!("{id}: grandeurs globales incomplètes"));
+            (id.clone(), gas)
+        })
+        .collect();
+    assert_eq!(gases.len(), 11);
+    let lightest = gases.iter().map(|(_, g)| g.molar_mass_kg_mol).fold(f64::INFINITY, f64::min);
+    let heaviest = gases.iter().map(|(_, g)| g.molar_mass_kg_mol).fold(0.0, f64::max);
+    let set = GlobalGasSet::new(gases).unwrap();
+    let mixture = set.mix_molar_flows(&[1.0; 11]).unwrap();
+    assert!((lightest..=heaviest).contains(&mixture.molar_mass_kg_mol));
+    assert!(mixture.gross_j_m3 > 0.0 && mixture.normal_density_kg_m3 > 0.0);
 }
 
 #[test]
