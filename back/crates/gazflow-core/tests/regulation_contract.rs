@@ -377,3 +377,35 @@ fn zero_to_two_kg_s_step_through_fixed_loss_regulator_stalls_explicitly() {
     };
     assert_eq!(reason, "Newton merit function stalled");
 }
+
+/// The pressure-reduction bounds apply to the valve between its internal pressures, not to
+/// `p₁ − p₂`. Here p₁ = 4 MPa, p₂ = 3.9 MPa, Δp_in = 50 kPa, Δp_out = 30 kPa: the total drop is
+/// 100 kPa and the internal drop (p₁ − Δp_in) − (p₂ + Δp_out) is 20 kPa.
+#[test]
+fn pressure_reduction_bounds_apply_to_the_internal_differential() {
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    let conditions = fixed_loss_conditions("a", "b", 2.0, 3.9e6);
+    let internal = 20_000.0;
+    let mode_with = |bounds: Value| {
+        let network = fixed_loss_regulator_with("a", "b", json!({"differential_bounds_pa": bounds}));
+        let solution =
+            solve(&network, &conditions, &config, None, stamp(&network, &conditions)).unwrap();
+        let data = solution.values();
+        let drop = INLET_PRESSURE_PA - INLET_LOSS_PA - data.pressure_pa_abs["b"] - OUTLET_LOSS_PA;
+        assert!((drop - internal).abs() <= 1.0, "internal drop {drop}");
+        data.element_modes["r"]
+    };
+    let inside = ActiveMode::Regulator(RegulatorMode::Pressure(PressureBranch::Regulating));
+    let outside = ActiveMode::Regulator(RegulatorMode::OutsideTechnicalLimits);
+    // Maximum between the internal (20 kPa) and the total (100 kPa) drop: respected.
+    assert_eq!(mode_with(json!({"max": 60_000.0})), inside);
+    // Minimum between the two: violated by the internal drop although the total drop passes.
+    assert_eq!(mode_with(json!({"min": 90_000.0})), outside);
+    // 1 Pa on either side of the internal drop.
+    assert_eq!(mode_with(json!({"max": internal + 1.0})), inside);
+    assert_eq!(mode_with(json!({"max": internal - 1.0})), outside);
+    assert_eq!(mode_with(json!({"min": internal - 1.0})), inside);
+    assert_eq!(mode_with(json!({"min": internal + 1.0})), outside);
+}

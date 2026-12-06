@@ -128,9 +128,10 @@ pub struct ServiceLimits {
     pub min_inlet_pressure_pa_abs: Option<f64>,
     /// Optional maximum absolute downstream pressure, in Pa.
     pub max_outlet_pressure_pa_abs: Option<f64>,
-    /// Optional minimum pressure reduction, in Pa.
+    /// Optional minimum pressure reduction of the valve, in Pa, between the internal
+    /// pressures `(p1 - Δp_in) - (p2 + Δp_out)`.
     pub min_pressure_drop_pa: Option<f64>,
-    /// Optional maximum pressure reduction, in Pa.
+    /// Optional maximum pressure reduction of the valve, in Pa, between the internal pressures.
     pub max_pressure_drop_pa: Option<f64>,
 }
 
@@ -331,7 +332,10 @@ impl RegulatorService {
                 finite(scales.flow(R::from_f64(bound))).map(|value| (value, source))
             })
             .transpose()?;
-        let drop = p1 - p2;
+        // The pressure-reduction bounds belong to the valve itself, between the internal
+        // pressures (p1 - inlet loss) and (p2 + outlet loss). The inlet and outlet pressure
+        // limits stay on the end pressures p1 and p2, as declared at the flanges.
+        let drop = open_target - p2;
         let limits = self.limits;
         let mut technical = [None; 4];
         for (slot, (bound, lhs, from_lower)) in technical.iter_mut().zip([
