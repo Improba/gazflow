@@ -58,6 +58,57 @@ Conception en session principale avant tout lot : une fiche `docs/science/model`
 
 Lots Sonnet : 3A modes en stationnaire, 3B modes en transitoire, 3C recyclage, 3D rampes de marche et d'arrêt. Acceptation commune : cas d'école à solution analytique où l'organe passe seul de la consigne de débit à la limite de pression, puis revient.
 
+Fiche de conception : [10-organes-pilotes.md](../science/model/10-organes-pilotes.md) (inventaire §1, règle de sélection §3, transitoire §4, cas d'école C1 à C10 §6). Écart assumé au paragraphe ci-dessus : la sélection consigne/limites reste **dans** Newton (`min`/projection, déjà en place et continue) ; seules la fermeture sur inversion, la marche et l'arrêt sont des décisions discrètes hors Newton (fiche §3.3). L'hystérésis porte sur la détection des changements de mode par le contrôle du pas transitoire (fiche §4.1).
+
+Règles communes aux lots 3x : commandes Docker selon les consignes agents (copie de `gz.sh` par worktree) ; tests ciblés `cargo test -p gazflow-core --test <fichier>` ; montage hydraulique de référence des cas d'école : gaz idéal `IdealGas::with_specific_gas_constant(1750.0, 500.0)`, `T = 300 K`, `PipeFriction::Constant(0.02)`, `EosModel::IdealGas`, comme `tests/steady_station_closure.rs::solve_case` ; la constante `K = χλL/(DA²)` est recalculée dans le test à partir de la formule, jamais recopiée seule. Un lot ne modifie pas `10-organes-pilotes.md` ; si le code contredit la fiche, il s'arrête et rapporte.
+
+**3A. Régulateur : consigne amont et limites actives (Sonnet, 1 j).**
+- Fichiers : `back/crates/gazflow-core/src/network/regulation.rs` (`ServiceControl` : `inlet_pressure_setpoint_pa_abs`, `min_inlet_pressure_pa_abs`, `max_outlet_pressure_pa_abs`, `Option<Pressure>`, `serde(skip_serializing_if)`), `src/elements/regulator.rs` (`RegulatorService` mêmes champs en `f64` ; `ServiceMargins` ; `margins` : `b = max` des excès de la fiche §3.1 ; `PressureBranch` : variantes `InletSetpoint`, `InletMinimum`, `OutletMaximum` ; `mode_of_with_open_loss` publie l'argmax), `src/elements/active.rs` (`prepare_active`, conversion `ServiceControl → RegulatorService`), `src/transient/schedule.rs` (bras `RegulationControl::InService` de `blend`, ~l. 372 : interpoler les trois champs avec `optional(…, pressure)`), `src/assembly/system/nlp.rs` (littéraux `ServiceControl` l. 1041 et 1047), littéraux dans `gazflow-io` (`benches/support/full_network.rs:481`, `examples/nominated_study.rs:170`, `examples/diagnose_gaslib582.rs:90`, `tests/l9_nomination.rs:88`), `front/src/services/apiV2.generated.ts` (régénéré par `npm run generate:api-v2`), fiche `docs/science/model/03-elements.md` (§ Régulateur en service et table des commandes).
+- Réutiliser : `NcpMethod::box_bound` / `lower_bound` (`complementarity.rs`), `Real::max`, les helpers JSON de `tests/regulation_contract.rs` (`fixed_loss_regulator_with`, `fixed_loss_conditions`, `stamp`).
+- Tests : `tests/regulator_limits.rs` : C1 (deux régimes et bascule), C2 et son contrôle de non-régression avec `pressure_setpoint_pa_abs`, C3 (régulé puis fermé). Tolérances : débit `1e-6` relatif (au plafond : `1e-9` kg/s), pression 1 Pa, mode exact. Test unitaire dans `regulator.rs` : sans nouveau champ, `residual_with_open_loss` identique au bit près à l'ancienne formule sur une grille `(p₁, p₂, ṁ)` incluant `p_régulation = p_ouvert`. `regulation_contract.rs` reste vert sans modification.
+- Pièges : les limites du réseau (`ActiveLimits`, `ServiceLimits`) ne deviennent **pas** actives (GasLib et NoVa en dépendent). À égalité, le `max` doit dériver l'excès grand ouvert en premier (convention actuelle « le calcul dérive `p_ouvert` »). Compiler aussi avec `--features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt` ; NoVa n'utilise pas ces champs. Les nouvelles variantes de `PressureBranch` sont additives dans l'API (snake_case).
+
+**3S. Station : preuves stationnaires des limites (Sonnet, ½ j).**
+- Fichier : `back/crates/gazflow-core/tests/steady_station_limits.rs` uniquement.
+- Réutiliser : `station()`, `command()`, `solve_case` de `tests/steady_station_closure.rs` (copier, ne pas factoriser), `piston`/`drive` de `tests/station_law.rs` (vérifier l'unité de capacité du moteur dans `drive`).
+- Tests : C4, deux régimes : mode, `active_equation` (`Setpoint` puis `MaximumOutletPressure`), `ṁ` `1e-6` relatif, `p_b` 1 Pa, vitesse et puissance `1e-6` relatif.
+- Piège : aucun code de production attendu ; si C4 échoue, arrêter et rapporter avec le diagnostic.
+
+**3B0. Station en service en transitoire : sonde, maintien, combustible (Sonnet, 1 j).**
+- Fichier : `back/crates/gazflow-core/tests/transient_station.rs` uniquement.
+- Réutiliser : `config`, `stamp`, `initial_state`, `simulate`, `BoundarySchedule` comme dans `tests/transient_network.rs::an_automatic_check_valve_mode_change_restarts_even_on_the_first_step`.
+- Tests : (1) C4 à 40 bar maintenu 3 600 s depuis le stationnaire : pressions à 1 Pa et débit à `1e-6` relatif de l'état initial à chaque échantillon, aucun rejet `ModeChange` ; (2) C9 (combustible) ; (3) C4 sur le profil de C5 (40 → 43,5 → 40 bar en `c`) : valeurs à 7 200 s et 14 400 s, deux changements de `active_equation`.
+- Piège : aucun test n'a encore fait tourner une station en service en transitoire (vitesses, partages et recyclage ne sont pas dans `TransientState`). Si (1) échoue, arrêter et rapporter : c'est un prérequis de 3B2, 3B3, 3C et 3D.
+
+**3B1. Hystérésis de détection des changements de mode (Sonnet, 1 j).**
+- Fichiers : nouveau `back/crates/gazflow-core/src/transient/mode_change.rs` (ensemble actif `S` par organe, table de la fiche §4.1 ; `fn counted_change(before: &ModeSnapshot, after: &ModeSnapshot) -> bool`), `src/transient/mod.rs` (déclaration), `src/transient/study.rs` (`ModeSnapshot` : champ `station_limits: BTreeMap<String, Vec<StationEquation>>`, `serde(default)`, rempli dans `from_hydraulics` depuis `active_limits` ; `modes_changed` appelle `counted_change`), `src/transient/step_control.rs` (comparaison `full.state.modes != second.state.modes` dans `trial`, ~l. 588), fiche `docs/science/model/07-numerics.md` (§ Calendrier et contrôle du pas, phrase « Un changement de mode détecté… »).
+- Tests : `tests/transient_mode_hysteresis.rs` sur le montage C2 **avec la consigne de pression existante** (`pressure_setpoint_pa_abs = 45 bar`, `flow_setpoint_kg_s = 50`, donc indépendant de 3A) : (a) profil C5 sur `p_c` entre 40 et 43 bar : deux changements comptés, valeurs de C2 à 7 200 s et 14 400 s ; (b) C6 transposé (maintien à `p_c* = 4 044 659,015 Pa`) : au plus 1 rejet `ModeChange`, pas acceptés ≤ 1,1 × ceux du maintien à 40 bar. Tests unitaires de `counted_change` sur la table §4.1 (glissement par la frontière non compté, saut compté, changement de classe de station compté). Restent verts sans modification : `transient_network.rs`, `transient_restart.rs`, `transient_reference.rs` (au bit près).
+- Pièges : `StationEquation` n'implémente pas `Ord` : utiliser un `Vec` dédoublonné, ne pas toucher `station/law.rs`. Ne pas changer la branche `restart` (le pas d'Euler de reprise est accepté sans test de mode). Un fichier de reprise sans `station_limits` doit se désérialiser.
+
+**3B2. Fermeture hors Newton d'une station en transitoire (Sonnet, 1 j ; après 3B0 et 3B1).**
+- Fichiers : `src/steady/station_modes.rs` (extraire en `pub(crate)` la sélection des candidates et les critères `reversed`/`reopened`, sans changer le comportement), `src/transient/study.rs` (`TransientState::logic_stopped_stations: BTreeSet<String>`, `serde(default)`, initialisé dans `initial_state` depuis `active_equation == BelowSuction`), `src/transient/step_control.rs` (après un essai convergé, fiche §4.3 : forcer `StationControl::Stopped` dans les conditions échantillonnées par `advance`, `interval_end` l. 712 et `sample` l. 752 ; deux refaçons au plus par pas, puis `SolveError::IllPosed`), fiche `04-station-control.md` (§ Fermeture stationnaire sur inversion, étendue au transitoire), `docs/science/limitations.md` (ligne des machines).
+- Tests : `tests/transient_station_closure.rs` : C10. `steady_station_closure.rs` reste vert sans modification.
+- Pièges : une fermeture est un saut de débit : armer la reprise après discontinuité (`smoothing`, comme après `jumps_at` dans `simulate_observed`). Le résultat publié garde la consigne d'origine, comme en stationnaire. Si la réouverture oscille malgré la marge de 1e-6, arrêter et rapporter.
+
+**3B3. Acceptation transitoire commune (Sonnet, ½ j ; après 3A, 3B0, 3B1).**
+- Fichier : `tests/transient_controlled_devices.rs` uniquement.
+- Tests : C5 pour le régulateur (C1 : `p_s` 60 → 52 → 60 bar) et C6 (maintien à `p_s*`). Valeurs et tolérances de la fiche §6.
+
+**3C. Recyclage au niveau réseau et en transitoire (Sonnet, 1 j ; partie transitoire après 3B0).**
+- Fichiers : `tests/station_recycle.rs` ; `src/elements/station/law.rs` seulement pour un défaut local avéré (sinon arrêter et rapporter).
+- Réutiliser : `single(…, recycle = true)` de `tests/station_law.rs` et les valeurs de `declared_recycle_adds_internal_flow_without_changing_the_ports` (1 kg/s net).
+- Tests : C7 stationnaire (deux régimes : mode, `recycle_kg_s`, débit machine, puissance à `1e-6` relatif) et transitoire (rampe de `q`, identité `q_r = max(0, 2 − m_net)` à chaque échantillon à `1e-6` kg/s).
+- Piège : le débit machine est `m_net + q_r`, pas `m_in` ; en gaz idéal isotherme la température de mélange d'aspiration doit rester 300 K (vérifier, sinon expliquer).
+
+**3D. Marche et arrêt par rampe (Sonnet, 1 j ; après 3A et 3C).**
+- Fichiers : `src/network/station.rs` (`StationService::ramp_fraction`, validation : `0 ≤ w ≤ 1`, refus avec `SpeedPerS`), `src/elements/station/law.rs` (`setpoint_margin`, table de la fiche §5.3), `src/transient/schedule.rs` (bras `stations` de `blend` : interpoler `ramp_fraction`, absent ≡ 1, avant la comparaison `intermediate != *b`), littéraux `StationService` de `gazflow-io` (`examples/diagnose_gaslib582.rs`, `benches/support/full_network.rs`), types OpenAPI régénérés, fiches `station-local-law.md` et `04-station-control.md`.
+- Tests : `tests/station_ramp.rs` : unitaire, `w = 1` identique au bit près à l'absence du champ pour les quatre consignes ; `w = 0,5` donne les marges de la table §5.3 ; C8 en transitoire (ouverture à 900 s à un pas près, valeurs à 7 200 s, arrêt sans rejet).
+- Pièges : la marche est un nœud `Hold` de `Stopped` vers `InService` à `w = 0` (saut déjà traité par le calendrier ; ne pas autoriser de `Linear` entre `Stopped` et `InService`). À `w = 0` la fermeture par complémentarité doit être nette (marge `p₁ − p₂ < 0`) ; si `p₂ = p₁` exactement, le point est une frontière : le documenter.
+
+**3E. Clôture de l'étape (Opus, relecture).** Mettre à jour `limitations.md` (recyclage quasi stationnaire, bascule non localisée dans le pas, unicité non démontrée en maillage), l'état dans `10-organes-pilotes.md` et dans ce plan ; suite complète et matrice de validation une fois ; fusion.
+
+Ordre et parallélisme : vague 1, en parallèle sur des fichiers disjoints : 3A, 3S, 3B0, 3B1. Vague 2 : 3B2 (après 3B0 et 3B1), 3B3 (après 3A, 3B0, 3B1), 3C (après 3B0) ; ces trois lots sont disjoints. Vague 3 : 3D (après 3A pour `schedule.rs`, après 3C pour `station/law.rs`). Puis 3E.
+
 ### Étape 4 — Scénarios
 
 - 4A. Profils temporels sur toute grandeur imposée (existant à inventorier d'abord).
@@ -85,4 +136,5 @@ Décision d'architecture préalable sur le premier étage en optimisation mixte 
 | Lot | État |
 |---|---|
 | 1A, 1B, 2A | lancés le 6 décembre 2026 |
+| Étape 3 | fiche de conception et découpage faits (lots 3A à 3E), réalisation à lancer |
 | autres | à faire |
