@@ -687,3 +687,114 @@ fn fixed_loss_residual_derivatives_match_finite_differences() {
         }
     }
 }
+
+#[test]
+fn parallel_stations_get_a_replayable_split_of_the_nlp_point() {
+    // Two identical stations in parallel. The point of the search is replayed with the commands
+    // deduced from it: identical outlet setpoints would leave the flow sharing indeterminate,
+    // so one station keeps the pressure and the other receives its flow.
+    let equipment = json!({"compressors":[{"kind":"piston","id":"unit","drive_id":"motor","speed_bounds_per_s":{"min":1.0,"max":8.0},
+                   "operating_volume_m3":0.025,"max_torque_nm":1e6,"max_compression_ratio":2.0,"adiabatic_efficiency":0.8}],
+                "drives":[{"id":"motor","kind":"electric_motor","max_power_coefficients":[1e4,0.0,0.0],"max_power_measurements":[],"energy_consumption_measurements":[]}],
+                "configurations":[{"id":"one","stages":[{"number":1,"parallel_units":[{"compressor_id":"unit","nominal_speed_per_s":4.0}]}]}]});
+    let network: Network = serde_json::from_value(json!({
+        "nodes": [
+            {"id":"source","kind":"entry","elevation_m":0.0,"pressure_bounds_pa_abs":{"min":4e6,"max":4e6}},
+            {"id":"discharge","kind":"interior","elevation_m":0.0,"pressure_bounds_pa_abs":{"min":3e6,"max":6e6}},
+            {"id":"demand","kind":"exit","elevation_m":0.0,"pressure_bounds_pa_abs":{"min":4.4e6,"max":6e6}}
+        ],
+        "edges": [
+            {"kind":"compressor_station","id":"cs1","from":"source","to":"discharge","equipment":equipment},
+            {"kind":"compressor_station","id":"cs2","from":"source","to":"discharge","equipment":equipment},
+            {"kind":"pipe","id":"pipe","from":"discharge","to":"demand","length_m":20000.0,"diameter_m":0.4,"roughness_m":0.0001}
+        ]
+    })).unwrap();
+    let command = json!({"command":"in_service","configuration_id":"one",
+          "setpoint":{"quantity":"outlet_pressure_pa_abs","value":4.6e6},
+          "electric_efficiency":{"motor":0.95}});
+    let defaults: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"source":4e6},
+        "mass_injection_kg_s":{"demand":-2.0},
+        "stations":{"cs1":command,"cs2":command}
+    }))
+    .unwrap();
+    let mut nominal = BTreeMap::new();
+    for (name, q) in [("source", 2.0), ("demand", -2.0)] {
+        let q = Some(MassFlow::from_kg_per_second(q).unwrap());
+        nominal.insert(
+            name.into(),
+            NominatedBoundary {
+                injection_kg_s: Bounds { min: q, max: q },
+                pressure_pa_abs: Bounds::default(),
+            },
+        );
+    }
+    let nomination = Nomination {
+        anchor_id: "source".into(),
+        boundaries: nominal,
+    };
+    let tolerance = Tolerance {
+        mass_kg_s: 1e-7,
+        pressure_pa: 1e-2,
+        replay_relative: 1e-6,
+    };
+    let options = NlpOptions {
+        tolerance,
+        starts: 1,
+        ..Default::default()
+    };
+    let stamp = |conditions: &SimulationConditions| {
+        ModelStamp::new(
+            ModelOptions {
+                eos: EosModel::IdealGas,
+                friction: FrictionLaw::Nikuradse,
+                ..Default::default()
+            },
+            SolverOptions::default(),
+            Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+            Fingerprint::from_bytes(&serde_json::to_vec(conditions).unwrap()),
+            EosEvaluation::Direct,
+        )
+        .unwrap()
+    };
+    let gas = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let temperature = Temperature::from_kelvin(300.).unwrap();
+    let config = SteadyConfig::new(&gas, &composition, temperature);
+    let result = optimize(&network, &nomination, &defaults, &config, stamp(&defaults), &options)
+        .unwrap();
+    let SearchResult::Candidate(candidate) = result else {
+        panic!("no point: {result:?}")
+    };
+    let verified = verify(
+        &network,
+        &nomination,
+        &candidate.conditions,
+        &candidate.state,
+        &config,
+        stamp(&candidate.conditions),
+        tolerance,
+    );
+    let replay = match verified {
+        Ok(point) => point,
+        Err(gazflow_core::nova::verify::Reject::Operating { margins, .. }) => {
+            let violated: Vec<_> = margins
+                .iter()
+                .filter(|m| m.value_si < -m.tolerance_si)
+                .map(|m| (&m.object, &m.quantity, m.value_si))
+                .collect();
+            panic!("the replay refuses the point of the search: {violated:?}")
+        }
+        Err(reject) => panic!("the replay refuses the point of the search: {reject:?}"),
+    };
+    let values = replay.replay().values();
+    assert!((values.mass_flow_kg_s["cs1"] + values.mass_flow_kg_s["cs2"] - 2.0).abs() <= 1e-6);
+    let StationControl::InService(first) = &candidate.conditions.stations["cs1"] else {
+        panic!("cs1 is not running")
+    };
+    let StationControl::InService(second) = &candidate.conditions.stations["cs2"] else {
+        panic!("cs2 is not running")
+    };
+    assert!(matches!(first.setpoint, StationSetpoint::OutletPressurePaAbs { .. }));
+    assert!(matches!(second.setpoint, StationSetpoint::InletMassFlowKgS { .. }));
+}

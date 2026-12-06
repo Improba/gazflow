@@ -741,6 +741,57 @@ impl Projection {
             .collect()
     }
 
+    /// Retained stations in service in parallel between the same two pressure zones with a
+    /// pressure-type setpoint (outlet, inlet or ratio) would all receive the same setpoint: the
+    /// replay refuses such a command as an indeterminate flow sharing. The first of each group
+    /// (by identifier) keeps the pressure setpoint; the identifiers returned here are the
+    /// others, which take the inlet flow of the point as setpoint instead.
+    fn flow_sharing_stations(
+        &self,
+        system: &System<'_>,
+        commands: &SimulationConditions,
+    ) -> BTreeSet<String> {
+        let nodes: BTreeMap<_, _> = system
+            .network
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, node)| (node.id.as_str(), i))
+            .collect();
+        let mut groups = BTreeMap::<(usize, usize), Vec<&str>>::new();
+        for (i, element) in system.network.elements.iter().enumerate() {
+            if !matches!(element, Element::CompressorStation { .. })
+                || !self.retained.contains_key(&i)
+            {
+                continue;
+            }
+            let link = element.link();
+            if let Some(StationControl::InService(service)) = commands.stations.get(&link.id)
+                && matches!(
+                    service.setpoint,
+                    StationSetpoint::OutletPressurePaAbs { .. }
+                        | StationSetpoint::InletPressurePaAbs { .. }
+                        | StationSetpoint::PressureRatio { .. }
+                )
+            {
+                groups
+                    .entry((
+                        system.structure.node_group[nodes[link.from.as_str()]],
+                        system.structure.node_group[nodes[link.to.as_str()]],
+                    ))
+                    .or_default()
+                    .push(&link.id);
+            }
+        }
+        groups
+            .into_values()
+            .flat_map(|mut ids| {
+                ids.sort_unstable();
+                ids.into_iter().skip(1).map(str::to_owned).collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
     fn candidate(
         &self,
         system: &System<'_>,
@@ -776,6 +827,7 @@ impl Projection {
             }
         }
         let flow_sharing = self.flow_sharing_regulators(system, &commands);
+        let sharing_stations = self.flow_sharing_stations(system, &commands);
         for (i, element) in system.network.elements.iter().enumerate() {
             let link = element.link();
             let id = &link.id;
@@ -799,6 +851,17 @@ impl Projection {
                     && let Some(StationControl::InService(service)) = commands.stations.get_mut(id)
                 {
                     service.setpoint = match &service.setpoint {
+                        // The pressure is held by another station of the parallel group;
+                        // this one carries the flow of the point.
+                        StationSetpoint::OutletPressurePaAbs { .. }
+                        | StationSetpoint::InletPressurePaAbs { .. }
+                        | StationSetpoint::PressureRatio { .. }
+                            if sharing_stations.contains(id) =>
+                        {
+                            StationSetpoint::InletMassFlowKgS {
+                                value: as_rate(value.max(0.0))?,
+                            }
+                        }
                         StationSetpoint::OutletPressurePaAbs { .. } => {
                             StationSetpoint::OutletPressurePaAbs {
                                 value: as_pressure(state.pressure_pa_abs[&link.to])?,
