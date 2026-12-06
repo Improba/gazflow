@@ -1,0 +1,159 @@
+//! Frozen trajectory of a meshed network under the adaptive TR-BDF2 controller.
+//!
+//! The constants were captured before the transient performance work. Any change of
+//! the scheme, the step control, the tolerances or the laws changes them; a pure
+//! restructuring of the computation must keep them to the last bit.
+
+use gazflow_core::{
+    gas::{
+        composition::{Component, Composition},
+        eos::IdealGas,
+    },
+    network::{Network, SimulationConditions},
+    options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
+    result::{EosEvaluation, Fingerprint, ModelStamp},
+    steady::{SteadyConfig, solve},
+    transient::{
+        BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state, simulate,
+    },
+    units::{MassFlow, Temperature},
+};
+use serde_json::json;
+
+fn network() -> Network {
+    serde_json::from_value(json!({
+        "nodes":[{"id":"a","kind":"entry","elevation_m":0.0},
+                 {"id":"b","kind":"interior","elevation_m":30.0},
+                 {"id":"c","kind":"exit","elevation_m":60.0},
+                 {"id":"d","kind":"exit","elevation_m":10.0}],
+        "edges":[
+            {"kind":"pipe","id":"ab","from":"a","to":"b","length_m":9_000.0,"diameter_m":0.6,"roughness_m":1e-4},
+            {"kind":"pipe","id":"bc","from":"b","to":"c","length_m":6_000.0,"diameter_m":0.5,"roughness_m":2e-4},
+            {"kind":"pipe","id":"ad","from":"a","to":"d","length_m":11_000.0,"diameter_m":0.4,"roughness_m":1e-4},
+            {"kind":"pipe","id":"bd","from":"b","to":"d","length_m":5_000.0,"diameter_m":0.3,"roughness_m":5e-5},
+            {"kind":"valve","id":"v","from":"c","to":"d"}
+        ]
+    }))
+    .unwrap()
+}
+
+fn conditions(demand_c: f64, demand_d: f64) -> SimulationConditions {
+    serde_json::from_value(json!({
+        "pressure_pa_abs":{"a":5e6},
+        "mass_injection_kg_s":{"c":demand_c,"d":demand_d}
+    }))
+    .unwrap()
+}
+
+#[test]
+fn adaptive_tr_bdf2_on_a_meshed_network_follows_the_frozen_trajectory() {
+    let n = network();
+    let start = conditions(-6.0, -4.0);
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let mut hydraulic =
+        SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    hydraulic.max_cell_length_m = Some(1_000.0);
+    let config = TransientConfig::new(hydraulic);
+    let stamp = |conditions: &SimulationConditions| {
+        ModelStamp::new(
+            ModelOptions {
+                eos: EosModel::IdealGas,
+                ..Default::default()
+            },
+            SolverOptions {
+                integrator: Integrator::TrBdf2,
+                step_control: StepControl {
+                    adaptive: true,
+                    min_seconds: 1.0,
+                    max_seconds: 40.0,
+                    relative_tolerance: 0.01,
+                    max_step_ratio: 4.0,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+            Fingerprint::from_bytes(&serde_json::to_vec(&n).unwrap()),
+            Fingerprint::from_bytes(&serde_json::to_vec(conditions).unwrap()),
+            EosEvaluation::Direct,
+        )
+        .unwrap()
+    };
+    let steady = solve(&n, &start, &config.hydraulic, None, stamp(&start)).unwrap();
+    let initial = initial_state(&n, &config, &steady).unwrap();
+    let mut peak = conditions(-6.0, -4.0);
+    peak.mass_injection_kg_s
+        .insert("c".into(), MassFlow::from_kg_per_second(-14.0).unwrap());
+    peak.mass_injection_kg_s
+        .insert("d".into(), MassFlow::from_kg_per_second(-2.0).unwrap());
+    let knot = |time_s, conditions: &SimulationConditions, transition| BoundaryKnot {
+        time_s,
+        conditions: conditions.clone(),
+        transition,
+    };
+    let schedule = BoundarySchedule::new(vec![
+        knot(0.0, &start, Transition::Hold),
+        knot(300.0, &peak, Transition::Linear),
+        knot(900.0, &start, Transition::Linear),
+    ])
+    .unwrap();
+    let series = simulate(&n, &schedule, &config, &initial, 1_200.0, stamp(&start)).unwrap();
+    let mut seen = Vec::new();
+    for sample in &series.samples {
+        let state = &sample.values.state;
+        seen.push((
+            sample.time_s,
+            state.pressure_pa_abs["c"],
+            state.pressure_pa_abs["d"],
+            state.pipes["ab"].last().unwrap().mass_flow_kg_s,
+            state.pipes["bd"][1].mass_flow_kg_s,
+            sample.values.linepack_kg,
+        ));
+    }
+    let probes = [seen.len() / 5, seen.len() / 2, seen.len() - 1];
+    let captured: Vec<_> = probes.iter().map(|&i| seen[i]).collect();
+    eprintln!(
+        "FROZEN samples={} rejected={} {:?}",
+        series.samples.len(),
+        series.rejected_steps,
+        captured
+    );
+    assert_eq!(series.samples.len(), FROZEN_SAMPLES);
+    assert_eq!(series.rejected_steps, FROZEN_REJECTED);
+    assert_eq!(captured.as_slice(), FROZEN.as_slice());
+    assert_eq!(
+        series.samples.last().unwrap().time_s,
+        1_200.0,
+        "the run reaches its end"
+    );
+}
+
+const FROZEN_SAMPLES: usize = 33;
+const FROZEN_REJECTED: u32 = 4;
+/// Time, pressure at c, pressure at d, flow leaving `ab`, flow in the second point of `bd`, linepack.
+const FROZEN: [(f64, f64, f64, f64, f64, f64); 3] = [
+    (
+        208.5994626834225,
+        4977167.19395288,
+        4977167.19395288,
+        6.920857249383368,
+        4.933521522496064,
+        181563.17720172604,
+    ),
+    (
+        580.0,
+        4979051.80706085,
+        4979051.80706085,
+        6.50276790297164,
+        4.8289917482889875,
+        181594.66766346325,
+    ),
+    (
+        1200.0,
+        4980084.88347229,
+        4980084.88347229,
+        3.4701714590715365,
+        4.807087510446133,
+        181617.34688702048,
+    ),
+];
