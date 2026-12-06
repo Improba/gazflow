@@ -30,12 +30,14 @@ pub(super) struct TransientPreparation<'a> {
     pub quality: Option<&'a crate::transient::quality::GasField<'a>>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct BoxLayout {
     pub cells: Vec<Option<BoxCell>>,
     pub count: usize,
     pub continuity_rows: BTreeSet<usize>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct BoxCell {
     pub outlet: usize,
     pub(super) old_index: usize,
@@ -280,22 +282,6 @@ impl BoxEvaluation {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::BoxEvaluation;
-
-    #[test]
-    fn sufficient_rank_test_rejects_a_positive_pressure_off_diagonal() {
-        let mut cell = BoxEvaluation {
-            gradient: [[2.0, -2.0, -1.0, -1.0], [0.2, 0.2, -1.0, 1.0]],
-            ..Default::default()
-        };
-        assert!(cell.certifies_pressure_rank());
-        cell.gradient[0][1] = -0.1;
-        assert!(!cell.certifies_pressure_rank());
-    }
-}
-
 fn scaled_ports<R: Real>([a, b, l, r]: [R; 4], pressure: f64, flow: f64) -> PipePorts<R> {
     let (pressure, flow) = (R::from_f64(pressure), R::from_f64(flow));
     PipePorts {
@@ -318,54 +304,67 @@ impl System<'_> {
         } else {
             None
         };
-        let mut forcing = Vec::with_capacity(layout.count);
+        // Cells are independent; the outcomes keep the cell order, which is the order of the
+        // box layout, and the first failing cell is the one reported.
+        let mut latest: Vec<&[PipePointState]> = vec![&[]; self.cells.len()];
+        let mut start: Vec<&[PipePointState]> = vec![&[]; self.cells.len()];
         for (element, range) in &self.cell_ranges {
             if layout.cells[range.start].is_none() {
                 continue;
             }
             let id = &self.network.elements[*element].link().id;
-            let states = &previous.pipes[id];
             for index in range.clone() {
-                let box_cell = layout.cells[index].as_ref().expect("pipe box");
-                let local = self.cells[index].local_index;
-                let ports = [states[local], states[local + 1]].map(|state| state.pressure_pa_abs);
-                let old_state = old[box_cell.old_index];
-                let base = PipeForcing::euler(old_state, Some(ports), seconds);
-                let value = match scheme {
-                    StageScheme::Euler => base,
-                    StageScheme::Trapezoidal => {
-                        let Law::Pipe(pipe) = &self.cells[index].law else {
-                            unreachable!("pipe box");
-                        };
-                        let rate = previous_momentum_rate(
-                            pipe,
-                            PipePorts {
-                                pressure_pa_abs: ports,
-                                mass_flow_kg_s: old_state.mass_flow_kg_s,
-                            },
-                            old_state,
-                            self.gas_at(*element, local),
-                            box_cell.model,
-                        )
-                        .map_err(|error| format!("{id}[{}]: {error}", local + 1))?;
-                        base.trapezoid(rate)
-                    }
-                    StageScheme::Bdf { .. } => {
-                        let (initial, histories) =
-                            earlier.as_ref().expect("earlier accepted history");
-                        let initial_points = &initial.pipes[id];
-                        let pressures = [initial_points[local], initial_points[local + 1]]
-                            .map(|state| state.pressure_pa_abs);
-                        base.with_earlier(
-                            histories[box_cell.old_index],
-                            pressures,
-                            INITIAL_BDF_WEIGHT,
-                        )
-                    }
-                };
-                forcing.push(value);
+                latest[index] = &previous.pipes[id];
+                if let Some((initial, _)) = &earlier {
+                    start[index] = &initial.pipes[id];
+                }
             }
         }
+        let forcing = self.map_cells(|index| {
+            let box_cell = layout.cells[index].as_ref()?;
+            let element = &self.cells[index].element;
+            let id = &self.network.elements[*element].link().id;
+            let states = latest[index];
+            let local = self.cells[index].local_index;
+            let ports = [states[local], states[local + 1]].map(|state| state.pressure_pa_abs);
+            let old_state = old[box_cell.old_index];
+            let base = PipeForcing::euler(old_state, Some(ports), seconds);
+            Some(match scheme {
+                StageScheme::Euler => Ok(base),
+                StageScheme::Trapezoidal => {
+                    let Law::Pipe(pipe) = &self.cells[index].law else {
+                        unreachable!("pipe box");
+                    };
+                    previous_momentum_rate(
+                        pipe,
+                        PipePorts {
+                            pressure_pa_abs: ports,
+                            mass_flow_kg_s: old_state.mass_flow_kg_s,
+                        },
+                        old_state,
+                        self.gas_at(*element, local),
+                        box_cell.model,
+                    )
+                    .map(|rate| base.trapezoid(rate))
+                    .map_err(|error| format!("{id}[{}]: {error}", local + 1))
+                }
+                StageScheme::Bdf { .. } => {
+                    let (_, histories) = earlier.as_ref().expect("earlier accepted history");
+                    let initial_points = start[index];
+                    let pressures = [initial_points[local], initial_points[local + 1]]
+                        .map(|state| state.pressure_pa_abs);
+                    Ok(base.with_earlier(
+                        histories[box_cell.old_index],
+                        pressures,
+                        INITIAL_BDF_WEIGHT,
+                    ))
+                }
+            })
+        });
+        let forcing = forcing
+            .into_iter()
+            .flatten()
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(forcing)
     }
 
@@ -405,11 +404,10 @@ impl System<'_> {
         state: &[f64],
     ) -> Result<Option<crate::transient::InverseCourantFloor>, String> {
         let layout = self.transient.as_ref().expect("transient system");
-        let mut worst = None;
-        for (index, box_cell) in layout.cells.iter().enumerate() {
-            let Some(box_cell) = box_cell else {
-                continue;
-            };
+        // Each cell bound is independent. Keep the sequential scan of the outcomes, so that the
+        // first error and the first of equal maxima are the same in both assembly modes.
+        let bounds = self.map_cells(|index| {
+            let box_cell = layout.cells[index].as_ref()?;
             let cell = &self.cells[index];
             let Law::Pipe(pipe) = &cell.law else {
                 unreachable!("pipe box");
@@ -424,6 +422,19 @@ impl System<'_> {
                 self.pressure_ref,
                 self.flow_ref,
             );
+            Some(inverse_cfl_bound_seconds(
+                pipe,
+                ports,
+                self.gas_at(cell.element, cell.local_index),
+                box_cell.model,
+            ))
+        });
+        let mut worst = None;
+        for (index, bound) in bounds.into_iter().enumerate() {
+            let Some(bound) = bound else {
+                continue;
+            };
+            let cell = &self.cells[index];
             let name = || {
                 format!(
                     "{}[{}]",
@@ -431,13 +442,7 @@ impl System<'_> {
                     cell.local_index + 1
                 )
             };
-            let minimum = inverse_cfl_bound_seconds(
-                pipe,
-                ports,
-                self.gas_at(cell.element, cell.local_index),
-                box_cell.model,
-            )
-            .map_err(|error| format!("{}: {error}", name()))?;
+            let minimum = bound.map_err(|error| format!("{}: {error}", name()))?;
             if minimum > 0.0 && worst.as_ref().is_none_or(|(last, _)| minimum > *last) {
                 worst = Some((minimum, name()));
             }
@@ -668,4 +673,20 @@ impl System<'_> {
 
 fn linepack(pipe: &PipeCell, history: PipeHistory) -> Result<f64, String> {
     history.linepack_kg(pipe).map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::BoxEvaluation;
+
+    #[test]
+    fn sufficient_rank_test_rejects_a_positive_pressure_off_diagonal() {
+        let mut cell = BoxEvaluation {
+            gradient: [[2.0, -2.0, -1.0, -1.0], [0.2, 0.2, -1.0, 1.0]],
+            ..Default::default()
+        };
+        assert!(cell.certifies_pressure_rank());
+        cell.gradient[0][1] = -0.1;
+        assert!(!cell.certifies_pressure_rank());
+    }
 }
