@@ -31,6 +31,10 @@ pub struct QualityInput {
     /// Explicit source recipes override complete compositions imported with the network.
     #[serde(default)]
     pub injection_composition: BTreeMap<String, Composition>,
+    /// Study assumption, never published data: a node that injects without being a source takes
+    /// the gas of the declared source (node id to source id). Required for every such node.
+    #[serde(default)]
+    pub injection_gas: BTreeMap<String, String>,
     /// Positive energy requested at each delivery point in watts of gross calorific value.
     #[serde(default)]
     pub energy_withdrawal_w: BTreeMap<String, f64>,
@@ -49,6 +53,7 @@ impl QualityInput {
     ) -> Self {
         Self {
             injection_composition: BTreeMap::new(),
+            injection_gas: BTreeMap::new(),
             energy_withdrawal_w: BTreeMap::new(),
             combustion_temperature,
             metering_temperature,
@@ -97,6 +102,25 @@ impl QualityInput {
             let composition =
                 Composition::from_components(components).map_err(|why| format!("{id}: {why}"))?;
             sources.insert(id.clone(), composition);
+        }
+        for (node, source) in &self.injection_gas {
+            if !indices.contains_key(node.as_str()) {
+                return Err(format!("{node}: unknown gas injection node"));
+            }
+            if sources.contains_key(node) || network.gas_sources.contains_key(node) {
+                return Err(format!(
+                    "{node}: a source keeps its own gas and cannot borrow the gas of {source}"
+                ));
+            }
+            if !(self.injection_composition.contains_key(source)
+                || network.gas_sources.contains_key(source))
+            {
+                return Err(format!("{node}: {source} is not a declared gas source"));
+            }
+            if let Some(recipe) = sources.get(source).copied() {
+                sources.insert(node.clone(), recipe);
+            }
+            // A source described by global properties is resolved once its slot is known.
         }
         for (id, &power) in &self.energy_withdrawal_w {
             if indices.get(id.as_str()) != Some(&NodeKind::Exit)
@@ -486,6 +510,15 @@ pub(crate) fn couple(
             })
         })
         .transpose()?;
+    for (node, source) in &input.injection_gas {
+        if sources.contains_key(node) {
+            continue;
+        }
+        let recipe = sources.get(source).copied().ok_or_else(|| {
+            ill_posed(format!("{node}: gas source {source} carries no usable gas"))
+        })?;
+        sources.insert(node.clone(), recipe);
+    }
     let basis = Basis {
         input,
         global: global.as_ref(),

@@ -57,6 +57,14 @@ fn quality() -> QualityInput {
 }
 
 fn run(net: Value, conditions: Value) -> Result<Solution<SteadyResult>, SolveError> {
+    run_with(net, conditions, quality())
+}
+
+fn run_with(
+    net: Value,
+    conditions: Value,
+    input: QualityInput,
+) -> Result<Solution<SteadyResult>, SolveError> {
     let network: Network = serde_json::from_value(net.clone()).unwrap();
     let boundary: SimulationConditions = serde_json::from_value(conditions.clone()).unwrap();
     // The nominal pseudo-critical EOS only selects the Papay form: the constants of the
@@ -74,7 +82,6 @@ fn run(net: Value, conditions: Value) -> Result<Solution<SteadyResult>, SolveErr
     gas.friction = Some(PipeFriction::Constant(0.012));
     // Required: the viscosity correlation reads GERG constituents, not source slots.
     gas.constant_viscosity_pa_s = Some(1.1e-5);
-    let input = quality();
     gas.quality = Some(&input);
     let stamp = ModelStamp::new(
         ModelOptions {
@@ -238,4 +245,31 @@ fn y_closes_mass_and_energy_balances() {
     let volume = quality.delivery_volume_m3_s["exit"].unwrap();
     let mixture = &quality.global_gas.as_ref().unwrap().node_mixtures["exit"];
     assert!(rel(volume * mixture.gross_j_m3, energy_in) < 1e-12);
+}
+
+/// Study assumption: a node that injects without being a source needs a declared gas, and it
+/// takes that of the named source. The mixture reaching the exit then follows the molar law.
+#[test]
+fn injection_gas_gives_a_non_source_injector_the_declared_source_gas() {
+    let (m_a, m_b, m_x) = (30.0, 20.0, 10.0);
+    let conditions = json!({"pressure_pa_abs":{"exit":5e6},
+        "mass_injection_kg_s":{"a":m_a,"b":m_b,"join":m_x}});
+    // Without a declaration the injection of `join` has no gas: the error is kept.
+    let error = run(y_network(), conditions.clone()).unwrap_err();
+    assert!(format!("{error:?}").contains("join: positive gas injection requires a composition"));
+    // An unknown or non-source target, or a source borrowing a gas, is refused.
+    for (node, target) in [("join", "stem"), ("join", "nowhere"), ("a", "b"), ("nowhere", "a")] {
+        let mut input = quality();
+        input.injection_gas.insert(node.into(), target.into());
+        assert!(run_with(y_network(), conditions.clone(), input).is_err(), "{node}->{target}");
+    }
+    let mut input = quality();
+    input.injection_gas.insert("join".into(), "b".into());
+    let result = run_with(y_network(), conditions, input).unwrap();
+    let global = result.values().quality.as_ref().unwrap().global_gas.as_ref().unwrap();
+    // `join` receives B's gas on top of the inflow of the two branches: moles of B add up.
+    assert_mixture(
+        &global.node_mixtures["exit"],
+        &expected(m_a / A[0], m_b / B[0] + m_x / B[0]),
+    );
 }

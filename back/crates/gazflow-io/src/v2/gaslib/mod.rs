@@ -5,6 +5,7 @@ pub mod decisions;
 mod flow;
 mod network;
 mod nomination;
+pub mod study;
 mod units;
 mod xml;
 
