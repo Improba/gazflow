@@ -256,7 +256,7 @@ pub fn search(
                 ) {
                     Ok(SearchResult::Candidate(candidate)) => {
                         let replay_stamp = stamped(&candidate.conditions, EosEvaluation::Direct)?;
-                        match verify::verify(
+                        match verify::verify_with_fuel(
                             network,
                             nomination,
                             &candidate.conditions,
@@ -264,6 +264,7 @@ pub fn search(
                             &direct,
                             replay_stamp,
                             tolerance,
+                            options.optimizer.fuel,
                         ) {
                             Ok(verified) => {
                                 return Ok(Ok((

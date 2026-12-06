@@ -226,3 +226,82 @@ fn only_an_admissible_non_default_decision_gives_a_verified_point() {
     assert!(second.verified);
     assert_eq!(second.choices["dG_1"], "open");
 }
+
+#[test]
+fn anchor_covering_the_fuel_turns_a_balanced_nomination_into_a_verified_point() {
+    use gazflow_core::nova::verify::FuelAllowance;
+    // A gas-driven station burns 0.02 kg/s on a nomination that balances entry and exit without it.
+    let network: Network = serde_json::from_value(json!({
+        "nodes":[{"id":"source","kind":"entry","elevation_m":0,"pressure_bounds_pa_abs":{"min":2e6,"max":4e6}},
+                 {"id":"a","kind":"interior","elevation_m":0},
+                 {"id":"b","kind":"interior","elevation_m":0},
+                 {"id":"delivery","kind":"exit","elevation_m":0,"pressure_bounds_pa_abs":{"min":3e6,"max":6e6}}],
+        "edges":[{"kind":"short_pipe","id":"feed","from":"source","to":"a"},
+                 {"kind":"compressor_station","id":"station","from":"a","to":"b",
+                  "limits":{"internal_bypass_required":false},
+                  "equipment":{
+                    "compressors":[{"kind":"piston","id":"unit","drive_id":"drive",
+                       "speed_bounds_per_s":{"min":1.0,"max":8.0},"operating_volume_m3":0.1,
+                       "max_torque_nm":1e6,"max_compression_ratio":2.0,"adiabatic_efficiency":0.8}],
+                    "drives":[{"kind":"gas_driven_motor","id":"drive","max_power_coefficients":[1e4,0,0],
+                       "max_power_measurements":[],"energy_consumption_measurements":[],
+                       "energy_rate_coefficients":[1000.0,0,0]}],
+                    "configurations":[{"id":"one","stages":[{"number":1,
+                       "parallel_units":[{"compressor_id":"unit","nominal_speed_per_s":4.0}]}]}]}},
+                 {"kind":"short_pipe","id":"out","from":"b","to":"delivery"}]
+    })).unwrap();
+    let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
+    let mix = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mix, Temperature::from_kelvin(300.).unwrap());
+    let nomination = Nomination {
+        anchor_id: "source".into(),
+        boundaries: [
+            ("source".into(), fixed_rate(8.)),
+            ("delivery".into(), fixed_rate(-8.)),
+        ]
+        .into(),
+    };
+    let defaults: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"source":3e6},
+        "mass_injection_kg_s":{"delivery":-8.},
+        "stations":{"station":{"command":"in_service","configuration_id":"one",
+            "setpoint":{"quantity":"outlet_pressure_pa_abs","value":3.5e6},
+            "fuel_lhv_j_kg":50e6}}
+    }))
+    .unwrap();
+    let alternatives = BTreeMap::new();
+    let run = |fuel| {
+        let options = StudyOptions {
+            hydraulic: &config,
+            model: ModelOptions {
+                eos: EosModel::IdealGas,
+                ..Default::default()
+            },
+            solver: Default::default(),
+            optimizer: NlpOptions {
+                starts: 1,
+                fuel,
+                ..Default::default()
+            },
+            alternatives: &alternatives,
+            configuration_budget: 1,
+        };
+        search(&network, &nomination, &defaults, &options).unwrap()
+    };
+    let fixed = run(FuelAllowance::Fixed);
+    assert!(
+        matches!(fixed.outcome, Verdict::NotFound(_) | Verdict::Infeasible(_)),
+        "{fixed:?}"
+    );
+    let covered = run(FuelAllowance::AnchorCoversFuel);
+    let Verdict::Feasible(point) = covered.outcome else {
+        panic!("expected a verified point: {covered:?}")
+    };
+    let account = point.fuel();
+    assert_eq!(account.allowance, FuelAllowance::AnchorCoversFuel);
+    let fuel = 1e6 / 50e6;
+    assert!((account.station_fuel_kg_s - fuel).abs() < 1e-6, "{account:?}");
+    assert!((account.anchor_excess_kg_s.unwrap() - fuel).abs() < 1e-6, "{account:?}");
+    assert!((account.anchor_excess_relative.unwrap() - fuel / 8.).abs() < 1e-6);
+    assert!((point.boundaries()["delivery"].delivered_injection_kg_s + 8.).abs() < 1e-6);
+}

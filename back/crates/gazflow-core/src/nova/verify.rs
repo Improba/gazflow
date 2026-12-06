@@ -23,6 +23,36 @@ pub struct Nomination {
     pub boundaries: BTreeMap<String, NominatedBoundary>,
 }
 
+/// How the pressure anchor's rate relates to its nomination when stations burn fuel.
+///
+/// GasLib nominations balance entries and exits without the fuel of the stations, so with
+/// every boundary fixed the fuel has no source. The choice is explicit and published.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FuelAllowance {
+    /// Every boundary rate, the anchor's included, stays within its nominated interval.
+    #[default]
+    Fixed,
+    /// The anchor's rate may exceed the upper nominated bound by at most the total fuel consumed
+    /// by the stations at the same point: `max <= rate <= max + fuel`. No other bound is relaxed.
+    AnchorCoversFuel,
+}
+
+/// Fuel account of a verified point and deviation of the anchor from its nomination.
+#[derive(Clone, Debug, Serialize)]
+pub struct FuelAccount {
+    pub allowance: FuelAllowance,
+    /// Sum of the fuel mass flows of all stations in the replay.
+    pub station_fuel_kg_s: f64,
+    /// Upper nominated bound of the anchor, when it has one.
+    pub anchor_nominated_kg_s: Option<f64>,
+    pub anchor_delivered_kg_s: f64,
+    /// Delivered rate minus the nominated bound, in kg/s.
+    pub anchor_excess_kg_s: Option<f64>,
+    /// The excess relative to the magnitude of the nominated rate, when it is nonzero.
+    pub anchor_excess_relative: Option<f64>,
+}
+
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct Tolerance {
     pub mass_kg_s: f64,
@@ -85,8 +115,12 @@ pub struct VerifiedPoint {
     controls: SimulationConditions,
     boundaries: BTreeMap<String, BoundaryOutcome>,
     margins: Vec<Margin>,
+    fuel: FuelAccount,
 }
 impl VerifiedPoint {
+    pub fn fuel(&self) -> &FuelAccount {
+        &self.fuel
+    }
     pub fn replay(&self) -> &Solution<SteadyResult> {
         &self.replay
     }
@@ -160,6 +194,31 @@ pub fn verify(
     stamp: ModelStamp,
     tol: Tolerance,
 ) -> Result<VerifiedPoint, Reject> {
+    verify_with_fuel(
+        network,
+        nomination,
+        conditions,
+        candidate,
+        config,
+        stamp,
+        tol,
+        FuelAllowance::Fixed,
+    )
+}
+
+/// [`verify`] with an explicit fuel allowance for the anchor. The replay judges the anchor
+/// against the same interval as the search: `[min, max + fuel]` with the replay's own fuel.
+#[allow(clippy::too_many_arguments)]
+pub fn verify_with_fuel(
+    network: &Network,
+    nomination: &Nomination,
+    conditions: &SimulationConditions,
+    candidate: &WarmStart,
+    config: &SteadyConfig<'_>,
+    stamp: ModelStamp,
+    tol: Tolerance,
+    allowance: FuelAllowance,
+) -> Result<VerifiedPoint, Reject> {
     if ![tol.mass_kg_s, tol.pressure_pa, tol.replay_relative]
         .iter()
         .all(|v| v.is_finite() && *v > 0.0)
@@ -205,6 +264,11 @@ pub fn verify(
     let replay =
         steady::solve(network, conditions, config, Some(candidate), stamp).map_err(Box::new)?;
     let v = replay.values();
+    let station_fuel_kg_s: f64 = v.compressor_stations.values().map(|r| r.fuel_kg_s).sum();
+    let fuel_margin = match allowance {
+        FuelAllowance::Fixed => 0.0,
+        FuelAllowance::AnchorCoversFuel => station_fuel_kg_s,
+    };
     let mut margins = Vec::new();
     let mut modes = Vec::new();
     let mut boundaries = BTreeMap::new();
@@ -241,13 +305,17 @@ pub fn verify(
             tol.mass_kg_s,
         );
         if let Some(n) = nomination.boundaries.get(id) {
+            let mut allowed = interval(&n.injection_kg_s, MassFlow::kg_per_second);
+            if id == anchor {
+                allowed[1] = allowed[1].map(|max| max + fuel_margin);
+            }
             add(
                 &mut margins,
                 id,
                 "nominated_injection",
                 "kg/s",
                 q,
-                interval(&n.injection_kg_s, MassFlow::kg_per_second),
+                allowed,
                 tol.mass_kg_s,
             );
             add(
@@ -363,10 +431,28 @@ pub fn verify(
             boundaries,
         });
     }
+    let nominated = nomination.boundaries[anchor]
+        .injection_kg_s
+        .max
+        .map(MassFlow::kg_per_second);
+    let delivered = boundaries[anchor].delivered_injection_kg_s;
+    let excess = nominated.map(|n| delivered - n);
+    let fuel = FuelAccount {
+        allowance,
+        station_fuel_kg_s,
+        anchor_nominated_kg_s: nominated,
+        anchor_delivered_kg_s: delivered,
+        anchor_excess_kg_s: excess,
+        anchor_excess_relative: nominated
+            .zip(excess)
+            .filter(|(n, _)| *n != 0.0)
+            .map(|(n, e)| e / n.abs()),
+    };
     Ok(VerifiedPoint {
         replay,
         controls: conditions.clone(),
         boundaries,
         margins,
+        fuel,
     })
 }

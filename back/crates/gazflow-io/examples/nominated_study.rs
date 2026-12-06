@@ -14,6 +14,7 @@ use gazflow_core::{
         enumerate::{Alternative, Switch},
         nlp::NlpOptions,
         search::{StudyOptions, search},
+        verify::FuelAllowance,
     },
     options::{EosModel, FrictionLaw, ModelOptions},
     units::{Pressure, Temperature},
@@ -50,6 +51,11 @@ struct Scenario {
     /// Decisions tried first in a `.cdf` group (group to decision ids); the others follow in file order.
     #[serde(default)]
     decision_priority: BTreeMap<String, Vec<String>>,
+    /// The anchor's rate may exceed its nomination by the fuel the stations burn (the published
+    /// GasLib nominations balance entries and exits without fuel). Absent or false: every rate,
+    /// the anchor's included, stays within its nomination.
+    #[serde(default)]
+    anchor_covers_fuel: bool,
     starts: u32,
     iterations: u32,
     seed: u64,
@@ -239,6 +245,11 @@ fn main() -> Result<()> {
             starts: study.starts,
             max_iterations: study.iterations,
             seed: study.seed,
+            fuel: if study.anchor_covers_fuel {
+                FuelAllowance::AnchorCoversFuel
+            } else {
+                FuelAllowance::Fixed
+            },
             ..Default::default()
         },
         alternatives: &groups,
