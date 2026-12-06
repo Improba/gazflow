@@ -5,11 +5,13 @@ pub mod mesh;
 pub mod pipe;
 pub(crate) mod quality;
 
+mod mode_change;
 mod schedule;
 mod step_control;
 mod study;
 mod thermal;
 
+pub use mode_change::counted_change;
 pub use quality::{TransientQualityResult, TransientQualityState};
 pub use schedule::{
     BoundaryKnot, BoundarySchedule, InjectionCompositionKnot, InjectionTemperatureKnot,

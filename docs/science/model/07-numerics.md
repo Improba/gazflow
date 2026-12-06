@@ -430,8 +430,13 @@ Après un saut, il reprend avec un pas d'Euler implicite sans estimation
 d'erreur et réinitialise les facteurs. Le pas de reprise vise le pas
 précédent divisé par le rapport maximal autorisé. Un changement de mode
 détecté entre les états résolus d'un essai déclenche la même reprise sur un
-intervalle réduit. L'état sauvegardé indique les dernières équations des
-organes, ce qui permet cette comparaison dès la première reprise.
+intervalle réduit. Un changement est compté lorsque aucun des deux ensembles de
+contraintes actives (par organe, y compris les limites actives d'une station)
+ne contient l'autre, ou lorsqu'une station change de classe : le glissement par
+la frontière n'est pas compté, le saut direct l'est (fiche
+[organes pilotés](10-organes-pilotes.md), section 4.1). L'état sauvegardé
+indique les dernières équations des organes et les limites actives des stations
+(champ facultatif), ce qui permet cette comparaison dès la première reprise.
 
 Le contrôleur compare un pas entier à deux demi-pas, sur les masses
 volumiques moyennes et les débits moyens des mailles avec inertie. Le
