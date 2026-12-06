@@ -3,9 +3,11 @@ use std::collections::BTreeSet;
 use serde::Serialize;
 
 use crate::{
-    network::{Element, Network},
+    elements::station::law::StationEquation,
+    network::{Element, Network, SimulationConditions, StationControl},
     options::{ErrorEstimator, Integrator, StepControl},
     result::{ModelStamp, SolveError},
+    steady::station_modes,
 };
 
 use super::{
@@ -14,7 +16,7 @@ use super::{
     integrator::{IMPLICIT_WEIGHT, TR_BDF2_GAMMA},
     mode_change::counted_change_between,
     quality::TransportBoundary,
-    study::{ill_posed, initial_equilibrium},
+    study::{ModeSnapshot, ill_posed, initial_equilibrium},
 };
 
 #[derive(Clone, Debug, Serialize)]
@@ -170,6 +172,7 @@ pub fn simulate_observed(
         false
     };
     let mut study = ScheduledStepper {
+        network,
         stepper,
         half_stepper: TransientStepper::new(network, config),
         schedule,
@@ -219,6 +222,8 @@ pub fn simulate_observed(
             sample.values.inverse_cfl.as_ref()
         });
         let mut attempt_seconds = proposed;
+        let mut stopped = previous.logic_stopped_stations.clone();
+        let mut station_redos = 0;
         // After an error rejection the step may keep shrinking down to the study minimum.
         let mut error_rejected = false;
         loop {
@@ -286,7 +291,7 @@ pub fn simulate_observed(
                 || output_times
                     .binary_search_by(|time| time.total_cmp(&end))
                     .is_ok();
-            let trial = study.trial(time, end, previous, method, restart, detail);
+            let trial = study.trial(time, end, previous, method, restart, detail, &stopped);
             match trial {
                 Ok(Trial::Accepted(values, error)) => {
                     let growth = error.map_or(1.0, |error| {
@@ -325,6 +330,28 @@ pub fn simulate_observed(
                     restart = true;
                     study.reset_factors();
                     attempt_seconds = seconds / controls.max_step_ratio;
+                }
+                Ok(Trial::StationSwitch(next)) => {
+                    // A closure or reopening is a jump of the station flow: redo the same interval
+                    // with the new set and arm the Euler restart after a discontinuity.
+                    station_redos += 1;
+                    if station_redos > MAX_STATION_REDOS {
+                        let objects: Vec<_> =
+                            next.symmetric_difference(&stopped).cloned().collect();
+                        return Err(ill_posed(
+                            &stamp,
+                            format!(
+                                "at {time:.9} s the closed stations changed more than {MAX_STATION_REDOS} times within one step"
+                            ),
+                            objects,
+                        ));
+                    }
+                    stopped = next;
+                    restart = true;
+                    smoothing = Some(previous.clone());
+                    smoothing_steps = 0;
+                    study.reset_factors();
+                    attempt_seconds = seconds;
                 }
                 Ok(Trial::Rejected(error)) => {
                     rejected_steps += 1;
@@ -500,9 +527,15 @@ enum Trial {
     Accepted(Box<TransientResult>, Option<f64>),
     Rejected(f64),
     ModeChange,
+    /// The set of stations closed for a reversed pressure rise changed: redo the interval with it.
+    StationSwitch(BTreeSet<String>),
 }
 
+/// Most times the closure set may change within one step before the run is called ill posed.
+const MAX_STATION_REDOS: usize = 2;
+
 struct ScheduledStepper<'a, 'study> {
+    network: &'a Network,
     stepper: TransientStepper<'a, 'study>,
     half_stepper: TransientStepper<'a, 'study>,
     schedule: &'a BoundarySchedule,
@@ -529,6 +562,7 @@ impl ScheduledStepper<'_, '_> {
         self.fsal = None;
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn trial(
         &mut self,
         time: f64,
@@ -537,6 +571,7 @@ impl ScheduledStepper<'_, '_> {
         method: Integrator,
         restart: bool,
         detail: bool,
+        stopped: &BTreeSet<String>,
     ) -> Result<Trial, SolveError> {
         // Only the state that becomes the step result needs the full result of its last stage:
         // the other stages and the trial solutions keep what the control and the error checks use.
@@ -561,7 +596,11 @@ impl ScheduledStepper<'_, '_> {
             previous,
             method,
             published_full,
+            stopped,
         )?;
+        if let Some(next) = self.station_switch(end, stopped, &full)? {
+            return Ok(Trial::StationSwitch(next));
+        }
         if !restart && full.active_mode_changed {
             return Ok(Trial::ModeChange);
         }
@@ -582,6 +621,7 @@ impl ScheduledStepper<'_, '_> {
             previous,
             method,
             false,
+            stopped,
         )?;
         let mut second = Self::advance(
             &mut self.half_stepper,
@@ -592,7 +632,11 @@ impl ScheduledStepper<'_, '_> {
             &first.state,
             method,
             detail,
+            stopped,
         )?;
+        if let Some(next) = self.station_switch(end, stopped, &second)? {
+            return Ok(Trial::StationSwitch(next));
+        }
         if first.active_mode_changed
             || second.active_mode_changed
             || counted_change_between(full.state.modes.as_ref(), second.state.modes.as_ref())
@@ -632,6 +676,39 @@ impl ScheduledStepper<'_, '_> {
             .max(first.cell_balance.max_relative_to_dynamic_terms);
         second.numeric_factorizations += first.numeric_factorizations + full.numeric_factorizations;
         Ok(Trial::Accepted(Box::new(second), Some(error)))
+    }
+
+    /// The closure set read on a converged result at `end` (fiche 3.4 and 4.3), when it differs
+    /// from `stopped`. Stations that are no longer candidates leave the set.
+    fn station_switch(
+        &self,
+        end: f64,
+        stopped: &BTreeSet<String>,
+        result: &TransientResult,
+    ) -> Result<Option<BTreeSet<String>>, SolveError> {
+        let conditions = self
+            .schedule
+            .interval_end(end)
+            .map_err(|error| ill_posed(self.stamp, error, vec![]))?;
+        let candidates = station_modes::candidates(self.network, &conditions);
+        if candidates.is_empty() && stopped.is_empty() {
+            return Ok(None);
+        }
+        let tolerance = self.stamp.solver_options().relative_tolerance;
+        let pressures = &result.state.pressure_pa_abs;
+        let next: BTreeSet<String> = candidates
+            .iter()
+            .filter_map(|link| {
+                let (inlet, outlet) = (*pressures.get(&link.from)?, *pressures.get(&link.to)?);
+                let closed = if stopped.contains(&link.id) {
+                    !station_modes::reopened(tolerance, inlet, outlet)
+                } else {
+                    station_modes::reversed(tolerance, inlet, outlet)
+                };
+                closed.then(|| link.id.clone())
+            })
+            .collect();
+        Ok((next != *stopped).then_some(next))
     }
 
     fn stage_count(method: Integrator) -> u32 {
@@ -710,12 +787,15 @@ impl ScheduledStepper<'_, '_> {
         previous: &TransientState,
         method: Integrator,
         publish: bool,
+        stopped: &BTreeSet<String>,
     ) -> Result<TransientResult, SolveError> {
         let seconds = interval.end - interval.start;
         let stamp = stamp.with_integrator(method);
-        let final_conditions = schedule
+        let declared = schedule
             .interval_end(interval.end)
             .map_err(|error| ill_posed(&stamp, error, vec![]))?;
+        let mut final_conditions = declared.clone();
+        force_stopped(&mut final_conditions, stopped);
         let recipes = schedule
             .interval_end_injection_composition(interval.end)
             .filter(|overrides| !overrides.is_empty());
@@ -753,9 +833,10 @@ impl ScheduledStepper<'_, '_> {
                 )
             }
             Integrator::TrBdf2 => {
-                let intermediate = schedule
+                let mut intermediate = schedule
                     .sample(interval.start + TR_BDF2_GAMMA * seconds)
                     .map_err(|error| ill_posed(&stamp, error, vec![]))?;
+                force_stopped(&mut intermediate, stopped);
                 stepper.tr_bdf2_with_boundary(
                     &intermediate,
                     &final_conditions,
@@ -767,8 +848,62 @@ impl ScheduledStepper<'_, '_> {
                 )
             }
         }?;
-        Ok(solution.into_values())
+        let mut result = solution.into_values();
+        result.state.logic_stopped_stations.clone_from(stopped);
+        if !stopped.is_empty() {
+            publish_closed(&mut result, previous, &declared, stopped);
+        }
+        Ok(result)
     }
+}
+
+/// Forces the stations closed by the pressure-reversal rule to `Stopped`.
+fn force_stopped(conditions: &mut SimulationConditions, stopped: &BTreeSet<String>) {
+    for id in stopped {
+        if matches!(conditions.stations.get(id), Some(StationControl::InService(_))) {
+            conditions
+                .stations
+                .insert(id.clone(), StationControl::Stopped);
+        }
+    }
+}
+
+/// Publishes a closed station like the stationary closure: the declared command and the
+/// `BelowSuction` equation. The mode snapshots and the mode-change flag follow.
+fn publish_closed(
+    result: &mut TransientResult,
+    previous: &TransientState,
+    declared: &SimulationConditions,
+    stopped: &BTreeSet<String>,
+) {
+    for id in stopped {
+        if let Some(StationControl::InService(service)) = declared.stations.get(id)
+            && let Some(report) = result.hydraulics.compressor_stations.get_mut(id)
+        {
+            report.active_equation = StationEquation::BelowSuction;
+            report.configuration_id = Some(service.configuration_id.clone());
+            report.setpoint = Some(service.setpoint.clone());
+        }
+    }
+    result.state.modes = Some(ModeSnapshot::from_hydraulics(&result.hydraulics));
+    if let Some(middle) = result.stage_state.as_mut() {
+        // The intermediate stage ran under the same closure set: only the stopped stations change.
+        if let Some(modes) = middle.modes.as_mut() {
+            for id in stopped {
+                if let Some(entry) = result.state.modes.as_ref().and_then(|m| m.stations.get(id)) {
+                    modes.stations.insert(id.clone(), *entry);
+                }
+            }
+        }
+    }
+    let changed = |before: &TransientState, after: &TransientState| {
+        before.modes.is_some()
+            && counted_change_between(before.modes.as_ref(), after.modes.as_ref())
+    };
+    result.active_mode_changed = match result.stage_state.as_deref() {
+        Some(middle) => changed(previous, middle) || changed(middle, &result.state),
+        None => changed(previous, &result.state),
+    };
 }
 
 /// Weight of the explicit stages in the TR-BDF2 update, `√2/4`.
