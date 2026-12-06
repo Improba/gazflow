@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -115,6 +115,10 @@ pub struct TransientState {
     pub quality: Option<TransientQualityState>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub modes: Option<ModeSnapshot>,
+    /// Stations closed outside Newton for a reversed pressure rise: the next step forces them to
+    /// `Stopped` (`10-organes-pilotes.md`, section 4.3). Absent in older restart files.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub logic_stopped_stations: BTreeSet<String>,
     #[serde(default)]
     pub cumulative_boundary_mass_kg: f64,
     #[serde(default)]
@@ -385,6 +389,12 @@ pub fn initial_state(
         pipes,
         element_inlet_flow_kg_s: stationary.mass_flow_kg_s.clone(),
         modes: Some(ModeSnapshot::from_hydraulics(stationary)),
+        logic_stopped_stations: stationary
+            .compressor_stations
+            .iter()
+            .filter(|(_, station)| station.active_equation == StationEquation::BelowSuction)
+            .map(|(id, _)| id.clone())
+            .collect(),
         cumulative_boundary_mass_kg: 0.0,
         cumulative_balance_error_kg: 0.0,
         pipe_cell_density_kg_m3,

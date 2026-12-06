@@ -4,7 +4,7 @@ mod init;
 mod isolation;
 pub(crate) mod newton;
 mod ptc;
-mod station_modes;
+pub(crate) mod station_modes;
 
 use std::collections::BTreeMap;
 

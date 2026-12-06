@@ -17,17 +17,13 @@ const REOPEN_RELATIVE_MARGIN: f64 = 1e-6;
 /// It is independent of the Newton iteration limit. A repeated set of modes stops the loop first.
 const MAX_MODE_SWITCHES: usize = 32;
 
-pub(super) fn solve(
-    network: &Network,
+/// Stations the closure rule applies to: in service, open, valid, under an inlet-side setpoint
+/// (inlet pressure, inlet flow or speed).
+pub(crate) fn candidates<'a>(
+    network: &'a Network,
     conditions: &SimulationConditions,
-    warm_start: Option<&WarmStart>,
-    stamp: &ModelStamp,
-    mut hydraulic: impl FnMut(
-        &SimulationConditions,
-        Option<&WarmStart>,
-    ) -> Result<Solution<SteadyResult>, SolveError>,
-) -> Result<Solution<SteadyResult>, SolveError> {
-    let candidates: Vec<_> = network
+) -> Vec<&'a Link> {
+    network
         .elements
         .iter()
         .filter_map(|element| {
@@ -51,18 +47,38 @@ pub(super) fn solve(
             )
             .then_some(link)
         })
-        .collect();
+        .collect()
+}
+
+/// A pressure rise reversed beyond the solver tolerance closes the station.
+pub(crate) fn reversed(relative_tolerance: f64, inlet: f64, outlet: f64) -> bool {
+    inlet - outlet > relative_tolerance * inlet.max(outlet)
+}
+
+/// A closed station reopens when its outlet exceeds its suction by more than the tolerance and
+/// the reopening margin.
+pub(crate) fn reopened(relative_tolerance: f64, inlet: f64, outlet: f64) -> bool {
+    outlet - inlet > (relative_tolerance * inlet.max(outlet)).max(REOPEN_RELATIVE_MARGIN * inlet)
+}
+
+pub(super) fn solve(
+    network: &Network,
+    conditions: &SimulationConditions,
+    warm_start: Option<&WarmStart>,
+    stamp: &ModelStamp,
+    mut hydraulic: impl FnMut(
+        &SimulationConditions,
+        Option<&WarmStart>,
+    ) -> Result<Solution<SteadyResult>, SolveError>,
+) -> Result<Solution<SteadyResult>, SolveError> {
+    let candidates = candidates(network, conditions);
     if candidates.is_empty() {
         return hydraulic(conditions, warm_start);
     }
 
     let relative_tolerance = stamp.solver_options().relative_tolerance;
-    let reversed =
-        |inlet: f64, outlet: f64| inlet - outlet > relative_tolerance * inlet.max(outlet);
-    let reopened = |inlet: f64, outlet: f64| {
-        outlet - inlet
-            > (relative_tolerance * inlet.max(outlet)).max(REOPEN_RELATIVE_MARGIN * inlet)
-    };
+    let reversed = |inlet: f64, outlet: f64| reversed(relative_tolerance, inlet, outlet);
+    let reopened = |inlet: f64, outlet: f64| reopened(relative_tolerance, inlet, outlet);
     let mut stopped: BTreeSet<_> = candidates
         .iter()
         .filter_map(|link| {

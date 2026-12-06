@@ -487,6 +487,7 @@ impl InitialInput {
             pipe_cell_density_kg_m3: BTreeMap::new(),
             quality: None,
             modes: None,
+            logic_stopped_stations: Default::default(),
             cumulative_boundary_mass_kg: 0.0,
             cumulative_balance_error_kg: 0.0,
         })
