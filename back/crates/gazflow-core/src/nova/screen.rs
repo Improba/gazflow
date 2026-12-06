@@ -381,4 +381,57 @@ mod tests {
             assert!(matches!(screen(&network, None), Some(Screen::Rejected(_))));
         }
     }
+
+    fn fuel_burning_chain(drive: &str) -> Network {
+        serde_json::from_value(json!({
+            "nodes":[{"id":"source","kind":"entry","elevation_m":0},
+                     {"id":"a","kind":"interior","elevation_m":0},
+                     {"id":"b","kind":"interior","elevation_m":0},
+                     {"id":"delivery","kind":"exit","elevation_m":0}],
+            "edges":[{"kind":"short_pipe","id":"feed","from":"source","to":"a"},
+                     {"kind":"compressor_station","id":"station","from":"a","to":"b",
+                      "limits":{"internal_bypass_required":false},
+                      "equipment":{
+                        "compressors":[{"kind":"piston","id":"unit","drive_id":"drive",
+                           "speed_bounds_per_s":{"min":1.0,"max":8.0},"operating_volume_m3":0.1,
+                           "max_torque_nm":1e6,"max_compression_ratio":2.0,"adiabatic_efficiency":0.8}],
+                        "drives":[{"kind":drive,"id":"drive","max_power_coefficients":[1e4,0,0],
+                           "max_power_measurements":[],"energy_consumption_measurements":[],
+                           "energy_rate_coefficients":[1000.0,0,0]}],
+                        "configurations":[{"id":"one","stages":[{"number":1,
+                           "parallel_units":[{"compressor_id":"unit","nominal_speed_per_s":4.0}]}]}]}},
+                     {"kind":"short_pipe","id":"out","from":"b","to":"delivery"}]
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn the_anchor_may_exceed_its_nomination_only_for_a_station_that_burns_gas() {
+        // The anchor supplies 8 kg/s and the exit takes 8.01: the 0.01 kg/s gap is fuel only
+        // if a drive of the station can burn gas.
+        let nomination = Nomination {
+            anchor_id: "source".into(),
+            boundaries: [("source".into(), fixed(8.)), ("delivery".into(), fixed(-8.01))].into(),
+        };
+        let commands: SimulationConditions = serde_json::from_value(json!({
+            "stations":{"station":{"command":"in_service","configuration_id":"one",
+                "setpoint":{"quantity":"outlet_pressure_pa_abs","value":3.5e6}}}
+        }))
+        .unwrap();
+        let run = |drive, fuel| {
+            check(&fuel_burning_chain(drive), &nomination, &commands, fuel, 1e-6)
+        };
+        assert!(matches!(
+            run("gas_driven_motor", FuelAllowance::Fixed),
+            Some(Screen::Rejected(_))
+        ));
+        assert!(matches!(
+            run("gas_driven_motor", FuelAllowance::AnchorCoversFuel),
+            Some(Screen::Flow(_))
+        ));
+        assert!(matches!(
+            run("electric_motor", FuelAllowance::AnchorCoversFuel),
+            Some(Screen::Rejected(_))
+        ));
+    }
 }
