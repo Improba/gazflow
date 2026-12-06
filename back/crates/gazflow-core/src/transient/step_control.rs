@@ -49,6 +49,10 @@ pub struct TransientSeries {
     pub step_reductions: Vec<StepReduction>,
     /// Implicit stages solved, including those of rejected and fallback trials.
     pub implicit_stages: u32,
+    /// Accepted implicit Euler steps of the restarts after a discontinuity (a station switch, a
+    /// declared jump or a mode change), counted over the whole series.
+    #[serde(default)]
+    pub restart_euler_steps: u32,
     pub model_stamp: ModelStamp,
 }
 
@@ -207,6 +211,7 @@ pub fn simulate_observed(
     // State just before the last declared discontinuity while the front behind it is still steep.
     let mut smoothing: Option<TransientState> = None;
     let mut smoothing_steps = 0;
+    let mut restart_euler_steps = 0_u32;
     while time < duration_s {
         let start = samples.last();
         let previous = start.map_or(initial, |sample| &sample.values.state);
@@ -312,6 +317,7 @@ pub fn simulate_observed(
                     if restart && let Some(reference) = &smoothing {
                         // Euler steps keep growing while the front stays steep, then TR-BDF2 resumes.
                         smoothing_steps += 1;
+                        restart_euler_steps += 1;
                         if smoothing_steps < FRONT_MAX_EULER_STEPS && front_is_steep(&values.state, reference) {
                             proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
                         } else {
@@ -381,13 +387,18 @@ pub fn simulate_observed(
                     }
                     attempt_seconds = smaller;
                 }
-                Err(error @ SolveError::NotConverged { .. }) if !restart => {
+                Err(error @ SolveError::NotConverged { .. }) => {
                     // Adaptive control shrinks by its step ratio; the imposed-step mode halves.
                     let factor = if controls.adaptive {
                         controls.max_step_ratio
                     } else {
                         2.0
                     };
+                    // During a restart the ratio window around the last step must not block the
+                    // reduction: it may fall to the physical minimum like after an error rejection.
+                    if restart {
+                        limits.min_seconds = physical_minimum;
+                    }
                     let smaller = fit_interval(
                         remaining,
                         seconds / factor,
@@ -407,6 +418,7 @@ pub fn simulate_observed(
                         });
                     }
                     attempt_seconds = smaller;
+                    error_rejected = true;
                     study.reset_factors();
                 }
                 Err(error) => return Err(interval_error(error, time, end)),
@@ -419,6 +431,7 @@ pub fn simulate_observed(
         rejected_steps,
         step_reductions,
         implicit_stages: study.stages,
+        restart_euler_steps,
         model_stamp: stamp,
     })
 }
@@ -426,15 +439,20 @@ pub fn simulate_observed(
 /// Pipes with fewer cells cannot resolve a front: smoothing them never ends.
 const FRONT_MIN_CELLS: usize = 21;
 /// Largest share of the pressure change along a pipe that one cell may carry before the front is
-/// called steep. A front spread over four cells or more passes.
+/// called steep: the larger of this floor and `FRONT_UNIFORM_FACTOR` times the mean share
+/// `1 / (N - 1)`, so that a smooth non-uniform profile is not mistaken for a front on a pipe of 22
+/// to 40 points, where the mean share is already 2.5 to 4.8 %.
 const FRONT_MAX_CELL_SHARE: f64 = 0.05;
+/// A cell must carry this multiple of the mean share `1 / (N - 1)` to be called a front.
+const FRONT_UNIFORM_FACTOR: f64 = 3.0;
 /// Pressure changes below this fraction of the pipe pressure are not fronts.
 const FRONT_MIN_CHANGE: f64 = 1e-5;
 /// Bound on the Euler run after one discontinuity, a guard that the criterion is not expected to reach.
 const FRONT_MAX_EULER_STEPS: usize = 64;
 
 /// True while a pipe of at least `FRONT_MIN_CELLS` cells carries a pressure change since the
-/// discontinuity that one cell holds in more than `FRONT_MAX_CELL_SHARE` of the total variation.
+/// discontinuity that one cell holds in more than `max(FRONT_MAX_CELL_SHARE, 3 / (N - 1))` of the
+/// total variation.
 fn front_is_steep(state: &TransientState, reference: &TransientState) -> bool {
     state.pipes.iter().any(|(id, points)| {
         let Some(before) = reference.pipes.get(id) else {
@@ -455,7 +473,8 @@ fn front_is_steep(state: &TransientState, reference: &TransientState) -> bool {
             largest = largest.max(step);
         }
         let scale = points.iter().map(|p| p.pressure_pa_abs).sum::<f64>() / points.len() as f64;
-        total > FRONT_MIN_CHANGE * scale && largest > FRONT_MAX_CELL_SHARE * total
+        let share = FRONT_MAX_CELL_SHARE.max(FRONT_UNIFORM_FACTOR / (points.len() - 1) as f64);
+        total > FRONT_MIN_CHANGE * scale && largest > share * total
     })
 }
 
@@ -1009,6 +1028,56 @@ mod tests {
     const W: f64 = EXPLICIT_WEIGHT;
     const D: f64 = IMPLICIT_WEIGHT;
     const C: [f64; 3] = [0.0, TR_BDF2_GAMMA, 1.0];
+
+    fn pipe_state(pressures: &[f64]) -> TransientState {
+        let points: Vec<_> = pressures
+            .iter()
+            .map(|p| serde_json::json!({"pressure_pa_abs": p, "density_kg_m3": 20.0, "mass_flow_kg_s": 1.0}))
+            .collect();
+        serde_json::from_value(serde_json::json!({
+            "pressure_pa_abs": {},
+            "pipes": {"line": points},
+            "element_inlet_flow_kg_s": {}
+        }))
+        .unwrap()
+    }
+
+    /// Pressure change over `n` points: a smooth profile whose cell increments fall from 1.5 to 0.5
+    /// of their mean (largest cell 1.5 times the mean share), or a step carried by one or two cells.
+    fn change(n: usize, smooth: bool) -> TransientState {
+        let base = 3e6;
+        let pressures: Vec<f64> = (0..n)
+            .map(|i| {
+                let x = i as f64 / (n - 1) as f64;
+                if smooth {
+                    base + 1e4 * (x + 0.5 * x * (1.0 - x))
+                } else {
+                    base + 1e4 * ((x - 0.5) * (n - 1) as f64).clamp(0.0, 1.0)
+                }
+            })
+            .collect();
+        pipe_state(&pressures)
+    }
+
+    #[test]
+    fn a_smooth_non_uniform_profile_of_22_points_is_not_a_front() {
+        let before = pipe_state(&[3e6; 22]);
+        // The largest cell carries about 1.5 / 21 = 7 % of the variation: above 5 %, below 3 / 21.
+        let smooth = change(22, true);
+        let largest_share = {
+            let steps: Vec<f64> = smooth.pipes["line"]
+                .windows(2)
+                .map(|w| w[1].pressure_pa_abs - w[0].pressure_pa_abs)
+                .collect();
+            steps.iter().cloned().fold(0.0, f64::max) / steps.iter().sum::<f64>()
+        };
+        assert!(largest_share > FRONT_MAX_CELL_SHARE && largest_share < 3.0 / 21.0, "{largest_share}");
+        assert!(!front_is_steep(&smooth, &before));
+        // A jump carried by a single cell is still a front, on 22 and on 41 points.
+        assert!(front_is_steep(&change(22, false), &before));
+        let before = pipe_state(&[3e6; 41]);
+        assert!(front_is_steep(&change(41, false), &before));
+    }
 
     #[test]
     fn rounding_a_split_preserves_room_for_the_last_step() {

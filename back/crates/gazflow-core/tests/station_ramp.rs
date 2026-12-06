@@ -335,15 +335,39 @@ fn c8_the_station_starts_by_ramp_at_900_s_and_closes_at_7500_s() {
         conditions(Some(0.0)),
     ];
     let schedule = BoundarySchedule::with_left_limits(knots, left_limits).unwrap();
-    let series = simulate(
-        &n,
-        &schedule,
-        &config,
-        &initial,
-        8_400.0,
-        stamp(&n, &start, Integrator::TrBdf2, step_control),
-    )
-    .unwrap();
+    let run_to = |duration: f64| {
+        simulate(
+            &n,
+            &schedule,
+            &config,
+            &initial,
+            duration,
+            stamp(&n, &start, Integrator::TrBdf2, step_control),
+        )
+        .unwrap()
+    };
+    let series = run_to(8_400.0);
+    // Mode rejections (all rejections that are not Newton step reductions) of the imposed-step
+    // mode. Measured: one at the start of the station (between 600 s and 1 200 s), none from
+    // 1 200 s to 7 200 s, seven in the closure window (11 rejected in all, 3 of them step
+    // reductions).
+    let opened = run_to(1_200.0);
+    let held = run_to(7_200.0);
+    let other = |s: &gazflow_core::transient::TransientSeries| {
+        s.rejected_steps as usize - s.step_reductions.len()
+    };
+    eprintln!(
+        "C8 mode rejections: to 1200 s {}, to 7200 s {}, to 8400 s {}; reductions {}",
+        other(&opened),
+        other(&held),
+        other(&series),
+        series.step_reductions.len()
+    );
+    assert_eq!(other(&opened), 1, "mode rejections at the start of the station");
+    assert_eq!(other(&held), other(&opened), "no mode rejection from 1 200 s to 7 200 s");
+    assert!(held.step_reductions.is_empty());
+    assert!(other(&series) <= 8, "{} mode rejections in all", other(&series));
+    assert!(series.step_reductions.len() <= 3, "{} step reductions", series.step_reductions.len());
 
     let expected_flow = ((40.0f64.powi(2) - 35.0f64.powi(2)) * 1e10 / pipe_constant()).sqrt();
     assert!(
@@ -380,9 +404,10 @@ fn c8_the_station_starts_by_ramp_at_900_s_and_closes_at_7500_s() {
         .find(|s| s.time_s > 7_200.0 && mode(s) == StationMode::Stopped)
         .expect("closure");
     assert!((closed.time_s - closing).abs() <= step, "closed at {} s", closed.time_s);
-    // Opening: no step reduction and no mode rejection before the closure window. The only step
-    // reductions (Newton restarts at the kink where the delivered flow reaches zero) lie within
-    // one step of the closure; none at the jump to `Stopped` at 7 800 s.
+    // From 1 200 s to 7 200 s: no step reduction and no mode rejection (asserted above). The
+    // step reductions are Newton failures at the closing kink, where the delivered flow reaches
+    // zero, within two steps of the closure (7 440 s, 7 470 s twice); none at the jump to
+    // `Stopped` at 7 800 s.
     for reduction in &series.step_reductions {
         assert!(
             (reduction.time_s - closing).abs() <= 2.0 * step,

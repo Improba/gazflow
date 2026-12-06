@@ -122,10 +122,10 @@ fn downstream_case(outlet_pa: f64, command: Value) -> Point {
 
 fn expect(label: &str, point: &Point, flow: f64, inner: f64, mode: RegulatorMode) {
     // At the cap the flow is the declared one: 1e-9 kg/s. Whenever a pressure condition takes
-    // part (pressure branch or switch point), the flow is solved from it: 1e-6 relative.
+    // part (pressure branch or switch point), the flow is solved from it: 1e-8 relative (measured gap 3.4e-9 kg/s on 50 kg/s, 7e-11).
     let flow_tolerance = match mode {
         RegulatorMode::FlowAtLimit(_) => 1e-9,
-        _ => 1e-6 * flow,
+        _ => 1e-8 * flow,
     };
     assert!(
         (point.flow - flow).abs() <= flow_tolerance,

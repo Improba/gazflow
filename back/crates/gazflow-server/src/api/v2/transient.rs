@@ -338,10 +338,12 @@ impl Job {
             )
         });
         let mut step_reductions = Vec::new();
+        let mut restart_euler_steps = 0;
         let (status, reason) = match (publication_error, outcome) {
             (Some(reason), _) => ("not_converged", Some(reason)),
             (None, Ok(series)) => {
                 step_reductions = series.step_reductions;
+                restart_euler_steps = series.restart_euler_steps;
                 ("converged", None)
             }
             (None, Err(SolveError::IllPosed { reason, .. })) => ("ill_posed", Some(reason)),
@@ -352,6 +354,10 @@ impl Job {
         if !step_reductions.is_empty() {
             // Imposed-step mode only: each Newton failure answered by a halved step.
             result["step_reductions"] = json!(step_reductions);
+        }
+        if restart_euler_steps > 0 {
+            // Accepted implicit Euler steps of the restarts after a discontinuity.
+            result["restart_euler_steps"] = json!(restart_euler_steps);
         }
         if let Some(reason) = reason {
             result["reason"] = json!(reason);

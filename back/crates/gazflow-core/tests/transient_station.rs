@@ -310,7 +310,10 @@ fn adaptive() -> StepControl {
 #[test]
 fn c4_completes_through_the_slope_breaks_after_successive_error_reductions() {
     let (rejected, _) = c4_follows_the_c5_profile(adaptive());
-    assert!(rejected > 0, "a slope break of the imposed pressure is expected to reject steps");
+    // Measured: 50 rejections (about ten per slope break), bounded above by the measured value
+    // rounded up: a non-regression bound, not a target. Never relax it.
+    eprintln!("C4 adaptive: {rejected} rejections");
+    assert!(rejected <= 55, "{rejected}");
 }
 
 // Not run: 50 rejected steps measured in adaptive mode, about ten per slope break and per station

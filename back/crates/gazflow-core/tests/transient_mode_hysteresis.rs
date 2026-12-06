@@ -208,8 +208,10 @@ fn c5_round_trip_with_the_pipe_mesh_refined_twice_in_adaptive_mode() {
     let (series, initial) = run_with(&C5_PROFILE, 250.0, StepControl::default());
     let rejected = check_c5_round_trip(&series, &initial);
     // Measured: 53 rejections (a dozen per slope break); the 4-rejection budget of C5 is not held in
-    // adaptive mode, only the values and the two changes are checked.
-    assert!(rejected > 4, "{rejected}");
+    // adaptive mode. The values and the two changes are checked, and the count is bounded above by
+    // the measured value rounded up: a non-regression bound, not a target. Never relax it.
+    eprintln!("C5 adaptive 250 m: {rejected} rejections");
+    assert!(rejected <= 60, "{rejected}");
 }
 
 #[test]

@@ -229,6 +229,19 @@ fn close_and_reopen(step_control: StepControl) {
     let t_open = 3_600.0 + 3_600.0 * (P_A - 20.0 * BAR) / (15.0 * BAR);
     assert!(changes[0].0 >= t_close, "closed at {} s, quasi-static {t_close} s", changes[0].0);
     assert!(changes[1].0 >= t_open, "reopened at {} s, threshold {t_open} s", changes[1].0);
+    // Upper bounds: the outlet lags its quasi-static value by about the relaxation time of the
+    // downstream pipe, a first-order lag of the linepack `V / chi` through the linearised
+    // conductance `p_b / (K m)` at the closing point (`m = FLOW`, `p_b = c_close`). A ramp is
+    // followed with a delay of one `tau`, so k = 1. Measured: closure 183.5 s after the quasi-static
+    // instant (tau = 319 s), reopening 60 s after the threshold; the instants lie on the 60 s grid.
+    let area = std::f64::consts::PI * 0.5 * 0.5 / 4.0;
+    let tau = area * 10_000.0 / CHI * pipe_constant() * FLOW / c_close;
+    eprintln!(
+        "tau {tau:.1} s: closure {} s (quasi-static {t_close:.1}), reopening {} s (threshold {t_open:.1})",
+        changes[0].0, changes[1].0
+    );
+    assert!(changes[0].0 <= t_close + tau, "closed at {} s, bound {} s", changes[0].0, t_close + tau);
+    assert!(changes[1].0 <= t_open + tau, "reopened at {} s, bound {} s", changes[1].0, t_open + tau);
     // Back in service the flow setpoint holds exactly.
     let last = result.series.samples.last().unwrap();
     assert_eq!(last.time_s, 9_000.0);
