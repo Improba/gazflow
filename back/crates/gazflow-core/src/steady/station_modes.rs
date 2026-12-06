@@ -8,6 +8,15 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Relative margin, on the suction pressure, that a closed station's outlet must exceed to reopen.
+/// A station closes as soon as the reversal exceeds the solver tolerance; asking the pressure rise
+/// to clear a larger margin before reopening keeps solver noise from toggling the mode.
+const REOPEN_RELATIVE_MARGIN: f64 = 1e-6;
+
+/// Maximum number of mode switches (closing or reopening a station) between steady solves.
+/// It is independent of the Newton iteration limit. A repeated set of modes stops the loop first.
+const MAX_MODE_SWITCHES: usize = 32;
+
 pub(super) fn solve(
     network: &Network,
     conditions: &SimulationConditions,
@@ -50,6 +59,10 @@ pub(super) fn solve(
     let relative_tolerance = stamp.solver_options().relative_tolerance;
     let reversed =
         |inlet: f64, outlet: f64| inlet - outlet > relative_tolerance * inlet.max(outlet);
+    let reopened = |inlet: f64, outlet: f64| {
+        outlet - inlet
+            > (relative_tolerance * inlet.max(outlet)).max(REOPEN_RELATIVE_MARGIN * inlet)
+    };
     let mut stopped: BTreeSet<_> = candidates
         .iter()
         .filter_map(|link| {
@@ -60,7 +73,7 @@ pub(super) fn solve(
         .collect();
     let mut seen = BTreeSet::new();
     let mut warm = None;
-    for _ in 0..stamp.solver_options().max_iterations {
+    for _ in 0..MAX_MODE_SWITCHES {
         if !seen.insert(stopped.clone()) {
             break;
         }
@@ -78,7 +91,7 @@ pub(super) fn solve(
                 let (inlet, outlet) = port_pressures(link, pressures)?;
                 let was_stopped = stopped.contains(link.id.as_str());
                 (if was_stopped {
-                    !reversed(outlet, inlet)
+                    !reopened(inlet, outlet)
                 } else {
                     reversed(inlet, outlet)
                 })

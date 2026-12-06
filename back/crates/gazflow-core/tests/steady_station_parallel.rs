@@ -200,16 +200,16 @@ fn a_transient_stage_preserves_the_parallel_station_split_at_equilibrium() {
 }
 
 #[test]
-fn parallel_stations_with_different_setpoints_are_not_named_as_indeterminate() {
-    // Two different discharge setpoints on one node cannot both hold: the failure is not
-    // reported as a flow-sharing ambiguity.
-    match run(&[("s1", service(4e6)), ("s2", service(4.5e6))], 1.0) {
-        Ok(solution) => assert!(solution.values().station_load_sharing.is_empty()),
-        Err(SolveError::IllPosed { reason, .. }) => {
-            assert!(!reason.contains("flow sharing is indeterminate"), "{reason}");
-        }
-        Err(_) => {}
-    }
+fn parallel_stations_with_different_setpoints_hold_the_higher_one_and_close_the_other() {
+    // Two different discharge setpoints on one node cannot both hold. The network keeps the
+    // higher one (45 bar) on the node: the 40 bar station is closed by its own law, so there is
+    // no flow sharing to publish.
+    let solution = run(&[("s1", service(4e6)), ("s2", service(4.5e6))], 1.0).unwrap();
+    let data = solution.values();
+    assert!(data.station_load_sharing.is_empty());
+    assert!((data.pressure_pa_abs["b"] - 4.5e6).abs() <= 1e-3, "{}", data.pressure_pa_abs["b"]);
+    assert_eq!(data.mass_flow_kg_s["s1"], 0.0);
+    assert!((data.mass_flow_kg_s["s2"] - 1.0).abs() <= 1e-9);
 }
 
 #[test]
