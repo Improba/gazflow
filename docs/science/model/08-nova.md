@@ -12,7 +12,7 @@ La comparaison de pression de rejeu utilise une tolérance relative déclarée. 
 
 ## États discrets
 
-Les groupes explicitement fournis sont parcourus par ordre de nom, et leurs alternatives dans l’ordre fourni par l’appelant. Une combinaison incompatible dans deux groupes est comptée et écartée. La première combinaison vérifiée termine la recherche. Le rapport indique combien de combinaisons le budget a permis d’examiner et si d’autres restent à examiner. Épuiser le budget ne démontre aucune impossibilité physique.
+Les groupes explicitement fournis sont parcourus par ordre de nom, et leurs alternatives dans l’ordre fourni par l’appelant. Une combinaison incompatible dans deux groupes est comptée et écartée. La première combinaison vérifiée termine la recherche. Le rapport indique combien de combinaisons le budget a permis d’examiner et si d’autres restent à examiner. Épuiser le budget ne démontre aucune impossibilité physique. Le rapport conserve une entrée par configuration visitée (`attempts`) : commandes de station, rejeu réussi ou non, premier diagnostic (erreur d’assemblage du NLP, recherche locale sans point, rejet du rejeu) et somme de violations normalisées du meilleur candidat de la phase 1. Une configuration qui isole une composante sans pression fixée, par exemple une station arrêtée, n’est pas assemblable par le NLP et figure ici avec l’erreur d’assemblage.
 
 ## Témoin historique
 

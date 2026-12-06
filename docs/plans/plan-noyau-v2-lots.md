@@ -817,4 +817,7 @@ Relecture du noyau contre ce plan après la clôture de L12. Aucune erreur de fo
 - L6 tâche 2, règle de maillage liée au plancher de monotonie : le maillage transitoire reste à la charge de l'appelant.
 - L9, tolérance des enveloppes au rejeu : plus stricte que celle du NLP et absente des tolérances déclarées, ce qui peut conduire à une recherche sans point vérifié.
 - L11 : GasLib-4197 installé n'est pas utilisable sans import avec densités déclarées et n'apparaît pas au catalogue. Une calibration non aboutie publie ses dernières valeurs dans `estimates`.
+- L9, station arrêtée qui isole une composante : le NLP de NoVa refuse d'assembler la configuration (« active component requires an explicit fixed pressure »). Les configurations « arrêt » des démos GasLib-11 échouent ainsi ; le by-pass forcé les remplace dans les alternatives.
+- L9, démo de pointe GasLib-11 avec `entry02` comme ancre : panique `index out of bounds` à `assembly/system/nlp.rs:284` (tampon de lignes d'une station, 16 entrées). Le point vérifié n'existe qu'avec l'ancre `entry01`.
+- L11, démos du front : le formulaire n'envoie aucune alternative de station ; le serveur n'essaie donc que les commandes publiées (en service). La démo du jour n'y obtient pas de point vérifié (pompage), contrairement à l'exemple `nominated_study`.
 - §5.3 et D14 : budgets de performance non tenus sur les transitoires et sur les réseaux complets de 582 et 4197 nœuds, dont les nominations publiées n'aboutissent pas. [Mesures](../science/model/07-numerics.md#budget-d14-sur-les-réseaux-complets)

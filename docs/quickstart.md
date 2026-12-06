@@ -29,7 +29,7 @@ The app opens on **Études** (`/`). Use **Carte** or **Espace d’étude** to in
 ## 4) Validate a nomination
 
 1. Open **Études** and select **GasLib-11**.
-2. Select **Nomination du jour** or **Nomination de pointe** and choose **Calculer**. Both fixtures use the same flow nominations. Pointe tightens the pressure bounds at `exit01`. The search starts at 60 bar absolute on `entry01` with the published station commands.
+2. Select **Nomination du jour** or **Nomination de pointe** and choose **Calculer**. Jour uses moderate flows (300 thousand m³/h in total) and wide pressure bounds. Pointe uses higher flows (about 590 thousand m³/h) and requires at least 46 barg at `exit01`, so the compressors must work. The search starts at 60 bar absolute on `entry01` with the published station commands. The web form tries only those commands: at the day flow the machines then run into surge and the verdict is `not_found`. The `nominated_study` example also tries forced bypass and stop for each station, and finds the day point with both stations bypassed. The report lists every examined configuration (`search.attempts`) with the reason it was set aside.
 3. Read the verdict. The two local browser replays ended with no verified point. A feasible result includes a separate hydraulic replay, and the proof fields explain a certified infeasibility.
 4. Save the JSON or ZIP, or choose **Voir sur la carte** to inspect the network and the archived study.
 
