@@ -290,7 +290,17 @@ pub fn verify_with_fuel(
     let station_fuel_kg_s: f64 = v.compressor_stations.values().map(|r| r.fuel_kg_s).sum();
     let fuel_margin = match allowance {
         FuelAllowance::Fixed => 0.0,
-        FuelAllowance::AnchorCoversFuel => station_fuel_kg_s,
+        FuelAllowance::AnchorCoversFuel => {
+            // Only the fuel drawn in the anchor's own component: the other components balance
+            // theirs with their own reference.
+            let zone = components::anchor_zone(network, anchor, conditions)
+                .ok_or_else(|| input(anchor, "the anchor belongs to no component"))?;
+            v.compressor_stations
+                .iter()
+                .filter(|(id, _)| zone.fuel_stations.contains(id.as_str()))
+                .map(|(_, r)| r.fuel_kg_s)
+                .sum()
+        }
     };
     let mut margins = Vec::new();
     let mut modes = Vec::new();

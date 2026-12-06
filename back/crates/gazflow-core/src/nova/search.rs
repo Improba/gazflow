@@ -313,8 +313,8 @@ pub fn search(
                 options.optimizer.fuel,
                 tolerance.mass_kg_s,
             ) {
-                Some(screen::Screen::Rejected(reason)) => {
-                    reject(reason, components.out_of_service);
+                Some(screen::Screen::Rejected(rejection)) => {
+                    reject(rejection.reason, components.out_of_service);
                     return None;
                 }
                 Some(screen::Screen::Flow(flow)) => relaxation::score(
@@ -499,4 +499,182 @@ pub fn search(
         replay_references,
         out_of_service,
     })
+}
+
+/// One arc of a rejected balance cut, with what the nonlinear phase 1 says about it.
+#[derive(Debug, Serialize)]
+pub struct CutLine {
+    /// `link`, `boundary` or `fuel`.
+    pub kind: &'static str,
+    pub id: String,
+    pub from: String,
+    pub to: String,
+    /// `required` (lower bound of an arc entering the zone) or `capacity` (upper bound leaving it).
+    pub side: &'static str,
+    /// Bound used by the balance filter on this arc, in kg/s, tolerance included.
+    pub filter_bound_kg_s: f64,
+    /// Phase 1 value along `from` to `to`, in kg/s, when the point carries it.
+    pub phase_one_kg_s: Option<f64>,
+    /// Violated phase 1 rows of this link or node, in kg/s (label, violation).
+    pub nlp_violations_kg_s: Vec<(String, f64)>,
+}
+
+/// Diagnostic of the balance filter against the nonlinear phase 1, for one configuration.
+#[derive(Debug, Serialize)]
+pub struct ScreenExplanation {
+    /// The filter's message, or `None` if the filter does not reject the configuration.
+    pub rejection: Option<String>,
+    pub lines: Vec<CutLine>,
+    pub phase_one_normalized_sum: Option<f64>,
+    pub flow_reference_kg_s: f64,
+    /// Sum over the links and nodes of the cut of their largest phase 1 violation, in kg/s.
+    pub cut_violation_kg_s: f64,
+    pub phase_one_diagnostic: Option<String>,
+}
+
+/// Run the balance filter on the configuration `choices` (group to alternative), and, when it
+/// rejects it by a cut, still run phase 1 to compare each arc of the cut with the rows the
+/// nonlinear problem knows. By flow/cut duality a correct cut must leave the phase 1 point
+/// violating flow bounds of the cut by at least its deficit.
+pub fn explain_screen(
+    network: &Network,
+    nomination: &Nomination,
+    defaults: &SimulationConditions,
+    options: &StudyOptions<'_>,
+    choices: &BTreeMap<String, String>,
+) -> Result<ScreenExplanation, StudyError> {
+    let tolerance = options.optimizer.tolerance;
+    let found = enumerate::enumerate_choices(
+        network,
+        defaults,
+        options.alternatives,
+        options
+            .configuration_budget
+            .saturating_mul(16)
+            .min(options.configuration_budget.max(4096)),
+        |candidate, commands| (candidate == choices).then(|| commands.clone()),
+    )?;
+    let (_, commands) = found
+        .witness
+        .ok_or_else(|| StudyError::Options("no configuration matches the requested choices".into()))?;
+    let components = nlp::plan(network, nomination, &commands, &options.optimizer)
+        .map_err(|why| StudyError::Options(why.to_string()))?;
+    let (active, nominated, controls) = components.restrict(network, nomination, &commands);
+    let rejection = match screen::check(
+        &active,
+        &nominated,
+        &controls,
+        options.optimizer.fuel,
+        tolerance.mass_kg_s,
+    ) {
+        Some(screen::Screen::Rejected(rejection)) => rejection,
+        _ => {
+            return Ok(ScreenExplanation {
+                rejection: None,
+                lines: Vec::new(),
+                phase_one_normalized_sum: None,
+                flow_reference_kg_s: 0.0,
+                cut_violation_kg_s: 0.0,
+                phase_one_diagnostic: None,
+            });
+        }
+    };
+    let stamp = ModelStamp::new(
+        options.model,
+        options.solver,
+        fingerprint(network)?,
+        fingerprint(&(nomination, &commands))?,
+        hydraulic_evaluation(options),
+    )
+    .map_err(|err| StudyError::Options(err.to_string()))?;
+    let phase_one = match nlp::optimize_planned(
+        network,
+        nomination,
+        &commands,
+        options.hydraulic,
+        stamp,
+        &options.optimizer,
+        &components,
+    ) {
+        Ok(SearchResult::Candidate(candidate)) => candidate.phase_one,
+        Ok(SearchResult::NotFound(report)) => report,
+        Err(error) => return Err(StudyError::Options(error.to_string())),
+    };
+    let scale = phase_one.flow_reference_kg_s;
+    let name = |node: usize| {
+        active
+            .nodes
+            .get(node)
+            .map_or_else(|| "outside".to_owned(), |n| n.id.clone())
+    };
+    let nodes = active.node_index();
+    // One violation per link or node: both rows of an owner (node flow and nominated flow, say)
+    // bound the same flow, so the larger one counts.
+    let mut worst: BTreeMap<(&'static str, String), f64> = BTreeMap::new();
+    let mut lines = Vec::new();
+    for arc in rejection.arcs.iter().filter(|arc| {
+        !(arc.side == screen::Side::Required && arc.bound <= 0.0)
+    }) {
+        let (kind, id) = match &arc.owner {
+            screen::Owner::Link(id) => ("link", id.as_str()),
+            screen::Owner::Boundary(id) => ("boundary", id.as_str()),
+            screen::Owner::Fuel => ("fuel", ""),
+        };
+        let prefix = format!("{id}: ");
+        let violations: Vec<_> = phase_one
+            .all_violations
+            .iter()
+            .filter(|v| !id.is_empty() && v.label.starts_with(&prefix))
+            .map(|v| (v.label.clone(), v.normalized * scale))
+            .collect();
+        if let Some(largest) = violations.iter().map(|v| v.1).reduce(f64::max) {
+            let entry = worst.entry((kind, id.to_owned())).or_insert(0.0);
+            *entry = entry.max(largest);
+        }
+        let point = phase_one.best_point.as_deref();
+        let phase_one_kg_s = match (&arc.owner, point) {
+            (screen::Owner::Link(id), Some(p)) => {
+                let element = active.elements.iter().find(|e| e.link().id == *id);
+                let q = p.mass_flow_kg_s.get(id.as_str()).copied();
+                element.zip(q).map(|(element, q)| {
+                    let forward = nodes.get(element.link().from.as_str()) == Some(&arc.from);
+                    if forward { q } else { -q }
+                })
+            }
+            (screen::Owner::Boundary(id), Some(p)) => p
+                .boundary_injection_kg_s
+                .get(id.as_str())
+                .map(|&q| if arc.from == active.nodes.len() { q } else { -q }),
+            _ => None,
+        };
+        lines.push(CutLine {
+            kind,
+            id: id.to_owned(),
+            from: name(arc.from),
+            to: name(arc.to),
+            side: match arc.side {
+                screen::Side::Required => "required",
+                screen::Side::Capacity => "capacity",
+            },
+            filter_bound_kg_s: arc.bound,
+            phase_one_kg_s,
+            nlp_violations_kg_s: violations,
+        });
+    }
+    let cut_violation_kg_s = worst.values().sum();
+    Ok(ScreenExplanation {
+        rejection: Some(rejection.reason),
+        lines,
+        phase_one_normalized_sum: phase_one.normalized_sum,
+        flow_reference_kg_s: scale,
+        cut_violation_kg_s,
+        phase_one_diagnostic: phase_one.diagnostic,
+    })
+}
+
+fn hydraulic_evaluation(options: &StudyOptions<'_>) -> EosEvaluation {
+    options
+        .hydraulic
+        .table
+        .map_or(EosEvaluation::Direct, |(t, _)| t.evaluation())
 }

@@ -455,10 +455,13 @@ impl System<'_> {
         // loses its constraint qualification: the row is left out, the bound being implied. The
         // replay still applies the explicit bound, so a nomination that is unbalanced beyond the
         // tolerance keeps the row and stays rejected.
+        // The anchor covers the fuel drawn in its own component only, as the replay does.
+        let zone = crate::nova::components::anchor_zone(self.network, &nomination.anchor_id, defaults);
         let fixed_others: Option<f64> = nomination
             .boundaries
             .iter()
             .filter(|(id, _)| **id != nomination.anchor_id)
+            .filter(|(id, _)| zone.as_ref().is_none_or(|zone| zone.nodes.contains(id.as_str())))
             .map(|(_, b)| match (b.injection_kg_s.min, b.injection_kg_s.max) {
                 (Some(lo), Some(hi)) if lo.kg_per_second() == hi.kg_per_second() => {
                     Some(lo.kg_per_second())
@@ -788,7 +791,10 @@ impl System<'_> {
                 && matches!(
                     defaults.stations.get(&link.id),
                     Some(StationControl::InService(_))
-                );
+                )
+                && zone
+                    .as_ref()
+                    .is_none_or(|zone| zone.fuel_stations.contains(&link.id));
             if let (Some((row, _)), true) = (allowance_row, fuel_allowance) {
                 rows.push(sparse::Output::Constraint(row));
             }
@@ -1166,7 +1172,6 @@ fn information(
             .total_cmp(&a.normalized)
             .then_with(|| a.label.cmp(&b.label))
     });
-    violations.truncate(8);
     (sum, violations)
 }
 
@@ -1319,6 +1324,8 @@ pub(crate) fn optimize(
         normalized_sum: None,
         maximum_constraint_residual: None,
         largest_violations: Vec::new(),
+        all_violations: Vec::new(),
+        flow_reference_kg_s: system.flow_ref,
         best_point: None,
         diagnostic: None,
     };
@@ -1378,7 +1385,8 @@ pub(crate) fn optimize(
         if improves {
             report.normalized_sum = Some(sum);
             report.maximum_constraint_residual = Some(residual);
-            report.largest_violations = violations;
+            report.largest_violations = violations.iter().take(8).cloned().collect();
+            report.all_violations = violations;
             report.solver_status = last_status;
             report.diagnostic = diagnostic;
             report.best_point = projection
