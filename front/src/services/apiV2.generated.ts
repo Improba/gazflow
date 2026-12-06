@@ -768,6 +768,12 @@ export interface components {
                 /** @enum {unknown} */
                 source: "declared" | "default";
             };
+            /** @description Mode à pas imposé (`step_control.adaptive` faux) seulement ; chaque échec de Newton répondu par un pas divisé par deux. */
+            step_reductions?: {
+                time_s: number;
+                failed_seconds: number;
+                retried_seconds: number;
+            }[];
             failed_time_s?: number;
             reason?: string;
         } & unknown & unknown;

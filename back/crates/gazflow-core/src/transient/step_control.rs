@@ -24,11 +24,22 @@ pub struct TimedSample {
     pub values: TransientResult,
 }
 
+/// A step of the imposed-step mode that Newton failed and that was retried at half its length.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct StepReduction {
+    /// Start of the failed step.
+    pub time_s: f64,
+    pub failed_seconds: f64,
+    pub retried_seconds: f64,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct TransientSeries {
     pub initial_equilibrium: InitialEquilibrium,
     pub samples: Vec<TimedSample>,
     pub rejected_steps: u32,
+    /// Newton failures of the imposed-step mode, each answered by a shorter step.
+    pub step_reductions: Vec<StepReduction>,
     /// Implicit stages solved, including those of rejected and fallback trials.
     pub implicit_stages: u32,
     pub model_stamp: ModelStamp,
@@ -167,6 +178,7 @@ pub fn simulate_observed(
     };
     let mut samples: Vec<TimedSample> = Vec::new();
     let mut rejected_steps = 0;
+    let mut step_reductions = Vec::new();
     let mut time = 0.0;
     let mut proposed = controls.max_seconds;
     let mut last_seconds = None;
@@ -212,7 +224,10 @@ pub fn simulate_observed(
             }
             let physical_minimum = limits.min_seconds;
             if let Some(last) = last_seconds {
-                limits.min_seconds = limits.min_seconds.max(last / controls.max_step_ratio);
+                // The imposed-step mode may halve its step repeatedly after a Newton failure.
+                if controls.adaptive || restart {
+                    limits.min_seconds = limits.min_seconds.max(last / controls.max_step_ratio);
+                }
                 limits.max_seconds = limits.max_seconds.min(last * controls.max_step_ratio);
             }
             if limits.min_seconds > remaining || limits.min_seconds > limits.max_seconds {
@@ -243,7 +258,8 @@ pub fn simulate_observed(
                     vec![],
                 ));
             }
-            let trial = study.trial(time, end, previous, method, restart);
+            let detail = true;
+            let trial = study.trial(time, end, previous, method, restart, detail);
             match trial {
                 Ok(Trial::Accepted(values, error)) => {
                     let growth = error.map_or(1.0, |error| {
@@ -293,10 +309,16 @@ pub fn simulate_observed(
                     }
                     attempt_seconds = smaller;
                 }
-                Err(error @ SolveError::NotConverged { .. }) if controls.adaptive && !restart => {
+                Err(error @ SolveError::NotConverged { .. }) if !restart => {
+                    // Adaptive control shrinks by its step ratio; the imposed-step mode halves.
+                    let factor = if controls.adaptive {
+                        controls.max_step_ratio
+                    } else {
+                        2.0
+                    };
                     let smaller = fit_interval(
                         remaining,
-                        seconds / controls.max_step_ratio,
+                        seconds / factor,
                         limits,
                         physical_minimum,
                     )
@@ -305,6 +327,13 @@ pub fn simulate_observed(
                         return Err(interval_error(error, time, end));
                     }
                     rejected_steps += 1;
+                    if !controls.adaptive {
+                        step_reductions.push(StepReduction {
+                            time_s: time,
+                            failed_seconds: seconds,
+                            retried_seconds: smaller,
+                        });
+                    }
                     attempt_seconds = smaller;
                     study.reset_factors();
                 }
@@ -316,6 +345,7 @@ pub fn simulate_observed(
         initial_equilibrium,
         samples,
         rejected_steps,
+        step_reductions,
         implicit_stages: study.stages,
         model_stamp: stamp,
     })
@@ -432,6 +462,7 @@ impl ScheduledStepper<'_, '_> {
         previous: &TransientState,
         method: Integrator,
         restart: bool,
+        detail: bool,
     ) -> Result<Trial, SolveError> {
         // Only the state that becomes the step result needs the full result of its last stage:
         // the other stages and the trial solutions keep what the control and the error checks use.
@@ -445,7 +476,7 @@ impl ScheduledStepper<'_, '_> {
             self.fsal = None;
         }
         let use_embedded = embedded && self.fsal.is_some();
-        let published_full = restart || !self.controls.adaptive || use_embedded;
+        let published_full = (restart || !self.controls.adaptive || use_embedded) && detail;
         self.stages += Self::stage_count(method);
         let full = Self::advance(
             &mut self.stepper,
@@ -486,7 +517,7 @@ impl ScheduledStepper<'_, '_> {
             middle..end,
             &first.state,
             method,
-            true,
+            detail,
         )?;
         if first.active_mode_changed
             || second.active_mode_changed

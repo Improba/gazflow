@@ -448,6 +448,8 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         SolverOptions {
             integrator: Integrator::TrBdf2,
             step_control: StepControl {
+                // GAZFLOW_D14_ADAPTIVE=0 selects the imposed-step operating mode.
+                adaptive: std::env::var("GAZFLOW_D14_ADAPTIVE").as_deref() != Ok("0"),
                 min_seconds: 60.0,
                 max_seconds: std::env::var("GAZFLOW_D14_MAX_STEP")
                     .ok()

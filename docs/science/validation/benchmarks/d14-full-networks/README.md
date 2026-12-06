@@ -226,3 +226,17 @@ des facteurs lorsque les branches actives restent compatibles et la
 réduction du coût local des évaluations de table et de Colebrook.
 La condensation locale des conduites peut aussi réduire la taille
 du système. [Profil détaillé](profile-135.txt)
+
+## Transitoire 135 : doublement et pas imposé
+
+`GAZFLOW_D14_ADAPTIVE=0` fait passer le banc au mode à pas imposé (pas
+maximal de 300 s, deux étages par pas, [fiche](../../../model/07-numerics.md#mode-dexploitation-à-pas-imposé)).
+Sur GasLib-135, 24 h, 8 fils Rayon, une passe par mode sur un poste
+chargé en parallèle, le doublement prend 10,39 s avant la modification
+et 9,94 s après (288 pas, 1 728 étages), et le pas imposé 3,24 s avant et
+3,33 s après (288 pas, 576 étages, aucune réduction). Deux passes
+supplémentaires, sous une charge de 6 à 7, donnent 10,98 et 11,58 s pour
+le doublement et 3,80 et 3,75 s pour le pas imposé : l'écart entre passes
+dépasse celui des deux versions, qui exécutent le même code sur ce chemin.
+Le pas imposé divise le temps par 3 environ. L'écart de trajectoire entre
+les deux modes est publié sur `transient_reference` dans la fiche numérique.

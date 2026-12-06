@@ -1083,6 +1083,16 @@ components:
               properties:
                 max_cell_length_m: {type: number, exclusiveMinimum: 0}
                 source: {enum: [declared, default]}
+            step_reductions:
+              description: Mode à pas imposé (`step_control.adaptive` faux) seulement ; chaque échec de Newton répondu par un pas divisé par deux.
+              type: array
+              items:
+                type: object
+                required: [time_s, failed_seconds, retried_seconds]
+                properties:
+                  time_s: {type: number, minimum: 0}
+                  failed_seconds: {type: number, exclusiveMinimum: 0}
+                  retried_seconds: {type: number, exclusiveMinimum: 0}
             failed_time_s: {type: number, minimum: 0}
             reason: {type: string}
           if: {properties: {status: {enum: [not_converged, ill_posed]}}}
