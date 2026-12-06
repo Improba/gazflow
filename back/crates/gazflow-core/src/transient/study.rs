@@ -410,7 +410,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         stamp: ModelStamp,
     ) -> Result<Solution<TransientResult>, SolveError> {
         let boundary = self.transport_boundary(conditions, &stamp)?;
-        self.euler_with_boundary(conditions, previous, seconds, &boundary, stamp)
+        self.euler_with_boundary(conditions, previous, seconds, &boundary, stamp, true)
     }
 
     pub(super) fn euler_with_boundary(
@@ -420,6 +420,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         seconds: f64,
         boundary: &TransportBoundary,
         stamp: ModelStamp,
+        publish: bool,
     ) -> Result<Solution<TransientResult>, SolveError> {
         validate_step(
             Integrator::ImplicitEuler,
@@ -437,6 +438,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             StageScheme::Euler,
             &stamp,
             gas.as_ref(),
+            publish,
         )?;
         let net_boundary_mass = seconds * stage.boundary_flow;
         let residual = seconds * stage.balances.max_error_kg_s;
@@ -480,6 +482,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             seconds,
             &boundary,
             stamp,
+            true,
         )
     }
 
@@ -491,6 +494,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         seconds: f64,
         boundary: &TransportBoundary,
         stamp: ModelStamp,
+        publish: bool,
     ) -> Result<Solution<TransientResult>, SolveError> {
         validate_step(Integrator::TrBdf2, self.config, previous, seconds, &stamp)?;
         if intermediate_conditions.closed_elements != final_conditions.closed_elements {
@@ -510,6 +514,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             StageScheme::Trapezoidal,
             &stamp,
             gas.as_ref(),
+            false,
         )?;
         let mut last = self.solve_stage(
             final_conditions,
@@ -518,6 +523,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             StageScheme::Bdf { initial: previous },
             &stamp,
             gas.as_ref(),
+            publish,
         )?;
         let previous_boundary: f64 = previous
             .pipes
@@ -788,6 +794,7 @@ impl TransientStepper<'_, '_> {
         scheme: StageScheme<'_>,
         stamp: &ModelStamp,
         quality: Option<&GasField<'_>>,
+        publish: bool,
     ) -> Result<AcceptedStage, SolveError> {
         let report_error = |reason| ill_posed(stamp, reason, vec![]);
         // A pipe with algebraic momentum can provide an undamped flow split.
@@ -841,12 +848,14 @@ impl TransientStepper<'_, '_> {
         };
         let inverse_cfl = system.check_inverse_cfl(&state, seconds).map_err(failure)?;
         let hydraulics = system
-            .results(
+            .results_detailed(
                 &state,
                 conditions,
                 &self.config.hydraulic,
                 stamp.model_options(),
                 stamp.solver_options().relative_tolerance,
+                // Parcel transport reads the full result of every stage.
+                publish || quality.is_some(),
             )
             .map_err(failure)?;
         if let Some(objects) =

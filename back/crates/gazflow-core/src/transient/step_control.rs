@@ -393,6 +393,9 @@ impl ScheduledStepper<'_, '_> {
         method: Integrator,
         restart: bool,
     ) -> Result<Trial, SolveError> {
+        // Only the state that becomes the step result needs the full result of its last stage:
+        // the other stages and the trial solutions keep what the control and the error checks use.
+        let published_full = restart || !self.controls.adaptive;
         let full = Self::advance(
             &mut self.stepper,
             self.schedule,
@@ -401,6 +404,7 @@ impl ScheduledStepper<'_, '_> {
             time..end,
             previous,
             method,
+            published_full,
         )?;
         if !restart && full.active_mode_changed {
             return Ok(Trial::ModeChange);
@@ -417,6 +421,7 @@ impl ScheduledStepper<'_, '_> {
             time..middle,
             previous,
             method,
+            false,
         )?;
         let mut second = Self::advance(
             &mut self.half_stepper,
@@ -426,6 +431,7 @@ impl ScheduledStepper<'_, '_> {
             middle..end,
             &first.state,
             method,
+            true,
         )?;
         if first.active_mode_changed
             || second.active_mode_changed
@@ -473,6 +479,7 @@ impl ScheduledStepper<'_, '_> {
         interval: std::ops::Range<f64>,
         previous: &TransientState,
         method: Integrator,
+        publish: bool,
     ) -> Result<TransientResult, SolveError> {
         let seconds = interval.end - interval.start;
         let stamp = stamp.with_integrator(method);
@@ -506,7 +513,14 @@ impl ScheduledStepper<'_, '_> {
         };
         let solution = match method {
             Integrator::ImplicitEuler => {
-                stepper.euler_with_boundary(&final_conditions, previous, seconds, boundary, stamp)
+                stepper.euler_with_boundary(
+                    &final_conditions,
+                    previous,
+                    seconds,
+                    boundary,
+                    stamp,
+                    publish,
+                )
             }
             Integrator::TrBdf2 => {
                 let intermediate = schedule
@@ -519,6 +533,7 @@ impl ScheduledStepper<'_, '_> {
                     seconds,
                     boundary,
                     stamp,
+                    publish,
                 )
             }
         }?;

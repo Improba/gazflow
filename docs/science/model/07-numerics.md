@@ -442,6 +442,13 @@ s'additionnent. Les pas de calcul, y compris les demi-pas et les étapes
 implicites de TR-BDF2, doivent dépasser le plancher inverse de Courant.
 Le calcul signale un échec si le pas minimal, le rapport maximal ou une
 rupture datée empêchent de réduire le pas en restant admissible.
+Seul le dernier étage de l'état publié construit le résultat complet
+(diagnostics de mailles, avertissements, débits normaux). Les autres
+étages et les essais exécutent les mêmes calculs susceptibles d'échouer,
+dans le même ordre, et ne remplissent que les champs dont le contrôle du
+pas, les bilans et les vérifications ont besoin ; avec suivi de parcelles,
+tous les étages gardent le résultat complet. Le résultat publié est
+inchangé au bit près (test `transient_reference`).
 [Sentinelles réseau](../../../back/crates/gazflow-core/tests/transient_network.rs)
 
 Pour un état initial fourni, la série rapporte les résidus de la boîte
