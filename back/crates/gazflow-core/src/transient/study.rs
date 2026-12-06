@@ -437,6 +437,8 @@ pub struct TransientStepper<'a, 'study> {
     config: &'a TransientConfig<'study>,
     cache: TransientLinearCache,
     layout: LayoutCache,
+    /// Floor over the received stage of the last stage refused by the inverse-CFL control.
+    cfl_refusal: Option<f64>,
 }
 
 impl<'a, 'study> TransientStepper<'a, 'study> {
@@ -446,7 +448,13 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             config,
             cache: TransientLinearCache::default(),
             layout: LayoutCache::default(),
+            cfl_refusal: None,
         }
+    }
+
+    /// Takes the ratio `floor / received stage` of the last inverse-CFL refusal, if any.
+    pub(super) fn take_cfl_refusal(&mut self) -> Option<f64> {
+        self.cfl_refusal.take()
     }
 
     /// Discards the numerical and symbolic factors before an explicit topology restart.
@@ -933,9 +941,10 @@ impl TransientStepper<'_, '_> {
         )
         .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
         let (seed, historical) = system.transient_seed(previous).map_err(report_error)?;
-        system
-            .check_inverse_cfl(&seed, seconds)
-            .map_err(report_error)?;
+        if let Err(refusal) = system.check_inverse_cfl(&seed, seconds) {
+            self.cfl_refusal = refusal.required_ratio;
+            return Err(report_error(refusal.reason));
+        }
         let forcing = system
             .transient_forcing(&historical, previous, seconds, scheme)
             .map_err(report_error)?;
@@ -964,7 +973,13 @@ impl TransientStepper<'_, '_> {
             report: report.clone(),
             model_stamp: Box::new(stamp.clone()),
         };
-        let inverse_cfl = system.check_inverse_cfl(&state, seconds).map_err(failure)?;
+        let inverse_cfl = match system.check_inverse_cfl(&state, seconds) {
+            Ok(floor) => floor,
+            Err(refusal) => {
+                self.cfl_refusal = refusal.required_ratio;
+                return Err(failure(refusal.reason));
+            }
+        };
         let hydraulics = system
             .results_detailed(
                 &state,

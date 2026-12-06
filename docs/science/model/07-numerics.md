@@ -668,6 +668,29 @@ accepté pour choisir le prochain pas. Il tient compte de la plus
 petite durée implicite utilisée par l'estimateur. Au sein de chaque
 étape, la borne est aussi réévaluée avant Newton et après convergence.
 
+Recours au plancher (6 décembre 2026). Le plancher est lu sur l'état de
+début de pas mais contrôlé aussi sur l'état candidat, où il peut être un peu
+plus grand. La formule du contrôle n'est pas modifiée ; le contrôleur applique
+quatre règles. (i) Un pas posé au plancher est posé à
+`plancher·(1 + 10⁻⁶)` plus quelques ulps du temps absolu : la marge de 10⁻⁶
+domine la variation relative du plancher entre l'état de début de pas et l'état
+candidat, mesurée sur la journée de GasLib-4197 (219 pas acceptés ; au plus
+1,4·10⁻⁸ par seconde de pas, soit 1,05·10⁻⁷ pour les pas de moins de 15 s qui
+frôlent le plancher, 4·10⁻⁶ à 300 s où le plancher n'est pas atteint). Le refus
+observé valait 8·10⁻⁹. (ii) Si le plancher du candidat (ou de l'état d'un étage
+intermédiaire) dépasse quand même l'étage reçu, le pas est refait une fois
+avec `pas·(plancher/étage reçu)·(1 + 10⁻⁶)`, avant d'échouer. (iii) La borne de
+croissance (rapport maximal de pas) cède au plancher : après un pas d'Euler de
+reprise posé à la moitié du plancher de TR-BDF2, le plancher de l'état suivant
+peut dépasser de quelques 10⁻⁸ le double du dernier pas, ce qui refusait tout
+pas. (iv) La place gardée avant une rupture du calendrier pour le pas suivant
+est calculée avec le plancher du schéma de l'étude (TR-BDF2) quand le pas
+courant est un pas d'Euler de reprise, dont le plancher est trois fois plus
+petit (sinon un reste de 9,5 s avant un instant imposé ne laissait aucun pas
+admissible). Tests : `a_step_set_on_the_floor_clears_a_floor_that_grew_by_8e_9`
+et `a_refusal_on_the_candidate_state_redoes_the_step_above_the_candidate_floor`
+(`step_control.rs`).
+
 Les essais au pas entier et au demi-pas conservent leurs facteurs
 séparément. Chaque série reste ainsi dans le voisinage du pas qui a
 déterminé sa factorisation, y compris au rapport deux du doublement

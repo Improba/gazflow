@@ -140,9 +140,9 @@ Décision d'architecture préalable sur le premier étage en optimisation mixte 
 | 1A (gaz par grandeurs globales), 1B (pertes fixes exactes du régulateur), 1C (premier stationnaire GasLib-4197 complet) | fusionnés |
 | 2A (pas imposé et résultats à la demande), 2B (reprise après discontinuité) | fusionnés, avec le correctif du contrôle du pas après rejet |
 | 2C (journée complète) | fusionné pour GasLib-582 seulement |
-| 2D (gaz global en transitoire) | fusionné ; la journée GasLib-4197 n'est pas obtenue : le premier pas transitoire échoue sur un groupe mort alimenté par des régulateurs sans consigne |
+| 2D (gaz global en transitoire) | fusionné ; la journée GasLib-4197 n'est pas obtenue : le groupe mort est levé et le plancher d'inverse CFL a un recours (marge 10⁻⁶, pas refait une fois), mais la journée s'arrête à 28 782 s (7 h 59 min 42 s), à 17,6 s de l'instant imposé de 8 h, parce que les stations `compressorStation_6/7` alternent à chaque pas entre `OutsideEnvelope` et `Bypass` |
 | Étape 3 : 3S, 3A, 3B0, 3B1, 3B2, 3B3, 3C, 3D | fusionnés (limites de station, consigne amont et limites du régulateur, station en service, hystérésis de mode, fermeture sur inversion, acceptation du régulateur piloté, recyclage, marche et arrêt par rampe) |
-| Journée GasLib-4197 | ouvert |
+| Journée GasLib-4197 | ouvert : basculement de classe de station (`compressorStation_6/7`, hors enveloppe ↔ by-pass) non résolu par le raccourcissement du pas |
 | Limite du mode adaptatif sur les manœuvres | ouvert |
 | 3E | ouvert |
 | Étapes 4 à 6 | ouvertes |

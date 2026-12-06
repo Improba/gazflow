@@ -238,6 +238,8 @@ pub fn simulate_observed(
         let mut station_redos = 0;
         // After an error rejection the step may keep shrinking down to the study minimum.
         let mut error_rejected = false;
+        // The candidate state may refuse a step that the state at the start of the step accepted.
+        let mut floor_redone = false;
         loop {
             let method = if restart {
                 Integrator::ImplicitEuler
@@ -255,20 +257,35 @@ pub fn simulate_observed(
                 stage_fraction
             };
             let mut limits = controls;
+            let mut floor_step = 0.0_f64;
             if let Some(floor) = floor {
-                let bound = floor.seconds / implicit_fraction;
-                limits.min_seconds = limits
-                    .min_seconds
-                    .max(bound + 8.0 * f64::EPSILON * (time + bound).max(1.0));
+                floor_step = step_above_floor(floor.seconds / implicit_fraction, time);
+                limits.min_seconds = limits.min_seconds.max(floor_step);
             }
             let physical_minimum = limits.min_seconds;
+            // The step that follows a restart step uses the integrator of the study and its
+            // larger floor: the room kept before a break must fit that step too.
+            let mut reserve = physical_minimum;
+            if restart && let Some(floor) = floor {
+                let later_fraction = if options.integrator == Integrator::TrBdf2 {
+                    if controls.adaptive { IMPLICIT_WEIGHT / 2.0 } else { IMPLICIT_WEIGHT }
+                } else if controls.adaptive {
+                    0.5
+                } else {
+                    1.0
+                };
+                reserve = reserve.max(step_above_floor(floor.seconds / later_fraction, time));
+            }
             if let Some(last) = last_seconds {
                 // The imposed-step mode may halve its step repeatedly after a Newton failure, and
                 // the adaptive mode after an error rejection (successive reductions).
                 if (controls.adaptive || restart) && !error_rejected {
                     limits.min_seconds = limits.min_seconds.max(last / controls.max_step_ratio);
                 }
-                limits.max_seconds = limits.max_seconds.min(last * controls.max_step_ratio);
+                // The growth cap yields to the inverse-CFL floor: after a restart on a short step,
+                // the floor of the next state can exceed `ratio * last` by a rounding-level amount.
+                let grown: f64 = last * controls.max_step_ratio;
+                limits.max_seconds = limits.max_seconds.min(grown.max(floor_step));
             }
             if limits.min_seconds > remaining || limits.min_seconds > limits.max_seconds {
                 let cause = floor.map_or_else(String::new, |floor| {
@@ -286,11 +303,11 @@ pub fn simulate_observed(
                     vec![],
                 ));
             }
-            let seconds = fit_interval(remaining, attempt_seconds, limits, physical_minimum)
+            let seconds = fit_interval(remaining, attempt_seconds, limits, reserve)
                 .ok_or_else(|| ill_posed(&stamp, format!(
                     "at {time:.9} s cannot fit consecutive admissible steps before {stop:.9} s"
                 ), vec![]))?;
-            let (end, seconds) = step_end(time, stop, seconds, limits, physical_minimum);
+            let (end, seconds) = step_end(time, stop, seconds, limits, reserve);
             if end <= time {
                 return Err(ill_posed(
                     &stamp,
@@ -304,6 +321,17 @@ pub fn simulate_observed(
                     .binary_search_by(|time| time.total_cmp(&end))
                     .is_ok();
             let trial = study.trial(time, end, previous, method, restart, detail, &stopped);
+            let refusal = study.take_cfl_refusal();
+            if let (Err(_), Some(ratio), false) = (&trial, refusal, floor_redone) {
+                // Inverse-CFL refusal on a state of this step: redo once with the step that
+                // clears the floor of the refusing state by the same margin.
+                floor_redone = true;
+                let redo = redo_after_refusal(seconds, ratio, time);
+                if redo <= limits.max_seconds && redo < remaining {
+                    attempt_seconds = redo;
+                    continue;
+                }
+            }
             match trial {
                 Ok(Trial::Accepted(values, error)) => {
                     let growth = error.map_or(1.0, |error| {
@@ -434,6 +462,24 @@ pub fn simulate_observed(
         restart_euler_steps,
         model_stamp: stamp,
     })
+}
+
+/// Relative margin above the inverse-CFL floor (`07-numerics.md`). The floor is read on the state
+/// at the start of the step but also checked on the candidate state, where it can be slightly
+/// larger; a step set exactly on the first floor is then refused. The margin dominates that
+/// variation, measured on GasLib-4197 at the order of 1e-8 per step reduction.
+const INVERSE_CFL_MARGIN: f64 = 1e-6;
+
+/// Smallest step set above an inverse-CFL `bound`: the relative margin, plus a few ulps of the
+/// absolute time so that the end of the step moves in floating point.
+fn step_above_floor(bound: f64, time: f64) -> f64 {
+    bound * (1.0 + INVERSE_CFL_MARGIN) + 8.0 * f64::EPSILON * (time + bound).max(1.0)
+}
+
+/// Step redone after a refusal on a state of the step: the received `seconds` scaled by the
+/// refusing floor over the received stage (`ratio`), with the same margin.
+fn redo_after_refusal(seconds: f64, ratio: f64, time: f64) -> f64 {
+    step_above_floor(seconds * ratio, time)
 }
 
 /// Pipes with fewer cells cannot resolve a front: smoothing them never ends.
@@ -582,6 +628,16 @@ struct Fsal {
 }
 
 impl ScheduledStepper<'_, '_> {
+    /// Largest `floor / received stage` ratio of the inverse-CFL refusals since the last call.
+    fn take_cfl_refusal(&mut self) -> Option<f64> {
+        let full = self.stepper.take_cfl_refusal();
+        let half = self.half_stepper.take_cfl_refusal();
+        match (full, half) {
+            (Some(a), Some(b)) => Some(a.max(b)),
+            (a, b) => a.or(b),
+        }
+    }
+
     fn reset_factors(&mut self) {
         self.stepper.reset_factors();
         self.half_stepper.reset_factors();
@@ -1057,6 +1113,31 @@ mod tests {
             })
             .collect();
         pipe_state(&pressures)
+    }
+
+    #[test]
+    fn a_step_set_on_the_floor_clears_a_floor_that_grew_by_8e_9() {
+        // pipe_1827[1] of GasLib-4197 at t = 21 890.6 s: floor 3.304217038 s at the start of the
+        // step, 8e-9 higher (relative) on the candidate state.
+        let start_floor = 3.304217038;
+        let candidate_floor = start_floor * (1.0 + 8e-9);
+        let time = 21_890.625;
+        // Before the margin the step sat on the floor plus a few ulps and was refused.
+        let old_step = start_floor + 8.0 * f64::EPSILON * (time + start_floor);
+        assert!(old_step <= candidate_floor);
+        assert!(step_above_floor(start_floor, time) > candidate_floor);
+        const { assert!(INVERSE_CFL_MARGIN > 100.0 * 8e-9) };
+    }
+
+    #[test]
+    fn a_refusal_on_the_candidate_state_redoes_the_step_above_the_candidate_floor() {
+        let time = 21_890.625;
+        let seconds = 3.304217011; // received by the candidate check
+        let candidate_floor = 3.304217038;
+        let ratio = candidate_floor / seconds;
+        let redo = redo_after_refusal(seconds, ratio, time);
+        assert!(redo > candidate_floor * (1.0 + INVERSE_CFL_MARGIN));
+        assert!(redo < candidate_floor * (1.0 + 2.0 * INVERSE_CFL_MARGIN));
     }
 
     #[test]

@@ -27,17 +27,18 @@ use gazflow_core::{
 };
 use gazflow_io::{v2::gaslib::study::all_open_global_gas_case, workspace};
 
-/// ÉCHEC DIAGNOSTIQUÉ (6 décembre 2026), test ignoré tant que le point n'est pas levé. Le premier
-/// obstacle (« zero Jacobian column » au groupe mort sans stockage {innode_978, 980, 983, 985}
-/// derrière les régulateurs sans consigne `controlValve_36/37/38`) est levé par la limite à
-/// volume nul des zones fermées sans stockage (`07-numerics.md`). La journée s'arrête désormais
-/// à t = 21 890,6 s (6 h 05) sur l'intervalle réduit [21 890,625 ; 21 901,906] s : le contrôle
-/// d'inverse CFL de `pipe_1827[1]` exige un étage d'au moins 3,304217038 s et reçoit
-/// 3,304217011 s (écart relatif 8e-9, Newton convergé, résidu 3e-15). Le pas réduit au plancher
-/// d'inverse CFL ne garde pas de marge quand ce plancher, réévalué sur l'état candidat, croît.
-/// Relève du contrôle de pas (`transient/step_control.rs`). Lancer avec `--ignored --release`.
+/// ÉCHEC DIAGNOSTIQUÉ (6 décembre 2026), test ignoré tant que le point n'est pas levé. Le groupe mort
+/// sans stockage {innode_978, 980, 983, 985} et le refus d'inverse CFL de `pipe_1827[1]` (écart de
+/// 8e-9, levé par le recours au plancher de `transient/step_control.rs`, `07-numerics.md`) ne
+/// bloquent plus. La journée s'arrête à t = 28 782,36 s (7 h 59 min 42 s) après 1 280 s en
+/// `--release`, à 17,6 s de l'instant imposé de 8 h : « cannot fit consecutive admissible steps ».
+/// Depuis 6 h (21 600 s), les stations `compressorStation_6` et `compressorStation_7` alternent à
+/// chaque pas entre `OutsideEnvelope` et `Bypass` (limite `MinimumInletFlow` qui apparaît et
+/// disparaît) : chaque pas TR-BDF2 est refusé comme changement de mode, le pas tombe au plancher
+/// d'inverse CFL (11,28 s) puis à un pas d'Euler de 5,64 s, et le rapport maximal de pas ne laisse
+/// plus ajuster le reste avant la rupture. Lancer avec `--ignored --release`.
 #[test]
-#[ignore = "plancher d'inverse CFL de pipe_1827 franchi de 8e-9 en relatif à t = 21 890,6 s"]
+#[ignore = "basculement OutsideEnvelope/Bypass de compressorStation_6/7 à chaque pas : arrêt à 28 782 s, 17,6 s avant la rupture de 8 h"]
 fn gaslib4197_global_gas_day_integrates_without_stopping() {
     let dir = workspace::data_dir();
     let scn = dir.join("Nominations-4197-v1-20220119/nomination_hot_2476.scn");

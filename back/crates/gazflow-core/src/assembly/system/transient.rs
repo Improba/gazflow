@@ -290,6 +290,14 @@ fn scaled_ports<R: Real>([a, b, l, r]: [R; 4], pressure: f64, flow: f64) -> Pipe
     }
 }
 
+/// Refusal of an implicit stage by the inverse-CFL control.
+#[derive(Clone, Debug)]
+pub struct InverseCflRefusal {
+    pub reason: String,
+    /// Floor over the received stage, when the stage was refused for being at or under the floor.
+    pub required_ratio: Option<f64>,
+}
+
 impl System<'_> {
     pub fn transient_forcing(
         &self,
@@ -386,15 +394,21 @@ impl System<'_> {
         &self,
         state: &[f64],
         seconds: f64,
-    ) -> Result<Option<crate::transient::InverseCourantFloor>, String> {
-        let floor = self.inverse_cfl_floor(state)?;
+    ) -> Result<Option<crate::transient::InverseCourantFloor>, InverseCflRefusal> {
+        let floor = self.inverse_cfl_floor(state).map_err(|reason| InverseCflRefusal {
+            reason,
+            required_ratio: None,
+        })?;
         if let Some(floor) = &floor
             && seconds <= floor.seconds
         {
-            return Err(format!(
-                "{}: inverse CFL requires a step above {:.9} s, received {seconds:.9} s",
-                floor.pipe_cell, floor.seconds
-            ));
+            return Err(InverseCflRefusal {
+                reason: format!(
+                    "{}: inverse CFL requires a step above {:.9} s, received {seconds:.9} s",
+                    floor.pipe_cell, floor.seconds
+                ),
+                required_ratio: Some(floor.seconds / seconds),
+            });
         }
         Ok(floor)
     }
