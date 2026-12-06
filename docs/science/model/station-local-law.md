@@ -78,7 +78,7 @@ Cas d’illustration, avec `a` fixé à 30 bar et la station orientée de `a` ve
 
 Une station fermée ne produit aucune erreur de paramètre : le compresseur à
 piston à débit nul a une vitesse nulle, et la puissance maximale d’un
-entraînement n’est évaluée que pour une puissance d’arbre positive.
+entraînement n’est évaluée que pour une puissance d’arbre positive. Dans le domaine du NLP (sans fermeture), la marge de puissance maximale d’un entraînement arrêté vaut `−P` (nulle à puissance nulle) au lieu d’être absente : le nombre de lignes de la station est le même à chaque itéré, ce que le bloc creux du NLP exige.
 
 Hauteur négative. Une station ne lamine jamais, par un moteur ni par une
 machine à hauteur négative. Quand la cible de refoulement (consigne ou limite
