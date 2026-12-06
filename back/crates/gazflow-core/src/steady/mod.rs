@@ -410,10 +410,30 @@ fn solve_hydraulic(
     )
     .map_err(|error| ill_posed(error.reason, error.objects))?;
     let (state, report, floating) = newton::solve(&system, warm_start, stamp.solver_options())
-        .map_err(|failure| SolveError::NotConverged {
-            reason: failure.reason,
-            report: failure.report,
-            model_stamp: Box::new(stamp.clone()),
+        .map_err(|failure| {
+            let singular = failure.reason.contains("structurally singular")
+                || failure.reason.contains("broke down");
+            let parallel = if singular {
+                structure.parallel_station_sharing(network, conditions)
+            } else {
+                Vec::new()
+            };
+            if parallel.is_empty() {
+                SolveError::NotConverged {
+                    reason: failure.reason,
+                    report: failure.report,
+                    model_stamp: Box::new(stamp.clone()),
+                }
+            } else {
+                ill_posed(
+                    format!(
+                        "stations in parallel with the same pressure setpoint: flow sharing is indeterminate ({}); {}",
+                        parallel.join(", "),
+                        failure.reason
+                    ),
+                    parallel,
+                )
+            }
         })?;
     let mut values = system
         .results(
