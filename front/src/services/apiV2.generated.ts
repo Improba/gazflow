@@ -456,6 +456,7 @@ export interface components {
             mole_fraction_tolerance: number;
         };
         NodeQuality: {
+            /** @description Fractions molaires des constituants GERG. Lorsque `global_gas` est présent (gaz décrit par grandeurs globales), ce ne sont pas des constituants GERG mais les fractions molaires des sources, dans l’ordre de `global_gas.source_ids`. */
             composition: components["schemas"]["CompositionVector"];
             temperature_k: components["schemas"]["Positive"];
             hydrogen_mole_fraction: number;
@@ -469,6 +470,28 @@ export interface components {
             node_properties: {
                 [key: string]: components["schemas"]["NodeQuality"];
             };
+            /** @description Présent lorsque le gaz est décrit par grandeurs globales de sources. Publié par le résultat stationnaire ; le résultat transitoire du serveur ne le publie pas encore. */
+            global_gas?: components["schemas"]["GlobalGasResult"];
+        };
+        GlobalGasResult: {
+            /** @description Source que représente chaque emplacement des vecteurs `composition` ; l’ordre est celui des fractions molaires. */
+            source_ids: components["schemas"]["Id"][];
+            node_mixtures: {
+                [key: string]: components["schemas"]["GlobalMixture"];
+            };
+        };
+        /** @description Grandeurs d’un mélange de sources, en unités SI. */
+        GlobalMixture: {
+            molar_mass_kg_mol: number;
+            molar_normal_volume_m3_mol: number;
+            normal_density_kg_m3: number;
+            gross_j_mol: number;
+            gross_j_kg: number;
+            gross_j_m3: number;
+            pseudocritical_pressure_pa: number;
+            pseudocritical_temperature_k: number;
+            /** @description Coefficients A, B, C de la chaleur molaire idéale A + B·T + C·T² (T en kelvins), en J/(mol·K), J/(mol·K²) et J/(mol·K³). */
+            heat_capacity_coefficients: number[];
         };
         IsothermalInput: {
             temperature_k: components["schemas"]["Positive"];
