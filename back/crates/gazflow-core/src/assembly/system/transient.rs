@@ -282,22 +282,6 @@ impl BoxEvaluation {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::BoxEvaluation;
-
-    #[test]
-    fn sufficient_rank_test_rejects_a_positive_pressure_off_diagonal() {
-        let mut cell = BoxEvaluation {
-            gradient: [[2.0, -2.0, -1.0, -1.0], [0.2, 0.2, -1.0, 1.0]],
-            ..Default::default()
-        };
-        assert!(cell.certifies_pressure_rank());
-        cell.gradient[0][1] = -0.1;
-        assert!(!cell.certifies_pressure_rank());
-    }
-}
-
 fn scaled_ports<R: Real>([a, b, l, r]: [R; 4], pressure: f64, flow: f64) -> PipePorts<R> {
     let (pressure, flow) = (R::from_f64(pressure), R::from_f64(flow));
     PipePorts {
@@ -689,4 +673,20 @@ impl System<'_> {
 
 fn linepack(pipe: &PipeCell, history: PipeHistory) -> Result<f64, String> {
     history.linepack_kg(pipe).map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::BoxEvaluation;
+
+    #[test]
+    fn sufficient_rank_test_rejects_a_positive_pressure_off_diagonal() {
+        let mut cell = BoxEvaluation {
+            gradient: [[2.0, -2.0, -1.0, -1.0], [0.2, 0.2, -1.0, 1.0]],
+            ..Default::default()
+        };
+        assert!(cell.certifies_pressure_rank());
+        cell.gradient[0][1] = -0.1;
+        assert!(!cell.certifies_pressure_rank());
+    }
 }

@@ -322,6 +322,7 @@ impl<'a> System<'a> {
         Self::prepare_layout(network, structure, config, options, conditions, None, None)
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn prepare_transient(
         network: &'a Network,
         structure: &'a PassiveStructure,
@@ -415,7 +416,7 @@ impl<'a> System<'a> {
         conditions: &SimulationConditions,
         pressure_ref: f64,
         transient_setup: Option<TransientPreparation<'a>>,
-        mut layout: Option<&mut LayoutCache>,
+        layout: Option<&mut LayoutCache>,
     ) -> Result<Self, PreparationError> {
         let flow_ref = structure
             .injection_kg_s
@@ -993,7 +994,7 @@ impl<'a> System<'a> {
             pressure_ref,
             flow_ref,
         };
-        if let Some((cache, key)) = layout.as_deref_mut().zip(pending) {
+        if let Some((cache, key)) = layout.zip(pending) {
             cache.store(key, &system);
         }
         Ok(system)
@@ -1743,7 +1744,7 @@ impl<'a> System<'a> {
         let mut precomputed = self
             .transient
             .is_some()
-            .then(|| self.map_cells(|index| diagnose(index)));
+            .then(|| self.map_cells(diagnose));
         let mut flows = vec![0.0; self.network.elements.len()];
         let mut compressor_stations = BTreeMap::new();
         let mut port_transfers = BTreeMap::new();
