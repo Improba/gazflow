@@ -342,10 +342,13 @@ exige une variation totale d'au plus 1,001 fois le saut, soit la valeur
 monotone au résidu de Newton près. Un rejeu linéaire indépendant a donné un
 dépassement persistant de 16 à 21 % et une variation totale de 1,46 à 1,78
 fois le saut pour des nombres de Courant de 1,8 à 3 ; les valeurs du
-réseau ci-dessus sont dans cet ordre de grandeur, un peu plus faibles. L'intégrateur et la stratégie de redémarrage ne sont pas modifiés. Pour
-une étude qui exige l'absence de dépassement derrière un front, utiliser
-Euler implicite ; avec TR-BDF2, lire les pressions derrière un front raide
-avec une marge d'au moins 20 % du saut de pression de l'onde.
+réseau ci-dessus sont dans cet ordre de grandeur, un peu plus faibles. Ce tableau mesure TR-BDF2 seul, au pas imposé, avec un unique pas d'Euler
+au saut : il reste valable pour l'intégrateur nu. L'étude transitoire
+(`simulate`) ajoute la reprise lissante décrite dans
+[Reprise après discontinuité](#reprise-après-discontinuité). Pour une
+primitive pas à pas sans étude, ou pour une conduite de moins de 22 points,
+lire les pressions derrière un front raide avec une marge d'au moins 20 %
+du saut de pression de l'onde.
 [Essais acoustiques](../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
 
 La décision de convergence d'une maille vérifie la norme rapportée aux
@@ -453,6 +456,48 @@ pas, les bilans et les vérifications ont besoin ; avec suivi de parcelles,
 tous les étages gardent le résultat complet. Le résultat publié est
 inchangé au bit près (test `transient_reference`).
 [Sentinelles réseau](../../../back/crates/gazflow-core/tests/transient_network.rs)
+
+### Reprise après discontinuité
+
+Une discontinuité déclarée (saut de conditions à une date de rupture,
+`jumps_at`) relance l'étude par un pas d'Euler implicite, seul schéma
+monotone derrière un front, au pas précédent divisé par le rapport maximal.
+Ce pas seul ne suffisait pas : le front restait à une ou deux mailles et
+TR-BDF2 le dépassait de 15 à 20 % (mesures ci-dessous). La reprise enchaîne
+désormais des pas d'Euler implicite, chacun du rapport maximal fois le
+précédent dans la limite du pas maximal, tant que le front est raide, puis
+reprend TR-BDF2. Le critère est évalué sur l'état accepté après chaque pas
+d'Euler, par conduite d'au moins 22 points (au moins 21 mailles ; une conduite
+plus courte ne peut pas étaler un front et ne déclenche rien) :
+la variation `Δ = p(t) − p(avant la rupture)` le long de la conduite a une
+variation totale `V = Σ|Δ_{i+1} − Δ_i|` supérieure à `10⁻⁵ p̄`
+(`p̄` pression moyenne de la conduite), et la plus grande différence d'une maille en
+porte plus de 5 % (front étalé sur moins de 20 mailles). Le nombre de pas
+d'Euler sort de ce critère (4 à 23 sur les cas ci-dessous). Une garde de 64
+pas borne la reprise. Le même critère sert aux deux modes (doublement et pas
+imposé) : les pas d'Euler sont sans estimation d'erreur, leur taille suit
+`min(pas maximal, rapport × pas précédent)` et les bornes physiques habituelles
+(plancher inverse de Courant d'Euler, ratio) ; un pas d'Euler de la taille du pas
+remplace un pas TR-BDF2, de sorte que le nombre de pas acceptés ne change pas.
+
+Mesures (test `transient_restart`, fermeture instantanée du banc ci-dessus par `simulate`,
+jusqu'à 97 % du temps de transit ; dépassement de `p` au-dessus du plateau, variation
+totale / saut, pas acceptés ; avant → après) :
+
+| Cas | Dépassement | Variation / saut | Pas acceptés |
+|---|---|---|---|
+| pas imposé, 120 mailles, 68 pas / transit | 17,8 % → < 0,01 % | 1,52 → 1,0001 | 77 → 77 |
+| pas imposé, 60 mailles, 25 pas | 20,0 % → 0,02 % | 1,67 → 1,0004 | 35 → 35 |
+| pas imposé, 60 mailles, 20 pas | 20,5 % → 0,22 % | 1,72 → 1,0049 | 30 → 30 |
+| doublement, 120 mailles, pas max. transit/20 | 17,5 % → 1,8 % | 1,66 → 1,047 | 30 → 30 |
+| doublement, 60 mailles, pas max. transit/10 | 14,7 % → 0,5 % | 1,49 → 1,013 | 20 → 20 |
+
+Le doublement tourne avec une tolérance relative de 10 : un front non résolu y
+dépasse toute tolérance fine, seul le plancher de pas décide. Le coût est
+un front étalé : pendant la reprise la solution est du premier ordre en temps
+et diffuse le front d'environ la largeur de 20 mailles. Le saut à la paroi reste exact.
+Sans discontinuité déclarée (rampes, `transient_reference`), aucun pas d'Euler
+n'est pris et les résultats sont inchangés au bit près.
 
 ### Mode d'exploitation à pas imposé
 
