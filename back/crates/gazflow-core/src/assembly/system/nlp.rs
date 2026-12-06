@@ -193,18 +193,8 @@ impl System<'_> {
                 );
                 rows
             }
-            Law::Resistance(PassiveElement::Resistor(crate::network::Resistance::FixedLoss {
-                pressure_loss_pa,
-            })) => {
-                let pressure_loss = R::from_f64(pressure_loss_pa / self.pressure_ref);
-                let drop = a - b;
-                // Squaring the prescribed loss admits both published branches. The signed
-                // product excludes the anti-dissipative branch at nonzero flow.
-                vec![
-                    (RowType::Equality, drop.powi(2) - pressure_loss.powi(2)),
-                    (RowType::Nonnegative(None), q * drop),
-                ]
-            }
+            // A fixed loss goes through the default branch: the simulation's regularized law
+            // ξ·ṁ/√(ṁ²+ε²), with the same function and ε, so replay and NLP cannot diverge.
             _ => vec![(
                 RowType::Equality,
                 self.residual(cell, [a, b, q], NcpMethod::Min, R::DERIVATIVE_ORDER > 0)

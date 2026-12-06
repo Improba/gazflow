@@ -521,3 +521,169 @@ fn parallel_regulators_get_a_replayable_split_of_the_nlp_point() {
     let values = replay.replay().values();
     assert!((values.mass_flow_kg_s["reg"] + values.mass_flow_kg_s["reg2"] - 2.0).abs() <= 1e-6);
 }
+
+fn fixed_loss_study(flow_kg_s: f64) -> (Network, Nomination, SimulationConditions, Tolerance) {
+    let network: Network = serde_json::from_value(json!({
+        "nodes": [
+            {"id":"source","kind":"entry","elevation_m":0.0,"pressure_bounds_pa_abs":{"min":4e6,"max":4e6}},
+            {"id":"demand","kind":"exit","elevation_m":0.0,"pressure_bounds_pa_abs":{"min":3e6,"max":4e6}}
+        ],
+        "edges": [
+            {"kind":"resistor","id":"loss","from":"source","to":"demand","diameter_m":0.4,
+             "resistance":{"model":"fixed_loss","pressure_loss_pa":50000.0}}
+        ]
+    }))
+    .unwrap();
+    let defaults: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"source":4e6},
+        "mass_injection_kg_s":{"demand":-flow_kg_s}
+    }))
+    .unwrap();
+    let boundary = |q: f64| {
+        let q = Some(MassFlow::from_kg_per_second(q).unwrap());
+        NominatedBoundary {
+            injection_kg_s: Bounds { min: q, max: q },
+            pressure_pa_abs: Bounds::default(),
+        }
+    };
+    let nomination = Nomination {
+        anchor_id: "source".into(),
+        boundaries: [
+            ("source".into(), boundary(flow_kg_s)),
+            ("demand".into(), boundary(-flow_kg_s)),
+        ]
+        .into(),
+    };
+    let tolerance = Tolerance {
+        mass_kg_s: 1e-7,
+        pressure_pa: 1e-2,
+        replay_relative: 1e-6,
+    };
+    (network, nomination, defaults, tolerance)
+}
+
+#[test]
+fn fixed_loss_at_zero_or_tiny_flow_is_the_simulation_law_and_the_point_is_replayed() {
+    let gas = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&gas, &composition, Temperature::from_kelvin(300.).unwrap());
+    for flow in [0.0, 1e-9, 2.0] {
+        let (network, nomination, defaults, tolerance) = fixed_loss_study(flow);
+        let stamp = |conditions: &SimulationConditions| {
+            ModelStamp::new(
+                ModelOptions {
+                    eos: EosModel::IdealGas,
+                    friction: FrictionLaw::Nikuradse,
+                    ..Default::default()
+                },
+                SolverOptions::default(),
+                Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+                Fingerprint::from_bytes(&serde_json::to_vec(conditions).unwrap()),
+                EosEvaluation::Direct,
+            )
+            .unwrap()
+        };
+        let options = NlpOptions {
+            tolerance,
+            starts: 1,
+            ..Default::default()
+        };
+        let result = optimize(&network, &nomination, &defaults, &config, stamp(&defaults), &options)
+            .unwrap();
+        let SearchResult::Candidate(candidate) = result else {
+            panic!("no point for flow {flow}: {result:?}")
+        };
+        // The replay is the judge: it must accept the NLP point unchanged.
+        let replay = verify(
+            &network,
+            &nomination,
+            &candidate.conditions,
+            &candidate.state,
+            &config,
+            stamp(&candidate.conditions),
+            tolerance,
+        )
+        .unwrap_or_else(|why| panic!("replay refused the point for flow {flow}: {why:?}"));
+        let value = replay.replay().values();
+        let drop = value.pressure_pa_abs["source"] - value.pressure_pa_abs["demand"];
+        // Regularized law ξ·ṁ/√(ṁ²+ε²): no loss at zero flow, the full loss at 2 kg/s, and a
+        // partial loss (sign 0.995 at ten widths) at 1e-9 kg/s. The replay accepted all three.
+        match flow {
+            0.0 => assert!(drop.abs() <= 1.0, "flow {flow}: drop {drop}"),
+            2.0 => assert!((drop - 50_000.0).abs() <= 1.0, "flow {flow}: drop {drop}"),
+            _ => assert!((0.0..=50_000.0 + 1.0).contains(&drop), "flow {flow}: drop {drop}"),
+        }
+    }
+}
+
+#[test]
+fn fixed_loss_residual_derivatives_match_finite_differences() {
+    use gazflow_core::{
+        elements::{passive::PassiveElement, pipe::IsothermalGas},
+        network::Resistance,
+        real::Dual2,
+    };
+    let gas = IdealGas::new(2200.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let model = IsothermalGas::new(&gas, &composition, Temperature::from_kelvin(288.15).unwrap());
+    let resistor = PassiveElement::Resistor(Resistance::FixedLoss {
+        pressure_loss_pa: 40_000.0,
+    });
+    let flow_ref = 1.0;
+    let value = |state: [f64; 3]| resistor.residual(&state, &model, flow_ref).unwrap();
+    let step = |state: &[f64; 3], i: usize| {
+        if i == 2 {
+            1e-3 * state[2].abs().max(1e-10)
+        } else {
+            1e3
+        }
+    };
+    // Rounding floor of the sign derivatives: cancellation in ξ·ṁ/√(ṁ²+ε²) leaves about
+    // 1e-13·ξ/ṁ in the gradient and 1e-13·ξ/ṁ² in the Hessian, whose true values decay as ε².
+    let noise = 1e-13 * 40_000.0;
+    // Flows from a few regularization widths (1e-10) up to a normal flow, both signs.
+    for flow in [3e-10, 1e-9, 1e-3, 2.0, -0.5] {
+        let state = [4.04e6, 4e6, flow];
+        let lifted = resistor
+            .residual(
+                &std::array::from_fn(|i| Dual2::<3>::variable(state[i], i)),
+                &model,
+                flow_ref,
+            )
+            .unwrap();
+        for i in 0..3 {
+            let h = step(&state, i);
+            let shifted = |s: f64| {
+                let mut x = state;
+                x[i] += s;
+                x
+            };
+            let fd = (value(shifted(h)) - value(shifted(-h))) / (2.0 * h);
+            let exact = lifted.gradient()[i];
+            assert!(
+                (fd - exact).abs() <= 1e-5 * exact.abs().max(fd.abs()) + noise / flow.abs(),
+                "flow {flow}, d/dx{i}: fd {fd}, exact {exact}"
+            );
+            // The Hessian row is the finite difference of the exact gradient.
+            for j in 0..3 {
+                let gradient_at = |s: f64| {
+                    let x = shifted(s);
+                    resistor
+                        .residual(
+                            &std::array::from_fn(|k| Dual2::<3>::variable(x[k], k)),
+                            &model,
+                            flow_ref,
+                        )
+                        .unwrap()
+                        .gradient()[j]
+                };
+                let fd = (gradient_at(h) - gradient_at(-h)) / (2.0 * h);
+                let exact = lifted.hessian()[i][j];
+                assert!(
+                    (fd - exact).abs() <= 1e-4 * exact.abs().max(fd.abs()) + noise / (flow * flow),
+                    "flow {flow}, d2/dx{i}dx{j}: fd {fd}, exact {exact}"
+                );
+            }
+        }
+    }
+}
