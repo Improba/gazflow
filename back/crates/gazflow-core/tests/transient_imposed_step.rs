@@ -56,6 +56,16 @@ fn run(
     max_iterations: Option<u32>,
     output_times: Option<&[f64]>,
 ) -> Result<TransientSeries, SolveError> {
+    run_schedule(control, max_iterations, output_times, false)
+}
+
+/// `jump`: the rise of the demand at 300 s is a declared discontinuity (hold) instead of a ramp.
+fn run_schedule(
+    control: StepControl,
+    max_iterations: Option<u32>,
+    output_times: Option<&[f64]>,
+    jump: bool,
+) -> Result<TransientSeries, SolveError> {
     let n = network();
     let start = conditions(-6.0, -4.0);
     let mixture = Composition::pure(Component::Methane);
@@ -119,7 +129,15 @@ fn run(
             Transition::Linear,
         ));
     }
-    let schedule = BoundarySchedule::new(knots).unwrap();
+    let mut schedule = BoundarySchedule::new(knots).unwrap();
+    if jump {
+        schedule = BoundarySchedule::new(vec![
+            knot(0.0, &start, Transition::Hold),
+            knot(300.0, &peak, Transition::Hold),
+            knot(900.0, &start, Transition::Linear),
+        ])
+        .unwrap();
+    }
     simulate(
         &n,
         &schedule,
@@ -277,4 +295,25 @@ fn results_at_the_output_instants_do_not_depend_on_computing_on_demand() {
             }
         }
     }
+}
+
+/// Measured with `STIFF_MAX_ITERATIONS` and a 300 s imposed step: Newton fails twice on the first
+/// restart steps after the jump of 300 s (150 s, then 75 s), and the study used to stop there.
+#[test]
+fn a_newton_failure_during_the_restart_halves_the_step_instead_of_stopping_the_study() {
+    let series = run_schedule(imposed(300.0), Some(STIFF_MAX_ITERATIONS), None, true)
+        .expect("the restart window reduces its step like any other");
+    let at_jump: Vec<_> = series
+        .step_reductions
+        .iter()
+        .filter(|reduction| reduction.time_s == 300.0)
+        .collect();
+    assert!(!at_jump.is_empty(), "no Newton failure in the restart: {:?}", series.step_reductions);
+    for reduction in &series.step_reductions {
+        assert_eq!(reduction.retried_seconds, reduction.failed_seconds / 2.0);
+        assert!(reduction.retried_seconds >= 1.0);
+    }
+    assert_eq!(series.rejected_steps as usize, series.step_reductions.len());
+    assert!(series.restart_euler_steps >= 1, "{}", series.restart_euler_steps);
+    assert_eq!(series.samples.last().unwrap().time_s, DURATION_S);
 }

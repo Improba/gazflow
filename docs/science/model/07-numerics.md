@@ -491,9 +491,16 @@ plus courte ne peut pas étaler un front et ne déclenche rien) :
 la variation `Δ = p(t) − p(avant la rupture)` le long de la conduite a une
 variation totale `V = Σ|Δ_{i+1} − Δ_i|` supérieure à `10⁻⁵ p̄`
 (`p̄` pression moyenne de la conduite), et la plus grande différence d'une maille en
-porte plus de 5 % (front étalé sur moins de 20 mailles). Le nombre de pas
-d'Euler sort de ce critère (4 à 23 sur les cas ci-dessous). Une garde de 64
-pas borne la reprise. Le même critère sert aux deux modes (doublement et pas
+porte plus de `max(5 %, 3/(N−1))` (`N` nombre de points de la conduite : le seuil de
+5 % seul vaut presque la part moyenne `1/(N−1)` pour 22 à 40 points et jugerait
+raide un profil lisse non uniforme ; front étalé sur moins de 20 mailles pour les
+conduites longues). Le nombre de pas
+d'Euler sort de ce critère (4 à 23 sur les cas ci-dessous) et est publié par
+`TransientSeries::restart_euler_steps` (pas d'Euler acceptés des reprises, sur
+toute la série). Une garde de 64
+pas borne la reprise. Un échec de Newton pendant la reprise en pas imposé est
+traité comme hors reprise : pas divisé par deux jusqu'au pas minimal et au plancher de
+Courant, tracé dans `step_reductions`. Le même critère sert aux deux modes (doublement et pas
 imposé) : les pas d'Euler sont sans estimation d'erreur, leur taille suit
 `min(pas maximal, rapport × pas précédent)` et les bornes physiques habituelles
 (plancher inverse de Courant d'Euler, ratio) ; un pas d'Euler de la taille du pas
