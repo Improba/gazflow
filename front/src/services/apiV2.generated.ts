@@ -320,6 +320,9 @@ export interface components {
             flow_setpoint_kg_s?: number;
             max_flow_kg_s?: number;
             droop_pa_per_kg_s?: number;
+            inlet_pressure_setpoint_pa_abs?: components["schemas"]["Positive"];
+            min_inlet_pressure_pa_abs?: components["schemas"]["Positive"];
+            max_outlet_pressure_pa_abs?: components["schemas"]["Positive"];
         } | {
             /** @enum {unknown} */
             command: "forced_closed" | "forced_bypass";

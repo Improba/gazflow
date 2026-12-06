@@ -383,6 +383,21 @@ fn blend(
                         )?,
                         max_flow_kg_s: optional(a.max_flow_kg_s, b.max_flow_kg_s, mass)?,
                         droop_pa_per_kg_s: lerp(a.droop_pa_per_kg_s, b.droop_pa_per_kg_s, w),
+                        inlet_pressure_setpoint_pa_abs: optional(
+                            a.inlet_pressure_setpoint_pa_abs,
+                            b.inlet_pressure_setpoint_pa_abs,
+                            pressure,
+                        )?,
+                        min_inlet_pressure_pa_abs: optional(
+                            a.min_inlet_pressure_pa_abs,
+                            b.min_inlet_pressure_pa_abs,
+                            pressure,
+                        )?,
+                        max_outlet_pressure_pa_abs: optional(
+                            a.max_outlet_pressure_pa_abs,
+                            b.max_outlet_pressure_pa_abs,
+                            pressure,
+                        )?,
                     })
                 }
                 (

@@ -144,6 +144,15 @@ pub struct RegulatorService {
     pub max_flow_kg_s: Option<f64>,
     /// Pressure setpoint decrease per unit of mass flow, in Pa/(kg/s).
     pub droop_pa_per_kg_s: f64,
+    /// Optional absolute upstream pressure setpoint, in Pa: the regulator throttles its flow
+    /// so that the upstream pressure does not fall below it.
+    pub inlet_pressure_setpoint_pa_abs: Option<f64>,
+    /// Optional active lower limit of the absolute upstream pressure, in Pa. Unlike
+    /// [`ServiceLimits`], it replaces the command when reached.
+    pub min_inlet_pressure_pa_abs: Option<f64>,
+    /// Optional active upper limit of the absolute downstream pressure, in Pa. Unlike
+    /// [`ServiceLimits`], it replaces the command when reached.
+    pub max_outlet_pressure_pa_abs: Option<f64>,
     /// Terminal pressure loss for the wide-open branch in service.
     pub open_loss: OpenLoss,
     /// Bounds separate from the scalar command equation.
@@ -188,6 +197,12 @@ pub enum PressureBranch {
     WideOpen,
     /// Both pressure targets coincide.
     Coincident,
+    /// The upstream pressure setpoint is the most restrictive pressure condition.
+    InletSetpoint,
+    /// The active minimum upstream pressure is the most restrictive pressure condition.
+    InletMinimum,
+    /// The active maximum downstream pressure is the most restrictive pressure condition.
+    OutletMaximum,
 }
 
 /// Source of the effective upper flow bound.
@@ -241,7 +256,14 @@ pub struct Regulator {
 
 struct ServiceMargins<R> {
     flow: R,
+    /// Largest normalized pressure excess `b`, over the open pressure, the downstream
+    /// setpoint and the active upstream and downstream pressure conditions.
     pressure: R,
+    /// The part of `pressure` that comes from the open pressure and the downstream setpoint.
+    base_pressure: R,
+    /// Excess of each active pressure condition, in the order of [`PressureBranch`]:
+    /// upstream setpoint, minimum upstream pressure, maximum downstream pressure.
+    active: [Option<(R, PressureBranch)>; 3],
     target_difference: Option<R>,
     upper: Option<(R, FlowLimit)>,
     technical: [Option<R>; 4],
@@ -252,6 +274,21 @@ impl RegulatorService {
         optional(
             self.pressure_setpoint_pa_abs,
             "pressure setpoint, Pa abs",
+            validate_positive,
+        )?;
+        optional(
+            self.inlet_pressure_setpoint_pa_abs,
+            "inlet pressure setpoint, Pa abs",
+            validate_positive,
+        )?;
+        optional(
+            self.min_inlet_pressure_pa_abs,
+            "active minimum inlet pressure, Pa abs",
+            validate_positive,
+        )?;
+        optional(
+            self.max_outlet_pressure_pa_abs,
+            "active maximum outlet pressure, Pa abs",
             validate_positive,
         )?;
         optional(self.flow_setpoint_kg_s, "flow setpoint, kg/s", nonnegative)?;
@@ -323,7 +360,25 @@ impl RegulatorService {
             .map(|p| finite(scales.pressure(p - open_target)))
             .transpose()?;
         let flow = finite(scales.flow(mass))?;
-        let pressure = finite(scales.pressure(p2 - target))?;
+        let base_pressure = finite(scales.pressure(p2 - target))?;
+        // Each excess is positive when its condition is violated. The open pressure and the
+        // downstream setpoint come first, so that on equality the former derivation stands.
+        let mut pressure = base_pressure;
+        let mut active = [None; 3];
+        for (slot, excess) in active.iter_mut().zip([
+            self.inlet_pressure_setpoint_pa_abs
+                .map(|bound| (R::from_f64(bound) - p1, PressureBranch::InletSetpoint)),
+            self.min_inlet_pressure_pa_abs
+                .map(|bound| (R::from_f64(bound) - p1, PressureBranch::InletMinimum)),
+            self.max_outlet_pressure_pa_abs
+                .map(|bound| (p2 - R::from_f64(bound), PressureBranch::OutletMaximum)),
+        ]) {
+            if let Some((excess, branch)) = excess {
+                let excess = finite(scales.pressure(excess))?;
+                pressure = pressure.max(excess);
+                *slot = Some((excess, branch));
+            }
+        }
         let upper = self
             .upper()
             .map(|(bound, source)| {
@@ -354,6 +409,8 @@ impl RegulatorService {
         Ok(ServiceMargins {
             flow,
             pressure,
+            base_pressure,
+            active,
             target_difference,
             upper,
             technical,
@@ -362,11 +419,24 @@ impl RegulatorService {
 }
 
 impl ServiceMargins<f64> {
+    /// The most restrictive pressure condition. An active condition replaces the open pressure
+    /// and the downstream setpoint only when it is more restrictive beyond the tolerance, so
+    /// that on equality the former reading stands; among active conditions the first of the
+    /// enumeration wins.
     fn pressure_branch(&self, tolerance: f64) -> PressureBranch {
-        match self.target_difference {
-            Some(gap) if gap < -tolerance => PressureBranch::Regulating,
-            Some(gap) if gap <= tolerance => PressureBranch::Coincident,
-            _ => PressureBranch::WideOpen,
+        let mut best: Option<(f64, PressureBranch)> = None;
+        for (excess, branch) in self.active.into_iter().flatten() {
+            if best.is_none_or(|(value, _)| excess > value) {
+                best = Some((excess, branch));
+            }
+        }
+        match best {
+            Some((excess, branch)) if excess > self.base_pressure + tolerance => branch,
+            _ => match self.target_difference {
+                Some(gap) if gap < -tolerance => PressureBranch::Regulating,
+                Some(gap) if gap <= tolerance => PressureBranch::Coincident,
+                _ => PressureBranch::WideOpen,
+            },
         }
     }
 
@@ -704,6 +774,72 @@ fn optional(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The residual before the upstream setpoint and the active pressure limits existed,
+    /// copied here as the reference of the special case.
+    fn legacy_residual(
+        service: &RegulatorService,
+        scales: Scales,
+        method: NcpMethod,
+        [p1, p2, mass]: [f64; 3],
+    ) -> f64 {
+        let open_target = p1 - service.open_loss.service_pressure_loss(mass);
+        let setpoint = service
+            .pressure_setpoint_pa_abs
+            .map(|p| p - service.droop_pa_per_kg_s * mass.max(0.0));
+        let target = setpoint.map_or(open_target, |p| open_target.min(p));
+        let flow = scales.flow(mass);
+        let pressure = scales.pressure(p2 - target);
+        match service.upper() {
+            Some((cap, _)) => method.box_bound(flow, pressure, scales.flow(cap)),
+            None => method.lower_bound(flow, pressure),
+        }
+    }
+
+    /// Without any new field the law is the former one, bit for bit, including where the
+    /// regulation pressure equals the open pressure.
+    #[test]
+    fn without_new_fields_the_residual_is_the_legacy_formula_bit_for_bit() {
+        let scales = Scales::new(2.0, 1e5).unwrap();
+        let open_loss = OpenLoss::quadratic(1_000.0).unwrap();
+        for (setpoint, droop, flow_setpoint, max_flow) in [
+            (None, 0.0, None, None),
+            (Some(3.9e6), 0.0, None, None),
+            (Some(3.9e6), 250.0, Some(5.0), None),
+            (Some(3.9e6), 0.0, Some(5.0), Some(3.0)),
+            (None, 0.0, None, Some(4.0)),
+            // regulation pressure equal to the open pressure at p1 = 4e6, ṁ = 2
+            (Some(4e6 - 1_000.0 * 4.0), 0.0, Some(8.0), None),
+        ] {
+            let service = RegulatorService {
+                pressure_setpoint_pa_abs: setpoint,
+                flow_setpoint_kg_s: flow_setpoint,
+                max_flow_kg_s: max_flow,
+                droop_pa_per_kg_s: droop,
+                open_loss: open_loss.clone(),
+                ..Default::default()
+            };
+            let regulator =
+                Regulator::new(scales, RegulatorCommand::InService(service.clone())).unwrap();
+            for method in [NcpMethod::Min, NcpMethod::FischerBurmeister] {
+                for p1 in [3.5e6, 4e6, 4.5e6] {
+                    for p2 in [3.0e6, 3.9e6, 3.996e6, 4e6] {
+                        for mass in [0.0, 1e-9, 1.0, 2.0, 3.0, 7.5] {
+                            let expected = legacy_residual(&service, scales, method, [p1, p2, mass]);
+                            let actual = regulator
+                                .residual_with_open_loss(&[p1, p2, mass], method, 0.0)
+                                .unwrap();
+                            assert_eq!(
+                                actual.to_bits(),
+                                expected.to_bits(),
+                                "{method:?} p1 {p1} p2 {p2} ṁ {mass} command {service:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     /// Bound published in docs/science/model/03-elements.md: the fixed terminal losses of the
     /// service branch carry no regularization error. At `p₂ = p₁ − Δp_in − Δp_out` the
