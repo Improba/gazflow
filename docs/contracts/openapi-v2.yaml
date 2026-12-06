@@ -638,6 +638,10 @@ components:
       required: [combustion_temperature, metering_temperature, max_iterations, damping, mole_fraction_tolerance]
       properties:
         injection_composition: {type: object, additionalProperties: {$ref: '#/components/schemas/CompositionVector'}}
+        injection_gas:
+          type: object
+          description: Hypothèse d’étude (jamais une donnée publiée) ; nœud qui injecte sans être une source vers l’identifiant de la source dont il reprend le gaz. Obligatoire pour tout nœud non source qui injecte.
+          additionalProperties: {$ref: '#/components/schemas/Id'}
         energy_withdrawal_w: {type: object, additionalProperties: {type: number, minimum: 0}}
         combustion_temperature: {enum: [c0, c15, f60, c20, c25]}
         metering_temperature: {enum: [c0, c15, f60, c20]}

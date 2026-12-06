@@ -435,6 +435,10 @@ export interface components {
             injection_composition?: {
                 [key: string]: components["schemas"]["CompositionVector"];
             };
+            /** @description Hypothèse d’étude (jamais une donnée publiée) ; nœud qui injecte sans être une source vers l’identifiant de la source dont il reprend le gaz. Obligatoire pour tout nœud non source qui injecte. */
+            injection_gas?: {
+                [key: string]: components["schemas"]["Id"];
+            };
             energy_withdrawal_w?: {
                 [key: string]: number;
             };

@@ -9,6 +9,12 @@ use crate::{
     steady::SteadyResult,
 };
 
+/// Flow below which a node without upstream composition reference is idle, relative to the
+/// total flow received by the network. It equals the default continuity tolerance (plan §4.3):
+/// a flow under the mass imbalance the hydraulic solve accepts cannot be told from no flow, and
+/// dead-end branches of a solved network carry such rounding residues.
+pub(super) const NEGLIGIBLE_RELATIVE_FLOW: f64 = 1e-12;
+
 pub(super) struct Transfer {
     pub from: usize,
     pub to: usize,
@@ -90,7 +96,7 @@ pub(super) fn solve(
     )?;
     let undetermined = node_ids
         .into_iter()
-        .zip(mixed.reached)
+        .zip(mixed.reached.iter().copied())
         .filter(|&(_, reached)| !reached)
         .map(|(id, _)| id.to_owned())
         .collect();
@@ -126,12 +132,17 @@ pub(super) fn solve(
             *inflow += flow.received * concentration;
         }
     }
+    // Scale of a node balance: its own molar flow, but never less than the rounding floor of
+    // the hydraulic solve (NEGLIGIBLE_RELATIVE_FLOW of the molar flow of the whole network). A
+    // dead-end node whose mass balance closes only to the continuity tolerance has no scale of
+    // its own: its residue would otherwise count as a relative imbalance of one.
+    let floor = NEGLIGIBLE_RELATIVE_FLOW * molar_in.iter().flatten().sum::<f64>();
     let max_relative_component_imbalance = molar_in
         .iter()
         .zip(actual.iter().zip(outgoing))
         .map(|(n_in, (c, q))| {
             let n_out = c.map(|value| q * value);
-            let scale = n_in.iter().sum::<f64>().max(n_out.iter().sum());
+            let scale = n_in.iter().sum::<f64>().max(n_out.iter().sum()).max(floor);
             if scale == 0.0 {
                 0.0
             } else {
@@ -185,12 +196,14 @@ pub(super) fn mix(
     }
     let mut columns = vec![BTreeMap::new(); n];
     let mut rhs = source.to_vec();
+    let negligible = NEGLIGIBLE_RELATIVE_FLOW * incoming.iter().sum::<f64>();
     for (i, node) in node_ids.iter().enumerate() {
         columns[i].insert(i, 1.0);
         if !reached[i] {
-            if incoming[i] != 0.0 || outgoing[i] != 0.0 {
+            if incoming[i] > negligible || outgoing[i] > negligible {
                 return Err(format!(
-                    "{node}: flowing gas has no upstream composition reference"
+                    "{node}: flowing gas has no upstream composition reference (incoming {:e} kg/s, outgoing {:e} kg/s)",
+                    incoming[i], outgoing[i]
                 ));
             }
             // This idle node transports no constituents. Retain the declared
@@ -203,7 +216,10 @@ pub(super) fn mix(
         }
     }
     for flow in flows {
-        *columns[flow.from].entry(flow.to).or_insert(0.0) -= flow.received / incoming[flow.to];
+        // An idle node keeps its reference composition: its rounding residues do not couple it.
+        if reached[flow.to] {
+            *columns[flow.from].entry(flow.to).or_insert(0.0) -= flow.received / incoming[flow.to];
+        }
     }
 
     if flows.is_empty() {
@@ -245,4 +261,64 @@ pub(super) fn mix(
         values: answer,
         reached,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn composition() -> Composition {
+        Composition::pure(crate::gas::composition::Component::Methane)
+    }
+
+    /// Source 0 feeds sink 1; node 2 only carries a rounding residue and has no reference.
+    fn run(residue: f64) -> Result<MixedConcentrations, String> {
+        let mut source = vec![[0.0; COMPONENT_COUNT]; 3];
+        source[0][0] = 10.0;
+        let flows = [
+            Transfer { from: 0, to: 1, received: 10.0 },
+            Transfer { from: 2, to: 1, received: residue },
+        ];
+        mix(
+            &["a", "b", "c"],
+            &flows,
+            &[10.0, 10.0 + residue, 0.0],
+            &[10.0, 10.0 + residue, residue],
+            &source,
+            &[composition(); 3],
+        )
+    }
+
+    #[test]
+    fn a_rounding_residue_without_reference_leaves_the_node_idle() {
+        let mixed = run(1e-20).unwrap();
+        assert_eq!(mixed.reached, [true, true, false]);
+    }
+
+    /// A circulation of rounding residues between idle nodes must not make the system singular.
+    #[test]
+    fn a_residue_loop_between_idle_nodes_is_not_a_singular_system() {
+        let mut source = vec![[0.0; COMPONENT_COUNT]; 3];
+        source[0][0] = 10.0;
+        let flows = [
+            Transfer { from: 1, to: 2, received: 1e-25 },
+            Transfer { from: 2, to: 1, received: 1e-25 },
+        ];
+        let mixed = mix(
+            &["a", "b", "c"],
+            &flows,
+            &[10.0, 1e-25, 1e-25],
+            &[10.0, 1e-25, 1e-25],
+            &source,
+            &[composition(); 3],
+        )
+        .unwrap();
+        assert_eq!(mixed.reached, [true, false, false]);
+    }
+
+    #[test]
+    fn a_real_flow_without_reference_is_still_refused() {
+        let error = run(1e-6).err().unwrap();
+        assert!(error.contains("c: flowing gas has no upstream composition reference"));
+    }
 }
