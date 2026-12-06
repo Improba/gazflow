@@ -1,0 +1,3 @@
+id;from;to;length[km];diameter[m];roughness[m];pressure_max[bar];heat_transfer[W/m2/K];flow_min[kg/s];flow_max[kg/s]
+ab;a;b;10;0.4;5e-05;;;;
+bc;b;c;25;0.32;5e-05;;;;

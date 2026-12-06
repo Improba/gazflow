@@ -1,0 +1,4 @@
+key,value
+format,gazflow-tables/1
+separator,;
+description,Reseau de trois noeuds du cas de validation v4_pandapipes_three_nodes (deux conduites)

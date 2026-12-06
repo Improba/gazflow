@@ -3,6 +3,7 @@
 pub mod gaslib;
 pub mod validation_case;
 pub mod cartography;
+pub mod tables;
 
 use thiserror::Error;
 

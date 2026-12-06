@@ -117,7 +117,7 @@ Ordre et parallélisme : vague 1, en parallèle sur des fichiers disjoints : 3A,
 
 ### Étape 5 — Données et preuve
 
-- 5A. Format d'import neutre (tables de nœuds, conduites, organes, consignes), documenté, avec un exemple.
+- 5A. Format d'import neutre (tables de nœuds, conduites, organes, consignes), documenté, avec un exemple. Fait : [fiche](../architecture/import-tables.md).
 - 5B. Protocole de comparaison à SIMONE sur un sous-réseau réel : grandeurs comparées, tolérances, forme du rapport. Dépend d'un cas fourni par un exploitant ; la demande est à engager tôt.
 
 ### Étape 6 — Avance : choix automatique des configurations
@@ -147,4 +147,5 @@ Décision d'architecture préalable sur le premier étage en optimisation mixte 
 | 3E | ouvert |
 | Étape 4A (inventaire des profils temporels) | fait : profils sur pressions et débits aux nœuds, consignes de régulateur et de station (rampe ou maintien), ouverture et fermeture d'organe (maintien), marche et arrêt de station, recettes et températures d'injection (maintien) ; aucun manque simple trouvé. Hors profil : ouverture fractionnaire d'une vanne ordinaire (binaire ; `EffectiveCv` pour une vanne à Cv), qualité imposée en rampe |
 | Étape 4B (événements conditionnels) | fait, `transient_events.rs` ; pas imposé qualifié, adaptatif limité comme pour les manœuvres programmées ([fiche](../science/model/07-numerics.md#événements-conditionnels-étape-4b)) |
-| Étapes 5 et 6 | ouvertes |
+| Étape 5A (format d'import neutre) | fait : tables CSV (`gazflow-tables/1`), importeur `gazflow_io::v2::tables`, exportateur GasLib vers tables, exemples `docs/testing/corpus/synthetic/tables-{three-nodes,gaslib-11}`, test `tables_import.rs` ; limites dans la [fiche](../architecture/import-tables.md) et `limitations.md` |
+| Étape 5B (comparaison à SIMONE), étape 6 | ouvertes |

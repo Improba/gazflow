@@ -1,0 +1,4 @@
+node;pressure[bar];mass_injection[kg/s]
+a;50;
+b;;-2
+c;;-8

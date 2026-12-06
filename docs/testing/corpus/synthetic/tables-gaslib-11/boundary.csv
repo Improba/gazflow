@@ -1,0 +1,7 @@
+node,pressure[bar],mass_injection[kg/s]
+entry01,60,
+entry02,,23.288
+entry03,,87.373
+exit01,,-30.675
+exit02,,-52.499
+exit03,,-52.499

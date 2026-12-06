@@ -48,6 +48,7 @@ Le workspace Rust contient `gazflow-core` pour les calculs, `gazflow-io` pour le
 - [Architecture et contrat REST](docs/architecture/api-v2.md)
 - [Équations et liens vers le code](docs/science/README.md)
 - [Import cartographique](docs/architecture/cartographic-import.md)
+- [Import par tables CSV](docs/architecture/import-tables.md)
 - [Plan du noyau v2](docs/plans/plan-noyau-v2.md)
 - [Archives du noyau 0.2.x](docs/archive/v1/README.md)
 

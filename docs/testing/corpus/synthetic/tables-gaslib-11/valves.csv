@@ -1,0 +1,2 @@
+id,from,to,max_differential[Pa],flow_min[kg/s],flow_max[kg/s]
+V01_N01_N03,N01,N03,12000000,-239.86111111111111,239.86111111111111
