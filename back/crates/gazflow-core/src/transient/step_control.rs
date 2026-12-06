@@ -193,16 +193,24 @@ pub fn simulate_observed(
     let mut time = 0.0;
     let mut proposed = controls.max_seconds;
     let mut last_seconds = None;
+    // State just before the last declared discontinuity while the front behind it is still steep.
+    let mut smoothing: Option<TransientState> = None;
+    let mut smoothing_steps = 0;
     while time < duration_s {
         let start = samples.last();
         let previous = start.map_or(initial, |sample| &sample.values.state);
-        let mut restart = schedule.jumps_at(time);
+        let jump = schedule.jumps_at(time);
+        if jump {
+            smoothing = Some(previous.clone());
+            smoothing_steps = 0;
+        }
+        let mut restart = jump || smoothing.is_some();
         let stop = schedule
             .next_break(time)
             .unwrap_or(duration_s)
             .min(duration_s);
         let remaining = stop - time;
-        if restart {
+        if jump {
             study.reset_factors();
             proposed = last_seconds.map_or(proposed, |h| h / controls.max_step_ratio);
         }
@@ -285,6 +293,15 @@ pub fn simulate_observed(
                         proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
                     }
                     let mut values = *values;
+                    if restart && let Some(reference) = &smoothing {
+                        // Euler steps keep growing while the front stays steep, then TR-BDF2 resumes.
+                        smoothing_steps += 1;
+                        if smoothing_steps < FRONT_MAX_EULER_STEPS && front_is_steep(&values.state, reference) {
+                            proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
+                        } else {
+                            smoothing = None;
+                        }
+                    }
                     values.stage_state = None;
                     let sample = TimedSample {
                         time_s: end,
@@ -364,6 +381,42 @@ pub fn simulate_observed(
         step_reductions,
         implicit_stages: study.stages,
         model_stamp: stamp,
+    })
+}
+
+/// Pipes with fewer cells cannot resolve a front: smoothing them never ends.
+const FRONT_MIN_CELLS: usize = 21;
+/// Largest share of the pressure change along a pipe that one cell may carry before the front is
+/// called steep. A front spread over four cells or more passes.
+const FRONT_MAX_CELL_SHARE: f64 = 0.05;
+/// Pressure changes below this fraction of the pipe pressure are not fronts.
+const FRONT_MIN_CHANGE: f64 = 1e-5;
+/// Bound on the Euler run after one discontinuity, a guard that the criterion is not expected to reach.
+const FRONT_MAX_EULER_STEPS: usize = 64;
+
+/// True while a pipe of at least `FRONT_MIN_CELLS` cells carries a pressure change since the
+/// discontinuity that one cell holds in more than `FRONT_MAX_CELL_SHARE` of the total variation.
+fn front_is_steep(state: &TransientState, reference: &TransientState) -> bool {
+    state.pipes.iter().any(|(id, points)| {
+        let Some(before) = reference.pipes.get(id) else {
+            return false;
+        };
+        if points.len() <= FRONT_MIN_CELLS || points.len() != before.len() {
+            return false;
+        }
+        let change: Vec<f64> = points
+            .iter()
+            .zip(before)
+            .map(|(a, b)| a.pressure_pa_abs - b.pressure_pa_abs)
+            .collect();
+        let (mut total, mut largest) = (0.0_f64, 0.0_f64);
+        for pair in change.windows(2) {
+            let step = (pair[1] - pair[0]).abs();
+            total += step;
+            largest = largest.max(step);
+        }
+        let scale = points.iter().map(|p| p.pressure_pa_abs).sum::<f64>() / points.len() as f64;
+        total > FRONT_MIN_CHANGE * scale && largest > FRONT_MAX_CELL_SHARE * total
     })
 }
 
