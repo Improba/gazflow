@@ -567,3 +567,94 @@ fn drive_power_curve_is_not_evaluated_at_zero_piston_speed() {
     assert_eq!(report.drives[0].shaft_power_w, 0.0);
     assert_eq!(report.drives[0].maximum_shaft_power_w, None);
 }
+
+fn setpoint_service(setpoint: Value) -> Value {
+    json!({
+        "command":"in_service","configuration_id":"run","setpoint":setpoint,
+        "electric_efficiency":{"d":1.0},"fixed_machine_speed_per_s":{}
+    })
+}
+
+/// Setpoints that leave the discharge to the network rather than to the station.
+/// Suction 3 MPa, density 20 kg/m³, displacement 0.1 m³: 4 kg/s is 2 revolutions per second.
+fn network_driven_setpoints() -> [(&'static str, Value); 3] {
+    [
+        ("inlet", json!({"quantity":"inlet_pressure_pa_abs","value":3e6})),
+        ("flow", json!({"quantity":"inlet_mass_flow_kg_s","value":4.0})),
+        ("speed", json!({"quantity":"speed_per_s","machine_id":"u","value":2.0})),
+    ]
+}
+
+#[test]
+fn setpoint_requiring_expansion_closes_the_station_for_suction_flow_and_speed() {
+    for (name, setpoint) in network_driven_setpoints() {
+        let law = prepare(single(10000.0, json!({}), false), setpoint_service(setpoint)).unwrap();
+        // Normal case, p2 above p1 with the piston at 2 rev/s: unchanged compression root.
+        let normal = evaluate(&law, ports(3.5e6, 4.0), &[("machine/u/speed", 2.0)]);
+        assert_eq!(normal.mode, StationMode::Compression, "{name}");
+        assert!(normal.violated_limits.is_empty(), "{name}");
+        // The network holds p2 below p1: the setpoint would need a negative head.
+        let closed = evaluate(&law, ports(2.5e6, 0.0), &[]);
+        assert_eq!(closed.mode, StationMode::Stopped, "{name}");
+        assert_eq!(closed.active_equation, StationEquation::NonnegativeHead, "{name}");
+        assert!(closed.violated_limits.is_empty(), "{name}: {:?}", closed.violated_limits);
+        assert!(closed.machines.is_empty() && closed.drives.is_empty(), "{name}");
+        close(closed.m_out_kg_s, 0.0);
+        let head = closed
+            .active_limits
+            .iter()
+            .find(|m| m.equation == StationEquation::NonnegativeHead)
+            .unwrap();
+        close(head.value_si, -5e5);
+        // Positive or reverse flow in the closed region is not a root.
+        let (local, _) = gas_report(&law, ports(2.5e6, 2.0), &[]);
+        close(command_row(&law, ports(2.5e6, 2.0), &local, NcpMethod::Min)[0], -0.25);
+        let (local, _) = gas_report(&law, ports(2.5e6, -1.0), &[]);
+        close(command_row(&law, ports(2.5e6, -1.0), &local, NcpMethod::Min)[0], 0.125);
+        // The command row has no jump where the closure starts (head margin = -flow).
+        let row = |p2: f64| {
+            let (local, _) = gas_report(&law, ports(p2, 4.0), &[("machine/u/speed", 2.0)]);
+            command_row(&law, ports(p2, 4.0), &local, NcpMethod::Min)[0]
+        };
+        assert!((row(2.5e6 + 1e-3) - row(2.5e6 - 1e-3)).abs() < 1e-6, "{name}");
+    }
+}
+
+#[test]
+fn closed_region_of_network_driven_setpoints_has_the_exact_jacobian() {
+    use gazflow_core::real::{Dual, Real};
+    for (name, setpoint) in network_driven_setpoints() {
+        let law = prepare(single(10000.0, json!({}), false), setpoint_service(setpoint)).unwrap();
+        let (p2, m) = (2.5e6, 2.0);
+        let local = law.initial_values(ports(p2, m));
+        let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
+        let composition = Composition::pure(Component::Methane);
+        let gas = IsothermalGas::new(&eos, &composition, Temperature::from_kelvin(300.).unwrap());
+        let seed = StationPorts {
+            p_in_pa_abs: Dual::<2>::from_f64(3e6),
+            p_out_pa_abs: Dual::variable(p2, 0),
+            m_in_kg_s: Dual::variable(m, 1),
+        };
+        let dual_local: Vec<_> = local.iter().map(|&v| Dual::from_f64(v)).collect();
+        let mut jac = vec![Dual::from_f64(0.); local.len() + 1];
+        law.evaluate(seed, &dual_local, &gas, NcpMethod::Min, &mut jac)
+            .unwrap();
+        let rows = |p: f64, flow: f64| {
+            let mut r = vec![0.; local.len() + 1];
+            law.evaluate(ports(p, flow), &local, &gas, NcpMethod::Min, &mut r)
+                .unwrap();
+            r
+        };
+        let (dp, dm) = (1e2, 1e-3);
+        let (pp, pm) = (rows(p2 + dp, m), rows(p2 - dp, m));
+        let (mp, mm) = (rows(p2, m + dm), rows(p2, m - dm));
+        for i in 0..jac.len() {
+            let by_p = (pp[i] - pm[i]) / (2. * dp);
+            let by_m = (mp[i] - mm[i]) / (2. * dm);
+            assert!((jac[i].gradient()[0] - by_p).abs() < 1e-9, "{name} row {i} p2");
+            assert!((jac[i].gradient()[1] - by_m).abs() < 1e-9, "{name} row {i} m");
+        }
+        // Closed command row: -m/scale, so the flow derivative is -1/8.
+        assert!((jac[0].gradient()[1] + 0.125).abs() < 1e-12, "{name}");
+    }
+}
