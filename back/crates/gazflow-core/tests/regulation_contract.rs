@@ -9,7 +9,7 @@ use gazflow_core::{
     },
     network::{Network, SimulationConditions},
     options::{EosModel, Integrator, ModelOptions, SolverOptions},
-    result::{EosEvaluation, Fingerprint, ModelStamp},
+    result::{EosEvaluation, Fingerprint, ModelStamp, SolveError},
     steady::{SteadyConfig, solve},
     transient::{TransientConfig, initial_state, step_euler},
     units::Temperature,
@@ -63,17 +63,22 @@ const OUTLET_LOSS_PA: f64 = 30_000.0;
 const INLET_PRESSURE_PA: f64 = 4e6;
 
 fn fixed_loss_regulator(up: &str, down: &str) -> Network {
+    fixed_loss_regulator_with(up, down, json!({}))
+}
+
+/// Same installation with extra edge fields (for example `differential_bounds_pa`).
+fn fixed_loss_regulator_with(up: &str, down: &str, extra: Value) -> Network {
     let mut nodes = [(up, "entry"), (down, "exit")];
     nodes.sort_unstable_by_key(|&(id, _)| id);
     let nodes = nodes.map(|(id, kind)| json!({"id":id,"kind":kind,"elevation_m":0}));
-    serde_json::from_value(json!({
-        "nodes": nodes,
-        "edges":[{"id":"r","kind":"regulator","from":up,"to":down,
+    let mut edge = json!({"id":"r","kind":"regulator","from":up,"to":down,
                   "limits":{"internal_bypass_required":true,
                             "inlet_loss":{"pressure_loss_pa":INLET_LOSS_PA},
-                            "outlet_loss":{"pressure_loss_pa":OUTLET_LOSS_PA}}}]
-    }))
-    .unwrap()
+                            "outlet_loss":{"pressure_loss_pa":OUTLET_LOSS_PA}}});
+    edge.as_object_mut()
+        .unwrap()
+        .extend(extra.as_object().unwrap().clone());
+    serde_json::from_value(json!({"nodes": nodes, "edges":[edge]})).unwrap()
 }
 
 fn fixed_loss_conditions(up: &str, down: &str, flow: f64, setpoint: f64) -> SimulationConditions {
@@ -102,12 +107,12 @@ fn stamp(network: &Network, conditions: &SimulationConditions) -> ModelStamp {
 }
 
 #[test]
-fn fixed_terminal_losses_apply_while_regulating_and_wide_open() {
+fn fixed_terminal_losses_apply_independently_of_node_names() {
     let eos = IdealGas::new(2200.0).unwrap();
     let mixture = Composition::pure(Component::Methane);
     let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
-    // Exchange both ends of the physical installation and the corresponding boundaries.
-    // Active service remains one-way in the direction declared for the regulator.
+    // Only the node names are exchanged: this is a renaming check, not a reverse-flow case
+    // (see `bypass_with_reverse_flow_does_not_apply_the_terminal_losses`).
     for (up, down) in [("a", "b"), ("b", "a")] {
         let network = fixed_loss_regulator(up, down);
         for flow in [1e-6, 2.0, 5.0] {
@@ -144,6 +149,33 @@ fn fixed_terminal_losses_apply_while_regulating_and_wide_open() {
             }
         }
     }
+}
+
+#[test]
+fn bypass_with_reverse_flow_does_not_apply_the_terminal_losses() {
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    // Same installation (regulator from "a" to "b" with 50 kPa and 30 kPa of terminal losses),
+    // but the flow goes from "b" to "a" through the internal bypass.
+    let network = fixed_loss_regulator_with("a", "b", json!({"mass_flow_bounds_kg_s":{"min":-5.0}}));
+    let mut nodes = serde_json::to_value(&network).unwrap();
+    nodes["nodes"] = json!([{"id":"a","kind":"exit","elevation_m":0},
+                            {"id":"b","kind":"entry","elevation_m":0}]);
+    let network: Network = serde_json::from_value(nodes).unwrap();
+    let conditions: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"b":INLET_PRESSURE_PA},"mass_injection_kg_s":{"a":-2.0},
+        "regulation":{"r":{"command":"forced_bypass"}}
+    }))
+    .unwrap();
+    let solution = solve(&network, &conditions, &config, None, stamp(&network, &conditions)).unwrap();
+    let data = solution.values();
+    assert!((data.mass_flow_kg_s["r"] + 2.0).abs() <= 1e-8);
+    assert!((data.pressure_pa_abs["a"] - INLET_PRESSURE_PA).abs() <= 1.0);
+    assert_eq!(
+        data.element_modes["r"],
+        ActiveMode::Regulator(RegulatorMode::BypassReverse)
+    );
 }
 
 #[test]
@@ -284,4 +316,96 @@ fn nlp_enforces_the_fixed_terminal_losses_before_replay() {
         optimize_at(&nomination),
         SearchResult::NotFound(_)
     ));
+}
+
+/// With `p₁ − Δ < p₂ < p₁` the regularized loss gives a flow of the order of ε = 10⁻¹⁰ ṁ_scale.
+/// The published mode is nonetheless `AutomaticClosed`, not `ClosingBoundary`.
+#[test]
+fn dead_zone_publishes_automatic_closed() {
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    let network = fixed_loss_regulator("a", "b");
+    // Total terminal loss: 80 kPa.
+    for drop in [1.0, 40_000.0, 79_000.0] {
+        let conditions: SimulationConditions = serde_json::from_value(json!({
+            "pressure_pa_abs":{"a":INLET_PRESSURE_PA,"b":INLET_PRESSURE_PA - drop},
+            "regulation":{"r":{"command":"in_service","pressure_setpoint_pa_abs":4.1e6}}
+        }))
+        .unwrap();
+        let solution =
+            solve(&network, &conditions, &config, None, stamp(&network, &conditions)).unwrap();
+        let data = solution.values();
+        assert!(data.mass_flow_kg_s["r"].abs() <= 1e-6, "drop {drop}");
+        assert_eq!(
+            data.element_modes["r"],
+            ActiveMode::Regulator(RegulatorMode::AutomaticClosed),
+            "drop {drop}"
+        );
+    }
+}
+
+/// Known limit (limitations.md): the slope ξ/ε of the regularized loss at zero flow makes
+/// Newton stall on a 0 → 2 kg/s step through a fixed-loss regulator. This freezes the current
+/// behaviour: an explicit non-convergence error, not a silent wrong state.
+#[test]
+fn zero_to_two_kg_s_step_through_fixed_loss_regulator_stalls_explicitly() {
+    let network = fixed_loss_regulator("a", "b");
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = TransientConfig::new(SteadyConfig::new(
+        &eos,
+        &mixture,
+        Temperature::from_kelvin(300.0).unwrap(),
+    ));
+    let rest = fixed_loss_conditions("a", "b", 0.0, INLET_PRESSURE_PA);
+    let solution =
+        solve(&network, &rest, &config.hydraulic, None, stamp(&network, &rest)).unwrap();
+    let still = initial_state(&network, &config, &solution).unwrap();
+    let operating = fixed_loss_conditions("a", "b", 2.0, INLET_PRESSURE_PA);
+    let error = step_euler(
+        &network,
+        &operating,
+        &config,
+        &still,
+        1.0,
+        stamp(&network, &operating),
+    )
+    .unwrap_err();
+    let SolveError::NotConverged { reason, .. } = error else {
+        panic!("expected an explicit non-convergence, got {error:?}");
+    };
+    assert_eq!(reason, "Newton merit function stalled");
+}
+
+/// The pressure-reduction bounds apply to the valve between its internal pressures, not to
+/// `p₁ − p₂`. Here p₁ = 4 MPa, p₂ = 3.9 MPa, Δp_in = 50 kPa, Δp_out = 30 kPa: the total drop is
+/// 100 kPa and the internal drop (p₁ − Δp_in) − (p₂ + Δp_out) is 20 kPa.
+#[test]
+fn pressure_reduction_bounds_apply_to_the_internal_differential() {
+    let eos = IdealGas::new(2200.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    let conditions = fixed_loss_conditions("a", "b", 2.0, 3.9e6);
+    let internal = 20_000.0;
+    let mode_with = |bounds: Value| {
+        let network = fixed_loss_regulator_with("a", "b", json!({"differential_bounds_pa": bounds}));
+        let solution =
+            solve(&network, &conditions, &config, None, stamp(&network, &conditions)).unwrap();
+        let data = solution.values();
+        let drop = INLET_PRESSURE_PA - INLET_LOSS_PA - data.pressure_pa_abs["b"] - OUTLET_LOSS_PA;
+        assert!((drop - internal).abs() <= 1.0, "internal drop {drop}");
+        data.element_modes["r"]
+    };
+    let inside = ActiveMode::Regulator(RegulatorMode::Pressure(PressureBranch::Regulating));
+    let outside = ActiveMode::Regulator(RegulatorMode::OutsideTechnicalLimits);
+    // Maximum between the internal (20 kPa) and the total (100 kPa) drop: respected.
+    assert_eq!(mode_with(json!({"max": 60_000.0})), inside);
+    // Minimum between the two: violated by the internal drop although the total drop passes.
+    assert_eq!(mode_with(json!({"min": 90_000.0})), outside);
+    // 1 Pa on either side of the internal drop.
+    assert_eq!(mode_with(json!({"max": internal + 1.0})), inside);
+    assert_eq!(mode_with(json!({"max": internal - 1.0})), outside);
+    assert_eq!(mode_with(json!({"min": internal - 1.0})), inside);
+    assert_eq!(mode_with(json!({"min": internal + 1.0})), outside);
 }

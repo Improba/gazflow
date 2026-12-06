@@ -146,6 +146,45 @@ fn normal_volume_nomination_converges_with_the_local_mixture_and_mass_balance() 
     assert!(result.report().relative_mass_imbalance <= 1e-14);
 }
 
+/// The mass update of the volume/mass fixed point is judged relative to the flow itself or to
+/// the largest injection of the study, never to a fixed 1 kg/s: a study carrying 10⁻⁴ kg/s must
+/// close the loop to the same relative tolerance as one carrying 10 kg/s.
+#[test]
+fn small_flow_normal_volume_fixed_point_is_relative() {
+    let (network, _) = setup(false);
+    let normal = ReferenceConditions::default();
+    let mixture = Composition::from_components([
+        (Component::Methane, 0.5),
+        (Component::Hydrogen, 0.5),
+    ])
+    .unwrap();
+    let rho = IdealGas::new(6000.0)
+        .unwrap()
+        .evaluate(normal.pressure_pa, normal.temperature_k, &mixture)
+        .unwrap()
+        .values
+        .density_kg_m3;
+    let moles = 5e-3;
+    let expected_mass = moles * (M_METHANE + M_HYDROGEN);
+    let volume = expected_mass / rho;
+    let boundary = json!({
+        "pressure_pa_abs": {"methane": 3e6},
+        "mass_injection_kg_s": {"hydrogen": moles * M_HYDROGEN},
+        "normal_volume_flow": {"exit": {"value": -volume, "reference": normal}}
+    });
+    let input = quality();
+    let result =
+        run_with_base(network, boundary, Some(&input), None, Component::Methane, 1e-12).unwrap();
+    let state = result.values();
+    assert!(expected_mass < 1e-3);
+    let converted = volume * state.normal_density_kg_m3["exit"];
+    let relative = (state.net_injection_kg_s["exit"] + converted).abs() / converted;
+    assert!(relative <= 1e-12, "relative gap {relative:e}");
+    // Bounded by the hydraulic tolerance, not by the fixed-point criterion tested above.
+    let gap = (state.net_injection_kg_s["exit"] + expected_mass).abs() / expected_mass;
+    assert!(gap <= 1e-10, "gap to the expected mass {gap:e}");
+}
+
 #[test]
 fn single_source_normal_volume_matches_the_same_mass_boundary_at_its_reference() {
     let network = json!({
