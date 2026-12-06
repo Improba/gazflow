@@ -219,6 +219,8 @@ pub fn simulate_observed(
             sample.values.inverse_cfl.as_ref()
         });
         let mut attempt_seconds = proposed;
+        // After an error rejection the step may keep shrinking down to the study minimum.
+        let mut error_rejected = false;
         loop {
             let method = if restart {
                 Integrator::ImplicitEuler
@@ -244,8 +246,9 @@ pub fn simulate_observed(
             }
             let physical_minimum = limits.min_seconds;
             if let Some(last) = last_seconds {
-                // The imposed-step mode may halve its step repeatedly after a Newton failure.
-                if controls.adaptive || restart {
+                // The imposed-step mode may halve its step repeatedly after a Newton failure, and
+                // the adaptive mode after an error rejection (successive reductions).
+                if (controls.adaptive || restart) && !error_rejected {
                     limits.min_seconds = limits.min_seconds.max(last / controls.max_step_ratio);
                 }
                 limits.max_seconds = limits.max_seconds.min(last * controls.max_step_ratio);
@@ -325,6 +328,7 @@ pub fn simulate_observed(
                 }
                 Ok(Trial::Rejected(error)) => {
                     rejected_steps += 1;
+                    error_rejected = true;
                     let smaller = fit_interval(
                         remaining,
                         seconds * resize_factor(error, method, lagged_transport, controls),

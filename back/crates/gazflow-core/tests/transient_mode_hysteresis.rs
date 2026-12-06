@@ -78,16 +78,24 @@ fn stamp(solver: SolverOptions) -> ModelStamp {
 }
 
 fn run(profile: &[(f64, f64)]) -> (TransientSeries, gazflow_core::transient::TransientState) {
+    run_with(profile, 500.0, StepControl::default())
+}
+
+fn run_with(
+    profile: &[(f64, f64)],
+    max_cell_length_m: f64,
+    step_control: StepControl,
+) -> (TransientSeries, gazflow_core::transient::TransientState) {
     let n = network();
     let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
     let mixture = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
     hydraulic.friction = Some(PipeFriction::Constant(LAMBDA));
-    hydraulic.max_cell_length_m = Some(500.0);
+    hydraulic.max_cell_length_m = Some(max_cell_length_m);
     let config = TransientConfig::new(hydraulic);
     let solver = SolverOptions {
         integrator: Integrator::TrBdf2,
-        step_control: StepControl::default(),
+        step_control,
         ..Default::default()
     };
     let first = conditions(profile[0].1);
@@ -123,22 +131,23 @@ fn regulator_mode(sample: &gazflow_core::transient::TimedSample) -> RegulatorMod
     }
 }
 
-// Blocked: at the end of the 3 600 s ramp (slope break of the imposed pressure, not a declared
-// jump) the step control fails with `IllPosed` ("normalized local error 6.5 exceeds 1 at the
-// smallest admissible step"), with or without the hysteresis: after an error rejection the step
-// cannot fall below `last / max_step_ratio`. See the report of lot 3B1.
-#[test]
-#[ignore = "slope break of a ramp end defeats the step control (error 6.5 at the minimum step)"]
-fn the_round_trip_of_c5_counts_exactly_two_changes_and_reaches_the_c2_values() {
+/// C5 profile of `docs/science/model/10-organes-pilotes.md`.
+const C5_PROFILE: [(f64, f64); 5] = [
+    (0.0, 40.0 * BAR),
+    (3_600.0, 43.0 * BAR),
+    (7_200.0, 43.0 * BAR),
+    (10_800.0, 40.0 * BAR),
+    (14_400.0, 40.0 * BAR),
+];
+
+/// Checks the C2 values at 7 200 s and 14 400 s and the two counted mode changes; returns the
+/// number of rejected steps.
+fn check_c5_round_trip(
+    series: &TransientSeries,
+    initial: &gazflow_core::transient::TransientState,
+) -> u32 {
     let p40 = 40.0 * BAR;
     let p43 = 43.0 * BAR;
-    let (series, initial) = run(&[
-        (0.0, p40),
-        (3_600.0, p43),
-        (7_200.0, p43),
-        (10_800.0, p40),
-        (14_400.0, p40),
-    ]);
     let k = k();
     // 40 bar: flow cap.
     let flow_cap = FLOW_SET;
@@ -146,7 +155,7 @@ fn the_round_trip_of_c5_counts_exactly_two_changes_and_reaches_the_c2_values() {
     // 43 bar: pressure branch.
     let flow_limited = ((SET_PA * SET_PA - p43 * p43) / k).sqrt();
     for (time_s, flow, p_b) in [(7_200.0, flow_limited, SET_PA), (14_400.0, flow_cap, b_cap)] {
-        let sample = sample_at(&series, time_s);
+        let sample = sample_at(series, time_s);
         let state = &sample.values.state;
         let measured = state.element_inlet_flow_kg_s["r"];
         assert!(
@@ -160,11 +169,11 @@ fn the_round_trip_of_c5_counts_exactly_two_changes_and_reaches_the_c2_values() {
         );
     }
     assert_eq!(
-        regulator_mode(sample_at(&series, 7_200.0)),
+        regulator_mode(sample_at(series, 7_200.0)),
         RegulatorMode::Pressure(PressureBranch::Regulating)
     );
     assert!(matches!(
-        regulator_mode(sample_at(&series, 14_400.0)),
+        regulator_mode(sample_at(series, 14_400.0)),
         RegulatorMode::FlowAtLimit(FlowLimit::Setpoint | FlowLimit::Coincident)
     ));
     // Changes counted along the accepted samples, in order, each inside its ramp.
@@ -180,7 +189,42 @@ fn the_round_trip_of_c5_counts_exactly_two_changes_and_reaches_the_c2_values() {
     assert_eq!(changes.len(), 2, "counted changes at {changes:?}");
     assert!((0.0..=3_600.0 + 1.0).contains(&changes[0]), "{changes:?}");
     assert!((7_200.0..=10_800.0 + 1.0).contains(&changes[1]), "{changes:?}");
-    assert!(series.rejected_steps <= 4, "{} rejections", series.rejected_steps);
+    series.rejected_steps
+}
+// Blocked in adaptive mode on the original mesh: at the end of the 3 600 s ramp (slope break of
+// the imposed pressure, not a declared jump) the local error decays only like h^0.9 (7.2 at 157 s,
+// 3.8 at 39 s, 1.23 at 5 s) and is still 1.086 > 1 at the Courant floor of the step doubling
+// (4.4 s): IllPosed. See `docs/science/limitations.md`.
+#[test]
+#[ignore = "error 1.086 > 1 at the Courant floor (4.4 s) after the slope break at 3 600 s"]
+fn the_round_trip_of_c5_counts_exactly_two_changes_and_reaches_the_c2_values() {
+    let (series, initial) = run(&C5_PROFILE);
+    let rejected = check_c5_round_trip(&series, &initial);
+    assert!(rejected <= 4, "{rejected} rejections");
+}
+
+#[test]
+fn c5_round_trip_with_the_pipe_mesh_refined_twice_in_adaptive_mode() {
+    let (series, initial) = run_with(&C5_PROFILE, 250.0, StepControl::default());
+    let rejected = check_c5_round_trip(&series, &initial);
+    // Measured: 53 rejections (a dozen per slope break); the 4-rejection budget of C5 is not held in
+    // adaptive mode, only the values and the two changes are checked.
+    assert!(rejected > 4, "{rejected}");
+}
+
+#[test]
+fn c5_round_trip_in_imposed_step_mode_of_60_s() {
+    let imposed = StepControl {
+        adaptive: false,
+        min_seconds: 1.0,
+        max_seconds: 60.0,
+        max_step_ratio: 2.0,
+        ..Default::default()
+    };
+    let (series, initial) = run_with(&C5_PROFILE, 500.0, imposed);
+    let rejected = check_c5_round_trip(&series, &initial);
+    assert!(rejected <= 4, "{rejected} rejections");
+    assert!(series.step_reductions.is_empty(), "{:?}", series.step_reductions);
 }
 
 #[test]
