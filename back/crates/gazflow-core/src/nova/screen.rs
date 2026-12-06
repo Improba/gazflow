@@ -308,3 +308,77 @@ fn describe(network: &Network, all: &Arcs, cut: &Cut) -> Rejection {
     );
     Rejection { reason, arcs: crossing }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{nova::verify::NominatedBoundary, units::MassFlow};
+    use serde_json::json;
+
+    fn fixed(rate: f64) -> NominatedBoundary {
+        let flow = Some(MassFlow::from_kg_per_second(rate).unwrap());
+        NominatedBoundary {
+            injection_kg_s: Bounds {
+                min: flow,
+                max: flow,
+            },
+            pressure_pa_abs: Default::default(),
+        }
+    }
+
+    /// Entry `b` feeds exit `a` through a station oriented from `a` to `b`: the station
+    /// carries a negative flow.
+    fn reversed_station(bypass: &str, internal_bypass: bool) -> Network {
+        serde_json::from_value(json!({
+            "nodes":[{"id":"a","kind":"exit","elevation_m":0},
+                     {"id":"b","kind":"entry","elevation_m":0}],
+            "edges":[{"kind":"compressor_station","id":"station","from":"a","to":"b",
+                "limits":{"internal_bypass_required":internal_bypass},
+                "equipment":{"bypass_characteristic":bypass,
+                  "compressors":[{"kind":"piston","id":"unit","drive_id":"motor",
+                    "speed_bounds_per_s":{"min":1.0,"max":8.0},"operating_volume_m3":0.1,
+                    "max_torque_nm":1e6,"max_compression_ratio":2.0,"adiabatic_efficiency":0.8}],
+                  "drives":[{"kind":"electric_motor","id":"motor","max_power_coefficients":[1e4,0,0],
+                    "max_power_measurements":[],"energy_consumption_measurements":[]}],
+                  "configurations":[{"id":"one","stages":[{"number":1,
+                    "parallel_units":[{"compressor_id":"unit","nominal_speed_per_s":4.0}]}]}]}}]
+        }))
+        .unwrap()
+    }
+
+    fn screen(network: &Network, direction: Option<&str>) -> Option<Screen> {
+        let mut commands = json!({
+            "stations":{"station":{"command":"in_service","configuration_id":"one",
+                "setpoint":{"quantity":"outlet_pressure_pa_abs","value":3.5e6}}}
+        });
+        if let Some(direction) = direction {
+            commands["bypass_directions"] = json!({"station": direction});
+        }
+        let commands: SimulationConditions = serde_json::from_value(commands).unwrap();
+        let nomination = Nomination {
+            anchor_id: "b".into(),
+            boundaries: [("a".into(), fixed(-5.)), ("b".into(), fixed(5.))].into(),
+        };
+        check(network, &nomination, &commands, FuelAllowance::Fixed, 1e-6)
+    }
+
+    #[test]
+    fn a_service_station_with_an_open_gaslib_bypass_may_carry_a_backward_flow() {
+        // The replay law passes the flow through the open bypass when the target is below the suction.
+        let open = reversed_station("gas_lib_open_valve", true);
+        assert!(matches!(screen(&open, None), Some(Screen::Flow(_))));
+        assert!(matches!(screen(&open, Some("backward")), Some(Screen::Flow(_))));
+        // A forward bypass imposes the same direction as the compression.
+        assert!(matches!(screen(&open, Some("forward")), Some(Screen::Rejected(_))));
+    }
+
+    #[test]
+    fn a_service_station_without_an_open_gaslib_bypass_only_carries_a_forward_flow() {
+        for network in [
+            reversed_station("native_check_valve", true),
+            reversed_station("gas_lib_open_valve", false),
+        ] {
+            assert!(matches!(screen(&network, None), Some(Screen::Rejected(_))));
+        }
+    }
+}
