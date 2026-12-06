@@ -57,7 +57,7 @@ pub(super) struct Study {
     pub(super) eos: EosSpecification,
     pub(super) model: ModelOptions,
     pub(super) solver: SolverOptions,
-    max_cell_length_m: Option<f64>,
+    pub(super) max_cell_length_m: Option<f64>,
     velocity_warning_m_s: Option<f64>,
     pub(super) thermal: Option<ThermalInput>,
     pub(super) quality: Option<QualityInput>,

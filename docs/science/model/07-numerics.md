@@ -462,3 +462,11 @@ de pas. Un changement de mode ou de topologie invalide les deux
 caches.
 
 Les [mesures de 24 h sur les trois réseaux GasLib](../validation/transient/l6-gaslib-performance.md) donnent les paramètres de l’estimateur, les temps, la dérive de masse et le nombre de factorisations.
+
+### Maillage transitoire par défaut de l'API
+
+Quand la requête ne fournit pas `max_cell_length_m`, l'API v2 déduit une longueur maximale de maille avant de calculer l'état initial. La valeur fournie par l'appelant reste prioritaire et inchangée. La primitive du noyau `PipeMesh::new` garde une maille par conduite sans limite ; seule l'étude transitoire de l'API applique le défaut, par `default_max_cell_length_m`.
+
+La longueur suit la règle `Δx = 2·c·f·Δt` qui rend le plancher `Δx/(2Λ)/f` inférieur au pas disponible. `f` est la plus petite fraction implicite d'un étage (1 pour Euler, 0,293 pour TR-BDF2, divisée par deux en mode adaptatif). `Δt` vaut la moitié du pas maximal, ce qui laisse de la marge au rapport maximal de pas et aux pas raccourcis par les ruptures. `c` est la plus petite célérité isotherme `√(dp/dρ)` calculée par l'EOS aux pressions déclarées pour l'état initial, multipliée par 0,8 : la marge couvre la variation de gaz réel et le terme convectif `c − |v|` pour des vitesses de conduite usuelles. Pour TR-BDF2 adaptatif, un pas maximal de 300 s et `c` voisin de 380 m/s, `Δx` vaut environ 13 km.
+
+Le nombre de mailles par conduite est borné à 1 000 : au-delà, la longueur est relevée à `L/1000` et l'étude peut alors échouer explicitement (« cannot fit a step ») plutôt que de construire un système démesuré. Les conduites plus courtes que `Δx` gardent une seule maille. La longueur retenue et son origine (`declared` ou `default`) sont publiées dans le champ `mesh` de la réponse, et la longueur entre dans l'empreinte des frontières de l'estampille. Un profil de conduite fourni avec l'état initial doit donc couvrir les points du maillage ainsi déduit.

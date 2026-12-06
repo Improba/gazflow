@@ -737,6 +737,12 @@ export interface components {
             accepted_steps: components["schemas"]["TransientStep"][];
             failed_time_s?: number;
             reason?: string;
+            /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
+            mesh?: {
+                max_cell_length_m: number;
+                /** @enum {unknown} */
+                source: "declared" | "default";
+            };
         } & unknown & unknown;
         StreamMessage: (unknown & unknown) & ((components["schemas"]["RunHeader"] & {
             /** @constant */

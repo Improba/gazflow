@@ -1039,6 +1039,15 @@ components:
           properties:
             status: {enum: [converged, not_converged, ill_posed]}
             accepted_steps: {type: array, items: {$ref: '#/components/schemas/TransientStep'}}
+            mesh:
+              description: Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`.
+              type: object
+              required: [max_cell_length_m, source]
+              properties:
+                max_cell_length_m: {type: number, exclusiveMinimum: 0}
+                source: {enum: [declared, default]}
+            failed_time_s: {type: number, minimum: 0}
+            reason: {type: string}
           if: {properties: {status: {enum: [not_converged, ill_posed]}}}
           then: {required: [reason]}
         - if:
