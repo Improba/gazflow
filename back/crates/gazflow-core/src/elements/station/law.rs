@@ -1021,6 +1021,23 @@ impl StationLaw {
                 ));
             }
         }
+        // The network fixes the discharge when the setpoint is a suction pressure, a
+        // flow or a speed: compression cannot expand, so p2 >= p1 is a port margin.
+        if matches!(
+            service.parameters.setpoint,
+            StationSetpoint::InletPressurePaAbs { .. }
+                | StationSetpoint::InletMassFlowKgS { .. }
+                | StationSetpoint::SpeedPerS { .. }
+        ) {
+            margins.push(Margin::new(
+                Eqn::NonnegativeHead,
+                None,
+                ports.p_out_pa_abs - ports.p_in_pa_abs,
+                s.pressure,
+                Unit::Pascal,
+                Role::Control,
+            ));
+        }
         if let Some(limit) = self.link_flow_bounds[1] {
             margins.push(Margin::new(
                 Eqn::MaximumInletFlow,
