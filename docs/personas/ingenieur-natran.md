@@ -1,8 +1,8 @@
-# Persona — Ingénieure d'études réseau (GRT gaz / Natran)
+# Persona : ingénieure d'études réseau (GRT gaz / Natran)
 
 **Nom** : Camille Reynaud
 **Rôle** : Ingénieure d'études réseau, opérateur GRT gaz (transport)
-**Date** : septembre 2026 (parcours étude / démo jour–pointe). Le test Camille mild_618 (§9) date de juillet 2026.
+**Date** : septembre 2026 pour le parcours d’étude et la démonstration jour et pointe ; juillet 2026 pour le test Camille (§9).
 **Usage** : ancrer les décisions UX/UI de GazFlow sur un cas d'usage métier réel (validation de nominations — NoVa).
 
 ---

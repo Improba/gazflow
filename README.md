@@ -4,7 +4,7 @@ GazFlow `1.0.0-rc` est un simulateur de réseaux de gaz pour les études de tran
 
 ## Études et interface
 
-- **Études** propose le calcul stationnaire et la validation de nominations (NoVa). Le calcul stationnaire demande une référence de pression absolue et des conditions de débit explicites. NoVa distingue une nomination vérifiée par un rejeu hydraulique, une infaisabilité prouvée et une recherche sans point vérifié. Le journal de l’étude donne les décisions évaluées et leurs diagnostics. L’option de combustible laisse l’entrée de référence couvrir la consommation mesurée au rejeu. Les démonstrations GasLib-11 sont documentées dans le [parcours de prise en main](docs/quickstart.md#4-validate-a-nomination).
+- **Études** propose le calcul stationnaire et la validation de nominations (NoVa). Le calcul stationnaire demande une référence de pression absolue et des conditions de débit explicites. NoVa distingue une nomination vérifiée par un rejeu hydraulique, une infaisabilité prouvée et une recherche sans point vérifié. Le journal de l’étude donne les décisions évaluées et leurs diagnostics. L’option de combustible permet à l’entrée de référence de couvrir aussi le gaz combustible des stations calculé au rejeu. Les démonstrations GasLib-11 sont décrites dans le [parcours de démarrage](docs/quickstart.md#4-valider-une-nomination).
 - **Transitoire** intègre le système d’Euler 1D, en isotherme ou avec suivi de température et de composition. La vue reçoit les pas acceptés, puis l’état de fin ou d’arrêt du calcul. Les résultats incluent la pression absolue et le linepack.
 - **Carte** et **Espace d’étude** affichent le réseau et les résultats archivés dans Cesium et en schéma. L’édition d’un réseau vérifie l’empreinte de la version ouverte.
 - **Outils** couvre les imports GasLib et cartographiques, l’étude N-1, la capacité, le calage sur des mesures, la comparaison, les études en série et les archives. Chaque calcul v2 publie son identifiant et son estampille. Les archives JSON historiques restent consultables avec leur indication de version.
@@ -13,7 +13,7 @@ GazFlow `1.0.0-rc` est un simulateur de réseaux de gaz pour les études de tran
 
 ## Positionnement
 
-GazFlow vise les études hors ligne et l’analyse comparative. Son périmètre couvre les conduites intactes, le gaz monophasique, les commandes algébriques des organes et les cas de validation documentés. Les décisions d’exploitation, la conduite en temps réel et les certifications demandent des outils et des éléments de vérification adaptés. [Limites du modèle](docs/science/limitations.md)
+GazFlow vise les études hors ligne et l’analyse comparative. Son périmètre couvre les conduites intactes, le gaz monophasique, les commandes algébriques des organes et les cas de validation documentés. Les décisions d’exploitation, la conduite en temps réel et les certifications demandent des outils et des éléments de vérification adaptés. En validation de nominations, les démonstrations GasLib-11 (jour et pointe) et la nomination publiée de GasLib-40 obtiennent un point vérifié. Les nominations publiées de GasLib-135 et de GasLib-582 (`mild_618`) restent sans point vérifié, et GasLib-4197 n’est pas encore calculable de bout en bout. [Limites du modèle](docs/science/limitations.md)
 
 | Périmètre | GazFlow | SIMONE, capacités annoncées par l’éditeur |
 |---|---|---|

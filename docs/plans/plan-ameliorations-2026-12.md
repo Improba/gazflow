@@ -1,5 +1,15 @@
 # Plan d'amélioration GazFlow, décembre 2026
 
+> **État au 6 décembre 2026.** Ce plan a été exécuté le 6 décembre 2026. Le résultat lot par lot figure dans la [section 5 du suivi des lots](plan-noyau-v2-lots.md#5-campagne-damélioration-du-6-décembre-2026). Restent ouverts :
+>
+> - B1, estimateur embarqué robuste : prototype de filtre de raideur essayé puis retiré, le doublement de pas reste le défaut ; B3 n'est pas commencé.
+> - Cible de 2 s sur 24 h de GasLib-135 au pas maximal de 300 s : non tenue (environ 11,5 s après B2).
+> - C1 : GasLib-4197 n'est toujours pas calculable de bout en bout, faute de composition publiée.
+> - Premier étage mixte (MILP) : décision d'architecture non prise.
+> - GasLib-582 (`mild_618`) et GasLib-135 restent `not_found`.
+>
+> Le corps du plan ci-dessous est conservé dans son état d'avant exécution.
+
 Ce document est un rail d'exécution pour un agent de développement. Il part de l'état du dépôt au commit `5cb79a9` (branche `main`, version `1.0.0-rc`) et décrit, lot par lot, l'objectif, la démarche, les fichiers concernés et les tests qui prouvent que le lot est terminé.
 
 Le plan n'a pas été exécuté à blanc. Les chemins et les symboles cités ont été relevés dans le code ; les démarches sont des recommandations, pas des certitudes. Quand une démarche est marquée « à vérifier d'abord », l'agent lit le code avant de s'engager et s'écarte du plan si le code le contredit, en le disant dans son rapport.
