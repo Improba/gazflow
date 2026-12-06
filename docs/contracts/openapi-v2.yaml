@@ -554,6 +554,11 @@ components:
             setpoint: {$ref: '#/components/schemas/StationSetpoint'}
             ambient_temperature_k: {$ref: '#/components/schemas/Positive'}
             cooler_setpoint_k: {$ref: '#/components/schemas/Positive'}
+            ramp_fraction:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: Fraction de marche ou d'arrêt par rampe, qui module la marge de consigne (absent vaut un). Refusée avec une consigne de vitesse.
             fuel_lhv_j_kg: {$ref: '#/components/schemas/Positive'}
             load_sharing:
               $ref: '#/components/schemas/Positive'

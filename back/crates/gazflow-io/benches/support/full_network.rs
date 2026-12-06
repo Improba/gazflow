@@ -450,6 +450,7 @@ fn configure_elements(
                         electric_efficiency: BTreeMap::new(),
                         fixed_machine_speed_per_s: BTreeMap::new(),
                         cooler_setpoint_k: None,
+                        ramp_fraction: None,
                     })
                 };
                 conditions.stations.insert(link.id.clone(), command);

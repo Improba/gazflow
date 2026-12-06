@@ -39,6 +39,10 @@ pub struct StationService {
     pub fixed_machine_speed_per_s: BTreeMap<String, f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cooler_setpoint_k: Option<Temperature>,
+    /// Start-up or shut-down fraction `w` in `[0, 1]` that scales the setpoint margin
+    /// (`10-organes-pilotes.md`, section 5.3). Absent is one; refused with a speed setpoint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ramp_fraction: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -127,6 +131,20 @@ impl StationControl {
                         "fuel_lhv_j_kg",
                         "expected a positive mass-specific lower heating value",
                     ));
+                }
+                if let Some(w) = service.ramp_fraction {
+                    if !(0.0..=1.0).contains(&w) {
+                        return Err(invalid(
+                            "ramp_fraction",
+                            "expected a ramp fraction in [0, 1]",
+                        ));
+                    }
+                    if matches!(service.setpoint, StationSetpoint::SpeedPerS { .. }) {
+                        return Err(invalid(
+                            "ramp_fraction",
+                            "a speed setpoint has no ramp: no characteristic at zero speed",
+                        ));
+                    }
                 }
                 if service.cooler_setpoint_k.is_some() && *gas_cooler_existing != Some(true) {
                     return Err(invalid("cooler_setpoint_k", "no declared outlet cooler"));

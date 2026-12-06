@@ -58,6 +58,31 @@ régime en service est celui qui précédait.
 | `m = 0` | `c > 0` | Pas une racine. La consigne peut être servie : la station ne se ferme pas. |
 | `m < 0` | quelconque | Pas une racine. Le clapet de la machine interdit tout débit inverse. |
 
+### Marche et arrêt par rampe : fraction `ramp_fraction`
+
+Le champ optionnel `ramp_fraction = w ∈ [0, 1]` de la commande en service module
+la seule marge de consigne `r₀` (`setpoint_margin`), pas les limites. Avec `p₁`
+et `p₂` les pressions aux ports et `m` le débit d'entrée :
+
+| Consigne | Marge à `w` |
+|---|---|
+| pression aval `p*` | `p₁ + w(p* − p₁) − p₂` |
+| rapport `ρ*` | `(1 + w(ρ* − 1))·p₁ − p₂` |
+| pression amont `p*` | `p₁ − (p₂ + w(p* − p₂))` |
+| débit d'entrée `q*` | `w·q* − m` |
+| vitesse | refusée si `w` est déclaré (aucune carte à vitesse nulle) |
+
+Absent et `w = 1` retrouvent les marges sans fraction au bit près (le code garde
+les expressions d'origine). Valeur déclarée hors de `[0, 1]`, ou non finie :
+refus nommé `ramp_fraction`. À `w = 0` la cible n'a plus de hauteur : pour les
+trois consignes de pression, avec `p₂ > p₁` la marge `p₁ − p₂` est négative et la
+complémentarité ferme la station à débit nul, sans singularité. Avec `p₂ = p₁`
+exactement, la marge est nulle : le point est une frontière de la règle de
+fermeture (marge strictement négative requise), qu'aucune garantie ne tranche. Pour la consigne de
+débit, `w = 0` impose `m = 0` en service, sans fermeture par la loi. Le calendrier
+transitoire interpole `w` (absent vaut un) ; voir la fiche des
+[organes pilotés](10-organes-pilotes.md), section 5.3, cas C8, test `station_ramp.rs`.
+
 Fermeture : la région fermée est celle où une marge de port (consigne de
 pression ou de rapport, aspiration minimale, refoulement maximal, débit
 d’entrée maximal) vérifie `r < −m`. Les inconnues internes (vitesses,

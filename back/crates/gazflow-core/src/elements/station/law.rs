@@ -1475,22 +1475,46 @@ impl StationLaw {
     ) -> Result<Margin<'a, R>, StationError> {
         use StationMarginUnit as Unit;
         let s = self.scales;
+        // Section 5.3 of `10-organes-pilotes.md`: `w` scales the distance of the target from the
+        // neutral one (no head). Absent and one keep the unscaled expressions, bit for bit.
+        let ramp = service.parameters.ramp_fraction;
+        if ramp.is_some() && matches!(service.parameters.setpoint, StationSetpoint::SpeedPerS { .. })
+        {
+            return Err(StationError::Invalid("ramp fraction with a speed setpoint"));
+        }
+        let w = ramp.filter(|w| *w != 1.0).map(R::from_f64);
         let (subject, value, scale, unit) = match &service.parameters.setpoint {
             StationSetpoint::OutletPressurePaAbs { value } => (
                 None,
-                R::from_f64(value.pascals()) - ports.p_out_pa_abs,
+                match w {
+                    None => R::from_f64(value.pascals()) - ports.p_out_pa_abs,
+                    Some(w) => {
+                        ports.p_in_pa_abs + w * (R::from_f64(value.pascals()) - ports.p_in_pa_abs)
+                            - ports.p_out_pa_abs
+                    }
+                },
                 s.pressure,
                 Unit::Pascal,
             ),
             StationSetpoint::InletPressurePaAbs { value } => (
                 None,
-                ports.p_in_pa_abs - R::from_f64(value.pascals()),
+                match w {
+                    None => ports.p_in_pa_abs - R::from_f64(value.pascals()),
+                    Some(w) => {
+                        ports.p_in_pa_abs
+                            - (ports.p_out_pa_abs
+                                + w * (R::from_f64(value.pascals()) - ports.p_out_pa_abs))
+                    }
+                },
                 s.pressure,
                 Unit::Pascal,
             ),
             StationSetpoint::InletMassFlowKgS { value } => (
                 None,
-                R::from_f64(value.kg_per_second()) - ports.m_in_kg_s,
+                match w {
+                    None => R::from_f64(value.kg_per_second()) - ports.m_in_kg_s,
+                    Some(w) => w * R::from_f64(value.kg_per_second()) - ports.m_in_kg_s,
+                },
                 s.flow,
                 Unit::KilogramPerSecond,
             ),
@@ -1500,7 +1524,13 @@ impl StationLaw {
                 }
                 (
                     None,
-                    R::from_f64(*value) * ports.p_in_pa_abs - ports.p_out_pa_abs,
+                    match w {
+                        None => R::from_f64(*value) * ports.p_in_pa_abs - ports.p_out_pa_abs,
+                        Some(w) => {
+                            (R::from_f64(1.0) + w * R::from_f64(*value - 1.0)) * ports.p_in_pa_abs
+                                - ports.p_out_pa_abs
+                        }
+                    },
                     s.pressure,
                     Unit::Pascal,
                 )
