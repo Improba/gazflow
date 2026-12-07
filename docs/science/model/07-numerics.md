@@ -436,7 +436,10 @@ intervalle réduit. Un changement est compté lorsque aucun des deux ensembles d
 contraintes actives (par organe, y compris les limites actives d'une station)
 ne contient l'autre, ou lorsqu'une station change de classe : le glissement par
 la frontière n'est pas compté, le saut direct l'est (fiche
-[organes pilotés](10-organes-pilotes.md), section 4.1). L'état sauvegardé
+[organes pilotés](10-organes-pilotes.md), section 4.1). Un by-pass qui sort des
+bornes de débit de son lien (`OutsideEnvelope` sur l'équation du by-pass) ne
+change pas de classe : sa loi et sa jacobienne sont celles du by-pass des deux
+côtés de la borne. L'état sauvegardé
 indique les dernières équations des organes et les limites actives des stations
 (champ facultatif), ce qui permet cette comparaison dès la première reprise.
 

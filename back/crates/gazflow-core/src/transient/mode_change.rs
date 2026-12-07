@@ -81,13 +81,25 @@ fn sets_differ(before: &[Constraint], after: &[Constraint]) -> bool {
 }
 
 /// Station classes: running, recycling, stopped, bypass; an operation outside the envelope is
-/// kept apart, so that entering or leaving it still counts.
-fn station_class(mode: StationMode) -> u8 {
+/// kept apart, so that entering or leaving it still counts. A bypass outside its envelope stays
+/// a bypass: its only margins are the link flow bounds, which enter no residual, so the law and
+/// its Jacobian are those of the bypass on both sides of the bound (`10-organes-pilotes.md`,
+/// section 4.1). Counting the verdict would refuse steps over the sign of a flow that no shorter
+/// step can resolve.
+fn station_class(mode: StationMode, equation: StationEquation) -> u8 {
     match mode {
         StationMode::Compression => 0,
         StationMode::Recycling => 1,
         StationMode::Stopped => 2,
         StationMode::Bypass | StationMode::BypassClosed | StationMode::BypassCoincident => 3,
+        StationMode::OutsideEnvelope
+            if matches!(
+                equation,
+                StationEquation::BypassPressure | StationEquation::BypassClosed
+            ) =>
+        {
+            3
+        }
         StationMode::OutsideEnvelope => 4,
     }
 }
@@ -116,7 +128,7 @@ pub fn counted_change(before: &ModeSnapshot, after: &ModeSnapshot) -> bool {
         let Some((new_mode, new_equation)) = after.stations.get(id) else {
             return true;
         };
-        if station_class(*old_mode) != station_class(*new_mode) {
+        if station_class(*old_mode, *old_equation) != station_class(*new_mode, *new_equation) {
             return true;
         }
         let old = station_set(*old_equation, before.station_limits.get(id));
@@ -234,6 +246,35 @@ mod tests {
             ..setpoint.clone()
         };
         assert!(!counted_change(&old, &boundary));
+    }
+
+    #[test]
+    fn a_bypass_crossing_its_link_flow_bound_keeps_its_class() {
+        use StationEquation::{BypassClosed, BypassPressure, MinimumInletFlow, Setpoint};
+        use StationMode::{Bypass, BypassClosed as Closed, Compression, OutsideEnvelope};
+        let inside = station(Bypass, BypassPressure, &[]);
+        let boundary = station(Bypass, BypassPressure, &[MinimumInletFlow]);
+        let outside = station(OutsideEnvelope, BypassPressure, &[]);
+        for (a, b) in [(&inside, &outside), (&boundary, &outside), (&inside, &boundary)] {
+            assert!(!counted_change(a, b));
+            assert!(!counted_change(b, a));
+        }
+        let closed = station(Closed, BypassClosed, &[]);
+        assert!(!counted_change(
+            &closed,
+            &station(OutsideEnvelope, BypassClosed, &[])
+        ));
+        // Leaving the envelope of a running station still counts, and so does a bypass that
+        // starts compressing outside its envelope.
+        let running = station(Compression, Setpoint, &[]);
+        assert!(counted_change(
+            &running,
+            &station(OutsideEnvelope, Setpoint, &[])
+        ));
+        assert!(counted_change(
+            &outside,
+            &station(OutsideEnvelope, Setpoint, &[])
+        ));
     }
 
     #[test]
