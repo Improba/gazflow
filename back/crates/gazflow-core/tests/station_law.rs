@@ -459,6 +459,66 @@ fn gaslib_bypass_reports_the_signed_flow_and_obeys_explicit_direction() {
     assert!(reverse.drives.is_empty());
 }
 
+/// `OutsideEnvelope` of a bypass is a verdict on its link flow bound, not another law: on
+/// either side of the bound the residuals and their derivatives with respect to both port
+/// pressures and the inlet flow are identical (`10-organes-pilotes.md`, section 4.1).
+#[test]
+fn a_gaslib_bypass_has_the_same_residual_and_jacobian_on_both_sides_of_its_flow_bound() {
+    use gazflow_core::real::{Dual, Real};
+    let element = with_gaslib_bypass(single(
+        10000.0,
+        json!({"internal_bypass_required":true}),
+        false,
+    ));
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let temperature = Temperature::from_kelvin(300.0).unwrap();
+    let gas = IsothermalGas::new(&eos, &composition, temperature);
+    for direction in [Some(StationBypassDirection::Forward), None] {
+        let law = prepare(element.clone(), json!({"command":"forced_bypass"}))
+            .unwrap()
+            .with_bypass_direction(direction);
+        let lower = law.bypass_bounds_kg_s()[0].unwrap();
+        let rows = |m: f64, p_out: f64, method: NcpMethod| {
+            let ports = StationPorts {
+                p_in_pa_abs: Dual::<3>::variable(3e6, 0),
+                p_out_pa_abs: Dual::<3>::variable(p_out, 1),
+                m_in_kg_s: Dual::<3>::variable(m, 2),
+            };
+            let local: Vec<_> = law
+                .initial_values(StationPorts {
+                    p_in_pa_abs: 3e6,
+                    p_out_pa_abs: p_out,
+                    m_in_kg_s: m,
+                })
+                .into_iter()
+                .map(Dual::<3>::from_f64)
+                .collect();
+            let mut rows = vec![Dual::<3>::from_f64(0.0); local.len() + 1];
+            law.evaluate(ports, &local, &gas, method, &mut rows).unwrap();
+            rows.iter()
+                .map(|r| (r.value(), *r.gradient()))
+                .collect::<Vec<_>>()
+        };
+        for (p_out, step) in [(3e6, 1e-6), (3e6 + 50.0, 1e-6), (3e6, 1.0)] {
+            for method in [NcpMethod::Min, NcpMethod::FischerBurmeister] {
+                let below = rows(lower - step, p_out, method);
+                let above = rows(lower + step, p_out, method);
+                assert_eq!(below, above, "{direction:?} {p_out} {step} {method:?}");
+            }
+            let (_, inside) = gas_report(&law, ports(3e6, lower + step), &[]);
+            let (_, outside) = gas_report(&law, ports(3e6, lower - step), &[]);
+            assert_eq!(inside.mode, StationMode::Bypass);
+            assert_eq!(outside.mode, StationMode::OutsideEnvelope);
+            assert_eq!(inside.active_equation, outside.active_equation);
+            assert_eq!(
+                outside.violated_limits[0].equation,
+                StationEquation::MinimumInletFlow
+            );
+        }
+    }
+}
+
 #[test]
 fn gaslib_active_compression_still_refuses_reverse_flow() {
     let element = with_gaslib_bypass(station(

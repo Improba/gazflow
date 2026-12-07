@@ -27,18 +27,19 @@ use gazflow_core::{
 };
 use gazflow_io::{v2::gaslib::study::all_open_global_gas_case, workspace};
 
-/// ÉCHEC DIAGNOSTIQUÉ (6 décembre 2026), test ignoré tant que le point n'est pas levé. Le groupe mort
-/// sans stockage {innode_978, 980, 983, 985} et le refus d'inverse CFL de `pipe_1827[1]` (écart de
-/// 8e-9, levé par le recours au plancher de `transient/step_control.rs`, `07-numerics.md`) ne
-/// bloquent plus. La journée s'arrête à t = 28 782,36 s (7 h 59 min 42 s) après 1 280 s en
-/// `--release`, à 17,6 s de l'instant imposé de 8 h : « cannot fit consecutive admissible steps ».
-/// Depuis 6 h (21 600 s), les stations `compressorStation_6` et `compressorStation_7` alternent à
-/// chaque pas entre `OutsideEnvelope` et `Bypass` (limite `MinimumInletFlow` qui apparaît et
-/// disparaît) : chaque pas TR-BDF2 est refusé comme changement de mode, le pas tombe au plancher
-/// d'inverse CFL (11,28 s) puis à un pas d'Euler de 5,64 s, et le rapport maximal de pas ne laisse
-/// plus ajuster le reste avant la rupture. Lancer avec `--ignored --release`.
+/// ÉCHEC DIAGNOSTIQUÉ (7 décembre 2026), test ignoré tant que le point n'est pas levé. Le groupe mort
+/// sans stockage, le refus d'inverse CFL de `pipe_1827[1]` et le basculement `OutsideEnvelope` /
+/// `Bypass` de `compressorStation_6/7` ne bloquent plus (by-pass hors bornes de débit du lien :
+/// même classe, `10-organes-pilotes.md` section 4.1). La journée passe 8 h (9 h en 996 s,
+/// 34 rejets depuis 0 h et 11 réductions de pas de 300 à 150 s entre 6 h et 9 h) mais n'aboutit pas : le
+/// processus est tué par manque de mémoire (45,8 Go résidents) après 3 h 25 min de calcul en
+/// `--release`. Cause mesurée : le nombre de parcelles croît linéairement (8 591 à 1 h,
+/// 44 714 à 6 h, jusqu'à 733 dans une seule conduite, `pipe_948`), l'état sérialisé passe de
+/// 4,8 à 12,5 Mo, et la série garde l'état complet de chaque pas accepté : mémoire quadratique
+/// en temps, coût du pas croissant (de 25 à 40 s par pas vers 13 h, contre 1 s environ à 1 h). Lancer avec
+/// `--ignored --release`.
 #[test]
-#[ignore = "basculement OutsideEnvelope/Bypass de compressorStation_6/7 à chaque pas : arrêt à 28 782 s, 17,6 s avant la rupture de 8 h"]
+#[ignore = "mémoire : parcelles en croissance linéaire et état complet gardé à chaque pas, processus tué après 3 h 25 min (45,8 Go)"]
 fn gaslib4197_global_gas_day_integrates_without_stopping() {
     let dir = workspace::data_dir();
     let scn = dir.join("Nominations-4197-v1-20220119/nomination_hot_2476.scn");

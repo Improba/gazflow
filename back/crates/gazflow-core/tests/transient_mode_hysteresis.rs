@@ -243,3 +243,77 @@ fn holding_the_boundary_does_not_reject_steps_repeatedly() {
     let flow = last.values.state.element_inlet_flow_kg_s["r"];
     assert!((flow - FLOW_SET).abs() <= 1e-6 * FLOW_SET, "flow {flow}");
 }
+
+/// Open GasLib bypass whose flow changes sign around its lower link bound of 0 kg/s: the class
+/// `OutsideEnvelope` comes and goes with the sign of the flow, the law (equal port pressures)
+/// stays the same, and no step is refused for it (section 4.1 of `10-organes-pilotes.md`;
+/// GasLib-4197 `compressorStation_6/7` in the all-open study).
+#[test]
+fn a_bypass_flow_changing_sign_at_its_link_bound_rejects_no_step() {
+    use gazflow_core::elements::station::law::{StationEquation, StationMode};
+    let n: Network = serde_json::from_value(json!({
+        "nodes":[{"id":"a","kind":"entry","elevation_m":0.0},
+                 {"id":"b","kind":"interior","elevation_m":0.0},
+                 {"id":"c","kind":"exit","elevation_m":0.0}],
+        "edges":[{"kind":"pipe","id":"p","from":"a","to":"b","length_m":LENGTH,
+                  "diameter_m":DIAMETER,"roughness_m":0.0},
+                 {"kind":"compressor_station","id":"s","from":"b","to":"c",
+                  "mass_flow_bounds_kg_s":{"min":0.0,"max":100.0},
+                  "limits":{"internal_bypass_required":true},
+                  "equipment":{"bypass_characteristic":"gas_lib_open_valve",
+                               "compressors":[],"drives":[],"configurations":[]}}]
+    }))
+    .unwrap();
+    let conditions = |injection: f64| -> SimulationConditions {
+        serde_json::from_value(json!({
+            "pressure_pa_abs":{"a":50.0 * BAR},
+            "mass_injection_kg_s":{"c":injection},
+            "stations":{"s":{"command":"forced_bypass"}}
+        }))
+        .unwrap()
+    };
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let mut hydraulic = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    hydraulic.friction = Some(PipeFriction::Constant(LAMBDA));
+    hydraulic.max_cell_length_m = Some(500.0);
+    let config = TransientConfig::new(hydraulic);
+    let first = conditions(-1.0);
+    let steady = solve(&n, &first, &config.hydraulic, None, stamp(SolverOptions::default())).unwrap();
+    let initial = initial_state(&n, &config, &steady).unwrap();
+    // Withdrawal and injection of 1 kg/s alternate every 600 s: the flow crosses 0 in every
+    // other step of 300 s.
+    let knots = (0..=6)
+        .map(|k| BoundaryKnot {
+            time_s: 600.0 * f64::from(k),
+            conditions: conditions(if k % 2 == 0 { -1.0 } else { 1.0 }),
+            transition: if k == 0 { Transition::Hold } else { Transition::Linear },
+        })
+        .collect();
+    let schedule = BoundarySchedule::new(knots).unwrap();
+    let solver = SolverOptions {
+        integrator: Integrator::TrBdf2,
+        step_control: StepControl {
+            adaptive: false,
+            max_seconds: 300.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let series = simulate(&n, &schedule, &config, &initial, 3_600.0, stamp(solver)).unwrap();
+    assert_eq!(series.samples.last().unwrap().time_s, 3_600.0);
+    let mut classes = (0, 0);
+    for sample in series.samples.iter().filter(|s| s.detailed) {
+        let station = &sample.values.hydraulics.compressor_stations["s"];
+        assert_eq!(station.active_equation, StationEquation::BypassPressure);
+        match station.mode {
+            StationMode::Bypass => classes.0 += 1,
+            StationMode::OutsideEnvelope => classes.1 += 1,
+            other => panic!("{other:?} at {} s", sample.time_s),
+        }
+    }
+    // Both verdicts are published: the bound is crossed in both directions.
+    assert!(classes.0 >= 2 && classes.1 >= 2, "{classes:?}");
+    assert_eq!(series.rejected_steps, 0, "{:?}", series.step_reductions);
+    assert!(series.step_reductions.is_empty(), "{:?}", series.step_reductions);
+}
