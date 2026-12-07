@@ -577,6 +577,8 @@ Test `back/crates/gazflow-io/tests/transient_day_582.rs` (assistant `tests/suppo
 
 ### Résultats à la demande
 
+Avec `TransientConfig::retain_outputs_only`, la série ne garde que les échantillons de la grille et le dernier (qui porte les bilans cumulés) ; `TransientSeries::accepted_steps` compte tous les pas. Par défaut, tous les pas sont gardés.
+
 `TransientConfig::output_times_s` fixe la grille de sortie (des ruptures du
 calendrier, que l'API v2 ajoute déjà pour `output_times_s`). Hors de la grille et de
 l'instant final, le dernier étage de chaque pas ne construit pas le résultat

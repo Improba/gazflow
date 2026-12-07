@@ -18,7 +18,7 @@ use gazflow_core::{
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{self, AssemblyMode, SteadyConfig},
     transient::{
-        BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state, simulate,
+        BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state, simulate_observed,
     },
     units::{MassFlow, NormalVolumeFlow, Temperature},
 };
@@ -93,6 +93,9 @@ pub struct DayReport {
     pub max_step_balance_error_kg: f64,
     pub min_pressure_bar: f64,
     pub max_pressure_bar: f64,
+    /// Parcelles du transport de qualité à la fin et au plus haut (pas de qualité : `None`).
+    pub final_parcels: Option<usize>,
+    pub peak_parcels: usize,
 }
 
 impl std::fmt::Display for DayReport {
@@ -101,7 +104,8 @@ impl std::fmt::Display for DayReport {
             f,
             "DAY-REPORT {}: pas acceptes={} (detailles={}), rejets={}, reductions de pas={}, \
              etages implicites={}, cellules={}, init stationnaire={:.1} s, integration={:.1} s, \
-             bilan cumule={:e} kg, bilan de pas max={:e} kg, pression {:.2}..{:.2} bar",
+             bilan cumule={:e} kg, bilan de pas max={:e} kg, pression {:.2}..{:.2} bar, \
+             parcelles finales={:?} (pic {})",
             self.name,
             self.accepted_steps,
             self.detailed_samples,
@@ -114,7 +118,9 @@ impl std::fmt::Display for DayReport {
             self.cumulative_balance_error_kg,
             self.max_step_balance_error_kg,
             self.min_pressure_bar,
-            self.max_pressure_bar
+            self.max_pressure_bar,
+            self.final_parcels,
+            self.peak_parcels
         )
     }
 }
@@ -158,6 +164,8 @@ pub fn run_day(
 
     let (schedule, outputs) = day_schedule(base);
     config.output_times_s = Some(outputs.clone());
+    // Seules les sorties horaires et la fin sont gardées : la mémoire ne croît pas avec les pas.
+    config.retain_outputs_only = true;
     let solver = SolverOptions {
         integrator: Integrator::TrBdf2,
         step_control: StepControl {
@@ -168,13 +176,22 @@ pub fn run_day(
         ..Default::default()
     };
     let started = Instant::now();
-    let series = simulate(
+    let mut max_step = 0.0_f64;
+    let mut peak_parcels = 0_usize;
+    let series = simulate_observed(
         network,
         &schedule,
         &config,
         &initial,
         DAY_SECONDS,
         stamp(&schedule, solver),
+        |sample| {
+            max_step = max_step.max(sample.values.linepack_balance_error_kg.abs());
+            if let Some(quality) = &sample.values.state.quality {
+                let count = quality.transport.columns().values().map(|c| c.parcels().count()).sum();
+                peak_parcels = peak_parcels.max(count);
+            }
+        },
     )
     .unwrap_or_else(|error| panic!("{name}: 24-hour transient stopped: {error:?}"));
     let integration_s = started.elapsed().as_secs_f64();
@@ -202,14 +219,12 @@ pub fn run_day(
             max_pressure = max_pressure.max(*p);
         }
     }
-    let max_step = series
-        .samples
-        .iter()
-        .map(|s| s.values.linepack_balance_error_kg.abs())
-        .fold(0.0, f64::max);
+    let final_parcels = last.values.state.quality.as_ref().map(|quality| {
+        quality.transport.columns().values().map(|c| c.parcels().count()).sum()
+    });
     let report = DayReport {
         name: name.into(),
-        accepted_steps: series.samples.len(),
+        accepted_steps: series.accepted_steps,
         detailed_samples: detailed.len(),
         rejected_steps: series.rejected_steps,
         step_reductions: series.step_reductions.len(),
@@ -221,6 +236,8 @@ pub fn run_day(
         max_step_balance_error_kg: max_step,
         min_pressure_bar: min_pressure / 1e5,
         max_pressure_bar: max_pressure / 1e5,
+        final_parcels,
+        peak_parcels,
     };
     eprintln!("{report}");
     assert!(

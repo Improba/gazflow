@@ -27,6 +27,8 @@ use gazflow_core::{
 };
 use gazflow_io::{v2::gaslib::study::all_open_global_gas_case, workspace};
 
+/// Depuis le 8 décembre 2026 la série ne garde que les sorties horaires (`retain_outputs_only`) ; aucune borne
+/// n'est publiée tant que la journée n'est pas allée au bout.
 /// ÉCHEC DIAGNOSTIQUÉ (7 décembre 2026), test ignoré tant que le point n'est pas levé. Le groupe mort
 /// sans stockage, le refus d'inverse CFL de `pipe_1827[1]` et le basculement `OutsideEnvelope` /
 /// `Bypass` de `compressorStation_6/7` ne bloquent plus (by-pass hors bornes de débit du lien :
@@ -39,7 +41,7 @@ use gazflow_io::{v2::gaslib::study::all_open_global_gas_case, workspace};
 /// en temps, coût du pas croissant (de 25 à 40 s par pas vers 13 h, contre 1 s environ à 1 h). Lancer avec
 /// `--ignored --release`.
 #[test]
-#[ignore = "mémoire : parcelles en croissance linéaire et état complet gardé à chaque pas, processus tué après 3 h 25 min (45,8 Go)"]
+#[ignore = "banc long, à lancer à la demande : parcelles en croissance linéaire (journée non aboutie, bornes à publier après un passage complet)"]
 fn gaslib4197_global_gas_day_integrates_without_stopping() {
     let dir = workspace::data_dir();
     let scn = dir.join("Nominations-4197-v1-20220119/nomination_hot_2476.scn");

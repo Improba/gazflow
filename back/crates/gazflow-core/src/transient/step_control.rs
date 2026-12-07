@@ -44,6 +44,9 @@ pub struct StepReduction {
 pub struct TransientSeries {
     pub initial_equilibrium: InitialEquilibrium,
     pub samples: Vec<TimedSample>,
+    /// Accepted steps, including those whose sample is not retained (`retain_outputs_only`).
+    #[serde(default)]
+    pub accepted_steps: usize,
     pub rejected_steps: u32,
     /// Newton failures of the imposed-step mode, each answered by a shorter step.
     pub step_reductions: Vec<StepReduction>,
@@ -205,6 +208,7 @@ pub fn simulate_observed(
     let mut output_times = config.output_times_s.clone().unwrap_or_default();
     output_times.sort_by(f64::total_cmp);
     let mut samples: Vec<TimedSample> = Vec::new();
+    let mut accepted_steps = 0_usize;
     let mut rejected_steps = 0;
     let mut step_reductions = Vec::new();
     let mut time = 0.0;
@@ -449,7 +453,18 @@ pub fn simulate_observed(
                         values,
                     };
                     observe(&sample);
+                    accepted_steps += 1;
                     samples.push(sample);
+                    if config.retain_outputs_only && samples.len() >= 2 {
+                        // The sample before the new one is only kept on the output grid.
+                        let before = samples.len() - 2;
+                        let on_grid = output_times
+                            .binary_search_by(|time| time.total_cmp(&samples[before].time_s))
+                            .is_ok();
+                        if !on_grid {
+                            samples.remove(before);
+                        }
+                    }
                     last_seconds = Some(seconds);
                     time = end;
                     if actions_changed {
@@ -556,6 +571,7 @@ pub fn simulate_observed(
     Ok(TransientSeries {
         initial_equilibrium,
         samples,
+        accepted_steps,
         rejected_steps,
         step_reductions,
         implicit_stages: study.stages,

@@ -56,7 +56,7 @@ fn run(
     max_iterations: Option<u32>,
     output_times: Option<&[f64]>,
 ) -> Result<TransientSeries, SolveError> {
-    run_schedule(control, max_iterations, output_times, false)
+    run_schedule(control, max_iterations, output_times, false, false)
 }
 
 /// `jump`: the rise of the demand at 300 s is a declared discontinuity (hold) instead of a ramp.
@@ -65,6 +65,7 @@ fn run_schedule(
     max_iterations: Option<u32>,
     output_times: Option<&[f64]>,
     jump: bool,
+    retain_outputs_only: bool,
 ) -> Result<TransientSeries, SolveError> {
     let n = network();
     let start = conditions(-6.0, -4.0);
@@ -75,6 +76,7 @@ fn run_schedule(
     hydraulic.max_cell_length_m = Some(1_000.0);
     let mut config = TransientConfig::new(hydraulic);
     config.output_times_s = output_times.map(<[f64]>::to_vec);
+    config.retain_outputs_only = retain_outputs_only;
     let stamp = |conditions: &SimulationConditions, solver: SolverOptions| {
         ModelStamp::new(
             ModelOptions {
@@ -297,11 +299,39 @@ fn results_at_the_output_instants_do_not_depend_on_computing_on_demand() {
     }
 }
 
+#[test]
+fn retaining_only_the_outputs_keeps_the_grid_and_the_end_without_changing_the_trajectory() {
+    for control in [imposed(40.0), adaptive()] {
+        let full = run(control, None, Some(&GRID_S)).unwrap();
+        let lean = run_schedule(control, None, Some(&GRID_S), false, true).unwrap();
+        assert_eq!(full.accepted_steps, full.samples.len(), "default keeps every step");
+        assert_eq!(lean.accepted_steps, full.accepted_steps);
+        assert_eq!(lean.rejected_steps, full.rejected_steps);
+        let end = full.samples.last().unwrap().time_s;
+        let kept: Vec<_> = full
+            .samples
+            .iter()
+            .filter(|s| GRID_S.contains(&s.time_s) || s.time_s == end)
+            .collect();
+        assert!(kept.len() < full.samples.len());
+        assert_eq!(lean.samples.len(), kept.len());
+        for (a, b) in kept.iter().zip(&lean.samples) {
+            // Same instants, same bits: the retained samples are those of the full series.
+            assert_eq!(
+                serde_json::to_string(a).unwrap(),
+                serde_json::to_string(b).unwrap(),
+                "sample at {} s",
+                a.time_s
+            );
+        }
+    }
+}
+
 /// Measured with `STIFF_MAX_ITERATIONS` and a 300 s imposed step: Newton fails twice on the first
 /// restart steps after the jump of 300 s (150 s, then 75 s), and the study used to stop there.
 #[test]
 fn a_newton_failure_during_the_restart_halves_the_step_instead_of_stopping_the_study() {
-    let series = run_schedule(imposed(300.0), Some(STIFF_MAX_ITERATIONS), None, true)
+    let series = run_schedule(imposed(300.0), Some(STIFF_MAX_ITERATIONS), None, true, false)
         .expect("the restart window reduces its step like any other");
     let at_jump: Vec<_> = series
         .step_reductions

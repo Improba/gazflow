@@ -47,6 +47,12 @@ pub struct TransientConfig<'a> {
     /// breakpoints of the schedule so that a step ends on each. Ignored with quality or thermal
     /// transport.
     pub output_times_s: Option<Vec<f64>>,
+    /// When true, the series keeps only the samples at `output_times_s` and the last one (the
+    /// end of the study, which carries the cumulative balances); the other accepted steps are
+    /// counted in `TransientSeries::accepted_steps` and visited by `simulate_observed` but not
+    /// retained, so the memory of a long study no longer grows with its number of steps. Off by
+    /// default: the series then keeps every accepted step.
+    pub retain_outputs_only: bool,
 }
 
 impl<'a> TransientConfig<'a> {
@@ -55,6 +61,7 @@ impl<'a> TransientConfig<'a> {
             hydraulic,
             quasi_steady_below_m: None,
             output_times_s: None,
+            retain_outputs_only: false,
         }
     }
 }
