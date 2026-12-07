@@ -27,7 +27,7 @@ use gazflow_core::{
 };
 use gazflow_io::{v2::gaslib::study::all_open_global_gas_case, workspace};
 
-/// Depuis le 8 décembre 2026 la série ne garde que les sorties horaires (`retain_outputs_only`) ; aucune borne
+/// Depuis le 7 décembre 2026 la série ne garde que les sorties horaires (`retain_outputs_only`) ; aucune borne
 /// n'est publiée tant que la journée n'est pas allée au bout.
 /// ÉCHEC DIAGNOSTIQUÉ (7 décembre 2026), test ignoré tant que le point n'est pas levé. Le groupe mort
 /// sans stockage, le refus d'inverse CFL de `pipe_1827[1]` et le basculement `OutsideEnvelope` /
