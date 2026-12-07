@@ -2,7 +2,9 @@
 
 Fiche de conception de l'étape 3 du [plan de parité SIMONE](../../plans/plan-parite-simone.md). Elle fixe la logique de modes des régulateurs et des stations, en stationnaire et en transitoire, et les cas d'école qui servent de tests d'acceptation. Les lois locales existantes restent celles des fiches [éléments](03-elements.md), [station pilotée](station-local-law.md) et [commandes de station](04-station-control.md). La dynamique mécanique des machines et celle des contrôleurs (temps de réponse, anti-pompage dynamique) sont hors périmètre.
 
-## 1. Ce qui existe (inventaire du 6 décembre 2026)
+**État.** Les lots 3A à 3D de l'étape 3 sont réalisés : consigne amont et limites actives du régulateur, limites de station, station en service en transitoire, hystérésis de détection des changements de mode, fermeture sur inversion en transitoire, recyclage au niveau réseau, marche et arrêt par rampe. Les sections 1, 3 et 6 sont conservées dans leur rédaction de conception : l'inventaire de la section 1 décrit l'état du 6 décembre 2026, avant ces lots, et les mentions « nouveau » ou « à prouver » y désignent ce qui a été réalisé depuis. Les champs et les tests actuels sont dans [03-elements.md](03-elements.md), [04-station-control.md](04-station-control.md) et [station-local-law.md](station-local-law.md).
+
+## 1. Ce qui existait (inventaire du 6 décembre 2026, avant les lots 3A à 3D)
 
 | Comportement | Régulateur | Station |
 |---|---|---|
@@ -20,7 +22,7 @@ Fiche de conception de l'étape 3 du [plan de parité SIMONE](../../plans/plan-p
 | Partage en parallèle | statisme | `assembly/system/sharing.rs` : meneur et poids, recalculés à chaque itéré |
 | Transitoire | même loi locale à chaque étage implicite ; changement de mode détecté par comparaison exacte des `ModeSnapshot` (`study.rs::modes_changed`), essai rejeté (`Trial::ModeChange`), reprise par Euler implicite sur un pas divisé par le rapport maximal (`step_control.rs`) | idem ; **aucun test transitoire avec une station en service** (seul `transient_network.rs::forced_open_station_bypasses_preserve_balance_when_contracted`, by-pass forcé) |
 
-Ce qui manque réellement :
+Ce qui manquait alors (réalisé depuis, voir l’état ci-dessus) :
 
 1. Régulateur : consigne de pression amont, et pression amont minimale ou aval maximale comme **limites actives** de commande.
 2. Station : la fermeture sur inversion hors Newton n'existe pas en transitoire.
@@ -246,5 +248,5 @@ Montage de `steady_station_closure.rs::run` (station `s : a → b`, conduites `b
 
 - Dynamique des contrôleurs : la bascule est instantanée ; pas de constante de temps PI, pas de dépassement de régulation.
 - Anti-pompage dynamique, inertie des machines, temps de démarrage : hors périmètre ; le recyclage est quasi stationnaire.
-- Localisation précise de l'instant de bascule : à la taille du pas, jusqu'à l'étape 4B.
+- Localisation précise de l'instant de bascule de mode : à la taille du pas. Seuls les événements conditionnels déclarés (étape 4B) sont encadrés dans le pas ([07-numerics.md](07-numerics.md#événements-conditionnels-étape-4b)).
 - Unicité garantie dans un maillage avec plusieurs organes pilotés : non démontrée (section 3.2).

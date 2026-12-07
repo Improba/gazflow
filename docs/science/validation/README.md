@@ -119,7 +119,7 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 
 Chaque fiche relie la donnée d'entrée, la sortie indépendante et la commande de régénération. V1 désigne une solution analytique, V2 une propriété de gaz, V3 vérifie le schéma numérique par la théorie (solution manufacturée, conservation, ordre de convergence ou propagation d’une onde). V4 compare le calcul à un second logiciel ou aux courbes d’un benchmark publié. Avant la comparaison, vérifier que les lois de frottement, l'équation d'état, les conditions de référence, l'orientation et les unités sont identiques. Une observation calculée avec une autre fermeture doit faire l'objet d'un recoupement distinct.
 
-Le rapport compare chaque champ selon son pointeur JSON. Le rapport écart/seuil vaut zéro si les valeurs coïncident et dépasse un en cas d'échec. Les cellules concernant un futur solveur conservent leur état en attente ou en échec. La comparaison analytique du réseau pandapipes vérifie l'oracle indépendamment du solveur GazFlow.
+Le rapport compare chaque champ selon son pointeur JSON. Le rapport écart/seuil vaut zéro si les valeurs coïncident et dépasse un en cas d'échec. La comparaison analytique du réseau pandapipes vérifie l'oracle indépendamment du solveur GazFlow.
 
 Les [références transitoires](transient/README.md) précisent quelles pressions et quels débits existent pour Cha09, TRR154 et le triangle d’Osiadacz. Une valeur initiale seule permet de tester l’initialisation.
 
@@ -127,7 +127,7 @@ Les [références transitoires](transient/README.md) précisent quelles pression
 |---|---|---|---|
 | [Triangle d’Osiadacz](transient/osiadacz_triangle/README.md) | V4 | Référence partielle | Pressions graphiques Osiadacz, débits graphiques Pambour et SIMONE, paramètres de fermeture et base massique à documenter avant une comparaison qualifiante. |
 
-Le profil rapide Rust a pris 0,74 s, lancement du conteneur compris, sur le poste local après compilation le 4 décembre 2026. La CI mesure de nouveau sa durée avec un plafond de 60 s.
+Le profil rapide Rust a pris 0,74 s, lancement du conteneur compris, lors d'une mesure unique sur un poste de développement après compilation le 4 décembre 2026, sans contrôle de la charge de la machine : c'est un ordre de grandeur, non une valeur de référence. La CI mesure sa durée avec un plafond de 60 s.
 
 Pour les quatre cas V4 GasLib, la matrice indique les itérations réellement
 effectuées par le solveur sans état initial fourni. La CI exige au plus
@@ -146,6 +146,8 @@ La suite `calibration_l10` couvre les critères du lot L10, qui évaluent un aju
 | Rendement d’une conduite horizontale | Retrouver 0,86 à 10⁻⁶ près et reconnaître une borne supérieure. | Rendement dans la tolérance. La borne à 0,80 est active, covariance et intervalle absents. |
 
 [Cas, données et interprétation](../model/09-calibration.md#validation).
+
+La matrice ci-dessous compte 25 comparaisons : 24 réussies et 1 recoupement entre modèles (CoolProp HEOS, seuil descriptif, non qualifiant). Les durées de calcul et de bancs citées dans cette page et dans la [fiche numérique](../model/07-numerics.md) ont été mesurées sur des postes de développement dont la charge n'était pas toujours contrôlée ; seules celles que la fiche donne pour un poste calme sont comparables entre elles.
 
 <!-- validation-matrix:start -->
 | Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |

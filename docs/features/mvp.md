@@ -1,6 +1,6 @@
 # MVP features — GazFlow
 
-> **Note:** this document describes the **initial MVP scope** (Phase 1–2). The codebase has since grown (GasLib-135/582 transport, `.cdf` routing, regulators, timeseries, N-1, calibration, transient, NoVa). Current UI: [README](../../README.md) (study-first, Tenue pression). Limits: [limitations.md](../science/limitations.md). Plans: [implementation-plan.md](../archive/v1/plans/implementation-plan.md).
+> **Note:** this document describes the **initial MVP scope** (Phase 1–2). The codebase has since grown (GasLib-135/582 transport, `.cdf` routing, regulators, timeseries, N-1, calibration, transient, NoVa). The routes listed below (`/api/network`, `/api/simulate`) are those of the MVP and no longer exist: calculation routes are now under `/api/v2` ([API guide](../architecture/api-v2.md)). Current UI: [README](../../README.md) (study-first). Limits: [limitations.md](../science/limitations.md). Plans: [implementation-plan.md](../archive/v1/plans/implementation-plan.md).
 
 ## Included in the MVP
 

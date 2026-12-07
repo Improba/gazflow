@@ -1,6 +1,6 @@
 # Validation L5c des réseaux GasLib complets
 
-La comparaison de faisabilité V4 conserve toutes les conduites et stations. Les points GasModels simplifiés concernent les pressions absolues, les transferts et les bilans du réseau. Les cartes des machines, la puissance à l’arbre et le combustible relèvent des essais d’enveloppe GazFlow publiés séparément. [Plan du lot L5c](../../../plans/plan-noyau-v2-lots.md#5c--station-et-commande)
+La comparaison de faisabilité V4 conserve toutes les conduites et stations. Les points GasModels simplifiés concernent les pressions absolues, les transferts et les bilans du réseau. Les cartes des machines, la puissance à l’arbre et le combustible relèvent des essais d’enveloppe GazFlow publiés séparément. [Plan du lot L5c](../../../plans/plan-noyau-v2-lots.md)
 
 ## Choix de l’adaptateur
 

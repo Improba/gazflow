@@ -9,7 +9,7 @@ L’interface Vue/Quasar envoie une requête typée sous `/api/v2`. Le serveur A
 | Caisse | Responsabilité | Dépendances internes |
 |---|---|---|
 | `gazflow-core` | Grandeurs SI, modèles physiques, options, estampilles, solveurs et contrôle des bilans | Aucune autre caisse GazFlow |
-| `gazflow-io` | Import GasLib et cartographique, conversions explicites, documents de réseau | `gazflow-core` |
+| `gazflow-io` | Import GasLib, cartographique et par tables CSV ([format](import-tables.md)), conversions explicites, documents de réseau. Binaires : `cartography-import`, `tables-import` (compte rendu d’import), `gaslib-to-tables` (export GasLib vers tables). L’import par tables n’a pas de route HTTP | `gazflow-core` |
 | `gazflow-server` | Binaire `gazflow-back`, API v2, flux WebSocket et persistance SQLite des études | `gazflow-core`, `gazflow-io` |
 
 Le noyau reçoit tous ses paramètres et données d’étude par son API Rust. L’accès aux fichiers, le réseau HTTP et les réglages de processus relèvent des adaptateurs. Chaque résultat contient les empreintes distinctes du réseau et des conditions aux limites, ainsi que l’EOS, les options et les références du modèle. [Conventions](../science/model/00-conventions.md)

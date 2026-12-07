@@ -133,19 +133,20 @@ Décision d'architecture préalable sur le premier étage en optimisation mixte 
 
 ## 5. État
 
-État au 6 décembre 2026, d'après `git log --oneline --first-parent e9ea1b2..HEAD` (dernière fusion : `f4a4b9f`).
+État à `6c83bcc`, d'après `git log --oneline --first-parent e9ea1b2..HEAD`. Les étapes 1 à 5A sont faites, avec les réserves ci-dessous ; la vérification d'ensemble de l'étape 3 (3E) est verte : 460 tests sans IPOPT et 499 avec, 3 ignorés.
 
 | Lot | État |
 |---|---|
-| 1A (gaz par grandeurs globales), 1B (pertes fixes exactes du régulateur), 1C (premier stationnaire GasLib-4197 complet) | fusionnés |
-| 2A (pas imposé et résultats à la demande), 2B (reprise après discontinuité) | fusionnés, avec le correctif du contrôle du pas après rejet |
-| 2C (journée complète) | fusionné pour GasLib-582 seulement |
-| 2D (gaz global en transitoire) | fusionné ; la journée GasLib-4197 n'est pas obtenue : groupe mort, plancher d'inverse CFL et basculement de classe de `compressorStation_6/7` sont levés (un by-pass hors des bornes de débit de son lien garde sa classe), la journée passe 8 h, mais le processus est tué par manque de mémoire (45,8 Go) après 3 h 25 min : parcelles en croissance linéaire (44 714 à 6 h) et état complet gardé à chaque pas |
-| Étape 3 : 3S, 3A, 3B0, 3B1, 3B2, 3B3, 3C, 3D | fusionnés (limites de station, consigne amont et limites du régulateur, station en service, hystérésis de mode, fermeture sur inversion, acceptation du régulateur piloté, recyclage, marche et arrêt par rampe) |
-| Journée GasLib-4197 | ouvert : la série ne garde plus l'état de chaque pas (`retain_outputs_only`, 8 décembre 2026) ; reste le nombre de parcelles, qui croît linéairement parce que les parcelles voisines diffèrent de 10⁻⁶ à 10⁻³ en fraction molaire (aucune identique) : seule une fusion avec diffusion numérique, option de modèle non retenue sans décision, le bornerait ; un lancement de 24 h sous 16 Go n'a pas laissé de résultat ; le basculement de classe de station est résolu le 7 décembre 2026 |
-| Limite du mode adaptatif sur les manœuvres | ouvert |
-| 3E | ouvert |
+| 1A (gaz par grandeurs globales), 1B (pertes fixes exactes du régulateur), 1C (premier stationnaire GasLib-4197 complet) | fusionnés. Réserve : le stationnaire 4197 repose sur des commandes « tout ouvert » et une pression de référence qui sont des hypothèses d'étude, non des données publiées ; 698 pressions sur 4 197 dépassent leur borne publiée |
+| 2A (pas imposé et résultats à la demande), 2B (reprise après discontinuité) | fusionnés, avec le correctif du contrôle du pas après rejet. Réserve : l'API v2 n'active pas encore les résultats à la demande ; la reprise après discontinuité n'est démontrée en adaptatif qu'avec une tolérance très lâche |
+| 2C (journée complète) | fusionné pour GasLib-582 seulement, sur un scénario synthétique à faible débit |
+| 2D (gaz global en transitoire) | fusionné, validé sur un Y à deux sources ; couplage thermique et tables refusés |
+| Étape 3 : 3S, 3A, 3B0, 3B1, 3B2, 3B3, 3C, 3D | fusionnés (limites de station, consigne amont et limites du régulateur, station en service, hystérésis de mode, fermeture sur inversion, acceptation du régulateur piloté, recyclage, marche et arrêt par rampe). Réserves : recyclage quasi stationnaire, bascule de mode localisée à la taille du pas, unicité non démontrée dans un maillage à plusieurs organes pilotés |
+| 3E (clôture de l'étape 3) | fait : vérification d'ensemble verte (460 tests sans IPOPT, 499 avec, 3 ignorés) |
 | Étape 4A (inventaire des profils temporels) | fait : profils sur pressions et débits aux nœuds, consignes de régulateur et de station (rampe ou maintien), ouverture et fermeture d'organe (maintien), marche et arrêt de station, recettes et températures d'injection (maintien) ; aucun manque simple trouvé. Hors profil : ouverture fractionnaire d'une vanne ordinaire (binaire ; `EffectiveCv` pour une vanne à Cv), qualité imposée en rampe |
 | Étape 4B (événements conditionnels) | fait, `transient_events.rs` ; pas imposé qualifié, adaptatif limité comme pour les manœuvres programmées ([fiche](../science/model/07-numerics.md#événements-conditionnels-étape-4b)) |
-| Étape 5A (format d'import neutre) | fait : tables CSV (`gazflow-tables/1`), importeur `gazflow_io::v2::tables`, exportateur GasLib vers tables, exemples `docs/testing/corpus/synthetic/tables-{three-nodes,gaslib-11}`, test `tables_import.rs` ; limites dans la [fiche](../architecture/import-tables.md) et `limitations.md` |
-| Étape 5B (comparaison à SIMONE), étape 6 | ouvertes |
+| Étape 5A (format d'import neutre) | fait : tables CSV (`gazflow-tables/1`), importeur `gazflow_io::v2::tables`, exportateur GasLib vers tables, exemples `docs/testing/corpus/synthetic/tables-{three-nodes,gaslib-11}`, test `tables_import.rs` ; limites dans la [fiche](../architecture/import-tables.md) et [limitations.md](../science/limitations.md) |
+| Journée GasLib-4197 | ouvert. Le groupe mort, le plancher d'inverse CFL et le battement de classe de `compressorStation_6/7` sont levés. L'obstacle actuel est la croissance du nombre de parcelles de qualité (environ 5 000 par heure) : les parcelles voisines diffèrent de 10⁻⁶ à 10⁻³ en fraction molaire, aucune n'est identique, et seule une fusion avec diffusion numérique, non retenue sans décision, les bornerait. La série ne garde plus l'état de chaque pas (`retain_outputs_only`) ; le dernier lancement de 24 h a disparu sans résultat |
+| Limite du pas adaptatif après manœuvre | ouvert : en adaptatif, une manœuvre (régulateur C1 en rampe, action d'un événement) peut exiger un pas sous le plancher de monotonie ; le pas imposé est le mode qualifié |
+| Étape 5B (comparaison à SIMONE) | ouverte, dépend d'un cas réel fourni par un exploitant |
+| Étape 6 (choix automatique des configurations) | en attente d'une décision d'architecture |
