@@ -72,7 +72,7 @@ paths:
       x-websocket-message-schema: {$ref: '#/components/schemas/StreamMessage'}
       responses:
         '101':
-          description: Connexion WebSocket établie, une suite de pas acceptés puis un message terminal.
+          description: Connexion WebSocket établie. Une trame par résultat publié selon output_mode, puis un message terminal, même si aucun résultat n’a été publié.
         '404':
           description: Exécution inconnue
           content:

@@ -2,7 +2,7 @@
 
 **Nom** : Camille Reynaud
 **Rôle** : Ingénieure d'études réseau, opérateur GRT gaz (transport)
-**Date** : septembre 2026 pour le parcours d’étude et la démonstration jour et pointe ; juillet 2026 pour le test Camille (§9).
+**Date** : décembre 2026 pour le parcours d’étude et les deux démonstrations, juillet 2026 pour le test Camille (§9).
 **Usage** : ancrer les décisions UX/UI de GazFlow sur un cas d'usage métier réel (validation de nominations — NoVa).
 
 ---

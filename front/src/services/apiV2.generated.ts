@@ -1694,7 +1694,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Connexion WebSocket établie, une suite de pas acceptés puis un message terminal. */
+            /** @description Connexion WebSocket établie. Une trame par résultat publié selon output_mode, puis un message terminal, même si aucun résultat n’a été publié. */
             101: {
                 headers: {
                     [name: string]: unknown;

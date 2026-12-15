@@ -568,6 +568,33 @@ async fn nova_demos_are_verified_with_the_front_bypass_alternatives() {
             json!({"CS01_entry03_N01": choice, "CS02_N04_N05": choice})
         );
         assert_eq!(demo["search"]["attempts"].as_array().unwrap().last().unwrap()["verified"], true);
+        let point = &demo["outcome"];
+        assert_eq!(point["fuel"]["allowance"], "fixed");
+        let margins = point["margins"].as_array().unwrap();
+        assert!(!margins.is_empty());
+        for margin in margins {
+            let value = margin["margin"].as_f64().unwrap();
+            let tolerance = margin["tolerance_si"].as_f64().unwrap();
+            assert!(value >= -tolerance, "{margin}");
+        }
+        let replay_id = point["replay_run_id"].as_str().unwrap();
+        let replay = json_request(
+            &app, &format!("/runs/{replay_id}/export"), "GET", Value::Null, StatusCode::OK,
+        ).await;
+        let result = &replay["result"];
+        assert_eq!(result["status"], "converged");
+        assert_eq!(result["model_stamp"]["eos_evaluation"], "direct");
+        assert_eq!(result["model_stamp"]["model_options"]["eos"], "gerg2008");
+        let pressure = result["values"]["pressure_pa_abs"]["exit01"].as_f64().unwrap();
+        assert_eq!(pressure, point["boundaries"]["exit01"]["pressure_pa_abs"].as_f64().unwrap());
+        // The peak demo nominates 2,000 more normal m³/h at the inlets than at the outlets.
+        let fuel = point["fuel"]["station_fuel_kg_s"].as_f64().unwrap();
+        let expected = if nomination == "nomination_pointe" {
+            2_000.0 * 0.785 / 3600.0
+        } else {
+            0.0
+        };
+        assert!((fuel - expected).abs() <= 1e-6, "{preset} {nomination}: {fuel} kg/s");
     }
 }
 
