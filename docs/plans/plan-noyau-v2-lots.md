@@ -832,7 +832,7 @@ Les relevés ci-dessous sont conservés tels qu’ils ont été écrits. Ils dé
 Écarts fermés pendant la campagne :
 
 - L9, démo de pointe GasLib-11 : le dépassement d'indice de `assembly/system/nlp.rs` est corrigé (la marge de puissance d'un entraînement arrêté au point de départ est désormais toujours présente dans le bloc de la station ; une erreur typée remplace tout dépassement). La démo de pointe conserve son point vérifié (`feasible`) avec `entry01` comme avec `entry02`. La démo du jour reste `feasible` avec les deux ancres (deux stations en by-pass forcé).
-- L11, démos du front : la page d'étude propose désormais, pour les démos GasLib-11, la commande publiée et le by-pass forcé de chaque station (budget de 4 configurations) ; la démo du jour y obtient son point vérifié. La démo de pointe en obtient un aussi, avec les deux stations en service. Les autres appels de l'API n'envoient toujours aucune alternative.
+- L11, démos du front (15 décembre 2026). La page d’étude lit les stations dans `network.edges` et propose la commande publiée et le by-pass forcé de chacune (quatre configurations). Le test HTTP avec IPOPT vérifie les deux démos GasLib-11 avec G20, les deux stations en by-pass le jour et en service en pointe. Le gaz H par défaut reste vérifié le jour. Le rejeu sans coordonnées complètes s’ouvre sur le schéma. [Parcours de démonstration](../quickstart.md#4-valider-une-nomination)
 
 #### Relevés antérieurs à la campagne d’amélioration du 6 décembre
 

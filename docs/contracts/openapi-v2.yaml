@@ -1327,10 +1327,13 @@ components:
       oneOf:
         - type: object
           required: [boundaries]
+          properties: {boundaries: true, nomination_id: false, gaslib_scn: false}
         - type: object
           required: [nomination_id]
+          properties: {boundaries: false, nomination_id: true, gaslib_scn: false}
         - type: object
           required: [gaslib_scn]
+          properties: {boundaries: false, nomination_id: false, gaslib_scn: true}
       dependentRequired:
         verification_pressure_node: [verification_initial_pressure_pa_abs]
         verification_initial_pressure_pa_abs: [verification_pressure_node]

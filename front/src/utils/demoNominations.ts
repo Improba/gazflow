@@ -2,7 +2,7 @@
 import dayNominationXml from '../fixtures/gaslib11/nomination-jour.scn?raw';
 import peakNominationXml from '../fixtures/gaslib11/nomination-pointe.scn?raw';
 
-import type { NovaRequest } from 'src/services/apiV2';
+import type { NetworkDocument, NovaRequest } from 'src/services/apiV2';
 
 export const DEMO_NETWORK_ID = 'GasLib-11';
 
@@ -19,6 +19,10 @@ export const DEMO_JOUR_SCN_XML = dayNominationXml;
 export const DEMO_POINTE_SCN_XML = peakNominationXml;
 
 export type SearchOptions = NovaRequest['search'];
+
+export function demoStationIds(network: Pick<NetworkDocument['network'], 'edges'>): string[] {
+  return network.edges.filter(edge => edge.kind === 'compressor_station').map(edge => edge.id);
+}
 
 /**
  * Options de recherche des démos GasLib-11. Chaque station propose sa commande publiée

@@ -99,6 +99,10 @@ def main():
              "nomination": nomination, "search": {"seed": 1, "max_starts": 3,
              "max_configurations": 10, "mass_tolerance_kg_s": 1e-8}}
     check("NovaRequest", "fixed and bounded nomination", study, True)
+    check("NovaRequest", "installed nomination", study | {
+        "nomination": {"nomination_id": "nomination_jour"}}, True)
+    check("NovaRequest", "ambiguous nomination", study | {
+        "nomination": nomination | {"nomination_id": "nomination_jour"}}, False)
     check("NovaVerdict", "no evidence of infeasibility", {"verdict": "infeasible"}, False)
     check("NovaVerdict", "unverified feasible", {"verdict": "feasible"}, False)
     check("NovaVerdict", "search without witness", {"verdict": "not_found", "search_diagnostics": []}, True)

@@ -926,7 +926,19 @@ export interface components {
              */
             outlet_flow_multiplier: number;
             controls?: components["schemas"]["BoundaryData"];
-        } & unknown) & (Record<string, never> | Record<string, never> | Record<string, never>);
+        } & unknown) & ({
+            boundaries: unknown;
+            nomination_id?: never;
+            gaslib_scn?: never;
+        } | {
+            boundaries?: never;
+            nomination_id: unknown;
+            gaslib_scn?: never;
+        } | {
+            boundaries?: never;
+            nomination_id?: never;
+            gaslib_scn: unknown;
+        });
         DecisionAlternative: {
             id: components["schemas"]["Id"];
             switches: {

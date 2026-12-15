@@ -29,6 +29,9 @@
             class="col-12 col-sm-6" emit-value map-options dark outlined :disable="busy" />
           <div v-if="usingDemoProfile" class="col-12 text-body2">
             Profil GasLib-11. Recherche initialisée à 60 bar absolus sur entry01.
+            <span v-if="nominationId === 'nomination_pointe' || nominationId === 'nomination_jour'">
+              Pour reproduire les démos du jour et de pointe, choisir « G20, méthane pur » et un coefficient de 1.
+            </span>
           </div>
         </q-card-section>
         <q-card-section v-if="showPressureInputs" class="row q-col-gutter-md">
@@ -113,7 +116,7 @@ import {
   apiV2, type ExportFormat, type NetworkCatalog, type NetworkDocument, type NovaResponse, type SteadyRequest, type SteadyResponse,
 } from 'src/services/apiV2';
 import { formatApiError } from 'src/utils/importError';
-import { demoSearchOptions, nominationDisplayLabel } from 'src/utils/demoNominations';
+import { demoSearchOptions, demoStationIds, nominationDisplayLabel } from 'src/utils/demoNominations';
 
 const route = useRoute();
 const presets = [
@@ -209,12 +212,8 @@ async function selectNetwork(id: string) {
   }
 }
 
-function stationIds(): string[] {
-  return network.value?.network.elements.filter(item => item.kind === 'compressor_station').map(item => item.id) ?? [];
-}
-
 async function runStudy() {
-  if (!canRun.value || !networkId.value || busy.value) return;
+  if (!canRun.value || !networkId.value || !network.value || busy.value) return;
   busy.value = true;
   error.value = '';
   result.value = undefined;
@@ -223,7 +222,7 @@ async function runStudy() {
     if (studyKind.value === 'steady' && pressureNode.value) {
       const additional = JSON.parse(conditionsText.value) as Partial<SteadyRequest['conditions']>;
       const model = modelText.value.trim()
-        ? JSON.parse(modelText.value) as Pick<SteadyRequest, 'model_options' | 'solver_options' | 'closure'>
+        ? JSON.parse(modelText.value) as Required<Pick<SteadyRequest, 'model_options' | 'solver_options' | 'closure'>>
         : { preset: preset.value };
       result.value = await apiV2.simulateSteady({
         ...model,
@@ -244,7 +243,7 @@ async function runStudy() {
           outlet_flow_multiplier: multiplier.value,
           ...explicitReference,
         },
-        search: usingDemoProfile.value ? demoSearchOptions(settings, stationIds()) : settings,
+        search: usingDemoProfile.value ? demoSearchOptions(settings, demoStationIds(network.value.network)) : settings,
       });
       if (result.value.outcome.verdict === 'feasible') {
         const archive = await apiV2.readRun(result.value.outcome.replay_run_id);

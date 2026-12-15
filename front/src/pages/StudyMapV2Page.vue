@@ -27,18 +27,21 @@
         </div>
       </q-card-section>
       <q-tabs v-if="document || study" v-model="section" align="left" active-color="blue-3">
-        <q-tab v-if="document" name="map" label="Carte" no-caps />
+        <q-tab v-if="document" name="map" label="Carte" no-caps :disable="!canMap" />
         <q-tab v-if="document" name="schema" label="Schéma" no-caps />
         <q-tab name="results" label="Résultats" no-caps />
         <q-tab v-if="document" name="edit" label="Éditer" no-caps />
       </q-tabs>
       <q-tab-panels v-if="document || study" v-model="section" class="bg-dark">
-        <q-tab-panel v-if="document" name="map">
+        <q-tab-panel v-if="canMap" name="map">
           <div class="map-frame">
             <CesiumViewer v-if="scene.nodes.length" :fetch-when-empty="false" />
           </div>
         </q-tab-panel>
         <q-tab-panel v-if="document" name="schema">
+          <p v-if="!canMap" role="status" class="text-caption">
+            Les coordonnées géographiques sont incomplètes. Le schéma montre les connexions entre les nœuds.
+          </p>
           <SchematicView :selected-node-id="selectedNode" @select-node="selectedNode = $event" />
           <div v-if="selectedNode" class="q-mt-sm">
             {{ selectedNode }}<template v-if="selectedPressure != null">
@@ -93,7 +96,16 @@ const replay = ref<StudyArchive>();
 const error = ref('');
 const geometryError = ref('');
 const busy = ref(false);
-const section = ref(route.name === 'workspace' ? 'schema' : 'map');
+const canMap = computed(() => {
+  const nodes = document.value?.network.nodes;
+  return !!nodes?.length && nodes.every(({ coordinates }) =>
+    Number.isFinite(coordinates?.longitude_deg) && Number.isFinite(coordinates?.latitude_deg));
+});
+const requestedTab = ref(route.name === 'workspace' ? 'schema' : 'map');
+const section = computed({
+  get: () => requestedTab.value === 'map' && !canMap.value ? 'schema' : requestedTab.value,
+  set: (value: string) => { requestedTab.value = value; },
+});
 const selectedNode = ref<string>();
 const pressureFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
 const lifetime = new AbortController();
@@ -183,7 +195,7 @@ async function loadRun() {
   if (!runId.value || busy.value) return;
   await execute(async () => {
     const next = await apiV2.readRun(runId.value, lifetime.signal);
-    const requestedSection = section.value;
+    const requestedSection = requestedTab.value;
     archive.value = next;
     replay.value = undefined;
     document.value = undefined;
