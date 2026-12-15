@@ -2,7 +2,7 @@
 
 **Nom** : Camille Reynaud
 **Rôle** : Ingénieure d'études réseau, opérateur GRT gaz (transport)
-**Date** : septembre 2026 pour le parcours d’étude et la démonstration jour et pointe ; juillet 2026 pour le test Camille (§9).
+**Date** : décembre 2026 pour le parcours d’étude et les deux démonstrations, juillet 2026 pour le test Camille (§9).
 **Usage** : ancrer les décisions UX/UI de GazFlow sur un cas d'usage métier réel (validation de nominations — NoVa).
 
 ---
@@ -64,9 +64,9 @@ Camille **valide les nominations** des expéditeurs (shippers) contre la capacit
 
 ## 8. Parcours d’étude v2
 
-Camille ouvre **Études**, choisit la nomination du jour ou de pointe et lance la recherche. Le résultat distingue un point vérifié, une preuve structurelle d’infaisabilité et une recherche sans point vérifié. Les démonstrations couvrent une nomination du jour avec les stations en by-pass et une pointe qui demande de la compression. Camille peut lire les décisions et les diagnostics dans **Configurations examinées**. Les pressions d’un rejeu vérifié sont consultables sur **Carte** avec les modes et marges des ouvrages.
+Camille ouvre **Études** sur GasLib-11, sélectionne **G20, méthane pur** avec un coefficient de 1, choisit la nomination du jour ou de pointe et lance la recherche. Le résultat distingue un point vérifié, une preuve structurelle d’infaisabilité et une recherche sans point vérifié. Les démonstrations couvrent une nomination du jour avec les stations en by-pass et une pointe qui demande de la compression. Camille peut lire les décisions et les diagnostics dans **Configurations examinées**. Dans **Carte**, le réseau sans coordonnées s’ouvre sur **Schéma**. Camille sélectionne un nœud pour lire la pression du rejeu vérifié et consulte les modes des ouvrages dans **Résultats**.
 
-Les résultats portent un identifiant et une estampille de modèle. Camille peut envoyer ce lien à un collègue ou télécharger le JSON ou ZIP. **Outils** donne accès aux études N-1, de capacité et au calage. **Transitoire** expose les pas acceptés et l’état final ou interrompu.
+Les résultats portent un identifiant et une estampille de modèle. Camille peut envoyer ce lien à un collègue ou télécharger le JSON ou ZIP. **Outils** donne accès aux études N-1, de capacité et au calage. Dans **Transitoire**, Camille peut garder tous les pas acceptés ou saisir **24** dans **Résultats à conserver** pour examiner une journée heure par heure. En cas d’arrêt, le dernier pas accepté peut être postérieur au dernier résultat affiché.
 
 Le résultat fournit des éléments pour l’étude comparative. La qualification des conditions contractuelles et des données d’exploitation reste du ressort du gestionnaire. [Règles de qualification des verdicts](../science/model/08-nova.md) · [Démarrage](../quickstart.md)
 

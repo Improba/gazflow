@@ -121,7 +121,12 @@ impl Runtime {
     }
 
     fn publish(&self, run: Run) -> Result<Json<serde_json::Value>> {
-        let response = serde_json::to_value(run.result).map_err(Problem::internal)?;
+        let response = match run.result {
+            archive::RunResult::Steady(steady) => {
+                serde_json::to_value(steady).map_err(Problem::internal)?
+            }
+            archive::RunResult::Study(value) => value,
+        };
         let result_json = serde_json::to_string(&response).map_err(Problem::internal)?;
         self.repository
             .insert_v2_run(&V2RunRecord {

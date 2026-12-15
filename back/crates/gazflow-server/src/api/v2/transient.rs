@@ -47,6 +47,8 @@ pub(super) struct TransientRequest {
     #[serde(default)]
     conditional_events: Vec<ConditionalEvent>,
     #[serde(default)]
+    output_mode: OutputMode,
+    #[serde(default)]
     output_times_s: Vec<f64>,
     #[serde(default)]
     injection_composition_knots: Vec<InjectionCompositionKnot>,
@@ -59,6 +61,14 @@ pub(super) struct TransientRequest {
 enum Delivery {
     Batch,
     Stream,
+}
+
+#[derive(Default, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum OutputMode {
+    #[default]
+    AllSteps,
+    Requested,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -88,6 +98,8 @@ struct Job {
     document: Arc<NetworkDocument>,
     study: Study,
     schedule: BoundarySchedule,
+    output_mode: OutputMode,
+    output_times_s: Vec<f64>,
     initial: InitialInput,
     duration_s: f64,
     stamp: ModelStamp,
@@ -207,13 +219,21 @@ impl Job {
             )
             .with_object(element.link().id.clone()));
         }
+        let mut output_times_s = request.output_times_s;
+        output_times_s.sort_by(f64::total_cmp);
+        if output_times_s.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(Problem::input(
+                "output_times_s",
+                "instants distincts attendus",
+            ));
+        }
         let schedule = request
             .boundary_profiles
             .schedule(
                 &document.network,
                 base,
                 &request.events,
-                &request.output_times_s,
+                &output_times_s,
                 request.duration_s,
             )?
             .with_injection_composition(request.injection_composition_knots)
@@ -283,6 +303,8 @@ impl Job {
             document,
             study,
             schedule,
+            output_mode: request.output_mode,
+            output_times_s,
             initial: request.initial,
             duration_s: request.duration_s,
             stamp,
@@ -314,10 +336,29 @@ impl Job {
 
     fn integrate(&self, mut publish_step: impl FnMut(&Value)) -> Result<Value> {
         let eos = self.study.engine()?;
-        let config = TransientConfig::new(self.study.config(eos.as_ref()));
+        let mut config = TransientConfig::new(self.study.config(eos.as_ref()));
+        // The observer builds the JSON trajectory. Drop off-grid solver states as we go.
+        config.retain_outputs_only = true;
+        let transport = self.study.quality.is_some() || self.study.thermal.is_some();
+        let requested = matches!(self.output_mode, OutputMode::Requested);
+        if requested && !transport {
+            config.output_times_s = Some(self.output_times_s.clone());
+        }
+        // Hydraulics marks off-grid samples as non-detailed. Transport needs full
+        // details throughout, so only filter its samples at publication time.
+        let publishable = |sample: &TimedSample| {
+            if requested && transport {
+                sample.time_s == self.duration_s
+                    || self.output_times_s.binary_search_by(|t| t.total_cmp(&sample.time_s)).is_ok()
+            } else {
+                sample.detailed
+            }
+        };
         let reference = self.study.model.reference_conditions;
         let initial = self.initial_state(eos.as_ref(), &config)?;
         let mut steps = Vec::new();
+        let mut accepted_step_count = 0_usize;
+        let mut last_accepted_time_s = None;
         let mut publication_error = None;
         let outcome = initial.and_then(|initial| {
             transient::simulate_observed(
@@ -328,7 +369,9 @@ impl Job {
                 self.duration_s,
                 self.stamp.clone(),
                 |sample| {
-                    if publication_error.is_some() {
+                    accepted_step_count += 1;
+                    last_accepted_time_s = Some(sample.time_s);
+                    if publication_error.is_some() || !publishable(sample) {
                         return;
                     }
                     match step_frame(
@@ -363,7 +406,10 @@ impl Job {
             (None, Err(SolveError::NotConverged { reason, .. })) => ("not_converged", Some(reason)),
         };
         let mut result = self.header(status);
-        result["accepted_steps"] = json!(steps);
+        result["accepted_steps"] = Value::Array(steps);
+        result["output_mode"] = json!(self.output_mode);
+        result["accepted_step_count"] = json!(accepted_step_count);
+        result["last_accepted_time_s"] = json!(last_accepted_time_s);
         if !step_reductions.is_empty() {
             // Imposed-step mode only: each Newton failure answered by a halved step.
             result["step_reductions"] = json!(step_reductions);

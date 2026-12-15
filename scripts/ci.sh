@@ -54,6 +54,9 @@ echo "--- [5b/8] Frontend : types OpenAPI v2 à jour ---"
 docker compose run --rm front npm run generate:api-v2
 git diff --exit-code -- front/src/services/apiV2.generated.ts
 
+echo "--- [5c/8] Frontend : types TypeScript et composants Vue ---"
+docker compose run --rm --no-deps front npm run typecheck
+
 echo "--- [6/8] Frontend : npm test ---"
 docker compose run --rm front npm test
 

@@ -4,7 +4,7 @@ import { labelLodVisible, nodeStride } from './mapLod';
 describe('labelLodVisible', () => {
   const baseContext = {
     nodeId: 'N1',
-    selectedKind: null as const,
+    selectedKind: null,
     selectedNodeId: null,
   };
 

@@ -2,7 +2,9 @@
 
 ## Contrat v2
 
-La représentation JSON de `GET /api/v2/runs/{run_id}/export` identifie le format `gazflow-export/v2`, le réseau, la famille d’étude et son résultat typé. Le résultat conserve le statut, le `run_id`, l’estampille, les unités et les conditions du volume normal. La trajectoire transitoire conserve les pas acceptés. Une simulation stationnaire en échec conserve son diagnostic. Le contrat définit ces variantes dans [OpenAPI v2](../contracts/openapi-v2.yaml).
+La représentation JSON de `GET /api/v2/runs/{run_id}/export` identifie le format `gazflow-export/v2`, le réseau, la famille d’étude et son résultat typé. Le résultat conserve le statut, le `run_id`, l’estampille, les unités et les conditions du volume normal. Une simulation stationnaire en échec conserve son diagnostic. Le contrat définit ces variantes dans [OpenAPI v2](../contracts/openapi-v2.yaml).
+
+En transitoire, le JSON et le CSV contiennent les mêmes instants publiés. Le JSON indique le [mode de sortie](api-v2.md#transitoire-http-et-websocket) et distingue le nombre total de pas acceptés (`accepted_step_count`) du nombre de résultats (`accepted_steps.length`). Les archives antérieures sans `output_mode` contiennent tous les pas publiés en mode complet.
 
 Un export tabulaire stationnaire ou transitoire peut être demandé avec `Accept: text/csv`. Chaque ligne de mesure porte `run_id`, `network_id`, `network_sha256`, `boundaries_sha256`, `model_version`, `model_options_json`, `solver_options_json`, `eos_evaluation`, `status`, `object_id`, `time_s`, `quantity`, `value`, `unit`, `pressure_basis`, `reference_pressure_pa_abs` et `reference_temperature_k`. Les champs temporels sont vides en stationnaire. Les lignes sont ordonnées par instant, identifiant et grandeur. Les unités, le séparateur virgule, les guillemets CSV pour les champs JSON et le point décimal restent identiques quelle que soit la langue du client. Une représentation tabulaire indisponible reçoit le statut HTTP 406. Le JSON et le ZIP conservent les diagnostics hiérarchisés.
 

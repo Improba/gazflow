@@ -18,6 +18,20 @@ Les études à 40 et 135 nœuds utilisent le gaz parfait et le frottement de Nik
 
 L’étude à 582 nœuds emploie Gaz H à 288,15 K et la référence atmosphérique de 101 325 Pa. La densité normale de repli de 0,82 kg/m³ est celle de la source 14. Les valeurs locales déclarées à l’import restent prioritaires. La recherche utilise une table GERG en pression et température et le vérificateur utilise GERG direct. La recette reprend les commandes déclarées dans l’étude de station L5c et les décisions du `.cdf` ; l’ancienne topologie « reconfigurée » (cinq vannes fermées à la main), qui n’appartenait pas au `.cdf`, est supprimée. La recette versée et les bancs intermédiaires de la campagne utilisent 160 itérations et deux départs. Le diagnostic historique indique les conditions de ses mesures à 2 000 itérations. [Étude hydraulique à commandes fixées](../diagnostics/compressor-bypass-582/)
 
+## Démonstrations GasLib-11 dans l’interface
+
+Le [parcours de démarrage](../../../quickstart.md#4-valider-une-nomination) et le banc en ligne de commande partagent les deux fichiers de nomination et les [commandes initiales d’étude](../stations/gaslib11-service.json). Ces commandes ont été choisies pour l’étude. La pression de 60 bar absolus sert de point de départ à la recherche. Le rejeu impose la pression obtenue par l’optimisation et vérifie le débit à cette frontière.
+
+| Paramètre | Interface et API v2 | Exemple `nominated_study` |
+|---|---|---|
+| Modèle de gaz à 288,15 K | G20 sélectionné, méthane pur, GERG-2008 et frottement de Colebrook-White | Gaz parfait, γ = 1,3, masse volumique normale de 0,785 kg/m³ et frottement de Nikuradse |
+| Référence et configurations | `entry01`, deux choix par station, quatre combinaisons | `entry01` ou `entry02`, arrêt également proposé, neuf combinaisons |
+| Jour et pointe | Points vérifiés pour les deux avec G20. Avec le gaz H par défaut, le jour est vérifié et la pointe reste sans point vérifié dans ce budget. | Points vérifiés avec les deux références pour les [recettes du jour](gaslib11-jour.json) et [de pointe](gaslib11-pointe.json). |
+
+À l’import, les volumes normaux du fichier sont convertis en débits massiques selon la [densité déclarée par GasLib-11](../../model/00-conventions.md#débits-normaux-et-données-gaslib). En pointe, la différence de 2 000 m³/h correspond à `2 000 × 0,785 / 3 600 ≈ 0,436111 kg/s` de combustible. Le jour, cet écart est nul. Les débits volumiques restitués par le rejeu dépendent ensuite de la masse volumique normale du gaz choisi. Comparer les bilans en kg/s.
+
+Le [test HTTP des démonstrations](../../../../back/crates/gazflow-server/tests/api_v2.rs) vérifie le combustible à 10⁻⁶ kg/s près, les marges selon les tolérances du modèle et la pression de sortie du rejeu GERG direct. Il utilise le coefficient 1, les débits fixés, la graine 421 et deux départs au maximum. Une recherche sans point vérifié laisse la faisabilité ouverte.
+
 ## Choix d’ouvrage à partir des fichiers GasLib
 
 Le format `.cdf` publie des groupes de choix et les états d’ouverture des ouvrages. Lorsqu’il est présent, `mode` impose le service actif ou le by-pass. Sans cet attribut, l’étude peut examiner les deux modes compatibles avec le réseau et les commandes renseignées. `flowDirection` contraint le by-pass d’un régulateur ou d’une station. Le sens déclaré pour une vanne ordinaire reste dans le fichier, et sa commande hydraulique ne représente que l’ouverture ou la fermeture. Pour une station active, `config` peut limiter la sélection à une configuration du `.cs`. Sans `config`, les configurations compatibles réutilisent la commande de service de l’étude. Les groupes avec des conditions de validité nécessitent une sélection préalable. [Schéma CombinedDecisions](https://gaslib.zib.de/schema/CombinedDecisions.xsd)
@@ -79,6 +93,7 @@ Depuis la racine du dépôt, ces commandes compilent et exécutent les recherche
 ```bash
 ./scripts/fetch-import-corpus.sh
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-io --test l9_nomination
+docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-server --features nlp-ipopt --test api_v2 nova_demos_are_verified_with_the_front_bypass_alternatives
 docker compose run --rm --no-deps -T back cargo build --locked -p gazflow-io --features nlp-ipopt --example nominated_study
 docker compose run --rm --no-deps -T back python3 /app/scripts/validate-nominations.py
 docker compose run --rm --no-deps -T back target/debug/examples/nominated_study /app/docs/science/validation/nominations/gaslib11-jour.json --anchor entry02

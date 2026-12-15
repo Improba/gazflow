@@ -326,6 +326,170 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
     server.abort();
 }
 
+async fn pressure_ramp(app: &Router, duration_s: u32, max_seconds: u32) -> Value {
+    let imported = upload(
+        app,
+        &[
+            ("format", b"gaslib"),
+            ("atmosphere_pa_abs", b"101325"),
+            ("net", NETWORK.as_bytes()),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    json!({
+        "network_id": imported["document"]["network_id"],
+        "duration_s": duration_s, "delivery": "batch",
+        "model_options": {"eos": "ideal_gas", "friction": "nikuradse"},
+        "solver_options": {"step_control": {"adaptive": false, "max_seconds": max_seconds}},
+        "closure": {
+            "temperature_k": 288.15,
+            "mole_fractions": {"CH4": 1.0},
+            "eos": {"model": "ideal_gas", "cp_j_kg_k": 2200.0, "specific_gas_constant_j_kg_k": 518.0}
+        },
+        "initial": {"method": "steady", "conditions": {"pressure_pa_abs": {"source": 5e6}}},
+        "boundary_profiles": {
+            "pressure_pa_abs": {"source": {"interpolation": "linear", "points": [
+                {"time_s": 0, "value": 5e6}, {"time_s": duration_s, "value": 4.99e6}
+            ]}}
+        }
+    })
+}
+
+#[tokio::test]
+async fn hourly_exports_preserve_the_full_day_at_common_breakpoints() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let mut request = pressure_ramp(&app, 86_400, 60).await;
+    request["output_times_s"] = json!((1..24).map(|h| h * 3600).collect::<Vec<_>>());
+    let mut archives = Vec::new();
+    for mode in ["all_steps", "requested"] {
+        request["output_mode"] = json!(mode);
+        let run = json_request(
+            &app, "/simulate/transient", "POST", request.clone(), StatusCode::OK,
+        ).await;
+        assert_eq!(run["status"], "converged", "{}", run["reason"]);
+        assert_eq!(run["accepted_step_count"], 1440);
+        let path = format!("/runs/{}/export", run["run_id"].as_str().unwrap());
+        let (status, _, bytes) =
+            send(&app, &path, "GET", "application/json", "application/json", "").await;
+        assert_eq!(status, StatusCode::OK);
+        let archive: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(archive["result"], run);
+        eprintln!("{mode}: {} bytes", bytes.len());
+        archives.push((run, bytes.len()));
+    }
+    let (full, full_size) = &archives[0];
+    let (hourly, hourly_size) = &archives[1];
+    assert!(hourly_size < full_size);
+    assert_eq!(full["model_stamp"], hourly["model_stamp"]);
+    assert_eq!(full["accepted_steps"].as_array().unwrap().len(), 1440);
+    assert_eq!(hourly["accepted_steps"].as_array().unwrap().len(), 24);
+    for hour in 1..=24 {
+        let step = &hourly["accepted_steps"][hour - 1];
+        assert_eq!(step["time_s"], (hour * 3600) as f64);
+        assert_eq!(step, &full["accepted_steps"][hour * 60 - 1]);
+    }
+    let path = format!("/runs/{}/export", hourly["run_id"].as_str().unwrap());
+    let (status, _, bytes) = send(&app, &path, "GET", "application/json", "text/csv", "").await;
+    assert_eq!(status, StatusCode::OK);
+    let mut csv = csv::Reader::from_reader(bytes.as_ref());
+    let time = csv.headers().unwrap().iter()
+        .position(|name| name == "time_s")
+        .unwrap();
+    let mut times: Vec<f64> = csv
+        .records()
+        .map(|row| row.unwrap()[time].parse().unwrap())
+        .collect();
+    times.dedup();
+    assert_eq!(times, (1..=24).map(|h| f64::from(h * 3600)).collect::<Vec<_>>());
+}
+
+#[tokio::test]
+async fn requested_outputs_preserve_the_trajectory_and_report_unpublished_steps_on_failure() {
+    use futures_util::StreamExt;
+    use tokio_tungstenite::{connect_async, tungstenite::Message};
+
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let mut request = pressure_ramp(&app, 120, 10).await;
+    request["output_times_s"] = json!([80, 0, 120, 20]);
+    let simulate = |body| json_request(&app, "/simulate/transient", "POST", body, StatusCode::OK);
+    let full = simulate(request.clone()).await;
+    assert_eq!(full["status"], "converged", "{full}");
+    let steps = full["accepted_steps"].as_array().unwrap();
+    assert_eq!(steps.len(), 12);
+
+    request["output_mode"] = json!("requested");
+    let selected = simulate(request.clone()).await;
+    assert_eq!(selected["status"], "converged", "{selected}");
+    assert_eq!(selected["model_stamp"], full["model_stamp"]);
+    assert_eq!(selected["output_mode"], "requested");
+    assert_eq!(selected["accepted_step_count"], steps.len());
+    assert_eq!(selected["last_accepted_time_s"], 120.0);
+    assert_eq!(selected["accepted_steps"], json!([steps[1], steps[7], steps[11]]));
+    save_http_example("transient-requested", &selected);
+
+    for invalid_times in [json!([20, 80, 20]), json!([121]), json!([-1])] {
+        let mut invalid = request.clone();
+        invalid["output_times_s"] = invalid_times;
+        let error = json_request(
+            &app, "/simulate/transient", "POST", invalid, StatusCode::BAD_REQUEST,
+        ).await;
+        assert_eq!(error["field"], "output_times_s");
+    }
+
+    request.as_object_mut().unwrap().remove("output_times_s");
+    // Removing breakpoints also changes the interpolation intervals of the ramp.
+    // Compare the final state against the full run on this same schedule.
+    let mut unfiltered = request.clone();
+    unfiltered["output_mode"] = json!("all_steps");
+    let no_grid = simulate(unfiltered).await;
+    let final_only = simulate(request.clone()).await;
+    assert_eq!(no_grid["status"], "converged");
+    assert_eq!(final_only["model_stamp"], no_grid["model_stamp"]);
+    assert_eq!(final_only["accepted_steps"], json!([no_grid["accepted_steps"][11]]));
+
+    // The profile ends at 120 s. The remaining millisecond cannot fit another step.
+    request["duration_s"] = json!(120.001);
+    let failed = simulate(request.clone()).await;
+    assert_eq!(failed["status"], "ill_posed", "{failed}");
+    assert_eq!(failed["accepted_steps"], json!([]));
+    assert_eq!(failed["last_accepted_time_s"], 120.0);
+    assert_eq!(failed["accepted_step_count"], steps.len());
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server_app = app.clone();
+    let server = tokio::spawn(async move { axum::serve(listener, server_app).await.unwrap() });
+    request["output_times_s"] = json!([20]);
+    let partial = simulate(request.clone()).await;
+    assert_eq!(partial["accepted_steps"], json!([steps[1]]));
+    request["delivery"] = json!("stream");
+    let ticket = json_request(
+        &app, "/simulate/transient", "POST", request, StatusCode::ACCEPTED,
+    ).await;
+    let url = format!("ws://{address}{}", ticket["stream_path"].as_str().unwrap());
+    for _ in 0..2 {
+        let (mut socket, _) = connect_async(&url).await.unwrap();
+        for expected in ["step_accepted", "ill_posed"] {
+            let frame = tokio::time::timeout(std::time::Duration::from_secs(5), socket.next())
+                .await.unwrap().unwrap().unwrap();
+            let Message::Text(text) = frame else { panic!("expected {expected}") };
+            let message: Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(message["status"], expected);
+            if expected == "step_accepted" {
+                assert_eq!(message["step"], steps[1]);
+            } else {
+                assert_eq!(message["last_accepted_time_s"], 120.0);
+                assert_eq!(message["accepted_step_count"], 12);
+                save_http_example("transient-requested-terminal", &message);
+            }
+        }
+    }
+    server.abort();
+}
+
 #[tokio::test]
 async fn calibration_recovers_synthetic_roughness_and_reports_rejected_measurements() {
     let temp = tempfile::tempdir().unwrap();
@@ -587,18 +751,19 @@ async fn api_exposes_calculated_temperature_quality_and_heating_power() {
     .await;
     assert_eq!(reopened, volume_archive);
 
+    let mut thermal_request = json!({
+        "network_id": network["network_id"], "model_options": model,
+        "solver_options": SolverOptions::default(), "closure": closure,
+        "duration_s": 120.0, "delivery": "batch",
+        "initial": {"method": "steady", "conditions": conditions},
+        "boundary_profiles": {},
+        "injection_temperature_knots": [{"time_s": 0.0, "injection_temperature_k": {"source": 300.0}}],
+        "injection_composition_knots": [{"time_s": 0.0, "injection_composition": {"source": recipe}}],
+        "output_times_s": [],
+    });
+    thermal_request["solver_options"]["step_control"]["max_seconds"] = json!(60.0);
     let transient = json_request(
-        &app, "/simulate/transient", "POST",
-        json!({
-            "network_id": network["network_id"], "model_options": model,
-            "solver_options": SolverOptions::default(), "closure": closure,
-            "duration_s": 120.0, "delivery": "batch",
-            "initial": {"method": "steady", "conditions": conditions},
-            "boundary_profiles": {},
-            "injection_temperature_knots": [{"time_s": 0.0, "injection_temperature_k": {"source": 300.0}}],
-            "injection_composition_knots": [{"time_s": 0.0, "injection_composition": {"source": recipe}}],
-            "output_times_s": [60, 120],
-        }), StatusCode::OK,
+        &app, "/simulate/transient", "POST", thermal_request.clone(), StatusCode::OK,
     ).await;
     assert_eq!(transient["status"], "converged", "{transient}");
     assert_eq!(transient["units"]["energy_flow"], "W");
@@ -615,6 +780,15 @@ async fn api_exposes_calculated_temperature_quality_and_heating_power() {
     assert_eq!(last["quality"]["metering_temperature"], "c0");
     assert_eq!(last["time_s"], 120.0);
     save_http_example("transient-thermal-quality", &transient);
+    thermal_request["output_mode"] = json!("requested");
+    let selected = json_request(
+        &app, "/simulate/transient", "POST", thermal_request, StatusCode::OK,
+    ).await;
+    assert_eq!(selected["status"], "converged", "{selected}");
+    assert_eq!(selected["model_stamp"], transient["model_stamp"]);
+    assert_eq!(transient["accepted_steps"].as_array().unwrap().len(), 2);
+    assert_eq!(selected["accepted_step_count"], 2);
+    assert_eq!(selected["accepted_steps"], json!([last]));
 }
 
 #[tokio::test]
@@ -838,6 +1012,14 @@ async fn transient_conditional_events_publish_their_trigger_and_action_instants(
     assert_eq!(action, trigger + 50.0);
     let steps = run["accepted_steps"].as_array().unwrap();
     assert!(steps.iter().any(|step| step["time_s"] == json!(action)), "a step ends at the action");
+    let mut final_only = request(event(4.95e6, "source"));
+    final_only["output_mode"] = json!("requested");
+    let selected = json_request(
+        &app, "/simulate/transient", "POST", final_only, StatusCode::OK,
+    ).await;
+    assert_eq!(selected["events"], run["events"]);
+    assert_eq!(selected["accepted_step_count"], steps.len());
+    assert_eq!(selected["accepted_steps"], json!([steps.last().unwrap()]));
     // Unknown identifiers are refused as inputs, with the object named.
     let refused = json_request(
         &app,

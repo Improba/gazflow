@@ -796,6 +796,8 @@ Les liens identifient les révisions de chaque lot intégrées dans la version c
 | L11 | bascule et contrats validés, performance suivie en L12 | [103ccde](https://github.com/Improba/gazflow/commit/103ccde0cc0b05c689e34db92bbba8c4cf47d232) | 2026-12-05 | Routes et archives v2 validées avec et sans IPOPT. Jour et pointe rejoués dans Chrome, tous deux sans point vérifié. Transitoire thermique et qualité vérifié via WebSocket, contrat Workproba validé sur HTTP. Le binaire conserve la sonde `/api/health`. Les tests Docker, la validation et les mutations passent en CI. Sur le banc différentiel L11, les lectures de cache de composition binaire et ternaire ont dépassé le seuil de 20 %. |
 | L12 | version candidate retenue avec les réserves L2, L6 et D14 | [8512eb9](https://github.com/Improba/gazflow/commit/8512eb91b180aa1d8eaf5514557c12519aaa3313) | 2026-12-05 | Moteur historique retiré, trois crates à 1.0.0-rc. Vingt-quatre cas validés et une comparaison intermodèles entièrement quantifiée. [Matrice](../science/validation/README.md), [bancs sur réseaux complets](../science/validation/benchmarks/d14-full-networks/README.md). |
 
+**Complément L11 du 15 décembre 2026.** Les [sorties transitoires à la demande](../architecture/api-v2.md#transitoire-http-et-websocket) du lot 2A sont disponibles en HTTP, WebSocket, archive et dans l’interface. Le mode complet reste le défaut.
+
 ## 4. Revue de conformité du 5 décembre 2026
 
 Relecture du noyau contre ce plan après la clôture de L12. Aucune erreur de formule, de signe ou d'unité relevée. Corrections intégrées :
@@ -830,7 +832,7 @@ Les relevés ci-dessous sont conservés tels qu’ils ont été écrits. Ils dé
 Écarts fermés pendant la campagne :
 
 - L9, démo de pointe GasLib-11 : le dépassement d'indice de `assembly/system/nlp.rs` est corrigé (la marge de puissance d'un entraînement arrêté au point de départ est désormais toujours présente dans le bloc de la station ; une erreur typée remplace tout dépassement). La démo de pointe conserve son point vérifié (`feasible`) avec `entry01` comme avec `entry02`. La démo du jour reste `feasible` avec les deux ancres (deux stations en by-pass forcé).
-- L11, démos du front : la page d'étude propose désormais, pour les démos GasLib-11, la commande publiée et le by-pass forcé de chaque station (budget de 4 configurations) ; la démo du jour y obtient son point vérifié. La démo de pointe en obtient un aussi, avec les deux stations en service. Les autres appels de l'API n'envoient toujours aucune alternative.
+- L11, démos du front (15 décembre 2026). La page d’étude lit les stations dans `network.edges` et propose la commande publiée et le by-pass forcé de chacune (quatre configurations). Le test HTTP avec IPOPT vérifie les deux démos GasLib-11 avec G20, les deux stations en by-pass le jour et en service en pointe. Le gaz H par défaut reste vérifié le jour. Le rejeu sans coordonnées complètes s’ouvre sur le schéma. [Parcours de démonstration](../quickstart.md#4-valider-une-nomination)
 
 #### Relevés antérieurs à la campagne d’amélioration du 6 décembre
 

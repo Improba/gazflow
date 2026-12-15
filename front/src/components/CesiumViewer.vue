@@ -46,7 +46,7 @@
           label
           color="primary"
           dark
-          @update:model-value="timeseriesStore.setSelectedStepIndex"
+          @update:model-value="index => index != null && timeseriesStore.setSelectedStepIndex(index)"
         />
       </div>
     </div>
@@ -61,6 +61,7 @@ import {
   Cartesian2,
   Cartesian3,
   Color,
+  ConstantProperty,
   Material,
   PolylineCollection,
   PolylineGlowMaterialProperty,
@@ -139,7 +140,7 @@ const positioningWarningTitle = ref('Positionnement cartographique approximatif'
 const positioningWarningDetail = ref('');
 const canvasArea = ref<HTMLElement>();
 let resizeObserver: ResizeObserver | null = null;
-let frameRetryTimers: ReturnType<typeof setTimeout>[] = [];
+let frameRetryTimers: number[] = [];
 let editClickHandler: ScreenSpaceEventHandler | null = null;
 let onKeyDown: ((event: KeyboardEvent) => void) | null = null;
 const PRIMITIVE_PIPE_THRESHOLD = 200;
@@ -233,7 +234,9 @@ function updateEquipmentStateLabels() {
   for (const eq of states) {
     const entity = equipmentEntitiesById.get(eq.pipe_id);
     if (!entity?.label) continue;
-    entity.label.text = `${equipmentKindLabel(eq.kind).split(' ')[0]} · ${regulatorModeLabel(eq.mode)}`;
+    entity.label.text = new ConstantProperty(
+      `${equipmentKindLabel(eq.kind).split(' ')[0]} · ${regulatorModeLabel(eq.mode)}`,
+    );
   }
 }
 
@@ -251,7 +254,7 @@ onMounted(async () => {
     fullscreenButton: false,
     infoBox: false,
     selectionIndicator: false,
-    imageryProvider: false,
+    baseLayer: false,
     skyBox: false,
     contextOptions: {
       webgl: {
@@ -421,12 +424,12 @@ function updateSelectionHighlight() {
     if (!entity.point) continue;
     const selected = editorStore.selectedKind === 'node' && editorStore.selectedId === nodeId;
     const contingency = contingencyViolationSet.value.has(nodeId);
-    entity.point.outlineColor = selected
+    entity.point.outlineColor = new ConstantProperty(selected
       ? SELECTED_NODE_COLOR
       : contingency
         ? CONTINGENCY_NODE_COLOR
-        : Color.TRANSPARENT;
-    entity.point.outlineWidth = selected ? 3 : contingency ? 2.5 : 0;
+        : Color.TRANSPARENT);
+    entity.point.outlineWidth = new ConstantProperty(selected ? 3 : contingency ? 2.5 : 0);
   }
 
   for (const [pipeId, entity] of pipeEntitiesById.entries()) {
@@ -436,10 +439,10 @@ function updateSelectionHighlight() {
       ? SELECTED_PIPE_GLOW
       : (pipeResultColorById.get(pipeId) ??
         pipeLineColor(networkStore.pipes.find((pipe) => pipe.id === pipeId)?.kind ?? 'pipe'));
-    entity.polyline.width = selected ? 6 : Math.max(
+    entity.polyline.width = new ConstantProperty(selected ? 6 : Math.max(
       2,
       (networkStore.pipes.find((pipe) => pipe.id === pipeId)?.diameter_mm ?? 100) / 100,
-    );
+    ));
     entity.polyline.material = new PolylineGlowMaterialProperty({
       glowPower: selected ? 0.45 : 0.2,
       color: baseColor,
@@ -635,7 +638,8 @@ function renderNetwork() {
     }
 
     if (pipes.length > PRIMITIVE_PIPE_THRESHOLD) {
-      pipeCollection = viewer.scene.primitives.add(new PolylineCollection());
+      pipeCollection = new PolylineCollection();
+      viewer.scene.primitives.add(pipeCollection);
       for (const pipe of pipes) {
         const fromNode = nodeById.get(pipe.from);
         const toNode = nodeById.get(pipe.to);
@@ -797,7 +801,7 @@ function updateColors() {
 function resetNodesToDefaultColor() {
   for (const entity of nodeEntitiesById.values()) {
     if (!entity.point) continue;
-    entity.point.color = Color.CYAN;
+    entity.point.color = new ConstantProperty(Color.CYAN);
   }
 }
 
@@ -808,7 +812,7 @@ function applyCalibrationResidualHighlights(pressures: Record<string, number>) {
     if (Object.keys(pressures).length === 0) {
       for (const entity of nodeEntitiesById.values()) {
         if (!entity.point) continue;
-        entity.point.color = Color.CYAN;
+        entity.point.color = new ConstantProperty(Color.CYAN);
       }
     }
     return;
@@ -829,18 +833,18 @@ function applyCalibrationResidualHighlights(pressures: Record<string, number>) {
     const residual = residuals[nodeId];
     if (residual == null || !geolocatedNodes.has(nodeId)) {
       if (Object.keys(pressures).length === 0) {
-        entity.point.color = Color.CYAN;
+        entity.point.color = new ConstantProperty(Color.CYAN);
       }
       continue;
     }
 
     const ratio = Math.max(0, Math.min(1, residual / maxResidual));
-    entity.point.color = Color.lerp(
+    entity.point.color = new ConstantProperty(Color.lerp(
       CALIBRATION_RESIDUAL_LOW,
       CALIBRATION_RESIDUAL_HIGH,
       ratio,
       new Color(),
-    );
+    ));
   }
 }
 
@@ -857,9 +861,9 @@ function updateNodePressureColors(pressures: Record<string, number>) {
         simulateStore.pressureMargins,
         simulateStore.pressureSlips,
       );
-      entity.point.color = Color.fromCssColorString(
+      entity.point.color = new ConstantProperty(Color.fromCssColorString(
         margin == null ? UNCONSTRAINED_NODE_CSS : contractMarginToCss(margin),
-      );
+      ));
     }
     return;
   }
@@ -868,7 +872,7 @@ function updateNodePressureColors(pressures: Record<string, number>) {
   for (const [nodeId, entity] of nodeEntitiesById.entries()) {
     const p = pressures[nodeId];
     if (p == null || !entity.point) continue;
-    entity.point.color = Color.fromCssColorString(pressureToCss(p, min, max));
+    entity.point.color = new ConstantProperty(Color.fromCssColorString(pressureToCss(p, min, max)));
   }
 }
 
@@ -883,8 +887,8 @@ function applyNovaDeficitHighlights() {
     if (slip.shortfall_bar <= 0) continue;
     const entity = nodeEntitiesById.get(slip.node_id);
     if (!entity?.point) continue;
-    entity.point.color = NOVA_DEFICIT_COLOR;
-    entity.point.pixelSize = NOVA_DEFICIT_PIXEL_SIZE;
+    entity.point.color = new ConstantProperty(NOVA_DEFICIT_COLOR);
+    entity.point.pixelSize = new ConstantProperty(NOVA_DEFICIT_PIXEL_SIZE);
   }
 }
 
@@ -970,11 +974,11 @@ function updateNodeLod() {
     });
 
     if (entity.point) {
-      entity.point.show = pointVisible;
-      entity.point.pixelSize = nodePointPixelSize(basePixelSize, height, networkSize);
+      entity.point.show = new ConstantProperty(pointVisible);
+      entity.point.pixelSize = new ConstantProperty(nodePointPixelSize(basePixelSize, height, networkSize));
     }
     if (entity.label) {
-      entity.label.show = labelVisible;
+      entity.label.show = new ConstantProperty(labelVisible);
     }
     entity.show = pointVisible || labelVisible;
   });
@@ -982,7 +986,7 @@ function updateNodeLod() {
   const equipmentLabelsVisible = height < SMALL_NETWORK_LABEL_MAX_HEIGHT;
   for (const entity of equipmentEntitiesById.values()) {
     if (entity.label) {
-      entity.label.show = equipmentLabelsVisible;
+      entity.label.show = new ConstantProperty(equipmentLabelsVisible);
     }
   }
 

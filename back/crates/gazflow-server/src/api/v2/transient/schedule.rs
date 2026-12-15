@@ -132,14 +132,6 @@ impl Profiles {
             check_time("output_times_s", time, duration)?;
             times.push(time);
         }
-        let mut sorted_outputs = output_times.to_vec();
-        sorted_outputs.sort_by(f64::total_cmp);
-        if sorted_outputs.windows(2).any(|pair| pair[0] == pair[1]) {
-            return Err(Problem::input(
-                "output_times_s",
-                "instants distincts attendus",
-            ));
-        }
         times.sort_by(f64::total_cmp);
         times.dedup_by(|a, b| a == b);
 

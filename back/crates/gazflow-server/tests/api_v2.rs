@@ -536,7 +536,7 @@ async fn v2_catalogue_resolves_the_internal_gaslib_nomination_id() {
 
 #[cfg(feature = "nlp-ipopt")]
 #[tokio::test]
-async fn nova_day_demo_is_verified_with_the_front_bypass_alternatives() {
+async fn nova_demos_are_verified_with_the_front_bypass_alternatives() {
     let app = app(gazflow_io::workspace::data_dir(), &["GasLib-11"]);
     let bypass = |station: &str| {
         json!([
@@ -545,24 +545,57 @@ async fn nova_day_demo_is_verified_with_the_front_bypass_alternatives() {
                 "equipment": "station", "settings": {"command": {"command": "forced_bypass"}}}}},
         ])
     };
-    let demo = json_request(&app, "/nova/validate", "POST", json!({
-        "network_id": "GasLib-11",
-        "preset": "gaz_h",
-        "nomination": {"nomination_id": "nomination_jour"},
-        "search": {
-            "seed": 421, "max_starts": 2, "max_configurations": 4, "mass_tolerance_kg_s": 1e-6,
-            "alternatives": {
-                "CS01_entry03_N01": bypass("CS01_entry03_N01"),
-                "CS02_N04_N05": bypass("CS02_N04_N05"),
+    for (preset, nomination, choice) in [
+        ("gaz_h", "nomination_jour", "forced_bypass"),
+        ("g20_nominal", "nomination_jour", "forced_bypass"),
+        ("g20_nominal", "nomination_pointe", "default"),
+    ] {
+        let demo = json_request(&app, "/nova/validate", "POST", json!({
+            "network_id": "GasLib-11",
+            "preset": preset,
+            "nomination": {"nomination_id": nomination, "outlet_flow_multiplier": 1.0},
+            "search": {
+                "seed": 421, "max_starts": 2, "max_configurations": 4, "mass_tolerance_kg_s": 1e-6,
+                "alternatives": {
+                    "CS01_entry03_N01": bypass("CS01_entry03_N01"),
+                    "CS02_N04_N05": bypass("CS02_N04_N05"),
+                },
             },
-        },
-    }), StatusCode::OK).await;
-    assert_eq!(demo["outcome"]["verdict"], "feasible", "{demo}");
-    assert_eq!(
-        demo["search"]["verified_choices"],
-        json!({"CS01_entry03_N01": "forced_bypass", "CS02_N04_N05": "forced_bypass"})
-    );
-    assert_eq!(demo["search"]["attempts"].as_array().unwrap().last().unwrap()["verified"], true);
+        }), StatusCode::OK).await;
+        assert_eq!(demo["outcome"]["verdict"], "feasible", "{preset} {nomination}: {demo}");
+        assert_eq!(
+            demo["search"]["verified_choices"],
+            json!({"CS01_entry03_N01": choice, "CS02_N04_N05": choice})
+        );
+        assert_eq!(demo["search"]["attempts"].as_array().unwrap().last().unwrap()["verified"], true);
+        let point = &demo["outcome"];
+        assert_eq!(point["fuel"]["allowance"], "fixed");
+        let margins = point["margins"].as_array().unwrap();
+        assert!(!margins.is_empty());
+        for margin in margins {
+            let value = margin["margin"].as_f64().unwrap();
+            let tolerance = margin["tolerance_si"].as_f64().unwrap();
+            assert!(value >= -tolerance, "{margin}");
+        }
+        let replay_id = point["replay_run_id"].as_str().unwrap();
+        let replay = json_request(
+            &app, &format!("/runs/{replay_id}/export"), "GET", Value::Null, StatusCode::OK,
+        ).await;
+        let result = &replay["result"];
+        assert_eq!(result["status"], "converged");
+        assert_eq!(result["model_stamp"]["eos_evaluation"], "direct");
+        assert_eq!(result["model_stamp"]["model_options"]["eos"], "gerg2008");
+        let pressure = result["values"]["pressure_pa_abs"]["exit01"].as_f64().unwrap();
+        assert_eq!(pressure, point["boundaries"]["exit01"]["pressure_pa_abs"].as_f64().unwrap());
+        // The peak demo nominates 2,000 more normal m³/h at the inlets than at the outlets.
+        let fuel = point["fuel"]["station_fuel_kg_s"].as_f64().unwrap();
+        let expected = if nomination == "nomination_pointe" {
+            2_000.0 * 0.785 / 3600.0
+        } else {
+            0.0
+        };
+        assert!((fuel - expected).abs() <= 1e-6, "{preset} {nomination}: {fuel} kg/s");
+    }
 }
 
 #[cfg(feature = "nlp-ipopt")]

@@ -115,6 +115,18 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 
 [Essais du suivi thermique](../../../back/crates/gazflow-core/tests/transient_thermal_transport.rs) · [Essais du couplage thermique au réseau](../../../back/crates/gazflow-core/tests/transient_thermal_coupling.rs) · [Hypothèses de la thermique](../model/05-thermal.md)
 
+## Sorties transitoires à la demande
+
+Le [test de contrat v2](../../../back/crates/gazflow-server/tests/api_v2/extended.rs) compare les sorties à 20, 80 et 120 s aux mêmes pas de la trajectoire complète à calendrier identique. Il impose l’égalité des objets JSON et vérifie le dernier instant accepté après interruption en HTTP, par WebSocket et au rejeu. Les essais de thermique avec qualité et d’événements conditionnels contrôlent également la sélection de l’état final seul.
+
+Le cas synthétique de 24 h utilise une conduite de 1 km et une pression d’entrée qui décroît linéairement de 50 à 49,9 bar absolus. Les deux calculs imposent un pas de 60 s et les mêmes fins de pas horaires. Le test vérifie l’égalité de l’estampille et des 24 résultats horaires avec les pas correspondants de la série complète. Il contrôle aussi les instants exportés en CSV et la relecture du JSON.
+
+Sur ce cas, le 15 décembre 2026, l’export JSON complet de 1 440 pas occupait 588 534 octets, contre 11 030 octets pour les 24 sorties horaires. Ce gain de 98,1 % concerne la taille du fichier sur ce réseau. Le solveur a accepté 1 440 pas dans les deux modes. Pour reproduire la mesure depuis la racine du dépôt, exécuter la commande suivante.
+
+```bash
+docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-server --test api_v2 hourly_exports_preserve_the_full_day_at_common_breakpoints -- --nocapture
+```
+
 ## Comparaisons des cas neutres
 
 Chaque fiche relie la donnée d'entrée, la sortie indépendante et la commande de régénération. V1 désigne une solution analytique, V2 une propriété de gaz, V3 vérifie le schéma numérique par la théorie (solution manufacturée, conservation, ordre de convergence ou propagation d’une onde). V4 compare le calcul à un second logiciel ou aux courbes d’un benchmark publié. Avant la comparaison, vérifier que les lois de frottement, l'équation d'état, les conditions de référence, l'orientation et les unités sont identiques. Une observation calculée avec une autre fermeture doit faire l'objet d'un recoupement distinct.

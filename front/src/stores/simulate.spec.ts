@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type { WsServerMessage } from 'src/services/ws';
+import type { api } from 'src/services/api';
 
 const wsSpies = vi.hoisted(() => ({
   connect: vi.fn(async () => {}),
@@ -11,7 +12,7 @@ const wsSpies = vi.hoisted(() => ({
 
 const apiSpies = vi.hoisted(() => ({
   exportSimulation: vi.fn(async () => new Blob(['{}'], { type: 'application/json' })),
-  runNovaCapacity: vi.fn(async () => [
+  runNovaCapacity: vi.fn<typeof api.runNovaCapacity>(async () => [
     {
       sink_id: 'sink_88',
       nominal_q_m3s: 12.5,

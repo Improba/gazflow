@@ -9,6 +9,7 @@
     "dev": "quasar dev",
     "build": "quasar build",
     "lint": "eslint --ext .js,.ts,.vue src",
+    "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "generate:api-v2": "openapi-typescript ../docs/contracts/openapi-v2.yaml -o src/services/apiV2.generated.ts"
@@ -34,6 +35,7 @@
     "sass": "^1.80.0",
     "typescript": "~5.7.0",
     "vite-plugin-static-copy": "^2.2.0",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "vue-tsc": "2.2.12"
   }
 }

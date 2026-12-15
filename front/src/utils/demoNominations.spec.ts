@@ -7,6 +7,7 @@ import {
   DEMO_POINTE_LABEL,
   DEMO_POINTE_SCN_XML,
   demoSearchOptions,
+  demoStationIds,
   nominationDisplayLabel,
 } from './demoNominations';
 
@@ -27,6 +28,17 @@ describe('demoNominations', () => {
     expect(DEMO_JOUR_SCN_XML).toContain('bound="upper" value="70.0"');
     expect(DEMO_POINTE_SCN_XML).toContain('bound="upper" value="70.0"');
     expect(DEMO_POINTE_SCN_XML).toContain('value="380.00" unit="1000m_cube_per_hour"');
+  });
+
+  it('reads compressor stations from the edges returned by the v2 network route', () => {
+    const stations = demoStationIds({
+      edges: [
+        { id: 'CS01', kind: 'compressor_station', from: 'a', to: 'b' },
+        { id: 'V', kind: 'valve', from: 'b', to: 'c' },
+        { id: 'CS02', kind: 'compressor_station', from: 'c', to: 'd' },
+      ],
+    });
+    expect(stations).toEqual(['CS01', 'CS02']);
   });
 
   it('offers the published command and the forced bypass of every station with a sufficient budget', () => {

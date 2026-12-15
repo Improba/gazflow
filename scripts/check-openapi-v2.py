@@ -76,6 +76,8 @@ def main():
         "boundary_profiles": {}, "delivery": "stream",
     }
     check("TransientRequest", "steady initial state", transient, True)
+    check("TransientRequest", "final state only", transient | {"output_mode": "requested"}, True)
+    check("TransientRequest", "unknown output mode", transient | {"output_mode": "other"}, False)
     check("TransientRequest", "event missing its new setpoint", transient | {
         "events": [{"time_s": 20, "element_id": "r", "action": "regulate"}]}, False)
     step = {"time_s": 0, "pressure_pa_abs": {"source": 1e5}, "linepack_kg": 1,
@@ -97,6 +99,10 @@ def main():
              "nomination": nomination, "search": {"seed": 1, "max_starts": 3,
              "max_configurations": 10, "mass_tolerance_kg_s": 1e-8}}
     check("NovaRequest", "fixed and bounded nomination", study, True)
+    check("NovaRequest", "installed nomination", study | {
+        "nomination": {"nomination_id": "nomination_jour"}}, True)
+    check("NovaRequest", "ambiguous nomination", study | {
+        "nomination": nomination | {"nomination_id": "nomination_jour"}}, False)
     check("NovaVerdict", "no evidence of infeasibility", {"verdict": "infeasible"}, False)
     check("NovaVerdict", "unverified feasible", {"verdict": "feasible"}, False)
     check("NovaVerdict", "search without witness", {"verdict": "not_found", "search_diagnostics": []}, True)
@@ -140,6 +146,8 @@ def main():
             "steady-normal-volume": "SteadyResponse",
             "transient-thermal-quality": "TransientResponse",
             "transient-batch": "TransientResponse",
+            "transient-requested": "TransientResponse",
+            "transient-requested-terminal": "StreamMessage",
             "transient-ticket": "StreamTicket",
             "transient-frame": "StreamMessage",
             "transient-terminal": "StreamMessage",

@@ -362,7 +362,7 @@ export const useSimulateStore = defineStore('simulate', () => {
     const networkStore = useNetworkStore();
     const demands =
       Object.keys(demandOverrides.value).length > 0 ? { ...demandOverrides.value } : undefined;
-    const opts: WsStartOptions = {};
+    const opts: WsStartOptions & WsCapacityOptions = {};
     const composition = networkStore.gas?.composition;
     if (composition) {
       opts.gas_composition = { ...composition };

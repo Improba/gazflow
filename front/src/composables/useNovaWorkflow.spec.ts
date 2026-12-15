@@ -52,6 +52,8 @@ describe('useNovaWorkflow', () => {
         lower_bar: 26,
         upper_bar: null,
         shortfall_bar: 2,
+        excess_bar: 0,
+        from_scenario_envelope: true,
       },
     ];
 
