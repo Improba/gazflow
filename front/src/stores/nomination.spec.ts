@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import type { api } from 'src/services/api';
 
 const apiSpies = vi.hoisted(() => ({
-  listNovaScenarios: vi.fn(async () => [
+  listNovaScenarios: vi.fn<typeof api.listNovaScenarios>(async () => [
     { id: 'nomination_mild_618', filename: 'nomination_mild_618.scn', relative_path: 'Nominations-582/nomination_mild_618.scn' },
     { id: 'GasLib-582', filename: 'GasLib-582.scn', relative_path: 'GasLib-582.scn' },
   ]),

@@ -13,6 +13,7 @@
     "skipLibCheck": true,
     "types": ["node", "quasar", "vite/client"],
     "paths": {
+      "#q-app/wrappers": ["./node_modules/@quasar/app-vite/types/app-wrappers.d.ts"],
       "src/*": ["./src/*"]
     },
     "baseUrl": "."
