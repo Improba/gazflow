@@ -1072,10 +1072,16 @@ components:
             properties:
               time_s: {type: number, minimum: 0}
               injection_temperature_k: {$ref: '#/components/schemas/PositiveMap'}
+        output_mode:
+          enum: [all_steps, requested]
+          description: >-
+            Par défaut, all_steps publie chaque pas accepté. Le mode requested publie uniquement les
+            instants demandés dans output_times_s et l’instant final si le calcul l’atteint.
+            Sans liste, ce mode demande uniquement l’état final.
         output_times_s:
           type: array
           uniqueItems: true
-          description: Fins de pas imposées en plus des pas acceptés du solveur. L’état initial fourni reste distinct de la trajectoire intégrée.
+          description: Fins de pas imposées dans les deux modes. L’état initial à 0 s ne fait pas partie des pas acceptés.
           items: {type: number, minimum: 0}
     ConditionalEvent:
       type: object
@@ -1187,7 +1193,19 @@ components:
           required: [accepted_steps]
           properties:
             status: {enum: [converged, not_converged, ill_posed]}
-            accepted_steps: {type: array, items: {$ref: '#/components/schemas/TransientStep'}}
+            output_mode: {enum: [all_steps, requested]}
+            accepted_step_count:
+              type: integer
+              minimum: 0
+              description: Nombre total de pas acceptés, y compris les pas non publiés.
+            last_accepted_time_s:
+              type: [number, 'null']
+              minimum: 0
+              description: Instant du dernier pas accepté, même hors des sorties demandées. Nul si aucun pas accepté.
+            accepted_steps:
+              type: array
+              description: Pas publiés en ordre chronologique selon output_mode.
+              items: {$ref: '#/components/schemas/TransientStep'}
             mesh:
               description: Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`.
               type: object
@@ -1237,6 +1255,7 @@ components:
               properties:
                 status: {enum: [converged, not_converged, ill_posed]}
                 last_accepted_time_s: {type: [number, 'null'], minimum: 0}
+                accepted_step_count: {type: integer, minimum: 0}
                 reason: {type: string}
               if: {properties: {status: {enum: [not_converged, ill_posed]}}}
               then: {required: [reason]}

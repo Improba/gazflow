@@ -17,7 +17,14 @@ docker run --rm -v "$PWD:/repo:ro" python:3.12-slim sh -ec \
 
 Une étude transitoire déclare la durée, les profils temporels aux frontières et l'origine de l'état initial. Pour un état fourni, le profil spatial d'une conduite contient la position, la pression absolue et le débit massique aux points du maillage. Une consigne de régulation est un événement daté. Les profils temporels déclarent leur interpolation et leurs instants en secondes. Le noyau vérifie les bornes, l'ordre des instants et leur compatibilité avec le réseau.
 
-En mode HTTP différé (`delivery: stream`), la réponse 202 fournit le chemin du WebSocket à ouvrir. Le serveur envoie chaque pas accepté puis un message terminal. Après l’archivage, une nouvelle connexion rejoue les mêmes trames depuis SQLite. Les entrées et sorties de conduite ont chacune leur débit massique et volumique normal. Quand une intégration échoue, la réponse batch conserve les pas acceptés et le motif d’échec. En l’absence de pas accepté, le champ `last_accepted_time_s` du message terminal vaut `null`.
+En mode HTTP différé (`delivery: stream`), la réponse 202 fournit le chemin du WebSocket à ouvrir. Le serveur envoie une trame par résultat publié puis un message terminal. Après l’archivage, une nouvelle connexion rejoue les résultats depuis SQLite. Les entrées et sorties de conduite ont chacune leur débit massique et volumique normal.
+
+Le champ facultatif `output_mode` choisit les pas publiés dans `accepted_steps`, le flux WebSocket et l’archive.
+
+- `all_steps` (par défaut) publie chaque pas accepté, même si `output_times_s` est renseigné.
+- `requested` publie les instants positifs de `output_times_s` et la fin de l’étude, une fois chacun. Sans liste ou avec une liste vide, seul l’état final est demandé. Pour une étude de 600 s avec `"output_times_s": [200, 400]`, ce mode publie les résultats à 200, 400 et 600 s.
+
+La réponse batch et le message terminal indiquent le nombre total de pas acceptés (`accepted_step_count`) et le dernier instant atteint (`last_accepted_time_s`, ou `null` si aucun pas n’a été accepté). En cas d’échec, les sorties déjà publiées restent disponibles avec le motif. Si l’étude précédente s’arrête à 350 s, seule la sortie de 200 s est disponible et le dernier instant accepté vaut 350 s.
 
 Les profils sont maintenus ou interpolés linéairement entre points, avec le premier point à 0 s. Un saut et une rampe peuvent coïncider au même instant. Les événements ouvrent, ferment ou reconfigurent un organe ; pour isoler une conduite en conservant son stock, utiliser un organe de coupure distinct. `output_times_s` fixe les fins de pas supplémentaires demandées au solveur. Un instant trop proche d’un événement ou d’un autre pas peut être incompatible avec le minimum de pas admissible. L’estampille identifie la révision du réseau, l’état initial, le calendrier des frontières et la durée.
 

@@ -187,10 +187,20 @@ fn accepted_message(mut header: Value, step: &Value) -> Value {
 
 fn terminal_message(result: &Value) -> Value {
     let mut message = header_from_result(result, result["status"].clone());
-    message["last_accepted_time_s"] = result["accepted_steps"]
-        .as_array()
-        .and_then(|steps| steps.last())
-        .map_or(Value::Null, |step| step["time_s"].clone());
+    // Older archives published every step and stored no separate progress counters.
+    let steps = result["accepted_steps"].as_array();
+    message["last_accepted_time_s"] = result
+        .get("last_accepted_time_s")
+        .cloned()
+        .unwrap_or_else(|| {
+            steps
+                .and_then(|s| s.last())
+                .map_or(Value::Null, |step| step["time_s"].clone())
+        });
+    message["accepted_step_count"] = result
+        .get("accepted_step_count")
+        .cloned()
+        .unwrap_or_else(|| json!(steps.map_or(0, Vec::len)));
     if let Some(reason) = result.get("reason") {
         message["reason"] = reason.clone();
     }
@@ -209,4 +219,21 @@ async fn close(socket: &mut WebSocket, failed: bool) {
             reason: reason.into(),
         })))
         .await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_stream_progress_comes_from_the_archived_steps() {
+        let result = json!({"accepted_steps": [{"time_s": 10}, {"time_s": 20}]});
+        let terminal = terminal_message(&result);
+        assert_eq!(terminal["last_accepted_time_s"], 20);
+        assert_eq!(terminal["accepted_step_count"], 2);
+
+        let empty = terminal_message(&json!({"accepted_steps": []}));
+        assert!(empty["last_accepted_time_s"].is_null());
+        assert_eq!(empty["accepted_step_count"], 0);
+    }
 }

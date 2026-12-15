@@ -750,7 +750,12 @@ export interface components {
                 time_s: number;
                 injection_temperature_k: components["schemas"]["PositiveMap"];
             }[];
-            /** @description Fins de pas imposées en plus des pas acceptés du solveur. L’état initial fourni reste distinct de la trajectoire intégrée. */
+            /**
+             * @description Par défaut, all_steps publie chaque pas accepté. Le mode requested publie uniquement les instants demandés dans output_times_s et l’instant final si le calcul l’atteint. Sans liste, ce mode demande uniquement l’état final.
+             * @enum {unknown}
+             */
+            output_mode?: "all_steps" | "requested";
+            /** @description Fins de pas imposées dans les deux modes. L’état initial à 0 s ne fait pas partie des pas acceptés. */
             output_times_s?: number[];
         } & (unknown | unknown);
         ConditionalEvent: {
@@ -843,6 +848,13 @@ export interface components {
         TransientResponse: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
             status?: "converged" | "not_converged" | "ill_posed";
+            /** @enum {unknown} */
+            output_mode?: "all_steps" | "requested";
+            /** @description Nombre total de pas acceptés, y compris les pas non publiés. */
+            accepted_step_count?: number;
+            /** @description Instant du dernier pas accepté, même hors des sorties demandées. Nul si aucun pas accepté. */
+            last_accepted_time_s?: number | null;
+            /** @description Pas publiés en ordre chronologique selon output_mode. */
             accepted_steps: components["schemas"]["TransientStep"][];
             /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
             mesh?: {
@@ -869,6 +881,7 @@ export interface components {
             /** @enum {unknown} */
             status?: "converged" | "not_converged" | "ill_posed";
             last_accepted_time_s: number | null;
+            accepted_step_count?: number;
             reason?: string;
         }));
         StudySetup: {

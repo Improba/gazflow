@@ -10,9 +10,12 @@
           <q-select v-model="pressureNode" :options="nodeIds" label="Nœud à pression imposée" dark outlined
             class="col-12 col-sm-6" :disable="busy || !nodeIds.length" />
           <q-input v-model.number="pressureBar" type="number" step="any" min="0" label="Pression initiale"
-            suffix="bar abs" dark outlined class="col-12 col-sm-6" :disable="busy" />
+            suffix="bar abs" dark outlined class="col-12 col-sm-4" :disable="busy" />
           <q-input v-model.number="duration" type="number" step="any" min="0" label="Durée"
-            suffix="s" dark outlined class="col-12 col-sm-6" :disable="busy" />
+            suffix="s" dark outlined class="col-12 col-sm-4" :disable="busy" />
+          <q-input v-model.number="outputCount" type="number" step="1" min="1" :max="maxOutputCount"
+            label="Résultats à conserver" placeholder="Tous les pas" stack-label clearable
+            :hint="outputHint" dark outlined class="col-12 col-sm-4" :disable="busy" />
         </q-card-section>
         <q-card-section>
           <q-expansion-item label="Conditions initiales et profils" icon="tune">
@@ -34,7 +37,15 @@
     <q-card v-if="ticket" flat bordered class="bg-dark text-grey-2">
       <q-card-section aria-live="polite">
         <div class="text-h6">{{ statusLabel }}</div>
-        <div class="text-caption">Calcul {{ ticket.run_id }} · {{ steps.length }} {{ steps.length === 1 ? 'pas accepté' : 'pas acceptés' }}</div>
+        <div class="text-caption">
+          Calcul {{ ticket.run_id }} · {{ steps.length }} {{ steps.length === 1 ? 'résultat' : 'résultats' }}
+          <span v-if="terminal?.accepted_step_count != null">
+            sur {{ terminal.accepted_step_count }} {{ terminal.accepted_step_count === 1 ? 'pas accepté' : 'pas acceptés' }}
+          </span>
+        </div>
+        <div v-if="terminal?.last_accepted_time_s != null && terminal.status !== 'converged'">
+          Dernier pas accepté à {{ format(terminal.last_accepted_time_s) }} s.
+        </div>
         <div v-if="terminal?.reason" class="text-body2">{{ terminal.reason }}</div>
       </q-card-section>
       <q-card-section v-if="step">
@@ -61,6 +72,7 @@ import {
   type TransientRequest, type TransientStep,
 } from 'src/services/apiV2';
 import { formatApiError } from 'src/utils/importError';
+import { maxOutputCount, transientOutputs } from 'src/utils/transientOutputs';
 
 type InitialConditions = Extract<TransientRequest['initial'], { method: 'steady' }>['conditions'];
 
@@ -70,6 +82,7 @@ const nodeIds = ref<string[]>([]);
 const pressureNode = ref<string>();
 const pressureBar = ref(60);
 const duration = ref(600);
+const outputCount = ref<number | '' | null>(null);
 const initialJson = ref('{}');
 const profilesJson = ref('{}');
 const modelJson = ref('');
@@ -85,6 +98,15 @@ const lifetime = new AbortController();
 
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
 const step = computed(() => steps.value[stepIndex.value]);
+const outputHint = computed(() => {
+  const count = outputCount.value;
+  if (!count) return 'Laisser vide pour tous les pas ou saisir 1 pour l’état final.';
+  if (count === 1) return 'État final uniquement.';
+  if (!Number.isInteger(count) || count < 1 || count > maxOutputCount) return 'Entier de 1 à 10 000.';
+  return duration.value > 0
+    ? `Un résultat toutes les ${format(duration.value / count)} s, état final inclus.`
+    : 'Résultats à intervalles réguliers, état final inclus.';
+});
 const canRun = computed(() => !!networkId.value && !!pressureNode.value && Number.isFinite(pressureBar.value) &&
   pressureBar.value > 0 && Number.isFinite(duration.value) && duration.value > 0);
 const statusLabel = computed(() => {
@@ -139,6 +161,7 @@ async function run() {
       : { preset: 'gaz_h' };
     const started = await apiV2.startTransient({
       ...model,
+      ...transientOutputs(duration.value, outputCount.value),
       network_id: networkId.value,
       duration_s: duration.value,
       initial: {

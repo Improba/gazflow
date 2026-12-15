@@ -796,6 +796,8 @@ Les liens identifient les révisions de chaque lot intégrées dans la version c
 | L11 | bascule et contrats validés, performance suivie en L12 | [103ccde](https://github.com/Improba/gazflow/commit/103ccde0cc0b05c689e34db92bbba8c4cf47d232) | 2026-12-05 | Routes et archives v2 validées avec et sans IPOPT. Jour et pointe rejoués dans Chrome, tous deux sans point vérifié. Transitoire thermique et qualité vérifié via WebSocket, contrat Workproba validé sur HTTP. Le binaire conserve la sonde `/api/health`. Les tests Docker, la validation et les mutations passent en CI. Sur le banc différentiel L11, les lectures de cache de composition binaire et ternaire ont dépassé le seuil de 20 %. |
 | L12 | version candidate retenue avec les réserves L2, L6 et D14 | [8512eb9](https://github.com/Improba/gazflow/commit/8512eb91b180aa1d8eaf5514557c12519aaa3313) | 2026-12-05 | Moteur historique retiré, trois crates à 1.0.0-rc. Vingt-quatre cas validés et une comparaison intermodèles entièrement quantifiée. [Matrice](../science/validation/README.md), [bancs sur réseaux complets](../science/validation/benchmarks/d14-full-networks/README.md). |
 
+**Complément L11 du 15 décembre 2026.** Les [sorties transitoires à la demande](../architecture/api-v2.md#transitoire-http-et-websocket) du lot 2A sont disponibles en HTTP, WebSocket, archive et dans l’interface. Le mode complet reste le défaut.
+
 ## 4. Revue de conformité du 5 décembre 2026
 
 Relecture du noyau contre ce plan après la clôture de L12. Aucune erreur de formule, de signe ou d'unité relevée. Corrections intégrées :

@@ -76,6 +76,8 @@ def main():
         "boundary_profiles": {}, "delivery": "stream",
     }
     check("TransientRequest", "steady initial state", transient, True)
+    check("TransientRequest", "final state only", transient | {"output_mode": "requested"}, True)
+    check("TransientRequest", "unknown output mode", transient | {"output_mode": "other"}, False)
     check("TransientRequest", "event missing its new setpoint", transient | {
         "events": [{"time_s": 20, "element_id": "r", "action": "regulate"}]}, False)
     step = {"time_s": 0, "pressure_pa_abs": {"source": 1e5}, "linepack_kg": 1,
@@ -140,6 +142,8 @@ def main():
             "steady-normal-volume": "SteadyResponse",
             "transient-thermal-quality": "TransientResponse",
             "transient-batch": "TransientResponse",
+            "transient-requested": "TransientResponse",
+            "transient-requested-terminal": "StreamMessage",
             "transient-ticket": "StreamTicket",
             "transient-frame": "StreamMessage",
             "transient-terminal": "StreamMessage",

@@ -39,7 +39,8 @@ Le lien `/?run=<run_id>` ouvre directement une exécution v2 NoVa ou stationnair
 
 1. Ouvrir **Transitoire**, choisir le réseau et la référence de pression absolue initiale.
 2. Saisir la durée en secondes. **Conditions initiales et profils** permet de fournir les commandes initiales et les profils aux limites si nécessaire.
-3. Lancer l’étude et parcourir les pas acceptés avec le curseur. Le statut final distingue une intégration achevée d’une intégration interrompue. L’archive JSON conserve les états acceptés même si un pas ultérieur échoue.
+3. Laisser **Résultats à conserver** vide pour garder chaque pas accepté. Saisir **1** pour obtenir uniquement l’état final ou **24** sur une durée de **86 400 s** pour une sortie par heure, de 1 h à 24 h. Le formulaire accepte de 1 à 10 000 résultats. Des sorties trop rapprochées peuvent être incompatibles avec le pas minimal du solveur.
+4. Lancer l’étude et parcourir les résultats avec le curseur. Le compteur distingue les résultats publiés des pas acceptés. En cas d’arrêt, l’archive JSON contient les sorties déjà publiées, le motif et l’instant du dernier pas accepté, même entre deux sorties.
 
 ## 6. Importer, modifier et archiver
 

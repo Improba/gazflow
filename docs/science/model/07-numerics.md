@@ -587,7 +587,8 @@ et la suite des pas restent identiques, et les échantillons de la grille sont
 identiques au bit près à ceux d'un calcul sans la demande (test
 `results_at_the_output_instants_do_not_depend_on_computing_on_demand`). Le suivi
 de parcelles et le transport thermique conservent le résultat complet à chaque étage.
-L'API v2 n'active pas encore ce mode : elle publie chaque pas accepté.
+
+L’[API v2](../../architecture/api-v2.md#transitoire-http-et-websocket) publie par défaut chaque pas accepté via l’observateur, sans conserver l’historique des états internes. Avec `output_mode: requested`, elle active les résultats à la demande en hydraulique seule. En thermique ou en qualité, elle filtre les sorties après le calcul de chaque pas. À calendrier identique, la sélection conserve les valeurs publiées aux instants communs. Ajouter de nouveaux instants au calendrier peut modifier le découpage des pas.
 
 Pour un état initial fourni, la série rapporte les résidus de la boîte
 en annulant les dérivées temporelles. Elle mesure également les écarts

@@ -115,6 +115,10 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 
 [Essais du suivi thermique](../../../back/crates/gazflow-core/tests/transient_thermal_transport.rs) · [Essais du couplage thermique au réseau](../../../back/crates/gazflow-core/tests/transient_thermal_coupling.rs) · [Hypothèses de la thermique](../model/05-thermal.md)
 
+## Sorties transitoires à la demande
+
+Le [test de contrat v2](../../../back/crates/gazflow-server/tests/api_v2/extended.rs) compare les sorties à 20, 80 et 120 s aux mêmes pas de la trajectoire complète à calendrier identique. Il impose l’égalité des objets JSON et vérifie le dernier instant accepté après interruption en HTTP, par WebSocket et au rejeu. Les essais de thermique avec qualité et d’événements conditionnels contrôlent également la sélection de l’état final seul.
+
 ## Comparaisons des cas neutres
 
 Chaque fiche relie la donnée d'entrée, la sortie indépendante et la commande de régénération. V1 désigne une solution analytique, V2 une propriété de gaz, V3 vérifie le schéma numérique par la théorie (solution manufacturée, conservation, ordre de convergence ou propagation d’une onde). V4 compare le calcul à un second logiciel ou aux courbes d’un benchmark publié. Avant la comparaison, vérifier que les lois de frottement, l'équation d'état, les conditions de référence, l'orientation et les unités sont identiques. Une observation calculée avec une autre fermeture doit faire l'objet d'un recoupement distinct.
