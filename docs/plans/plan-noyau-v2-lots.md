@@ -4,6 +4,8 @@ Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et archi
 décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (constats
 `A-…`). Ce fichier décrit **quoi faire, dans quel ordre, et comment savoir que c'est fait**.
 
+> **Suivi du 16 décembre 2026.** Les travaux complémentaires sont planifiés dans le [programme de parité avec SIMONE](plan-implementation-simone.md). Aucun lot du noyau ne change de statut au titre de cette planification.
+
 ## 0. Règles pour les agents d'implémentation
 
 1. **Docker obligatoire** (`AGENTS.md`). Si `docker compose` échoue à créer son réseau, utiliser

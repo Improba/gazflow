@@ -2,6 +2,8 @@
 
 Date : 6 décembre 2026. Fait suite à [plan-ameliorations-2026-12.md](plan-ameliorations-2026-12.md).
 
+> **Suite du 16 décembre 2026.** Le [plan d’implémentation par agents](plan-implementation-simone.md) reprend les limites ouvertes, les étapes 5B et 6, puis étend le périmètre à la planification et à l’exploitation. La stratégie de preuve de 5B est actualisée, les résultats techniques historiques restent inchangés.
+
 ## 1. But et périmètre
 
 Un ingénieur d'un transporteur doit pouvoir refaire dans GazFlow une étude qu'il mène aujourd'hui dans SIMONE : stationnaire et transitoire sur son réseau réel, avec des stations et des régulateurs pilotés par consignes et limites, et une journée d'exploitation décrite par profils et manœuvres.
@@ -118,7 +120,7 @@ Ordre et parallélisme : vague 1, en parallèle sur des fichiers disjoints : 3A,
 ### Étape 5 — Données et preuve
 
 - 5A. Format d'import neutre (tables de nœuds, conduites, organes, consignes), documenté, avec un exemple. Fait : [fiche](../architecture/import-tables.md).
-- 5B. Protocole de comparaison à SIMONE sur un sous-réseau réel : grandeurs comparées, tolérances, forme du rapport. Dépend d'un cas fourni par un exploitant ; la demande est à engager tôt.
+- 5B. [Protocole de validation publique](plan-implementation-simone.md) avec recherche de mesures ou calcul indépendant des attendus. La documentation SIMONE détermine les usages. Aucun résultat propriétaire requis.
 
 ### Étape 6 — Avance : choix automatique des configurations
 
@@ -148,5 +150,5 @@ Décision d'architecture préalable sur le premier étage en optimisation mixte 
 | Étape 5A (format d'import neutre) | fait : tables CSV (`gazflow-tables/1`), importeur `gazflow_io::v2::tables`, exportateur GasLib vers tables, exemples `docs/testing/corpus/synthetic/tables-{three-nodes,gaslib-11}`, test `tables_import.rs` ; limites dans la [fiche](../architecture/import-tables.md) et [limitations.md](../science/limitations.md) |
 | Journée GasLib-4197 | ouvert. Le groupe mort, le plancher d'inverse CFL et le battement de classe de `compressorStation_6/7` sont levés. L'obstacle actuel est la croissance du nombre de parcelles de qualité (environ 5 000 par heure) : les parcelles voisines diffèrent de 10⁻⁶ à 10⁻³ en fraction molaire, aucune n'est identique, et seule une fusion avec diffusion numérique, non retenue sans décision, les bornerait. La série ne garde plus l'état de chaque pas (`retain_outputs_only`) ; le dernier lancement de 24 h a disparu sans résultat |
 | Limite du pas adaptatif après manœuvre | ouvert : en adaptatif, une manœuvre (régulateur C1 en rampe, action d'un événement) peut exiger un pas sous le plancher de monotonie ; le pas imposé est le mode qualifié |
-| Étape 5B (comparaison à SIMONE) | ouverte, dépend d'un cas réel fourni par un exploitant |
+| Étape 5B (validation publique) | reprise dans les lots A02, A05 et B05 puis dans les recettes F1 à F4. La parité numérique directe avec SIMONE reste hors du protocole. |
 | Étape 6 (choix automatique des configurations) | en attente d'une décision d'architecture |
