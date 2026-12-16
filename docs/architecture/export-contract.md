@@ -2,6 +2,8 @@
 
 ## Contrat v2
 
+Pour préparer le rejeu d’une étude, voir le [contrat des entrées et calendriers gazflow-study/v1](../contracts/study-v1/README.md). Un export v2 seul reste un document de résultats.
+
 La représentation JSON de `GET /api/v2/runs/{run_id}/export` identifie le format `gazflow-export/v2`, le réseau, la famille d’étude et son résultat typé. Le résultat conserve le statut, le `run_id`, l’estampille, les unités et les conditions du volume normal. Une simulation stationnaire en échec conserve son diagnostic. Le contrat définit ces variantes dans [OpenAPI v2](../contracts/openapi-v2.yaml).
 
 En transitoire, le JSON et le CSV contiennent les mêmes instants publiés. Le JSON indique le [mode de sortie](api-v2.md#transitoire-http-et-websocket) et distingue le nombre total de pas acceptés (`accepted_step_count`) du nombre de résultats (`accepted_steps.length`). Les archives antérieures sans `output_mode` contiennent tous les pas publiés en mode complet.

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest.json", "network.json", "scenario.json", "engine.json", "calendar.json", "publication.json"],
+  "properties": {
+    "manifest.json": {"$ref": "#/$defs/manifest"},
+    "network.json": {"$ref": "#/components/schemas/Network"},
+    "scenario.json": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["units", "start_utc", "source", "request"],
+      "properties": {
+        "units": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pressure", "mass_flow", "temperature", "length", "time"],
+          "properties": {
+            "pressure": {"const": "Pa_abs"},
+            "mass_flow": {"const": "kg/s"},
+            "temperature": {"const": "K"},
+            "length": {"const": "m"},
+            "time": {"const": "s"}
+          }
+        },
+        "start_utc": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+        "source": {"type": "string", "pattern": "\\S"},
+        "request": {
+          "type": "object",
+          "required": ["model_options", "solver_options", "closure", "initial", "boundary_profiles", "duration_s"],
+          "propertyNames": {"not": {"enum": ["network_id", "delivery", "output_times_s", "output_mode", "preset"]}}
+        }
+      }
+    },
+    "engine.json": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "cargo_lock_sha256", "features", "profile", "binary_sha256"],
+      "properties": {
+        "binary_sha256": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/digest"}]},
+        "revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "cargo_lock_sha256": {"$ref": "#/$defs/digest"},
+        "features": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "profile": {"type": "string", "minLength": 1}
+      }
+    },
+    "calendar.json": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["output_times_s", "accepted_times_s", "status"],
+      "properties": {
+        "output_times_s": {"$ref": "#/$defs/times"},
+        "accepted_times_s": {"$ref": "#/$defs/times"},
+        "status": {"enum": ["converged", "ill_posed", "not_converged"]},
+        "reason": {"type": "string", "pattern": "\\S"}
+      },
+      "if": {"properties": {"status": {"const": "converged"}}},
+      "then": {"not": {"required": ["reason"]}},
+      "else": {"required": ["reason"]}
+    },
+    "publication.json": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["output_mode", "status", "times_s"],
+      "properties": {
+        "output_mode": {"enum": ["all_steps", "requested"]},
+        "status": {"enum": ["complete", "failed"]},
+        "times_s": {"$ref": "#/$defs/times"},
+        "reason": {"type": "string", "pattern": "\\S"}
+      },
+      "if": {"properties": {"status": {"const": "failed"}}},
+      "then": {"required": ["reason"]},
+      "else": {"not": {"required": ["reason"]}}
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "times": {"type": "array", "items": {"type": "number", "exclusiveMinimum": 0}},
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "sha256"],
+      "properties": {
+        "schema_version": {"const": "gazflow-study/v1"},
+        "sha256": {
+          "type": "object",
+          "required": ["network.json", "scenario.json", "calendar.json", "engine.json", "publication.json"],
+          "maxProperties": 5,
+          "additionalProperties": {"$ref": "#/$defs/digest"}
+        }
+      }
+    }
+  }
+}

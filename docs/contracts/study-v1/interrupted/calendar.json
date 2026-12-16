@@ -1,0 +1,10 @@
+{
+  "output_times_s": [
+    120
+  ],
+  "accepted_times_s": [
+    60
+  ],
+  "status": "not_converged",
+  "reason": "Arrêt simulé après le premier pas"
+}

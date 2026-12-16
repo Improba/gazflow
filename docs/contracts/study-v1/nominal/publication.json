@@ -1,0 +1,8 @@
+{
+  "status": "complete",
+  "output_mode": "all_steps",
+  "times_s": [
+    60,
+    120
+  ]
+}

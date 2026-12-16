@@ -1,0 +1,25 @@
+{
+  "nodes": [
+    {
+      "id": "a",
+      "kind": "entry",
+      "elevation_m": 0
+    },
+    {
+      "id": "b",
+      "kind": "exit",
+      "elevation_m": 0
+    }
+  ],
+  "edges": [
+    {
+      "id": "pipe",
+      "kind": "pipe",
+      "from": "a",
+      "to": "b",
+      "length_m": 20000,
+      "diameter_m": 0.4,
+      "roughness_m": 1e-05
+    }
+  ]
+}
