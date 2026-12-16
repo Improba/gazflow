@@ -40,6 +40,24 @@ enum Delivery {
     Stream,
 }
 
+/// Inputs and solver facts recorded separately from transport and publication failures.
+pub(super) struct StudySnapshot {
+    pub(super) network: Value,
+    pub(super) request: Value,
+    pub(super) accepted_times_s: Vec<f64>,
+    pub(super) solver_status: SolveStatus,
+    pub(super) solver_reason: Option<String>,
+}
+
+/// The caller already owns a simulation permit. Do not publish until the replay completes.
+pub(super) fn replay(
+    state: &State,
+    document: Arc<NetworkDocument>,
+    request: TransientRequest,
+) -> Result<(Run, StudySnapshot)> {
+    Job::for_network(state, document, request.input)?.integrate(|_| {})
+}
+
 struct Job {
     run_id: String,
     document: Arc<NetworkDocument>,
@@ -62,8 +80,8 @@ pub(super) async fn simulate(
         Delivery::Batch => {
             let response = blocking(move || {
                 let _permit = permit;
-                let result = job.integrate(|_| {})?;
-                job.publish(&state, result)
+                let (run, snapshot) = job.integrate(|_| {})?;
+                state.publish_transient(run, snapshot)
             })
             .await?;
             Ok(response.into_response())
@@ -103,16 +121,7 @@ impl Job {
         })
     }
 
-    fn publish(&self, state: &State, result: Value) -> Result<Json<Value>> {
-        state.publish(Run::study(
-            self.document.network_id.clone(),
-            self.run_id.clone(),
-            "transient",
-            result,
-        ))
-    }
-
-    fn integrate(&self, mut publish_step: impl FnMut(&Value)) -> Result<Value> {
+    fn integrate(&self, mut publish_step: impl FnMut(&Value)) -> Result<(Run, StudySnapshot)> {
         let study = self.prepared.study();
         let mut steps = Vec::new();
         let mut publication_error = None;
@@ -140,7 +149,7 @@ impl Job {
             (false, SolveStatus::IllPosed) => "ill_posed",
             _ => "not_converged",
         };
-        let reason = publication_error.or(execution.reason);
+        let reason = publication_error.or(execution.reason.clone());
         let step_reductions = execution.step_reductions;
         let restart_euler_steps = execution.restart_euler_steps;
         let events = execution.events;
@@ -169,7 +178,23 @@ impl Job {
         if let Some(reason) = reason {
             result["reason"] = json!(reason);
         }
-        Ok(result)
+        let snapshot = StudySnapshot {
+            network: serde_json::to_value(self.document.network.as_ref())
+                .map_err(Problem::internal)?,
+            request: serde_json::to_value(self.prepared.input()).map_err(Problem::internal)?,
+            accepted_times_s: execution.accepted_times_s,
+            solver_status: execution.status,
+            solver_reason: execution.reason,
+        };
+        Ok((
+            Run::study(
+                self.document.network_id.clone(),
+                self.run_id.clone(),
+                "transient",
+                result,
+            ),
+            snapshot,
+        ))
     }
 }
 

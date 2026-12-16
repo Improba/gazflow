@@ -41,3 +41,19 @@ Pour combiner deux ou trois empreintes, hacher en ASCII une ligne `gazflow-study
 3. La publication combine identité du calcul et métadonnées de restitution.
 
 La réduction des sorties seule ne change donc pas l’identité du calcul. Les cinq fichiers ne contiennent aucune trajectoire de résultats. L’empreinte de publication porte sur ses métadonnées. Le stockage, le contrôle du contenu des résultats exportés, l’intégrité d’une archive et le rejeu à froid relèvent des lots A06 à A08 du [plan](../../plans/plan-implementation-simone.md).
+
+## Export et rejeu par HTTP
+
+Chaque nouvelle exécution transitoire enregistre le résultat et le dossier dans la même transaction SQLite. La première migration laisse consultables les résultats antérieurs. Sans dossier, la route de téléchargement de l’étude retourne 404. La route historique `/export` reste celle des résultats et ne suffit pas au rejeu.
+
+```sh
+curl -fS "http://localhost:3001/api/v2/runs/$RUN_ID/study" -o etude.zip
+curl -fS -H 'Content-Type: application/zip' --data-binary @etude.zip \
+  http://localhost:3002/api/v2/studies/replay
+```
+
+Le serveur lit six pièces à la racine d’un ZIP32 monovolume, sans écrire les entrées sur disque. La taille du ZIP et le cumul décompressé sont chacun limités à 64 Mio. Les fichiers stockés sans compression et Deflate sont acceptés. Les empreintes sont vérifiées avant calcul. Le dossier contient le réseau et les commandes nécessaires sans dépendre d’un accès au catalogue d’origine. Vérifier les droits de redistribution du réseau avant tout partage.
+
+Un rejeu utilise le moteur du serveur destinataire, recalcule les pas et crée des identifiants locaux distincts. Il conserve l’origine UTC du dossier. Pour une requête relative, cette origine conventionnelle est fixée à la publication. Elle n’indique pas la date d’une mesure. Le calendrier de sortie est imposé, les pas internes sont recalculés. Comparer les résultats et les identités de moteur avant de conclure à la reproductibilité.
+
+Le profil, les fonctionnalités du serveur et les empreintes des dépendances et de l’exécutable documentent la compilation. La variable `GAZFLOW_BUILD_REVISION` reçoit le SHA Git complet à la compilation sur une révision propre. La CI le transmet automatiquement. En son absence, `revision` vaut `null`. La lecture JSON conserve les nombres flottants à l’aller-retour. Cette correction peut changer les empreintes des scénarios lus par les versions antérieures.

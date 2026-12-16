@@ -23,6 +23,7 @@ mod network;
 #[cfg(feature = "nlp-ipopt")]
 mod nova;
 mod steady;
+mod study_archive;
 mod transient;
 
 use crate::store::{ScenarioRepo, V2RunRecord};
@@ -99,6 +100,11 @@ pub(super) fn router(
         )
         .route("/runs", get(archive::list))
         .route("/runs/{run_id}/export", get(archive::download))
+        .route("/runs/{run_id}/study", get(study_archive::download))
+        .route(
+            "/studies/replay",
+            post(study_archive::replay).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
+        )
         .route(
             "/exports/read",
             post(archive::read).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
@@ -228,9 +234,11 @@ async fn blocking<T: Send + 'static>(
 impl From<gazflow_study::StudyError> for Problem {
     fn from(error: gazflow_study::StudyError) -> Self {
         match error {
-            gazflow_study::StudyError::Input { field, reason, object } => {
-                Self::input(field, reason).with_object(object.unwrap_or_default())
-            }
+            gazflow_study::StudyError::Input {
+                field,
+                reason,
+                object,
+            } => Self::input(field, reason).with_object(object.unwrap_or_default()),
             gazflow_study::StudyError::NotFound { field, id } => Self::not_found(&field, &id),
             gazflow_study::StudyError::Internal(why) => Self::internal(why),
         }

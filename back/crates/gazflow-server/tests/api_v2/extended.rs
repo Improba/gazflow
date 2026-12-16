@@ -660,6 +660,43 @@ async fn requested_outputs_preserve_the_trajectory_and_report_unpublished_steps_
     assert_eq!(failure_summary["requested_end_s"], 120.001);
     assert_eq!(failure_summary["last_accepted_time_s"], 120.0);
     assert!(failure_summary["accepted"]["node_pressure_pa_abs"]["max"].is_object());
+    // Replay the accepted prefix even when there were no steps to publish.
+    let path = format!("/runs/{}/study", failed["run_id"].as_str().unwrap());
+    let (status, _, zip) = send(
+        &app,
+        &path,
+        "GET",
+        "application/json",
+        "application/zip",
+        "",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _, replay) = send(
+        &app,
+        "/studies/replay",
+        "POST",
+        "application/zip",
+        "application/json",
+        zip,
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "{}",
+        String::from_utf8_lossy(&replay)
+    );
+    let replay: Value = serde_json::from_slice(&replay).unwrap();
+    for field in [
+        "status",
+        "reason",
+        "accepted_steps",
+        "summary",
+        "model_stamp",
+    ] {
+        assert_eq!(replay[field], failed[field], "{field}");
+    }
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();

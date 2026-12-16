@@ -27,6 +27,13 @@ class StudyTest(unittest.TestCase):
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             self.revise("manifest.json", lambda m: m["sha256"].update({name: digest}))
 
+    def test_revision_unknown_or_full_sha(self):
+        self.revise("engine.json", lambda e: e.update(revision=None))
+        self.assertEqual(check(self.root)["status"], "converged")
+        self.revise("engine.json", lambda e: e.update(revision="dev"))
+        with self.assertRaises(ContractError):
+            check(self.root)
+
     def test_interruption_before_first_publication(self):
         report = check(HERE / "interrupted")
         self.assertEqual(report["accepted_steps"], 1)

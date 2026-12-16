@@ -108,10 +108,12 @@ pub(super) fn launch(state: State, job: Job, permit: OwnedSemaphorePermit) -> Re
         let publisher = Arc::clone(&state);
         let result = blocking(move || {
             let _permit = permit;
-            let result = job.integrate(|step| {
+            let (run, snapshot) = job.integrate(|step| {
                 worker.send(accepted_message(job.header("step_accepted"), step))
             })?;
-            job.publish(&publisher, result).map(|Json(value)| value)
+            publisher
+                .publish_transient(run, snapshot)
+                .map(|Json(value)| value)
         })
         .await;
         live.finish(result);

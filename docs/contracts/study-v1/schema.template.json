@@ -38,7 +38,7 @@
       "required": ["revision", "cargo_lock_sha256", "features", "profile", "binary_sha256"],
       "properties": {
         "binary_sha256": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/digest"}]},
-        "revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "revision": {"type": ["string","null"], "pattern": "^[0-9a-f]{40}$"},
         "cargo_lock_sha256": {"$ref": "#/$defs/digest"},
         "features": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
         "profile": {"type": "string", "minLength": 1}
