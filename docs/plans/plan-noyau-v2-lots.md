@@ -38,6 +38,9 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [C01](../science/validation/h2-binary-thermophysics/README.md) confronte GERG et HEOS à 391 mesures de masse volumique et neuf célérités. Les écarts aux incertitudes publiées restent visibles. GERG demeure le modèle par défaut. [C06](../science/validation/nominations/c06/README.md) sépare classement mixte facultatif et rejeu physique. Les cinq comparaisons R09 sont identiques avec HiGHS, sans lui et en cas d’indisponibilité. Les statuts historiques ci-dessous restent inchangés.
 
+>
+> [D02](../testing/estimation-d02-results.md) compare estimation robuste, fenêtre causale et persistance sur la recette analytique R12. Le rejeu signale les biais, les pertes et les pressions anciennes, et conserve le résultat après reprise. La validation sur réseau instrumenté reste ouverte.
+
 ## 0. Règles pour les agents d'implémentation
 
 1. **Docker obligatoire** (`AGENTS.md`). Si `docker compose` échoue à créer son réseau, utiliser

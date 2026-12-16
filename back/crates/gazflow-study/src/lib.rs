@@ -6,6 +6,7 @@ pub mod reinforcement;
 pub mod measurement_replay;
 mod reservoir;
 mod schedule;
+pub mod state_estimation;
 mod steady;
 mod transient;
 

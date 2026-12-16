@@ -1,0 +1,72 @@
+{
+  "PS2": {
+    "all": {
+      "samples": 15000,
+      "bias": -107649.84151462458,
+      "mae": 107649.84151462458,
+      "rmse": 116365.76429851667,
+      "p95_absolute": 182262.91013595276,
+      "coverage": 0,
+      "persistence_mae": 39736.07202939294
+    },
+    "extrapolation_rate": 0.1986,
+    "by_status": {
+      "in_range": {
+        "samples": 12021,
+        "bias": -91808.04624738925,
+        "mae": 91808.04624738925,
+        "rmse": 97791.19527588935,
+        "p95_absolute": 144307.74235026818,
+        "coverage": 0,
+        "persistence_mae": 425.39989446520417
+      },
+      "extrapolation": {
+        "samples": 2979,
+        "bias": -171575.39401795994,
+        "mae": 171575.39401795994,
+        "rmse": 172025.26274353036,
+        "p95_absolute": 191114.19282270968,
+        "coverage": 0,
+        "persistence_mae": 198364.3331015535
+      }
+    },
+    "mae_below_persistence": false,
+    "coverage_at_least_90_percent": false,
+    "verdict": "fail"
+  },
+  "MFS4": {
+    "all": {
+      "samples": 15000,
+      "bias": 0.5586771064993238,
+      "mae": 0.5586771064993238,
+      "rmse": 0.7099483812803222,
+      "p95_absolute": 1.7525884232416615,
+      "coverage": 0.8200666666666667,
+      "persistence_mae": 0.824083569128978
+    },
+    "extrapolation_rate": 0.1986,
+    "by_status": {
+      "in_range": {
+        "samples": 12021,
+        "bias": 0.3765176736574507,
+        "mae": 0.3765176736574507,
+        "rmse": 0.37933317732671473,
+        "p95_absolute": 0.4206952125889529,
+        "coverage": 1,
+        "persistence_mae": 0.6188939134415891
+      },
+      "extrapolation": {
+        "samples": 2979,
+        "bias": 1.2937353616829947,
+        "mae": 1.2937353616829947,
+        "rmse": 1.3990183679533217,
+        "p95_absolute": 2.1297530143382204,
+        "coverage": 0.09399127223900638,
+        "persistence_mae": 1.6520744556741618
+      }
+    },
+    "mae_below_persistence": true,
+    "coverage_at_least_90_percent": false,
+    "verdict": "fail"
+  }
+}

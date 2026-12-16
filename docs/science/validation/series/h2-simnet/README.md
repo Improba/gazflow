@@ -33,4 +33,4 @@ docker compose run --rm --no-deps -T -v "$out/down/observations.json:/observatio
   cargo run --locked -p gazflow-study --example replay_simnet -- /observations.json
 ```
 
-Deux conversions ont produit les trois fichiers de données identiques à l’octet près. Le [rejeu D01](../../../../testing/replay-d01.md) a relu 210 000 valeurs en continu et après reconstruction depuis un point de reprise sérialisé à 12 500 s. La grille, les unités, les lectures et le journal complet concordent. Les [empreintes et le verdict](evidence.json) portent sur le rejeu seul. Toute évaluation d’un estimateur doit geler son modèle avant d’ouvrir les cibles réservées.
+Deux conversions ont produit les trois fichiers de données identiques à l’octet près. Le [rejeu D01](../../../../testing/replay-d01.md) a relu 210 000 valeurs en continu et après reconstruction depuis un point de reprise sérialisé à 12 500 s. La grille, les unités, les lectures et le journal complet concordent. Les [empreintes et le verdict](evidence.json) portent sur le rejeu seul. La [notation indépendante sur deux capteurs masqués](../h2-simnet-d02/results.md) conserve les deux échecs du modèle statistique gelé.

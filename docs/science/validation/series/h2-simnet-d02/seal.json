@@ -1,0 +1,17 @@
+{
+  "inputs": {
+    "calibration.json": "17ae5c238507d2e0cfb9ec97b32c2c7509a9782c4ff21ae359d63c0ae271c075",
+    "observations.json": "0c0f271fd1f3c0dc733555b0c789c06dcdaa62facf3496b9d99f4f1000c04fdf"
+  },
+  "predictions": {
+    "MFS4.csv": "ae9f97ce3224f2bea8b633ffe04dbefc847058dbc1ff1f3d702a84235177508a",
+    "PS2.csv": "3dd5706d2f0e533c59849f40597af4192344abd44fac88858ce10036de06aaf8",
+    "model.json": "b80eddc17a5a534c1a84af49177c2fa8d72f65ef4246032e94f455420e973ff8"
+  },
+  "protocol": {
+    "README.md": "4d8af4fbedc1e3a32a307bbaf309f1b9838972a8d4e818a9b1e668a163a6b2be",
+    "predict.py": "47c7dab66cbb6b284c04bc2a46d44cb1e0a81333593558d19c28158b1d7fdf0e",
+    "score.py": "c7d10bf63baa2ab864a149d1e08edab41d85cd1245c99803a9ff05425fcf4669"
+  },
+  "targets_read_by_estimator": false
+}

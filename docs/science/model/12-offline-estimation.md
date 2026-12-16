@@ -1,0 +1,19 @@
+# Estimation hors ligne en conduite quasi stationnaire
+
+Le module `gazflow_study::state_estimation` prend un [rejeu D01](../../testing/replay-d01.md), la position des manomètres sur une conduite horizontale et son coefficient de perte `K` connu. Le débit `q` est signé de l’amont vers l’aval et supposé uniforme. Pour un point d’abscisse relative `f`, la relation analytique est `p(f)² = p(0)² − f K q |q|`, avec les pressions absolues en Pa et `q` en kg/s. [Modèle de conduite](02-pipe.md) · [Recette R12](../../testing/estimation-d02.md)
+
+## Observabilité et estimation
+
+À l’instant de décision, une mesure de débit et une mesure de pression absolue ponctuelles suffisent à identifier la pression amont et la pression aval. Des débits seuls laissent une constante indéterminée en pression au carré. Sans débit, une pression directement mesurée à l’amont demeure identifiable. Une pression située dans la conduite ne suffit plus à reconstruire l’aval. Les quantités indéterminées sont absentes du résultat. Un radicand non positif est signalé, sans correction de la géométrie ni du débit.
+
+Chaque pression disponible est ramenée à l’entrée par la loi de conduite. La méthode instantanée résout la condition de stationnarité de la somme des pertes de Huber, dont les résidus sont normalisés par l’incertitude de mesure propagée. Une mesure `suspect` reçoit trois fois l’écart-type après application du plancher du manomètre. Les mesures manquantes, mauvaises ou agrégées sont exclues. La discordance entre deux manomètres, au-delà de quatre écarts-types combinés, déclenche un diagnostic de conflit. À qualité et incertitude identiques, ce test ne permet pas de désigner l’instrument fautif.
+
+La méthode en fenêtre ajuste une droite pondérée aux pressions amont reconstruites par le même ajustement robuste à chaque instant admissible. Elle extrapole au temps de décision avec une limite d’âge explicite sur le dernier ancrage. La fenêtre gère les mesures irrégulières et ne prend que des échantillons déjà reçus à l’heure de décision. En l’absence de débit au temps de décision, elle peut publier la pression amont, avec son statut, et laisse la pression aval indéterminée. Le débit passé n’est jamais substitué au débit courant.
+
+## Calibration et incertitude
+
+La calibration du décalage d’un manomètre est la médiane des différences entre sa pression et celle attendue à partir du débit et de la sonde amont de référence. Elle utilise un intervalle antérieur disjoint, au moins trois coïncidences ponctuelles par sonde et des mesures `good`. L’échelle de l’incertitude de calibration est calculée à partir de l’écart absolu médian. La fin de l’intervalle est aussi l’instant de rejeu auquel la calibration est calculée. Les lectures de calibration sont exclues de la fenêtre d’estimation courante. L’offset reste fixe pendant le rejeu, même si une discordance survient ensuite.
+
+Le calcul propage les échelles d’incertitude de mesure, de calibration et de débit par dérivation locale. Pour les termes partagés, les échelles s’additionnent au lieu de supposer leur indépendance. Le conflit entre sondes élargit l’intervalle au minimum à la dispersion des pressions ramenées à l’amont. La fenêtre tient compte de l’influence de chaque instant dans la régression, du résidu d’ajustement et de la durée depuis le dernier ancrage. La demi-largeur publiée vaut 1,96 fois l’échelle ainsi obtenue. Il s’agit d’un intervalle nominal, sans garantie statistique de couverture. Les motifs de faible confiance sont publiés avec les grandeurs numériques disponibles.
+
+Le modèle porte sur un tronçon de coefficient connu, avec une seule variable de débit et un degré de liberté en pression. L’extension au réseau maillé, aux mesures agrégées, aux commandes d’ouvrages et aux régimes compressibles transitoires exige une analyse d’observabilité et une covariance propres. L’étude reste en rejeu isolé. [Résultats et durée de calcul](../../testing/estimation-d02-results.md)
