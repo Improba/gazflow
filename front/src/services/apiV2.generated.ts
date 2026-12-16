@@ -55,6 +55,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runs/{run_id}/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Télécharger le dossier rejouable d’une étude transitoire
+         * @description Le dossier gazflow-study/v1 contient à la racine manifest.json, network.json, scenario.json, engine.json, calendar.json et publication.json.
+         */
+        get: operations["exportTransientStudy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/studies/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rejouer un dossier d’étude transitoire */
+        post: operations["replayTransientStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nova/validate": {
         parameters: {
             query?: never;
@@ -845,6 +882,66 @@ export interface components {
             /** Format: uri-reference */
             stream_path: string;
         };
+        /** @description Comptes par grandeur sur les pas acceptés, ou sur le seul état initial pour initial. La couverture est indisponible si complete et partial valent zéro, partielle si des valeurs manquent, complète sinon. */
+        TransientBalanceCoverage: {
+            /** @description Observations avec toutes les valeurs attendues. */
+            complete: number;
+            /** @description Observations avec une partie des valeurs attendues. */
+            partial: number;
+            /** @description Observations sans valeur exploitable. */
+            missing: number;
+        };
+        /** @description Objet de l’extremum. Les points sont numérotés à partir de zéro dans l’orientation enregistrée de la conduite. */
+        TransientBalanceLocation: {
+            node: components["schemas"]["Id"];
+        } | {
+            element_inlet: components["schemas"]["Id"];
+        } | {
+            pipe_point: {
+                pipe_id: components["schemas"]["Id"];
+                point_index: number;
+            };
+        } | "network";
+        TransientBalanceExtremum: {
+            /** @description Valeur dans l’unité de la série. */
+            value: number;
+            time_s: number;
+            location: components["schemas"]["TransientBalanceLocation"];
+        };
+        /** @description À valeur égale, le premier instant puis l’identifiant et l’indice stables l’emportent. Les extrema valent `null` quand la grandeur est indisponible. */
+        TransientBalanceExtrema: {
+            min: components["schemas"]["TransientBalanceExtremum"] | null;
+            max: components["schemas"]["TransientBalanceExtremum"] | null;
+            coverage: components["schemas"]["TransientBalanceCoverage"];
+        };
+        TransientHydraulicExtrema: {
+            node_pressure_pa_abs: components["schemas"]["TransientBalanceExtrema"];
+            element_inlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            pipe_pressure_pa_abs: components["schemas"]["TransientBalanceExtrema"];
+            pipe_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            pipe_outlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            linepack_kg: components["schemas"]["TransientBalanceExtrema"];
+        };
+        /** @description Somme signée et somme des valeurs absolues des résidus par pas, en kg. Les deux valeurs sont à `null` si aucun résidu n’est disponible. */
+        TransientMassResidualSummary: {
+            signed_kg: number | null;
+            absolute_kg: number | null;
+            coverage: components["schemas"]["TransientBalanceCoverage"];
+        };
+        /** @description Bilan des pas acceptés avant réduction des sorties. Les extrema portent sur les instants observés. L’état initial est séparé et la couverture par grandeur est indépendante de l’achèvement de l’horizon demandé. */
+        BalanceSummary: {
+            initial_time_s: number;
+            requested_end_s: number;
+            last_accepted_time_s: number | null;
+            accepted_steps: number;
+            initial: components["schemas"]["TransientHydraulicExtrema"];
+            accepted: components["schemas"]["TransientHydraulicExtrema"];
+            residual: components["schemas"]["TransientMassResidualSummary"];
+            /** @description Indisponible avec les seules observations d’état accepté. */
+            station_outlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            /** @description Indisponible avec les seules observations d’état accepté. */
+            station_margin: components["schemas"]["TransientBalanceExtrema"];
+        };
         TransientResponse: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
             status?: "converged" | "not_converged" | "ill_posed";
@@ -856,6 +953,8 @@ export interface components {
             last_accepted_time_s?: number | null;
             /** @description Pas publiés en ordre chronologique selon output_mode. */
             accepted_steps: components["schemas"]["TransientStep"][];
+            /** @description Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan. */
+            summary?: components["schemas"]["BalanceSummary"];
             /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
             mesh?: {
                 max_cell_length_m: number;
@@ -882,6 +981,7 @@ export interface components {
             status?: "converged" | "not_converged" | "ill_posed";
             last_accepted_time_s: number | null;
             accepted_step_count?: number;
+            summary?: components["schemas"]["BalanceSummary"];
             reason?: string;
         }));
         StudySetup: {
@@ -1694,7 +1794,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Connexion WebSocket établie. Une trame par résultat publié selon output_mode, puis un message terminal, même si aucun résultat n’a été publié. */
+            /** @description Connexion WebSocket établie. Une trame par résultat publié selon output_mode, puis un message terminal, même si aucun résultat n’a été publié. Le message terminal contient le même bilan que le résultat batch ou archivé, lorsqu’il est disponible. */
             101: {
                 headers: {
                     [name: string]: unknown;
@@ -1703,6 +1803,108 @@ export interface operations {
             };
             /** @description Exécution inconnue */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    exportTransientStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dossier d’étude au format gazflow-study/v1 dans une archive ZIP. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Exécution inconnue ou sans dossier rejouable, notamment pour une ancienne archive v2. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Erreur interne lors de la lecture ou de la production du dossier. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    replayTransientStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/zip": string;
+            };
+        };
+        responses: {
+            /** @description Résultat du rejeu au même format qu’un calcul transitoire batch. */
+            200: {
+                headers: {
+                    /** @description Chemin de l’export du calcul rejoué. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransientResponse"];
+                };
+            };
+            /** @description Archive, manifeste ou données d’étude invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Le ZIP ou la somme des tailles décompressées dépasse 64 Mio. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Le type de contenu doit être application/zip. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Erreur interne lors du rejeu ou de la publication. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

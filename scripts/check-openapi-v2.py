@@ -90,6 +90,32 @@ def main():
         "status": "ill_posed", "last_accepted_time_s": None, "reason": "invalid initial state"}, True)
     check("TransientResponse", "aborted after one step", common | {
         "status": "not_converged", "accepted_steps": [step], "reason": "step rejected"}, True)
+    observed = {"complete": 1, "partial": 0, "missing": 0}
+    missing = {"min": None, "max": None, "coverage": observed | {"complete": 0, "missing": 1}}
+    node_max = {"time_s": 1, "location": {"node": "source"}, "value": 105}
+    hydraulic = dict.fromkeys((
+        "node_pressure_pa_abs", "element_inlet_flow_kg_s", "pipe_pressure_pa_abs", "pipe_flow_kg_s",
+        "pipe_outlet_flow_kg_s", "linepack_kg",
+    ), missing) | {"node_pressure_pa_abs": {"min": node_max, "max": node_max, "coverage": observed}}
+    balance = {
+        "initial_time_s": 0, "requested_end_s": 6, "last_accepted_time_s": 1, "accepted_steps": 1,
+        "initial": hydraulic, "accepted": hydraulic,
+        "residual": {"signed_kg": -2, "absolute_kg": 2, "coverage": observed},
+        "station_outlet_flow_kg_s": missing, "station_margin": missing,
+    }
+    batch = common | {"status": "not_converged", "accepted_steps": [], "reason": "step rejected"}
+    terminal = common | {"status": "not_converged", "last_accepted_time_s": 1, "reason": "step rejected"}
+    check("TransientResponse", "accepted but unpublished steps", batch | {"summary": balance}, True)
+    check("StreamMessage", "final summary", terminal | {"summary": balance}, True)
+    check("StreamMessage", "summary on a step frame", header | {"step": step, "summary": balance}, False)
+    check("TransientResponse", "null summary", batch | {"summary": None}, False)
+    check("TransientResponse", "negative absolute residual", batch | {
+        "summary": balance | {"residual": balance["residual"] | {"absolute_kg": -2}}}, False)
+    check("TransientBalanceLocation", "element inlet location", {"element_inlet": "station"}, True)
+    check("TransientBalanceLocation", "pipe endpoint location", {
+        "pipe_point": {"pipe_id": "pipe", "point_index": 0}}, True)
+    check("TransientBalanceLocation", "network location", "network", True)
+    check("TransientBalanceLocation", "ambiguous location", {"node": "source", "element_inlet": "pipe"}, False)
     check("TransientResponse", "energy missing in stored steps", common | {
         "status": "converged", "model_stamp": quality["model_stamp"], "accepted_steps": [step]}, False)
     nomination = {"boundaries": {"source": {"mass_injection_kg_s": 1.0},
@@ -139,6 +165,10 @@ def main():
     check("ExportV2", "stationary export", exported, True)
     check("ExportV2", "old data tagged as comparable", exported | {"result": archive}, False)
     check("ExportV2", "transient result required", exported | {"kind": "transient"}, False)
+    legacy_transient = exported | {"kind": "transient", "result": batch}
+    check("ExportV2", "old transient export without summary", legacy_transient, True)
+    check("ExportV2", "transient export with summary", legacy_transient | {
+        "result": batch | {"summary": balance}}, True)
     if args.http_examples:
         for name, schema in {
             "run-catalogue": "RunSummary",

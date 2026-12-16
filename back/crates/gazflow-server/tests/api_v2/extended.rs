@@ -32,24 +32,33 @@ async fn convective_transient_steady_start_matches_the_convective_steady_endpoin
     let mut steady_request = study.clone();
     steady_request["conditions"] = conditions.clone();
     let steady = json_request(
-        &app, "/simulate/steady", "POST", steady_request, StatusCode::OK,
+        &app,
+        "/simulate/steady",
+        "POST",
+        steady_request,
+        StatusCode::OK,
     )
     .await;
     assert_eq!(steady["status"], "converged", "{steady}");
-    assert_eq!(steady["model_stamp"]["model_options"]["convective_term"], true);
+    assert_eq!(
+        steady["model_stamp"]["model_options"]["convective_term"],
+        true
+    );
 
     study["initial"] = json!({"method": "steady", "conditions": conditions});
     study["delivery"] = json!("batch");
     study["duration_s"] = json!(10.0);
     study["boundary_profiles"] = json!({});
     study["output_times_s"] = json!([10.0]);
-    let transient = json_request(
-        &app, "/simulate/transient", "POST", study, StatusCode::OK,
-    )
-    .await;
+    let transient = json_request(&app, "/simulate/transient", "POST", study, StatusCode::OK).await;
     assert_eq!(transient["status"], "converged", "{transient}");
-    assert_eq!(transient["model_stamp"]["model_options"]["convective_term"], true);
-    let before = steady["values"]["pressure_pa_abs"]["sink"].as_f64().unwrap();
+    assert_eq!(
+        transient["model_stamp"]["model_options"]["convective_term"],
+        true
+    );
+    let before = steady["values"]["pressure_pa_abs"]["sink"]
+        .as_f64()
+        .unwrap();
     let after = transient["accepted_steps"][0]["pressure_pa_abs"]["sink"]
         .as_f64()
         .unwrap();
@@ -146,13 +155,51 @@ async fn long_transient_exports_can_be_reopened_within_the_upload_limit() {
     assert_eq!(problem["field"], "request");
 }
 
+fn transient_summary(run: &Value) -> &Value {
+    let summary = run.get("summary").expect("integral transient summary");
+    let accepted = run["accepted_step_count"].as_u64().unwrap();
+    assert_eq!(summary["accepted_steps"], accepted);
+    assert_eq!(summary["last_accepted_time_s"], run["last_accepted_time_s"]);
+    assert_eq!(summary["initial_time_s"], 0.0);
+    assert_eq!(
+        summary["initial"]["node_pressure_pa_abs"]["coverage"]["complete"],
+        1
+    );
+    for quantity in [
+        "node_pressure_pa_abs",
+        "pipe_outlet_flow_kg_s",
+        "linepack_kg",
+    ] {
+        assert_eq!(
+            summary["accepted"][quantity]["coverage"],
+            json!({"complete": accepted, "partial": 0, "missing": 0})
+        );
+    }
+    assert_eq!(summary["residual"]["coverage"]["complete"], accepted);
+    for quantity in ["station_outlet_flow_kg_s", "station_margin"] {
+        assert_eq!(
+            summary[quantity],
+            json!({"min": null, "max": null, "coverage": {
+                "complete": 0, "partial": 0, "missing": accepted
+            }})
+        );
+    }
+    summary
+}
+
 #[tokio::test]
 async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
     use futures_util::StreamExt;
     use tokio_tungstenite::{connect_async, tungstenite::Message};
 
     let temp = tempfile::tempdir().unwrap();
-    let app = app(temp.path().into(), &[]);
+    let database = temp.path().join("runs.sqlite");
+    let app = api::create_v2_router(
+        Vec::new(),
+        temp.path().into(),
+        2,
+        gazflow_server::store::ScenarioRepo::open(Some(&database)).unwrap(),
+    );
     let imported = upload(
         &app,
         &[
@@ -187,6 +234,8 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
     )
     .await;
     assert_eq!(batch["status"], "converged", "{batch}");
+    let summary = transient_summary(&batch);
+    assert_eq!(summary["requested_end_s"], 120.0);
     assert_eq!(
         batch["model_stamp"]["network_sha256"],
         network["network_sha256"]
@@ -281,6 +330,7 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
             assert_eq!(frame["run_id"], ticket["run_id"]);
             assert_eq!(frame["model_stamp"], batch["model_stamp"]);
             assert_eq!(&frame["step"], step);
+            assert!(frame.get("summary").is_none());
             save_http_example("transient-frame", &frame);
         }
         let terminal = tokio::time::timeout(std::time::Duration::from_secs(5), socket.next())
@@ -294,6 +344,7 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
         let terminal: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(terminal["status"], "converged");
         assert_eq!(terminal["last_accepted_time_s"], 120.0);
+        assert_eq!(&terminal["summary"], summary);
         save_http_example("transient-terminal", &terminal);
     }
 
@@ -308,6 +359,7 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
     .await;
     assert_eq!(export["kind"], "transient");
     assert_eq!(export["result"]["accepted_steps"], batch["accepted_steps"]);
+    assert_eq!(&export["result"]["summary"], summary);
     let (status, _, csv) = send(
         &app,
         &format!("/runs/{run_id}/export"),
@@ -323,6 +375,78 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
     assert_eq!(last[0], *run_id);
     assert_eq!(last[10], *"120.0");
     save_http_example("transient-export", &export);
+
+    let (status, _, bytes) = send(
+        &app,
+        &format!("/runs/{run_id}/export"),
+        "GET",
+        "application/json",
+        "application/zip",
+        "",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    let zipped: Value = serde_json::from_reader(zip.by_name("result.json").unwrap()).unwrap();
+    assert_eq!(&zipped["result"]["summary"], summary);
+
+    // Historical records have neither a summary nor separate progress fields.
+    let mut historical = export;
+    let historical_id = "historical-transient";
+    let result = historical["result"].as_object_mut().unwrap();
+    result.insert("run_id".into(), json!(historical_id));
+    for key in ["summary", "accepted_step_count", "last_accepted_time_s"] {
+        result.remove(key);
+    }
+    let read = json_request(
+        &app,
+        "/exports/read",
+        "POST",
+        historical.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(read, historical);
+    rusqlite::Connection::open(database)
+        .unwrap()
+        .execute(
+            "INSERT INTO v2_runs (id, network_id, study_kind, result_json) VALUES (?1, ?2, ?3, ?4)",
+            rusqlite::params![
+                historical_id,
+                historical["network_id"].as_str().unwrap(),
+                "transient",
+                historical["result"].to_string(),
+            ],
+        )
+        .unwrap();
+    let (mut socket, _) =
+        connect_async(format!("ws://{address}/api/v2/runs/{historical_id}/stream"))
+            .await
+            .unwrap();
+    for expected in steps {
+        let frame = tokio::time::timeout(std::time::Duration::from_secs(5), socket.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        let Message::Text(text) = frame else {
+            panic!("expected historic step")
+        };
+        let message: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(&message["step"], expected);
+    }
+    let frame = tokio::time::timeout(std::time::Duration::from_secs(5), socket.next())
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let Message::Text(text) = frame else {
+        panic!("expected historic terminal")
+    };
+    let message: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(message["last_accepted_time_s"], 120.0);
+    assert_eq!(message["accepted_step_count"], steps.len());
+    assert!(message.get("summary").is_none());
     server.abort();
 }
 
@@ -366,13 +490,25 @@ async fn hourly_exports_preserve_the_full_day_at_common_breakpoints() {
     for mode in ["all_steps", "requested"] {
         request["output_mode"] = json!(mode);
         let run = json_request(
-            &app, "/simulate/transient", "POST", request.clone(), StatusCode::OK,
-        ).await;
+            &app,
+            "/simulate/transient",
+            "POST",
+            request.clone(),
+            StatusCode::OK,
+        )
+        .await;
         assert_eq!(run["status"], "converged", "{}", run["reason"]);
         assert_eq!(run["accepted_step_count"], 1440);
         let path = format!("/runs/{}/export", run["run_id"].as_str().unwrap());
-        let (status, _, bytes) =
-            send(&app, &path, "GET", "application/json", "application/json", "").await;
+        let (status, _, bytes) = send(
+            &app,
+            &path,
+            "GET",
+            "application/json",
+            "application/json",
+            "",
+        )
+        .await;
         assert_eq!(status, StatusCode::OK);
         let archive: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(archive["result"], run);
@@ -383,6 +519,7 @@ async fn hourly_exports_preserve_the_full_day_at_common_breakpoints() {
     let (hourly, hourly_size) = &archives[1];
     assert!(hourly_size < full_size);
     assert_eq!(full["model_stamp"], hourly["model_stamp"]);
+    assert_eq!(transient_summary(full), transient_summary(hourly));
     assert_eq!(full["accepted_steps"].as_array().unwrap().len(), 1440);
     assert_eq!(hourly["accepted_steps"].as_array().unwrap().len(), 24);
     for hour in 1..=24 {
@@ -394,7 +531,10 @@ async fn hourly_exports_preserve_the_full_day_at_common_breakpoints() {
     let (status, _, bytes) = send(&app, &path, "GET", "application/json", "text/csv", "").await;
     assert_eq!(status, StatusCode::OK);
     let mut csv = csv::Reader::from_reader(bytes.as_ref());
-    let time = csv.headers().unwrap().iter()
+    let time = csv
+        .headers()
+        .unwrap()
+        .iter()
         .position(|name| name == "time_s")
         .unwrap();
     let mut times: Vec<f64> = csv
@@ -402,7 +542,10 @@ async fn hourly_exports_preserve_the_full_day_at_common_breakpoints() {
         .map(|row| row.unwrap()[time].parse().unwrap())
         .collect();
     times.dedup();
-    assert_eq!(times, (1..=24).map(|h| f64::from(h * 3600)).collect::<Vec<_>>());
+    assert_eq!(
+        times,
+        (1..=24).map(|h| f64::from(h * 3600)).collect::<Vec<_>>()
+    );
 }
 
 #[tokio::test]
@@ -427,15 +570,55 @@ async fn requested_outputs_preserve_the_trajectory_and_report_unpublished_steps_
     assert_eq!(selected["output_mode"], "requested");
     assert_eq!(selected["accepted_step_count"], steps.len());
     assert_eq!(selected["last_accepted_time_s"], 120.0);
-    assert_eq!(selected["accepted_steps"], json!([steps[1], steps[7], steps[11]]));
+    assert_eq!(
+        selected["accepted_steps"],
+        json!([steps[1], steps[7], steps[11]])
+    );
+    let summary = transient_summary(&selected);
+    assert_eq!(summary, transient_summary(&full));
+    let (time, node, value) = steps
+        .iter()
+        .flat_map(|step| {
+            let time = step["time_s"].as_f64().unwrap();
+            step["pressure_pa_abs"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(move |(node, p)| (time, node, p.as_f64().unwrap()))
+        })
+        .max_by(|a, b| {
+            a.2.total_cmp(&b.2)
+                .then_with(|| b.0.total_cmp(&a.0))
+                .then_with(|| b.1.cmp(a.1))
+        })
+        .unwrap();
+    assert_eq!(
+        summary["accepted"]["node_pressure_pa_abs"]["max"],
+        json!({"value": value, "time_s": time, "location": {"node": node}})
+    );
+    let residuals = || {
+        steps
+            .iter()
+            .map(|step| step["linepack_balance_error_kg"].as_f64().unwrap())
+    };
+    let signed = residuals().sum::<f64>();
+    let absolute = residuals().map(f64::abs).sum::<f64>();
+    let tolerance = 8.0 * f64::EPSILON * absolute;
+    assert!((summary["residual"]["signed_kg"].as_f64().unwrap() - signed).abs() <= tolerance);
+    assert!((summary["residual"]["absolute_kg"].as_f64().unwrap() - absolute).abs() <= tolerance);
     save_http_example("transient-requested", &selected);
 
     for invalid_times in [json!([20, 80, 20]), json!([121]), json!([-1])] {
         let mut invalid = request.clone();
         invalid["output_times_s"] = invalid_times;
         let error = json_request(
-            &app, "/simulate/transient", "POST", invalid, StatusCode::BAD_REQUEST,
-        ).await;
+            &app,
+            "/simulate/transient",
+            "POST",
+            invalid,
+            StatusCode::BAD_REQUEST,
+        )
+        .await;
         assert_eq!(error["field"], "output_times_s");
     }
 
@@ -448,7 +631,23 @@ async fn requested_outputs_preserve_the_trajectory_and_report_unpublished_steps_
     let final_only = simulate(request.clone()).await;
     assert_eq!(no_grid["status"], "converged");
     assert_eq!(final_only["model_stamp"], no_grid["model_stamp"]);
-    assert_eq!(final_only["accepted_steps"], json!([no_grid["accepted_steps"][11]]));
+    assert_eq!(
+        final_only["accepted_steps"],
+        json!([no_grid["accepted_steps"][11]])
+    );
+    assert_eq!(transient_summary(&final_only), transient_summary(&no_grid));
+
+    let mut before_any_step = request.clone();
+    before_any_step["duration_s"] = json!(0.001);
+    before_any_step["boundary_profiles"] = json!({});
+    let empty = simulate(before_any_step).await;
+    assert_eq!(empty["status"], "ill_posed", "{empty}");
+    let empty = transient_summary(&empty);
+    assert_eq!(empty["accepted_steps"], 0);
+    assert!(empty["last_accepted_time_s"].is_null());
+    assert!(empty["accepted"]["node_pressure_pa_abs"]["max"].is_null());
+    assert!(empty["residual"]["signed_kg"].is_null());
+    assert!(empty["residual"]["absolute_kg"].is_null());
 
     // The profile ends at 120 s. The remaining millisecond cannot fit another step.
     request["duration_s"] = json!(120.001);
@@ -457,6 +656,10 @@ async fn requested_outputs_preserve_the_trajectory_and_report_unpublished_steps_
     assert_eq!(failed["accepted_steps"], json!([]));
     assert_eq!(failed["last_accepted_time_s"], 120.0);
     assert_eq!(failed["accepted_step_count"], steps.len());
+    let failure_summary = transient_summary(&failed);
+    assert_eq!(failure_summary["requested_end_s"], 120.001);
+    assert_eq!(failure_summary["last_accepted_time_s"], 120.0);
+    assert!(failure_summary["accepted"]["node_pressure_pa_abs"]["max"].is_object());
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
@@ -467,27 +670,137 @@ async fn requested_outputs_preserve_the_trajectory_and_report_unpublished_steps_
     assert_eq!(partial["accepted_steps"], json!([steps[1]]));
     request["delivery"] = json!("stream");
     let ticket = json_request(
-        &app, "/simulate/transient", "POST", request, StatusCode::ACCEPTED,
-    ).await;
+        &app,
+        "/simulate/transient",
+        "POST",
+        request,
+        StatusCode::ACCEPTED,
+    )
+    .await;
     let url = format!("ws://{address}{}", ticket["stream_path"].as_str().unwrap());
     for _ in 0..2 {
         let (mut socket, _) = connect_async(&url).await.unwrap();
         for expected in ["step_accepted", "ill_posed"] {
             let frame = tokio::time::timeout(std::time::Duration::from_secs(5), socket.next())
-                .await.unwrap().unwrap().unwrap();
-            let Message::Text(text) = frame else { panic!("expected {expected}") };
+                .await
+                .unwrap()
+                .unwrap()
+                .unwrap();
+            let Message::Text(text) = frame else {
+                panic!("expected {expected}")
+            };
             let message: Value = serde_json::from_str(&text).unwrap();
             assert_eq!(message["status"], expected);
             if expected == "step_accepted" {
                 assert_eq!(message["step"], steps[1]);
+                assert!(message.get("summary").is_none());
             } else {
                 assert_eq!(message["last_accepted_time_s"], 120.0);
                 assert_eq!(message["accepted_step_count"], 12);
+                assert_eq!(&message["summary"], transient_summary(&partial));
                 save_http_example("transient-requested-terminal", &message);
             }
         }
     }
     server.abort();
+}
+
+#[tokio::test]
+async fn transient_balance_keeps_station_inlet_distinct_from_unavailable_station_series() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"gaslib"),
+            ("atmosphere_pa_abs", b"101325"),
+            ("net", NETWORK.as_bytes()),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let document = &imported["document"];
+    let network_id = document["network_id"].as_str().unwrap();
+    // Same topology, gas and station as the C9 core test. The fully rough pipe has lambda 0.02.
+    let roughness_m = 3.7 * 0.5 * 10_f64.powf(-0.5 / 0.02_f64.sqrt());
+    let network = json!({
+        "nodes": [
+            {"id": "a", "kind": "entry", "elevation_m": 0.0},
+            {"id": "b", "kind": "interior", "elevation_m": 0.0},
+            {"id": "c", "kind": "exit", "elevation_m": 0.0}
+        ],
+        "edges": [
+            {"kind": "compressor_station", "id": "station", "from": "a", "to": "b",
+             "limits": {"internal_bypass_required": false, "outlet_max_pressure_pa_abs": 4.5e6},
+             "equipment": {
+                "compressors": [{
+                    "kind": "piston", "id": "unit", "drive_id": "drive",
+                    "speed_bounds_per_s": {"min": 0.5, "max": 8.0},
+                    "operating_volume_m3": 0.5, "max_torque_nm": 1e7,
+                    "max_compression_ratio": 2.0, "adiabatic_efficiency": 0.8
+                }],
+                "drives": [{
+                    "kind": "gas_driven_motor", "id": "drive",
+                    "max_power_coefficients": [5e6, 0, 0], "energy_rate_coefficients": [100.0, 2.5, 0.0],
+                    "max_power_measurements": [], "energy_consumption_measurements": []
+                }],
+                "configurations": [{
+                    "id": "one",
+                    "stages": [{"number": 1, "parallel_units": [{"compressor_id": "unit", "nominal_speed_per_s": 4.0}]}]
+                }]
+             }},
+            {"kind": "pipe", "id": "bc", "from": "b", "to": "c",
+             "length_m": 10000.0, "diameter_m": 0.5, "roughness_m": roughness_m}
+        ]
+    });
+    json_request(
+        &app,
+        &format!("/networks/{network_id}"),
+        "PUT",
+        json!({"base_sha256": document["network_sha256"], "network": network}),
+        StatusCode::OK,
+    )
+    .await;
+    let mut request = json!({
+        "network_id": network_id, "delivery": "batch", "duration_s": 120.0, "boundary_profiles": {},
+        "model_options": {"eos": "ideal_gas", "friction": "nikuradse"},
+        "solver_options": {"step_control": {"adaptive": false, "max_seconds": 60.0}},
+        "closure": {"temperature_k": 300.0, "max_cell_length_m": 250.0,
+                    "mole_fractions": {"CH4": 1.0}, "eos": {
+                        "model": "ideal_gas", "cp_j_kg_k": 1750.0, "specific_gas_constant_j_kg_k": 500.0
+                    }},
+        "initial": {"method": "steady", "conditions": {
+            "pressure_pa_abs": {"a": 3.0e6, "c": 4.0e6},
+            "stations": {"station": {
+                "command": "in_service", "configuration_id": "one", "fuel_lhv_j_kg": 50e6,
+                "setpoint": {"quantity": "inlet_mass_flow_kg_s", "value": 40.0}
+            }}
+        }}
+    });
+    let run = |body| json_request(&app, "/simulate/transient", "POST", body, StatusCode::OK);
+    let full = run(request.clone()).await;
+    request["output_mode"] = json!("requested");
+    let reduced = run(request).await;
+    assert_eq!(full["status"], "converged", "{full}");
+    assert_eq!(reduced["status"], "converged", "{reduced}");
+    let reduced_steps = reduced["accepted_steps"].as_array().unwrap();
+    assert_eq!(reduced_steps.len(), 1);
+    let step = &reduced_steps[0];
+    assert_eq!(
+        step["compressor_stations"]["station"]["active_equation"],
+        "setpoint"
+    );
+    assert!(
+        step["inlet_mass_flow_kg_s"]["station"].as_f64().unwrap()
+            > step["outlet_mass_flow_kg_s"]["station"].as_f64().unwrap()
+    );
+    let summary = transient_summary(&reduced);
+    assert_eq!(summary, transient_summary(&full));
+    assert_eq!(summary["accepted_steps"], 2);
+    assert_eq!(
+        summary["accepted"]["element_inlet_flow_kg_s"]["max"]["location"],
+        json!({"element_inlet": "station"})
+    );
 }
 
 #[tokio::test]
@@ -718,7 +1031,9 @@ async fn api_exposes_calculated_temperature_quality_and_heating_power() {
 
     let normal_density = 101_325.0 / (518.0 * 273.15);
     let volume = json_request(
-        &app, "/simulate/steady", "POST",
+        &app,
+        "/simulate/steady",
+        "POST",
         json!({
             "network_id": network["network_id"], "model_options": model,
             "solver_options": SolverOptions::default(), "closure": closure,
@@ -729,13 +1044,23 @@ async fn api_exposes_calculated_temperature_quality_and_heating_power() {
                     "reference": {"temperature_k": 273.15, "pressure_pa": 101_325.0}
                 }},
             },
-        }), StatusCode::OK,
+        }),
+        StatusCode::OK,
     )
     .await;
     assert_eq!(volume["status"], "converged", "{volume}");
-    let rho = volume["values"]["normal_density_kg_m3"]["sink"].as_f64().unwrap();
+    let rho = volume["values"]["normal_density_kg_m3"]["sink"]
+        .as_f64()
+        .unwrap();
     assert!((rho - normal_density).abs() < 1e-12);
-    assert!((volume["values"]["net_injection_kg_s"]["sink"].as_f64().unwrap() + 1.0).abs() < 1e-12);
+    assert!(
+        (volume["values"]["net_injection_kg_s"]["sink"]
+            .as_f64()
+            .unwrap()
+            + 1.0)
+            .abs()
+            < 1e-12
+    );
     assert_ne!(
         volume["model_stamp"]["boundaries_sha256"],
         steady["model_stamp"]["boundaries_sha256"]
@@ -746,7 +1071,11 @@ async fn api_exposes_calculated_temperature_quality_and_heating_power() {
         "network_id": network["network_id"], "result": volume
     });
     let reopened = json_request(
-        &app, "/exports/read", "POST", volume_archive.clone(), StatusCode::OK,
+        &app,
+        "/exports/read",
+        "POST",
+        volume_archive.clone(),
+        StatusCode::OK,
     )
     .await;
     assert_eq!(reopened, volume_archive);
@@ -763,8 +1092,13 @@ async fn api_exposes_calculated_temperature_quality_and_heating_power() {
     });
     thermal_request["solver_options"]["step_control"]["max_seconds"] = json!(60.0);
     let transient = json_request(
-        &app, "/simulate/transient", "POST", thermal_request.clone(), StatusCode::OK,
-    ).await;
+        &app,
+        "/simulate/transient",
+        "POST",
+        thermal_request.clone(),
+        StatusCode::OK,
+    )
+    .await;
     assert_eq!(transient["status"], "converged", "{transient}");
     assert_eq!(transient["units"]["energy_flow"], "W");
     let last = transient["accepted_steps"]
@@ -782,13 +1116,44 @@ async fn api_exposes_calculated_temperature_quality_and_heating_power() {
     save_http_example("transient-thermal-quality", &transient);
     thermal_request["output_mode"] = json!("requested");
     let selected = json_request(
-        &app, "/simulate/transient", "POST", thermal_request, StatusCode::OK,
-    ).await;
+        &app,
+        "/simulate/transient",
+        "POST",
+        thermal_request.clone(),
+        StatusCode::OK,
+    )
+    .await;
     assert_eq!(selected["status"], "converged", "{selected}");
     assert_eq!(selected["model_stamp"], transient["model_stamp"]);
     assert_eq!(transient["accepted_steps"].as_array().unwrap().len(), 2);
     assert_eq!(selected["accepted_step_count"], 2);
     assert_eq!(selected["accepted_steps"], json!([last]));
+    assert_eq!(transient_summary(&selected), transient_summary(&transient));
+
+    for (disabled, schedule) in [
+        ("thermal", "injection_temperature_knots"),
+        ("quality", "injection_composition_knots"),
+    ] {
+        let mut single = thermal_request.clone();
+        single["model_options"][disabled] = json!(false);
+        single["closure"].as_object_mut().unwrap().remove(disabled);
+        single.as_object_mut().unwrap().remove(schedule);
+        let selected = json_request(
+            &app,
+            "/simulate/transient",
+            "POST",
+            single.clone(),
+            StatusCode::OK,
+        )
+        .await;
+        single["output_mode"] = json!("all_steps");
+        let full = json_request(&app, "/simulate/transient", "POST", single, StatusCode::OK).await;
+        assert_eq!(selected["status"], "converged", "{disabled}: {selected}");
+        assert_eq!(full["status"], "converged", "{disabled}: {full}");
+        assert_eq!(selected["model_stamp"], full["model_stamp"]);
+        assert_eq!(selected["accepted_steps"].as_array().unwrap().len(), 1);
+        assert_eq!(transient_summary(&selected), transient_summary(&full));
+    }
 }
 
 #[tokio::test]
@@ -905,24 +1270,47 @@ async fn long_pipe_transient_defaults_to_a_mesh_that_fits_the_step_limits() {
     };
     // One cell for 100 km was the former default: the inverse-CFL floor exceeds the step.
     let single_cell = json_request(
-        &app, "/simulate/transient", "POST", request(Some(1.0e9)), StatusCode::OK,
-    ).await;
+        &app,
+        "/simulate/transient",
+        "POST",
+        request(Some(1.0e9)),
+        StatusCode::OK,
+    )
+    .await;
     assert_eq!(single_cell["status"], "ill_posed", "{single_cell}");
-    assert!(single_cell["reason"].as_str().unwrap().contains("cannot fit a step"));
+    assert!(
+        single_cell["reason"]
+            .as_str()
+            .unwrap()
+            .contains("cannot fit a step")
+    );
     assert_eq!(single_cell["mesh"]["source"], "declared");
     assert_eq!(single_cell["mesh"]["max_cell_length_m"], 1.0e9);
 
     let defaulted = json_request(
-        &app, "/simulate/transient", "POST", request(None), StatusCode::OK,
-    ).await;
+        &app,
+        "/simulate/transient",
+        "POST",
+        request(None),
+        StatusCode::OK,
+    )
+    .await;
     assert_eq!(defaulted["status"], "converged", "{defaulted}");
     assert_eq!(defaulted["mesh"]["source"], "default");
     let length = defaulted["mesh"]["max_cell_length_m"].as_f64().unwrap();
-    assert!(length < 100_000.0 && 100_000.0 / length <= 1000.0, "{length}");
+    assert!(
+        length < 100_000.0 && 100_000.0 / length <= 1000.0,
+        "{length}"
+    );
 
     let declared = json_request(
-        &app, "/simulate/transient", "POST", request(Some(25_000.0)), StatusCode::OK,
-    ).await;
+        &app,
+        "/simulate/transient",
+        "POST",
+        request(Some(25_000.0)),
+        StatusCode::OK,
+    )
+    .await;
     assert_eq!(declared["status"], "converged", "{declared}");
     assert_eq!(declared["mesh"]["source"], "declared");
     assert_eq!(declared["mesh"]["max_cell_length_m"], 25_000.0);
@@ -1007,16 +1395,27 @@ async fn transient_conditional_events_publish_their_trigger_and_action_instants(
     );
     assert_eq!(record["event_id"], "low-source");
     assert_eq!(record["tolerance_met"], true);
-    assert!(lower <= 200.0 + 1e-6 && 200.0 <= trigger + 1e-6, "[{lower}, {trigger}]");
+    assert!(
+        lower <= 200.0 + 1e-6 && 200.0 <= trigger + 1e-6,
+        "[{lower}, {trigger}]"
+    );
     assert!(trigger - lower <= 10.0);
     assert_eq!(action, trigger + 50.0);
     let steps = run["accepted_steps"].as_array().unwrap();
-    assert!(steps.iter().any(|step| step["time_s"] == json!(action)), "a step ends at the action");
+    assert!(
+        steps.iter().any(|step| step["time_s"] == json!(action)),
+        "a step ends at the action"
+    );
     let mut final_only = request(event(4.95e6, "source"));
     final_only["output_mode"] = json!("requested");
     let selected = json_request(
-        &app, "/simulate/transient", "POST", final_only, StatusCode::OK,
-    ).await;
+        &app,
+        "/simulate/transient",
+        "POST",
+        final_only,
+        StatusCode::OK,
+    )
+    .await;
     assert_eq!(selected["events"], run["events"]);
     assert_eq!(selected["accepted_step_count"], steps.len());
     assert_eq!(selected["accepted_steps"], json!([steps.last().unwrap()]));

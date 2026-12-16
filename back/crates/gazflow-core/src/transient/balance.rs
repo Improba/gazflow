@@ -19,7 +19,7 @@ pub enum CoverageStatus {
 }
 
 /// Counts over accepted steps, or over the separate snapshot of the initial state.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
 pub struct Coverage {
     /// Observations with all expected values.
     pub complete: usize,
@@ -53,7 +53,8 @@ impl Coverage {
 }
 
 /// Stable object and location of an extremum.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Location {
     Node(String),
     ElementInlet(String),
@@ -88,7 +89,7 @@ impl LocationRef<'_> {
 }
 
 /// An observed value and its location at one instant in the study timeline.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct Extremum {
     pub value: f64,
     pub time_s: f64,
@@ -96,7 +97,7 @@ pub struct Extremum {
 }
 
 /// Observed extrema of a quantity. Both extrema are absent when its coverage is unavailable.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
 pub struct ObservedExtrema {
     pub min: Option<Extremum>,
     pub max: Option<Extremum>,
@@ -149,7 +150,7 @@ impl ObservedExtrema {
 }
 
 /// Hydraulic quantities available from the transient state and mass in all pipes.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
 pub struct HydraulicExtrema {
     pub node_pressure_pa_abs: ObservedExtrema,
     pub element_inlet_flow_kg_s: ObservedExtrema,
@@ -273,7 +274,7 @@ impl HydraulicExtrema {
 }
 
 /// Sums of the signed residual and of its absolute value, once per accepted step.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
 pub struct MassResidualSummary {
     pub signed_kg: Option<f64>,
     pub absolute_kg: Option<f64>,
@@ -299,7 +300,7 @@ impl MassResidualSummary {
 }
 
 /// Summary on the original study timeline, including the separate initial state.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct BalanceSummary {
     pub initial_time_s: f64,
     pub requested_end_s: f64,

@@ -17,7 +17,7 @@ Les grandeurs hydrauliques viennent de l’état accepté, même en dehors de la
 La somme signée et la somme absolue utilisent le défaut de stock de chaque pas, sans sommer les cumuls. Une reprise conserve le même accumulateur et ramène les instants locaux à l’horloge d’étude. Seule la première répétition éventuelle de la borne de reprise est ignorée. L’appelant reste responsable de garantir que le point de reprise est le bon.
 
 - Le témoin construit donne 105 Pa à 3 s, malgré l’état initial de 110 Pa, une tentative rejetée à 120 Pa et un deuxième 105 Pa à 4 s. Le calcul s’interrompt à 4 s sur 6 s. Les résidus +2, −3 et +1 kg donnent 0 kg signé et 6 kg absolus.
-- Le test d’intégration sur réseau maillé compare le bilan en mémoire limitée à un balayage de la trajectoire complète à pas imposé puis adaptatif. Le contrôle porte sur les extrêmes, les couvertures et les deux sommes. Il s’agit d’une vérification du traitement des sorties. L’exposition HTTP relève de A07.
+- Le test d’intégration sur réseau maillé compare le bilan en mémoire limitée à un balayage de la trajectoire complète à pas imposé puis adaptatif. Le contrôle porte sur les extrêmes, les couvertures et les deux sommes. Il s’agit d’une vérification du traitement des sorties. Le champ `summary` expose le bilan dans les réponses transitoires, les archives et la dernière trame du flux, y compris pour un calcul interrompu. Il est absent si l’initialisation échoue. Le stock initial et la marge de station sur tous les pas restent indisponibles. Le contrôle ODRÉ confronte les extrema nodaux aux sorties complètes sur cinq paires de journées.
 
 ```sh
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-core --lib transient::balance

@@ -296,10 +296,19 @@ def match_pair(full, reduced, hourly):
     for key in ("model_stamp", "accepted_step_count", "last_accepted_time_s"):
         require(full[key] == reduced[key], f"Les deux restitutions diffèrent pour {key}")
     require(hourly == reduced["accepted_steps"], "Les états aux heures communes diffèrent")
-    # A07 expose les indicateurs calculés avant le filtrage, lorsqu'ils sont disponibles.
-    if "summary" in full or "summary" in reduced:
-        require(full.get("summary") and full["summary"] == reduced.get("summary"),
-                "Les résumés intégraux diffèrent")
+    summary = full.get("summary")
+    require(summary and summary == reduced.get("summary"),
+            "Les résumés intégraux sont absents ou diffèrent")
+    require(summary["accepted_steps"] == len(full["accepted_steps"])
+            and summary["last_accepted_time_s"] == full["last_accepted_time_s"],
+            "Couverture incomplète du résumé intégral")
+    pressures = [(p, step["time_s"]) for step in full["accepted_steps"]
+                 for p in step["pressure_pa_abs"].values()]
+    bounds = summary["accepted"]["node_pressure_pa_abs"]
+    for field, op in (("min", min), ("max", max)):
+        value, time_s = op(pressures, key=lambda x: x[0])
+        require((bounds[field]["value"], bounds[field]["time_s"]) == (value, time_s),
+                "Extremum du résumé différent de la trajectoire intégrale")
 
 
 def report_steps(steps, hourly):

@@ -148,6 +148,9 @@ impl Job {
         let last_accepted_time_s = execution.accepted_times_s.last();
         let mut result = self.header(status);
         result["accepted_steps"] = Value::Array(steps);
+        if let Some(summary) = execution.summary {
+            result["summary"] = json!(summary);
+        }
         result["output_mode"] = json!(self.prepared.output_mode());
         result["accepted_step_count"] = json!(accepted_step_count);
         result["last_accepted_time_s"] = json!(last_accepted_time_s);

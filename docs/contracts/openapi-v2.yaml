@@ -72,9 +72,65 @@ paths:
       x-websocket-message-schema: {$ref: '#/components/schemas/StreamMessage'}
       responses:
         '101':
-          description: Connexion WebSocket établie. Une trame par résultat publié selon output_mode, puis un message terminal, même si aucun résultat n’a été publié.
+          description: Connexion WebSocket établie. Une trame par résultat publié selon output_mode, puis un message terminal, même si aucun résultat n’a été publié. Le message terminal contient le même bilan que le résultat batch ou archivé, lorsqu’il est disponible.
         '404':
           description: Exécution inconnue
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /runs/{run_id}/study:
+    get:
+      operationId: exportTransientStudy
+      summary: Télécharger le dossier rejouable d’une étude transitoire
+      description: Le dossier gazflow-study/v1 contient à la racine manifest.json, network.json, scenario.json, engine.json, calendar.json et publication.json.
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      responses:
+        '200':
+          description: Dossier d’étude au format gazflow-study/v1 dans une archive ZIP.
+          content:
+            application/zip: {schema: {type: string, format: binary}}
+        '404':
+          description: Exécution inconnue ou sans dossier rejouable, notamment pour une ancienne archive v2.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '500':
+          description: Erreur interne lors de la lecture ou de la production du dossier.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /studies/replay:
+    post:
+      operationId: replayTransientStudy
+      summary: Rejouer un dossier d’étude transitoire
+      requestBody:
+        required: true
+        content:
+          application/zip: {schema: {type: string, format: binary}}
+      responses:
+        '200':
+          description: Résultat du rejeu au même format qu’un calcul transitoire batch.
+          headers:
+            Location:
+              description: Chemin de l’export du calcul rejoué.
+              schema: {type: string, format: uri-reference}
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/TransientResponse'}}
+        '400':
+          description: Archive, manifeste ou données d’étude invalides.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '413':
+          description: Le ZIP ou la somme des tailles décompressées dépasse 64 Mio.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '415':
+          description: Le type de contenu doit être application/zip.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '500':
+          description: Erreur interne lors du rejeu ou de la publication.
           content:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /nova/validate:
@@ -1186,6 +1242,102 @@ components:
         - type: object
           required: [stream_path]
           properties: {status: {const: accepted}, stream_path: {type: string, format: uri-reference}}
+    TransientBalanceCoverage:
+      type: object
+      description: Comptes par grandeur sur les pas acceptés, ou sur le seul état initial pour initial. La couverture est indisponible si complete et partial valent zéro, partielle si des valeurs manquent, complète sinon.
+      required: [complete, partial, missing]
+      additionalProperties: false
+      properties:
+        complete: {type: integer, minimum: 0, description: Observations avec toutes les valeurs attendues.}
+        partial: {type: integer, minimum: 0, description: Observations avec une partie des valeurs attendues.}
+        missing: {type: integer, minimum: 0, description: Observations sans valeur exploitable.}
+    TransientBalanceLocation:
+      description: Objet de l’extremum. Les points sont numérotés à partir de zéro dans l’orientation enregistrée de la conduite.
+      oneOf:
+        - type: object
+          required: [node]
+          additionalProperties: false
+          properties:
+            node: {$ref: '#/components/schemas/Id'}
+        - type: object
+          required: [element_inlet]
+          additionalProperties: false
+          properties:
+            element_inlet: {$ref: '#/components/schemas/Id'}
+        - type: object
+          required: [pipe_point]
+          additionalProperties: false
+          properties:
+            pipe_point:
+              type: object
+              required: [pipe_id, point_index]
+              additionalProperties: false
+              properties:
+                pipe_id: {$ref: '#/components/schemas/Id'}
+                point_index: {type: integer, minimum: 0}
+        - {type: string, const: network}
+    TransientBalanceExtremum:
+      type: object
+      required: [value, time_s, location]
+      additionalProperties: false
+      properties:
+        value: {type: number, description: Valeur dans l’unité de la série.}
+        time_s: {type: number, minimum: 0}
+        location: {$ref: '#/components/schemas/TransientBalanceLocation'}
+    TransientBalanceExtrema:
+      type: object
+      description: À valeur égale, le premier instant puis l’identifiant et l’indice stables l’emportent. Les extrema valent `null` quand la grandeur est indisponible.
+      required: [min, max, coverage]
+      additionalProperties: false
+      properties:
+        min:
+          anyOf:
+            - {$ref: '#/components/schemas/TransientBalanceExtremum'}
+            - {type: 'null'}
+        max:
+          anyOf:
+            - {$ref: '#/components/schemas/TransientBalanceExtremum'}
+            - {type: 'null'}
+        coverage: {$ref: '#/components/schemas/TransientBalanceCoverage'}
+    TransientHydraulicExtrema:
+      type: object
+      required: [node_pressure_pa_abs, element_inlet_flow_kg_s, pipe_pressure_pa_abs, pipe_flow_kg_s, pipe_outlet_flow_kg_s, linepack_kg]
+      additionalProperties: false
+      properties:
+        node_pressure_pa_abs: {$ref: '#/components/schemas/TransientBalanceExtrema'}
+        element_inlet_flow_kg_s: {$ref: '#/components/schemas/TransientBalanceExtrema'}
+        pipe_pressure_pa_abs: {$ref: '#/components/schemas/TransientBalanceExtrema'}
+        pipe_flow_kg_s: {$ref: '#/components/schemas/TransientBalanceExtrema'}
+        pipe_outlet_flow_kg_s: {$ref: '#/components/schemas/TransientBalanceExtrema'}
+        linepack_kg: {$ref: '#/components/schemas/TransientBalanceExtrema'}
+    TransientMassResidualSummary:
+      type: object
+      description: Somme signée et somme des valeurs absolues des résidus par pas, en kg. Les deux valeurs sont à `null` si aucun résidu n’est disponible.
+      required: [signed_kg, absolute_kg, coverage]
+      additionalProperties: false
+      properties:
+        signed_kg: {type: [number, 'null']}
+        absolute_kg: {type: [number, 'null'], minimum: 0}
+        coverage: {$ref: '#/components/schemas/TransientBalanceCoverage'}
+    BalanceSummary:
+      type: object
+      description: Bilan des pas acceptés avant réduction des sorties. Les extrema portent sur les instants observés. L’état initial est séparé et la couverture par grandeur est indépendante de l’achèvement de l’horizon demandé.
+      required: [initial_time_s, requested_end_s, last_accepted_time_s, accepted_steps, initial, accepted, residual, station_outlet_flow_kg_s, station_margin]
+      additionalProperties: false
+      properties:
+        initial_time_s: {type: number, minimum: 0}
+        requested_end_s: {type: number, exclusiveMinimum: 0}
+        last_accepted_time_s: {type: [number, 'null'], minimum: 0}
+        accepted_steps: {type: integer, minimum: 0}
+        initial: {$ref: '#/components/schemas/TransientHydraulicExtrema'}
+        accepted: {$ref: '#/components/schemas/TransientHydraulicExtrema'}
+        residual: {$ref: '#/components/schemas/TransientMassResidualSummary'}
+        station_outlet_flow_kg_s:
+          description: Indisponible avec les seules observations d’état accepté.
+          $ref: '#/components/schemas/TransientBalanceExtrema'
+        station_margin:
+          description: Indisponible avec les seules observations d’état accepté.
+          $ref: '#/components/schemas/TransientBalanceExtrema'
     TransientResponse:
       allOf:
         - {$ref: '#/components/schemas/RunHeader'}
@@ -1206,6 +1358,9 @@ components:
               type: array
               description: Pas publiés en ordre chronologique selon output_mode.
               items: {$ref: '#/components/schemas/TransientStep'}
+            summary:
+              description: Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan.
+              $ref: '#/components/schemas/BalanceSummary'
             mesh:
               description: Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`.
               type: object
@@ -1247,6 +1402,7 @@ components:
             - {$ref: '#/components/schemas/RunHeader'}
             - type: object
               required: [step]
+              not: {required: [summary]}
               properties: {status: {const: step_accepted}, step: {$ref: '#/components/schemas/TransientStep'}}
         - allOf:
             - {$ref: '#/components/schemas/RunHeader'}
@@ -1256,6 +1412,7 @@ components:
                 status: {enum: [converged, not_converged, ill_posed]}
                 last_accepted_time_s: {type: [number, 'null'], minimum: 0}
                 accepted_step_count: {type: integer, minimum: 0}
+                summary: {$ref: '#/components/schemas/BalanceSummary'}
                 reason: {type: string}
               if: {properties: {status: {enum: [not_converged, ill_posed]}}}
               then: {required: [reason]}

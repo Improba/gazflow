@@ -88,6 +88,11 @@ def response():
     ]
     full = {"accepted_steps": steps, "model_stamp": {"test": 1},
             "accepted_step_count": len(steps), "last_accepted_time_s": hours[-1]}
+    full["summary"] = {
+        "accepted_steps": len(steps), "last_accepted_time_s": hours[-1],
+        "accepted": {"node_pressure_pa_abs": {
+            "min": {"value": 4_999_999, "time_s": hours[0]},
+            "max": {"value": 5_007_245, "time_s": 7260}}}}
     hourly = [step for step in steps if step["time_s"] in hours]
     slim = deepcopy(full)
     slim["accepted_steps"] = deepcopy(hourly)
@@ -103,6 +108,17 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(SCRIPT["missed_peak"](report), 7246)
         with self.assertRaisesRegex(ValueError, "aucun maximum interhoraire"):
             SCRIPT["missed_peak"](SCRIPT["report_steps"](hourly, hourly))
+
+    def test_pair_requires_complete_summary(self):
+        full, slim, hourly = response()
+        for result in (full, slim):
+            result["summary"]["accepted"]["node_pressure_pa_abs"]["max"]["time_s"] = 7200
+        with self.assertRaisesRegex(ValueError, "Extremum"):
+            SCRIPT["match_pair"](full, slim, hourly)
+        for result in (full, slim):
+            del result["summary"]
+        with self.assertRaisesRegex(ValueError, "absents"):
+            SCRIPT["match_pair"](full, slim, hourly)
 
     def test_pair_rejects_changed_pressure(self):
         full, slim, hourly = response()

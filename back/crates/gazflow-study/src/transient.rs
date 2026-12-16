@@ -7,7 +7,9 @@ use gazflow_core::{
     transient::{
         self, BoundarySchedule, ConditionalEvent, EventRecord, InjectionCompositionKnot,
         InjectionTemperatureKnot, PipePointState, StepReduction, TimedSample, TransientConfig,
-        TransientState, mesh::PipeMesh,
+        TransientState,
+        balance::{BalanceSummary, TransientBalance},
+        mesh::PipeMesh,
     },
     units::{MassFlow, Pressure, ReferenceConditions},
 };
@@ -83,6 +85,8 @@ pub struct PreparedTransient {
 
 /// Solver outcome, independent of presentation and of the number of published steps.
 pub struct Execution {
+    /// Absent if initialisation failed. Empty accepted coverage if the first step failed.
+    pub summary: Option<BalanceSummary>,
     pub status: SolveStatus,
     pub reason: Option<String>,
     pub accepted_times_s: Vec<f64>,
@@ -329,6 +333,15 @@ impl PreparedTransient {
         };
         let mut accepted_times_s = Vec::new();
         let initial = self.initial_state(eos.as_ref(), &config)?;
+        let mut balance = initial
+            .as_ref()
+            .ok()
+            .map(|state| {
+                TransientBalance::new(&self.network, 0.0, self.request.duration_s, state, None)
+            })
+            .transpose()
+            .map_err(Problem::internal)?;
+        let mut observation = Ok(());
         let outcome = initial.and_then(|initial| {
             transient::simulate_observed(
                 &self.network,
@@ -338,6 +351,11 @@ impl PreparedTransient {
                 self.request.duration_s,
                 self.stamp.clone(),
                 |sample| {
+                    if let Some(balance) = &mut balance
+                        && observation.is_ok()
+                    {
+                        observation = balance.observe_accepted(sample);
+                    }
                     accepted_times_s.push(sample.time_s);
                     if publishable(sample) {
                         publish(sample, eos.as_ref());
@@ -345,7 +363,9 @@ impl PreparedTransient {
                 },
             )
         });
+        observation.map_err(Problem::internal)?;
         let mut execution = Execution {
+            summary: balance.map(|b| b.summary().clone()),
             status: SolveStatus::Converged,
             reason: None,
             accepted_times_s,
