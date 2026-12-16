@@ -152,6 +152,9 @@ def main():
         {k: v for k, v in network["edges"][0].items() if k != "diameter_m"}]}, False)
     check("Network", "ambiguous pressure", network | {"nodes": [
         network["nodes"][0] | {"pressure_bar": 5.0}]}, False)
+    reservoir = json.loads((Path(__file__).resolve().parents[1] / "docs/science/validation/transient/reservoir-r05.json").read_text())
+    check("ReservoirStudy", "R05", reservoir, True)
+    check("ReservoirStudy", "missing capacity curve", reservoir | {"envelope": []}, False)
     tables = {"format": "tables", "manifest.csv": "csv", "nodes.csv": "csv", "drive_power.csv": "csv"}
     check("TablesImport", "station data", tables, True)
     check("TablesImport", "unknown filename", tables | {"../nodes.csv": "csv"}, False)
@@ -175,6 +178,7 @@ def main():
         "result": batch | {"summary": balance}}, True)
     if args.http_examples:
         for name, schema in {
+            "reservoir": "ReservoirRun",
             "tables-import": "ImportReceipt",
             "run-catalogue": "RunSummary",
             "steady-thermal-quality": "SteadyResponse",

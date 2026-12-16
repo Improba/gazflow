@@ -3,6 +3,7 @@
 | Scénario | Référence disponible | Comparaison GazFlow |
 | --- | --- | --- |
 | [Conduite longue Cha09](../cases/v4_morgen_cha09_period/README.md) | Trajectoire numérique reproductible avec morgen 1.2, pression de sortie et débit injecté sur 24 h. | V4 réussie sur les 16 points, avec les mêmes fermetures. |
+| [Réservoir idéal B07](b07-reservoir.md) | Inventaire analytique à débits constants et enveloppes affines. | Premier contact à 3 600 s sur le cas R05, saturation, coupure, reprise et masse non servie. |
 | [Onde de pression B05](b05/README.md) | Caractéristiques du modèle linéarisé et intégrale analytique du stock. | Pression, débit, masse, phase et amplitude sur 32 instants communs et trois couples de pas et maille. |
 | [Régulateur C5 B02](b02-c5-pressure-slope.md) | Pression imposée par morceaux, deux bascules attendues. | Référence à pas imposé vérifiée. Le calcul adaptatif s’arrête au changement de pente à 3 600 s. |
 | [GasLib-11 TRR154](trr154_gaslib11/README.md) | État initial de la distribution FAU, méthode ISO4 décrite par les auteurs et conditions aux limites sur 24 h. | Comparaison à l’intégrale analytique et écarts descriptifs aux valeurs initiales ISO4, sous les modes publiés. La trajectoire après t=0 demande une référence indépendante. |

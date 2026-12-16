@@ -10,6 +10,7 @@ pub mod nova;
 pub mod options;
 pub mod quality;
 pub mod real;
+pub mod reservoir;
 pub mod result;
 pub mod steady;
 pub mod thermal;

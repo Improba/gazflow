@@ -229,6 +229,27 @@ paths:
           description: Serveur compilé sans le solveur natif IPOPT.
           content:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /studies/reservoir:
+    post:
+      operationId: simulateReservoir
+      summary: Calculer l’inventaire et le temps de tenue d’un réservoir isotherme idéal indépendant
+      description: Calcul autonome sans couplage aux conduites. Les débits demandés sont positifs ou nuls. Le premier contact peut précéder un manque de livraison.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReservoirStudy'}
+      responses:
+        '200':
+          description: État initial, transferts intégrés par phase et premier contact éventuel.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReservoirRun'}
+        '400':
+          description: Enveloppe ou demande invalide.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
   /studies/n-1:
     post:
       operationId: runContingencies
@@ -2896,6 +2917,80 @@ components:
       - nodes
       - edges
       additionalProperties: false
+    ReservoirStudy:
+      type: object
+      additionalProperties: false
+      required: [volume_m3, temperature_k, specific_gas_constant_j_kg_k, initial_inventory_kg, envelope, phases, time_resolution_s]
+      properties:
+        volume_m3: {$ref: '#/components/schemas/Positive'}
+        temperature_k: {$ref: '#/components/schemas/Positive'}
+        specific_gas_constant_j_kg_k: {$ref: '#/components/schemas/Positive'}
+        initial_inventory_kg: {$ref: '#/components/schemas/Positive'}
+        time_resolution_s: {$ref: '#/components/schemas/Positive', description: Résolution de restitution du premier contact.}
+        envelope:
+          type: array
+          minItems: 2
+          items:
+            type: object
+            additionalProperties: false
+            required: [inventory_kg, max_injection_kg_s, max_withdrawal_kg_s]
+            properties:
+              inventory_kg: {$ref: '#/components/schemas/Positive'}
+              max_injection_kg_s: {type: number, minimum: 0}
+              max_withdrawal_kg_s: {type: number, minimum: 0}
+        phases:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [duration_s, injection_kg_s, withdrawal_kg_s]
+            properties:
+              duration_s: {$ref: '#/components/schemas/Positive'}
+              injection_kg_s: {type: number, minimum: 0}
+              withdrawal_kg_s: {type: number, minimum: 0}
+    ReservoirState:
+      type: object
+      additionalProperties: false
+      required: [inventory_kg, pressure_pa_abs]
+      properties:
+        inventory_kg: {$ref: '#/components/schemas/Positive'}
+        pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+    ReservoirRun:
+      type: object
+      additionalProperties: false
+      required: [initial, phases, first_constraint]
+      properties:
+        initial: {$ref: '#/components/schemas/ReservoirState'}
+        phases:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [end_time_s, state, injected_kg, withdrawn_kg, unaccepted_injection_kg, unserved_withdrawal_kg]
+            properties:
+              end_time_s: {$ref: '#/components/schemas/Positive'}
+              state: {$ref: '#/components/schemas/ReservoirState'}
+              injected_kg: {type: number, minimum: 0}
+              withdrawn_kg: {type: number, minimum: 0}
+              unaccepted_injection_kg: {type: number, minimum: 0}
+              unserved_withdrawal_kg: {type: number, minimum: 0}
+        first_constraint:
+          oneOf:
+          - {type: 'null'}
+          - type: object
+            additionalProperties: false
+            required: [time_s, earliest_s, latest_s, constraints]
+            properties:
+              time_s: {type: number, minimum: 0}
+              earliest_s: {type: number, minimum: 0}
+              latest_s: {type: number, minimum: 0}
+              constraints:
+                type: array
+                minItems: 1
+                uniqueItems: true
+                items: {enum: [minimum_inventory, maximum_inventory, injection_capacity, withdrawal_capacity]}
     TablesExport:
       type: object
       required: [base_sha256]

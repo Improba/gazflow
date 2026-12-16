@@ -22,6 +22,7 @@ mod calibration;
 mod network;
 #[cfg(feature = "nlp-ipopt")]
 mod nova;
+mod reservoir;
 mod steady;
 mod study_archive;
 mod transient;
@@ -77,6 +78,7 @@ pub(super) fn router(
             "/networks/{network_id}/tables",
             post(network::export_tables),
         )
+        .route("/studies/reservoir", post(reservoir::run))
         .route("/simulate/steady", post(steady::simulate))
         .route("/simulate/transient", post(transient::simulate))
         .route("/runs/{run_id}/stream", get(transient::stream::open))

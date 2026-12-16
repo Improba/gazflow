@@ -143,6 +143,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/studies/reservoir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calculer l’inventaire et le temps de tenue d’un réservoir isotherme idéal indépendant
+         * @description Calcul autonome sans couplage aux conduites. Les débits demandés sont positifs ou nuls. Le premier contact peut précéder un manque de livraison.
+         */
+        post: operations["simulateReservoir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/studies/n-1": {
         parameters: {
             query?: never;
@@ -1623,6 +1643,45 @@ export interface components {
             /** Format: binary */
             edges: string;
         };
+        ReservoirStudy: {
+            volume_m3: components["schemas"]["Positive"];
+            temperature_k: components["schemas"]["Positive"];
+            specific_gas_constant_j_kg_k: components["schemas"]["Positive"];
+            initial_inventory_kg: components["schemas"]["Positive"];
+            /** @description Résolution de restitution du premier contact. */
+            time_resolution_s: components["schemas"]["Positive"];
+            envelope: {
+                inventory_kg: components["schemas"]["Positive"];
+                max_injection_kg_s: number;
+                max_withdrawal_kg_s: number;
+            }[];
+            phases: {
+                duration_s: components["schemas"]["Positive"];
+                injection_kg_s: number;
+                withdrawal_kg_s: number;
+            }[];
+        };
+        ReservoirState: {
+            inventory_kg: components["schemas"]["Positive"];
+            pressure_pa_abs: components["schemas"]["Positive"];
+        };
+        ReservoirRun: {
+            initial: components["schemas"]["ReservoirState"];
+            phases: {
+                end_time_s: components["schemas"]["Positive"];
+                state: components["schemas"]["ReservoirState"];
+                injected_kg: number;
+                withdrawn_kg: number;
+                unaccepted_injection_kg: number;
+                unserved_withdrawal_kg: number;
+            }[];
+            first_constraint: null | {
+                time_s: number;
+                earliest_s: number;
+                latest_s: number;
+                constraints: ("minimum_inventory" | "maximum_inventory" | "injection_capacity" | "withdrawal_capacity")[];
+            };
+        };
         TablesExport: {
             base_sha256: components["schemas"]["Fingerprint"];
             conditions?: components["schemas"]["BoundaryData"];
@@ -2150,6 +2209,39 @@ export interface operations {
             };
             /** @description Serveur compilé sans le solveur natif IPOPT. */
             501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    simulateReservoir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservoirStudy"];
+            };
+        };
+        responses: {
+            /** @description État initial, transferts intégrés par phase et premier contact éventuel. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservoirRun"];
+                };
+            };
+            /** @description Enveloppe ou demande invalide. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

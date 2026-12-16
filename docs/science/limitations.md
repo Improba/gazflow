@@ -4,6 +4,8 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 ## Domaine physique
 
+- Le [réservoir idéal](model/11-reservoir.md) est une étude indépendante. La pression dépend du stock à température et volume fixes. Le calcul ne transmet pas les contraintes au solveur réseau.
+
 - Les conduites représentent un écoulement de gaz monophasique en une dimension, dans le régime subsonique visé par les essais. L’Euler isotherme représente l’inertie et la propagation de pression. La qualification porte sur les conduites intactes et les lois d’ouvrages disponibles. Les ruptures, les chocs compressibles et les changements de phase sortent de ce domaine. [Lois et maillage](model/02-pipe.md)
 - La thermique est formulée à faible Mach, avec échanges à coefficient global et température du sol imposés. Elle couvre le transport de l’enthalpie, le travail de pression transitoire et la détente isenthalpique aux organes concernés. L’inertie de la paroi et du sol, les hydrates et la conduction axiale sont hors du modèle. La qualité suppose le mélange parfait aux nœuds et néglige la diffusion axiale. Le transitoire utilise des frontières en pression ou en débit massique. [Thermique](model/05-thermal.md) · [Qualité et énergie](model/06-quality-energy.md)
 - Pour les propriétés du gaz, les cas GERG de référence couvrent un domaine de températures, de pressions et de compositions documenté. Les tables utilisent les recettes sources déclarées, avec les règles de prolongement des axes physiques et de refus de composition hors simplexe. Les valeurs calorifiques volumiques dépendent des références ISO 6976 explicites et du domaine d’application de la méthode. [Propriétés et interpolation](model/01-gas.md) · [ISO 6976](model/calorific-iso6976.md)

@@ -1,10 +1,12 @@
 //! Fixed-command gas studies. No HTTP, storage, network catalog or configuration search.
 mod config;
+mod reservoir;
 mod schedule;
 mod transient;
 
 pub use config::{Study, StudyInput};
 use gazflow_core::{network::NetworkError, result::Fingerprint};
+pub use reservoir::ReservoirStudy;
 use serde::Serialize;
 pub use transient::{Execution, OutputMode, PreparedTransient, TransientInput, normal_density};
 

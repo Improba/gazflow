@@ -6,6 +6,7 @@ La [matrice de validation](validation/README.md) relie chaque comparaison à son
 
 | Phénomène ou méthode | Équations et conventions | Implantation |
 |---|---|---|
+| Stock et temps de tenue d’un réservoir isotherme | [Modèle de réservoir](model/11-reservoir.md) | [Calcul et franchissement](../../back/crates/gazflow-core/src/reservoir.rs) |
 | Unités, pressions absolues, volumes aux conditions de référence | [Conventions](model/00-conventions.md) | [Types de grandeur et conversions](../../back/crates/gazflow-core/src/units.rs) |
 | Composition molaire, densité, enthalpie, dérivées et viscosité | [État du gaz](model/01-gas.md) | [GERG-2008](../../back/crates/gazflow-core/src/gas/eos/gerg.rs), [tables](../../back/crates/gazflow-core/src/gas/table.rs), [viscosité](../../back/crates/gazflow-core/src/gas/transport.rs) |
 | PCS, PCI et Wobbe aux conditions de comptage | [ISO 6976](model/calorific-iso6976.md) | [Sommes molaires et conversions](../../back/crates/gazflow-core/src/gas/calorific.rs) |
