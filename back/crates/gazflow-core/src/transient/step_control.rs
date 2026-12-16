@@ -65,7 +65,7 @@ pub struct TransientSeries {
 }
 
 /// Diagnostics recorded before a transient calculation stopped.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
 pub struct TransientDiagnostics {
     pub step_reductions: Vec<StepReduction>,
     pub restart_euler_steps: u32,
@@ -116,8 +116,26 @@ pub fn simulate_observed_with_diagnostics(
     initial: &TransientState,
     duration_s: f64,
     stamp: ModelStamp,
-    observe: impl FnMut(&TimedSample),
+    mut observe: impl FnMut(&TimedSample),
 ) -> Result<TransientSeries, Box<InterruptedTransient>> {
+    simulate_while(network, schedule, config, initial, duration_s, stamp, |sample, _| {
+        observe(sample);
+        true
+    }).map(|series| series.expect("unconditional observer"))
+}
+
+/// Observe every accepted step, including steps outside the publication grid.
+/// Returning false stops before the next step. A stopped observer gets no solver
+/// verdict, so cancellation cannot be mistaken for failed hydraulic convergence.
+pub fn simulate_while(
+    network: &Network,
+    schedule: &BoundarySchedule,
+    config: &TransientConfig<'_>,
+    initial: &TransientState,
+    duration_s: f64,
+    stamp: ModelStamp,
+    observe: impl FnMut(&TimedSample, &TransientDiagnostics) -> bool,
+) -> Result<Option<TransientSeries>, Box<InterruptedTransient>> {
     let mut diagnostics = TransientDiagnostics::default();
     integrate_observed(
         network,
@@ -140,9 +158,9 @@ fn integrate_observed(
     initial: &TransientState,
     duration_s: f64,
     stamp: ModelStamp,
-    mut observe: impl FnMut(&TimedSample),
+    mut observe: impl FnMut(&TimedSample, &TransientDiagnostics) -> bool,
     diagnostics: &mut TransientDiagnostics,
-) -> Result<TransientSeries, SolveError> {
+) -> Result<Option<TransientSeries>, SolveError> {
     if !duration_s.is_finite() || duration_s <= 0.0 {
         return Err(ill_posed(&stamp, "invalid series duration in s", vec![]));
     }
@@ -607,7 +625,9 @@ fn integrate_observed(
                         detailed: detail || !on_demand,
                         values,
                     };
-                    observe(&sample);
+                    if !observe(&sample, diagnostics) {
+                        return Ok(None);
+                    }
                     accepted_steps += 1;
                     samples.push(sample);
                     if config.retain_outputs_only && samples.len() >= 2 {
@@ -736,7 +756,7 @@ fn integrate_observed(
             }
         }
     }
-    Ok(TransientSeries {
+    Ok(Some(TransientSeries {
         initial_equilibrium,
         samples,
         accepted_steps,
@@ -747,7 +767,7 @@ fn integrate_observed(
         events: std::mem::take(&mut diagnostics.events),
         conditional_monitoring: diagnostics.conditional_monitoring.take(),
         model_stamp: stamp,
-    })
+    }))
 }
 
 /// Relative margin above the inverse-CFL floor (`07-numerics.md`). The floor is read on the state

@@ -38,6 +38,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mettre en file une étude transitoire figée et réutiliser son identifiant sur nouvelle soumission identique */
+        post: operations["enqueueStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        /** Suivre le calcul et lire le bilan terminal */
+        get: operations["readStudyJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler une étude ou relire son état terminal */
+        post: operations["cancelStudyJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        /** Lire une page de blocs ordonnés après le dernier numéro reçu */
+        get: operations["readStudyBlocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/runs/{run_id}/stream": {
         parameters: {
             query?: never;
@@ -836,6 +910,44 @@ export interface components {
                 value: number;
             }[];
         };
+        JobId: string;
+        JobSubmission: {
+            id: components["schemas"]["JobId"];
+            request: components["schemas"]["TransientRequest"] & {
+                /** @constant */
+                delivery?: "batch";
+            };
+        };
+        StudyJob: {
+            id: components["schemas"]["JobId"];
+            network_id: components["schemas"]["Id"];
+            input_sha256: string;
+            /** @enum {unknown} */
+            status: "queued" | "running" | "completed" | "cancelled" | "failed";
+            attempts: number;
+            block_count: number;
+            /** @description Secondes Unix */
+            queued_at: number;
+            /** @description Secondes Unix du premier départ */
+            started_at: number | null;
+            /** @description Secondes Unix de clôture */
+            finished_at: number | null;
+            result: null | components["schemas"]["TransientReport"] | {
+                reason: string;
+            };
+        };
+        StudyBlockPage: {
+            id: components["schemas"]["JobId"];
+            next_after: number | null;
+            blocks: {
+                number: number;
+                block: {
+                    times_s: components["schemas"]["Positive"][];
+                    checkpoint_sha256: string;
+                    outputs: components["schemas"]["TransientStep"][];
+                };
+            }[];
+        };
         TransientRequest: {
             network_id: components["schemas"]["Id"];
             duration_s: components["schemas"]["Positive"];
@@ -1104,7 +1216,10 @@ export interface components {
             status: "sampled" | "unresolved";
             unresolved_intervals: components["schemas"]["UnresolvedConditionalInterval"][];
         };
-        TransientResponse: components["schemas"]["RunHeader"] & {
+        TransientResponse: components["schemas"]["TransientReport"] & {
+            accepted_steps: components["schemas"]["TransientStep"][];
+        };
+        TransientReport: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
             status?: "converged" | "not_converged" | "ill_posed";
             /** @enum {unknown} */
@@ -1114,7 +1229,7 @@ export interface components {
             /** @description Instant du dernier pas accepté, même hors des sorties demandées. Nul si aucun pas accepté. */
             last_accepted_time_s?: number | null;
             /** @description Pas publiés en ordre chronologique selon output_mode. */
-            accepted_steps: components["schemas"]["TransientStep"][];
+            accepted_steps?: components["schemas"]["TransientStep"][];
             /** @description Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan. */
             summary?: components["schemas"]["BalanceSummary"];
             /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
@@ -2101,6 +2216,148 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["InputError"];
                 };
+            };
+        };
+    };
+    enqueueStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobSubmission"];
+            };
+        };
+        responses: {
+            /** @description Étude acceptée ou déjà présente */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyJob"];
+                };
+            };
+            /** @description Entrées incompatibles */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Réseau ou modèle inconnu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autres entrées sous cet identifiant */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readStudyJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État de la file et, à la fin, résultat sans les trames */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyJob"];
+                };
+            };
+            /** @description Étude absente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelStudyJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État définitif, même après une nouvelle annulation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyJob"];
+                };
+            };
+            /** @description Étude absente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readStudyBlocks: {
+        parameters: {
+            query?: {
+                after?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de blocs à la date de lecture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyBlockPage"];
+                };
+            };
+            /** @description Page invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Étude absente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

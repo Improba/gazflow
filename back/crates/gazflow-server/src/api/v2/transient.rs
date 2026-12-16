@@ -24,6 +24,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+pub(super) mod queue;
 pub(super) mod stream;
 
 #[derive(Deserialize)]
@@ -42,7 +43,7 @@ enum Delivery {
 }
 
 /// Declared clock origin, carried to the archive independently of the calculation.
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct CalendarOrigin {
     pub(super) start_utc: String,
@@ -159,6 +160,50 @@ impl Job {
         })
     }
 
+    fn terminal(
+        &self,
+        execution: &gazflow_study::Execution,
+        publication_error: Option<String>,
+    ) -> Value {
+        let status = match (publication_error.is_some(), execution.status) {
+            (false, SolveStatus::Converged) => "converged",
+            (false, SolveStatus::IllPosed) => "ill_posed",
+            _ => "not_converged",
+        };
+        let reason = publication_error.or(execution.reason.clone());
+        let step_reductions = &execution.step_reductions;
+        let restart_euler_steps = execution.restart_euler_steps;
+        let events = &execution.events;
+        let accepted_step_count = execution.accepted_times_s.len();
+        let last_accepted_time_s = execution.accepted_times_s.last();
+        let mut result = self.header(status);
+        if let Some(summary) = &execution.summary {
+            result["summary"] = json!(summary);
+        }
+        result["output_mode"] = json!(self.prepared.output_mode());
+        result["accepted_step_count"] = json!(accepted_step_count);
+        result["last_accepted_time_s"] = json!(last_accepted_time_s);
+        if !step_reductions.is_empty() {
+            // Imposed-step mode only: each Newton failure answered by a halved step.
+            result["step_reductions"] = json!(step_reductions);
+        }
+        if restart_euler_steps > 0 {
+            // Accepted implicit Euler steps of the restarts after a discontinuity.
+            result["restart_euler_steps"] = json!(restart_euler_steps);
+        }
+        if !events.is_empty() {
+            // Trigger and action instants of the conditional events.
+            result["events"] = json!(events);
+        }
+        if let Some(monitoring) = &execution.conditional_monitoring {
+            result["conditional_monitoring"] = json!(monitoring);
+        }
+        if let Some(reason) = reason {
+            result["reason"] = json!(reason);
+        }
+        result
+    }
+
     fn integrate(&self, mut publish_step: impl FnMut(&Value)) -> Result<(Run, StudySnapshot)> {
         let study = self.prepared.study();
         let mut steps = Vec::new();
@@ -182,43 +227,8 @@ impl Job {
                 Err(error) => publication_error = Some(error),
             }
         })?;
-        let status = match (publication_error.is_some(), execution.status) {
-            (false, SolveStatus::Converged) => "converged",
-            (false, SolveStatus::IllPosed) => "ill_posed",
-            _ => "not_converged",
-        };
-        let reason = publication_error.or(execution.reason.clone());
-        let step_reductions = execution.step_reductions;
-        let restart_euler_steps = execution.restart_euler_steps;
-        let events = execution.events;
-        let accepted_step_count = execution.accepted_times_s.len();
-        let last_accepted_time_s = execution.accepted_times_s.last();
-        let mut result = self.header(status);
+        let mut result = self.terminal(&execution, publication_error);
         result["accepted_steps"] = Value::Array(steps);
-        if let Some(summary) = execution.summary {
-            result["summary"] = json!(summary);
-        }
-        result["output_mode"] = json!(self.prepared.output_mode());
-        result["accepted_step_count"] = json!(accepted_step_count);
-        result["last_accepted_time_s"] = json!(last_accepted_time_s);
-        if !step_reductions.is_empty() {
-            // Imposed-step mode only: each Newton failure answered by a halved step.
-            result["step_reductions"] = json!(step_reductions);
-        }
-        if restart_euler_steps > 0 {
-            // Accepted implicit Euler steps of the restarts after a discontinuity.
-            result["restart_euler_steps"] = json!(restart_euler_steps);
-        }
-        if !events.is_empty() {
-            // Trigger and action instants of the conditional events.
-            result["events"] = json!(events);
-        }
-        if let Some(monitoring) = execution.conditional_monitoring {
-            result["conditional_monitoring"] = json!(monitoring);
-        }
-        if let Some(reason) = reason {
-            result["reason"] = json!(reason);
-        }
         let snapshot = StudySnapshot {
             network: serde_json::to_value(self.document.network.as_ref())
                 .map_err(Problem::internal)?,

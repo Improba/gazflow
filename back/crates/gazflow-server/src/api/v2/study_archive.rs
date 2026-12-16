@@ -413,6 +413,10 @@ fn size_limit() -> Problem {
     )
 }
 
+pub(super) fn binary_digest() -> Option<&'static str> {
+    engine().binary_sha256.as_deref()
+}
+
 fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| Engine {

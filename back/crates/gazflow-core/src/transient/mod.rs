@@ -25,7 +25,7 @@ pub use schedule::{
 };
 pub use step_control::{
     InterruptedTransient, StepReduction, TimedSample, TransientDiagnostics, TransientSeries,
-    simulate, simulate_observed, simulate_observed_with_diagnostics,
+    simulate, simulate_observed, simulate_observed_with_diagnostics, simulate_while,
 };
 pub use study::{
     CellBalance, InitialEquilibrium, InverseCourantFloor, ModeSnapshot, PipePointState,

@@ -9,6 +9,8 @@ use anyhow::{Context, Result};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::Serialize;
 
+mod jobs;
+pub(crate) use jobs::Claim;
 mod network_revisions;
 pub(crate) use network_revisions::{NetworkRevision, NetworkRevisionData, NetworkSnapshot};
 
@@ -83,7 +85,7 @@ impl ScenarioRepo {
             row.get::<_, Option<i64>>(0)
         })?;
         if let Some(version) = version
-            && !matches!(version, 1 | 2)
+            && !(1..=3).contains(&version)
         {
             anyhow::bail!("version SQLite v2 inconnue : {version}");
         }
@@ -91,9 +93,13 @@ impl ScenarioRepo {
             transaction.execute_batch(STUDY_ARCHIVE_MIGRATION)?;
             transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (1)", [])?;
         }
-        if version != Some(2) {
+        if version.unwrap_or(0) < 2 {
             transaction.execute_batch(network_revisions::MIGRATION)?;
             transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (2)", [])?;
+        }
+        if version.unwrap_or(0) < 3 {
+            transaction.execute_batch(jobs::MIGRATION)?;
+            transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (3)", [])?;
         }
         transaction.commit()?;
         Ok(())

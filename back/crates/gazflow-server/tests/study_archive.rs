@@ -140,7 +140,10 @@ async fn persisted_study_replays_after_restart_on_a_fresh_network() {
     assert_eq!(calendar["output_times_s"], json!([]));
     assert_eq!(calendar["accepted_times_s"], json!([10.0, 20.0]));
     let scenario: Value = serde_json::from_slice(&pieces["scenario.json"]).unwrap();
-    assert_eq!(scenario["start_utc"], request["calendar_origin"]["start_utc"]);
+    assert_eq!(
+        scenario["start_utc"],
+        request["calendar_origin"]["start_utc"]
+    );
     assert_eq!(scenario["source"], request["calendar_origin"]["source"]);
     assert!(scenario["request"].get("calendar_origin").is_none());
     assert!(scenario["request"].get("network_id").is_none());
@@ -467,4 +470,152 @@ async fn invalid_calendar_origin_reports_a_contextual_input_error() {
         let error: Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(error["field"], field);
     }
+}
+
+async fn campaign_call(
+    app: &Router,
+    method: &str,
+    tail: &str,
+    input: &Value,
+    expected: StatusCode,
+) -> Value {
+    let (status, _, bytes) = send(
+        app,
+        method,
+        &format!("/api/v2/jobs{tail}"),
+        "application/json",
+        input.to_string(),
+    )
+    .await;
+    assert_eq!(status, expected, "{}", String::from_utf8_lossy(&bytes));
+    serde_json::from_slice(&bytes).unwrap()
+}
+
+async fn wait_for_terminal(app: &Router) -> Value {
+    tokio::time::timeout(std::time::Duration::from_secs(30), async {
+        loop {
+            let view = campaign_call(app, "GET", "/cold", &Value::Null, StatusCode::OK).await;
+            if !matches!(view["status"].as_str(), Some("running" | "queued")) {
+                return view;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("worker did not finish")
+}
+
+#[tokio::test]
+async fn durable_job_reconstructs_a_verified_prefix_after_process_loss() {
+    let temp = tempfile::tempdir().unwrap();
+    let db = temp.path().join("jobs.db");
+    fs::write(temp.path().join("synthetic.net"), NETWORK).unwrap();
+    let app = router(temp.path(), &db, &["synthetic"]);
+    let mut study = json!({
+        "model_options":{"eos":"ideal_gas","friction":"nikuradse"},
+        "solver_options":{"step_control":{"adaptive":false,"max_seconds":10}},
+        "closure":{"temperature_k":288.15,"mole_fractions":{"CH4":1.0},
+           "eos":{"model":"ideal_gas","cp_j_kg_k":2200.0,"specific_gas_constant_j_kg_k":518.0}},
+        "initial":{"method":"steady","conditions":{"pressure_pa_abs":{"source":5e6}}},
+        "duration_s":350,"boundary_profiles":{},"output_mode":"requested","output_times_s":[50,210,350]
+    });
+    study["network_id"] = json!("synthetic");
+    study["delivery"] = json!("stream");
+    campaign_call(
+        &app,
+        "POST",
+        "",
+        &json!({"id":"cold","request":study}),
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    study["delivery"] = json!("batch");
+    let mut request = json!({"id":"cold","request":study});
+    for _ in 0..2 {
+        campaign_call(&app, "POST", "", &request, StatusCode::ACCEPTED).await;
+    }
+    request["request"]["duration_s"] = json!(370);
+    campaign_call(&app, "POST", "", &request, StatusCode::CONFLICT).await;
+    let job = wait_for_terminal(&app).await;
+    assert_eq!(job["status"], "completed", "{job}");
+    assert_eq!(job["attempts"], 1);
+    assert_eq!(job["block_count"], 3);
+    let (status, _, body) = send(
+        &app,
+        "POST",
+        "/api/v2/simulate/transient",
+        "application/json",
+        study.to_string(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let mut expected: Value = serde_json::from_slice(&body).unwrap();
+    let outputs = expected
+        .as_object_mut()
+        .unwrap()
+        .remove("accepted_steps")
+        .unwrap();
+    expected["run_id"] = json!("cold");
+    assert_eq!(job["result"], expected);
+    let page = campaign_call(
+        &app,
+        "GET",
+        "/cold/blocks?limit=1",
+        &Value::Null,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(page["next_after"], 1);
+    campaign_call(
+        &app,
+        "GET",
+        "/cold/blocks?limit=0",
+        &Value::Null,
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    drop(app);
+    // Simulate process loss with the first commit durable and the original catalogue gone.
+    let conn = rusqlite::Connection::open(&db).unwrap();
+    conn.execute_batch("BEGIN IMMEDIATE;
+      DELETE FROM v2_job_blocks WHERE number>1;
+      UPDATE v2_jobs SET blocks=1,status='running',result=NULL,finished_at=NULL,owner='stale',lease_until=0;
+      COMMIT;").unwrap();
+    let cold = router(temp.path(), &db, &[]);
+    let restored = wait_for_terminal(&cold).await;
+    assert_eq!(restored["attempts"], 2);
+    assert_eq!(restored["result"], expected);
+    let all = campaign_call(&cold, "GET", "/cold/blocks", &Value::Null, StatusCode::OK).await;
+    let blocks = all["blocks"].as_array().unwrap();
+    assert_eq!(blocks.len(), 3);
+    assert_eq!(blocks[0], page["blocks"][0]);
+    let samples: Vec<_> = blocks
+        .iter()
+        .flat_map(|b| b["block"]["outputs"].as_array().unwrap())
+        .collect();
+    assert_eq!(json!(samples), outputs);
+    let times: Vec<_> = blocks
+        .iter()
+        .flat_map(|b| b["block"]["times_s"].as_array().unwrap())
+        .map(|v| v.as_f64().unwrap() as i32)
+        .collect();
+    assert_eq!(times, (1..=35).map(|i| i * 10).collect::<Vec<_>>());
+    drop(cold);
+    conn.execute_batch(
+        "BEGIN IMMEDIATE;
+      UPDATE v2_job_blocks SET data='{}' WHERE number=1;
+      UPDATE v2_jobs SET status='running',result=NULL,finished_at=NULL,owner='stale',lease_until=0;
+      COMMIT;",
+    )
+    .unwrap();
+    let corrupt = router(temp.path(), &db, &[]);
+    let refused = wait_for_terminal(&corrupt).await;
+    assert_eq!(refused["status"], "failed");
+    assert!(
+        refused["result"]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("bloc 1")
+    );
+    assert_eq!(refused["block_count"], 3);
 }

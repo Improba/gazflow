@@ -81,6 +81,9 @@ def main():
         "initial": {"method": "steady", "conditions": request["conditions"]},
         "boundary_profiles": {}, "delivery": "stream",
     }
+    check("JobSubmission", "batch campaign", {"id": "j-01", "request": transient | {"delivery": "batch"}}, True)
+    check("JobSubmission", "campaign stream", {"id": "j-01", "request": transient}, False)
+    check("JobSubmission", "invalid key", {"id": "../j", "request": transient | {"delivery": "batch"}}, False)
     check("TransientRequest", "steady initial state", transient, True)
     check("TransientRequest", "final state only", transient | {"output_mode": "requested"}, True)
     check("TransientRequest", "unknown output mode", transient | {"output_mode": "other"}, False)
@@ -206,6 +209,9 @@ def main():
             "steady-thermal-quality": "SteadyResponse",
             "steady-normal-volume": "SteadyResponse",
             "transient-thermal-quality": "TransientResponse",
+            "job-submission": "JobSubmission",
+            "job-status": "StudyJob",
+            "job-page": "StudyBlockPage",
             "transient-batch": "TransientResponse",
             "transient-station": "TransientResponse",
             "transient-generic": "TransientResponse",

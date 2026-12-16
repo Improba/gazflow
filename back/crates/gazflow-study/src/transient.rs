@@ -315,6 +315,20 @@ impl PreparedTransient {
 
     /// Integrate the schedule and stream only the selected typed samples to the caller.
     pub fn run(&self, mut publish: impl FnMut(&TimedSample, &dyn Eos)) -> Result<Execution> {
+        self.run_while(|sample, eos, publishable, _, _| {
+            if publishable {
+                publish(sample, eos);
+            }
+            true
+        }).map(|execution| execution.expect("unconditional observer"))
+    }
+
+    /// Checkpoint all accepted steps, even when only some samples are published.
+    /// Returning false cancels the caller's work, distinct from a numerical failure.
+    pub fn run_while(
+        &self,
+        mut accept: impl FnMut(&TimedSample, &dyn Eos, bool, &TransientDiagnostics, &BalanceSummary) -> bool,
+    ) -> Result<Option<Execution>> {
         let eos = self.study.engine()?;
         let mut config = TransientConfig::new(self.study.config(eos.as_ref()));
         // The caller consumes the selected samples. Drop off-grid solver states as we go.
@@ -357,23 +371,20 @@ impl PreparedTransient {
                 })
             })
             .and_then(|initial| {
-                transient::simulate_observed_with_diagnostics(
+                transient::simulate_while(
                     &self.network,
                     &self.schedule,
                     &config,
                     &initial,
                     self.request.duration_s,
                     self.stamp.clone(),
-                    |sample| {
-                        if let Some(balance) = &mut balance
-                            && observation.is_ok()
-                        {
-                            observation = balance.observe_accepted(sample);
-                        }
+                    |sample, diagnostics| {
+                        let balance = balance.as_mut().expect("initial state before first sample");
+                        observation = balance.observe_accepted(sample);
                         accepted_times_s.push(sample.time_s);
-                        if publishable(sample) {
-                            publish(sample, eos.as_ref());
-                        }
+                        observation.is_ok() && accept(
+                            sample, eos.as_ref(), publishable(sample), diagnostics, balance.summary(),
+                        )
                     },
                 )
             });
@@ -389,7 +400,8 @@ impl PreparedTransient {
             conditional_monitoring: None,
         };
         match outcome {
-            Ok(series) => {
+            Ok(None) => return Ok(None),
+            Ok(Some(series)) => {
                 execution.step_reductions = series.step_reductions;
                 execution.restart_euler_steps = series.restart_euler_steps;
                 execution.events = series.events;
@@ -407,7 +419,7 @@ impl PreparedTransient {
                 execution.reason = Some(reason);
             }
         }
-        Ok(execution)
+        Ok(Some(execution))
     }
 
     fn initial_state(

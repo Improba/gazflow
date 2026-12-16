@@ -60,6 +60,62 @@ paths:
           description: Réseau ou préréglage inconnu
           content:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /jobs:
+    post:
+      operationId: enqueueStudy
+      summary: Mettre en file une étude transitoire figée et réutiliser son identifiant sur nouvelle soumission identique
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/JobSubmission'}}
+      responses:
+        '202':
+          description: Étude acceptée ou déjà présente
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StudyJob'}}
+        '400': {description: Entrées incompatibles}
+        '404': {description: Réseau ou modèle inconnu}
+        '409': {description: Autres entrées sous cet identifiant}
+  /jobs/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/JobId'}}
+    get:
+      operationId: readStudyJob
+      summary: Suivre le calcul et lire le bilan terminal
+      responses:
+        '200':
+          description: État de la file et, à la fin, résultat sans les trames
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StudyJob'}}
+        '404': {description: Étude absente}
+  /jobs/{id}/cancel:
+    parameters:
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/JobId'}}
+    post:
+      operationId: cancelStudyJob
+      summary: Annuler une étude ou relire son état terminal
+      responses:
+        '200':
+          description: État définitif, même après une nouvelle annulation
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StudyJob'}}
+        '404': {description: Étude absente}
+  /jobs/{id}/blocks:
+    parameters:
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/JobId'}}
+    get:
+      operationId: readStudyBlocks
+      summary: Lire une page de blocs ordonnés après le dernier numéro reçu
+      parameters:
+        - {name: after, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 16, default: 4}}
+      responses:
+        '200':
+          description: Page de blocs à la date de lecture
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StudyBlockPage'}}
+        '400': {description: Page invalide}
+        '404': {description: Étude absente}
   /runs/{run_id}/stream:
     get:
       operationId: streamTransient
@@ -1188,6 +1244,76 @@ components:
             properties:
               time_s: {type: number, minimum: 0}
               value: {type: number}
+    JobId:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{1,80}$'
+    JobSubmission:
+      type: object
+      required: [id, request]
+      additionalProperties: false
+      properties:
+        id: {$ref: '#/components/schemas/JobId'}
+        request:
+          allOf:
+            - {$ref: '#/components/schemas/TransientRequest'}
+            - type: object
+              properties: {delivery: {const: batch}}
+    StudyJob:
+      type: object
+      required: [id, network_id, input_sha256, status, attempts, block_count, queued_at, started_at, finished_at, result]
+      properties:
+        id: {$ref: '#/components/schemas/JobId'}
+        network_id: {$ref: '#/components/schemas/Id'}
+        input_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+        status: {enum: [queued, running, completed, cancelled, failed]}
+        attempts: {type: integer, minimum: 0}
+        block_count: {type: integer, minimum: 0}
+        queued_at: {type: integer, description: Secondes Unix}
+        started_at: {type: [integer, 'null'], description: Secondes Unix du premier départ}
+        finished_at: {type: [integer, 'null'], description: Secondes Unix de clôture}
+        result:
+          oneOf:
+            - {type: 'null'}
+            - {$ref: '#/components/schemas/TransientReport'}
+            - type: object
+              additionalProperties: false
+              required: [reason]
+              properties: {reason: {type: string}}
+      if: {properties: {status: {const: completed}}}
+      then:
+        properties:
+          result:
+            allOf:
+              - {$ref: '#/components/schemas/TransientReport'}
+              - {not: {required: [accepted_steps]}}
+    StudyBlockPage:
+      type: object
+      required: [id, blocks, next_after]
+      properties:
+        id: {$ref: '#/components/schemas/JobId'}
+        next_after: {type: [integer, 'null'], minimum: 1}
+        blocks:
+          type: array
+          maxItems: 16
+          items:
+            type: object
+            required: [number, block]
+            properties:
+              number: {type: integer, minimum: 1}
+              block:
+                type: object
+                required: [times_s, checkpoint_sha256, outputs]
+                properties:
+                  times_s:
+                    type: array
+                    minItems: 1
+                    maxItems: 16
+                    items: {$ref: '#/components/schemas/Positive'}
+                  checkpoint_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+                  outputs:
+                    type: array
+                    maxItems: 16
+                    items: {$ref: '#/components/schemas/TransientStep'}
     TransientRequest:
       type: object
       additionalProperties: false
@@ -1580,9 +1706,17 @@ components:
       else: {properties: {unresolved_intervals: {maxItems: 0}}}
     TransientResponse:
       allOf:
-        - {$ref: '#/components/schemas/RunHeader'}
+        - {$ref: '#/components/schemas/TransientReport'}
         - type: object
           required: [accepted_steps]
+          properties:
+            accepted_steps:
+              type: array
+              items: {$ref: '#/components/schemas/TransientStep'}
+    TransientReport:
+      allOf:
+        - {$ref: '#/components/schemas/RunHeader'}
+        - type: object
           properties:
             status: {enum: [converged, not_converged, ill_posed]}
             output_mode: {enum: [all_steps, requested]}

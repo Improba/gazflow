@@ -14,6 +14,8 @@ GazFlow `1.0.0-rc` est un simulateur de réseaux de gaz pour les études de tran
 
 [Parcours de démarrage](docs/quickstart.md) · [Guide de l’API v2](docs/architecture/api-v2.md) · [Contrat OpenAPI](docs/contracts/openapi-v2.yaml)
 
+Les [campagnes transitoires](docs/testing/campaigns-b11.md) peuvent être lancées en ligne de commande via le serveur local. La file SQLite garde les entrées, les blocs et les bilans. La reprise après perte du processus vérifie le préfixe par recalcul.
+
 ## Positionnement
 
 GazFlow vise les études hors ligne et l’analyse comparative. Son périmètre couvre les conduites intactes, le gaz monophasique, les commandes algébriques des organes et les cas de validation documentés. Les décisions d’exploitation, la conduite en temps réel et les certifications demandent des outils et des éléments de vérification adaptés. En validation de nominations, les démonstrations GasLib-11 (jour et pointe avec G20 dans l’interface) et la nomination publiée de GasLib-40 obtiennent un point vérifié. Les nominations publiées de GasLib-135 et de GasLib-582 (`mild_618`) restent sans point vérifié, et GasLib-4197 n’a qu’un stationnaire complet, obtenu sous des hypothèses d’étude « tout ouvert » ; sa journée de 24 h n’est pas obtenue. [Limites du modèle](docs/science/limitations.md)

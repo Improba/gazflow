@@ -257,6 +257,26 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
     }));
     save_http_example("transient-batch", &batch);
 
+    let submission = json!({"id":"example","request":request});
+    let ticket = json_request(&app, "/jobs", "POST", submission.clone(), StatusCode::ACCEPTED).await;
+    assert_eq!(ticket["id"], "example");
+    let completed = tokio::time::timeout(std::time::Duration::from_secs(60), async {
+        loop {
+            let job = json_request(&app, "/jobs/example", "GET", Value::Null, StatusCode::OK).await;
+            if !matches!(job["status"].as_str(), Some("queued" | "running")) {
+                break job;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+    }).await.expect("campaign timed out");
+    assert_eq!(completed["status"], "completed", "{completed}");
+    assert_eq!(completed["result"]["summary"], batch["summary"]);
+    let page = json_request(&app, "/jobs/example/blocks", "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(page["blocks"][0]["block"]["outputs"], batch["accepted_steps"]);
+    save_http_example("job-submission", &submission);
+    save_http_example("job-status", &completed);
+    save_http_example("job-page", &page);
+
     let mut abort = request.clone();
     abort["duration_s"] = json!(120.001);
     let interrupted =

@@ -37,6 +37,10 @@ Les études thermiques et de qualité activent leurs drapeaux dans `model_option
 
 Une initialisation stationnaire traçable est requise pour suivre la composition ou l’enthalpie. `injection_composition_knots` et `injection_temperature_knots` introduisent des changements de prescription aux instants déclarés. En thermique, une injection positive requiert une température déclarée par calendrier, dans la configuration ou dans le réseau importé. Le suivi transitoire utilise des conditions d’injection et de soutirage massiques.
 
+## Campagnes transitoires
+
+[La file durable](../testing/campaigns-b11.md) accepte un identifiant de campagne et une requête transitoire `batch` via `POST /api/v2/jobs`. La remise de la même étude sous la même clé est idempotente. Lire le bilan dans `GET /api/v2/jobs/{id}`, puis parcourir `GET /api/v2/jobs/{id}/blocks`. Le statut de la file et le verdict numérique sont distincts. `POST /api/v2/jobs/{id}/cancel` clôt une tâche en attente ou en cours. Les calculs stationnaires et NoVa utilisent le service commun Rust et conservent leurs routes synchrones.
+
 ## Stockage indépendant
 
 La route `POST /api/v2/studies/reservoir` calcule le [temps de tenue et le bilan de masse](../science/validation/transient/b07-reservoir.md) d’un réservoir isotherme idéal. Elle accepte une enveloppe de capacités en fonction de l’inventaire et des phases de débit. L’état initial et les résultats des phases sont rendus directement, sans archivage.
