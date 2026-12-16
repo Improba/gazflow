@@ -207,8 +207,10 @@ fn terminal_message(result: &Value) -> Value {
     if let Some(reason) = result.get("reason") {
         message["reason"] = reason.clone();
     }
-    if let Some(summary) = result.get("summary") {
-        message["summary"] = summary.clone();
+    for field in ["summary", "events", "conditional_monitoring"] {
+        if let Some(value) = result.get(field) {
+            message[field] = value.clone();
+        }
     }
     message
 }
@@ -232,14 +234,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn live_and_replayed_terminals_preserve_the_same_summary() {
+    fn live_and_replayed_terminals_preserve_the_same_summary_and_monitoring() {
         let result = json!({
             "status": "ill_posed",
             "reason": "step too short",
             "accepted_steps": [],
             "accepted_step_count": 3,
             "last_accepted_time_s": 4.0,
-            "summary": {"requested_end_s": 6.0, "last_accepted_time_s": 4.0, "accepted_steps": 3}
+            "summary": {"requested_end_s": 6.0, "last_accepted_time_s": 4.0, "accepted_steps": 3},
+            "conditional_monitoring": {
+                "status": "unresolved", "unresolved_intervals": [{
+                    "event_id": "brief", "start_time_s": 1.0, "end_time_s": 4.0,
+                    "reason": "interior_witness"
+                }]
+            },
+            "events": [{
+                "event_id": "low", "trigger_time_s": 4.0, "bracket_start_s": 1.0,
+                "tolerance_met": false, "action_time_s": 4.0, "trigger_value": 4.3e6
+            }]
         });
         let replayed = terminal_message(&result);
         let live = LiveRun::new();
@@ -249,6 +261,8 @@ mod tests {
         let terminal: Value = serde_json::from_str(&frames.messages[0]).unwrap();
         assert_eq!(terminal, replayed);
         assert_eq!(terminal["summary"], result["summary"]);
+        assert_eq!(terminal["events"], result["events"]);
+        assert_eq!(terminal["conditional_monitoring"], result["conditional_monitoring"]);
     }
 
     #[test]
@@ -258,6 +272,7 @@ mod tests {
         assert_eq!(terminal["last_accepted_time_s"], 20);
         assert_eq!(terminal["accepted_step_count"], 2);
         assert!(terminal.get("summary").is_none());
+        assert!(terminal.get("conditional_monitoring").is_none());
 
         let empty = terminal_message(&json!({"accepted_steps": []}));
         assert!(empty["last_accepted_time_s"].is_null());

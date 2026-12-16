@@ -14,7 +14,8 @@ mod study;
 mod thermal;
 
 pub use events::{
-    ConditionalEvent, CrossingDirection, EventAction, EventQuantity, EventRecord,
+    ConditionalEvent, CrossingDirection, EventAction, EventMonitoring, EventMonitoringStatus,
+    EventQuantity, EventRecord, UnresolvedEventInterval, UnresolvedEventReason,
 };
 pub use mode_change::counted_change;
 pub use quality::{TransientQualityResult, TransientQualityState};

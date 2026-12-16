@@ -169,10 +169,11 @@ impl BoundarySchedule {
     /// The schedule with commands applied from their instants on, each as a declared
     /// discontinuity: a knot is inserted at the instant when none exists, and the command is
     /// applied to that knot and to every later knot (and left limit), so that later knots do
-    /// not undo it. Commands at the same instant apply in the given order.
+    /// not undo it. Commands at the same instant follow the declaration order, even after
+    /// different delays.
     pub(crate) fn with_actions(
         &self,
-        actions: &[(f64, &EventAction)],
+        actions: &[(f64, usize, &EventAction)],
     ) -> Result<Self, ScheduleError> {
         let initial = self.knots[0].conditions.clone();
         let mut knots = self.knots.clone();
@@ -187,8 +188,8 @@ impl BoundarySchedule {
             })
             .collect();
         let mut ordered: Vec<_> = actions.to_vec();
-        ordered.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (time_s, action) in ordered {
+        ordered.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        for (time_s, _, action) in ordered {
             check_time(time_s)?;
             let mut index = knots.partition_point(|knot| knot.time_s < time_s);
             if knots.get(index).is_none_or(|knot| knot.time_s != time_s) {
@@ -652,5 +653,26 @@ fn optional<T>(
         (Some(a), Some(b)) => value(a, b).map(Some),
         (None, None) => Ok(None),
         _ => Err(incompatible()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn equal_action_times_use_declaration_order_even_if_trigger_order_differs() {
+        let open = EventAction::Open { element_id: "gate".into() };
+        let close = EventAction::Close { element_id: "gate".into() };
+        let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+            time_s: 0.0,
+            conditions: SimulationConditions::default(),
+            transition: Transition::Hold,
+        }])
+        .unwrap();
+        // The second declaration triggered first, but both commands take effect at 10 s.
+        let rebuilt = schedule.with_actions(&[(10.0, 1, &close), (10.0, 0, &open)]).unwrap();
+        assert!(!rebuilt.interval_end(10.0).unwrap().closed_elements.contains("gate"));
+        assert!(rebuilt.sample(10.0).unwrap().closed_elements.contains("gate"));
     }
 }

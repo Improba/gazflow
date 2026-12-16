@@ -5,7 +5,7 @@ use gazflow_core::{
     result::{EosEvaluation, Fingerprint, ModelStamp, SolveError, SolveStatus},
     steady,
     transient::{
-        self, BoundarySchedule, ConditionalEvent, EventRecord, InjectionCompositionKnot,
+        self, BoundarySchedule, ConditionalEvent, EventMonitoring, EventRecord, InjectionCompositionKnot,
         InjectionTemperatureKnot, InterruptedTransient, PipePointState, StepReduction, TimedSample,
         TransientConfig, TransientDiagnostics, TransientState,
         balance::{BalanceSummary, TransientBalance},
@@ -93,6 +93,7 @@ pub struct Execution {
     pub step_reductions: Vec<StepReduction>,
     pub restart_euler_steps: u32,
     pub events: Vec<EventRecord>,
+    pub conditional_monitoring: Option<EventMonitoring>,
 }
 impl PreparedTransient {
     /// Check the model, initial conditions, commands and schedule before execution.
@@ -385,18 +386,21 @@ impl PreparedTransient {
             step_reductions: Vec::new(),
             restart_euler_steps: 0,
             events: Vec::new(),
+            conditional_monitoring: None,
         };
         match outcome {
             Ok(series) => {
                 execution.step_reductions = series.step_reductions;
                 execution.restart_euler_steps = series.restart_euler_steps;
                 execution.events = series.events;
+                execution.conditional_monitoring = series.conditional_monitoring;
             }
             Err(failure) => {
                 let InterruptedTransient { error, diagnostics } = *failure;
                 execution.step_reductions = diagnostics.step_reductions;
                 execution.restart_euler_steps = diagnostics.restart_euler_steps;
                 execution.events = diagnostics.events;
+                execution.conditional_monitoring = diagnostics.conditional_monitoring;
                 execution.status = error.status();
                 let (SolveError::IllPosed { reason, .. } | SolveError::NotConverged { reason, .. }) =
                     error;

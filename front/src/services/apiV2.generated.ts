@@ -1082,6 +1082,22 @@ export interface components {
                 [key: string]: components["schemas"]["StationSummary"];
             };
         };
+        UnresolvedConditionalInterval: {
+            event_id: string;
+            start_time_s: number;
+            end_time_s: number;
+            /**
+             * @description Encadrement accepté trop large (time_tolerance), témoin d’étage sans confirmation (interior_witness), ou observation manquante à une extrémité acceptée (missing_observation).
+             * @enum {unknown}
+             */
+            reason: "time_tolerance" | "interior_witness" | "missing_observation";
+        };
+        /** @description Évidence aux observations numériques pour les événements déclarés. Le statut sampled ne garantit pas le respect des limites entre les observations. */
+        ConditionalMonitoring: {
+            /** @enum {unknown} */
+            status: "sampled" | "unresolved";
+            unresolved_intervals: components["schemas"]["UnresolvedConditionalInterval"][];
+        };
         TransientResponse: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
             status?: "converged" | "not_converged" | "ill_posed";
@@ -1107,8 +1123,10 @@ export interface components {
                 failed_seconds: number;
                 retried_seconds: number;
             }[];
-            /** @description Déclenchements des événements conditionnels, dans l'ordre des instants de déclenchement. */
+            /** @description Déclenchements des événements conditionnels, par instant puis par ordre de déclaration à instant égal. */
             events?: components["schemas"]["ConditionalEventRecord"][];
+            /** @description Diagnostic disponible lorsque des événements conditionnels étaient déclarés et surveillés. */
+            conditional_monitoring?: components["schemas"]["ConditionalMonitoring"];
             failed_time_s?: number;
             reason?: string;
         } & unknown & unknown;
@@ -1122,6 +1140,8 @@ export interface components {
             last_accepted_time_s: number | null;
             accepted_step_count?: number;
             summary?: components["schemas"]["BalanceSummary"];
+            events?: components["schemas"]["ConditionalEventRecord"][];
+            conditional_monitoring?: components["schemas"]["ConditionalMonitoring"];
             reason?: string;
         }));
         StudySetup: {

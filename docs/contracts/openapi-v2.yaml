@@ -1543,6 +1543,30 @@ components:
           description: Par identifiant de station sur tous les pas acceptés. Absent sans station et dans les anciennes études.
           type: object
           additionalProperties: {$ref: '#/components/schemas/StationSummary'}
+    UnresolvedConditionalInterval:
+      type: object
+      required: [event_id, start_time_s, end_time_s, reason]
+      additionalProperties: false
+      properties:
+        event_id: {type: string, minLength: 1}
+        start_time_s: {type: number, minimum: 0}
+        end_time_s: {type: number, exclusiveMinimum: 0}
+        reason:
+          description: Encadrement accepté trop large (time_tolerance), témoin d’étage sans confirmation (interior_witness), ou observation manquante à une extrémité acceptée (missing_observation).
+          enum: [time_tolerance, interior_witness, missing_observation]
+    ConditionalMonitoring:
+      type: object
+      description: Évidence aux observations numériques pour les événements déclarés. Le statut sampled ne garantit pas le respect des limites entre les observations.
+      required: [status, unresolved_intervals]
+      additionalProperties: false
+      properties:
+        status: {enum: [sampled, unresolved]}
+        unresolved_intervals:
+          type: array
+          items: {$ref: '#/components/schemas/UnresolvedConditionalInterval'}
+      if: {properties: {status: {const: unresolved}}}
+      then: {properties: {unresolved_intervals: {minItems: 1}}}
+      else: {properties: {unresolved_intervals: {maxItems: 0}}}
     TransientResponse:
       allOf:
         - {$ref: '#/components/schemas/RunHeader'}
@@ -1584,9 +1608,12 @@ components:
                   failed_seconds: {type: number, exclusiveMinimum: 0}
                   retried_seconds: {type: number, exclusiveMinimum: 0}
             events:
-              description: Déclenchements des événements conditionnels, dans l'ordre des instants de déclenchement.
+              description: Déclenchements des événements conditionnels, par instant puis par ordre de déclaration à instant égal.
               type: array
               items: {$ref: '#/components/schemas/ConditionalEventRecord'}
+            conditional_monitoring:
+              description: Diagnostic disponible lorsque des événements conditionnels étaient déclarés et surveillés.
+              $ref: '#/components/schemas/ConditionalMonitoring'
             failed_time_s: {type: number, minimum: 0}
             reason: {type: string}
           if: {properties: {status: {enum: [not_converged, ill_posed]}}}
@@ -1607,7 +1634,8 @@ components:
             - {$ref: '#/components/schemas/RunHeader'}
             - type: object
               required: [step]
-              not: {required: [summary]}
+              not:
+                anyOf: [{required: [summary]}, {required: [events]}, {required: [conditional_monitoring]}]
               properties: {status: {const: step_accepted}, step: {$ref: '#/components/schemas/TransientStep'}}
         - allOf:
             - {$ref: '#/components/schemas/RunHeader'}
@@ -1618,6 +1646,10 @@ components:
                 last_accepted_time_s: {type: [number, 'null'], minimum: 0}
                 accepted_step_count: {type: integer, minimum: 0}
                 summary: {$ref: '#/components/schemas/BalanceSummary'}
+                events:
+                  type: array
+                  items: {$ref: '#/components/schemas/ConditionalEventRecord'}
+                conditional_monitoring: {$ref: '#/components/schemas/ConditionalMonitoring'}
                 reason: {type: string}
               if: {properties: {status: {enum: [not_converged, ill_posed]}}}
               then: {required: [reason]}

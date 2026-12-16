@@ -114,6 +114,15 @@ def main():
     check("TransientResponse", "accepted but unpublished steps", batch | {"summary": balance}, True)
     check("StreamMessage", "final summary", terminal | {"summary": balance}, True)
     check("StreamMessage", "summary on a step frame", header | {"step": step, "summary": balance}, False)
+    interval = {"event_id": "low-p", "start_time_s": 0.5, "end_time_s": 1,
+                "reason": "time_tolerance"}
+    monitor = {"status": "unresolved", "unresolved_intervals": [interval]}
+    check("TransientResponse", "unresolved conditional event", batch | {"conditional_monitoring": monitor}, True)
+    check("StreamMessage", "final conditional monitoring", terminal | {"conditional_monitoring": monitor}, True)
+    check("StreamMessage", "monitoring on an intermediate step",
+          header | {"step": step, "conditional_monitoring": monitor}, False)
+    check("ConditionalMonitoring", "unresolved without interval", monitor | {"unresolved_intervals": []}, False)
+    check("ConditionalMonitoring", "sampled with unresolved interval", monitor | {"status": "sampled"}, False)
     check("TransientResponse", "null summary", batch | {"summary": None}, False)
     check("TransientResponse", "negative absolute residual", batch | {
         "summary": balance | {"residual": balance["residual"] | {"absolute_kg": -2}}}, False)

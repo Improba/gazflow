@@ -1474,6 +1474,9 @@ async fn transient_conditional_events_publish_their_trigger_and_action_instants(
     );
     assert_eq!(record["event_id"], "low-source");
     assert_eq!(record["tolerance_met"], true);
+    assert_eq!(run["conditional_monitoring"], json!({
+        "status": "sampled", "unresolved_intervals": []
+    }));
     assert!(
         lower <= 200.0 + 1e-6 && 200.0 <= trigger + 1e-6,
         "[{lower}, {trigger}]"
@@ -1496,6 +1499,7 @@ async fn transient_conditional_events_publish_their_trigger_and_action_instants(
     )
     .await;
     assert_eq!(selected["events"], run["events"]);
+    assert_eq!(selected["conditional_monitoring"], run["conditional_monitoring"]);
     assert_eq!(selected["accepted_step_count"], steps.len());
     assert_eq!(selected["accepted_steps"], json!([steps.last().unwrap()]));
 
@@ -1528,11 +1532,30 @@ async fn transient_conditional_events_publish_their_trigger_and_action_instants(
         run["summary"]["accepted"]
     );
     assert_eq!(interrupted["events"], run["events"]);
+    assert_eq!(interrupted["conditional_monitoring"], run["conditional_monitoring"]);
     assert!(run["restart_euler_steps"].as_u64().unwrap() > 0);
     assert_eq!(
         interrupted["restart_euler_steps"],
         run["restart_euler_steps"]
     );
+
+    let mut unresolved = request(event(4.95e6, "source"));
+    unresolved["conditional_events"][0]["time_tolerance_s"] = json!(0.01);
+    unresolved["duration_s"] = json!(400.001);
+    unresolved["output_mode"] = json!("requested");
+    let unresolved = json_request(
+        &app, "/simulate/transient", "POST", unresolved, StatusCode::OK,
+    ).await;
+    assert_eq!(unresolved["status"], "ill_posed", "{unresolved}");
+    let record = &unresolved["events"][0];
+    assert_eq!(record["tolerance_met"], false);
+    assert_eq!(unresolved["conditional_monitoring"], json!({
+        "status": "unresolved",
+        "unresolved_intervals": [{
+            "event_id": record["event_id"], "start_time_s": record["bracket_start_s"],
+            "end_time_s": record["trigger_time_s"], "reason": "time_tolerance"
+        }]
+    }));
 
     // Unknown identifiers are refused as inputs, with the object named.
     let refused = json_request(

@@ -175,6 +175,9 @@ impl Job {
             // Trigger and action instants of the conditional events.
             result["events"] = json!(events);
         }
+        if let Some(monitoring) = execution.conditional_monitoring {
+            result["conditional_monitoring"] = json!(monitoring);
+        }
         if let Some(reason) = reason {
             result["reason"] = json!(reason);
         }

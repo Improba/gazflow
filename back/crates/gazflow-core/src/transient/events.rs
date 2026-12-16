@@ -108,8 +108,8 @@ pub struct ConditionalEvent {
     pub direction: CrossingDirection,
     /// Threshold in the unit of the quantity (Pa or kg/s).
     pub threshold: f64,
-    /// Rearm threshold: not below `threshold` for `above`, not above it for `below`. Absent: equal
-    /// to `threshold`, so the event can trigger again at each crossing.
+    /// Rearm threshold on the safe side: at most `threshold` for `above`, at least it for
+    /// `below`. When omitted it equals `threshold`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rearm_threshold: Option<f64>,
     /// The crossing is bracketed between two accepted states at most this far apart.
@@ -185,6 +185,7 @@ impl ConditionalEvent {
             }
         }
         .copied()
+        .filter(|value| value.is_finite())
     }
 
     pub(crate) fn triggered(&self, value: f64) -> bool {
@@ -217,4 +218,58 @@ pub struct EventRecord {
     pub action_time_s: f64,
     /// Value of the quantity at `trigger_time_s`.
     pub trigger_value: f64,
+}
+
+/// Strength of the threshold evidence on the integrated part of the study.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EventMonitoringStatus {
+    /// Assessment at numerical observations. Continuous compliance remains unknown.
+    #[default]
+    Sampled,
+    /// At least one crossing lacks the required temporal resolution or confirmation.
+    Unresolved,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnresolvedEventReason {
+    /// Opposite accepted endpoints, with a bracket wider than the requested tolerance.
+    TimeTolerance,
+    /// A solver stage indicates a crossing, without a triggered accepted endpoint.
+    InteriorWitness,
+    /// The monitored quantity is missing at an accepted endpoint.
+    MissingObservation,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct UnresolvedEventInterval {
+    pub event_id: String,
+    pub start_time_s: f64,
+    pub end_time_s: f64,
+    pub reason: UnresolvedEventReason,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct EventMonitoring {
+    pub status: EventMonitoringStatus,
+    pub unresolved_intervals: Vec<UnresolvedEventInterval>,
+}
+
+impl EventMonitoring {
+    pub(crate) fn record(
+        &mut self,
+        event: &ConditionalEvent,
+        start_time_s: f64,
+        end_time_s: f64,
+        reason: UnresolvedEventReason,
+    ) {
+        self.status = EventMonitoringStatus::Unresolved;
+        self.unresolved_intervals.push(UnresolvedEventInterval {
+            event_id: event.id.clone(),
+            start_time_s,
+            end_time_s,
+            reason,
+        });
+    }
 }

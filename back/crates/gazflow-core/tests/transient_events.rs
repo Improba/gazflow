@@ -19,8 +19,9 @@ use gazflow_core::{
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
     transient::{
-        BoundaryKnot, BoundarySchedule, ConditionalEvent, TimedSample, TransientConfig,
-        TransientSeries, Transition, initial_state, simulate,
+        BoundaryKnot, BoundarySchedule, ConditionalEvent, EventAction, EventMonitoringStatus,
+        TimedSample, TransientConfig, TransientSeries, TransientState, Transition, UnresolvedEventReason,
+        initial_state, simulate,
     },
     units::Temperature,
 };
@@ -88,6 +89,15 @@ fn run(
     control: StepControl,
     duration_s: f64,
 ) -> Result<TransientSeries, gazflow_core::result::SolveError> {
+    run_with_initial(schedule, control, duration_s, |_| {})
+}
+
+fn run_with_initial(
+    schedule: &BoundarySchedule,
+    control: StepControl,
+    duration_s: f64,
+    change: impl FnOnce(&mut TransientState),
+) -> Result<TransientSeries, gazflow_core::result::SolveError> {
     let n = network();
     let start = schedule.sample(0.0).unwrap();
     let mixture = Composition::pure(Component::Methane);
@@ -122,7 +132,8 @@ fn run(
         stamp(SolverOptions::default()),
     )
     .unwrap();
-    let initial = initial_state(&n, &config, &steady).unwrap();
+    let mut initial = initial_state(&n, &config, &steady).unwrap();
+    change(&mut initial);
     simulate(&n, schedule, &config, &initial, duration_s, stamp(solver))
 }
 
@@ -306,7 +317,7 @@ fn close_v_when_a_below(rearm: Option<f64>, delay_s: f64) -> ConditionalEvent {
 
 #[test]
 fn the_crossing_is_bracketed_around_the_exact_instant_for_two_imposed_steps() {
-    // 5.00 -> 4.94 over 1 000 s crosses 4.95 at 1/6 of the segment.
+    // 5.00 -> 4.94 over 1 000 s crosses 4.95 at 5/6 of the segment.
     let exact = 1_000.0 * (5.00e6 - 4.95e6) / (5.00e6 - 4.94e6);
     for step in [250.0, 70.0] {
         let series = run(&saw(vec![close_v_when_a_below(Some(4.98e6), 0.0)]), imposed(step), 6_000.0)
@@ -374,7 +385,7 @@ fn open_v_when_a_below() -> ConditionalEvent {
 /// therefore checks the detection with a command that is a no-op.
 #[test]
 fn the_adaptive_controller_brackets_the_crossing_too() {
-    // One ramp 5.00 -> 4.94 MPa over 1 000 s, then held: the crossing is at 1/6 of the ramp.
+    // One ramp 5.00 -> 4.94 MPa over 1 000 s, then held: the crossing is at 5/6 of the ramp.
     let exact = 1_000.0 * (5.00e6 - 4.95e6) / (5.00e6 - 4.94e6);
     let schedule = BoundarySchedule::new(vec![
         knot(0.0, &conditions(5.00e6, -6.0, &[]), Transition::Hold),
@@ -459,4 +470,146 @@ fn an_inconsistent_declaration_is_refused_when_the_schedule_is_built() {
         .unwrap();
         assert!(schedule.with_conditional_events(vec![event(bad)]).is_err());
     }
+}
+
+/// 5.00 -> 4.94 -> 5.00 MPa in two 30 s ramps. The time below 4.95 MPa is
+/// exactly the interval (145, 155) s, shorter than the imposed nominal step.
+fn brief_excursion(event: ConditionalEvent) -> BoundarySchedule {
+    let high = conditions(5.00e6, -6.0, &[]);
+    let low = conditions(4.94e6, -6.0, &[]);
+    BoundarySchedule::new(vec![
+        knot(0.0, &high, Transition::Hold),
+        knot(120.0, &high, Transition::Hold),
+        knot(150.0, &low, Transition::Linear),
+        knot(180.0, &high, Transition::Linear),
+    ])
+    .unwrap()
+    .with_conditional_events(vec![event])
+    .unwrap()
+}
+
+#[test]
+fn the_brief_excursion_is_bracketed_and_rearms_only_after_the_safe_level() {
+    let series = run(&brief_excursion(open_v_when_a_below()), imposed(100.0), 300.0).unwrap();
+    assert_eq!(series.events.len(), 1);
+    let event = &series.events[0];
+    assert!(event.bracket_start_s <= 145.0);
+    assert!((145.0..155.0).contains(&event.trigger_time_s));
+    assert!(event.tolerance_met);
+    let monitoring = series.conditional_monitoring.unwrap();
+    assert_eq!(monitoring.status, EventMonitoringStatus::Sampled);
+    assert!(monitoring.unresolved_intervals.is_empty());
+}
+
+#[test]
+fn the_same_excursion_cannot_certify_a_bracket_below_the_courant_floor() {
+    let mut event = open_v_when_a_below();
+    event.time_tolerance_s = 1.0;
+    let series = run(&brief_excursion(event), imposed(100.0), 300.0).unwrap();
+    assert_eq!(series.events.len(), 1);
+    let event = &series.events[0];
+    assert!(!event.tolerance_met);
+    let monitoring = series.conditional_monitoring.unwrap();
+    assert_eq!(monitoring.status, EventMonitoringStatus::Unresolved);
+    assert_eq!(monitoring.unresolved_intervals.len(), 1);
+    let unresolved = &monitoring.unresolved_intervals[0];
+    assert_eq!(unresolved.reason, UnresolvedEventReason::TimeTolerance);
+    assert_eq!(unresolved.event_id, event.event_id);
+    assert_eq!(unresolved.start_time_s, event.bracket_start_s);
+    assert_eq!(unresolved.end_time_s, event.trigger_time_s);
+    assert!(unresolved.start_time_s <= 145.0 && 145.0 < unresolved.end_time_s);
+    assert!(unresolved.end_time_s - unresolved.start_time_s > 1.0);
+}
+
+#[test]
+fn simultaneous_events_read_one_state_and_later_commands_win_in_declaration_order() {
+    let mut close = open_v_when_a_below();
+    close.id = "z_close".into();
+    close.action = EventAction::Close { element_id: "v".into() };
+    let mut open = open_v_when_a_below();
+    open.id = "a_open".into();
+    for (events, final_open) in [
+        (vec![close.clone(), open.clone()], true),
+        (vec![open, close], false),
+    ] {
+        let ids: Vec<_> = events.iter().map(|event| event.id.clone()).collect();
+        let series = run(&saw(events), imposed(100.0), 1_200.0).unwrap();
+        assert_eq!(series.events.len(), 2);
+        let [first, second] = &series.events[..] else { unreachable!() };
+        assert_eq!([&first.event_id, &second.event_id], [&ids[0], &ids[1]]);
+        assert_eq!(first.trigger_time_s, second.trigger_time_s);
+        assert_eq!(first.trigger_value, second.trigger_value);
+        assert_eq!(first.action_time_s, second.action_time_s);
+        let final_flow = flow(series.samples.last().unwrap(), "v").abs();
+        if final_open {
+            assert!(final_flow > 1e-3);
+        } else {
+            assert!(final_flow < 1e-9);
+        }
+    }
+}
+
+#[test]
+fn an_interior_witness_with_two_safe_endpoints_is_unresolved_and_does_not_command() {
+    // At a 60 s step, TR-BDF2's stage at 95.147 s reads about 4 977 337 Pa
+    // at b, between accepted values of about 4 979 582 Pa and 4 986 247 Pa.
+    let threshold = 4_978_000.0;
+    let base = conditions(5.00e6, -6.0, &[]);
+    let peak = conditions(5.00e6, -22.0, &[]);
+    let mut event = close_v_when_a_below(None, 0.0);
+    event.id = "low-b".into();
+    event.quantity = gazflow_core::transient::EventQuantity::NodePressure { node_id: "b".into() };
+    event.threshold = threshold;
+    let schedule = BoundarySchedule::new(vec![
+        knot(0.0, &base, Transition::Hold),
+        knot(60.0, &peak, Transition::Linear),
+        knot(120.0, &base, Transition::Linear),
+    ])
+    .unwrap()
+    .with_conditional_events(vec![event])
+    .unwrap();
+    let series = run(&schedule, StepControl { min_seconds: 60.0, ..imposed(60.0) }, 180.0).unwrap();
+    assert!(series.samples.iter().all(|sample| pressure(sample, "b") > threshold));
+    assert!(series.events.is_empty());
+    assert!(flow(at(&series, 180.0), "v").abs() > 1e-3);
+    let monitor = series.conditional_monitoring.unwrap();
+    assert_eq!(monitor.status, EventMonitoringStatus::Unresolved);
+    let [interval] = &monitor.unresolved_intervals[..] else { unreachable!() };
+    assert_eq!(interval.event_id, "low-b");
+    assert_eq!(interval.reason, UnresolvedEventReason::InteriorWitness);
+    assert_eq!((interval.start_time_s, interval.end_time_s), (60.0, 120.0));
+
+    let retried = run(&schedule, imposed(60.0), 180.0).unwrap();
+    assert!(retried.samples.iter().any(|sample| (60.0..120.0).contains(&sample.time_s)
+        && sample.time_s > 60.0));
+    for event in &retried.events {
+        assert!(pressure(at(&retried, event.bracket_start_s), "b") >= threshold);
+        assert!(pressure(at(&retried, event.trigger_time_s), "b") < threshold);
+    }
+}
+
+#[test]
+fn a_missing_initial_observation_cannot_arm_a_flow_event() {
+    let base = conditions(5.00e6, -6.0, &[]);
+    let schedule = BoundarySchedule::new(vec![knot(0.0, &base, Transition::Hold)])
+        .unwrap()
+        .with_conditional_events(vec![event(json!({
+            "id": "forward-ab",
+            "quantity": {"kind": "element_flow", "element_id": "ab"},
+            "direction": "above", "threshold": 0.0, "time_tolerance_s": 10.0,
+            "action": {"kind": "close", "element_id": "v"}
+        }))])
+        .unwrap();
+    let series = run_with_initial(&schedule, imposed(60.0), 180.0, |state| {
+        state.element_inlet_flow_kg_s.remove("ab");
+    }).unwrap();
+    assert!(series.samples.iter().all(|sample| flow(sample, "ab") > 0.0));
+    assert!(series.events.is_empty());
+    assert!(flow(at(&series, 180.0), "v").abs() > 1e-3);
+    let monitor = series.conditional_monitoring.unwrap();
+    assert_eq!(monitor.status, EventMonitoringStatus::Unresolved);
+    let [interval] = &monitor.unresolved_intervals[..] else { unreachable!() };
+    assert_eq!(interval.event_id, "forward-ab");
+    assert_eq!(interval.reason, UnresolvedEventReason::MissingObservation);
+    assert_eq!((interval.start_time_s, interval.end_time_s), (0.0, 60.0));
 }
