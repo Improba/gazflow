@@ -55,7 +55,8 @@ pub struct FuelAccount {
     pub anchor_excess_relative: Option<f64>,
 }
 
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct Tolerance {
     pub mass_kg_s: f64,
     pub pressure_pa: f64,

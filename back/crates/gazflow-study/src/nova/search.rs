@@ -169,6 +169,20 @@ impl<'a> PreparedSearch<'a> {
         self.report_with(network, nomination, initial, &self.settings.alternatives)
     }
 
+    fn optimizer_options(&self) -> NlpOptions {
+        let defaults = NlpOptions::default();
+        NlpOptions {
+            seed: self.settings.seed,
+            starts: self.settings.max_starts,
+            fuel: self.settings.fuel,
+            tolerance: gazflow_core::nova::verify::Tolerance {
+                mass_kg_s: self.settings.mass_tolerance_kg_s,
+                ..defaults.tolerance
+            },
+            ..defaults
+        }
+    }
+
     /// Same search with explicit decision groups, for studies whose equipment set changed.
     pub fn report_with(
         &self,
@@ -176,6 +190,45 @@ impl<'a> PreparedSearch<'a> {
         nomination: &Nomination,
         initial: &SimulationConditions,
         alternatives: &BTreeMap<String, Vec<Alternative>>,
+    ) -> Result<SearchReport> {
+        self.report_with_optimizer(
+            network, nomination, initial, alternatives, self.optimizer_options(),
+        )
+    }
+
+    /// Rank discrete alternatives while keeping the legacy local optimizer within each proposal.
+    /// The point must pass NoVa's independent direct-EOS replay before it can enter the ranking.
+    pub fn ranked_report(
+        &self,
+        nominated: &NominatedStudy,
+        plan: &super::ranked::ChoicePlan,
+        ranker: Option<&mut dyn super::ranked::Ranker>,
+    ) -> Result<super::ranked::ChoiceReport> {
+        let optimizer = NlpOptions {
+            tolerance: plan.tolerance,
+            fuel: plan.fuel,
+            ..self.optimizer_options()
+        };
+        let identity = fingerprint(&(
+            super::ranked::RANKING_SCHEMA, "local_optimizer", &nominated.network,
+            &nominated.nomination, &nominated.initial, self.study.explicit_input(),
+            plan, optimizer, self.table.as_ref().map(|table| table.specification()),
+        ))?;
+        let fixed_choices = BTreeMap::new();
+        super::ranked::run_choices(nominated, plan, identity, ranker, |controls| {
+            self.report_with_optimizer(
+                &nominated.network, &nominated.nomination, controls, &fixed_choices, optimizer,
+            ).map(|report| report.outcome)
+        })
+    }
+
+    fn report_with_optimizer(
+        &self,
+        network: &Network,
+        nomination: &Nomination,
+        initial: &SimulationConditions,
+        alternatives: &BTreeMap<String, Vec<Alternative>>,
+        optimizer: NlpOptions,
     ) -> Result<SearchReport> {
         if let Some(table) = &self.table {
             let [low, high] = table.specification().pressure.endpoints();
@@ -192,17 +245,6 @@ impl<'a> PreparedSearch<'a> {
         }
         let mut hydraulic = self.study.config(self.eos.as_ref());
         hydraulic.table = self.table.as_deref().map(|table| (table, &[1.0][..]));
-        let defaults = NlpOptions::default();
-        let optimizer = NlpOptions {
-            seed: self.settings.seed,
-            starts: self.settings.max_starts,
-            fuel: self.settings.fuel,
-            tolerance: gazflow_core::nova::verify::Tolerance {
-                mass_kg_s: self.settings.mass_tolerance_kg_s,
-                ..defaults.tolerance
-            },
-            ..defaults
-        };
         let options = StudyOptions {
             hydraulic: &hydraulic,
             model: self.study.model,

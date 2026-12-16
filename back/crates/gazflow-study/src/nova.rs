@@ -15,6 +15,7 @@ use gazflow_io::v2::gaslib::{self, FlowDensities, ReadOptions};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+pub mod ranked;
 mod search;
 pub use search::{NovaEngine, PreparedSearch};
 
