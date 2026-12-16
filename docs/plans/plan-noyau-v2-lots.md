@@ -24,6 +24,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [B14](../science/validation/transient/b14/calage-pas.md) anticipe la découpe du dernier intervalle à pas imposé. Les seuils de localisation et les planchers restent inchangés. Le diagnostic d’arrêt adaptatif détaille les contraintes actives.
 >
+> [C11](../science/validation/planning/c11.md) compare deux recherches à budgets plafonnés identiques, rejoue les propositions en transitoire et conserve le passé, les marges et le compte d’achat. L’énumération R11 et le banc réseau synthétique sont couverts. La recette de journée complète C12 reste à établir.
+>
 > [La matrice de validation](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) sépare preuves analytiques, convergence, autre code, laboratoire et réseau instrumenté. A05 contrôle aussi la séparation du réglage et de la validation sur les séries synchronisées. Aucun réseau instrumenté complet n’est retenu.
 >
 > B01 étend les tables à l’API et à l’interface avec les mesures sur GasLib-135. Le rejet de GasLib-39 demeure. B02 franchit les quatre ruptures de pente de [C5 en adaptatif](../science/validation/transient/b02-c5-pressure-slope.md) avec quatre rejets. [B03](../science/validation/transient/b03-c4-station-restart.md) ramène C4 à quatre rejets. Les instants de bascule restent sensibles au pas. Le [banc B05](../science/validation/transient/b05/README.md) couvre trois grilles, Cha09 et deux réseaux passifs avec un second code. Il manque la référence indépendante sur 24 h avec ouvrages actifs. B07 fournit le [calcul de tenue du réservoir](../science/model/11-reservoir.md) en Rust et HTTP, sans rétroaction réseau.

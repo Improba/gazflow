@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// A portable study, with no server identifiers or transport preferences.
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TransientInput {
     #[serde(flatten)]
@@ -64,7 +64,7 @@ pub enum OutputMode {
     Requested,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "method", rename_all = "snake_case", deny_unknown_fields)]
 enum InitialInput {
     Steady {
@@ -78,12 +78,83 @@ enum InitialInput {
     },
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct ProfilePoint {
     position_m: f64,
     pressure_pa_abs: Pressure,
     mass_flow_kg_s: MassFlow,
+}
+
+impl TransientInput {
+    pub(super) fn dispatch_template(
+        &self,
+        duration_s: f64,
+        initial_rates: &BTreeMap<String, f64>,
+        availability_targets: &std::collections::BTreeSet<&str>,
+    ) -> Result<&BTreeMap<String, Pressure>> {
+        let InitialInput::Supplied {
+            conditions,
+            pressure_pa_abs,
+            ..
+        } = &self.initial
+        else {
+            return Err(Problem::input(
+                "dispatch.initial",
+                "un état complet fourni est requis",
+            ));
+        };
+        if self.duration_s != duration_s
+            || !self.boundary_profiles.is_empty()
+            || !conditions.pressure_pa_abs.is_empty()
+            || !conditions.normal_volume_flow.is_empty()
+            || conditions
+                .mass_injection_kg_s
+                .iter()
+                .any(|(id, rate)| initial_rates.get(id) != Some(&rate.kg_per_second()))
+        {
+            return Err(Problem::input(
+                "dispatch.boundaries",
+                "l’horizon et les frontières massiques sont fournis par le plan",
+            ));
+        }
+        if self
+            .events
+            .iter()
+            .any(|event| availability_targets.contains(event.element_id()))
+            || self
+                .conditional_events
+                .iter()
+                .any(|event| availability_targets.contains(event.action.element_id()))
+            || conditions
+                .closed_elements
+                .iter()
+                .any(|id| availability_targets.contains(id.as_str()))
+        {
+            return Err(Problem::input(
+                "dispatch.unavailable_elements",
+                "un ouvrage indisponible est déjà commandé par le modèle de rejeu",
+            ));
+        }
+        Ok(pressure_pa_abs)
+    }
+
+    pub(super) fn with_dispatch_schedule(
+        &self,
+        linear: BTreeMap<String, Vec<(f64, f64)>>,
+        held: BTreeMap<String, Vec<(f64, f64)>>,
+        availability: &[(f64, &str, bool)],
+    ) -> Result<Self> {
+        let mut input = self.clone();
+        input.boundary_profiles = schedule::Profiles::dispatch(linear, held)?;
+        input
+            .events
+            .extend(availability.iter().map(|&(time, id, available)| {
+                schedule::Event::availability(time, id.to_owned(), available)
+            }));
+        input.output_mode = OutputMode::AllSteps;
+        Ok(input)
+    }
 }
 
 /// Validated inputs, schedule and model stamp for one immutable network revision.

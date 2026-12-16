@@ -2,6 +2,7 @@
 mod config;
 pub mod cost;
 pub mod nova;
+pub mod planning;
 pub mod reinforcement;
 pub mod measurement_replay;
 mod reservoir;

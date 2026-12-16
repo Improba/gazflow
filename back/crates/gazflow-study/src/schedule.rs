@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Result, StudyError as Problem};
 
-#[derive(Default, Deserialize, Serialize)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Profiles {
     #[serde(default)]
@@ -18,28 +18,28 @@ pub(super) struct Profiles {
     mass_injection_kg_s: BTreeMap<String, Profile<MassFlow>>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Profile<T> {
     interpolation: Interpolation,
     points: Vec<Point<T>>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Interpolation {
     Step,
     Linear,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Point<T> {
     time_s: f64,
     value: T,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Event {
     time_s: f64,
@@ -51,7 +51,7 @@ pub(super) struct Event {
     control: Option<StationControl>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Action {
     Open,
@@ -61,6 +61,48 @@ enum Action {
 }
 
 impl Profiles {
+    pub(super) fn is_empty(&self) -> bool {
+        self.pressure_pa_abs.is_empty() && self.mass_injection_kg_s.is_empty()
+    }
+
+    pub(super) fn dispatch(
+        linear: BTreeMap<String, Vec<(f64, f64)>>,
+        held: BTreeMap<String, Vec<(f64, f64)>>,
+    ) -> Result<Self> {
+        let mass_injection_kg_s = linear
+            .into_iter()
+            .map(|(id, points)| (id, points, Interpolation::Linear))
+            .chain(
+                held.into_iter()
+                    .map(|(id, points)| (id, points, Interpolation::Step)),
+            )
+            .map(|(id, points, interpolation)| {
+                let points = points
+                    .into_iter()
+                    .map(|(time_s, rate)| {
+                        MassFlow::from_kg_per_second(rate)
+                            .map(|value| Point { time_s, value })
+                            .map_err(|why| {
+                                Problem::input("dispatch.mass_injection_kg_s", why.to_string())
+                                    .with_object(id.clone())
+                            })
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                Ok((
+                    id,
+                    Profile {
+                        interpolation,
+                        points,
+                    },
+                ))
+            })
+            .collect::<Result<_>>()?;
+        Ok(Self {
+            pressure_pa_abs: BTreeMap::new(),
+            mass_injection_kg_s,
+        })
+    }
+
     pub(super) fn schedule(
         &self,
         network: &Network,
@@ -253,6 +295,24 @@ impl<T: Copy> Profile<T> {
 }
 
 impl Event {
+    pub(super) fn element_id(&self) -> &str {
+        &self.element_id
+    }
+
+    pub(super) fn availability(time_s: f64, element_id: String, available: bool) -> Self {
+        Self {
+            time_s,
+            element_id,
+            action: if available {
+                Action::Open
+            } else {
+                Action::Close
+            },
+            regulation: None,
+            control: None,
+        }
+    }
+
     fn apply(
         &self,
         conditions: &mut SimulationConditions,

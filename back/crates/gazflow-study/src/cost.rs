@@ -6,7 +6,7 @@ use gazflow_core::quality::delivery::{
 };
 use serde::{Deserialize, Serialize};
 
-const JOULES_PER_MWH: f64 = 3.6e9;
+pub(crate) const JOULES_PER_MWH: f64 = 3.6e9;
 const RELATIVE_TOLERANCE: f64 = 1e-8;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]

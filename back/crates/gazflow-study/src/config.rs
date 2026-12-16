@@ -15,7 +15,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 /// Either a named preset or a fully specified study.
-#[derive(Default, Deserialize, Serialize)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 pub struct StudyInput {
     #[serde(skip_serializing_if = "Option::is_none")]
     preset: Option<String>,
@@ -27,7 +27,7 @@ pub struct StudyInput {
     closure: Option<IsothermalInput>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct IsothermalInput {
     temperature_k: Temperature,
