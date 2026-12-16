@@ -183,6 +183,18 @@ class ExactGridSeriesTests(unittest.TestCase):
                     check_files(ref, obs, src, inputs)
                 path.write_bytes(original)
 
+    def test_inputs_alone_cannot_be_the_source_of_the_reference(self):
+        ref, obs = series_pair([100], [100])
+        ref["source"]["sha256"] = ref["input_sha256"]
+        with self.assertRaises(InvalidSeries):
+            compare(ref, obs)
+
+    def test_reference_cannot_be_its_own_observation(self):
+        ref, obs = series_pair([100], [100])
+        ref["engine_revision"] = obs["engine_revision"]
+        with self.assertRaises(InvalidSeries):
+            compare(ref, ref)
+
     def test_invalid_frozen_criteria(self):
         for key, value in [("absolute", -1), ("relative", True), ("limit", float("inf")), ("justification", "")]:
             ref, obs = series_pair([100], [100])

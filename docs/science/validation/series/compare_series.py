@@ -61,6 +61,7 @@ def check_reference(reference):
     require(reference.get("kind") in KINDS, "Nature de référence inconnue")
     source = reference.get("source")
     require(isinstance(source, dict) and digest(source.get("sha256")), "Source ou empreinte absente")
+    require(source["sha256"] != reference["input_sha256"], "Source identique aux entrées")
     for field in ("name", "version", "license", "method"):
         require(text(source.get(field)), f"Source incomplète : {field}")
     if reference["kind"] != "constructed" or source.get("url") is not None:
@@ -78,6 +79,8 @@ def compare(reference, observed):
     """Compare already decoded inputs. The file entry point also verifies source bytes."""
     check_reference(reference)
     check_data(observed)
+    require(not {"source", "kind", "criteria"}.intersection(observed),
+            "L’observation ne peut pas être un dossier de référence")
     require(digest(observed.get("engine_revision"), 40), "Révision du moteur incorrecte")
     for key in ("case_id", "input_sha256", "object_id", "quantity", "unit", "times_s"):
         require(reference[key] == observed[key], f"Séries non comparables : {key}")
