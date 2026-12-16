@@ -841,6 +841,12 @@ export interface components {
             duration_s: components["schemas"]["Positive"];
             /** @enum {unknown} */
             delivery: "batch" | "stream";
+            /** @description Origine déclarée des temps relatifs conservée dans le dossier d’étude. Sans effet sur le calcul. */
+            calendar_origin?: {
+                /** Format: date-time */
+                start_utc: string;
+                source: string;
+            };
             preset?: components["schemas"]["Id"];
             model_options?: components["schemas"]["ModelOptions"];
             solver_options?: components["schemas"]["SolverOptions"];

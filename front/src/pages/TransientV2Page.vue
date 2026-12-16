@@ -31,12 +31,18 @@
             class="col-12 col-sm-6" :disable="busy || !nodeIds.length" />
           <q-input v-model.number="draft.pressureBar" type="number" step="any" min="0" label="Pression initiale"
             suffix="bar abs" dark outlined class="col-12 col-sm-4" :disable="busy" />
-          <q-input v-model.number="draft.duration" type="number" step="any" min="0" label="Durée"
-            suffix="s" dark outlined class="col-12 col-sm-4" :disable="busy" />
+          <q-input :model-value="duration" type="number" step="any" min="0" label="Durée"
+            suffix="s" dark outlined class="col-12 col-sm-4" :disable="busy || !!draft.day"
+            @update:model-value="value => draft.duration = Number(value)" />
           <q-input v-model.number="draft.outputCount" type="number" step="1" min="1" :max="maxOutputCount"
             label="Résultats à conserver" placeholder="Tous les pas" stack-label clearable
             :hint="outputHint" dark outlined class="col-12 col-sm-4" :disable="busy" />
+          <GasDayEditor v-model="draft.day" class="col-12" :disabled="busy" />
         </q-card-section>
+
+        <q-separator dark />
+        <TransientTimeline v-model="draft.schedule" :network="network?.network"
+          :day="draft.day" :duration="duration" :disabled="busy" />
 
         <q-separator dark />
         <q-card-section class="row q-col-gutter-md">
@@ -51,7 +57,7 @@
               <div v-for="(point, index) in draft.points" :key="index" class="demand-row">
                 <q-input v-model.number="point.time" type="number" label="Temps écoulé" suffix="s"
                   :aria-label="`Temps écoulé de la consigne ${index + 1}`"
-                  min="0" :max="draft.duration" step="any" dark outlined dense :disable="busy || index === 0" />
+                  min="0" :max="duration" step="any" dark outlined dense :disable="busy || index === 0" />
                 <q-input v-model.number="point.flow" type="number" label="Demande" suffix="kg/s"
                   :aria-label="`Demande de la consigne ${index + 1}`" min="0" step="any" dark outlined dense :disable="busy" />
                 <q-btn flat round icon="remove_circle_outline" type="button" :disable="busy || index === 0"
@@ -171,6 +177,8 @@ import { centralRampFactors, odreModel, odreNetworkHash } from 'src/fixtures/odr
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
 import TransientComparison from 'src/components/TransientComparison.vue';
 import TransientSummary from 'src/components/TransientSummary.vue';
+import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
+import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
 import {
   apiV2, connectTransient, type NetworkCatalog, type NetworkDocument, type StreamTerminal, type StreamTicket,
   type StudyAvailability,
@@ -180,7 +188,8 @@ import { downloadBlob } from 'src/utils/downloadBlob';
 import { formatApiError } from 'src/utils/importError';
 import { maxOutputCount } from 'src/utils/transientOutputs';
 import { demandModes } from 'src/utils/transientDemand';
-import { buildTransientRequest, copyDraft, inputDifferences, type Draft } from 'src/utils/transientDraft';
+import { emptySchedule } from 'src/utils/transientSchedule';
+import { buildTransientRequest, copyDraft, inputDifferences, plannedDuration, type Draft } from 'src/utils/transientDraft';
 import {
   batchRun, elapsed, number, verifiedLimits, type ComparisonRun,
 } from 'src/utils/transientComparison';
@@ -190,7 +199,7 @@ const catalog = ref<NetworkCatalog>();
 const network = shallowRef<NetworkDocument>();
 const draft = ref<Draft>({
   pressureBar: 60, duration: 86400, outputCount: 24, mode: 'step', points: [],
-  initialJson: '{}', profilesJson: '{}', modelJson: '',
+  initialJson: '{}', profilesJson: '{}', modelJson: '', schedule: emptySchedule(),
 });
 const submitted = shallowRef<Draft>();
 const submittedNetwork = shallowRef<NetworkDocument>();
@@ -214,18 +223,19 @@ const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?
 const nodeIds = computed(() => network.value?.network.nodes.map(node => node.id) ?? []);
 const demandNodes = computed(() => nodeIds.value.filter(node => node !== draft.value.pressureNode));
 const step = computed(() => active.value?.steps[stepIndex.value]);
+const duration = computed(() => plannedDuration(draft.value));
 const outputHint = computed(() => {
-  const { outputCount, duration } = draft.value;
+  const { outputCount } = draft.value;
   if (!outputCount) return 'Laisser vide pour conserver tous les pas.';
   if (outputCount === 1) return 'État final uniquement.';
   if (!Number.isInteger(outputCount) || outputCount < 1 || outputCount > maxOutputCount) return 'Entier de 1 à 10 000.';
-  return duration > 0 ? `Un résultat toutes les ${elapsed(duration / outputCount)}, état final inclus.` : '';
+  return duration.value > 0 ? `Un résultat toutes les ${elapsed(duration.value / outputCount)}, état final inclus.` : '';
 });
 const canRun = computed(() => {
   const input = draft.value;
   return !!input.networkId && nodeIds.value.includes(input.pressureNode ?? '')
     && Number.isFinite(input.pressureBar) && input.pressureBar > 0
-    && Number.isFinite(input.duration) && input.duration > 0;
+    && Number.isFinite(duration.value) && duration.value > 0;
 });
 const active = computed<ComparisonRun | undefined>(() => {
   if (opened.value) return opened.value.run;
@@ -287,6 +297,7 @@ async function chooseNetwork(id: string, reset = true) {
     draft.value.pressureNode = undefined;
     draft.value.demandNode = undefined;
     draft.value.points = [];
+    draft.value.schedule = emptySchedule();
   }
   try {
     const document = await apiV2.readNetwork(id, lifetime.signal);
@@ -312,6 +323,7 @@ function loadOdre() {
     initialJson: '{}',
     profilesJson: '{}',
     modelJson: JSON.stringify(odreModel, null, 2),
+    schedule: emptySchedule(),
   };
 }
 
@@ -322,7 +334,7 @@ function seedDemand(node: string | null) {
 function addDemand() {
   const previous = draft.value.points.at(-1);
   if (!previous) return;
-  const time = typeof previous.time === 'number' && previous.time + 3600 < draft.value.duration
+  const time = typeof previous.time === 'number' && previous.time + 3600 < duration.value
     ? previous.time + 3600 : '';
   draft.value.points.push({ time, flow: previous.flow });
 }
@@ -356,7 +368,8 @@ async function run() {
   busy.value = true;
   error.value = '';
   try {
-    const request = buildTransientRequest(input);
+    const request = buildTransientRequest(input, document?.network);
+    input.duration = request.duration_s;
     const started = await apiV2.startTransient(request, lifetime.signal);
     if (lifetime.signal.aborted) return;
     clearResult();

@@ -87,6 +87,10 @@ async fn persisted_study_replays_after_restart_on_a_fresh_network() {
     let app = router(temp.path(), &db, &["synthetic"]);
     let request = json!({
         "network_id": "synthetic",
+        "calendar_origin": {
+            "start_utc": "2025-10-25T04:00:00Z",
+            "source": "Journée gazière déclarée le 2025-10-25 à 06:00 dans Europe/Paris (UTC+02:00)."
+        },
         "model_options": {"eos": "ideal_gas", "friction": "nikuradse"},
         "solver_options": {"step_control": {"adaptive": false, "max_seconds": 10}},
         "closure": {
@@ -136,6 +140,9 @@ async fn persisted_study_replays_after_restart_on_a_fresh_network() {
     assert_eq!(calendar["output_times_s"], json!([]));
     assert_eq!(calendar["accepted_times_s"], json!([10.0, 20.0]));
     let scenario: Value = serde_json::from_slice(&pieces["scenario.json"]).unwrap();
+    assert_eq!(scenario["start_utc"], request["calendar_origin"]["start_utc"]);
+    assert_eq!(scenario["source"], request["calendar_origin"]["source"]);
+    assert!(scenario["request"].get("calendar_origin").is_none());
     assert!(scenario["request"].get("network_id").is_none());
     assert!(scenario["request"]["closure"]["max_cell_length_m"].is_number());
 
@@ -403,4 +410,61 @@ async fn pre_migration_result_remains_readable_without_study_archive() {
     )
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn invalid_calendar_origin_reports_a_contextual_input_error() {
+    let temp = tempfile::tempdir().unwrap();
+    let db = temp.path().join("calendar.db");
+    let app = router(temp.path(), &db, &[]);
+    let long = "x".repeat(257);
+    for (date, source, field) in [
+        (
+            "2025-02-29T04:00:00Z",
+            "Europe/Paris",
+            "calendar_origin.start_utc",
+        ),
+        (
+            "2025-10-25T06:00:00+02:00",
+            "Europe/Paris",
+            "calendar_origin.start_utc",
+        ),
+        ("2025-10-25T04:00:00Z", "   ", "calendar_origin.source"),
+        (
+            "2025-10-25T04:00:00Z",
+            "source\nlocale",
+            "calendar_origin.source",
+        ),
+        (
+            "2025-10-25T04:00:00Z",
+            long.as_str(),
+            "calendar_origin.source",
+        ),
+    ] {
+        let request = json!({
+            "network_id": "synthetic",
+            "calendar_origin": {"start_utc": date, "source": source},
+            "preset": "gaz_h",
+            "initial": {"method": "steady", "conditions": {"pressure_pa_abs": {"source": 5e6}}},
+            "delivery": "batch",
+            "duration_s": 20,
+            "boundary_profiles": {}
+        });
+        let (status, _, body) = send(
+            &app,
+            "POST",
+            "/api/v2/simulate/transient",
+            "application/json",
+            request.to_string(),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::BAD_REQUEST,
+            "{}",
+            String::from_utf8_lossy(&body)
+        );
+        let error: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(error["field"], field);
+    }
 }

@@ -1,7 +1,9 @@
-import type { TransientRequest } from '../services/apiV2';
+import type { NetworkDocument, TransientRequest } from '../services/apiV2';
 import { elapsed, number } from './transientComparison';
 import { demandModes, demandSeries, type DemandMode, type DemandPoint } from './transientDemand';
 import { transientOutputs } from './transientOutputs';
+import { gasDayPeriod, type GasDay, type TimelineTime } from './gasDay';
+import { compileSchedule, type ScheduleDraft } from './transientSchedule';
 
 type InitialConditions = Extract<TransientRequest['initial'], { method: 'steady' }>['conditions'];
 type ModelOptions = Pick<TransientRequest, 'model_options' | 'solver_options' | 'closure'
@@ -19,10 +21,32 @@ export type Draft = {
   initialJson: string;
   profilesJson: string;
   modelJson: string;
+  day?: GasDay;
+  schedule?: ScheduleDraft;
 };
 
 export function copyDraft(input: Draft): Draft {
-  return { ...input, points: input.points.map(point => ({ ...point })) };
+  const time = (t: TimelineTime) => typeof t === 'number' ? t : { ...t };
+  const schedule = input.schedule;
+  return {
+    ...input, points: input.points.map(point => ({ ...point })),
+    day: input.day && { ...input.day },
+    schedule: schedule && {
+      scheduled: schedule.scheduled.map(row => ({ ...row, time: time(row.time), command: { ...row.command } })),
+      conditional: schedule.conditional.map(row => ({ ...row, command: { ...row.command } })),
+      profiles: schedule.profiles.map(row => ({
+        ...row, points: row.points.map(point => ({ ...point, time: time(point.time) })),
+      })),
+      compositions: schedule.compositions.map(row => ({
+        ...row, time: time(row.time), fractions: row.fractions.map(fraction => ({ ...fraction })),
+      })),
+    },
+  };
+}
+
+export function plannedDuration(input: Draft): number {
+  if (!input.day) return input.duration;
+  try { return gasDayPeriod(input.day).duration; } catch { return 0; }
 }
 
 export function inputDifferences(
@@ -37,7 +61,9 @@ export function inputDifferences(
   if (original.pressureNode !== next.pressureNode || original.pressureBar !== next.pressureBar) {
     differences.push(`Pression initiale : ${original.pressureNode}, ${original.pressureBar} bar abs → ${next.pressureNode || 'nœud non choisi'}, ${next.pressureBar} bar abs`);
   }
-  if (original.duration !== next.duration) differences.push(`Durée : ${elapsed(original.duration)} → ${elapsed(next.duration)}`);
+  const originalDuration = plannedDuration(original);
+  const nextDuration = plannedDuration(next);
+  if (originalDuration !== nextDuration) differences.push(`Durée : ${elapsed(originalDuration)} → ${elapsed(nextDuration)}`);
   if (original.outputCount !== next.outputCount) {
     differences.push(`Nombre de sorties : ${original.outputCount || 'tous les pas'} → ${next.outputCount || 'tous les pas'}. Les instants imposés peuvent modifier les pas de calcul.`);
   }
@@ -59,6 +85,15 @@ export function inputDifferences(
       differences.push(`Demande à ${typeof time === 'number' ? elapsed(time) : 'un instant non renseigné'} : ${label(first)} → ${label(last)}`);
     }
   }
+  if (JSON.stringify(original.day) !== JSON.stringify(next.day)) differences.push('Calendrier de la journée gazière modifié.');
+  for (const [field, label] of [
+    ['scheduled', 'Manœuvres programmées'], ['conditional', 'Déclenchements conditionnels'],
+    ['profiles', 'Profils aux frontières'], ['compositions', 'Recettes d’injection'],
+  ] as const) {
+    const compare = (draft: Draft) => JSON.stringify(draft.schedule?.[field] ?? [], (key, value: unknown) =>
+      key === 'key' ? undefined : value);
+    if (compare(original) !== compare(next)) differences.push(`${label} modifiés.`);
+  }
   if (original.initialJson !== next.initialJson || original.profilesJson !== next.profilesJson
       || original.modelJson !== next.modelJson) differences.push('Options avancées modifiées.');
   return differences;
@@ -74,15 +109,68 @@ function parseObject<T extends object>(text: string, label: string): T {
   }
 }
 
-export function buildTransientRequest(input: Draft): Omit<TransientRequest, 'delivery'> {
+const qualityDefaults: ModelOptions = {
+  model_options: {
+    eos: 'gerg2008', friction: 'colebrook_white', convective_term: false, thermal: false, quality: true,
+    reference_conditions: { temperature_k: 273.15, pressure_pa: 101_325 },
+  },
+  solver_options: {
+    relative_tolerance: 1e-8, continuity_tolerance: 1e-12, ncp_switch_residual: 1e-4,
+    max_iterations: 80, integrator: 'implicit_euler', step_control: {
+      adaptive: true, min_seconds: 0.1, max_seconds: 300, max_step_ratio: 2, relative_tolerance: 1e-4,
+      absolute_density_kg_m3: 1e-6, absolute_flow_kg_s: 1e-6, absolute_temperature_k: 1e-3,
+      error_estimator: 'step_doubling',
+    },
+  },
+  closure: {
+    temperature_k: 288.15, mole_fractions: { CH4: 1 }, eos: { model: 'gerg2008' },
+    quality: {
+      combustion_temperature: 'c15', metering_temperature: 'c15', max_iterations: 80,
+      damping: 0.85, mole_fraction_tolerance: 1e-10,
+    },
+  },
+};
+
+export function buildTransientRequest(
+  input: Draft, network?: NetworkDocument['network'],
+): Omit<TransientRequest, 'delivery'> {
   if (!input.networkId || !input.pressureNode) throw new Error('Choisir le réseau et le nœud à pression imposée.');
-  const conditions = parseObject<Partial<InitialConditions>>(input.initialJson, 'Les conditions initiales');
+  const initial = parseObject<Partial<InitialConditions>>(input.initialJson, 'Les conditions initiales');
+  const conditions: InitialConditions = {
+    ...initial,
+    pressure_pa_abs: { ...initial.pressure_pa_abs, [input.pressureNode]: input.pressureBar * 1e5 },
+  };
   const boundary_profiles = parseObject<TransientRequest['boundary_profiles']>(input.profilesJson, 'Le profil');
-  const model = input.modelJson.trim()
-    ? parseObject<ModelOptions>(input.modelJson, 'Les options') : { preset: 'gaz_h' };
+  const day = input.day && gasDayPeriod(input.day);
+  const duration = day?.duration ?? input.duration;
+  const hasTimeline = input.schedule && Object.values(input.schedule).some(rows => rows.length > 0);
+  if (hasTimeline && !network) throw new Error('Choisir un réseau avant de valider la chronologie.');
+  const timeline = input.schedule && network && compileSchedule(input.schedule, network, duration, input.day);
+  const hasComposition = !!timeline && timeline.injection_composition_knots.length > 0;
+  const explicitModel = input.modelJson.trim() ? parseObject<ModelOptions>(input.modelJson, 'Les options') : undefined;
+  if (explicitModel) {
+    for (const field of ['events', 'conditional_events'] as const) {
+      if (timeline?.[field].length && Object.hasOwn(explicitModel, field)) {
+        throw new Error(`La chronologie et les options avancées définissent toutes deux le champ ${field}.`);
+      }
+    }
+    if (day && Object.hasOwn(explicitModel, 'calendar_origin')) {
+      throw new Error('Choisir une seule origine pour la journée gazière.');
+    }
+  }
+  if (hasComposition && explicitModel && (!explicitModel.model_options?.quality || !explicitModel.closure?.quality)) {
+    throw new Error('Activer le suivi de composition dans le modèle choisi ou utiliser les réglages de la chronologie.');
+  }
+  if (hasComposition && explicitModel?.injection_composition_knots?.length) {
+    throw new Error('Saisir les recettes d’injection dans la chronologie ou dans les options avancées.');
+  }
+  const model = explicitModel ?? (hasComposition ? qualityDefaults : { preset: 'gaz_h' });
   if (input.demandNode) {
     if (input.demandNode === input.pressureNode) throw new Error('Choisir un autre nœud pour le soutirage.');
-    const profile = demandSeries(input.points, input.mode, input.duration);
+    if (Object.hasOwn(boundary_profiles.mass_injection_kg_s ?? {}, input.demandNode)) {
+      throw new Error(`Le profil de soutirage de ${input.demandNode} existe déjà dans les autres profils.`);
+    }
+    const profile = demandSeries(input.points, input.mode, duration);
     conditions.mass_injection_kg_s = {
       ...conditions.mass_injection_kg_s, [input.demandNode]: profile.points[0].value,
     };
@@ -90,17 +178,33 @@ export function buildTransientRequest(input: Draft): Omit<TransientRequest, 'del
       ...boundary_profiles.mass_injection_kg_s, [input.demandNode]: profile,
     };
   }
+  if (timeline) {
+    for (const field of ['pressure_pa_abs', 'mass_injection_kg_s'] as const) {
+      for (const [node, series] of Object.entries(timeline.profile_maps[field] ?? {})) {
+        const other = field === 'pressure_pa_abs' ? 'mass_injection_kg_s' : 'pressure_pa_abs';
+        if (Object.hasOwn(conditions[other] ?? {}, node) || Object.hasOwn(boundary_profiles[other] ?? {}, node)) {
+          throw new Error(`Pression et débit sont imposés ensemble sur ${node}.`);
+        }
+        if (Object.hasOwn(boundary_profiles[field] ?? {}, node)) {
+          throw new Error(`Le profil de ${node} existe déjà dans le formulaire ou les options avancées.`);
+        }
+        conditions[field] = { ...conditions[field], [node]: series.points[0].value };
+        boundary_profiles[field] = { ...boundary_profiles[field], [node]: series };
+      }
+    }
+  }
   return {
     ...model,
-    ...transientOutputs(input.duration, input.outputCount),
+    ...transientOutputs(duration, input.outputCount),
+    ...(day ? { calendar_origin: day.origin } : {}),
+    ...(timeline?.events.length ? { events: timeline.events } : {}),
+    ...(timeline?.conditional_events.length ? { conditional_events: timeline.conditional_events } : {}),
+    ...(hasComposition ? { injection_composition_knots: timeline.injection_composition_knots } : {}),
     network_id: input.networkId,
-    duration_s: input.duration,
+    duration_s: duration,
     initial: {
       method: 'steady',
-      conditions: {
-        ...conditions,
-        pressure_pa_abs: { ...conditions.pressure_pa_abs, [input.pressureNode]: input.pressureBar * 1e5 },
-      },
+      conditions,
     },
     boundary_profiles,
   };

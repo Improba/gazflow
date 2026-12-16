@@ -30,6 +30,7 @@ pub(super) mod stream;
 pub(super) struct TransientRequest {
     network_id: String,
     delivery: Delivery,
+    calendar_origin: Option<CalendarOrigin>,
     #[serde(flatten)]
     input: TransientInput,
 }
@@ -40,10 +41,40 @@ enum Delivery {
     Stream,
 }
 
+/// Declared clock origin, carried to the archive independently of the calculation.
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct CalendarOrigin {
+    pub(super) start_utc: String,
+    pub(super) source: String,
+}
+
+impl CalendarOrigin {
+    fn validate(&self) -> Result<()> {
+        if !super::study_archive::valid_origin(&self.start_utc) {
+            return Err(Problem::input(
+                "calendar_origin.start_utc",
+                "instant UTC valide attendu au format AAAA-MM-JJThh:mm:ssZ",
+            ));
+        }
+        if self.source.trim().is_empty()
+            || self.source.chars().count() > 256
+            || self.source.chars().any(char::is_control)
+        {
+            return Err(Problem::input(
+                "calendar_origin.source",
+                "source non vide de 256 caractères au plus, sans caractère de contrôle",
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Inputs and solver facts recorded separately from transport and publication failures.
 pub(super) struct StudySnapshot {
     pub(super) network: Value,
     pub(super) request: Value,
+    pub(super) calendar_origin: Option<CalendarOrigin>,
     pub(super) accepted_times_s: Vec<f64>,
     pub(super) solver_status: SolveStatus,
     pub(super) solver_reason: Option<String>,
@@ -62,6 +93,7 @@ struct Job {
     run_id: String,
     document: Arc<NetworkDocument>,
     prepared: PreparedTransient,
+    calendar_origin: Option<CalendarOrigin>,
 }
 
 pub(super) async fn simulate(
@@ -92,8 +124,13 @@ pub(super) async fn simulate(
 
 impl Job {
     fn prepare(state: &State, request: TransientRequest) -> Result<Self> {
+        if let Some(origin) = &request.calendar_origin {
+            origin.validate()?;
+        }
         let document = state.network(&request.network_id)?;
-        Self::for_network(state, document, request.input)
+        let mut job = Self::for_network(state, document, request.input)?;
+        job.calendar_origin = request.calendar_origin;
+        Ok(job)
     }
 
     fn for_network(
@@ -106,6 +143,7 @@ impl Job {
             run_id: state.run_id("transient"),
             document,
             prepared,
+            calendar_origin: None,
         })
     }
 
@@ -185,6 +223,7 @@ impl Job {
             network: serde_json::to_value(self.document.network.as_ref())
                 .map_err(Problem::internal)?,
             request: serde_json::to_value(self.prepared.input()).map_err(Problem::internal)?,
+            calendar_origin: self.calendar_origin.clone(),
             accepted_times_s: execution.accepted_times_s,
             solver_status: execution.status,
             solver_reason: execution.reason,
