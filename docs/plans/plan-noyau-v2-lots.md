@@ -16,6 +16,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [B09](../testing/transient-timeline-b09.md) conserve l’origine UTC et la provenance déclarées dans le dossier. Les manœuvres, les profils et les recettes utilisent les secondes physiques écoulées.
 >
+> B11 confie le stationnaire et la recherche NoVa à `gazflow-study`. Les [tests du service](../../back/crates/gazflow-server/tests/stationary_service.rs) confrontent les valeurs, les estampilles et les refus sur les deux nominations GasLib-11.
+>
 > [C01](../science/validation/h2-binary-thermophysics/README.md) confronte GERG et HEOS à 391 mesures de masse volumique et neuf célérités. Les écarts aux incertitudes publiées restent visibles. GERG demeure le modèle par défaut. [C06](../science/validation/nominations/c06/README.md) sépare classement mixte facultatif et rejeu physique. Les cinq comparaisons R09 sont identiques avec HiGHS, sans lui et en cas d’indisponibilité. Les statuts historiques ci-dessous restent inchangés.
 
 ## 0. Règles pour les agents d'implémentation

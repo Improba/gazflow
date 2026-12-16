@@ -42,8 +42,7 @@ struct Runtime {
     repository: ScenarioRepo,
     transient_streams: RwLock<HashMap<String, Arc<transient::stream::LiveRun>>>,
     #[cfg(feature = "nlp-ipopt")]
-    gerg_tables:
-        std::sync::Mutex<gazflow_core::gas::table::GasTableCache<gazflow_core::gas::eos::Gerg2008>>,
+    nova_engine: gazflow_study::nova::NovaEngine,
 }
 
 #[derive(Default)]
@@ -67,9 +66,7 @@ pub(super) fn router(
         repository,
         transient_streams: RwLock::default(),
         #[cfg(feature = "nlp-ipopt")]
-        gerg_tables: std::sync::Mutex::new(gazflow_core::gas::table::GasTableCache::new(
-            gazflow_core::gas::eos::Gerg2008,
-        )),
+        nova_engine: gazflow_study::nova::NovaEngine::default(),
     });
     let router = Router::new()
         .route("/networks", get(network::list))
@@ -121,11 +118,7 @@ pub(super) fn router(
 
 #[cfg(not(feature = "nlp-ipopt"))]
 async fn ipopt_unavailable() -> Problem {
-    Problem::new(
-        StatusCode::NOT_IMPLEMENTED,
-        "solver_options",
-        "cette route exige un serveur compilé avec nlp-ipopt",
-    )
+    gazflow_study::StudyError::IpoptUnavailable.into()
 }
 
 impl Runtime {
@@ -247,6 +240,11 @@ impl From<gazflow_study::StudyError> for Problem {
                 object,
             } => Self::input(field, reason).with_object(object.unwrap_or_default()),
             gazflow_study::StudyError::NotFound { field, id } => Self::not_found(&field, &id),
+            gazflow_study::StudyError::IpoptUnavailable => Self::new(
+                StatusCode::NOT_IMPLEMENTED,
+                "solver_options",
+                "cette route exige un serveur compilé avec nlp-ipopt",
+            ),
             gazflow_study::StudyError::Internal(why) => Self::internal(why),
         }
     }

@@ -13,17 +13,19 @@ use gazflow_core::{
         capacity::{SearchFailure, Verdict},
         contingency::{self, CaseResult, ControlMode, Outage, OutageStudy, Outcome},
         nlp::NlpOptions,
-        verify::{self, Nomination},
+        verify::Nomination,
     },
     result::{EosEvaluation, ModelStamp},
-    steady::{self, WarmStart},
+    steady,
 };
+use gazflow_study::{SteadyOutcome, nova::verify_fixed};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{
     NominatedStudy, NominationInput, PreparedSearch, Problem, Result, Run, Runtime, SearchInput,
-    State, SteadyResponse, Study, StudyInput, UNITS, blocking, fingerprint, publish_verdict,
+    State, SteadyResponse, Study, StudyInput, UNITS, blocking, fingerprint, prepare_nomination,
+    publish_verdict,
 };
 
 #[derive(Deserialize)]
@@ -60,7 +62,7 @@ pub(in crate::api::v2) async fn run(
     blocking(move || {
         let _permit = permit;
         let document = state.network(&request.network_id)?;
-        let nominated = request.nomination.prepare(&state, &document)?;
+        let nominated = prepare_nomination(request.nomination, &state, &document)?;
         let allowed: BTreeSet<_> = contingency::catalogue(&nominated.network).into_iter().collect();
         if let Some(outage) = request.outages.iter().find(|outage| !allowed.contains(*outage)) {
             return Err(Problem::input("outages", "ouvrage absent ou type d’ouvrage incompatible")
@@ -71,7 +73,7 @@ pub(in crate::api::v2) async fn run(
                 &state, &request.network_id, &nominated, &study, &conditions, &request.outages,
             )?,
             (ControlMode::AdjustableControls, None, Some(settings)) => {
-                let search = PreparedSearch::new(&state, &study, &settings)?;
+                let search = state.nova_engine.prepare(&study, &settings)?;
                 adjustable(&state, &request.network_id, &nominated, &search, &request.outages)?
             }
             _ => return Err(Problem::input(
@@ -87,11 +89,6 @@ pub(in crate::api::v2) async fn run(
         state.publish(Run::study(request.network_id, run_id, "n_minus_one", body))
     }).await
 }
-
-type SteadyOutcome = std::result::Result<
-    gazflow_core::result::Solution<steady::SteadyResult>,
-    gazflow_core::result::SolveError,
->;
 
 /// Stamp of the stationary solve and replay of one outage scenario.
 fn subcase_stamp(subcase: &OutageStudy, study: &Study) -> Result<ModelStamp> {
@@ -162,30 +159,14 @@ fn fixed(
                     )));
                 }
             };
-            let result = steady::solve(
+            let (result, verdict) = verify_fixed(
                 &subcase.network,
+                &subcase.nomination,
                 &subcase.conditions,
                 &config,
-                None,
                 stamp.clone(),
+                tolerance,
             );
-            let verdict = match &result {
-                Ok(solution) => match verify::verify(
-                    &subcase.network,
-                    &subcase.nomination,
-                    &subcase.conditions,
-                    &WarmStart::from(solution.values()),
-                    &config,
-                    stamp.clone(),
-                    tolerance,
-                ) {
-                    Ok(point) => Verdict::Feasible(Box::new(point)),
-                    Err(reject) => Verdict::NotFound(Box::new(SearchFailure::from_replay(reject))),
-                },
-                Err(error) => Verdict::NotFound(Box::new(SearchFailure::from_replay(
-                    verify::Reject::Simulation(Box::new(error.clone())),
-                ))),
-            };
             if let (Ok(key), Ok(mut map)) = (serde_json::to_string(&stamp), solved.lock()) {
                 map.insert(key, result);
             }
@@ -244,7 +225,10 @@ fn adjustable(
         &nominated.initial,
         outages,
         ControlMode::AdjustableControls,
-        (search.settings.mass_tolerance_kg_s, search.settings.fuel),
+        (
+            search.settings().mass_tolerance_kg_s,
+            search.settings().fuel,
+        ),
         |_, subcase| {
             if subcase.anchor_unavailable {
                 return Verdict::NotFound(Box::new(SearchFailure::from_reason(
@@ -252,7 +236,7 @@ fn adjustable(
                 )));
             }
             // Decisions on the failed equipment no longer exist: they must not reject the case.
-            let restricted = subcase.restrict_alternatives(&search.settings.alternatives);
+            let restricted = subcase.restrict_alternatives(&search.settings().alternatives);
             match search.report_with(
                 &subcase.network,
                 &subcase.nomination,
@@ -269,9 +253,9 @@ fn adjustable(
                     }
                     outcome => outcome,
                 },
-                Err(error) => {
-                    Verdict::NotFound(Box::new(SearchFailure::from_reason(error.body.reason)))
-                }
+                Err(error) => Verdict::NotFound(Box::new(SearchFailure::from_reason(
+                    Problem::from(error).body.reason,
+                ))),
             }
         },
     );

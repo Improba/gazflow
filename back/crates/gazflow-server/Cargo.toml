@@ -30,7 +30,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 zip = "2"
 
 [features]
-nlp-ipopt = ["gazflow-core/nlp-ipopt"]
+nlp-ipopt = ["gazflow-core/nlp-ipopt", "gazflow-study/nlp-ipopt"]
 
 [dev-dependencies]
 futures-util = "0.3"

@@ -176,13 +176,6 @@ const DEMO_NOMINATIONS: [(&str, &str); 2] = [
     ),
 ];
 
-#[cfg(feature = "nlp-ipopt")]
-pub(super) fn gaslib11_nomination_profile(network_id: &str, nomination_id: &str) -> bool {
-    network_id == "GasLib-11"
-        && (nomination_id == "GasLib_11_scenario"
-            || DEMO_NOMINATIONS.iter().any(|(id, _)| *id == nomination_id))
-}
-
 impl Runtime {
     fn installed_nomination(&self, document: &NetworkDocument) -> Result<Option<StoredNomination>> {
         let network_id = &document.network_id;
