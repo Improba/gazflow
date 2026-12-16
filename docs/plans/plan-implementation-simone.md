@@ -4,7 +4,7 @@
 
 ## Avancement du 16 décembre 2026
 
-Les lots A01 à A10, B01, B07 et C01 sont intégrés sur `main` par la [fusion bdd13c7](https://github.com/Improba/gazflow/commit/bdd13c70d88f71aea83ec0b661ead08a9c3dd2f7). B02 à B06, B08, B09, B11, B12 et C06 s’ajoutent localement, soit 23 lots sur 54 dans les limites ci-dessous. Le pilote hors ligne F1 reste ouvert. Aucun résultat SIMONE n’est utilisé. La reproductibilité d’un calcul, sa conformité à une solution analytique et l’accord avec des mesures sont examinés séparément.
+Les lots A01 à A10, B01, B07 et C01 sont intégrés sur `main` par la [fusion bdd13c7](https://github.com/Improba/gazflow/commit/bdd13c70d88f71aea83ec0b661ead08a9c3dd2f7). B02 à B06, B08 à B12 et C06 s’ajoutent localement, soit 24 lots sur 54 dans les limites ci-dessous. Le pilote hors ligne F1 reste ouvert. Aucun résultat SIMONE n’est utilisé. La reproductibilité d’un calcul, sa conformité à une solution analytique et l’accord avec des mesures sont examinés séparément.
 
 ### Dossier d’étude et démonstration
 
@@ -36,8 +36,9 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 | B07 · `1d77d9e` | Intégré | [Réservoir idéal autonome](../science/validation/transient/b07-reservoir.md). Sur R05, stock de 7 200 kg atteint à 3 600 s et manque cumulé de 1 200 kg à 4 000 s. Le calcul n’est pas couplé au réseau. |
 | B08 · `4a30f41` | Intégré localement | [Édition et révisions](../testing/network-editor-b08.md). Brouillon, contrôle topologique, séparation annulable, comparaison et réouverture depuis SQLite. Conflit de mise à jour refusé. |
 | B09 · `2359620` | Intégré localement | [Chronologie datée](../testing/transient-timeline-b09.md). À 5 kg/s, 414 000 kg en 23 h et 450 000 kg en 25 h. Deux commandes à 02 h 30 avec leurs décalages respectifs et une action conditionnelle. Masse prescrite et heure civile déclarée. |
-| B11 · `738b888` et file | Intégré localement | [Stationnaire et NoVa](../../back/crates/gazflow-server/tests/stationary_service.rs). Même service Rust avec et sans IPOPT. Le rejeu à choix imposés reste disponible sans bibliothèque native. [Deux campagnes](../testing/campaigns-b11.md), arrêt forcé après deux blocs et reconstruction vérifiée des 1 463 pas ODRÉ. Recalcul du préfixe, file limitée au transitoire. |
-| B12 | Décision prise | [Client de campagne](../architecture/adr/b12-campagnes.md) sans deuxième moteur. Les deux campagnes passent sans navigateur et sans accès réseau externe. Maintenir une API locale et le service Rust directement utilisable. |
+| B10 | Intégré localement | [Vues liées et rapport comparatif](../testing/transient-analysis-b10.md). Marge de −70 166,68 Pa à 400 s retrouvée dans la vue et le CSV. Le contrôle du déclenchement reste non résolu entre 200 et 201,294 s. Débit de station minimal à 60 s hors de la sortie à 120 s. |
+| B11 · `738b888` et `18cbd95` | Intégré localement | [Stationnaire et NoVa](../../back/crates/gazflow-server/tests/stationary_service.rs). Même service Rust avec et sans IPOPT. Le rejeu à choix imposés reste disponible sans bibliothèque native. [Deux campagnes](../testing/campaigns-b11.md), arrêt forcé après deux blocs et reconstruction vérifiée des 1 463 pas ODRÉ. Recalcul du préfixe, file limitée au transitoire. |
+| B12 · `18cbd95` | Décision prise | [Client de campagne](../architecture/adr/b12-campagnes.md) sans deuxième moteur. Les deux campagnes passent sans navigateur et sans accès réseau externe. Maintenir une API locale et le service Rust directement utilisable. |
 | C01 · `9ca5660` | Intégré | [Comparaison CH₄/H₂](../science/validation/h2-binary-thermophysics/README.md). Les deux implémentations GERG concordent. Les écarts dépassent l’incertitude publiée sur 62 densités sur 391 et sept célérités sur neuf. GERG reste le modèle par défaut. La détente réelle est à qualifier. |
 | C06 · `beb3ddc` | Intégré localement | [Classement mixte et rejeu R09](../science/validation/nominations/c06/README.md). Cinq cas, trois modes. La combinaison la moins chère passe de deux rejeux à un en nominal. Au plafond de 1 MW, son rejet impose un deuxième rejeu. Aucun certificat global. |
 

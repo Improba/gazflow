@@ -134,21 +134,19 @@
         <q-card-section><TransientSummary title="Résultat du calcul" :run="active" /></q-card-section>
       </q-card>
 
-      <q-card flat bordered class="bg-dark text-grey-2">
-        <q-card-section aria-live="polite">
-          <div class="text-subtitle1">{{ busy ? 'Intégration en cours' : 'Sorties détaillées' }}</div>
-          <div class="text-caption text-grey-4">{{ active.steps.length }} sorties publiées</div>
-          <div v-if="!active.steps.length && !busy" class="text-body2 q-mt-xs">Aucun état détaillé disponible.</div>
-        </q-card-section>
-        <q-card-section v-if="step && modelStamp" class="q-pt-none">
-          <q-slider v-if="active.steps.length > 1" v-model="stepIndex" :min="0" :max="active.steps.length - 1"
-            :step="1" dark label :label-value="elapsed(step.time_s)" aria-label="Pas transitoire publié" />
-          <p>Temps {{ elapsed(step.time_s) }} · Stock {{ number(step.linepack_kg) }} kg</p>
+      <TransientAnalysis v-if="!busy" :run="active">
+        <template #default="{ step }">
           <HydraulicResultsV2 :pressure="step.pressure_pa_abs" :temperature="step.temperature_k"
             :mass-flow="step.outlet_mass_flow_kg_s" :normal-flow="step.outlet_normal_flow_m3_s" outlet
-            :reference="modelStamp.model_options.reference_conditions"
+            :reference="active.referenceConditions"
             :energy="step.outlet_energy_flow_w" :quality="step.quality?.node_properties" :modes="step.element_modes"
             :stations="step.compressor_stations" />
+        </template>
+      </TransientAnalysis>
+      <q-card flat bordered class="bg-dark text-grey-2">
+        <q-card-section v-if="busy" aria-live="polite">
+          <div class="text-subtitle1">Intégration en cours</div>
+          <div class="text-caption text-grey-4">{{ active.steps.length }} sorties publiées</div>
         </q-card-section>
         <q-card-actions v-if="!busy">
           <q-btn flat color="cyan-3" icon="bookmark" label="Retenir comme référence" no-caps
@@ -177,6 +175,7 @@ import { centralRampFactors, odreModel, odreNetworkHash } from 'src/fixtures/odr
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
 import TransientComparison from 'src/components/TransientComparison.vue';
 import TransientSummary from 'src/components/TransientSummary.vue';
+import TransientAnalysis from 'src/components/transient/TransientAnalysis.vue';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
 import {
@@ -191,7 +190,7 @@ import { demandModes } from 'src/utils/transientDemand';
 import { emptySchedule } from 'src/utils/transientSchedule';
 import { buildTransientRequest, copyDraft, inputDifferences, plannedDuration, type Draft } from 'src/utils/transientDraft';
 import {
-  batchRun, elapsed, number, verifiedLimits, type ComparisonRun,
+  batchRun, elapsed, verifiedLimits, type ComparisonRun,
 } from 'src/utils/transientComparison';
 
 const route = useRoute();
@@ -207,7 +206,6 @@ const reference = shallowRef<{ run: ComparisonRun; draft?: Draft }>();
 const opened = shallowRef<{ response: TransientResponse; run: ComparisonRun; server: boolean }>();
 const archiveFile = ref<File | null>(null);
 const steps = ref<TransientStep[]>([]);
-const stepIndex = ref(0);
 const error = ref('');
 const busy = ref(false);
 const exporting = ref(false);
@@ -222,7 +220,6 @@ const lifetime = new AbortController();
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
 const nodeIds = computed(() => network.value?.network.nodes.map(node => node.id) ?? []);
 const demandNodes = computed(() => nodeIds.value.filter(node => node !== draft.value.pressureNode));
-const step = computed(() => active.value?.steps[stepIndex.value]);
 const duration = computed(() => plannedDuration(draft.value));
 const outputHint = computed(() => {
   const { outputCount } = draft.value;
@@ -248,13 +245,19 @@ const active = computed<ComparisonRun | undefined>(() => {
     status: terminal.value?.status ?? (busy.value ? 'running' : 'stream_interrupted'),
     reason: terminal.value?.reason,
     summary: terminal.value?.summary,
+    events: terminal.value?.events,
+    monitoring: terminal.value?.conditional_monitoring,
+    eventActions: Object.fromEntries((submitted.value.schedule?.conditional ?? []).map(event => [event.id.trim(), event.command.element])),
+    eventUnits: Object.fromEntries((submitted.value.schedule?.conditional ?? []).map(event => [
+      event.id.trim(), event.measure === 'node_pressure' ? 'Pa abs' : 'kg/s',
+    ])),
+    referenceConditions: ticket.value.model_stamp.model_options.reference_conditions,
     acceptedCount: terminal.value?.accepted_step_count,
     lastAcceptedTime: terminal.value?.last_accepted_time_s,
     requestedEnd: submitted.value.duration,
   };
   return submittedNetwork.value ? verifiedLimits(result, submittedNetwork.value) : result;
 });
-const modelStamp = computed(() => opened.value?.response.model_stamp ?? ticket.value?.model_stamp);
 const serverRun = computed(() => opened.value?.server ?? !!terminal.value);
 const archiveIsZip = computed(() => /\.zip$/i.test(archiveFile.value?.name ?? '') || archiveFile.value?.type === 'application/zip');
 
@@ -356,7 +359,6 @@ function clearResult() {
   submitted.value = undefined;
   submittedNetwork.value = undefined;
   steps.value = [];
-  stepIndex.value = 0;
   terminal.value = undefined;
   ticket.value = undefined;
 }
@@ -378,9 +380,7 @@ async function run() {
     ticket.value = started;
     socket = connectTransient(started, message => {
       if ('step' in message) {
-        const following = stepIndex.value >= steps.value.length - 1;
         steps.value.push(message.step);
-        if (following) stepIndex.value = steps.value.length - 1;
       } else {
         terminal.value = message;
         busy.value = false;
@@ -411,7 +411,6 @@ async function showSaved(response: TransientResponse, server: boolean, networkId
   if (lifetime.signal.aborted) return;
   clearResult();
   opened.value = { response, run: result, server };
-  stepIndex.value = Math.max(0, result.steps.length - 1);
 }
 
 async function openFile() {

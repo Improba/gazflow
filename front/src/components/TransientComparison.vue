@@ -5,8 +5,10 @@
         <h2 class="text-h6 q-my-none">Comparer les pressions</h2>
         <p class="text-caption text-grey-4 q-mb-none">Courbes aux sorties publiées · écart calculé aux seuls instants communs.</p>
       </div>
-      <q-select v-if="nodes.length" v-model="node" :options="nodes" label="Nœud observé" dark outlined dense
-        class="col-12 col-sm-4" />
+      <div class="col-12 col-sm-4 q-gutter-xs">
+        <q-select v-if="nodes.length" v-model="node" :options="nodes" label="Nœud observé" dark outlined dense />
+        <q-btn flat dense no-caps color="cyan-3" icon="download" label="Exporter le rapport comparatif" @click="downloadReport" />
+      </div>
     </q-card-section>
 
     <q-card-section v-if="!sameNetwork" class="q-pt-none">
@@ -79,6 +81,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import TransientSummary from './TransientSummary.vue';
+import { comparisonReport } from '../utils/transientAnalysis';
+import { downloadBlob } from '../utils/downloadBlob';
 import {
   alignPressure, comparisonNodes, elapsed, maxPressureDifference, nodalExtremaDifference, number, pressurePoints,
   type ComparisonRun,
@@ -153,6 +157,12 @@ function segments(series: ReturnType<typeof pressurePoints>): string[] {
 const paths = computed(() => ({
   reference: segments(points.value.reference), variant: segments(points.value.variant),
 }));
+
+function downloadReport() {
+  const snapshot = comparisonReport(props.reference, props.variant, props.differences);
+  const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+  downloadBlob(blob, `${props.reference.runId}-${props.variant.runId}-comparaison.json`);
+}
 
 function pressureLabel(value: number | null, unit = 'Pa abs'): string {
   return value == null ? 'Non publiée' : `${number(value)} ${unit}`;

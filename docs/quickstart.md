@@ -84,6 +84,10 @@ Pour un essai libre, remplacer le modèle par `{"kind": "free"}` et nommer la no
 
 Dans **Transitoire**, cocher **Journée gazière datée**. Choisir la date, le début local et le fuseau. Pour le 25 octobre 2025 à 06 h dans `Europe/Paris`, la fin locale du lendemain à 06 h se situe à 90 000 s. Dans **Chronologie des manœuvres**, les deux passages du 26 à 02 h 30 correspondent à 73 800 s (UTC+02:00) et 77 400 s (UTC+01:00). Vérifier le décalage et l’intégrale du soutirage avant de lancer le calcul. Un organe commandé doit exister dans le réseau. La [recette complète](testing/transient-timeline-b09.md) ajoute une action retardée sur franchissement d’un seuil.
 
+### Suivre un dépassement
+
+Dans **Analyse des résultats**, ouvrir une contrainte. Les onglets conservent l’objet et l’instant sélectionnés. Vérifier le temps et la provenance, puis choisir **Carte temporelle**, **Courbes XY** ou **Table et groupes**. Si l’instant provient du bilan hors grille, lire le minimum dans le résumé puis cliquer sur **Revenir aux sorties publiées** pour consulter les détails réellement disponibles. Le bouton **Exporter le rapport comparatif** conserve les bilans et la couverture des événements des deux variantes.
+
 ## 6. Importer, modifier et archiver
 
 **Outils → Importer un réseau** accepte les fichiers GasLib, des couches cartographiques avec leur correspondance typée ou des tables CSV. Pour essayer **Tables CSV**, sélectionner ensemble les onze fichiers de [l’exemple GasLib-11](testing/corpus/synthetic/tables-gaslib-11). Examiner les hypothèses signalées et cliquer sur **Exporter les tables CSV** pour récupérer le réseau et ses conditions stationnaires. Après l’import, **Carte → Éditer** enregistre une topologie typée révisée. La révision est contrôlée par rapport à l’empreinte de la version ouverte.

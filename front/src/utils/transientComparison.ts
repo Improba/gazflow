@@ -13,6 +13,12 @@ export type ComparisonRun = {
   acceptedCount?: number;
   lastAcceptedTime?: number | null;
   requestedEnd?: number;
+  network?: NetworkDocument['network'];
+  events?: TransientResponse['events'];
+  monitoring?: TransientResponse['conditional_monitoring'];
+  eventActions?: Record<string, string>;
+  eventUnits?: Record<string, string>;
+  referenceConditions?: TransientResponse['model_stamp']['model_options']['reference_conditions'];
   limits?: NetworkDocument['network']['nodes'];
 };
 
@@ -30,6 +36,9 @@ export function batchRun(result: TransientResponse, networkId?: string): Compari
     reason: result.reason,
     steps: result.accepted_steps,
     summary: result.summary,
+    events: result.events,
+    monitoring: result.conditional_monitoring,
+    referenceConditions: result.model_stamp.model_options?.reference_conditions,
     acceptedCount: result.accepted_step_count,
     lastAcceptedTime: result.last_accepted_time_s,
     requestedEnd: result.summary?.requested_end_s,
@@ -178,7 +187,7 @@ export function publishedStationMargins(run: ComparisonRun): PublishedStationMar
 
 export function verifiedLimits(run: ComparisonRun, document: NetworkDocument): ComparisonRun {
   if (document.network_sha256 !== run.networkHash) return run;
-  return { ...run, limits: document.network.nodes };
+  return { ...run, network: document.network, limits: document.network.nodes };
 }
 
 export function nodalExtremaDifference(reference: ComparisonRun, variant: ComparisonRun) {
