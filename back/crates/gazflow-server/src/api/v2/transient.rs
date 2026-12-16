@@ -183,6 +183,9 @@ impl Job {
         if let Some(audit) = &execution.delivery_audit {
             result["delivery_audit"] = json!(audit);
         }
+        if let Some(cost) = &execution.transport_cost {
+            result["transport_cost"] = json!(cost);
+        }
         result["output_mode"] = json!(self.prepared.output_mode());
         result["accepted_step_count"] = json!(accepted_step_count);
         result["last_accepted_time_s"] = json!(last_accepted_time_s);

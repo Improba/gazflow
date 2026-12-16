@@ -14,6 +14,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [C08](../science/validation/nominations/c08/README.md) compare capacité, incertitude sur le service et coût actualisé avec et sans renforcement. Les quatre tests de rejeu sont complétés par l’extraction des bornes d’un corridor GasLib-11. L’étude reste limitée au réseau passif à deux frontières.
 >
+> [C09](../science/validation/transient/c09/README.md) affecte les coûts au stock et aux livraisons sur un horizon achevé. Le calcul versionné `source_mass_v1` distingue pertes, combustible, énergie électrique et frais déclarés. Le rejeu HTTP avec sortie réduite restitue les mêmes coûts et refuse les entrées incomplètes.
+>
 > [La matrice de validation](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) sépare preuves analytiques, convergence, autre code, laboratoire et réseau instrumenté. A05 contrôle aussi la séparation du réglage et de la validation sur les séries synchronisées. Aucun réseau instrumenté complet n’est retenu.
 >
 > B01 étend les tables à l’API et à l’interface avec les mesures sur GasLib-135. Le rejet de GasLib-39 demeure. B02 franchit les quatre ruptures de pente de [C5 en adaptatif](../science/validation/transient/b02-c5-pressure-slope.md) avec quatre rejets. [B03](../science/validation/transient/b03-c4-station-restart.md) ramène C4 à quatre rejets. Les instants de bascule restent sensibles au pas. Le [banc B05](../science/validation/transient/b05/README.md) couvre trois grilles, Cha09 et deux réseaux passifs avec un second code. Il manque la référence indépendante sur 24 h avec ouvrages actifs. B07 fournit le [calcul de tenue du réservoir](../science/model/11-reservoir.md) en Rust et HTTP, sans rétroaction réseau.

@@ -43,7 +43,12 @@ async fn gas_delivery_audit_survives_sparse_publication_and_replay() {
         },
         "initial":{"method":"steady","conditions":{"pressure_pa_abs":{"source":3e6},"mass_injection_kg_s":{"sink":-10.0}}},
         "boundary_profiles":{},
-        "delivery_audit":{"injection_nodes":["source"],"delivery_nodes":{"sink":{"minimum_hydrogen_mole_fraction":0.0,"maximum_hydrogen_mole_fraction":0.0}}}
+        "delivery_audit":{"injection_nodes":["source"],"delivery_nodes":{"sink":{"minimum_hydrogen_mole_fraction":0.0,"maximum_hydrogen_mole_fraction":0.0}}},
+        "transport_cost":{
+            "rule":"source_mass_v1","opening_stock_eur_per_kg":0.4,
+            "purchase_eur_per_kg":{"source":0.5},"loss_nodes":[],
+            "electricity_energy_j":3.6e6,"electricity_eur_per_mwh":100.0,"operating_cost_eur":1.1
+        }
     });
     let full = json_request(
         &app,
@@ -68,6 +73,15 @@ async fn gas_delivery_audit_survives_sparse_publication_and_replay() {
     save_http_example("delivery-response", &sparse);
     assert_eq!(sparse["accepted_steps"].as_array().unwrap().len(), 1);
     assert_eq!(full["delivery_audit"], sparse["delivery_audit"]);
+    let costs = &sparse["transport_cost"];
+    assert_eq!(full["transport_cost"], *costs);
+    assert_eq!(costs["status"], "allocated", "{costs}");
+    let report = &costs["report"];
+    assert_eq!(report["duration_s"], 40.0);
+    assert!((report["deliveries"]["sink"]["gas_eur"].as_f64().unwrap() - 160.0).abs() < 1e-9);
+    assert!((report["shared_cost_eur"].as_f64().unwrap() - 1.2).abs() < 1e-9);
+    assert!(report["signed_residual_eur"].as_f64().unwrap().abs() < 1e-7);
+
     let total = &sparse["delivery_audit"];
     assert_eq!(total["duration_s"], 40.0);
     let outlet = &total["deliveries"]["sink"];
@@ -96,6 +110,7 @@ async fn gas_delivery_audit_survives_sparse_publication_and_replay() {
     )
     .await;
     assert_eq!(archived["result"]["delivery_audit"], *total);
+    assert_eq!(archived["result"]["transport_cost"], *costs);
     let (status, _, zip) = send(
         &app,
         &format!("/runs/{run}/study"),
@@ -118,6 +133,26 @@ async fn gas_delivery_audit_survives_sparse_publication_and_replay() {
     assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
     let replay: Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(replay["delivery_audit"], *total);
+    assert_eq!(replay["transport_cost"], *costs);
+
+    let mut invalid_cost = study.clone();
+    invalid_cost["transport_cost"]["purchase_eur_per_kg"] = json!({});
+    let rejected = json_request(
+        &app,
+        "/simulate/transient",
+        "POST",
+        invalid_cost,
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    assert_eq!(rejected["field"], "transport_cost");
+    let mut no_cost = study.clone();
+    no_cost.as_object_mut().unwrap().remove("transport_cost");
+    let baseline = json_request(&app, "/simulate/transient", "POST", no_cost, StatusCode::OK).await;
+    assert!(baseline.get("transport_cost").is_none());
+    assert_eq!(baseline["model_stamp"], sparse["model_stamp"]);
+    assert_eq!(baseline["delivery_audit"], sparse["delivery_audit"]);
+
     study["delivery_audit"]["delivery_nodes"]["sink"] =
         json!({"minimum_hydrogen_mole_fraction":0.21,"maximum_hydrogen_mole_fraction":0.20});
     let invalid = json_request(

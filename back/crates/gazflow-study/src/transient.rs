@@ -1,4 +1,8 @@
-use crate::{Result, Study, StudyError as Problem, StudyInput, fingerprint, schedule};
+use crate::{
+    Result, Study, StudyError as Problem, StudyInput,
+    cost::{TransportCost, TransportCostInput},
+    fingerprint, schedule,
+};
 use gazflow_core::{
     gas::{composition::Composition, eos::Eos},
     network::{Element, Network, SimulationConditions},
@@ -34,6 +38,8 @@ pub struct TransientInput {
     parcel_reduction: Option<ParcelReduction>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     delivery_audit: Option<DeliveryAuditInput>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    transport_cost: Option<TransportCostInput>,
     #[serde(default)]
     events: Vec<schedule::Event>,
     /// Threshold events: a computed quantity crossing a threshold triggers a command.
@@ -95,6 +101,7 @@ pub struct PreparedTransient {
 /// Solver outcome, independent of presentation and of the number of published steps.
 pub struct Execution {
     pub delivery_audit: Option<DeliveryAudit>,
+    pub transport_cost: Option<TransportCost>,
     /// Absent if initialisation failed. Empty accepted coverage if the first step failed.
     pub summary: Option<BalanceSummary>,
     pub status: SolveStatus,
@@ -141,6 +148,16 @@ impl PreparedTransient {
             audit
                 .validate(&network)
                 .map_err(|why| Problem::input("delivery_audit", why))?;
+        }
+        if let Some(cost) = &request.transport_cost {
+            let audit = request.delivery_audit.as_ref().ok_or_else(|| {
+                Problem::input(
+                    "transport_cost",
+                    "un suivi des retraits et de leur origine est requis",
+                )
+            })?;
+            cost.validate(audit)
+                .map_err(|why| Problem::input("transport_cost", why))?;
         }
         if (study.quality.is_some() || study.thermal.is_some())
             && matches!(request.initial, InitialInput::Supplied { .. })
@@ -452,8 +469,16 @@ impl PreparedTransient {
                 )
             });
         observation.map_err(Problem::internal)?;
+        let transport_cost = self.request.transport_cost.as_ref().map(|input| {
+            input.evaluate(
+                delivery_audit.as_ref(),
+                self.request.duration_s,
+                matches!(&outcome, Ok(Some(_))),
+            )
+        });
         let mut execution = Execution {
             delivery_audit,
+            transport_cost,
             summary: balance.map(|b| b.summary().clone()),
             status: SolveStatus::Converged,
             reason: None,

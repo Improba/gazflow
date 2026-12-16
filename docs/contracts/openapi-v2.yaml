@@ -1484,6 +1484,7 @@ components:
         - required: [model_options, solver_options, closure]
       dependentRequired:
         model_options: [solver_options, closure]
+        transport_cost: [delivery_audit]
         solver_options: [model_options, closure]
         closure: [model_options, solver_options]
       properties:
@@ -1536,6 +1537,9 @@ components:
         parcel_reduction:
           description: Active explicitement la fusion conservative de lots d’entrée pour le suivi des constituants ou de l’enthalpie. Sans ce champ, les règles historiques s’appliquent.
           $ref: '#/components/schemas/ParcelReduction'
+        transport_cost:
+          description: Valorisation analytique facultative des retraits et du stock à l’horizon complet, avec suivi des livraisons.
+          $ref: '#/components/schemas/TransportCostInput'
         boundary_profiles:
           type: object
           additionalProperties: false
@@ -1903,6 +1907,88 @@ components:
       if: {properties: {status: {const: unresolved}}}
       then: {properties: {unresolved_intervals: {minItems: 1}}}
       else: {properties: {unresolved_intervals: {maxItems: 0}}}
+    TransportCostInput:
+      type: object
+      additionalProperties: false
+      required: [rule, opening_stock_eur_per_kg, purchase_eur_per_kg, loss_nodes, electricity_energy_j, electricity_eur_per_mwh, operating_cost_eur]
+      properties:
+        rule: {const: source_mass_v1}
+        opening_stock_eur_per_kg: {type: number, minimum: 0}
+        purchase_eur_per_kg:
+          type: object
+          description: Prix d’achat massique en EUR/kg pour chaque source suivie, sans exception.
+          additionalProperties: {type: number, minimum: 0}
+        loss_nodes:
+          type: array
+          description: Points de retrait suivis déclarés comme pertes physiques. Fournir un tableau vide s’il n’y en a pas.
+          uniqueItems: true
+          items: {$ref: '#/components/schemas/Id'}
+        electricity_energy_j: {type: number, minimum: 0}
+        electricity_eur_per_mwh: {type: number, minimum: 0}
+        operating_cost_eur: {type: number, minimum: 0}
+    GasCost:
+      type: object
+      required: [mass_kg, gas_eur]
+      properties:
+        mass_kg: {type: number, minimum: 0}
+        gas_eur: {type: number, minimum: 0}
+    CostAllocation:
+      allOf:
+        - {$ref: '#/components/schemas/GasCost'}
+        - type: object
+          required: [shared_eur, total_eur]
+          properties:
+            shared_eur: {type: number, minimum: 0}
+            total_eur: {type: number, minimum: 0}
+    CostDelivery:
+      allOf:
+        - {$ref: '#/components/schemas/CostAllocation'}
+        - type: object
+          required: [gross_energy_j, total_eur_per_mwh_gross]
+          properties:
+            gross_energy_j: {type: number, minimum: 0}
+            total_eur_per_mwh_gross: {type: [number, 'null'], minimum: 0}
+    TransportCostReport:
+      type: object
+      additionalProperties: false
+      required: [inputs, duration_s, basis, opening_stock, purchases, fuel, losses, electricity_eur, shared_cost_eur, allocation_mass_kg, deliveries, closing_stock, total_input_eur, total_allocated_eur, signed_residual_eur]
+      properties:
+        inputs: {$ref: '#/components/schemas/TransportCostInput'}
+        duration_s: {$ref: '#/components/schemas/Positive'}
+        basis:
+          type: object
+          required: [combustion_temperature, metering_temperature, metering_pressure_pa_abs]
+          properties:
+            combustion_temperature: {enum: [c0, c15, f60, c20, c25]}
+            metering_temperature: {enum: [c0, c15, f60, c20]}
+            metering_pressure_pa_abs: {const: 101325}
+        opening_stock: {$ref: '#/components/schemas/GasCost'}
+        purchases: {$ref: '#/components/schemas/GasCost'}
+        fuel: {$ref: '#/components/schemas/GasCost'}
+        losses: {type: object, additionalProperties: {$ref: '#/components/schemas/GasCost'}}
+        electricity_eur: {type: number, minimum: 0}
+        shared_cost_eur: {type: number, minimum: 0}
+        allocation_mass_kg: {type: number, minimum: 0}
+        deliveries: {type: object, additionalProperties: {$ref: '#/components/schemas/CostDelivery'}}
+        closing_stock: {$ref: '#/components/schemas/CostAllocation'}
+        total_input_eur: {type: number, minimum: 0}
+        total_allocated_eur: {type: number, minimum: 0}
+        signed_residual_eur: {type: number}
+    TransportCost:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [status, report]
+          properties:
+            status: {const: allocated}
+            report: {$ref: '#/components/schemas/TransportCostReport'}
+        - type: object
+          additionalProperties: false
+          required: [status, rule, reason]
+          properties:
+            status: {const: unavailable}
+            rule: {const: source_mass_v1}
+            reason: {enum: [incomplete_horizon, invalid_ledger, unpriced_source, unclassified_withdrawal, unbalanced_mass, no_allocation_base, arithmetic_limit]}
     TransientResponse:
       allOf:
         - {$ref: '#/components/schemas/TransientReport'}
@@ -1935,6 +2021,9 @@ components:
             summary:
               description: Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan.
               $ref: '#/components/schemas/BalanceSummary'
+            transport_cost:
+              description: Coût demandé et calculé sur l’horizon complet, ou raison typée d’indisponibilité.
+              $ref: '#/components/schemas/TransportCost'
             mesh:
               description: Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`.
               type: object
@@ -1980,7 +2069,7 @@ components:
             - type: object
               required: [step]
               not:
-                anyOf: [{required: [summary]}, {required: [events]}, {required: [conditional_monitoring]}, {required: [delivery_audit]}]
+                anyOf: [{required: [summary]}, {required: [events]}, {required: [conditional_monitoring]}, {required: [delivery_audit]}, {required: [transport_cost]}]
               properties: {status: {const: step_accepted}, step: {$ref: '#/components/schemas/TransientStep'}}
         - allOf:
             - {$ref: '#/components/schemas/RunHeader'}
@@ -1992,6 +2081,7 @@ components:
                 accepted_step_count: {type: integer, minimum: 0}
                 summary: {$ref: '#/components/schemas/BalanceSummary'}
                 delivery_audit: {$ref: '#/components/schemas/DeliveryAudit'}
+                transport_cost: {$ref: '#/components/schemas/TransportCost'}
                 events:
                   type: array
                   items: {$ref: '#/components/schemas/ConditionalEventRecord'}

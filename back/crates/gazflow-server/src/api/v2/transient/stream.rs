@@ -212,6 +212,7 @@ fn terminal_message(result: &Value) -> Value {
         "events",
         "conditional_monitoring",
         "delivery_audit",
+        "transport_cost",
     ] {
         if let Some(value) = result.get(field) {
             message[field] = value.clone();
@@ -248,6 +249,7 @@ mod tests {
             "last_accepted_time_s": 4.0,
             "summary": {"requested_end_s": 6.0, "last_accepted_time_s": 4.0, "accepted_steps": 3},
             "delivery_audit": {"duration_s": 4.0, "deliveries": {}},
+            "transport_cost": {"status": "unavailable", "rule": "source_mass_v1", "reason": "incomplete_horizon"},
             "conditional_monitoring": {
                 "status": "unresolved", "unresolved_intervals": [{
                     "event_id": "brief", "start_time_s": 1.0, "end_time_s": 4.0,
@@ -268,6 +270,7 @@ mod tests {
         assert_eq!(terminal, replayed);
         assert_eq!(terminal["summary"], result["summary"]);
         assert_eq!(terminal["delivery_audit"], result["delivery_audit"]);
+        assert_eq!(terminal["transport_cost"], result["transport_cost"]);
         assert_eq!(terminal["events"], result["events"]);
         assert_eq!(terminal["conditional_monitoring"], result["conditional_monitoring"]);
     }

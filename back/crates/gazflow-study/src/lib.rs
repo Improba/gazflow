@@ -1,5 +1,6 @@
 //! Gas study preparation and calculations shared by direct callers and the API.
 mod config;
+pub mod cost;
 pub mod nova;
 pub mod reinforcement;
 mod reservoir;

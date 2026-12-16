@@ -1102,6 +1102,8 @@ export interface components {
             delivery_audit?: components["schemas"]["DeliveryAuditInput"];
             /** @description Active explicitement la fusion conservative de lots d’entrée pour le suivi des constituants ou de l’enthalpie. Sans ce champ, les règles historiques s’appliquent. */
             parcel_reduction?: components["schemas"]["ParcelReduction"];
+            /** @description Valorisation analytique facultative des retraits et du stock à l’horizon complet, avec suivi des livraisons. */
+            transport_cost?: components["schemas"]["TransportCostInput"];
             boundary_profiles: {
                 pressure_pa_abs?: {
                     [key: string]: components["schemas"]["TimeSeries"];
@@ -1363,6 +1365,72 @@ export interface components {
             status: "sampled" | "unresolved";
             unresolved_intervals: components["schemas"]["UnresolvedConditionalInterval"][];
         };
+        TransportCostInput: {
+            /** @constant */
+            rule: "source_mass_v1";
+            opening_stock_eur_per_kg: number;
+            /** @description Prix d’achat massique en EUR/kg pour chaque source suivie, sans exception. */
+            purchase_eur_per_kg: {
+                [key: string]: number;
+            };
+            /** @description Points de retrait suivis déclarés comme pertes physiques. Fournir un tableau vide s’il n’y en a pas. */
+            loss_nodes: components["schemas"]["Id"][];
+            electricity_energy_j: number;
+            electricity_eur_per_mwh: number;
+            operating_cost_eur: number;
+        };
+        GasCost: {
+            mass_kg: number;
+            gas_eur: number;
+        };
+        CostAllocation: components["schemas"]["GasCost"] & {
+            shared_eur: number;
+            total_eur: number;
+        };
+        CostDelivery: components["schemas"]["CostAllocation"] & {
+            gross_energy_j: number;
+            total_eur_per_mwh_gross: number | null;
+        };
+        TransportCostReport: {
+            inputs: components["schemas"]["TransportCostInput"];
+            duration_s: components["schemas"]["Positive"];
+            basis: {
+                /** @enum {unknown} */
+                combustion_temperature: "c0" | "c15" | "f60" | "c20" | "c25";
+                /** @enum {unknown} */
+                metering_temperature: "c0" | "c15" | "f60" | "c20";
+                /** @constant */
+                metering_pressure_pa_abs: 101325;
+            };
+            opening_stock: components["schemas"]["GasCost"];
+            purchases: components["schemas"]["GasCost"];
+            fuel: components["schemas"]["GasCost"];
+            losses: {
+                [key: string]: components["schemas"]["GasCost"];
+            };
+            electricity_eur: number;
+            shared_cost_eur: number;
+            allocation_mass_kg: number;
+            deliveries: {
+                [key: string]: components["schemas"]["CostDelivery"];
+            };
+            closing_stock: components["schemas"]["CostAllocation"];
+            total_input_eur: number;
+            total_allocated_eur: number;
+            signed_residual_eur: number;
+        };
+        TransportCost: {
+            /** @constant */
+            status: "allocated";
+            report: components["schemas"]["TransportCostReport"];
+        } | {
+            /** @constant */
+            status: "unavailable";
+            /** @constant */
+            rule: "source_mass_v1";
+            /** @enum {unknown} */
+            reason: "incomplete_horizon" | "invalid_ledger" | "unpriced_source" | "unclassified_withdrawal" | "unbalanced_mass" | "no_allocation_base" | "arithmetic_limit";
+        };
         TransientResponse: components["schemas"]["TransientReport"] & {
             accepted_steps: components["schemas"]["TransientStep"][];
         };
@@ -1380,6 +1448,8 @@ export interface components {
             delivery_audit?: components["schemas"]["DeliveryAudit"];
             /** @description Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan. */
             summary?: components["schemas"]["BalanceSummary"];
+            /** @description Coût demandé et calculé sur l’horizon complet, ou raison typée d’indisponibilité. */
+            transport_cost?: components["schemas"]["TransportCost"];
             /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
             mesh?: {
                 max_cell_length_m: number;
@@ -1410,6 +1480,7 @@ export interface components {
             accepted_step_count?: number;
             summary?: components["schemas"]["BalanceSummary"];
             delivery_audit?: components["schemas"]["DeliveryAudit"];
+            transport_cost?: components["schemas"]["TransportCost"];
             events?: components["schemas"]["ConditionalEventRecord"][];
             conditional_monitoring?: components["schemas"]["ConditionalMonitoring"];
             reason?: string;
