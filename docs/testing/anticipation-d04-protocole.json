@@ -1,0 +1,37 @@
+{
+  "schema_version": "gazflow-anticipation-protocol/v1",
+  "fixture": "D02 conduite analytique périodique, seed 912, observations et vérité séparées",
+  "cycle": {
+    "start_utc_ms": 107760000,
+    "end_utc_ms": 108600000,
+    "cadence_ms": 60000,
+    "max_state_age_ms": 60000,
+    "max_catch_up_age_ms": 60000,
+    "max_cycle_wall_ms": 500,
+    "max_nominal_input_pressure_half_width_pa": 1000,
+    "horizons_minutes": [15, 60],
+    "variants": {"nominal": 1.0, "stress": 1.4},
+    "forecast_origin": "même minute UTC de la veille, historique reçu à l'émission, sans substitution",
+    "minimum_outlet_pressure_pa_abs": 5995000,
+    "accelerated_time_ratio_at_budget": 120,
+    "outage_after_utc_ms": 108360000,
+    "resume_at_utc_ms": 108600000
+  },
+  "acceptance": {
+    "cycles": 15,
+    "expired_or_missing_input_cycles": 5,
+    "expired_catch_up_cycles": 2,
+    "valid_calculated_windows": 32,
+    "max_nominal_outlet_absolute_error_pa": 1000,
+    "max_nominal_forecast_demand_absolute_error_kg_s": 1e-12,
+    "max_mass_balance_absolute_error_kg": 0.001,
+    "first_limit_error_max_accepted_step_s": 60,
+    "maximum_age_ms_valid": 60000,
+    "first_age_ms_expired": 60001,
+    "late_correction_and_future_observation_invariance": true,
+    "same_checkpoint_for_common_cycles_after_restart": true,
+    "approved_plan_sha256_unchanged": true,
+    "budget_overrun_discards_completed_window": true,
+    "persistent_failure_records_all_windows": true
+  }
+}

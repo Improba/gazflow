@@ -1,10 +1,11 @@
 //! Gas study preparation and calculations shared by direct callers and the API.
+pub mod anticipation;
 mod config;
 pub mod cost;
+pub mod measurement_replay;
 pub mod nova;
 pub mod planning;
 pub mod reinforcement;
-pub mod measurement_replay;
 mod reservoir;
 mod schedule;
 pub mod state_estimation;

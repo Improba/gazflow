@@ -40,6 +40,8 @@ Recettes et limites de pression, débit et combustible inchangées. Ce contrôle
 
 Le [journal mild_618](mild-618-journal.csv) conserve les 76 paires `dG_1` et `dG_2`, leur verdict et leur motif. On relève 58 coupures de capacité de masse, 12 bilans de composantes, un défaut d’assemblage du NLP et cinq recherches locales sans point vérifié. La meilleure somme normalisée de violations de phase I valait 0,2108398062. Le cas `warm_95_2051` est une nomination officielle du corpus 95 %. `cold_13` conserve les 76 mêmes combinaisons, avec 61 coupures de masse, 12 bilans de composantes et trois recherches locales sans point vérifié. La [fiche MINLPLib du cas cold13](https://minlplib.org/gastrans582_cold13.html) porte sur un modèle GAMS et un encodage différents. La recette à commandes fixes ci-dessous apporte le premier point vérifié sur une autre nomination de ce réseau.
 
+Le second passage sur `mild_618` retrouve les 76 décisions, leur ordre, les motifs et le meilleur résidu normalisé. Sur le dernier essai `d1/d3_5a_1`, la somme normalisée des violations passe de 13,730399 à 6,766117, toujours sans point retenu. La cause de cet écart numérique reste à déterminer. Le journal conserve la première observation.
+
 Les essais GasLib-582 utilisent les fichiers publics de la livraison v2 du 29 novembre 2021, attribués à l’équipe GasLib. Les nominations indiquent une licence Creative Commons Attribution 3.0 Unported. Le journal contient uniquement des résultats dérivés. [GasLib](https://gaslib.zib.de/data.html) · [Publication de référence](https://doi.org/10.3390/data2040040) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
 ```text
