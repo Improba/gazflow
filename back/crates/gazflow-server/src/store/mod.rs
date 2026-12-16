@@ -125,6 +125,26 @@ impl ScenarioRepo {
             .optional()?)
     }
 
+    /// The first archived run owns the original snapshot of a replay network.
+    pub(crate) fn v2_replayed_network_archive(
+        &self,
+        network_id: &str,
+    ) -> Result<Option<(Vec<u8>, Option<String>)>> {
+        let conn = self.conn.lock().expect("db lock");
+        Ok(conn
+            .query_row(
+                "SELECT a.archive_zip,
+                        json_extract(r.result_json, '$.model_stamp.network_sha256')
+                 FROM v2_runs AS r
+                 JOIN v2_study_archives AS a ON a.run_id = r.id
+                 WHERE r.network_id = ?1 AND r.study_kind = 'transient'
+                 ORDER BY r.rowid ASC LIMIT 1",
+                [network_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?)
+    }
+
     pub(crate) fn v2_run(&self, id: &str) -> Result<Option<V2RunRecord>> {
         let conn = self.conn.lock().expect("db lock");
         Ok(conn

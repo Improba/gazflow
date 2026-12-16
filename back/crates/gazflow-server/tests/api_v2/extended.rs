@@ -1456,6 +1456,42 @@ async fn transient_conditional_events_publish_their_trigger_and_action_instants(
     assert_eq!(selected["events"], run["events"]);
     assert_eq!(selected["accepted_step_count"], steps.len());
     assert_eq!(selected["accepted_steps"], json!([steps.last().unwrap()]));
+
+    // The 400 s input knot remains an imposed end of step. The extra millisecond
+    // is below the minimum step, after the valve action and its Euler restart.
+    let mut interrupted = request(event(4.95e6, "source"));
+    interrupted["duration_s"] = json!(400.001);
+    let interrupted = json_request(
+        &app,
+        "/simulate/transient",
+        "POST",
+        interrupted,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(interrupted["status"], "ill_posed", "{interrupted}");
+    assert!(
+        interrupted["reason"]
+            .as_str()
+            .unwrap()
+            .contains("cannot fit a step")
+    );
+    assert_eq!(interrupted["last_accepted_time_s"], 400.0);
+    assert_eq!(interrupted["accepted_step_count"], steps.len());
+    assert_eq!(interrupted["accepted_steps"], run["accepted_steps"]);
+    assert_eq!(interrupted["summary"]["requested_end_s"], 400.001);
+    assert_eq!(interrupted["summary"]["last_accepted_time_s"], 400.0);
+    assert_eq!(
+        interrupted["summary"]["accepted"],
+        run["summary"]["accepted"]
+    );
+    assert_eq!(interrupted["events"], run["events"]);
+    assert!(run["restart_euler_steps"].as_u64().unwrap() > 0);
+    assert_eq!(
+        interrupted["restart_euler_steps"],
+        run["restart_euler_steps"]
+    );
+
     // Unknown identifiers are refused as inputs, with the object named.
     let refused = json_request(
         &app,

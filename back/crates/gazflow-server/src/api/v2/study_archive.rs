@@ -131,6 +131,35 @@ struct ReplayStudy {
 }
 
 impl Runtime {
+    /// Read the original replay snapshot on demand, without adding it to the shared catalog.
+    pub(super) fn persisted_replay_network(
+        &self,
+        id: &str,
+    ) -> Result<Option<Arc<NetworkDocument>>> {
+        if !id
+            .strip_prefix("replay-network-")
+            .is_some_and(|suffix| lowercase_hex(suffix, 32))
+        {
+            return Ok(None);
+        }
+        let Some((archive, expected_hash)) = self
+            .repository
+            .v2_replayed_network_archive(id)
+            .map_err(Problem::internal)?
+        else {
+            return Ok(None);
+        };
+        let study = read_archive(&archive).map_err(|error| Problem::internal(error.body.reason))?;
+        let document = NetworkDocument::new(id.to_owned(), study.network)
+            .map_err(|error| Problem::internal(error.body.reason))?;
+        if expected_hash.as_deref() != Some(document.network_sha256.as_str()) {
+            return Err(Problem::internal(
+                "empreinte du réseau persisté incompatible avec le calcul associé",
+            ));
+        }
+        Ok(Some(Arc::new(document)))
+    }
+
     pub(super) fn publish_transient(
         &self,
         run: Run,

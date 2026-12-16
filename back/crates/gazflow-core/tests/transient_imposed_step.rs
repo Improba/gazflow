@@ -13,8 +13,9 @@ use gazflow_core::{
     result::{EosEvaluation, Fingerprint, ModelStamp, SolveError},
     steady::{SteadyConfig, solve},
     transient::{
-        BoundaryKnot, BoundarySchedule, TimedSample, TransientConfig, TransientSeries,
-        TransientState, Transition, balance::TransientBalance, initial_state, simulate_observed,
+        BoundaryKnot, BoundarySchedule, InterruptedTransient, TimedSample, TransientConfig,
+        TransientSeries, TransientState, Transition, balance::TransientBalance, initial_state,
+        simulate_observed_with_diagnostics,
     },
     units::{MassFlow, Temperature},
 };
@@ -83,8 +84,29 @@ fn observe_schedule(
     output_times: Option<&[f64]>,
     jump: bool,
     retain_outputs_only: bool,
-    mut on_sample: impl FnMut(&TransientState, &TimedSample),
+    on_sample: impl FnMut(&TransientState, &TimedSample),
 ) -> Result<TransientSeries, SolveError> {
+    observe_schedule_to(
+        control,
+        max_iterations,
+        output_times,
+        jump,
+        retain_outputs_only,
+        DURATION_S,
+        on_sample,
+    )
+    .map_err(|failure| failure.error)
+}
+
+fn observe_schedule_to(
+    control: StepControl,
+    max_iterations: Option<u32>,
+    output_times: Option<&[f64]>,
+    jump: bool,
+    retain_outputs_only: bool,
+    duration_s: f64,
+    mut on_sample: impl FnMut(&TransientState, &TimedSample),
+) -> Result<TransientSeries, Box<InterruptedTransient>> {
     let n = network();
     let start = conditions(-6.0, -4.0);
     let mixture = Composition::pure(Component::Methane);
@@ -149,21 +171,23 @@ fn observe_schedule(
             Transition::Linear,
         ));
     }
-    let mut schedule = BoundarySchedule::new(knots).unwrap();
     if jump {
-        schedule = BoundarySchedule::new(vec![
+        knots = vec![
             knot(0.0, &start, Transition::Hold),
             knot(300.0, &peak, Transition::Hold),
             knot(900.0, &start, Transition::Linear),
-        ])
-        .unwrap();
+        ];
     }
-    simulate_observed(
+    if duration_s > DURATION_S {
+        knots.push(knot(DURATION_S, &start, Transition::Hold));
+    }
+    let schedule = BoundarySchedule::new(knots).unwrap();
+    simulate_observed_with_diagnostics(
         &n,
         &schedule,
         &config,
         &initial,
-        DURATION_S,
+        duration_s,
         stamp(&start, solver),
         |sample| on_sample(&initial, sample),
     )
@@ -365,6 +389,50 @@ fn a_newton_failure_during_the_restart_halves_the_step_instead_of_stopping_the_s
     assert_eq!(series.rejected_steps as usize, series.step_reductions.len());
     assert!(series.restart_euler_steps >= 1, "{}", series.restart_euler_steps);
     assert_eq!(series.samples.last().unwrap().time_s, DURATION_S);
+}
+
+#[test]
+fn an_interruption_keeps_prior_newton_reductions_and_accepted_restarts() {
+    let complete = run_schedule(
+        imposed(300.0),
+        Some(STIFF_MAX_ITERATIONS),
+        None,
+        true,
+        false,
+    )
+    .unwrap();
+    assert!(!complete.step_reductions.is_empty());
+    assert!(complete.restart_euler_steps > 0);
+
+    // Keep the 1 200 s breakpoint, then fail on the last millisecond.
+    let mut accepted = Vec::new();
+    let interrupted = observe_schedule_to(
+        imposed(300.0),
+        Some(STIFF_MAX_ITERATIONS),
+        None,
+        true,
+        false,
+        DURATION_S + 0.001,
+        |_, sample| accepted.push(sample.time_s),
+    )
+    .unwrap_err();
+    assert!(matches!(interrupted.error, SolveError::IllPosed { .. }));
+    assert_eq!(
+        accepted,
+        complete
+            .samples
+            .iter()
+            .map(|sample| sample.time_s)
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(
+        interrupted.diagnostics.step_reductions,
+        complete.step_reductions
+    );
+    assert_eq!(
+        interrupted.diagnostics.restart_euler_steps,
+        complete.restart_euler_steps
+    );
 }
 
 /// Compare an online observation (only grid samples stored) with a separate run

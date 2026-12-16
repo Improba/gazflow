@@ -1,5 +1,7 @@
 # Références transitoires
 
+Quand un pas échoue, la réponse HTTP et l’archive conservent les déclenchements déjà observés, le nombre de pas de reprise Euler acceptés et les réductions de pas après échec de Newton. À 400,001 s, la dernière milliseconde impossible à intégrer laisse intacts les états et le déclenchement du cas témoin de 400 s. Une date d’action programmée après le dernier pas accepté ne prouve pas l’exécution de cette action. Le flux terminal expose le bilan et la couverture. Les diagnostics détaillés se consultent dans le résultat archivé.
+
 | Scénario | Référence disponible | Comparaison GazFlow |
 | --- | --- | --- |
 | [Conduite longue Cha09](../cases/v4_morgen_cha09_period/README.md) | Trajectoire numérique reproductible avec morgen 1.2, pression de sortie et débit injecté sur 24 h. | V4 réussie sur les 16 points, avec les mêmes fermetures. |

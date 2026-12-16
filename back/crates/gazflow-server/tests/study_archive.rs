@@ -99,7 +99,7 @@ async fn persisted_study_replays_after_restart_on_a_fresh_network() {
         "duration_s": 20,
         "boundary_profiles": {},
         "output_mode": "requested",
-        "output_times_s": [0]
+        "output_times_s": [-0.0]
     });
     let (status, _, body) = send(
         &app,
@@ -139,7 +139,8 @@ async fn persisted_study_replays_after_restart_on_a_fresh_network() {
     assert!(scenario["request"].get("network_id").is_none());
     assert!(scenario["request"]["closure"]["max_cell_length_m"].is_number());
 
-    let app = router(temp.path(), &temp.path().join("clean.db"), &[]);
+    let replay_db = temp.path().join("clean.db");
+    let app = router(temp.path(), &replay_db, &[]);
     let (status, before_headers, body) = send(
         &app,
         "POST",
@@ -188,6 +189,96 @@ async fn persisted_study_replays_after_restart_on_a_fresh_network() {
         serde_json::from_slice(&replayed_pieces["scenario.json"]).unwrap();
     assert_eq!(replayed_scenario["start_utc"], scenario["start_utc"]);
     assert_eq!(replayed_scenario["source"], scenario["source"]);
+
+    let replay_id = legacy["network_id"].as_str().unwrap();
+    assert!(replay_id.starts_with("replay-network-"));
+    let network_path = format!("/api/v2/networks/{replay_id}");
+    let (status, _, hot_network) = send(
+        &app,
+        "GET",
+        &network_path,
+        "application/json",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    drop(app);
+    let app = router(temp.path(), &replay_db, &[]);
+    let (status, _, cold_network) = send(
+        &app,
+        "GET",
+        &network_path,
+        "application/json",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "{}",
+        String::from_utf8_lossy(&cold_network)
+    );
+    assert_eq!(
+        cold_network, hot_network,
+        "the archived network survives a restart"
+    );
+
+    // Loading by exact identifier must not enumerate persisted networks globally.
+    let (status, _, catalog) = send(
+        &app,
+        "GET",
+        "/api/v2/networks",
+        "application/json",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let catalog: Value = serde_json::from_slice(&catalog).unwrap();
+    assert_eq!(catalog["networks"], json!([]));
+
+    // An instance with a separate repository cannot resolve the identifier.
+    let foreign = router(temp.path(), &temp.path().join("foreign.db"), &[]);
+    let (status, _, _) = send(
+        &foreign,
+        "GET",
+        &network_path,
+        "application/json",
+        Body::empty(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let mut cold_request = request.clone();
+    cold_request["network_id"] = json!(replay_id);
+    let (status, _, cold_result) = send(
+        &app,
+        "POST",
+        "/api/v2/simulate/transient",
+        "application/json",
+        cold_request.to_string(),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "{}",
+        String::from_utf8_lossy(&cold_result)
+    );
+    let cold_result: Value = serde_json::from_slice(&cold_result).unwrap();
+    assert_eq!(cold_result["model_stamp"], after["model_stamp"]);
+    assert_eq!(cold_result["summary"], after["summary"]);
+
+    let doc: Value = serde_json::from_slice(&cold_network).unwrap();
+    let (status, _, _) = send(
+        &app,
+        "PUT",
+        &network_path,
+        "application/json",
+        json!({"base_sha256": doc["network_sha256"], "network": doc["network"]}).to_string(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
 
     let mut altered = pieces.clone();
     altered.get_mut("network.json").unwrap().push(b' ');
@@ -243,14 +334,13 @@ async fn persisted_study_replays_after_restart_on_a_fresh_network() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(
-        serde_json::from_slice::<Value>(&body)
-            .unwrap()
-            .as_array()
-            .unwrap()
-            .len(),
-        1
-    );
+    // Only the replay and its explicit rerun after reopening should have been stored.
+    let runs: Vec<Value> = serde_json::from_slice(&body).unwrap();
+    assert_eq!(runs.len(), 2);
+    assert_ne!(after["run_id"], cold_result["run_id"]);
+    for expected in [after, cold_result] {
+        assert!(runs.iter().any(|item| item["run_id"] == expected["run_id"]));
+    }
 }
 
 #[tokio::test]

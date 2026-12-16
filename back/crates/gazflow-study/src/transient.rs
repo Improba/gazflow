@@ -6,8 +6,8 @@ use gazflow_core::{
     steady,
     transient::{
         self, BoundarySchedule, ConditionalEvent, EventRecord, InjectionCompositionKnot,
-        InjectionTemperatureKnot, PipePointState, StepReduction, TimedSample, TransientConfig,
-        TransientState,
+        InjectionTemperatureKnot, InterruptedTransient, PipePointState, StepReduction, TimedSample,
+        TransientConfig, TransientDiagnostics, TransientState,
         balance::{BalanceSummary, TransientBalance},
         mesh::PipeMesh,
     },
@@ -187,6 +187,12 @@ impl PreparedTransient {
             .with_object(element.link().id.clone()));
         }
         let output_times_s = &mut request.output_times_s;
+        // Avoid signing a different initial knot for an explicit negative zero.
+        for time in output_times_s.iter_mut() {
+            if *time == 0.0 {
+                *time = 0.0;
+            }
+        }
         output_times_s.sort_by(f64::total_cmp);
         if output_times_s.windows(2).any(|pair| pair[0] == pair[1]) {
             return Err(Problem::input(
@@ -342,27 +348,34 @@ impl PreparedTransient {
             .transpose()
             .map_err(Problem::internal)?;
         let mut observation = Ok(());
-        let outcome = initial.and_then(|initial| {
-            transient::simulate_observed(
-                &self.network,
-                &self.schedule,
-                &config,
-                &initial,
-                self.request.duration_s,
-                self.stamp.clone(),
-                |sample| {
-                    if let Some(balance) = &mut balance
-                        && observation.is_ok()
-                    {
-                        observation = balance.observe_accepted(sample);
-                    }
-                    accepted_times_s.push(sample.time_s);
-                    if publishable(sample) {
-                        publish(sample, eos.as_ref());
-                    }
-                },
-            )
-        });
+        let outcome = initial
+            .map_err(|error| {
+                Box::new(InterruptedTransient {
+                    error,
+                    diagnostics: TransientDiagnostics::default(),
+                })
+            })
+            .and_then(|initial| {
+                transient::simulate_observed_with_diagnostics(
+                    &self.network,
+                    &self.schedule,
+                    &config,
+                    &initial,
+                    self.request.duration_s,
+                    self.stamp.clone(),
+                    |sample| {
+                        if let Some(balance) = &mut balance
+                            && observation.is_ok()
+                        {
+                            observation = balance.observe_accepted(sample);
+                        }
+                        accepted_times_s.push(sample.time_s);
+                        if publishable(sample) {
+                            publish(sample, eos.as_ref());
+                        }
+                    },
+                )
+            });
         observation.map_err(Problem::internal)?;
         let mut execution = Execution {
             summary: balance.map(|b| b.summary().clone()),
@@ -379,12 +392,14 @@ impl PreparedTransient {
                 execution.restart_euler_steps = series.restart_euler_steps;
                 execution.events = series.events;
             }
-            Err(SolveError::IllPosed { reason, .. }) => {
-                execution.status = SolveStatus::IllPosed;
-                execution.reason = Some(reason);
-            }
-            Err(SolveError::NotConverged { reason, .. }) => {
-                execution.status = SolveStatus::NotConverged;
+            Err(failure) => {
+                let InterruptedTransient { error, diagnostics } = *failure;
+                execution.step_reductions = diagnostics.step_reductions;
+                execution.restart_euler_steps = diagnostics.restart_euler_steps;
+                execution.events = diagnostics.events;
+                execution.status = error.status();
+                let (SolveError::IllPosed { reason, .. } | SolveError::NotConverged { reason, .. }) =
+                    error;
                 execution.reason = Some(reason);
             }
         }

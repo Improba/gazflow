@@ -123,10 +123,12 @@ impl Runtime {
         {
             return Ok(Arc::clone(network));
         }
-        // Only installed dataset IDs can resolve a filesystem path. Imported IDs
-        // live in the typed catalog and are never interpreted as filenames.
+        // Only installed dataset IDs can resolve a filesystem path. Replay IDs may
+        // resolve through their persisted study and never become filesystem paths.
         if !self.datasets.contains(id) {
-            return Err(Problem::not_found("network_id", id));
+            return self
+                .persisted_replay_network(id)?
+                .ok_or_else(|| Problem::not_found("network_id", id));
         }
         let net = self.data_dir.join(format!("{id}.net"));
         if !net.try_exists().map_err(Problem::internal)? {
@@ -286,13 +288,12 @@ pub(super) async fn replace(
 ) -> Result<Json<NetworkDocument>> {
     let Json(request) = request?;
     blocking(move || {
-        state.network(&id)?;
+        let snapshot = state.network(&id)?;
         let document = NetworkDocument::new(id.clone(), request.network)?;
         let mut catalog = state.catalog.write().map_err(Problem::internal)?;
-        let current = catalog
-            .networks
-            .get_mut(&id)
-            .ok_or_else(|| Problem::not_found("network_id", &id))?;
+        // A replay loaded from SQLite has no catalog entry until the first edit.
+        // Recheck the latest revision under the lock in case of concurrent edits.
+        let current = catalog.networks.get(&id).unwrap_or(&snapshot);
         if current.network_sha256 != request.base_sha256 {
             return Err(Problem::new(
                 StatusCode::CONFLICT,
@@ -301,7 +302,7 @@ pub(super) async fn replace(
             )
             .with_object(id));
         }
-        *current = Arc::new(document.clone());
+        catalog.networks.insert(id, Arc::new(document.clone()));
         Ok(Json(document))
     })
     .await
