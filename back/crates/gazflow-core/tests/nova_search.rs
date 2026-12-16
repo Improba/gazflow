@@ -187,6 +187,21 @@ fn either_designated_terminal_replays_the_same_imposed_physical_point() {
         defaults
             .mass_injection_kg_s
             .insert(other.into(), MassFlow::from_kg_per_second(flow).unwrap());
+        // A fixed 4.8 MPa outlet leaves the inlet below its 5 MPa minimum.
+        // Adjusting that command would conceal the invalid fixed point.
+        let fixed = gazflow_core::nova::search::search_fixed_controls(
+            &network, &nomination, &defaults, &options,
+        ).unwrap();
+        assert_eq!(fixed.attempts[0].verified, anchor == "s");
+        assert!(fixed.phase_two_solver_status.is_none());
+        assert!(fixed.phase_two_objective_si.is_none());
+        if anchor == "s" {
+            let Verdict::Feasible(point) = fixed.outcome else { panic!("expected fixed point") };
+            assert_eq!(point.controls().pressure_pa_abs, defaults.pressure_pa_abs);
+        } else {
+            let Verdict::NotFound(failure) = fixed.outcome else { panic!("expected pressure rejection") };
+            assert!(failure.violations.iter().any(|m| m.object == "s" && m.quantity == "node_pressure"));
+        }
         let report = search(&network, &nomination, &defaults, &options).unwrap();
         let Verdict::Feasible(point) = report.outcome else {
             panic!("expected replayed point: {report:?}")
@@ -718,4 +733,43 @@ fn the_fuel_of_another_component_does_not_widen_the_anchor_bound() {
     };
     let report = search(&network, &nomination, &defaults, &options).unwrap();
     assert!(!matches!(report.outcome, Verdict::Feasible(_)), "{report:?}");
+}
+
+#[test]
+fn idle_regulator_outlet_starts_at_its_command_and_still_checks_limits() {
+    use gazflow_core::nova::search::search_fixed_controls;
+    let network: Network = serde_json::from_value(json!({
+        "nodes":[{"id":"s","kind":"entry","elevation_m":0},
+                 {"id":"d","kind":"exit","elevation_m":0,"pressure_bounds_pa_abs":{"max":1e6}}],
+        "edges":[{"id":"r","kind":"regulator","from":"s","to":"d"}]
+    })).unwrap();
+    let nomination = Nomination {
+        anchor_id: "s".into(),
+        boundaries: [("s".into(), fixed_rate(0.)), ("d".into(), fixed_rate(0.))].into(),
+    };
+    let eos = IdealGas::new(2200.).unwrap();
+    let gas = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(&eos, &gas, Temperature::from_kelvin(288.).unwrap());
+    let options = StudyOptions {
+        hydraulic: &config,
+        model: ModelOptions { eos: EosModel::IdealGas, ..Default::default() },
+        solver: Default::default(),
+        optimizer: NlpOptions::default(),
+        alternatives: &BTreeMap::new(),
+        configuration_budget: 1,
+    };
+    for pressure in [8e5, 1.5e6] {
+        let controls = serde_json::from_value(json!({
+            "pressure_pa_abs":{"s":5e6},
+            "mass_injection_kg_s":{"d":0.0},
+            "regulation":{"r":{"command":"in_service","pressure_setpoint_pa_abs":pressure}}
+        })).unwrap();
+        let report = search_fixed_controls(&network, &nomination, &controls, &options).unwrap();
+        if pressure < 1e6 {
+            let Verdict::Feasible(point) = report.outcome else { panic!("{report:?}") };
+            assert!((point.boundaries()["d"].pressure_pa_abs - pressure).abs() < 1.);
+        } else {
+            assert!(matches!(report.outcome, Verdict::NotFound(_)));
+        }
+    }
 }

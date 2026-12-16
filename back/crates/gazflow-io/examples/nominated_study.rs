@@ -13,7 +13,7 @@ use gazflow_core::{
     nova::{
         enumerate::{Alternative, Switch},
         nlp::NlpOptions,
-        search::{StudyOptions, explain_screen, search},
+        search::{StudyOptions, explain_screen, search, search_fixed_controls},
         verify::FuelAllowance,
     },
     options::{EosModel, FrictionLaw, ModelOptions},
@@ -66,12 +66,14 @@ fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let path = args
         .next()
-        .context("usage: nominated_study STUDY.json [--anchor NODE] [--published-only] [--explain-screen GROUP=ALT,...]")?;
+        .context("usage: nominated_study STUDY.json [--anchor NODE] [--published-only] [--fixed-controls] [--explain-screen GROUP=ALT,...]")?;
     let mut study: Scenario = serde_json::from_slice(&fs::read(path)?)?;
+    let mut fixed_controls = false;
     let mut explore_equipment = true;
     let mut explain: Option<BTreeMap<String, String>> = None;
     while let Some(flag) = args.next() {
         match flag.as_str() {
+            "--fixed-controls" => fixed_controls = true,
             "--anchor" => study.anchor = args.next().context("missing anchor identifier")?,
             "--published-only" => explore_equipment = false,
             "--explain-screen" => {
@@ -262,6 +264,7 @@ fn main() -> Result<()> {
         alternatives: &groups,
         configuration_budget: study.configuration_budget,
     };
+    ensure!(!(fixed_controls && explain.is_some()), "screen explanation requires adjustable controls");
     if let Some(choices) = &explain {
         let all: BTreeSet<_> = groups.keys().collect();
         let given: BTreeSet<_> = choices.keys().collect();
@@ -270,7 +273,11 @@ fn main() -> Result<()> {
         println!("{}", serde_json::to_string_pretty(&explanation)?);
         return Ok(());
     }
-    let report = search(&network, &nominated, &defaults, &opts)?;
+    let report = if fixed_controls {
+        search_fixed_controls(&network, &nominated, &defaults, &opts)?
+    } else {
+        search(&network, &nominated, &defaults, &opts)?
+    };
     println!(
         "{}",
         serde_json::to_string(

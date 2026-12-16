@@ -1,0 +1,24 @@
+{
+  "network": "GasLib-582",
+  "nomination": "back/dat/Nominations-582-v2-20211129/nomination_cold_3104.scn",
+  "anchor": "source_28",
+  "initial_pressure_pa_abs": 8390000,
+  "normal_density_kg_m3": 0.82,
+  "temperature_k": 288.15,
+  "commands": "nominations/c07/cold-3104-commands.json",
+  "regulator_pressure_pa_abs": 3500000,
+  "decisions": "back/dat/GasLib-582-v2-20211129.cdf",
+  "decision_priority": {
+    "dG_1": [
+      "d1"
+    ],
+    "dG_2": [
+      "d1_3"
+    ]
+  },
+  "anchor_covers_fuel": false,
+  "starts": 1,
+  "iterations": 160,
+  "seed": 421,
+  "configuration_budget": 5
+}

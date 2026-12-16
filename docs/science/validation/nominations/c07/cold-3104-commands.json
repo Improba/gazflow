@@ -1,0 +1,150 @@
+{
+  "conditions": {
+    "stations": {
+      "compressorStation_1": {
+        "command": "in_service",
+        "configuration_id": "config_1",
+        "setpoint": {
+          "quantity": "outlet_pressure_pa_abs",
+          "value": 5500000
+        },
+        "ambient_temperature_k": 288.15
+      },
+      "compressorStation_2": {
+        "command": "in_service",
+        "configuration_id": "config_1",
+        "setpoint": {
+          "quantity": "outlet_pressure_pa_abs",
+          "value": 5500000
+        },
+        "ambient_temperature_k": 288.15
+      },
+      "compressorStation_3": {
+        "command": "in_service",
+        "configuration_id": "config_1",
+        "setpoint": {
+          "quantity": "outlet_pressure_pa_abs",
+          "value": 5500000
+        },
+        "ambient_temperature_k": 288.15
+      },
+      "compressorStation_4": {
+        "command": "in_service",
+        "configuration_id": "config_1",
+        "setpoint": {
+          "quantity": "outlet_pressure_pa_abs",
+          "value": 5500000
+        },
+        "ambient_temperature_k": 288.15
+      },
+      "compressorStation_5": {
+        "command": "stopped"
+      }
+    },
+    "regulation": {
+      "controlValve_5": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 7150000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_12": {
+        "command": "forced_closed"
+      },
+      "controlValve_18": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 6100000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_23": {
+        "command": "forced_closed"
+      },
+      "controlValve_8": {
+        "command": "forced_closed"
+      },
+      "controlValve_11": {
+        "command": "forced_closed"
+      },
+      "controlValve_1": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 8600000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_3": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 1000000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_4": {
+        "command": "forced_closed"
+      },
+      "controlValve_6": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 8100000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_7": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 3800000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_9": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 1300000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_10": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 360000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_13": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 700000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_14": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 1500000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_15": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 760000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_16": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 3000000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_17": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 3100000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_19": {
+        "command": "forced_bypass"
+      },
+      "controlValve_20": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 4800000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_21": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 6000000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_22": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 3800000,
+        "droop_pa_per_kg_s": 0
+      },
+      "controlValve_2": {
+        "command": "in_service",
+        "pressure_setpoint_pa_abs": 6400000,
+        "droop_pa_per_kg_s": 0
+      }
+    }
+  }
+}

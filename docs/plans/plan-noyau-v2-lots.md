@@ -10,7 +10,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [C04](../science/validation/transient/c04-delivery/README.md) cumule origines, énergie et qualité par livraison sur les pas acceptés. Le témoin à deux injections et le couplage avec inversion, commande et thermique sont vérifiés séparément. La cible de comptage reste ouverte.
 >
-> [C07](../science/validation/nominations/c07/README.md) classe des commandes discrètes et soumet les candidats à un rejeu indépendant. Les trois études publiques 11 et 40 conservent leur point vérifié. Aucun des 76 choix de `mild_618` n’a fourni de point accepté. Le critère de l’étape 6 pour 582 reste ouvert.
+> [C07](../science/validation/nominations/c07/README.md) classe des commandes discrètes et soumet les candidats à un rejeu indépendant. Les trois études publiques 11 et 40 conservent leur point vérifié. Aucun des 76 choix de `mild_618` n’a fourni de point accepté. Le critère de rejeu de l’étape 6 est atteint sur `cold_3104` avec les cinq stations à l’arrêt. Les 14 nœuds isolés sont complétés analytiquement à débit nul.
 >
 > [C08](../science/validation/nominations/c08/README.md) compare capacité, incertitude sur le service et coût actualisé avec et sans renforcement. Les quatre tests de rejeu sont complétés par l’extraction des bornes d’un corridor GasLib-11. L’étude reste limitée au réseau passif à deux frontières.
 >

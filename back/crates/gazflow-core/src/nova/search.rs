@@ -151,6 +151,64 @@ pub fn search(
     defaults: &SimulationConditions,
     options: &StudyOptions<'_>,
 ) -> Result<SearchReport, StudyError> {
+    search_impl(network, nomination, defaults, options, false)
+}
+
+/// Screen the discrete alternatives with every continuous command fixed. Try the fewest
+/// stations in service first, then use the pressure ranking to break ties.
+/// The candidate and replay both use the direct EOS. No continuous optimum is claimed.
+pub fn search_fixed_controls(
+    network: &Network,
+    nomination: &Nomination,
+    defaults: &SimulationConditions,
+    options: &StudyOptions<'_>,
+) -> Result<SearchReport, StudyError> {
+    search_impl(network, nomination, defaults, options, true)
+}
+
+// Across a shut regulator, a zero-transfer branch can retain an arbitrary
+// pressure. Seed its pressure level from the downstream setpoint instead of
+// the inlet reference. This neither adds an anchor nor constrains the solve.
+fn idle_seed(network: &Network, controls: &SimulationConditions) -> Option<crate::steady::WarmStart> {
+    use crate::network::RegulationControl;
+    let mut breaks = controls.closed_elements.clone();
+    breaks.extend(controls.stations.keys().cloned());
+    breaks.extend(controls.regulation.keys().cloned());
+    let mut outlets = BTreeMap::<_, Vec<_>>::new();
+    for element in &network.elements {
+        let link = element.link();
+        if let Some(RegulationControl::InService(service)) = controls.regulation.get(&link.id)
+            && let Some(p) = service.pressure_setpoint_pa_abs
+        {
+            outlets.entry(link.to.as_str()).or_default().push(p.pascals());
+        }
+    }
+    let mut seed = crate::steady::WarmStart::default();
+    for zone in network.components(&network.node_index(), &breaks) {
+        let id = |i: &usize| network.nodes[*i].id.as_str();
+        if zone.iter().map(id).any(|node| {
+            controls.pressure_pa_abs.contains_key(node)
+                || controls.mass_injection_kg_s.get(node).is_some_and(|q| q.kg_per_second() != 0.0)
+        }) {
+            continue;
+        }
+        let mut levels = zone.iter().map(id).filter_map(|node| outlets.get(node)).flatten();
+        if let Some(&level) = levels.next() && levels.next().is_none() {
+            for node in zone.iter().map(id) {
+                seed.pressure_pa_abs.insert(node.to_owned(), level);
+            }
+        }
+    }
+    (!seed.pressure_pa_abs.is_empty()).then_some(seed)
+}
+
+fn search_impl(
+    network: &Network,
+    nomination: &Nomination,
+    defaults: &SimulationConditions,
+    options: &StudyOptions<'_>,
+    fixed_controls: bool,
+) -> Result<SearchReport, StudyError> {
     let hydraulic = options.hydraulic;
     let evaluation = hydraulic
         .table
@@ -351,6 +409,11 @@ pub fn search(
             // must operate inside a machine envelope and consume power.
             .then_with(|| a.stations_in_service.cmp(&b.stations_in_service))
     });
+    if fixed_controls {
+        // Stable ordering: prefer an unpowered solution if the pressure heuristic is
+        // inconclusive or favors a powered topology. Neither score certifies feasibility.
+        pending.sort_by_key(|candidate| candidate.stations_in_service);
+    }
     let discovered_candidates = pending.len();
     let mut nonlinear_attempts = 0;
     let mut witness = None;
@@ -365,6 +428,27 @@ pub fn search(
     {
         nonlinear_attempts += 1;
         let evaluate = || -> Result<_, StudyError> {
+            if fixed_controls {
+                // A zero-transfer island does not need a reference. Use the same restriction
+                // for the first solve as the independent verifier will derive from the full case.
+                let (active, _, controls) = components.restrict(network, nomination, &commands);
+                let stamp = stamped(&commands, EosEvaluation::Direct)?;
+                let seed = idle_seed(&active, &controls);
+                let result = crate::steady::solve(&active, &controls, &direct, seed.as_ref(), stamp.clone())
+                    .map_err(|why| verify::Reject::Simulation(Box::new(why)))
+                    .and_then(|solution| verify::verify_with_fuel(
+                        network,
+                        nomination,
+                        &commands,
+                        &crate::steady::WarmStart::from(solution.values()),
+                        &direct,
+                        stamp,
+                        tolerance,
+                        options.optimizer.fuel,
+                    ));
+                return Ok(result.map(|point| (point, None, None, None))
+                    .map_err(SearchFailure::from_replay));
+            }
             let stamp = stamped(&commands, evaluation)?;
             let failure = match nlp::optimize_planned(
                 network,
@@ -390,9 +474,9 @@ pub fn search(
                         Ok(verified) => {
                             return Ok(Ok((
                                 verified,
-                                candidate.optimization_stamp,
+                                Some(candidate.optimization_stamp),
                                 candidate.phase_two_objective_si,
-                                candidate.phase_two_solver_status,
+                                Some(candidate.phase_two_solver_status),
                             )));
                         }
                         Err(rejected) => {
@@ -454,9 +538,9 @@ pub fn search(
         Some((choices, (point, stamp, objective, phase_two_status))) => (
             Verdict::Feasible(Box::new(point)),
             Some(choices),
-            Some(stamp),
+            stamp,
             objective,
-            Some(phase_two_status),
+            phase_two_status,
         ),
         None => (
             Verdict::NotFound(Box::new(best.unwrap_or_else(|| {
