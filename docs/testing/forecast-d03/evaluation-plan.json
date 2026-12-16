@@ -1,0 +1,67 @@
+{
+  "schema_version": "gazflow-forecast-evaluation/v1",
+  "units": "MWh_PCS_0C_par_creneau",
+  "data_start": "2023-01-01",
+  "selection": [
+    "2024-01-01",
+    "2025-01-01"
+  ],
+  "holdout": [
+    "2025-01-01",
+    "2026-01-01"
+  ],
+  "calendar_zone": "Europe/Paris",
+  "forecast_horizon_hours": 1,
+  "availability": {
+    "main": "fin_du_creneau_plus_une_heure",
+    "sensitivity": "fin_de_la_ligne_journaliere_plus_24_heures",
+    "actual_release_timestamps_available": false
+  },
+  "series": [
+    "distribution-natran",
+    "distribution-terega",
+    "distribution-idf",
+    "distribution-occitanie",
+    "centrales-natran"
+  ],
+  "methods": [
+    "persistence",
+    "same_hour",
+    "previous_week",
+    "calendar_residual"
+  ],
+  "calendar_residual": {
+    "history_days": 56,
+    "minimum_same_hour_samples": 6,
+    "recent_hour_samples": 8,
+    "minimum_residual_samples": 3,
+    "calendar": [
+      "workday",
+      "weekend",
+      "fixed_public_holiday"
+    ],
+    "floor_mwh": 0.0,
+    "sparse_category_fallback": [
+      "samedi_dimanche_ou_jour_ferie_pour_les_jours_non_ouvres",
+      "meme_heure_toutes_categories",
+      "abstention"
+    ]
+  },
+  "intervals": {
+    "coverage_target": 0.9,
+    "residual_window_days": 60,
+    "minimum_completed_evaluations": 48
+  },
+  "peaks": {
+    "threshold": "quantile_0.95_actuals_on_selection_only"
+  },
+  "atypical_holdout_days": [
+    "2025-01-01",
+    "2025-07-14",
+    "2025-12-25"
+  ],
+  "comparison": "intersection_des_instants_disponibles_pour_les_quatre_methodes; selection_par_MAE_sur_2024_unique; egalite_ordre_des_methodes",
+  "slot_resolution": "heure_publique; lignes_civiles_a_changement_d_heure_sans_offsets_explicites_ecartees; sans_imputation",
+  "weather": "aucune_archive_des_previsions_effectivement_disponibles_a_l_emission",
+  "selection_receipt_cutoff": "avant_ou_a_la_premiere_emission_du_holdout"
+}

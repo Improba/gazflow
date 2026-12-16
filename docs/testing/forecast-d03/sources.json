@@ -1,0 +1,30 @@
+{
+  "extract": "ODRÉ v2.1 CSV, date >= 2023-01-01 et date < 2026-01-01",
+  "filter": "statut Définitif uniquement, sans substitution par les lignes provisoires",
+  "files": [
+    {
+      "file": "distribution.csv",
+      "dataset": "conso-jour-nat-eldgrd-grt",
+      "url": "https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/",
+      "sha256": "fad5d8c6265b321a3baebae6531cdf649bf04c6d709e29347eb27bf472670435",
+      "row_start_hour": 6,
+      "targets": {"distribution-natran": ["NaTran"], "distribution-terega": ["Teréga"]}
+    },
+    {
+      "file": "regional.csv",
+      "dataset": "courbe-de-charge-eldgrd-regional-grtgaz-terega",
+      "url": "https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/",
+      "sha256": "9a3b2cd6e19dc6a947fd859e2eb9b36954d0c8a1246d6f18075a6ad8010f2496",
+      "row_start_hour": 6,
+      "targets": {"distribution-idf": [["NaTran", "11"]], "distribution-occitanie": [["NaTran", "76"], ["Teréga", "76"]]}
+    },
+    {
+      "file": "centrales.csv",
+      "dataset": "conso-horaire-cccg-nat",
+      "url": "https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/",
+      "sha256": "38288781a35a3500579730fe0661dbff8f1d002b6d7d2bfa06f994d8dbea4cba",
+      "row_start_hour": 0,
+      "targets": {"centrales-natran": ["GRTgaz"]}
+    }
+  ]
+}
