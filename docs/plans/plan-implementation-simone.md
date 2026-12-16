@@ -1,6 +1,24 @@
 # GazFlow et SIMONE, plan d’implémentation par agents
 
-**Revue du 16 décembre 2026 · État initial [bf4d662](https://github.com/Improba/gazflow/tree/bf4d662d3e7eeb42fc6d8cf88527ce307e227700) · Proposition à exécuter.** Cette révision remplace les projections initiales de 8 et 14 cycles. Les identifiants A01 à E08 désignent de nouveaux lots. Aucun n’est déclaré terminé par ce document.
+**Revue du 16 décembre 2026 · État initial [bf4d662](https://github.com/Improba/gazflow/tree/bf4d662d3e7eeb42fc6d8cf88527ce307e227700) · Implémentation commencée.** Cette révision remplace les projections initiales de 8 et 14 cycles. Les identifiants A01 à E08 désignent de nouveaux lots. Le tableau ci-dessous distingue les lots intégrés localement des objectifs restants.
+
+## Avancement du 16 décembre 2026
+
+Première vague intégrée en local sur `feat/simone-integration`. Chaque lot a été relu sur son périmètre. La livraison F1 reste ouverte. Les contrôles portent sur le contrat et le traitement numérique des sorties. Ils ne constituent pas une comparaison aux résultats de SIMONE.
+
+| Lot et révision | Réalisation et revue | Preuve locale | Limite |
+|---|---|---|---|
+| A01 · `77e0f20` | Principal, revue Sol 6.2 | [Contrat et exemples](../contracts/study-v1/README.md), 15 tests dont altération, interruption et lecture v2 | Métadonnées de restitution. La persistance et le rejeu sont à implémenter. |
+| A02 · `45aafef` | Sol 6.2, revue et intégration par le principal | [Banc public](../testing/corpus/synthetic/odre/README.md), 72 valeurs reconstruites à l’octet près, 9 tests et 28 simulations | Les demandes sont publiques. Les pressions de la conduite fictive sont simulées. |
+| A03 · `c1a2cc6` | Sol 6.2 et principal, revue et essai sur réseau maillé par le principal | [Bilan des pas acceptés](../science/validation/transient/README.md), 5 tests unitaires et comparaison complète et réduite à pas imposé et adaptatif | Module Rust disponible, raccord à l’API prévu en A07. Aucune marge de station déduite. |
+| A04 · `edb86f0` | Sol 6.2, revue et intégration par le principal | [Diagnostic GasLib-39](../testing/corpus/README.md), deux cas minimaux et dix nominations examinées avec et sans IPOPT | Six bornes ambiguës. Les dix imports restent refusés. |
+| A05 · `a279a7a` et `d94a323` | Principal, tests et revue Sol 6.2 | [Comparateur sur grille exacte](../science/validation/series/README.md), 13 tests, 8 séries de 10 points aux quatre équilibres. Contre-exemples sur copies | Pas d’interpolation ni de qualification physique automatique. |
+
+La campagne A02 retrouve les quatre équilibres, 19 trajectoires de 24 h totalisant 72 414 pas acceptés et les cinq paires de sorties horaires identiques à calendrier fixé. Sur le profil des centrales du 14 mars 2025 en paliers, le pic aval à 7 260 s dépasse le maximum des sorties horaires de 7 245,84 Pa. Ce cas devient un témoin pour A07. La CI est configurée pour réexécuter la campagne nocturne avec un serveur jetable et archiver les rapports. Les tests locaux ne préjugent pas du résultat de la CI distante.
+
+**Non-régression.** En Docker, 61 tests du noyau, 7 tests du transitoire à pas imposé et 17 tests de l’API v2 ont réussi. La [matrice scientifique](../science/validation/README.md) est inchangée, avec 24 comparaisons réussies et un rapprochement entre modèles. Sur ce dernier, 179 valeurs sur 189 sont dans le seuil descriptif de 0,1 % par rapport à CoolProp HEOS. Il ne s’agit pas d’un critère d’acceptation physique. La suite intégrale du palier et les tests de l’interface restent à exécuter lors de l’intégration du parcours utilisateur.
+
+**Suite du chemin critique.** En A06, extraire le calcul à commandes fixes et son initialisation. Avant le déplacement de code, capturer un essai d’équivalence sur GasLib-11. En A07, exposer le bilan A03 à la réponse HTTP et aux flux. Rejouer les cinq paires A02, puis tester l’archivage à froid en A08. Les jalons du plan ne changent pas. Les commits A01 à A05 sont distincts et réversibles, sans migration de base ni modification de la physique.
 
 ## 1. Décision et périmètre
 
