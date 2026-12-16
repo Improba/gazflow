@@ -458,7 +458,7 @@ fn integrate_observed(
                     vec![],
                 ));
             }
-            let seconds = fit_interval(remaining, attempt_seconds, limits, reserve)
+            let seconds = fit_interval(remaining, attempt_seconds, limits, reserve, controls.max_seconds)
                 .ok_or_else(|| ill_posed(&stamp, format!(
                     "at {time:.9} s cannot fit consecutive admissible steps before {stop:.9} s"
                 ), vec![]))?;
@@ -513,7 +513,7 @@ fn integrate_observed(
                         .reduce(f64::min);
                     if let Some(when) = first_interior
                         && let Some(smaller) = fit_interval(
-                            remaining, when - time, refine, physical_minimum,
+                            remaining, when - time, refine, physical_minimum, controls.max_seconds,
                         ).filter(|retry| *retry < seconds)
                     {
                         // A stage is only a witness. Retry with a possible accepted endpoint
@@ -531,7 +531,7 @@ fn integrate_observed(
                             .map(|&(i, _)| conditional[i].time_tolerance_s)
                             .fold(f64::INFINITY, f64::min);
                         let smaller = if observed_seconds > tolerance {
-                            fit_interval(remaining, seconds / 2.0, refine, physical_minimum)
+                            fit_interval(remaining, seconds / 2.0, refine, physical_minimum, controls.max_seconds)
                                 .filter(|smaller| *smaller < seconds)
                         } else {
                             None
@@ -705,13 +705,20 @@ fn integrate_observed(
                         seconds * resize_factor(error, method, lagged_transport, controls),
                         limits,
                         physical_minimum,
+                        controls.max_seconds,
                     )
                     .unwrap_or(seconds);
                     if smaller >= seconds {
+                        let recovery = if filtered_restart { " (filtered recovery)" } else { "" };
+                        let cfl = floor.map_or_else(String::new, |bound| format!(
+                            "; inverse CFL at {} requires each implicit stage above {:.9} s",
+                            bound.pipe_cell, bound.seconds,
+                        ));
                         return Err(ill_posed(
                             &stamp,
                             format!(
-                                "at {time:.9} s normalized local error {error:.6} exceeds 1 at the smallest admissible step ({seconds:.9} s)"
+                                "at {time:.9} s normalized local error {error:.6} exceeds 1 at the smallest admissible step ({seconds:.9} s); {method:?}{recovery}; study minimum {:.9} s; next calendar stop {stop:.9} s{cfl}",
+                                controls.min_seconds,
                             ),
                             vec![],
                         ));
@@ -735,6 +742,7 @@ fn integrate_observed(
                         seconds / factor,
                         limits,
                         physical_minimum,
+                        controls.max_seconds,
                     )
                     .unwrap_or(seconds);
                     if smaller >= seconds {
@@ -839,6 +847,61 @@ fn interval_error(mut error: SolveError, start: f64, end: f64) -> SolveError {
 }
 
 fn fit_interval(
+    remaining: f64,
+    proposed: f64,
+    limits: StepControl,
+    physical_minimum: f64,
+    study_ceiling: f64,
+) -> Option<f64> {
+    let choice = fit_next_step(remaining, proposed, limits, physical_minimum);
+    if limits.adaptive {
+        return choice;
+    }
+    // Reserve the absolute-time roundoff allowance through the end of the interval.
+    // The physical floor used to accept a step is still evaluated on its actual state.
+    let later_floor = physical_minimum + 8.0 * f64::EPSILON * remaining;
+    if choice.is_some_and(|step| {
+        let tail = remaining - step;
+        tail == 0.0 || (tail / study_ceiling).ceil() <= (tail / later_floor).floor()
+    }) {
+        return choice;
+    }
+    // A projected floor can change on the next state. If there is no witness at
+    // these fixed bounds, retain the local rule and its physical checks.
+    fit_even_tail(remaining, limits, later_floor, study_ceiling).or(choice)
+}
+
+/// Try an admissible first step followed by equal steps at the projected fixed bounds.
+/// The first-step and tail bounds also impose the ratio at their interface.
+fn fit_even_tail(remaining: f64, limits: StepControl, floor: f64, ceiling: f64) -> Option<f64> {
+    let ratio = limits.max_step_ratio;
+    let first_min = limits.min_seconds.max(floor / ratio);
+    let first_max = limits.max_seconds.min(ceiling * ratio);
+    if first_min > first_max || floor > ceiling {
+        return None;
+    }
+    let tail_min = floor.max(first_min / ratio);
+    let tail_max = ceiling.min(first_max * ratio);
+    // For n tail steps, the extreme totals occur at the extreme feasible first steps.
+    let n = ((remaining - first_max) / tail_max).ceil().max(1.0);
+    if !n.is_finite() || remaining < first_min + n * tail_min {
+        return None;
+    }
+    let low = first_min
+        .max(remaining - n * ceiling)
+        .max(remaining / (1.0 + n * ratio));
+    let high = first_max
+        .min(remaining - n * floor)
+        .min(remaining / (1.0 + n / ratio));
+    if low > high {
+        return None;
+    }
+    let first = (remaining / (1.0 + n)).clamp(low, high);
+    let later = (remaining - first) / n;
+    (later >= floor.max(first / ratio) && later <= ceiling.min(first * ratio)).then_some(first)
+}
+
+fn fit_next_step(
     remaining: f64,
     proposed: f64,
     limits: StepControl,
@@ -1533,7 +1596,7 @@ mod tests {
             max_step_ratio: 4.0,
             ..Default::default()
         };
-        let seconds = fit_interval(stop - time, 40.0, limits, physical_minimum).unwrap();
+        let seconds = fit_interval(stop - time, 40.0, limits, physical_minimum, 40.0).unwrap();
         assert!(stop - (time + seconds) < seconds / limits.max_step_ratio);
         let (end, seconds) = step_end(time, stop, seconds, limits, physical_minimum);
         assert!(seconds >= physical_minimum);
@@ -1545,9 +1608,62 @@ mod tests {
             ..limits
         };
         assert_eq!(
-            fit_interval(remaining, 40.0, next_limits, physical_minimum),
+            fit_interval(remaining, 40.0, next_limits, physical_minimum, 40.0),
             Some(remaining)
         );
+    }
+
+    #[test]
+    fn imposed_step_anticipates_a_tail_that_cannot_be_partitioned() {
+        let limits = StepControl {
+            adaptive: false,
+            min_seconds: 2.2038675817766347,
+            max_seconds: 4.0,
+            ..Default::default()
+        };
+        let duration = 8.15290068633246;
+        // A 4 s first step strands a tail too long for one step and too short for two.
+        let tail = duration - limits.max_seconds;
+        assert!(tail > limits.max_seconds && tail < 2.0 * limits.min_seconds);
+        let mut time = 0.0;
+        let mut previous: Option<f64> = None;
+        let mut steps = 0;
+        while time < duration {
+            let seconds = fit_interval(
+                duration - time, limits.max_seconds, limits, limits.min_seconds,
+                limits.max_seconds,
+            ).unwrap();
+            let (end, actual) = step_end(time, duration, seconds, limits, limits.min_seconds);
+            assert!(actual >= limits.min_seconds && actual <= limits.max_seconds);
+            if let Some(last) = previous {
+                assert!(actual <= last * limits.max_step_ratio);
+                assert!(last <= actual * limits.max_step_ratio);
+            }
+            assert!(end > time);
+            time = end;
+            previous = Some(actual);
+            steps += 1;
+        }
+        assert_eq!(steps, 3);
+    }
+
+    #[test]
+    fn imposed_step_preserves_feasible_splits_and_refuses_impossible_durations() {
+        let limits = StepControl {
+            adaptive: false,
+            min_seconds: 0.2754834477223,
+            max_seconds: 0.3125,
+            ..Default::default()
+        };
+        let fit = |remaining| fit_interval(
+            remaining, limits.max_seconds, limits, limits.min_seconds, limits.max_seconds,
+        );
+        assert_eq!(fit(1.25), Some(0.3125));
+        assert_eq!(fit(0.46875), None);
+        // No integer n admits n * floor <= duration <= n * ceiling.
+        assert_eq!((0.78125_f64 / limits.max_seconds).ceil(), 3.0);
+        assert_eq!((0.78125_f64 / limits.min_seconds).floor(), 2.0);
+        assert_eq!(fit_even_tail(0.78125, limits, limits.min_seconds, limits.max_seconds), None);
     }
 
     fn moment(b: &[f64; 3], power: i32) -> f64 {

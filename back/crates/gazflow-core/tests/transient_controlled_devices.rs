@@ -2,9 +2,9 @@
 //! cases C5 and C6 for the regulator of C1).
 //!
 //! Setup of C1: `s` (imposed, variable) - pipe - `a` - regulator `r` (flow setpoint 50 kg/s, minimum
-//! inlet pressure 50 bar) - `b` (imposed, 30 bar). The reference acceptance mode is the imposed step
-//! (60 s); the adaptive variant is not covered: it ends in `IllPosed` at 0 s (slope break of the ramp), at
-//! 500 m (error 1.92) as at 250 m (error 1.05), see `docs/science/limitations.md`.
+//! inlet pressure 50 bar) - `b` (imposed, 30 bar). These acceptance tests use the imposed 60 s step.
+//! The B14 regularity study records adaptive coverage and errors at several meshes
+//! (see `docs/science/validation/transient/b14/regularite.md`).
 
 use gazflow_core::{
     elements::{
