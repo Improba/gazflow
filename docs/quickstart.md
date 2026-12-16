@@ -86,6 +86,8 @@ Dans **Transitoire**, cocher **Journée gazière datée**. Choisir la date, le d
 
 ### Suivre un dépassement
 
+Pour préparer deux journées, ouvrir [Plan J/J+1](testing/transport-plan-c10.md). Charger l’état complet daté et les nominations de J et de J+1. Vérifier la durée physique de chaque journée et la révision du réseau. Fixer la coupure, geler la référence et ajouter une variante. Après calcul, comparer le stock à la fin de J+1 et la durée couverte par l’estimation d’énergie. Exporter le dossier calculé pour conserver les requêtes. À la réouverture, distinguer un résultat déclaré dans le fichier d’une exécution relue sur le serveur.
+
 Dans **Analyse des résultats**, ouvrir une contrainte. Les onglets conservent l’objet et l’instant sélectionnés. Vérifier le temps et la provenance, puis choisir **Carte temporelle**, **Courbes XY** ou **Table et groupes**. Si l’instant provient du bilan hors grille, lire le minimum dans le résumé puis cliquer sur **Revenir aux sorties publiées** pour consulter les détails réellement disponibles. Le bouton **Exporter le rapport comparatif** conserve les bilans et la couverture des événements des deux variantes.
 
 ## 6. Importer, modifier et archiver

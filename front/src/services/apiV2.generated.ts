@@ -949,6 +949,8 @@ export interface components {
         JobId: string;
         JobSubmission: {
             id: components["schemas"]["JobId"];
+            /** @description Révision du réseau attendue par le scénario. L’API refuse de figer une autre révision. */
+            expected_network_sha256?: components["schemas"]["Fingerprint"];
             request: components["schemas"]["TransientRequest"] & {
                 /** @constant */
                 delivery?: "batch";
@@ -1112,13 +1114,14 @@ export interface components {
                     [key: string]: components["schemas"]["TimeSeries"];
                 };
             };
-            events?: {
+            events?: ({
                 time_s: number;
                 element_id: components["schemas"]["Id"];
                 /** @enum {unknown} */
-                action: "open" | "close" | "regulate";
+                action: "open" | "close" | "regulate" | "station";
                 regulation?: components["schemas"]["RegulationControl"];
-            }[];
+                control?: components["schemas"]["StationControl"];
+            } & (unknown & unknown))[];
             /** @description Événements conditionnels : une grandeur calculée franchit un seuil et déclenche une commande existante sur un organe. Le franchissement est encadré dans le pas par bissection du pas, à `time_tolerance_s` près (borne basse : plancher d'inverse CFL du pas), puis la commande s'applique comme une discontinuité déclarée. Les instants sont publiés dans `events`. */
             conditional_events?: components["schemas"]["ConditionalEvent"][];
             /** @description Recettes d’injection en qualité transitoire, maintenues depuis l’instant déclaré. */
@@ -2475,7 +2478,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Autres entrées sous cet identifiant */
+            /** @description Autres entrées sous cet identifiant ou révision du réseau différente */
             409: {
                 headers: {
                     [name: string]: unknown;

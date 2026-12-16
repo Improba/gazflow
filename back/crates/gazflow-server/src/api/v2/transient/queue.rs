@@ -20,6 +20,7 @@ const BLOCK: usize = 16;
 #[serde(deny_unknown_fields)]
 pub(in crate::api::v2) struct Submission {
     id: String,
+    expected_network_sha256: Option<Fingerprint>,
     request: super::TransientRequest,
 }
 
@@ -48,7 +49,11 @@ pub(in crate::api::v2) async fn submit(
     RouteState(state): RouteState<State>,
     request: std::result::Result<Json<Submission>, JsonRejection>,
 ) -> Result<(StatusCode, Json<Value>)> {
-    let Json(Submission { id, request }) = request?;
+    let Json(Submission {
+        id,
+        expected_network_sha256,
+        request,
+    }) = request?;
     let super::TransientRequest {
         network_id,
         calendar_origin,
@@ -77,6 +82,16 @@ pub(in crate::api::v2) async fn submit(
     start(&state);
     blocking(move || {
         let document = state.network(&network_id)?;
+        if expected_network_sha256
+            .is_some_and(|expected| expected != document.network_sha256)
+        {
+            return Err(Problem::new(
+                StatusCode::CONFLICT,
+                "expected_network_sha256",
+                "la révision du réseau a changé avant la mise en file",
+            )
+            .with_object(network_id));
+        }
         let frozen = Frozen {
             binary_sha256: binary()?.to_owned(),
             network_id: network_id.clone(),

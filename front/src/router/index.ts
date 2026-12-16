@@ -20,6 +20,7 @@ const routes = [
       { path: 'capacity', name: 'capacity', component: requestPage, props: { mode: 'capacity' } },
       { path: 'batch', name: 'batch', component: requestPage, props: { mode: 'batch' } },
       { path: 'transient', name: 'transient', component: () => import('src/pages/TransientV2Page.vue') },
+      { path: 'transport-plan', name: 'transport-plan', component: () => import('src/pages/TransportPlanPage.vue') },
       { path: 'transient-v2', name: 'transient-v2', redirect: { name: 'transient' } },
       { path: 'exports', name: 'exports', component: () => import('src/pages/StudyArchivesV2Page.vue') },
     ],

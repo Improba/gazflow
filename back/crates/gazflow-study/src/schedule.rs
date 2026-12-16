@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use gazflow_core::{
-    network::{Element, Network, RegulationControl, SimulationConditions},
+    network::{Element, Network, RegulationControl, SimulationConditions, StationControl},
     transient::{BoundaryKnot, BoundarySchedule, Transition},
     units::{MassFlow, Pressure},
 };
@@ -47,6 +47,8 @@ pub(super) struct Event {
     action: Action,
     #[serde(skip_serializing_if = "Option::is_none")]
     regulation: Option<RegulationControl>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    control: Option<StationControl>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -55,6 +57,7 @@ enum Action {
     Open,
     Close,
     Regulate,
+    Station,
 }
 
 impl Profiles {
@@ -127,6 +130,23 @@ impl Profiles {
                     "consigne requise uniquement avec l’action regulate",
                 ));
             }
+            if matches!(event.action, Action::Station) != event.control.is_some() {
+                return Err(Problem::input(
+                    "events.control",
+                    "commande requise uniquement avec l’action station",
+                )
+                .with_object(event.element_id.clone()));
+            }
+            if let Some(command) = &event.control {
+                command.validate(&event.element_id, element)?;
+                if event.time_s >= duration {
+                    return Err(Problem::input(
+                        "events.time_s",
+                        "une commande de station doit précéder la fin du calcul",
+                    )
+                    .with_object(event.element_id.clone()));
+                }
+            }
             times.push(event.time_s);
         }
         for &time in output_times {
@@ -142,11 +162,16 @@ impl Profiles {
         let mut left_limits = Vec::with_capacity(times.len());
         for time_s in times {
             let left = self.conditions(&commands, time_s, true)?;
+            let mut station_change = false;
             while events.peek().is_some_and(|event| event.time_s == time_s) {
                 let event = events.next().expect("peeked event");
+                station_change |= matches!(event.action, Action::Station);
                 event.apply(&mut commands, base)?;
             }
             let conditions = self.conditions(&commands, time_s, false)?;
+            if station_change {
+                network.validate_simulation(&conditions)?;
+            }
             left_limits.push(left);
             knots.push(BoundaryKnot {
                 time_s,
@@ -243,7 +268,7 @@ impl Event {
                     }
                 }
                 if let Some(command) = initial.stations.get(id) {
-                    if !matches!(command, gazflow_core::network::StationControl::Stopped) {
+                    if !matches!(command, StationControl::Stopped) {
                         conditions.stations.insert(id.clone(), command.clone());
                     }
                 }
@@ -259,6 +284,13 @@ impl Event {
                     .regulation
                     .insert(id.clone(), self.regulation.expect("checked regulation"));
             }
+            Action::Station => {
+                conditions.closed_elements.remove(id);
+                conditions.stations.insert(
+                    id.clone(),
+                    self.control.clone().expect("checked station command"),
+                );
+            }
         }
         Ok(())
     }
@@ -269,4 +301,70 @@ fn check_time(field: &str, time: f64, duration: f64) -> Result<()> {
         return Err(Problem::input(field, "instant hors de la durée déclarée"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn network() -> Network {
+        serde_json::from_value(json!({
+            "nodes": [
+                {"id":"a","kind":"entry","elevation_m":0},
+                {"id":"b","kind":"exit","elevation_m":0}
+            ],
+            "edges": [
+                {"id":"station","kind":"compressor_station","from":"a","to":"b"},
+                {"id":"pipe","kind":"pipe","from":"a","to":"b","length_m":1000,"diameter_m":0.5,"roughness_m":0.00001},
+                {"id":"valve","kind":"valve","from":"a","to":"b"}
+            ]
+        })).unwrap()
+    }
+
+    fn initial() -> SimulationConditions {
+        serde_json::from_value(json!({
+            "pressure_pa_abs": {"a": 5e6},
+            "stations": {"station": {"command":"stopped"}}
+        })).unwrap()
+    }
+
+    fn switch(time_s: f64, element_id: &str) -> Event {
+        serde_json::from_value(json!({
+            "action":"station", "time_s":time_s, "element_id":element_id,
+            "control":{"command":"simplified","configuration_id":"candidate",
+                       "model":{"kind":"free"}, "setpoint":{"quantity":"pressure_ratio","value":1.1}}
+        })).unwrap()
+    }
+
+    #[test]
+    fn scheduled_station_control_does_not_change_the_prefix() {
+        let schedule = Profiles::default()
+            .schedule(&network(), &initial(), &[switch(300.0, "station")], &[200.0], 600.0)
+            .unwrap();
+        for time in [0.0, 200.0, 299.0] {
+            assert!(matches!(schedule.sample(time).unwrap().stations["station"], StationControl::Stopped));
+        }
+        let current = schedule.sample(300.0).unwrap();
+        let StationControl::Simplified(active) = &current.stations["station"] else {
+            panic!("new configuration expected at the change instant");
+        };
+        assert_eq!(active.configuration_id, "candidate");
+    }
+
+    #[test]
+    fn invalid_station_targets_and_incompatible_boundaries_are_rejected() {
+        let network = network();
+        let profiles = Profiles::default();
+        for event in [switch(300.0, "valve"), switch(600.0, "station")] {
+            assert!(profiles.schedule(&network, &initial(), &[event], &[], 600.0).is_err());
+        }
+        let mut no_reference = initial();
+        no_reference.pressure_pa_abs.clear();
+        assert!(profiles.schedule(&network, &no_reference, &[switch(300.0, "station")], &[], 600.0).is_err());
+        let mismatched: Event = serde_json::from_value(json!({
+            "action":"close", "time_s":300, "element_id":"valve", "control":{"command":"stopped"}
+        })).unwrap();
+        assert!(profiles.schedule(&network, &initial(), &[mismatched], &[], 600.0).is_err());
+    }
 }

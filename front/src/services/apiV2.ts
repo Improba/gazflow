@@ -18,6 +18,9 @@ export type NovaResponse = Schema['NovaResponse'];
 export type TransientRequest = Schema['TransientRequest'];
 export type BalanceSummary = Schema['BalanceSummary'];
 export type TransientStep = Schema['TransientStep'];
+export type StudyJob = Schema['StudyJob'];
+export type StudyBlockPage = Schema['StudyBlockPage'];
+export type JobSubmission = Schema['JobSubmission'];
 export type TransientResponse = Schema['TransientResponse'];
 export type RunSummary = Schema['RunSummary'];
 export type StreamTicket = Schema['StreamTicket'];
@@ -76,6 +79,20 @@ export const apiV2 = {
   },
   async simulateTransient(request: Omit<TransientRequest, 'delivery'>, signal?: AbortSignal): Promise<TransientResponse> {
     const { data } = await client.post<TransientResponse>('/simulate/transient', { ...request, delivery: 'batch' }, { signal });
+    return data;
+  },
+  async enqueueStudy(input: JobSubmission, signal?: AbortSignal): Promise<StudyJob> {
+    const { data } = await client.post<StudyJob>('/jobs', input, { signal });
+    return data;
+  },
+  async readStudyJob(id: string, signal?: AbortSignal): Promise<StudyJob> {
+    const { data } = await client.get<StudyJob>(`/jobs/${encodeURIComponent(id)}`, { signal });
+    return data;
+  },
+  async readStudyBlocks(id: string, after: number, signal?: AbortSignal): Promise<StudyBlockPage> {
+    const { data } = await client.get<StudyBlockPage>(`/jobs/${encodeURIComponent(id)}/blocks`, {
+      params: { after, limit: 16 }, signal,
+    });
     return data;
   },
   async startTransient(request: Omit<TransientRequest, 'delivery'>, signal?: AbortSignal): Promise<StreamTicket> {

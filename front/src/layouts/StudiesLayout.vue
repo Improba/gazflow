@@ -11,6 +11,7 @@
           <q-route-tab :to="{ name: 'dashboard' }" exact no-caps label="Études" />
           <q-route-tab :to="{ name: 'map' }" no-caps label="Carte" />
           <q-route-tab :to="{ name: 'transient' }" no-caps label="Transitoire" />
+          <q-route-tab :to="{ name: 'transport-plan' }" no-caps label="Plan J/J+1" />
         </q-tabs>
         <q-space />
         <q-btn-dropdown flat no-caps icon="handyman" label="Outils">

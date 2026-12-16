@@ -75,7 +75,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/StudyJob'}}
         '400': {description: Entrées incompatibles}
         '404': {description: Réseau ou modèle inconnu}
-        '409': {description: Autres entrées sous cet identifiant}
+        '409': {description: Autres entrées sous cet identifiant ou révision du réseau différente}
   /jobs/{id}:
     parameters:
       - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/JobId'}}
@@ -1306,6 +1306,9 @@ components:
       additionalProperties: false
       properties:
         id: {$ref: '#/components/schemas/JobId'}
+        expected_network_sha256:
+          description: Révision du réseau attendue par le scénario. L’API refuse de figer une autre révision.
+          $ref: '#/components/schemas/Fingerprint'
         request:
           allOf:
             - {$ref: '#/components/schemas/TransientRequest'}
@@ -1554,11 +1557,16 @@ components:
             properties:
               time_s: {type: number, minimum: 0}
               element_id: {$ref: '#/components/schemas/Id'}
-              action: {enum: [open, close, regulate]}
+              action: {enum: [open, close, regulate, station]}
               regulation: {$ref: '#/components/schemas/RegulationControl'}
-            if: {properties: {action: {const: regulate}}}
-            then: {required: [regulation]}
-            else: {not: {required: [regulation]}}
+              control: {$ref: '#/components/schemas/StationControl'}
+            allOf:
+              - if: {properties: {action: {const: regulate}}}
+                then: {required: [regulation]}
+                else: {not: {required: [regulation]}}
+              - if: {properties: {action: {const: station}}}
+                then: {required: [control]}
+                else: {not: {required: [control]}}
         conditional_events:
           type: array
           description: >-
