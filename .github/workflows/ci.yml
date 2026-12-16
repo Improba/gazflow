@@ -31,6 +31,7 @@ jobs:
             pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2
             python /repo/scripts/check-openapi-v2.py
             python -m unittest discover -s /repo/docs/contracts/study-v1
+            python -m unittest discover -s /repo/docs/science/validation/cases/h2-binary-thermophysics
           '
       - name: Préparer les données de test
         run: |
