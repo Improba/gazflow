@@ -136,6 +136,16 @@ jobs:
       - run: ./scripts/fetch_test_corpus.sh
       - run: docker compose build back
       - run: ./scripts/validation.sh nocturne
+      - name: Vérifier les nominations NoVa puis les dossiers en base vierge
+        run: |
+          mkdir -p demo-studies
+          docker compose run --rm --no-deps -T -v "$PWD/demo-studies:/evidence" back sh /app/scripts/demo-studies.sh /evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-studies-${{ github.sha }}
+          path: demo-studies/
+          if-no-files-found: warn
       - name: Rejouer les quatre équilibres et la campagne ODRÉ
         run: docker compose run --rm --no-deps -T back sh /app/scripts/odre-nightly.sh "$GITHUB_SHA" > odre.json
       - name: Comparer les séries de pression et de débit aux références analytiques

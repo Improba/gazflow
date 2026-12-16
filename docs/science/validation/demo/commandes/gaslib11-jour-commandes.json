@@ -1,0 +1,1028 @@
+{
+  "controls": {
+    "mass_injection_kg_s": {
+      "entry02": 30.52777777777808,
+      "entry03": 4.3416709693333264e-13,
+      "exit01": -21.80555555555524,
+      "exit02": -26.166666666666348,
+      "exit03": -17.444444444444123
+    },
+    "pressure_pa_abs": {
+      "entry01": 6251734.007380659
+    },
+    "stations": {
+      "CS01_entry03_N01": {
+        "command": "forced_bypass"
+      },
+      "CS02_N04_N05": {
+        "command": "forced_bypass"
+      }
+    }
+  },
+  "controls_sha256": "81a753e584cd1d3fd2ca0925375c3c001e85bbb7a5a8392a9708556a47d62c87",
+  "demo": "jour",
+  "fuel_kg_s": 0.0,
+  "network_sha256": "623edf83c276a9aa04fa30afc0c5e5d9ff8516fa5665d49e41a039f1d940ddb7",
+  "nomination": {
+    "id": "nomination_jour",
+    "path": "front/src/fixtures/gaslib11/nomination-jour.scn",
+    "sha256": "7715cd7c1920d23e1980e237d4c9c4668346953d7ddbcfd7ea5aeb1caeadfab1"
+  },
+  "nova_run_id": "nova-0a330fb76cc633c76da6cb6ba87ae3d2",
+  "pressure_exit01_pa_abs": 4972627.576226892,
+  "qualified_margins": [
+    {
+      "bound": "max",
+      "margin": 6.251734007380659,
+      "object": "entry01",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 2251734.0073806588,
+      "object": "entry01",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 748265.9926193412,
+      "object": "entry01",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 23.986111111112542,
+      "object": "entry01",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 128.65277777777635,
+      "object": "entry01",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 1.4352963262354024e-12,
+      "object": "entry01",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": -1.4352963262354024e-12,
+      "object": "entry01",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 5.717479541139961,
+      "object": "entry03",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 1717479.5411399612,
+      "object": "entry03",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 1282520.4588600388,
+      "object": "entry03",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 4.3416709693333264e-13,
+      "object": "entry03",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 109.02777777777735,
+      "object": "entry03",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 4.3416709693333264e-13,
+      "object": "entry03",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": -4.3416709693333264e-13,
+      "object": "entry03",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 6.13176897810382,
+      "object": "entry02",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 2131768.9781038202,
+      "object": "entry02",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 868231.0218961798,
+      "object": "entry02",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 8.722222222222523,
+      "object": "entry02",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 78.4999999999997,
+      "object": "entry02",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 3.055333763768431e-13,
+      "object": "entry02",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": -3.055333763768431e-13,
+      "object": "entry02",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 4.972627576226892,
+      "object": "exit01",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 972627.576226892,
+      "object": "exit01",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 2027372.423773108,
+      "object": "exit01",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 250.76388888888923,
+      "object": "exit01",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 10.902777777777462,
+      "object": "exit01",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 3.161915174132446e-13,
+      "object": "exit01",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": -3.161915174132446e-13,
+      "object": "exit01",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 2871302.576226892,
+      "object": "exit01",
+      "quantity": "nominated_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 2128697.423773108,
+      "object": "exit01",
+      "quantity": "nominated_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 4.8007092952298,
+      "object": "exit02",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 800709.2952298,
+      "object": "exit02",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 1199290.7047702,
+      "object": "exit02",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 61.055555555555884,
+      "object": "exit02",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 8.722222222221905,
+      "object": "exit02",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 3.197442310920451e-13,
+      "object": "exit02",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": -3.197442310920451e-13,
+      "object": "exit02",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 2699384.2952298,
+      "object": "exit02",
+      "quantity": "nominated_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 2300615.7047702,
+      "object": "exit02",
+      "quantity": "nominated_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 5.008314856996895,
+      "object": "exit03",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 1008314.8569968957,
+      "object": "exit03",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 991685.1430031043,
+      "object": "exit03",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 113.38888888888923,
+      "object": "exit03",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 8.722222222221902,
+      "object": "exit03",
+      "quantity": "node_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 3.197442310920451e-13,
+      "object": "exit03",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": -3.197442310920451e-13,
+      "object": "exit03",
+      "quantity": "nominated_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 2906989.8569968957,
+      "object": "exit03",
+      "quantity": "nominated_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 2093010.1430031043,
+      "object": "exit03",
+      "quantity": "nominated_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 5.717479541139961,
+      "object": "N01",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 1717479.5411399612,
+      "object": "N01",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 1282520.4588600388,
+      "object": "N01",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 0.0,
+      "object": "N01",
+      "quantity": "unlisted_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 0.0,
+      "object": "N01",
+      "quantity": "unlisted_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 5.223371281867113,
+      "object": "N02",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 1223371.281867113,
+      "object": "N02",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 1776628.718132887,
+      "object": "N02",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 0.0,
+      "object": "N02",
+      "quantity": "unlisted_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 0.0,
+      "object": "N02",
+      "quantity": "unlisted_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 5.717479541139961,
+      "object": "N03",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 1717479.5411399612,
+      "object": "N03",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 1282520.4588600388,
+      "object": "N03",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 0.0,
+      "object": "N03",
+      "quantity": "unlisted_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 0.0,
+      "object": "N03",
+      "quantity": "unlisted_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 5.16974533513354,
+      "object": "N04",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 1169745.3351335404,
+      "object": "N04",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 1830254.6648664596,
+      "object": "N04",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 0.0,
+      "object": "N04",
+      "quantity": "unlisted_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 0.0,
+      "object": "N04",
+      "quantity": "unlisted_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 5.16974533513354,
+      "object": "N05",
+      "quantity": "replay_pressure_error",
+      "tolerance_si": 0.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 1169745.3351335404,
+      "object": "N05",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 1830254.6648664596,
+      "object": "N05",
+      "quantity": "node_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "min",
+      "margin": 0.0,
+      "object": "N05",
+      "quantity": "unlisted_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 0.0,
+      "object": "N05",
+      "quantity": "unlisted_injection",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 3.5888888888890315e-05,
+      "object": "pipe01_entry01_entry03",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 274.7500000000014,
+      "object": "pipe01_entry01_entry03",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 204.9722222222208,
+      "object": "pipe01_entry01_entry03",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 13748265.992619341,
+      "object": "pipe01_entry01_entry03",
+      "quantity": "pipe_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 3.2905739050568584e-05,
+      "object": "pipe02_N01_N02",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 271.7668501616797,
+      "object": "pipe02_N01_N02",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 207.95537206054252,
+      "object": "pipe02_N01_N02",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 14282520.45886004,
+      "object": "pipe02_N01_N02",
+      "quantity": "pipe_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 3.152777777777773e-05,
+      "object": "pipe03_entry02_N03",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 270.38888888888886,
+      "object": "pipe03_entry02_N03",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 209.33333333333337,
+      "object": "pipe03_entry02_N03",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 13868231.02189618,
+      "object": "pipe03_entry02_N03",
+      "quantity": "pipe_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 2.2805555555556683e-05,
+      "object": "pipe04_N02_exit01",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 261.6666666666678,
+      "object": "pipe04_N02_exit01",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 218.05555555555443,
+      "object": "pipe04_N02_exit01",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 14776628.718132887,
+      "object": "pipe04_N02_exit01",
+      "quantity": "pipe_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 1.1100183495013343e-05,
+      "object": "pipe05_N02_N04",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 249.96129460612445,
+      "object": "pipe05_N02_N04",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 229.76092761609777,
+      "object": "pipe05_N02_N04",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 14776628.718132887,
+      "object": "pipe05_N02_N04",
+      "quantity": "pipe_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 3.451092761609824e-05,
+      "object": "pipe06_N03_N04",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 273.3720387272094,
+      "object": "pipe06_N03_N04",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 206.35018349501286,
+      "object": "pipe06_N03_N04",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 14282520.45886004,
+      "object": "pipe06_N03_N04",
+      "quantity": "pipe_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 2.716666666666664e-05,
+      "object": "pipe07_N05_exit02",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 266.02777777777777,
+      "object": "pipe07_N05_exit02",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 213.69444444444446,
+      "object": "pipe07_N05_exit02",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 14830254.664866459,
+      "object": "pipe07_N05_exit02",
+      "quantity": "pipe_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 1.8444444444444072e-05,
+      "object": "pipe08_N05_exit03",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 257.3055555555552,
+      "object": "pipe08_N05_exit03",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 222.41666666666703,
+      "object": "pipe08_N05_exit03",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 14830254.664866459,
+      "object": "pipe08_N05_exit03",
+      "quantity": "pipe_pressure",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 3.983149107349671e-06,
+      "object": "V01_N01_N03",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 242.84426094943163,
+      "object": "V01_N01_N03",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 236.8779612727906,
+      "object": "V01_N01_N03",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 12000000.0,
+      "object": "V01_N01_N03",
+      "quantity": "valve_differential",
+      "tolerance_si": 1.0,
+      "unit": "Pa"
+    },
+    {
+      "bound": "max",
+      "margin": 3.58888888888899e-05,
+      "object": "CS01_entry03_N01",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 34.88888888888991,
+      "object": "CS01_entry03_N01",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 204.9722222222212,
+      "object": "CS01_entry03_N01",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 4.461111111111117e-05,
+      "object": "CS02_N04_N05",
+      "quantity": "replay_flow_error",
+      "tolerance_si": 0.0,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "min",
+      "margin": 43.61111111111117,
+      "object": "CS02_N04_N05",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    },
+    {
+      "bound": "max",
+      "margin": 196.24999999999994,
+      "object": "CS02_N04_N05",
+      "quantity": "edge_flow",
+      "tolerance_si": 1e-06,
+      "unit": "kg/s"
+    }
+  ],
+  "schema": "gazflow-a10-fixed-controls/v1",
+  "steady_closure": {
+    "assembly": "sequential",
+    "composition": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "constant_viscosity_pa_s": null,
+    "eos": {
+      "model": "gerg2008"
+    },
+    "friction": {
+      "dynamic": "colebrook_white"
+    },
+    "max_cell_length_m": null,
+    "table": null,
+    "temperature_k": 288.15,
+    "velocity_warning_m_s": null
+  },
+  "steady_model_stamp": {
+    "boundaries_sha256": "403a66d6193f0bce7fb97373303e5d29e7d7a446d39e85cff95e5dbf05a7f336",
+    "eos_evaluation": "direct",
+    "model_options": {
+      "convective_term": false,
+      "eos": "gerg2008",
+      "friction": "colebrook_white",
+      "quality": false,
+      "reference_conditions": {
+        "pressure_pa": 101325.0,
+        "temperature_k": 273.15
+      },
+      "thermal": false
+    },
+    "network_sha256": "623edf83c276a9aa04fa30afc0c5e5d9ff8516fa5665d49e41a039f1d940ddb7",
+    "solver_options": {
+      "continuity_tolerance": 1e-12,
+      "integrator": "implicit_euler",
+      "max_iterations": 80,
+      "ncp_switch_residual": 0.0001,
+      "relative_tolerance": 1e-08,
+      "step_control": {
+        "absolute_density_kg_m3": 1e-06,
+        "absolute_flow_kg_s": 1e-06,
+        "absolute_temperature_k": 0.001,
+        "adaptive": true,
+        "max_seconds": 300.0,
+        "max_step_ratio": 2.0,
+        "min_seconds": 0.1,
+        "relative_tolerance": 0.0001
+      }
+    },
+    "version": "1.0.0-rc"
+  },
+  "steady_run_id": "steady-d7b96b1253283839a250ca5467f19182"
+}
