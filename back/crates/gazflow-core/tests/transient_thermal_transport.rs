@@ -442,7 +442,7 @@ fn weak_ground_exchange_keeps_the_parcel_count_bounded() {
                 .map(|id| {
                     (
                         id.to_string(),
-                        BatchColumn::from_batches([initial]).unwrap(),
+                        BatchColumn::from_batches([initial.clone()]).unwrap(),
                     )
                 })
                 .collect(),

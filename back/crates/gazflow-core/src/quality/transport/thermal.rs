@@ -644,6 +644,7 @@ impl<'a> ThermalRun<'a> {
         Batch {
             mass_kg,
             composition,
+            origins: None,
             thermal: Some(BatchThermal {
                 enthalpy_with_elevation_j_kg: self.enthalpies[i] + self.elevation_potential_j_kg[i],
                 temperature_k: self.temperatures[i],

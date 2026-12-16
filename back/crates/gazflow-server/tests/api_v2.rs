@@ -1222,3 +1222,6 @@ async fn first_edit_preserves_the_installed_network_even_without_its_files() {
     assert_eq!(detail["document"], original);
     assert!(detail.get("import_metadata").is_none());
 }
+
+#[path = "api_v2/delivery.rs"]
+mod delivery;

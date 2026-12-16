@@ -58,6 +58,12 @@ Avec `parcel_reduction`, une tranche injectée ne peut être réunie à sa voisi
 
 La classe ne borne ni la dérive cumulée d’un temps de passage après plusieurs mélanges, ni l’erreur locale de température. Le [banc de front, d’inversion et de mélange](../validation/transient/c02-quality-memory/README.md) compare séparément conservation, étalement, phase et volume sérialisé. L’absence de réduction reste le comportement par défaut.
 
+## Traçage des livraisons
+
+L’option `delivery_audit` suit en parallèle deux quantités extensives. Pour chaque lot, on additionne les moles de chaque constituant et les masses de chaque provenance, y compris le stock initial. Une injection externe porte l’identité du nœud d’entrée. Un prélèvement retire la même proportion de chaque traceur du lot rencontré. L’origine restituée pour une livraison est donc une répartition massique. Deux sources de composition identique restent distinctes.
+
+L’énergie chimique supérieure de la livraison est la somme des produits du nombre de moles par le PCS molaire de chaque constituant. Sa division par la masse livrée donne le PCS massique moyen. Le volume de référence s’intègre par sous-intervalle de transport. Les extrema de l’indice de Wobbe et les durées hors limites H₂ ne portent que sur les périodes d’écoulement. Les bornes H₂ sont inclusives et protégées lors des réductions. Ni l’énergie chimique ni la provenance ne se substituent au bilan thermique avec travail de pression. Le [banc de mélange et d’inversion](../validation/transient/c04-delivery/README.md) fixe les références de combustion et de comptage.
+
 ## Quadrature conservative et pas adaptatif
 
 Euler transporte les lots avec les flux aux ports du schéma boîte en

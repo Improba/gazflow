@@ -58,7 +58,7 @@ struct Constituent {
 // ISO 6976:2016, Annex D workbook, Auxilary data C10:C13 and A20:D24.
 // The gas constant and air properties belong to this edition of the calculation.
 const R_J_MOL_K: f64 = 8.3144621;
-const REFERENCE_PA: f64 = 101_325.0;
+pub(crate) const REFERENCE_PA: f64 = 101_325.0;
 const AIR_MOLAR_MASS_G_MOL: f64 = 28.96546;
 const AIR_Z: [f64; 4] = [0.999419, 0.999595, 0.999601, 0.999645];
 const WATER_LATENT_KJ_MOL: [f64; 5] = [45.064, 44.431, 44.408, 44.222, 44.013];

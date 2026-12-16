@@ -97,6 +97,10 @@ def main():
     check("RadialPipe", "incomplete radial parameters", {"soil_outer_radius_m": 1.0}, False)
     check("InjectionConditioner", "negative heating power", {
         "target_temperature_k": 288, "max_heating_w": -1, "max_cooling_w": 0}, False)
+    audit = {"injection_nodes": ["entry"], "delivery_nodes": {"exit": {"maximum_hydrogen_mole_fraction": 0.2}}}
+    check("TransientRequest", "gas quality audit", transient | {"delivery_audit": audit}, True)
+    check("DeliveryAuditInput", "empty targets", audit | {"delivery_nodes": {}}, False)
+    check("HydrogenLimits", "forbid per cent", {"maximum_hydrogen_mole_fraction": 20}, False)
     check("TransientRequest", "final state only", transient | {"output_mode": "requested"}, True)
     check("TransientRequest", "unknown output mode", transient | {"output_mode": "other"}, False)
     check("TransientRequest", "event missing its new setpoint", transient | {
@@ -224,6 +228,8 @@ def main():
             "job-submission": "JobSubmission",
             "job-status": "StudyJob",
             "job-page": "StudyBlockPage",
+            "delivery-request": "TransientRequest",
+            "delivery-response": "TransientResponse",
             "radial-request": "TransientRequest",
             "radial-response": "TransientResponse",
             "transient-batch": "TransientResponse",

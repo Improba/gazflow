@@ -181,6 +181,28 @@ pub(super) fn mix(
     previous: &[Composition],
     negligible_kg_s: f64,
 ) -> Result<MixedConcentrations, String> {
+    let (values, reached) = mix_fields(
+        node_ids,
+        flows,
+        incoming,
+        outgoing,
+        source,
+        |index| previous[index].molar_concentrations_mol_kg(),
+        negligible_kg_s,
+    )?;
+    Ok(MixedConcentrations { values, reached })
+}
+
+/// The same linear upwind system applies to mass fractions of injection origins.
+pub(super) fn mix_fields<T: AsRef<[f64]> + AsMut<[f64]> + Clone>(
+    node_ids: &[&str],
+    flows: &[Transfer],
+    incoming: &[f64],
+    outgoing: &[f64],
+    source: &[T],
+    previous: impl Fn(usize) -> T,
+    negligible_kg_s: f64,
+) -> Result<(Vec<T>, Vec<bool>), String> {
     let n = node_ids.len();
     let mut outgoing_arcs = vec![vec![]; n];
     for transfer in flows {
@@ -189,7 +211,7 @@ pub(super) fn mix(
     let mut anchors: VecDeque<_> = source
         .iter()
         .enumerate()
-        .filter(|(_, row)| row.iter().any(|&value| value > 0.0))
+        .filter(|(_, row)| row.as_ref().iter().any(|&value| value > 0.0))
         .map(|(index, _)| index)
         .collect();
     let mut reached = vec![false; n];
@@ -212,9 +234,9 @@ pub(super) fn mix(
             }
             // This idle node transports no constituents. Retain the declared
             // initial/reference composition and expose the lack of identification.
-            rhs[i] = previous[i].molar_concentrations_mol_kg();
+            rhs[i] = previous(i);
         } else {
-            for c in &mut rhs[i] {
+            for c in rhs[i].as_mut() {
                 *c /= incoming[i];
             }
         }
@@ -227,10 +249,7 @@ pub(super) fn mix(
     }
 
     if flows.is_empty() {
-        return Ok(MixedConcentrations {
-            values: rhs,
-            reached,
-        });
+        return Ok((rhs, reached));
     }
 
     let mut offsets = vec![0];
@@ -248,23 +267,20 @@ pub(super) fn mix(
         let symbolic = FaerSparseLu.analyze(&matrix)?;
         FaerSparseLu.factorize(&symbolic, &matrix, &coefficients)
     })()
-    .map_err(|why: SparseError| format!("molar mixing matrix: {why}"))?;
-    let mut answer = vec![[0.0; COMPONENT_COUNT]; n];
-    for component in 0..COMPONENT_COUNT {
-        let source_column: Vec<_> = rhs.iter().map(|row| row[component]).collect();
+    .map_err(|why: SparseError| format!("mixing matrix: {why}"))?;
+    let count = rhs.first().map_or(0, |row| row.as_ref().len());
+    for component in 0..count {
+        let source_column: Vec<_> = rhs.iter().map(|row| row.as_ref()[component]).collect();
         if source_column.iter().any(|&value| value != 0.0) {
             let values = FaerSparseLu
                 .solve(&factor, &source_column)
-                .map_err(|why| format!("molar mixing column {component}: {why}"))?;
-            for (row, c) in answer.iter_mut().zip(values) {
-                row[component] = c;
+                .map_err(|why| format!("mixing column {component}: {why}"))?;
+            for (row, value) in rhs.iter_mut().zip(values) {
+                row.as_mut()[component] = value;
             }
         }
     }
-    Ok(MixedConcentrations {
-        values: answer,
-        reached,
-    })
+    Ok((rhs, reached))
 }
 
 #[cfg(test)]
@@ -280,8 +296,16 @@ mod tests {
         let mut source = vec![[0.0; COMPONENT_COUNT]; 3];
         source[0][0] = 10.0;
         let flows = [
-            Transfer { from: 0, to: 1, received: 10.0 },
-            Transfer { from: 2, to: 1, received: residue },
+            Transfer {
+                from: 0,
+                to: 1,
+                received: 10.0,
+            },
+            Transfer {
+                from: 2,
+                to: 1,
+                received: residue,
+            },
         ];
         mix(
             &["a", "b", "c"],
@@ -306,8 +330,16 @@ mod tests {
         let mut source = vec![[0.0; COMPONENT_COUNT]; 3];
         source[0][0] = 10.0;
         let flows = [
-            Transfer { from: 1, to: 2, received: 1e-25 },
-            Transfer { from: 2, to: 1, received: 1e-25 },
+            Transfer {
+                from: 1,
+                to: 2,
+                received: 1e-25,
+            },
+            Transfer {
+                from: 2,
+                to: 1,
+                received: 1e-25,
+            },
         ];
         let mixed = mix(
             &["a", "b", "c"],

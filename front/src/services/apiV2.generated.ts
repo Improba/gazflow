@@ -984,6 +984,89 @@ export interface components {
                 };
             }[];
         };
+        /** @description Bornes inclusives en fraction molaire. */
+        HydrogenLimits: {
+            minimum_hydrogen_mole_fraction?: number | null;
+            maximum_hydrogen_mole_fraction?: number | null;
+        };
+        DeliveryAuditInput: {
+            injection_nodes: components["schemas"]["Id"][];
+            mixing_nodes?: {
+                [key: string]: components["schemas"]["HydrogenLimits"];
+            };
+            delivery_nodes?: {
+                [key: string]: components["schemas"]["HydrogenLimits"];
+            };
+        } | {
+            mixing_nodes: unknown;
+        } | {
+            delivery_nodes: unknown;
+        };
+        DeliveryBasis: {
+            combustion_temperature: components["schemas"]["QualityInput"]["combustion_temperature"];
+            metering_temperature: components["schemas"]["QualityInput"]["metering_temperature"];
+            /** @constant */
+            metering_pressure_pa_abs: 101325;
+        };
+        OriginMass: {
+            initial_stock_kg: number;
+            source_kg: components["schemas"]["NumericMap"];
+        };
+        DeliveryMassBalance: {
+            initial: components["schemas"]["OriginMass"];
+            final_stock: components["schemas"]["OriginMass"];
+            injected: components["schemas"]["OriginMass"];
+            withdrawn: components["schemas"]["OriginMass"];
+            fuel: components["schemas"]["OriginMass"];
+            max_absolute_residual_kg: number;
+        };
+        GrossEnergyBalance: {
+            initial_j: number;
+            final_j: number;
+            injected_j: number;
+            withdrawn_j: number;
+            fuel_j: number;
+        };
+        HydrogenObservation: {
+            limits: components["schemas"]["HydrogenLimits"];
+            flowing_seconds: number;
+            minimum_hydrogen_mole_fraction: number;
+            maximum_hydrogen_mole_fraction: number;
+            hydrogen_below_minimum_s: number;
+            hydrogen_above_maximum_s: number;
+        };
+        DeliveryMeasurement: {
+            mass_kg: number;
+            /** @description Quantités en mol dans l’ordre GERG de CompositionVector. */
+            component_moles: number[];
+            gross_energy_j: number;
+            gross_calorific_value_j_kg: number;
+            reference_volume_m3: number | null;
+            gross_wobbe_j_m3: {
+                minimum: number;
+                maximum: number;
+            } | null;
+            origin_mass_kg: components["schemas"]["OriginMass"];
+            hydrogen: components["schemas"]["HydrogenObservation"];
+        };
+        DeliveryAudit: {
+            basis: components["schemas"]["DeliveryBasis"];
+            duration_s: number;
+            mixing: {
+                [key: string]: components["schemas"]["HydrogenObservation"];
+            };
+            deliveries: {
+                [key: string]: components["schemas"]["DeliveryMeasurement"];
+            };
+            source_mass_balance: components["schemas"]["DeliveryMassBalance"];
+            gross_energy_balance: components["schemas"]["GrossEnergyBalance"];
+        };
+        TransientQualityResult: components["schemas"]["NodeQualityResult"] & {
+            delivery_audit_cumulative?: components["schemas"]["DeliveryAudit"];
+            balance?: {
+                delivery_audit?: components["schemas"]["DeliveryAudit"];
+            };
+        };
         TransientRequest: {
             network_id: components["schemas"]["Id"];
             duration_s: components["schemas"]["Positive"];
@@ -1016,6 +1099,7 @@ export interface components {
                     }[];
                 };
             };
+            delivery_audit?: components["schemas"]["DeliveryAuditInput"];
             /** @description Active explicitement la fusion conservative de lots d’entrée pour le suivi des constituants ou de l’enthalpie. Sans ce champ, les règles historiques s’appliquent. */
             parcel_reduction?: components["schemas"]["ParcelReduction"];
             boundary_profiles: {
@@ -1128,7 +1212,7 @@ export interface components {
             };
         };
         TransientStep: {
-            quality?: components["schemas"]["NodeQualityResult"];
+            quality?: components["schemas"]["TransientQualityResult"];
             thermal?: components["schemas"]["TransientThermalResult"];
             time_s: number;
             pressure_pa_abs: components["schemas"]["PositiveMap"];
@@ -1293,6 +1377,7 @@ export interface components {
             last_accepted_time_s?: number | null;
             /** @description Pas publiés en ordre chronologique selon output_mode. */
             accepted_steps?: components["schemas"]["TransientStep"][];
+            delivery_audit?: components["schemas"]["DeliveryAudit"];
             /** @description Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan. */
             summary?: components["schemas"]["BalanceSummary"];
             /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
@@ -1324,6 +1409,7 @@ export interface components {
             last_accepted_time_s: number | null;
             accepted_step_count?: number;
             summary?: components["schemas"]["BalanceSummary"];
+            delivery_audit?: components["schemas"]["DeliveryAudit"];
             events?: components["schemas"]["ConditionalEventRecord"][];
             conditional_monitoring?: components["schemas"]["ConditionalMonitoring"];
             reason?: string;

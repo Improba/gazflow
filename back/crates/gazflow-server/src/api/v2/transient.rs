@@ -180,6 +180,9 @@ impl Job {
         if let Some(summary) = &execution.summary {
             result["summary"] = json!(summary);
         }
+        if let Some(audit) = &execution.delivery_audit {
+            result["delivery_audit"] = json!(audit);
+        }
         result["output_mode"] = json!(self.prepared.output_mode());
         result["accepted_step_count"] = json!(accepted_step_count);
         result["last_accepted_time_s"] = json!(last_accepted_time_s);
@@ -377,5 +380,13 @@ fn step_frame(
         "combustion_temperature": quality.combustion_temperature,
         "metering_temperature": quality.metering_temperature,
     });
+    if let Some(audit) = step
+        .state
+        .quality
+        .as_ref()
+        .and_then(|state| state.transport.delivery_audit())
+    {
+        output["quality"]["delivery_audit_cumulative"] = json!(audit);
+    }
     Ok(output)
 }

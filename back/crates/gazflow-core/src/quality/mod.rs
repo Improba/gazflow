@@ -2,6 +2,7 @@
 
 pub mod batches;
 mod constituents;
+pub mod delivery;
 mod global;
 mod mixing;
 pub(crate) mod table_basis;

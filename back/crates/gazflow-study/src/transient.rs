@@ -2,13 +2,16 @@ use crate::{Result, Study, StudyError as Problem, StudyInput, fingerprint, sched
 use gazflow_core::{
     gas::{composition::Composition, eos::Eos},
     network::{Element, Network, SimulationConditions},
-    quality::transport::ParcelReduction,
+    quality::{
+        delivery::{DeliveryAudit, DeliveryAuditInput, DeliveryBasis},
+        transport::ParcelReduction,
+    },
     result::{EosEvaluation, Fingerprint, ModelStamp, SolveError, SolveStatus},
     steady,
     transient::{
-        self, BoundarySchedule, ConditionalEvent, EventMonitoring, EventRecord, InjectionCompositionKnot,
-        InjectionTemperatureKnot, InterruptedTransient, PipePointState, StepReduction, TimedSample,
-        TransientConfig, TransientDiagnostics, TransientState,
+        self, BoundarySchedule, ConditionalEvent, EventMonitoring, EventRecord,
+        InjectionCompositionKnot, InjectionTemperatureKnot, InterruptedTransient, PipePointState,
+        StepReduction, TimedSample, TransientConfig, TransientDiagnostics, TransientState,
         balance::{BalanceSummary, TransientBalance},
         mesh::PipeMesh,
     },
@@ -29,6 +32,8 @@ pub struct TransientInput {
     /// Optional conservative capacity and front protection for the material history.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     parcel_reduction: Option<ParcelReduction>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    delivery_audit: Option<DeliveryAuditInput>,
     #[serde(default)]
     events: Vec<schedule::Event>,
     /// Threshold events: a computed quantity crossing a threshold triggers a command.
@@ -89,6 +94,7 @@ pub struct PreparedTransient {
 
 /// Solver outcome, independent of presentation and of the number of published steps.
 pub struct Execution {
+    pub delivery_audit: Option<DeliveryAudit>,
     /// Absent if initialisation failed. Empty accepted coverage if the first step failed.
     pub summary: Option<BalanceSummary>,
     pub status: SolveStatus,
@@ -121,7 +127,20 @@ impl PreparedTransient {
                     "le suivi de composition ou d’enthalpie doit être activé",
                 ));
             }
-            reduction.validate().map_err(|why| Problem::input("parcel_reduction", why))?;
+            reduction
+                .validate()
+                .map_err(|why| Problem::input("parcel_reduction", why))?;
+        }
+        if let Some(audit) = &request.delivery_audit {
+            if study.quality.is_none() {
+                return Err(Problem::input(
+                    "delivery_audit",
+                    "le suivi de composition doit être activé",
+                ));
+            }
+            audit
+                .validate(&network)
+                .map_err(|why| Problem::input("delivery_audit", why))?;
         }
         if (study.quality.is_some() || study.thermal.is_some())
             && matches!(request.initial, InitialInput::Supplied { .. })
@@ -279,9 +298,13 @@ impl PreparedTransient {
             &study.thermal,
             study.config(config.as_ref()).max_cell_length_m,
         );
-        let boundaries_sha256 = match &request.parcel_reduction {
-            Some(reduction) => fingerprint(&(boundaries, reduction))?,
-            None => fingerprint(&boundaries)?,
+        let boundaries_sha256 = match (&request.parcel_reduction, &request.delivery_audit) {
+            (None, None) => fingerprint(&boundaries)?,
+            (Some(reduction), None) => fingerprint(&(boundaries, reduction))?,
+            (None, Some(audit)) => fingerprint(&(boundaries, "delivery_audit", audit))?,
+            (Some(reduction), Some(audit)) => {
+                fingerprint(&(boundaries, reduction, "delivery_audit", audit))?
+            }
         };
         let stamp = ModelStamp::new(
             study.model,
@@ -338,14 +361,21 @@ impl PreparedTransient {
                 publish(sample, eos);
             }
             true
-        }).map(|execution| execution.expect("unconditional observer"))
+        })
+        .map(|execution| execution.expect("unconditional observer"))
     }
 
     /// Checkpoint all accepted steps, even when only some samples are published.
     /// Returning false cancels the caller's work, distinct from a numerical failure.
     pub fn run_while(
         &self,
-        mut accept: impl FnMut(&TimedSample, &dyn Eos, bool, &TransientDiagnostics, &BalanceSummary) -> bool,
+        mut accept: impl FnMut(
+            &TimedSample,
+            &dyn Eos,
+            bool,
+            &TransientDiagnostics,
+            &BalanceSummary,
+        ) -> bool,
     ) -> Result<Option<Execution>> {
         let eos = self.study.engine()?;
         let mut config = TransientConfig::new(self.study.config(eos.as_ref()));
@@ -381,6 +411,7 @@ impl PreparedTransient {
             .transpose()
             .map_err(Problem::internal)?;
         let mut observation = Ok(());
+        let mut delivery_audit = None;
         let outcome = initial
             .map_err(|error| {
                 Box::new(InterruptedTransient {
@@ -399,15 +430,30 @@ impl PreparedTransient {
                     |sample, diagnostics| {
                         let balance = balance.as_mut().expect("initial state before first sample");
                         observation = balance.observe_accepted(sample);
+                        if self.request.delivery_audit.is_some() {
+                            delivery_audit = sample
+                                .values
+                                .state
+                                .quality
+                                .as_ref()
+                                .and_then(|state| state.transport.delivery_audit())
+                                .cloned();
+                        }
                         accepted_times_s.push(sample.time_s);
-                        observation.is_ok() && accept(
-                            sample, eos.as_ref(), publishable(sample), diagnostics, balance.summary(),
-                        )
+                        observation.is_ok()
+                            && accept(
+                                sample,
+                                eos.as_ref(),
+                                publishable(sample),
+                                diagnostics,
+                                balance.summary(),
+                            )
                     },
                 )
             });
         observation.map_err(Problem::internal)?;
         let mut execution = Execution {
+            delivery_audit,
             summary: balance.map(|b| b.summary().clone()),
             status: SolveStatus::Converged,
             reason: None,
@@ -460,8 +506,38 @@ impl PreparedTransient {
             EosEvaluation::Direct,
         )
         .map_err(Problem::internal)?;
-        let mut initial = steady::solve(&self.network, conditions, &config.hydraulic, None, stamp)
-            .and_then(|steady| transient::initial_state(&self.network, config, &steady));
+        let steady = steady::solve(&self.network, conditions, &config.hydraulic, None, stamp);
+        if self.request.delivery_audit.is_some()
+            && steady.as_ref().is_ok_and(|solved| {
+                solved
+                    .values()
+                    .quality
+                    .as_ref()
+                    .is_some_and(|quality| quality.global_gas.is_some())
+            })
+        {
+            return Err(Problem::input(
+                "delivery_audit",
+                "les propriétés globales d’une source ne déterminent pas sa composition molaire",
+            ));
+        }
+        let mut initial =
+            steady.and_then(|steady| transient::initial_state(&self.network, config, &steady));
+        if let (Ok(state), Some(audit), Some(quality)) = (
+            &mut initial,
+            &self.request.delivery_audit,
+            &self.study.quality,
+        ) {
+            let basis =
+                DeliveryBasis::new(quality.combustion_temperature, quality.metering_temperature);
+            state
+                .quality
+                .as_mut()
+                .ok_or_else(|| Problem::internal("missing material history for delivery audit"))?
+                .transport
+                .enable_delivery_audit(&self.network, audit.clone(), basis)
+                .map_err(|why| Problem::input("delivery_audit", why))?;
+        }
         if let (Ok(state), Some(reduction)) = (&mut initial, &self.request.parcel_reduction) {
             state
                 .quality

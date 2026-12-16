@@ -14,13 +14,15 @@ use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
 /// One contiguous parcel. Mass is measured in kg, composition in mole fractions.
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Batch {
     pub mass_kg: f64,
     pub composition: Composition,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) thermal: Option<BatchThermal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) origins: Option<Box<[f64]>>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
@@ -37,6 +39,7 @@ impl Batch {
             mass_kg,
             composition,
             thermal: None,
+            origins: None,
         }
     }
 
@@ -62,6 +65,7 @@ impl Batch {
         Ok(Self {
             mass_kg,
             composition,
+            origins: None,
             thermal: Some(BatchThermal {
                 enthalpy_with_elevation_j_kg,
                 temperature_k: temperature,
@@ -313,7 +317,15 @@ impl BatchColumn {
                     .zip(incoming.composition.fractions())
                     .all(|(x, y)| (x - y).abs() <= merge_tolerance)
             };
-            if compatible {
+            let origins_compatible = match (&b.origins, &incoming.origins) {
+                (Some(a), Some(b)) => {
+                    a.len() == b.len()
+                        && a.iter().zip(b.iter()).all(|(a, b)| (a - b).abs() <= 1e-12)
+                }
+                (None, None) => true,
+                _ => false,
+            };
+            if compatible && origins_compatible {
                 let mass = b.mass_kg + incoming.mass_kg;
                 if !mass.is_finite() {
                     return Err("nonfinite merged parcel mass".into());
@@ -342,12 +354,21 @@ impl BatchColumn {
                         b.composition = composition;
                         b.mass_kg = mass;
                         b.thermal = thermal;
+                        if let Some((origin, feed)) =
+                            b.origins.as_mut().zip(incoming.origins.as_ref())
+                        {
+                            for (old, new) in origin.iter_mut().zip(feed.iter()) {
+                                *old += w * (new - *old);
+                            }
+                        }
                         return Ok(());
                     }
                 }
             }
         }
-        if let Some(policy) = reduction && self.0.len() >= policy.max_parcels_per_pipe {
+        if let Some(policy) = reduction
+            && self.0.len() >= policy.max_parcels_per_pipe
+        {
             return Err(format!(
                 "limit of {} parcels reached without an admissible inlet merge",
                 policy.max_parcels_per_pipe

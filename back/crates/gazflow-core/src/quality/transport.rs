@@ -1,7 +1,9 @@
 //! Event-driven plug flow in mass coordinates and instantaneous nodal mixing.
 
+mod delivery;
 mod thermal;
 
+use delivery::{AuditRun, AuditState};
 use thermal::ThermalRun;
 pub use thermal::{PipeThermalCell, PipeThermalForcing, ThermalPhase, ThermalTransportBalance};
 
@@ -20,6 +22,7 @@ use crate::{
 use super::{
     Constituents,
     batches::{Batch, BatchColumn, End, ThermalMerge},
+    delivery::{DeliveryAudit, DeliveryAuditInput, DeliveryBasis},
     mixing::{self, Transfer},
 };
 
@@ -68,6 +71,8 @@ pub struct TransportBalance {
     pub injected_moles: Moles,
     pub withdrawn_moles: Moles,
     pub fuel_moles: Moles,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delivery_audit: Option<DeliveryAudit>,
 }
 
 impl TransportBalance {
@@ -95,6 +100,12 @@ impl TransportBalance {
         add_scaled(&mut self.injected_moles, next.injected_moles, 1.0);
         add_scaled(&mut self.withdrawn_moles, next.withdrawn_moles, 1.0);
         add_scaled(&mut self.fuel_moles, next.fuel_moles, 1.0);
+        if let Some(report) = next.delivery_audit {
+            match &mut self.delivery_audit {
+                Some(total) => total.append(report),
+                None => self.delivery_audit = Some(report),
+            }
+        }
     }
 }
 
@@ -170,12 +181,24 @@ pub struct TransportState {
     node_temperatures: Option<BTreeMap<String, Temperature>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     thermal_elevations_m: BTreeMap<String, f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    parcel_reduction: Option<ParcelReduction>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     radial_cells: BTreeMap<String, Vec<RadialTemperature>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     radial_pipe_sha256: Option<Fingerprint>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    delivery_audit: Option<Box<AuditState>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    parcel_reduction: Option<ParcelReduction>,
+}
+
+fn protect_audited_limits(policy: &mut ParcelReduction, input: &DeliveryAuditInput) {
+    let limits = policy
+        .protected_mole_fractions
+        .entry(Component::Hydrogen)
+        .or_default();
+    limits.extend(input.hydrogen_boundaries());
+    limits.sort_unstable_by(f64::total_cmp);
+    limits.dedup();
 }
 
 struct PipeFlux<'a> {
@@ -272,9 +295,10 @@ impl TransportState {
             topology: topology(network)?,
             node_temperatures,
             thermal_elevations_m,
-            parcel_reduction: None,
             radial_cells: BTreeMap::new(),
             radial_pipe_sha256: None,
+            delivery_audit: None,
+            parcel_reduction: None,
         };
         result.validate_nodes(network)?;
         result.validate_storage()?;
@@ -290,6 +314,9 @@ impl TransportState {
         }
         if self.node_temperatures.is_some() && self.thermal_elevations_m != elevations(network) {
             return Err("thermal transport elevations differ from network".into());
+        }
+        if let Some(audit) = &self.delivery_audit {
+            audit.input.validate(network)?;
         }
         self.validate_storage()
     }
@@ -352,39 +379,19 @@ impl TransportState {
         {
             return Err("transport inventory mixes thermal and isothermal states".into());
         }
+        if let Some(audit) = &self.delivery_audit {
+            audit.validate(&self.nodes, &self.columns)?;
+        } else if self
+            .columns
+            .values()
+            .flat_map(BatchColumn::parcels)
+            .any(|batch| batch.origins.is_some())
+        {
+            return Err("checkpoint contains provenance without a delivery audit".into());
+        }
         if let Some(policy) = &self.parcel_reduction {
             policy.validate()?;
             self.check_parcel_capacity(policy)?;
-        }
-        Ok(())
-    }
-
-    /// Enables bounded parcel transport. An existing checkpoint keeps its selected policy.
-    /// No state is discarded when a requested policy cannot hold the current inventory.
-    pub fn enable_parcel_reduction(&mut self, policy: ParcelReduction) -> Result<(), String> {
-        policy.validate()?;
-        if self.parcel_reduction.as_ref().is_some_and(|active| active != &policy) {
-            return Err("parcel reduction policy differs from the saved transport history".into());
-        }
-        self.check_parcel_capacity(&policy)?;
-        self.parcel_reduction = Some(policy);
-        Ok(())
-    }
-
-    /// The reduction policy saved with this material history, if enabled.
-    pub fn parcel_reduction(&self) -> Option<&ParcelReduction> {
-        self.parcel_reduction.as_ref()
-    }
-
-    fn check_parcel_capacity(&self, policy: &ParcelReduction) -> Result<(), String> {
-        for (id, column) in &self.columns {
-            let count = column.parcels().count();
-            if count > policy.max_parcels_per_pipe {
-                return Err(format!(
-                    "{id}: saved inventory has {count} parcels, above the configured limit of {}",
-                    policy.max_parcels_per_pipe
-                ));
-            }
         }
         Ok(())
     }
@@ -438,6 +445,68 @@ impl TransportState {
             }
             _ => Err("restart radial history differs from the declared pipe model or mesh".into()),
         }
+    }
+
+    /// Enables bounded parcel transport. An existing checkpoint keeps its selected policy.
+    /// No state is discarded when a requested policy cannot hold the current inventory.
+    pub fn enable_parcel_reduction(&mut self, mut policy: ParcelReduction) -> Result<(), String> {
+        policy.validate()?;
+        if self.parcel_reduction.as_ref().is_some_and(|active| active != &policy) {
+            return Err("parcel reduction policy differs from the saved transport history".into());
+        }
+        self.check_parcel_capacity(&policy)?;
+        if let Some(audit) = &self.delivery_audit {
+            protect_audited_limits(&mut policy, &audit.input);
+        }
+        self.parcel_reduction = Some(policy);
+        Ok(())
+    }
+
+    /// The reduction policy saved with this material history, if enabled.
+    pub fn parcel_reduction(&self) -> Option<&ParcelReduction> {
+        self.parcel_reduction.as_ref()
+    }
+
+    fn check_parcel_capacity(&self, policy: &ParcelReduction) -> Result<(), String> {
+        for (id, column) in &self.columns {
+            let count = column.parcels().count();
+            if count > policy.max_parcels_per_pipe {
+                return Err(format!(
+                    "{id}: saved inventory has {count} parcels, above the configured limit of {}",
+                    policy.max_parcels_per_pipe
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Trace subsequent injections and tag the existing inventory as initial stock.
+    pub fn enable_delivery_audit(
+        &mut self,
+        network: &Network,
+        input: DeliveryAuditInput,
+        basis: DeliveryBasis,
+    ) -> Result<(), String> {
+        if self.delivery_audit.is_some() || !basis.valid_reference() {
+            return Err("invalid delivery audit basis or audit already initialized".into());
+        }
+        input.validate(network)?;
+        self.validate(network)?;
+        let audit = AuditState::new(input, basis, &self.nodes);
+        let initial = audit.initial_origin();
+        for parcel in self.columns.values_mut().flat_map(BatchColumn::parcels_mut) {
+            parcel.origins = Some(initial.clone());
+        }
+        if let Some(policy) = &mut self.parcel_reduction {
+            protect_audited_limits(policy, &audit.input);
+        }
+        self.delivery_audit = Some(Box::new(audit));
+        Ok(())
+    }
+
+    /// Audit through the last observation accepted by the transport solver.
+    pub fn delivery_audit(&self) -> Option<&DeliveryAudit> {
+        self.delivery_audit.as_ref()?.cumulative.as_ref()
     }
 
     /// Ordered material inventory for each physical pipe.
@@ -544,13 +613,28 @@ impl TransportState {
         if matches!(constituents, Constituents::Sources(_))
             && self.parcel_reduction.as_ref().is_some_and(|policy| !policy.protected_mole_fractions.is_empty())
         {
-            return Err("species thresholds are unavailable for gas described by global source properties".into());
+            return Err(
+                "species thresholds are unavailable for gas described by global source properties"
+                    .into(),
+            );
         }
         if self.node_temperatures.is_some() != phase.is_some() {
             return Err("thermal forcing does not match the transport history".into());
         }
         self.validate_radial(model, |id| phase?.pipes.get(id).map(|p| p.cells.len()))?;
         let plan = FluxPlan::new(self, flows, injections, *constituents)?;
+        let mut audit = self
+            .delivery_audit
+            .as_ref()
+            .map(|settings| {
+                if *constituents != Constituents::Gerg {
+                    return Err(
+                        "delivery audit requires identifiable GERG constituent composition".into(),
+                    );
+                }
+                AuditRun::new(settings, &self.columns, &plan)
+            })
+            .transpose()?;
         let mut thermal = phase
             .map(|phase| ThermalRun::new(self, &plan, phase, model))
             .transpose()?;
@@ -580,6 +664,10 @@ impl TransportState {
                 thermal.mix(&plan, &columns, &nodes)?;
                 thermal.exchange(&plan, interval);
             }
+            if let Some(audit) = audit.as_mut() {
+                audit.mix(&plan, &columns)?;
+                audit.observe(&plan, &nodes, interval);
+            }
             plan.exchange(&nodes, interval, &mut balance);
             plan.measure_hydraulic_defect(&nodes, interval, &mut defect);
             for pipe in &plan.pipes {
@@ -590,10 +678,13 @@ impl TransportState {
                 for (port, end) in [End::Left, End::Right].into_iter().enumerate() {
                     let mass_kg = pipe.into_pipe[port] * interval;
                     let node = pipe.nodes[port];
-                    let parcel = thermal.as_ref().map_or_else(
+                    let mut parcel = thermal.as_ref().map_or_else(
                         || Batch::isothermal(mass_kg, nodes[node]),
                         |thermal| thermal.parcel(mass_kg, nodes[node], node),
                     );
+                    if let Some(audit) = audit.as_ref().filter(|_| mass_kg > 0.0) {
+                        parcel.origins = Some(audit.origins(node));
+                    }
                     let merge = thermal.as_ref().map(|thermal| thermal.merge_rule(node));
                     column
                         .feed(
@@ -626,6 +717,12 @@ impl TransportState {
         nodes = plan.mix(&columns, &nodes)?;
         (balance.final_mass_kg, balance.final_moles) = inventory(&columns, constituents)?;
         balance.check(&defect)?;
+        let finished_audit = audit
+            .map(|mut audit| {
+                audit.mix(&plan, &columns)?;
+                audit.finish(&plan, &columns, &balance, duration_s, defect.mass)
+            })
+            .transpose()?;
         let thermal = thermal
             .map(|mut thermal| {
                 thermal.mix(&plan, &columns, &nodes)?;
@@ -639,6 +736,14 @@ impl TransportState {
             .zip(nodes)
             .collect();
         self.columns = columns;
+        if let Some(interval) = finished_audit {
+            balance.delivery_audit = Some(
+                self.delivery_audit
+                    .as_mut()
+                    .expect("active audit")
+                    .commit(interval),
+            );
+        }
         let thermal = thermal.map(|interval| {
             self.node_temperatures = Some(interval.temperatures);
             self.radial_cells = interval.radial_cells;
