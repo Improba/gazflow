@@ -108,10 +108,12 @@ pub(super) fn launch(state: State, job: Job, permit: OwnedSemaphorePermit) -> Re
         let publisher = Arc::clone(&state);
         let result = blocking(move || {
             let _permit = permit;
-            let result = job.integrate(|step| {
+            let (run, snapshot) = job.integrate(|step| {
                 worker.send(accepted_message(job.header("step_accepted"), step))
             })?;
-            job.publish(&publisher, result).map(|Json(value)| value)
+            publisher
+                .publish_transient(run, snapshot)
+                .map(|Json(value)| value)
         })
         .await;
         live.finish(result);
@@ -189,20 +191,24 @@ fn terminal_message(result: &Value) -> Value {
     let mut message = header_from_result(result, result["status"].clone());
     // Older archives published every step and stored no separate progress counters.
     let steps = result["accepted_steps"].as_array();
-    message["last_accepted_time_s"] = result
-        .get("last_accepted_time_s")
-        .cloned()
-        .unwrap_or_else(|| {
-            steps
-                .and_then(|s| s.last())
-                .map_or(Value::Null, |step| step["time_s"].clone())
-        });
+    message["last_accepted_time_s"] =
+        result
+            .get("last_accepted_time_s")
+            .cloned()
+            .unwrap_or_else(|| {
+                steps
+                    .and_then(|s| s.last())
+                    .map_or(Value::Null, |step| step["time_s"].clone())
+            });
     message["accepted_step_count"] = result
         .get("accepted_step_count")
         .cloned()
         .unwrap_or_else(|| json!(steps.map_or(0, Vec::len)));
     if let Some(reason) = result.get("reason") {
         message["reason"] = reason.clone();
+    }
+    if let Some(summary) = result.get("summary") {
+        message["summary"] = summary.clone();
     }
     message
 }
@@ -226,11 +232,32 @@ mod tests {
     use super::*;
 
     #[test]
+    fn live_and_replayed_terminals_preserve_the_same_summary() {
+        let result = json!({
+            "status": "ill_posed",
+            "reason": "step too short",
+            "accepted_steps": [],
+            "accepted_step_count": 3,
+            "last_accepted_time_s": 4.0,
+            "summary": {"requested_end_s": 6.0, "last_accepted_time_s": 4.0, "accepted_steps": 3}
+        });
+        let replayed = terminal_message(&result);
+        let live = LiveRun::new();
+        live.finish(Ok(result.clone()));
+        let frames = live.frames.lock().unwrap();
+        assert!(frames.finished);
+        let terminal: Value = serde_json::from_str(&frames.messages[0]).unwrap();
+        assert_eq!(terminal, replayed);
+        assert_eq!(terminal["summary"], result["summary"]);
+    }
+
+    #[test]
     fn legacy_stream_progress_comes_from_the_archived_steps() {
         let result = json!({"accepted_steps": [{"time_s": 10}, {"time_s": 20}]});
         let terminal = terminal_message(&result);
         assert_eq!(terminal["last_accepted_time_s"], 20);
         assert_eq!(terminal["accepted_step_count"], 2);
+        assert!(terminal.get("summary").is_none());
 
         let empty = terminal_message(&json!({"accepted_steps": []}));
         assert!(empty["last_accepted_time_s"].is_null());

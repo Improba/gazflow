@@ -1,5 +1,7 @@
 # Matrice de validation du noyau v2
 
+Voir le [protocole des séries publiques et des cas prédéterminés](series/README.md) pour comparer les pressions, les débits, les stocks et les décisions sur une grille figée.
+
 ## Contrôles de transition du lot L0
 
 Ces sentinelles ont été exécutées sur la branche L0 avant le retrait du moteur 0.2.x. Elles contrôlaient la distinction entre un état exploitable et un calcul inachevé. [Révision testée de L0](https://github.com/Improba/gazflow/tree/18dab6a)
@@ -71,6 +73,7 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 |---|---|---|---|---|
 | [Grille GERG](cases/gerg-nist-grid/README.md) | V2 | NIST AGA8 Partie 2 en C++, 294 états et 10 grandeurs | `1e-6` relatif par grandeur et par état, seuil satisfait | `gas_validation::nist_gerg_grid_replaces_legacy_pr78_and_threshold` |
 | [Recoupement GERG et HEOS](cases/gerg-nist-grid/recoupement-heos.md) | V2, recoupement | CoolProp HEOS | Diagnostic distinct, 42 états où le flash libre HEOS échoue conservés | Cas NIST et sortie HEOS séparée |
+| [Propriétés binaires CH₄/H₂](h2-binary-thermophysics/README.md) | C01, confrontation expérimentale | 391 densités ThermoML et neuf célérités mesurées | Accord GERG Rust/C++ à `1e-6` relatif. Biais et écarts aux mesures décrits par domaine et rapportés aux incertitudes publiées | `scripts/validate-h2-binary.py` |
 | Continuité de ρ en H₂ | T2 | Dérivées unilatérales du même GERG, à 70 bar et 288,15 K | Limites gauche et droite en accord sur la grille au pas de 1 % | `gas_validation::gerg_density_has_no_blend_breakpoints_in_hydrogen` |
 | [Viscosité des mélanges H₂/CH₄](cases/viscosity-owuna/README.md) | V2 | 15 mesures de viscosimètre capillaire, Owuna et al. (2024) | Incertitude élargie et dispersion de la corrélation, écart maximal 4,04 % | `gas_transport::viscosity_matches_independent_capillary_measurements` |
 | Tables pression, pression-température et simplexe | V2, différentiel | GERG évalué directement sur des grilles fines indépendantes | `1e-6` relatif sur Z. Écarts maximaux `3,46e-10`, `1,29e-8`, `4,59e-8` | `gas_tables` |
@@ -187,7 +190,7 @@ La matrice ci-dessous compte 25 comparaisons : 24 réussies et 1 recoupement ent
 | [v4_pandapipes_gaslib40](cases/v4_pandapipes_gaslib40/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.884e-6 | Réussi | 79/79 conformes, Newton à froid 5/15 |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | Contrôle de l’oracle | closed_form | voir le cas | 0.000e0 | Réussi | 5/5 conformes |
 | [v4_pandapipes_three_nodes](cases/v4_pandapipes_three_nodes/README.md) | V4 | GazFlow | pandapipes | voir le cas | 3.334e-10 | Réussi | 5/5 conformes |
-| [v4_trr154_gaslib11_initial](cases/v4_trr154_gaslib11_initial/README.md) | V4 | GazFlow | Intégrale analytique p² avec entrées TRR154 FAU | voir le cas | 1.421e-8 | Réussi | 14/14 conformes |
+| [v4_trr154_gaslib11_initial](cases/v4_trr154_gaslib11_initial/README.md) | V4 | GazFlow | Intégrale analytique p² avec entrées TRR154 FAU | voir le cas | 1.599e-8 | Réussi | 14/14 conformes |
 | [viscosity-owuna](cases/viscosity-owuna/README.md) | V2 | GazFlow | Owuna et al., capillary viscometer | voir le cas | 7.074e-1 | Réussi | 15/15 conformes |
 
 <!-- validation-matrix:end -->

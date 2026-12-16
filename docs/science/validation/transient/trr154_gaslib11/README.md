@@ -6,7 +6,7 @@ Le corpus TRR154 met à disposition les conditions aux limites sur 24 h et un é
 
 Gabriel et Krug indiquent au §2.2 que l'état initial est calculé avec les équations stationnaires ISO4 (1a) et (1b). Le débit massique est constant par conduite. La pression est discrétisée en différences finies implicites sur une grille régulière, en évaluant le terme de frottement et celui de gravité au point aval du pas spatial. L'optimisation minimise la somme des différences de pression des compresseurs. Le facteur de Darcy est `λ = [2 log₁₀(D/k) + 1,138]⁻²`. Les équations impliquent la relation effective `ρ = p/c²` à célérité constante. Le fichier indique `c = 340 m/s`, soit `c² = 115 600 m²/s²`. Le rapport ne décompose pas cette fermeture en paramètres de composition, de température ou de compressibilité. [Gabriel et Krug, §2.2](https://www.trr154.fau.de/wp-content/uploads/2022/01/Report.pdf#page=7)
 
-La figure 1 du rapport montre un exemple de métadonnée `pipemodel=ISO2`. Le fichier initial distribué omet ce champ. L'identification ISO4 ci-dessus vient de la méthode de calcul documentée au §2.2. [Rapport, §1.1 et §2.2](https://www.trr154.fau.de/wp-content/uploads/2022/01/Report.pdf)
+La figure 1 du rapport montre un exemple de métadonnée `pipemodel=ISO2`. Le fichier FAU utilisé pour cette comparaison omet ce champ. L’[autre distribution sur GitHub](../b05/README.md) contient cette métadonnée ISO2. Les deux sources sont identifiées séparément. L'identification ISO4 ci-dessus vient de la méthode de calcul documentée au §2.2. [Rapport, §1.1 et §2.2](https://www.trr154.fau.de/wp-content/uploads/2022/01/Report.pdf)
 
 ## Inventaire pour A-H3
 

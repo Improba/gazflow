@@ -21,6 +21,8 @@ corpus/
     └── scigrid/fr-snippet/
 ```
 
+Le [banc ODRÉ](synthetic/odre/README.md) combine trois profils de consommation publics et une conduite fictive. Le contrôle rapide est intégré à `scripts/verify_test_corpus.sh`. Le serveur de la campagne longue est jetable.
+
 ## Installation
 
 Depuis la racine du dépôt :
@@ -49,6 +51,19 @@ docker compose run --rm --no-deps back cargo test --locked -p gazflow-core --tes
 ```
 
 La [matrice v2](../../science/validation/README.md) indique les cas scientifiques qui utilisent des références externes.
+
+### GasLib-39, diagnostic des bornes à zéro
+
+Après téléchargement du [jeu GasLib-39](https://gaslib.zib.de/data.html), exécuter les deux tests d’unités et le contrôle externe explicite. Le dernier doit échouer en cas de corpus absent.
+
+```sh
+docker compose run --rm --no-deps back cargo test --locked -p gazflow-io --test gaslib39_pressure
+docker compose run --rm --no-deps back cargo test --locked -p gazflow-io --test gaslib39_pressure -- --ignored --nocapture
+```
+
+Dans la version 20231119, les dix nominations partagent un même réseau. Six entrées portent explicitement une borne `pressureInMin` à zéro avec l’unité `bar`. La lecture s’arrête à `CV_E.pressureInMin` avant la résolution des nominations. Le test vérifie ce diagnostic et les identifiants des dix fichiers. Il ne valide pas leur faisabilité hydraulique.
+
+Une borne minimale nulle en pression absolue pourrait représenter un plancher non contraignant. Une borne omise et une pression relative de 0 barg sont d’autres conventions possibles. À 101 325 Pa de pression atmosphérique, 0 barg donne 101 325 Pa absolus. Ces interprétations ne sont pas interchangeables. Tant que la convention du fichier reste incertaine, conserver l’erreur et les données originales. Ne jamais admettre un état à pression absolue nulle pour contourner cette ambiguïté.
 
 ## Couverture par phase
 

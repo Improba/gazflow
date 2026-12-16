@@ -50,9 +50,22 @@ fn split_line(file: &str, line: usize, text: &str, sep: char) -> Result<Vec<Stri
             was_quoted = true;
             cell.clear();
         } else if c == sep {
-            cells.push(cell.trim().to_string());
+            cells.push(if was_quoted {
+                std::mem::take(&mut cell)
+            } else {
+                cell.trim().to_string()
+            });
             cell.clear();
             was_quoted = false;
+        } else if was_quoted {
+            if !c.is_whitespace() {
+                return Err(TableError::new(
+                    file,
+                    line,
+                    "",
+                    "texte après le guillemet fermant",
+                ));
+            }
         } else {
             cell.push(c);
         }
@@ -65,7 +78,11 @@ fn split_line(file: &str, line: usize, text: &str, sep: char) -> Result<Vec<Stri
             "guillemet non fermé (un retour à la ligne dans une cellule n'est pas accepté)",
         ));
     }
-    cells.push(cell.trim().to_string());
+    cells.push(if was_quoted {
+        cell
+    } else {
+        cell.trim().to_string()
+    });
     Ok(cells)
 }
 
@@ -391,5 +408,17 @@ impl Row<'_> {
             None => Ok(None),
             Some(value) => self.pick(name, &value, allowed).map(Some),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split_line;
+
+    #[test]
+    fn quoted_identifiers_keep_significant_spaces() {
+        let row = split_line("nodes.csv", 2, r#" a , " a" ,"""a""","a " "#, ',').unwrap();
+        assert_eq!(row, ["a", " a", "\"a\"", "a "]);
+        assert!(split_line("nodes.csv", 2, r#""a"x,b"#, ',').is_err());
     }
 }

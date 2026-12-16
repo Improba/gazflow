@@ -14,6 +14,7 @@ export type NetworkCatalog = Schema['NetworkCatalog'];
 export type NovaRequest = Schema['NovaRequest'];
 export type NovaResponse = Schema['NovaResponse'];
 export type TransientRequest = Schema['TransientRequest'];
+export type BalanceSummary = Schema['BalanceSummary'];
 export type TransientStep = Schema['TransientStep'];
 export type TransientResponse = Schema['TransientResponse'];
 export type RunSummary = Schema['RunSummary'];
@@ -43,7 +44,8 @@ type CartographicImport = Omit<Schema['CartographicImport'], 'nodes' | 'edges'> 
   nodes: File;
   edges: File;
 };
-export type NetworkImport = GasLibImport | CartographicImport;
+type TablesImport = { format: Schema['TablesImport']['format']; files: File[] };
+export type NetworkImport = GasLibImport | CartographicImport | TablesImport;
 
 const exportMedia = {
   json: 'application/json',
@@ -51,6 +53,7 @@ const exportMedia = {
   zip: 'application/zip',
 } as const;
 export type ExportFormat = keyof typeof exportMedia;
+export type StudyAvailability = 'available' | 'absent' | 'unknown';
 
 function networkPath(networkId: string): string {
   return `/networks/${encodeURIComponent(networkId)}`;
@@ -124,6 +127,11 @@ export const apiV2 = {
           [JSON.stringify(input.flow_densities)], { type: 'application/json' },
         ));
       }
+    } else if (input.format === 'tables') {
+      for (const file of input.files) {
+        if (body.has(file.name)) throw new Error(`Table en double · ${file.name}`);
+        body.set(file.name, file);
+      }
     } else {
       body.set('mapping', new Blob([JSON.stringify(input.mapping)], { type: 'application/json' }));
       body.set('nodes', input.nodes);
@@ -132,10 +140,54 @@ export const apiV2 = {
     const { data } = await client.post<ImportReceipt>('/networks/import', body);
     return data;
   },
+  async exportTables(networkId: string, input: Schema['TablesExport']): Promise<Blob> {
+    try {
+      const { data } = await client.post<Blob>(`${networkPath(networkId)}/tables`, input, {
+        headers: { Accept: exportMedia.zip }, responseType: 'blob',
+      });
+      return data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.data instanceof Blob
+          && error.response.data.type.includes('application/json')) {
+        const { reason } = JSON.parse(await error.response.data.text());
+        if (reason) throw new Error(reason);
+      }
+      throw error;
+    }
+  },
   async downloadRun(runId: string, format: ExportFormat): Promise<Blob> {
     const { data } = await client.get<Blob>(`/runs/${encodeURIComponent(runId)}/export`, {
       headers: { Accept: exportMedia[format] },
       responseType: 'blob',
+    });
+    return data;
+  },
+  async studyAvailability(runId: string, signal?: AbortSignal): Promise<StudyAvailability> {
+    const response = await client.head(`/runs/${encodeURIComponent(runId)}/study`, {
+      headers: { Accept: exportMedia.zip }, signal,
+      validateStatus: status => status === 200 || status === 404,
+    });
+    if (response.status === 404) return 'absent';
+    const media = String(response.headers['content-type'] ?? '').split(';', 1)[0].trim().toLowerCase();
+    return media === exportMedia.zip ? 'available' : 'unknown';
+  },
+  async downloadStudy(runId: string): Promise<Blob> {
+    try {
+      const { data } = await client.get<Blob>(`/runs/${encodeURIComponent(runId)}/study`, {
+        headers: { Accept: exportMedia.zip },
+        responseType: 'blob',
+      });
+      return data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        throw new Error('Aucun dossier d’étude rejouable ne correspond à cette exécution.');
+      }
+      throw error;
+    }
+  },
+  async replayStudy(archive: Blob, signal?: AbortSignal): Promise<TransientResponse> {
+    const { data } = await client.post<TransientResponse>('/studies/replay', archive, {
+      headers: { 'Content-Type': exportMedia.zip }, signal,
     });
     return data;
   },

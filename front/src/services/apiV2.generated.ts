@@ -55,6 +55,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runs/{run_id}/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Télécharger le dossier rejouable d’une étude transitoire
+         * @description Le dossier gazflow-study/v1 contient à la racine manifest.json, network.json, scenario.json, engine.json, calendar.json et publication.json.
+         */
+        get: operations["exportTransientStudy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/studies/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rejouer un dossier d’étude transitoire */
+        post: operations["replayTransientStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nova/validate": {
         parameters: {
             query?: never;
@@ -100,6 +137,26 @@ export interface paths {
         put?: never;
         /** Comparer deux nominations sur le même réseau */
         post: operations["compareNominations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/studies/reservoir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calculer l’inventaire et le temps de tenue d’un réservoir isotherme idéal indépendant
+         * @description Calcul autonome sans couplage aux conduites. Les débits demandés sont positifs ou nuls. Le premier contact peut précéder un manque de livraison.
+         */
+        post: operations["simulateReservoir"];
         delete?: never;
         options?: never;
         head?: never;
@@ -176,6 +233,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/networks/{network_id}/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exporter une révision et ses conditions stationnaires facultatives en tables CSV */
+        post: operations["exportTables"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/networks/import": {
         parameters: {
             query?: never;
@@ -185,7 +259,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Importer un réseau GasLib ou deux couches cartographiques */
+        /** Importer un réseau GasLib, des tables CSV ou deux couches cartographiques */
         post: operations["importNetwork"];
         delete?: never;
         options?: never;
@@ -845,6 +919,66 @@ export interface components {
             /** Format: uri-reference */
             stream_path: string;
         };
+        /** @description Comptes par grandeur sur les pas acceptés, ou sur le seul état initial pour initial. La couverture est indisponible si complete et partial valent zéro, partielle si des valeurs manquent, complète sinon. */
+        TransientBalanceCoverage: {
+            /** @description Observations avec toutes les valeurs attendues. */
+            complete: number;
+            /** @description Observations avec une partie des valeurs attendues. */
+            partial: number;
+            /** @description Observations sans valeur exploitable. */
+            missing: number;
+        };
+        /** @description Objet de l’extremum. Les points sont numérotés à partir de zéro dans l’orientation enregistrée de la conduite. */
+        TransientBalanceLocation: {
+            node: components["schemas"]["Id"];
+        } | {
+            element_inlet: components["schemas"]["Id"];
+        } | {
+            pipe_point: {
+                pipe_id: components["schemas"]["Id"];
+                point_index: number;
+            };
+        } | "network";
+        TransientBalanceExtremum: {
+            /** @description Valeur dans l’unité de la série. */
+            value: number;
+            time_s: number;
+            location: components["schemas"]["TransientBalanceLocation"];
+        };
+        /** @description À valeur égale, le premier instant puis l’identifiant et l’indice stables l’emportent. Les extrema valent `null` quand la grandeur est indisponible. */
+        TransientBalanceExtrema: {
+            min: components["schemas"]["TransientBalanceExtremum"] | null;
+            max: components["schemas"]["TransientBalanceExtremum"] | null;
+            coverage: components["schemas"]["TransientBalanceCoverage"];
+        };
+        TransientHydraulicExtrema: {
+            node_pressure_pa_abs: components["schemas"]["TransientBalanceExtrema"];
+            element_inlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            pipe_pressure_pa_abs: components["schemas"]["TransientBalanceExtrema"];
+            pipe_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            pipe_outlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            linepack_kg: components["schemas"]["TransientBalanceExtrema"];
+        };
+        /** @description Somme signée et somme des valeurs absolues des résidus par pas, en kg. Les deux valeurs sont à `null` si aucun résidu n’est disponible. */
+        TransientMassResidualSummary: {
+            signed_kg: number | null;
+            absolute_kg: number | null;
+            coverage: components["schemas"]["TransientBalanceCoverage"];
+        };
+        /** @description Bilan des pas acceptés avant réduction des sorties. Les extrema portent sur les instants observés. L’état initial est séparé et la couverture par grandeur est indépendante de l’achèvement de l’horizon demandé. */
+        BalanceSummary: {
+            initial_time_s: number;
+            requested_end_s: number;
+            last_accepted_time_s: number | null;
+            accepted_steps: number;
+            initial: components["schemas"]["TransientHydraulicExtrema"];
+            accepted: components["schemas"]["TransientHydraulicExtrema"];
+            residual: components["schemas"]["TransientMassResidualSummary"];
+            /** @description Indisponible avec les seules observations d’état accepté. */
+            station_outlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            /** @description Indisponible avec les seules observations d’état accepté. */
+            station_margin: components["schemas"]["TransientBalanceExtrema"];
+        };
         TransientResponse: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
             status?: "converged" | "not_converged" | "ill_posed";
@@ -856,6 +990,8 @@ export interface components {
             last_accepted_time_s?: number | null;
             /** @description Pas publiés en ordre chronologique selon output_mode. */
             accepted_steps: components["schemas"]["TransientStep"][];
+            /** @description Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan. */
+            summary?: components["schemas"]["BalanceSummary"];
             /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
             mesh?: {
                 max_cell_length_m: number;
@@ -882,6 +1018,7 @@ export interface components {
             status?: "converged" | "not_converged" | "ill_posed";
             last_accepted_time_s: number | null;
             accepted_step_count?: number;
+            summary?: components["schemas"]["BalanceSummary"];
             reason?: string;
         }));
         StudySetup: {
@@ -1506,9 +1643,123 @@ export interface components {
             /** Format: binary */
             edges: string;
         };
+        ReservoirStudy: {
+            volume_m3: components["schemas"]["Positive"];
+            temperature_k: components["schemas"]["Positive"];
+            specific_gas_constant_j_kg_k: components["schemas"]["Positive"];
+            initial_inventory_kg: components["schemas"]["Positive"];
+            /** @description Résolution de restitution du premier contact. */
+            time_resolution_s: components["schemas"]["Positive"];
+            envelope: {
+                inventory_kg: components["schemas"]["Positive"];
+                max_injection_kg_s: number;
+                max_withdrawal_kg_s: number;
+            }[];
+            phases: {
+                duration_s: components["schemas"]["Positive"];
+                injection_kg_s: number;
+                withdrawal_kg_s: number;
+            }[];
+        };
+        ReservoirState: {
+            inventory_kg: components["schemas"]["Positive"];
+            pressure_pa_abs: components["schemas"]["Positive"];
+        };
+        ReservoirRun: {
+            initial: components["schemas"]["ReservoirState"];
+            phases: {
+                end_time_s: components["schemas"]["Positive"];
+                state: components["schemas"]["ReservoirState"];
+                injected_kg: number;
+                withdrawn_kg: number;
+                unaccepted_injection_kg: number;
+                unserved_withdrawal_kg: number;
+            }[];
+            first_constraint: null | {
+                time_s: number;
+                earliest_s: number;
+                latest_s: number;
+                constraints: ("minimum_inventory" | "maximum_inventory" | "injection_capacity" | "withdrawal_capacity")[];
+            };
+        };
+        TablesExport: {
+            base_sha256: components["schemas"]["Fingerprint"];
+            conditions?: components["schemas"]["BoundaryData"];
+        };
+        /** @description Une partie par table. Les noms des champs désignent les fichiers de gazflow-tables/1. */
+        TablesImport: {
+            /** @constant */
+            format: "tables";
+            /** Format: binary */
+            "boundary.csv"?: string;
+            /** Format: binary */
+            "check_valves.csv"?: string;
+            /** Format: binary */
+            "closed_elements.csv"?: string;
+            /** Format: binary */
+            "compressor_points.csv"?: string;
+            /** Format: binary */
+            "compressors.csv"?: string;
+            /** Format: binary */
+            "configurations.csv"?: string;
+            /** Format: binary */
+            "cv_valves.csv"?: string;
+            /** Format: binary */
+            "drive_consumption.csv"?: string;
+            /** Format: binary */
+            "drive_power.csv"?: string;
+            /** Format: binary */
+            "drives.csv"?: string;
+            /** Format: binary */
+            "gas_compositions.csv"?: string;
+            /** Format: binary */
+            "gas_sources.csv"?: string;
+            /** Format: binary */
+            "manifest.csv": string;
+            /** Format: binary */
+            "nodes.csv": string;
+            /** Format: binary */
+            "pipes.csv"?: string;
+            /** Format: binary */
+            "regulator_commands.csv"?: string;
+            /** Format: binary */
+            "regulators.csv"?: string;
+            /** Format: binary */
+            "resistors.csv"?: string;
+            /** Format: binary */
+            "short_pipes.csv"?: string;
+            /** Format: binary */
+            "station_commands.csv"?: string;
+            /** Format: binary */
+            "station_electric_efficiency.csv"?: string;
+            /** Format: binary */
+            "station_fixed_speeds.csv"?: string;
+            /** Format: binary */
+            "stations.csv"?: string;
+            /** Format: binary */
+            "valves.csv"?: string;
+        };
+        TableReport: {
+            /** @constant */
+            format: "gazflow-tables/1";
+            /** @enum {unknown} */
+            separator: "," | ";" | "tab";
+            files: {
+                file: string;
+                rows: number;
+            }[];
+            assumptions: {
+                file: string;
+                column: string;
+                lines: number[];
+                meaning: string;
+            }[];
+            notes: string[];
+        };
         ImportReceipt: {
+            table_report?: components["schemas"]["TableReport"];
             document: components["schemas"]["NetworkDocument"];
-            /** @description Conditions initiales déclarées dans les couches cartographiques. */
+            /** @description Conditions initiales déclarées dans les tables ou les couches cartographiques. */
             conditions?: components["schemas"]["BoundaryData"];
             applied: {
                 object: components["schemas"]["Id"];
@@ -1694,7 +1945,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Connexion WebSocket établie. Une trame par résultat publié selon output_mode, puis un message terminal, même si aucun résultat n’a été publié. */
+            /** @description Connexion WebSocket établie. Une trame par résultat publié selon output_mode, puis un message terminal, même si aucun résultat n’a été publié. Le message terminal contient le même bilan que le résultat batch ou archivé, lorsqu’il est disponible. */
             101: {
                 headers: {
                     [name: string]: unknown;
@@ -1703,6 +1954,108 @@ export interface operations {
             };
             /** @description Exécution inconnue */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    exportTransientStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dossier d’étude au format gazflow-study/v1 dans une archive ZIP. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Exécution inconnue ou sans dossier rejouable, notamment pour une ancienne archive v2. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Erreur interne lors de la lecture ou de la production du dossier. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    replayTransientStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/zip": string;
+            };
+        };
+        responses: {
+            /** @description Résultat du rejeu au même format qu’un calcul transitoire batch. */
+            200: {
+                headers: {
+                    /** @description Chemin de l’export du calcul rejoué. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransientResponse"];
+                };
+            };
+            /** @description Archive, manifeste ou données d’étude invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Le ZIP ou la somme des tailles décompressées dépasse 64 Mio. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Le type de contenu doit être application/zip. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Erreur interne lors du rejeu ou de la publication. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1856,6 +2209,39 @@ export interface operations {
             };
             /** @description Serveur compilé sans le solveur natif IPOPT. */
             501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    simulateReservoir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservoirStudy"];
+            };
+        };
+        responses: {
+            /** @description État initial, transferts intégrés par phase et premier contact éventuel. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservoirRun"];
+                };
+            };
+            /** @description Enveloppe ou demande invalide. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2074,6 +2460,55 @@ export interface operations {
             };
         };
     };
+    exportTables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TablesExport"];
+            };
+        };
+        responses: {
+            /** @description Archive des fichiers CSV en unités explicites. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Conditions invalides ou données non représentables. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Réseau inconnu. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La révision du réseau a changé. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     importNetwork: {
         parameters: {
             query?: never;
@@ -2083,7 +2518,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["GasLibImport"] | components["schemas"]["CartographicImport"];
+                "multipart/form-data": components["schemas"]["GasLibImport"] | components["schemas"]["CartographicImport"] | components["schemas"]["TablesImport"];
             };
         };
         responses: {

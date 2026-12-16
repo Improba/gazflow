@@ -1,0 +1,14 @@
+{
+  "volume_m3": 1000,
+  "temperature_k": 300,
+  "specific_gas_constant_j_kg_k": 500,
+  "initial_inventory_kg": 18000,
+  "time_resolution_s": 0.1,
+  "envelope": [
+    {"inventory_kg": 7200, "max_injection_kg_s": 10, "max_withdrawal_kg_s": 10},
+    {"inventory_kg": 20000, "max_injection_kg_s": 10, "max_withdrawal_kg_s": 10}
+  ],
+  "phases": [
+    {"duration_s": 4000, "injection_kg_s": 2, "withdrawal_kg_s": 5}
+  ]
+}

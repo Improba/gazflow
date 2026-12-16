@@ -7,7 +7,7 @@ use gazflow_core::{
 };
 use serde::{Deserialize, Serialize};
 
-use super::{Problem, Result};
+use crate::{Result, StudyError as Problem};
 
 #[derive(Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -45,6 +45,7 @@ pub(super) struct Event {
     time_s: f64,
     element_id: String,
     action: Action,
+    #[serde(skip_serializing_if = "Option::is_none")]
     regulation: Option<RegulationControl>,
 }
 

@@ -6,15 +6,25 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::Serialize;
 
-const SCHEMA: &str = "
+const BASE_SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS v2_runs (
     id           TEXT PRIMARY KEY NOT NULL,
     network_id   TEXT NOT NULL,
     study_kind   TEXT NOT NULL,
     result_json  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS v2_store_migrations (
+    version INTEGER PRIMARY KEY NOT NULL
+);
+";
+
+const STUDY_ARCHIVE_MIGRATION: &str = "
+CREATE TABLE v2_study_archives (
+    run_id      TEXT PRIMARY KEY NOT NULL REFERENCES v2_runs(id) ON DELETE CASCADE,
+    archive_zip BLOB NOT NULL
 );
 ";
 
@@ -44,7 +54,7 @@ impl ScenarioRepo {
     /// Ouvre (ou crée) la base à `path`. Si `path` est `None`, utilise un DB en mémoire
     /// (utile pour les tests).
     pub fn open(path: Option<&Path>) -> Result<Self> {
-        let conn = match path {
+        let mut conn = match path {
             Some(p) => {
                 if let Some(parent) = p.parent() {
                     if !parent.as_os_str().is_empty() {
@@ -55,20 +65,84 @@ impl ScenarioRepo {
             }
             None => Connection::open_in_memory()?,
         };
-        conn.execute_batch(SCHEMA)
-            .with_context(|| "initialisation du schéma SQLite")?;
+        conn.pragma_update(None, "foreign_keys", true)?;
+        Self::migrate(&mut conn).context("migration du schéma SQLite")?;
         Ok(Self {
             conn: Arc::new(Mutex::new(conn)),
         })
     }
 
+    fn migrate(conn: &mut Connection) -> Result<()> {
+        let transaction = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        transaction.execute_batch(BASE_SCHEMA)?;
+        match transaction.query_row("SELECT MAX(version) FROM v2_store_migrations", [], |row| {
+            row.get::<_, Option<i64>>(0)
+        })? {
+            None => {
+                transaction.execute_batch(STUDY_ARCHIVE_MIGRATION)?;
+                transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (1)", [])?;
+            }
+            Some(1) => {}
+            Some(version) => anyhow::bail!("version SQLite v2 inconnue : {version}"),
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
     pub(crate) fn insert_v2_run(&self, run: &V2RunRecord) -> Result<()> {
         let conn = self.conn.lock().expect("db lock");
+        Self::write_run(&conn, run)
+    }
+
+    fn write_run(conn: &Connection, run: &V2RunRecord) -> Result<()> {
         conn.execute(
             "INSERT INTO v2_runs (id, network_id, study_kind, result_json) VALUES (?1, ?2, ?3, ?4)",
             params![run.id, run.network_id, run.study_kind, run.result_json],
         )?;
         Ok(())
+    }
+
+    pub(crate) fn insert_v2_study(&self, run: &V2RunRecord, archive_zip: &[u8]) -> Result<()> {
+        let mut conn = self.conn.lock().expect("db lock");
+        let transaction = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        Self::write_run(&transaction, run)?;
+        transaction.execute(
+            "INSERT INTO v2_study_archives (run_id, archive_zip) VALUES (?1, ?2)",
+            params![run.id, archive_zip],
+        )?;
+        transaction.commit()?;
+        Ok(())
+    }
+
+    pub(crate) fn v2_study_archive(&self, run_id: &str) -> Result<Option<Vec<u8>>> {
+        let conn = self.conn.lock().expect("db lock");
+        Ok(conn
+            .query_row(
+                "SELECT archive_zip FROM v2_study_archives WHERE run_id = ?1",
+                [run_id],
+                |row| row.get(0),
+            )
+            .optional()?)
+    }
+
+    /// The first archived run owns the original snapshot of a replay network.
+    pub(crate) fn v2_replayed_network_archive(
+        &self,
+        network_id: &str,
+    ) -> Result<Option<(Vec<u8>, Option<String>)>> {
+        let conn = self.conn.lock().expect("db lock");
+        Ok(conn
+            .query_row(
+                "SELECT a.archive_zip,
+                        json_extract(r.result_json, '$.model_stamp.network_sha256')
+                 FROM v2_runs AS r
+                 JOIN v2_study_archives AS a ON a.run_id = r.id
+                 WHERE r.network_id = ?1 AND r.study_kind = 'transient'
+                 ORDER BY r.rowid ASC LIMIT 1",
+                [network_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?)
     }
 
     pub(crate) fn v2_run(&self, id: &str) -> Result<Option<V2RunRecord>> {
@@ -106,5 +180,32 @@ impl ScenarioRepo {
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_archive_insert_rolls_back_the_result() {
+        let repo = ScenarioRepo::open(None).unwrap();
+        repo.conn
+            .lock()
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER reject_archive BEFORE INSERT ON v2_study_archives
+                 BEGIN SELECT RAISE(ABORT, 'archive indisponible'); END;",
+            )
+            .unwrap();
+        let run = V2RunRecord {
+            id: "run".to_owned(),
+            network_id: "network".to_owned(),
+            study_kind: "transient".to_owned(),
+            result_json: "{}".to_owned(),
+        };
+        assert!(repo.insert_v2_study(&run, b"archive").is_err());
+        assert!(repo.v2_run("run").unwrap().is_none());
+        assert!(repo.v2_study_archive("run").unwrap().is_none());
     }
 }

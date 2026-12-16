@@ -31,8 +31,14 @@ async fn main() -> anyhow::Result<()> {
         scenario_repo,
     );
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3001").await?;
-    tracing::info!("API disponible sur http://localhost:3001");
+    let port = std::env::var("GAZFLOW_PORT")
+        .map_or_else(|_| Ok(3001), |port| port.parse::<u16>())
+        .context("GAZFLOW_PORT doit être un port TCP valide")?;
+    let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
+    tracing::info!(
+        "API disponible sur http://localhost:{}",
+        listener.local_addr()?.port()
+    );
     axum::serve(listener, app).await?;
 
     Ok(())

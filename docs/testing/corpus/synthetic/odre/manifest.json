@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "fuseau_source": "Europe/Paris",
+  "unites": {
+    "energie_horaire": "MWh PCS (0 °C)",
+    "energie_journaliere": "MWh PCS (0 °C)",
+    "temps_rebase": "s",
+    "facteur": "1",
+    "demande_fictive": "kg/s"
+  },
+  "demande_moyenne_fictive_kg_s": 12,
+  "dates_exclues": [
+    "2025-03-29",
+    "2025-03-30",
+    "2025-10-25",
+    "2025-10-26"
+  ],
+  "sources": {
+    "distribution": {
+      "dataset": "conso-jour-nat-eldgrd-grt",
+      "url": "https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/",
+      "operateur": "NaTran",
+      "sha256": "9c68739a57b7f1ff8fcd54fe132e381fa745bef3a221201ccfe4324d37bb23e1",
+      "lignes": 6150,
+      "dates_distinctes_definitives_2025": 365,
+      "jours_retenus": 361,
+      "statut": "Définitif",
+      "date_extraction": "2026-12-16",
+      "licence": "Licence Ouverte 2.0",
+      "producteurs": [
+        "NaTran",
+        "Teréga"
+      ],
+      "export_fichier": "consommations.csv",
+      "heure_initiale": 6,
+      "export_url": "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/conso-jour-nat-eldgrd-grt/exports/csv?lang=fr&timezone=Europe%2FParis&use_labels=false&delimiter=%3B",
+      "licence_url": "https://www.data.gouv.fr/pages/legal/licences/etalab-2-0"
+    },
+    "centrales": {
+      "dataset": "conso-horaire-cccg-nat",
+      "url": "https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/",
+      "operateur": "GRTgaz",
+      "sha256": "bd70dac636b0040cc560f6495c4c0f8b88c97e9dd1bf8be5691dc6bc4c688f05",
+      "lignes": 6496,
+      "dates_distinctes_definitives_2025": 335,
+      "jours_retenus": 331,
+      "statut": "Définitif",
+      "date_extraction": "2026-12-16",
+      "licence": "Licence Ouverte 2.0",
+      "producteurs": [
+        "NaTran"
+      ],
+      "export_fichier": "centrales.csv",
+      "heure_initiale": 0,
+      "export_url": "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/conso-horaire-cccg-nat/exports/csv?lang=fr&timezone=Europe%2FParis&use_labels=false&delimiter=%3B",
+      "licence_url": "https://www.data.gouv.fr/pages/legal/licences/etalab-2-0"
+    }
+  },
+  "profils": {
+    "hiver": {
+      "serie": "distribution",
+      "date_source": "2025-01-14"
+    },
+    "ete": {
+      "serie": "distribution",
+      "date_source": "2025-08-16"
+    },
+    "rampe": {
+      "serie": "centrales",
+      "date_source": "2025-03-14"
+    }
+  },
+  "fichiers_sha256": {
+    "profils.csv": "c43fe90906511e5b030fee8f61d34fd3e867cc5de0b2ec6dab6325c9e68b1ead",
+    "conduite.net": "eb902b78abfcad2c439d16253fde884520976ba77402f43761bbd00fc33e3d9f",
+    "attendus.json": "6219f16109941dcc7e7041fea2d10512bd29174e3947fc0cbd738cf0daf21dec"
+  },
+  "kit": {
+    "fichier": "GazFlow-banc-public.zip",
+    "sha256": "5b6f307c912a9e3aafdc86309fa15bd26093f487b808ceee020696df8bb79a7a",
+    "fichiers_sha256": {
+      "profils.csv": "1e8be5552ab5c2a2679ada862b7e186501e7100aecfafae1a8470add333468d9",
+      "conduite.net": "eb902b78abfcad2c439d16253fde884520976ba77402f43761bbd00fc33e3d9f",
+      "attendus.json": "4f65ffd929b05bdf2b4c4ae95817fbc88a5b80681e11efe9b37bf09f43c40f6c",
+      "sources.json": "dd8530739c0fd07dc326115defb4d434533eb268bc6585d2e5898b9672c34a8b"
+    },
+    "revision_gazflow": "bf4d662d3e7eeb42fc6d8cf88527ce307e227700"
+  },
+  "pic_historique": {
+    "profil": "rampe",
+    "integrateur": "implicit_euler",
+    "interpolation": "step",
+    "pas_max_s": 60,
+    "maille_max_m": 1000,
+    "temps_s": 7260.0,
+    "pression_complete_pa_abs": 5007245.592553179,
+    "pression_horaire_pa_abs": 4999999.751805396
+  }
+}

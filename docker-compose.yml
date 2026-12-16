@@ -16,6 +16,7 @@ services:
       - back-target:/app/back/target   # cache de compilation
     environment:
       - RUST_LOG=info
+      - GAZFLOW_BUILD_REVISION=${GAZFLOW_BUILD_REVISION:-}
       - CARGO_HOME=/usr/local/cargo
       - OMP_NUM_THREADS=1
     working_dir: /app/back

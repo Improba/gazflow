@@ -26,6 +26,8 @@ Le champ facultatif `output_mode` choisit les pas publiés dans `accepted_steps`
 
 La réponse batch et le message terminal indiquent le nombre total de pas acceptés (`accepted_step_count`) et le dernier instant atteint (`last_accepted_time_s`, ou `null` si aucun pas n’a été accepté). En cas d’échec, les sorties déjà publiées restent disponibles avec le motif. Si l’étude précédente s’arrête à 350 s, seule la sortie de 200 s est disponible et le dernier instant accepté vaut 350 s.
 
+Le champ `summary` du résultat et des trames terminales contient les [bilans et extrema](../science/validation/transient/README.md) accumulés avant la sélection des sorties. Les nouvelles études disposent d’un [dossier ZIP](../contracts/study-v1/README.md) via `GET /api/v2/runs/{run_id}/study`. Le serveur destinataire accepte ce ZIP par `POST /api/v2/studies/replay` et recalcule les états à commandes fixées.
+
 Les profils sont maintenus ou interpolés linéairement entre points, avec le premier point à 0 s. Un saut et une rampe peuvent coïncider au même instant. Les événements ouvrent, ferment ou reconfigurent un organe ; pour isoler une conduite en conservant son stock, utiliser un organe de coupure distinct. `output_times_s` fixe les fins de pas supplémentaires demandées au solveur. La liste accepte des instants distincts de 0 à `duration_s` inclus, dans un ordre quelconque. L’état initial à 0 s ne compte pas comme un pas et une fin d’étude demandée explicitement apparaît une seule fois. Un instant trop proche d’un événement ou d’un autre pas peut être incompatible avec le minimum de pas admissible. Pour comparer les deux modes sans modifier le calendrier d’intégration, conserver la même liste. L’estampille identifie la révision du réseau, l’état initial, le calendrier des frontières et la durée.
 
 Le champ `conditional_events` déclare des événements conditionnels : une grandeur lue (pression d’un nœud ou débit d’entrée d’un élément), un seuil, un sens, un réarmement optionnel, un délai et une action. Le déclenchement est publié avec `trigger_time_s`, `bracket_start_s` et `tolerance_met`. `step_control` choisit entre le contrôle adaptatif et le pas imposé (`adaptive: false`), et `error_estimator` entre le doublement de pas et l’estimateur embarqué. Sans `max_cell_length_m`, le serveur déduit la longueur de maille et la publie dans `mesh`. Les commandes de régulateur acceptent `inlet_pressure_setpoint_pa_abs`, `min_inlet_pressure_pa_abs` et `max_outlet_pressure_pa_abs`, et celles de station `ramp_fraction`. Le contrat décrit aussi `injection_gas` et `quality.global_gas` pour le gaz par grandeurs globales de sources ; le résultat transitoire du serveur ne publie pas encore les mélanges par nœud. Le schéma complet est dans le [contrat OpenAPI](../contracts/openapi-v2.yaml).
@@ -34,6 +36,10 @@ Le champ `conditional_events` déclare des événements conditionnels : une gran
 Les études thermiques et de qualité activent leurs drapeaux dans `model_options` et déclarent leurs données dans `closure.thermal` et `closure.quality`. Le serveur publie les températures calculées et la puissance calorifique supérieure signée en W. En qualité transitoire, les deux puissances par conduite utilisent la composition suivie au port et dans le sens effectif d’écoulement. Le comptage volumique des propriétés ISO 6976 utilise la référence de qualité déclarée.
 
 Une initialisation stationnaire traçable est requise pour suivre la composition ou l’enthalpie. `injection_composition_knots` et `injection_temperature_knots` introduisent des changements de prescription aux instants déclarés. En thermique, une injection positive requiert une température déclarée par calendrier, dans la configuration ou dans le réseau importé. Le suivi transitoire utilise des conditions d’injection et de soutirage massiques.
+
+## Stockage indépendant
+
+La route `POST /api/v2/studies/reservoir` calcule le [temps de tenue et le bilan de masse](../science/validation/transient/b07-reservoir.md) d’un réservoir isotherme idéal. Elle accepte une enveloppe de capacités en fonction de l’inventaire et des phases de débit. L’état initial et les résultats des phases sont rendus directement, sans archivage.
 
 ## Nominations, indisponibilités et calibration
 
@@ -46,6 +52,8 @@ Le rapport de `POST /api/v2/calibrate` contient les paramètres estimés et les 
 ## Réseau et import
 
 `GET /api/v2/networks/{network_id}` renvoie les nœuds, les arêtes orientées, les équipements de station, les propriétés des sources et l’empreinte de cette révision. Une édition par `PUT` présente l’empreinte lue et la nouvelle topologie complète. Le serveur vérifie les identifiants, les références et les paramètres physiques avant de publier la révision. Une édition concurrente sur une ancienne empreinte reçoit le statut HTTP 409.
+
+Le [format par tables CSV](import-tables.md) utilise `POST /api/v2/networks/import` avec `format=tables` et une partie par table. `POST /api/v2/networks/{network_id}/tables` vérifie la révision demandée et exporte les tables en ZIP.
 
 Pour un import GasLib, le formulaire joint le fichier réseau et, lorsqu’ils sont disponibles, le catalogue de machines et la nomination. Le champ `atmosphere_pa_abs` définit le passage des pressions relatives aux pressions absolues. Pour la cartographie, les deux parties désignent les couches nœuds et arêtes. Un shapefile est livré avec ses fichiers associés dans une archive ZIP par couche. Le mapping JSON indique les colonnes, leurs unités, les valeurs par défaut et les systèmes de coordonnées. Le reçu identifie les valeurs effectivement appliquées et les nominations importées. La restitution des résultats d’étude est décrite dans le [contrat des exports](export-contract.md).
 

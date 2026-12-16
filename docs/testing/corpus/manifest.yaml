@@ -8,6 +8,15 @@ paths:
   root_default: docs/testing/corpus
 
 synthetic:
+  - id: odre
+    phase: [A02]
+    files:
+      - synthetic/odre/manifest.json
+      - synthetic/odre/attendus.json
+      - synthetic/odre/conduite.net
+      - synthetic/odre/profils.csv
+    tests: [R03, R06]
+
   - id: minimal-line
     phase: [P6]
     files:

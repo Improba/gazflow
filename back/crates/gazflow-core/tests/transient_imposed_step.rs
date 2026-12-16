@@ -13,8 +13,9 @@ use gazflow_core::{
     result::{EosEvaluation, Fingerprint, ModelStamp, SolveError},
     steady::{SteadyConfig, solve},
     transient::{
-        BoundaryKnot, BoundarySchedule, TimedSample, TransientConfig, TransientSeries,
-        Transition, initial_state, simulate,
+        BoundaryKnot, BoundarySchedule, InterruptedTransient, TimedSample, TransientConfig,
+        TransientSeries, TransientState, Transition, balance::TransientBalance, initial_state,
+        simulate_observed_with_diagnostics,
     },
     units::{MassFlow, Temperature},
 };
@@ -67,6 +68,45 @@ fn run_schedule(
     jump: bool,
     retain_outputs_only: bool,
 ) -> Result<TransientSeries, SolveError> {
+    observe_schedule(
+        control,
+        max_iterations,
+        output_times,
+        jump,
+        retain_outputs_only,
+        |_, _| {},
+    )
+}
+
+fn observe_schedule(
+    control: StepControl,
+    max_iterations: Option<u32>,
+    output_times: Option<&[f64]>,
+    jump: bool,
+    retain_outputs_only: bool,
+    on_sample: impl FnMut(&TransientState, &TimedSample),
+) -> Result<TransientSeries, SolveError> {
+    observe_schedule_to(
+        control,
+        max_iterations,
+        output_times,
+        jump,
+        retain_outputs_only,
+        DURATION_S,
+        on_sample,
+    )
+    .map_err(|failure| failure.error)
+}
+
+fn observe_schedule_to(
+    control: StepControl,
+    max_iterations: Option<u32>,
+    output_times: Option<&[f64]>,
+    jump: bool,
+    retain_outputs_only: bool,
+    duration_s: f64,
+    mut on_sample: impl FnMut(&TransientState, &TimedSample),
+) -> Result<TransientSeries, Box<InterruptedTransient>> {
     let n = network();
     let start = conditions(-6.0, -4.0);
     let mixture = Composition::pure(Component::Methane);
@@ -131,22 +171,25 @@ fn run_schedule(
             Transition::Linear,
         ));
     }
-    let mut schedule = BoundarySchedule::new(knots).unwrap();
     if jump {
-        schedule = BoundarySchedule::new(vec![
+        knots = vec![
             knot(0.0, &start, Transition::Hold),
             knot(300.0, &peak, Transition::Hold),
             knot(900.0, &start, Transition::Linear),
-        ])
-        .unwrap();
+        ];
     }
-    simulate(
+    if duration_s > DURATION_S {
+        knots.push(knot(DURATION_S, &start, Transition::Hold));
+    }
+    let schedule = BoundarySchedule::new(knots).unwrap();
+    simulate_observed_with_diagnostics(
         &n,
         &schedule,
         &config,
         &initial,
-        DURATION_S,
+        duration_s,
         stamp(&start, solver),
+        |sample| on_sample(&initial, sample),
     )
 }
 
@@ -346,4 +389,122 @@ fn a_newton_failure_during_the_restart_halves_the_step_instead_of_stopping_the_s
     assert_eq!(series.rejected_steps as usize, series.step_reductions.len());
     assert!(series.restart_euler_steps >= 1, "{}", series.restart_euler_steps);
     assert_eq!(series.samples.last().unwrap().time_s, DURATION_S);
+}
+
+#[test]
+fn an_interruption_keeps_prior_newton_reductions_and_accepted_restarts() {
+    let complete = run_schedule(
+        imposed(300.0),
+        Some(STIFF_MAX_ITERATIONS),
+        None,
+        true,
+        false,
+    )
+    .unwrap();
+    assert!(!complete.step_reductions.is_empty());
+    assert!(complete.restart_euler_steps > 0);
+
+    // Keep the 1 200 s breakpoint, then fail on the last millisecond.
+    let mut accepted = Vec::new();
+    let interrupted = observe_schedule_to(
+        imposed(300.0),
+        Some(STIFF_MAX_ITERATIONS),
+        None,
+        true,
+        false,
+        DURATION_S + 0.001,
+        |_, sample| accepted.push(sample.time_s),
+    )
+    .unwrap_err();
+    assert!(matches!(interrupted.error, SolveError::IllPosed { .. }));
+    assert_eq!(
+        accepted,
+        complete
+            .samples
+            .iter()
+            .map(|sample| sample.time_s)
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(
+        interrupted.diagnostics.step_reductions,
+        complete.step_reductions
+    );
+    assert_eq!(
+        interrupted.diagnostics.restart_euler_steps,
+        complete.restart_euler_steps
+    );
+}
+
+/// Compare an online observation (only grid samples stored) with a separate run
+/// retaining every accepted step. No pressure or flow comes from a rejected trial.
+#[test]
+fn balance_observes_every_accepted_state_before_the_output_filter() {
+    for control in [imposed(40.0), adaptive()] {
+        let full = run(control, None, None).unwrap();
+        let mut observed = None;
+        let reduced = observe_schedule(
+            control,
+            None,
+            Some(&GRID_S),
+            false,
+            true,
+            |initial, sample| {
+                let balance = observed.get_or_insert_with(|| {
+                    TransientBalance::new(&network(), 0.0, DURATION_S, initial, None).unwrap()
+                });
+                balance.observe_accepted(sample).unwrap();
+            },
+        )
+        .unwrap();
+        let balance = observed.unwrap();
+        let report = balance.summary();
+        assert_eq!(report.accepted_steps, full.samples.len());
+        assert_eq!(report.accepted_steps, reduced.accepted_steps);
+        assert!(report.accepted_steps > reduced.samples.len());
+        assert!(report.reached_requested_end());
+
+        let data = &report.accepted;
+        for series in [
+            &data.node_pressure_pa_abs,
+            &data.element_inlet_flow_kg_s,
+            &data.pipe_pressure_pa_abs,
+            &data.pipe_flow_kg_s,
+            &data.pipe_outlet_flow_kg_s,
+            &data.linepack_kg,
+        ] {
+            assert_eq!(series.coverage.complete, full.samples.len());
+        }
+        let minimum = full
+            .samples
+            .iter()
+            .flat_map(|s| {
+                s.values
+                    .state
+                    .pressure_pa_abs
+                    .values()
+                    .map(move |p| (*p, s.time_s))
+            })
+            .min_by(|a, b| a.partial_cmp(b).unwrap())
+            .unwrap();
+        let actual = data.node_pressure_pa_abs.min.as_ref().unwrap();
+        assert_eq!((actual.value, actual.time_s), minimum);
+        let max_flow = full
+            .samples
+            .iter()
+            .flat_map(|s| s.values.hydraulics.mass_flow_kg_s.values().copied())
+            .fold(f64::NEG_INFINITY, f64::max);
+        assert_eq!(
+            data.element_inlet_flow_kg_s.max.as_ref().unwrap().value,
+            max_flow
+        );
+        let residuals = full
+            .samples
+            .iter()
+            .map(|s| s.values.linepack_balance_error_kg);
+        assert_eq!(report.residual.signed_kg, Some(residuals.clone().sum()));
+        assert_eq!(
+            report.residual.absolute_kg,
+            Some(residuals.map(f64::abs).sum())
+        );
+    }
 }

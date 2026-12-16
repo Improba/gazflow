@@ -1,0 +1,81 @@
+{
+  "units": {
+    "pressure": "Pa_abs",
+    "mass_flow": "kg/s",
+    "temperature": "K",
+    "length": "m",
+    "time": "s"
+  },
+  "start_utc": "2026-12-16T00:00:00Z",
+  "source": "Exemple synthétique SI, conduite horizontale, débit constant. Aucun ouvrage piloté.",
+  "request": {
+    "model_options": {
+      "eos": "gerg2008",
+      "friction": "colebrook_white",
+      "convective_term": false,
+      "thermal": false,
+      "quality": false,
+      "reference_conditions": {
+        "temperature_k": 273.15,
+        "pressure_pa": 101325
+      }
+    },
+    "solver_options": {
+      "relative_tolerance": 1e-08,
+      "continuity_tolerance": 1e-12,
+      "ncp_switch_residual": 0.0001,
+      "max_iterations": 80,
+      "integrator": "implicit_euler",
+      "step_control": {
+        "adaptive": false,
+        "min_seconds": 0.1,
+        "max_seconds": 60,
+        "max_step_ratio": 2,
+        "relative_tolerance": 0.0001,
+        "absolute_density_kg_m3": 1e-06,
+        "absolute_flow_kg_s": 1e-06
+      }
+    },
+    "duration_s": 120,
+    "closure": {
+      "temperature_k": 300.0,
+      "eos": {
+        "model": "gerg2008"
+      },
+      "mole_fractions": {
+        "CH4": 1.0
+      },
+      "max_cell_length_m": 1000
+    },
+    "initial": {
+      "method": "steady",
+      "conditions": {
+        "pressure_pa_abs": {
+          "a": 5000000
+        },
+        "mass_injection_kg_s": {
+          "b": -6
+        }
+      }
+    },
+    "boundary_profiles": {
+      "mass_injection_kg_s": {
+        "b": {
+          "interpolation": "step",
+          "points": [
+            {
+              "time_s": 0,
+              "value": -6
+            },
+            {
+              "time_s": 120,
+              "value": -6
+            }
+          ]
+        }
+      }
+    },
+    "events": [],
+    "conditional_events": []
+  }
+}

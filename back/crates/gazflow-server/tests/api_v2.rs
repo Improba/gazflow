@@ -1005,3 +1005,34 @@ async fn v2_archives_survive_reopening_the_sqlite_repository() {
 
 #[path = "api_v2/extended.rs"]
 mod extended;
+
+#[path = "api_v2/tables.rs"]
+mod tables;
+
+#[tokio::test]
+async fn reservoir_first_contact_and_unserved_mass_use_an_independent_balance() {
+    let dir = tempfile::tempdir().unwrap();
+    let router = app(dir.path().into(), &[]);
+    let mut study: Value = serde_json::from_str(include_str!(
+        "../../../../docs/science/validation/transient/reservoir-r05.json"
+    ))
+    .unwrap();
+    let path = "/studies/reservoir";
+    let run = json_request(&router, path, "POST", study.clone(), StatusCode::OK).await;
+    save_http_example("reservoir", &run);
+    // Loss 3 kg/s, usable mass 10 800 kg. For the last 400 s only the 2 kg/s inlet is served.
+    assert_eq!(run["first_constraint"]["time_s"], 3600.);
+    assert_eq!(
+        run["first_constraint"]["constraints"],
+        json!(["minimum_inventory"])
+    );
+    assert_eq!(run["phases"][0]["unserved_withdrawal_kg"], 1200.);
+    assert_eq!(run["phases"][0]["state"]["pressure_pa_abs"], 1_080_000.);
+    study["phases"][0]["withdrawal_kg_s"] = json!(2.);
+    let balanced = json_request(&router, path, "POST", study.clone(), StatusCode::OK).await;
+    assert!(balanced["first_constraint"].is_null());
+    assert_eq!(balanced["phases"][0]["state"]["inventory_kg"], 18_000.);
+    study["initial_inventory_kg"] = json!(7100.);
+    let rejected = json_request(&router, path, "POST", study, StatusCode::BAD_REQUEST).await;
+    assert_eq!(rejected["field"], "initial_inventory_kg");
+}

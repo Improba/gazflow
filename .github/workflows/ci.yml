@@ -15,6 +15,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  GAZFLOW_BUILD_REVISION: ${{ github.sha }}
+
 jobs:
   docker:
     if: github.event_name != 'schedule'
@@ -27,6 +30,8 @@ jobs:
           docker run --rm -v "$PWD:/repo:ro" python:3.12-slim sh -ec '
             pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2
             python /repo/scripts/check-openapi-v2.py
+            python -m unittest discover -s /repo/docs/contracts/study-v1
+            python -m unittest discover -s /repo/docs/science/validation/h2-binary-thermophysics
           '
       - name: Préparer les données de test
         run: |
@@ -56,6 +61,8 @@ jobs:
       - run: ./scripts/fetch_test_corpus.sh
       - run: ./scripts/verify_test_corpus.sh
       - run: docker compose build back
+      - name: Vérifier les dix nominations du réseau GasLib-39
+        run: docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-io --test gaslib39_pressure -- --ignored --nocapture
       - name: Suite rapide (60 s après compilation)
         run: ./scripts/validation.sh rapide
       - name: Cas de validation disponibles
@@ -130,3 +137,25 @@ jobs:
       - run: ./scripts/fetch_test_corpus.sh
       - run: docker compose build back
       - run: ./scripts/validation.sh nocturne
+      - name: Vérifier les nominations NoVa puis les dossiers en base vierge
+        run: |
+          mkdir -p demo-studies
+          docker compose run --rm --no-deps -T -v "$PWD/demo-studies:/evidence" back sh /app/scripts/demo-studies.sh /evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-studies-${{ github.sha }}
+          path: demo-studies/
+          if-no-files-found: warn
+      - name: Rejouer les quatre équilibres et la campagne ODRÉ
+        run: docker compose run --rm --no-deps -T back sh /app/scripts/odre-nightly.sh "$GITHUB_SHA" > odre.json
+      - name: Comparer les séries de pression et de débit aux références analytiques
+        run: python3 docs/science/validation/series/check_odre.py odre.json > comparaisons-odre.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: odre-${{ github.sha }}
+          path: |
+            odre.json
+            comparaisons-odre.json
+          if-no-files-found: error

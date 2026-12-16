@@ -317,42 +317,35 @@ fn gaslib40_and_24_networks_survive_the_roundtrip() {
 }
 
 #[test]
-fn gaslib135_machines_with_tabulated_characteristics_are_refused_not_truncated() {
+fn gaslib135_measured_machines_survive_the_roundtrip() {
     let network = gaslib_network("GasLib-135-v1-20211130", 0.785);
-    let dir = std::env::temp_dir().join(format!("gazflow-tables-135-{}", std::process::id()));
-    fs::create_dir_all(&dir).unwrap();
-    let error = tables::export_dir(&network, None, &dir).unwrap_err();
-    fs::remove_dir_all(&dir).unwrap();
-    assert!(error.to_string().contains("n'est pas porté"), "{error}");
+    let imported = roundtrip(&network, None);
+    assert_eq!(by_id(imported.network), by_id(network));
 }
 
 #[test]
-fn export_refuses_what_the_format_does_not_carry() {
+fn measured_maps_and_drive_tables_keep_their_si_axes_and_order() {
+    use gazflow_core::network::{CompressorKind, CompressorMeasurement, PowerMeasurement, EnergyConsumptionMeasurement};
     let mut network = gaslib_network("GasLib-11", 0.785);
-    let station = network
-        .elements
-        .iter_mut()
-        .find_map(|e| match e {
-            Element::CompressorStation { equipment: Some(eq), .. } => Some(eq),
-            _ => None,
-        })
-        .unwrap();
-    let gazflow_core::network::CompressorKind::Turbo { characteristic, .. } =
-        &mut station.compressors[0].machine
-    else {
+    let station = network.elements.iter_mut().find_map(|e| match e {
+        Element::CompressorStation { equipment: Some(eq), .. } => Some(eq),
+        _ => None,
+    }).unwrap();
+    let CompressorKind::Turbo { characteristic, surge_line, .. } = &mut station.compressors[0].machine else {
         panic!("turbo attendu");
     };
-    characteristic.push(gazflow_core::network::CompressorMeasurement {
-        speed_per_s: 1.0,
-        inlet_flow_m3_s: 1.0,
-        adiabatic_head_j_kg: 1.0,
-        efficiency: None,
+    let point=CompressorMeasurement { speed_per_s: 70., inlet_flow_m3_s: 2.,
+        adiabatic_head_j_kg: 8000., efficiency: Some(0.82) };
+    characteristic.push(point);
+    surge_line.push(CompressorMeasurement { inlet_flow_m3_s: 1.5, efficiency: None, ..point });
+    station.drives[0].max_power_measurements.push(PowerMeasurement {
+        speed_per_s: 70., ambient_temperature_k: Some(Temperature::from_kelvin(298.15).unwrap()), max_power_w: 2e6,
     });
-    let dir = std::env::temp_dir().join(format!("gazflow-tables-refuse-{}", std::process::id()));
-    fs::create_dir_all(&dir).unwrap();
-    let error = tables::export_dir(&network, None, &dir).unwrap_err();
-    fs::remove_dir_all(&dir).unwrap();
-    assert!(error.to_string().contains("n'est pas porté"), "{error}");
+    station.drives[0].energy_consumption_measurements.push(EnergyConsumptionMeasurement {
+        compressor_power_w: 1e6, fuel_consumption_w: 3e6,
+    });
+    let imported=roundtrip(&network,None);
+    assert_eq!(by_id(imported.network), by_id(network));
 }
 
 // -------------------------------------------- tous les types d'éléments et de commandes

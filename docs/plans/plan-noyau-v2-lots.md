@@ -4,6 +4,12 @@ Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et archi
 décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (constats
 `A-…`). Ce fichier décrit **quoi faire, dans quel ordre, et comment savoir que c'est fait**.
 
+> **Suivi du 16 décembre 2026.** Les lots A01 à A10 du [programme de parité avec SIMONE](plan-implementation-simone.md) sont intégrés localement. Les chemins Rust et HTTP concordent sur GasLib-11 à commandes fixées. Le bilan porte sur les pas acceptés, avant réduction, dans les calculs, les archives et les flux. La [recette sur deux serveurs](../science/validation/demo/README.md) couvre trois [dossiers d’étude](../contracts/study-v1/README.md).
+>
+> B01 étend les tables à l’API et à l’interface avec les mesures sur GasLib-135. Le rejet de GasLib-39 demeure. B02 reste bloqué sur [C5 en adaptatif](../science/validation/transient/b02-c5-pressure-slope.md). Le [banc B05](../science/validation/transient/b05/README.md) couvre trois grilles et Cha09. Il manque la référence indépendante sur 24 h avec ouvrages actifs. B07 fournit le [calcul de tenue du réservoir](../science/model/11-reservoir.md) en Rust et HTTP, sans rétroaction réseau.
+>
+> [C01](../science/validation/h2-binary-thermophysics/README.md) confronte GERG et HEOS à 391 mesures de masse volumique et neuf célérités. Les écarts aux incertitudes publiées restent visibles. GERG demeure le modèle par défaut. Les statuts historiques ci-dessous restent inchangés.
+
 ## 0. Règles pour les agents d'implémentation
 
 1. **Docker obligatoire** (`AGENTS.md`). Si `docker compose` échoue à créer son réseau, utiliser

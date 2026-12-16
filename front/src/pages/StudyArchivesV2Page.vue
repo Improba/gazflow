@@ -41,8 +41,11 @@
         </q-card-section>
         <q-card-actions>
           <q-btn flat label="Enregistrer le JSON" icon="download" @click="save" />
-          <q-btn v-if="isServerRun" flat label="Télécharger le ZIP" icon="archive"
+          <q-btn v-if="isServerRun" flat label="Exporter les résultats ZIP" icon="archive"
             @click="downloadZip(archive.result.run_id)" />
+          <q-btn v-if="isServerRun && archive.kind === 'transient'"
+            flat label="Comparer les résultats transitoires" icon="compare_arrows"
+            :to="{ name: 'transient', query: { run: archive.result.run_id } }" />
           <q-btn v-if="isServerRun && ['steady', 'nova', 'transient'].includes(archive.kind)"
             flat label="Voir sur la carte" icon="map" :to="{ name: 'map', query: { run: archive.result.run_id } }" />
         </q-card-actions>

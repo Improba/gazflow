@@ -1,0 +1,549 @@
+use crate::{Result, Study, StudyError as Problem, StudyInput, fingerprint, schedule};
+use gazflow_core::{
+    gas::{composition::Composition, eos::Eos},
+    network::{Element, Network, SimulationConditions},
+    result::{EosEvaluation, Fingerprint, ModelStamp, SolveError, SolveStatus},
+    steady,
+    transient::{
+        self, BoundarySchedule, ConditionalEvent, EventRecord, InjectionCompositionKnot,
+        InjectionTemperatureKnot, InterruptedTransient, PipePointState, StepReduction, TimedSample,
+        TransientConfig, TransientDiagnostics, TransientState,
+        balance::{BalanceSummary, TransientBalance},
+        mesh::PipeMesh,
+    },
+    units::{MassFlow, Pressure, ReferenceConditions},
+};
+use serde::{Deserialize, Serialize};
+use std::{collections::BTreeMap, sync::Arc};
+
+/// A portable study, with no server identifiers or transport preferences.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TransientInput {
+    #[serde(flatten)]
+    study: StudyInput,
+    duration_s: f64,
+    initial: InitialInput,
+    boundary_profiles: schedule::Profiles,
+    #[serde(default)]
+    events: Vec<schedule::Event>,
+    /// Threshold events: a computed quantity crossing a threshold triggers a command.
+    #[serde(default)]
+    conditional_events: Vec<ConditionalEvent>,
+    #[serde(default)]
+    output_mode: OutputMode,
+    #[serde(default)]
+    output_times_s: Vec<f64>,
+    #[serde(default)]
+    injection_composition_knots: Vec<InjectionCompositionKnot>,
+    #[serde(default)]
+    injection_temperature_knots: Vec<InjectionTemperatureKnot>,
+}
+
+/// Select published samples without changing the imposed step grid.
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OutputMode {
+    #[default]
+    AllSteps,
+    Requested,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(tag = "method", rename_all = "snake_case", deny_unknown_fields)]
+enum InitialInput {
+    Steady {
+        conditions: SimulationConditions,
+    },
+    Supplied {
+        pressure_pa_abs: BTreeMap<String, Pressure>,
+        pipe_profiles: BTreeMap<String, Vec<ProfilePoint>>,
+        #[serde(default)]
+        conditions: SimulationConditions,
+    },
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct ProfilePoint {
+    position_m: f64,
+    pressure_pa_abs: Pressure,
+    mass_flow_kg_s: MassFlow,
+}
+
+/// Validated inputs, schedule and model stamp for one immutable network revision.
+pub struct PreparedTransient {
+    network: Arc<Network>,
+    network_sha256: Fingerprint,
+    study: Study,
+    schedule: BoundarySchedule,
+    request: TransientInput,
+    stamp: ModelStamp,
+    normal_density_kg_m3: f64,
+    mesh_source: &'static str,
+}
+
+/// Solver outcome, independent of presentation and of the number of published steps.
+pub struct Execution {
+    /// Absent if initialisation failed. Empty accepted coverage if the first step failed.
+    pub summary: Option<BalanceSummary>,
+    pub status: SolveStatus,
+    pub reason: Option<String>,
+    pub accepted_times_s: Vec<f64>,
+    pub step_reductions: Vec<StepReduction>,
+    pub restart_euler_steps: u32,
+    pub events: Vec<EventRecord>,
+}
+impl PreparedTransient {
+    /// Check the model, initial conditions, commands and schedule before execution.
+    pub fn prepare(network: Arc<Network>, mut request: TransientInput) -> Result<Self> {
+        if !request.duration_s.is_finite() || request.duration_s <= 0.0 {
+            return Err(Problem::input(
+                "duration_s",
+                "durée strictement positive attendue",
+            ));
+        }
+        let mut study = Study::configured(std::mem::take(&mut request.study), true, true)?;
+        let mesh_source = if study.max_cell_length_m.is_some() {
+            "declared"
+        } else {
+            "default"
+        };
+        if (study.quality.is_some() || study.thermal.is_some())
+            && matches!(request.initial, InitialInput::Supplied { .. })
+        {
+            return Err(Problem::input(
+                "initial.method",
+                "le suivi des constituants ou de l’enthalpie exige une initialisation stationnaire traçable",
+            ));
+        }
+        if study
+            .quality
+            .as_ref()
+            .is_some_and(|input| !input.energy_withdrawal_w.is_empty())
+        {
+            return Err(Problem::input(
+                "closure.quality.energy_withdrawal_w",
+                "utiliser des frontières massiques en transitoire",
+            ));
+        }
+        if study.quality.is_none() && !request.injection_composition_knots.is_empty() {
+            return Err(Problem::input(
+                "injection_composition_knots",
+                "le suivi de composition doit être activé",
+            ));
+        }
+        if study.thermal.is_none() && !request.injection_temperature_knots.is_empty() {
+            return Err(Problem::input(
+                "injection_temperature_knots",
+                "le couplage thermique doit être activé",
+            ));
+        }
+        for (field, times) in [
+            (
+                "injection_composition_knots",
+                request
+                    .injection_composition_knots
+                    .iter()
+                    .map(|knot| knot.time_s)
+                    .collect::<Vec<_>>(),
+            ),
+            (
+                "injection_temperature_knots",
+                request
+                    .injection_temperature_knots
+                    .iter()
+                    .map(|knot| knot.time_s)
+                    .collect(),
+            ),
+        ] {
+            if times.into_iter().any(|time_s| time_s > request.duration_s) {
+                return Err(Problem::input(field, "instant hors de la durée déclarée"));
+            }
+        }
+        network.validate()?;
+        let network_sha256 = fingerprint(network.as_ref())?;
+        let base = match &request.initial {
+            InitialInput::Steady { conditions } => {
+                if conditions.pressure_pa_abs.is_empty() {
+                    return Err(Problem::input(
+                        "initial.conditions.pressure_pa_abs",
+                        "au moins une pression absolue doit être déclarée",
+                    ));
+                }
+                network.validate_simulation(conditions)?;
+                conditions
+            }
+            InitialInput::Supplied { conditions, .. } => conditions,
+        };
+        if let Some(element) = network.elements.iter().find(|element| {
+            matches!(element, Element::Pipe { .. })
+                && base.closed_elements.contains(&element.link().id)
+        }) {
+            return Err(Problem::input(
+                "initial.conditions.closed_elements",
+                "la conduite stockée doit rester dans le domaine transitoire",
+            )
+            .with_object(element.link().id.clone()));
+        }
+        let output_times_s = &mut request.output_times_s;
+        // Avoid signing a different initial knot for an explicit negative zero.
+        for time in output_times_s.iter_mut() {
+            if *time == 0.0 {
+                *time = 0.0;
+            }
+        }
+        output_times_s.sort_by(f64::total_cmp);
+        if output_times_s.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(Problem::input(
+                "output_times_s",
+                "instants distincts attendus",
+            ));
+        }
+        let schedule = request
+            .boundary_profiles
+            .schedule(
+                &network,
+                base,
+                &request.events,
+                output_times_s,
+                request.duration_s,
+            )?
+            .with_injection_composition(request.injection_composition_knots.clone())
+            .map_err(|why| Problem::input("injection_composition_knots", why.to_string()))?
+            .with_injection_temperature(request.injection_temperature_knots.clone())
+            .map_err(|why| Problem::input("injection_temperature_knots", why.to_string()))?;
+        for event in &request.conditional_events {
+            event.check_network(&network).map_err(|(why, object)| {
+                Problem::input("conditional_events", why).with_object(object)
+            })?;
+        }
+        let schedule = schedule
+            .with_conditional_events(request.conditional_events.clone())
+            .map_err(|why| Problem::input("conditional_events", why.to_string()))?;
+        let config = study.engine()?;
+        let normal_density_kg_m3 = normal_density(
+            config.as_ref(),
+            study.model.reference_conditions,
+            &study.composition,
+        )
+        .map_err(|why| Problem::input("model_options.reference_conditions", why))?;
+        if study.max_cell_length_m.is_none() {
+            let mut pressures: Vec<f64> = base
+                .pressure_pa_abs
+                .values()
+                .map(|pressure| pressure.pascals())
+                .collect();
+            if let InitialInput::Supplied {
+                pressure_pa_abs, ..
+            } = &request.initial
+            {
+                pressures.extend(pressure_pa_abs.values().map(|pressure| pressure.pascals()));
+            }
+            let length = transient::mesh::default_max_cell_length_m(
+                &network,
+                &study.config(config.as_ref()),
+                &study.solver,
+                &pressures,
+            )
+            .map_err(|why| Problem::input("max_cell_length_m", why.to_string()))?;
+            study.max_cell_length_m = Some(length);
+        }
+        if let InitialInput::Supplied { .. } = &request.initial {
+            request
+                .initial
+                .supplied_state(&network, &study, config.as_ref())?;
+        }
+        let stamp = ModelStamp::new(
+            study.model,
+            study.solver,
+            network_sha256.clone(),
+            fingerprint(&(
+                &request.initial,
+                &schedule,
+                request.duration_s,
+                study.eos,
+                study.temperature,
+                study.composition,
+                &study.quality,
+                &study.thermal,
+                study.config(config.as_ref()).max_cell_length_m,
+            ))?,
+            EosEvaluation::Direct,
+        )
+        .map_err(|error| {
+            Problem::input(format!("solver_options.{}", error.0), error.to_string())
+        })?;
+        request.study = study.explicit_input();
+        Ok(Self {
+            network,
+            network_sha256,
+            study,
+            schedule,
+            request,
+            stamp,
+            normal_density_kg_m3,
+            mesh_source,
+        })
+    }
+
+    /// Effective inputs, including the resolved mesh and expanded preset.
+    pub fn input(&self) -> &TransientInput {
+        &self.request
+    }
+    /// Effective physical configuration.
+    pub fn study(&self) -> &Study {
+        &self.study
+    }
+    /// Identity of the model, network and schedule actually used.
+    pub fn stamp(&self) -> &ModelStamp {
+        &self.stamp
+    }
+    /// Whether the mesh was specified or calculated.
+    pub fn mesh_source(&self) -> &'static str {
+        self.mesh_source
+    }
+    /// Publication policy for this run.
+    pub fn output_mode(&self) -> OutputMode {
+        self.request.output_mode
+    }
+    /// Normal density of the homogeneous fluid.
+    pub fn normal_density_kg_m3(&self) -> f64 {
+        self.normal_density_kg_m3
+    }
+
+    /// Integrate the schedule and stream only the selected typed samples to the caller.
+    pub fn run(&self, mut publish: impl FnMut(&TimedSample, &dyn Eos)) -> Result<Execution> {
+        let eos = self.study.engine()?;
+        let mut config = TransientConfig::new(self.study.config(eos.as_ref()));
+        // The caller consumes the selected samples. Drop off-grid solver states as we go.
+        config.retain_outputs_only = true;
+        let transport = self.study.quality.is_some() || self.study.thermal.is_some();
+        let requested = matches!(self.request.output_mode, OutputMode::Requested);
+        if requested && !transport {
+            config.output_times_s = Some(self.request.output_times_s.clone());
+        }
+        // Hydraulics marks off-grid samples as non-detailed. Transport needs full
+        // details throughout, so only filter its samples at publication time.
+        let publishable = |sample: &TimedSample| {
+            if requested && transport {
+                sample.time_s == self.request.duration_s
+                    || self
+                        .request
+                        .output_times_s
+                        .binary_search_by(|t| t.total_cmp(&sample.time_s))
+                        .is_ok()
+            } else {
+                sample.detailed
+            }
+        };
+        let mut accepted_times_s = Vec::new();
+        let initial = self.initial_state(eos.as_ref(), &config)?;
+        let mut balance = initial
+            .as_ref()
+            .ok()
+            .map(|state| {
+                TransientBalance::new(&self.network, 0.0, self.request.duration_s, state, None)
+            })
+            .transpose()
+            .map_err(Problem::internal)?;
+        let mut observation = Ok(());
+        let outcome = initial
+            .map_err(|error| {
+                Box::new(InterruptedTransient {
+                    error,
+                    diagnostics: TransientDiagnostics::default(),
+                })
+            })
+            .and_then(|initial| {
+                transient::simulate_observed_with_diagnostics(
+                    &self.network,
+                    &self.schedule,
+                    &config,
+                    &initial,
+                    self.request.duration_s,
+                    self.stamp.clone(),
+                    |sample| {
+                        if let Some(balance) = &mut balance
+                            && observation.is_ok()
+                        {
+                            observation = balance.observe_accepted(sample);
+                        }
+                        accepted_times_s.push(sample.time_s);
+                        if publishable(sample) {
+                            publish(sample, eos.as_ref());
+                        }
+                    },
+                )
+            });
+        observation.map_err(Problem::internal)?;
+        let mut execution = Execution {
+            summary: balance.map(|b| b.summary().clone()),
+            status: SolveStatus::Converged,
+            reason: None,
+            accepted_times_s,
+            step_reductions: Vec::new(),
+            restart_euler_steps: 0,
+            events: Vec::new(),
+        };
+        match outcome {
+            Ok(series) => {
+                execution.step_reductions = series.step_reductions;
+                execution.restart_euler_steps = series.restart_euler_steps;
+                execution.events = series.events;
+            }
+            Err(failure) => {
+                let InterruptedTransient { error, diagnostics } = *failure;
+                execution.step_reductions = diagnostics.step_reductions;
+                execution.restart_euler_steps = diagnostics.restart_euler_steps;
+                execution.events = diagnostics.events;
+                execution.status = error.status();
+                let (SolveError::IllPosed { reason, .. } | SolveError::NotConverged { reason, .. }) =
+                    error;
+                execution.reason = Some(reason);
+            }
+        }
+        Ok(execution)
+    }
+
+    fn initial_state(
+        &self,
+        eos: &(dyn Eos + Sync),
+        config: &TransientConfig<'_>,
+    ) -> Result<std::result::Result<TransientState, SolveError>> {
+        let InitialInput::Steady { conditions } = &self.request.initial else {
+            return self
+                .request
+                .initial
+                .supplied_state(&self.network, &self.study, eos)
+                .map(Ok);
+        };
+        let stamp = ModelStamp::new(
+            self.study.model,
+            self.study.solver,
+            self.network_sha256.clone(),
+            fingerprint(conditions)?,
+            EosEvaluation::Direct,
+        )
+        .map_err(Problem::internal)?;
+        Ok(
+            steady::solve(&self.network, conditions, &config.hydraulic, None, stamp)
+                .and_then(|steady| transient::initial_state(&self.network, config, &steady)),
+        )
+    }
+}
+
+impl InitialInput {
+    fn supplied_state(
+        &self,
+        network: &Network,
+        study: &Study,
+        eos: &(dyn Eos + Sync),
+    ) -> Result<TransientState> {
+        let Self::Supplied {
+            pressure_pa_abs,
+            pipe_profiles,
+            ..
+        } = self
+        else {
+            unreachable!("supplied state variant")
+        };
+        let elevations: BTreeMap<_, _> = network
+            .nodes
+            .iter()
+            .map(|node| (node.id.as_str(), node.elevation_m))
+            .collect();
+        if pressure_pa_abs.len() != elevations.len()
+            || pressure_pa_abs
+                .keys()
+                .any(|id| !elevations.contains_key(id.as_str()))
+        {
+            return Err(Problem::input(
+                "initial.pressure_pa_abs",
+                "renseigner exactement les nœuds du réseau",
+            ));
+        }
+        let mut pipes = BTreeMap::new();
+        let max_cell_length = study.config(eos).max_cell_length_m;
+        for element in &network.elements {
+            let Element::Pipe { link, length_m, .. } = element else {
+                continue;
+            };
+            let invalid = |reason: &str| {
+                Problem::input("initial.pipe_profiles", reason).with_object(link.id.clone())
+            };
+            let mesh = PipeMesh::new(
+                length_m.metres(),
+                elevations[link.to.as_str()] - elevations[link.from.as_str()],
+                max_cell_length,
+            )
+            .map_err(|error| invalid(&error.to_string()))?;
+            let points = pipe_profiles
+                .get(&link.id)
+                .filter(|points| points.len() == mesh.point_count())
+                .ok_or_else(|| invalid("le profil doit couvrir les points du maillage déclaré"))?;
+            if points[0].pressure_pa_abs != pressure_pa_abs[&link.from]
+                || points[points.len() - 1].pressure_pa_abs != pressure_pa_abs[&link.to]
+            {
+                return Err(invalid(
+                    "les pressions aux extrémités doivent être celles des nœuds",
+                ));
+            }
+            let values = points
+                .iter()
+                .enumerate()
+                .map(|(index, point)| {
+                    let position = mesh.cell_length_m() * index as f64;
+                    let rounding = 8.0 * f64::EPSILON * length_m.metres();
+                    if (position - point.position_m).abs() > rounding || point.position_m < 0.0 {
+                        return Err(invalid(
+                            "position incompatible avec le maillage uniforme en mètres",
+                        ));
+                    }
+                    let density = eos
+                        .evaluate(point.pressure_pa_abs, study.temperature, &study.composition)
+                        .map_err(|error| invalid(&error.to_string()))?
+                        .values
+                        .density_kg_m3;
+                    Ok(PipePointState {
+                        pressure_pa_abs: point.pressure_pa_abs.pascals(),
+                        density_kg_m3: density,
+                        mass_flow_kg_s: point.mass_flow_kg_s.kg_per_second(),
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
+            pipes.insert(link.id.clone(), values);
+        }
+        if pipes.len() != pipe_profiles.len() {
+            return Err(Problem::input(
+                "initial.pipe_profiles",
+                "profil d’un ouvrage absent ou autre qu’une conduite",
+            ));
+        }
+        Ok(TransientState {
+            pressure_pa_abs: pressure_pa_abs
+                .iter()
+                .map(|(id, pressure)| (id.clone(), pressure.pascals()))
+                .collect(),
+            pipes,
+            element_inlet_flow_kg_s: BTreeMap::new(),
+            pipe_cell_density_kg_m3: BTreeMap::new(),
+            quality: None,
+            modes: None,
+            logic_stopped_stations: Default::default(),
+            cumulative_boundary_mass_kg: 0.0,
+            cumulative_balance_error_kg: 0.0,
+        })
+    }
+}
+
+/// Density for the declared normal-volume reference conditions.
+pub fn normal_density(
+    eos: &dyn Eos,
+    reference: ReferenceConditions,
+    composition: &Composition,
+) -> std::result::Result<f64, String> {
+    eos.evaluate(reference.pressure_pa, reference.temperature_k, composition)
+        .map(|gas| gas.values.density_kg_m3)
+        .map_err(|error| error.to_string())
+}

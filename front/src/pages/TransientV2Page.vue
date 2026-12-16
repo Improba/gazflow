@@ -1,95 +1,209 @@
 <template>
-  <q-page padding class="q-gutter-md">
-    <h1 class="text-h5 q-mb-none">Transitoire v2</h1>
+  <q-page padding class="transient-page">
+    <div class="page-heading">
+      <div>
+        <h1 class="text-h5 q-my-none">Étude transitoire</h1>
+        <p class="text-body2 text-grey-4 q-mb-none q-mt-xs">Simuler une journée et comparer ses variantes.</p>
+      </div>
+      <q-btn flat no-caps icon="folder_open" label="Archives" :to="{ name: 'exports' }" />
+    </div>
+
     <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
+
     <q-card flat bordered class="bg-dark text-grey-2">
       <q-form @submit="run">
         <q-card-section class="row q-col-gutter-md">
-          <q-select v-model="networkId" :options="networkIds" label="Réseau" dark outlined
+          <div class="col-12">
+            <h2 class="text-h6 q-my-none">{{ reference ? 'Préparer la variante' : 'Préparer la journée' }}</h2>
+          </div>
+          <div v-if="network?.network_sha256 === odreNetworkHash" class="col-12">
+            <q-banner dense class="demo-banner">
+              Journée ODRÉ du 14 mars 2025 sur la conduite fictive du banc.
+              <template #action>
+                <q-btn flat no-caps color="cyan-3" icon="science" label="Charger la journée ODRÉ"
+                  :disable="busy" @click="loadOdre" />
+              </template>
+            </q-banner>
+          </div>
+          <q-select v-model="draft.networkId" :options="networkIds" label="Réseau" dark outlined
             class="col-12 col-sm-6" :disable="busy" @update:model-value="chooseNetwork" />
-          <q-select v-model="pressureNode" :options="nodeIds" label="Nœud à pression imposée" dark outlined
+          <q-select v-model="draft.pressureNode" :options="nodeIds" label="Nœud à pression imposée" dark outlined
             class="col-12 col-sm-6" :disable="busy || !nodeIds.length" />
-          <q-input v-model.number="pressureBar" type="number" step="any" min="0" label="Pression initiale"
+          <q-input v-model.number="draft.pressureBar" type="number" step="any" min="0" label="Pression initiale"
             suffix="bar abs" dark outlined class="col-12 col-sm-4" :disable="busy" />
-          <q-input v-model.number="duration" type="number" step="any" min="0" label="Durée"
+          <q-input v-model.number="draft.duration" type="number" step="any" min="0" label="Durée"
             suffix="s" dark outlined class="col-12 col-sm-4" :disable="busy" />
-          <q-input v-model.number="outputCount" type="number" step="1" min="1" :max="maxOutputCount"
+          <q-input v-model.number="draft.outputCount" type="number" step="1" min="1" :max="maxOutputCount"
             label="Résultats à conserver" placeholder="Tous les pas" stack-label clearable
             :hint="outputHint" dark outlined class="col-12 col-sm-4" :disable="busy" />
         </q-card-section>
-        <q-card-section>
-          <q-expansion-item label="Conditions initiales et profils" icon="tune">
-            <q-input v-model="initialJson" type="textarea" label="Autres conditions initiales (JSON)" dark outlined
-              :disable="busy" hint="Par exemple mass_injection_kg_s et stations. Les soutirages sont négatifs." />
-            <q-input v-model="profilesJson" type="textarea" label="Profils aux frontières (JSON)" dark outlined
-              :disable="busy" hint="Indiquer pressure_pa_abs ou mass_injection_kg_s, avec des instants en secondes." />
-            <q-input v-model="modelJson" type="textarea" label="Modèle et recettes d’injection (JSON)"
-              dark outlined :disable="busy" hint="Avec la thermique ou la qualité, fournir model_options, solver_options et closure." />
-          </q-expansion-item>
+
+        <q-separator dark />
+        <q-card-section class="row q-col-gutter-md">
+          <div class="col-12"><h3 class="text-subtitle1 q-my-none">Demande au cours de la journée</h3></div>
+          <q-select v-model="draft.demandNode" :options="demandNodes" label="Nœud de soutirage" clearable dark outlined
+            class="col-12 col-sm-6" :disable="busy || !demandNodes.length"
+            @update:model-value="seedDemand" />
+          <q-select v-if="draft.demandNode" v-model="draft.mode" :options="demandModes" label="Transitions"
+            emit-value map-options dark outlined class="col-12 col-sm-6" :disable="busy" />
+          <template v-if="draft.demandNode">
+            <div class="col-12 demand-grid">
+              <div v-for="(point, index) in draft.points" :key="index" class="demand-row">
+                <q-input v-model.number="point.time" type="number" label="Temps écoulé" suffix="s"
+                  :aria-label="`Temps écoulé de la consigne ${index + 1}`"
+                  min="0" :max="draft.duration" step="any" dark outlined dense :disable="busy || index === 0" />
+                <q-input v-model.number="point.flow" type="number" label="Demande" suffix="kg/s"
+                  :aria-label="`Demande de la consigne ${index + 1}`" min="0" step="any" dark outlined dense :disable="busy" />
+                <q-btn flat round icon="remove_circle_outline" type="button" :disable="busy || index === 0"
+                  :aria-label="`Retirer la consigne ${index + 1}`" @click="draft.points.splice(index, 1)" />
+              </div>
+              <q-btn flat color="cyan-3" icon="add" label="Ajouter une consigne" type="button"
+                :disable="busy" @click="addDemand" />
+            </div>
+            <p v-if="draft.mode === 'centered'" class="col-12 text-caption text-grey-4 q-mb-none">
+              Le changement est réparti sur 5 min avant et 5 min après l’instant saisi.
+            </p>
+          </template>
         </q-card-section>
+
+        <q-expansion-item label="Options avancées" icon="tune" dark>
+          <q-card-section class="q-gutter-md">
+            <q-input v-model="draft.initialJson" type="textarea" label="Autres conditions initiales (JSON)" dark outlined
+              :disable="busy" hint="Par exemple les commandes fixes de stations." />
+            <q-input v-model="draft.profilesJson" type="textarea" label="Autres profils aux frontières (JSON)" dark outlined
+              :disable="busy" hint="Le soutirage saisi dans le formulaire prend la priorité pour son nœud." />
+            <q-input v-model="draft.modelJson" type="textarea" label="Modèle et recettes d’injection (JSON)"
+              dark outlined :disable="busy" hint="Options du modèle, du solveur ou de transport." />
+          </q-card-section>
+        </q-expansion-item>
+
+        <q-separator dark />
         <q-card-actions>
-          <q-btn type="submit" icon="play_arrow" color="primary" label="Lancer le transitoire"
+          <q-btn type="submit" icon="play_arrow" color="primary" :label="reference ? 'Calculer la variante' : 'Calculer la journée'"
             :disable="!canRun || busy" :loading="busy" />
         </q-card-actions>
       </q-form>
     </q-card>
 
-    <q-card v-if="ticket" flat bordered class="bg-dark text-grey-2">
-      <q-card-section aria-live="polite">
-        <div class="text-h6">{{ statusLabel }}</div>
-        <div class="text-caption">
-          Calcul {{ ticket.run_id }} · {{ steps.length }} {{ steps.length === 1 ? 'résultat' : 'résultats' }}
-          <span v-if="terminal?.accepted_step_count != null">
-            sur {{ terminal.accepted_step_count }} {{ terminal.accepted_step_count === 1 ? 'pas accepté' : 'pas acceptés' }}
-          </span>
+    <q-card v-if="reference" flat bordered class="bg-dark text-grey-2">
+      <q-card-section class="reference-heading">
+        <div>
+          <h2 class="text-subtitle1 q-my-none">Référence retenue</h2>
+          <div class="text-caption text-grey-4">{{ reference.run.networkId || 'Réseau archivé' }} · {{ reference.run.runId }}</div>
         </div>
-        <div v-if="terminal?.last_accepted_time_s != null && terminal.status !== 'converged'">
-          Dernier pas accepté à {{ format(terminal.last_accepted_time_s) }} s.
+        <div class="row q-gutter-xs">
+          <q-btn v-if="reference.draft" outline color="cyan-3" icon="content_copy" label="Dupliquer la journée" no-caps
+            :disable="busy" @click="duplicateReference" />
+          <q-btn flat icon="close" label="Retirer la référence" no-caps :disable="busy" @click="reference = undefined" />
         </div>
-        <div v-if="terminal?.reason" class="text-body2">{{ terminal.reason }}</div>
       </q-card-section>
-      <q-card-section v-if="step">
-        <q-slider v-if="steps.length > 1" v-model="stepIndex" :min="0" :max="steps.length - 1"
-          :step="1" dark label :label-value="`${step.time_s} s`" aria-label="Pas transitoire accepté" />
-        <p>Temps {{ format(step.time_s) }} s · Stock {{ format(step.linepack_kg) }} kg</p>
-        <HydraulicResultsV2 :pressure="step.pressure_pa_abs" :temperature="step.temperature_k"
-          :mass-flow="step.outlet_mass_flow_kg_s" :normal-flow="step.outlet_normal_flow_m3_s" outlet
-          :reference="ticket.model_stamp.model_options.reference_conditions"
-          :energy="step.outlet_energy_flow_w" :quality="step.quality?.node_properties" :modes="step.element_modes" :stations="step.compressor_stations" />
+      <q-card-section v-if="reference.draft" class="q-pt-none">
+        <div class="text-body2">Configuration du formulaire</div>
+        <ul v-if="differences.length" class="q-my-none q-pl-lg text-caption text-grey-4">
+          <li v-for="(difference, index) in differences" :key="index">{{ difference }}</li>
+        </ul>
+        <div v-else class="text-caption text-grey-4">Entrées identiques à la référence.</div>
       </q-card-section>
-      <q-card-actions v-if="terminal">
-        <q-btn flat icon="download" label="Résultat JSON" @click="download(ticket.run_id)" />
-      </q-card-actions>
+      <q-card-section v-else class="q-pt-none text-caption text-grey-4">
+        Les entrées de cette référence archivée ne sont pas disponibles dans le formulaire.
+      </q-card-section>
     </q-card>
+
+    <q-card flat bordered class="bg-dark text-grey-2">
+      <q-card-section class="row q-col-gutter-sm items-center">
+        <q-file v-model="archiveFile" accept=".zip,application/zip,.json,application/json" dark outlined dense
+          class="col-12 col-sm" clearable label="Fichier de résultats JSON ou dossier d’étude ZIP" :disable="busy" />
+        <div class="col-auto">
+          <q-btn flat color="cyan-3" :icon="archiveIsZip ? 'replay' : 'folder_open'"
+            :label="archiveIsZip ? 'Rejouer le ZIP' : 'Lire les résultats'" no-caps
+            :disable="!archiveFile || busy" @click="openFile" />
+        </div>
+      </q-card-section>
+    </q-card>
+
+    <section v-if="active" ref="results" class="results" aria-label="Résultats de l’étude">
+      <TransientComparison v-if="reference && reference.run.runId !== active.runId && !busy"
+        :reference="reference.run" :variant="active" :differences="appliedDifferences" />
+      <q-card v-else-if="!busy" flat bordered class="bg-dark text-grey-2">
+        <q-card-section><TransientSummary title="Résultat du calcul" :run="active" /></q-card-section>
+      </q-card>
+
+      <q-card flat bordered class="bg-dark text-grey-2">
+        <q-card-section aria-live="polite">
+          <div class="text-subtitle1">{{ busy ? 'Intégration en cours' : 'Sorties détaillées' }}</div>
+          <div class="text-caption text-grey-4">{{ active.steps.length }} sorties publiées</div>
+          <div v-if="!active.steps.length && !busy" class="text-body2 q-mt-xs">Aucun état détaillé disponible.</div>
+        </q-card-section>
+        <q-card-section v-if="step && modelStamp" class="q-pt-none">
+          <q-slider v-if="active.steps.length > 1" v-model="stepIndex" :min="0" :max="active.steps.length - 1"
+            :step="1" dark label :label-value="elapsed(step.time_s)" aria-label="Pas transitoire publié" />
+          <p>Temps {{ elapsed(step.time_s) }} · Stock {{ number(step.linepack_kg) }} kg</p>
+          <HydraulicResultsV2 :pressure="step.pressure_pa_abs" :temperature="step.temperature_k"
+            :mass-flow="step.outlet_mass_flow_kg_s" :normal-flow="step.outlet_normal_flow_m3_s" outlet
+            :reference="modelStamp.model_options.reference_conditions"
+            :energy="step.outlet_energy_flow_w" :quality="step.quality?.node_properties" :modes="step.element_modes"
+            :stations="step.compressor_stations" />
+        </q-card-section>
+        <q-card-actions v-if="!busy">
+          <q-btn flat color="cyan-3" icon="bookmark" label="Retenir comme référence" no-caps
+            :disable="reference?.run.runId === active.runId" @click="keepReference" />
+          <q-btn v-if="serverRun && studyAvailability !== 'absent'" flat icon="archive"
+            label="Dossier d’étude ZIP" no-caps :loading="exporting || studyAvailability === 'checking'"
+            @click="download(active.runId, true)" />
+          <div v-if="serverRun && studyAvailability === 'absent'" class="text-caption text-grey-4">
+            Dossier d’étude indisponible pour cette exécution.
+          </div>
+          <div v-else-if="serverRun && studyAvailability === 'unknown'" class="text-caption text-grey-4">
+            Disponibilité du dossier d’étude inconnue.
+          </div>
+          <q-btn v-if="serverRun" flat icon="download" label="Résultat JSON" no-caps :disable="exporting"
+            @click="download(active.runId, false)" />
+        </q-card-actions>
+      </q-card>
+    </section>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { centralRampFactors, odreModel, odreNetworkHash } from 'src/fixtures/odre/central-ramp';
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
+import TransientComparison from 'src/components/TransientComparison.vue';
+import TransientSummary from 'src/components/TransientSummary.vue';
 import {
-  apiV2, connectTransient, type NetworkCatalog, type StreamTerminal, type StreamTicket,
-  type TransientRequest, type TransientStep,
+  apiV2, connectTransient, type NetworkCatalog, type NetworkDocument, type StreamTerminal, type StreamTicket,
+  type StudyAvailability,
+  type TransientResponse, type TransientStep,
 } from 'src/services/apiV2';
+import { downloadBlob } from 'src/utils/downloadBlob';
 import { formatApiError } from 'src/utils/importError';
-import { maxOutputCount, transientOutputs } from 'src/utils/transientOutputs';
+import { maxOutputCount } from 'src/utils/transientOutputs';
+import { demandModes } from 'src/utils/transientDemand';
+import { buildTransientRequest, copyDraft, inputDifferences, type Draft } from 'src/utils/transientDraft';
+import {
+  batchRun, elapsed, number, verifiedLimits, type ComparisonRun,
+} from 'src/utils/transientComparison';
 
-type InitialConditions = Extract<TransientRequest['initial'], { method: 'steady' }>['conditions'];
-
+const route = useRoute();
 const catalog = ref<NetworkCatalog>();
-const networkId = ref<string>();
-const nodeIds = ref<string[]>([]);
-const pressureNode = ref<string>();
-const pressureBar = ref(60);
-const duration = ref(600);
-const outputCount = ref<number | '' | null>(null);
-const initialJson = ref('{}');
-const profilesJson = ref('{}');
-const modelJson = ref('');
+const network = shallowRef<NetworkDocument>();
+const draft = ref<Draft>({
+  pressureBar: 60, duration: 86400, outputCount: 24, mode: 'step', points: [],
+  initialJson: '{}', profilesJson: '{}', modelJson: '',
+});
+const submitted = shallowRef<Draft>();
+const submittedNetwork = shallowRef<NetworkDocument>();
+const reference = shallowRef<{ run: ComparisonRun; draft?: Draft }>();
+const opened = shallowRef<{ response: TransientResponse; run: ComparisonRun; server: boolean }>();
+const archiveFile = ref<File | null>(null);
 const steps = ref<TransientStep[]>([]);
 const stepIndex = ref(0);
 const error = ref('');
 const busy = ref(false);
+const exporting = ref(false);
+const studyAvailability = ref<StudyAvailability | 'checking'>('checking');
+const results = ref<HTMLElement>();
 const ticket = ref<StreamTicket>();
 const terminal = ref<StreamTerminal>();
 let socket: WebSocket | undefined;
@@ -97,83 +211,157 @@ let selection = 0;
 const lifetime = new AbortController();
 
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
-const step = computed(() => steps.value[stepIndex.value]);
+const nodeIds = computed(() => network.value?.network.nodes.map(node => node.id) ?? []);
+const demandNodes = computed(() => nodeIds.value.filter(node => node !== draft.value.pressureNode));
+const step = computed(() => active.value?.steps[stepIndex.value]);
 const outputHint = computed(() => {
-  const count = outputCount.value;
-  if (!count) return 'Laisser vide pour tous les pas ou saisir 1 pour l’état final.';
-  if (count === 1) return 'État final uniquement.';
-  if (!Number.isInteger(count) || count < 1 || count > maxOutputCount) return 'Entier de 1 à 10 000.';
-  return duration.value > 0
-    ? `Un résultat toutes les ${format(duration.value / count)} s, état final inclus.`
-    : 'Résultats à intervalles réguliers, état final inclus.';
+  const { outputCount, duration } = draft.value;
+  if (!outputCount) return 'Laisser vide pour conserver tous les pas.';
+  if (outputCount === 1) return 'État final uniquement.';
+  if (!Number.isInteger(outputCount) || outputCount < 1 || outputCount > maxOutputCount) return 'Entier de 1 à 10 000.';
+  return duration > 0 ? `Un résultat toutes les ${elapsed(duration / outputCount)}, état final inclus.` : '';
 });
-const canRun = computed(() => !!networkId.value && !!pressureNode.value && Number.isFinite(pressureBar.value) &&
-  pressureBar.value > 0 && Number.isFinite(duration.value) && duration.value > 0);
-const statusLabel = computed(() => {
-  switch (terminal.value?.status) {
-    case 'converged': return 'Intégration terminée';
-    case 'not_converged': return 'Intégration non convergée';
-    case 'ill_posed': return 'Problème mal posé';
-    default: return busy.value ? 'Intégration en cours' : 'Flux interrompu';
+const canRun = computed(() => {
+  const input = draft.value;
+  return !!input.networkId && nodeIds.value.includes(input.pressureNode ?? '')
+    && Number.isFinite(input.pressureBar) && input.pressureBar > 0
+    && Number.isFinite(input.duration) && input.duration > 0;
+});
+const active = computed<ComparisonRun | undefined>(() => {
+  if (opened.value) return opened.value.run;
+  if (!ticket.value || !submitted.value) return undefined;
+  const result: ComparisonRun = {
+    runId: ticket.value.run_id,
+    networkId: submitted.value.networkId,
+    networkHash: ticket.value.model_stamp.network_sha256,
+    steps: steps.value,
+    status: terminal.value?.status ?? (busy.value ? 'running' : 'stream_interrupted'),
+    reason: terminal.value?.reason,
+    summary: terminal.value?.summary,
+    acceptedCount: terminal.value?.accepted_step_count,
+    lastAcceptedTime: terminal.value?.last_accepted_time_s,
+    requestedEnd: submitted.value.duration,
+  };
+  return submittedNetwork.value ? verifiedLimits(result, submittedNetwork.value) : result;
+});
+const modelStamp = computed(() => opened.value?.response.model_stamp ?? ticket.value?.model_stamp);
+const serverRun = computed(() => opened.value?.server ?? !!terminal.value);
+const archiveIsZip = computed(() => /\.zip$/i.test(archiveFile.value?.name ?? '') || archiveFile.value?.type === 'application/zip');
+
+watch([() => active.value?.runId, serverRun], async ([runId, isServerRun], _, onCleanup) => {
+  studyAvailability.value = 'checking';
+  if (!runId || !isServerRun) return;
+  // A terminal stream is emitted only after atomic persistence. Older saved runs may lack a ZIP.
+  if (!opened.value) {
+    studyAvailability.value = 'available';
+    return;
   }
-});
-const numberFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
-
-function format(value: number): string {
-  return numberFormat.format(value);
-}
-
-function parseObject<T extends object>(text: string, label: string): T {
+  const availability = new AbortController();
+  onCleanup(() => availability.abort());
   try {
-    const value = JSON.parse(text);
-    if (!value || Array.isArray(value) || typeof value !== 'object') throw new Error();
-    return value as T;
+    const result = await apiV2.studyAvailability(runId, availability.signal);
+    if (!availability.signal.aborted) studyAvailability.value = result;
   } catch {
-    throw new Error(`${label} doit contenir un objet JSON.`);
+    if (!availability.signal.aborted) studyAvailability.value = 'unknown';
   }
-}
+});
 
-async function chooseNetwork(id: string) {
+// Bring completed and interrupted calculations into view below the schedule editor.
+watch(() => busy.value ? undefined : active.value?.runId, id => {
+  if (id) results.value?.scrollIntoView({ block: 'start' });
+}, { flush: 'post' });
+
+const differences = computed(() => reference.value?.draft
+  ? inputDifferences(reference.value.draft, draft.value, {
+    original: reference.value.run.networkHash, next: network.value?.network_sha256,
+  }) : []);
+const appliedDifferences = computed(() => reference.value?.draft && submitted.value
+  ? inputDifferences(reference.value.draft, submitted.value, {
+    original: reference.value.run.networkHash, next: active.value?.networkHash,
+  }) : undefined);
+
+async function chooseNetwork(id: string, reset = true) {
   const request = ++selection;
-  pressureNode.value = undefined;
-  nodeIds.value = [];
+  network.value = undefined;
+  if (reset) {
+    draft.value.pressureNode = undefined;
+    draft.value.demandNode = undefined;
+    draft.value.points = [];
+  }
   try {
-    const { network } = await apiV2.readNetwork(id, lifetime.signal);
-    if (request === selection) nodeIds.value = network.nodes.map(node => node.id);
+    const document = await apiV2.readNetwork(id, lifetime.signal);
+    if (request === selection) {
+      network.value = document;
+      draft.value.pressureNode ??= document.network.nodes.find(node => node.kind === 'entry')?.id;
+    }
   } catch (failure) {
     if (request === selection && !lifetime.signal.aborted) error.value = formatApiError(failure);
   }
 }
 
-async function run() {
-  if (!canRun.value || !networkId.value || !pressureNode.value || busy.value) return;
-  busy.value = true;
-  error.value = '';
+function loadOdre() {
+  draft.value = {
+    networkId: network.value?.network_id,
+    pressureNode: 'amont',
+    pressureBar: 50,
+    duration: 86400,
+    outputCount: 24,
+    demandNode: 'aval',
+    mode: 'step',
+    points: centralRampFactors.map((factor, hour) => ({ time: hour * 3600, flow: 12 * factor })),
+    initialJson: '{}',
+    profilesJson: '{}',
+    modelJson: JSON.stringify(odreModel, null, 2),
+  };
+}
+
+function seedDemand(node: string | null) {
+  if (node && !draft.value.points.length) draft.value.points = [{ time: 0, flow: '' }];
+}
+
+function addDemand() {
+  const previous = draft.value.points.at(-1);
+  if (!previous) return;
+  const time = typeof previous.time === 'number' && previous.time + 3600 < draft.value.duration
+    ? previous.time + 3600 : '';
+  draft.value.points.push({ time, flow: previous.flow });
+}
+
+function keepReference() {
+  const run = active.value;
+  if (!run) return;
+  reference.value = { run, draft: submitted.value && copyDraft(submitted.value) };
+}
+
+async function duplicateReference() {
+  if (!reference.value?.draft) return;
+  draft.value = copyDraft(reference.value.draft);
+  if (draft.value.networkId) await chooseNetwork(draft.value.networkId, false);
+}
+
+function clearResult() {
+  opened.value = undefined;
+  submitted.value = undefined;
+  submittedNetwork.value = undefined;
   steps.value = [];
   stepIndex.value = 0;
   terminal.value = undefined;
   ticket.value = undefined;
+}
+
+async function run() {
+  const input = copyDraft(draft.value);
+  if (!canRun.value || !input.networkId || !input.pressureNode || busy.value) return;
+  const document = network.value;
+  busy.value = true;
+  error.value = '';
   try {
-    const conditions = parseObject<Partial<InitialConditions>>(initialJson.value, 'Les conditions initiales');
-    const boundary_profiles = parseObject<TransientRequest['boundary_profiles']>(profilesJson.value, 'Le profil');
-    const model = modelJson.value.trim()
-      ? parseObject<Pick<TransientRequest, 'model_options' | 'solver_options' | 'closure' | 'injection_composition_knots' | 'injection_temperature_knots'>>(modelJson.value, 'Les options')
-      : { preset: 'gaz_h' };
-    const started = await apiV2.startTransient({
-      ...model,
-      ...transientOutputs(duration.value, outputCount.value),
-      network_id: networkId.value,
-      duration_s: duration.value,
-      initial: {
-        method: 'steady',
-        conditions: {
-          ...conditions,
-          pressure_pa_abs: { ...conditions.pressure_pa_abs, [pressureNode.value]: pressureBar.value * 1e5 },
-        },
-      },
-      boundary_profiles,
-    }, lifetime.signal);
+    const request = buildTransientRequest(input);
+    const started = await apiV2.startTransient(request, lifetime.signal);
     if (lifetime.signal.aborted) return;
+    clearResult();
+    submitted.value = input;
+    submittedNetwork.value = document;
     ticket.value = started;
     socket = connectTransient(started, message => {
       if ('step' in message) {
@@ -195,26 +383,79 @@ async function run() {
   }
 }
 
-async function download(id: string) {
+async function showSaved(response: TransientResponse, server: boolean, networkId?: string) {
+  if (lifetime.signal.aborted) return;
+  let result = batchRun(response, networkId);
+  if (networkId && networkId === network.value?.network_id) {
+    result = verifiedLimits(result, network.value);
+  } else if (networkId) {
+    try {
+      result = verifiedLimits(result, await apiV2.readNetwork(networkId, lifetime.signal));
+    } catch {
+      // The exact archived revision need not be installed to view its published states.
+    }
+  }
+  if (lifetime.signal.aborted) return;
+  clearResult();
+  opened.value = { response, run: result, server };
+  stepIndex.value = Math.max(0, result.steps.length - 1);
+}
+
+async function openFile() {
+  const selected = archiveFile.value;
+  if (!selected || busy.value) return;
+  busy.value = true;
+  error.value = '';
   try {
-    const url = URL.createObjectURL(await apiV2.downloadRun(id, 'json'));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${id}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    if (archiveIsZip.value) {
+      const response = await apiV2.replayStudy(selected, lifetime.signal);
+      const saved = await apiV2.readRun(response.run_id, lifetime.signal).catch(() => undefined);
+      await showSaved(response, true, saved?.network_id);
+    } else {
+      const item = await apiV2.readSavedExport(await selected.text());
+      if ('compatibility' in item) throw new Error('Cette archive historique peut être ouverte dans les Archives d’étude.');
+      if (item.kind !== 'transient') throw new Error('Choisir un résultat transitoire pour la comparaison.');
+      await showSaved(item.result, false, item.network_id);
+    }
+  } catch (failure) {
+    if (!lifetime.signal.aborted) error.value = formatApiError(failure);
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function download(id: string, study: boolean) {
+  if (exporting.value) return;
+  exporting.value = true;
+  error.value = '';
+  try {
+    const blob = study ? await apiV2.downloadStudy(id) : await apiV2.downloadRun(id, 'json');
+    if (!lifetime.signal.aborted) downloadBlob(blob, `${id}.${study ? 'zip' : 'json'}`);
   } catch (failure) {
     error.value = formatApiError(failure);
+  } finally {
+    exporting.value = false;
   }
 }
 
 onMounted(async () => {
   try {
     catalog.value = await apiV2.listNetworks(lifetime.signal);
-    networkId.value = catalog.value.networks.find(item => item.recommended_demo)?.id ?? networkIds.value[0];
-    if (networkId.value) await chooseNetwork(networkId.value);
+    draft.value.networkId = catalog.value.networks.find(item => item.recommended_demo)?.id ?? networkIds.value[0];
+    if (draft.value.networkId) await chooseNetwork(draft.value.networkId);
   } catch (failure) {
     if (!lifetime.signal.aborted) error.value = formatApiError(failure);
+  }
+  if (typeof route.query.run !== 'string' || lifetime.signal.aborted) return;
+  busy.value = true;
+  try {
+    const item = await apiV2.readRun(route.query.run, lifetime.signal);
+    if (item.kind !== 'transient') throw new Error('Ce calcul archivé n’est pas un transitoire.');
+    await showSaved(item.result, true, item.network_id);
+  } catch (failure) {
+    if (!lifetime.signal.aborted) error.value = formatApiError(failure);
+  } finally {
+    busy.value = false;
   }
 });
 
@@ -223,3 +464,28 @@ onUnmounted(() => {
   socket?.close();
 });
 </script>
+
+<style scoped>
+.transient-page { max-width: 90rem; margin-inline: auto; overflow-y: auto; }
+.transient-page > * + * { margin-top: 1rem; }
+.page-heading, .reference-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .75rem; }
+.demo-banner { background: #243137; border-inline-start: 2px solid #546e7a; }
+.demand-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: .6rem 1.5rem;
+}
+.demand-row {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr) auto;
+  align-items: center;
+  gap: .5rem;
+}
+.demand-grid > button { justify-self: start; }
+.reference-heading { overflow-wrap: anywhere; }
+.results { scroll-margin-block-start: 1rem; }
+.results > * + * { margin-top: 1rem; }
+@media (max-width: 480px) {
+  .demand-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .25rem; }
+}
+</style>

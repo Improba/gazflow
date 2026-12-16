@@ -1,0 +1,10 @@
+{
+  "schema_version": "gazflow-study/v1",
+  "sha256": {
+    "network.json": "dd160fbbbad473f02fc2e6030c15fdc54f7b939b87923a46714ec51de45f8683",
+    "scenario.json": "44654e68c457dc8927f2b6af54398081f83a7bb6f3ab38df65012c2f8b3fa53f",
+    "engine.json": "a6ecb1f12abb3e335673a140e85b41ce723cf611bc133ffccf71aacd0b67514c",
+    "calendar.json": "2c259f01d931a7a9da7a46ace4efdd6ff834f476bd24213acf0e92ff237eccbd",
+    "publication.json": "bb8bb53b7f7bafc961dcbd34cb5b75b820d4b39f463d0868b371f838dea1dedf"
+  }
+}

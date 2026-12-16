@@ -7,7 +7,7 @@ const wsSpies = vi.hoisted(() => ({
   connect: vi.fn(async () => {}),
   startSimulation: vi.fn(),
   cancelSimulation: vi.fn(),
-  dispatch: (_message: WsServerMessage) => {},
+  dispatch: (() => {}) as (message: WsServerMessage) => void,
 }));
 
 const apiSpies = vi.hoisted(() => ({

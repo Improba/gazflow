@@ -85,6 +85,14 @@ fn n(v: f64) -> String {
     format!("{v}")
 }
 
+fn measurement_power(drive: &str, column: &str, value: f64) -> Result<String, ExportError> {
+    if value.is_finite() && value >= 0.0 {
+        Ok(n(value))
+    } else {
+        not_carried(drive, &format!("{column} hors du domaine des puissances positives ou nulles"))
+    }
+}
+
 fn on(v: Option<f64>) -> String {
     v.map(n).unwrap_or_default()
 }
@@ -232,6 +240,15 @@ pub fn export_dir(
         "choke_efficiency[1]", "operating_volume[m3]", "max_torque[Nm]", "max_compression_ratio[1]",
         "adiabatic_efficiency[1]", "additional_volume_flow_reduction[1]",
     ]);
+    let mut compressor_points = Writer::new(&[
+        "station", "compressor", "curve", "speed[1/s]", "inlet_flow[m3/s]", "adiabatic_head[J/kg]", "efficiency[1]",
+    ]);
+    let mut drive_power = Writer::new(&[
+        "station", "drive", "speed[1/s]", "ambient_temperature[K]", "max_power[W]",
+    ]);
+    let mut drive_consumption = Writer::new(&[
+        "station", "drive", "compressor_power[W]", "fuel_consumption[W]",
+    ]);
     let mut drives = Writer::new(&[
         "station", "id", "kind", "power_coefficients[gaslib]", "energy_rate_coefficients[gaslib]",
     ]);
@@ -322,8 +339,13 @@ pub fn export_dir(
                             head_coefficients, efficiency_coefficients, surge_coefficients,
                             choke_coefficients, choke_efficiency, characteristic, surge_line,
                         } => {
-                            if !characteristic.is_empty() || !surge_line.is_empty() {
-                                return not_carried(&c.id, "la caractéristique tabulée (mesures) d'une machine");
+                            for (name, points) in [("characteristic", characteristic), ("surge_line", surge_line)] {
+                                for point in points {
+                                    compressor_points.push(vec![
+                                        id.clone(), c.id.clone(), name.into(), n(point.speed_per_s),
+                                        n(point.inlet_flow_m3_s), n(point.adiabatic_head_j_kg), on(point.efficiency),
+                                    ]);
+                                }
                             }
                             cells[3] = "turbo".into();
                             cells.extend([
@@ -350,8 +372,19 @@ pub fn export_dir(
                     compressors.push(cells);
                 }
                 for d in &e.drives {
-                    if !d.max_power_measurements.is_empty() || !d.energy_consumption_measurements.is_empty() {
-                        return not_carried(&d.id, "les mesures tabulées d'un entraînement");
+                    for point in &d.max_power_measurements {
+                        drive_power.push(vec![
+                            id.clone(), d.id.clone(), n(point.speed_per_s),
+                            on(point.ambient_temperature_k.map(|t| t.kelvin())),
+                            measurement_power(&d.id, "max_power", point.max_power_w)?,
+                        ]);
+                    }
+                    for point in &d.energy_consumption_measurements {
+                        drive_consumption.push(vec![
+                            id.clone(), d.id.clone(),
+                            measurement_power(&d.id, "compressor_power", point.compressor_power_w)?,
+                            measurement_power(&d.id, "fuel_consumption", point.fuel_consumption_w)?,
+                        ]);
                     }
                     let kind = match d.kind {
                         DriveKind::GasTurbine => "gas_turbine",
@@ -387,6 +420,9 @@ pub fn export_dir(
     stations.save(dir, "stations.csv")?;
     compressors.save(dir, "compressors.csv")?;
     drives.save(dir, "drives.csv")?;
+    compressor_points.save(dir, "compressor_points.csv")?;
+    drive_power.save(dir, "drive_power.csv")?;
+    drive_consumption.save(dir, "drive_consumption.csv")?;
     configurations.save(dir, "configurations.csv")?;
 
     let mut gas = Writer::new(&[

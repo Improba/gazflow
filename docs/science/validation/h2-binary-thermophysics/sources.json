@@ -1,0 +1,37 @@
+{
+  "schema_version": "gazflow-h2-binary-sources/v1",
+  "normalized_points_sha256": "c597cb8fab9056ce313a8bcc8b67aac0d48d3be55040d6bf3579aea5ebf2443b",
+  "density": {
+    "doi": "10.1021/acs.jced.7b01125",
+    "authors": "Hernández-Gómez, Tuma, Pérez et Chamorro",
+    "year": 2018,
+    "url": "https://trc.nist.gov/ThermoML/10.1021/acs.jced.7b01125.json",
+    "sha256": "bd3a4ac3085a293c575a22ea6f7d873d2642448e762bb489bb3ed65304481cd6",
+    "expected_points": 391,
+    "normalized_sha256": "54053c675778abe3136dcbd1f09c315a5c330dc9420af5d73f99f6a58abda01e"
+  },
+  "acoustics": {
+    "doi": "10.1016/j.ijhydene.2019.12.012",
+    "authors": "Lozano-Martín, Martín, Chamorro, Tuma et Segovia",
+    "year": 2020,
+    "url": "https://uvadoc.uva.es/server/api/core/bitstreams/98e7891d-b582-48a6-9f90-9fbf0a4a3f4c/content",
+    "sha256": "b87ecb3e6334c562088cb4cda8a418b56fcaa1720d3f3a0b6b20dbcb82c8aec6",
+    "expected_points": 9,
+    "normalized_sha256": "252f2787fd29a6f71a339e309353b83435d0e554e31a30c23b13646e7b941036"
+  },
+  "nist": {
+    "revision": "3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce",
+    "files": {
+      "GERG2008.cpp": "901c03cd98263acae8d10480f9ada67ea9bbdf1a5a1b2f1b4a862a493266dec1",
+      "GERG2008.h": "c418414a953d4188976d3b8257fef993fd36ff6c27e83c54ff4326f60cdb4faf"
+    }
+  },
+  "alternative": {
+    "library": "CoolProp",
+    "version": "8.1.0",
+    "revision": "4e19537788421c957d7dab7ba5d6bff34404a023",
+    "backend": "HEOS",
+    "departure_function": "Methane-Hydrogen-Beckmueller2021",
+    "doi": "10.1063/5.0040533"
+  }
+}

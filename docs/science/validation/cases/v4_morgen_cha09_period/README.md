@@ -19,10 +19,11 @@ mailles de 799,56 m au plus et 4 320 pas de 20 s. Il termine chaque intervalle
 au point de rupture avec la consigne à gauche, puis applique la nouvelle
 consigne au pas suivant. Sur les 16 comparaisons de la matrice, l'écart maximal
 est de 0,5674 % en pression de sortie et 0,0466 % en débit injecté. Le calcul
-réutilise les facteurs de Newton sur chaque plateau, avec trois
-factorisations et un défaut de masse global cumulé signé de
-−6,820898e−9 kg. Le résultat provient de la comparaison des sorties des deux
-discrétisations sur les mêmes fermetures et le même scénario.
+réutilise les facteurs de Newton sur chaque plateau. Le rejeu B05 à `af5fb53`
+compte quatre factorisations numériques, contre trois dans le relevé
+historique, et un défaut de masse global cumulé signé de −6,820898e−9 kg.
+Le résultat provient de la comparaison des sorties des deux discrétisations
+sur les mêmes fermetures et le même scénario. [Compte rendu B05](../../transient/b05/README.md#cha09--conduite-longue-de-morgen)
 [Rejeu et bilan](../../../../../back/crates/gazflow-core/tests/validation/transient.rs)
 
 ```bash

@@ -61,6 +61,21 @@ pub struct TransientSeries {
     pub model_stamp: ModelStamp,
 }
 
+/// Diagnostics recorded before a transient calculation stopped.
+#[derive(Debug, Default)]
+pub struct TransientDiagnostics {
+    pub step_reductions: Vec<StepReduction>,
+    pub restart_euler_steps: u32,
+    pub events: Vec<EventRecord>,
+}
+
+/// An interrupted calculation and the diagnostics that preceded the failure.
+#[derive(Debug)]
+pub struct InterruptedTransient {
+    pub error: SolveError,
+    pub diagnostics: TransientDiagnostics,
+}
+
 /// Integrates the schedule through its breakpoints using the stamped step controller.
 pub fn simulate(
     network: &Network,
@@ -82,7 +97,47 @@ pub fn simulate_observed(
     initial: &TransientState,
     duration_s: f64,
     stamp: ModelStamp,
+    observe: impl FnMut(&TimedSample),
+) -> Result<TransientSeries, SolveError> {
+    simulate_observed_with_diagnostics(network, schedule, config, initial, duration_s, stamp, observe)
+        .map_err(|failure| failure.error)
+}
+
+/// Like `simulate_observed`, with the diagnostics of the attempted prefix on error.
+/// A recorded event identifies its accepted trigger instant and scheduled action time.
+pub fn simulate_observed_with_diagnostics(
+    network: &Network,
+    schedule: &BoundarySchedule,
+    config: &TransientConfig<'_>,
+    initial: &TransientState,
+    duration_s: f64,
+    stamp: ModelStamp,
+    observe: impl FnMut(&TimedSample),
+) -> Result<TransientSeries, Box<InterruptedTransient>> {
+    let mut diagnostics = TransientDiagnostics::default();
+    integrate_observed(
+        network,
+        schedule,
+        config,
+        initial,
+        duration_s,
+        stamp,
+        observe,
+        &mut diagnostics,
+    )
+    .map_err(|error| Box::new(InterruptedTransient { error, diagnostics }))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn integrate_observed(
+    network: &Network,
+    schedule: &BoundarySchedule,
+    config: &TransientConfig<'_>,
+    initial: &TransientState,
+    duration_s: f64,
+    stamp: ModelStamp,
     mut observe: impl FnMut(&TimedSample),
+    diagnostics: &mut TransientDiagnostics,
 ) -> Result<TransientSeries, SolveError> {
     if !duration_s.is_finite() || duration_s <= 0.0 {
         return Err(ill_posed(&stamp, "invalid series duration in s", vec![]));
@@ -210,14 +265,12 @@ pub fn simulate_observed(
     let mut samples: Vec<TimedSample> = Vec::new();
     let mut accepted_steps = 0_usize;
     let mut rejected_steps = 0;
-    let mut step_reductions = Vec::new();
     let mut time = 0.0;
     let mut proposed = controls.max_seconds;
     let mut last_seconds = None;
     // State just before the last declared discontinuity while the front behind it is still steep.
     let mut smoothing: Option<TransientState> = None;
     let mut smoothing_steps = 0;
-    let mut restart_euler_steps = 0_u32;
     // Conditional events: armed flags, actions fired so far and the bracket being refined.
     let conditional = schedule.conditional_events();
     for event in conditional {
@@ -230,7 +283,6 @@ pub fn simulate_observed(
         .map(|event| event.value(initial).is_none_or(|value| !event.triggered(value)))
         .collect();
     let mut actions: Vec<(f64, &EventAction)> = Vec::new();
-    let mut records: Vec<EventRecord> = Vec::new();
     // End of a trial on the triggered side and the finest tolerance of the events that crossed.
     let mut bracket: Option<(f64, f64)> = None;
     let mut actions_changed = false;
@@ -400,7 +452,7 @@ pub fn simulate_observed(
                             let event = &conditional[i];
                             armed[i] = false;
                             let action_time = end + event.delay_s;
-                            records.push(EventRecord {
+                            diagnostics.events.push(EventRecord {
                                 event_id: event.id.clone(),
                                 trigger_time_s: end,
                                 bracket_start_s: time,
@@ -437,7 +489,7 @@ pub fn simulate_observed(
                     if restart && let Some(reference) = &smoothing {
                         // Euler steps keep growing while the front stays steep, then TR-BDF2 resumes.
                         smoothing_steps += 1;
-                        restart_euler_steps += 1;
+                        diagnostics.restart_euler_steps += 1;
                         if smoothing_steps < FRONT_MAX_EULER_STEPS && front_is_steep(&values.state, reference) {
                             proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
                         } else {
@@ -554,7 +606,7 @@ pub fn simulate_observed(
                     }
                     rejected_steps += 1;
                     if !controls.adaptive {
-                        step_reductions.push(StepReduction {
+                        diagnostics.step_reductions.push(StepReduction {
                             time_s: time,
                             failed_seconds: seconds,
                             retried_seconds: smaller,
@@ -573,10 +625,10 @@ pub fn simulate_observed(
         samples,
         accepted_steps,
         rejected_steps,
-        step_reductions,
+        step_reductions: std::mem::take(&mut diagnostics.step_reductions),
         implicit_stages: study.stages,
-        restart_euler_steps,
-        events: records,
+        restart_euler_steps: diagnostics.restart_euler_steps,
+        events: std::mem::take(&mut diagnostics.events),
         model_stamp: stamp,
     })
 }
