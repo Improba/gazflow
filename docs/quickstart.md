@@ -45,9 +45,16 @@ Le lien `/?run=<run_id>` ouvre directement une exécution v2 NoVa ou stationnair
 ## 5. Suivre un calcul transitoire
 
 1. Ouvrir **Transitoire**, choisir le réseau et la référence de pression absolue initiale.
-2. Saisir la durée en secondes. **Conditions initiales et profils** permet de fournir les commandes initiales et les profils aux limites si nécessaire.
-3. Laisser **Résultats à conserver** vide pour garder chaque pas accepté. Saisir **1** pour obtenir uniquement l’état final ou **24** sur une durée de **86 400 s** pour une sortie par heure, de 1 h à 24 h. Le formulaire accepte de 1 à 10 000 résultats. Chaque instant demandé impose une fin de pas au solveur. Des sorties trop rapprochées peuvent être incompatibles avec son pas minimal. Garder tous les pas pour examiner les pics entre deux sorties.
+2. Saisir la durée en secondes. Dans **Demande au cours de la journée**, choisir le nœud de soutirage et saisir la demande positive en kg/s. **Options avancées** donne accès aux autres conditions et au modèle.
+3. Laisser **Résultats à conserver** vide pour garder chaque pas accepté. Saisir **1** pour obtenir uniquement l’état final ou **24** sur une durée de **86 400 s** pour une sortie par heure, de 1 h à 24 h. Le formulaire accepte de 1 à 10 000 résultats. Chaque instant demandé impose une fin de pas au solveur. Des sorties trop rapprochées peuvent être incompatibles avec son pas minimal. Le bilan signale les extrema entre deux sorties. Conserver tous les pas pour examiner la forme détaillée du pic.
 4. Lancer l’étude et parcourir les résultats avec le curseur. Le compteur distingue les résultats publiés des pas acceptés. En cas d’arrêt, l’archive JSON contient les sorties déjà publiées, le motif et l’instant du dernier pas accepté, même entre deux sorties.
+
+### Comparer deux journées
+
+1. Dans **Outils → Importer un réseau → GasLib**, charger la [conduite fictive](testing/corpus/synthetic/odre/conduite.net) en conservant la pression atmosphérique de 101 325 Pa. Dans **Transitoire**, choisir le réseau importé puis **Charger la journée ODRÉ**.
+2. Cliquer sur **Calculer la journée**. Sur les données du 14 mars 2025, consulter le maximum de pression nodale au nœud aval à 2 h 01. Il dépasse de 72,46 mbar le maximum des 24 sorties horaires. Seule la forme du profil de consommation provient de données publiques. Le réseau et les pressions sont ceux de l’étude fictive.
+3. Choisir **Retenir comme référence** puis **Dupliquer la journée**. Dans **Transitions**, sélectionner **Paliers lissés sur 10 min**, puis **Calculer la variante**. Le curseur commun affiche la pression des deux études et leur différence aux instants communs. Les écarts d’extrema portent sur tout le réseau et requièrent deux horizons complets.
+4. **Dossier d’étude ZIP** télécharge les entrées, la version du moteur et les calendriers. Sélectionner ce fichier sur la page **Transitoire** d’une seconde installation puis **Rejouer le ZIP**. La lecture d’un **Résultat JSON** reste disponible sans recalcul. Les anciens résultats peuvent ne pas avoir de bilan ni de dossier de rejeu.
 
 ## 6. Importer, modifier et archiver
 

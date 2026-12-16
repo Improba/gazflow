@@ -14,6 +14,7 @@ export type NetworkCatalog = Schema['NetworkCatalog'];
 export type NovaRequest = Schema['NovaRequest'];
 export type NovaResponse = Schema['NovaResponse'];
 export type TransientRequest = Schema['TransientRequest'];
+export type BalanceSummary = Schema['BalanceSummary'];
 export type TransientStep = Schema['TransientStep'];
 export type TransientResponse = Schema['TransientResponse'];
 export type RunSummary = Schema['RunSummary'];
@@ -136,6 +137,26 @@ export const apiV2 = {
     const { data } = await client.get<Blob>(`/runs/${encodeURIComponent(runId)}/export`, {
       headers: { Accept: exportMedia[format] },
       responseType: 'blob',
+    });
+    return data;
+  },
+  async downloadStudy(runId: string): Promise<Blob> {
+    try {
+      const { data } = await client.get<Blob>(`/runs/${encodeURIComponent(runId)}/study`, {
+        headers: { Accept: exportMedia.zip },
+        responseType: 'blob',
+      });
+      return data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        throw new Error('Aucun dossier d’étude rejouable ne correspond à cette exécution.');
+      }
+      throw error;
+    }
+  },
+  async replayStudy(archive: Blob, signal?: AbortSignal): Promise<TransientResponse> {
+    const { data } = await client.post<TransientResponse>('/studies/replay', archive, {
+      headers: { 'Content-Type': exportMedia.zip }, signal,
     });
     return data;
   },

@@ -1,0 +1,139 @@
+<template>
+  <section class="summary-panel">
+    <div class="summary-heading">
+      <div>
+        <h3 class="text-subtitle1 q-my-none">{{ title }}</h3>
+        <div class="text-caption text-grey-4">{{ run.networkId || 'Réseau archivé' }} · {{ run.runId }}</div>
+      </div>
+      <q-badge outline :color="run.status === 'converged' ? 'teal-3' : 'amber-3'" :label="runStatus(run.status)" />
+    </div>
+
+    <p class="text-body2 q-mt-sm q-mb-xs">
+      {{ run.steps.length }} sorties publiées<span v-if="acceptedCount != null"> · {{ acceptedCount }} pas acceptés</span>.
+      <template v-if="lastAccepted != null">
+        Dernier pas accepté à {{ elapsed(lastAccepted) }}<template v-if="requestedEnd != null">
+          sur {{ elapsed(requestedEnd) }} demandées</template>.
+      </template>
+      <template v-else-if="acceptedCount === 0"> Aucun pas accepté.</template>
+    </p>
+    <p v-if="run.reason" class="text-amber-3 q-mb-sm">{{ run.reason }}</p>
+
+    <template v-if="run.summary">
+      <h4 class="text-subtitle2 q-mb-xs q-mt-md">Extrema avant réduction</h4>
+      <q-markup-table flat bordered dense dark class="summary-table">
+        <thead><tr><th>Sur les pas acceptés</th><th>Minimum</th><th>Maximum</th></tr></thead>
+        <tbody>
+          <tr v-for="row in extremaRows(run.summary.accepted)" :key="row.label">
+            <th scope="row">
+              {{ row.label }}
+              <small>{{ coverageLabel(row.data.coverage) }}</small>
+            </th>
+            <td v-for="(extreme, index) in [row.data.min, row.data.max]" :key="index">
+              <template v-if="extreme">
+                <strong>{{ number(extreme.value) }} {{ row.unit }}</strong>
+                <small>{{ locationLabel(extreme.location) }}</small>
+                <small :title="`t = ${number(extreme.time_s)} s`">{{ elapsed(extreme.time_s) }}<template v-if="!publishedTimes.has(extreme.time_s)">
+                  · hors sorties publiées</template></small>
+              </template>
+              <span v-else>Indisponible</span>
+            </td>
+          </tr>
+        </tbody>
+      </q-markup-table>
+      <p class="text-caption text-grey-4 q-mt-sm q-mb-none">
+        Défaut de bilan massique cumulé :
+        {{ mass(run.summary.residual.signed_kg) }} signé · {{ mass(run.summary.residual.absolute_kg) }} absolu
+        · {{ coverageLabel(run.summary.residual.coverage) }}.
+      </p>
+      <q-expansion-item dense label="État initial, hors pas acceptés" :caption="elapsed(run.summary.initial_time_s)">
+        <q-markup-table flat bordered dense dark class="summary-table q-mt-xs">
+          <thead><tr><th>Grandeur</th><th>Minimum initial</th><th>Maximum initial</th></tr></thead>
+          <tbody>
+            <tr v-for="row in extremaRows(run.summary.initial)" :key="row.label">
+              <th scope="row">{{ row.label }}<small>{{ coverageLabel(row.data.coverage) }}</small></th>
+              <td v-for="(extreme, index) in [row.data.min, row.data.max]" :key="index">
+                <template v-if="extreme">
+                  {{ number(extreme.value) }} {{ row.unit }}
+                  <small>{{ locationLabel(extreme.location) }}</small>
+                </template>
+                <span v-else>Indisponible</span>
+              </td>
+            </tr>
+          </tbody>
+        </q-markup-table>
+      </q-expansion-item>
+    </template>
+    <p v-else class="summary-note q-mt-md">Bilan avant réduction indisponible pour cette exécution.</p>
+
+    <div class="summary-note q-mt-md">
+      <div v-if="margin">
+        Marge minimale de pression sur les sorties publiées :
+        <strong :class="margin.value < 0 ? 'text-amber-3' : ''">{{ number(margin.value) }} Pa</strong>.
+        Nœud {{ margin.node }} à {{ elapsed(margin.time) }},
+        borne {{ margin.kind === 'min' ? 'basse' : 'haute' }} de {{ number(margin.boundary) }} Pa abs.
+      </div>
+      <div v-else>Marge sur les bornes nodales indisponible pour les sorties publiées.</div>
+      <div class="q-mt-xs">Marge de station avant réduction indisponible.</div>
+      <q-expansion-item v-if="stationMargins.length" dense label="Marges de station aux sorties publiées">
+        <q-markup-table flat bordered dense dark class="summary-table q-mt-xs">
+          <thead><tr><th>Contrainte</th><th>Marge minimale publiée</th></tr></thead>
+          <tbody>
+            <tr v-for="item in stationMargins" :key="item.key">
+              <th scope="row">
+                {{ item.station }} · {{ item.equation }}
+                <small v-if="item.subject">{{ item.subject }}</small>
+              </th>
+              <td>{{ number(item.value_si) }} {{ units[item.unit] }}<small>{{ elapsed(item.time) }}</small></td>
+            </tr>
+          </tbody>
+        </q-markup-table>
+      </q-expansion-item>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { TransientStep } from '../services/apiV2';
+import {
+  coverageLabel, elapsed, locationLabel, number, publishedPressureMargin, publishedStationMargins, runStatus,
+  type ComparisonRun, type HydraulicExtrema, type PublishedStationMargin,
+} from '../utils/transientComparison';
+
+const props = defineProps<{ title: string; run: ComparisonRun }>();
+
+const publishedTimes = computed(() => new Set(props.run.steps.map((step: TransientStep) => step.time_s)));
+const acceptedCount = computed(() => props.run.summary?.accepted_steps ?? props.run.acceptedCount);
+const lastAccepted = computed(() => props.run.summary ? props.run.summary.last_accepted_time_s : props.run.lastAcceptedTime);
+const requestedEnd = computed(() => props.run.summary?.requested_end_s ?? props.run.requestedEnd);
+const margin = computed(() => publishedPressureMargin(props.run));
+const stationMargins = computed(() => publishedStationMargins(props.run));
+const units: Record<PublishedStationMargin['unit'], string> = {
+  pascal: 'Pa', kilogram_per_second: 'kg/s', revolution_per_second: 'tr/s', joule_per_kilogram: 'J/kg',
+  cubic_meter_per_second: 'm³/s', watt: 'W', newton_meter: 'N·m', ratio: '',
+};
+
+function extremaRows(extrema: HydraulicExtrema) {
+  return [
+    { label: 'Pression nodale', unit: 'Pa abs', data: extrema.node_pressure_pa_abs },
+    { label: 'Pression en conduite', unit: 'Pa abs', data: extrema.pipe_pressure_pa_abs },
+    { label: 'Débit à l’entrée des éléments', unit: 'kg/s', data: extrema.element_inlet_flow_kg_s },
+    { label: 'Débit en conduite', unit: 'kg/s', data: extrema.pipe_flow_kg_s },
+    { label: 'Débit à la sortie des conduites', unit: 'kg/s', data: extrema.pipe_outlet_flow_kg_s },
+    { label: 'Stock de gaz', unit: 'kg', data: extrema.linepack_kg },
+  ];
+}
+
+function mass(value: number | null | undefined): string {
+  return value == null ? 'indisponible' : `${number(value)} kg`;
+}
+</script>
+
+<style scoped>
+.summary-panel { min-width: 0; }
+.summary-heading { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: flex-start; }
+.summary-heading > div { overflow-wrap: anywhere; }
+.summary-table th, .summary-table td { text-align: left; vertical-align: top; white-space: normal; }
+.summary-table small { display: block; color: #b0bec5; margin-top: .12rem; }
+.summary-note { font-size: .82rem; padding: .65rem .8rem; border-inline-start: 2px solid #546e7a; background: #243137; }
+</style>

@@ -63,6 +63,7 @@ import {
   Color,
   ConstantProperty,
   Material,
+  type Polyline,
   PolylineCollection,
   PolylineGlowMaterialProperty,
   HeightReference,
@@ -113,7 +114,7 @@ let pipeCollection: PolylineCollection | null = null;
 const nodeEntities: Entity[] = [];
 const nodeEntitiesById = new Map<string, Entity>();
 const pipeEntitiesById = new Map<string, Entity>();
-const pipePolylinesById = new Map<string, { material: Color } | any>();
+const pipePolylinesById = new Map<string, Polyline>();
 const equipmentEntitiesById = new Map<string, Entity>();
 /**
  * Dernière couleur « résultat » appliquée par conduite. La passe de sélection repasse

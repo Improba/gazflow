@@ -56,6 +56,7 @@ git diff --exit-code -- front/src/services/apiV2.generated.ts
 
 echo "--- [5c/8] Frontend : types TypeScript et composants Vue ---"
 docker compose run --rm --no-deps front npm run typecheck
+docker compose run --rm --no-deps front npm run lint
 
 echo "--- [6/8] Frontend : npm test ---"
 docker compose run --rm front npm test

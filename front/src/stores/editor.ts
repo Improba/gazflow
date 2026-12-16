@@ -7,7 +7,7 @@ import {
   type UpdateNodeRequest,
   type UpdatePipeRequest,
 } from 'src/services/api';
-import { useNetworkStore, type NodeDto, type PipeDto } from 'src/stores/network';
+import { useNetworkStore, type NodeDto } from 'src/stores/network';
 
 const MAX_UNDO = 10;
 const REF_LAT = 50.0;

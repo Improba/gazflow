@@ -66,6 +66,23 @@ describe('the typed v2 GazFlow client', () => {
     });
   });
 
+  it('downloads the replayable study and posts the unmodified ZIP bytes', async () => {
+    const dossier = new Blob(['Study bytes'], { type: 'application/zip' });
+    calls.get.mockResolvedValue({ data: dossier });
+    expect(await apiV2.downloadStudy('run/with space')).toBe(dossier);
+    expect(calls.get).toHaveBeenCalledWith('/runs/run%2Fwith%20space/study', {
+      headers: { Accept: 'application/zip' }, responseType: 'blob',
+    });
+
+    const response = { status: 'converged', run_id: 'new-run', accepted_steps: [] };
+    const { signal } = new AbortController();
+    calls.post.mockResolvedValue({ data: response });
+    expect(await apiV2.replayStudy(dossier, signal)).toBe(response);
+    expect(calls.post).toHaveBeenCalledWith('/studies/replay', dossier, {
+      headers: { 'Content-Type': 'application/zip' }, signal,
+    });
+  });
+
   it('passes saved archive text to the compatibility reader without reserializing it', async () => {
     const original = '{"schema_version":"gazflow-export/v1","results":{"pressures":[{"node_id":"A","pressure":66.30}]}}';
     const view = { compatibility: 'modèle 0.x, non comparable', original: JSON.parse(original) };
