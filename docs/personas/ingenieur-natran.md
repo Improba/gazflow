@@ -68,6 +68,8 @@ Camille ouvre **Études** sur GasLib-11, sélectionne **G20, méthane pur** avec
 
 Les résultats portent un identifiant et une estampille de modèle. Camille peut envoyer ce lien à un collègue ou télécharger le JSON ou ZIP. **Outils** donne accès aux études N-1, de capacité et au calage. Dans **Transitoire**, Camille peut garder tous les pas acceptés ou saisir **24** dans **Résultats à conserver** pour examiner une journée heure par heure. En cas d’arrêt, le dernier pas accepté peut être postérieur au dernier résultat affiché.
 
+Camille peut récupérer les tables CSV d’un réseau importé. Elle contrôle les hypothèses du reçu et distingue le débit réel à l’aspiration d’une machine du débit aux conditions normales aux frontières.
+
 Pour isoler l’effet du profil de soutirage, Camille retient la journée comme référence, la duplique et lisse les transitions. Elle examine les différences de saisie, place le curseur à une heure commune, puis relève le nœud et l’instant du maximum avant réduction. Elle précise si une marge provient des seules sorties publiées. Pour faire reproduire ce calcul, elle utilise le dossier d’étude ZIP et conserve le résultat JSON d’origine comme témoin.
 
 Le résultat fournit des éléments pour l’étude comparative. La qualification des conditions contractuelles et des données d’exploitation reste du ressort du gestionnaire. [Règles de qualification des verdicts](../science/model/08-nova.md) · [Démarrage](../quickstart.md)

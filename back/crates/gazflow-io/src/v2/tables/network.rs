@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use gazflow_core::gas::composition::Component;
 use gazflow_core::network::{
+    CompressorMeasurement, EnergyConsumptionMeasurement, PowerMeasurement,
     ActiveLimits, Bounds, Compressor, CompressorKind, CompressorStage, Coordinates,
     CvSizing, Drive, DriveKind, Element, GasSource, Link, Node, NodeKind,
     ParallelCompressor, RegulatorLossData, Resistance, StationBypassCharacteristic,
@@ -215,6 +216,9 @@ pub(super) struct NetworkTables {
     pub stations: Option<Table>,
     pub compressors: Option<Table>,
     pub drives: Option<Table>,
+    pub compressor_points: Option<Table>,
+    pub drive_power: Option<Table>,
+    pub drive_consumption: Option<Table>,
     pub configurations: Option<Table>,
     pub gas_sources: Option<Table>,
     pub gas_compositions: Option<Table>,
@@ -374,7 +378,9 @@ pub(super) fn read_elements(
             });
         }
         debug_assert!(equipment.is_empty());
-    } else if t.compressors.is_some() || t.drives.is_some() || t.configurations.is_some() {
+    } else if t.compressors.is_some() || t.drives.is_some() || t.configurations.is_some()
+        || t.compressor_points.is_some() || t.drive_power.is_some() || t.drive_consumption.is_some()
+    {
         return Err(TableError::new(
             "stations.csv",
             1,
@@ -488,6 +494,7 @@ fn read_equipment(
             }
         }
     }
+    read_measurements(t, &mut map, stations)?;
     if let Some(table) = &t.configurations {
         for row in table.rows() {
             let station = known_station(&row, stations)?;
@@ -519,6 +526,64 @@ fn read_equipment(
         }
     }
     Ok(map)
+}
+
+// Preserve each curve's point order, including repeated speeds at different flows.
+// Quantities are converted only once, at the table boundary, before core validation.
+fn read_measurements(
+    tables: &NetworkTables,
+    equipment: &mut BTreeMap<String, StationEquipment>,
+    stations: &BTreeSet<String>,
+) -> Result<(), TableError> {
+    if let Some(points) = &tables.compressor_points {
+        for row in points.rows() {
+            let station = known_station(&row, stations)?;
+            let id = row.text("compressor")?;
+            let machine = equipment.get_mut(&station)
+                .and_then(|e| e.compressors.iter_mut().find(|c| c.id == id))
+                .ok_or_else(|| row.err("compressor", format!("machine {id:?} absente de {station:?}")))?;
+            let CompressorKind::Turbo { characteristic, surge_line, .. } = &mut machine.machine else {
+                return Err(row.err("compressor", "les points exigent une turbomachine"));
+            };
+            let curve = match row.choice("curve", &["characteristic", "surge_line"])? {
+                "characteristic" => characteristic,
+                _ => surge_line,
+            };
+            let efficiency = row.opt_num("efficiency", Q::Ratio, NO_DATA)?;
+            if efficiency.is_some_and(|eta| !(0.0..=1.0).contains(&eta)) {
+                return Err(row.err("efficiency", "rendement hors de [0, 1]"));
+            }
+            curve.push(CompressorMeasurement {
+                speed_per_s: row.num("speed", Q::Speed)?,
+                inlet_flow_m3_s: row.num("inlet_flow", Q::InletVolumeFlow)?,
+                adiabatic_head_j_kg: row.num("adiabatic_head", Q::SpecificEnergy)?,
+                efficiency,
+            });
+        }
+    }
+    for (table, is_power) in [(&tables.drive_power, true), (&tables.drive_consumption, false)] {
+        let Some(table) = table else { continue };
+        for row in table.rows() {
+            let station = known_station(&row, stations)?;
+            let id = row.text("drive")?;
+            let drive = equipment.get_mut(&station)
+                .and_then(|e| e.drives.iter_mut().find(|d| d.id == id))
+                .ok_or_else(|| row.err("drive", format!("entraînement {id:?} absent de {station:?}")))?;
+            if is_power {
+                drive.max_power_measurements.push(PowerMeasurement {
+                    speed_per_s: row.num("speed", Q::Speed)?,
+                    ambient_temperature_k: opt_temperature(&row, "ambient_temperature", NO_DATA)?,
+                    max_power_w: row.num("max_power", Q::Power)?,
+                });
+            } else {
+                drive.energy_consumption_measurements.push(EnergyConsumptionMeasurement {
+                    compressor_power_w: row.num("compressor_power", Q::Power)?,
+                    fuel_consumption_w: row.num("fuel_consumption", Q::Power)?,
+                });
+            }
+        }
+    }
+    Ok(())
 }
 
 fn known_station(row: &Row, stations: &BTreeSet<String>) -> Result<String, TableError> {

@@ -213,6 +213,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/networks/{network_id}/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exporter une révision et ses conditions stationnaires facultatives en tables CSV */
+        post: operations["exportTables"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/networks/import": {
         parameters: {
             query?: never;
@@ -222,7 +239,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Importer un réseau GasLib ou deux couches cartographiques */
+        /** Importer un réseau GasLib, des tables CSV ou deux couches cartographiques */
         post: operations["importNetwork"];
         delete?: never;
         options?: never;
@@ -1606,9 +1623,84 @@ export interface components {
             /** Format: binary */
             edges: string;
         };
+        TablesExport: {
+            base_sha256: components["schemas"]["Fingerprint"];
+            conditions?: components["schemas"]["BoundaryData"];
+        };
+        /** @description Une partie par table. Les noms des champs désignent les fichiers de gazflow-tables/1. */
+        TablesImport: {
+            /** @constant */
+            format: "tables";
+            /** Format: binary */
+            "boundary.csv"?: string;
+            /** Format: binary */
+            "check_valves.csv"?: string;
+            /** Format: binary */
+            "closed_elements.csv"?: string;
+            /** Format: binary */
+            "compressor_points.csv"?: string;
+            /** Format: binary */
+            "compressors.csv"?: string;
+            /** Format: binary */
+            "configurations.csv"?: string;
+            /** Format: binary */
+            "cv_valves.csv"?: string;
+            /** Format: binary */
+            "drive_consumption.csv"?: string;
+            /** Format: binary */
+            "drive_power.csv"?: string;
+            /** Format: binary */
+            "drives.csv"?: string;
+            /** Format: binary */
+            "gas_compositions.csv"?: string;
+            /** Format: binary */
+            "gas_sources.csv"?: string;
+            /** Format: binary */
+            "manifest.csv": string;
+            /** Format: binary */
+            "nodes.csv": string;
+            /** Format: binary */
+            "pipes.csv"?: string;
+            /** Format: binary */
+            "regulator_commands.csv"?: string;
+            /** Format: binary */
+            "regulators.csv"?: string;
+            /** Format: binary */
+            "resistors.csv"?: string;
+            /** Format: binary */
+            "short_pipes.csv"?: string;
+            /** Format: binary */
+            "station_commands.csv"?: string;
+            /** Format: binary */
+            "station_electric_efficiency.csv"?: string;
+            /** Format: binary */
+            "station_fixed_speeds.csv"?: string;
+            /** Format: binary */
+            "stations.csv"?: string;
+            /** Format: binary */
+            "valves.csv"?: string;
+        };
+        TableReport: {
+            /** @constant */
+            format: "gazflow-tables/1";
+            /** @enum {unknown} */
+            separator: "," | ";" | "tab";
+            files: {
+                file: string;
+                rows: number;
+            }[];
+            assumptions: {
+                file: string;
+                column: string;
+                lines: number[];
+                meaning: string;
+            }[];
+            notes: string[];
+        };
         ImportReceipt: {
+            table_report?: components["schemas"]["TableReport"];
             document: components["schemas"]["NetworkDocument"];
-            /** @description Conditions initiales déclarées dans les couches cartographiques. */
+            /** @description Conditions initiales déclarées dans les tables ou les couches cartographiques. */
             conditions?: components["schemas"]["BoundaryData"];
             applied: {
                 object: components["schemas"]["Id"];
@@ -2276,6 +2368,55 @@ export interface operations {
             };
         };
     };
+    exportTables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TablesExport"];
+            };
+        };
+        responses: {
+            /** @description Archive des fichiers CSV en unités explicites. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Conditions invalides ou données non représentables. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Réseau inconnu. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La révision du réseau a changé. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     importNetwork: {
         parameters: {
             query?: never;
@@ -2285,7 +2426,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["GasLibImport"] | components["schemas"]["CartographicImport"];
+                "multipart/form-data": components["schemas"]["GasLibImport"] | components["schemas"]["CartographicImport"] | components["schemas"]["TablesImport"];
             };
         };
         responses: {

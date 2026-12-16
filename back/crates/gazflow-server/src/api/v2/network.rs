@@ -1,7 +1,7 @@
 use std::{
     collections::{BTreeSet, HashMap},
     fs::{self, File},
-    io::{Cursor, Read},
+    io::{Cursor, Read, Write},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -9,7 +9,8 @@ use std::{
 use axum::{
     Json,
     extract::{Multipart, Path as RoutePath, State as RouteState, rejection::JsonRejection},
-    http::StatusCode,
+    http::{StatusCode, header},
+    response::IntoResponse,
 };
 use gazflow_core::{
     network::{Network, SimulationConditions},
@@ -19,6 +20,7 @@ use gazflow_core::{
 use gazflow_io::v2::{
     cartography::{self, AppliedValue, Format, Mapping},
     gaslib::{self, FlowDensities, Nomination, ReadOptions},
+    tables,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -46,6 +48,8 @@ pub(super) struct ImportReceipt {
     nomination_ids: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     conditions: Option<SimulationConditions>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    table_report: Option<tables::ImportReport>,
 }
 
 impl NetworkDocument {
@@ -333,6 +337,7 @@ pub(super) async fn import(
             applied,
             nomination,
             conditions,
+            table_report,
         } = parse_upload(parts)?;
         let mut document = NetworkDocument::new(String::new(), network)?;
         let base_id = format!("import-{}", document.network_sha256.as_str());
@@ -368,6 +373,7 @@ pub(super) async fn import(
                 applied,
                 nomination_ids,
                 conditions,
+                table_report,
             }),
         ))
     })
@@ -405,6 +411,7 @@ struct ParsedUpload {
     applied: Vec<AppliedValue>,
     nomination: Option<StoredNomination>,
     conditions: Option<SimulationConditions>,
+    table_report: Option<tables::ImportReport>,
 }
 
 fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
@@ -490,6 +497,30 @@ fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
                     densities,
                 }),
                 conditions: None,
+                table_report: None,
+            })
+        }
+        "tables" => {
+            let directory = tempfile::tempdir().map_err(Problem::internal)?;
+            for (name, data) in &parts {
+                if name == "format" {
+                    continue;
+                }
+                // Never use client filenames. Accept only exact field names from the importer.
+                if !tables::is_table_file(name) {
+                    return Err(Problem::input(name, "table inconnue"));
+                }
+                fs::write(directory.path().join(name), data).map_err(Problem::internal)?;
+            }
+            let imported = tables::import_dir(directory.path()).map_err(|error| {
+                Problem::input(format!("{}:{}", error.file, error.line), error.to_string())
+            })?;
+            Ok(ParsedUpload {
+                network: imported.network,
+                applied: vec![],
+                nomination: None,
+                conditions: imported.has_case.then_some(imported.conditions),
+                table_report: Some(imported.report),
             })
         }
         "cartography" => {
@@ -515,13 +546,83 @@ fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
                 applied: imported.applied,
                 nomination: None,
                 conditions: Some(imported.conditions),
+                table_report: None,
             })
         }
         _ => Err(Problem::input(
             "format",
-            "format gaslib ou cartography requis",
+            "format gaslib, tables ou cartography requis",
         )),
     }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ExportTables {
+    base_sha256: Fingerprint,
+    conditions: Option<SimulationConditions>,
+}
+
+/// Export the selected network revision and optionally its explicit stationary conditions.
+pub(super) async fn export_tables(
+    RouteState(state): RouteState<State>,
+    RoutePath(id): RoutePath<String>,
+    request: std::result::Result<Json<ExportTables>, JsonRejection>,
+) -> Result<impl IntoResponse> {
+    let Json(request) = request?;
+    let archive = blocking(move || {
+        let document = state.network(&id)?;
+        if document.network_sha256 != request.base_sha256 {
+            return Err(Problem::new(
+                StatusCode::CONFLICT,
+                "base_sha256",
+                "la révision du réseau a changé",
+            )
+            .with_object(id));
+        }
+        if let Some(conditions) = &request.conditions {
+            document.network.validate_simulation(conditions)?;
+        }
+        let directory = tempfile::tempdir().map_err(Problem::internal)?;
+        tables::export_dir(
+            &document.network,
+            request.conditions.as_ref(),
+            directory.path(),
+        )
+        .map_err(|err| match err {
+            tables::ExportError::Io(reason) => Problem::internal(reason),
+            other => Problem::input("tables", other.to_string()),
+        })?;
+        let mut files = fs::read_dir(directory.path())
+            .map_err(Problem::internal)?
+            .collect::<std::io::Result<Vec<_>>>()
+            .map_err(Problem::internal)?;
+        files.sort_by_key(|file| file.file_name());
+        let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for file in files {
+            let name = file.file_name();
+            archive
+                .start_file(
+                    name.to_string_lossy(),
+                    zip::write::SimpleFileOptions::default(),
+                )
+                .map_err(Problem::internal)?;
+            let bytes = fs::read(file.path()).map_err(Problem::internal)?;
+            archive.write_all(&bytes).map_err(Problem::internal)?;
+        }
+        Ok(archive.finish().map_err(Problem::internal)?.into_inner())
+    })
+    .await?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/zip"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=\"gazflow-tables.zip\"",
+            ),
+        ],
+        archive,
+    ))
 }
 
 fn write_layer(dir: &Path, role: &str, bytes: &[u8], format: &Format) -> Result<PathBuf> {

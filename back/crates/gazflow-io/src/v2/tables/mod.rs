@@ -1,6 +1,6 @@
 //! Format d'import neutre : un dossier de tables CSV décrit un réseau et, en option, un cas.
 //!
-//! Le format est décrit dans `docs/features/format-import-tables.md`. L'importeur produit le
+//! Le format est décrit dans `docs/architecture/import-tables.md`. L'importeur produit le
 //! `Network` et les `SimulationConditions` du noyau, comme le chemin GasLib, et refuse toute
 //! donnée ambiguë avec une erreur localisée (fichier, ligne, colonne). Les valeurs absentes
 //! qui ont un sens pour le modèle sont listées dans le compte rendu comme hypothèses.
@@ -152,7 +152,7 @@ impl Ctx<'_> {
     }
 }
 
-const NETWORK_FILES: [&str; 13] = [
+const NETWORK_FILES: [&str; 16] = [
     "nodes.csv",
     "pipes.csv",
     "short_pipes.csv",
@@ -166,6 +166,9 @@ const NETWORK_FILES: [&str; 13] = [
     "drives.csv",
     "configurations.csv",
     "gas_sources.csv",
+    "compressor_points.csv",
+    "drive_power.csv",
+    "drive_consumption.csv",
 ];
 const OTHER_FILES: [&str; 8] = [
     "manifest.csv",
@@ -177,6 +180,11 @@ const OTHER_FILES: [&str; 8] = [
     "regulator_commands.csv",
     "closed_elements.csv",
 ];
+
+/// Exact member names accepted on disk and in a multipart import.
+pub fn is_table_file(name: &str) -> bool {
+    NETWORK_FILES.contains(&name) || OTHER_FILES.contains(&name)
+}
 
 fn read_manifest(dir: &Path) -> Result<char, TableError> {
     let name = "manifest.csv";
@@ -228,7 +236,7 @@ pub fn import_dir(dir: &Path) -> Result<ImportedCase, TableError> {
         .collect();
     names.sort();
     for name in &names {
-        if !NETWORK_FILES.contains(&name.as_str()) && !OTHER_FILES.contains(&name.as_str()) {
+        if !is_table_file(name) {
             return Err(TableError::new(
                 name,
                 1,
@@ -265,6 +273,9 @@ pub fn import_dir(dir: &Path) -> Result<ImportedCase, TableError> {
         stations: ctx.open("stations.csv")?,
         compressors: ctx.open("compressors.csv")?,
         drives: ctx.open("drives.csv")?,
+        compressor_points: ctx.open("compressor_points.csv")?,
+        drive_power: ctx.open("drive_power.csv")?,
+        drive_consumption: ctx.open("drive_consumption.csv")?,
         configurations: ctx.open("configurations.csv")?,
         gas_sources: ctx.open("gas_sources.csv")?,
         gas_compositions: ctx.open("gas_compositions.csv")?,
@@ -301,6 +312,7 @@ pub fn import_dir(dir: &Path) -> Result<ImportedCase, TableError> {
     for table in [
         &tables.pipes, &tables.short_pipes, &tables.resistors, &tables.valves, &tables.check_valves,
         &tables.regulators, &tables.cv_valves, &tables.stations, &tables.compressors, &tables.drives,
+        &tables.compressor_points, &tables.drive_power, &tables.drive_consumption,
         &tables.configurations, &tables.gas_sources, &tables.gas_compositions,
         &case_tables.boundary, &case_tables.station_commands, &case_tables.station_fixed_speeds,
         &case_tables.station_electric_efficiency, &case_tables.regulator_commands,

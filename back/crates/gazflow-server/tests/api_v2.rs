@@ -1005,3 +1005,6 @@ async fn v2_archives_survive_reopening_the_sqlite_repository() {
 
 #[path = "api_v2/extended.rs"]
 mod extended;
+
+#[path = "api_v2/tables.rs"]
+mod tables;

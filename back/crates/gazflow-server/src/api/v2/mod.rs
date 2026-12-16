@@ -73,6 +73,10 @@ pub(super) fn router(
     });
     let router = Router::new()
         .route("/networks", get(network::list))
+        .route(
+            "/networks/{network_id}/tables",
+            post(network::export_tables),
+        )
         .route("/simulate/steady", post(steady::simulate))
         .route("/simulate/transient", post(transient::simulate))
         .route("/runs/{run_id}/stream", get(transient::stream::open))

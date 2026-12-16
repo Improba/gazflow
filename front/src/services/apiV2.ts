@@ -44,7 +44,8 @@ type CartographicImport = Omit<Schema['CartographicImport'], 'nodes' | 'edges'> 
   nodes: File;
   edges: File;
 };
-export type NetworkImport = GasLibImport | CartographicImport;
+type TablesImport = { format: Schema['TablesImport']['format']; files: File[] };
+export type NetworkImport = GasLibImport | CartographicImport | TablesImport;
 
 const exportMedia = {
   json: 'application/json',
@@ -125,6 +126,11 @@ export const apiV2 = {
           [JSON.stringify(input.flow_densities)], { type: 'application/json' },
         ));
       }
+    } else if (input.format === 'tables') {
+      for (const file of input.files) {
+        if (body.has(file.name)) throw new Error(`Table en double · ${file.name}`);
+        body.set(file.name, file);
+      }
     } else {
       body.set('mapping', new Blob([JSON.stringify(input.mapping)], { type: 'application/json' }));
       body.set('nodes', input.nodes);
@@ -132,6 +138,21 @@ export const apiV2 = {
     }
     const { data } = await client.post<ImportReceipt>('/networks/import', body);
     return data;
+  },
+  async exportTables(networkId: string, input: Schema['TablesExport']): Promise<Blob> {
+    try {
+      const { data } = await client.post<Blob>(`${networkPath(networkId)}/tables`, input, {
+        headers: { Accept: exportMedia.zip }, responseType: 'blob',
+      });
+      return data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.data instanceof Blob
+          && error.response.data.type.includes('application/json')) {
+        const { reason } = JSON.parse(await error.response.data.text());
+        if (reason) throw new Error(reason);
+      }
+      throw error;
+    }
   },
   async downloadRun(runId: string, format: ExportFormat): Promise<Blob> {
     const { data } = await client.get<Blob>(`/runs/${encodeURIComponent(runId)}/export`, {

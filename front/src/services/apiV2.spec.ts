@@ -43,6 +43,23 @@ describe('the typed v2 GazFlow client', () => {
     expect(calls.put).toHaveBeenCalledWith('/networks/test%20station', revision);
   });
 
+  it('preserves CSV filenames, rejects duplicates, and pins the exported revision', async () => {
+    const file = new File(['key,value'], 'manifest.csv');
+    const nodes = new File(['id,role'], 'nodes.csv');
+    calls.post.mockResolvedValue({ data: {} });
+    await expect(apiV2.importNetwork({ format: 'tables', files: [file, file] })).rejects.toThrow('en double');
+    await apiV2.importNetwork({ format: 'tables', files: [file, nodes] });
+    const [url, form] = calls.post.mock.calls[0] as [string, FormData];
+    expect(url).toBe('/networks/import');
+    expect(form.get('format')).toBe('tables');
+    expect(form.get('nodes.csv')).toBe(nodes);
+    const input = { base_sha256: 'a'.repeat(64) };
+    await apiV2.exportTables('test station', input);
+    expect(calls.post).toHaveBeenLastCalledWith('/networks/test%20station/tables', input, {
+      headers: { Accept: 'application/zip' }, responseType: 'blob',
+    });
+  });
+
   it('sends explicit GasLib reference conditions, and negotiates the export representation', async () => {
     calls.post.mockResolvedValue({ data: {} });
     const net = new File(['<network/>'], 'local.net');

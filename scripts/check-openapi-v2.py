@@ -152,6 +152,10 @@ def main():
         {k: v for k, v in network["edges"][0].items() if k != "diameter_m"}]}, False)
     check("Network", "ambiguous pressure", network | {"nodes": [
         network["nodes"][0] | {"pressure_bar": 5.0}]}, False)
+    tables = {"format": "tables", "manifest.csv": "csv", "nodes.csv": "csv", "drive_power.csv": "csv"}
+    check("TablesImport", "station data", tables, True)
+    check("TablesImport", "unknown filename", tables | {"../nodes.csv": "csv"}, False)
+    check("TablesImport", "missing nodes", {"format": "tables", "manifest.csv": "csv"}, False)
     check("GasLibImport", "missing explicit atmosphere", {"format": "gaslib", "net": "xml"}, False)
     check("NetworkEdge", "regulator calibration", {"kind": "regulator", "id": "r", "from": "s", "to": "d",
           "open_loss": {"inlet_reference": {"source": "bench-valve-2", "mass_flow_kg_s": 0.5}}}, True)
@@ -171,6 +175,7 @@ def main():
         "result": batch | {"summary": balance}}, True)
     if args.http_examples:
         for name, schema in {
+            "tables-import": "ImportReceipt",
             "run-catalogue": "RunSummary",
             "steady-thermal-quality": "SteadyResponse",
             "steady-normal-volume": "SteadyResponse",

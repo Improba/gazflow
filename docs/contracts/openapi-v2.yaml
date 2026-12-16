@@ -359,10 +359,38 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
+  /networks/{network_id}/tables:
+    post:
+      operationId: exportTables
+      summary: Exporter une révision et ses conditions stationnaires facultatives en tables CSV
+      parameters:
+      - in: path
+        name: network_id
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TablesExport'}
+      responses:
+        '200':
+          description: Archive des fichiers CSV en unités explicites.
+          content:
+            application/zip: {schema: {type: string, format: binary}}
+        '400':
+          description: Conditions invalides ou données non représentables.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InputError'}
+        '404':
+          description: Réseau inconnu.
+        '409':
+          description: La révision du réseau a changé.
   /networks/import:
     post:
       operationId: importNetwork
-      summary: Importer un réseau GasLib ou deux couches cartographiques
+      summary: Importer un réseau GasLib, des tables CSV ou deux couches cartographiques
       requestBody:
         required: true
         content:
@@ -371,6 +399,7 @@ paths:
               oneOf:
               - {$ref: '#/components/schemas/GasLibImport'}
               - {$ref: '#/components/schemas/CartographicImport'}
+              - {$ref: '#/components/schemas/TablesImport'}
       responses:
         '201':
           description: Réseau validé et hypothèses appliquées.
@@ -2867,11 +2896,78 @@ components:
       - nodes
       - edges
       additionalProperties: false
+    TablesExport:
+      type: object
+      required: [base_sha256]
+      additionalProperties: false
+      properties:
+        base_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        conditions: {$ref: '#/components/schemas/BoundaryData'}
+    TablesImport:
+      type: object
+      description: Une partie par table. Les noms des champs désignent les fichiers de gazflow-tables/1.
+      required: [format, manifest.csv, nodes.csv]
+      additionalProperties: false
+      properties:
+        format: {const: tables}
+        boundary.csv: {type: string, format: binary}
+        check_valves.csv: {type: string, format: binary}
+        closed_elements.csv: {type: string, format: binary}
+        compressor_points.csv: {type: string, format: binary}
+        compressors.csv: {type: string, format: binary}
+        configurations.csv: {type: string, format: binary}
+        cv_valves.csv: {type: string, format: binary}
+        drive_consumption.csv: {type: string, format: binary}
+        drive_power.csv: {type: string, format: binary}
+        drives.csv: {type: string, format: binary}
+        gas_compositions.csv: {type: string, format: binary}
+        gas_sources.csv: {type: string, format: binary}
+        manifest.csv: {type: string, format: binary}
+        nodes.csv: {type: string, format: binary}
+        pipes.csv: {type: string, format: binary}
+        regulator_commands.csv: {type: string, format: binary}
+        regulators.csv: {type: string, format: binary}
+        resistors.csv: {type: string, format: binary}
+        short_pipes.csv: {type: string, format: binary}
+        station_commands.csv: {type: string, format: binary}
+        station_electric_efficiency.csv: {type: string, format: binary}
+        station_fixed_speeds.csv: {type: string, format: binary}
+        stations.csv: {type: string, format: binary}
+        valves.csv: {type: string, format: binary}
+    TableReport:
+      type: object
+      required: [format, separator, files, assumptions, notes]
+      additionalProperties: false
+      properties:
+        format: {const: gazflow-tables/1}
+        separator: {enum: [",", ";", tab]}
+        files:
+          type: array
+          items:
+            type: object
+            required: [file, rows]
+            additionalProperties: false
+            properties:
+              file: {type: string}
+              rows: {type: integer, minimum: 0}
+        assumptions:
+          type: array
+          items:
+            type: object
+            required: [file, column, lines, meaning]
+            additionalProperties: false
+            properties:
+              file: {type: string}
+              column: {type: string}
+              lines: {type: array, items: {type: integer, minimum: 1}}
+              meaning: {type: string}
+        notes: {type: array, items: {type: string}}
     ImportReceipt:
       type: object
       properties:
+        table_report: {$ref: '#/components/schemas/TableReport'}
         document: {$ref: '#/components/schemas/NetworkDocument'}
-        conditions: {$ref: '#/components/schemas/BoundaryData', description: Conditions initiales déclarées dans les couches cartographiques.}
+        conditions: {$ref: '#/components/schemas/BoundaryData', description: Conditions initiales déclarées dans les tables ou les couches cartographiques.}
         applied:
           type: array
           items:
