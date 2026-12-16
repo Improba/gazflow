@@ -6,6 +6,7 @@ Quand un pas échoue, la réponse HTTP et l’archive conservent les déclenchem
 | --- | --- | --- |
 | [Conduite longue Cha09](../cases/v4_morgen_cha09_period/README.md) | Trajectoire numérique reproductible avec morgen 1.2, pression de sortie et débit injecté sur 24 h. | V4 réussie sur les 16 points, avec les mêmes fermetures. |
 | [Réservoir idéal B07](b07-reservoir.md) | Inventaire analytique à débits constants et enveloppes affines. | Premier contact à 3 600 s sur le cas R05, saturation, coupure, reprise et masse non servie. |
+| [Réseaux passifs B05](b05/reseaux-passifs.md) | Volumes finis et Radau, pressions et débits publics TRR154, 289 sorties par journée. | Débits des deux ports, pressions libres, stock, phase et amplitude sur 11 et 40. Échec explicite sur le 40 brut, essai distinct à pressions relevées. |
 | [Onde de pression B05](b05/README.md) | Caractéristiques du modèle linéarisé et intégrale analytique du stock. | Pression, débit, masse, phase et amplitude sur 32 instants communs et trois couples de pas et maille. |
 | [Station C4 B03](b03-c4-station-restart.md) | Paliers analytiques et deux raffinements. | Quatre rejets, puissance et débit vérifiés sur les paliers. Retards de 9,62 et 15,28 s pour les deux bascules. |
 | [Régulateur C5 B02](b02-c5-pressure-slope.md) | Pression imposée par morceaux, deux bascules attendues. | Référence à pas imposé vérifiée. L’adaptatif atteint 14 400 s avec quatre rejets et deux bascules. Deux raffinements quantifient les écarts à la fin de la rampe. |
