@@ -141,6 +141,13 @@ describe('profils de demande de l’éditeur', () => {
     expect(net).toBe(-(3600 * 12 + 3600 * 18 + (86400 - 7200) * 6));
   });
 
+  it('montre un changement de révision qui conserve le même identifiant de réseau', () => {
+    expect(inputDifferences(draft, copyDraft(draft), { original: 'sha-a', next: 'sha-b' }))
+      .toEqual(['La révision du réseau a changé.']);
+    expect(inputDifferences(draft, copyDraft(draft), { original: 'sha-a', next: 'sha-a' }))
+      .toEqual([]);
+  });
+
   it('refuse les valeurs absentes, les instants dupliqués et les rampes hors journée', () => {
     expect(() => demandSeries([{ time: 0, flow: '' }], 'step', 86400)).toThrow('chaque demande');
     expect(() => demandSeries([{ time: 0, flow: 2 }, { time: 0, flow: 1 }], 'step', 86400)).toThrow('croissants');

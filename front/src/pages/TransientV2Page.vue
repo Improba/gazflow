@@ -147,8 +147,15 @@
         <q-card-actions v-if="!busy">
           <q-btn flat color="cyan-3" icon="bookmark" label="Retenir comme référence" no-caps
             :disable="reference?.run.runId === active.runId" @click="keepReference" />
-          <q-btn v-if="serverRun" flat icon="archive" label="Dossier d’étude ZIP" no-caps :loading="exporting"
+          <q-btn v-if="serverRun && studyAvailability !== 'absent'" flat icon="archive"
+            label="Dossier d’étude ZIP" no-caps :loading="exporting || studyAvailability === 'checking'"
             @click="download(active.runId, true)" />
+          <div v-if="serverRun && studyAvailability === 'absent'" class="text-caption text-grey-4">
+            Dossier d’étude indisponible pour cette exécution.
+          </div>
+          <div v-else-if="serverRun && studyAvailability === 'unknown'" class="text-caption text-grey-4">
+            Disponibilité du dossier d’étude inconnue.
+          </div>
           <q-btn v-if="serverRun" flat icon="download" label="Résultat JSON" no-caps :disable="exporting"
             @click="download(active.runId, false)" />
         </q-card-actions>
@@ -166,6 +173,7 @@ import TransientComparison from 'src/components/TransientComparison.vue';
 import TransientSummary from 'src/components/TransientSummary.vue';
 import {
   apiV2, connectTransient, type NetworkCatalog, type NetworkDocument, type StreamTerminal, type StreamTicket,
+  type StudyAvailability,
   type TransientResponse, type TransientStep,
 } from 'src/services/apiV2';
 import { downloadBlob } from 'src/utils/downloadBlob';
@@ -194,6 +202,7 @@ const stepIndex = ref(0);
 const error = ref('');
 const busy = ref(false);
 const exporting = ref(false);
+const studyAvailability = ref<StudyAvailability | 'checking'>('checking');
 const results = ref<HTMLElement>();
 const ticket = ref<StreamTicket>();
 const terminal = ref<StreamTerminal>();
@@ -239,14 +248,37 @@ const modelStamp = computed(() => opened.value?.response.model_stamp ?? ticket.v
 const serverRun = computed(() => opened.value?.server ?? !!terminal.value);
 const archiveIsZip = computed(() => /\.zip$/i.test(archiveFile.value?.name ?? '') || archiveFile.value?.type === 'application/zip');
 
+watch([() => active.value?.runId, serverRun], async ([runId, isServerRun], _, onCleanup) => {
+  studyAvailability.value = 'checking';
+  if (!runId || !isServerRun) return;
+  // A terminal stream is emitted only after atomic persistence. Older saved runs may lack a ZIP.
+  if (!opened.value) {
+    studyAvailability.value = 'available';
+    return;
+  }
+  const availability = new AbortController();
+  onCleanup(() => availability.abort());
+  try {
+    const result = await apiV2.studyAvailability(runId, availability.signal);
+    if (!availability.signal.aborted) studyAvailability.value = result;
+  } catch {
+    if (!availability.signal.aborted) studyAvailability.value = 'unknown';
+  }
+});
+
 // Bring completed and interrupted calculations into view below the schedule editor.
 watch(() => busy.value ? undefined : active.value?.runId, id => {
   if (id) results.value?.scrollIntoView({ block: 'start' });
 }, { flush: 'post' });
 
-const differences = computed(() => reference.value?.draft ? inputDifferences(reference.value.draft, draft.value) : []);
+const differences = computed(() => reference.value?.draft
+  ? inputDifferences(reference.value.draft, draft.value, {
+    original: reference.value.run.networkHash, next: network.value?.network_sha256,
+  }) : []);
 const appliedDifferences = computed(() => reference.value?.draft && submitted.value
-  ? inputDifferences(reference.value.draft, submitted.value) : undefined);
+  ? inputDifferences(reference.value.draft, submitted.value, {
+    original: reference.value.run.networkHash, next: active.value?.networkHash,
+  }) : undefined);
 
 async function chooseNetwork(id: string, reset = true) {
   const request = ++selection;

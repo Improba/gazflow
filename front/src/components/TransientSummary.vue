@@ -67,12 +67,13 @@
 
     <div class="summary-note q-mt-md">
       <div v-if="margin">
-        Marge minimale de pression sur les sorties publiées :
+        Marge minimale aux bornes de pression du réseau sur les sorties publiées :
         <strong :class="margin.value < 0 ? 'text-amber-3' : ''">{{ number(margin.value) }} Pa</strong>.
         Nœud {{ margin.node }} à {{ elapsed(margin.time) }},
         borne {{ margin.kind === 'min' ? 'basse' : 'haute' }} de {{ number(margin.boundary) }} Pa abs.
       </div>
       <div v-else>Marge sur les bornes nodales indisponible pour les sorties publiées.</div>
+      <div class="q-mt-xs">Marge propre à la nomination indisponible dans cette vue.</div>
       <div class="q-mt-xs">Marge de station avant réduction indisponible.</div>
       <q-expansion-item v-if="stationMargins.length" dense label="Marges de station aux sorties publiées">
         <q-markup-table flat bordered dense dark class="summary-table q-mt-xs">

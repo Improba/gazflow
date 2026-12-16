@@ -25,15 +25,21 @@ export function copyDraft(input: Draft): Draft {
   return { ...input, points: input.points.map(point => ({ ...point })) };
 }
 
-export function inputDifferences(original: Draft, next: Draft): string[] {
+export function inputDifferences(
+  original: Draft, next: Draft,
+  revisions?: { original: string; next?: string },
+): string[] {
   const differences: string[] = [];
   if (original.networkId !== next.networkId) differences.push(`Réseau : ${original.networkId} → ${next.networkId || 'non choisi'}`);
+  else if (revisions?.next && revisions.original !== revisions.next) {
+    differences.push('La révision du réseau a changé.');
+  }
   if (original.pressureNode !== next.pressureNode || original.pressureBar !== next.pressureBar) {
     differences.push(`Pression initiale : ${original.pressureNode}, ${original.pressureBar} bar abs → ${next.pressureNode || 'nœud non choisi'}, ${next.pressureBar} bar abs`);
   }
   if (original.duration !== next.duration) differences.push(`Durée : ${elapsed(original.duration)} → ${elapsed(next.duration)}`);
   if (original.outputCount !== next.outputCount) {
-    differences.push(`Nombre de sorties : ${original.outputCount || 'tous les pas'} → ${next.outputCount || 'tous les pas'}`);
+    differences.push(`Nombre de sorties : ${original.outputCount || 'tous les pas'} → ${next.outputCount || 'tous les pas'}. Les instants imposés peuvent modifier les pas de calcul.`);
   }
   if (original.demandNode !== next.demandNode) {
     differences.push(`Nœud de soutirage : ${original.demandNode || 'aucun'} → ${next.demandNode || 'aucun'}`);

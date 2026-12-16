@@ -53,6 +53,7 @@ const exportMedia = {
   zip: 'application/zip',
 } as const;
 export type ExportFormat = keyof typeof exportMedia;
+export type StudyAvailability = 'available' | 'absent' | 'unknown';
 
 function networkPath(networkId: string): string {
   return `/networks/${encodeURIComponent(networkId)}`;
@@ -160,6 +161,15 @@ export const apiV2 = {
       responseType: 'blob',
     });
     return data;
+  },
+  async studyAvailability(runId: string, signal?: AbortSignal): Promise<StudyAvailability> {
+    const response = await client.head(`/runs/${encodeURIComponent(runId)}/study`, {
+      headers: { Accept: exportMedia.zip }, signal,
+      validateStatus: status => status === 200 || status === 404,
+    });
+    if (response.status === 404) return 'absent';
+    const media = String(response.headers['content-type'] ?? '').split(';', 1)[0].trim().toLowerCase();
+    return media === exportMedia.zip ? 'available' : 'unknown';
   },
   async downloadStudy(runId: string): Promise<Blob> {
     try {

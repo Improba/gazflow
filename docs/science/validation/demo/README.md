@@ -8,7 +8,9 @@ La recette A10 vérifie trois dossiers `gazflow-study/v1` par l’API v2. Le ser
 | `gaslib11-pointe.zip` | `nomination_pointe`, deux stations en service, configurations et vitesses figées du témoin G20 | Même calendrier que le jour. Vérification du mode et du débit positif des deux stations |
 | `odre-centrales.zip` | Profil horaire public des centrales du 14 mars 2025, appliqué à la conduite fictive A02 | 24 h en paliers, Euler implicite à pas imposés de 60 s, mailles de 1 000 m, sorties horaires |
 
-Les deux maintiens GasLib-11 vérifient le calcul à commandes fixes et le rejeu à froid. Les débits des nominations restent constants pendant ces maintiens. Le cas ODRÉ sert à contrôler la réduction des sorties sur une journée. Son débit est construit à partir d’une série de consommation publique. Les pressions sont calculées sur une conduite fictive. [Corpus et preuve A02](../../../testing/corpus/synthetic/odre/README.md)
+Les deux maintiens GasLib-11 vérifient le calcul à commandes fixes et le rejeu à froid. Les débits des nominations restent constants pendant ces maintiens. Pour la pointe à `exit01`, le rapport examine la borne basse nominée de 4 701 325 Pa absolus. La marge y vaut 27 678,95 Pa. La borne du réseau seul vaut 4 000 000 Pa absolus et la marge au même point vaut alors 729 003,95 Pa. La vue transitoire utilise les bornes du réseau. Le dossier ZIP rejoue les conditions hydrauliques. Conserver aussi la nomination et le rapport pour vérifier les exigences de livraison.
+
+Le cas ODRÉ sert à contrôler la réduction des sorties sur une journée. Son débit est construit à partir d’une série de consommation publique. Les pressions sont calculées sur une conduite fictive. [Corpus et preuve A02](../../../testing/corpus/synthetic/odre/README.md)
 
 ## Témoin NoVa du front
 

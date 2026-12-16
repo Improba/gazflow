@@ -54,7 +54,8 @@
         <ul v-if="differences.length" class="q-my-xs q-pl-lg text-caption text-grey-4">
           <li v-for="(difference, i) in differences" :key="i">{{ difference }}</li>
         </ul>
-        <div v-else class="q-pa-sm text-caption text-grey-4">Entrées identiques pour les deux calculs.</div>
+        <div v-else-if="sameNetwork" class="q-pa-sm text-caption text-grey-4">Entrées identiques pour les deux calculs.</div>
+        <div v-else class="q-pa-sm text-caption text-grey-4">La révision du réseau a changé.</div>
       </q-expansion-item>
     </q-card-section>
 

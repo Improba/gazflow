@@ -15,11 +15,10 @@
  * Le front doit transmettre HTTP et WebSocket /api/v2 à la même API que celle indiquée.
  * La recette importe la conduite A02 et persiste des calculs et leurs dossiers.
  *
- * Aucun échange HTTP ou WebSocket du navigateur n'est intercepté. Le troisième
- * calcul échoue réellement sur un jalon placé 1 ms avant la fin de la journée,
- * sous le pas minimal du moteur, comme le cas de fin trop courte d'extended.rs.
- * Seul le fichier de compatibilité historique est construit pour le test, par
- * retrait du bilan d'un résultat JSON v2 réellement calculé.
+ * Les calculs utilisent l'API et le flux réels. Le troisième calcul échoue
+ * sur un jalon placé 1 ms avant la fin, sous le pas minimal du moteur.
+ * Les témoins historiques sont une copie JSON sans bilan et un HEAD à 404
+ * simulant l'absence de dossier pour une exécution conservée sur le serveur.
  */
 
 const assert = require('node:assert/strict');
@@ -168,6 +167,49 @@ async function readHistorical(page, archive) {
   assert.equal(await view.getByText(/Dernier pas accepté à/).count(), 0);
 }
 
+async function compareRevisedNetwork(page, networkId, baseline) {
+  const url = new URL(`networks/${encodeURIComponent(networkId)}`, api).href;
+  const original = await json(await page.request.get(url), 'Lecture de la révision de référence');
+  const network = structuredClone(original.network);
+  const outlet = network.nodes.find(node => node.id === 'aval');
+  assert.ok(outlet);
+  outlet.pressure_bounds_pa_abs = { ...outlet.pressure_bounds_pa_abs, min: 4_000_000 };
+  const revision = await json(await page.request.put(url, {
+    data: { base_sha256: original.network_sha256, network },
+  }), 'Nouvelle révision sous le même identifiant');
+  assert.equal(revision.network_id, networkId);
+  assert.notEqual(revision.network_sha256, baseline.model_stamp.network_sha256);
+
+  await page.getByRole('button', { name: 'Dupliquer la journée', exact: true }).click();
+  await page.getByText('La révision du réseau a changé.', { exact: true }).waitFor();
+  const variant = await launch(page, 'Calculer la variante', 'Variante');
+  assert.equal(variant.result.model_stamp.network_sha256, revision.network_sha256);
+  await page.getByText('Les révisions de réseau diffèrent. Comparaison point par point indisponible.', { exact: true }).waitFor();
+  await page.getByText('Entrées comparées', { exact: true }).click();
+  assert.equal(await page.getByText('Entrées identiques pour les deux calculs.', { exact: true }).count(), 0);
+  await variant.view.getByText('Marge minimale aux bornes de pression du réseau sur les sorties publiées', { exact: false }).waitFor();
+  await variant.view.getByText('Marge propre à la nomination indisponible dans cette vue.', { exact: true }).waitFor();
+}
+
+async function savedRunWithoutStudy(page, runId) {
+  const path = `/api/v2/runs/${encodeURIComponent(runId)}/study`;
+  const methods = [];
+  await page.route(url => url.pathname === path, async route => {
+    const method = route.request().method();
+    methods.push(method);
+    if (method === 'HEAD') await route.fulfill({ status: 404 });
+    else await route.continue();
+  });
+  const url = new URL('/transient', front);
+  url.searchParams.set('run', runId);
+  await page.goto(url.href);
+  await panel(page, 'Résultat du calcul').getByText(runId, { exact: false }).waitFor();
+  await page.getByText('Dossier d’étude indisponible pour cette exécution.', { exact: true }).waitFor();
+  assert.deepEqual(methods, ['HEAD']);
+  assert.equal(await page.getByRole('button', { name: 'Dossier d’étude ZIP', exact: true }).count(), 0);
+  await page.getByRole('button', { name: 'Résultat JSON', exact: true }).waitFor();
+}
+
 async function main() {
   assert.ok(Number.isFinite(timeout) && timeout > 0, 'Délai GAZFLOW_A09_TIMEOUT_MS invalide');
   const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -244,6 +286,8 @@ async function main() {
     await partial.view.getByText('Interrompue · problème mal posé', { exact: true }).waitFor();
     await partial.view.getByText(/Dernier pas accepté à.*sur 24 h 00 min demandées/).waitFor();
     assert.equal(await page.getByText('Écart des extrema nodaux avant réduction', { exact: true }).count(), 0);
+    await compareRevisedNetwork(page, networkId, baseline.result);
+    await savedRunWithoutStudy(page, replayId);
     assert.deepEqual(pageErrors, [], 'Erreurs JavaScript sur le parcours');
 
     console.log(JSON.stringify({
@@ -255,6 +299,8 @@ async function main() {
       pic_avant_reduction: maximum,
       ecart_au_maximum_horaire_pa: maximum.value - maxHourly,
       archive_historique: 'compatibilité vérifiée sur une copie de résultat réel sans bilan',
+      ancienne_execution_serveur: 'résultat accessible avec HEAD du dossier à 404',
+      revision_reseau: 'modification sous le même identifiant détectée',
     }, null, 2));
   } catch (failure) {
     console.error('Échec de la recette A09', failure);

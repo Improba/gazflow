@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiV2, type NetworkDocument, type SteadyRequest } from './apiV2';
 
-const calls = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
+const calls = vi.hoisted(() => ({ get: vi.fn(), head: vi.fn(), post: vi.fn(), put: vi.fn() }));
 vi.mock('axios', () => ({ default: { create: () => calls } }));
 
 beforeEach(() => {
@@ -98,6 +98,22 @@ describe('the typed v2 GazFlow client', () => {
     expect(calls.post).toHaveBeenCalledWith('/studies/replay', dossier, {
       headers: { 'Content-Type': 'application/zip' }, signal,
     });
+  });
+
+  it('distinguishes a missing study from an unknown response without fetching the ZIP', async () => {
+    calls.head.mockResolvedValueOnce({ status: 200, headers: { 'content-type': 'application/zip' } });
+    calls.head.mockResolvedValueOnce({ status: 404, headers: {} });
+    calls.head.mockResolvedValueOnce({ status: 200, headers: { 'content-type': 'text/html' } });
+    expect(await apiV2.studyAvailability('run/with space')).toBe('available');
+    expect(await apiV2.studyAvailability('old-run')).toBe('absent');
+    expect(await apiV2.studyAvailability('unknown-run')).toBe('unknown');
+    expect(calls.head).toHaveBeenNthCalledWith(1, '/runs/run%2Fwith%20space/study', {
+      headers: { Accept: 'application/zip' }, signal: undefined, validateStatus: expect.any(Function),
+    });
+    const [, options] = calls.head.mock.calls[0];
+    expect(options.validateStatus(404)).toBe(true);
+    expect(options.validateStatus(500)).toBe(false);
+    expect(calls.get).not.toHaveBeenCalled();
   });
 
   it('passes saved archive text to the compatibility reader without reserializing it', async () => {
