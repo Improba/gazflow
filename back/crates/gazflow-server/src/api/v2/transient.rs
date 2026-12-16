@@ -24,12 +24,14 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+pub(super) mod queue;
 pub(super) mod stream;
 
 #[derive(Deserialize)]
 pub(super) struct TransientRequest {
     network_id: String,
     delivery: Delivery,
+    calendar_origin: Option<CalendarOrigin>,
     #[serde(flatten)]
     input: TransientInput,
 }
@@ -40,10 +42,40 @@ enum Delivery {
     Stream,
 }
 
+/// Declared clock origin, carried to the archive independently of the calculation.
+#[derive(Clone, Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct CalendarOrigin {
+    pub(super) start_utc: String,
+    pub(super) source: String,
+}
+
+impl CalendarOrigin {
+    fn validate(&self) -> Result<()> {
+        if !super::study_archive::valid_origin(&self.start_utc) {
+            return Err(Problem::input(
+                "calendar_origin.start_utc",
+                "instant UTC valide attendu au format AAAA-MM-JJThh:mm:ssZ",
+            ));
+        }
+        if self.source.trim().is_empty()
+            || self.source.chars().count() > 256
+            || self.source.chars().any(char::is_control)
+        {
+            return Err(Problem::input(
+                "calendar_origin.source",
+                "source non vide de 256 caractères au plus, sans caractère de contrôle",
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Inputs and solver facts recorded separately from transport and publication failures.
 pub(super) struct StudySnapshot {
     pub(super) network: Value,
     pub(super) request: Value,
+    pub(super) calendar_origin: Option<CalendarOrigin>,
     pub(super) accepted_times_s: Vec<f64>,
     pub(super) solver_status: SolveStatus,
     pub(super) solver_reason: Option<String>,
@@ -62,6 +94,7 @@ struct Job {
     run_id: String,
     document: Arc<NetworkDocument>,
     prepared: PreparedTransient,
+    calendar_origin: Option<CalendarOrigin>,
 }
 
 pub(super) async fn simulate(
@@ -92,8 +125,13 @@ pub(super) async fn simulate(
 
 impl Job {
     fn prepare(state: &State, request: TransientRequest) -> Result<Self> {
+        if let Some(origin) = &request.calendar_origin {
+            origin.validate()?;
+        }
         let document = state.network(&request.network_id)?;
-        Self::for_network(state, document, request.input)
+        let mut job = Self::for_network(state, document, request.input)?;
+        job.calendar_origin = request.calendar_origin;
+        Ok(job)
     }
 
     fn for_network(
@@ -106,6 +144,7 @@ impl Job {
             run_id: state.run_id("transient"),
             document,
             prepared,
+            calendar_origin: None,
         })
     }
 
@@ -119,6 +158,50 @@ impl Job {
             "run_id": self.run_id, "status": status, "model_stamp": self.prepared.stamp(), "units": units,
             "mesh": {"max_cell_length_m": self.prepared.study().max_cell_length_m, "source": self.prepared.mesh_source()}
         })
+    }
+
+    fn terminal(
+        &self,
+        execution: &gazflow_study::Execution,
+        publication_error: Option<String>,
+    ) -> Value {
+        let status = match (publication_error.is_some(), execution.status) {
+            (false, SolveStatus::Converged) => "converged",
+            (false, SolveStatus::IllPosed) => "ill_posed",
+            _ => "not_converged",
+        };
+        let reason = publication_error.or(execution.reason.clone());
+        let step_reductions = &execution.step_reductions;
+        let restart_euler_steps = execution.restart_euler_steps;
+        let events = &execution.events;
+        let accepted_step_count = execution.accepted_times_s.len();
+        let last_accepted_time_s = execution.accepted_times_s.last();
+        let mut result = self.header(status);
+        if let Some(summary) = &execution.summary {
+            result["summary"] = json!(summary);
+        }
+        result["output_mode"] = json!(self.prepared.output_mode());
+        result["accepted_step_count"] = json!(accepted_step_count);
+        result["last_accepted_time_s"] = json!(last_accepted_time_s);
+        if !step_reductions.is_empty() {
+            // Imposed-step mode only: each Newton failure answered by a halved step.
+            result["step_reductions"] = json!(step_reductions);
+        }
+        if restart_euler_steps > 0 {
+            // Accepted implicit Euler steps of the restarts after a discontinuity.
+            result["restart_euler_steps"] = json!(restart_euler_steps);
+        }
+        if !events.is_empty() {
+            // Trigger and action instants of the conditional events.
+            result["events"] = json!(events);
+        }
+        if let Some(monitoring) = &execution.conditional_monitoring {
+            result["conditional_monitoring"] = json!(monitoring);
+        }
+        if let Some(reason) = reason {
+            result["reason"] = json!(reason);
+        }
+        result
     }
 
     fn integrate(&self, mut publish_step: impl FnMut(&Value)) -> Result<(Run, StudySnapshot)> {
@@ -144,44 +227,13 @@ impl Job {
                 Err(error) => publication_error = Some(error),
             }
         })?;
-        let status = match (publication_error.is_some(), execution.status) {
-            (false, SolveStatus::Converged) => "converged",
-            (false, SolveStatus::IllPosed) => "ill_posed",
-            _ => "not_converged",
-        };
-        let reason = publication_error.or(execution.reason.clone());
-        let step_reductions = execution.step_reductions;
-        let restart_euler_steps = execution.restart_euler_steps;
-        let events = execution.events;
-        let accepted_step_count = execution.accepted_times_s.len();
-        let last_accepted_time_s = execution.accepted_times_s.last();
-        let mut result = self.header(status);
+        let mut result = self.terminal(&execution, publication_error);
         result["accepted_steps"] = Value::Array(steps);
-        if let Some(summary) = execution.summary {
-            result["summary"] = json!(summary);
-        }
-        result["output_mode"] = json!(self.prepared.output_mode());
-        result["accepted_step_count"] = json!(accepted_step_count);
-        result["last_accepted_time_s"] = json!(last_accepted_time_s);
-        if !step_reductions.is_empty() {
-            // Imposed-step mode only: each Newton failure answered by a halved step.
-            result["step_reductions"] = json!(step_reductions);
-        }
-        if restart_euler_steps > 0 {
-            // Accepted implicit Euler steps of the restarts after a discontinuity.
-            result["restart_euler_steps"] = json!(restart_euler_steps);
-        }
-        if !events.is_empty() {
-            // Trigger and action instants of the conditional events.
-            result["events"] = json!(events);
-        }
-        if let Some(reason) = reason {
-            result["reason"] = json!(reason);
-        }
         let snapshot = StudySnapshot {
             network: serde_json::to_value(self.document.network.as_ref())
                 .map_err(Problem::internal)?,
             request: serde_json::to_value(self.prepared.input()).map_err(Problem::internal)?,
+            calendar_origin: self.calendar_origin.clone(),
             accepted_times_s: execution.accepted_times_s,
             solver_status: execution.status,
             solver_reason: execution.reason,

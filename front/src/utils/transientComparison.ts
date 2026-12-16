@@ -13,6 +13,12 @@ export type ComparisonRun = {
   acceptedCount?: number;
   lastAcceptedTime?: number | null;
   requestedEnd?: number;
+  network?: NetworkDocument['network'];
+  events?: TransientResponse['events'];
+  monitoring?: TransientResponse['conditional_monitoring'];
+  eventActions?: Record<string, string>;
+  eventUnits?: Record<string, string>;
+  referenceConditions?: TransientResponse['model_stamp']['model_options']['reference_conditions'];
   limits?: NetworkDocument['network']['nodes'];
 };
 
@@ -30,6 +36,9 @@ export function batchRun(result: TransientResponse, networkId?: string): Compari
     reason: result.reason,
     steps: result.accepted_steps,
     summary: result.summary,
+    events: result.events,
+    monitoring: result.conditional_monitoring,
+    referenceConditions: result.model_stamp.model_options?.reference_conditions,
     acceptedCount: result.accepted_step_count,
     lastAcceptedTime: result.last_accepted_time_s,
     requestedEnd: result.summary?.requested_end_s,
@@ -54,6 +63,11 @@ export function number(value: number): string {
 export function locationLabel(location: Extremum['location']): string {
   if (location === 'network') return 'Réseau';
   if ('node' in location) return `Nœud ${location.node}`;
+  if ('station' in location) return `Station ${location.station}`;
+  if ('station_limit' in location) {
+    const limit = location.station_limit;
+    return [`Station ${limit.station}`, limit.configuration_id, limit.subject, limit.equation].filter(Boolean).join(' · ');
+  }
   if ('element_inlet' in location) return `Entrée de ${location.element_inlet}`;
   return `Conduite ${location.pipe_point.pipe_id}, point ${location.pipe_point.point_index}`;
 }
@@ -173,7 +187,7 @@ export function publishedStationMargins(run: ComparisonRun): PublishedStationMar
 
 export function verifiedLimits(run: ComparisonRun, document: NetworkDocument): ComparisonRun {
   if (document.network_sha256 !== run.networkHash) return run;
-  return { ...run, limits: document.network.nodes };
+  return { ...run, network: document.network, limits: document.network.nodes };
 }
 
 export function nodalExtremaDifference(reference: ComparisonRun, variant: ComparisonRun) {

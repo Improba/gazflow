@@ -2,6 +2,22 @@
 
 Voir le [protocole des séries publiques et des cas prédéterminés](series/README.md) pour comparer les pressions, les débits, les stocks et les décisions sur une grille figée.
 
+## Nature des preuves et portée des recettes
+
+Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicitation et la grandeur servant de référence sont trois informations distinctes. Les seuils de chaque essai restent ceux du protocole annoncé.
+
+| Recette | Nature de la preuve | Résultat et domaine | Ce qui reste à établir |
+|---|---|---|---|
+| R01, R02 · [dossiers d’étude](demo/README.md) | Rejeu et comparaison de chemins logiciels | Entrées, commandes, synthèses et livrables à froid | Une réouverture ne renseigne pas sur l’erreur physique |
+| R03 · [C5](transient/b02-c5-pressure-slope.md), [C4](transient/b03-c4-station-restart.md), [seuils](transient/b04-conditional-events.md) | Convergence entre discrétisations, cas construits | Dates de bascule, débits et pressions, diagnostics des intervalles non résolus | Les grilles partagent les mêmes lois et le même code |
+| R03 · [B05](transient/b05/README.md) | Second code, discrétisations et solveurs distincts | TRR154 11 passif sur 24 h, maxima de pression entre codes de 62,36, 15,58 puis 3,90 Pa. Le 40 brut sort du domaine, le témoin à pressions relevées est une autre étude | Hypothèses isothermes communes et stations réduites à des jonctions. Aucune pression de terrain |
+| R04 · [stations](stations/b06.md) | Identités de bilan et limites locales prédéterminées | Débits entrée et sortie, combustible, faisabilité, minima même hors sortie | Il manque une journée active comparée à des observations indépendantes |
+| R05 · [réservoir](transient/b07-reservoir.md) | Solution analytique | Masse et instant de passage à 3 600 s sous débits constants | Loi de stockage, échanges thermiques et couplage réseau à valider séparément |
+| R06 · [ODRÉ](../../testing/corpus/synthetic/odre/README.md), [campagnes](../../testing/campaigns-b11.md) | Demande publique transformée, références construites et non-régression | Charge à l’échelle d’une conduite fictive, extrema, bilans et reprise | ODRÉ ne fournit ici ni pression locale ni trajectoire instrumentée |
+| R07 · [GERG](h2-binary-thermophysics/README.md) | Autre code pour le même modèle | GazFlow et implémentation du NIST sur 400 états | Un accord numérique peut coexister avec un biais du modèle |
+| R07 · [CH₄/H₂](h2-binary-thermophysics/README.md) | Laboratoire | Écart GERG supérieur à l’incertitude élargie de mesure pour 62/391 densités, toutes entre 12,006 et 19,940 MPa, et 7/9 célérités à 300 K | Échantillon déjà analysé. Ces points ne qualifient ni tous les mélanges ni une nouvelle correction ajustée sur eux |
+| R03, R04, R07, R12 · [données synchronisées](series/README.md#réserver-les-mesures-pour-la-validation) | Réseau instrumenté | Recherche et contrôle de recevabilité disponibles | Aucun résultat de réseau instrumenté complet retenu à ce jour |
+
 ## Contrôles de transition du lot L0
 
 Ces sentinelles ont été exécutées sur la branche L0 avant le retrait du moteur 0.2.x. Elles contrôlaient la distinction entre un état exploitable et un calcul inachevé. [Révision testée de L0](https://github.com/Improba/gazflow/tree/18dab6a)

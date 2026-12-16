@@ -292,3 +292,39 @@ fn station_cannot_use_inlet_flow_or_speed_control_to_expand_gas() {
         assert_eq!((report.m_in_kg_s, report.m_out_kg_s), (0.0, 0.0));
     }
 }
+
+#[test]
+fn b06_free_and_generic_share_the_pressure_target_and_redistribute_at_a_limit() {
+    let free = json!({"command":"simplified", "configuration_id":"ideal", "model":{"kind":"free"},
+        "setpoint":{"quantity":"outlet_pressure_pa_abs","value":4.5e6}});
+    let mut generic = free.clone();
+    generic["configuration_id"] = json!("bounded");
+    generic["model"] = json!({"kind":"generic", "adiabatic_efficiency":0.8, "envelope":[
+        {"ratio":1., "min_kg_s":0., "max_kg_s":5., "max_power_w":1e6},
+        {"ratio":2., "min_kg_s":0., "max_kg_s":3., "max_power_w":1e6}
+    ]});
+    for (flow, expected) in [(6., 3.), (12., 4.)] {
+        for (one, two) in [("a1", "a2"), ("a2", "a1")] {
+            let solution = run(&[(one, free.clone()), (two, generic.clone())], flow).unwrap();
+            let data = solution.values();
+            assert!((data.pressure_pa_abs["b"] - 4.5e6).abs() <= 0.1);
+            assert!(
+                (data.mass_flow_kg_s[one] - (flow - expected)).abs() < 1e-8,
+                "{:?}",
+                data.mass_flow_kg_s
+            );
+            assert!((data.mass_flow_kg_s[two] - expected).abs() < 1e-8);
+            assert_eq!(data.compressor_stations[two].fuel_kg_s, 0.);
+            let point = data.compressor_stations[one].simplified_point.unwrap();
+            let head = 1750. * 300. * (1.5_f64.powf(500. / 1750.) - 1.);
+            assert!((point.shaft_power_w - (flow - expected) * head).abs() < 1e-4);
+        }
+    }
+    let mut twice = free.clone();
+    twice["load_sharing"] = json!(2.);
+    let solution = run(&[("s1", twice), ("s2", generic), ("s3", free)], 18.).unwrap();
+    let data = solution.values();
+    for (id, mass) in [("s1", 28. / 3.), ("s2", 4.), ("s3", 14. / 3.)] {
+        assert!((data.mass_flow_kg_s[id] - mass).abs() < 1e-8);
+    }
+}

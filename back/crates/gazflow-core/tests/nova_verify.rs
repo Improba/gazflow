@@ -63,6 +63,18 @@ fn a_converged_replay_must_honour_the_designated_pressure_boundary_and_technical
     let result = run(&network, &study, &candidate).unwrap();
     assert_eq!(result.boundaries()["s"].delivered_injection_kg_s, 10.);
     assert!(result.boundaries()["s"].pressure_anchor);
+    let mut ideal = boundary.clone();
+    ideal.stations.insert("p".into(), serde_json::from_value(json!({
+        "command":"simplified", "configuration_id":"free", "model":{"kind":"free"},
+        "setpoint":{"quantity":"pressure_ratio","value":1.2}
+    })).unwrap());
+    let mut with_compressor = network.clone();
+    with_compressor.elements[0] = serde_json::from_value(json!({
+        "kind":"compressor_station","id":"p","from":"s","to":"d"
+    })).unwrap();
+    let verified = verify::verify(&with_compressor, &study, &ideal, &candidate, &config, stamp(&with_compressor), tol);
+    assert!(matches!(verified, Err(Reject::Input {ref object, reason})
+        if object == "p" && reason.contains("simplified")));
     study.boundaries.insert("s".into(), bound(5.));
     let Err(Reject::Operating {
         margins,

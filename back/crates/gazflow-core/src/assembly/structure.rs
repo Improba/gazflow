@@ -356,9 +356,9 @@ fn build_with_mode(
         let command = c.stations.get(id);
         let suction = fixed_pressure_pa.get(&from_group).copied();
         let below_suction = !adjustable_controls
-            && matches!(command, Some(StationControl::InService(service))
+            && matches!(command.and_then(StationControl::operation), Some(service)
             if suction.is_some_and(|p| compression_target_below_suction(
-                &service.setpoint,
+                service.setpoint,
                 limits.outlet_max_pressure_pa_abs,
                 p,
             )));
@@ -449,7 +449,7 @@ impl PassiveStructure {
                 continue;
             }
             let id = &element.link().id;
-            let Some(StationControl::InService(service)) = conditions.stations.get(id) else {
+            let Some(service) = conditions.stations.get(id).and_then(StationControl::operation) else {
                 continue;
             };
             let Some(setpoint) = service.setpoint.pressure_group() else {

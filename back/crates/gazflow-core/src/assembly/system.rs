@@ -2298,7 +2298,7 @@ mod tests {
             let forcing = system
                 .transient_forcing(&history, &previous, seconds, StageScheme::Euler)
                 .unwrap();
-            let (state, _, _, _) = solve_step(
+            let state = solve_step(
                 &system,
                 seed,
                 TimeTerm::Implicit { forcing: &forcing },
@@ -2312,7 +2312,8 @@ mod tests {
                 },
             )
             .map_err(|error| error.reason)
-            .unwrap();
+            .unwrap()
+            .state;
             let hydraulic = system
                 .results(
                     &state,

@@ -68,7 +68,17 @@ Camille ouvre **Études** sur GasLib-11, sélectionne **G20, méthane pur** avec
 
 Les résultats portent un identifiant et une estampille de modèle. Camille peut envoyer ce lien à un collègue ou télécharger le JSON ou ZIP. **Outils** donne accès aux études N-1, de capacité et au calage. Dans **Transitoire**, Camille peut garder tous les pas acceptés ou saisir **24** dans **Résultats à conserver** pour examiner une journée heure par heure. En cas d’arrêt, le dernier pas accepté peut être postérieur au dernier résultat affiché.
 
+Dans **Études → Éditer**, Camille place une dérivation et vérifie les composantes isolées avant de raccorder le nouvel ouvrage. Elle annule une séparation de conduite, vérifie les écarts et enregistre la révision. Elle peut rouvrir le réseau initial depuis un autre navigateur relié au même serveur. Elle vérifie séparément les conditions aux limites de sa simulation.
+
 Camille peut récupérer les tables CSV d’un réseau importé. Elle contrôle les hypothèses du reçu et distingue le débit réel à l’aspiration d’une machine du débit aux conditions normales aux frontières.
+
+Camille utilise l’enveloppe générique pour une préétude. Elle réserve la décision sur les machines et leur combustible aux configurations détaillées documentées.
+
+Sur un réseau avec compression, Camille contrôle dans **Stations sur les pas acceptés** le débit livré et le débit de combustible. Pour une contrainte active entre deux sorties, elle note la configuration, le sujet, l’instant et le nombre de pas en dépassement. Elle vérifie la couverture avant de conclure.
+
+Camille sélectionne une marge négative, retrouve le nœud à cet instant sur la carte temporelle puis contrôle la valeur dans la table exportée. Pour une station, elle distingue la trajectoire des points publiés et les butées des autres pas acceptés. Elle remet les deux bilans dans le rapport comparatif.
+
+Dans une journée à changement d’heure, Camille contrôle le fuseau, choisit les deux décalages si une heure est répétée et relit les instants physiques des manœuvres. Elle compare la masse prescrite à la durée réelle du jour et conserve l’origine UTC dans le dossier.
 
 Pour isoler l’effet du profil de soutirage, Camille retient la journée comme référence, la duplique et lisse les transitions. Elle examine les différences de saisie, place le curseur à une heure commune, puis relève le nœud et l’instant du maximum avant réduction. Elle conserve la grille de sortie, vérifie que les deux révisions sont identiques et distingue les marges aux bornes du réseau sur les sorties publiées des marges de la nomination GasLib-11, conservées dans le rapport de recette. Pour faire reproduire ce calcul, elle utilise le dossier d’étude ZIP et conserve le résultat JSON d’origine comme témoin.
 

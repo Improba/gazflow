@@ -501,6 +501,9 @@ fn export_case(c: &SimulationConditions, dir: &Path) -> Result<(), ExportError> 
             None => {}
             Some(StationControl::Stopped) => cells[1] = "stopped".into(),
             Some(StationControl::ForcedBypass) => cells[1] = "forced_bypass".into(),
+            Some(StationControl::Simplified(_)) => {
+                return not_carried(id, "une commande de station simplifiée dans les tables v1");
+            }
             Some(StationControl::InService(s)) => {
                 cells[1] = "in_service".into();
                 cells[3] = s.configuration_id.clone();

@@ -7,7 +7,7 @@ use gazflow_core::{
     network::{Bounds, Element, GasSource, Network, SimulationConditions},
     units::{MassFlow, NormalVolumeFlow, Pressure, ReferenceConditions, Temperature},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::v2::ImportError;
 
@@ -20,14 +20,14 @@ use super::{
 };
 
 /// Nominations GasLib, avec consignes de débit distinguées des enveloppes.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Nomination {
     pub id: String,
     /// GasLib Scenario.xsd, scenarioProbabilityType: probability of occurrence in [0,1].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub probability: Option<f64>,
     pub boundaries: BTreeMap<String, BoundaryNomination>,
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub pipes: BTreeMap<String, PipeNomination>,
     /// Recorded scenario metadata, independent of the gas temperature used for a solve.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -41,14 +41,14 @@ pub struct Nomination {
 }
 
 /// Données propres à une conduite et fournies par la nomination.
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct PipeNomination {
     pub soil_temperature_k: Option<Temperature>,
     pub contract_pressure_max_pa_abs: Option<Pressure>,
     pub physical_pressure_max_pa_abs: Option<Pressure>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BoundaryDirection {
     Entry,
@@ -64,7 +64,7 @@ impl BoundaryDirection {
     }
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BoundaryNomination {
     pub direction: BoundaryDirection,
     pub flow_bounds: Bounds<DeclaredFlow>,

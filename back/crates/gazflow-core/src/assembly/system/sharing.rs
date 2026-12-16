@@ -2,7 +2,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{elements::station::law::StationReport, network::Network, steady::StationLoadSharing};
+use crate::{
+    elements::station::law::{Sharing, StationReport},
+    network::Network,
+    steady::StationLoadSharing,
+};
 
 use super::{Cell, Evaluation, Law};
 
@@ -70,12 +74,43 @@ impl StationSharing {
         derivatives: bool,
         output: &mut Evaluation,
     ) {
-        let participating: Vec<_> = self
+        let mode = |m: &Member| output.station[m.station].sharing;
+        let mut participating: Vec<_> = self
             .members
             .iter()
             .enumerate()
-            .filter(|(_, member)| output.station[member.station].shares_load)
+            .filter(|(_, m)| mode(m) == Sharing::Target)
             .collect();
+        if participating.is_empty() {
+            return;
+        }
+        // Keep a pressure row as the leader. A capacity and a pressure target can both
+        // vanish at a split that overloads one member relative to the requested shares.
+        // Release a capacity row when the proposed share fits strictly below the cap.
+        // Recompute shares after removing saturated members, whose own rows stay intact.
+        let targets = participating.len();
+        participating.extend(
+            self.members
+                .iter()
+                .enumerate()
+                .filter(|(_, m)| matches!(mode(m), Sharing::Capacity(_))),
+        );
+        while participating.len() > targets {
+            let count = participating.len();
+            let total: f64 = participating.iter().map(|(_, m)| state[m.flow]).sum();
+            let weights: Vec<_> = participating.iter().map(|(_, m)| m.weight).collect();
+            let mut fractions = normalized_weights(&weights);
+            participating.retain(|(_, m)| {
+                let requested = fractions.next().expect("one fraction per member") * total;
+                match mode(m) {
+                    Sharing::Capacity(cap) => requested > 0. && requested < cap,
+                    _ => true,
+                }
+            });
+            if participating.len() == count {
+                break;
+            }
+        }
         if participating.len() < 2 {
             return;
         }

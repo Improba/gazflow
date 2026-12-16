@@ -8,7 +8,7 @@ use std::{
 
 use axum::{
     Json,
-    extract::{Multipart, Path as RoutePath, State as RouteState, rejection::JsonRejection},
+    extract::{Multipart, Path as RoutePath, Query, State as RouteState, rejection::JsonRejection},
     http::{StatusCode, header},
     response::IntoResponse,
 };
@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::{Problem, Result, Runtime, State, blocking};
+use crate::store::{NetworkRevision, NetworkRevisionData, NetworkSnapshot};
 
 #[derive(Clone, Serialize)]
 pub(super) struct NetworkDocument {
@@ -62,6 +63,16 @@ impl NetworkDocument {
             network: Arc::new(network),
         })
     }
+
+    fn stored(network_id: String, data: &NetworkRevisionData) -> Result<Self> {
+        let network = serde_json::from_str(&data.network_json).map_err(Problem::internal)?;
+        let document = Self::new(network_id, network)
+            .map_err(|problem| Problem::internal(format!("{problem:?}")))?;
+        if document.network_sha256.as_str() != data.revision.network_sha256 {
+            return Err(Problem::internal("empreinte de révision SQLite incohérente"));
+        }
+        Ok(document)
+    }
 }
 
 pub(super) fn fingerprint(value: &impl Serialize) -> Result<Fingerprint> {
@@ -70,7 +81,7 @@ pub(super) fn fingerprint(value: &impl Serialize) -> Result<Fingerprint> {
         .map_err(Problem::internal)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Deserialize, Serialize)]
 pub(super) struct StoredNomination {
     pub nomination: Nomination,
     #[cfg_attr(not(feature = "nlp-ipopt"), allow(dead_code))]
@@ -114,6 +125,9 @@ impl NetworkTier {
 
 impl Runtime {
     pub(super) fn network(&self, id: &str) -> Result<Arc<NetworkDocument>> {
+        if let Some(data) = self.repository.network_head(id).map_err(Problem::internal)? {
+            return Ok(Arc::new(NetworkDocument::stored(id.to_owned(), &data)?));
+        }
         if let Some(network) = self
             .catalog
             .read()
@@ -162,13 +176,6 @@ const DEMO_NOMINATIONS: [(&str, &str); 2] = [
     ),
 ];
 
-#[cfg(feature = "nlp-ipopt")]
-pub(super) fn gaslib11_nomination_profile(network_id: &str, nomination_id: &str) -> bool {
-    network_id == "GasLib-11"
-        && (nomination_id == "GasLib_11_scenario"
-            || DEMO_NOMINATIONS.iter().any(|(id, _)| *id == nomination_id))
-}
-
 impl Runtime {
     fn installed_nomination(&self, document: &NetworkDocument) -> Result<Option<StoredNomination>> {
         let network_id = &document.network_id;
@@ -191,15 +198,14 @@ impl Runtime {
         document: &NetworkDocument,
         id: &str,
     ) -> Result<StoredNomination> {
-        let key = (document.network_id.clone(), id.to_owned());
         if let Some(record) = self
-            .catalog
-            .read()
+            .repository
+            .network_nomination(&document.network_id, id)
             .map_err(Problem::internal)?
-            .nominations
-            .get(&key)
         {
-            return Ok(record.clone());
+            let record: StoredNomination = serde_json::from_str(&record).map_err(Problem::internal)?;
+            record.nomination.validate_network(&document.network)?;
+            return Ok(record);
         }
         if document.network_id == "GasLib-11"
             && let Some((_, xml)) = DEMO_NOMINATIONS.iter().find(|(name, _)| *name == id)
@@ -220,15 +226,9 @@ impl Runtime {
 pub(super) async fn list(RouteState(state): RouteState<State>) -> Result<Json<NetworkCatalog>> {
     blocking(move || {
         let mut ids = state.datasets.clone();
+        ids.extend(state.repository.network_ids().map_err(Problem::internal)?);
         let catalog = state.catalog.read().map_err(Problem::internal)?;
         ids.extend(catalog.networks.keys().cloned());
-        let mut nominations = HashMap::<_, BTreeSet<_>>::new();
-        for (network_id, nomination_id) in catalog.nominations.keys() {
-            nominations
-                .entry(network_id.clone())
-                .or_default()
-                .insert(nomination_id.clone());
-        }
         drop(catalog);
         let mut networks = Vec::new();
         for id in ids {
@@ -245,7 +245,12 @@ pub(super) async fn list(RouteState(state): RouteState<State>) -> Result<Json<Ne
                 }
                 Err(error) => return Err(error),
             };
-            let mut nomination_ids = nominations.remove(&id).unwrap_or_default();
+            let mut nomination_ids: BTreeSet<_> = state
+                .repository
+                .network_nomination_ids(&id)
+                .map_err(Problem::internal)?
+                .into_iter()
+                .collect();
             if id == "GasLib-11" {
                 nomination_ids.extend(DEMO_NOMINATIONS.iter().map(|(id, _)| (*id).to_owned()));
             }
@@ -281,6 +286,73 @@ pub(super) async fn read(
     blocking(move || Ok(Json((*state.network(&id)?).clone()))).await
 }
 
+const MAX_REVISION_ID: i64 = 9_007_199_254_740_991;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct RevisionQuery {
+    before_revision_id: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub(super) struct RevisionHistory {
+    network_id: String,
+    current_revision_id: Option<i64>,
+    revisions: Vec<NetworkRevision>,
+    next_before_revision_id: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub(super) struct RevisionView {
+    document: NetworkDocument,
+    revision: NetworkRevision,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    import_metadata: Option<serde_json::Value>,
+}
+
+pub(super) async fn revisions(
+    RouteState(state): RouteState<State>,
+    RoutePath(id): RoutePath<String>,
+    query: std::result::Result<Query<RevisionQuery>, axum::extract::rejection::QueryRejection>,
+) -> Result<Json<RevisionHistory>> {
+    let Query(query) = query.map_err(|error| Problem::input("query", error.body_text()))?;
+    if query.before_revision_id.is_some_and(|id| !(1..=MAX_REVISION_ID).contains(&id)) {
+        return Err(Problem::input("before_revision_id", "identifiant de révision entier compris entre 1 et 9007199254740991 attendu"));
+    }
+    blocking(move || {
+        let page = state.repository.network_revisions(&id, query.before_revision_id)
+            .map_err(Problem::internal)?;
+        if page.current_revision_id.is_none() {
+            // An installed or replayed network can still be read before its first durable edit.
+            state.network(&id)?;
+        }
+        Ok(Json(RevisionHistory {
+            network_id: id,
+            current_revision_id: page.current_revision_id,
+            revisions: page.revisions,
+            next_before_revision_id: page.next_before_revision_id,
+        }))
+    })
+    .await
+}
+
+pub(super) async fn revision(
+    RouteState(state): RouteState<State>,
+    RoutePath((id, revision_id)): RoutePath<(String, String)>,
+) -> Result<Json<RevisionView>> {
+    let revision_id = revision_id.parse::<i64>().ok().filter(|id| (1..=MAX_REVISION_ID).contains(id))
+        .ok_or_else(|| Problem::input("revision_id", "identifiant de révision entier compris entre 1 et 9007199254740991 attendu"))?;
+    blocking(move || {
+        let data = state.repository.network_revision(&id, revision_id).map_err(Problem::internal)?
+            .ok_or_else(|| Problem::not_found("revision_id", &revision_id.to_string()))?;
+        let document = NetworkDocument::stored(id, &data)?;
+        let import_metadata = data.import_metadata.as_deref().map(serde_json::from_str)
+            .transpose().map_err(Problem::internal)?;
+        Ok(Json(RevisionView { document, revision: data.revision, import_metadata }))
+    })
+    .await
+}
+
 pub(super) async fn replace(
     RouteState(state): RouteState<State>,
     RoutePath(id): RoutePath<String>,
@@ -290,11 +362,19 @@ pub(super) async fn replace(
     blocking(move || {
         let snapshot = state.network(&id)?;
         let document = NetworkDocument::new(id.clone(), request.network)?;
-        let mut catalog = state.catalog.write().map_err(Problem::internal)?;
-        // A replay loaded from SQLite has no catalog entry until the first edit.
-        // Recheck the latest revision under the lock in case of concurrent edits.
-        let current = catalog.networks.get(&id).unwrap_or(&snapshot);
-        if current.network_sha256 != request.base_sha256 {
+        let saved = state.repository.replace_network(
+            &id,
+            request.base_sha256.as_str(),
+            &NetworkSnapshot {
+                sha256: snapshot.network_sha256.as_str(),
+                json: &serde_json::to_string(&snapshot.network).map_err(Problem::internal)?,
+            },
+            &NetworkSnapshot {
+                sha256: document.network_sha256.as_str(),
+                json: &serde_json::to_string(&document.network).map_err(Problem::internal)?,
+            },
+        ).map_err(Problem::internal)?;
+        if !saved {
             return Err(Problem::new(
                 StatusCode::CONFLICT,
                 "base_sha256",
@@ -302,7 +382,6 @@ pub(super) async fn replace(
             )
             .with_object(id));
         }
-        catalog.networks.insert(id, Arc::new(document.clone()));
         Ok(Json(document))
     })
     .await
@@ -333,6 +412,7 @@ pub(super) async fn import(
         parts.insert(name, bytes.to_vec());
     }
     blocking(move || {
+        let format = text(required(&parts, "format")?, "format")?.to_owned();
         let ParsedUpload {
             network,
             applied,
@@ -341,32 +421,26 @@ pub(super) async fn import(
             table_report,
         } = parse_upload(parts)?;
         let mut document = NetworkDocument::new(String::new(), network)?;
-        let base_id = format!("import-{}", document.network_sha256.as_str());
         let nomination_ids = nomination.iter().map(|n| n.nomination.id.clone()).collect();
-        let mut catalog = state.catalog.write().map_err(Problem::internal)?;
-        document.network_id = base_id.clone();
-        let mut suffix = 1;
-        while catalog
-            .networks
-            .get(&document.network_id)
-            .is_some_and(|current| current.network_sha256 != document.network_sha256)
-        {
-            document.network_id = format!("{base_id}-{suffix}");
-            suffix += 1;
-        }
-        catalog
-            .networks
-            .entry(document.network_id.clone())
-            .or_insert_with(|| Arc::new(document.clone()));
-        if let Some(nomination) = nomination {
-            catalog.nominations.insert(
-                (
-                    document.network_id.clone(),
-                    nomination.nomination.id.clone(),
-                ),
-                nomination,
-            );
-        }
+        let nomination_json = nomination.as_ref().map(serde_json::to_string).transpose()
+            .map_err(Problem::internal)?;
+        let import_metadata = serde_json::to_string(&json!({
+            "format": format,
+            "applied": applied,
+            "nomination_ids": nomination_ids,
+            "conditions": conditions,
+            "table_report": table_report,
+            "nomination": nomination,
+        })).map_err(Problem::internal)?;
+        document.network_id = state.repository.import_network(
+            &NetworkSnapshot {
+                sha256: document.network_sha256.as_str(),
+                json: &serde_json::to_string(&document.network).map_err(Problem::internal)?,
+            },
+            &import_metadata,
+            nomination.as_ref().zip(nomination_json.as_deref())
+                .map(|(record, json)| (record.nomination.id.as_str(), json)),
+        ).map_err(Problem::internal)?;
         Ok((
             StatusCode::CREATED,
             Json(ImportReceipt {

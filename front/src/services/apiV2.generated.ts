@@ -38,6 +38,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mettre en file une étude transitoire figée et réutiliser son identifiant sur nouvelle soumission identique */
+        post: operations["enqueueStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        /** Suivre le calcul et lire le bilan terminal */
+        get: operations["readStudyJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler une étude ou relire son état terminal */
+        post: operations["cancelStudyJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        /** Lire une page de blocs ordonnés après le dernier numéro reçu */
+        get: operations["readStudyBlocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/runs/{run_id}/stream": {
         parameters: {
             query?: never;
@@ -233,6 +307,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/networks/{network_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire l’historique des révisions conservées pour un réseau */
+        get: operations["listNetworkRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/networks/{network_id}/revisions/{revision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rouvrir la topologie exacte d’une révision enregistrée */
+        get: operations["readNetworkRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/networks/{network_id}/tables": {
         parameters: {
             query?: never;
@@ -413,7 +521,7 @@ export interface components {
         BypassCharacteristic: "native_check_valve" | "gas_lib_open_valve";
         /** @enum {unknown} */
         BypassDirection: "forward" | "backward";
-        StationSetpoint: {
+        HydraulicStationSetpoint: {
             /** @enum {unknown} */
             quantity: "outlet_pressure_pa_abs" | "inlet_pressure_pa_abs";
             value: components["schemas"]["Positive"];
@@ -425,13 +533,37 @@ export interface components {
             /** @constant */
             quantity: "pressure_ratio";
             value: number;
-        } | {
+        };
+        StationSetpoint: components["schemas"]["HydraulicStationSetpoint"] | {
             /** @constant */
             quantity: "speed_per_s";
             machine_id: components["schemas"]["Id"];
             value: components["schemas"]["Positive"];
         };
+        /** @description Modèle de préétude sans entraînement ni soutirage de combustible. Le modèle libre donne le travail réversible. L’enveloppe générique interpole les limites en fonction du rapport des pressions internes absolues. */
+        SimplifiedStationModel: {
+            /** @constant */
+            kind: "free";
+        } | {
+            /** @constant */
+            kind: "generic";
+            adiabatic_efficiency: number;
+            /** @description Rapports strictement croissants à partir de 1. Le débit maximal doit dépasser le minimum en chaque point. */
+            envelope: {
+                ratio: number;
+                min_kg_s: number;
+                max_kg_s: components["schemas"]["Positive"];
+                max_power_w: components["schemas"]["Positive"];
+            }[];
+        };
         StationControl: {
+            /** @constant */
+            command: "simplified";
+            configuration_id: components["schemas"]["Id"];
+            model: components["schemas"]["SimplifiedStationModel"];
+            setpoint: components["schemas"]["HydraulicStationSetpoint"];
+            load_sharing?: components["schemas"]["Positive"];
+        } | {
             /** @enum {unknown} */
             command: "stopped" | "forced_bypass";
         } | {
@@ -627,13 +759,14 @@ export interface components {
         };
         /** @enum {unknown} */
         StationEquation: "stopped" | "below_suction" | "bypass_pressure" | "bypass_closed" | "setpoint" | "minimum_inlet_pressure" | "maximum_outlet_pressure" | "maximum_inlet_flow" | "minimum_inlet_flow" | "maximum_speed" | "minimum_speed" | "surge" | "choke" | "maximum_power" | "maximum_torque" | "maximum_ratio" | "nonnegative_head" | "nonnegative_delivered_flow" | "nonnegative_machine_flow" | "piston_torque_undeclared" | "piston_reduced_displacement_undeclared";
+        /** @enum {unknown} */
+        StationMarginUnit: "pascal" | "kilogram_per_second" | "revolution_per_second" | "joule_per_kilogram" | "cubic_meter_per_second" | "watt" | "newton_meter" | "ratio";
         StationMargin: {
             equation: components["schemas"]["StationEquation"];
             subject: string | null;
             value_si: number;
             scale_si: components["schemas"]["Positive"];
-            /** @enum {unknown} */
-            unit: "pascal" | "kilogram_per_second" | "revolution_per_second" | "joule_per_kilogram" | "cubic_meter_per_second" | "watt" | "newton_meter" | "ratio";
+            unit: components["schemas"]["StationMarginUnit"];
         };
         StationMachinePoint: {
             machine_id: components["schemas"]["Id"];
@@ -665,6 +798,14 @@ export interface components {
             bypass_characteristic: components["schemas"]["BypassCharacteristic"];
             bypass_direction: components["schemas"]["BypassDirection"] | null;
             setpoint: components["schemas"]["StationSetpoint"] | null;
+            simplified_point?: {
+                /** @enum {unknown} */
+                kind: "free" | "generic";
+                pressure_ratio: components["schemas"]["Positive"];
+                adiabatic_efficiency: number;
+                head_j_kg: number;
+                shaft_power_w: number;
+            };
             active_equation: components["schemas"]["StationEquation"];
             active_limits: components["schemas"]["StationMargin"][];
             violated_limits: components["schemas"]["StationMargin"][];
@@ -769,11 +910,55 @@ export interface components {
                 value: number;
             }[];
         };
+        JobId: string;
+        JobSubmission: {
+            id: components["schemas"]["JobId"];
+            request: components["schemas"]["TransientRequest"] & {
+                /** @constant */
+                delivery?: "batch";
+            };
+        };
+        StudyJob: {
+            id: components["schemas"]["JobId"];
+            network_id: components["schemas"]["Id"];
+            input_sha256: string;
+            /** @enum {unknown} */
+            status: "queued" | "running" | "completed" | "cancelled" | "failed";
+            attempts: number;
+            block_count: number;
+            /** @description Secondes Unix */
+            queued_at: number;
+            /** @description Secondes Unix du premier départ */
+            started_at: number | null;
+            /** @description Secondes Unix de clôture */
+            finished_at: number | null;
+            result: null | components["schemas"]["TransientReport"] | {
+                reason: string;
+            };
+        };
+        StudyBlockPage: {
+            id: components["schemas"]["JobId"];
+            next_after: number | null;
+            blocks: {
+                number: number;
+                block: {
+                    times_s: components["schemas"]["Positive"][];
+                    checkpoint_sha256: string;
+                    outputs: components["schemas"]["TransientStep"][];
+                };
+            }[];
+        };
         TransientRequest: {
             network_id: components["schemas"]["Id"];
             duration_s: components["schemas"]["Positive"];
             /** @enum {unknown} */
             delivery: "batch" | "stream";
+            /** @description Origine déclarée des temps relatifs conservée dans le dossier d’étude. Sans effet sur le calcul. */
+            calendar_origin?: {
+                /** Format: date-time */
+                start_utc: string;
+                source: string;
+            };
             preset?: components["schemas"]["Id"];
             model_options?: components["schemas"]["ModelOptions"];
             solver_options?: components["schemas"]["SolverOptions"];
@@ -938,6 +1123,16 @@ export interface components {
                 pipe_id: components["schemas"]["Id"];
                 point_index: number;
             };
+        } | {
+            station: components["schemas"]["Id"];
+        } | {
+            station_limit: {
+                station: components["schemas"]["Id"];
+                configuration_id: string | null;
+                equation: components["schemas"]["StationEquation"];
+                subject: string | null;
+                unit: components["schemas"]["StationMarginUnit"];
+            };
         } | "network";
         TransientBalanceExtremum: {
             /** @description Valeur dans l’unité de la série. */
@@ -965,6 +1160,28 @@ export interface components {
             absolute_kg: number | null;
             coverage: components["schemas"]["TransientBalanceCoverage"];
         };
+        /** @description Marge physique minimale observée pour une configuration et un sujet donnés. Les compteurs reprennent les décisions du modèle de station, avec sa tolérance et sa règle de fermeture. */
+        StationLimitSummary: {
+            configuration_id: string | null;
+            equation: components["schemas"]["StationEquation"];
+            subject: string | null;
+            unit: components["schemas"]["StationMarginUnit"];
+            min_si: number;
+            scale_si: components["schemas"]["Positive"];
+            time_s: number;
+            observed_steps: number;
+            active_steps: number;
+            violated_steps: number;
+            first_violation_s: number | null;
+        };
+        StationSummary: {
+            outlet_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            fuel_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            modes: {
+                [key: string]: number;
+            };
+            margins: components["schemas"]["StationLimitSummary"][];
+        };
         /** @description Bilan des pas acceptés avant réduction des sorties. Les extrema portent sur les instants observés. L’état initial est séparé et la couverture par grandeur est indépendante de l’achèvement de l’horizon demandé. */
         BalanceSummary: {
             initial_time_s: number;
@@ -974,12 +1191,35 @@ export interface components {
             initial: components["schemas"]["TransientHydraulicExtrema"];
             accepted: components["schemas"]["TransientHydraulicExtrema"];
             residual: components["schemas"]["TransientMassResidualSummary"];
-            /** @description Indisponible avec les seules observations d’état accepté. */
+            /** @description Débit réel à la sortie des stations, en kg/s. */
             station_outlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
-            /** @description Indisponible avec les seules observations d’état accepté. */
+            /** @description Extrema des marges divisées par leur échelle de solveur, sans dimension. Une station sans contrainte évaluée ne contribue aucune valeur. */
             station_margin: components["schemas"]["TransientBalanceExtrema"];
+            /** @description Par identifiant de station sur tous les pas acceptés. Absent sans station et dans les anciennes études. */
+            stations?: {
+                [key: string]: components["schemas"]["StationSummary"];
+            };
         };
-        TransientResponse: components["schemas"]["RunHeader"] & {
+        UnresolvedConditionalInterval: {
+            event_id: string;
+            start_time_s: number;
+            end_time_s: number;
+            /**
+             * @description Encadrement accepté trop large (time_tolerance), témoin d’étage sans confirmation (interior_witness), ou observation manquante à une extrémité acceptée (missing_observation).
+             * @enum {unknown}
+             */
+            reason: "time_tolerance" | "interior_witness" | "missing_observation";
+        };
+        /** @description Évidence aux observations numériques pour les événements déclarés. Le statut sampled ne garantit pas le respect des limites entre les observations. */
+        ConditionalMonitoring: {
+            /** @enum {unknown} */
+            status: "sampled" | "unresolved";
+            unresolved_intervals: components["schemas"]["UnresolvedConditionalInterval"][];
+        };
+        TransientResponse: components["schemas"]["TransientReport"] & {
+            accepted_steps: components["schemas"]["TransientStep"][];
+        };
+        TransientReport: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
             status?: "converged" | "not_converged" | "ill_posed";
             /** @enum {unknown} */
@@ -989,7 +1229,7 @@ export interface components {
             /** @description Instant du dernier pas accepté, même hors des sorties demandées. Nul si aucun pas accepté. */
             last_accepted_time_s?: number | null;
             /** @description Pas publiés en ordre chronologique selon output_mode. */
-            accepted_steps: components["schemas"]["TransientStep"][];
+            accepted_steps?: components["schemas"]["TransientStep"][];
             /** @description Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan. */
             summary?: components["schemas"]["BalanceSummary"];
             /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
@@ -1004,8 +1244,10 @@ export interface components {
                 failed_seconds: number;
                 retried_seconds: number;
             }[];
-            /** @description Déclenchements des événements conditionnels, dans l'ordre des instants de déclenchement. */
+            /** @description Déclenchements des événements conditionnels, par instant puis par ordre de déclaration à instant égal. */
             events?: components["schemas"]["ConditionalEventRecord"][];
+            /** @description Diagnostic disponible lorsque des événements conditionnels étaient déclarés et surveillés. */
+            conditional_monitoring?: components["schemas"]["ConditionalMonitoring"];
             failed_time_s?: number;
             reason?: string;
         } & unknown & unknown;
@@ -1019,6 +1261,8 @@ export interface components {
             last_accepted_time_s: number | null;
             accepted_step_count?: number;
             summary?: components["schemas"]["BalanceSummary"];
+            events?: components["schemas"]["ConditionalEventRecord"][];
+            conditional_monitoring?: components["schemas"]["ConditionalMonitoring"];
             reason?: string;
         }));
         StudySetup: {
@@ -1597,6 +1841,47 @@ export interface components {
             network_sha256: components["schemas"]["Fingerprint"];
             network: components["schemas"]["Network"];
         };
+        NetworkRevisionId: number;
+        NetworkRevision: {
+            revision_id: components["schemas"]["NetworkRevisionId"];
+            parent_revision_id: components["schemas"]["NetworkRevisionId"] | null;
+            network_sha256: components["schemas"]["Fingerprint"];
+            /**
+             * @description État initial d’un réseau installé ou rejoué, import ou édition.
+             * @enum {unknown}
+             */
+            source: "baseline" | "import" | "edit";
+            /** Format: date-time */
+            recorded_at_utc: string;
+        };
+        NetworkRevisionHistory: {
+            network_id: components["schemas"]["Id"];
+            /** @description Valeur nulle pour un réseau installé ou rejoué avant sa première édition. */
+            current_revision_id: components["schemas"]["NetworkRevisionId"] | null;
+            revisions: components["schemas"]["NetworkRevision"][];
+            next_before_revision_id: components["schemas"]["NetworkRevisionId"] | null;
+        };
+        NetworkRevisionView: {
+            document: components["schemas"]["NetworkDocument"];
+            revision: components["schemas"]["NetworkRevision"];
+            /** @description Conversions appliquées, conditions et nomination GasLib déclarées à l’import. */
+            import_metadata?: {
+                /** @enum {unknown} */
+                format: "gaslib" | "tables" | "cartography";
+                applied: components["schemas"]["ImportReceipt"]["applied"];
+                nomination_ids: components["schemas"]["ImportReceipt"]["nomination_ids"];
+                conditions: components["schemas"]["BoundaryData"] | null;
+                table_report: components["schemas"]["TableReport"] | null;
+                nomination: {
+                    nomination: {
+                        [key: string]: unknown;
+                    };
+                    densities: {
+                        [key: string]: unknown;
+                    };
+                } | null;
+            };
+        };
         MappingField: {
             field?: components["schemas"]["Id"] | null;
             unit?: components["schemas"]["Id"] | null;
@@ -1931,6 +2216,148 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["InputError"];
                 };
+            };
+        };
+    };
+    enqueueStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobSubmission"];
+            };
+        };
+        responses: {
+            /** @description Étude acceptée ou déjà présente */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyJob"];
+                };
+            };
+            /** @description Entrées incompatibles */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Réseau ou modèle inconnu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autres entrées sous cet identifiant */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readStudyJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État de la file et, à la fin, résultat sans les trames */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyJob"];
+                };
+            };
+            /** @description Étude absente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelStudyJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État définitif, même après une nouvelle annulation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyJob"];
+                };
+            };
+            /** @description Étude absente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readStudyBlocks: {
+        parameters: {
+            query?: {
+                after?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de blocs à la date de lecture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyBlockPage"];
+                };
+            };
+            /** @description Page invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Étude absente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2422,7 +2849,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Révision enregistrée. */
+            /** @description Révision enregistrée durablement avec sa topologie. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2451,6 +2878,90 @@ export interface operations {
             };
             /** @description La révision du réseau a changé. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    listNetworkRevisions: {
+        parameters: {
+            query?: {
+                /** @description Curseur exclusif fourni par la page précédente. */
+                before_revision_id?: components["schemas"]["NetworkRevisionId"];
+            };
+            header?: never;
+            path: {
+                network_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Révision courante et jusqu’à cent révisions, de la plus récente à la plus ancienne. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkRevisionHistory"];
+                };
+            };
+            /** @description Curseur invalide ou réseau installé illisible. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Réseau inconnu. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    readNetworkRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: components["schemas"]["Id"];
+                revision_id: components["schemas"]["NetworkRevisionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topologie, provenance et métadonnées éventuelles de l’import. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkRevisionView"];
+                };
+            };
+            /** @description Identifiant de révision invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Révision inconnue dans ce réseau. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -2,6 +2,7 @@
 """Fige la démo NoVa GasLib-11 et vérifie trois dossiers d'étude transitoire v2."""
 
 import argparse
+from collections import Counter
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -251,10 +252,48 @@ def check_summary(result, duration):
     for key in ["node_pressure_pa_abs", "element_inlet_flow_kg_s", "pipe_outlet_flow_kg_s", "linepack_kg"]:
         require(summary["accepted"][key]["coverage"] == expected, f"{key} : couverture du bilan incomplète")
     require(summary["residual"]["coverage"] == expected, "Couverture des résidus incomplète")
-    for key in ["station_outlet_flow_kg_s", "station_margin"]:
-        require(summary[key] == {
-            "min": None, "max": None, "coverage": {"complete": 0, "partial": 0, "missing": count},
-        }, f"{key} : disponibilité incohérente du bilan intégral des pas")
+    steps = result["accepted_steps"]
+    if any(step.get("compressor_stations") for step in steps):
+        require(len(steps) == count and set(summary.get("stations", {})) == STATIONS,
+                "GasLib-11 attend les rapports des deux stations à chaque pas")
+        outlet_values, normalized = [], []
+        coverage = Counter()
+        for step in steps:
+            reports = step["compressor_stations"]
+            have = sum(bool(report["margins"]) for report in reports.values())
+            coverage["missing" if not have else "complete" if have == len(STATIONS) else "partial"] += 1
+            outlet_values.extend(report["m_out_kg_s"] for report in reports.values())
+            normalized.extend(m["value_si"] / m["scale_si"] for report in reports.values() for m in report["margins"])
+        require(summary["station_outlet_flow_kg_s"]["coverage"] == expected
+                and summary["station_margin"]["coverage"] == {k: coverage[k] for k in expected},
+                "Couverture des stations incohérente")
+        for key, values in (("station_outlet_flow_kg_s", outlet_values), ("station_margin", normalized)):
+            for name, bound in (("min", min), ("max", max)):
+                point = summary[key][name]
+                require(point["value"] == bound(values) if values else point is None, f"Extremum {key} {name} erroné")
+        for station, record in summary["stations"].items():
+            reports = [step["compressor_stations"][station] for step in steps]
+            require(record["modes"] == Counter(r["mode"] for r in reports), f"Modes de {station} incohérents")
+            for key, raw in (("outlet_kg_s", "m_out_kg_s"), ("fuel_kg_s", "fuel_kg_s")):
+                values = [r[raw] for r in reports]
+                require(record[key]["coverage"] == expected and record[key]["min"]["value"] == min(values)
+                        and record[key]["max"]["value"] == max(values), f"Bilan {key} de {station} incohérent")
+            def identity(config, margin):
+                return config, margin["equation"], margin["subject"], margin["unit"]
+            minima = {}
+            for step, report in zip(steps, reports):
+                for margin in report["margins"]:
+                    key = identity(report["configuration_id"], margin)
+                    point = (margin["value_si"], step["time_s"])
+                    minima[key] = min(minima.get(key, point), point)
+            actual = {identity(m["configuration_id"], m): (m["min_si"], m["time_s"]) for m in record["margins"]}
+            require(actual == minima, f"Minima de {station} incohérents")
+    else:
+        require(not summary.get("stations"), "Stations inattendues sur la conduite ODRÉ")
+        for key in ["station_outlet_flow_kg_s", "station_margin"]:
+            require(summary[key] == {
+                "min": None, "max": None, "coverage": {"complete": 0, "partial": 0, "missing": count},
+            }, f"{key} : disponibilité incohérente du bilan intégral des pas")
     return summary
 
 

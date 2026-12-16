@@ -5,8 +5,12 @@ edition.workspace = true
 license-file.workspace = true
 publish = false
 
+[features]
+nlp-ipopt = ["gazflow-core/nlp-ipopt"]
+
 [dependencies]
 gazflow-core = { path = "../gazflow-core" }
+gazflow-io = { path = "../gazflow-io" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"

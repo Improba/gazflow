@@ -285,6 +285,7 @@ fn build_archive(
     let StudySnapshot {
         network,
         request,
+        calendar_origin,
         accepted_times_s,
         solver_status,
         solver_reason,
@@ -337,13 +338,18 @@ fn build_archive(
             request,
             ..scenario
         },
-        None => Scenario {
-            units: units(),
-            start_utc: current_origin(),
-            source: "Requête transitoire v2 à temps relatif. Origine UTC fixée à la publication."
-                .to_owned(),
-            request,
-        },
+        None => {
+            let (start_utc, source) = calendar_origin
+                .map(|origin| (origin.start_utc, origin.source))
+                .unwrap_or_else(|| {
+                    (
+                        current_origin(),
+                        "Requête transitoire v2 à temps relatif. Origine UTC fixée à la publication."
+                            .to_owned(),
+                    )
+                });
+            Scenario { units: units(), start_utc, source, request }
+        }
     };
     validate_scenario(&scenario).map_err(Problem::internal)?;
     validate_calendar(&calendar, &publication, duration).map_err(Problem::internal)?;
@@ -405,6 +411,10 @@ fn size_limit() -> Problem {
         "study",
         "le dossier dépasse la limite de 64 Mio en ZIP ou après décompression",
     )
+}
+
+pub(super) fn binary_digest() -> Option<&'static str> {
+    engine().binary_sha256.as_deref()
 }
 
 fn engine() -> &'static Engine {
@@ -496,6 +506,7 @@ fn validate_scenario(scenario: &Scenario) -> std::result::Result<(), &'static st
         "output_times_s",
         "output_mode",
         "preset",
+        "calendar_origin",
     ] {
         if request.contains_key(field) {
             return Err("option de transport ou préréglage dans le scénario");
@@ -521,7 +532,7 @@ fn validate_scenario(scenario: &Scenario) -> std::result::Result<(), &'static st
     Ok(())
 }
 
-fn valid_origin(origin: &str) -> bool {
+pub(super) fn valid_origin(origin: &str) -> bool {
     if origin.len() != 20
         || !origin.is_ascii()
         || &origin[4..5] != "-"

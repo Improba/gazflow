@@ -169,10 +169,11 @@ impl BoundarySchedule {
     /// The schedule with commands applied from their instants on, each as a declared
     /// discontinuity: a knot is inserted at the instant when none exists, and the command is
     /// applied to that knot and to every later knot (and left limit), so that later knots do
-    /// not undo it. Commands at the same instant apply in the given order.
+    /// not undo it. Commands at the same instant follow the declaration order, even after
+    /// different delays.
     pub(crate) fn with_actions(
         &self,
-        actions: &[(f64, &EventAction)],
+        actions: &[(f64, usize, &EventAction)],
     ) -> Result<Self, ScheduleError> {
         let initial = self.knots[0].conditions.clone();
         let mut knots = self.knots.clone();
@@ -187,8 +188,8 @@ impl BoundarySchedule {
             })
             .collect();
         let mut ordered: Vec<_> = actions.to_vec();
-        ordered.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (time_s, action) in ordered {
+        ordered.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        for (time_s, _, action) in ordered {
             check_time(time_s)?;
             let mut index = knots.partition_point(|knot| knot.time_s < time_s);
             if knots.get(index).is_none_or(|knot| knot.time_s != time_s) {
@@ -373,6 +374,27 @@ impl BoundarySchedule {
             .reduce(f64::min)
     }
 
+    pub(crate) fn pressure_slope_break(&self, time: f64) -> bool {
+        let i = self.knots.partition_point(|knot| knot.time_s < time);
+        let Some(knot) = self.knots.get(i).filter(|knot| knot.time_s == time) else {
+            return false;
+        };
+        let slope = |i: usize, node: &str| {
+            let from = &self.knots[i];
+            let Some(to) = self.knots.get(i + 1).filter(|to| to.transition == Transition::Linear) else {
+                return 0.0;
+            };
+            let left = self.left_limits.get(i + 1).unwrap_or(&to.conditions);
+            from.conditions.pressure_pa_abs.get(node).zip(left.pressure_pa_abs.get(node))
+                .map_or(0.0, |(p0, p1)| (p1.pascals() - p0.pascals()) / (to.time_s - from.time_s))
+        };
+        knot.conditions.pressure_pa_abs.keys().any(|id| {
+            let a = i.checked_sub(1).map_or(0.0, |j| slope(j, id));
+            let b = slope(i, id);
+            (a - b).abs() > 16.0 * f64::EPSILON * a.abs().max(b.abs()).max(1.0)
+        })
+    }
+
     pub(crate) fn jumps_at(&self, time_s: f64) -> bool {
         let next = self.knots.partition_point(|knot| knot.time_s < time_s);
         let hydraulic_jump = next > 0
@@ -516,19 +538,10 @@ fn blend(
             if a == b {
                 return Ok(a.clone());
             }
-            let (StationControl::InService(a), StationControl::InService(b)) = (a, b) else {
+            let (Some(start), Some(end)) = (a.operation(), b.operation()) else {
                 return Err(incompatible());
             };
-            let mut intermediate = a.clone();
-            intermediate.setpoint = b.setpoint.clone();
-            intermediate.ramp_fraction = b.ramp_fraction;
-            if intermediate != *b {
-                return Err(ScheduleError(
-                    "station configuration or auxiliary setting changes require a hold interval"
-                        .into(),
-                ));
-            }
-            intermediate.setpoint = match (&a.setpoint, &b.setpoint) {
+            let setpoint = match (start.setpoint, end.setpoint) {
                 (
                     StationSetpoint::OutletPressurePaAbs { value: a },
                     StationSetpoint::OutletPressurePaAbs { value: b },
@@ -568,6 +581,27 @@ fn blend(
                 },
                 _ => return Err(incompatible()),
             };
+            if let (StationControl::Simplified(a), StationControl::Simplified(b)) = (a, b) {
+                if a.configuration_id != b.configuration_id || a.model != b.model || a.load_sharing != b.load_sharing {
+                    return Err(incompatible());
+                }
+                let mut intermediate = a.clone();
+                intermediate.setpoint = setpoint;
+                return Ok(StationControl::Simplified(intermediate));
+            }
+            let (StationControl::InService(a), StationControl::InService(b)) = (a, b) else {
+                return Err(incompatible());
+            };
+            let mut intermediate = a.clone();
+            intermediate.setpoint = b.setpoint.clone();
+            intermediate.ramp_fraction = b.ramp_fraction;
+            if intermediate != *b {
+                return Err(ScheduleError(
+                    "station configuration or auxiliary setting changes require a hold interval"
+                        .into(),
+                ));
+            }
+            intermediate.setpoint = setpoint;
             // Absent is one; two absent values stay absent.
             intermediate.ramp_fraction = match (a.ramp_fraction, b.ramp_fraction) {
                 (None, None) => None,
@@ -619,5 +653,26 @@ fn optional<T>(
         (Some(a), Some(b)) => value(a, b).map(Some),
         (None, None) => Ok(None),
         _ => Err(incompatible()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn equal_action_times_use_declaration_order_even_if_trigger_order_differs() {
+        let open = EventAction::Open { element_id: "gate".into() };
+        let close = EventAction::Close { element_id: "gate".into() };
+        let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+            time_s: 0.0,
+            conditions: SimulationConditions::default(),
+            transition: Transition::Hold,
+        }])
+        .unwrap();
+        // The second declaration triggered first, but both commands take effect at 10 s.
+        let rebuilt = schedule.with_actions(&[(10.0, 1, &close), (10.0, 0, &open)]).unwrap();
+        assert!(!rebuilt.interval_end(10.0).unwrap().closed_elements.contains("gate"));
+        assert!(rebuilt.sample(10.0).unwrap().closed_elements.contains("gate"));
     }
 }

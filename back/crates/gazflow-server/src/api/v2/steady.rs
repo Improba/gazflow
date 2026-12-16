@@ -4,14 +4,15 @@ use axum::{
 };
 use gazflow_core::{
     network::SimulationConditions,
-    result::{EosEvaluation, ModelStamp, Solution, SolveError},
-    steady::{self, SteadyResult},
+    result::{Solution, SolveError},
+    steady::SteadyResult,
 };
+use gazflow_study::PreparedSteady;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::Arc;
 
-use super::{Problem, Result, State, archive::Run, blocking, network::fingerprint};
+use super::{Problem, Result, State, archive::Run, blocking};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -72,13 +73,7 @@ pub(super) async fn simulate(
     if request.network_id.is_empty() {
         return Err(Problem::input("network_id", "identifiant vide"));
     }
-    if request.conditions.pressure_pa_abs.is_empty() {
-        return Err(Problem::input(
-            "conditions.pressure_pa_abs",
-            "au moins une pression absolue doit être déclarée",
-        ));
-    }
-    let study = Study::configured(request.study, true, true)?;
+    let study = PreparedSteady::prepare(request.study, request.conditions)?;
     let permit = Arc::clone(&state.simulation_slots)
         .acquire_owned()
         .await
@@ -86,28 +81,7 @@ pub(super) async fn simulate(
     blocking(move || {
         let _permit = permit;
         let document = state.network(&request.network_id)?;
-        let eos = study.engine()?;
-        let config = study.config(eos.as_ref());
-        let stamp = ModelStamp::new(
-            study.model,
-            study.solver,
-            document.network_sha256.clone(),
-            fingerprint(&(
-                &request.conditions,
-                study.eos,
-                study.temperature,
-                &study.composition,
-                &study.quality,
-                &study.thermal,
-                config.max_cell_length_m,
-            ))?,
-            EosEvaluation::Direct,
-        )
-        .map_err(|error| {
-            Problem::input(format!("solver_options.{}", error.0), error.to_string())
-        })?;
-        let simulation =
-            steady::solve(&document.network, &request.conditions, &config, None, stamp);
+        let simulation = study.run(&document.network)?;
         state.publish(Run::steady(
             request.network_id,
             SteadyResponse::new(state.run_id("steady"), simulation),

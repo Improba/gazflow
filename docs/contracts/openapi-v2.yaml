@@ -60,6 +60,62 @@ paths:
           description: Réseau ou préréglage inconnu
           content:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /jobs:
+    post:
+      operationId: enqueueStudy
+      summary: Mettre en file une étude transitoire figée et réutiliser son identifiant sur nouvelle soumission identique
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/JobSubmission'}}
+      responses:
+        '202':
+          description: Étude acceptée ou déjà présente
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StudyJob'}}
+        '400': {description: Entrées incompatibles}
+        '404': {description: Réseau ou modèle inconnu}
+        '409': {description: Autres entrées sous cet identifiant}
+  /jobs/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/JobId'}}
+    get:
+      operationId: readStudyJob
+      summary: Suivre le calcul et lire le bilan terminal
+      responses:
+        '200':
+          description: État de la file et, à la fin, résultat sans les trames
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StudyJob'}}
+        '404': {description: Étude absente}
+  /jobs/{id}/cancel:
+    parameters:
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/JobId'}}
+    post:
+      operationId: cancelStudyJob
+      summary: Annuler une étude ou relire son état terminal
+      responses:
+        '200':
+          description: État définitif, même après une nouvelle annulation
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StudyJob'}}
+        '404': {description: Étude absente}
+  /jobs/{id}/blocks:
+    parameters:
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/JobId'}}
+    get:
+      operationId: readStudyBlocks
+      summary: Lire une page de blocs ordonnés après le dernier numéro reçu
+      parameters:
+        - {name: after, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 16, default: 4}}
+      responses:
+        '200':
+          description: Page de blocs à la date de lecture
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StudyBlockPage'}}
+        '400': {description: Page invalide}
+        '404': {description: Étude absente}
   /runs/{run_id}/stream:
     get:
       operationId: streamTransient
@@ -361,7 +417,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
-          description: Révision enregistrée.
+          description: Révision enregistrée durablement avec sa topologie.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/NetworkDocument'}
@@ -380,6 +436,60 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
+  /networks/{network_id}/revisions:
+    get:
+      operationId: listNetworkRevisions
+      summary: Lire l’historique des révisions conservées pour un réseau
+      parameters:
+        - in: path
+          name: network_id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - in: query
+          name: before_revision_id
+          description: Curseur exclusif fourni par la page précédente.
+          schema: {$ref: '#/components/schemas/NetworkRevisionId'}
+      responses:
+        '200':
+          description: Révision courante et jusqu’à cent révisions, de la plus récente à la plus ancienne.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkRevisionHistory'}
+        '400':
+          description: Curseur invalide ou réseau installé illisible.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '404':
+          description: Réseau inconnu.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /networks/{network_id}/revisions/{revision_id}:
+    get:
+      operationId: readNetworkRevision
+      summary: Rouvrir la topologie exacte d’une révision enregistrée
+      parameters:
+        - in: path
+          name: network_id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - in: path
+          name: revision_id
+          required: true
+          schema: {$ref: '#/components/schemas/NetworkRevisionId'}
+      responses:
+        '200':
+          description: Topologie, provenance et métadonnées éventuelles de l’import.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkRevisionView'}
+        '400':
+          description: Identifiant de révision invalide.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '404':
+          description: Révision inconnue dans ce réseau.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /networks/{network_id}/tables:
     post:
       operationId: exportTables
@@ -617,7 +727,7 @@ components:
             cv: {type: number, minimum: 0}
     BypassCharacteristic: {enum: [native_check_valve, gas_lib_open_valve]}
     BypassDirection: {enum: [forward, backward]}
-    StationSetpoint:
+    HydraulicStationSetpoint:
       oneOf:
         - type: object
           additionalProperties: false
@@ -637,6 +747,9 @@ components:
           properties:
             quantity: {const: pressure_ratio}
             value: {type: number, minimum: 1}
+    StationSetpoint:
+      oneOf:
+        - {$ref: '#/components/schemas/HydraulicStationSetpoint'}
         - type: object
           additionalProperties: false
           required: [quantity, value, machine_id]
@@ -644,8 +757,43 @@ components:
             quantity: {const: speed_per_s}
             machine_id: {$ref: '#/components/schemas/Id'}
             value: {$ref: '#/components/schemas/Positive'}
+    SimplifiedStationModel:
+      description: Modèle de préétude sans entraînement ni soutirage de combustible. Le modèle libre donne le travail réversible. L’enveloppe générique interpole les limites en fonction du rapport des pressions internes absolues.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind]
+          properties: {kind: {const: free}}
+        - type: object
+          additionalProperties: false
+          required: [kind, adiabatic_efficiency, envelope]
+          properties:
+            kind: {const: generic}
+            adiabatic_efficiency: {type: number, exclusiveMinimum: 0, maximum: 1}
+            envelope:
+              type: array
+              minItems: 2
+              description: Rapports strictement croissants à partir de 1. Le débit maximal doit dépasser le minimum en chaque point.
+              items:
+                type: object
+                additionalProperties: false
+                required: [ratio, min_kg_s, max_kg_s, max_power_w]
+                properties:
+                  ratio: {type: number, minimum: 1}
+                  min_kg_s: {type: number, minimum: 0}
+                  max_kg_s: {$ref: '#/components/schemas/Positive'}
+                  max_power_w: {$ref: '#/components/schemas/Positive'}
     StationControl:
       oneOf:
+        - type: object
+          additionalProperties: false
+          required: [command, configuration_id, setpoint, model]
+          properties:
+            command: {const: simplified}
+            configuration_id: {$ref: '#/components/schemas/Id'}
+            model: {$ref: '#/components/schemas/SimplifiedStationModel'}
+            setpoint: {$ref: '#/components/schemas/HydraulicStationSetpoint'}
+            load_sharing: {$ref: '#/components/schemas/Positive'}
         - type: object
           additionalProperties: false
           required: [command]
@@ -888,6 +1036,7 @@ components:
         maximum_outlet_pressure, maximum_inlet_flow, minimum_inlet_flow, maximum_speed, minimum_speed,
         surge, choke, maximum_power, maximum_torque, maximum_ratio, nonnegative_head,
         nonnegative_delivered_flow, nonnegative_machine_flow, piston_torque_undeclared, piston_reduced_displacement_undeclared]
+    StationMarginUnit: {enum: [pascal, kilogram_per_second, revolution_per_second, joule_per_kilogram, cubic_meter_per_second, watt, newton_meter, ratio]}
     StationMargin:
       type: object
       additionalProperties: false
@@ -897,7 +1046,7 @@ components:
         subject: {type: [string, 'null']}
         value_si: {type: number}
         scale_si: {$ref: '#/components/schemas/Positive'}
-        unit: {enum: [pascal, kilogram_per_second, revolution_per_second, joule_per_kilogram, cubic_meter_per_second, watt, newton_meter, ratio]}
+        unit: {$ref: '#/components/schemas/StationMarginUnit'}
     StationMachinePoint:
       type: object
       additionalProperties: false
@@ -937,6 +1086,16 @@ components:
         bypass_characteristic: {$ref: '#/components/schemas/BypassCharacteristic'}
         bypass_direction: {anyOf: [{$ref: '#/components/schemas/BypassDirection'}, {type: 'null'}]}
         setpoint: {anyOf: [{$ref: '#/components/schemas/StationSetpoint'}, {type: 'null'}]}
+        simplified_point:
+          type: object
+          additionalProperties: false
+          required: [kind, pressure_ratio, adiabatic_efficiency, head_j_kg, shaft_power_w]
+          properties:
+            kind: {enum: [free, generic]}
+            pressure_ratio: {$ref: '#/components/schemas/Positive'}
+            adiabatic_efficiency: {type: number, exclusiveMinimum: 0, maximum: 1}
+            head_j_kg: {type: number}
+            shaft_power_w: {type: number, minimum: 0}
         active_equation: {$ref: '#/components/schemas/StationEquation'}
         active_limits: {type: array, items: {$ref: '#/components/schemas/StationMargin'}}
         violated_limits: {type: array, items: {$ref: '#/components/schemas/StationMargin'}}
@@ -1085,6 +1244,76 @@ components:
             properties:
               time_s: {type: number, minimum: 0}
               value: {type: number}
+    JobId:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{1,80}$'
+    JobSubmission:
+      type: object
+      required: [id, request]
+      additionalProperties: false
+      properties:
+        id: {$ref: '#/components/schemas/JobId'}
+        request:
+          allOf:
+            - {$ref: '#/components/schemas/TransientRequest'}
+            - type: object
+              properties: {delivery: {const: batch}}
+    StudyJob:
+      type: object
+      required: [id, network_id, input_sha256, status, attempts, block_count, queued_at, started_at, finished_at, result]
+      properties:
+        id: {$ref: '#/components/schemas/JobId'}
+        network_id: {$ref: '#/components/schemas/Id'}
+        input_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+        status: {enum: [queued, running, completed, cancelled, failed]}
+        attempts: {type: integer, minimum: 0}
+        block_count: {type: integer, minimum: 0}
+        queued_at: {type: integer, description: Secondes Unix}
+        started_at: {type: [integer, 'null'], description: Secondes Unix du premier départ}
+        finished_at: {type: [integer, 'null'], description: Secondes Unix de clôture}
+        result:
+          oneOf:
+            - {type: 'null'}
+            - {$ref: '#/components/schemas/TransientReport'}
+            - type: object
+              additionalProperties: false
+              required: [reason]
+              properties: {reason: {type: string}}
+      if: {properties: {status: {const: completed}}}
+      then:
+        properties:
+          result:
+            allOf:
+              - {$ref: '#/components/schemas/TransientReport'}
+              - {not: {required: [accepted_steps]}}
+    StudyBlockPage:
+      type: object
+      required: [id, blocks, next_after]
+      properties:
+        id: {$ref: '#/components/schemas/JobId'}
+        next_after: {type: [integer, 'null'], minimum: 1}
+        blocks:
+          type: array
+          maxItems: 16
+          items:
+            type: object
+            required: [number, block]
+            properties:
+              number: {type: integer, minimum: 1}
+              block:
+                type: object
+                required: [times_s, checkpoint_sha256, outputs]
+                properties:
+                  times_s:
+                    type: array
+                    minItems: 1
+                    maxItems: 16
+                    items: {$ref: '#/components/schemas/Positive'}
+                  checkpoint_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+                  outputs:
+                    type: array
+                    maxItems: 16
+                    items: {$ref: '#/components/schemas/TransientStep'}
     TransientRequest:
       type: object
       additionalProperties: false
@@ -1100,6 +1329,17 @@ components:
         network_id: {$ref: '#/components/schemas/Id'}
         duration_s: {$ref: '#/components/schemas/Positive'}
         delivery: {enum: [batch, stream]}
+        calendar_origin:
+          type: object
+          description: Origine déclarée des temps relatifs conservée dans le dossier d’étude. Sans effet sur le calcul.
+          additionalProperties: false
+          required: [start_utc, source]
+          properties:
+            start_utc:
+              type: string
+              format: date-time
+              pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+            source: {type: string, minLength: 1, maxLength: 256, pattern: '\S'}
         preset: {$ref: '#/components/schemas/Id'}
         model_options: {$ref: '#/components/schemas/ModelOptions'}
         solver_options: {$ref: '#/components/schemas/SolverOptions'}
@@ -1325,6 +1565,25 @@ components:
               properties:
                 pipe_id: {$ref: '#/components/schemas/Id'}
                 point_index: {type: integer, minimum: 0}
+        - type: object
+          required: [station]
+          additionalProperties: false
+          properties:
+            station: {$ref: '#/components/schemas/Id'}
+        - type: object
+          required: [station_limit]
+          additionalProperties: false
+          properties:
+            station_limit:
+              type: object
+              additionalProperties: false
+              required: [station, configuration_id, equation, subject, unit]
+              properties:
+                station: {$ref: '#/components/schemas/Id'}
+                configuration_id: {type: [string, 'null']}
+                equation: {$ref: '#/components/schemas/StationEquation'}
+                subject: {type: [string, 'null']}
+                unit: {$ref: '#/components/schemas/StationMarginUnit'}
         - {type: string, const: network}
     TransientBalanceExtremum:
       type: object
@@ -1369,6 +1628,35 @@ components:
         signed_kg: {type: [number, 'null']}
         absolute_kg: {type: [number, 'null'], minimum: 0}
         coverage: {$ref: '#/components/schemas/TransientBalanceCoverage'}
+    StationLimitSummary:
+      type: object
+      description: Marge physique minimale observée pour une configuration et un sujet donnés. Les compteurs reprennent les décisions du modèle de station, avec sa tolérance et sa règle de fermeture.
+      additionalProperties: false
+      required: [configuration_id, equation, subject, unit, min_si, scale_si, time_s, observed_steps, active_steps, violated_steps, first_violation_s]
+      properties:
+        configuration_id: {type: [string, 'null']}
+        equation: {$ref: '#/components/schemas/StationEquation'}
+        subject: {type: [string, 'null']}
+        unit: {$ref: '#/components/schemas/StationMarginUnit'}
+        min_si: {type: number}
+        scale_si: {$ref: '#/components/schemas/Positive'}
+        time_s: {type: number, minimum: 0}
+        observed_steps: {type: integer, minimum: 1}
+        active_steps: {type: integer, minimum: 0}
+        violated_steps: {type: integer, minimum: 0}
+        first_violation_s: {type: [number, 'null'], minimum: 0}
+    StationSummary:
+      type: object
+      additionalProperties: false
+      required: [outlet_kg_s, fuel_kg_s, modes, margins]
+      properties:
+        outlet_kg_s: {$ref: '#/components/schemas/TransientBalanceExtrema'}
+        fuel_kg_s: {$ref: '#/components/schemas/TransientBalanceExtrema'}
+        modes:
+          type: object
+          propertyNames: {enum: [stopped, bypass, bypass_closed, bypass_coincident, compression, recycling, outside_envelope]}
+          additionalProperties: {type: integer, minimum: 1}
+        margins: {type: array, items: {$ref: '#/components/schemas/StationLimitSummary'}}
     BalanceSummary:
       type: object
       description: Bilan des pas acceptés avant réduction des sorties. Les extrema portent sur les instants observés. L’état initial est séparé et la couverture par grandeur est indépendante de l’achèvement de l’horizon demandé.
@@ -1383,16 +1671,52 @@ components:
         accepted: {$ref: '#/components/schemas/TransientHydraulicExtrema'}
         residual: {$ref: '#/components/schemas/TransientMassResidualSummary'}
         station_outlet_flow_kg_s:
-          description: Indisponible avec les seules observations d’état accepté.
+          description: Débit réel à la sortie des stations, en kg/s.
           $ref: '#/components/schemas/TransientBalanceExtrema'
         station_margin:
-          description: Indisponible avec les seules observations d’état accepté.
+          description: Extrema des marges divisées par leur échelle de solveur, sans dimension. Une station sans contrainte évaluée ne contribue aucune valeur.
           $ref: '#/components/schemas/TransientBalanceExtrema'
+        stations:
+          description: Par identifiant de station sur tous les pas acceptés. Absent sans station et dans les anciennes études.
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/StationSummary'}
+    UnresolvedConditionalInterval:
+      type: object
+      required: [event_id, start_time_s, end_time_s, reason]
+      additionalProperties: false
+      properties:
+        event_id: {type: string, minLength: 1}
+        start_time_s: {type: number, minimum: 0}
+        end_time_s: {type: number, exclusiveMinimum: 0}
+        reason:
+          description: Encadrement accepté trop large (time_tolerance), témoin d’étage sans confirmation (interior_witness), ou observation manquante à une extrémité acceptée (missing_observation).
+          enum: [time_tolerance, interior_witness, missing_observation]
+    ConditionalMonitoring:
+      type: object
+      description: Évidence aux observations numériques pour les événements déclarés. Le statut sampled ne garantit pas le respect des limites entre les observations.
+      required: [status, unresolved_intervals]
+      additionalProperties: false
+      properties:
+        status: {enum: [sampled, unresolved]}
+        unresolved_intervals:
+          type: array
+          items: {$ref: '#/components/schemas/UnresolvedConditionalInterval'}
+      if: {properties: {status: {const: unresolved}}}
+      then: {properties: {unresolved_intervals: {minItems: 1}}}
+      else: {properties: {unresolved_intervals: {maxItems: 0}}}
     TransientResponse:
+      allOf:
+        - {$ref: '#/components/schemas/TransientReport'}
+        - type: object
+          required: [accepted_steps]
+          properties:
+            accepted_steps:
+              type: array
+              items: {$ref: '#/components/schemas/TransientStep'}
+    TransientReport:
       allOf:
         - {$ref: '#/components/schemas/RunHeader'}
         - type: object
-          required: [accepted_steps]
           properties:
             status: {enum: [converged, not_converged, ill_posed]}
             output_mode: {enum: [all_steps, requested]}
@@ -1429,9 +1753,12 @@ components:
                   failed_seconds: {type: number, exclusiveMinimum: 0}
                   retried_seconds: {type: number, exclusiveMinimum: 0}
             events:
-              description: Déclenchements des événements conditionnels, dans l'ordre des instants de déclenchement.
+              description: Déclenchements des événements conditionnels, par instant puis par ordre de déclaration à instant égal.
               type: array
               items: {$ref: '#/components/schemas/ConditionalEventRecord'}
+            conditional_monitoring:
+              description: Diagnostic disponible lorsque des événements conditionnels étaient déclarés et surveillés.
+              $ref: '#/components/schemas/ConditionalMonitoring'
             failed_time_s: {type: number, minimum: 0}
             reason: {type: string}
           if: {properties: {status: {enum: [not_converged, ill_posed]}}}
@@ -1452,7 +1779,8 @@ components:
             - {$ref: '#/components/schemas/RunHeader'}
             - type: object
               required: [step]
-              not: {required: [summary]}
+              not:
+                anyOf: [{required: [summary]}, {required: [events]}, {required: [conditional_monitoring]}]
               properties: {status: {const: step_accepted}, step: {$ref: '#/components/schemas/TransientStep'}}
         - allOf:
             - {$ref: '#/components/schemas/RunHeader'}
@@ -1463,6 +1791,10 @@ components:
                 last_accepted_time_s: {type: [number, 'null'], minimum: 0}
                 accepted_step_count: {type: integer, minimum: 0}
                 summary: {$ref: '#/components/schemas/BalanceSummary'}
+                events:
+                  type: array
+                  items: {$ref: '#/components/schemas/ConditionalEventRecord'}
+                conditional_monitoring: {$ref: '#/components/schemas/ConditionalMonitoring'}
                 reason: {type: string}
               if: {properties: {status: {enum: [not_converged, ill_posed]}}}
               then: {required: [reason]}
@@ -2829,6 +3161,77 @@ components:
       - network_sha256
       - network
       additionalProperties: false
+    NetworkRevisionId:
+      type: integer
+      minimum: 1
+      maximum: 9007199254740991
+    NetworkRevision:
+      type: object
+      additionalProperties: false
+      required: [revision_id, parent_revision_id, network_sha256, source, recorded_at_utc]
+      properties:
+        revision_id: {$ref: '#/components/schemas/NetworkRevisionId'}
+        parent_revision_id:
+          anyOf:
+            - {$ref: '#/components/schemas/NetworkRevisionId'}
+            - {type: 'null'}
+        network_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        source:
+          enum: [baseline, import, edit]
+          description: État initial d’un réseau installé ou rejoué, import ou édition.
+        recorded_at_utc: {type: string, format: date-time}
+    NetworkRevisionHistory:
+      type: object
+      additionalProperties: false
+      required: [network_id, current_revision_id, revisions, next_before_revision_id]
+      properties:
+        network_id: {$ref: '#/components/schemas/Id'}
+        current_revision_id:
+          description: Valeur nulle pour un réseau installé ou rejoué avant sa première édition.
+          anyOf:
+            - {$ref: '#/components/schemas/NetworkRevisionId'}
+            - {type: 'null'}
+        revisions:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/NetworkRevision'}
+        next_before_revision_id:
+          anyOf:
+            - {$ref: '#/components/schemas/NetworkRevisionId'}
+            - {type: 'null'}
+    NetworkRevisionView:
+      type: object
+      additionalProperties: false
+      required: [document, revision]
+      properties:
+        document: {$ref: '#/components/schemas/NetworkDocument'}
+        revision: {$ref: '#/components/schemas/NetworkRevision'}
+        import_metadata:
+          type: object
+          description: Conversions appliquées, conditions et nomination GasLib déclarées à l’import.
+          required: [format, applied, nomination_ids, conditions, table_report, nomination]
+          additionalProperties: false
+          properties:
+            format: {enum: [gaslib, tables, cartography]}
+            applied: {$ref: '#/components/schemas/ImportReceipt/properties/applied'}
+            nomination_ids: {$ref: '#/components/schemas/ImportReceipt/properties/nomination_ids'}
+            conditions:
+              anyOf:
+                - {$ref: '#/components/schemas/BoundaryData'}
+                - {type: 'null'}
+            table_report:
+              anyOf:
+                - {$ref: '#/components/schemas/TableReport'}
+                - {type: 'null'}
+            nomination:
+              anyOf:
+                - type: object
+                  additionalProperties: false
+                  required: [nomination, densities]
+                  properties:
+                    nomination: {type: object, additionalProperties: true}
+                    densities: {type: object, additionalProperties: true}
+                - {type: 'null'}
     MappingField:
       type: object
       properties:

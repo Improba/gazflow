@@ -4,7 +4,7 @@
     <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
     <q-card flat bordered class="bg-dark text-grey-2">
       <q-card-section class="row q-col-gutter-md items-center">
-        <q-select v-model="networkId" :options="networkIds" label="Réseau" dark outlined
+        <q-select :model-value="networkId" :options="networkIds" label="Réseau" dark outlined
           class="col-12 col-sm-6" :disable="busy" @update:model-value="selectNetwork" />
         <q-btn flat label="Importer" icon="upload_file" :to="{ name: 'import' }" />
         <q-btn flat label="Lancer une étude" icon="science" :to="{ name: 'dashboard', query: { network: networkId } }" />
@@ -56,26 +56,24 @@
             :energy="result.energy" :modes="result.modes" :stations="result.stations" />
           <div v-else>Aucune donnée hydraulique vérifiée pour cette exécution.</div>
         </q-tab-panel>
-        <q-tab-panel v-if="document" name="edit">
-          <q-form @submit="saveRevision">
-            <p class="text-caption">Révision {{ document.network_sha256 }}</p>
-            <q-input v-model="revisionText" type="textarea" label="Topologie typée (JSON)"
-              dark outlined :disable="busy" input-style="min-height: 16rem; font-family: monospace" />
-            <q-btn type="submit" color="primary" label="Enregistrer la révision" class="q-mt-md"
-              :disable="busy || !revisionText.trim()" />
-          </q-form>
-        </q-tab-panel>
+        <q-tab-panel v-if="document" name="edit" class="q-pa-none" />
       </q-tab-panels>
+      <q-card-section v-if="document && editorNetworkId === document.network_id" v-show="section === 'edit'">
+        <NetworkRevisionEditor :document="document" :busy="busy" @dirty="hasDraft = $event"
+          @save="saveRevision" @reload="reloadNetwork" />
+      </q-card-section>
     </q-card>
   </q-page>
 </template>
 
 <script setup lang="ts">
 import axios from 'axios';
+import { Dialog } from 'quasar';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { onBeforeRouteLeave, useRoute } from 'vue-router';
 import CesiumViewer from 'src/components/CesiumViewer.vue';
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
+import NetworkRevisionEditor from 'src/components/workspace/NetworkRevisionEditor.vue';
 import SchematicView from 'src/components/workspace/SchematicView.vue';
 import { apiV2, type NetworkCatalog, type NetworkDocument, type SavedExportView } from 'src/services/apiV2';
 import { useNetworkStore } from 'src/stores/network';
@@ -89,7 +87,7 @@ const simulation = useSimulateStore();
 const catalog = ref<NetworkCatalog>();
 const networkId = ref<string>();
 const document = ref<NetworkDocument>();
-const revisionText = ref('');
+const hasDraft = ref(false);
 const runId = ref('');
 const archive = ref<StudyArchive>();
 const replay = ref<StudyArchive>();
@@ -105,6 +103,11 @@ const requestedTab = ref(route.name === 'workspace' ? 'schema' : 'map');
 const section = computed({
   get: () => requestedTab.value === 'map' && !canMap.value ? 'schema' : requestedTab.value,
   set: (value: string) => { requestedTab.value = value; },
+});
+const editorNetworkId = ref<string>();
+watch([section, () => document.value?.network_id], ([tab, id]) => {
+  if (tab === 'edit') editorNetworkId.value = id;
+  else if (editorNetworkId.value !== id) editorNetworkId.value = undefined;
 });
 const selectedNode = ref<string>();
 const pressureFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
@@ -148,7 +151,6 @@ function applyNetwork(next: NetworkDocument) {
   selectedNode.value = undefined;
   document.value = next;
   networkId.value = next.network_id;
-  revisionText.value = JSON.stringify(next.network, null, 2);
   scene.activeNetwork = next.network_id;
   scene.nodes = next.network.nodes.map(node => ({
     id: node.id, x: node.coordinates?.longitude_deg ?? Number.NaN, y: node.coordinates?.latitude_deg ?? Number.NaN,
@@ -173,6 +175,7 @@ watch([result, matchingRevision], ([values, matching]) => {
 }, { immediate: true });
 
 async function selectNetwork(id: string) {
+  if (!id || id === networkId.value || !(await confirmDiscard())) return;
   archive.value = undefined;
   replay.value = undefined;
   geometryError.value = '';
@@ -192,13 +195,14 @@ async function execute(work: () => Promise<void>) {
 }
 
 async function loadRun() {
-  if (!runId.value || busy.value) return;
+  if (!runId.value || busy.value || !(await confirmDiscard())) return;
   await execute(async () => {
     const next = await apiV2.readRun(runId.value, lifetime.signal);
     const requestedSection = requestedTab.value;
     archive.value = next;
     replay.value = undefined;
     document.value = undefined;
+    hasDraft.value = false;
     selectedNode.value = undefined;
     networkId.value = next.network_id;
     geometryError.value = '';
@@ -219,14 +223,34 @@ async function loadRun() {
   });
 }
 
-async function saveRevision() {
+async function saveRevision(network: NetworkDocument['network']) {
   const base = document.value;
   if (!base || busy.value) return;
   await execute(async () => {
-    const network = JSON.parse(revisionText.value) as NetworkDocument['network'];
     applyNetwork(await apiV2.replaceNetwork(base.network_id, { base_sha256: base.network_sha256, network }));
   });
 }
+
+function confirmDiscard(): Promise<boolean> {
+  if (!hasDraft.value) return Promise.resolve(true);
+  return new Promise(resolve => {
+    Dialog.create({
+      title: 'Quitter le brouillon ?',
+      message: 'Les modifications non enregistrées de ce réseau seront perdues.',
+      ok: { label: 'Quitter le brouillon', color: 'primary' },
+      cancel: { label: 'Revenir au brouillon', flat: true },
+      dark: true,
+    }).onOk(() => resolve(true)).onDismiss(() => resolve(false));
+  });
+}
+
+async function reloadNetwork() {
+  const id = networkId.value;
+  if (!id || busy.value || !(await confirmDiscard())) return;
+  await execute(async () => applyNetwork(await apiV2.readNetwork(id, lifetime.signal)));
+}
+
+onBeforeRouteLeave(confirmDiscard);
 
 onMounted(async () => {
   const requestedRun = typeof route.query.run === 'string' ? route.query.run : undefined;

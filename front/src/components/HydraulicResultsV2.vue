@@ -46,6 +46,12 @@
     <q-expansion-item v-for="(station, id) in stations" :key="id" :label="`Station ${id} · ${station.mode}`"
       icon="compress">
       <div class="q-px-md q-pb-sm">Équation active {{ station.active_equation }}</div>
+      <div v-if="station.simplified_point" class="q-px-md q-pb-sm">
+        {{ station.simplified_point.kind === 'free' ? 'Modèle libre · puissance réversible' : 'Modèle générique · puissance à l’arbre' }}
+        {{ format(station.simplified_point.shaft_power_w) }} W · rapport {{ format(station.simplified_point.pressure_ratio) }}
+        · rendement {{ format(100 * station.simplified_point.adiabatic_efficiency) }} %
+        <div class="text-caption">Sans modèle d’entraînement ni prélèvement de combustible.</div>
+      </div>
       <div v-if="station.discharge_temperature_k != null" class="q-px-md q-pb-sm">
         Température de refoulement {{ format(station.discharge_temperature_k) }} K
       </div>

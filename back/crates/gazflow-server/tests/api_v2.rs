@@ -1036,3 +1036,189 @@ async fn reservoir_first_contact_and_unserved_mass_use_an_independent_balance() 
     let rejected = json_request(&router, path, "POST", study, StatusCode::BAD_REQUEST).await;
     assert_eq!(rejected["field"], "initial_inventory_kg");
 }
+
+#[tokio::test]
+async fn network_revision_history_survives_restart_and_rejects_stale_updates() {
+    const SCN: &[u8] = br#"<boundaryValue><scenario id="morning">
+      <node id="source" type="entry">
+        <pressure bound="lower" value="50" unit="bar"/>
+      </node>
+      <node id="sink" type="exit">
+        <flow bound="lower" value="2" unit="m_cube_per_s"/>
+        <flow bound="upper" value="2" unit="m_cube_per_s"/>
+      </node>
+    </scenario></boundaryValue>"#;
+    let temp = tempfile::tempdir().unwrap();
+    let database = temp.path().join("scenarios.db");
+    let open = || {
+        api::create_v2_router(
+            vec![],
+            temp.path().into(),
+            2,
+            gazflow_server::store::ScenarioRepo::open(Some(&database)).unwrap(),
+        )
+    };
+    let app = open();
+    let parts: &[(&str, &[u8])] = &[
+        ("format", b"gaslib"),
+        ("net", NETWORK.as_bytes()),
+        ("scn", SCN),
+        ("atmosphere_pa_abs", b"101325"),
+        ("flow_densities", br#"{"by_id_kg_m3":{"pipe":1.0}}"#),
+    ];
+    let import = upload(&app, parts, StatusCode::CREATED).await;
+    let original = &import["document"];
+    let path = format!("/networks/{}", original["network_id"].as_str().unwrap());
+    let history_path = format!("{path}/revisions");
+    let initial = json_request(&app, &history_path, "GET", Value::Null, StatusCode::OK).await;
+    let initial_id = initial["current_revision_id"].as_i64().unwrap();
+    assert_eq!(initial["revisions"].as_array().unwrap().len(), 1);
+    let initial_path = format!("{history_path}/{initial_id}");
+    let baseline = json_request(&app, &initial_path, "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(&baseline["document"], original);
+    assert_eq!(baseline["revision"]["source"], "import");
+    assert_eq!(baseline["import_metadata"]["format"], "gaslib");
+    assert_eq!(
+        baseline["import_metadata"]["nomination_ids"],
+        json!(["morning"])
+    );
+    assert_eq!(
+        baseline["import_metadata"]["nomination"]["nomination"]["id"],
+        "morning"
+    );
+    assert_eq!(
+        baseline["import_metadata"]["nomination"]["densities"]["by_id_kg_m3"]["pipe"],
+        1.0
+    );
+
+    let concurrent = open();
+    let mut edited = original["network"].clone();
+    edited["nodes"][1]["elevation_m"] = json!(2.5);
+    let edit = json!({"base_sha256": original["network_sha256"], "network": edited});
+    let next = json_request(&concurrent, &path, "PUT", edit.clone(), StatusCode::OK).await;
+    assert_eq!(
+        json_request(&app, &path, "GET", Value::Null, StatusCode::OK).await,
+        next
+    );
+    let stale = json_request(&app, &path, "PUT", edit, StatusCode::CONFLICT).await;
+    assert_eq!(stale["field"], "base_sha256");
+    let mut invalid = next["network"].clone();
+    invalid["edges"][0]["to"] = json!("missing-node");
+    json_request(
+        &app,
+        &path,
+        "PUT",
+        json!({"base_sha256": next["network_sha256"], "network": invalid}),
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+
+    drop(app);
+    drop(concurrent);
+    let reopened = open();
+    let catalogue = json_request(&reopened, "/networks", "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(catalogue["networks"][0]["id"], original["network_id"]);
+    assert_eq!(
+        catalogue["networks"][0]["nomination_ids"],
+        json!(["morning"])
+    );
+    assert_eq!(
+        json_request(&reopened, &path, "GET", Value::Null, StatusCode::OK).await,
+        next
+    );
+    assert_eq!(
+        json_request(&reopened, &initial_path, "GET", Value::Null, StatusCode::OK).await,
+        baseline
+    );
+    let history = json_request(&reopened, &history_path, "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(history["revisions"].as_array().unwrap().len(), 2);
+    assert_eq!(history["revisions"][0]["source"], "edit");
+    assert_eq!(history["revisions"][0]["parent_revision_id"], initial_id);
+    let latest_id = history["current_revision_id"].as_i64().unwrap();
+    let older = json_request(
+        &reopened,
+        &format!("{history_path}?before_revision_id={latest_id}"),
+        "GET",
+        Value::Null,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(older["current_revision_id"], latest_id);
+    assert_eq!(older["revisions"], initial["revisions"]);
+
+    let reimport = upload(&reopened, parts, StatusCode::CREATED).await;
+    let reimport_id = format!("{}-1", original["network_id"].as_str().unwrap());
+    assert_eq!(reimport["document"]["network_id"], reimport_id);
+    assert_eq!(reimport["document"]["network"], original["network"]);
+    assert_eq!(
+        json_request(&reopened, &path, "GET", Value::Null, StatusCode::OK).await,
+        next
+    );
+    let reimport = upload(&reopened, parts, StatusCode::CREATED).await;
+    assert_eq!(reimport["document"]["network_id"], reimport_id);
+    let unrelated = format!("/networks/{reimport_id}/revisions/{initial_id}");
+    json_request(
+        &reopened,
+        &unrelated,
+        "GET",
+        Value::Null,
+        StatusCode::NOT_FOUND,
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn first_edit_preserves_the_installed_network_even_without_its_files() {
+    let temp = tempfile::tempdir().unwrap();
+    let path_to_net = temp.path().join("synthetic.net");
+    fs::write(&path_to_net, NETWORK).unwrap();
+    let database = temp.path().join("scenarios.db");
+    let open = |datasets: Vec<String>| {
+        api::create_v2_router(
+            datasets,
+            temp.path().into(),
+            2,
+            gazflow_server::store::ScenarioRepo::open(Some(&database)).unwrap(),
+        )
+    };
+    let app = open(vec!["synthetic".into()]);
+    let path = "/networks/synthetic";
+    let history_path = "/networks/synthetic/revisions";
+    let original = json_request(&app, path, "GET", Value::Null, StatusCode::OK).await;
+    let initial = json_request(&app, history_path, "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(initial["current_revision_id"], Value::Null);
+    assert_eq!(initial["revisions"], json!([]));
+    let mut edited = original["network"].clone();
+    edited["nodes"][1]["elevation_m"] = json!(5.0);
+    let next = json_request(
+        &app,
+        path,
+        "PUT",
+        json!({"base_sha256": original["network_sha256"], "network": edited}),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(fs::read_to_string(&path_to_net).unwrap(), NETWORK);
+    fs::remove_file(path_to_net).unwrap();
+    drop(app);
+
+    let app = open(vec![]);
+    assert_eq!(
+        json_request(&app, path, "GET", Value::Null, StatusCode::OK).await,
+        next
+    );
+    let history = json_request(&app, history_path, "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(history["revisions"].as_array().unwrap().len(), 2);
+    assert_eq!(history["revisions"][1]["source"], "baseline");
+    let initial_id = history["revisions"][1]["revision_id"].as_i64().unwrap();
+    let detail = json_request(
+        &app,
+        &format!("{history_path}/{initial_id}"),
+        "GET",
+        Value::Null,
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(detail["document"], original);
+    assert!(detail.get("import_metadata").is_none());
+}

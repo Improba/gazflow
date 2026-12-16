@@ -937,6 +937,7 @@ name = "gazflow-study"
 version = "1.0.0-rc"
 dependencies = [
  "gazflow-core",
+ "gazflow-io",
  "serde",
  "serde_json",
  "thiserror 2.0.18",

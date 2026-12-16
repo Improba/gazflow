@@ -1,0 +1,173 @@
+{
+  "schema_version": "gazflow-c06-r09/v1",
+  "anchor_id": "a",
+  "exit_id": "c",
+  "station_id": "station",
+  "source_pressure_pa_abs": 3000000,
+  "station_outlet_target_pa_abs": 4200000,
+  "demand_kg_s": 40,
+  "choices": {
+    "economique": {
+      "fixed_cost": 12,
+      "linear_capacity_kg_s": 60
+    },
+    "secours": {
+      "fixed_cost": 15,
+      "linear_capacity_kg_s": 60
+    }
+  },
+  "cases": {
+    "nominal": {
+      "unavailable": [],
+      "min_exit_pressure_pa_abs": 3900000
+    },
+    "indisponibilite": {
+      "unavailable": [
+        "economique"
+      ],
+      "min_exit_pressure_pa_abs": 3900000
+    },
+    "contre-exemple": {
+      "unavailable": [],
+      "min_exit_pressure_pa_abs": 4300000
+    },
+    "aucune-machine": {
+      "unavailable": [
+        "economique",
+        "secours"
+      ],
+      "min_exit_pressure_pa_abs": 3900000
+    },
+    "repli-apres-rejet": {
+      "unavailable": [],
+      "min_exit_pressure_pa_abs": 3900000,
+      "machine_max_power_w": {
+        "economique": 1000000
+      }
+    }
+  },
+  "network": {
+    "nodes": [
+      {
+        "id": "a",
+        "kind": "entry",
+        "elevation_m": 0
+      },
+      {
+        "id": "b",
+        "kind": "interior",
+        "elevation_m": 0
+      },
+      {
+        "id": "c",
+        "kind": "exit",
+        "elevation_m": 0
+      }
+    ],
+    "edges": [
+      {
+        "kind": "compressor_station",
+        "id": "station",
+        "from": "a",
+        "to": "b",
+        "limits": {
+          "internal_bypass_required": false,
+          "outlet_max_pressure_pa_abs": 4500000
+        },
+        "equipment": {
+          "compressors": [
+            {
+              "kind": "piston",
+              "id": "economique",
+              "drive_id": "moteur-economique",
+              "speed_bounds_per_s": {
+                "min": 0.5,
+                "max": 8.0
+              },
+              "operating_volume_m3": 0.5,
+              "max_torque_nm": 10000000,
+              "max_compression_ratio": 2.0,
+              "adiabatic_efficiency": 0.8
+            },
+            {
+              "kind": "piston",
+              "id": "secours",
+              "drive_id": "moteur-secours",
+              "speed_bounds_per_s": {
+                "min": 0.5,
+                "max": 8.0
+              },
+              "operating_volume_m3": 0.5,
+              "max_torque_nm": 10000000,
+              "max_compression_ratio": 2.0,
+              "adiabatic_efficiency": 0.8
+            }
+          ],
+          "drives": [
+            {
+              "kind": "electric_motor",
+              "id": "moteur-economique",
+              "max_power_coefficients": [
+                5000,
+                0,
+                0
+              ],
+              "max_power_measurements": [],
+              "energy_consumption_measurements": []
+            },
+            {
+              "kind": "electric_motor",
+              "id": "moteur-secours",
+              "max_power_coefficients": [
+                5000,
+                0,
+                0
+              ],
+              "max_power_measurements": [],
+              "energy_consumption_measurements": []
+            }
+          ],
+          "configurations": [
+            {
+              "id": "economique",
+              "stages": [
+                {
+                  "number": 1,
+                  "parallel_units": [
+                    {
+                      "compressor_id": "economique",
+                      "nominal_speed_per_s": 4.0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "secours",
+              "stages": [
+                {
+                  "number": 1,
+                  "parallel_units": [
+                    {
+                      "compressor_id": "secours",
+                      "nominal_speed_per_s": 4.0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "pipe",
+        "id": "bc",
+        "from": "b",
+        "to": "c",
+        "length_m": 10000,
+        "diameter_m": 0.5,
+        "roughness_m": 0
+      }
+    ]
+  }
+}

@@ -49,6 +49,30 @@ Le lien `/?run=<run_id>` ouvre directement une exécution v2 NoVa ou stationnair
 3. Laisser **Résultats à conserver** vide pour garder chaque pas accepté. Saisir **1** pour obtenir uniquement l’état final ou **24** sur une durée de **86 400 s** pour une sortie par heure, de 1 h à 24 h. Le formulaire accepte de 1 à 10 000 résultats. Chaque instant demandé impose une fin de pas au solveur. Des sorties trop rapprochées peuvent être incompatibles avec son pas minimal. Le bilan signale les extrema entre deux sorties. Conserver tous les pas pour examiner la forme détaillée du pic.
 4. Lancer l’étude et parcourir les résultats avec le curseur. Le compteur distingue les résultats publiés des pas acceptés. En cas d’arrêt, l’archive JSON contient les sorties déjà publiées, le motif et l’instant du dernier pas accepté, même entre deux sorties.
 
+5. Pour un calcul avec stations, ouvrir **Stations sur les pas acceptés** puis déplier chaque ouvrage. Vérifier le nombre de pas par mode et la couverture de chaque débit. Relever l’instant de la marge minimale et celui du premier dépassement éventuel. Une mise en butée peut respecter la contrainte. Les anciens résultats peuvent ne contenir que les rapports des sorties publiées.
+
+### Tester une enveloppe générique
+
+Dans les conditions initiales du transitoire, l’objet suivant est la commande d’une station. L’insérer sous son identifiant dans `stations` en conservant les autres conditions du réseau. Les débits sont massiques, le rapport est sans dimension et la puissance est en watts.
+
+```json
+{
+  "command": "simplified",
+  "configuration_id": "courbe-essai",
+  "setpoint": {"quantity": "outlet_pressure_pa_abs", "value": 4500000},
+  "model": {
+    "kind": "generic",
+    "adiabatic_efficiency": 0.8,
+    "envelope": [
+      {"ratio": 1, "min_kg_s": 1, "max_kg_s": 16, "max_power_w": 2000000},
+      {"ratio": 2, "min_kg_s": 3, "max_kg_s": 8, "max_power_w": 1000000}
+    ]
+  }
+}
+```
+
+Pour un essai libre, remplacer le modèle par `{"kind": "free"}` et nommer la nouvelle configuration. Le résultat affiche le rapport et la puissance de préétude. Pour l’énergie consommée ou la vérification d’une nomination, utiliser le catalogue détaillé.
+
 ### Comparer deux journées
 
 1. Dans **Outils → Importer un réseau → GasLib**, charger la [conduite fictive](testing/corpus/synthetic/odre/conduite.net) en conservant la pression atmosphérique de 101 325 Pa. Dans **Transitoire**, choisir le réseau importé puis **Charger la journée ODRÉ**.
@@ -56,9 +80,19 @@ Le lien `/?run=<run_id>` ouvre directement une exécution v2 NoVa ou stationnair
 3. Choisir **Retenir comme référence** puis **Dupliquer la journée**. Dans **Transitions**, sélectionner **Paliers lissés sur 10 min**, puis **Calculer la variante**. Le curseur commun affiche la pression des deux études et leur différence aux instants communs. Les écarts d’extrema portent sur tout le réseau et requièrent deux horizons complets. Conserver la même grille pour isoler l’effet du profil. La marge de pression affichée utilise les bornes du réseau aux sorties publiées. Pour connaître les marges de la nomination GasLib-11 aux points de livraison, consulter la [recette A10](science/validation/demo/README.md).
 4. **Dossier d’étude ZIP** télécharge les entrées, la version du moteur et les calendriers. Sélectionner ce fichier sur la page **Transitoire** d’une seconde installation puis **Rejouer le ZIP**. La lecture d’un **Résultat JSON** reste disponible sans recalcul. Les anciens résultats peuvent ne pas avoir de bilan ni de dossier de rejeu.
 
+### Programmer une journée datée
+
+Dans **Transitoire**, cocher **Journée gazière datée**. Choisir la date, le début local et le fuseau. Pour le 25 octobre 2025 à 06 h dans `Europe/Paris`, la fin locale du lendemain à 06 h se situe à 90 000 s. Dans **Chronologie des manœuvres**, les deux passages du 26 à 02 h 30 correspondent à 73 800 s (UTC+02:00) et 77 400 s (UTC+01:00). Vérifier le décalage et l’intégrale du soutirage avant de lancer le calcul. Un organe commandé doit exister dans le réseau. La [recette complète](testing/transient-timeline-b09.md) ajoute une action retardée sur franchissement d’un seuil.
+
+### Suivre un dépassement
+
+Dans **Analyse des résultats**, ouvrir une contrainte. Les onglets conservent l’objet et l’instant sélectionnés. Vérifier le temps et la provenance, puis choisir **Carte temporelle**, **Courbes XY** ou **Table et groupes**. Si l’instant provient du bilan hors grille, lire le minimum dans le résumé puis cliquer sur **Revenir aux sorties publiées** pour consulter les détails réellement disponibles. Le bouton **Exporter le rapport comparatif** conserve les bilans et la couverture des événements des deux variantes.
+
 ## 6. Importer, modifier et archiver
 
 **Outils → Importer un réseau** accepte les fichiers GasLib, des couches cartographiques avec leur correspondance typée ou des tables CSV. Pour essayer **Tables CSV**, sélectionner ensemble les onze fichiers de [l’exemple GasLib-11](testing/corpus/synthetic/tables-gaslib-11). Examiner les hypothèses signalées et cliquer sur **Exporter les tables CSV** pour récupérer le réseau et ses conditions stationnaires. Après l’import, **Carte → Éditer** enregistre une topologie typée révisée. La révision est contrôlée par rapport à l’empreinte de la version ouverte.
+
+Sélectionner le réseau dans **Études → Éditer**. Avec **Ajouter un nœud**, créer un point, puis vérifier quelle composante se retrouve sans référence de pression. Dans **Ajouter un ouvrage**, raccorder ce point au réseau. Contrôler les bornes en pression absolue et les coordonnées. Essayer de séparer une conduite puis cliquer sur **Annuler la dernière action**. Comparer le brouillon à la version chargée. **Enregistrer la révision** modifie le réseau courant pour les études suivantes. Rouvrir une ancienne révision permet de la comparer et de la modifier avant enregistrement.
 
 **Outils → Archives** liste les exécutions v2 récentes. Saisir un identifiant d’exécution pour ouvrir un autre résultat enregistré, ou ouvrir une archive JSON depuis l’ordinateur. Un résultat v1 archivé porte son étiquette de modèle historique.
 

@@ -6,9 +6,23 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 
 > **Suivi du 16 décembre 2026.** Les lots A01 à A10 du [programme de parité avec SIMONE](plan-implementation-simone.md) sont intégrés localement. Les chemins Rust et HTTP concordent sur GasLib-11 à commandes fixées. Le bilan porte sur les pas acceptés, avant réduction, dans les calculs, les archives et les flux. La [recette sur deux serveurs](../science/validation/demo/README.md) couvre trois [dossiers d’étude](../contracts/study-v1/README.md).
 >
-> B01 étend les tables à l’API et à l’interface avec les mesures sur GasLib-135. Le rejet de GasLib-39 demeure. B02 reste bloqué sur [C5 en adaptatif](../science/validation/transient/b02-c5-pressure-slope.md). Le [banc B05](../science/validation/transient/b05/README.md) couvre trois grilles et Cha09. Il manque la référence indépendante sur 24 h avec ouvrages actifs. B07 fournit le [calcul de tenue du réservoir](../science/model/11-reservoir.md) en Rust et HTTP, sans rétroaction réseau.
+> [La matrice de validation](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) sépare preuves analytiques, convergence, autre code, laboratoire et réseau instrumenté. A05 contrôle aussi la séparation du réglage et de la validation sur les séries synchronisées. Aucun réseau instrumenté complet n’est retenu.
 >
-> [C01](../science/validation/h2-binary-thermophysics/README.md) confronte GERG et HEOS à 391 mesures de masse volumique et neuf célérités. Les écarts aux incertitudes publiées restent visibles. GERG demeure le modèle par défaut. Les statuts historiques ci-dessous restent inchangés.
+> B01 étend les tables à l’API et à l’interface avec les mesures sur GasLib-135. Le rejet de GasLib-39 demeure. B02 franchit les quatre ruptures de pente de [C5 en adaptatif](../science/validation/transient/b02-c5-pressure-slope.md) avec quatre rejets. [B03](../science/validation/transient/b03-c4-station-restart.md) ramène C4 à quatre rejets. Les instants de bascule restent sensibles au pas. Le [banc B05](../science/validation/transient/b05/README.md) couvre trois grilles, Cha09 et deux réseaux passifs avec un second code. Il manque la référence indépendante sur 24 h avec ouvrages actifs. B07 fournit le [calcul de tenue du réservoir](../science/model/11-reservoir.md) en Rust et HTTP, sans rétroaction réseau.
+>
+> [B04](../science/validation/transient/b04-conditional-events.md) restitue les intervalles non résolus à la fin du calcul et du flux, y compris si le solveur s’arrête. Le témoin intérieur sans franchissement confirmé ne déclenche aucune action.
+>
+> [B06](../science/validation/stations/b06.md) suit les débits et marges avant réduction. Les essais couvrent les stations libres, génériques et détaillées et la répartition à saturation.
+>
+> [B08](../testing/network-editor-b08.md) ajoute l’édition de réseau par couches et les révisions durables. La référence graphique sert au diagnostic de connectivité.
+>
+> [B09](../testing/transient-timeline-b09.md) conserve l’origine UTC et la provenance déclarées dans le dossier. Les manœuvres, les profils et les recettes utilisent les secondes physiques écoulées.
+>
+> [B10](../testing/transient-analysis-b10.md) relie le diagnostic de franchissement, les contraintes, les vues temporelles et la trajectoire machine. Les valeurs hors grille issues des bilans sont repérées séparément.
+>
+> B11 confie le stationnaire et la recherche NoVa à `gazflow-study`. Les [tests du service](../../back/crates/gazflow-server/tests/stationary_service.rs) confrontent les valeurs, les estampilles et les refus sur les deux nominations GasLib-11. La [file SQLite](../testing/campaigns-b11.md) reconstruit les trajectoires interrompues à partir des entrées figées puis compare les blocs, y compris les pas hors grille. [B12](../architecture/adr/b12-campagnes.md) retient le client HTTP de campagne après essai local des deux campagnes.
+>
+> [C01](../science/validation/h2-binary-thermophysics/README.md) confronte GERG et HEOS à 391 mesures de masse volumique et neuf célérités. Les écarts aux incertitudes publiées restent visibles. GERG demeure le modèle par défaut. [C06](../science/validation/nominations/c06/README.md) sépare classement mixte facultatif et rejeu physique. Les cinq comparaisons R09 sont identiques avec HiGHS, sans lui et en cas d’indisponibilité. Les statuts historiques ci-dessous restent inchangés.
 
 ## 0. Règles pour les agents d'implémentation
 

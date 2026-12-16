@@ -39,6 +39,16 @@ function run(id: string, steps: TransientStep[], summary?: BalanceSummary, statu
   return { runId: id, networkHash: 'reseau-a', steps, summary, status };
 }
 
+describe('repères des stations', () => {
+  it('distingue la station, la configuration, le sujet et la limite', () => {
+    expect(locationLabel({ station: 'est' })).toBe('Station est');
+    expect(locationLabel({ station_limit: { station: 'est', configuration_id: 'duo',
+      equation: 'maximum_power', subject: 'M1', unit: 'watt' } })).toBe('Station est · duo · M1 · maximum_power');
+    expect(locationLabel({ station_limit: { station: 'est', configuration_id: null,
+      equation: 'maximum_outlet_pressure', subject: null, unit: 'pascal' } })).toBe('Station est · maximum_outlet_pressure');
+  });
+});
+
 describe('comparaison d’une journée ODRÉ', () => {
   it('garde le pic du bilan à 7 260 s distinct de la pression réellement restituée par la variante', () => {
     const plateau = run('paliers', [step(3600, 4_900_000), step(7200, 4_999_999)],

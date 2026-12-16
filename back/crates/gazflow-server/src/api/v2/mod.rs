@@ -39,17 +39,16 @@ struct Runtime {
     datasets: BTreeSet<String>,
     simulation_slots: Arc<Semaphore>,
     catalog: RwLock<Catalog>,
+    queue_started: std::sync::OnceLock<()>,
     repository: ScenarioRepo,
     transient_streams: RwLock<HashMap<String, Arc<transient::stream::LiveRun>>>,
     #[cfg(feature = "nlp-ipopt")]
-    gerg_tables:
-        std::sync::Mutex<gazflow_core::gas::table::GasTableCache<gazflow_core::gas::eos::Gerg2008>>,
+    nova_engine: gazflow_study::nova::NovaEngine,
 }
 
 #[derive(Default)]
 struct Catalog {
     networks: HashMap<String, Arc<NetworkDocument>>,
-    nominations: HashMap<(String, String), network::StoredNomination>,
 }
 
 type State = Arc<Runtime>;
@@ -65,14 +64,18 @@ pub(super) fn router(
         datasets: datasets.into_iter().collect(),
         simulation_slots,
         catalog: RwLock::new(Catalog::default()),
+        queue_started: std::sync::OnceLock::new(),
         repository,
         transient_streams: RwLock::default(),
         #[cfg(feature = "nlp-ipopt")]
-        gerg_tables: std::sync::Mutex::new(gazflow_core::gas::table::GasTableCache::new(
-            gazflow_core::gas::eos::Gerg2008,
-        )),
+        nova_engine: gazflow_study::nova::NovaEngine::default(),
     });
+    transient::queue::start(&runtime);
     let router = Router::new()
+        .route("/jobs", post(transient::queue::submit))
+        .route("/jobs/{id}", get(transient::queue::status))
+        .route("/jobs/{id}/cancel", post(transient::queue::cancel))
+        .route("/jobs/{id}/blocks", get(transient::queue::blocks))
         .route("/networks", get(network::list))
         .route(
             "/networks/{network_id}/tables",
@@ -104,6 +107,8 @@ pub(super) fn router(
             "/networks/import",
             post(network::import).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
         )
+        .route("/networks/{network_id}/revisions", get(network::revisions))
+        .route("/networks/{network_id}/revisions/{revision_id}", get(network::revision))
         .route("/runs", get(archive::list))
         .route("/runs/{run_id}/export", get(archive::download))
         .route("/runs/{run_id}/study", get(study_archive::download))
@@ -120,11 +125,7 @@ pub(super) fn router(
 
 #[cfg(not(feature = "nlp-ipopt"))]
 async fn ipopt_unavailable() -> Problem {
-    Problem::new(
-        StatusCode::NOT_IMPLEMENTED,
-        "solver_options",
-        "cette route exige un serveur compilé avec nlp-ipopt",
-    )
+    gazflow_study::StudyError::IpoptUnavailable.into()
 }
 
 impl Runtime {
@@ -246,6 +247,11 @@ impl From<gazflow_study::StudyError> for Problem {
                 object,
             } => Self::input(field, reason).with_object(object.unwrap_or_default()),
             gazflow_study::StudyError::NotFound { field, id } => Self::not_found(&field, &id),
+            gazflow_study::StudyError::IpoptUnavailable => Self::new(
+                StatusCode::NOT_IMPLEMENTED,
+                "solver_options",
+                "cette route exige un serveur compilé avec nlp-ipopt",
+            ),
             gazflow_study::StudyError::Internal(why) => Self::internal(why),
         }
     }

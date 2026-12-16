@@ -627,3 +627,88 @@ fn drive_power_curve_is_not_evaluated_at_zero_piston_speed() {
     assert_eq!(report.drives[0].shaft_power_w, 0.0);
     assert_eq!(report.drives[0].maximum_shaft_power_w, None);
 }
+
+fn simplified_generic() -> Value {
+    json!({
+        "command": "simplified", "configuration_id": "curve",
+        "model": {"kind": "generic", "adiabatic_efficiency": 0.8, "envelope": [
+            {"ratio": 1.0, "min_kg_s": 1., "max_kg_s": 16., "max_power_w": 2e6},
+            {"ratio": 2.0, "min_kg_s": 3., "max_kg_s": 8., "max_power_w": 1e6}
+        ]},
+        "setpoint": {"quantity":"outlet_pressure_pa_abs", "value": 4.5e6}
+    })
+}
+
+fn bare_station() -> Value {
+    json!({"kind":"compressor_station", "id":"cs", "from":"a", "to":"b"})
+}
+
+#[test]
+fn b06_generic_envelope_interpolates_flow_and_shaft_power_without_a_catalogue() {
+    let law = prepare(bare_station(), simplified_generic()).unwrap();
+    let report = evaluate(&law, ports(4.5e6, 10.), &[]);
+    let head = 1750. * 300. * (1.5_f64.powf(500. / 1750.) - 1.);
+    let power = 10. * head / 0.8;
+    let margin = |eq| {
+        report
+            .margins
+            .iter()
+            .find(|m| m.equation == eq)
+            .unwrap()
+            .value_si
+    };
+    close(margin(StationEquation::MaximumInletFlow), 2.);
+    close(margin(StationEquation::MinimumInletFlow), 8.);
+    close(margin(StationEquation::MaximumPower), 1.5e6 - power);
+    close(
+        report.discharge_temperature_k.unwrap(),
+        300. + head / (0.8 * 1750.),
+    );
+    close(
+        json!(report)["simplified_point"]["shaft_power_w"]
+            .as_f64()
+            .unwrap(),
+        power,
+    );
+    assert!(report.machines.is_empty() && report.drives.is_empty());
+    assert_eq!(report.mode, StationMode::Compression);
+    let mut over = simplified_generic();
+    over["setpoint"]["value"] = json!(6.6e6);
+    let capped = prepare(bare_station(), over).unwrap();
+    let saturated = evaluate(&capped, ports(6e6, 5.), &[]);
+    assert_eq!(saturated.active_equation, StationEquation::MaximumRatio);
+    let (_, outside) = gas_report(&capped, ports(6.6e6, 5.), &[]);
+    assert_eq!(outside.mode, StationMode::OutsideEnvelope);
+    assert!(
+        outside
+            .violated_limits
+            .iter()
+            .any(|m| m.equation == StationEquation::MaximumRatio)
+    );
+    assert_eq!(
+        gas_report(&law, ports(4.5e6, 1.), &[]).1.mode,
+        StationMode::OutsideEnvelope
+    );
+}
+
+#[test]
+fn b06_generic_refuses_bad_tables_and_unsupported_commands() {
+    for (pointer, value) in [
+        ("/model/adiabatic_efficiency", json!(1.01)),
+        ("/model/adiabatic_efficiency", json!(0.)),
+        ("/model/envelope/0/ratio", json!(1.1)),
+        ("/model/envelope/1/ratio", json!(1.0)),
+        ("/model/envelope/0/min_kg_s", json!(-0.1)),
+        ("/model/envelope/1/max_kg_s", json!(2.9)),
+        ("/model/envelope/0/max_power_w", json!(0.)),
+        ("/model/envelope", json!([])),
+        (
+            "/setpoint",
+            json!({"quantity":"speed_per_s","machine_id":"X","value":2.}),
+        ),
+    ] {
+        let mut command = simplified_generic();
+        *command.pointer_mut(pointer).unwrap() = value;
+        assert!(prepare(bare_station(), command).is_err(), "{pointer}");
+    }
+}

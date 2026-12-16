@@ -67,3 +67,7 @@ docker compose run --rm --no-deps back sh -ec '
     -p gazflow-core --example validation_cases -- "$cases"
 '
 ```
+
+## Trajectoires indépendantes sur 24 h
+
+La [recette sur réseaux passifs](reseaux-passifs.md) confronte GazFlow à un deuxième code sur trois grilles, pour les 24 h du 11. Elle conserve le contre-exemple du 40 à frontières brutes et compare séparément un témoin 40 à pressions relevées avec les soutirages TRR154 inchangés.

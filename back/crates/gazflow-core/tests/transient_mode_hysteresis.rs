@@ -20,8 +20,8 @@ use gazflow_core::{
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
     transient::{
-        BoundaryKnot, BoundarySchedule, TransientConfig, TransientSeries, Transition,
-        counted_change, initial_state, simulate,
+        BoundaryKnot, BoundarySchedule, TimedSample, TransientConfig, TransientSeries, Transition,
+        counted_change, initial_state, simulate, simulate_observed,
     },
     units::Temperature,
 };
@@ -86,13 +86,35 @@ fn run_with(
     max_cell_length_m: f64,
     step_control: StepControl,
 ) -> (TransientSeries, gazflow_core::transient::TransientState) {
+    run_profile(
+        profile,
+        max_cell_length_m,
+        step_control,
+        profile.last().unwrap().0,
+        |_| {},
+        false,
+    )
+}
+
+fn run_profile(
+    profile: &[(f64, f64)],
+    max_cell_length_m: f64,
+    step_control: StepControl,
+    end: f64,
+    observe: impl FnMut(&TimedSample),
+    retain_only_observed: bool,
+) -> (TransientSeries, gazflow_core::transient::TransientState) {
     let n = network();
     let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
     let mixture = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
     hydraulic.friction = Some(PipeFriction::Constant(LAMBDA));
     hydraulic.max_cell_length_m = Some(max_cell_length_m);
-    let config = TransientConfig::new(hydraulic);
+    let mut config = TransientConfig::new(hydraulic);
+    if retain_only_observed {
+        config.output_times_s = Some(Vec::new());
+        config.retain_outputs_only = true;
+    }
     let solver = SolverOptions {
         integrator: Integrator::TrBdf2,
         step_control,
@@ -111,8 +133,9 @@ fn run_with(
         })
         .collect();
     let schedule = BoundarySchedule::new(knots).unwrap();
-    let end = profile.last().unwrap().0;
-    let series = simulate(&n, &schedule, &config, &initial, end, stamp(solver)).unwrap();
+    let series = simulate_observed(
+        &n, &schedule, &config, &initial, end, stamp(solver), observe,
+    ).unwrap();
     (series, initial)
 }
 
@@ -191,25 +214,23 @@ fn check_c5_round_trip(
     assert!((7_200.0..=10_800.0 + 1.0).contains(&changes[1]), "{changes:?}");
     series.rejected_steps
 }
-// Blocked in adaptive mode on the original mesh: at the end of the 3 600 s ramp (slope break of
-// the imposed pressure, not a declared jump) the local error decays only like h^0.9 (7.2 at 157 s,
-// 3.8 at 39 s, 1.23 at 5 s) and is still 1.086 > 1 at the Courant floor of the step doubling
-// (4.4 s): IllPosed. See `docs/science/limitations.md`.
 #[test]
-#[ignore = "error 1.086 > 1 at the Courant floor (4.4 s) after the slope break at 3 600 s"]
 fn the_round_trip_of_c5_counts_exactly_two_changes_and_reaches_the_c2_values() {
     let (series, initial) = run(&C5_PROFILE);
     let rejected = check_c5_round_trip(&series, &initial);
     assert!(rejected <= 4, "{rejected} rejections");
+    for time in [0.0, 3600.0, 7200.0, 10800.0] {
+        let after = series.samples.iter().find(|sample| sample.time_s > time).unwrap();
+        assert_eq!(after.integrator, Integrator::ImplicitEuler);
+        assert!(after.normalized_error.is_some_and(|error| error <= 1.0));
+    }
 }
 
 #[test]
 fn c5_round_trip_with_the_pipe_mesh_refined_twice_in_adaptive_mode() {
     let (series, initial) = run_with(&C5_PROFILE, 250.0, StepControl::default());
     let rejected = check_c5_round_trip(&series, &initial);
-    // Measured: 53 rejections (a dozen per slope break); the 4-rejection budget of C5 is not held in
-    // adaptive mode. The values and the two changes are checked, and the count is bounded above by
-    // the measured value rounded up: a non-regression bound, not a target. Never relax it.
+    // Preserve the historical refined-mesh non-regression ceiling.
     eprintln!("C5 adaptive 250 m: {rejected} rejections");
     assert!(rejected <= 60, "{rejected}");
 }
@@ -316,4 +337,93 @@ fn a_bypass_flow_changing_sign_at_its_link_bound_rejects_no_step() {
     assert!(classes.0 >= 2 && classes.1 >= 2, "{classes:?}");
     assert_eq!(series.rejected_steps, 0, "{:?}", series.step_reductions);
     assert!(series.step_reductions.is_empty(), "{:?}", series.step_reductions);
+}
+
+/// Measure the adaptive trajectory against two meshes finer in both space and time.
+/// The fixed-step trajectories use the original TR-BDF2 and its inverse-CFL checks.
+#[test]
+#[ignore = "diagnostic de convergence, plusieurs milliers de pas"]
+fn c5_measures_the_trajectory_near_the_pressure_slope_change() {
+    fn window(max_cell_length: f64, control: StepControl) -> Vec<TimedSample> {
+        let mut snapshots = Vec::new();
+        run_profile(
+            &C5_PROFILE[..3], max_cell_length, control, 3630.0,
+            |sample| {
+                if sample.time_s >= 3580.0 {
+                    snapshots.push(sample.clone());
+                }
+            },
+            true,
+        );
+        snapshots
+    }
+
+    fn interpolate(fine: &[TimedSample], time: f64, read: impl Fn(&TimedSample) -> f64) -> f64 {
+        let i = fine.partition_point(|sample| sample.time_s < time);
+        let after = &fine[i];
+        if after.time_s == time {
+            return read(after);
+        }
+        let before = &fine[i - 1];
+        let fraction = (time - before.time_s) / (after.time_s - before.time_s);
+        read(before) + fraction * (read(after) - read(before))
+    }
+
+    fn errors(coarse: &[TimedSample], fine: &[TimedSample]) {
+        let first = coarse.iter().find(|sample| sample.time_s > 3600.0).unwrap();
+        let (mut dp, mut dq, mut stock) = (0.0_f64, 0.0_f64, 0.0_f64);
+        let mut first_error = (0.0_f64, 0.0_f64, 0.0_f64);
+        for sample in coarse.iter().filter(|sample| sample.time_s >= 3600.0) {
+            let time = sample.time_s;
+            let points = &sample.values.state.pipes["p"];
+            let n = points.len() - 1;
+            for (i, point) in points.iter().enumerate() {
+                let p = interpolate(fine, time, |s| {
+                    let points = &s.values.state.pipes["p"];
+                    points[i * (points.len() - 1) / n].pressure_pa_abs
+                });
+                let ep = (point.pressure_pa_abs - p).abs();
+                dp = dp.max(ep);
+                if time == first.time_s {
+                    first_error.0 = first_error.0.max(ep);
+                }
+            }
+            for (i, pair) in points.windows(2).enumerate() {
+                let q = interpolate(fine, time, |s| {
+                    let points = &s.values.state.pipes["p"];
+                    let r = (points.len() - 1) / n;
+                    0.5 * (points[i * r].mass_flow_kg_s + points[(i + 1) * r].mass_flow_kg_s)
+                });
+                let eq = (0.5 * (pair[0].mass_flow_kg_s + pair[1].mass_flow_kg_s) - q).abs();
+                dq = dq.max(eq);
+                if time == first.time_s {
+                    first_error.1 = first_error.1.max(eq);
+                }
+            }
+            let m = interpolate(fine, time, |s| s.values.linepack_kg);
+            let em = (sample.values.linepack_kg - m).abs();
+            stock = stock.max(em);
+            if time == first.time_s {
+                first_error.2 = em;
+            }
+        }
+        eprintln!(
+            "premier pas à {:.9} s : {:?} ; maximum à 3600..3630 : {dp:.8} Pa, {dq:.8} kg/s, {stock:.8} kg",
+            first.time_s,
+            first_error
+        );
+    }
+
+    let imposed = |seconds| StepControl {
+        adaptive: false, min_seconds: 0.1, max_seconds: seconds, ..StepControl::default()
+    };
+    let adaptive = window(500.0, StepControl::default());
+    let finer = window(125.0, imposed(1.0));
+    let finest = window(62.5, imposed(0.5));
+    eprintln!("adaptatif 500 m contre imposé 125 m / 1 s");
+    errors(&adaptive, &finer);
+    eprintln!("adaptatif 500 m contre imposé 62,5 m / 0,5 s");
+    errors(&adaptive, &finest);
+    eprintln!("imposé 125 m / 1 s contre imposé 62,5 m / 0,5 s");
+    errors(&finer, &finest);
 }

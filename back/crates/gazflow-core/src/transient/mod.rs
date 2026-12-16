@@ -14,7 +14,8 @@ mod study;
 mod thermal;
 
 pub use events::{
-    ConditionalEvent, CrossingDirection, EventAction, EventQuantity, EventRecord,
+    ConditionalEvent, CrossingDirection, EventAction, EventMonitoring, EventMonitoringStatus,
+    EventQuantity, EventRecord, UnresolvedEventInterval, UnresolvedEventReason,
 };
 pub use mode_change::counted_change;
 pub use quality::{TransientQualityResult, TransientQualityState};
@@ -24,7 +25,7 @@ pub use schedule::{
 };
 pub use step_control::{
     InterruptedTransient, StepReduction, TimedSample, TransientDiagnostics, TransientSeries,
-    simulate, simulate_observed, simulate_observed_with_diagnostics,
+    simulate, simulate_observed, simulate_observed_with_diagnostics, simulate_while,
 };
 pub use study::{
     CellBalance, InitialEquilibrium, InverseCourantFloor, ModeSnapshot, PipePointState,

@@ -41,6 +41,12 @@ def main():
     station = {"command": "in_service", "configuration_id": "series",
                "setpoint": {"quantity": "outlet_pressure_pa_abs", "value": 5e6}}
     check("StationControl", "discharge setpoint", station, True)
+    simple = station | {"command": "simplified", "model": {"kind": "free"}}
+    check("StationControl", "ideal aggregate", simple, True)
+    check("StationControl", "no implicit fuel or machine settings", simple | {"fuel_lhv_j_kg": 5e7}, False)
+    check("StationControl", "aggregate has no speed", simple | {
+        "setpoint": {"quantity": "speed_per_s", "machine_id": "shaft", "value": 60}}, False)
+    check("SimplifiedStationModel", "generic needs an envelope", {"kind": "generic", "adiabatic_efficiency": 0.8}, False)
     check("StationControl", "speed requires a machine", station | {
         "setpoint": {"quantity": "speed_per_s", "value": 60}}, False)
     check("StationControl", "bypass takes no pressure setpoint", station | {"command": "forced_bypass"}, False)
@@ -75,6 +81,9 @@ def main():
         "initial": {"method": "steady", "conditions": request["conditions"]},
         "boundary_profiles": {}, "delivery": "stream",
     }
+    check("JobSubmission", "batch campaign", {"id": "j-01", "request": transient | {"delivery": "batch"}}, True)
+    check("JobSubmission", "campaign stream", {"id": "j-01", "request": transient}, False)
+    check("JobSubmission", "invalid key", {"id": "../j", "request": transient | {"delivery": "batch"}}, False)
     check("TransientRequest", "steady initial state", transient, True)
     check("TransientRequest", "final state only", transient | {"output_mode": "requested"}, True)
     check("TransientRequest", "unknown output mode", transient | {"output_mode": "other"}, False)
@@ -108,9 +117,25 @@ def main():
     check("TransientResponse", "accepted but unpublished steps", batch | {"summary": balance}, True)
     check("StreamMessage", "final summary", terminal | {"summary": balance}, True)
     check("StreamMessage", "summary on a step frame", header | {"step": step, "summary": balance}, False)
+    interval = {"event_id": "low-p", "start_time_s": 0.5, "end_time_s": 1,
+                "reason": "time_tolerance"}
+    monitor = {"status": "unresolved", "unresolved_intervals": [interval]}
+    check("TransientResponse", "unresolved conditional event", batch | {"conditional_monitoring": monitor}, True)
+    check("StreamMessage", "final conditional monitoring", terminal | {"conditional_monitoring": monitor}, True)
+    check("StreamMessage", "monitoring on an intermediate step",
+          header | {"step": step, "conditional_monitoring": monitor}, False)
+    check("ConditionalMonitoring", "unresolved without interval", monitor | {"unresolved_intervals": []}, False)
+    check("ConditionalMonitoring", "sampled with unresolved interval", monitor | {"status": "sampled"}, False)
     check("TransientResponse", "null summary", batch | {"summary": None}, False)
     check("TransientResponse", "negative absolute residual", batch | {
         "summary": balance | {"residual": balance["residual"] | {"absolute_kg": -2}}}, False)
+    limit = {"configuration_id": "one", "equation": "maximum_outlet_pressure", "subject": None, "unit": "pascal"}
+    check("TransientBalanceLocation", "limit location", {"station_limit": {"station": "CS1"} | limit}, True)
+    record = limit | {"min_si": -8, "scale_si": 1e5, "time_s": 1, "observed_steps": 1,
+                      "active_steps": 0, "violated_steps": 1, "first_violation_s": 1}
+    check("StationLimitSummary", "station violation", record, True)
+    check("StationLimitSummary", "invalid margin scale", record | {"scale_si": 0}, False)
+    check("StationLimitSummary", "invalid margin unit", record | {"unit": "bar"}, False)
     check("TransientBalanceLocation", "element inlet location", {"element_inlet": "station"}, True)
     check("TransientBalanceLocation", "pipe endpoint location", {
         "pipe_point": {"pipe_id": "pipe", "point_index": 0}}, True)
@@ -184,7 +209,12 @@ def main():
             "steady-thermal-quality": "SteadyResponse",
             "steady-normal-volume": "SteadyResponse",
             "transient-thermal-quality": "TransientResponse",
+            "job-submission": "JobSubmission",
+            "job-status": "StudyJob",
+            "job-page": "StudyBlockPage",
             "transient-batch": "TransientResponse",
+            "transient-station": "TransientResponse",
+            "transient-generic": "TransientResponse",
             "transient-requested": "TransientResponse",
             "transient-requested-terminal": "StreamMessage",
             "transient-ticket": "StreamTicket",

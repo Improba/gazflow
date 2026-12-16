@@ -31,12 +31,18 @@
             class="col-12 col-sm-6" :disable="busy || !nodeIds.length" />
           <q-input v-model.number="draft.pressureBar" type="number" step="any" min="0" label="Pression initiale"
             suffix="bar abs" dark outlined class="col-12 col-sm-4" :disable="busy" />
-          <q-input v-model.number="draft.duration" type="number" step="any" min="0" label="Durée"
-            suffix="s" dark outlined class="col-12 col-sm-4" :disable="busy" />
+          <q-input :model-value="duration" type="number" step="any" min="0" label="Durée"
+            suffix="s" dark outlined class="col-12 col-sm-4" :disable="busy || !!draft.day"
+            @update:model-value="value => draft.duration = Number(value)" />
           <q-input v-model.number="draft.outputCount" type="number" step="1" min="1" :max="maxOutputCount"
             label="Résultats à conserver" placeholder="Tous les pas" stack-label clearable
             :hint="outputHint" dark outlined class="col-12 col-sm-4" :disable="busy" />
+          <GasDayEditor v-model="draft.day" class="col-12" :disabled="busy" />
         </q-card-section>
+
+        <q-separator dark />
+        <TransientTimeline v-model="draft.schedule" :network="network?.network"
+          :day="draft.day" :duration="duration" :disabled="busy" />
 
         <q-separator dark />
         <q-card-section class="row q-col-gutter-md">
@@ -51,7 +57,7 @@
               <div v-for="(point, index) in draft.points" :key="index" class="demand-row">
                 <q-input v-model.number="point.time" type="number" label="Temps écoulé" suffix="s"
                   :aria-label="`Temps écoulé de la consigne ${index + 1}`"
-                  min="0" :max="draft.duration" step="any" dark outlined dense :disable="busy || index === 0" />
+                  min="0" :max="duration" step="any" dark outlined dense :disable="busy || index === 0" />
                 <q-input v-model.number="point.flow" type="number" label="Demande" suffix="kg/s"
                   :aria-label="`Demande de la consigne ${index + 1}`" min="0" step="any" dark outlined dense :disable="busy" />
                 <q-btn flat round icon="remove_circle_outline" type="button" :disable="busy || index === 0"
@@ -128,21 +134,19 @@
         <q-card-section><TransientSummary title="Résultat du calcul" :run="active" /></q-card-section>
       </q-card>
 
-      <q-card flat bordered class="bg-dark text-grey-2">
-        <q-card-section aria-live="polite">
-          <div class="text-subtitle1">{{ busy ? 'Intégration en cours' : 'Sorties détaillées' }}</div>
-          <div class="text-caption text-grey-4">{{ active.steps.length }} sorties publiées</div>
-          <div v-if="!active.steps.length && !busy" class="text-body2 q-mt-xs">Aucun état détaillé disponible.</div>
-        </q-card-section>
-        <q-card-section v-if="step && modelStamp" class="q-pt-none">
-          <q-slider v-if="active.steps.length > 1" v-model="stepIndex" :min="0" :max="active.steps.length - 1"
-            :step="1" dark label :label-value="elapsed(step.time_s)" aria-label="Pas transitoire publié" />
-          <p>Temps {{ elapsed(step.time_s) }} · Stock {{ number(step.linepack_kg) }} kg</p>
+      <TransientAnalysis v-if="!busy" :run="active">
+        <template #default="{ step }">
           <HydraulicResultsV2 :pressure="step.pressure_pa_abs" :temperature="step.temperature_k"
             :mass-flow="step.outlet_mass_flow_kg_s" :normal-flow="step.outlet_normal_flow_m3_s" outlet
-            :reference="modelStamp.model_options.reference_conditions"
+            :reference="active.referenceConditions"
             :energy="step.outlet_energy_flow_w" :quality="step.quality?.node_properties" :modes="step.element_modes"
             :stations="step.compressor_stations" />
+        </template>
+      </TransientAnalysis>
+      <q-card flat bordered class="bg-dark text-grey-2">
+        <q-card-section v-if="busy" aria-live="polite">
+          <div class="text-subtitle1">Intégration en cours</div>
+          <div class="text-caption text-grey-4">{{ active.steps.length }} sorties publiées</div>
         </q-card-section>
         <q-card-actions v-if="!busy">
           <q-btn flat color="cyan-3" icon="bookmark" label="Retenir comme référence" no-caps
@@ -171,6 +175,9 @@ import { centralRampFactors, odreModel, odreNetworkHash } from 'src/fixtures/odr
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
 import TransientComparison from 'src/components/TransientComparison.vue';
 import TransientSummary from 'src/components/TransientSummary.vue';
+import TransientAnalysis from 'src/components/transient/TransientAnalysis.vue';
+import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
+import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
 import {
   apiV2, connectTransient, type NetworkCatalog, type NetworkDocument, type StreamTerminal, type StreamTicket,
   type StudyAvailability,
@@ -180,9 +187,10 @@ import { downloadBlob } from 'src/utils/downloadBlob';
 import { formatApiError } from 'src/utils/importError';
 import { maxOutputCount } from 'src/utils/transientOutputs';
 import { demandModes } from 'src/utils/transientDemand';
-import { buildTransientRequest, copyDraft, inputDifferences, type Draft } from 'src/utils/transientDraft';
+import { emptySchedule } from 'src/utils/transientSchedule';
+import { buildTransientRequest, copyDraft, inputDifferences, plannedDuration, type Draft } from 'src/utils/transientDraft';
 import {
-  batchRun, elapsed, number, verifiedLimits, type ComparisonRun,
+  batchRun, elapsed, verifiedLimits, type ComparisonRun,
 } from 'src/utils/transientComparison';
 
 const route = useRoute();
@@ -190,7 +198,7 @@ const catalog = ref<NetworkCatalog>();
 const network = shallowRef<NetworkDocument>();
 const draft = ref<Draft>({
   pressureBar: 60, duration: 86400, outputCount: 24, mode: 'step', points: [],
-  initialJson: '{}', profilesJson: '{}', modelJson: '',
+  initialJson: '{}', profilesJson: '{}', modelJson: '', schedule: emptySchedule(),
 });
 const submitted = shallowRef<Draft>();
 const submittedNetwork = shallowRef<NetworkDocument>();
@@ -198,7 +206,6 @@ const reference = shallowRef<{ run: ComparisonRun; draft?: Draft }>();
 const opened = shallowRef<{ response: TransientResponse; run: ComparisonRun; server: boolean }>();
 const archiveFile = ref<File | null>(null);
 const steps = ref<TransientStep[]>([]);
-const stepIndex = ref(0);
 const error = ref('');
 const busy = ref(false);
 const exporting = ref(false);
@@ -213,19 +220,19 @@ const lifetime = new AbortController();
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
 const nodeIds = computed(() => network.value?.network.nodes.map(node => node.id) ?? []);
 const demandNodes = computed(() => nodeIds.value.filter(node => node !== draft.value.pressureNode));
-const step = computed(() => active.value?.steps[stepIndex.value]);
+const duration = computed(() => plannedDuration(draft.value));
 const outputHint = computed(() => {
-  const { outputCount, duration } = draft.value;
+  const { outputCount } = draft.value;
   if (!outputCount) return 'Laisser vide pour conserver tous les pas.';
   if (outputCount === 1) return 'État final uniquement.';
   if (!Number.isInteger(outputCount) || outputCount < 1 || outputCount > maxOutputCount) return 'Entier de 1 à 10 000.';
-  return duration > 0 ? `Un résultat toutes les ${elapsed(duration / outputCount)}, état final inclus.` : '';
+  return duration.value > 0 ? `Un résultat toutes les ${elapsed(duration.value / outputCount)}, état final inclus.` : '';
 });
 const canRun = computed(() => {
   const input = draft.value;
   return !!input.networkId && nodeIds.value.includes(input.pressureNode ?? '')
     && Number.isFinite(input.pressureBar) && input.pressureBar > 0
-    && Number.isFinite(input.duration) && input.duration > 0;
+    && Number.isFinite(duration.value) && duration.value > 0;
 });
 const active = computed<ComparisonRun | undefined>(() => {
   if (opened.value) return opened.value.run;
@@ -238,13 +245,19 @@ const active = computed<ComparisonRun | undefined>(() => {
     status: terminal.value?.status ?? (busy.value ? 'running' : 'stream_interrupted'),
     reason: terminal.value?.reason,
     summary: terminal.value?.summary,
+    events: terminal.value?.events,
+    monitoring: terminal.value?.conditional_monitoring,
+    eventActions: Object.fromEntries((submitted.value.schedule?.conditional ?? []).map(event => [event.id.trim(), event.command.element])),
+    eventUnits: Object.fromEntries((submitted.value.schedule?.conditional ?? []).map(event => [
+      event.id.trim(), event.measure === 'node_pressure' ? 'Pa abs' : 'kg/s',
+    ])),
+    referenceConditions: ticket.value.model_stamp.model_options.reference_conditions,
     acceptedCount: terminal.value?.accepted_step_count,
     lastAcceptedTime: terminal.value?.last_accepted_time_s,
     requestedEnd: submitted.value.duration,
   };
   return submittedNetwork.value ? verifiedLimits(result, submittedNetwork.value) : result;
 });
-const modelStamp = computed(() => opened.value?.response.model_stamp ?? ticket.value?.model_stamp);
 const serverRun = computed(() => opened.value?.server ?? !!terminal.value);
 const archiveIsZip = computed(() => /\.zip$/i.test(archiveFile.value?.name ?? '') || archiveFile.value?.type === 'application/zip');
 
@@ -287,6 +300,7 @@ async function chooseNetwork(id: string, reset = true) {
     draft.value.pressureNode = undefined;
     draft.value.demandNode = undefined;
     draft.value.points = [];
+    draft.value.schedule = emptySchedule();
   }
   try {
     const document = await apiV2.readNetwork(id, lifetime.signal);
@@ -312,6 +326,7 @@ function loadOdre() {
     initialJson: '{}',
     profilesJson: '{}',
     modelJson: JSON.stringify(odreModel, null, 2),
+    schedule: emptySchedule(),
   };
 }
 
@@ -322,7 +337,7 @@ function seedDemand(node: string | null) {
 function addDemand() {
   const previous = draft.value.points.at(-1);
   if (!previous) return;
-  const time = typeof previous.time === 'number' && previous.time + 3600 < draft.value.duration
+  const time = typeof previous.time === 'number' && previous.time + 3600 < duration.value
     ? previous.time + 3600 : '';
   draft.value.points.push({ time, flow: previous.flow });
 }
@@ -344,7 +359,6 @@ function clearResult() {
   submitted.value = undefined;
   submittedNetwork.value = undefined;
   steps.value = [];
-  stepIndex.value = 0;
   terminal.value = undefined;
   ticket.value = undefined;
 }
@@ -356,7 +370,8 @@ async function run() {
   busy.value = true;
   error.value = '';
   try {
-    const request = buildTransientRequest(input);
+    const request = buildTransientRequest(input, document?.network);
+    input.duration = request.duration_s;
     const started = await apiV2.startTransient(request, lifetime.signal);
     if (lifetime.signal.aborted) return;
     clearResult();
@@ -365,9 +380,7 @@ async function run() {
     ticket.value = started;
     socket = connectTransient(started, message => {
       if ('step' in message) {
-        const following = stepIndex.value >= steps.value.length - 1;
         steps.value.push(message.step);
-        if (following) stepIndex.value = steps.value.length - 1;
       } else {
         terminal.value = message;
         busy.value = false;
@@ -398,7 +411,6 @@ async function showSaved(response: TransientResponse, server: boolean, networkId
   if (lifetime.signal.aborted) return;
   clearResult();
   opened.value = { response, run: result, server };
-  stepIndex.value = Math.max(0, result.steps.length - 1);
 }
 
 async function openFile() {

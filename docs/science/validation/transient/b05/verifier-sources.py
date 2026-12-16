@@ -102,7 +102,9 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--files", type=Path, help="Dossier contenant les pièces de sources.json")
     source.add_argument("--fetch", action="store_true", help="Récupérer les pièces en mémoire depuis les URL figées")
+    parser.add_argument("--save-to", type=Path, help="Conserver les six pièces contrôlées dans un nouveau dossier")
     args = parser.parse_args()
+    checked = {}
     inventory = json.loads(Path(__file__).with_name("sources.json").read_text(encoding="utf-8"))
     results = {}
     boundaries = {}
@@ -110,7 +112,7 @@ def main():
     for item in inventory["files"]:
         if args.fetch:
             with urlopen(item["url"], timeout=30) as reply:
-                raw = reply.read()
+                raw = reply.read(item["bytes"] + 1)
         else:
             raw = (args.files / item["file"]).read_bytes()
         require(len(raw) == item["bytes"] and digest(raw) == item["sha256"],
@@ -121,10 +123,17 @@ def main():
             details, at_zero = inspect_xml(raw, item)
             subset = boundaries if item["kind"] == "bc" else initial
             subset[item["network"]] = at_zero
+        require(Path(item["file"]).name == item["file"] and item["file"] not in checked,
+                "Nom de fichier de référence invalide ou dupliqué")
+        checked[item["file"]] = raw
         results[item["file"]] = details
     for network, nodes in boundaries.items():
         require(all(initial[network].get(key) == value for key, value in nodes.items()),
                 f"Consignes à t=0 incompatibles avec l'état initial GasLib-{network}")
+    if args.save_to:
+        args.save_to.mkdir(parents=True, exist_ok=False)
+        for name, data in checked.items():
+            (args.save_to / name).write_bytes(data)
     print(json.dumps(results, ensure_ascii=False, indent=2))
 
 

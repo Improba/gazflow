@@ -237,6 +237,11 @@ pub fn verify_with_fuel(
     {
         return Err(input("tolerance", "tolerances must be finite and positive"));
     }
+    if let Some((id, _)) = conditions.stations.iter().find(|(_, command)| {
+        matches!(command, crate::network::StationControl::Simplified(_))
+    }) {
+        return Err(input(id, "simplified station commands are for fixed-control simulation only"));
+    }
     let anchor = &nomination.anchor_id;
     if !conditions.pressure_pa_abs.contains_key(anchor)
         || !nomination.boundaries.contains_key(anchor)

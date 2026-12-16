@@ -40,6 +40,8 @@
             <q-item-label caption>{{ outcome.reason }}</q-item-label>
           </q-item-section>
           <q-item-section v-if="'result' in outcome" side>
+            <q-btn v-if="outcome.kind === 'transient'" flat no-caps icon="insights" label="Analyser le transitoire"
+              :to="{ name: 'transient', query: { run: outcome.result.run_id } }" />
             <q-btn flat icon="folder_open" label="Ouvrir l’archive"
               :to="{ name: 'exports', query: { run: outcome.result.run_id } }" />
           </q-item-section>

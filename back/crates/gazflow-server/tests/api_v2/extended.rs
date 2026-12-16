@@ -155,7 +155,7 @@ async fn long_transient_exports_can_be_reopened_within_the_upload_limit() {
     assert_eq!(problem["field"], "request");
 }
 
-fn transient_summary(run: &Value) -> &Value {
+fn hydraulic_summary(run: &Value) -> &Value {
     let summary = run.get("summary").expect("integral transient summary");
     let accepted = run["accepted_step_count"].as_u64().unwrap();
     assert_eq!(summary["accepted_steps"], accepted);
@@ -176,6 +176,13 @@ fn transient_summary(run: &Value) -> &Value {
         );
     }
     assert_eq!(summary["residual"]["coverage"]["complete"], accepted);
+    summary
+}
+
+fn transient_summary(run: &Value) -> &Value {
+    let summary = hydraulic_summary(run);
+    let accepted = summary["accepted_steps"].as_u64().unwrap();
+    assert!(summary.get("stations").is_none());
     for quantity in ["station_outlet_flow_kg_s", "station_margin"] {
         assert_eq!(
             summary[quantity],
@@ -249,6 +256,26 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
             && step["linepack_kg"].as_f64().unwrap() > 0.0
     }));
     save_http_example("transient-batch", &batch);
+
+    let submission = json!({"id":"example","request":request});
+    let ticket = json_request(&app, "/jobs", "POST", submission.clone(), StatusCode::ACCEPTED).await;
+    assert_eq!(ticket["id"], "example");
+    let completed = tokio::time::timeout(std::time::Duration::from_secs(60), async {
+        loop {
+            let job = json_request(&app, "/jobs/example", "GET", Value::Null, StatusCode::OK).await;
+            if !matches!(job["status"].as_str(), Some("queued" | "running")) {
+                break job;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+    }).await.expect("campaign timed out");
+    assert_eq!(completed["status"], "completed", "{completed}");
+    assert_eq!(completed["result"]["summary"], batch["summary"]);
+    let page = json_request(&app, "/jobs/example/blocks", "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(page["blocks"][0]["block"]["outputs"], batch["accepted_steps"]);
+    save_http_example("job-submission", &submission);
+    save_http_example("job-status", &completed);
+    save_http_example("job-page", &page);
 
     let mut abort = request.clone();
     abort["duration_s"] = json!(120.001);
@@ -743,7 +770,7 @@ async fn requested_outputs_preserve_the_trajectory_and_report_unpublished_steps_
 }
 
 #[tokio::test]
-async fn transient_balance_keeps_station_inlet_distinct_from_unavailable_station_series() {
+async fn transient_balance_keeps_station_inlet_distinct_from_delivery_and_fuel() {
     let temp = tempfile::tempdir().unwrap();
     let app = app(temp.path().into(), &[]);
     let imported = upload(
@@ -817,7 +844,7 @@ async fn transient_balance_keeps_station_inlet_distinct_from_unavailable_station
     let run = |body| json_request(&app, "/simulate/transient", "POST", body, StatusCode::OK);
     let full = run(request.clone()).await;
     request["output_mode"] = json!("requested");
-    let reduced = run(request).await;
+    let reduced = run(request.clone()).await;
     assert_eq!(full["status"], "converged", "{full}");
     assert_eq!(reduced["status"], "converged", "{reduced}");
     let reduced_steps = reduced["accepted_steps"].as_array().unwrap();
@@ -831,13 +858,48 @@ async fn transient_balance_keeps_station_inlet_distinct_from_unavailable_station
         step["inlet_mass_flow_kg_s"]["station"].as_f64().unwrap()
             > step["outlet_mass_flow_kg_s"]["station"].as_f64().unwrap()
     );
-    let summary = transient_summary(&reduced);
-    assert_eq!(summary, transient_summary(&full));
+    save_http_example("transient-station", &reduced);
+    let summary = hydraulic_summary(&reduced);
+    assert_eq!(summary, hydraulic_summary(&full));
+    let station = &summary["stations"]["station"];
+    let discharge = &summary["station_outlet_flow_kg_s"];
+    assert_eq!(discharge, &station["outlet_kg_s"]);
+    assert_eq!(discharge["min"]["location"], json!({"station": "station"}));
+    assert_eq!(discharge["coverage"]["complete"], 2);
+    assert_eq!(summary["station_margin"]["coverage"]["complete"], 2);
+    assert_eq!(station["modes"]["compression"], 2);
+    assert_eq!(station["fuel_kg_s"]["coverage"]["complete"], 2);
+    assert!(station["fuel_kg_s"]["min"]["value"].as_f64().unwrap() > 0.);
+    assert_eq!(discharge["min"]["time_s"], 60.0);
+    assert_eq!(
+        discharge["min"]["value"],
+        full["accepted_steps"][0]["outlet_mass_flow_kg_s"]["station"]
+    );
     assert_eq!(summary["accepted_steps"], 2);
     assert_eq!(
         summary["accepted"]["element_inlet_flow_kg_s"]["max"]["location"],
         json!({"element_inlet": "station"})
     );
+
+    // The aggregate is selected explicitly even if the topology also has a catalogue.
+    request["initial"]["conditions"]["stations"]["station"] = json!({
+        "command": "simplified", "configuration_id": "trial",
+        "model": {"kind": "generic", "adiabatic_efficiency": 0.8, "envelope": [
+            {"ratio": 1.0, "min_kg_s": 0., "max_kg_s": 20., "max_power_w": 5e6},
+            {"ratio": 2.0, "min_kg_s": 0., "max_kg_s": 20., "max_power_w": 4e6}
+        ]},
+        "setpoint": {"quantity":"inlet_mass_flow_kg_s","value":40.0}
+    });
+    let generic = run(request).await;
+    assert_eq!(generic["status"], "converged", "{generic}");
+    let report = &generic["accepted_steps"][0]["compressor_stations"]["station"];
+    assert_eq!(report["simplified_point"]["kind"], "generic");
+    assert_eq!(report["active_equation"], "maximum_inlet_flow");
+    assert!((report["m_out_kg_s"].as_f64().unwrap() - 20.).abs() < 1e-6);
+    assert_eq!(report["fuel_kg_s"], 0.);
+    assert_eq!(report["machines"], json!([]));
+    assert_ne!(generic["model_stamp"]["boundaries_sha256"], full["model_stamp"]["boundaries_sha256"]);
+    save_http_example("transient-generic", &generic);
 }
 
 #[tokio::test]
@@ -1432,6 +1494,9 @@ async fn transient_conditional_events_publish_their_trigger_and_action_instants(
     );
     assert_eq!(record["event_id"], "low-source");
     assert_eq!(record["tolerance_met"], true);
+    assert_eq!(run["conditional_monitoring"], json!({
+        "status": "sampled", "unresolved_intervals": []
+    }));
     assert!(
         lower <= 200.0 + 1e-6 && 200.0 <= trigger + 1e-6,
         "[{lower}, {trigger}]"
@@ -1454,6 +1519,7 @@ async fn transient_conditional_events_publish_their_trigger_and_action_instants(
     )
     .await;
     assert_eq!(selected["events"], run["events"]);
+    assert_eq!(selected["conditional_monitoring"], run["conditional_monitoring"]);
     assert_eq!(selected["accepted_step_count"], steps.len());
     assert_eq!(selected["accepted_steps"], json!([steps.last().unwrap()]));
 
@@ -1486,11 +1552,30 @@ async fn transient_conditional_events_publish_their_trigger_and_action_instants(
         run["summary"]["accepted"]
     );
     assert_eq!(interrupted["events"], run["events"]);
+    assert_eq!(interrupted["conditional_monitoring"], run["conditional_monitoring"]);
     assert!(run["restart_euler_steps"].as_u64().unwrap() > 0);
     assert_eq!(
         interrupted["restart_euler_steps"],
         run["restart_euler_steps"]
     );
+
+    let mut unresolved = request(event(4.95e6, "source"));
+    unresolved["conditional_events"][0]["time_tolerance_s"] = json!(0.01);
+    unresolved["duration_s"] = json!(400.001);
+    unresolved["output_mode"] = json!("requested");
+    let unresolved = json_request(
+        &app, "/simulate/transient", "POST", unresolved, StatusCode::OK,
+    ).await;
+    assert_eq!(unresolved["status"], "ill_posed", "{unresolved}");
+    let record = &unresolved["events"][0];
+    assert_eq!(record["tolerance_met"], false);
+    assert_eq!(unresolved["conditional_monitoring"], json!({
+        "status": "unresolved",
+        "unresolved_intervals": [{
+            "event_id": record["event_id"], "start_time_s": record["bracket_start_s"],
+            "end_time_s": record["trigger_time_s"], "reason": "time_tolerance"
+        }]
+    }));
 
     // Unknown identifiers are refused as inputs, with the object named.
     let refused = json_request(

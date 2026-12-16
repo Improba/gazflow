@@ -9,6 +9,28 @@ L’outil A05 traite une grandeur prédite par objet, sur une grille exacte. Il 
 3. Figer les conditions, l’origine des temps, les transformations, les points de comparaison, les attendus et les critères justifiés. La référence et les entrées normalisées sont des pièces distinctes. Si la publication rassemble sollicitations et mesures dans un même tableau, extraire séparément les seules entrées du moteur en conservant la provenance du tableau complet. Enregistrer leurs empreintes avec la version du protocole avant le calcul. Ne pas assouplir un seuil après observation.
 4. Capturer l’observation issue du calcul, vérifier le statut et la couverture. Conserver le rapport et les fichiers sources, ou leur recette de récupération si la redistribution est limitée. Refaire le contrôle après une erreur volontaire dans une copie.
 
+## Réserver les mesures pour la validation
+
+Revue du 16 décembre 2026. Aucune des sources examinées ne nous a fourni ensemble une géométrie exploitable et les chroniques synchronisées de pression, débit, température et commandes avec incertitudes et droits documentés. Cette conclusion se limite aux fichiers accessibles et vérifiés.
+
+| Piste publique | Usage retenu et pièce manquante |
+|---|---|
+| [TRR154](https://www.trr154.fau.de/transient-data/) et [GasLib](https://gaslib.zib.de/) | États initiaux, géométries et conditions aux limites pour B05. Les points prescrits ne sont pas des mesures de validation |
+| [Expérience sur conduites parallèles, section 3](https://www.mdpi.com/2311-5521/8/2/45) et [étude d’estimation d’état](https://arxiv.org/abs/1912.05644) | Les publications analysent des mesures SCADA. Nous n’avons pas retrouvé une archive complète synchronisée et redistribuable pour les reproduire |
+| [National Gas](https://www.nationalgas.com/our-businesses/operational-data/gas-data-portal) et [cadences de publication](https://data.nationalgas.com/about) | Débits du système et évolution du stock agrégé toutes les douze minutes pour ce dernier. Il manque le rattachement aux commandes et aux capteurs locaux du même modèle |
+| [H₂-SimNet V2, Senese et al.](https://zenodo.org/records/17871393) | Données Simscape de pression et de débit, bruit et étiquettes, CC BY 4.0. Piste de simulation tierce pour R12 et R14. Téléchargement de l’archive refusé par le serveur lors de la revue, aucun échantillon comptabilisé |
+
+Le [contrôle de recevabilité](check_holdout.py) exige deux fenêtres fermées, ordonnées et disjointes. Définir les bornes, les critères et les éventuelles zones tampons avant le réglage. Conserver les entrées imposées et la référence cachée dans des fichiers distincts. Aucune interpolation, substitution d’un point manquant ou correction tardive n’est admise sur cette grille stricte. Un rejeu dégradé constitue une expérience distincte.
+
+```sh
+python3 -B -m unittest discover -s docs/science/validation/series
+python3 docs/science/validation/series/check_holdout.py contrat.json geometrie.json signaux.json separation
+```
+
+Le [témoin construit](test_holdout.py) illustre le format `gazflow-network-holdout/1`. Indiquer une URL HTTPS, la version, les droits, `kind` (`constructed` ou `instrumented_network`), l’origine UTC à la seconde, le pas entier et les bornes en secondes, ainsi que les SHA-256 des fichiers. Les canaux sont identifiés par objet et grandeur, avec unité, rôle et incertitude positive documentée dans l’unité du canal. Le signal est une liste JSON de relevés `t_s`, `object_id`, `quantity`, `value`, `quality`. Déclarer au minimum une commande imposée et une pression absolue, un débit signé et une température absolue non imposés. Documenter aussi les bases de volume, les incertitudes d’horloge et l’emplacement des ports dans la fiche d’essai.
+
+Le responsable de la recette conserve `withheld.json` et le tableau brut à part. Il ne distribue que `calibration.json` pour le réglage puis `validation_inputs.json` pour le rejeu, après gel des paramètres et de leur empreinte. Les empreintes de séparation permettent de contrôler la restitution. Réserver une nouvelle fenêtre si le réglage est modifié après consultation des écarts. Le contrôle automatique vérifie la séparation déclarée. La revue doit établir la provenance, la géométrie effective, le sens des ports, l’indépendance des fenêtres et la pertinence des incertitudes. Le statut physique reste en attente de cette revue.
+
 ## Interface
 
 Depuis la racine du dépôt, avec Python 3.10+ et sa bibliothèque standard.

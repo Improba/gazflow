@@ -1,28 +1,42 @@
 # B02 · Ruptures de pente du régulateur C5
 
-L'essai de référence à 500 m s'arrête à 3 600 s. Son estimation locale normalisée vaut 1,086377 au plus petit pas TR-BDF2 admissible, 4,407735164 s. Les reprises essayées ne satisfont pas simultanément l'erreur locale, les valeurs C2, les deux bascules et le budget de quatre rejets. Le test adaptatif C5 reste ignoré. Le témoin à pas imposé est exécuté normalement.
-
-## Reproduction
-
-Depuis la racine du dépôt, sur la révision `df9a21e05785cf980260085ae9d1e758ff24d282` ou avec le même noyau. Les essais ci-dessous utilisent le jeu construit dans `transient_mode_hysteresis` et fonctionnent sans corpus externe.
+Le cas C5 adaptatif à 500 m atteint 14 400 s avec les deux bascules, les valeurs C2 et quatre rejets. Trois sont des détections de changement de mode. Le quatrième est un dépassement de l'estimation au début de la rampe descendante à 7 200 s. Le pas imposé de 60 s garde quatre rejets et aucune réduction. À 250 m, le cas adaptatif compte trois rejets.
 
 ```sh
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-core \
-  --test transient_mode_hysteresis -- --ignored --nocapture
+  --test transient_mode_hysteresis -- --nocapture
 
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-core \
-  --test transient_mode_hysteresis --test transient_controlled_devices \
-  --test transient_station --test transient_reference \
-  --test transient_estimator --test transient_network
+  --test transient_mode_hysteresis c5_measures_the_trajectory -- --ignored --nocapture
 ```
 
-La première commande exécute un test et renvoie le code 101 avec `IllPosed`. La seconde passe 30 tests avec deux cas adaptatifs ignorés, le régulateur C5 à 500 m et la station C4 au budget de quatre rejets. Les références gelées et leur reproduction parallèle au bit près passent.
+La deuxième commande compare la trajectoire à 500 m aux calculs imposés à 125 m / 1 s et à 62,5 m / 0,5 s sur la fenêtre 3 600 à 3 630 s. Les calculs utilisent des pas supérieurs au plancher de Courant de leur maillage.
 
 Le modèle utilise une conduite horizontale de 10 km, un diamètre de 0,5 m, un gaz parfait avec `χ = RT = 150 000 m²/s²` et un coefficient de Darcy de 0,02. Le régulateur porte les consignes 50 kg/s et 45 bar absolus. La pression aval imposée monte de 40 à 43 bar entre 0 et 3 600 s, reste constante jusqu'à 7 200 s, revient à 40 bar à 10 800 s puis reste constante jusqu'à 14 400 s. Les instants de rupture appartiennent déjà au calendrier du calcul. [Définition et critères C5](../../model/10-organes-pilotes.md#c5-transitoire--aller-et-retour-sans-oscillation-acceptation-commune-de-létape)
 
 À la fin des deux paliers, les références sont déterminées par `p_b² − p_c² = K q²`, avec `K = χ λ L/(D A²)`. Pour `p_c = 4 300 000 Pa`, la consigne de pression donne `p_b = 4 500 000 Pa` et `q = 33,628740252 kg/s`. Pour `p_c = 4 000 000 Pa`, la consigne de débit donne `q = 50 kg/s` et `p_b = 4 459 902,852 Pa`. Les tolérances du test sont `10⁻⁴` en relatif sur le débit et 50 Pa sur la pression. Les bascules doivent être exactement deux et se produire dans les rampes correspondantes. Ces références décrivent les équilibres attendus. La trajectoire au voisinage des ruptures reste une sortie du solveur.
 
-## Plancher et reprises examinés
+## Reprise estimée
+
+Le calendrier fournit les pentes droite et gauche de la pression imposée. Le contrôleur réduit le pas avant le nœud en gardant de la place pour les derniers pas. Au nœud, Euler implicite vise son propre minimum admissible, 0,645497870 s dans C5. Le pas effectivement essayé respecte aussi la borne du rapport avec le pas précédent. Hors récupération, TR-BDF2 conserve son estimateur et ses planchers habituels.
+
+Pour une maille, soit `y = (ρ̄, q̄)` le couple des moyennes des deux ports. Les équations discrètes donnent `f₀ = ẏ(t₀)` au début du pas. Le défaut d'Euler mesuré par rapport à la quadrature trapézoïdale est `d = (y₁ − y₀ − h f₀)/2`. Cela suit de `y₁ − y₀ = h f₁` pour Euler, donc `d = h(f₁ − f₀)/2`. L'assemblage projette ce défaut dans les lignes à inertie et de continuité avec leurs échelles physiques. Les lignes algébriques ont un second membre nul, y compris l'équation de quantité de mouvement d'une maille quasi stationnaire.
+
+La résolution linéaire utilise la tangente implicite exacte au point final, avec l'ensemble actif de Newton. Cette tangente applique le filtre de la forme `(I − h J₁)⁻¹` dans les variables différentielles. Elle demande une factorisation supplémentaire sur chaque pas de reprise estimé. Cette factorisation entre dans le compteur de l'état accepté. Le compteur d'étages et celui des rejets couvrent les essais refusés, dont le nombre de factorisations n'est pas publié. La correction est reprojetée en masses volumiques par la dérivée de l'EOS, et en débits moyens de maille. Les planchers absolus et la tolérance relative proviennent des contrôles de l'étude. Un défaut normalisé supérieur à un compte comme rejet. La reprise conserve l'état Euler et son bilan de masse lorsqu'elle passe le contrôle. Le principe du filtrage de raideur est celui étudié par Hosea et Shampine pour leur estimateur TR-BDF2. Ici, le défaut et la tangente sont ceux d'Euler implicite. [Hosea et Shampine, 1996, §3](https://doi.org/10.1016/0168-9274(95)00115-8)
+
+À 3 600 s, dans le relevé de défaut au plancher d'Euler, la plus grande contribution du débit passe de 1,8354 brute à 0,8271 filtrée. Le prototype de filtrage de l'embarqué TR-BDF2 reste supérieur à un au plancher de son pas unique (2,203867582 s), de 3,4440 brut à 1,6184 filtré. L'embarqué TR-BDF2 est donc conservé tel quel hors des courtes reprises.
+
+Les écarts ci-dessous comparent les pressions aux points communs, les moyennes des débits aux mêmes extrémités de maille et le stock total. Les séries imposées sont interpolées linéairement dans le temps aux instants acceptés du calcul à 500 m.
+
+| Comparaison | Premier pas après 3 600 s, Pa / kg/s / kg | Maximum sur 3 600 à 3 630 s, Pa / kg/s / kg |
+|---|---:|---:|
+| Adaptatif 500 m et imposé 125 m / 1 s | 2,57 / 0,00066 / 0,0114 | 34,40 / 0,01385 / 0,2433 |
+| Adaptatif 500 m et imposé 62,5 m / 0,5 s | 1,15 / 0,00048 / 0,0149 | 34,94 / 0,01326 / 0,2436 |
+| Imposés 125 m / 1 s et 62,5 m / 0,5 s | 5,48 / 0,00195 / 0,00022 | 8,25 / 0,00383 / 0,00092 |
+
+Le premier pas effectivement retenu après 3 600 s dure 0,676485551 s, compte tenu du rapport au dernier pas avant le nœud. Le premier écart de débit à la référence fine reste sous l'échelle locale d'environ 0,0034 kg/s. L'écart maximal sur la fenêtre dépasse cette échelle. La fenêtre mesure à la fois l'accumulation dans le temps et la sensibilité au maillage. Les deux références utilisent le schéma boîte de GazFlow et éprouvent le raffinement du calcul, avec une indépendance limitée au régime de pas et au maillage.
+
+## Plancher et pistes antérieures sur le contrôleur d'origine
 
 Avec `Λ = √χ = 387,298335 m/s`, le plancher d'un étage implicite à 500 m vaut `Δx/(2Λ) = 0,645497224 s`. Pour TR-BDF2 avec doublement du pas, chaque demi-pas a deux étages implicites de fraction `d = (2 − √2)/2`. Le plancher du pas entier vaut donc `2 × 0,645497224/d = 4,407730756 s` avant la marge numérique. La valeur de 4,407735164 s observée dans la reproduction inclut la marge du contrôleur et celle de l'arithmétique flottante. Le temps de traversée acoustique de la conduite vaut 25,82 s. Le plancher et le temps de relaxation n'ont pas la même signification. [Analyse du schéma boîte et du CFL inverse](https://doi.org/10.1017/S0956792522000079) · [Contrôle du pas dans GazFlow](../../model/07-numerics.md#calendrier-et-contrôle-du-pas)
 

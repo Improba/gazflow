@@ -159,6 +159,7 @@ pub(super) fn check(
                 ..
             } => {
                 match commands.stations.get(id)? {
+                    StationControl::Simplified(_) => return None,
                     StationControl::InService(_) => {
                         let potentially_burns_fuel = equipment.as_ref().is_none_or(|equipment| {
                             equipment

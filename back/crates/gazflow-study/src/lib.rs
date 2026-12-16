@@ -1,13 +1,16 @@
-//! Fixed-command gas studies. No HTTP, storage, network catalog or configuration search.
+//! Gas study preparation and calculations shared by direct callers and the API.
 mod config;
+pub mod nova;
 mod reservoir;
 mod schedule;
+mod steady;
 mod transient;
 
 pub use config::{Study, StudyInput};
 use gazflow_core::{network::NetworkError, result::Fingerprint};
 pub use reservoir::ReservoirStudy;
 use serde::Serialize;
+pub use steady::{PreparedSteady, SteadyOutcome};
 pub use transient::{Execution, OutputMode, PreparedTransient, TransientInput, normal_density};
 
 type Result<T> = std::result::Result<T, StudyError>;
@@ -23,6 +26,8 @@ pub enum StudyError {
     },
     #[error("{field}: identifiant inconnu {id}")]
     NotFound { field: String, id: String },
+    #[error("IPOPT indisponible dans cette compilation")]
+    IpoptUnavailable,
     #[error("étude incohérente : {0}")]
     Internal(String),
 }
@@ -52,6 +57,11 @@ impl StudyError {
 }
 impl From<NetworkError> for StudyError {
     fn from(error: NetworkError) -> Self {
+        Self::input(error.field, error.message).with_object(error.object)
+    }
+}
+impl From<gazflow_io::v2::ImportError> for StudyError {
+    fn from(error: gazflow_io::v2::ImportError) -> Self {
         Self::input(error.field, error.message).with_object(error.object)
     }
 }

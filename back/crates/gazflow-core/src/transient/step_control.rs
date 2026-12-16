@@ -11,8 +11,8 @@ use crate::{
 };
 
 use super::{
-    BoundarySchedule, EventAction, EventRecord, InitialEquilibrium, TransientConfig, TransientResult, TransientState,
-    TransientStepper,
+    BoundarySchedule, EventAction, EventMonitoring, EventRecord, InitialEquilibrium,
+    TransientConfig, TransientResult, TransientState, TransientStepper, UnresolvedEventReason,
     integrator::{IMPLICIT_WEIGHT, TR_BDF2_GAMMA},
     mode_change::counted_change_between,
     quality::TransportBoundary,
@@ -58,15 +58,19 @@ pub struct TransientSeries {
     pub restart_euler_steps: u32,
     /// Firings of the conditional events, in the order of their trigger instants.
     pub events: Vec<EventRecord>,
+    /// Threshold evidence at numerical observations, present when monitoring is configured.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub conditional_monitoring: Option<EventMonitoring>,
     pub model_stamp: ModelStamp,
 }
 
 /// Diagnostics recorded before a transient calculation stopped.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
 pub struct TransientDiagnostics {
     pub step_reductions: Vec<StepReduction>,
     pub restart_euler_steps: u32,
     pub events: Vec<EventRecord>,
+    pub conditional_monitoring: Option<EventMonitoring>,
 }
 
 /// An interrupted calculation and the diagnostics that preceded the failure.
@@ -112,8 +116,26 @@ pub fn simulate_observed_with_diagnostics(
     initial: &TransientState,
     duration_s: f64,
     stamp: ModelStamp,
-    observe: impl FnMut(&TimedSample),
+    mut observe: impl FnMut(&TimedSample),
 ) -> Result<TransientSeries, Box<InterruptedTransient>> {
+    simulate_while(network, schedule, config, initial, duration_s, stamp, |sample, _| {
+        observe(sample);
+        true
+    }).map(|series| series.expect("unconditional observer"))
+}
+
+/// Observe every accepted step, including steps outside the publication grid.
+/// Returning false stops before the next step. A stopped observer gets no solver
+/// verdict, so cancellation cannot be mistaken for failed hydraulic convergence.
+pub fn simulate_while(
+    network: &Network,
+    schedule: &BoundarySchedule,
+    config: &TransientConfig<'_>,
+    initial: &TransientState,
+    duration_s: f64,
+    stamp: ModelStamp,
+    observe: impl FnMut(&TimedSample, &TransientDiagnostics) -> bool,
+) -> Result<Option<TransientSeries>, Box<InterruptedTransient>> {
     let mut diagnostics = TransientDiagnostics::default();
     integrate_observed(
         network,
@@ -136,9 +158,9 @@ fn integrate_observed(
     initial: &TransientState,
     duration_s: f64,
     stamp: ModelStamp,
-    mut observe: impl FnMut(&TimedSample),
+    mut observe: impl FnMut(&TimedSample, &TransientDiagnostics) -> bool,
     diagnostics: &mut TransientDiagnostics,
-) -> Result<TransientSeries, SolveError> {
+) -> Result<Option<TransientSeries>, SolveError> {
     if !duration_s.is_finite() || duration_s <= 0.0 {
         return Err(ill_posed(&stamp, "invalid series duration in s", vec![]));
     }
@@ -265,6 +287,14 @@ fn integrate_observed(
     let mut samples: Vec<TimedSample> = Vec::new();
     let mut accepted_steps = 0_usize;
     let mut rejected_steps = 0;
+    let estimate_euler_recovery = controls.adaptive
+        && options.integrator == Integrator::TrBdf2
+        && initial.quality.is_none()
+        && config.hydraulic.quality.is_none()
+        && config.hydraulic.thermal.is_none()
+        && controls.max_step_ratio > 1.0;
+    let mut filtered_restart = false;
+    let mut post_switch = false;
     let mut time = 0.0;
     let mut proposed = controls.max_seconds;
     let mut last_seconds = None;
@@ -278,11 +308,13 @@ fn integrate_observed(
             .check_network(network)
             .map_err(|(reason, object)| ill_posed(&stamp, reason, vec![object]))?;
     }
+    diagnostics.conditional_monitoring = (!conditional.is_empty()).then(EventMonitoring::default);
     let mut armed: Vec<bool> = conditional
         .iter()
-        .map(|event| event.value(initial).is_none_or(|value| !event.triggered(value)))
+        .map(|event| event.value(initial).is_some_and(|value| !event.triggered(value)))
         .collect();
-    let mut actions: Vec<(f64, &EventAction)> = Vec::new();
+    // Physical action time, declaration index, and command.
+    let mut actions: Vec<(f64, usize, &EventAction)> = Vec::new();
     // End of a trial on the triggered side and the finest tolerance of the events that crossed.
     let mut bracket: Option<(f64, f64)> = None;
     let mut actions_changed = false;
@@ -295,6 +327,9 @@ fn integrate_observed(
             smoothing_steps = 0;
         }
         let mut restart = jump || smoothing.is_some();
+        if restart {
+            filtered_restart = false;
+        }
         let stop = study
             .schedule
             .next_break(time)
@@ -318,14 +353,48 @@ fn integrate_observed(
             sample.values.inverse_cfl.as_ref()
         });
         let mut attempt_seconds = proposed;
+        if estimate_euler_recovery
+            && !restart
+            && bracket.is_none()
+            && let Some(floor) = floor
+        {
+            let euler_floor = controls.min_seconds.max(step_above_floor(floor.seconds, time));
+            let tr_floor = controls.min_seconds.max(
+                step_above_floor(2.0 * floor.seconds / IMPLICIT_WEIGHT, time),
+            );
+            let return_to_tr = (controls.max_step_ratio * tr_floor).min(controls.max_seconds);
+            if study.schedule.pressure_slope_break(time) {
+                // A continuous pressure command can still abruptly change its forcing rate.
+                filtered_restart = true;
+                attempt_seconds = euler_floor;
+            } else if filtered_restart && proposed >= return_to_tr {
+                filtered_restart = false;
+            }
+            if stop < duration_s && !study.schedule.jumps_at(stop)
+                && study.schedule.pressure_slope_break(stop)
+            {
+                // Approach the dated break geometrically so a short following step can
+                // respect the ratio of accepted steps without any old-side trial rejection.
+                let bound = if remaining > controls.max_step_ratio * euler_floor {
+                    (remaining + euler_floor) * (1.0 - 1.0 / controls.max_step_ratio)
+                } else {
+                    remaining
+                };
+                attempt_seconds = attempt_seconds.min(bound);
+                if attempt_seconds < return_to_tr {
+                    filtered_restart = true;
+                }
+            }
+        }
         let mut stopped = previous.logic_stopped_stations.clone();
         let mut station_redos = 0;
+        let mut mode_rejected = false;
         // After an error rejection the step may keep shrinking down to the study minimum.
         let mut error_rejected = bracket.is_some();
         // The candidate state may refuse a step that the state at the start of the step accepted.
         let mut floor_redone = false;
         loop {
-            let method = if restart {
+            let method = if restart || filtered_restart {
                 Integrator::ImplicitEuler
             } else {
                 options.integrator
@@ -335,11 +404,13 @@ fn integrate_observed(
             } else {
                 1.0
             };
-            let implicit_fraction = if controls.adaptive && !restart {
+            let implicit_fraction = if controls.adaptive && !restart && !filtered_restart {
                 stage_fraction / 2.0
             } else {
                 stage_fraction
             };
+            study.stepper.estimate_euler_error = filtered_restart && !restart;
+            study.stepper.euler_error = None;
             let mut limits = controls;
             let mut floor_step = 0.0_f64;
             if let Some(floor) = floor {
@@ -350,7 +421,7 @@ fn integrate_observed(
             // The step that follows a restart step uses the integrator of the study and its
             // larger floor: the room kept before a break must fit that step too.
             let mut reserve = physical_minimum;
-            if restart && let Some(floor) = floor {
+            if restart && !filtered_restart && let Some(floor) = floor {
                 let later_fraction = if options.integrator == Integrator::TrBdf2 {
                     if controls.adaptive { IMPLICIT_WEIGHT / 2.0 } else { IMPLICIT_WEIGHT }
                 } else if controls.adaptive {
@@ -417,25 +488,49 @@ fn integrate_observed(
                 }
             }
             match trial {
-                Ok(Trial::Accepted(values, error)) => {
-                    let crossed: Vec<usize> = (0..conditional.len())
-                        .filter(|&i| {
-                            armed[i]
-                                && conditional[i]
-                                    .value(&values.state)
-                                    .is_some_and(|value| conditional[i].triggered(value))
+                Ok(Trial::Accepted(values, error, stages)) => {
+                    let crossed: Vec<_> = conditional.iter().enumerate()
+                        .filter(|(index, _)| armed[*index])
+                        .filter_map(|(index, event)| {
+                            event.value(&values.state)
+                                .filter(|value| event.triggered(*value))
+                                .map(|value| (index, value))
                         })
                         .collect();
+                    let observed_seconds = end - time;
+                    let mut interior_crossings = stages;
+                    interior_crossings.retain(|(index, when)| {
+                        armed[*index]
+                            && crossed.binary_search_by_key(index, |(i, _)| *i).is_err()
+                            && conditional[*index].value(&values.state).is_some()
+                            && time < *when
+                            && *when < end
+                    });
+                    let mut refine = limits;
+                    refine.min_seconds = physical_minimum;
+                    let first_interior = interior_crossings.iter()
+                        .map(|(_, when)| *when)
+                        .reduce(f64::min);
+                    if let Some(when) = first_interior
+                        && let Some(smaller) = fit_interval(
+                            remaining, when - time, refine, physical_minimum,
+                        ).filter(|retry| *retry < seconds)
+                    {
+                        // A stage is only a witness. Retry with a possible accepted endpoint
+                        // at that time before reporting a trigger or applying a command.
+                        error_rejected = true;
+                        study.reset_factors();
+                        attempt_seconds = smaller;
+                        continue;
+                    }
                     if !crossed.is_empty() {
                         // The crossing lies in `[time, end]`: bisect the step down to the
                         // finest declared tolerance, unless the step limits forbid it.
                         let tolerance = crossed
                             .iter()
-                            .map(|&i| conditional[i].time_tolerance_s)
+                            .map(|&(i, _)| conditional[i].time_tolerance_s)
                             .fold(f64::INFINITY, f64::min);
-                        let mut refine = limits;
-                        refine.min_seconds = physical_minimum;
-                        let smaller = if seconds > tolerance {
+                        let smaller = if observed_seconds > tolerance {
                             fit_interval(remaining, seconds / 2.0, refine, physical_minimum)
                                 .filter(|smaller| *smaller < seconds)
                         } else {
@@ -448,34 +543,59 @@ fn integrate_observed(
                             attempt_seconds = smaller;
                             continue;
                         }
-                        for &i in &crossed {
+                        if let Some(event) = crossed.iter().map(|&(i, _)| &conditional[i])
+                            .find(|event| !(end + event.delay_s).is_finite())
+                        {
+                            return Err(ill_posed(
+                                &stamp, "conditional event action time is not finite",
+                                vec![event.id.clone()],
+                            ));
+                        }
+                        // All the triggers read the same accepted hydraulic state. Actions
+                        // at the same instant are applied in declaration order afterward.
+                        for &(i, value) in &crossed {
                             let event = &conditional[i];
                             armed[i] = false;
                             let action_time = end + event.delay_s;
+                            let tolerance_met = observed_seconds <= event.time_tolerance_s;
+                            if !tolerance_met
+                                && let Some(monitoring) = &mut diagnostics.conditional_monitoring
+                            {
+                                monitoring.record(event, time, end, UnresolvedEventReason::TimeTolerance);
+                            }
                             diagnostics.events.push(EventRecord {
                                 event_id: event.id.clone(),
                                 trigger_time_s: end,
                                 bracket_start_s: time,
-                                tolerance_met: seconds <= event.time_tolerance_s,
+                                tolerance_met,
                                 action_time_s: action_time,
-                                trigger_value: event
-                                    .value(&values.state)
-                                    .unwrap_or(f64::NAN),
+                                trigger_value: value,
                             });
                             if action_time < duration_s {
-                                actions.push((action_time, &event.action));
+                                actions.push((action_time, i, &event.action));
                                 actions_changed = true;
                             }
                         }
                         bracket = None;
                     }
-                    for i in 0..conditional.len() {
-                        if !armed[i]
-                            && conditional[i]
-                                .value(&values.state)
-                                .is_some_and(|value| conditional[i].rearmed(value))
+                    if let Some(monitoring) = &mut diagnostics.conditional_monitoring {
+                        for (index, _) in interior_crossings {
+                            monitoring.record(
+                                &conditional[index], time, end, UnresolvedEventReason::InteriorWitness,
+                            );
+                        }
+                    }
+                    for (event, armed) in conditional.iter().zip(&mut armed) {
+                        let observed = event.value(&values.state);
+                        if (observed.is_none() || event.value(previous).is_none())
+                            && let Some(monitoring) = &mut diagnostics.conditional_monitoring
                         {
-                            armed[i] = true;
+                            monitoring.record(event, time, end, UnresolvedEventReason::MissingObservation);
+                        }
+                        if observed.is_none() {
+                            *armed = false;
+                        } else if !*armed && observed.is_some_and(|value| event.rearmed(value)) {
+                            *armed = true;
                         }
                     }
                     let growth = error.map_or(1.0, |error| {
@@ -485,6 +605,7 @@ fn integrate_observed(
                     if !controls.adaptive && !restart {
                         proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
                     }
+                    post_switch = mode_rejected && values.active_mode_changed;
                     let mut values = *values;
                     if restart && let Some(reference) = &smoothing {
                         // Euler steps keep growing while the front stays steep, then TR-BDF2 resumes.
@@ -504,7 +625,9 @@ fn integrate_observed(
                         detailed: detail || !on_demand,
                         values,
                     };
-                    observe(&sample);
+                    if !observe(&sample, diagnostics) {
+                        return Ok(None);
+                    }
                     accepted_steps += 1;
                     samples.push(sample);
                     if config.retain_outputs_only && samples.len() >= 2 {
@@ -536,6 +659,8 @@ fn integrate_observed(
                 Ok(Trial::ModeChange) => {
                     rejected_steps += 1;
                     restart = true;
+                    mode_rejected = true;
+                    filtered_restart = false;
                     study.reset_factors();
                     attempt_seconds = seconds / controls.max_step_ratio;
                 }
@@ -556,6 +681,7 @@ fn integrate_observed(
                     }
                     stopped = next;
                     restart = true;
+                    filtered_restart = false;
                     smoothing = Some(previous.clone());
                     smoothing_steps = 0;
                     study.reset_factors();
@@ -564,6 +690,16 @@ fn integrate_observed(
                 Ok(Trial::Rejected(error)) => {
                     rejected_steps += 1;
                     error_rejected = true;
+                    if estimate_euler_recovery && post_switch && !restart && !filtered_restart
+                        && let Some(floor) = floor
+                    {
+                        // The failed first attempt respected the accepted-step ratio. A new
+                        // active equation can reduce regularity, so retry under the Euler norm.
+                        filtered_restart = true;
+                        attempt_seconds = step_above_floor(floor.seconds, time);
+                        continue;
+                    }
+                    limits.min_seconds = physical_minimum;
                     let smaller = fit_interval(
                         remaining,
                         seconds * resize_factor(error, method, lagged_transport, controls),
@@ -620,7 +756,7 @@ fn integrate_observed(
             }
         }
     }
-    Ok(TransientSeries {
+    Ok(Some(TransientSeries {
         initial_equilibrium,
         samples,
         accepted_steps,
@@ -629,8 +765,9 @@ fn integrate_observed(
         implicit_stages: study.stages,
         restart_euler_steps: diagnostics.restart_euler_steps,
         events: std::mem::take(&mut diagnostics.events),
+        conditional_monitoring: diagnostics.conditional_monitoring.take(),
         model_stamp: stamp,
-    })
+    }))
 }
 
 /// Relative margin above the inverse-CFL floor (`07-numerics.md`). The floor is read on the state
@@ -765,7 +902,7 @@ fn order(method: Integrator, lagged_transport: bool) -> f64 {
 }
 
 enum Trial {
-    Accepted(Box<TransientResult>, Option<f64>),
+    Accepted(Box<TransientResult>, Option<f64>, Vec<(usize, f64)>),
     Rejected(f64),
     ModeChange,
     /// The set of stations closed for a reversed pressure rise changed: redo the interval with it.
@@ -836,7 +973,11 @@ impl ScheduledStepper<'_, '_> {
             self.fsal = None;
         }
         let use_embedded = embedded && self.fsal.is_some();
-        let published_full = (restart || !self.controls.adaptive || use_embedded) && detail;
+        let published_full = (restart
+            || !self.controls.adaptive
+            || use_embedded
+            || self.stepper.estimate_euler_error)
+            && detail;
         self.stages += Self::stage_count(method);
         let full = Self::advance(
             &mut self.stepper,
@@ -856,10 +997,28 @@ impl ScheduledStepper<'_, '_> {
             return Ok(Trial::ModeChange);
         }
         if restart || !self.controls.adaptive {
-            return Ok(Trial::Accepted(Box::new(full), None));
+            let stages = self.stage_crossings(&[(
+                time + TR_BDF2_GAMMA * (end - time),
+                full.stage_state.as_deref(),
+            )]);
+            return Ok(Trial::Accepted(Box::new(full), None, stages));
+        }
+        if self.stepper.estimate_euler_error {
+            let error = self.stepper.euler_error.take().ok_or_else(|| {
+                ill_posed(self.stamp, "missing filtered Euler error estimate", vec![])
+            })?;
+            return if error <= 1.0 {
+                Ok(Trial::Accepted(Box::new(full), Some(error), Vec::new()))
+            } else {
+                Ok(Trial::Rejected(error))
+            };
         }
         if use_embedded {
-            return self.embedded_outcome(full, previous, end - time);
+            let stages = self.stage_crossings(&[(
+                time + TR_BDF2_GAMMA * (end - time),
+                full.stage_state.as_deref(),
+            )]);
+            return self.embedded_outcome(full, previous, end - time, stages);
         }
         let middle = time + (end - time) / 2.0;
         self.stages += 2 * Self::stage_count(method);
@@ -902,6 +1061,11 @@ impl ScheduledStepper<'_, '_> {
         if embedded {
             self.fsal = self.stage_derivative_of(&second, &first.state, (end - time) / 2.0);
         }
+        let stages = self.stage_crossings(&[
+            (time + TR_BDF2_GAMMA * (middle - time), first.stage_state.as_deref()),
+            (middle, Some(&first.state)),
+            (middle + TR_BDF2_GAMMA * (end - middle), second.stage_state.as_deref()),
+        ]);
         if let Some((mut initial, final_quality)) = first.quality.zip(second.quality.as_mut()) {
             initial
                 .balance
@@ -926,7 +1090,23 @@ impl ScheduledStepper<'_, '_> {
             .max_relative_to_dynamic_terms
             .max(first.cell_balance.max_relative_to_dynamic_terms);
         second.numeric_factorizations += first.numeric_factorizations + full.numeric_factorizations;
-        Ok(Trial::Accepted(Box::new(second), Some(error)))
+        Ok(Trial::Accepted(Box::new(second), Some(error), stages))
+    }
+
+    /// The earliest interior witness for each event, using only the trial's retained path.
+    fn stage_crossings(&self, stages: &[(f64, Option<&TransientState>)]) -> Vec<(usize, f64)> {
+        self.schedule
+            .conditional_events()
+            .iter()
+            .enumerate()
+            .filter_map(|(index, event)| {
+                stages.iter().find_map(|(when, state)| {
+                    state.and_then(|state| event.value(state))
+                        .filter(|value| event.triggered(*value))
+                        .map(|_| (index, *when))
+                })
+            })
+            .collect()
     }
 
     /// The closure set read on a converged result at `end` (fiche 3.4 and 4.3), when it differs
@@ -972,6 +1152,7 @@ impl ScheduledStepper<'_, '_> {
         mut full: TransientResult,
         previous: &TransientState,
         seconds: f64,
+        stages: Vec<(usize, f64)>,
     ) -> Result<Trial, SolveError> {
         let fsal = self.fsal.take().expect("derivative of the previous step");
         let stage = full.stage_state.take().expect("TR-BDF2 stage state");
@@ -1003,7 +1184,7 @@ impl ScheduledStepper<'_, '_> {
             return Ok(Trial::Rejected(error));
         }
         self.fsal = Some(Fsal { z3, seconds });
-        Ok(Trial::Accepted(Box::new(full), Some(error)))
+        Ok(Trial::Accepted(Box::new(full), Some(error), stages))
     }
 
     /// Derivative history of a step taken with step doubling, from its last half step.
@@ -1111,7 +1292,7 @@ impl ScheduledStepper<'_, '_> {
 /// Forces the stations closed by the pressure-reversal rule to `Stopped`.
 fn force_stopped(conditions: &mut SimulationConditions, stopped: &BTreeSet<String>) {
     for id in stopped {
-        if matches!(conditions.stations.get(id), Some(StationControl::InService(_))) {
+        if conditions.stations.get(id).and_then(StationControl::operation).is_some() {
             conditions
                 .stations
                 .insert(id.clone(), StationControl::Stopped);
@@ -1128,11 +1309,11 @@ fn publish_closed(
     stopped: &BTreeSet<String>,
 ) {
     for id in stopped {
-        if let Some(StationControl::InService(service)) = declared.stations.get(id)
+        if let Some(service) = declared.stations.get(id).and_then(StationControl::operation)
             && let Some(report) = result.hydraulics.compressor_stations.get_mut(id)
         {
             report.active_equation = StationEquation::BelowSuction;
-            report.configuration_id = Some(service.configuration_id.clone());
+            report.configuration_id = Some(service.configuration_id.to_owned());
             report.setpoint = Some(service.setpoint.clone());
         }
     }
