@@ -13,8 +13,13 @@ fn example() -> Vec<(String, Vec<u8>)> {
             ));
         }
     }
-    parts.push(("compressor_points.csv".into(), b"station,compressor,curve,speed[1/min],inlet_flow[m3/h],adiabatic_head[kJ/kg],efficiency[1]\nCS01_entry03_N01,T_CS2_M4,characteristic,4200,7200,8,0.82\n".to_vec()));
+    parts.push(("compressor_points.csv".into(), b"station,compressor,curve,speed[1/min],inlet_flow[m3/h],adiabatic_head[kJ/kg],efficiency[1]\nCS01_entry03_N01,T_CS2_M4,characteristic,4200,7200,8,0.82\nCS01_entry03_N01,T_CS2_M4,surge_line,-60,-3600,-1,\n".to_vec()));
     parts.push(("drive_power.csv".into(), b"station,drive,speed[1/s],ambient_temperature[C],max_power[MW]\nCS01_entry03_N01,P_CS2_M4,70,25,2\n".to_vec()));
+    parts.push((
+        "drive_consumption.csv".into(),
+        b"station,drive,compressor_power[kW],fuel_consumption[kW]\nCS01_entry03_N01,P_CS2_M4,0,0\n"
+            .to_vec(),
+    ));
     parts
 }
 
@@ -45,9 +50,16 @@ async fn measured_tables_roundtrip_through_http_with_units_and_case() {
     assert_eq!(point["inlet_flow_m3_s"], 2.);
     assert_eq!(point["speed_per_s"], 70.);
     assert_eq!(point["adiabatic_head_j_kg"], 8000.);
+    let signed = &equipment["compressors"][0]["surge_line"][0];
+    assert_eq!(signed["speed_per_s"], -1.);
+    assert_eq!(signed["inlet_flow_m3_s"], -1.);
+    assert_eq!(signed["adiabatic_head_j_kg"], -1000.);
     let power = &equipment["drives"][0]["max_power_measurements"][0];
     assert_eq!(power["ambient_temperature_k"], 298.15);
     assert_eq!(power["max_power_w"], 2e6);
+    let consumption = &equipment["drives"][0]["energy_consumption_measurements"][0];
+    assert_eq!(consumption["compressor_power_w"], 0.);
+    assert_eq!(consumption["fuel_consumption_w"], 0.);
     let path = format!(
         "/networks/{}/tables",
         document["network_id"].as_str().unwrap()
@@ -92,6 +104,81 @@ async fn measured_tables_roundtrip_through_http_with_units_and_case() {
     )
     .await;
     assert_eq!(status, StatusCode::CONFLICT);
+}
+
+#[tokio::test]
+async fn reject_negative_drive_power_magnitudes_in_csv() {
+    let tmp = tempfile::tempdir().unwrap();
+    let router = app(tmp.path().into(), &[]);
+    let cases = [
+        (
+            "drive_power.csv",
+            "station,drive,speed[1/s],max_power[MW]",
+            "70,-1",
+            "max_power",
+        ),
+        (
+            "drive_consumption.csv",
+            "station,drive,compressor_power[kW],fuel_consumption[kW]",
+            "-1,2",
+            "compressor_power",
+        ),
+        (
+            "drive_consumption.csv",
+            "station,drive,compressor_power[kW],fuel_consumption[kW]",
+            "1,-2",
+            "fuel_consumption",
+        ),
+    ];
+    for (name, header, fields, column) in cases {
+        let mut parts = example();
+        let (_, bytes) = parts.iter_mut().find(|(key, _)| key == name).unwrap();
+        *bytes = format!("{header}\nCS01_entry03_N01,P_CS2_M4,{fields}\n").into_bytes();
+        let error = import(&router, &parts, StatusCode::BAD_REQUEST).await;
+        assert_eq!(error["field"], format!("{name}:2"));
+        assert!(
+            error["reason"]
+                .as_str()
+                .unwrap()
+                .contains(&format!("colonne {column}:")),
+            "{error}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn reject_table_export_when_native_catalogue_contains_invalid_power() {
+    let tmp = tempfile::tempdir().unwrap();
+    let router = app(tmp.path().into(), &[]);
+    let receipt = import(&router, &example(), StatusCode::CREATED).await;
+    let document = &receipt["document"];
+    let path = format!("/networks/{}", document["network_id"].as_str().unwrap());
+    let mut network = document["network"].clone();
+    let station = network["edges"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|edge| edge["id"] == "CS01_entry03_N01")
+        .unwrap();
+    station["equipment"]["drives"][0]["max_power_measurements"][0]["max_power_w"] = json!(-1);
+    let revised = json_request(
+        &router,
+        &path,
+        "PUT",
+        json!({"base_sha256": document["network_sha256"], "network": network}),
+        StatusCode::OK,
+    )
+    .await;
+    let error = json_request(
+        &router,
+        &format!("{path}/tables"),
+        "POST",
+        json!({"base_sha256": revised["network_sha256"]}),
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    assert_eq!(error["field"], "tables");
+    assert!(error["reason"].as_str().unwrap().contains("max_power"));
 }
 
 #[tokio::test]

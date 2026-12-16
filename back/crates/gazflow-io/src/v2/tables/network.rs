@@ -573,17 +573,25 @@ fn read_measurements(
                 drive.max_power_measurements.push(PowerMeasurement {
                     speed_per_s: row.num("speed", Q::Speed)?,
                     ambient_temperature_k: opt_temperature(&row, "ambient_temperature", NO_DATA)?,
-                    max_power_w: row.num("max_power", Q::Power)?,
+                    max_power_w: measurement_magnitude(&row, "max_power", Q::Power)?,
                 });
             } else {
                 drive.energy_consumption_measurements.push(EnergyConsumptionMeasurement {
-                    compressor_power_w: row.num("compressor_power", Q::Power)?,
-                    fuel_consumption_w: row.num("fuel_consumption", Q::Power)?,
+                    compressor_power_w: measurement_magnitude(&row, "compressor_power", Q::Power)?,
+                    fuel_consumption_w: measurement_magnitude(&row, "fuel_consumption", Q::Power)?,
                 });
             }
         }
     }
     Ok(())
+}
+
+fn measurement_magnitude(row: &Row, column: &str, quantity: Q) -> Result<f64, TableError> {
+    let value = row.num(column, quantity)?;
+    if value < 0.0 {
+        return Err(row.err(column, "valeur positive ou nulle attendue"));
+    }
+    Ok(value)
 }
 
 fn known_station(row: &Row, stations: &BTreeSet<String>) -> Result<String, TableError> {

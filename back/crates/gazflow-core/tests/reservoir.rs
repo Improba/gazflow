@@ -190,3 +190,13 @@ fn invalid_stock_geometry_and_flows_are_rejected() {
             .is_err()
     );
 }
+
+#[test]
+fn rejects_a_phase_when_the_port_totals_cannot_represent_the_stock_change() {
+    let large = model(vec![point(100.0, 2e16, 2e16), point(2000.0, 2e16, 2e16)]);
+    // 3 s * (-2 kg/s) = -6 kg. Rounded gross transfers would report -8 kg.
+    assert!(matches!(
+        large.simulate(1000.0, &[phase(3.0, 1e16, 1e16 + 2.0)], 0.1),
+        Err(gazflow_core::reservoir::ReservoirError::NumericalRange)
+    ));
+}

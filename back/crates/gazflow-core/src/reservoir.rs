@@ -203,6 +203,7 @@ impl Reservoir {
         let mut time = 0.0;
         let mut results = Vec::with_capacity(phases.len());
         for &phase in phases {
+            let phase_start = mass;
             let breakpoints = self.breakpoints(phase);
             let mut duration = 0.0;
             let mut injected = 0.0;
@@ -269,7 +270,13 @@ impl Reservoir {
 
             let injection_request = phase.duration_s * phase.injection_kg_s;
             let withdrawal_request = phase.duration_s * phase.withdrawal_kg_s;
-            if !injected.is_finite()
+            // A rounded difference of large simultaneous port totals can contradict
+            // the independently integrated inventory. Bound the error on the stock
+            // scale, allowing for accumulation across the affine intervals.
+            let roundoff =
+                64.0 * f64::EPSILON * (breakpoints.len() + 1) as f64 * phase_start.max(mass);
+            if ((injected - withdrawn) - (mass - phase_start)).abs() > roundoff
+                || !injected.is_finite()
                 || !withdrawn.is_finite()
                 || !injection_request.is_finite()
                 || !withdrawal_request.is_finite()

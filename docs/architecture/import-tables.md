@@ -97,6 +97,8 @@ Les tables facultatives complètent les coefficients sans les ajuster. Une ligne
 | `drive_power.csv` | `station`, `drive`, `speed[1/s]`, `ambient_temperature[K]` facultatif, `max_power[W]` |
 | `drive_consumption.csv` | `station`, `drive`, `compressor_power[W]`, `fuel_consumption[W]` |
 
+Les trois puissances mesurées (`max_power`, `compressor_power` et `fuel_consumption`) sont positives ou nulles. Une valeur négative interdit l’import et la réexportation. Les axes des caractéristiques restent signés. Les espaces à l’intérieur des guillemets d’un identifiant sont significatifs et conservés lors d’un aller-retour.
+
 Un débit d’aspiration dépend des conditions locales. Une valeur en `Nm3/h` ne peut pas remplir `inlet_flow`. L’essai des tables vérifie la conservation des données. La qualification des lois de machine en simulation requiert des essais distincts.
 
 ## Fichiers du cas (facultatifs)

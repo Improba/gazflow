@@ -85,6 +85,14 @@ fn n(v: f64) -> String {
     format!("{v}")
 }
 
+fn measurement_power(drive: &str, column: &str, value: f64) -> Result<String, ExportError> {
+    if value.is_finite() && value >= 0.0 {
+        Ok(n(value))
+    } else {
+        not_carried(drive, &format!("{column} hors du domaine des puissances positives ou nulles"))
+    }
+}
+
 fn on(v: Option<f64>) -> String {
     v.map(n).unwrap_or_default()
 }
@@ -367,12 +375,15 @@ pub fn export_dir(
                     for point in &d.max_power_measurements {
                         drive_power.push(vec![
                             id.clone(), d.id.clone(), n(point.speed_per_s),
-                            on(point.ambient_temperature_k.map(|t| t.kelvin())), n(point.max_power_w),
+                            on(point.ambient_temperature_k.map(|t| t.kelvin())),
+                            measurement_power(&d.id, "max_power", point.max_power_w)?,
                         ]);
                     }
                     for point in &d.energy_consumption_measurements {
                         drive_consumption.push(vec![
-                            id.clone(), d.id.clone(), n(point.compressor_power_w), n(point.fuel_consumption_w),
+                            id.clone(), d.id.clone(),
+                            measurement_power(&d.id, "compressor_power", point.compressor_power_w)?,
+                            measurement_power(&d.id, "fuel_consumption", point.fuel_consumption_w)?,
                         ]);
                     }
                     let kind = match d.kind {
