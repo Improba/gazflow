@@ -1,0 +1,61 @@
+{
+  "retrieved_on": "2026-12-16",
+  "trr154_revision": "73cebf521e89187a3583aa1baf173d12214d95fc",
+  "padm_revision": "5c635952faa3fabf86e6f8fe2bc1d13fa3b5e503",
+  "files": [
+    {
+      "file": "GasLib-11-sinus-InputData.bcd.gz",
+      "url": "https://raw.githubusercontent.com/TRR154/InstationaryGasNetworks/73cebf521e89187a3583aa1baf173d12214d95fc/GasLib-11/GasLib-11-sinus-InputData.bcd.gz",
+      "bytes": 51243,
+      "sha256": "aa5f420de1fbdca6803b907236321666e79f344394c39879598af0907dc23e44",
+      "network": 11,
+      "kind": "bc",
+      "licence": "Apache-2.0"
+    },
+    {
+      "file": "GasLib-11-sinus_5000_60-initial.state.gz",
+      "url": "https://raw.githubusercontent.com/TRR154/InstationaryGasNetworks/73cebf521e89187a3583aa1baf173d12214d95fc/GasLib-11/GasLib-11-sinus_5000_60-initial.state.gz",
+      "bytes": 2804,
+      "sha256": "12b379f76b466bfe3c263751d19ec54aab5cbfb28c9f449fe147acdb770e4cd6",
+      "network": 11,
+      "kind": "initial",
+      "licence": "Apache-2.0"
+    },
+    {
+      "file": "GasLib-11-result.csv",
+      "url": "https://raw.githubusercontent.com/RichardKrug/gas-network-opti-padm/5c635952faa3fabf86e6f8fe2bc1d13fa3b5e503/results/GasLib-11-result.csv",
+      "bytes": 9512,
+      "sha256": "330f5d6c2f1ede9fb8a3d8646579b751be56c0e6bce2bd3a65bc06a0f67e64d4",
+      "network": 11,
+      "kind": "optimisation",
+      "licence": "MIT"
+    },
+    {
+      "file": "GasLib-40-sinus-InputData.bcd.gz",
+      "url": "https://raw.githubusercontent.com/TRR154/InstationaryGasNetworks/73cebf521e89187a3583aa1baf173d12214d95fc/GasLib-40/GasLib-40-sinus-InputData.bcd.gz",
+      "bytes": 491306,
+      "sha256": "7cf53aa0383a82d3af4cd6ff9c13ee082fd66305e7fd2bc8ead79ee68ef03818",
+      "network": 40,
+      "kind": "bc",
+      "licence": "Apache-2.0"
+    },
+    {
+      "file": "GasLib-40-sinus_5000_60-initial.state.gz",
+      "url": "https://raw.githubusercontent.com/TRR154/InstationaryGasNetworks/73cebf521e89187a3583aa1baf173d12214d95fc/GasLib-40/GasLib-40-sinus_5000_60-initial.state.gz",
+      "bytes": 7718,
+      "sha256": "6cce6499eb43eaaeba95dbae94e8c0a6ed92f302280d62c0df32ac07cec6e79b",
+      "network": 40,
+      "kind": "initial",
+      "licence": "Apache-2.0"
+    },
+    {
+      "file": "GasLib-40-result.csv",
+      "url": "https://raw.githubusercontent.com/RichardKrug/gas-network-opti-padm/5c635952faa3fabf86e6f8fe2bc1d13fa3b5e503/results/GasLib-40-result.csv",
+      "bytes": 5188,
+      "sha256": "968bbc8d384474844e867dca95b34a596a66a0e0eed27dafdb7bf8113ce3196b",
+      "network": 40,
+      "kind": "optimisation",
+      "licence": "MIT"
+    }
+  ]
+}

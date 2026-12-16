@@ -1,0 +1,18 @@
+{
+  "length_m": 1600,
+  "diameter_m": 0.8,
+  "pressure_pa_abs": 3000000,
+  "perturbation_pa": 1000,
+  "temperature_k": 320,
+  "gas_constant_j_kg_k": 500,
+  "output_interval_s": 0.5,
+  "grids": [
+    {"cells": 64, "steps_per_period": 128},
+    {"cells": 128, "steps_per_period": 256},
+    {"cells": 256, "steps_per_period": 512}
+  ],
+  "max_point_error_over_scale": 0.0125,
+  "max_phase_error_rad": 0.0125,
+  "max_amplitude_error_fraction": 0.0125,
+  "max_refined_error_ratio": 0.6
+}

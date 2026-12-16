@@ -3,8 +3,12 @@
 | Scénario | Référence disponible | Comparaison GazFlow |
 | --- | --- | --- |
 | [Conduite longue Cha09](../cases/v4_morgen_cha09_period/README.md) | Trajectoire numérique reproductible avec morgen 1.2, pression de sortie et débit injecté sur 24 h. | V4 réussie sur les 16 points, avec les mêmes fermetures. |
-| [GasLib-11 TRR154](trr154_gaslib11/README.md) | État stationnaire ISO4 à t=0 et conditions aux limites sur 24 h. | Comparaison à l’intégrale analytique et écarts descriptifs aux valeurs initiales ISO4, sous les modes publiés. La trajectoire après t=0 demande une référence indépendante. |
+| [Onde de pression B05](b05/README.md) | Caractéristiques du modèle linéarisé et intégrale analytique du stock. | Pression, débit, masse, phase et amplitude sur 32 instants communs et trois couples de pas et maille. |
+| [Régulateur C5 B02](b02-c5-pressure-slope.md) | Pression imposée par morceaux, deux bascules attendues. | Référence à pas imposé vérifiée. Le calcul adaptatif s’arrête au changement de pente à 3 600 s. |
+| [GasLib-11 TRR154](trr154_gaslib11/README.md) | État initial de la distribution FAU, méthode ISO4 décrite par les auteurs et conditions aux limites sur 24 h. | Comparaison à l’intégrale analytique et écarts descriptifs aux valeurs initiales ISO4, sous les modes publiés. La trajectoire après t=0 demande une référence indépendante. |
 | [Triangle d'Osiadacz](osiadacz_triangle/README.md) | Entrées publiées, pressions Osiadacz à ±0,01 bar, débits Pambour et SIMONE à ±0,3 Sm³/s. | Référence V4 partielle. La qualification de L6 attend les paramètres de fermeture et la base massique. |
+
+L’[inventaire des sources TRR154 et PADM pour 11 et 40 nœuds](b05/README.md) sépare scénarios d’entrée, états initiaux et résultats agrégés. La validation indépendante des 24 h avec ouvrages actifs reste ouverte.
 
 Les [témoins synthétiques L6](l6-synthetic.md) couvrent les ordres observés, le bilan de masse, les ondes, les changements de mode et l’inversion de débit.
 
