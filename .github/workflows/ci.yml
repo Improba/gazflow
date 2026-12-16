@@ -57,6 +57,8 @@ jobs:
       - run: ./scripts/fetch_test_corpus.sh
       - run: ./scripts/verify_test_corpus.sh
       - run: docker compose build back
+      - name: Vérifier les dix nominations du réseau GasLib-39
+        run: docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-io --test gaslib39_pressure -- --ignored --nocapture
       - name: Suite rapide (60 s après compilation)
         run: ./scripts/validation.sh rapide
       - name: Cas de validation disponibles
