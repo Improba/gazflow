@@ -7,7 +7,15 @@ use serde::{Deserialize, Serialize};
 use crate::{
     elements::pipe::STANDARD_GRAVITY_M_S2,
     gas::{composition::Composition, eos::Eos},
-    thermal::{enthalpy::temperature_at_enthalpy, mixing::Balance, parcel::ParcelSource},
+    thermal::{
+        enthalpy::{caloric_state, temperature_at_enthalpy},
+        is_zero,
+        mixing::Balance,
+        parcel::ParcelSource,
+        radial::{
+            DynamicThermalInput, RadialBalance, RadialCell, RadialPipeInput, RadialTemperature,
+        },
+    },
     units::{Pressure, Temperature},
 };
 
@@ -60,6 +68,10 @@ pub struct ThermalTransportBalance {
     pub ground_to_gas_j: f64,
     pub pressure_work_j: f64,
     pub station_to_gas_j: f64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub conditioner_to_gas_j: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radial: Option<RadialBalance>,
     /// Modelled potential change at storage-free connections with unequal elevations.
     pub concentrated_elevation_work_j: f64,
     pub continuity_defect_bound_j: f64,
@@ -88,6 +100,11 @@ impl ThermalTransportBalance {
         self.injected_j - self.withdrawn_j - self.fuel_j
             + self.ground_to_gas_j
             + self.station_to_gas_j
+            + self.conditioner_to_gas_j
+            + self
+                .radial
+                .as_ref()
+                .map_or(0.0, |radial| radial.wall_to_gas_j)
             + self.concentrated_elevation_work_j
     }
 
@@ -100,6 +117,13 @@ impl ThermalTransportBalance {
         self.ground_to_gas_j += next.ground_to_gas_j;
         self.pressure_work_j += next.pressure_work_j;
         self.station_to_gas_j += next.station_to_gas_j;
+        self.conditioner_to_gas_j += next.conditioner_to_gas_j;
+        if let Some(radial) = next.radial {
+            match &mut self.radial {
+                Some(total) => total.accumulate(radial),
+                None => self.radial = Some(radial),
+            }
+        }
         self.concentrated_elevation_work_j += next.concentrated_elevation_work_j;
         self.continuity_defect_bound_j += next.continuity_defect_bound_j;
         self.absolute_inventory_scale_j = self
@@ -116,6 +140,11 @@ impl ThermalTransportBalance {
                 + self.ground_to_gas_j.abs()
                 + self.pressure_work_j.abs()
                 + self.station_to_gas_j.abs()
+                + self.conditioner_to_gas_j.abs()
+                + self
+                    .radial
+                    .as_ref()
+                    .map_or(0.0, |radial| radial.wall_to_gas_j.abs())
                 + self.concentrated_elevation_work_j.abs(),
         )
     }
@@ -128,10 +157,15 @@ struct PipeGeometry<'a> {
     wall_per_volume_w_m3_k: f64,
     z_from_m: f64,
     dz_per_cell_m: f64,
+    radial: Option<RadialCell>,
 }
 
 impl<'a> PipeGeometry<'a> {
-    fn new(forcing: &'a PipeThermalForcing, elevation_m: [f64; 2]) -> Result<Self, String> {
+    fn new(
+        forcing: &'a PipeThermalForcing,
+        elevation_m: [f64; 2],
+        radial: Option<&RadialPipeInput>,
+    ) -> Result<Self, String> {
         if forcing.cells.is_empty()
             || !forcing.length_m.is_finite()
             || forcing.length_m <= 0.0
@@ -177,6 +211,13 @@ impl<'a> PipeGeometry<'a> {
             wall_per_volume_w_m3_k,
             z_from_m: elevation_m[0],
             dz_per_cell_m,
+            radial: radial
+                .map(|input| {
+                    input
+                        .geometry(forcing.diameter_m)?
+                        .cell(forcing.length_m / count)
+                })
+                .transpose()?,
         })
     }
 
@@ -194,7 +235,14 @@ impl<'a> PipeGeometry<'a> {
         column: &mut BatchColumn,
         seconds: f64,
         balance: &mut ThermalTransportBalance,
+        mut temperatures: Option<&mut Vec<RadialTemperature>>,
     ) -> Result<(), String> {
+        if let Some((cell, temperatures)) = self.radial.zip(temperatures.as_deref_mut()) {
+            let radial = balance.radial.as_mut().expect("active radial ledger");
+            for temperature in temperatures {
+                cell.solid_step(temperature, self.forcing.ground, 0.5 * seconds, radial)?;
+            }
+        }
         let total = column.mass_kg();
         let hydraulic_mass = self.mass_edges[self.mass_edges.len() - 1];
         // Map the whole physical volume to the current parcel inventory without
@@ -209,9 +257,11 @@ impl<'a> PipeGeometry<'a> {
         }
         let mut cell = 0;
         let mut left = 0.0;
+        let mut overlaps = Vec::new();
         for batch in column.parcels_mut() {
             let right = left + batch.mass_kg;
             let mut field = AveragedCell::default();
+            overlaps.clear();
             while left < right {
                 let cell_left = edges[cell];
                 let cell_right = edges[cell + 1];
@@ -223,6 +273,9 @@ impl<'a> PipeGeometry<'a> {
                 let weight = (end - left) / batch.mass_kg;
                 let within = ((left - cell_left) + 0.5 * (end - left)) / width;
                 field.add(self, cell, within, width, weight);
+                if self.radial.is_some() {
+                    overlaps.push((cell, (end - left) / width));
+                }
                 left = end;
                 if cell_right <= left && cell + 1 < self.forcing.cells.len() {
                     cell += 1;
@@ -234,7 +287,11 @@ impl<'a> PipeGeometry<'a> {
             let source = ParcelSource {
                 pressure,
                 ground: self.forcing.ground,
-                conductance_w_kg_k: field.conductance_w_kg_k,
+                conductance_w_kg_k: if self.radial.is_some() {
+                    0.0
+                } else {
+                    field.conductance_w_kg_k
+                },
                 pressure_work_w_kg: field.pressure_work_w_kg,
             };
             let old = batch.thermal.ok_or("missing thermal parcel state")?;
@@ -245,13 +302,43 @@ impl<'a> PipeGeometry<'a> {
                 old.temperature_k,
                 seconds,
             )?;
+            let mut enthalpy_with_elevation_j_kg = old.enthalpy_with_elevation_j_kg
+                + (change.pressure_work_j_kg + change.heat_from_ground_j_kg);
+            let mut temperature_k = change.temperature;
+            if let Some((cell, temperatures)) = self.radial.zip(temperatures.as_deref_mut()) {
+                let radial = balance.radial.as_mut().expect("active radial ledger");
+                for &(index, overlap) in &overlaps {
+                    let (_, cp) = caloric_state(eos, &batch.composition, pressure, temperature_k)?;
+                    let heat = cell.gas_step(
+                        &mut temperatures[index],
+                        temperature_k,
+                        cp * batch.mass_kg,
+                        overlap,
+                        seconds,
+                    )?;
+                    enthalpy_with_elevation_j_kg += heat / batch.mass_kg;
+                    temperature_k = temperature_at_enthalpy(
+                        eos,
+                        &batch.composition,
+                        pressure,
+                        enthalpy_with_elevation_j_kg - gravity,
+                        temperature_k,
+                    )?;
+                    radial.wall_to_gas_j += heat;
+                }
+            }
             batch.thermal = Some(BatchThermal {
-                enthalpy_with_elevation_j_kg: old.enthalpy_with_elevation_j_kg
-                    + (change.pressure_work_j_kg + change.heat_from_ground_j_kg),
-                temperature_k: change.temperature,
+                enthalpy_with_elevation_j_kg,
+                temperature_k,
             });
             balance.ground_to_gas_j += batch.mass_kg * change.heat_from_ground_j_kg;
             balance.pressure_work_j += batch.mass_kg * change.pressure_work_j_kg;
+        }
+        if let Some((cell, temperatures)) = self.radial.zip(temperatures) {
+            let radial = balance.radial.as_mut().expect("active radial ledger");
+            for temperature in temperatures {
+                cell.solid_step(temperature, self.forcing.ground, 0.5 * seconds, radial)?;
+            }
         }
         Ok(())
     }
@@ -276,6 +363,12 @@ impl AveragedCell {
     }
 }
 
+pub(super) struct FinishedInterval {
+    pub balance: ThermalTransportBalance,
+    pub temperatures: BTreeMap<String, Temperature>,
+    pub radial_cells: BTreeMap<String, Vec<RadialTemperature>>,
+}
+
 pub(super) struct ThermalRun<'a> {
     eos: &'a dyn Eos,
     merge_tolerance_k: f64,
@@ -283,6 +376,8 @@ pub(super) struct ThermalRun<'a> {
     pressure: Vec<Pressure>,
     elevation_potential_j_kg: Vec<f64>,
     source_j_kg: Vec<Option<f64>>,
+    conditioning_power_w: Vec<f64>,
+    radial_cells: BTreeMap<String, Vec<RadialTemperature>>,
     discharge_temperatures: Vec<Option<Temperature>>,
     discharge_enthalpies: Vec<Option<f64>>,
     temperatures: Vec<Temperature>,
@@ -295,6 +390,7 @@ impl<'a> ThermalRun<'a> {
         state: &TransportState,
         plan: &FluxPlan<'_>,
         phase: &'a ThermalPhase<'a>,
+        model: Option<&DynamicThermalInput>,
     ) -> Result<Self, String> {
         let temperatures = state.node_temperatures().ok_or("missing thermal history")?;
         if state.nodes.keys().ne(phase.node_pressure_pa_abs.keys())
@@ -319,7 +415,8 @@ impl<'a> ThermalRun<'a> {
                 let ports = &state.topology[id];
                 let elevation =
                     [&ports.from, &ports.to].map(|node| state.thermal_elevations_m[node]);
-                PipeGeometry::new(pipe, elevation)
+                let radial = model.and_then(|model| model.pipes.get(id));
+                PipeGeometry::new(pipe, elevation, radial)
                     .map(|pipe| (id.as_str(), pipe))
                     .map_err(|why| format!("{id}: {why}"))
             })
@@ -335,6 +432,15 @@ impl<'a> ThermalRun<'a> {
             .map(|&id| STANDARD_GRAVITY_M_S2 * state.thermal_elevations_m[id])
             .collect();
         let mut source_j_kg = vec![None; pressure.len()];
+        let mut conditioning_power_w = vec![0.0; pressure.len()];
+        if model.is_some_and(|model| {
+            model
+                .conditioners
+                .keys()
+                .any(|id| !state.nodes.contains_key(id))
+        }) {
+            return Err("conditioner identities differ from the transport network".into());
+        }
         for (i, composition) in plan.injection.iter().enumerate() {
             if let Some(composition) = composition {
                 let id = plan.node_ids[i];
@@ -346,7 +452,23 @@ impl<'a> ThermalRun<'a> {
                         .ok_or_else(|| {
                             format!("{id}: positive injection requires a gas temperature")
                         })?;
-                source_j_kg[i] = Some(enthalpy(phase.eos, pressure[i], temperature, composition)?);
+                let source = enthalpy(phase.eos, pressure[i], temperature, composition)?;
+                let power = model
+                    .and_then(|model| model.conditioners.get(id))
+                    .map(|device| {
+                        device.power_w(
+                            phase.eos,
+                            composition,
+                            pressure[i],
+                            source,
+                            plan.external[i],
+                        )
+                    })
+                    .transpose()
+                    .map_err(|why| format!("{id}: {why}"))?
+                    .unwrap_or(0.0);
+                conditioning_power_w[i] = power;
+                source_j_kg[i] = Some(source + power / plan.external[i]);
             }
         }
         let discharge_temperatures = plan
@@ -356,12 +478,23 @@ impl<'a> ThermalRun<'a> {
             .collect();
         let (initial_enthalpy_with_elevation_j, absolute_inventory_scale_j) =
             stock(&state.columns)?;
+        let radial_cells = state.radial_cells.clone();
+        let radial = (!radial_cells.is_empty()).then(|| {
+            let [initial_wall_j, initial_soil_j] = solid_stock(&pipes, &radial_cells);
+            RadialBalance {
+                initial_wall_j,
+                initial_soil_j,
+                ..Default::default()
+            }
+        });
         let balance = ThermalTransportBalance {
             initial_enthalpy_with_elevation_j,
             absolute_inventory_scale_j,
+            radial,
             ..Default::default()
         };
-        if !phase.merge_temperature_tolerance_k.is_finite() || phase.merge_temperature_tolerance_k < 0.0
+        if !phase.merge_temperature_tolerance_k.is_finite()
+            || phase.merge_temperature_tolerance_k < 0.0
         {
             return Err("thermal parcel merge tolerance must be finite and nonnegative".into());
         }
@@ -372,6 +505,8 @@ impl<'a> ThermalRun<'a> {
             pressure,
             elevation_potential_j_kg,
             source_j_kg,
+            conditioning_power_w,
+            radial_cells,
             discharge_temperatures,
             discharge_enthalpies: vec![None; plan.direct.len()],
             temperatures: temperatures.values().copied().collect(),
@@ -387,7 +522,13 @@ impl<'a> ThermalRun<'a> {
     ) -> Result<(), String> {
         for (id, column) in columns {
             self.pipes[id.as_str()]
-                .relax(self.eos, column, seconds, &mut self.balance)
+                .relax(
+                    self.eos,
+                    column,
+                    seconds,
+                    &mut self.balance,
+                    self.radial_cells.get_mut(id),
+                )
                 .map_err(|why| format!("{id}: {why}"))?;
         }
         Ok(())
@@ -514,7 +655,9 @@ impl<'a> ThermalRun<'a> {
         let potential = &self.elevation_potential_j_kg;
         for (i, &q) in plan.external.iter().enumerate() {
             if let Some(h) = self.source_j_kg[i] {
-                self.balance.injected_j += q * dt * (h + potential[i]);
+                let conditioned_j = dt * self.conditioning_power_w[i];
+                self.balance.injected_j += q * dt * (h + potential[i]) - conditioned_j;
+                self.balance.conditioner_to_gas_j += conditioned_j;
             } else if q < 0.0 {
                 self.balance.withdrawn_j -= q * dt * (self.enthalpies[i] + potential[i]);
             }
@@ -547,11 +690,35 @@ impl<'a> ThermalRun<'a> {
         columns: &BTreeMap<String, BatchColumn>,
         node_ids: &[&str],
         duration_s: f64,
-    ) -> Result<(ThermalTransportBalance, BTreeMap<String, Temperature>), String> {
+    ) -> Result<FinishedInterval, String> {
         let (stock_final_j, scale_final_j) = stock(columns)?;
         self.balance.final_enthalpy_with_elevation_j = stock_final_j;
         self.balance.absolute_inventory_scale_j =
             self.balance.absolute_inventory_scale_j.max(scale_final_j);
+        if let Some(radial) = &mut self.balance.radial {
+            [radial.final_wall_j, radial.final_soil_j] =
+                solid_stock(&self.pipes, &self.radial_cells);
+            let budget = 1e-10
+                * [
+                    radial.initial_wall_j,
+                    radial.final_wall_j,
+                    radial.initial_soil_j,
+                    radial.final_soil_j,
+                    radial.wall_to_gas_j,
+                    radial.wall_to_soil_j,
+                    radial.far_field_to_soil_j,
+                ]
+                .into_iter()
+                .map(f64::abs)
+                .sum::<f64>()
+                + 1e-7;
+            if !(budget.is_finite()
+                && radial.wall_residual_j().abs() <= budget
+                && radial.soil_residual_j().abs() <= budget)
+            {
+                return Err("radial wall or soil energy ledger does not close".into());
+            }
+        }
         let budget = 1e-10 * self.balance.energy_scale_j() + self.balance.continuity_defect_bound_j;
         let residual = self.balance.enthalpy_residual_j();
         if !(budget.is_finite() && residual.abs() <= budget) {
@@ -587,8 +754,28 @@ impl<'a> ThermalRun<'a> {
             .map(|&id| id.to_owned())
             .zip(self.temperatures)
             .collect();
-        Ok((self.balance, temperatures))
+        Ok(FinishedInterval {
+            balance: self.balance,
+            temperatures,
+            radial_cells: self.radial_cells,
+        })
     }
+}
+
+fn solid_stock(
+    pipes: &BTreeMap<&str, PipeGeometry<'_>>,
+    radial_cells: &BTreeMap<String, Vec<RadialTemperature>>,
+) -> [f64; 2] {
+    let mut stock = [0.0; 2];
+    for (id, temperatures) in radial_cells {
+        let cell = pipes[id.as_str()].radial.expect("active radial geometry");
+        for temperature in temperatures {
+            let [wall, soil] = cell.stock_j(temperature);
+            stock[0] += wall;
+            stock[1] += soil;
+        }
+    }
+    stock
 }
 
 fn enthalpy(

@@ -5,7 +5,7 @@ use crate::{
     units::{Pressure, Temperature},
 };
 
-pub(super) fn caloric_state(
+pub(crate) fn caloric_state(
     eos: &dyn Eos,
     mix: &Composition,
     pressure: Pressure,

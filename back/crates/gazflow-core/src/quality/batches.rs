@@ -6,7 +6,7 @@ use crate::{
         composition::{COMPONENT_COUNT, Composition},
         eos::Eos,
     },
-    quality::Constituents,
+    quality::{Constituents, transport::ParcelReduction},
     thermal::enthalpy::temperature_at_enthalpy,
     units::{Pressure, Temperature},
 };
@@ -293,6 +293,7 @@ impl BatchColumn {
         end: End,
         incoming: Batch,
         merge_tolerance: f64,
+        reduction: Option<&ParcelReduction>,
         thermal_merge: Option<&ThermalMerge<'_>>,
         constituents: &Constituents,
     ) -> Result<(), String> {
@@ -303,14 +304,16 @@ impl BatchColumn {
             return Err("incoming parcel mass must be finite and positive".into());
         }
         if let Some(b) = self.at_mut(end) {
-            let distance = b
-                .composition
-                .fractions()
-                .iter()
-                .zip(incoming.composition.fractions())
-                .map(|(x, y)| (x - y).abs())
-                .fold(0., f64::max);
-            if distance <= merge_tolerance {
+            let compatible = if let Some(policy) = reduction {
+                policy.same_class(&b.composition, &incoming.composition)
+            } else {
+                b.composition
+                    .fractions()
+                    .iter()
+                    .zip(incoming.composition.fractions())
+                    .all(|(x, y)| (x - y).abs() <= merge_tolerance)
+            };
+            if compatible {
                 let mass = b.mass_kg + incoming.mass_kg;
                 if !mass.is_finite() {
                     return Err("nonfinite merged parcel mass".into());
@@ -326,20 +329,29 @@ impl BatchColumn {
                     }))
                     .map_err(|why| why.to_string())?
                 };
-                let thermal = match (b.thermal, incoming.thermal) {
-                    (None, None) => Some(None),
-                    (Some(a), Some(c)) => thermal_merge
-                        .and_then(|rule| rule.merge(a, c, w, &composition))
-                        .map(Some),
-                    _ => None,
-                };
-                if let Some(thermal) = thermal {
-                    b.composition = composition;
-                    b.mass_kg = mass;
-                    b.thermal = thermal;
-                    return Ok(());
+                // Recheck because rounding can place the mean on an adjacent class boundary.
+                if reduction.is_none_or(|policy| policy.same_class(&b.composition, &composition)) {
+                    let thermal = match (b.thermal, incoming.thermal) {
+                        (None, None) => Some(None),
+                        (Some(a), Some(c)) => thermal_merge
+                            .and_then(|rule| rule.merge(a, c, w, &composition))
+                            .map(Some),
+                        _ => None,
+                    };
+                    if let Some(thermal) = thermal {
+                        b.composition = composition;
+                        b.mass_kg = mass;
+                        b.thermal = thermal;
+                        return Ok(());
+                    }
                 }
             }
+        }
+        if let Some(policy) = reduction && self.0.len() >= policy.max_parcels_per_pipe {
+            return Err(format!(
+                "limit of {} parcels reached without an admissible inlet merge",
+                policy.max_parcels_per_pipe
+            ));
         }
         match end {
             End::Left => self.0.push_front(incoming),

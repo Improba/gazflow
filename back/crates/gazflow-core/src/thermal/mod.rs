@@ -4,6 +4,7 @@ pub mod enthalpy;
 pub(crate) mod mixing;
 pub(crate) mod parcel;
 pub mod pipe;
+pub mod radial;
 
 use crate::{
     network::{Element, Network},
@@ -26,6 +27,9 @@ pub struct ThermalInput {
     pub pipe_heat_transfer_w_m2_k: BTreeMap<String, f64>,
     #[serde(default)]
     pub injection_temperature_k: BTreeMap<String, Temperature>,
+    /// Per-pipe wall and soil memory and optional conditioning of incoming gas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dynamic: Option<radial::DynamicThermalInput>,
     pub max_iterations: u32,
     pub damping: f64,
     pub temperature_tolerance_k: f64,
@@ -37,8 +41,18 @@ impl ThermalInput {
         &self,
         id: &str,
         imported_u: Option<f64>,
+        diameter_m: f64,
         adiabatic_reference: Temperature,
     ) -> Result<(f64, Temperature), String> {
+        if let Some(radial) = self.dynamic.as_ref().and_then(|model| model.pipes.get(id)) {
+            let geometry = radial
+                .geometry(diameter_m)
+                .map_err(|why| format!("{id}: {why}"))?;
+            return Ok((
+                geometry.steady_u_w_m2_k(diameter_m),
+                self.far_field_temperature(id)?,
+            ));
+        }
         let transfer = self
             .pipe_heat_transfer_w_m2_k
             .get(id)
@@ -49,13 +63,17 @@ impl ThermalInput {
         let ground = if transfer == 0.0 {
             adiabatic_reference
         } else {
-            self.pipe_ground_temperature_k
-                .get(id)
-                .copied()
-                .or(self.ground_temperature_k)
-                .ok_or_else(|| format!("{id}: missing ground temperature"))?
+            self.far_field_temperature(id)?
         };
         Ok((transfer, ground))
+    }
+
+    pub(crate) fn far_field_temperature(&self, id: &str) -> Result<Temperature, String> {
+        self.pipe_ground_temperature_k
+            .get(id)
+            .copied()
+            .or(self.ground_temperature_k)
+            .ok_or_else(|| format!("{id}: missing ground temperature"))
     }
 
     pub(crate) fn check(&self, network: &Network) -> Result<(), String> {
@@ -90,6 +108,12 @@ impl ThermalInput {
                 return Err(format!("unknown thermal pipe {id}"));
             }
         }
+        if let Some(dynamic) = &self.dynamic {
+            dynamic.check(network)?;
+            for id in dynamic.pipes.keys() {
+                self.far_field_temperature(id)?;
+            }
+        }
         for id in self.injection_temperature_k.keys() {
             if !network.nodes.iter().any(|node| node.id == *id) {
                 return Err(format!("unknown injection node {id}"));
@@ -122,8 +146,14 @@ pub struct EnergyBalance {
     pub ground_to_gas_w: f64,
     pub elevation_gain_w: f64,
     pub station_to_gas_w: f64,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub conditioner_to_gas_w: f64,
     pub fuel_enthalpy_w: f64,
     pub residual_w: f64,
+}
+
+pub(crate) fn is_zero(value: &f64) -> bool {
+    *value == 0.0
 }
 
 pub(crate) fn couple(

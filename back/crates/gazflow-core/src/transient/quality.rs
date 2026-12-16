@@ -200,6 +200,15 @@ pub(super) fn field<'a>(
     }
     let elevations = thermal::elevations(network);
     quality.transport.validate(network)?;
+    quality.transport.validate_radial(
+        config.thermal.and_then(|input| input.dynamic.as_ref()),
+        |id| {
+            state
+                .pipes
+                .get(id)
+                .and_then(|points| points.len().checked_sub(1))
+        },
+    )?;
     if state.pipe_cell_density_kg_m3.len() != quality.transport.columns().len()
         || quality.pipe_linepack_error_kg.len() != quality.transport.columns().len()
     {
@@ -425,7 +434,7 @@ pub(super) fn initialize(
         .filter(|element| matches!(element, Element::Pipe { .. }))
         .map(|element| (element.link().id.clone(), 0.0))
         .collect();
-    let (transport, station_discharge_temperature_k) = if config.thermal.is_some() {
+    let (transport, station_discharge_temperature_k) = if let Some(input) = config.thermal {
         let temperatures = network
             .nodes
             .iter()
@@ -439,10 +448,14 @@ pub(super) fn initialize(
                 (node.id.clone(), t)
             })
             .collect();
-        (
-            TransportState::new_thermal(network, columns, nodes, temperatures)?,
-            thermal::station_temperatures(stationary)?,
-        )
+        let mut transport = TransportState::new_thermal(network, columns, nodes, temperatures)?;
+        if let Some(dynamic) = &input.dynamic {
+            let cells = thermal::initial_radial(network, input, state, |id, index| {
+                stationary_cell_temperature(config, stationary, id, index)
+            })?;
+            transport.initialize_radial(dynamic, cells)?;
+        }
+        (transport, thermal::station_temperatures(stationary)?)
     } else {
         (
             TransportState::new(network, columns, nodes)?,
@@ -499,7 +512,7 @@ pub(super) fn advance(
         station_discharge_temperature_k: &snapshot.station_discharge_temperature_k,
     }]);
     let first = stages.next().expect("final quadrature term");
-    let (balance, thermal_balance) = if config.thermal.is_some() {
+    let (balance, thermal_balance) = if let Some(input) = config.thermal {
         let pressure_work =
             thermal::pressure_work(network, forcing.initial, state, forcing.physical_seconds)?;
         let mut next = |step: TransportStage<'_>| {
@@ -512,7 +525,22 @@ pub(super) fn advance(
                 &pressure_work.rates_pa_s,
                 merge_temperature_tolerance_k,
             )?;
-            transport.advance_thermal(step.flows, &forcing.boundary.recipes, step.seconds, &phase)
+            if let Some(dynamic) = &input.dynamic {
+                transport.advance_thermal_dynamic(
+                    step.flows,
+                    &forcing.boundary.recipes,
+                    step.seconds,
+                    &phase,
+                    dynamic,
+                )
+            } else {
+                transport.advance_thermal(
+                    step.flows,
+                    &forcing.boundary.recipes,
+                    step.seconds,
+                    &phase,
+                )
+            }
         };
         let (mut material, mut energy) = next(first)?;
         for step in stages {
@@ -600,11 +628,12 @@ fn thermal_result(
     balance: ThermalTransportBalance,
     pressure_integral_change_j: f64,
 ) -> Result<TransientThermalResult, String> {
-    let temperatures = state
+    let transport = &state
         .quality
         .as_ref()
         .expect("active thermal history")
-        .transport
+        .transport;
+    let temperatures = transport
         .node_temperatures()
         .expect("accepted thermal temperatures");
     let gas = field(network, config, state)?.expect("active thermal gas field");
@@ -625,8 +654,14 @@ fn thermal_result(
             "transient internal energy ledger does not close: {internal_energy_residual_j} J"
         ));
     }
+    let coupled_internal_energy_residual_j = balance
+        .radial
+        .as_ref()
+        .map(|radial| internal_energy_residual_j + radial.residual_j());
     Ok(TransientThermalResult {
         node_temperature_k: temperatures.clone(),
+        radial_temperature_k: transport.radial_cells().clone(),
+        coupled_internal_energy_residual_j,
         cell_temperature_k,
         internal_energy_residual_j,
         balance,

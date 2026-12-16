@@ -11,6 +11,7 @@ use crate::{
         PipeThermalCell, PipeThermalForcing, ThermalPhase, ThermalTransportBalance,
     },
     steady::{SteadyConfig, SteadyResult},
+    thermal::{ThermalInput, radial::RadialTemperature},
     units::{Pressure, Temperature},
 };
 
@@ -25,6 +26,11 @@ pub struct TransientThermalResult {
     /// Change of the Eulerian integral of pressure over the pipe volumes.
     pub pressure_integral_change_j: f64,
     pub internal_energy_residual_j: f64,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub radial_temperature_k: BTreeMap<String, Vec<RadialTemperature>>,
+    /// Defect of the combined gas, wall and soil budget.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coupled_internal_energy_residual_j: Option<f64>,
 }
 
 impl TransientThermalResult {
@@ -36,6 +42,11 @@ impl TransientThermalResult {
         self.internal_energy_residual_j = self
             .balance
             .internal_energy_residual_j(self.pressure_integral_change_j);
+        self.coupled_internal_energy_residual_j = self
+            .balance
+            .radial
+            .as_ref()
+            .map(|radial| self.internal_energy_residual_j + radial.residual_j());
     }
 }
 
@@ -106,8 +117,12 @@ pub(super) fn phase<'a>(
             };
             let build = || {
                 let id = &link.id;
-                let (transfer, ground) =
-                    thermal.pipe_exchange(id, *heat_transfer_w_m2_k, config.temperature)?;
+                let (transfer, ground) = thermal.pipe_exchange(
+                    id,
+                    *heat_transfer_w_m2_k,
+                    diameter_m.metres(),
+                    config.temperature,
+                )?;
                 let masses = cell_stocks(hydraulic, element)?;
                 let points = &hydraulic.pipes[id];
                 let cells = points
@@ -146,6 +161,40 @@ pub(super) fn phase<'a>(
         pipes,
         merge_temperature_tolerance_k,
     })
+}
+
+pub(super) fn initial_radial(
+    network: &Network,
+    thermal: &ThermalInput,
+    state: &TransientState,
+    temperature: impl Fn(&str, usize) -> Temperature,
+) -> Result<BTreeMap<String, Vec<RadialTemperature>>, String> {
+    let Some(dynamic) = &thermal.dynamic else {
+        return Ok(BTreeMap::new());
+    };
+    network
+        .elements
+        .iter()
+        .filter_map(|element| match element {
+            Element::Pipe {
+                link, diameter_m, ..
+            } => {
+                let id = &link.id;
+                let radial = dynamic.pipes.get(id)?;
+                Some(thermal.far_field_temperature(id).and_then(|far| {
+                    let cells = (0..state.pipes[id].len() - 1)
+                        .map(|index| {
+                            radial
+                                .initial(diameter_m.metres(), temperature(id, index), far)
+                                .map_err(|why| format!("{id}: {why}"))
+                        })
+                        .collect::<Result<_, _>>()?;
+                    Ok((id.clone(), cells))
+                }))
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 pub(super) struct PressureWork {

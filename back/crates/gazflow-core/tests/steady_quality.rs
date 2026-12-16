@@ -372,6 +372,7 @@ fn thermal_and_molar_mixing_keep_the_actual_temperatures_and_compositions() {
     let (network, boundary) = setup(false);
     let quality = quality();
     let thermal = ThermalInput {
+        dynamic: None,
         ground_temperature_k: Some(t(280.0)),
         pipe_ground_temperature_k: Default::default(),
         default_heat_transfer_w_m2_k: Some(0.0),

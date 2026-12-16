@@ -85,6 +85,18 @@ def main():
     check("JobSubmission", "campaign stream", {"id": "j-01", "request": transient}, False)
     check("JobSubmission", "invalid key", {"id": "../j", "request": transient | {"delivery": "batch"}}, False)
     check("TransientRequest", "steady initial state", transient, True)
+    bounded = {"max_parcels_per_pipe": 24, "mole_fraction_bin_width": 0.01,
+               "protected_mole_fractions": {"hydrogen": [0.205]}}
+    check("TransientRequest", "explicit bounded parcel transport",
+          transient | {"parcel_reduction": bounded}, True)
+    check("TransientRequest", "zero parcel capacity",
+          transient | {"parcel_reduction": bounded | {"max_parcels_per_pipe": 0}}, False)
+    check("ParcelReduction", "unknown protected constituent",
+          bounded | {"protected_mole_fractions": {"nitric_oxide": [0.2]}}, False)
+
+    check("RadialPipe", "incomplete radial parameters", {"soil_outer_radius_m": 1.0}, False)
+    check("InjectionConditioner", "negative heating power", {
+        "target_temperature_k": 288, "max_heating_w": -1, "max_cooling_w": 0}, False)
     check("TransientRequest", "final state only", transient | {"output_mode": "requested"}, True)
     check("TransientRequest", "unknown output mode", transient | {"output_mode": "other"}, False)
     check("TransientRequest", "event missing its new setpoint", transient | {
@@ -212,6 +224,8 @@ def main():
             "job-submission": "JobSubmission",
             "job-status": "StudyJob",
             "job-page": "StudyBlockPage",
+            "radial-request": "TransientRequest",
+            "radial-response": "TransientResponse",
             "transient-batch": "TransientResponse",
             "transient-station": "TransientResponse",
             "transient-generic": "TransientResponse",

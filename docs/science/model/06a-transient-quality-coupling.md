@@ -52,6 +52,12 @@ repart en Euler avec la recette à droite. Une impulsion finie se
 décrit donc avec une carte contenant l'injection au début, puis une
 carte vide à la fin.
 
+## Limitation du nombre de lots
+
+Avec `parcel_reduction`, une tranche injectée ne peut être réunie à sa voisine que si toutes les fractions molaires x se trouvent dans la même classe ⌊x/Δx⌋ et si les seuils protégés sont respectés. La nouvelle composition est formée à partir des sommes de moles par constituant. En thermique, le moment m(h + gz) est additionné avant inversion de l’enthalpie. L’histoire de reprise conserve la politique choisie. Une capacité insuffisante provoque un refus explicite.
+
+La classe ne borne ni la dérive cumulée d’un temps de passage après plusieurs mélanges, ni l’erreur locale de température. Le [banc de front, d’inversion et de mélange](../validation/transient/c02-quality-memory/README.md) compare séparément conservation, étalement, phase et volume sérialisé. L’absence de réduction reste le comportement par défaut.
+
 ## Quadrature conservative et pas adaptatif
 
 Euler transporte les lots avec les flux aux ports du schéma boîte en

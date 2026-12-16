@@ -138,9 +138,12 @@ impl Field<'_> {
         let up = &self.network.nodes[up];
         let down = &self.network.nodes[down];
         let dz = down.elevation_m - up.elevation_m;
-        let (transfer, ground) =
-            self.input
-                .pipe_exchange(id, *heat_transfer_w_m2_k, self.prior[&up.id])?;
+        let (transfer, ground) = self.input.pipe_exchange(
+            id,
+            *heat_transfer_w_m2_k,
+            diameter_m.metres(),
+            self.prior[&up.id],
+        )?;
         let cell = HeatCell {
             length_m: length_m.metres() / count as f64,
             diameter_m: diameter_m.metres(),
@@ -209,8 +212,25 @@ impl Field<'_> {
                     .and_then(|field| field.injections.get(&node.id))
                     .unwrap_or(self.gas.composition);
                 let h = self.h(p[&node.id], t, source)?;
-                eq.inject(i, injection, h);
+                let power = self
+                    .input
+                    .dynamic
+                    .as_ref()
+                    .and_then(|model| model.conditioners.get(&node.id))
+                    .map(|device| {
+                        device.power_w(
+                            self.gas.eos,
+                            source,
+                            Pressure::from_pascals(p[&node.id]).map_err(|why| why.to_string())?,
+                            h,
+                            injection,
+                        )
+                    })
+                    .transpose()?
+                    .unwrap_or(0.0);
+                eq.inject(i, injection, h + power / injection);
                 energy.injection_w += injection * h;
+                energy.conditioner_to_gas_w += power;
             }
         }
         let mut cells = BTreeMap::new();
@@ -283,6 +303,7 @@ impl Field<'_> {
         energy.residual_w = energy.injection_w - energy.withdrawal_w + energy.ground_to_gas_w
             - energy.elevation_gain_w
             + energy.station_to_gas_w
+            + energy.conditioner_to_gas_w
             - energy.fuel_enthalpy_w;
         Ok(Transport {
             nodes,

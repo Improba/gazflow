@@ -84,6 +84,7 @@ fn config<'a>(eos: &'a IdealGas, composition: &'a Composition) -> TransientConfi
 
 fn exchange(u: f64) -> ThermalInput {
     ThermalInput {
+        dynamic: None,
         ground_temperature_k: Some(temperature(280.0)),
         pipe_ground_temperature_k: BTreeMap::new(),
         default_heat_transfer_w_m2_k: Some(u),

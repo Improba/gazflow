@@ -10,8 +10,10 @@ use std::{collections::BTreeMap, iter};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    gas::composition::{COMPONENT_COUNT, Composition},
+    gas::composition::{COMPONENT_COUNT, Component, Composition},
     network::{Element, Network},
+    result::Fingerprint,
+    thermal::radial::{DynamicThermalInput, RadialTemperature},
     units::Temperature,
 };
 
@@ -111,6 +113,51 @@ struct ElementPorts {
     kind: ElementKind,
 }
 
+/// Opt-in conservative reduction of adjacent inlet parcels.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParcelReduction {
+    /// Maximum number of parcels in any one pipe.
+    pub max_parcels_per_pipe: usize,
+    /// Width of the fixed, zero-anchored mole-fraction classes.
+    pub mole_fraction_bin_width: f64,
+    /// Inclusive lower thresholds that may never be crossed by a merge.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub protected_mole_fractions: BTreeMap<Component, Vec<f64>>,
+}
+
+impl ParcelReduction {
+    /// Checks the capacity, class width and declared protection thresholds.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.max_parcels_per_pipe == 0 {
+            return Err("maximum parcel count must be positive".into());
+        }
+        if !(f64::EPSILON..=1.0).contains(&self.mole_fraction_bin_width) {
+            return Err("mole fraction class width must be between machine epsilon and one".into());
+        }
+        if self.protected_mole_fractions.values().flatten().any(|threshold| {
+            !(0.0..=1.0).contains(threshold)
+        }) {
+            return Err("protected mole fractions must be between zero and one".into());
+        }
+        Ok(())
+    }
+
+    pub(super) fn same_class(&self, a: &Composition, b: &Composition) -> bool {
+        let class = |fraction: f64| (fraction / self.mole_fraction_bin_width).floor();
+        a.fractions()
+            .iter()
+            .zip(b.fractions())
+            .all(|(&x, &y)| x == y || class(x) == class(y))
+            && self.protected_mole_fractions.iter().all(|(component, thresholds)| {
+                let i = *component as usize;
+                thresholds.iter().all(|&threshold| {
+                    (a.fractions()[i] >= threshold) == (b.fractions()[i] >= threshold)
+                })
+            })
+    }
+}
+
 /// Material state, independent of the hydraulic mesh. The serialized topology
 /// lets a resumed state detect changed pipe orientations and fuel connections.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -123,6 +170,12 @@ pub struct TransportState {
     node_temperatures: Option<BTreeMap<String, Temperature>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     thermal_elevations_m: BTreeMap<String, f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    parcel_reduction: Option<ParcelReduction>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    radial_cells: BTreeMap<String, Vec<RadialTemperature>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    radial_pipe_sha256: Option<Fingerprint>,
 }
 
 struct PipeFlux<'a> {
@@ -219,6 +272,9 @@ impl TransportState {
             topology: topology(network)?,
             node_temperatures,
             thermal_elevations_m,
+            parcel_reduction: None,
+            radial_cells: BTreeMap::new(),
+            radial_pipe_sha256: None,
         };
         result.validate_nodes(network)?;
         result.validate_storage()?;
@@ -280,6 +336,14 @@ impl TransportState {
         } else if !self.thermal_elevations_m.is_empty() {
             return Err("isothermal transport history contains thermal elevations".into());
         }
+        if self.radial_cells.is_empty() != self.radial_pipe_sha256.is_none()
+            || self
+                .radial_cells
+                .iter()
+                .any(|(id, cells)| !thermal || !self.columns.contains_key(id) || cells.is_empty())
+        {
+            return Err("invalid radial thermal history".into());
+        }
         if self
             .columns
             .values()
@@ -288,7 +352,92 @@ impl TransportState {
         {
             return Err("transport inventory mixes thermal and isothermal states".into());
         }
+        if let Some(policy) = &self.parcel_reduction {
+            policy.validate()?;
+            self.check_parcel_capacity(policy)?;
+        }
         Ok(())
+    }
+
+    /// Enables bounded parcel transport. An existing checkpoint keeps its selected policy.
+    /// No state is discarded when a requested policy cannot hold the current inventory.
+    pub fn enable_parcel_reduction(&mut self, policy: ParcelReduction) -> Result<(), String> {
+        policy.validate()?;
+        if self.parcel_reduction.as_ref().is_some_and(|active| active != &policy) {
+            return Err("parcel reduction policy differs from the saved transport history".into());
+        }
+        self.check_parcel_capacity(&policy)?;
+        self.parcel_reduction = Some(policy);
+        Ok(())
+    }
+
+    /// The reduction policy saved with this material history, if enabled.
+    pub fn parcel_reduction(&self) -> Option<&ParcelReduction> {
+        self.parcel_reduction.as_ref()
+    }
+
+    fn check_parcel_capacity(&self, policy: &ParcelReduction) -> Result<(), String> {
+        for (id, column) in &self.columns {
+            let count = column.parcels().count();
+            if count > policy.max_parcels_per_pipe {
+                return Err(format!(
+                    "{id}: saved inventory has {count} parcels, above the configured limit of {}",
+                    policy.max_parcels_per_pipe
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Attach initial temperatures to a new thermal transport state.
+    pub fn initialize_radial(
+        &mut self,
+        model: &DynamicThermalInput,
+        cells: BTreeMap<String, Vec<RadialTemperature>>,
+    ) -> Result<(), String> {
+        if self.node_temperatures.is_none()
+            || !self.radial_cells.is_empty()
+            || cells.keys().ne(model.pipes.keys())
+            || cells
+                .iter()
+                .any(|(id, field)| !self.columns.contains_key(id) || field.is_empty())
+        {
+            return Err("radial initialization differs from thermal inventory".into());
+        }
+        self.radial_pipe_sha256 = if cells.is_empty() {
+            None
+        } else {
+            Some(model.pipe_fingerprint()?)
+        };
+        self.radial_cells = cells;
+        Ok(())
+    }
+
+    /// Wall and soil temperatures in hydraulic cell order.
+    pub fn radial_cells(&self) -> &BTreeMap<String, Vec<RadialTemperature>> {
+        &self.radial_cells
+    }
+
+    pub(crate) fn validate_radial(
+        &self,
+        model: Option<&DynamicThermalInput>,
+        cell_count: impl Fn(&str) -> Option<usize>,
+    ) -> Result<(), String> {
+        let model = model.filter(|model| !model.pipes.is_empty());
+        match model {
+            None if self.radial_cells.is_empty() && self.radial_pipe_sha256.is_none() => Ok(()),
+            Some(model)
+                if self.radial_cells.keys().eq(model.pipes.keys())
+                    && self.radial_pipe_sha256.as_ref() == Some(&model.pipe_fingerprint()?)
+                    && self
+                        .radial_cells
+                        .iter()
+                        .all(|(id, cells)| cell_count(id) == Some(cells.len())) =>
+            {
+                Ok(())
+            }
+            _ => Err("restart radial history differs from the declared pipe model or mesh".into()),
+        }
     }
 
     /// Ordered material inventory for each physical pipe.
@@ -329,7 +478,7 @@ impl TransportState {
         duration_s: f64,
     ) -> Result<TransportBalance, String> {
         Ok(self
-            .advance_with_sources(constituents, flows, injections, duration_s, None)?
+            .advance_with_sources(constituents, flows, injections, duration_s, None, None)?
             .0)
     }
 
@@ -342,8 +491,37 @@ impl TransportState {
         duration_s: f64,
         phase: &ThermalPhase<'_>,
     ) -> Result<(TransportBalance, ThermalTransportBalance), String> {
-        let (material, thermal) =
-            self.advance_with_sources(&Constituents::Gerg, flows, injections, duration_s, Some(phase))?;
+        let (material, thermal) = self.advance_with_sources(
+            &Constituents::Gerg,
+            flows,
+            injections,
+            duration_s,
+            Some(phase),
+            None,
+        )?;
+        Ok((
+            material,
+            thermal.ok_or("missing thermal transport balance")?,
+        ))
+    }
+
+    /// Advance with position-fixed heat storage and the same conservative parcels.
+    pub fn advance_thermal_dynamic(
+        &mut self,
+        flows: &TransportFlows,
+        injections: &BTreeMap<String, Composition>,
+        duration_s: f64,
+        phase: &ThermalPhase<'_>,
+        model: &DynamicThermalInput,
+    ) -> Result<(TransportBalance, ThermalTransportBalance), String> {
+        let (material, thermal) = self.advance_with_sources(
+            &Constituents::Gerg,
+            flows,
+            injections,
+            duration_s,
+            Some(phase),
+            Some(model),
+        )?;
         Ok((
             material,
             thermal.ok_or("missing thermal transport balance")?,
@@ -357,17 +535,24 @@ impl TransportState {
         injections: &BTreeMap<String, Composition>,
         duration_s: f64,
         phase: Option<&ThermalPhase<'_>>,
+        model: Option<&DynamicThermalInput>,
     ) -> Result<(TransportBalance, Option<ThermalTransportBalance>), String> {
         if !duration_s.is_finite() || duration_s <= 0.0 {
             return Err("transport interval must be finite and positive".into());
         }
         self.validate_storage()?;
+        if matches!(constituents, Constituents::Sources(_))
+            && self.parcel_reduction.as_ref().is_some_and(|policy| !policy.protected_mole_fractions.is_empty())
+        {
+            return Err("species thresholds are unavailable for gas described by global source properties".into());
+        }
         if self.node_temperatures.is_some() != phase.is_some() {
             return Err("thermal forcing does not match the transport history".into());
         }
+        self.validate_radial(model, |id| phase?.pipes.get(id).map(|p| p.cells.len()))?;
         let plan = FluxPlan::new(self, flows, injections, *constituents)?;
         let mut thermal = phase
-            .map(|phase| ThermalRun::new(self, &plan, phase))
+            .map(|phase| ThermalRun::new(self, &plan, phase, model))
             .transpose()?;
         let mut columns = self.columns.clone();
         let mut nodes: Vec<_> = self.nodes.values().copied().collect();
@@ -415,6 +600,7 @@ impl TransportState {
                             end,
                             parcel,
                             MERGE_MOLE_FRACTION_TOLERANCE,
+                            self.parcel_reduction.as_ref(),
                             merge.as_ref(),
                             constituents,
                         )
@@ -453,9 +639,10 @@ impl TransportState {
             .zip(nodes)
             .collect();
         self.columns = columns;
-        let thermal = thermal.map(|(balance, temperatures)| {
-            self.node_temperatures = Some(temperatures);
-            balance
+        let thermal = thermal.map(|interval| {
+            self.node_temperatures = Some(interval.temperatures);
+            self.radial_cells = interval.radial_cells;
+            interval.balance
         });
         Ok((balance, thermal))
     }

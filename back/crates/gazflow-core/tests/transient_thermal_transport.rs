@@ -9,7 +9,7 @@ use gazflow_core::{
     quality::{
         batches::{Batch, BatchColumn},
         transport::{
-            FuelWithdrawal, PipeThermalCell, PipeThermalForcing, ThermalPhase,
+            FuelWithdrawal, ParcelReduction, PipeThermalCell, PipeThermalForcing, ThermalPhase,
             ThermalTransportBalance, TransportFlows, TransportState,
         },
     },
@@ -522,4 +522,56 @@ fn weak_ground_exchange_keeps_the_parcel_count_bounded() {
         (inventory - unmerged_inventory).abs() <= MERGE_K * CP * 3.0 * mass,
         "{inventory} vs {unmerged_inventory}"
     );
+}
+
+#[test]
+fn bounded_inlet_merge_preserves_enthalpy_and_constituents() {
+    let eos = IdealGas::with_specific_gas_constant(CP, R).unwrap();
+    let pressure = p(3e6);
+    let initial_temperature = t(290.0);
+    let mut transport = state(&eos, 4.0, pressure, initial_temperature);
+    transport.enable_parcel_reduction(ParcelReduction {
+        max_parcels_per_pipe: 2,
+        mole_fraction_bin_width: 0.01,
+        protected_mole_fractions: [(Component::Hydrogen, vec![0.205])].into(),
+    }).unwrap();
+    let flows = TransportFlows {
+        element_ports_kg_s: [("p".into(), [1.0; 2])].into(),
+        external_kg_s: [("a".into(), 1.0), ("b".into(), -1.0)].into(),
+        ..Default::default()
+    };
+    let mut phase = ThermalPhase {
+        eos: &eos,
+        node_pressure_pa_abs: [("a".into(), pressure), ("b".into(), pressure)].into(),
+        injection_temperature_k: BTreeMap::new(),
+        station_discharge_temperature_k: BTreeMap::new(),
+        pipes: [("p".into(), PipeThermalForcing {
+            length_m: 1.0,
+            diameter_m: 1.0,
+            transfer_w_m2_k: 0.0,
+            ground: initial_temperature,
+            cells: vec![PipeThermalCell { mass_kg: 4.0, pressure_pa_abs: pressure, pressure_rate_pa_s: 0.0 }],
+        })].into(),
+        merge_temperature_tolerance_k: MERGE_K,
+    };
+    let enthalpy = |composition, temperature| {
+        eos.evaluate(pressure, temperature, &composition).unwrap().values.enthalpy_j_kg
+    };
+    let h0 = enthalpy(methane(), initial_temperature);
+    let mut expected = 4.0 * h0;
+    for (x, temperature) in [(0.2061, t(300.0)), (0.2063, t(300.0005))] {
+        let mix = Composition::methane_hydrogen(x).unwrap();
+        phase.injection_temperature_k.insert("a".into(), temperature);
+        let (material, energy) = transport
+            .advance_thermal(&flows, &[("a".into(), mix)].into(), 1.0, &phase)
+            .unwrap();
+        expected += enthalpy(mix, temperature) - h0;
+        close(energy.final_enthalpy_with_elevation_j, expected, 1e-10);
+        close(material.mass_residual_kg(), 0.0, 1e-10);
+        for residual in material.component_residual_moles() {
+            close(residual, 0.0, 1e-10);
+        }
+        ledger(&energy, 0.0);
+    }
+    assert_eq!(transport.columns()["p"].parcels().count(), 2);
 }

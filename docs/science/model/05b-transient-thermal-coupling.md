@@ -76,6 +76,14 @@ Les variations de température inférieures à ce seuil ne sont donc plus
 résolues (voir [05-thermal.md](05-thermal.md)) ; l'enthalpie reste
 conservée.
 
+## Paroi, sol et conditionnement facultatifs
+
+Avec `thermal.dynamic.pipes`, chaque maille possède deux températures de reprise supplémentaires, paroi et couronne de sol. Pour une longueur L, une couche homogène de rayons a et b, de conductivité k et de capacité volumique c, les paramètres sont C = π(b² − a²)Lc en J/K et R = ln(b/a)/(2πkL) en K/W. Le film interne ajoute 1/(2πaLh). La température du champ lointain est imposée. L’absence de configuration radiale conserve l’échange global historique.
+
+Pour deux capacités finies C₁ et C₂ reliées par R, le flux intégré de 1 vers 2 vaut (T₁ − T₂) C* [1 − exp(−Δt/(RC*))] avec C* = C₁C₂/(C₁ + C₂). Le transfert est débité et crédité une seule fois. La limite avec le champ lointain prend C* égal à la seule capacité finie. La composition et la capacité calorifique du gaz sont gelées pendant l’échange. Les deux demi-intervalles autour de l’advection et la reprise d’une température commune par lot peuvent diffuser un front. La conservation intégrale ne démontre pas à elle seule la précision temporelle.
+
+Un conditionneur d’injection suit la consigne d’enthalpie à la pression du pas, dans la limite de ses puissances de chauffage et de refroidissement. Son apport au gaz est positif en chauffage. Le bilan d’ensemble inclut cet apport, les échanges avec le champ lointain et les variations des deux stocks thermiques. Un échange interne gaz-paroi ne doit pas être ajouté une seconde fois. L’état de reprise vérifie les paramètres radiaux et le maillage. Voir [paramètres, cas scellé et cycle de trois jours](../validation/transient/c03/README.md).
+
 ## Températures d'injection
 
 Le calendrier `injection_temperature_knots` fournit des surcharges

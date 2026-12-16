@@ -1229,6 +1229,51 @@ async fn api_exposes_calculated_temperature_quality_and_heating_power() {
     assert_eq!(selected["accepted_steps"], json!([last]));
     assert_eq!(transient_summary(&selected), transient_summary(&transient));
 
+    let mut bounded = thermal_request.clone();
+    bounded["parcel_reduction"] = json!({
+        "max_parcels_per_pipe": 2, "mole_fraction_bin_width": 0.01,
+        "protected_mole_fractions": {"hydrogen": [0.205]},
+    });
+    let reduced = json_request(
+        &app, "/simulate/transient", "POST", bounded.clone(), StatusCode::OK,
+    ).await;
+    assert_eq!(reduced["status"], "converged", "{reduced}");
+    assert_eq!(reduced["accepted_steps"], selected["accepted_steps"]);
+    assert_ne!(
+        reduced["model_stamp"]["boundaries_sha256"],
+        selected["model_stamp"]["boundaries_sha256"],
+    );
+    // Balanced thermal initial condition. At 1 kg/s the thermostat aiming
+    // above 300 K is limited to 1 W, so it must add 60 J in each 60 s step.
+    let mut coupled = bounded.clone();
+    coupled["closure"]["thermal"]["ground_temperature_k"] = json!(300.0);
+    coupled["closure"]["thermal"]["dynamic"] = json!({
+        "pipes": {"pipe": {
+            "wall_thickness_m": 0.012, "wall_conductivity_w_m_k": 45.0,
+            "wall_volumetric_capacity_j_m3_k": 3600000.0, "soil_outer_radius_m": 0.9,
+            "soil_conductivity_w_m_k": 1.6, "soil_volumetric_capacity_j_m3_k": 2100000.0,
+            "gas_film_w_m2_k": 8.0,
+        }},
+        "conditioners": {"source": {"target_temperature_k": 301.0, "max_heating_w": 1.0, "max_cooling_w": 0.0}},
+    });
+    let radial = json_request(
+        &app, "/simulate/transient", "POST", coupled.clone(), StatusCode::OK,
+    ).await;
+    assert_eq!(radial["status"], "converged", "{}", radial["reason"]);
+    let thermal = &radial["accepted_steps"][0]["thermal"];
+    let cells = thermal["radial_temperature_k"]["pipe"].as_array().unwrap();
+    assert!(!cells.is_empty());
+    assert!(thermal["coupled_internal_energy_residual_j"].as_f64().unwrap().is_finite());
+    assert!((thermal["balance"]["conditioner_to_gas_j"].as_f64().unwrap() - 60.0).abs() < 1e-8);
+    assert_ne!(radial["model_stamp"]["boundaries_sha256"],reduced["model_stamp"]["boundaries_sha256"]);
+    save_http_example("radial-request", &coupled);
+    save_http_example("radial-response", &radial);
+    bounded["parcel_reduction"]["max_parcels_per_pipe"] = json!(0);
+    let invalid = json_request(
+        &app, "/simulate/transient", "POST", bounded, StatusCode::BAD_REQUEST,
+    ).await;
+    assert_eq!(invalid["field"], "parcel_reduction");
+
     for (disabled, schedule) in [
         ("thermal", "injection_temperature_knots"),
         ("quality", "injection_composition_knots"),

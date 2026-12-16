@@ -19,6 +19,7 @@ fn t(k: f64) -> Temperature {
 }
 fn settings() -> ThermalInput {
     ThermalInput {
+        dynamic: None,
         ground_temperature_k: Some(t(280.)),
         pipe_ground_temperature_k: Default::default(),
         default_heat_transfer_w_m2_k: Some(0.),

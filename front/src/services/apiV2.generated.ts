@@ -629,7 +629,33 @@ export interface components {
         };
         /** @description Fractions molaires dans l’ordre des 21 constituants GERG-2008. */
         CompositionVector: number[];
+        RadialPipe: {
+            wall_thickness_m: components["schemas"]["Positive"];
+            wall_conductivity_w_m_k: components["schemas"]["Positive"];
+            wall_volumetric_capacity_j_m3_k: components["schemas"]["Positive"];
+            soil_outer_radius_m: components["schemas"]["Positive"];
+            soil_conductivity_w_m_k: components["schemas"]["Positive"];
+            soil_volumetric_capacity_j_m3_k: components["schemas"]["Positive"];
+            gas_film_w_m2_k: components["schemas"]["Positive"];
+            initial_wall_temperature_k?: number | null;
+            initial_soil_temperature_k?: number | null;
+        };
+        InjectionConditioner: {
+            target_temperature_k: components["schemas"]["Positive"];
+            max_heating_w: number;
+            max_cooling_w: number;
+        };
+        DynamicThermalInput: {
+            pipes?: {
+                [key: string]: components["schemas"]["RadialPipe"];
+            };
+            conditioners?: {
+                [key: string]: components["schemas"]["InjectionConditioner"];
+            };
+        };
         ThermalInput: {
+            /** @description Accumulation radiale sur les conduites désignées et conditionnement des injections externes. */
+            dynamic?: components["schemas"]["DynamicThermalInput"];
             ground_temperature_k?: number | null;
             pipe_ground_temperature_k?: components["schemas"]["PositiveMap"];
             default_heat_transfer_w_m2_k?: number | null;
@@ -910,6 +936,16 @@ export interface components {
                 value: number;
             }[];
         };
+        ParcelReduction: {
+            /** @description Plafond de lots dans chaque conduite. Le calcul signale un arrêt s’il faut préserver des lots supplémentaires. */
+            max_parcels_per_pipe: number;
+            /** @description Largeur des classes fixes de fraction molaire dans lesquelles une fusion est autorisée. */
+            mole_fraction_bin_width: number;
+            /** @description Seuils inférieurs inclusifs par constituant GERG. Une fusion n’assemble jamais deux lots de part et d’autre d’un seuil. */
+            protected_mole_fractions?: {
+                [key: string]: number[];
+            };
+        };
         JobId: string;
         JobSubmission: {
             id: components["schemas"]["JobId"];
@@ -980,6 +1016,8 @@ export interface components {
                     }[];
                 };
             };
+            /** @description Active explicitement la fusion conservative de lots d’entrée pour le suivi des constituants ou de l’enthalpie. Sans ce champ, les règles historiques s’appliquent. */
+            parcel_reduction?: components["schemas"]["ParcelReduction"];
             boundary_profiles: {
                 pressure_pa_abs?: {
                     [key: string]: components["schemas"]["TimeSeries"];
@@ -1065,8 +1103,33 @@ export interface components {
             action_time_s: number;
             trigger_value: number;
         };
+        RadialBalance: {
+            initial_wall_j: number;
+            final_wall_j: number;
+            initial_soil_j: number;
+            final_soil_j: number;
+            wall_to_gas_j: number;
+            wall_to_soil_j: number;
+            far_field_to_soil_j: number;
+        };
+        TransientThermalResult: {
+            radial_temperature_k?: {
+                [key: string]: {
+                    wall_k: components["schemas"]["Positive"];
+                    soil_k: components["schemas"]["Positive"];
+                }[];
+            };
+            coupled_internal_energy_residual_j?: number;
+            internal_energy_residual_j?: number;
+            pressure_integral_change_j?: number;
+            balance?: {
+                conditioner_to_gas_j?: number;
+                radial?: components["schemas"]["RadialBalance"];
+            };
+        };
         TransientStep: {
             quality?: components["schemas"]["NodeQualityResult"];
+            thermal?: components["schemas"]["TransientThermalResult"];
             time_s: number;
             pressure_pa_abs: components["schemas"]["PositiveMap"];
             inlet_mass_flow_kg_s: components["schemas"]["NumericMap"];

@@ -2,6 +2,7 @@ use crate::{Result, Study, StudyError as Problem, StudyInput, fingerprint, sched
 use gazflow_core::{
     gas::{composition::Composition, eos::Eos},
     network::{Element, Network, SimulationConditions},
+    quality::transport::ParcelReduction,
     result::{EosEvaluation, Fingerprint, ModelStamp, SolveError, SolveStatus},
     steady,
     transient::{
@@ -25,6 +26,9 @@ pub struct TransientInput {
     duration_s: f64,
     initial: InitialInput,
     boundary_profiles: schedule::Profiles,
+    /// Optional conservative capacity and front protection for the material history.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    parcel_reduction: Option<ParcelReduction>,
     #[serde(default)]
     events: Vec<schedule::Event>,
     /// Threshold events: a computed quantity crossing a threshold triggers a command.
@@ -110,6 +114,15 @@ impl PreparedTransient {
         } else {
             "default"
         };
+        if let Some(reduction) = &request.parcel_reduction {
+            if study.quality.is_none() && study.thermal.is_none() {
+                return Err(Problem::input(
+                    "parcel_reduction",
+                    "le suivi de composition ou d’enthalpie doit être activé",
+                ));
+            }
+            reduction.validate().map_err(|why| Problem::input("parcel_reduction", why))?;
+        }
         if (study.quality.is_some() || study.thermal.is_some())
             && matches!(request.initial, InitialInput::Supplied { .. })
         {
@@ -255,21 +268,26 @@ impl PreparedTransient {
                 .initial
                 .supplied_state(&network, &study, config.as_ref())?;
         }
+        let boundaries = (
+            &request.initial,
+            &schedule,
+            request.duration_s,
+            study.eos,
+            study.temperature,
+            study.composition,
+            &study.quality,
+            &study.thermal,
+            study.config(config.as_ref()).max_cell_length_m,
+        );
+        let boundaries_sha256 = match &request.parcel_reduction {
+            Some(reduction) => fingerprint(&(boundaries, reduction))?,
+            None => fingerprint(&boundaries)?,
+        };
         let stamp = ModelStamp::new(
             study.model,
             study.solver,
             network_sha256.clone(),
-            fingerprint(&(
-                &request.initial,
-                &schedule,
-                request.duration_s,
-                study.eos,
-                study.temperature,
-                study.composition,
-                &study.quality,
-                &study.thermal,
-                study.config(config.as_ref()).max_cell_length_m,
-            ))?,
+            boundaries_sha256,
             EosEvaluation::Direct,
         )
         .map_err(|error| {
@@ -442,10 +460,18 @@ impl PreparedTransient {
             EosEvaluation::Direct,
         )
         .map_err(Problem::internal)?;
-        Ok(
-            steady::solve(&self.network, conditions, &config.hydraulic, None, stamp)
-                .and_then(|steady| transient::initial_state(&self.network, config, &steady)),
-        )
+        let mut initial = steady::solve(&self.network, conditions, &config.hydraulic, None, stamp)
+            .and_then(|steady| transient::initial_state(&self.network, config, &steady));
+        if let (Ok(state), Some(reduction)) = (&mut initial, &self.request.parcel_reduction) {
+            state
+                .quality
+                .as_mut()
+                .ok_or_else(|| Problem::internal("missing material history for parcel reduction"))?
+                .transport
+                .enable_parcel_reduction(reduction.clone())
+                .map_err(|why| Problem::input("parcel_reduction", why))?;
+        }
+        Ok(initial)
     }
 }
 

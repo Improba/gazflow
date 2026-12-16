@@ -1422,6 +1422,18 @@ fn error_estimate(
                 ));
             }
         }
+        for (id, full_cells) in &full_heat.radial_temperature_k {
+            let halves_cells = &halves_heat.radial_temperature_k[id];
+            for (full, halves) in full_cells.iter().zip(halves_cells) {
+                for (a, b) in [(full.wall_k, halves.wall_k), (full.soil_k, halves.soil_k)] {
+                    max_error = max_error.max(scaled_error(
+                        a.kelvin(),
+                        b.kelvin(),
+                        control.absolute_temperature_k,
+                    ));
+                }
+            }
+        }
     }
     max_error
 }

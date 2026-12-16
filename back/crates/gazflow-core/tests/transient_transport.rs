@@ -4,8 +4,9 @@ use gazflow_core::{
     gas::composition::{Component, Composition},
     network::Network,
     quality::{
+        Constituents,
         batches::{Batch, BatchColumn},
-        transport::{FuelWithdrawal, TransportBalance, TransportFlows, TransportState},
+        transport::{FuelWithdrawal, ParcelReduction, TransportBalance, TransportFlows, TransportState},
     },
 };
 use serde_json::{Value, json};
@@ -285,4 +286,125 @@ fn restart_and_material_errors_are_explicit() {
     let mut corrupt = json;
     corrupt["columns"]["p"][0]["mass_kg"] = json!(-1.0);
     assert!(serde_json::from_value::<TransportState>(corrupt).is_err());
+}
+
+fn parcel_limit(capacity: usize) -> ParcelReduction {
+    ParcelReduction {
+        max_parcels_per_pipe: capacity,
+        mole_fraction_bin_width: 0.01,
+        protected_mole_fractions: [(Component::Hydrogen, vec![0.205])].into(),
+    }
+}
+
+#[test]
+fn bounded_parcels_preserve_the_front_time_and_reverse_hydrogen_delivery() {
+    let net = network(&["a", "b"], vec![pipe("p", "a", "b")]);
+    let forward = snapshot(&[("p", [1.0; 2])], &[("a", 1.0), ("b", -1.0)]);
+    let reverse = snapshot(&[("p", [-1.0; 2])], &[("a", -1.0), ("b", 1.0)]);
+    let rich = Composition::methane_hydrogen(0.8).unwrap();
+    let mut transport = state(&net, &[("p", 96.0)]);
+    transport.enable_parcel_reduction(parcel_limit(2)).unwrap();
+    let expected_h2_per_kg = 0.8 / (0.2 * M_METHANE + 0.8 * M_HYDROGEN);
+    for elapsed in 1..=97 {
+        let step = transport.advance(&forward, &feed("a", rich), 1.0).unwrap();
+        let delivered = if elapsed == 97 { expected_h2_per_kg } else { 0.0 };
+        close(step.withdrawn_moles[Component::Hydrogen as usize], delivered);
+        check_balance(&step);
+    }
+
+    let mut transport = state(&net, &[("p", 96.0)]);
+    transport.enable_parcel_reduction(parcel_limit(2)).unwrap();
+    transport.advance(&forward, &feed("a", rich), 25.0).unwrap();
+    let reverse_early = transport.advance(&reverse, &feed("b", methane()), 25.0).unwrap();
+    let reverse_late = transport.advance(&reverse, &feed("b", methane()), 15.0).unwrap();
+    close(reverse_early.withdrawn_moles[Component::Hydrogen as usize], 25.0 * expected_h2_per_kg);
+    close(reverse_late.withdrawn_moles[Component::Hydrogen as usize], 0.0);
+    check_balance(&reverse_early);
+    check_balance(&reverse_late);
+}
+
+#[test]
+fn a_protected_threshold_prevents_merging_and_capacity_failure_is_atomic() {
+    let net = network(&["a", "b"], vec![pipe("p", "a", "b")]);
+    let mut transport = state(&net, &[("p", 96.0)]);
+    transport.enable_parcel_reduction(parcel_limit(2)).unwrap();
+    let filling = snapshot(&[("p", [1.0, 0.0])], &[("a", 1.0)]);
+    let low = Composition::methane_hydrogen(0.2049).unwrap();
+    let high = Composition::methane_hydrogen(0.2051).unwrap();
+    transport.advance(&filling, &feed("a", low), 1.0).unwrap();
+    let before = serde_json::to_value(&transport).unwrap();
+    let refusal = transport.advance(&filling, &feed("a", high), 1.0).unwrap_err();
+    assert!(refusal.contains("p:"), "{refusal}");
+    assert!(refusal.contains("2"), "{refusal}");
+    assert_eq!(serde_json::to_value(&transport).unwrap(), before);
+}
+
+#[test]
+fn material_state_stays_bounded_at_doubled_horizons_and_retains_its_policy_on_restart() {
+    let net = network(&["a", "b"], vec![pipe("p", "a", "b")]);
+    let mut exact = state(&net, &[("p", 96.0)]);
+    let initial = serde_json::to_value(&exact).unwrap();
+    assert!(initial.get("parcel_reduction").is_none());
+    let mut bounded = exact.clone();
+    bounded.enable_parcel_reduction(parcel_limit(24)).unwrap();
+    let filling = snapshot(&[("p", [1.0, 0.0])], &[("a", 1.0)]);
+
+    for second in 1..=512 {
+        let x = if second % 2 == 0 { 0.2061 } else { 0.2063 };
+        let injection = feed("a", Composition::methane_hydrogen(x).unwrap());
+        check_balance(&exact.advance(&filling, &injection, 1.0).unwrap());
+        check_balance(&bounded.advance(&filling, &injection, 1.0).unwrap());
+
+        if [128, 256, 512].contains(&second) {
+            let exact_count = exact.columns()["p"].parcels().count();
+            let bounded_count = bounded.columns()["p"].parcels().count();
+            assert_eq!(exact_count, second + 1);
+            assert_eq!(bounded_count, 2);
+            let exact_bytes = serde_json::to_vec(&exact).unwrap().len();
+            let bounded_history = serde_json::to_vec(&bounded).unwrap();
+            eprintln!("{second} s: exact {exact_count} parcels ({exact_bytes} bytes), bounded {bounded_count} parcels ({} bytes)", bounded_history.len());
+            bounded = serde_json::from_slice(&bounded_history).unwrap();
+            assert_eq!(bounded.parcel_reduction(), Some(&parcel_limit(24)));
+            bounded.validate(&net).unwrap();
+            for (original, reduced) in exact.columns()["p"].component_moles()
+                .into_iter().zip(bounded.columns()["p"].component_moles())
+            {
+                close(original, reduced);
+            }
+        }
+    }
+}
+
+#[test]
+fn bounded_global_source_transport_conserves_each_pseudo_constituent() {
+    let net = network(&["a", "b"], vec![pipe("p", "a", "b")]);
+    let mut transport = state(&net, &[("p", 8.0)]);
+    let mut policy = parcel_limit(2);
+    policy.protected_mole_fractions.clear();
+    transport.enable_parcel_reduction(policy).unwrap();
+    let basis = Constituents::sources(&[0.016, 0.040]);
+    let flows = snapshot(&[("p", [1.0, 0.0])], &[("a", 1.0)]);
+    let mut expected = [8.0 / 0.016, 0.0];
+    for x in [0.2061, 0.2063] {
+        let mix = Composition::from_components([
+            (Component::ALL[0], 1.0 - x),
+            (Component::ALL[1], x),
+        ]).unwrap();
+        let molar_mass = (1.0 - x) * 0.016 + x * 0.040;
+        expected[0] += (1.0 - x) / molar_mass;
+        expected[1] += x / molar_mass;
+        let result = transport.advance_in(&basis, &flows, &feed("a", mix), 1.0).unwrap();
+        check_balance(&result);
+    }
+    let actual = transport.columns()["p"].component_moles_in(&basis);
+    for (quantity, reference) in actual.into_iter().zip(expected) {
+        close(quantity, reference);
+    }
+    assert_eq!(transport.columns()["p"].parcels().count(), 2);
+
+    let mut protected = state(&net, &[("p", 8.0)]);
+    protected.enable_parcel_reduction(parcel_limit(2)).unwrap();
+    let refusal = protected.advance_in(&basis, &flows, &feed("a", methane()), 1.0).unwrap_err();
+    assert!(refusal.contains("species thresholds"), "{refusal}");
+    close(protected.columns()["p"].mass_kg(), 8.0);
 }

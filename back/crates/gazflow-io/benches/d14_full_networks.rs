@@ -347,6 +347,7 @@ fn measure_thermal_quality(case: &FullNetwork, base: &SteadyConfig<'_>) -> Resul
         .and_then(|n| n.soil_temperature_k)
         .unwrap_or(base.temperature);
     let thermal = ThermalInput {
+        dynamic: None,
         ground_temperature_k: Some(soil),
         pipe_ground_temperature_k: case
             .nomination

@@ -880,11 +880,42 @@ components:
       minItems: 21
       maxItems: 21
       items: {type: number, minimum: 0, maximum: 1}
+    RadialPipe:
+      type: object
+      additionalProperties: false
+      required: [wall_thickness_m, wall_conductivity_w_m_k, wall_volumetric_capacity_j_m3_k, soil_outer_radius_m, soil_conductivity_w_m_k, soil_volumetric_capacity_j_m3_k, gas_film_w_m2_k]
+      properties:
+        wall_thickness_m: {$ref: '#/components/schemas/Positive'}
+        wall_conductivity_w_m_k: {$ref: '#/components/schemas/Positive'}
+        wall_volumetric_capacity_j_m3_k: {$ref: '#/components/schemas/Positive'}
+        soil_outer_radius_m: {$ref: '#/components/schemas/Positive'}
+        soil_conductivity_w_m_k: {$ref: '#/components/schemas/Positive'}
+        soil_volumetric_capacity_j_m3_k: {$ref: '#/components/schemas/Positive'}
+        gas_film_w_m2_k: {$ref: '#/components/schemas/Positive'}
+        initial_wall_temperature_k: {type: [number, 'null'], exclusiveMinimum: 0}
+        initial_soil_temperature_k: {type: [number, 'null'], exclusiveMinimum: 0}
+    InjectionConditioner:
+      type: object
+      additionalProperties: false
+      required: [target_temperature_k, max_heating_w, max_cooling_w]
+      properties:
+        target_temperature_k: {$ref: '#/components/schemas/Positive'}
+        max_heating_w: {type: number, minimum: 0}
+        max_cooling_w: {type: number, minimum: 0}
+    DynamicThermalInput:
+      type: object
+      additionalProperties: false
+      properties:
+        pipes: {type: object, additionalProperties: {$ref: '#/components/schemas/RadialPipe'}}
+        conditioners: {type: object, additionalProperties: {$ref: '#/components/schemas/InjectionConditioner'}}
     ThermalInput:
       type: object
       additionalProperties: false
       required: [max_iterations, damping, temperature_tolerance_k, pressure_tolerance_pa]
       properties:
+        dynamic:
+          description: Accumulation radiale sur les conduites désignées et conditionnement des injections externes.
+          $ref: '#/components/schemas/DynamicThermalInput'
         ground_temperature_k: {type: [number, 'null'], exclusiveMinimum: 0}
         pipe_ground_temperature_k: {$ref: '#/components/schemas/PositiveMap'}
         default_heat_transfer_w_m2_k: {type: [number, 'null'], minimum: 0}
@@ -1244,6 +1275,28 @@ components:
             properties:
               time_s: {type: number, minimum: 0}
               value: {type: number}
+    ParcelReduction:
+      type: object
+      additionalProperties: false
+      required: [max_parcels_per_pipe, mole_fraction_bin_width]
+      properties:
+        max_parcels_per_pipe:
+          type: integer
+          minimum: 1
+          description: Plafond de lots dans chaque conduite. Le calcul signale un arrêt s’il faut préserver des lots supplémentaires.
+        mole_fraction_bin_width:
+          type: number
+          minimum: 2.220446049250313e-16
+          maximum: 1
+          description: Largeur des classes fixes de fraction molaire dans lesquelles une fusion est autorisée.
+        protected_mole_fractions:
+          type: object
+          description: Seuils inférieurs inclusifs par constituant GERG. Une fusion n’assemble jamais deux lots de part et d’autre d’un seuil.
+          propertyNames:
+            enum: [methane, nitrogen, carbon_dioxide, ethane, propane, isobutane, n_butane, isopentane, n_pentane, n_hexane, n_heptane, n_octane, n_nonane, n_decane, hydrogen, oxygen, carbon_monoxide, water, hydrogen_sulfide, helium, argon]
+          additionalProperties:
+            type: array
+            items: {type: number, minimum: 0, maximum: 1}
     JobId:
       type: string
       pattern: '^[A-Za-z0-9_-]{1,80}$'
@@ -1371,6 +1424,9 @@ components:
                         position_m: {type: number, minimum: 0}
                         pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
                         mass_flow_kg_s: {type: number}
+        parcel_reduction:
+          description: Active explicitement la fusion conservative de lots d’entrée pour le suivi des constituants ou de l’enthalpie. Sans ce champ, les règles historiques s’appliquent.
+          $ref: '#/components/schemas/ParcelReduction'
         boundary_profiles:
           type: object
           additionalProperties: false
@@ -1488,11 +1544,45 @@ components:
         tolerance_met: {type: boolean, description: Faux si le pas n'a pu être réduit jusqu'à la tolérance déclarée.}
         action_time_s: {type: number, minimum: 0, description: Instant du déclenchement plus le délai.}
         trigger_value: {type: number}
+    RadialBalance:
+      type: object
+      additionalProperties: false
+      required: [initial_wall_j, final_wall_j, initial_soil_j, final_soil_j, wall_to_gas_j, wall_to_soil_j, far_field_to_soil_j]
+      properties:
+        initial_wall_j: {type: number}
+        final_wall_j: {type: number}
+        initial_soil_j: {type: number}
+        final_soil_j: {type: number}
+        wall_to_gas_j: {type: number}
+        wall_to_soil_j: {type: number}
+        far_field_to_soil_j: {type: number}
+    TransientThermalResult:
+      type: object
+      properties:
+        radial_temperature_k:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              required: [wall_k, soil_k]
+              properties:
+                wall_k: {$ref: '#/components/schemas/Positive'}
+                soil_k: {$ref: '#/components/schemas/Positive'}
+        coupled_internal_energy_residual_j: {type: number}
+        internal_energy_residual_j: {type: number}
+        pressure_integral_change_j: {type: number}
+        balance:
+          type: object
+          properties:
+            conditioner_to_gas_j: {type: number}
+            radial: {$ref: '#/components/schemas/RadialBalance'}
     TransientStep:
       type: object
       required: [time_s, pressure_pa_abs, inlet_mass_flow_kg_s, outlet_mass_flow_kg_s, inlet_normal_flow_m3_s, outlet_normal_flow_m3_s, linepack_kg]
       properties:
         quality: {$ref: '#/components/schemas/NodeQualityResult'}
+        thermal: {$ref: '#/components/schemas/TransientThermalResult'}
         time_s: {type: number, minimum: 0}
         pressure_pa_abs: {$ref: '#/components/schemas/PositiveMap'}
         inlet_mass_flow_kg_s: {$ref: '#/components/schemas/NumericMap'}
