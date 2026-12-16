@@ -1,0 +1,25 @@
+{
+  "entry": "s",
+  "exit": "d",
+  "entry_pressure_pa_abs": 5000000,
+  "minimum_exit_pressure_pa_abs": 4800000,
+  "diameter_m": 0.25,
+  "roughness_m": 0.001,
+  "gas_temperature_k": 288.15,
+  "original": {
+    "a": {"length_m": 13888.888888888889, "maximum_flow_kg_s": 3},
+    "b": {"length_m": 5000, "maximum_flow_kg_s": 5}
+  },
+  "upgrade": {
+    "a": {"length_m": 3472.222222222222, "maximum_flow_kg_s": 6},
+    "b": {"length_m": 5000, "maximum_flow_kg_s": 5}
+  },
+  "reference": {
+    "original_upper_kg_s": [8, 5, 3],
+    "upgrade_upper_kg_s": [11, 5, 6],
+    "firm_unserved_original_at_year_5_kg_s": 4,
+    "firm_unserved_upgrade_at_year_5_kg_s": 2,
+    "original_present_cost_eur": 54.8368529223662,
+    "upgrade_present_cost_eur": 105.7524014132169
+  }
+}

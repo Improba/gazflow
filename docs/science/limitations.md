@@ -4,6 +4,7 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 ## Domaine physique
 
+- La [comparaison de renforcements](validation/nominations/c08/README.md) concerne des réseaux passifs avec une entrée et une sortie, sur des horizons stationnaires distincts. La coupe capacitaire donne une borne supérieure. Un point vérifié donne une borne inférieure. Un échec du solveur ne prouve pas l’impossibilité de servir la demande.
 - Le [réservoir idéal](model/11-reservoir.md) est une étude indépendante. La pression dépend du stock à température et volume fixes. Le calcul ne transmet pas les contraintes au solveur réseau.
 
 - Les conduites représentent un écoulement de gaz monophasique en une dimension, dans le régime subsonique visé par les essais. L’Euler isotherme représente l’inertie et la propagation de pression. La qualification porte sur les conduites intactes et les lois d’ouvrages disponibles. Les ruptures, les chocs compressibles et les changements de phase sortent de ce domaine. [Lois et maillage](model/02-pipe.md)

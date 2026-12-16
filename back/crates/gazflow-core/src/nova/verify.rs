@@ -219,6 +219,31 @@ pub fn verify(
     )
 }
 
+/// Solve fixed controls and replay the candidate with the same restriction to live components.
+pub fn solve_and_verify(
+    network: &Network,
+    nomination: &Nomination,
+    conditions: &SimulationConditions,
+    config: &SteadyConfig<'_>,
+    stamp: ModelStamp,
+    tolerance: Tolerance,
+) -> Result<VerifiedPoint, Reject> {
+    let components = components::analyze(network, nomination, conditions, tolerance.mass_kg_s)
+        .map_err(|why| input(&why.object, "invalid replay topology or boundaries"))?;
+    let (active, _, controls) = components.restrict(network, nomination, conditions);
+    let initial =
+        steady::solve(&active, &controls, config, None, stamp.clone()).map_err(Box::new)?;
+    verify(
+        network,
+        nomination,
+        conditions,
+        &WarmStart::from(initial.values()),
+        config,
+        stamp,
+        tolerance,
+    )
+}
+
 /// [`verify`] with an explicit fuel allowance for the anchor. The replay judges the anchor
 /// against the same interval as the search: `[min, max + fuel]` with the replay's own fuel.
 #[allow(clippy::too_many_arguments)]

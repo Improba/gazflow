@@ -1,0 +1,265 @@
+{
+  "source_sha256": "80b97b511e67446d0c4c5a349177702bd1ad17986864b31434f8e2816752b2b4",
+  "normal_density_kg_m3": 0.785,
+  "node_count": 11,
+  "kinds_with_flow_bounds": {
+    "source": 3,
+    "sink": 3,
+    "pipe": 8,
+    "valve": 1,
+    "compressorStation": 2
+  },
+  "bounds": [
+    {
+      "id": "entry01",
+      "kind": "source",
+      "signed_flow_1000_nm3_h": [
+        50.0,
+        750.0
+      ],
+      "signed_mass_kg_s": [
+        10.902777777777779,
+        163.54166666666669
+      ]
+    },
+    {
+      "id": "entry03",
+      "kind": "source",
+      "signed_flow_1000_nm3_h": [
+        0.0,
+        500.0
+      ],
+      "signed_mass_kg_s": [
+        0.0,
+        109.0277777777778
+      ]
+    },
+    {
+      "id": "entry02",
+      "kind": "source",
+      "signed_flow_1000_nm3_h": [
+        100.0,
+        500.0
+      ],
+      "signed_mass_kg_s": [
+        21.805555555555557,
+        109.0277777777778
+      ]
+    },
+    {
+      "id": "exit01",
+      "kind": "sink",
+      "signed_flow_1000_nm3_h": [
+        -1250.0,
+        -50.0
+      ],
+      "signed_mass_kg_s": [
+        -272.56944444444446,
+        -10.902777777777779
+      ]
+    },
+    {
+      "id": "exit02",
+      "kind": "sink",
+      "signed_flow_1000_nm3_h": [
+        -400.0,
+        -80.0
+      ],
+      "signed_mass_kg_s": [
+        -87.22222222222223,
+        -17.444444444444446
+      ]
+    },
+    {
+      "id": "exit03",
+      "kind": "sink",
+      "signed_flow_1000_nm3_h": [
+        -600.0,
+        -40.0
+      ],
+      "signed_mass_kg_s": [
+        -130.83333333333334,
+        -8.722222222222223
+      ]
+    },
+    {
+      "id": "pipe01_entry01_entry03",
+      "kind": "pipe",
+      "signed_flow_1000_nm3_h": [
+        -1100.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        -239.86111111111114,
+        239.86111111111114
+      ],
+      "from": "entry01",
+      "to": "entry03"
+    },
+    {
+      "id": "pipe02_N01_N02",
+      "kind": "pipe",
+      "signed_flow_1000_nm3_h": [
+        -1100.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        -239.86111111111114,
+        239.86111111111114
+      ],
+      "from": "N01",
+      "to": "N02"
+    },
+    {
+      "id": "pipe03_entry02_N03",
+      "kind": "pipe",
+      "signed_flow_1000_nm3_h": [
+        -1100.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        -239.86111111111114,
+        239.86111111111114
+      ],
+      "from": "entry02",
+      "to": "N03"
+    },
+    {
+      "id": "pipe04_N02_exit01",
+      "kind": "pipe",
+      "signed_flow_1000_nm3_h": [
+        -1100.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        -239.86111111111114,
+        239.86111111111114
+      ],
+      "from": "N02",
+      "to": "exit01"
+    },
+    {
+      "id": "pipe05_N02_N04",
+      "kind": "pipe",
+      "signed_flow_1000_nm3_h": [
+        -1100.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        -239.86111111111114,
+        239.86111111111114
+      ],
+      "from": "N02",
+      "to": "N04"
+    },
+    {
+      "id": "pipe06_N03_N04",
+      "kind": "pipe",
+      "signed_flow_1000_nm3_h": [
+        -1100.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        -239.86111111111114,
+        239.86111111111114
+      ],
+      "from": "N03",
+      "to": "N04"
+    },
+    {
+      "id": "pipe07_N05_exit02",
+      "kind": "pipe",
+      "signed_flow_1000_nm3_h": [
+        -1100.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        -239.86111111111114,
+        239.86111111111114
+      ],
+      "from": "N05",
+      "to": "exit02"
+    },
+    {
+      "id": "pipe08_N05_exit03",
+      "kind": "pipe",
+      "signed_flow_1000_nm3_h": [
+        -1100.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        -239.86111111111114,
+        239.86111111111114
+      ],
+      "from": "N05",
+      "to": "exit03"
+    },
+    {
+      "id": "V01_N01_N03",
+      "kind": "valve",
+      "signed_flow_1000_nm3_h": [
+        -1100.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        -239.86111111111114,
+        239.86111111111114
+      ],
+      "from": "N01",
+      "to": "N03"
+    },
+    {
+      "id": "CS01_entry03_N01",
+      "kind": "compressorStation",
+      "signed_flow_1000_nm3_h": [
+        0.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        0.0,
+        239.86111111111114
+      ],
+      "from": "entry03",
+      "to": "N01"
+    },
+    {
+      "id": "CS02_N04_N05",
+      "kind": "compressorStation",
+      "signed_flow_1000_nm3_h": [
+        0.0,
+        1100.0
+      ],
+      "signed_mass_kg_s": [
+        0.0,
+        239.86111111111114
+      ],
+      "from": "N04",
+      "to": "N05"
+    }
+  ],
+  "isolated_route": {
+    "entry": "entry02",
+    "exit": "exit01",
+    "pipes_and_directions": [
+      [
+        "pipe03_entry02_N03",
+        true
+      ],
+      [
+        "pipe06_N03_N04",
+        true
+      ],
+      [
+        "pipe05_N02_N04",
+        false
+      ],
+      [
+        "pipe04_N02_exit01",
+        true
+      ]
+    ],
+    "graph_upper_kg_s": 109.0277777777778,
+    "binding_bound": "entry02",
+    "graph_upper_after_any_route_pipe_outage_kg_s": 0.0
+  }
+}

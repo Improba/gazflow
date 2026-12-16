@@ -3,11 +3,11 @@ pub mod capacity;
 pub mod contingency;
 pub mod enumerate;
 pub mod proof;
+pub mod reinforcement;
 pub mod verify;
 
 pub(crate) mod components;
 
-#[cfg(feature = "nlp-ipopt")]
 mod circulation;
 
 #[cfg(feature = "nlp-ipopt")]
