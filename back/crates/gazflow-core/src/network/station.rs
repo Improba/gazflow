@@ -18,6 +18,96 @@ pub enum StationControl {
     Stopped,
     ForcedBypass,
     InService(StationService),
+    Simplified(SimplifiedStation),
+}
+
+/// One boundary point of an aggregate compressor envelope, in port mass flow and shaft W.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EnvelopePoint {
+    pub ratio: f64,
+    pub min_kg_s: f64,
+    pub max_kg_s: f64,
+    pub max_power_w: f64,
+}
+
+/// An ideal unit, or an equivalent machine with an efficiency and piecewise linear limits.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SimplifiedModel {
+    Free {},
+    Generic {
+        adiabatic_efficiency: f64,
+        envelope: Vec<EnvelopePoint>,
+    },
+}
+
+/// Explicit screening model without an equipment catalogue or fuel withdrawal.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SimplifiedStation {
+    pub configuration_id: String,
+    pub setpoint: StationSetpoint,
+    pub model: SimplifiedModel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub load_sharing: Option<f64>,
+}
+
+impl SimplifiedStation {
+    pub(crate) fn check(&self) -> Result<(), &'static str> {
+        if self.configuration_id.trim().is_empty() {
+            return Err("missing simplified configuration identifier");
+        }
+        if self.load_sharing.is_some_and(|weight| {
+            !weight.is_finite() || weight <= 0.0 || self.setpoint.pressure_group().is_none()
+        }) {
+            return Err("invalid simplified pressure sharing weight");
+        }
+        match &self.setpoint {
+            StationSetpoint::InletMassFlowKgS { value } if value.kg_per_second() < 0. => {
+                return Err("negative simplified flow target");
+            }
+            StationSetpoint::PressureRatio { value } if !value.is_finite() || *value < 1. => {
+                return Err("compression ratio below one");
+            }
+            StationSetpoint::SpeedPerS { .. } => {
+                return Err("simplified station has no shaft speed");
+            }
+            _ => {}
+        }
+        if let SimplifiedModel::Generic {
+            adiabatic_efficiency,
+            envelope,
+        } = &self.model
+        {
+            if !(*adiabatic_efficiency > 0. && *adiabatic_efficiency <= 1.) {
+                return Err("generic adiabatic efficiency outside (0,1]");
+            }
+            if envelope.len() < 2
+                || envelope[0].ratio != 1.
+                || envelope.windows(2).any(|p| p[0].ratio >= p[1].ratio)
+                || envelope.iter().any(|p| {
+                    !p.ratio.is_finite()
+                        || !p.min_kg_s.is_finite()
+                        || p.min_kg_s < 0.
+                        || !p.max_kg_s.is_finite()
+                        || p.max_kg_s <= p.min_kg_s
+                        || !p.max_power_w.is_finite()
+                        || p.max_power_w <= 0.
+                })
+            {
+                return Err("invalid generic limits or ratio grid (strictly increasing from 1)");
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Common control data used by the network, independently of the level of detail.
+pub(crate) struct Operation<'a> {
+    pub configuration_id: &'a str,
+    pub setpoint: &'a StationSetpoint,
+    pub load_sharing: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -56,6 +146,19 @@ pub enum StationSetpoint {
 }
 
 impl StationControl {
+    pub(crate) fn operation(&self) -> Option<Operation<'_>> {
+        let (id, setpoint, load_sharing) = match self {
+            Self::InService(s) => (&s.configuration_id, &s.setpoint, s.load_sharing),
+            Self::Simplified(s) => (&s.configuration_id, &s.setpoint, s.load_sharing),
+            Self::Stopped | Self::ForcedBypass => return None,
+        };
+        Some(Operation {
+            configuration_id: id,
+            setpoint,
+            load_sharing,
+        })
+    }
+
     /// Validates a proposed command against the installed equipment and selected configuration.
     pub fn validate(&self, id: &str, element: &Element) -> Result<(), NetworkError> {
         let invalid = |field, message| NetworkError::new(id, field, message);
@@ -75,6 +178,7 @@ impl StationControl {
                 "no declared internal bypass",
             )),
             Self::ForcedBypass => Ok(()),
+            Self::Simplified(s) => s.check().map_err(|why| invalid("stations", why)),
             Self::InService(service) => {
                 if service.load_sharing.is_some_and(|weight| {
                     !weight.is_finite()

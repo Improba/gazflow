@@ -312,7 +312,7 @@ pub fn decision_alternatives(
                         {
                             service.configuration_id = config;
                         }
-                        let bypassing = !matches!(command, StationControl::InService(_));
+                        let bypassing = matches!(command, StationControl::Stopped | StationControl::ForcedBypass);
                         Switch::Station {
                             bypass_direction: setting.direction.filter(|_| bypassing),
                             command,

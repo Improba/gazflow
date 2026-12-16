@@ -516,19 +516,10 @@ fn blend(
             if a == b {
                 return Ok(a.clone());
             }
-            let (StationControl::InService(a), StationControl::InService(b)) = (a, b) else {
+            let (Some(start), Some(end)) = (a.operation(), b.operation()) else {
                 return Err(incompatible());
             };
-            let mut intermediate = a.clone();
-            intermediate.setpoint = b.setpoint.clone();
-            intermediate.ramp_fraction = b.ramp_fraction;
-            if intermediate != *b {
-                return Err(ScheduleError(
-                    "station configuration or auxiliary setting changes require a hold interval"
-                        .into(),
-                ));
-            }
-            intermediate.setpoint = match (&a.setpoint, &b.setpoint) {
+            let setpoint = match (start.setpoint, end.setpoint) {
                 (
                     StationSetpoint::OutletPressurePaAbs { value: a },
                     StationSetpoint::OutletPressurePaAbs { value: b },
@@ -568,6 +559,27 @@ fn blend(
                 },
                 _ => return Err(incompatible()),
             };
+            if let (StationControl::Simplified(a), StationControl::Simplified(b)) = (a, b) {
+                if a.configuration_id != b.configuration_id || a.model != b.model || a.load_sharing != b.load_sharing {
+                    return Err(incompatible());
+                }
+                let mut intermediate = a.clone();
+                intermediate.setpoint = setpoint;
+                return Ok(StationControl::Simplified(intermediate));
+            }
+            let (StationControl::InService(a), StationControl::InService(b)) = (a, b) else {
+                return Err(incompatible());
+            };
+            let mut intermediate = a.clone();
+            intermediate.setpoint = b.setpoint.clone();
+            intermediate.ramp_fraction = b.ramp_fraction;
+            if intermediate != *b {
+                return Err(ScheduleError(
+                    "station configuration or auxiliary setting changes require a hold interval"
+                        .into(),
+                ));
+            }
+            intermediate.setpoint = setpoint;
             // Absent is one; two absent values stay absent.
             intermediate.ramp_fraction = match (a.ramp_fraction, b.ramp_fraction) {
                 (None, None) => None,

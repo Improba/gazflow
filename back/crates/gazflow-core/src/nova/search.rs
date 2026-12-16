@@ -64,6 +64,7 @@ fn configuration_label(commands: &SimulationConditions) -> String {
                 StationControl::Stopped => "stopped",
                 StationControl::ForcedBypass => "forced_bypass",
                 StationControl::InService(_) => "in_service",
+                StationControl::Simplified(_) => "simplified",
             };
             format!("{id}={mode}")
         })

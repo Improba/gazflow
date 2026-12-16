@@ -7,7 +7,10 @@ mod validate;
 
 pub use compression::*;
 pub use regulation::{CvSizing, RegulationControl, RegulatorLossData};
-pub use station::{StationBypassDirection, StationControl, StationService, StationSetpoint};
+pub use station::{
+    EnvelopePoint, SimplifiedModel, SimplifiedStation, StationBypassDirection, StationControl,
+    StationService, StationSetpoint,
+};
 pub use validate::NetworkError;
 
 use std::collections::{BTreeMap, BTreeSet};

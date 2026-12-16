@@ -163,6 +163,12 @@ pub(super) fn plan(
     defaults: &SimulationConditions,
     options: &NlpOptions,
 ) -> Result<Components, NlpError> {
+    if let Some((id,_)) = defaults.stations.iter().find(|(_,command)|
+        matches!(command, crate::network::StationControl::Simplified(_))) {
+        return Err(NlpError::Unsupported(format!(
+            "station {id}: simplified station commands are for fixed-control simulation only"
+        )));
+    }
     nlp::validate_nomination(network, nomination, defaults)?;
     components::analyze(network, nomination, defaults, options.tolerance.mass_kg_s)
         .map_err(|why| NlpError::Assembly(why.to_string()))

@@ -31,9 +31,7 @@ pub(crate) fn candidates<'a>(
                 return None;
             };
             let command = conditions.stations.get(&link.id)?;
-            let StationControl::InService(service) = command else {
-                return None;
-            };
+            let service = command.operation()?;
             if conditions.closed_elements.contains(&link.id)
                 || command.validate(&link.id, element).is_err()
             {
@@ -121,11 +119,11 @@ pub(super) fn solve(
             let report = solution.report().clone();
             let mut values = solution.into_values();
             for id in stopped {
-                if let StationControl::InService(service) = &conditions.stations[id]
+                if let Some(service) = conditions.stations[id].operation()
                     && let Some(result) = values.compressor_stations.get_mut(id)
                 {
                     result.active_equation = StationEquation::BelowSuction;
-                    result.configuration_id = Some(service.configuration_id.clone());
+                    result.configuration_id = Some(service.configuration_id.to_owned());
                     result.setpoint = Some(service.setpoint.clone());
                 }
             }

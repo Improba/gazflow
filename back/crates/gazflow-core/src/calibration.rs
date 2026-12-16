@@ -429,7 +429,7 @@ fn validate_exact_closure(
             Element::CompressorStation { .. } => points.iter().any(|p| {
                 matches!(
                     p.conditions.stations.get(id),
-                    Some(StationControl::InService(_))
+                    Some(StationControl::InService(_) | StationControl::Simplified(_))
                 )
             }),
             _ => false,

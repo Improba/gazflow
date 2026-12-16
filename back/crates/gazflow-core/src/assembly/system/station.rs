@@ -8,7 +8,7 @@ use std::{
 use crate::{
     elements::{
         complementarity::NcpMethod,
-        station::law::{StationBalance, StationLaw, StationPorts},
+        station::law::{Sharing, StationBalance, StationLaw, StationPorts},
     },
     real::{Dual, Real},
 };
@@ -186,7 +186,7 @@ impl StationBlock {
         output: &mut StationEvaluation,
     ) -> Result<(), String> {
         if !derivatives {
-            let (balance, shares_load) = self
+            let (balance, sharing) = self
                 .law
                 .evaluate_sharing(
                     ports(input),
@@ -198,7 +198,7 @@ impl StationBlock {
                 .map_err(|error| error.to_string())?;
             output.discharge = balance.m_out_kg_s / references[1];
             output.fuel = balance.fuel_kg_s / references[1];
-            output.shares_load = shares_load;
+            output.sharing = sharing;
         } else {
             self.differentiate(input, gas, method, references, output)?;
         }
@@ -240,7 +240,7 @@ impl StationBlock {
                     fuel_kg_s,
                     ..
                 },
-                shares_load,
+                sharing,
             ) = self
                 .law
                 .evaluate_sharing(
@@ -255,7 +255,7 @@ impl StationBlock {
             let fuel = fuel_kg_s / Dual::from_f64(flow_ref);
             output.discharge = discharge.value();
             output.fuel = fuel.value();
-            output.shares_load = shares_load;
+            output.sharing = sharing;
             for ((row, grad), value) in output
                 .residual
                 .iter_mut()
@@ -394,7 +394,7 @@ pub(super) struct StationEvaluation {
     discharge_gradient: Vec<f64>,
     pub fuel: f64,
     fuel_gradient: Vec<f64>,
-    pub shares_load: bool,
+    pub sharing: Sharing,
 }
 
 impl StationEvaluation {
@@ -408,7 +408,7 @@ impl StationEvaluation {
             discharge_gradient: vec![0.0; width],
             fuel: 0.0,
             fuel_gradient: vec![0.0; width],
-            shares_load: false,
+            sharing: Sharing::Independent,
         }
     }
 
@@ -417,7 +417,7 @@ impl StationEvaluation {
         self.equation_derivatives.fill(0.0);
         self.discharge = inlet;
         self.fuel = 0.0;
-        self.shares_load = false;
+        self.sharing = Sharing::Independent;
         self.discharge_gradient.fill(0.0);
         self.discharge_gradient[2] = 1.0;
         self.fuel_gradient.fill(0.0);

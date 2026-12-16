@@ -824,7 +824,7 @@ async fn transient_balance_keeps_station_inlet_distinct_from_delivery_and_fuel()
     let run = |body| json_request(&app, "/simulate/transient", "POST", body, StatusCode::OK);
     let full = run(request.clone()).await;
     request["output_mode"] = json!("requested");
-    let reduced = run(request).await;
+    let reduced = run(request.clone()).await;
     assert_eq!(full["status"], "converged", "{full}");
     assert_eq!(reduced["status"], "converged", "{reduced}");
     let reduced_steps = reduced["accepted_steps"].as_array().unwrap();
@@ -860,6 +860,26 @@ async fn transient_balance_keeps_station_inlet_distinct_from_delivery_and_fuel()
         summary["accepted"]["element_inlet_flow_kg_s"]["max"]["location"],
         json!({"element_inlet": "station"})
     );
+
+    // The aggregate is selected explicitly even if the topology also has a catalogue.
+    request["initial"]["conditions"]["stations"]["station"] = json!({
+        "command": "simplified", "configuration_id": "trial",
+        "model": {"kind": "generic", "adiabatic_efficiency": 0.8, "envelope": [
+            {"ratio": 1.0, "min_kg_s": 0., "max_kg_s": 20., "max_power_w": 5e6},
+            {"ratio": 2.0, "min_kg_s": 0., "max_kg_s": 20., "max_power_w": 4e6}
+        ]},
+        "setpoint": {"quantity":"inlet_mass_flow_kg_s","value":40.0}
+    });
+    let generic = run(request).await;
+    assert_eq!(generic["status"], "converged", "{generic}");
+    let report = &generic["accepted_steps"][0]["compressor_stations"]["station"];
+    assert_eq!(report["simplified_point"]["kind"], "generic");
+    assert_eq!(report["active_equation"], "maximum_inlet_flow");
+    assert!((report["m_out_kg_s"].as_f64().unwrap() - 20.).abs() < 1e-6);
+    assert_eq!(report["fuel_kg_s"], 0.);
+    assert_eq!(report["machines"], json!([]));
+    assert_ne!(generic["model_stamp"]["boundaries_sha256"], full["model_stamp"]["boundaries_sha256"]);
+    save_http_example("transient-generic", &generic);
 }
 
 #[tokio::test]

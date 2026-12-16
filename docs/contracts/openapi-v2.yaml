@@ -617,7 +617,7 @@ components:
             cv: {type: number, minimum: 0}
     BypassCharacteristic: {enum: [native_check_valve, gas_lib_open_valve]}
     BypassDirection: {enum: [forward, backward]}
-    StationSetpoint:
+    HydraulicStationSetpoint:
       oneOf:
         - type: object
           additionalProperties: false
@@ -637,6 +637,9 @@ components:
           properties:
             quantity: {const: pressure_ratio}
             value: {type: number, minimum: 1}
+    StationSetpoint:
+      oneOf:
+        - {$ref: '#/components/schemas/HydraulicStationSetpoint'}
         - type: object
           additionalProperties: false
           required: [quantity, value, machine_id]
@@ -644,8 +647,43 @@ components:
             quantity: {const: speed_per_s}
             machine_id: {$ref: '#/components/schemas/Id'}
             value: {$ref: '#/components/schemas/Positive'}
+    SimplifiedStationModel:
+      description: Modèle de préétude sans entraînement ni soutirage de combustible. Le modèle libre donne le travail réversible. L’enveloppe générique interpole les limites en fonction du rapport des pressions internes absolues.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind]
+          properties: {kind: {const: free}}
+        - type: object
+          additionalProperties: false
+          required: [kind, adiabatic_efficiency, envelope]
+          properties:
+            kind: {const: generic}
+            adiabatic_efficiency: {type: number, exclusiveMinimum: 0, maximum: 1}
+            envelope:
+              type: array
+              minItems: 2
+              description: Rapports strictement croissants à partir de 1. Le débit maximal doit dépasser le minimum en chaque point.
+              items:
+                type: object
+                additionalProperties: false
+                required: [ratio, min_kg_s, max_kg_s, max_power_w]
+                properties:
+                  ratio: {type: number, minimum: 1}
+                  min_kg_s: {type: number, minimum: 0}
+                  max_kg_s: {$ref: '#/components/schemas/Positive'}
+                  max_power_w: {$ref: '#/components/schemas/Positive'}
     StationControl:
       oneOf:
+        - type: object
+          additionalProperties: false
+          required: [command, configuration_id, setpoint, model]
+          properties:
+            command: {const: simplified}
+            configuration_id: {$ref: '#/components/schemas/Id'}
+            model: {$ref: '#/components/schemas/SimplifiedStationModel'}
+            setpoint: {$ref: '#/components/schemas/HydraulicStationSetpoint'}
+            load_sharing: {$ref: '#/components/schemas/Positive'}
         - type: object
           additionalProperties: false
           required: [command]
@@ -938,6 +976,16 @@ components:
         bypass_characteristic: {$ref: '#/components/schemas/BypassCharacteristic'}
         bypass_direction: {anyOf: [{$ref: '#/components/schemas/BypassDirection'}, {type: 'null'}]}
         setpoint: {anyOf: [{$ref: '#/components/schemas/StationSetpoint'}, {type: 'null'}]}
+        simplified_point:
+          type: object
+          additionalProperties: false
+          required: [kind, pressure_ratio, adiabatic_efficiency, head_j_kg, shaft_power_w]
+          properties:
+            kind: {enum: [free, generic]}
+            pressure_ratio: {$ref: '#/components/schemas/Positive'}
+            adiabatic_efficiency: {type: number, exclusiveMinimum: 0, maximum: 1}
+            head_j_kg: {type: number}
+            shaft_power_w: {type: number, minimum: 0}
         active_equation: {$ref: '#/components/schemas/StationEquation'}
         active_limits: {type: array, items: {$ref: '#/components/schemas/StationMargin'}}
         violated_limits: {type: array, items: {$ref: '#/components/schemas/StationMargin'}}

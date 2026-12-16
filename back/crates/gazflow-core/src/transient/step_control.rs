@@ -1111,7 +1111,7 @@ impl ScheduledStepper<'_, '_> {
 /// Forces the stations closed by the pressure-reversal rule to `Stopped`.
 fn force_stopped(conditions: &mut SimulationConditions, stopped: &BTreeSet<String>) {
     for id in stopped {
-        if matches!(conditions.stations.get(id), Some(StationControl::InService(_))) {
+        if conditions.stations.get(id).and_then(StationControl::operation).is_some() {
             conditions
                 .stations
                 .insert(id.clone(), StationControl::Stopped);
@@ -1128,11 +1128,11 @@ fn publish_closed(
     stopped: &BTreeSet<String>,
 ) {
     for id in stopped {
-        if let Some(StationControl::InService(service)) = declared.stations.get(id)
+        if let Some(service) = declared.stations.get(id).and_then(StationControl::operation)
             && let Some(report) = result.hydraulics.compressor_stations.get_mut(id)
         {
             report.active_equation = StationEquation::BelowSuction;
-            report.configuration_id = Some(service.configuration_id.clone());
+            report.configuration_id = Some(service.configuration_id.to_owned());
             report.setpoint = Some(service.setpoint.clone());
         }
     }

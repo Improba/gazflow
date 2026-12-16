@@ -8,16 +8,19 @@ use crate::elements::pipe::{ElementError, IsothermalGas};
 use crate::gas::calorific::CombustionTemperature;
 use crate::gas::eos::Eos;
 use crate::network::{
-    ActiveLimits, DriveKind, Element, StationBypassCharacteristic, StationBypassDirection,
-    StationControl, StationService, StationSetpoint, TerminalLoss,
+    ActiveLimits, DriveKind, Element, SimplifiedStation, StationBypassCharacteristic,
+    StationBypassDirection, StationControl, StationService, StationSetpoint, TerminalLoss,
 };
-use crate::units::Pressure;
 use crate::real::Real;
+use crate::units::Pressure;
 
 use super::configuration::{Allocation, Configuration, MachineLaw};
 use super::drive::{DriveEnergy, DriveError, DriveOperation, ElectricalInput};
 use super::thermo::MachineError;
 use super::turbo::{TurboError, TurboMarginUnit};
+
+mod simplified;
+pub use simplified::{SimplifiedKind, SimplifiedPoint};
 
 #[derive(Debug, Error)]
 pub enum StationError {
@@ -147,6 +150,15 @@ pub enum StationEquation {
     PistonReducedDisplacementUndeclared,
 }
 
+/// Active row for a group of stations operating at a common pressure setpoint.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Sharing {
+    Target,
+    /// Available inlet capacity at the current pressures, in network flow units.
+    Capacity(f64),
+    Independent,
+}
+
 fn sharing_mode(mode: StationMode, equation: StationEquation) -> bool {
     mode == StationMode::Compression && equation == StationEquation::Setpoint
 }
@@ -211,6 +223,8 @@ pub struct StationReport {
     pub active_limits: Vec<StationMargin>,
     pub violated_limits: Vec<StationMargin>,
     pub margins: Vec<StationMargin>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub simplified_point: Option<SimplifiedPoint<f64>>,
     pub machines: Vec<StationMachinePoint>,
     pub drives: Vec<StationDrivePoint>,
     pub m_in_kg_s: f64,
@@ -243,6 +257,11 @@ enum PreparedMode {
     Stopped,
     Bypass,
     Service(Box<PreparedService>),
+    Simplified {
+        command: Box<SimplifiedStation>,
+        inlet_loss: PortLoss,
+        outlet_loss: PortLoss,
+    },
 }
 
 #[derive(Debug)]
@@ -334,6 +353,14 @@ impl StationLaw {
             StationControl::ForcedBypass if bypass => PreparedMode::Bypass,
             StationControl::ForcedBypass => {
                 return Err(StationError::Invalid("no declared internal bypass"));
+            }
+            StationControl::Simplified(command) => {
+                command.check().map_err(StationError::Invalid)?;
+                PreparedMode::Simplified {
+                    command: Box::new(command.clone()),
+                    inlet_loss: PortLoss::prepare(limits.inlet_loss)?,
+                    outlet_loss: PortLoss::prepare(limits.outlet_loss)?,
+                }
             }
             StationControl::InService(service) => {
                 if service.cooler_setpoint_k.is_some() && *gas_cooler_existing != Some(true) {
@@ -621,6 +648,7 @@ struct Worked<'a, R> {
     equation: StationEquation,
     balance: StationBalance<R>,
     margins: Vec<Margin<'a, R>>,
+    simplified_point: Option<SimplifiedPoint<R>>,
     machines: Vec<MachinePoint<R>>,
     drives: Vec<super::drive::DrivePoint<R>>,
     recycle: R,
@@ -640,6 +668,7 @@ impl<R: Real> Worked<'_, R> {
                 fuel_kg_s: zero,
             },
             margins: Vec::new(),
+            simplified_point: None,
             machines: Vec::new(),
             drives: Vec::new(),
             recycle: zero,
@@ -668,7 +697,9 @@ impl StationLaw {
         method: NcpMethod,
         residuals: &mut [R],
     ) -> Result<StationBalance<R>, StationError> {
-        Ok(self.evaluate_sharing(ports, local, gas, method, residuals)?.0)
+        Ok(self
+            .evaluate_sharing(ports, local, gas, method, residuals)?
+            .0)
     }
 
     pub(crate) fn evaluate_sharing<R: Real, E: Eos + ?Sized>(
@@ -678,9 +709,35 @@ impl StationLaw {
         gas: &IsothermalGas<'_, E>,
         method: NcpMethod,
         residuals: &mut [R],
-    ) -> Result<(StationBalance<R>, bool), StationError> {
+    ) -> Result<(StationBalance<R>, Sharing), StationError> {
         let point = self.work(ports, local, gas, method, residuals)?;
-        Ok((point.balance, sharing_mode(point.mode, point.equation)))
+        let share = match (point.mode, point.equation) {
+            (StationMode::Compression, StationEquation::Setpoint) => Sharing::Target,
+            (
+                StationMode::Compression,
+                StationEquation::MaximumInletFlow | StationEquation::MaximumPower,
+            ) => {
+                let flow = ports.m_in_kg_s.value();
+                let cap = point
+                    .margins
+                    .iter()
+                    .filter_map(|m| match m.equation {
+                        StationEquation::MaximumInletFlow => Some(flow + m.value.value()),
+                        StationEquation::MaximumPower => {
+                            let power = point.simplified_point.as_ref()?.shaft_power_w.value();
+                            (power > 0.).then(|| flow * (1. + m.value.value() / power))
+                        }
+                        _ => None,
+                    })
+                    .reduce(f64::min);
+                cap.filter(|c| c.is_finite())
+                    .map_or(Sharing::Independent, |c| {
+                        Sharing::Capacity(c / self.scales.flow)
+                    })
+            }
+            _ => Sharing::Independent,
+        };
+        Ok((point.balance, share))
     }
 
     /// Reuses the compression equations and envelope with the operating mode fixed and
@@ -837,6 +894,8 @@ impl StationLaw {
                 })
                 .collect();
             (Some(service.parameters.setpoint.clone()), machines, drives)
+        } else if let PreparedMode::Simplified { command, .. } = &self.mode {
+            (Some(command.setpoint.clone()), Vec::new(), Vec::new())
         } else {
             (None, Vec::new(), Vec::new())
         };
@@ -844,6 +903,7 @@ impl StationLaw {
             mode,
             configuration_id: match &self.mode {
                 PreparedMode::Service(service) => Some(service.configuration.id.clone()),
+                PreparedMode::Simplified { command, .. } => Some(command.configuration_id.clone()),
                 _ => None,
             },
             bypass_characteristic: self.bypass_characteristic,
@@ -853,6 +913,7 @@ impl StationLaw {
             active_limits,
             violated_limits,
             margins: result.margins.into_iter().map(Margin::report).collect(),
+            simplified_point: result.simplified_point,
             machines,
             drives,
             m_in_kg_s: ports.m_in_kg_s,
@@ -949,9 +1010,14 @@ impl StationLaw {
                 residuals[0] = row;
                 Ok(result)
             }
-            PreparedMode::Service(service) => {
+            PreparedMode::Service(_) | PreparedMode::Simplified { .. } => {
+                let setpoint = match &self.mode {
+                    PreparedMode::Service(service) => &service.parameters.setpoint,
+                    PreparedMode::Simplified { command, .. } => &command.setpoint,
+                    _ => unreachable!(),
+                };
                 if compression_target_below_suction(
-                    &service.parameters.setpoint,
+                    setpoint,
                     self.limits.outlet_max_pressure_pa_abs,
                     ports.p_in_pa_abs.value(),
                 ) {
@@ -973,7 +1039,24 @@ impl StationLaw {
                         zero,
                     ));
                 }
-                self.compress(service, ports, local, gas, (method, true), residuals)
+                match &self.mode {
+                    PreparedMode::Service(service) => {
+                        self.compress(service, ports, local, gas, (method, true), residuals)
+                    }
+                    PreparedMode::Simplified {
+                        command,
+                        inlet_loss,
+                        outlet_loss,
+                    } => self.simplified(
+                        command,
+                        (*inlet_loss, *outlet_loss),
+                        ports,
+                        gas,
+                        method,
+                        residuals,
+                    ),
+                    _ => unreachable!(),
+                }
             }
         }
     }
@@ -1010,64 +1093,9 @@ impl StationLaw {
                 .evaluate(gas, ports.p_out_pa_abs, fresh_t, net)?;
         let mut p = internal_inlet_p;
         let mut t = layout.recycle.map_or(fresh_t, |(_, i)| local[i]);
-        let mut margins = vec![self.setpoint_margin(service, ports, local)?];
-        for (limit, equation, value) in [
-            (
-                self.limits.inlet_min_pressure_pa_abs,
-                Eqn::MinimumInletPressure,
-                ports.p_in_pa_abs,
-            ),
-            (
-                self.limits.outlet_max_pressure_pa_abs,
-                Eqn::MaximumOutletPressure,
-                ports.p_out_pa_abs,
-            ),
-        ] {
-            if let Some(limit) = limit {
-                let limit = R::from_f64(limit.pascals());
-                let margin = if equation == Eqn::MinimumInletPressure {
-                    value - limit
-                } else {
-                    limit - value
-                };
-                margins.push(Margin::new(
-                    equation,
-                    None,
-                    margin,
-                    s.pressure,
-                    Unit::Pascal,
-                    Role::Control,
-                ));
-            }
-        }
-        if let Some(limit) = self.link_flow_bounds[1] {
-            margins.push(Margin::new(
-                Eqn::MaximumInletFlow,
-                None,
-                R::from_f64(limit) - ports.m_in_kg_s,
-                s.flow,
-                Unit::KilogramPerSecond,
-                Role::Control,
-            ));
-        }
-        if let Some(limit) = self.link_flow_bounds[0] {
-            margins.push(Margin::new(
-                Eqn::MinimumInletFlow,
-                None,
-                ports.m_in_kg_s - R::from_f64(limit),
-                s.flow,
-                Unit::KilogramPerSecond,
-                Role::Check,
-            ));
-        }
-        margins.push(Margin::new(
-            Eqn::NonnegativeDeliveredFlow,
-            None,
-            net,
-            s.flow,
-            Unit::KilogramPerSecond,
-            Role::Check,
-        ));
+        let target =
+            self.setpoint_margin(&service.parameters.setpoint, Some(service), ports, local)?;
+        let mut margins = self.port_margins(ports, net, target);
 
         // Command row: 0 <= m ⟂ -c >= 0, with m the delivered flow and c the smallest
         // control margin. Row = -min(m, -c) = max(c, -m), equal to c whenever c >= -m.
@@ -1101,11 +1129,7 @@ impl StationLaw {
             }
             residuals[0] = -method.lower_bound(delivered, -port_control);
             let active = port_margins()
-                .min_by(|a, b| {
-                    a.normalized()
-                        .value()
-                        .total_cmp(&b.normalized().value())
-                })
+                .min_by(|a, b| a.normalized().value().total_cmp(&b.normalized().value()))
                 .map_or(margins[0].equation, |m| m.equation);
             if residuals.iter().any(|r| !r.value().is_finite()) {
                 return Err(StationError::Invalid("nonfinite station equations"));
@@ -1118,6 +1142,7 @@ impl StationLaw {
                     fuel_kg_s: layout.fuel.map_or(zero, |_| fuel_at_suction),
                 },
                 margins,
+                simplified_point: None,
                 machines: Vec::new(),
                 drives: Vec::new(),
                 recycle: zero,
@@ -1430,6 +1455,101 @@ impl StationLaw {
             };
             residuals[1 + inlet_t] = (local[inlet_t] - mixed_t) / R::from_f64(s.temperature);
         }
+        let equation = Self::command_row(&margins, delivered, method, residuals)?;
+        Ok(Worked {
+            mode: StationMode::Compression,
+            equation,
+            balance: StationBalance {
+                m_out_kg_s: net,
+                fuel_kg_s: layout.fuel.map_or(fuel, |_| fuel_at_suction),
+            },
+            margins,
+            simplified_point: None,
+            machines: points,
+            drives,
+            recycle,
+            temperature: Some(t),
+            closed: false,
+        })
+    }
+
+    fn port_margins<'a, R: Real>(
+        &self,
+        ports: StationPorts<R>,
+        net: R,
+        target: Margin<'a, R>,
+    ) -> Vec<Margin<'a, R>> {
+        use StationEquation as Eqn;
+        use StationMarginUnit as Unit;
+        let s = self.scales;
+        let mut margins = vec![target];
+        for (limit, equation, value) in [
+            (
+                self.limits.inlet_min_pressure_pa_abs,
+                Eqn::MinimumInletPressure,
+                ports.p_in_pa_abs,
+            ),
+            (
+                self.limits.outlet_max_pressure_pa_abs,
+                Eqn::MaximumOutletPressure,
+                ports.p_out_pa_abs,
+            ),
+        ] {
+            if let Some(limit) = limit {
+                let limit = R::from_f64(limit.pascals());
+                let margin = if equation == Eqn::MinimumInletPressure {
+                    value - limit
+                } else {
+                    limit - value
+                };
+                margins.push(Margin::new(
+                    equation,
+                    None,
+                    margin,
+                    s.pressure,
+                    Unit::Pascal,
+                    Role::Control,
+                ));
+            }
+        }
+        if let Some(limit) = self.link_flow_bounds[1] {
+            margins.push(Margin::new(
+                Eqn::MaximumInletFlow,
+                None,
+                R::from_f64(limit) - ports.m_in_kg_s,
+                s.flow,
+                Unit::KilogramPerSecond,
+                Role::Control,
+            ));
+        }
+        if let Some(limit) = self.link_flow_bounds[0] {
+            margins.push(Margin::new(
+                Eqn::MinimumInletFlow,
+                None,
+                ports.m_in_kg_s - R::from_f64(limit),
+                s.flow,
+                Unit::KilogramPerSecond,
+                Role::Check,
+            ));
+        }
+        margins.push(Margin::new(
+            Eqn::NonnegativeDeliveredFlow,
+            None,
+            net,
+            s.flow,
+            Unit::KilogramPerSecond,
+            Role::Check,
+        ));
+
+        margins
+    }
+
+    fn command_row<R: Real>(
+        margins: &[Margin<'_, R>],
+        delivered: R,
+        method: NcpMethod,
+        residuals: &mut [R],
+    ) -> Result<StationEquation, StationError> {
         let mut active = margins[0];
         let mut control = active.normalized();
         for candidate in margins
@@ -1451,25 +1571,13 @@ impl StationLaw {
                 "nonfinite station equations or margins",
             ));
         }
-        Ok(Worked {
-            mode: StationMode::Compression,
-            equation: active.equation,
-            balance: StationBalance {
-                m_out_kg_s: net,
-                fuel_kg_s: layout.fuel.map_or(fuel, |_| fuel_at_suction),
-            },
-            margins,
-            machines: points,
-            drives,
-            recycle,
-            temperature: Some(t),
-            closed: false,
-        })
+        Ok(active.equation)
     }
 
     fn setpoint_margin<'a, R: Real>(
         &self,
-        service: &'a PreparedService,
+        setpoint: &'a StationSetpoint,
+        detailed: Option<&PreparedService>,
         ports: StationPorts<R>,
         local: &[R],
     ) -> Result<Margin<'a, R>, StationError> {
@@ -1477,13 +1585,12 @@ impl StationLaw {
         let s = self.scales;
         // Section 5.3 of `10-organes-pilotes.md`: `w` scales the distance of the target from the
         // neutral one (no head). Absent and one keep the unscaled expressions, bit for bit.
-        let ramp = service.parameters.ramp_fraction;
-        if ramp.is_some() && matches!(service.parameters.setpoint, StationSetpoint::SpeedPerS { .. })
-        {
+        let ramp = detailed.and_then(|s| s.parameters.ramp_fraction);
+        if ramp.is_some() && matches!(setpoint, StationSetpoint::SpeedPerS { .. }) {
             return Err(StationError::Invalid("ramp fraction with a speed setpoint"));
         }
         let w = ramp.filter(|w| *w != 1.0).map(R::from_f64);
-        let (subject, value, scale, unit) = match &service.parameters.setpoint {
+        let (subject, value, scale, unit) = match setpoint {
             StationSetpoint::OutletPressurePaAbs { value } => (
                 None,
                 match w {
@@ -1536,6 +1643,8 @@ impl StationLaw {
                 )
             }
             StationSetpoint::SpeedPerS { machine_id, value } => {
+                let service =
+                    detailed.ok_or(StationError::Invalid("speed target without a machine"))?;
                 let index = service
                     .configuration
                     .machines

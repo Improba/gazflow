@@ -51,6 +51,28 @@ Le lien `/?run=<run_id>` ouvre directement une exécution v2 NoVa ou stationnair
 
 5. Pour un calcul avec stations, ouvrir **Stations sur les pas acceptés** puis déplier chaque ouvrage. Vérifier le nombre de pas par mode et la couverture de chaque débit. Relever l’instant de la marge minimale et celui du premier dépassement éventuel. Une mise en butée peut respecter la contrainte. Les anciens résultats peuvent ne contenir que les rapports des sorties publiées.
 
+### Tester une enveloppe générique
+
+Dans les conditions initiales du transitoire, l’objet suivant est la commande d’une station. L’insérer sous son identifiant dans `stations` en conservant les autres conditions du réseau. Les débits sont massiques, le rapport est sans dimension et la puissance est en watts.
+
+```json
+{
+  "command": "simplified",
+  "configuration_id": "courbe-essai",
+  "setpoint": {"quantity": "outlet_pressure_pa_abs", "value": 4500000},
+  "model": {
+    "kind": "generic",
+    "adiabatic_efficiency": 0.8,
+    "envelope": [
+      {"ratio": 1, "min_kg_s": 1, "max_kg_s": 16, "max_power_w": 2000000},
+      {"ratio": 2, "min_kg_s": 3, "max_kg_s": 8, "max_power_w": 1000000}
+    ]
+  }
+}
+```
+
+Pour un essai libre, remplacer le modèle par `{"kind": "free"}` et nommer la nouvelle configuration. Le résultat affiche le rapport et la puissance de préétude. Pour l’énergie consommée ou la vérification d’une nomination, utiliser le catalogue détaillé.
+
 ### Comparer deux journées
 
 1. Dans **Outils → Importer un réseau → GasLib**, charger la [conduite fictive](testing/corpus/synthetic/odre/conduite.net) en conservant la pression atmosphérique de 101 325 Pa. Dans **Transitoire**, choisir le réseau importé puis **Charger la journée ODRÉ**.

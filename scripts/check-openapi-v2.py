@@ -41,6 +41,12 @@ def main():
     station = {"command": "in_service", "configuration_id": "series",
                "setpoint": {"quantity": "outlet_pressure_pa_abs", "value": 5e6}}
     check("StationControl", "discharge setpoint", station, True)
+    simple = station | {"command": "simplified", "model": {"kind": "free"}}
+    check("StationControl", "ideal aggregate", simple, True)
+    check("StationControl", "no implicit fuel or machine settings", simple | {"fuel_lhv_j_kg": 5e7}, False)
+    check("StationControl", "aggregate has no speed", simple | {
+        "setpoint": {"quantity": "speed_per_s", "machine_id": "shaft", "value": 60}}, False)
+    check("SimplifiedStationModel", "generic needs an envelope", {"kind": "generic", "adiabatic_efficiency": 0.8}, False)
     check("StationControl", "speed requires a machine", station | {
         "setpoint": {"quantity": "speed_per_s", "value": 60}}, False)
     check("StationControl", "bypass takes no pressure setpoint", station | {"command": "forced_bypass"}, False)
@@ -193,6 +199,7 @@ def main():
             "transient-thermal-quality": "TransientResponse",
             "transient-batch": "TransientResponse",
             "transient-station": "TransientResponse",
+            "transient-generic": "TransientResponse",
             "transient-requested": "TransientResponse",
             "transient-requested-terminal": "StreamMessage",
             "transient-ticket": "StreamTicket",

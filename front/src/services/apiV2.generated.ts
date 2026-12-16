@@ -413,7 +413,7 @@ export interface components {
         BypassCharacteristic: "native_check_valve" | "gas_lib_open_valve";
         /** @enum {unknown} */
         BypassDirection: "forward" | "backward";
-        StationSetpoint: {
+        HydraulicStationSetpoint: {
             /** @enum {unknown} */
             quantity: "outlet_pressure_pa_abs" | "inlet_pressure_pa_abs";
             value: components["schemas"]["Positive"];
@@ -425,13 +425,37 @@ export interface components {
             /** @constant */
             quantity: "pressure_ratio";
             value: number;
-        } | {
+        };
+        StationSetpoint: components["schemas"]["HydraulicStationSetpoint"] | {
             /** @constant */
             quantity: "speed_per_s";
             machine_id: components["schemas"]["Id"];
             value: components["schemas"]["Positive"];
         };
+        /** @description Modèle de préétude sans entraînement ni soutirage de combustible. Le modèle libre donne le travail réversible. L’enveloppe générique interpole les limites en fonction du rapport des pressions internes absolues. */
+        SimplifiedStationModel: {
+            /** @constant */
+            kind: "free";
+        } | {
+            /** @constant */
+            kind: "generic";
+            adiabatic_efficiency: number;
+            /** @description Rapports strictement croissants à partir de 1. Le débit maximal doit dépasser le minimum en chaque point. */
+            envelope: {
+                ratio: number;
+                min_kg_s: number;
+                max_kg_s: components["schemas"]["Positive"];
+                max_power_w: components["schemas"]["Positive"];
+            }[];
+        };
         StationControl: {
+            /** @constant */
+            command: "simplified";
+            configuration_id: components["schemas"]["Id"];
+            model: components["schemas"]["SimplifiedStationModel"];
+            setpoint: components["schemas"]["HydraulicStationSetpoint"];
+            load_sharing?: components["schemas"]["Positive"];
+        } | {
             /** @enum {unknown} */
             command: "stopped" | "forced_bypass";
         } | {
@@ -666,6 +690,14 @@ export interface components {
             bypass_characteristic: components["schemas"]["BypassCharacteristic"];
             bypass_direction: components["schemas"]["BypassDirection"] | null;
             setpoint: components["schemas"]["StationSetpoint"] | null;
+            simplified_point?: {
+                /** @enum {unknown} */
+                kind: "free" | "generic";
+                pressure_ratio: components["schemas"]["Positive"];
+                adiabatic_efficiency: number;
+                head_j_kg: number;
+                shaft_power_w: number;
+            };
             active_equation: components["schemas"]["StationEquation"];
             active_limits: components["schemas"]["StationMargin"][];
             violated_limits: components["schemas"]["StationMargin"][];

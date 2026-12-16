@@ -529,3 +529,56 @@ fn b06_observer_separates_active_limits_from_violations_and_missing_reports() {
     assert_eq!(balance.summary().station_margin.coverage.missing, 1);
     assert_eq!(station.fuel_kg_s.coverage.missing, 1);
 }
+
+#[test]
+fn b06_simplified_generic_saturates_on_power_and_holds_without_equipment() {
+    let mut model = json!(network(false));
+    model["edges"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("equipment");
+    let n: Network = serde_json::from_value(model).unwrap();
+    let mut conditions = json!(conditions(40., false));
+    // With no extraction and a constant 0.8 efficiency the power cap at the
+    // selected pressure is determined independently by the pipe and ideal cp.
+    let pressure = 4.15e6_f64;
+    let flow = ((pressure.powi(2) - 4.0e6_f64.powi(2)) / pipe_constant()).sqrt();
+    let head = 1750. * 300. * ((pressure / 3e6).powf(500. / 1750.) - 1.);
+    let max_power = flow * head / 0.8;
+    conditions["stations"]["station"] = json!({
+        "command":"simplified", "configuration_id":"generic",
+        "model":{"kind":"generic","adiabatic_efficiency":0.8,"envelope":[
+            {"ratio":1., "min_kg_s":0., "max_kg_s":100., "max_power_w":max_power},
+            {"ratio":2., "min_kg_s":0., "max_kg_s":100., "max_power_w":max_power}
+        ]},
+        "setpoint":{"quantity":"outlet_pressure_pa_abs","value":4.4e6}
+    });
+    let start = serde_json::from_value(conditions).unwrap();
+    let run = hold(&n, &start, 600.);
+    for s in &run.series.samples {
+        let station = &s.values.hydraulics.compressor_stations["station"];
+        assert_eq!(station.active_equation, StationEquation::MaximumPower);
+        assert!(relative(station.m_out_kg_s, flow) <= 1e-4);
+        assert!((s.values.hydraulics.pressure_pa_abs["b"] - pressure).abs() <= 50.);
+    }
+}
+
+#[test]
+fn b06_simplified_ramps_only_interpolate_the_target() {
+    let point = |pressure, id| {
+        serde_json::from_value(json!({
+        "pressure_pa_abs":{"a":3e6},
+        "stations":{"station":{"command":"simplified", "configuration_id":id, "model":{"kind":"free"},
+          "setpoint":{"quantity":"outlet_pressure_pa_abs","value":pressure}}}
+    })).unwrap()
+    };
+    let profile = |id| {
+        BoundarySchedule::new(vec![
+            knot(0., point(4e6, "ideal"), Transition::Hold),
+            knot(120., point(5e6, id), Transition::Linear),
+        ])
+    };
+    let half = profile("ideal").unwrap().sample(60.).unwrap();
+    assert_eq!(half, point(4.5e6, "ideal"));
+    assert!(profile("other").is_err());
+}
