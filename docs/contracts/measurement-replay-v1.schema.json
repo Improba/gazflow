@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Archive de mesures GazFlow v1",
+  "description": "Rejeu hors ligne. Les instants UTC sont exprimés en millisecondes depuis l’époque Unix.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source", "window_start_utc_ms", "window_end_utc_ms", "replay_end_utc_ms", "sensors", "events"],
+  "properties": {
+    "schema_version": {"const": "gazflow-measurements/v1"},
+    "source": {"$ref": "#/$defs/text"},
+    "window_start_utc_ms": {"type": "integer"},
+    "window_end_utc_ms": {"type": "integer"},
+    "replay_end_utc_ms": {"type": "integer"},
+    "civil_clock": {"anyOf": [{"$ref": "#/$defs/civilClock"}, {"type": "null"}]},
+    "sensors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sensor"}},
+    "events": {"type": "array", "items": {"$ref": "#/$defs/event"}}
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "offsetMinutes": {"type": "integer", "minimum": -1439, "maximum": 1439},
+    "localClockReading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["local", "offset_minutes"],
+      "properties": {
+        "local": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}$"},
+        "offset_minutes": {"$ref": "#/$defs/offsetMinutes"}
+      }
+    },
+    "civilClock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "initial_offset_minutes", "transitions"],
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "initial_offset_minutes": {"$ref": "#/$defs/offsetMinutes"},
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["utc_ms", "offset_minutes"],
+            "properties": {
+              "utc_ms": {"type": "integer"},
+              "offset_minutes": {"$ref": "#/$defs/offsetMinutes"}
+            }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "reference", "license"],
+          "properties": {
+            "kind": {"enum": ["open_measurement", "open_simulation"]},
+            "reference": {"$ref": "#/$defs/text"},
+            "license": {"$ref": "#/$defs/text"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "generator", "seed"],
+          "properties": {
+            "kind": {"const": "synthetic"},
+            "generator": {"$ref": "#/$defs/text"},
+            "seed": {"type": "integer", "minimum": 0}
+          }
+        }
+      ]
+    },
+    "cadence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["anchor_utc_ms", "step_ms", "grace_ms"],
+      "properties": {
+        "anchor_utc_ms": {"type": "integer"},
+        "step_ms": {"type": "integer", "minimum": 1},
+        "grace_ms": {"type": "integer", "minimum": 0}
+      }
+    },
+    "sensor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "location", "unit", "provenance"],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "location": {"$ref": "#/$defs/text"},
+        "unit": {"enum": ["pa_abs", "bar_abs", "kg_s", "kg_h", "kelvin", "celsius", "joule", "kwh", "watt"]},
+        "provenance": {"$ref": "#/$defs/provenance"},
+        "cadence": {"anyOf": [{"$ref": "#/$defs/cadence"}, {"type": "null"}]}
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "sensor", "measured_utc_ms", "received_utc_ms", "revision", "quality", "value", "uncertainty_stddev"],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "sensor": {"$ref": "#/$defs/text"},
+        "measured_utc_ms": {"type": "integer"},
+        "received_utc_ms": {"type": "integer"},
+        "revision": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+        "quality": {"enum": ["good", "suspect", "bad", "missing"]},
+        "value": {"type": ["number", "null"]},
+        "uncertainty_stddev": {"type": "number", "minimum": 0},
+        "window_start_utc_ms": {"type": ["integer", "null"]},
+        "civil": {"anyOf": [{"$ref": "#/$defs/localClockReading"}, {"type": "null"}]}
+      },
+      "if": {"properties": {"quality": {"const": "missing"}}},
+      "then": {"properties": {"value": {"type": "null"}}},
+      "else": {"properties": {"value": {"type": "number"}}}
+    }
+  }
+}

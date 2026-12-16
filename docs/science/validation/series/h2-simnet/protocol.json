@@ -1,0 +1,18 @@
+{
+  "schema": "gazflow-simnet/v1",
+  "doi": "https://doi.org/10.5281/zenodo.17871393",
+  "authors": "Senese et al.",
+  "license": "CC BY 4.0",
+  "archive": "H2-SimNet-Dataset.zip",
+  "md5": "15bc64a3afc9e2990c9db66eb37617de",
+  "sha256": "3886e9457001abe3842d0ca46bb3b744d29ca0c0de50e7a625aa4d5611537c05",
+  "bytes": 509236976,
+  "scenario": "down",
+  "calibration_seconds_half_open": [0, 4000],
+  "gap_seconds_half_open": [4000, 5000],
+  "evaluation_seconds_half_open": [5000, 20000],
+  "hidden": ["PS2", "MFS4"],
+  "clock": "t0 = 1970-01-01T00:00:00Z (synthetic), step=1s, received=measured",
+  "uncertainty": "Sample standard deviation of noisy minus clean values on calibration only",
+  "acceptance": "Every second, 16 inputs for calibration, 14 visible and two hidden for evaluation. All timestamps, quantities, units, labels and counts checked. Full replay must match cold restart. No physical verdict."
+}

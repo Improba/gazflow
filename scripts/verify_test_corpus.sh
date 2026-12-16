@@ -51,6 +51,7 @@ echo "ODRÉ, profils et références analytiques"
 python3 "$SCRIPT_DIR/validate-odre.py" || FAIL=1
 python3 "$CORPUS/synthetic/odre/test_odre.py" || FAIL=1
 python3 -B -m unittest discover -s "$SCRIPT_DIR/../docs/science/validation/series" || FAIL=1
+python3 -B "$SCRIPT_DIR/../docs/science/validation/series/h2-simnet/test_import.py" || FAIL=1
 
 if [[ "$FAIL" -ne 0 ]]; then
   echo ""

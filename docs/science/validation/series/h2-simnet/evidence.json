@@ -1,0 +1,111 @@
+{
+  "protocol_sha256": "58bb02256b2cdd0d7c69b351db9445f8714aa195a927210a684a8e84470614d3",
+  "archive_sha256": "3886e9457001abe3842d0ca46bb3b744d29ca0c0de50e7a625aa4d5611537c05",
+  "physical_validation": "not_assessed",
+  "kind": "open_simulation",
+  "members": {
+    "H2-SimNet-Dataset/normality-scenarios/csv/normality_gest_down.csv": "ba8c3c68bf5903dabf610d8080c91883b895a460da733f7f545b6afe2afa2df7",
+    "H2-SimNet-Dataset/H2-SimNet-clean/normality-scenarios/csv/normality_gest_down.csv": "7d4f04409715c80578dce2213aaaf280dbfe97089d99d72056d90df5e062fe1e"
+  },
+  "products": {
+    "calibration": {
+      "sha256": "17ae5c238507d2e0cfb9ec97b32c2c7509a9782c4ff21ae359d63c0ae271c075",
+      "values": 64000
+    },
+    "observations": {
+      "sha256": "0c0f271fd1f3c0dc733555b0c789c06dcdaa62facf3496b9d99f4f1000c04fdf",
+      "values": 210000
+    },
+    "withheld": {
+      "sha256": "dfd59f5a12aba0462eac4a09744891eb64e9e7b92d7a0715161668bfea608b8e",
+      "values": 240000
+    }
+  },
+  "models": {
+    "down": {
+      "sha256": "2fcf47dfe91adf54b758b3f2562a727755e4f0ecd8bbc8e6783aaceced14f496",
+      "mass_flow": 4,
+      "pressure_absolute": 12,
+      "temperature": 0,
+      "pipes": 7,
+      "pressure_sources": 3,
+      "gas_properties": [
+        {
+          "gas_spec": "1",
+          "R": "0.287",
+          "R_unit": "kJ/kg/K",
+          "Z": "0.998386",
+          "cp_ref": "0.3469",
+          "cp_ref_unit": "kJ/kg/K"
+        }
+      ]
+    },
+    "center": {
+      "sha256": "710711f41e33adb9ea54220580adefd0065eeb9a8a376727dd045fc474ed7b1e",
+      "mass_flow": 3,
+      "pressure_absolute": 10,
+      "temperature": 0,
+      "pipes": 7,
+      "pressure_sources": 2,
+      "gas_properties": [
+        {
+          "gas_spec": "1",
+          "R": "0.287",
+          "R_unit": "kJ/kg/K",
+          "Z": "0.998386",
+          "cp_ref": "0.3469",
+          "cp_ref_unit": "kJ/kg/K"
+        }
+      ]
+    },
+    "up": {
+      "sha256": "5c3c76e9866dcbbe0a2ec6937d150c6ab9af3ec010ea92df19c2ff92426380d4",
+      "mass_flow": 3,
+      "pressure_absolute": 10,
+      "temperature": 0,
+      "pipes": 7,
+      "pressure_sources": 2,
+      "gas_properties": [
+        {
+          "gas_spec": "1",
+          "R": "0.287",
+          "R_unit": "kJ/kg/K",
+          "Z": "0.998386",
+          "cp_ref": "0.3469",
+          "cp_ref_unit": "kJ/kg/K"
+        }
+      ]
+    }
+  },
+  "replay": {
+    "channels": [
+      "PS1",
+      "PS3",
+      "PS4",
+      "PS5",
+      "PS6",
+      "PS7",
+      "PS8",
+      "PS9",
+      "PS10",
+      "PS11",
+      "PS12",
+      "MFS1",
+      "MFS2",
+      "MFS3"
+    ],
+    "checkpoint": {
+      "archive_sha256": "5aa603b39df90f3ab20299f8ef85123f06349682d8f4482e18ac8f5e53a0591a",
+      "denominator": 1,
+      "numerator": 1,
+      "paused": false,
+      "remainder": 0,
+      "utc_ms": 12500000
+    },
+    "clock_end_ms": 20000000,
+    "physical_validation": "not_assessed",
+    "replay_match": true,
+    "resumed_at_ms": 12500000,
+    "values": 210000
+  }
+}

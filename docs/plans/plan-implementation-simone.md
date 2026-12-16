@@ -4,7 +4,7 @@
 
 ## Avancement du 16 décembre 2026
 
-Les lots A01 à A10, B01, B07 et C01 sont intégrés sur `main` par la [fusion bdd13c7](https://github.com/Improba/gazflow/commit/bdd13c70d88f71aea83ec0b661ead08a9c3dd2f7). La [fusion 006eaeb](https://github.com/Improba/gazflow/commit/006eaebc353e92d1fd7e1e4039b0ba5418f7e976) ajoute B02 à B06, B08 à B12 et C06, soit 24 lots publiés sur 54. C02 à C04 sont intégrés localement dans les limites ci-dessous. Le pilote hors ligne F1 reste ouvert. Aucun résultat SIMONE n’est utilisé. La reproductibilité d’un calcul, sa conformité à une solution analytique et l’accord avec des mesures sont examinés séparément.
+Les lots A01 à A10, B01, B07 et C01 sont intégrés sur `main` par la [fusion bdd13c7](https://github.com/Improba/gazflow/commit/bdd13c70d88f71aea83ec0b661ead08a9c3dd2f7). La [fusion 006eaeb](https://github.com/Improba/gazflow/commit/006eaebc353e92d1fd7e1e4039b0ba5418f7e976) ajoute B02 à B06, B08 à B12 et C06, soit 24 lots publiés sur 54. Le tableau détaille les travaux locaux supplémentaires, y compris les résultats partiels. Le pilote hors ligne F1 reste ouvert. Aucun résultat SIMONE n’est utilisé. La reproductibilité d’un calcul, sa conformité à une solution analytique et l’accord avec des mesures sont examinés séparément.
 
 ### Dossier d’étude et démonstration
 
@@ -47,7 +47,8 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 | C07 · `4d86803` | Partiel | [Classement mixte et vérification](../science/validation/nominations/c07/README.md). Petits cas comparés à l’exhaustif et trois cas publics conservés sur 11 et 40. Aucun point retenu sur les 76 combinaisons de `mild_618`, `cold_13` ou `warm_95_2051`. La clôture de l’étape 6 exige encore un point à 582. |
 | C08 · `1c5df60` | Intégré localement sur le périmètre passif | [Comparaison de variantes](../science/validation/nominations/c08/README.md) aux horizons fixés. Intervalles de demande non servie et valeur actualisée des investissements et charges. Test de pression contraignante, coupe du corridor GasLib-11 et double conduite analytique. |
 | C09 · `91285ce` | Intégré localement | [Compte économique](../science/validation/transient/c09/README.md) sur deux fournisseurs et deux livraisons avec stock et pertes. Règle `source_mass_v1` vérifiée sur 28 valeurs indépendantes et en HTTP avec archive. |
-| C10 | Partiel | [Plan sur deux jours](../testing/transport-plan-c10.md) à état fourni, nominations et variantes manuelles, 49 h physiques et 24 sorties avant coupure identiques. Prévision séparée et raccord du coût au plan encore ouverts. |
+| C10 · `c4f9648` | Partiel | [Plan sur deux jours](../testing/transport-plan-c10.md) à état fourni, nominations et variantes manuelles, 49 h physiques et 24 sorties avant coupure identiques. Prévision séparée et raccord du coût au plan encore ouverts. |
+| D01 | Intégré localement | [Horloge de rejeu](../testing/replay-d01.md) avec doublon, révision, retard et heure répétée. [H₂-SimNet](../science/validation/series/h2-simnet/README.md) fournit 210 000 valeurs rejouées en continu puis avec reprise. |
 
 **Recevabilité des preuves.** La [matrice](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) précise les références et les lacunes par résultat. Le [contrôle de séparation](../science/validation/series/README.md#réserver-les-mesures-pour-la-validation) exclut tout recouvrement entre réglage et validation avant comparaison sur une grille instrumentée. Aucun jeu de terrain complet n’a été retenu.
 
