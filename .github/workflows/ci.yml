@@ -133,3 +133,10 @@ jobs:
       - run: ./scripts/fetch_test_corpus.sh
       - run: docker compose build back
       - run: ./scripts/validation.sh nocturne
+      - name: Rejouer les quatre équilibres et la campagne ODRÉ
+        run: docker compose run --rm --no-deps -T back sh /app/scripts/odre-nightly.sh "$GITHUB_SHA" > odre.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odre-${{ github.sha }}
+          path: odre.json
+          if-no-files-found: error

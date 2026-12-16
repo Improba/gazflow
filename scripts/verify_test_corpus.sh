@@ -47,6 +47,10 @@ if ! python3 "$SCRIPT_DIR/validate_test_corpus.py"; then
   FAIL=1
 fi
 
+echo "ODRÉ, profils et références analytiques"
+python3 "$SCRIPT_DIR/validate-odre.py" || FAIL=1
+python3 "$CORPUS/synthetic/odre/test_odre.py" || FAIL=1
+
 if [[ "$FAIL" -ne 0 ]]; then
   echo ""
   echo "Corpus incomplet ou invalide. Lancer : ./scripts/fetch_test_corpus.sh"

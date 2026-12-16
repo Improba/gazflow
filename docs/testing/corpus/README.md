@@ -21,6 +21,8 @@ corpus/
     └── scigrid/fr-snippet/
 ```
 
+Le [banc ODRÉ](synthetic/odre/README.md) combine trois profils de consommation publics et une conduite fictive. Le contrôle rapide est intégré à `scripts/verify_test_corpus.sh`. Le serveur de la campagne longue est jetable.
+
 ## Installation
 
 Depuis la racine du dépôt :

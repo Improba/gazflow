@@ -1,0 +1,12 @@
+<network xmlns="http://gaslib.zib.de/Gas">
+<nodes>
+<source id="amont"><height value="0" unit="m"/><gasTemperature value="288.15" unit="K"/><normDensity value="0.7162" unit="kg_per_m_cube"/></source>
+<sink id="aval"><height value="0" unit="m"/></sink>
+</nodes>
+<connections>
+<pipe id="tube" from="amont" to="aval">
+  <length value="20000" unit="m"/><diameter value="0.4" unit="m"/><roughness value="0.00001" unit="m"/>
+  <flowMin value="-360" unit="1000m_cube_per_hour"/><flowMax value="540" unit="1000m_cube_per_hour"/>
+</pipe>
+</connections>
+</network>
