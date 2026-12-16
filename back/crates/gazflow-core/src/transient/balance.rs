@@ -1,0 +1,796 @@
+//! Bounded hydraulic extrema and mass-balance sums over accepted transient steps.
+
+use std::{
+    cmp::Ordering,
+    collections::{BTreeMap, BTreeSet},
+};
+
+use thiserror::Error;
+
+use super::{TimedSample, TransientState};
+use crate::network::{Element, Network};
+
+/// Whether a quantity was available across the observations made so far.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CoverageStatus {
+    Complete,
+    Partial,
+    Unavailable,
+}
+
+/// Counts over accepted steps, or over the separate snapshot of the initial state.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Coverage {
+    /// Observations with all expected values.
+    pub complete: usize,
+    /// Observations with some expected values missing and at least one usable value.
+    pub partial: usize,
+    /// Observations with no usable value.
+    pub missing: usize,
+}
+
+impl Coverage {
+    /// Summarizes data availability independently of the requested simulation horizon.
+    pub fn status(&self) -> CoverageStatus {
+        if self.complete == 0 && self.partial == 0 {
+            CoverageStatus::Unavailable
+        } else if self.partial != 0 || self.missing != 0 {
+            CoverageStatus::Partial
+        } else {
+            CoverageStatus::Complete
+        }
+    }
+
+    fn record(&mut self, any_value: bool, all_values: bool) {
+        if !any_value {
+            self.missing += 1;
+        } else if all_values {
+            self.complete += 1;
+        } else {
+            self.partial += 1;
+        }
+    }
+}
+
+/// Stable object and location of an extremum.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Location {
+    Node(String),
+    ElementInlet(String),
+    /// A zero-based point in the stored pipe orientation, including the endpoints.
+    PipePoint {
+        pipe_id: String,
+        point_index: usize,
+    },
+    Network,
+}
+
+#[derive(Clone, Copy, PartialOrd, Ord, PartialEq, Eq)]
+enum LocationRef<'a> {
+    Node(&'a str),
+    ElementInlet(&'a str),
+    PipePoint(&'a str, usize),
+    Network,
+}
+
+impl LocationRef<'_> {
+    fn to_owned(self) -> Location {
+        match self {
+            Self::Node(id) => Location::Node(id.into()),
+            Self::ElementInlet(id) => Location::ElementInlet(id.into()),
+            Self::PipePoint(id, index) => Location::PipePoint {
+                pipe_id: id.into(),
+                point_index: index,
+            },
+            Self::Network => Location::Network,
+        }
+    }
+}
+
+/// An observed value and its location at one instant in the study timeline.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Extremum {
+    pub value: f64,
+    pub time_s: f64,
+    pub location: Location,
+}
+
+/// Observed extrema of a quantity. Both extrema are absent when its coverage is unavailable.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ObservedExtrema {
+    pub min: Option<Extremum>,
+    pub max: Option<Extremum>,
+    pub coverage: Coverage,
+}
+
+impl ObservedExtrema {
+    fn observe<'a>(
+        &mut self,
+        time_s: f64,
+        values: impl IntoIterator<Item = (LocationRef<'a>, f64)>,
+        layout_complete: bool,
+    ) {
+        // A monotone pressure profile can have thousands of successive records.
+        // Borrow locations during the scan and copy only the winning identifiers.
+        let mut min: Option<(LocationRef<'a>, f64)> = None;
+        let mut max: Option<(LocationRef<'a>, f64)> = None;
+        let mut all_values = layout_complete;
+        for (location, value) in values {
+            if !value.is_finite() {
+                all_values = false;
+                continue;
+            }
+            if min.is_none_or(|(id, v)| value < v || (value == v && location < id)) {
+                min = Some((location, value));
+            }
+            if max.is_none_or(|(id, v)| value > v || (value == v && location < id)) {
+                max = Some((location, value));
+            }
+        }
+        self.coverage.record(min.is_some(), all_values);
+        // Observations are strictly ordered, so an equal value keeps the earlier instant.
+        for (slot, candidate, direction) in [
+            (&mut self.min, min, Ordering::Less),
+            (&mut self.max, max, Ordering::Greater),
+        ] {
+            if let Some((location, value)) = candidate
+                && slot
+                    .as_ref()
+                    .is_none_or(|old| value.partial_cmp(&old.value) == Some(direction))
+            {
+                *slot = Some(Extremum {
+                    value,
+                    time_s,
+                    location: location.to_owned(),
+                });
+            }
+        }
+    }
+}
+
+/// Hydraulic quantities available from the transient state and mass in all pipes.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct HydraulicExtrema {
+    pub node_pressure_pa_abs: ObservedExtrema,
+    pub element_inlet_flow_kg_s: ObservedExtrema,
+    pub pipe_pressure_pa_abs: ObservedExtrema,
+    pub pipe_flow_kg_s: ObservedExtrema,
+    pub pipe_outlet_flow_kg_s: ObservedExtrema,
+    pub linepack_kg: ObservedExtrema,
+}
+
+/// Expected state structure for a run on a fixed network and pipe mesh.
+#[derive(Clone, Debug)]
+struct StateLayout {
+    nodes: BTreeSet<String>,
+    inlets: BTreeSet<String>,
+    pipe_points: BTreeMap<String, usize>,
+}
+
+impl StateLayout {
+    fn new(network: &Network, initial: &TransientState) -> Self {
+        // Supplied initial states can have no element inlet map. Use the actual
+        // topology as the expected set even when an initial value is missing.
+        Self {
+            nodes: network.nodes.iter().map(|n| n.id.clone()).collect(),
+            inlets: network
+                .elements
+                .iter()
+                .map(|e| e.link().id.clone())
+                .collect(),
+            pipe_points: network
+                .elements
+                .iter()
+                .filter_map(|element| {
+                    let Element::Pipe { link, .. } = element else {
+                        return None;
+                    };
+                    let count = initial.pipes.get(&link.id).map_or(0, Vec::len);
+                    Some((link.id.clone(), count))
+                })
+                .collect(),
+        }
+    }
+}
+
+impl HydraulicExtrema {
+    fn observe(
+        &mut self,
+        time_s: f64,
+        state: &TransientState,
+        linepack_kg: Option<f64>,
+        layout: &StateLayout,
+    ) {
+        self.node_pressure_pa_abs.observe(
+            time_s,
+            state
+                .pressure_pa_abs
+                .iter()
+                .map(|(id, &p)| (LocationRef::Node(id), p)),
+            layout.nodes.iter().eq(state.pressure_pa_abs.keys()),
+        );
+        self.element_inlet_flow_kg_s.observe(
+            time_s,
+            state
+                .element_inlet_flow_kg_s
+                .iter()
+                .map(|(id, &q)| (LocationRef::ElementInlet(id), q)),
+            layout
+                .inlets
+                .iter()
+                .eq(state.element_inlet_flow_kg_s.keys()),
+        );
+
+        let profile_complete = layout.pipe_points.len() == state.pipes.len()
+            && layout.pipe_points.iter().zip(&state.pipes).all(
+                |((id, count), (actual, points))| {
+                    id == actual && *count >= 2 && points.len() == *count
+                },
+            );
+        let points = state.pipes.iter().flat_map(|(id, profile)| {
+            profile
+                .iter()
+                .enumerate()
+                .map(move |(index, point)| (LocationRef::PipePoint(id, index), point))
+        });
+        self.pipe_pressure_pa_abs.observe(
+            time_s,
+            points
+                .clone()
+                .map(|(location, point)| (location, point.pressure_pa_abs)),
+            profile_complete,
+        );
+        self.pipe_flow_kg_s.observe(
+            time_s,
+            points.map(|(location, point)| (location, point.mass_flow_kg_s)),
+            profile_complete,
+        );
+        self.pipe_outlet_flow_kg_s.observe(
+            time_s,
+            state.pipes.iter().filter_map(|(id, points)| {
+                let count = points.len();
+                // A shortened profile cannot identify its outlet from the remaining points.
+                if count < 2
+                    || layout
+                        .pipe_points
+                        .get(id)
+                        .is_some_and(|expected| count != *expected)
+                {
+                    return None;
+                }
+                points
+                    .last()
+                    .map(|point| (LocationRef::PipePoint(id, count - 1), point.mass_flow_kg_s))
+            }),
+            profile_complete,
+        );
+        self.linepack_kg.observe(
+            time_s,
+            linepack_kg.map(|linepack| (LocationRef::Network, linepack)),
+            true,
+        );
+    }
+}
+
+/// Sums of the signed residual and of its absolute value, once per accepted step.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MassResidualSummary {
+    pub signed_kg: Option<f64>,
+    pub absolute_kg: Option<f64>,
+    pub coverage: Coverage,
+}
+
+impl MassResidualSummary {
+    fn observe(&mut self, residual_kg: f64) -> Result<(), BalanceError> {
+        if !residual_kg.is_finite() {
+            self.coverage.record(false, false);
+            return Ok(());
+        }
+        let signed_kg = self.signed_kg.unwrap_or(0.0) + residual_kg;
+        let absolute_kg = self.absolute_kg.unwrap_or(0.0) + residual_kg.abs();
+        if !signed_kg.is_finite() || !absolute_kg.is_finite() {
+            return Err(BalanceError::MassBalanceOverflow);
+        }
+        self.signed_kg = Some(signed_kg);
+        self.absolute_kg = Some(absolute_kg);
+        self.coverage.record(true, true);
+        Ok(())
+    }
+}
+
+/// Summary on the original study timeline, including the separate initial state.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BalanceSummary {
+    pub initial_time_s: f64,
+    pub requested_end_s: f64,
+    pub last_accepted_time_s: Option<f64>,
+    pub accepted_steps: usize,
+    pub initial: HydraulicExtrema,
+    pub accepted: HydraulicExtrema,
+    pub residual: MassResidualSummary,
+    /// Station outlet flow is unavailable from the accepted state alone.
+    pub station_outlet_flow_kg_s: ObservedExtrema,
+    /// Station margins require their own observation, including the relevant constraint and units.
+    pub station_margin: ObservedExtrema,
+}
+
+impl BalanceSummary {
+    /// Whether an accepted step reached the requested end of the study.
+    pub fn reached_requested_end(&self) -> bool {
+        self.last_accepted_time_s == Some(self.requested_end_s)
+    }
+}
+
+/// Invalid timeline or mass-balance sum supplied to the accumulator.
+#[derive(Debug, Error, PartialEq)]
+pub enum BalanceError {
+    #[error("invalid balance horizon from {initial_time_s} s to {requested_end_s} s")]
+    InvalidHorizon {
+        initial_time_s: f64,
+        requested_end_s: f64,
+    },
+    #[error("nonfinite accepted step time {time_s}")]
+    NonFiniteTime { time_s: f64 },
+    #[error("accepted step at {time_s} s falls outside the balance horizon")]
+    OutsideHorizon { time_s: f64 },
+    #[error("accepted step time {time_s} s precedes the last accepted step at {previous_s} s")]
+    DecreasingTime { time_s: f64, previous_s: f64 },
+    #[error("repeated accepted step time {time_s} s")]
+    DuplicateTime { time_s: f64 },
+    #[error("mass residual sum exceeds the finite range")]
+    MassBalanceOverflow,
+}
+
+/// Calculates hydraulic extrema using storage independent of the number of accepted steps.
+#[derive(Clone, Debug)]
+pub struct TransientBalance {
+    summary: BalanceSummary,
+    layout: StateLayout,
+    allow_repeated_boundary: bool,
+}
+
+impl TransientBalance {
+    /// Starts a balance with the initial state stored separately from accepted steps.
+    /// Both times are in study seconds and the end must strictly follow the initial time.
+    pub fn new(
+        network: &Network,
+        initial_time_s: f64,
+        requested_end_s: f64,
+        initial: &TransientState,
+        initial_linepack_kg: Option<f64>,
+    ) -> Result<Self, BalanceError> {
+        if !initial_time_s.is_finite()
+            || !requested_end_s.is_finite()
+            || requested_end_s <= initial_time_s
+        {
+            return Err(BalanceError::InvalidHorizon {
+                initial_time_s,
+                requested_end_s,
+            });
+        }
+        let layout = StateLayout::new(network, initial);
+        let mut initial_extrema = HydraulicExtrema::default();
+        initial_extrema.observe(initial_time_s, initial, initial_linepack_kg, &layout);
+        Ok(Self {
+            summary: BalanceSummary {
+                initial_time_s,
+                requested_end_s,
+                last_accepted_time_s: None,
+                accepted_steps: 0,
+                initial: initial_extrema,
+                accepted: HydraulicExtrema::default(),
+                residual: MassResidualSummary::default(),
+                station_outlet_flow_kg_s: ObservedExtrema::default(),
+                station_margin: ObservedExtrema::default(),
+            },
+            layout,
+            allow_repeated_boundary: false,
+        })
+    }
+
+    /// Preserves the accumulated values and permits one repetition of the last accepted boundary
+    /// as the first observation of a resumed run.
+    pub fn resume(mut self) -> Self {
+        self.allow_repeated_boundary = self.summary.last_accepted_time_s.is_some();
+        self
+    }
+
+    /// Adds a sample from the accepted-step observer on the original study timeline.
+    pub fn observe_accepted(&mut self, sample: &TimedSample) -> Result<(), BalanceError> {
+        self.observe_accepted_at(sample.time_s, sample)
+    }
+
+    /// Adds an accepted sample with its time expressed in the original study timeline.
+    /// This also accepts a resumed solver's samples after translating its segment-local times.
+    pub fn observe_accepted_at(
+        &mut self,
+        time_s: f64,
+        sample: &TimedSample,
+    ) -> Result<(), BalanceError> {
+        if !time_s.is_finite() {
+            return Err(BalanceError::NonFiniteTime { time_s });
+        }
+        if time_s < self.summary.initial_time_s || time_s > self.summary.requested_end_s {
+            return Err(BalanceError::OutsideHorizon { time_s });
+        }
+        let previous_s = self
+            .summary
+            .last_accepted_time_s
+            .unwrap_or(self.summary.initial_time_s);
+        if time_s < previous_s {
+            return Err(BalanceError::DecreasingTime { time_s, previous_s });
+        }
+        if time_s == previous_s {
+            if self.allow_repeated_boundary {
+                self.allow_repeated_boundary = false;
+                return Ok(());
+            }
+            return Err(BalanceError::DuplicateTime { time_s });
+        }
+
+        let values = &sample.values;
+        self.summary
+            .residual
+            .observe(values.linepack_balance_error_kg)?;
+        self.summary.accepted.observe(
+            time_s,
+            &values.state,
+            Some(values.linepack_kg),
+            &self.layout,
+        );
+        self.summary
+            .station_outlet_flow_kg_s
+            .coverage
+            .record(false, false);
+        self.summary.station_margin.coverage.record(false, false);
+        self.summary.last_accepted_time_s = Some(time_s);
+        self.summary.accepted_steps += 1;
+        self.allow_repeated_boundary = false;
+        Ok(())
+    }
+
+    /// Returns the accumulated summary through the last accepted step.
+    pub fn summary(&self) -> &BalanceSummary {
+        &self.summary
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        elements::pipe::PipeFriction,
+        gas::{
+            composition::{Component, Composition},
+            eos::EosSpecification,
+        },
+        options::Integrator,
+        steady::{SteadyClosure, SteadyResult},
+        transient::{PipePointState, TransientResult},
+        units::Temperature,
+    };
+
+    fn state(pressure: f64, inlet: f64, outlet: f64) -> TransientState {
+        let point = |pressure_pa_abs, mass_flow_kg_s| PipePointState {
+            pressure_pa_abs,
+            density_kg_m3: 1.0,
+            mass_flow_kg_s,
+        };
+        TransientState {
+            pressure_pa_abs: [("b".into(), pressure), ("a".into(), pressure)].into(),
+            pipes: [(
+                "pipe".into(),
+                vec![point(pressure, inlet), point(pressure - 1.0, outlet)],
+            )]
+            .into(),
+            element_inlet_flow_kg_s: [("pipe".into(), inlet), ("station".into(), 5.0)].into(),
+            pipe_cell_density_kg_m3: Default::default(),
+            quality: None,
+            modes: None,
+            logic_stopped_stations: Default::default(),
+            cumulative_boundary_mass_kg: 0.0,
+            // The accumulator must read the residual of each step, independent of this total.
+            cumulative_balance_error_kg: 500.0,
+        }
+    }
+
+    fn hydraulics(state: &TransientState, detailed: bool) -> SteadyResult {
+        SteadyResult {
+            quality: None,
+            thermal: None,
+            temperature_k: None,
+            energy_flow_w: None,
+            element_modes: Default::default(),
+            compressor_stations: Default::default(),
+            station_load_sharing: Vec::new(),
+            closure: SteadyClosure {
+                eos: EosSpecification::IdealGas {
+                    cp_j_kg_k: 1750.0,
+                    specific_gas_constant_j_kg_k: Some(500.0),
+                },
+                temperature_k: Temperature::from_kelvin(300.0).unwrap(),
+                composition: Composition::pure(Component::Methane),
+                friction: PipeFriction::Frictionless,
+                constant_viscosity_pa_s: None,
+                max_cell_length_m: None,
+                velocity_warning_m_s: None,
+                table: None,
+                pipe_adjustments: Default::default(),
+                assembly: Default::default(),
+            },
+            pressure_pa_abs: if detailed {
+                state.pressure_pa_abs.clone()
+            } else {
+                Default::default()
+            },
+            mass_flow_kg_s: if detailed {
+                state.element_inlet_flow_kg_s.clone()
+            } else {
+                Default::default()
+            },
+            net_injection_kg_s: Default::default(),
+            normal_flow_m3_s: Default::default(),
+            normal_density_kg_m3: Default::default(),
+            pipe_internal_pressure_pa_abs: Default::default(),
+            floating_pressure_anchors_pa_abs: Default::default(),
+            pipe_cells: Default::default(),
+            warnings: Vec::new(),
+        }
+    }
+
+    fn sample(time_s: f64, pressure: f64, residual: f64, detailed: bool) -> TimedSample {
+        let state = state(pressure, 9.0, time_s);
+        TimedSample {
+            time_s,
+            integrator: Integrator::ImplicitEuler,
+            normalized_error: None,
+            detailed,
+            values: TransientResult {
+                hydraulics: hydraulics(&state, detailed),
+                state,
+                linepack_kg: 40.0 + time_s,
+                linepack_change_kg: 0.0,
+                net_boundary_mass_kg: -residual,
+                linepack_balance_error_kg: residual,
+                linepack_relative_imbalance: 0.0,
+                cell_balance: Default::default(),
+                numeric_factorizations: 0,
+                inverse_cfl: None,
+                quality: None,
+                thermal: None,
+                active_mode_changed: false,
+                stage_state: None,
+            },
+        }
+    }
+
+    fn network() -> Network {
+        serde_json::from_value(serde_json::json!({
+            "nodes": [{"id":"a","kind":"entry","elevation_m":0.0},
+                      {"id":"b","kind":"exit","elevation_m":0.0}],
+            "edges": [{"kind":"pipe","id":"pipe","from":"a","to":"b","length_m":1.0,
+                       "diameter_m":0.5,"roughness_m":0.0},
+                      {"kind":"valve","id":"station","from":"a","to":"b"}]
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn supplied_state_without_inlet_flows_does_not_hide_missing_elements() {
+        let mut initial = state(110.0, 9.0, 0.0);
+        initial.element_inlet_flow_kg_s.clear();
+        let mut balance = TransientBalance::new(&network(), 0.0, 6.0, &initial, None).unwrap();
+        let mut partial = sample(1.0, 100.0, 0.0, false);
+        partial
+            .values
+            .state
+            .element_inlet_flow_kg_s
+            .remove("station");
+        balance.observe_accepted(&partial).unwrap();
+        assert_eq!(
+            balance
+                .summary()
+                .initial
+                .element_inlet_flow_kg_s
+                .coverage
+                .missing,
+            1
+        );
+        assert_eq!(
+            balance
+                .summary()
+                .accepted
+                .element_inlet_flow_kg_s
+                .coverage
+                .partial,
+            1
+        );
+    }
+
+    fn new_balance() -> TransientBalance {
+        TransientBalance::new(&network(), 0.0, 6.0, &state(110.0, 9.0, 0.0), Some(40.0)).unwrap()
+    }
+
+    fn maximum(series: &ObservedExtrema) -> &Extremum {
+        series.max.as_ref().unwrap()
+    }
+
+    #[test]
+    fn accepted_extrema_and_residuals_agree_in_detailed_and_reduced_runs() {
+        let mut complete = new_balance();
+        let mut reduced = new_balance();
+        // This provisional rejection is visible to the fixture and never reaches the accepted
+        // observer. Only the 2 s sample reaches the separate publication consumer.
+        let trials = [
+            (false, false, 1.0, 120.0, 100.0),
+            (true, true, 2.0, 100.0, 2.0),
+            (true, false, 3.0, 105.0, -3.0),
+            (true, false, 4.0, 105.0, 1.0),
+        ];
+        let mut published = Vec::new();
+        let mut accepted_pressures = Vec::new();
+        for (accepted, publish, time, pressure, residual) in trials {
+            let full = sample(time, pressure, residual, true);
+            let on_demand = sample(time, pressure, residual, publish);
+            if accepted {
+                complete.observe_accepted(&full).unwrap();
+                reduced.observe_accepted(&on_demand).unwrap();
+                accepted_pressures.push(pressure);
+            }
+            if publish {
+                published.push(time);
+            }
+        }
+
+        let report = reduced.summary();
+        assert_eq!(report, complete.summary());
+        assert_eq!(published, [2.0]);
+        assert_eq!(report.initial_time_s, 0.0);
+        assert_eq!(report.requested_end_s, 6.0);
+        assert_eq!(report.last_accepted_time_s, Some(4.0));
+        assert!(!report.reached_requested_end());
+        assert_eq!(report.accepted_steps, 3);
+        assert_eq!(maximum(&report.initial.node_pressure_pa_abs).value, 110.0);
+        assert_eq!(maximum(&report.initial.linepack_kg).value, 40.0);
+        assert_eq!(
+            report
+                .accepted
+                .node_pressure_pa_abs
+                .min
+                .as_ref()
+                .unwrap()
+                .value,
+            100.0
+        );
+        let pressure_max = maximum(&report.accepted.node_pressure_pa_abs);
+        assert_eq!(
+            pressure_max.value,
+            accepted_pressures
+                .into_iter()
+                .fold(f64::NEG_INFINITY, f64::max)
+        );
+        assert_eq!(pressure_max.time_s, 3.0);
+        assert_eq!(pressure_max.location, Location::Node("a".into()));
+        assert_eq!(maximum(&report.accepted.element_inlet_flow_kg_s).value, 9.0);
+        assert_eq!(maximum(&report.accepted.pipe_pressure_pa_abs).value, 105.0);
+        assert_eq!(maximum(&report.accepted.pipe_flow_kg_s).value, 9.0);
+        let outlet_max = maximum(&report.accepted.pipe_outlet_flow_kg_s);
+        assert_eq!(outlet_max.value, 4.0);
+        assert_eq!(
+            outlet_max.location,
+            Location::PipePoint {
+                pipe_id: "pipe".into(),
+                point_index: 1
+            }
+        );
+        assert_eq!(maximum(&report.accepted.linepack_kg).value, 44.0);
+        assert_eq!(report.accepted.node_pressure_pa_abs.coverage.complete, 3);
+        assert_eq!(
+            report.accepted.node_pressure_pa_abs.coverage.status(),
+            CoverageStatus::Complete
+        );
+        assert_eq!(report.residual.coverage.complete, 3);
+        assert_eq!(report.residual.signed_kg, Some(0.0));
+        assert_eq!(report.residual.absolute_kg, Some(6.0));
+        for series in [&report.station_margin, &report.station_outlet_flow_kg_s] {
+            assert_eq!(series.coverage.status(), CoverageStatus::Unavailable);
+            assert_eq!(series.coverage.missing, 3);
+            assert_eq!(series.min, None);
+            assert_eq!(series.max, None);
+        }
+    }
+
+    #[test]
+    fn restart_preserves_history_and_may_repeat_only_its_boundary() {
+        let first = sample(2.0, 100.0, 2.0, true);
+        let boundary = sample(3.0, 105.0, -3.0, false);
+        let last = sample(4.0, 105.0, 1.0, false);
+        let mut before_restart = new_balance();
+        before_restart.observe_accepted(&first).unwrap();
+        before_restart.observe_accepted(&boundary).unwrap();
+        let mut continuous = before_restart.clone();
+        continuous.observe_accepted(&last).unwrap();
+
+        let mut resumed = before_restart.resume();
+        // The restarted solver reports local times. In study time this is the same boundary.
+        resumed
+            .observe_accepted_at(3.0, &sample(0.0, 999.0, 200.0, true))
+            .unwrap();
+        assert!(matches!(
+            resumed.observe_accepted(&boundary),
+            Err(BalanceError::DuplicateTime { .. })
+        ));
+        resumed.observe_accepted_at(4.0, &last).unwrap();
+        assert_eq!(resumed.summary(), continuous.summary());
+    }
+
+    #[test]
+    fn absent_or_incomplete_series_are_reported_by_step() {
+        let mut balance = new_balance();
+        let complete = sample(2.0, 100.0, 2.0, true);
+        let mut partial = sample(3.0, 105.0, -3.0, false);
+        partial.values.state.pressure_pa_abs.remove("b");
+        partial.values.state.pipes.get_mut("pipe").unwrap().pop();
+        partial.values.linepack_balance_error_kg = f64::NAN;
+        let mut missing = sample(4.0, 105.0, 1.0, false);
+        missing.values.state.pressure_pa_abs.clear();
+        missing.values.state.pipes.clear();
+        for step in [&complete, &partial, &missing] {
+            balance.observe_accepted(step).unwrap();
+        }
+        let report = balance.summary();
+        assert_eq!(
+            report.accepted.node_pressure_pa_abs.coverage,
+            Coverage {
+                complete: 1,
+                partial: 1,
+                missing: 1
+            }
+        );
+        assert_eq!(
+            report.accepted.node_pressure_pa_abs.coverage.status(),
+            CoverageStatus::Partial
+        );
+        assert_eq!(report.accepted.pipe_pressure_pa_abs.coverage.partial, 1);
+        assert_eq!(report.accepted.pipe_outlet_flow_kg_s.coverage.missing, 2);
+        assert_eq!(maximum(&report.accepted.pipe_outlet_flow_kg_s).value, 2.0);
+        assert_eq!(report.residual.coverage.missing, 1);
+        assert_eq!(report.residual.signed_kg, Some(3.0));
+        assert_eq!(report.residual.absolute_kg, Some(3.0));
+    }
+
+    #[test]
+    fn empty_and_invalid_steps_leave_the_summary_unchanged() {
+        assert!(matches!(
+            TransientBalance::new(&network(), 6.0, 6.0, &state(110.0, 9.0, 0.0), None),
+            Err(BalanceError::InvalidHorizon { .. })
+        ));
+        let mut balance = new_balance();
+        assert_eq!(balance.summary().accepted_steps, 0);
+        assert_eq!(balance.summary().last_accepted_time_s, None);
+        assert_eq!(balance.summary().residual.signed_kg, None);
+        assert_eq!(balance.summary().accepted.node_pressure_pa_abs.max, None);
+        assert_eq!(
+            balance
+                .summary()
+                .accepted
+                .node_pressure_pa_abs
+                .coverage
+                .status(),
+            CoverageStatus::Unavailable
+        );
+        balance
+            .observe_accepted(&sample(2.0, 100.0, 2.0, false))
+            .unwrap();
+        let before = balance.summary().clone();
+        for time in [f64::NAN, f64::INFINITY, -1.0, 1.0, 2.0, 7.0] {
+            let result = balance.observe_accepted(&sample(time, 1000.0, 1000.0, false));
+            assert!(result.is_err(), "unexpected acceptance at {time}");
+            assert_eq!(balance.summary(), &before);
+        }
+        balance
+            .observe_accepted(&sample(6.0, 100.0, 0.0, false))
+            .unwrap();
+        assert!(balance.summary().reached_requested_end());
+    }
+}

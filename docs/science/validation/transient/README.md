@@ -7,3 +7,19 @@
 | [Triangle d'Osiadacz](osiadacz_triangle/README.md) | Entrées publiées, pressions Osiadacz à ±0,01 bar, débits Pambour et SIMONE à ±0,3 Sm³/s. | Référence V4 partielle. La qualification de L6 attend les paramètres de fermeture et la base massique. |
 
 Les [témoins synthétiques L6](l6-synthetic.md) couvrent les ordres observés, le bilan de masse, les ondes, les changements de mode et l’inversion de débit.
+
+## Extrema et bilan sur pas acceptés (A03)
+
+Le module Rust [transient::balance](../../../../back/crates/gazflow-core/src/transient/balance.rs) s’alimente dans le rappel de `simulate_observed`, avant le filtre des sorties. Il conserve séparément l’état initial et les extrema de chaque grandeur avec leur instant et leur localisation. Sa mémoire dépend de la topologie, sans historique des pas. À valeur égale, il retient le premier instant, puis l’identifiant et l’indice dans le profil. Ces extrema discrets ne garantissent pas la valeur continue entre deux pas.
+
+Les grandeurs hydrauliques viennent de l’état accepté, même en dehors de la grille publiée. Les débits d’entrée des ouvrages et de sortie des conduites sont distincts. Les débits de sortie de station et les marges restent indisponibles. Le stock initial n’est renseigné que si l’appelant le fournit. La couverture dénombre les pas complets, partiels et dépourvus de valeurs par grandeur. Un arrêt anticipé se lit indépendamment, par comparaison du dernier instant accepté à l’horizon demandé.
+
+La somme signée et la somme absolue utilisent le défaut de stock de chaque pas, sans sommer les cumuls. Une reprise conserve le même accumulateur et ramène les instants locaux à l’horloge d’étude. Seule la première répétition éventuelle de la borne de reprise est ignorée. L’appelant reste responsable de garantir que le point de reprise est le bon.
+
+- Le témoin construit donne 105 Pa à 3 s, malgré l’état initial de 110 Pa, une tentative rejetée à 120 Pa et un deuxième 105 Pa à 4 s. Le calcul s’interrompt à 4 s sur 6 s. Les résidus +2, −3 et +1 kg donnent 0 kg signé et 6 kg absolus.
+- Le test d’intégration sur réseau maillé compare le bilan en mémoire limitée à un balayage de la trajectoire complète à pas imposé puis adaptatif. Le contrôle porte sur les extrêmes, les couvertures et les deux sommes. Il s’agit d’une vérification du traitement des sorties. L’exposition HTTP relève de A07.
+
+```sh
+docker compose run --rm --no-deps back cargo test --locked -p gazflow-core --lib transient::balance
+docker compose run --rm --no-deps back cargo test --locked -p gazflow-core --test transient_imposed_step
+```
