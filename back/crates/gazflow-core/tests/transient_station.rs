@@ -2,7 +2,10 @@
 //! (lot 3B0 of the Simone parity plan; cases C4, C5 and C9 of `10-organes-pilotes.md`).
 
 use gazflow_core::{
-    elements::{friction::PipeFriction, station::law::StationEquation},
+    elements::{
+        friction::PipeFriction,
+        station::law::{StationEquation, StationMode},
+    },
     gas::{
         composition::{Component, Composition},
         eos::IdealGas,
@@ -12,7 +15,7 @@ use gazflow_core::{
     result::{EosEvaluation, Fingerprint, ModelStamp, Solution},
     steady::{SteadyConfig, SteadyResult, solve},
     transient::{
-        BoundaryKnot, BoundarySchedule, TransientConfig, TransientSeries, Transition,
+        BoundaryKnot, BoundarySchedule, TimedSample, TransientConfig, TransientSeries, Transition,
         balance::{BalanceSummary, TransientBalance}, initial_state, simulate_observed,
     },
     units::Temperature,
@@ -140,25 +143,26 @@ fn run_with(
     duration_s: f64,
     step_control: StepControl,
 ) -> Run {
-    observed(n, start, knots, duration_s, step_control, false)
+    run_on_mesh(n, start, knots, duration_s, step_control, 250.0, None)
 }
 
-fn observed(
+fn run_on_mesh(
     n: &Network,
     start: &SimulationConditions,
     knots: Vec<BoundaryKnot>,
     duration_s: f64,
     step_control: StepControl,
-    only_last: bool,
+    cell_length_m: f64,
+    observe: Option<&mut dyn FnMut(&TimedSample)>,
 ) -> Run {
     let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
     let mixture = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
     hydraulic.friction = Some(PipeFriction::Constant(0.02));
-    hydraulic.max_cell_length_m = Some(250.0);
+    hydraulic.max_cell_length_m = Some(cell_length_m);
     let mut config = TransientConfig::new(hydraulic);
-    if only_last {
-        config.output_times_s = Some(vec![duration_s]);
+    if observe.is_some() {
+        config.output_times_s = Some(Vec::new());
         config.retain_outputs_only = true;
     }
     let stationary =
@@ -166,6 +170,7 @@ fn observed(
             .unwrap();
     let initial = initial_state(n, &config, &stationary).unwrap();
     let schedule = BoundarySchedule::new(knots).unwrap();
+    let mut observe = observe;
     let mut balance = TransientBalance::new(n, 0.0, duration_s, &initial, None).unwrap();
     let series = simulate_observed(
         n,
@@ -174,7 +179,12 @@ fn observed(
         &initial,
         duration_s,
         stamp(n, start, Integrator::TrBdf2, step_control),
-        |sample| balance.observe_accepted(sample).unwrap(),
+        |sample| {
+            balance.observe_accepted(sample).unwrap();
+            if let Some(callback) = observe.as_mut() {
+                callback(sample);
+            }
+        },
     )
     .unwrap();
     Run { stationary, series, summary: balance.summary().clone() }
@@ -251,25 +261,25 @@ fn c9_fuel_is_drawn_at_the_suction_and_counted_in_the_transient_balance() {
     }
 }
 
+fn c4_profile() -> (SimulationConditions, Vec<BoundaryKnot>) {
+    let low = conditions(40.0, false);
+    let high = conditions(43.5, false);
+    let knots = vec![
+        knot(0.0, low.clone(), Transition::Hold),
+        knot(3_600.0, high.clone(), Transition::Linear),
+        knot(7_200.0, high, Transition::Linear),
+        knot(10_800.0, low.clone(), Transition::Linear),
+        knot(14_400.0, low.clone(), Transition::Linear),
+    ];
+    (low, knots)
+}
+
 /// Runs the C5 profile with the station and checks the C2 values at 7 200 s and 14 400 s and the
 /// sequence of active equations. Returns the number of rejected steps.
 fn c4_follows_the_c5_profile(step_control: StepControl) -> (u32, usize) {
     let n = network(false);
-    let low = conditions(40.0, false);
-    let high = conditions(43.5, false);
-    let run = run_with(
-        &n,
-        &low.clone(),
-        vec![
-            knot(0.0, low.clone(), Transition::Hold),
-            knot(3_600.0, high.clone(), Transition::Linear),
-            knot(7_200.0, high, Transition::Linear),
-            knot(10_800.0, low.clone(), Transition::Linear),
-            knot(14_400.0, low, Transition::Linear),
-        ],
-        14_400.0,
-        step_control,
-    );
+    let (low, knots) = c4_profile();
+    let run = run_with(&n, &low, knots, 14_400.0, step_control);
     let k = pipe_constant();
     let at = |t: f64| {
         run.series
@@ -281,24 +291,33 @@ fn c4_follows_the_c5_profile(step_control: StepControl) -> (u32, usize) {
     // 43.5 bar: maximum outlet pressure 45 bar is active, flow from p_b^2 - p_c^2 = K m^2.
     let flow_limited = ((45.0e5_f64.powi(2) - 43.5e5_f64.powi(2)) / k).sqrt();
     let flow_setpoint = 40.0;
-    for (t, p_b, flow, equation) in [
-        (7_200.0, 45.0 * BAR, flow_limited, StationEquation::MaximumOutletPressure),
+    for (t, p_b, flow, power, equation) in [
+        (7_200.0, 45.0 * BAR, flow_limited, 2_354_101.0, StationEquation::MaximumOutletPressure),
         (
             14_400.0,
             (1600.0e10 + k * flow_setpoint * flow_setpoint).sqrt(),
             flow_setpoint,
+            2_843_781.0,
             StationEquation::Setpoint,
         ),
     ] {
         let h = &at(t).values.hydraulics;
         assert!((h.pressure_pa_abs["b"] - p_b).abs() <= 50.0, "t = {t}: p_b {}", h.pressure_pa_abs["b"]);
         assert!(relative(h.mass_flow_kg_s["station"], flow) <= 1e-4, "t = {t}: {}", h.mass_flow_kg_s["station"]);
-        assert_eq!(h.compressor_stations["station"].active_equation, equation, "t = {t}");
+        let station = &h.compressor_stations["station"];
+        assert_eq!(station.active_equation, equation, "t = {t}");
+        assert_eq!(station.mode, StationMode::Compression);
+        assert_eq!(station.fuel_kg_s, 0.0);
+        let shaft = station.machines[0].shaft_power_w;
+        assert!(relative(shaft, power) <= 1e-4, "t = {t}: shaft power {shaft} vs {power}");
+        assert!(relative(station.drives[0].electrical_input_w, power) <= 1e-4);
     }
     // Sequence of active equations read on the accepted samples: two changes, there and back.
     let mut sequence: Vec<(f64, StationEquation)> = Vec::new();
     for s in &run.series.samples {
-        let equation = s.values.hydraulics.compressor_stations["station"].active_equation;
+        let station = &s.values.hydraulics.compressor_stations["station"];
+        assert!(station.m_in_kg_s > 0.0 && station.m_out_kg_s > 0.0, "t = {}", s.time_s);
+        let equation = station.active_equation;
         if sequence.last().map(|(_, e)| *e) != Some(equation) {
             sequence.push((s.time_s, equation));
         }
@@ -322,26 +341,10 @@ fn adaptive() -> StepControl {
     StepControl { adaptive: true, ..Default::default() }
 }
 
-// After an error rejection the step may fall to the study minimum (successive reductions): the
-// C5 profile completes through its four slope breaks with the default tolerances, with the
-// C2 values and the two station changes.
 #[test]
-fn c4_completes_through_the_slope_breaks_after_successive_error_reductions() {
-    let (rejected, _) = c4_follows_the_c5_profile(adaptive());
-    // Measured: 50 rejections (about ten per slope break), bounded above by the measured value
-    // rounded up: a non-regression bound, not a target. Never relax it.
-    eprintln!("C4 adaptive: {rejected} rejections");
-    assert!(rejected <= 55, "{rejected}");
-}
-
-// Not run: 50 rejected steps measured in adaptive mode, about ten per slope break and per station
-// mode change inside a ramp, since the local error decays only like h^0.9 until the relaxation
-// of the quasi-steady ramp lag is resolved. The 4-rejection bound is not held. Tolerances not
-// relaxed.
-#[test]
-#[ignore = "50 rejected steps > 4 in adaptive mode (about ten per slope break or station change)"]
 fn c4_follows_the_c5_profile_through_the_outlet_limit_and_back() {
     let (rejected, _) = c4_follows_the_c5_profile(adaptive());
+    eprintln!("C4 adaptive: {rejected} rejections");
     assert!(rejected <= 4, "{rejected} rejected");
 }
 
@@ -359,30 +362,76 @@ fn c4_follows_the_c5_profile_in_imposed_step_mode_of_60_s() {
     eprintln!("imposed 60 s: {rejected} rejections, {reductions} reductions");
 }
 
+/// Diagnostic of the active-equation transition time and the following hydraulic trajectory.
+#[test]
+#[ignore = "diagnostic de convergence, plusieurs milliers de pas"]
+fn c4_measures_the_trajectory_near_station_modes() {
+    fn window(cell: f64, control: StepControl) -> (Vec<[f64; 4]>, Vec<f64>) {
+        let n = network(false);
+        let (low, knots) = c4_profile();
+        let mut points = Vec::new();
+        let mut switches = Vec::new();
+        let mut last = StationEquation::Setpoint;
+        run_on_mesh(&n, &low, knots, 8_800.0, control, cell, Some(&mut |s| {
+            let time = s.time_s;
+            let station = &s.values.hydraulics.compressor_stations["station"];
+            if station.active_equation != last {
+                switches.push(time);
+                last = station.active_equation;
+            }
+            if (2150.0..=2360.0).contains(&time) || (8430.0..=8800.0).contains(&time) {
+                points.push([
+                    time,
+                    s.values.state.pressure_pa_abs["b"],
+                    station.m_in_kg_s,
+                    s.values.linepack_kg,
+                ]);
+            }
+        }));
+        assert_eq!(switches.len(), 2);
+        (points, switches)
+    }
+
+    fn max_errors(a: &[[f64; 4]], b: &[[f64; 4]]) -> [f64; 3] {
+        let mut errors = [0.0_f64; 3];
+        for after in a.iter().filter(|row| {
+            (2_180.0..=2_350.0).contains(&row[0]) || (8_500.0..=8_790.0).contains(&row[0])
+        }) {
+            let i = b.partition_point(|row| row[0] < after[0]);
+            let (left, right) = (b[i - 1], b[i]);
+            let ratio = (after[0] - left[0]) / (right[0] - left[0]);
+            for (j, error) in errors.iter_mut().enumerate() {
+                let col = j + 1;
+                let value = left[col] + ratio * (right[col] - left[col]);
+                *error = error.max((after[col] - value).abs());
+            }
+        }
+        errors
+    }
+
+    let imposed = |seconds| StepControl {
+        adaptive: false, min_seconds: 0.1, max_seconds: seconds, ..StepControl::default()
+    };
+    let (coarse, adaptive_switches) = window(250.0, adaptive());
+    let (fine, fine_switches) = window(125.0, imposed(1.0));
+    let (finest, finest_switches) = window(62.5, imposed(0.5));
+    eprintln!("bascule adaptative 250 m : {adaptive_switches:?}");
+    eprintln!("bascule imposée 125 m / 1 s : {fine_switches:?}");
+    eprintln!("bascule imposée 62,5 m / 0,5 s : {finest_switches:?}");
+    eprintln!("adaptatif 250 m contre imposé 62,5 m / 0,5 s : {:?} Pa, kg/s, kg", max_errors(&coarse, &finest));
+    eprintln!("imposé 125 m / 1 s contre imposé 62,5 m / 0,5 s : {:?} Pa, kg/s, kg", max_errors(&fine, &finest));
+}
+
 #[test]
 fn b06_c4_preserves_a_hidden_pressure_limit_on_the_reduced_grid() {
     let n = network(false);
-    let low = conditions(40.0, false);
-    let high = conditions(43.5, false);
-    let run_case = |only_last| {
-        observed(
-            &n,
-            &low,
-            vec![
-                knot(0.0, low.clone(), Transition::Hold),
-                knot(3_600.0, high.clone(), Transition::Linear),
-                knot(7_200.0, high.clone(), Transition::Linear),
-                knot(10_800.0, low.clone(), Transition::Linear),
-                knot(14_400.0, low.clone(), Transition::Linear),
-            ],
-            14_400.0,
-            StepControl {
-                adaptive: false,
-                max_seconds: 60.0,
-                ..Default::default()
-            },
-            only_last,
-        )
+    let run_case = |only_last: bool| {
+        let (low, knots) = c4_profile();
+        let mut discard = |_: &TimedSample| {};
+        let observe: Option<&mut dyn FnMut(&TimedSample)> = if only_last { Some(&mut discard) } else { None };
+        run_on_mesh(&n, &low, knots, 14_400.0, StepControl {
+            adaptive: false, max_seconds: 60.0, ..Default::default()
+        }, 250.0, observe)
     };
     let full = run_case(false);
     let reduced = run_case(true);

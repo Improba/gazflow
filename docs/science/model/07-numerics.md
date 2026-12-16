@@ -476,6 +476,12 @@ essais continuent de respecter la borne du rapport. TR-BDF2 reprend lorsque
 le pas proposé fournit la marge de réduction nécessaire au-dessus de son
 plancher. [Diagnostic C5 et raffinement](../validation/transient/b02-c5-pressure-slope.md)
 
+Après une bascule confirmée par le pas Euler de reprise historique, le premier
+essai adaptatif suit TR-BDF2, avec sa borne de rapport. Si cet essai échoue au
+contrôle local, il compte dans les rejets. Le nouvel essai peut démarrer au
+minimum admissible d'Euler, avec le même défaut filtré. Le pas imposé et le
+traitement des sauts déclarés gardent leur fonctionnement.
+[Diagnostic C4](../validation/transient/b03-c4-station-restart.md)
 Si l'arrondi du temps de fin consomme la marge d'un découpage, le
 contrôleur avance la coupure d'un flottant lorsque les deux pas
 respectent encore le plancher et le rapport imposé.

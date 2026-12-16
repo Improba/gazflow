@@ -206,7 +206,7 @@ C1 et C4 rejoués en transitoire, la pression imposée variable suivant : mainti
 
 - À 7 200 s et 14 400 s : valeurs des tableaux C1 et C4, débit à `10⁻⁴` en relatif, pressions à 50 Pa.
 - Suite des modes lue sur les échantillons acceptés : exactement deux changements comptés (aller, retour), dans cet ordre.
-- Rejets en adaptatif : quatre pour le régulateur à 500 m, avec les deux changements de mode et les valeurs de palier aux tolérances de la fiche du régulateur. Le pas imposé de 60 s garde quatre rejets et zéro réduction de pas pour chaque cas. [Diagnostic du régulateur C5](../validation/transient/b02-c5-pressure-slope.md)
+- Rejets en adaptatif : quatre pour le régulateur à 500 m et quatre pour la station à 250 m, avec les deux changements de mode et les valeurs de palier aux tolérances des fiches. Le pas imposé de 60 s garde quatre rejets et zéro réduction de pas pour chaque cas. [Diagnostic du régulateur C5](../validation/transient/b02-c5-pressure-slope.md) · [Diagnostic de la station C4](../validation/transient/b03-c4-station-restart.md)
 - Bilan de masse cumulé : critère des tests transitoires existants (`cumulative_balance_error_kg`, `linepack_relative_imbalance`, voir `transient_network.rs`), repris sans relâchement.
 
 La date de bascule n'est pas testée contre la valeur quasi stationnaire (le stock de la conduite la décale de plusieurs centaines de secondes) : elle doit seulement tomber dans la rampe correspondante.

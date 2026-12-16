@@ -272,6 +272,7 @@ fn integrate_observed(
         && config.hydraulic.thermal.is_none()
         && controls.max_step_ratio > 1.0;
     let mut filtered_restart = false;
+    let mut post_switch = false;
     let mut time = 0.0;
     let mut proposed = controls.max_seconds;
     let mut last_seconds = None;
@@ -363,6 +364,7 @@ fn integrate_observed(
         }
         let mut stopped = previous.logic_stopped_stations.clone();
         let mut station_redos = 0;
+        let mut mode_rejected = false;
         // After an error rejection the step may keep shrinking down to the study minimum.
         let mut error_rejected = bracket.is_some();
         // The candidate state may refuse a step that the state at the start of the step accepted.
@@ -530,6 +532,7 @@ fn integrate_observed(
                     if !controls.adaptive && !restart {
                         proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
                     }
+                    post_switch = mode_rejected && values.active_mode_changed;
                     let mut values = *values;
                     if restart && let Some(reference) = &smoothing {
                         // Euler steps keep growing while the front stays steep, then TR-BDF2 resumes.
@@ -581,6 +584,7 @@ fn integrate_observed(
                 Ok(Trial::ModeChange) => {
                     rejected_steps += 1;
                     restart = true;
+                    mode_rejected = true;
                     filtered_restart = false;
                     study.reset_factors();
                     attempt_seconds = seconds / controls.max_step_ratio;
@@ -611,6 +615,15 @@ fn integrate_observed(
                 Ok(Trial::Rejected(error)) => {
                     rejected_steps += 1;
                     error_rejected = true;
+                    if estimate_euler_recovery && post_switch && !restart && !filtered_restart
+                        && let Some(floor) = floor
+                    {
+                        // The failed first attempt respected the accepted-step ratio. A new
+                        // active equation can reduce regularity, so retry under the Euler norm.
+                        filtered_restart = true;
+                        attempt_seconds = step_above_floor(floor.seconds, time);
+                        continue;
+                    }
                     limits.min_seconds = physical_minimum;
                     let smaller = fit_interval(
                         remaining,

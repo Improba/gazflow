@@ -4,7 +4,7 @@
 
 ## Avancement du 16 décembre 2026
 
-Les lots A01 à A10, B01, B07 et C01 sont intégrés sur `main` par la [fusion bdd13c7](https://github.com/Improba/gazflow/commit/bdd13c70d88f71aea83ec0b661ead08a9c3dd2f7). B02 et B06 s’ajoutent localement, soit 15 lots sur 54 dans les limites ci-dessous. Le pilote hors ligne F1 reste ouvert. Aucun résultat SIMONE n’est utilisé. La reproductibilité d’un calcul, sa conformité à une solution analytique et l’accord avec des mesures sont examinés séparément.
+Les lots A01 à A10, B01, B07 et C01 sont intégrés sur `main` par la [fusion bdd13c7](https://github.com/Improba/gazflow/commit/bdd13c70d88f71aea83ec0b661ead08a9c3dd2f7). B02, B03 et B06 s’ajoutent localement, soit 16 lots sur 54 dans les limites ci-dessous. Le pilote hors ligne F1 reste ouvert. Aucun résultat SIMONE n’est utilisé. La reproductibilité d’un calcul, sa conformité à une solution analytique et l’accord avec des mesures sont examinés séparément.
 
 ### Dossier d’étude et démonstration
 
@@ -29,6 +29,7 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 |---|---|---|
 | B01 · `955f174` | Intégré | [Tables de mesures et unités](../architecture/import-tables.md) dans l’API, le front et les tests de réimportation sur GasLib-135. Le rejet de GasLib-39 demeure explicite. |
 | B02 | Intégré localement | [Régulateur C5](../science/validation/transient/b02-c5-pressure-slope.md) à 500 m. La reprise Euler estimée permet de franchir 3 600 s et de retrouver les deux paliers en quatre rejets. L’erreur locale ne borne pas la trajectoire cumulée. |
+| B03 | Intégré localement | [Station C4](../science/validation/transient/b03-c4-station-restart.md). Les quatre rejets, la puissance et les paliers sont vérifiés. Les deux bascules sont décelées 9,62 s et 15,28 s après le témoin fin. |
 | B05 · `606909c` | Partiel | [Inventaire et propagation](../science/validation/transient/b05/README.md). Six fichiers publics contrôlés, 16 points Cha09 et trois grilles sur onde analytique. Les fichiers TRR154 et PADM examinés ne donnent pas les états au cours de la journée. Il reste à fixer les hypothèses communes et produire une trajectoire indépendante à 11 puis 40 nœuds. |
 | B06 · `0ac7c63` et modèles simplifiés | Intégré localement | [Débit livré, combustible, butées et marges](../science/validation/stations/b06.md) sur tous les pas acceptés. C4 et C9, identité R04 et rejeu des études jour et pointe. Enveloppe générique, travail idéal et redistribution à saturation vérifiés sur cas prédéterminés. Aucune qualification de machine installée. |
 | B07 · `1d77d9e` | Intégré | [Réservoir idéal autonome](../science/validation/transient/b07-reservoir.md). Sur R05, stock de 7 200 kg atteint à 3 600 s et manque cumulé de 1 200 kg à 4 000 s. Le calcul n’est pas couplé au réseau. |
@@ -40,7 +41,7 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 
 La [matrice scientifique](../science/validation/README.md) conserve ses 24 comparaisons réussies et le recoupement entre modèles à 179 valeurs sur 189 dans le seuil descriptif de 0,1 %. L’arrondi JSON à la lecture de la référence TRR154 de `pipe01_entry01_entry03` déplace uniquement le dernier chiffre de ce débit. Le débit simulé et la tolérance de 10⁻⁶ kg/s restent identiques. Les 14 comparaisons TRR154 de l’état initial passent. La recette C01 et son manifeste sont conservés hors des cas JSON du noyau à partir de `0fde2f8`.
 
-**Prochaines priorités.** Poursuivre B03 et B04. En parallèle, compléter B05 avec un second code sur un modèle commun. B08 et B11 peuvent progresser indépendamment selon leurs prérequis. Les deux campagnes A07 et A10 s’automatisent via l’API. La décision sur une CLI autonome reste en B12 après B11. Le coût des reprises de B02 et de la production des références B05 empêche de déduire une date de livraison du seul nombre d’agents.
+**Prochaines priorités.** Poursuivre B04. En parallèle, compléter B05 avec un second code sur un modèle commun. B08 et B11 peuvent progresser indépendamment selon leurs prérequis. Les deux campagnes A07 et A10 s’automatisent via l’API. La décision sur une CLI autonome reste en B12 après B11. Le coût des reprises de B02 et de la production des références B05 empêche de déduire une date de livraison du seul nombre d’agents.
 
 ## 1. Décision et périmètre
 
