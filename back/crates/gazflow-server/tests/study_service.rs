@@ -119,6 +119,17 @@ async fn gaslib11_fixed_commands_match_the_service() {
     assert_eq!(count, steps.len());
     assert_eq!(http["status"], json!(execution.status));
     assert_eq!(execution.accepted_times_s, [30., 60., 90., 120.]);
+    assert_eq!(http["summary"], json!(execution.summary));
+    let stations = http["summary"]["stations"].as_object().unwrap();
+    assert_eq!(stations.len(), 2);
+    for station in stations.values() {
+        for flow in ["outlet_kg_s", "fuel_kg_s"] {
+            assert_eq!(station[flow]["coverage"]["complete"], 4);
+        }
+        let margins = station["margins"].as_array().unwrap();
+        assert!(!margins.is_empty());
+        assert!(margins.iter().all(|m| m["observed_steps"] == 4));
+    }
     assert_eq!(
         http["accepted_step_count"],
         execution.accepted_times_s.len()

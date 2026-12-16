@@ -888,6 +888,7 @@ components:
         maximum_outlet_pressure, maximum_inlet_flow, minimum_inlet_flow, maximum_speed, minimum_speed,
         surge, choke, maximum_power, maximum_torque, maximum_ratio, nonnegative_head,
         nonnegative_delivered_flow, nonnegative_machine_flow, piston_torque_undeclared, piston_reduced_displacement_undeclared]
+    StationMarginUnit: {enum: [pascal, kilogram_per_second, revolution_per_second, joule_per_kilogram, cubic_meter_per_second, watt, newton_meter, ratio]}
     StationMargin:
       type: object
       additionalProperties: false
@@ -897,7 +898,7 @@ components:
         subject: {type: [string, 'null']}
         value_si: {type: number}
         scale_si: {$ref: '#/components/schemas/Positive'}
-        unit: {enum: [pascal, kilogram_per_second, revolution_per_second, joule_per_kilogram, cubic_meter_per_second, watt, newton_meter, ratio]}
+        unit: {$ref: '#/components/schemas/StationMarginUnit'}
     StationMachinePoint:
       type: object
       additionalProperties: false
@@ -1325,6 +1326,25 @@ components:
               properties:
                 pipe_id: {$ref: '#/components/schemas/Id'}
                 point_index: {type: integer, minimum: 0}
+        - type: object
+          required: [station]
+          additionalProperties: false
+          properties:
+            station: {$ref: '#/components/schemas/Id'}
+        - type: object
+          required: [station_limit]
+          additionalProperties: false
+          properties:
+            station_limit:
+              type: object
+              additionalProperties: false
+              required: [station, configuration_id, equation, subject, unit]
+              properties:
+                station: {$ref: '#/components/schemas/Id'}
+                configuration_id: {type: [string, 'null']}
+                equation: {$ref: '#/components/schemas/StationEquation'}
+                subject: {type: [string, 'null']}
+                unit: {$ref: '#/components/schemas/StationMarginUnit'}
         - {type: string, const: network}
     TransientBalanceExtremum:
       type: object
@@ -1369,6 +1389,35 @@ components:
         signed_kg: {type: [number, 'null']}
         absolute_kg: {type: [number, 'null'], minimum: 0}
         coverage: {$ref: '#/components/schemas/TransientBalanceCoverage'}
+    StationLimitSummary:
+      type: object
+      description: Marge physique minimale observée pour une configuration et un sujet donnés. Les compteurs reprennent les décisions du modèle de station, avec sa tolérance et sa règle de fermeture.
+      additionalProperties: false
+      required: [configuration_id, equation, subject, unit, min_si, scale_si, time_s, observed_steps, active_steps, violated_steps, first_violation_s]
+      properties:
+        configuration_id: {type: [string, 'null']}
+        equation: {$ref: '#/components/schemas/StationEquation'}
+        subject: {type: [string, 'null']}
+        unit: {$ref: '#/components/schemas/StationMarginUnit'}
+        min_si: {type: number}
+        scale_si: {$ref: '#/components/schemas/Positive'}
+        time_s: {type: number, minimum: 0}
+        observed_steps: {type: integer, minimum: 1}
+        active_steps: {type: integer, minimum: 0}
+        violated_steps: {type: integer, minimum: 0}
+        first_violation_s: {type: [number, 'null'], minimum: 0}
+    StationSummary:
+      type: object
+      additionalProperties: false
+      required: [outlet_kg_s, fuel_kg_s, modes, margins]
+      properties:
+        outlet_kg_s: {$ref: '#/components/schemas/TransientBalanceExtrema'}
+        fuel_kg_s: {$ref: '#/components/schemas/TransientBalanceExtrema'}
+        modes:
+          type: object
+          propertyNames: {enum: [stopped, bypass, bypass_closed, bypass_coincident, compression, recycling, outside_envelope]}
+          additionalProperties: {type: integer, minimum: 1}
+        margins: {type: array, items: {$ref: '#/components/schemas/StationLimitSummary'}}
     BalanceSummary:
       type: object
       description: Bilan des pas acceptés avant réduction des sorties. Les extrema portent sur les instants observés. L’état initial est séparé et la couverture par grandeur est indépendante de l’achèvement de l’horizon demandé.
@@ -1383,11 +1432,15 @@ components:
         accepted: {$ref: '#/components/schemas/TransientHydraulicExtrema'}
         residual: {$ref: '#/components/schemas/TransientMassResidualSummary'}
         station_outlet_flow_kg_s:
-          description: Indisponible avec les seules observations d’état accepté.
+          description: Débit réel à la sortie des stations, en kg/s.
           $ref: '#/components/schemas/TransientBalanceExtrema'
         station_margin:
-          description: Indisponible avec les seules observations d’état accepté.
+          description: Extrema des marges divisées par leur échelle de solveur, sans dimension. Une station sans contrainte évaluée ne contribue aucune valeur.
           $ref: '#/components/schemas/TransientBalanceExtrema'
+        stations:
+          description: Par identifiant de station sur tous les pas acceptés. Absent sans station et dans les anciennes études.
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/StationSummary'}
     TransientResponse:
       allOf:
         - {$ref: '#/components/schemas/RunHeader'}

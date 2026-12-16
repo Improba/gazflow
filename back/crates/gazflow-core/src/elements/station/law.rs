@@ -109,7 +109,7 @@ pub struct StationUnknown {
     pub initial_si: f64,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialOrd, PartialEq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StationMode {
     Stopped,
@@ -121,7 +121,7 @@ pub enum StationMode {
     OutsideEnvelope,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialOrd, PartialEq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StationEquation {
     Stopped,
@@ -151,7 +151,7 @@ fn sharing_mode(mode: StationMode, equation: StationEquation) -> bool {
     mode == StationMode::Compression && equation == StationEquation::Setpoint
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialOrd, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StationMarginUnit {
     Pascal,

@@ -74,7 +74,48 @@
       </div>
       <div v-else>Marge sur les bornes nodales indisponible pour les sorties publiées.</div>
       <div class="q-mt-xs">Marge propre à la nomination indisponible dans cette vue.</div>
-      <div class="q-mt-xs">Marge de station avant réduction indisponible.</div>
+      <template v-if="run.summary?.stations">
+        <h4 class="text-subtitle2 q-mb-xs q-mt-md">Stations sur les pas acceptés</h4>
+        <div>{{ coverageLabel(run.summary.station_margin.coverage) }} pour les marges.</div>
+        <q-expansion-item v-for="(record, id) in run.summary.stations" :key="id" dense
+          :label="String(id)" :caption="modeCounts(record.modes)">
+          <q-markup-table flat bordered dense dark class="summary-table q-mt-xs">
+            <thead><tr><th>Débit</th><th>Minimum</th><th>Maximum</th></tr></thead>
+            <tbody>
+              <tr v-for="(flow, label) in { Sortie: record.outlet_kg_s, Combustible: record.fuel_kg_s }" :key="label">
+                <th scope="row">{{ label }}<small>{{ coverageLabel(flow.coverage) }}</small></th>
+                <td v-for="(point, index) in [flow.min, flow.max]" :key="index">
+                  <template v-if="point">
+                    {{ number(point.value) }} kg/s
+                    <small>{{ elapsed(point.time_s) }}<template v-if="!publishedTimes.has(point.time_s)"> · hors sorties publiées</template></small>
+                  </template>
+                  <span v-else>Indisponible</span>
+                </td>
+              </tr>
+            </tbody>
+          </q-markup-table>
+          <q-markup-table v-if="record.margins.length" flat bordered dense dark class="summary-table q-mt-xs">
+            <thead><tr><th>Contrainte</th><th>Marge minimale</th><th>Pas concernés</th></tr></thead>
+            <tbody>
+              <tr v-for="(limit, index) in record.margins" :key="index">
+                <th scope="row">{{ limit.equation }}
+                  <small>{{ [limit.configuration_id, limit.subject].filter(Boolean).join(' · ') }}</small>
+                </th>
+                <td>{{ number(limit.min_si) }} {{ units[limit.unit] }}
+                  <small>{{ elapsed(limit.time_s) }}<template v-if="!publishedTimes.has(limit.time_s)"> · hors sorties publiées</template></small>
+                </td>
+                <td :class="{ 'text-amber-3': limit.violated_steps > 0 }">
+                  {{ limit.active_steps }} en butée · {{ limit.violated_steps }} en dépassement
+                  <small>Sur {{ limit.observed_steps }} pas observés</small>
+                  <small v-if="limit.first_violation_s != null">Premier dépassement à {{ elapsed(limit.first_violation_s) }}</small>
+                </td>
+              </tr>
+            </tbody>
+          </q-markup-table>
+          <p v-else>Aucune contrainte de station évaluée.</p>
+        </q-expansion-item>
+      </template>
+      <div v-else class="q-mt-xs">Marge de station avant réduction indisponible.</div>
       <q-expansion-item v-if="stationMargins.length" dense label="Marges de station aux sorties publiées">
         <q-markup-table flat bordered dense dark class="summary-table q-mt-xs">
           <thead><tr><th>Contrainte</th><th>Marge minimale publiée</th></tr></thead>
@@ -123,6 +164,10 @@ function extremaRows(extrema: HydraulicExtrema) {
     { label: 'Débit à la sortie des conduites', unit: 'kg/s', data: extrema.pipe_outlet_flow_kg_s },
     { label: 'Stock de gaz', unit: 'kg', data: extrema.linepack_kg },
   ];
+}
+
+function modeCounts(modes: Record<string, number>): string {
+  return Object.entries(modes).map(([mode, count]) => `${mode} (${count} pas)`).join(' · ');
 }
 
 function mass(value: number | null | undefined): string {

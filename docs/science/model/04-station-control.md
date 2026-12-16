@@ -51,6 +51,17 @@ Une rampe de marche ou d'arrêt (`ramp_fraction`, [fiche des organes pilotés](1
 
 Lorsqu’un échec survient avec des organes dont l’équation active ne relie plus les pressions, le diagnostic stationnaire examine les composantes de pression au dernier itéré et nomme les nœuds en demande sans référence et les ouvrages qui délimitent leur zone. Il décrit l’état du calcul au moment de l’échec.
 
+## Observation des stations en transitoire
+
+Le [bilan](../../../back/crates/gazflow-core/src/transient/balance.rs) lit le rapport déjà calculé à la fin de chaque pas accepté, avant le filtrage des sorties. Il ignore les essais rejetés et les étapes internes de l’intégrateur. Le stockage est borné par le nombre de stations, de modes et de contraintes distinctes dans l’étude.
+
+- Par station, les extrema datés concernent le débit de refoulement réel et le débit de combustible, en kg/s. Le combustible peut provenir d’un autre nœud. Utiliser le débit de sortie du modèle évite de le soustraire deux fois. Une intégrale de consommation nécessiterait aussi les étapes internes.
+- Par configuration, équation, sujet et unité, le minimum est celui de la marge signée dans son unité physique. À égalité on conserve le premier instant. Les compteurs de butée et de dépassement proviennent des listes du modèle. Par exemple, une limite responsable d’une fermeture à débit nul peut avoir une marge négative sans violation. Le premier dépassement observé est daté à la fin du pas.
+- Pour le résumé global, chaque marge est divisée par son échelle positive de résolution avant comparaison. Ce rapport sans dimension sert au diagnostic numérique. L’amplitude d’une réserve physique doit être lue dans le détail par contrainte. L’ensemble inclut la consigne.
+- Une station sans marge évaluable rend la couverture globale des marges partielle si une autre station en fournit, indisponible si aucune n’en fournit. Une contrainte applicable sur quelques pas seulement garde son propre compteur. Ni l’état initial ni une période dépourvue de rapport ne valent une observation nulle.
+
+[Essais et témoins B06](../validation/stations/b06.md)
+
 ## Dérivées et mélange des températures
 
 La loi de station utilise les mêmes propriétés du gaz que les conduites. Pour une table thermique, les dérivées en pression et en température proviennent des polynômes interpolés. Une table isotherme rejette une température d'étage différente de sa référence. Pour une EOS directe, le noyau utilise le gradient de masse volumique de l'EOS, puis des différences centrées pour les dérivées manquantes de κ et de l'enthalpie. Les pas relatifs sont ε^(1/3) au premier ordre et ε^(1/4) au second, où ε est la précision du type flottant. La fiche de thermodynamique donne le point NIST reproduit avec cette interface.

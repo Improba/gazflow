@@ -54,6 +54,11 @@ export function number(value: number): string {
 export function locationLabel(location: Extremum['location']): string {
   if (location === 'network') return 'Réseau';
   if ('node' in location) return `Nœud ${location.node}`;
+  if ('station' in location) return `Station ${location.station}`;
+  if ('station_limit' in location) {
+    const limit = location.station_limit;
+    return [`Station ${limit.station}`, limit.configuration_id, limit.subject, limit.equation].filter(Boolean).join(' · ');
+  }
   if ('element_inlet' in location) return `Entrée de ${location.element_inlet}`;
   return `Conduite ${location.pipe_point.pipe_id}, point ${location.pipe_point.point_index}`;
 }

@@ -70,6 +70,8 @@ Les résultats portent un identifiant et une estampille de modèle. Camille peut
 
 Camille peut récupérer les tables CSV d’un réseau importé. Elle contrôle les hypothèses du reçu et distingue le débit réel à l’aspiration d’une machine du débit aux conditions normales aux frontières.
 
+Sur un réseau avec compression, Camille contrôle dans **Stations sur les pas acceptés** le débit livré et le débit de combustible. Pour une contrainte active entre deux sorties, elle note la configuration, le sujet, l’instant et le nombre de pas en dépassement. Elle vérifie la couverture avant de conclure.
+
 Pour isoler l’effet du profil de soutirage, Camille retient la journée comme référence, la duplique et lisse les transitions. Elle examine les différences de saisie, place le curseur à une heure commune, puis relève le nœud et l’instant du maximum avant réduction. Elle conserve la grille de sortie, vérifie que les deux révisions sont identiques et distingue les marges aux bornes du réseau sur les sorties publiées des marges de la nomination GasLib-11, conservées dans le rapport de recette. Pour faire reproduire ce calcul, elle utilise le dossier d’étude ZIP et conserve le résultat JSON d’origine comme témoin.
 
 Le résultat fournit des éléments pour l’étude comparative. La qualification des conditions contractuelles et des données d’exploitation reste du ressort du gestionnaire. [Règles de qualification des verdicts](../science/model/08-nova.md) · [Démarrage](../quickstart.md)

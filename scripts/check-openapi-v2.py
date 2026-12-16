@@ -111,6 +111,13 @@ def main():
     check("TransientResponse", "null summary", batch | {"summary": None}, False)
     check("TransientResponse", "negative absolute residual", batch | {
         "summary": balance | {"residual": balance["residual"] | {"absolute_kg": -2}}}, False)
+    limit = {"configuration_id": "one", "equation": "maximum_outlet_pressure", "subject": None, "unit": "pascal"}
+    check("TransientBalanceLocation", "limit location", {"station_limit": {"station": "CS1"} | limit}, True)
+    record = limit | {"min_si": -8, "scale_si": 1e5, "time_s": 1, "observed_steps": 1,
+                      "active_steps": 0, "violated_steps": 1, "first_violation_s": 1}
+    check("StationLimitSummary", "station violation", record, True)
+    check("StationLimitSummary", "invalid margin scale", record | {"scale_si": 0}, False)
+    check("StationLimitSummary", "invalid margin unit", record | {"unit": "bar"}, False)
     check("TransientBalanceLocation", "element inlet location", {"element_inlet": "station"}, True)
     check("TransientBalanceLocation", "pipe endpoint location", {
         "pipe_point": {"pipe_id": "pipe", "point_index": 0}}, True)
@@ -185,6 +192,7 @@ def main():
             "steady-normal-volume": "SteadyResponse",
             "transient-thermal-quality": "TransientResponse",
             "transient-batch": "TransientResponse",
+            "transient-station": "TransientResponse",
             "transient-requested": "TransientResponse",
             "transient-requested-terminal": "StreamMessage",
             "transient-ticket": "StreamTicket",

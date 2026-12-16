@@ -13,7 +13,7 @@ use gazflow_core::{
     steady::{SteadyConfig, SteadyResult, solve},
     transient::{
         BoundaryKnot, BoundarySchedule, TransientConfig, TransientSeries, Transition,
-        initial_state, simulate,
+        balance::{BalanceSummary, TransientBalance}, initial_state, simulate_observed,
     },
     units::Temperature,
 };
@@ -115,6 +115,7 @@ fn knot(time_s: f64, conditions: SimulationConditions, transition: Transition) -
 struct Run {
     stationary: Solution<SteadyResult>,
     series: TransientSeries,
+    summary: BalanceSummary,
 }
 
 fn run(
@@ -139,27 +140,44 @@ fn run_with(
     duration_s: f64,
     step_control: StepControl,
 ) -> Run {
+    observed(n, start, knots, duration_s, step_control, false)
+}
+
+fn observed(
+    n: &Network,
+    start: &SimulationConditions,
+    knots: Vec<BoundaryKnot>,
+    duration_s: f64,
+    step_control: StepControl,
+    only_last: bool,
+) -> Run {
     let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
     let mixture = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
     hydraulic.friction = Some(PipeFriction::Constant(0.02));
     hydraulic.max_cell_length_m = Some(250.0);
-    let config = TransientConfig::new(hydraulic);
+    let mut config = TransientConfig::new(hydraulic);
+    if only_last {
+        config.output_times_s = Some(vec![duration_s]);
+        config.retain_outputs_only = true;
+    }
     let stationary =
         solve(n, start, &config.hydraulic, None, stamp(n, start, Integrator::ImplicitEuler, step_control))
             .unwrap();
     let initial = initial_state(n, &config, &stationary).unwrap();
     let schedule = BoundarySchedule::new(knots).unwrap();
-    let series = simulate(
+    let mut balance = TransientBalance::new(n, 0.0, duration_s, &initial, None).unwrap();
+    let series = simulate_observed(
         n,
         &schedule,
         &config,
         &initial,
         duration_s,
         stamp(n, start, Integrator::TrBdf2, step_control),
+        |sample| balance.observe_accepted(sample).unwrap(),
     )
     .unwrap();
-    Run { stationary, series }
+    Run { stationary, series, summary: balance.summary().clone() }
 }
 
 fn hold(n: &Network, c: &SimulationConditions, duration_s: f64) -> Run {
@@ -339,4 +357,175 @@ fn c4_follows_the_c5_profile_in_imposed_step_mode_of_60_s() {
     let (rejected, reductions) = c4_follows_the_c5_profile(imposed);
     assert!(rejected <= 4, "{rejected} rejected");
     eprintln!("imposed 60 s: {rejected} rejections, {reductions} reductions");
+}
+
+#[test]
+fn b06_c4_preserves_a_hidden_pressure_limit_on_the_reduced_grid() {
+    let n = network(false);
+    let low = conditions(40.0, false);
+    let high = conditions(43.5, false);
+    let run_case = |only_last| {
+        observed(
+            &n,
+            &low,
+            vec![
+                knot(0.0, low.clone(), Transition::Hold),
+                knot(3_600.0, high.clone(), Transition::Linear),
+                knot(7_200.0, high.clone(), Transition::Linear),
+                knot(10_800.0, low.clone(), Transition::Linear),
+                knot(14_400.0, low.clone(), Transition::Linear),
+            ],
+            14_400.0,
+            StepControl {
+                adaptive: false,
+                max_seconds: 60.0,
+                ..Default::default()
+            },
+            only_last,
+        )
+    };
+    let full = run_case(false);
+    let reduced = run_case(true);
+    assert_eq!(reduced.series.samples.len(), 1);
+    let final_report = &reduced.series.samples[0]
+        .values
+        .hydraulics
+        .compressor_stations["station"];
+    assert_eq!(final_report.active_equation, StationEquation::Setpoint);
+    let expected = ((45.0e5_f64.powi(2) - 43.5e5_f64.powi(2)) / pipe_constant()).sqrt();
+    let plateau = full
+        .series
+        .samples
+        .iter()
+        .find(|s| s.time_s == 7_200.0)
+        .unwrap();
+    assert!(
+        relative(
+            plateau.values.hydraulics.compressor_stations["station"].m_out_kg_s,
+            expected
+        ) <= 1e-4
+    );
+    let summary = &reduced.summary;
+    assert_eq!(summary.accepted_steps, full.series.samples.len());
+    assert_eq!(
+        summary.station_outlet_flow_kg_s.coverage.complete,
+        summary.accepted_steps
+    );
+    assert_eq!(
+        summary.station_margin.coverage.complete,
+        summary.accepted_steps
+    );
+    assert_eq!(full.summary, *summary);
+    let station = &json!(summary)["stations"]["station"];
+    assert_eq!(station["modes"]["compression"], summary.accepted_steps);
+    assert_eq!(station["fuel_kg_s"]["max"]["value"], 0.0);
+    let limit = station["margins"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["equation"] == "maximum_outlet_pressure")
+        .unwrap();
+    assert_eq!(limit["unit"], "pascal");
+    assert_eq!(limit["violated_steps"], 0);
+    assert!(limit["active_steps"].as_u64().unwrap() > 0);
+    assert!(limit["min_si"].as_f64().unwrap().abs() <= 50.0);
+    assert!(limit["time_s"].as_f64().unwrap() < 10_800.0);
+    let (time, value) = full
+        .series
+        .samples
+        .iter()
+        .map(|s| {
+            let m = s.values.hydraulics.compressor_stations["station"]
+                .margins
+                .iter()
+                .find(|m| m.equation == StationEquation::MaximumOutletPressure)
+                .unwrap();
+            (s.time_s, m.value_si)
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .unwrap();
+    assert_eq!(limit["time_s"], time);
+    assert_eq!(limit["min_si"], value);
+}
+
+#[test]
+fn b06_c9_records_the_delivery_and_the_drive_fuel_independently() {
+    let run = hold(&network(true), &conditions(40.0, true), 3_600.0);
+    let sample = &run.series.samples[0];
+    let report = &sample.values.hydraulics.compressor_stations["station"];
+    let fuel = (100_000.0 + 2.5 * report.drives[0].shaft_power_w) / 50e6;
+    let station = &json!(run.summary)["stations"]["station"];
+    assert_eq!(
+        station["fuel_kg_s"]["coverage"]["complete"],
+        run.series.accepted_steps
+    );
+    for bound in ["min", "max"] {
+        assert!(relative(station["fuel_kg_s"][bound]["value"].as_f64().unwrap(), fuel) <= 1e-6);
+        assert!(
+            relative(
+                station["outlet_kg_s"][bound]["value"].as_f64().unwrap(),
+                40.0 - fuel
+            ) <= 1e-6
+        );
+    }
+}
+
+#[test]
+fn b06_r04_constant_ten_megawatt_input_delivers_eleven_point_eight() {
+    // At 50 MJ/kg, a constant 10 MW input requires 0.2 kg/s, irrespective of the shaft power.
+    let mut model = json!(network(true));
+    model["edges"][0]["equipment"]["drives"][0]["energy_rate_coefficients"] =
+        json!([10_000., 0., 0.]);
+    let n = serde_json::from_value(model).unwrap();
+    let mut command = json!(conditions(40.0, true));
+    command["stations"]["station"]["setpoint"]["value"] = json!(12.);
+    let start = serde_json::from_value(command).unwrap();
+    let run = hold(&n, &start, 300.0);
+    let station = &run.summary.stations["station"];
+    assert!((station.fuel_kg_s.min.as_ref().unwrap().value - 0.2).abs() < 1e-9);
+    assert!((station.outlet_kg_s.min.as_ref().unwrap().value - 11.8).abs() < 1e-9);
+    assert!((station.outlet_kg_s.max.as_ref().unwrap().value - 11.8).abs() < 1e-9);
+}
+
+#[test]
+fn b06_observer_separates_active_limits_from_violations_and_missing_reports() {
+    // Deliberately edit one real report to exercise classifications the solver refuses to accept.
+    let n = network(false);
+    let run = hold(&n, &conditions(40.0, false), 300.0);
+    let mut sample = run.series.samples.into_iter().next().unwrap();
+    let mut balance = TransientBalance::new(&n, 0.0, 3.0, &sample.values.state, None).unwrap();
+    let report = sample
+        .values
+        .hydraulics
+        .compressor_stations
+        .get_mut("station")
+        .unwrap();
+    let mut margin = report.margins[0].clone();
+    margin.value_si = -1e-7;
+    report.margins = vec![margin.clone()];
+    report.active_limits = vec![margin.clone()];
+    report.violated_limits.clear();
+    balance.observe_accepted_at(1., &sample).unwrap();
+    margin.value_si = -1e4;
+    let report = sample
+        .values
+        .hydraulics
+        .compressor_stations
+        .get_mut("station")
+        .unwrap();
+    report.margins = vec![margin.clone()];
+    report.active_limits.clear();
+    report.violated_limits = vec![margin];
+    balance.observe_accepted_at(2., &sample).unwrap();
+    sample.values.hydraulics.compressor_stations.clear();
+    balance.observe_accepted_at(3., &sample).unwrap();
+    let station = &balance.summary().stations["station"];
+    let item = &station.margins[0];
+    assert_eq!(
+        (item.observed_steps, item.active_steps, item.violated_steps),
+        (2, 1, 1)
+    );
+    assert_eq!(item.first_violation_s, Some(2.));
+    assert_eq!(balance.summary().station_margin.coverage.missing, 1);
+    assert_eq!(station.fuel_kg_s.coverage.missing, 1);
 }

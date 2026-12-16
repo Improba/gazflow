@@ -155,7 +155,7 @@ async fn long_transient_exports_can_be_reopened_within_the_upload_limit() {
     assert_eq!(problem["field"], "request");
 }
 
-fn transient_summary(run: &Value) -> &Value {
+fn hydraulic_summary(run: &Value) -> &Value {
     let summary = run.get("summary").expect("integral transient summary");
     let accepted = run["accepted_step_count"].as_u64().unwrap();
     assert_eq!(summary["accepted_steps"], accepted);
@@ -176,6 +176,13 @@ fn transient_summary(run: &Value) -> &Value {
         );
     }
     assert_eq!(summary["residual"]["coverage"]["complete"], accepted);
+    summary
+}
+
+fn transient_summary(run: &Value) -> &Value {
+    let summary = hydraulic_summary(run);
+    let accepted = summary["accepted_steps"].as_u64().unwrap();
+    assert!(summary.get("stations").is_none());
     for quantity in ["station_outlet_flow_kg_s", "station_margin"] {
         assert_eq!(
             summary[quantity],
@@ -743,7 +750,7 @@ async fn requested_outputs_preserve_the_trajectory_and_report_unpublished_steps_
 }
 
 #[tokio::test]
-async fn transient_balance_keeps_station_inlet_distinct_from_unavailable_station_series() {
+async fn transient_balance_keeps_station_inlet_distinct_from_delivery_and_fuel() {
     let temp = tempfile::tempdir().unwrap();
     let app = app(temp.path().into(), &[]);
     let imported = upload(
@@ -831,8 +838,23 @@ async fn transient_balance_keeps_station_inlet_distinct_from_unavailable_station
         step["inlet_mass_flow_kg_s"]["station"].as_f64().unwrap()
             > step["outlet_mass_flow_kg_s"]["station"].as_f64().unwrap()
     );
-    let summary = transient_summary(&reduced);
-    assert_eq!(summary, transient_summary(&full));
+    save_http_example("transient-station", &reduced);
+    let summary = hydraulic_summary(&reduced);
+    assert_eq!(summary, hydraulic_summary(&full));
+    let station = &summary["stations"]["station"];
+    let discharge = &summary["station_outlet_flow_kg_s"];
+    assert_eq!(discharge, &station["outlet_kg_s"]);
+    assert_eq!(discharge["min"]["location"], json!({"station": "station"}));
+    assert_eq!(discharge["coverage"]["complete"], 2);
+    assert_eq!(summary["station_margin"]["coverage"]["complete"], 2);
+    assert_eq!(station["modes"]["compression"], 2);
+    assert_eq!(station["fuel_kg_s"]["coverage"]["complete"], 2);
+    assert!(station["fuel_kg_s"]["min"]["value"].as_f64().unwrap() > 0.);
+    assert_eq!(discharge["min"]["time_s"], 60.0);
+    assert_eq!(
+        discharge["min"]["value"],
+        full["accepted_steps"][0]["outlet_mass_flow_kg_s"]["station"]
+    );
     assert_eq!(summary["accepted_steps"], 2);
     assert_eq!(
         summary["accepted"]["element_inlet_flow_kg_s"]["max"]["location"],

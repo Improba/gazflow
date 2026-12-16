@@ -8,6 +8,9 @@ use std::{
 use thiserror::Error;
 
 use super::{TimedSample, TransientState};
+use crate::elements::station::law::{
+    StationEquation, StationMargin, StationMarginUnit, StationMode, StationReport,
+};
 use crate::network::{Element, Network};
 
 /// Whether a quantity was available across the observations made so far.
@@ -58,6 +61,14 @@ impl Coverage {
 pub enum Location {
     Node(String),
     ElementInlet(String),
+    Station(String),
+    StationLimit {
+        station: String,
+        configuration_id: Option<String>,
+        equation: StationEquation,
+        subject: Option<String>,
+        unit: StationMarginUnit,
+    },
     /// A zero-based point in the stored pipe orientation, including the endpoints.
     PipePoint {
         pipe_id: String,
@@ -70,6 +81,14 @@ pub enum Location {
 enum LocationRef<'a> {
     Node(&'a str),
     ElementInlet(&'a str),
+    Station(&'a str),
+    StationLimit(
+        &'a str,
+        Option<&'a str>,
+        StationEquation,
+        Option<&'a str>,
+        StationMarginUnit,
+    ),
     PipePoint(&'a str, usize),
     Network,
 }
@@ -82,6 +101,14 @@ impl LocationRef<'_> {
             Self::PipePoint(id, index) => Location::PipePoint {
                 pipe_id: id.into(),
                 point_index: index,
+            },
+            Self::Station(id) => Location::Station(id.into()),
+            Self::StationLimit(id, config, equation, subject, unit) => Location::StationLimit {
+                station: id.into(),
+                configuration_id: config.map(str::to_owned),
+                equation,
+                subject: subject.map(str::to_owned),
+                unit,
             },
             Self::Network => Location::Network,
         }
@@ -299,6 +326,107 @@ impl MassResidualSummary {
     }
 }
 
+/// Minimum signed physical slack of one specific constraint in one configuration.
+/// Counts use the station law's tolerances, including its zero-flow closure rule.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct LimitSummary {
+    pub configuration_id: Option<String>,
+    pub equation: StationEquation,
+    pub subject: Option<String>,
+    pub unit: StationMarginUnit,
+    pub min_si: f64,
+    pub scale_si: f64,
+    pub time_s: f64,
+    pub observed_steps: usize,
+    pub active_steps: usize,
+    pub violated_steps: usize,
+    pub first_violation_s: Option<f64>,
+}
+
+/// Storage is bounded by the number of modes and configured constraints, not the horizon.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub struct StationSummary {
+    pub outlet_kg_s: ObservedExtrema,
+    pub fuel_kg_s: ObservedExtrema,
+    pub modes: BTreeMap<StationMode, usize>,
+    pub margins: Vec<LimitSummary>,
+}
+
+fn normalized(m: &StationMargin) -> Option<f64> {
+    let v = m.value_si / m.scale_si;
+    (m.scale_si.is_finite() && m.scale_si > 0.0 && v.is_finite()).then_some(v)
+}
+
+impl StationSummary {
+    fn observe(&mut self, time: f64, id: &str, station: Option<&StationReport>) {
+        let location = LocationRef::Station(id);
+        self.outlet_kg_s
+            .observe(time, station.map(|s| (location, s.m_out_kg_s)), true);
+        self.fuel_kg_s
+            .observe(time, station.map(|s| (location, s.fuel_kg_s)), true);
+        let Some(report) = station else { return };
+        *self.modes.entry(report.mode).or_default() += 1;
+        for m in &report.margins {
+            if normalized(m).is_none() {
+                continue;
+            }
+            let key = (
+                report.configuration_id.as_deref(),
+                m.equation,
+                m.subject.as_deref(),
+                m.unit,
+            );
+            let index = self
+                .margins
+                .binary_search_by(|other| {
+                    (
+                        other.configuration_id.as_deref(),
+                        other.equation,
+                        other.subject.as_deref(),
+                        other.unit,
+                    )
+                        .cmp(&key)
+                })
+                .unwrap_or_else(|i| {
+                    self.margins.insert(
+                        i,
+                        LimitSummary {
+                            configuration_id: report.configuration_id.clone(),
+                            equation: m.equation,
+                            subject: m.subject.clone(),
+                            unit: m.unit,
+                            min_si: m.value_si,
+                            scale_si: m.scale_si,
+                            time_s: time,
+                            observed_steps: 0,
+                            active_steps: 0,
+                            violated_steps: 0,
+                            first_violation_s: None,
+                        },
+                    );
+                    i
+                });
+            let item = &mut self.margins[index];
+            if m.value_si < item.min_si {
+                item.min_si = m.value_si;
+                item.time_s = time;
+                item.scale_si = m.scale_si;
+            }
+            let same = |other: &StationMargin| {
+                other.equation == m.equation && other.subject == m.subject && other.unit == m.unit
+            };
+            item.observed_steps += 1;
+            if report.active_limits.iter().any(same) {
+                item.active_steps += 1;
+            }
+            if report.violated_limits.iter().any(same) {
+                item.violated_steps += 1;
+                item.first_violation_s.get_or_insert(time);
+            }
+        }
+    }
+}
+
 /// Summary on the original study timeline, including the separate initial state.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct BalanceSummary {
@@ -309,13 +437,58 @@ pub struct BalanceSummary {
     pub initial: HydraulicExtrema,
     pub accepted: HydraulicExtrema,
     pub residual: MassResidualSummary,
-    /// Station outlet flow is unavailable from the accepted state alone.
+    /// Actual discharge, including the station's fuel withdrawal convention.
     pub station_outlet_flow_kg_s: ObservedExtrema,
-    /// Station margins require their own observation, including the relevant constraint and units.
+    /// Dimensionless signed margins (value_si / scale_si), on the station law's scales.
     pub station_margin: ObservedExtrema,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub stations: BTreeMap<String, StationSummary>,
 }
 
 impl BalanceSummary {
+    fn observe_stations(&mut self, time: f64, reports: &BTreeMap<String, StationReport>) {
+        let mut complete = true;
+        let mut limits_complete = true;
+        for (id, station) in &mut self.stations {
+            let report = reports.get(id);
+            station.observe(time, id, report);
+            complete &= report.is_some();
+            limits_complete &= report.is_some_and(|s| {
+                !s.margins.is_empty() && s.margins.iter().all(|m| normalized(m).is_some())
+            });
+        }
+        let expected = self
+            .stations
+            .keys()
+            .filter_map(|id| reports.get(id).map(|s| (id.as_str(), s)));
+        self.station_outlet_flow_kg_s.observe(
+            time,
+            expected
+                .clone()
+                .map(|(id, s)| (LocationRef::Station(id), s.m_out_kg_s)),
+            complete,
+        );
+        self.station_margin.observe(
+            time,
+            expected.flat_map(|(id, s)| {
+                s.margins.iter().filter_map(move |m| {
+                    let v = normalized(m)?;
+                    Some((
+                        LocationRef::StationLimit(
+                            id,
+                            s.configuration_id.as_deref(),
+                            m.equation,
+                            m.subject.as_deref(),
+                            m.unit,
+                        ),
+                        v,
+                    ))
+                })
+            }),
+            limits_complete,
+        );
+    }
+
     /// Whether an accepted step reached the requested end of the study.
     pub fn reached_requested_end(&self) -> bool {
         self.last_accepted_time_s == Some(self.requested_end_s)
@@ -383,6 +556,16 @@ impl TransientBalance {
                 residual: MassResidualSummary::default(),
                 station_outlet_flow_kg_s: ObservedExtrema::default(),
                 station_margin: ObservedExtrema::default(),
+                stations: network
+                    .elements
+                    .iter()
+                    .filter_map(|e| match e {
+                        Element::CompressorStation { link, .. } => {
+                            Some((link.id.clone(), StationSummary::default()))
+                        }
+                        _ => None,
+                    })
+                    .collect(),
             },
             layout,
             allow_repeated_boundary: false,
@@ -440,10 +623,7 @@ impl TransientBalance {
             &self.layout,
         );
         self.summary
-            .station_outlet_flow_kg_s
-            .coverage
-            .record(false, false);
-        self.summary.station_margin.coverage.record(false, false);
+            .observe_stations(time_s, &values.hydraulics.compressor_stations);
         self.summary.last_accepted_time_s = Some(time_s);
         self.summary.accepted_steps += 1;
         self.allow_repeated_boundary = false;

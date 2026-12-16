@@ -49,6 +49,8 @@ Le lien `/?run=<run_id>` ouvre directement une exécution v2 NoVa ou stationnair
 3. Laisser **Résultats à conserver** vide pour garder chaque pas accepté. Saisir **1** pour obtenir uniquement l’état final ou **24** sur une durée de **86 400 s** pour une sortie par heure, de 1 h à 24 h. Le formulaire accepte de 1 à 10 000 résultats. Chaque instant demandé impose une fin de pas au solveur. Des sorties trop rapprochées peuvent être incompatibles avec son pas minimal. Le bilan signale les extrema entre deux sorties. Conserver tous les pas pour examiner la forme détaillée du pic.
 4. Lancer l’étude et parcourir les résultats avec le curseur. Le compteur distingue les résultats publiés des pas acceptés. En cas d’arrêt, l’archive JSON contient les sorties déjà publiées, le motif et l’instant du dernier pas accepté, même entre deux sorties.
 
+5. Pour un calcul avec stations, ouvrir **Stations sur les pas acceptés** puis déplier chaque ouvrage. Vérifier le nombre de pas par mode et la couverture de chaque débit. Relever l’instant de la marge minimale et celui du premier dépassement éventuel. Une mise en butée peut respecter la contrainte. Les anciens résultats peuvent ne contenir que les rapports des sorties publiées.
+
 ### Comparer deux journées
 
 1. Dans **Outils → Importer un réseau → GasLib**, charger la [conduite fictive](testing/corpus/synthetic/odre/conduite.net) en conservant la pression atmosphérique de 101 325 Pa. Dans **Transitoire**, choisir le réseau importé puis **Charger la journée ODRÉ**.

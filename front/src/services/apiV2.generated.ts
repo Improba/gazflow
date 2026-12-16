@@ -627,13 +627,14 @@ export interface components {
         };
         /** @enum {unknown} */
         StationEquation: "stopped" | "below_suction" | "bypass_pressure" | "bypass_closed" | "setpoint" | "minimum_inlet_pressure" | "maximum_outlet_pressure" | "maximum_inlet_flow" | "minimum_inlet_flow" | "maximum_speed" | "minimum_speed" | "surge" | "choke" | "maximum_power" | "maximum_torque" | "maximum_ratio" | "nonnegative_head" | "nonnegative_delivered_flow" | "nonnegative_machine_flow" | "piston_torque_undeclared" | "piston_reduced_displacement_undeclared";
+        /** @enum {unknown} */
+        StationMarginUnit: "pascal" | "kilogram_per_second" | "revolution_per_second" | "joule_per_kilogram" | "cubic_meter_per_second" | "watt" | "newton_meter" | "ratio";
         StationMargin: {
             equation: components["schemas"]["StationEquation"];
             subject: string | null;
             value_si: number;
             scale_si: components["schemas"]["Positive"];
-            /** @enum {unknown} */
-            unit: "pascal" | "kilogram_per_second" | "revolution_per_second" | "joule_per_kilogram" | "cubic_meter_per_second" | "watt" | "newton_meter" | "ratio";
+            unit: components["schemas"]["StationMarginUnit"];
         };
         StationMachinePoint: {
             machine_id: components["schemas"]["Id"];
@@ -938,6 +939,16 @@ export interface components {
                 pipe_id: components["schemas"]["Id"];
                 point_index: number;
             };
+        } | {
+            station: components["schemas"]["Id"];
+        } | {
+            station_limit: {
+                station: components["schemas"]["Id"];
+                configuration_id: string | null;
+                equation: components["schemas"]["StationEquation"];
+                subject: string | null;
+                unit: components["schemas"]["StationMarginUnit"];
+            };
         } | "network";
         TransientBalanceExtremum: {
             /** @description Valeur dans l’unité de la série. */
@@ -965,6 +976,28 @@ export interface components {
             absolute_kg: number | null;
             coverage: components["schemas"]["TransientBalanceCoverage"];
         };
+        /** @description Marge physique minimale observée pour une configuration et un sujet donnés. Les compteurs reprennent les décisions du modèle de station, avec sa tolérance et sa règle de fermeture. */
+        StationLimitSummary: {
+            configuration_id: string | null;
+            equation: components["schemas"]["StationEquation"];
+            subject: string | null;
+            unit: components["schemas"]["StationMarginUnit"];
+            min_si: number;
+            scale_si: components["schemas"]["Positive"];
+            time_s: number;
+            observed_steps: number;
+            active_steps: number;
+            violated_steps: number;
+            first_violation_s: number | null;
+        };
+        StationSummary: {
+            outlet_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            fuel_kg_s: components["schemas"]["TransientBalanceExtrema"];
+            modes: {
+                [key: string]: number;
+            };
+            margins: components["schemas"]["StationLimitSummary"][];
+        };
         /** @description Bilan des pas acceptés avant réduction des sorties. Les extrema portent sur les instants observés. L’état initial est séparé et la couverture par grandeur est indépendante de l’achèvement de l’horizon demandé. */
         BalanceSummary: {
             initial_time_s: number;
@@ -974,10 +1007,14 @@ export interface components {
             initial: components["schemas"]["TransientHydraulicExtrema"];
             accepted: components["schemas"]["TransientHydraulicExtrema"];
             residual: components["schemas"]["TransientMassResidualSummary"];
-            /** @description Indisponible avec les seules observations d’état accepté. */
+            /** @description Débit réel à la sortie des stations, en kg/s. */
             station_outlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
-            /** @description Indisponible avec les seules observations d’état accepté. */
+            /** @description Extrema des marges divisées par leur échelle de solveur, sans dimension. Une station sans contrainte évaluée ne contribue aucune valeur. */
             station_margin: components["schemas"]["TransientBalanceExtrema"];
+            /** @description Par identifiant de station sur tous les pas acceptés. Absent sans station et dans les anciennes études. */
+            stations?: {
+                [key: string]: components["schemas"]["StationSummary"];
+            };
         };
         TransientResponse: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
