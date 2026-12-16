@@ -135,8 +135,13 @@ jobs:
       - run: ./scripts/validation.sh nocturne
       - name: Rejouer les quatre équilibres et la campagne ODRÉ
         run: docker compose run --rm --no-deps -T back sh /app/scripts/odre-nightly.sh "$GITHUB_SHA" > odre.json
+      - name: Comparer les séries de pression et de débit aux références analytiques
+        run: python3 docs/science/validation/series/check_odre.py odre.json > comparaisons-odre.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: odre-${{ github.sha }}
-          path: odre.json
+          path: |
+            odre.json
+            comparaisons-odre.json
           if-no-files-found: error

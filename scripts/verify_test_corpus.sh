@@ -50,6 +50,7 @@ fi
 echo "ODRÉ, profils et références analytiques"
 python3 "$SCRIPT_DIR/validate-odre.py" || FAIL=1
 python3 "$CORPUS/synthetic/odre/test_odre.py" || FAIL=1
+python3 "$SCRIPT_DIR/../docs/science/validation/series/test_series.py" || FAIL=1
 
 if [[ "$FAIL" -ne 0 ]]; then
   echo ""

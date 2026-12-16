@@ -1,5 +1,7 @@
 # Matrice de validation du noyau v2
 
+Voir le [protocole des séries publiques et des cas prédéterminés](series/README.md) pour comparer les pressions, les débits, les stocks et les décisions sur une grille figée.
+
 ## Contrôles de transition du lot L0
 
 Ces sentinelles ont été exécutées sur la branche L0 avant le retrait du moteur 0.2.x. Elles contrôlaient la distinction entre un état exploitable et un calcul inachevé. [Révision testée de L0](https://github.com/Improba/gazflow/tree/18dab6a)
