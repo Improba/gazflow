@@ -84,6 +84,8 @@ Pour un essai libre, remplacer le modèle par `{"kind": "free"}` et nommer la no
 
 **Outils → Importer un réseau** accepte les fichiers GasLib, des couches cartographiques avec leur correspondance typée ou des tables CSV. Pour essayer **Tables CSV**, sélectionner ensemble les onze fichiers de [l’exemple GasLib-11](testing/corpus/synthetic/tables-gaslib-11). Examiner les hypothèses signalées et cliquer sur **Exporter les tables CSV** pour récupérer le réseau et ses conditions stationnaires. Après l’import, **Carte → Éditer** enregistre une topologie typée révisée. La révision est contrôlée par rapport à l’empreinte de la version ouverte.
 
+Sélectionner le réseau dans **Études → Éditer**. Avec **Ajouter un nœud**, créer un point, puis vérifier quelle composante se retrouve sans référence de pression. Dans **Ajouter un ouvrage**, raccorder ce point au réseau. Contrôler les bornes en pression absolue et les coordonnées. Essayer de séparer une conduite puis cliquer sur **Annuler la dernière action**. Comparer le brouillon à la version chargée. **Enregistrer la révision** modifie le réseau courant pour les études suivantes. Rouvrir une ancienne révision permet de la comparer et de la modifier avant enregistrement.
+
 **Outils → Archives** liste les exécutions v2 récentes. Saisir un identifiant d’exécution pour ouvrir un autre résultat enregistré, ou ouvrir une archive JSON depuis l’ordinateur. Un résultat v1 archivé porte son étiquette de modèle historique.
 
 ## Arrêt

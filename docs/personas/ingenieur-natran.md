@@ -68,6 +68,8 @@ Camille ouvre **Études** sur GasLib-11, sélectionne **G20, méthane pur** avec
 
 Les résultats portent un identifiant et une estampille de modèle. Camille peut envoyer ce lien à un collègue ou télécharger le JSON ou ZIP. **Outils** donne accès aux études N-1, de capacité et au calage. Dans **Transitoire**, Camille peut garder tous les pas acceptés ou saisir **24** dans **Résultats à conserver** pour examiner une journée heure par heure. En cas d’arrêt, le dernier pas accepté peut être postérieur au dernier résultat affiché.
 
+Dans **Études → Éditer**, Camille place une dérivation et vérifie les composantes isolées avant de raccorder le nouvel ouvrage. Elle annule une séparation de conduite, vérifie les écarts et enregistre la révision. Elle peut rouvrir le réseau initial depuis un autre navigateur relié au même serveur. Elle vérifie séparément les conditions aux limites de sa simulation.
+
 Camille peut récupérer les tables CSV d’un réseau importé. Elle contrôle les hypothèses du reçu et distingue le débit réel à l’aspiration d’une machine du débit aux conditions normales aux frontières.
 
 Camille utilise l’enveloppe générique pour une préétude. Elle réserve la décision sur les machines et leur combustible aux configurations détaillées documentées.

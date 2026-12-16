@@ -233,6 +233,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/networks/{network_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire l’historique des révisions conservées pour un réseau */
+        get: operations["listNetworkRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/networks/{network_id}/revisions/{revision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rouvrir la topologie exacte d’une révision enregistrée */
+        get: operations["readNetworkRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/networks/{network_id}/tables": {
         parameters: {
             query?: never;
@@ -1666,6 +1700,47 @@ export interface components {
             network_sha256: components["schemas"]["Fingerprint"];
             network: components["schemas"]["Network"];
         };
+        NetworkRevisionId: number;
+        NetworkRevision: {
+            revision_id: components["schemas"]["NetworkRevisionId"];
+            parent_revision_id: components["schemas"]["NetworkRevisionId"] | null;
+            network_sha256: components["schemas"]["Fingerprint"];
+            /**
+             * @description État initial d’un réseau installé ou rejoué, import ou édition.
+             * @enum {unknown}
+             */
+            source: "baseline" | "import" | "edit";
+            /** Format: date-time */
+            recorded_at_utc: string;
+        };
+        NetworkRevisionHistory: {
+            network_id: components["schemas"]["Id"];
+            /** @description Valeur nulle pour un réseau installé ou rejoué avant sa première édition. */
+            current_revision_id: components["schemas"]["NetworkRevisionId"] | null;
+            revisions: components["schemas"]["NetworkRevision"][];
+            next_before_revision_id: components["schemas"]["NetworkRevisionId"] | null;
+        };
+        NetworkRevisionView: {
+            document: components["schemas"]["NetworkDocument"];
+            revision: components["schemas"]["NetworkRevision"];
+            /** @description Conversions appliquées, conditions et nomination GasLib déclarées à l’import. */
+            import_metadata?: {
+                /** @enum {unknown} */
+                format: "gaslib" | "tables" | "cartography";
+                applied: components["schemas"]["ImportReceipt"]["applied"];
+                nomination_ids: components["schemas"]["ImportReceipt"]["nomination_ids"];
+                conditions: components["schemas"]["BoundaryData"] | null;
+                table_report: components["schemas"]["TableReport"] | null;
+                nomination: {
+                    nomination: {
+                        [key: string]: unknown;
+                    };
+                    densities: {
+                        [key: string]: unknown;
+                    };
+                } | null;
+            };
+        };
         MappingField: {
             field?: components["schemas"]["Id"] | null;
             unit?: components["schemas"]["Id"] | null;
@@ -2491,7 +2566,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Révision enregistrée. */
+            /** @description Révision enregistrée durablement avec sa topologie. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2520,6 +2595,90 @@ export interface operations {
             };
             /** @description La révision du réseau a changé. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    listNetworkRevisions: {
+        parameters: {
+            query?: {
+                /** @description Curseur exclusif fourni par la page précédente. */
+                before_revision_id?: components["schemas"]["NetworkRevisionId"];
+            };
+            header?: never;
+            path: {
+                network_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Révision courante et jusqu’à cent révisions, de la plus récente à la plus ancienne. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkRevisionHistory"];
+                };
+            };
+            /** @description Curseur invalide ou réseau installé illisible. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Réseau inconnu. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    readNetworkRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: components["schemas"]["Id"];
+                revision_id: components["schemas"]["NetworkRevisionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Topologie, provenance et métadonnées éventuelles de l’import. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkRevisionView"];
+                };
+            };
+            /** @description Identifiant de révision invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Révision inconnue dans ce réseau. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

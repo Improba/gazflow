@@ -361,7 +361,7 @@ paths:
               additionalProperties: false
       responses:
         '200':
-          description: Révision enregistrée.
+          description: Révision enregistrée durablement avec sa topologie.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/NetworkDocument'}
@@ -380,6 +380,60 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
+  /networks/{network_id}/revisions:
+    get:
+      operationId: listNetworkRevisions
+      summary: Lire l’historique des révisions conservées pour un réseau
+      parameters:
+        - in: path
+          name: network_id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - in: query
+          name: before_revision_id
+          description: Curseur exclusif fourni par la page précédente.
+          schema: {$ref: '#/components/schemas/NetworkRevisionId'}
+      responses:
+        '200':
+          description: Révision courante et jusqu’à cent révisions, de la plus récente à la plus ancienne.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkRevisionHistory'}
+        '400':
+          description: Curseur invalide ou réseau installé illisible.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '404':
+          description: Réseau inconnu.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /networks/{network_id}/revisions/{revision_id}:
+    get:
+      operationId: readNetworkRevision
+      summary: Rouvrir la topologie exacte d’une révision enregistrée
+      parameters:
+        - in: path
+          name: network_id
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+        - in: path
+          name: revision_id
+          required: true
+          schema: {$ref: '#/components/schemas/NetworkRevisionId'}
+      responses:
+        '200':
+          description: Topologie, provenance et métadonnées éventuelles de l’import.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkRevisionView'}
+        '400':
+          description: Identifiant de révision invalide.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '404':
+          description: Révision inconnue dans ce réseau.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /networks/{network_id}/tables:
     post:
       operationId: exportTables
@@ -2930,6 +2984,77 @@ components:
       - network_sha256
       - network
       additionalProperties: false
+    NetworkRevisionId:
+      type: integer
+      minimum: 1
+      maximum: 9007199254740991
+    NetworkRevision:
+      type: object
+      additionalProperties: false
+      required: [revision_id, parent_revision_id, network_sha256, source, recorded_at_utc]
+      properties:
+        revision_id: {$ref: '#/components/schemas/NetworkRevisionId'}
+        parent_revision_id:
+          anyOf:
+            - {$ref: '#/components/schemas/NetworkRevisionId'}
+            - {type: 'null'}
+        network_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        source:
+          enum: [baseline, import, edit]
+          description: État initial d’un réseau installé ou rejoué, import ou édition.
+        recorded_at_utc: {type: string, format: date-time}
+    NetworkRevisionHistory:
+      type: object
+      additionalProperties: false
+      required: [network_id, current_revision_id, revisions, next_before_revision_id]
+      properties:
+        network_id: {$ref: '#/components/schemas/Id'}
+        current_revision_id:
+          description: Valeur nulle pour un réseau installé ou rejoué avant sa première édition.
+          anyOf:
+            - {$ref: '#/components/schemas/NetworkRevisionId'}
+            - {type: 'null'}
+        revisions:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/NetworkRevision'}
+        next_before_revision_id:
+          anyOf:
+            - {$ref: '#/components/schemas/NetworkRevisionId'}
+            - {type: 'null'}
+    NetworkRevisionView:
+      type: object
+      additionalProperties: false
+      required: [document, revision]
+      properties:
+        document: {$ref: '#/components/schemas/NetworkDocument'}
+        revision: {$ref: '#/components/schemas/NetworkRevision'}
+        import_metadata:
+          type: object
+          description: Conversions appliquées, conditions et nomination GasLib déclarées à l’import.
+          required: [format, applied, nomination_ids, conditions, table_report, nomination]
+          additionalProperties: false
+          properties:
+            format: {enum: [gaslib, tables, cartography]}
+            applied: {$ref: '#/components/schemas/ImportReceipt/properties/applied'}
+            nomination_ids: {$ref: '#/components/schemas/ImportReceipt/properties/nomination_ids'}
+            conditions:
+              anyOf:
+                - {$ref: '#/components/schemas/BoundaryData'}
+                - {type: 'null'}
+            table_report:
+              anyOf:
+                - {$ref: '#/components/schemas/TableReport'}
+                - {type: 'null'}
+            nomination:
+              anyOf:
+                - type: object
+                  additionalProperties: false
+                  required: [nomination, densities]
+                  properties:
+                    nomination: {type: object, additionalProperties: true}
+                    densities: {type: object, additionalProperties: true}
+                - {type: 'null'}
     MappingField:
       type: object
       properties:

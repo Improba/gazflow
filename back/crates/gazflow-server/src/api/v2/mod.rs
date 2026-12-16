@@ -49,7 +49,6 @@ struct Runtime {
 #[derive(Default)]
 struct Catalog {
     networks: HashMap<String, Arc<NetworkDocument>>,
-    nominations: HashMap<(String, String), network::StoredNomination>,
 }
 
 type State = Arc<Runtime>;
@@ -104,6 +103,8 @@ pub(super) fn router(
             "/networks/import",
             post(network::import).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
         )
+        .route("/networks/{network_id}/revisions", get(network::revisions))
+        .route("/networks/{network_id}/revisions/{revision_id}", get(network::revision))
         .route("/runs", get(archive::list))
         .route("/runs/{run_id}/export", get(archive::download))
         .route("/runs/{run_id}/study", get(study_archive::download))

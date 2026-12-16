@@ -10,6 +10,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [B06](../science/validation/stations/b06.md) suit les débits et marges avant réduction. Les essais couvrent les stations libres, génériques et détaillées et la répartition à saturation.
 >
+> [B08](../testing/network-editor-b08.md) ajoute l’édition de réseau par couches et les révisions durables. La référence graphique sert au diagnostic de connectivité.
+>
 > [C01](../science/validation/h2-binary-thermophysics/README.md) confronte GERG et HEOS à 391 mesures de masse volumique et neuf célérités. Les écarts aux incertitudes publiées restent visibles. GERG demeure le modèle par défaut. [C06](../science/validation/nominations/c06/README.md) sépare classement mixte facultatif et rejeu physique. Les cinq comparaisons R09 sont identiques avec HiGHS, sans lui et en cas d’indisponibilité. Les statuts historiques ci-dessous restent inchangés.
 
 ## 0. Règles pour les agents d'implémentation

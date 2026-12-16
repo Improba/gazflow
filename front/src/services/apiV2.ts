@@ -11,6 +11,8 @@ export type SteadyRequest = Schema['SteadyRequest'];
 export type SteadyResponse = Schema['SteadyResponse'];
 export type NetworkDocument = Schema['NetworkDocument'];
 export type NetworkCatalog = Schema['NetworkCatalog'];
+export type NetworkRevisionHistory = Schema['NetworkRevisionHistory'];
+export type NetworkRevisionView = Schema['NetworkRevisionView'];
 export type NovaRequest = Schema['NovaRequest'];
 export type NovaResponse = Schema['NovaResponse'];
 export type TransientRequest = Schema['TransientRequest'];
@@ -112,6 +114,16 @@ export const apiV2 = {
   },
   async replaceNetwork(networkId: string, revision: NetworkRevision): Promise<NetworkDocument> {
     const { data } = await client.put<NetworkDocument>(networkPath(networkId), revision);
+    return data;
+  },
+  async listNetworkRevisions(networkId: string, before?: number, signal?: AbortSignal): Promise<NetworkRevisionHistory> {
+    const { data } = await client.get<NetworkRevisionHistory>(`${networkPath(networkId)}/revisions`, {
+      params: { before_revision_id: before }, signal,
+    });
+    return data;
+  },
+  async readNetworkRevision(networkId: string, revisionId: number, signal?: AbortSignal): Promise<NetworkRevisionView> {
+    const { data } = await client.get<NetworkRevisionView>(`${networkPath(networkId)}/revisions/${revisionId}`, { signal });
     return data;
   },
   async importNetwork(input: NetworkImport): Promise<ImportReceipt> {

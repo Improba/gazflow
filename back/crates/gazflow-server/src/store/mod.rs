@@ -9,6 +9,9 @@ use anyhow::{Context, Result};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::Serialize;
 
+mod network_revisions;
+pub(crate) use network_revisions::{NetworkRevision, NetworkRevisionData, NetworkSnapshot};
+
 const BASE_SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS v2_runs (
     id           TEXT PRIMARY KEY NOT NULL,
@@ -65,6 +68,7 @@ impl ScenarioRepo {
             }
             None => Connection::open_in_memory()?,
         };
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.pragma_update(None, "foreign_keys", true)?;
         Self::migrate(&mut conn).context("migration du schéma SQLite")?;
         Ok(Self {
@@ -75,15 +79,21 @@ impl ScenarioRepo {
     fn migrate(conn: &mut Connection) -> Result<()> {
         let transaction = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         transaction.execute_batch(BASE_SCHEMA)?;
-        match transaction.query_row("SELECT MAX(version) FROM v2_store_migrations", [], |row| {
+        let version = transaction.query_row("SELECT MAX(version) FROM v2_store_migrations", [], |row| {
             row.get::<_, Option<i64>>(0)
-        })? {
-            None => {
-                transaction.execute_batch(STUDY_ARCHIVE_MIGRATION)?;
-                transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (1)", [])?;
-            }
-            Some(1) => {}
-            Some(version) => anyhow::bail!("version SQLite v2 inconnue : {version}"),
+        })?;
+        if let Some(version) = version
+            && !matches!(version, 1 | 2)
+        {
+            anyhow::bail!("version SQLite v2 inconnue : {version}");
+        }
+        if version.is_none() {
+            transaction.execute_batch(STUDY_ARCHIVE_MIGRATION)?;
+            transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (1)", [])?;
+        }
+        if version != Some(2) {
+            transaction.execute_batch(network_revisions::MIGRATION)?;
+            transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (2)", [])?;
         }
         transaction.commit()?;
         Ok(())

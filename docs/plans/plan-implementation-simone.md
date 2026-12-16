@@ -4,7 +4,7 @@
 
 ## Avancement du 16 décembre 2026
 
-Les lots A01 à A10, B01, B07 et C01 sont intégrés sur `main` par la [fusion bdd13c7](https://github.com/Improba/gazflow/commit/bdd13c70d88f71aea83ec0b661ead08a9c3dd2f7). B02, B03, B05, B06 et C06 s’ajoutent localement, soit 18 lots sur 54 dans les limites ci-dessous. Le pilote hors ligne F1 reste ouvert. Aucun résultat SIMONE n’est utilisé. La reproductibilité d’un calcul, sa conformité à une solution analytique et l’accord avec des mesures sont examinés séparément.
+Les lots A01 à A10, B01, B07 et C01 sont intégrés sur `main` par la [fusion bdd13c7](https://github.com/Improba/gazflow/commit/bdd13c70d88f71aea83ec0b661ead08a9c3dd2f7). B02, B03, B05, B06, B08 et C06 s’ajoutent localement, soit 19 lots sur 54 dans les limites ci-dessous. Le pilote hors ligne F1 reste ouvert. Aucun résultat SIMONE n’est utilisé. La reproductibilité d’un calcul, sa conformité à une solution analytique et l’accord avec des mesures sont examinés séparément.
 
 ### Dossier d’étude et démonstration
 
@@ -34,7 +34,8 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 | B06 · `0ac7c63` et `f92ecf2` | Intégré localement | [Débit livré, combustible, butées et marges](../science/validation/stations/b06.md) sur tous les pas acceptés. C4 et C9, identité R04 et rejeu des études jour et pointe. Enveloppe générique, travail idéal et redistribution à saturation vérifiés sur cas prédéterminés. Aucune qualification de machine installée. |
 | B07 · `1d77d9e` | Intégré | [Réservoir idéal autonome](../science/validation/transient/b07-reservoir.md). Sur R05, stock de 7 200 kg atteint à 3 600 s et manque cumulé de 1 200 kg à 4 000 s. Le calcul n’est pas couplé au réseau. |
 | C01 · `9ca5660` | Intégré | [Comparaison CH₄/H₂](../science/validation/h2-binary-thermophysics/README.md). Les deux implémentations GERG concordent. Les écarts dépassent l’incertitude publiée sur 62 densités sur 391 et sept célérités sur neuf. GERG reste le modèle par défaut. La détente réelle est à qualifier. |
-| C06 | Intégré localement | [Classement mixte et rejeu R09](../science/validation/nominations/c06/README.md). Cinq cas, trois modes. La combinaison la moins chère passe de deux rejeux à un en nominal. Au plafond de 1 MW, son rejet impose un deuxième rejeu. Aucun certificat global. |
+| B08 | Intégré localement | [Édition et révisions](../testing/network-editor-b08.md). Brouillon, contrôle topologique, séparation annulable, comparaison et réouverture depuis SQLite. Conflit de mise à jour refusé. |
+| C06 · `beb3ddc` | Intégré localement | [Classement mixte et rejeu R09](../science/validation/nominations/c06/README.md). Cinq cas, trois modes. La combinaison la moins chère passe de deux rejeux à un en nominal. Au plafond de 1 MW, son rejet impose un deuxième rejeu. Aucun certificat global. |
 
 **Revue croisée** (`d6ba990`, `1ed37ef`, `8742371`). Le contrôle des tables préserve les identifiants cités et refuse les puissances négatives. La relecture JSON conserve la précision des nombres. Les dates initiales à zéro signé ont une empreinte commune. Une interruption conserve les déclenchements, les reprises et les réductions déjà observés. Les réseaux de rejeu restent consultables après réouverture de la base. La recette A10 sur `8742371` retrouve exactement les trois bilans et les deux empreintes de commandes de `8f1f1b1`. Le réservoir refuse de publier deux masses brutes incompatibles avec la variation de stock à la précision du calcul.
 
