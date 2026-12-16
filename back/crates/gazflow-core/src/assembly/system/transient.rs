@@ -595,6 +595,101 @@ impl System<'_> {
         Ok((state, history))
     }
 
+    /// Euler's trapezoidal quadrature defect, filtered by the endpoint implicit tangent.
+    /// The right-hand side has zero entries for algebraic equations.
+    pub(crate) fn euler_step_error(
+        &self,
+        end: &[f64],
+        previous: &TransientState,
+        seconds: f64,
+        control: crate::options::StepControl,
+        solve: impl FnOnce(&[f64]) -> Result<Vec<f64>, String>,
+    ) -> Result<f64, String> {
+        let layout = self.transient.as_ref().expect("transient system");
+        let mut rhs = vec![0.0; end.len()];
+        let mut differential_cells = Vec::with_capacity(layout.count);
+        let average = |[left, right]: [f64; 2]| 0.5 * (left + right);
+        let mass_scale = seconds * self.flow_ref;
+        let momentum_scale = seconds * self.pressure_ref.powi(2);
+        for (box_cell, cell) in layout.cells.iter().zip(&self.cells) {
+            let (Some(box_cell), Law::Pipe(pipe)) = (box_cell, &cell.law) else {
+                continue;
+            };
+            let id = &self.network.elements[cell.element].link().id;
+            let index = cell.local_index;
+            let old = &previous.pipes[id][index..=index + 1];
+            let gas = self.gas_at(cell.element, index);
+            let area = crate::elements::pipe::cross_section(pipe.diameter_m);
+            let volume = area * pipe.length_m;
+            let old_ports = PipePorts {
+                pressure_pa_abs: [old[0].pressure_pa_abs, old[1].pressure_pa_abs],
+                mass_flow_kg_s: [old[0].mass_flow_kg_s, old[1].mass_flow_kg_s],
+            };
+            let old = PipeHistory {
+                density_kg_m3: previous.cell_densities(id, index, old),
+                mass_flow_kg_s: old_ports.mass_flow_kg_s,
+            };
+            let pressure = [cell.from, cell.to]
+                .map(|point| self.pressure(point, end) * self.pressure_ref);
+            let [left, right] = pressure.map(|p| gas.density_only(Dual::<1>::variable(p, 0)));
+            let left = left.map_err(|error| error.to_string())?;
+            let right = right.map_err(|error| error.to_string())?;
+            let density = average([left.value(), right.value()]);
+            let density_rate = (old.mass_flow_kg_s[0] - old.mass_flow_kg_s[1]) / volume;
+            let density_defect =
+                0.5 * (density - average(old.density_kg_m3) - seconds * density_rate);
+            rhs[box_cell.rows[1]] = volume * density_defect / mass_scale;
+
+            let flows = [box_cell.rows[0], box_cell.outlet].map(|i| end[i] * self.flow_ref);
+            let flow = average(flows);
+            let inertial = box_cell.model != MomentumModel::QuasiSteady;
+            if inertial {
+                let rate = previous_momentum_rate(pipe, old_ports, old, gas, box_cell.model)
+                    .map_err(|error| error.to_string())?;
+                let flow_defect = 0.5 * (flow - average(old.mass_flow_kg_s) - 0.5 * seconds * rate);
+                let inertia = pipe
+                    .fitted_momentum(pressure, flows[0], Some(flows[1]), gas)
+                    .map_err(|error| error.to_string())?
+                    .inertia_factor(pressure);
+                rhs[box_cell.rows[0]] = -2.0 * inertia * flow_defect / momentum_scale;
+            }
+            differential_cells.push((
+                box_cell,
+                [left.gradient()[0], right.gradient()[0]],
+                density,
+                inertial.then_some(flow),
+            ));
+        }
+
+        if differential_cells.is_empty() {
+            return Ok(0.0);
+        }
+        if rhs.iter().any(|value| !value.is_finite()) {
+            return Err("nonfinite Euler defect".into());
+        }
+        let correction = solve(&rhs)?;
+        if correction.iter().any(|value| !value.is_finite()) {
+            return Err("nonfinite correction of the Euler defect".into());
+        }
+        let scale = |absolute, value: f64| absolute + control.relative_tolerance * value.abs();
+        let mut error = 0.0_f64;
+        for (cell, density_gradient, density, flow) in differential_cells {
+            let pressure_error = [cell.columns[0], cell.columns[1]]
+                .map(|column| column.map_or(0.0, |i| correction[i]) * self.pressure_ref);
+            let density_error = average([
+                pressure_error[0] * density_gradient[0],
+                pressure_error[1] * density_gradient[1],
+            ]);
+            error = error.max(density_error.abs() / scale(control.absolute_density_kg_m3, density));
+            if let Some(flow) = flow {
+                let flow_error =
+                    average([correction[cell.rows[0]], correction[cell.outlet]]) * self.flow_ref;
+                error = error.max(flow_error.abs() / scale(control.absolute_flow_kg_s, flow));
+            }
+        }
+        Ok(error)
+    }
+
     pub fn transient_result(
         &self,
         state: &[f64],

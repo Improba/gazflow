@@ -446,6 +446,9 @@ pub struct TransientStepper<'a, 'study> {
     layout: LayoutCache,
     /// Floor over the received stage of the last stage refused by the inverse-CFL control.
     cfl_refusal: Option<f64>,
+    /// Request a defect estimate only for an adaptive Euler recovery trial.
+    pub(super) estimate_euler_error: bool,
+    pub(super) euler_error: Option<f64>,
 }
 
 impl<'a, 'study> TransientStepper<'a, 'study> {
@@ -456,6 +459,8 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             cache: TransientLinearCache::default(),
             layout: LayoutCache::default(),
             cfl_refusal: None,
+            estimate_euler_error: false,
+            euler_error: None,
         }
     }
 
@@ -962,7 +967,13 @@ impl TransientStepper<'_, '_> {
             pressure_ref: system.pressure_ref,
             flow_ref: system.flow_ref,
         };
-        let (state, report, balances, numeric_factorizations) = steady::newton::solve_step(
+        let steady::newton::SolvedStep {
+            state: unknowns,
+            report,
+            balances,
+            mut factorizations,
+            floating,
+        } = steady::newton::solve_step(
             &system,
             seed,
             time,
@@ -980,7 +991,7 @@ impl TransientStepper<'_, '_> {
             report: report.clone(),
             model_stamp: Box::new(stamp.clone()),
         };
-        let inverse_cfl = match system.check_inverse_cfl(&state, seconds) {
+        let inverse_cfl = match system.check_inverse_cfl(&unknowns, seconds) {
             Ok(floor) => floor,
             Err(refusal) => {
                 self.cfl_refusal = refusal.required_ratio;
@@ -989,7 +1000,7 @@ impl TransientStepper<'_, '_> {
         };
         let hydraulics = system
             .results_detailed(
-                &state,
+                &unknowns,
                 conditions,
                 &self.config.hydraulic,
                 stamp.model_options(),
@@ -999,7 +1010,7 @@ impl TransientStepper<'_, '_> {
             )
             .map_err(failure)?;
         if let Some(objects) =
-            system.station_bypass_circulation(&state, &hydraulics, stamp.solver_options())
+            system.station_bypass_circulation(&unknowns, &hydraulics, stamp.solver_options())
         {
             return Err(ill_posed(
                 stamp,
@@ -1016,8 +1027,27 @@ impl TransientStepper<'_, '_> {
             )
             .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
         let (state, linepack, change) = system
-            .transient_result(&state, &historical, &hydraulics)
+            .transient_result(&unknowns, &historical, &hydraulics)
             .map_err(failure)?;
+        if self.estimate_euler_error
+            && matches!(scheme, StageScheme::Euler)
+            && !modes_changed(previous, &state)
+        {
+            let error = system
+                .euler_step_error(
+                    &unknowns,
+                    previous,
+                    seconds,
+                    stamp.solver_options().step_control,
+                    |rhs| {
+                        factorizations += 1;
+                        self.cache
+                            .solve_current_tangent(&system, &unknowns, time, &floating, rhs)
+                    },
+                )
+                .map_err(failure)?;
+            self.euler_error = Some(error);
+        }
         let fuel: f64 = hydraulics
             .compressor_stations
             .values()
@@ -1052,7 +1082,7 @@ impl TransientStepper<'_, '_> {
             hydraulics,
             report,
             balances,
-            numeric_factorizations,
+            numeric_factorizations: factorizations,
             inverse_cfl,
             linepack,
             change,

@@ -139,6 +139,41 @@ pub(crate) struct TransientLinearCache {
     fixed_bypasses: Vec<FixedStationBypass>,
 }
 
+pub(crate) struct SolvedStep {
+    pub state: Vec<f64>,
+    pub report: ConvergenceReport,
+    pub balances: CellBalance,
+    pub factorizations: u32,
+    pub floating: FloatingState,
+}
+
+impl TransientLinearCache {
+    /// Solve with the current endpoint tangent, even if Newton used a cached linearization.
+    pub(crate) fn solve_current_tangent(
+        &self,
+        system: &System<'_>,
+        state: &[f64],
+        time: TimeTerm<'_>,
+        floating: &FloatingState,
+        rhs: &[f64],
+    ) -> Result<Vec<f64>, String> {
+        let pattern = system.pattern.as_ref().ok_or("missing transient tangent pattern")?;
+        let symbolic = self.symbolic.as_ref().ok_or("missing transient tangent analysis")?;
+        let mut evaluation = system.evaluation();
+        system.assemble_with_modes(
+            state,
+            time,
+            None,
+            true,
+            ActiveAssembly { method: NcpMethod::Min, floating },
+            &mut evaluation,
+        )?;
+        let factors = FaerSparseLu.factorize(symbolic, pattern, &evaluation.jacobian)
+            .map_err(|error| error.to_string())?;
+        FaerSparseLu.solve(&factors, rhs).map_err(|error| error.to_string())
+    }
+}
+
 pub(crate) fn solve_step(
     system: &System<'_>,
     seed: Vec<f64>,
@@ -146,7 +181,7 @@ pub(crate) fn solve_step(
     options: &SolverOptions,
     cache: &mut TransientLinearCache,
     context: LinearizationContext,
-) -> Result<(Vec<f64>, ConvergenceReport, CellBalance, u32), Failure> {
+) -> Result<SolvedStep, Failure> {
     let same_structure = match (&cache.pattern, &system.pattern) {
         (Some(old), Some(next)) => old.same_structure(next),
         (None, None) => true,
@@ -204,7 +239,13 @@ pub(crate) fn solve_step(
     cache.fixed_bypasses = fixed_bypasses.unwrap_or_default();
     cache.numeric = solver.numeric.take();
     let balances = system.transient_cell_balance(&solver.eval);
-    Ok((solver.state, report, balances, solver.factorizations))
+    Ok(SolvedStep {
+        state: solver.state,
+        report,
+        balances,
+        factorizations: solver.factorizations,
+        floating: solver.floating,
+    })
 }
 
 impl<'a, 'system> Newton<'a, 'system> {

@@ -462,13 +462,20 @@ Courant, qui restent en vigueur. Le rapport maximal ne limite que le premier ess
 (`dernier pas accepté / rapport`) et la croissance qui suit. Auparavant, un seul
 niveau de réduction était possible, et l'étude s'arrêtait en `IllPosed` à une
 erreur supérieure à un alors que le pas pouvait encore diminuer.
-Une rupture de pente imposée (fin ou début de rampe) est déjà un point d'arrêt du
-pas (nœud du calendrier). Elle libère le retard quasi stationnaire de la rampe
-(relaxation acoustique de quelques secondes à quelques dizaines de secondes) et l'erreur locale
-ne décroît qu'en h^0,9 environ jusqu'à ce que les pas la résolvent : cas C5 à
-3 600 s, 7,2 (157 s), 3,8 (39 s), 1,23 (5 s), 1,09 (4,4 s, plancher de Courant du
-doublement de pas). Chaque rupture coûte donc une dizaine de rejets, et le cas C5
-complet de `transient_mode_hysteresis` reste arrêté au plancher.
+Une rupture de pente de pression imposée reste un point d'arrêt du calendrier.
+Elle peut libérer le retard acoustique de la rampe. Le contrôleur isotherme
+adaptatif prépare le nœud par une décroissance géométrique des pas puis
+utilise Euler implicite avec une estimation d'erreur pendant la récupération.
+Le défaut de quadrature est la moitié de la différence entre l'incrément
+d'Euler et le pas multiplié par la dérivée initiale de chaque maille.
+La tangente finale filtre le défaut sur les lignes différentielles de
+continuité et de quantité de mouvement. Les lignes algébriques gardent un
+second membre nul. Le résultat est normalisé avec les tolérances absolues et
+relatives de l'étude. Le pas respecte le plancher d'Euler, et les premiers
+essais continuent de respecter la borne du rapport. TR-BDF2 reprend lorsque
+le pas proposé fournit la marge de réduction nécessaire au-dessus de son
+plancher. [Diagnostic C5 et raffinement](../validation/transient/b02-c5-pressure-slope.md)
+
 Si l'arrondi du temps de fin consomme la marge d'un découpage, le
 contrôleur avance la coupure d'un flottant lorsque les deux pas
 respectent encore le plancher et le rapport imposé.

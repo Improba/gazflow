@@ -265,6 +265,13 @@ fn integrate_observed(
     let mut samples: Vec<TimedSample> = Vec::new();
     let mut accepted_steps = 0_usize;
     let mut rejected_steps = 0;
+    let estimate_euler_recovery = controls.adaptive
+        && options.integrator == Integrator::TrBdf2
+        && initial.quality.is_none()
+        && config.hydraulic.quality.is_none()
+        && config.hydraulic.thermal.is_none()
+        && controls.max_step_ratio > 1.0;
+    let mut filtered_restart = false;
     let mut time = 0.0;
     let mut proposed = controls.max_seconds;
     let mut last_seconds = None;
@@ -295,6 +302,9 @@ fn integrate_observed(
             smoothing_steps = 0;
         }
         let mut restart = jump || smoothing.is_some();
+        if restart {
+            filtered_restart = false;
+        }
         let stop = study
             .schedule
             .next_break(time)
@@ -318,6 +328,39 @@ fn integrate_observed(
             sample.values.inverse_cfl.as_ref()
         });
         let mut attempt_seconds = proposed;
+        if estimate_euler_recovery
+            && !restart
+            && bracket.is_none()
+            && let Some(floor) = floor
+        {
+            let euler_floor = controls.min_seconds.max(step_above_floor(floor.seconds, time));
+            let tr_floor = controls.min_seconds.max(
+                step_above_floor(2.0 * floor.seconds / IMPLICIT_WEIGHT, time),
+            );
+            let return_to_tr = (controls.max_step_ratio * tr_floor).min(controls.max_seconds);
+            if study.schedule.pressure_slope_break(time) {
+                // A continuous pressure command can still abruptly change its forcing rate.
+                filtered_restart = true;
+                attempt_seconds = euler_floor;
+            } else if filtered_restart && proposed >= return_to_tr {
+                filtered_restart = false;
+            }
+            if stop < duration_s && !study.schedule.jumps_at(stop)
+                && study.schedule.pressure_slope_break(stop)
+            {
+                // Approach the dated break geometrically so a short following step can
+                // respect the ratio of accepted steps without any old-side trial rejection.
+                let bound = if remaining > controls.max_step_ratio * euler_floor {
+                    (remaining + euler_floor) * (1.0 - 1.0 / controls.max_step_ratio)
+                } else {
+                    remaining
+                };
+                attempt_seconds = attempt_seconds.min(bound);
+                if attempt_seconds < return_to_tr {
+                    filtered_restart = true;
+                }
+            }
+        }
         let mut stopped = previous.logic_stopped_stations.clone();
         let mut station_redos = 0;
         // After an error rejection the step may keep shrinking down to the study minimum.
@@ -325,7 +368,7 @@ fn integrate_observed(
         // The candidate state may refuse a step that the state at the start of the step accepted.
         let mut floor_redone = false;
         loop {
-            let method = if restart {
+            let method = if restart || filtered_restart {
                 Integrator::ImplicitEuler
             } else {
                 options.integrator
@@ -335,11 +378,13 @@ fn integrate_observed(
             } else {
                 1.0
             };
-            let implicit_fraction = if controls.adaptive && !restart {
+            let implicit_fraction = if controls.adaptive && !restart && !filtered_restart {
                 stage_fraction / 2.0
             } else {
                 stage_fraction
             };
+            study.stepper.estimate_euler_error = filtered_restart && !restart;
+            study.stepper.euler_error = None;
             let mut limits = controls;
             let mut floor_step = 0.0_f64;
             if let Some(floor) = floor {
@@ -350,7 +395,7 @@ fn integrate_observed(
             // The step that follows a restart step uses the integrator of the study and its
             // larger floor: the room kept before a break must fit that step too.
             let mut reserve = physical_minimum;
-            if restart && let Some(floor) = floor {
+            if restart && !filtered_restart && let Some(floor) = floor {
                 let later_fraction = if options.integrator == Integrator::TrBdf2 {
                     if controls.adaptive { IMPLICIT_WEIGHT / 2.0 } else { IMPLICIT_WEIGHT }
                 } else if controls.adaptive {
@@ -536,6 +581,7 @@ fn integrate_observed(
                 Ok(Trial::ModeChange) => {
                     rejected_steps += 1;
                     restart = true;
+                    filtered_restart = false;
                     study.reset_factors();
                     attempt_seconds = seconds / controls.max_step_ratio;
                 }
@@ -556,6 +602,7 @@ fn integrate_observed(
                     }
                     stopped = next;
                     restart = true;
+                    filtered_restart = false;
                     smoothing = Some(previous.clone());
                     smoothing_steps = 0;
                     study.reset_factors();
@@ -564,6 +611,7 @@ fn integrate_observed(
                 Ok(Trial::Rejected(error)) => {
                     rejected_steps += 1;
                     error_rejected = true;
+                    limits.min_seconds = physical_minimum;
                     let smaller = fit_interval(
                         remaining,
                         seconds * resize_factor(error, method, lagged_transport, controls),
@@ -836,7 +884,11 @@ impl ScheduledStepper<'_, '_> {
             self.fsal = None;
         }
         let use_embedded = embedded && self.fsal.is_some();
-        let published_full = (restart || !self.controls.adaptive || use_embedded) && detail;
+        let published_full = (restart
+            || !self.controls.adaptive
+            || use_embedded
+            || self.stepper.estimate_euler_error)
+            && detail;
         self.stages += Self::stage_count(method);
         let full = Self::advance(
             &mut self.stepper,
@@ -857,6 +909,16 @@ impl ScheduledStepper<'_, '_> {
         }
         if restart || !self.controls.adaptive {
             return Ok(Trial::Accepted(Box::new(full), None));
+        }
+        if self.stepper.estimate_euler_error {
+            let error = self.stepper.euler_error.take().ok_or_else(|| {
+                ill_posed(self.stamp, "missing filtered Euler error estimate", vec![])
+            })?;
+            return if error <= 1.0 {
+                Ok(Trial::Accepted(Box::new(full), Some(error)))
+            } else {
+                Ok(Trial::Rejected(error))
+            };
         }
         if use_embedded {
             return self.embedded_outcome(full, previous, end - time);

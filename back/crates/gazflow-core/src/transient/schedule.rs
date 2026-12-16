@@ -373,6 +373,27 @@ impl BoundarySchedule {
             .reduce(f64::min)
     }
 
+    pub(crate) fn pressure_slope_break(&self, time: f64) -> bool {
+        let i = self.knots.partition_point(|knot| knot.time_s < time);
+        let Some(knot) = self.knots.get(i).filter(|knot| knot.time_s == time) else {
+            return false;
+        };
+        let slope = |i: usize, node: &str| {
+            let from = &self.knots[i];
+            let Some(to) = self.knots.get(i + 1).filter(|to| to.transition == Transition::Linear) else {
+                return 0.0;
+            };
+            let left = self.left_limits.get(i + 1).unwrap_or(&to.conditions);
+            from.conditions.pressure_pa_abs.get(node).zip(left.pressure_pa_abs.get(node))
+                .map_or(0.0, |(p0, p1)| (p1.pascals() - p0.pascals()) / (to.time_s - from.time_s))
+        };
+        knot.conditions.pressure_pa_abs.keys().any(|id| {
+            let a = i.checked_sub(1).map_or(0.0, |j| slope(j, id));
+            let b = slope(i, id);
+            (a - b).abs() > 16.0 * f64::EPSILON * a.abs().max(b.abs()).max(1.0)
+        })
+    }
+
     pub(crate) fn jumps_at(&self, time_s: f64) -> bool {
         let next = self.knots.partition_point(|knot| knot.time_s < time_s);
         let hydraulic_jump = next > 0
