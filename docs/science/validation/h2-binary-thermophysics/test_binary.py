@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 
-SCRIPT = Path(__file__).resolve().parents[5] / "scripts/validate-h2-binary.py"
+SCRIPT = Path(__file__).resolve().parents[4] / "scripts/validate-h2-binary.py"
 spec = importlib.util.spec_from_file_location("binary", SCRIPT)
 binary = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(binary)

@@ -15,7 +15,7 @@ import subprocess
 
 SOURCE_MANIFEST = (
     Path(__file__).resolve().parents[1]
-    / "docs/science/validation/cases/h2-binary-thermophysics/sources.json"
+    / "docs/science/validation/h2-binary-thermophysics/sources.json"
 )
 DENSITY = "density_kg_m3"
 SOUND = "speed_of_sound_m_s"

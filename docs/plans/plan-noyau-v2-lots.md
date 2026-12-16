@@ -8,7 +8,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > B01 étend les tables à l’API et à l’interface avec les mesures sur GasLib-135. Le rejet de GasLib-39 demeure. B02 reste bloqué sur [C5 en adaptatif](../science/validation/transient/b02-c5-pressure-slope.md). Le [banc B05](../science/validation/transient/b05/README.md) couvre trois grilles et Cha09. Il manque la référence indépendante sur 24 h avec ouvrages actifs. B07 fournit le [calcul de tenue du réservoir](../science/model/11-reservoir.md) en Rust et HTTP, sans rétroaction réseau.
 >
-> [C01](../science/validation/cases/h2-binary-thermophysics/README.md) confronte GERG et HEOS à 391 mesures de masse volumique et neuf célérités. Les écarts aux incertitudes publiées restent visibles. GERG demeure le modèle par défaut. Les statuts historiques ci-dessous restent inchangés.
+> [C01](../science/validation/h2-binary-thermophysics/README.md) confronte GERG et HEOS à 391 mesures de masse volumique et neuf célérités. Les écarts aux incertitudes publiées restent visibles. GERG demeure le modèle par défaut. Les statuts historiques ci-dessous restent inchangés.
 
 ## 0. Règles pour les agents d'implémentation
 
