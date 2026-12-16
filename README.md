@@ -41,7 +41,7 @@ L’interface est accessible à `http://localhost:9000` et le serveur à `http:/
 ./scripts/validation.sh validation
 ```
 
-Le workspace Rust contient `gazflow-core` pour les calculs, `gazflow-io` pour les formats et `gazflow-server` pour l’API Axum. L’interface utilise Vue, Quasar et Cesium. Les commandes Cargo et npm se lancent dans les conteneurs. Les mesures de performance, y compris les cas hors budget, font partie de la validation. [Procédures de test](docs/testing/README.md) · [Numérique et performances](docs/science/model/07-numerics.md)
+Le workspace Rust contient `gazflow-core` pour les calculs, `gazflow-io` pour les formats, `gazflow-study` pour préparer et exécuter les études transitoires à commandes fixées et `gazflow-server` pour l’API Axum. L’interface utilise Vue, Quasar et Cesium. Les commandes Cargo et npm se lancent dans les conteneurs. Les mesures de performance, y compris les cas hors budget, font partie de la validation. [Procédures de test](docs/testing/README.md) · [Numérique et performances](docs/science/model/07-numerics.md)
 
 ## Documentation
 

@@ -29,7 +29,7 @@ use super::{Problem, Result, Runtime, State, blocking};
 pub(super) struct NetworkDocument {
     pub network_id: String,
     pub network_sha256: Fingerprint,
-    pub network: Network,
+    pub network: Arc<Network>,
 }
 
 #[derive(Deserialize)]
@@ -49,13 +49,13 @@ pub(super) struct ImportReceipt {
 }
 
 impl NetworkDocument {
-    fn new(network_id: String, network: Network) -> Result<Self> {
+    pub(super) fn new(network_id: String, network: Network) -> Result<Self> {
         network.validate()?;
         let network_sha256 = fingerprint(&network)?;
         Ok(Self {
             network_id,
             network_sha256,
-            network,
+            network: Arc::new(network),
         })
     }
 }

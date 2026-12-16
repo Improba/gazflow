@@ -4,6 +4,7 @@ members = [
     "crates/gazflow-core",
     "crates/gazflow-io",
     "crates/gazflow-server",
+    "crates/gazflow-study",
 ]
 
 [workspace.package]

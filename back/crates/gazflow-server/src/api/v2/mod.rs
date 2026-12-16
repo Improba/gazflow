@@ -224,3 +224,15 @@ async fn blocking<T: Send + 'static>(
         .await
         .map_err(Problem::internal)?
 }
+
+impl From<gazflow_study::StudyError> for Problem {
+    fn from(error: gazflow_study::StudyError) -> Self {
+        match error {
+            gazflow_study::StudyError::Input { field, reason, object } => {
+                Self::input(field, reason).with_object(object.unwrap_or_default())
+            }
+            gazflow_study::StudyError::NotFound { field, id } => Self::not_found(&field, &id),
+            gazflow_study::StudyError::Internal(why) => Self::internal(why),
+        }
+    }
+}

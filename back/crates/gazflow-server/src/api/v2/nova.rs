@@ -324,7 +324,7 @@ impl NominationInput {
                     anchor_id: anchor.clone(),
                     boundaries,
                 };
-                (document.network.clone(), nomination)
+                (document.network.as_ref().clone(), nomination)
             }
             (None, Some(id), None) => {
                 let record = state.nomination(document, &id)?;

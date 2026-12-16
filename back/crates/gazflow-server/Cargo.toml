@@ -10,6 +10,7 @@ name = "gazflow-back"
 path = "src/main.rs"
 
 [dependencies]
+gazflow-study = { path = "../gazflow-study" }
 gazflow-core = { path = "../gazflow-core" }
 gazflow-io = { path = "../gazflow-io" }
 anyhow = "1"
@@ -17,8 +18,8 @@ axum = { version = "0.8", features = ["ws", "multipart"] }
 csv = "1"
 rand = "0.9"
 rusqlite = { version = "=0.31.0", features = ["bundled"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["raw_value"] }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
 tempfile = "3"
 tokio = { version = "1", features = ["full"] }
 tower-http = { version = "0.6", features = ["cors", "fs"] }

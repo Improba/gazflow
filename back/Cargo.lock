@@ -915,6 +915,7 @@ dependencies = [
  "futures-util",
  "gazflow-core",
  "gazflow-io",
+ "gazflow-study",
  "rand 0.9.2",
  "rusqlite",
  "serde",
@@ -927,6 +928,16 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "zip",
+]
+
+[[package]]
+name = "gazflow-study"
+version = "1.0.0-rc"
+dependencies = [
+ "gazflow-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
 ]
 
 [[package]]

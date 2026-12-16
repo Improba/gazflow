@@ -4,7 +4,7 @@ Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et archi
 décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (constats
 `A-…`). Ce fichier décrit **quoi faire, dans quel ordre, et comment savoir que c'est fait**.
 
-> **Suivi du 16 décembre 2026.** Les lots A01 à A05 du [programme de parité avec SIMONE](plan-implementation-simone.md) sont intégrés localement. Le noyau dispose du bilan A03 sur les pas acceptés. Son exposition par l’API reste à faire en A07. Les statuts historiques ci-dessous restent inchangés.
+> **Suivi du 16 décembre 2026.** Les lots A01 à A06 du [programme de parité avec SIMONE](plan-implementation-simone.md) sont intégrés localement. Le service Rust et l’API donnent les mêmes états et instants pour le témoin GasLib-11 à commandes fixées, sans lancer de recherche NoVa. La conversion JSON préserve désormais les valeurs flottantes à la relecture. Le noyau dispose du bilan A03 sur les pas acceptés. Son exposition par l’API reste à faire en A07. Les statuts historiques ci-dessous restent inchangés.
 
 ## 0. Règles pour les agents d'implémentation
 
