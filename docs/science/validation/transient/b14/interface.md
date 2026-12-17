@@ -1,6 +1,6 @@
 # Charger et rejouer les journées B14
 
-La [première campagne](journee.md) refuse les neuf scénarios. Cinq atteignent 24 h avec un diagnostic d’équilibre initial négatif et quatre échouent dès la recherche du stationnaire. Aucun résultat de cette campagne ne constitue une référence validée physiquement.
+Avant la [correction du contrôle initial](equilibre-initial.md), la [première campagne](journee.md) refusait les neuf scénarios. Cinq atteignaient 24 h avec un diagnostic d’équilibre initial négatif et quatre échouaient dès la recherche du stationnaire. Vérifier les résultats sur la révision utilisée. Aucun résultat de cette campagne ne constitue une référence validée physiquement.
 
 ## Étude dans GazFlow
 
@@ -29,6 +29,14 @@ GAZFLOW_B14_OUTPUT=/resultats/journees.b14 cargo test --locked --release -p gazf
 ```
 
 L’empreinte SHA-256 de la première campagne vaut `f15912a3e934b39454fb33df8ed84be3dd886866efdc91c87a4572e4c20ca512`. L’empreinte affichée par le test doit correspondre à celle du lecteur de [fichiers B14](../../../../../front/src/utils/activeDay.ts). Un changement de version ou de plateforme qui modifie les octets impose une revue des valeurs exportées. Une version différente est refusée par le navigateur.
+
+Pour la seconde campagne, utiliser le même corpus de contrôle et un nouveau fichier de destination.
+
+```sh
+GAZFLOW_B14_BIS_OUTPUT=/resultats/journees-bis.b14 cargo test --locked --release -p gazflow-io   --test transient_day_active b14_profiles::export_active_studies -- --exact --nocapture --test-threads=1
+```
+
+Le SHA-256 attendu pour B14-BIS est `668cdc69dd11a72942cf856fd0a5f9176594f2babbf06fc23928e15a0ff50e71`. Deux générations indépendantes doivent donner les mêmes octets. L’accord porte sur les entrées. Le [contrôle hydraulique](calibrage.md) reste distinct.
 
 ## Recette de l’interface
 

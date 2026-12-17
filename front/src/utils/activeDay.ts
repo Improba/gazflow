@@ -9,6 +9,7 @@ const refinedRelativeTolerance = 1e-10;
 // Raw, review-approved bytes only. Validation of the input file does not establish hydraulic feasibility.
 const verifiedFiles = new Map<string, BundleVersion>([
   [b14V1FileDigest, 'gazflow-active-day/v1'],
+  ['668cdc69dd11a72942cf856fd0a5f9176594f2babbf06fc23928e15a0ff50e71', 'gazflow-active-day/v2'],
 ]);
 export const dayLabels = { nominal: 'Nominal', peak: 'Pointe', outage: 'Indisponibilité' } as const;
 export type DayVariant = keyof typeof dayLabels;

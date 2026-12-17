@@ -185,6 +185,28 @@ async function main() {
     if (!result.accepted_steps.length) assert.ok((await results.innerText()).includes(result.reason));
     await checkIdentification(batchCount);
 
+    // The two approved files for GasLib-40 share a network and station commands.
+    // The archive must still match the exact boundary profiles of the correct study.
+    const other = process.env.GAZFLOW_B14_RETURN_OTHER_FILE;
+    let comparisonsExpected = 2 * batchCount;
+    if (other) {
+      assert.equal(expected.size, 40);
+      const alternate = await readFile(other);
+      assert.equal(JSON.parse(alternate).schema_version, 'gazflow-active-day/' + (campaign === 'B14' ? 'v2' : 'v1'));
+      await attachment.setInputFiles(other);
+      await page.getByTestId('b14-replay-unidentified').filter({ hasText: /Aucune variante ne correspond/ }).waitFor();
+      assert.equal(await finished.count(), 0);
+      comparisonsExpected++;
+      assert.equal(matched, comparisonsExpected);
+      const response = comparisons.at(-1);
+      assert.ok(response.ok());
+      assert.equal(response.url(), endpoint.href);
+      assert.deepEqual(await response.json(), { network_sha256: revision, matches: [] });
+      assert.equal(new URL(page.url()).searchParams.get('run'), result.run_id);
+      await checkIdentification(comparisonsExpected);
+      comparisonsExpected += batchCount;
+    }
+
     // A readable ZIP with only its duration altered must fail on the component digest.
     if (tampered) {
       await zipInput.setInputFiles(tampered);
@@ -201,7 +223,7 @@ async function main() {
       assert.equal(new URL(page.url()).searchParams.has('run'), false);
       assert.equal(await results.count(), 0);
       assert.equal(await finished.count(), 0);
-      assert.equal(matched, 2 * batchCount);
+      assert.equal(matched, comparisonsExpected);
     }
 
     // Replacing a recognised archive with a damaged ZIP must not re-label the old result.
@@ -216,7 +238,7 @@ async function main() {
     assert.equal(new URL(page.url()).searchParams.has('run'), false);
     assert.equal(await results.count(), 0);
     assert.equal(await finished.count(), 0);
-    assert.equal(matched, 2 * batchCount);
+    assert.equal(matched, comparisonsExpected);
     if (process.env.GAZFLOW_B14_RETURN_CHECK_PICKER === '1') {
       assert.equal(pack.schema_version, 'gazflow-active-day/v1', 'Le contrôle du formulaire attend le fichier v1.');
       await checkPicker();
@@ -225,6 +247,7 @@ async function main() {
     console.log(JSON.stringify({ run: result.run_id, variant, campaign, status: result.status,
       network_sha256: revision, published_steps: result.accepted_steps.length,
       zip_sha256: digest(archive), file_sha256: digest(bytes), altered_duration_rejected: Boolean(tampered),
+      other_campaign_rejected: Boolean(other),
       profile_verified: true, trajectory_verified: Boolean(original), denied,
       calendar_verified: Boolean(calendarPath), reload_verified: true, damaged_rejected: true }));
   } finally {
