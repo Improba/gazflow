@@ -28,6 +28,8 @@ async function run() {
       if (request.headers().authorization && !request.url().startsWith(api + '/')) errors.push('origine inattendue');
     });
     const button = name => page.getByRole('button', { name, exact: true });
+    // Quasar announces the toggle as Expand "Outils" or Développer "Outils".
+    const tools = page.getByRole('banner').getByRole('button', { name: /\bOutils\b/ });
     const authenticate = async role => {
       await page.getByLabel('Jeton personnel').fill(tokens[role]);
       await button('Ouvrir les études').click();
@@ -99,14 +101,14 @@ async function run() {
     await page.getByRole('heading', { name: 'Diagnostic du brouillon', exact: true }).waitFor();
     assert.ok(await button('Enregistrer la révision').isDisabled());
     assert.ok(await button('Exporter les tables CSV').isEnabled());
-    await button('Outils').click();
+    await tools.click();
     await page.getByText('Importer un réseau', { exact: true }).click();
     await page.getByRole('heading', { name: 'Importer un réseau', exact: true }).waitFor();
     await page.locator('.q-file').filter({ hasText: 'Topologie .net' }).locator('input[type=file]').setInputFiles({
       name: 'conduite.net', mimeType: 'application/xml', buffer: net,
     });
     assert.ok(await button('Importer').isDisabled());
-    await button('Outils').click();
+    await tools.click();
     await page.getByText('Calculs par lot', { exact: true }).click();
     await page.getByRole('heading', { name: 'Calculs par lot', exact: true }).waitFor();
     const calculate = button('Calculer');
@@ -134,7 +136,7 @@ async function run() {
     assert.ok(await button('Lire les résultats').isEnabled());
     await button('Lire les résultats').click();
     await page.getByText('Résultat du calcul', { exact: true }).waitFor();
-    await button('Outils').click();
+    await tools.click();
     await page.getByText('Calculs par lot', { exact: true }).click();
     await page.getByText(/le lot doit contenir uniquement des validations de nomination/).waitFor();
     await requestList.fill(JSON.stringify([{ kind: 'nova', request: {} }]));
