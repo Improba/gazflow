@@ -8,6 +8,23 @@
       <q-badge outline :color="run.status === 'converged' ? 'teal-3' : 'amber-3'" :label="runStatus(run.status)" />
     </div>
 
+    <q-expansion-item dense label="Provenance du calcul" icon="fingerprint">
+      <dl class="provenance q-my-sm">
+        <dt>Révision réseau</dt><dd><code>{{ run.networkHash }}</code></dd>
+        <template v-if="run.modelStamp">
+          <dt>Modèle</dt><dd>{{ run.modelStamp.version }} · {{ run.modelStamp.eos_evaluation }}</dd>
+          <dt>Empreinte des frontières</dt><dd><code>{{ run.modelStamp.boundaries_sha256 }}</code></dd>
+        </template>
+        <template v-if="run.calendarOrigin">
+          <dt>Origine UTC enregistrée</dt><dd>{{ run.calendarOrigin.start_utc }}</dd>
+          <dt>Source de l’origine</dt><dd>{{ run.calendarOrigin.source }}</dd>
+        </template>
+        <template v-else>
+          <dt>Calendrier affiché</dt><dd>Temps écoulé depuis le début de l’étude.</dd>
+        </template>
+      </dl>
+    </q-expansion-item>
+
     <p class="text-body2 q-mt-sm q-mb-xs">
       {{ run.steps.length }} sorties publiées<span v-if="acceptedCount != null"> · {{ acceptedCount }} pas acceptés</span>.
       <template v-if="lastAccepted != null">
@@ -17,6 +34,20 @@
       <template v-else-if="acceptedCount === 0"> Aucun pas accepté.</template>
     </p>
     <p v-if="run.reason" class="text-amber-3 q-mb-sm">{{ run.reason }}</p>
+
+    <details v-if="run.equilibrium" class="q-mt-sm" data-testid="initial-equilibrium">
+      <summary class="cursor-pointer" :class="run.equilibrium.is_equilibrium ? 'text-teal-3' : 'text-amber-3'">
+        {{ run.equilibrium.is_equilibrium ? 'Équilibre initial vérifié' : 'Départ hors équilibre' }}
+      </summary>
+      <dl class="q-ml-md text-caption">
+        <dt>Résidu normalisé</dt><dd>{{ run.equilibrium.scaled_residual.toExponential(3) }}</dd>
+        <dt>Déséquilibre relatif de masse</dt><dd>{{ run.equilibrium.relative_mass_imbalance.toExponential(3) }}</dd>
+        <dt>Écart relatif maximal de pression</dt><dd>{{ run.equilibrium.max_relative_pressure_mismatch.toExponential(3) }}</dd>
+        <dt>Écart relatif maximal de masse volumique</dt><dd>{{ run.equilibrium.max_relative_density_mismatch.toExponential(3) }}</dd>
+      </dl>
+      <p class="text-caption">Contrôle du moteur au départ. Les marges et le bilan de la journée sont à examiner séparément.</p>
+    </details>
+    <p v-else-if="run.status !== 'running'" class="text-caption text-grey-4">Équilibre initial indisponible.</p>
 
     <template v-if="run.summary">
       <h4 class="text-subtitle2 q-mb-xs q-mt-md">Extrema avant réduction</h4>
@@ -179,6 +210,8 @@ function mass(value: number | null | undefined): string {
 .summary-panel { min-width: 0; }
 .summary-heading { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: flex-start; }
 .summary-heading > div { overflow-wrap: anywhere; }
+.provenance { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: .65rem; font-size: .82rem; }
+.provenance dd { margin: 0; overflow-wrap: anywhere; }
 .summary-table th, .summary-table td { text-align: left; vertical-align: top; white-space: normal; }
 .summary-table small { display: block; color: #b0bec5; margin-top: .12rem; }
 .summary-note { font-size: .82rem; padding: .65rem .8rem; border-inline-start: 2px solid #546e7a; background: #243137; }

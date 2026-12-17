@@ -2372,6 +2372,20 @@ components:
             accepted_steps:
               type: array
               items: {$ref: '#/components/schemas/TransientStep'}
+    InitialEquilibrium:
+      type: object
+      description: >-
+        Contrôle du départ sur les équations à dérivées temporelles nulles.
+        Les quatre écarts sont sans dimension. Le verdict du moteur tient
+        également compte des données de station. Absent des calculs interrompus
+        et des archives antérieures. L’absence ne vaut ni accord ni échec.
+      required: [is_equilibrium, scaled_residual, relative_mass_imbalance, max_relative_pressure_mismatch, max_relative_density_mismatch]
+      properties:
+        is_equilibrium: {type: boolean}
+        scaled_residual: {type: number, minimum: 0}
+        relative_mass_imbalance: {type: number, minimum: 0}
+        max_relative_pressure_mismatch: {type: number, minimum: 0}
+        max_relative_density_mismatch: {type: number, minimum: 0}
     TransientReport:
       allOf:
         - {$ref: '#/components/schemas/RunHeader'}
@@ -2393,6 +2407,7 @@ components:
               description: Pas publiés en ordre chronologique selon output_mode.
               items: {$ref: '#/components/schemas/TransientStep'}
             delivery_audit: {$ref: '#/components/schemas/DeliveryAudit'}
+            initial_equilibrium: {$ref: '#/components/schemas/InitialEquilibrium'}
             summary:
               description: Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan.
               $ref: '#/components/schemas/BalanceSummary'
@@ -2444,7 +2459,7 @@ components:
             - type: object
               required: [step]
               not:
-                anyOf: [{required: [summary]}, {required: [events]}, {required: [conditional_monitoring]}, {required: [delivery_audit]}, {required: [transport_cost]}]
+                anyOf: [{required: [summary]}, {required: [initial_equilibrium]}, {required: [events]}, {required: [conditional_monitoring]}, {required: [delivery_audit]}, {required: [transport_cost]}]
               properties: {status: {const: step_accepted}, step: {$ref: '#/components/schemas/TransientStep'}}
         - allOf:
             - {$ref: '#/components/schemas/RunHeader'}
@@ -2454,6 +2469,7 @@ components:
                 status: {enum: [converged, not_converged, ill_posed]}
                 last_accepted_time_s: {type: [number, 'null'], minimum: 0}
                 accepted_step_count: {type: integer, minimum: 0}
+                initial_equilibrium: {$ref: '#/components/schemas/InitialEquilibrium'}
                 summary: {$ref: '#/components/schemas/BalanceSummary'}
                 delivery_audit: {$ref: '#/components/schemas/DeliveryAudit'}
                 transport_cost: {$ref: '#/components/schemas/TransportCost'}

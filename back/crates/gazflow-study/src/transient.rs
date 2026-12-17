@@ -190,6 +190,8 @@ pub struct Execution {
     pub transport_cost: Option<TransportCost>,
     /// Absent if initialisation failed. Empty accepted coverage if the first step failed.
     pub summary: Option<BalanceSummary>,
+    /// Diagnostic supplied by a completed integration, independent of final convergence criteria.
+    pub initial_equilibrium: Option<transient::InitialEquilibrium>,
     pub status: SolveStatus,
     pub reason: Option<String>,
     pub accepted_times_s: Vec<f64>,
@@ -566,6 +568,7 @@ impl PreparedTransient {
             delivery_audit,
             transport_cost,
             summary: balance.map(|b| b.summary().clone()),
+            initial_equilibrium: None,
             status: SolveStatus::Converged,
             reason: None,
             accepted_times_s,
@@ -577,6 +580,7 @@ impl PreparedTransient {
         match outcome {
             Ok(None) => return Ok(None),
             Ok(Some(series)) => {
+                execution.initial_equilibrium = Some(series.initial_equilibrium);
                 execution.step_reductions = series.step_reductions;
                 execution.restart_euler_steps = series.restart_euler_steps;
                 execution.events = series.events;

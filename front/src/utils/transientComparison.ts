@@ -6,10 +6,13 @@ export type ComparisonRun = {
   runId: string;
   networkId?: string;
   networkHash: string;
+  modelStamp?: TransientResponse['model_stamp'];
+  calendarOrigin?: TransientResponse['calendar_origin'];
   status: string;
   reason?: string;
   steps: readonly TransientStep[];
   summary?: BalanceSummary | null;
+  equilibrium?: TransientResponse['initial_equilibrium'];
   acceptedCount?: number;
   lastAcceptedTime?: number | null;
   requestedEnd?: number;
@@ -27,15 +30,26 @@ export type Observation = HydraulicExtrema['node_pressure_pa_abs'];
 export type Extremum = NonNullable<Observation['max']>;
 export type Coverage = Observation['coverage'];
 
+// A file opened from disk can predate the field, or contain an invalid diagnostic.
+export function departureCheck(value: TransientResponse['initial_equilibrium']) {
+  if (!value || typeof value.is_equilibrium !== 'boolean') return undefined;
+  const metrics = [value.scaled_residual, value.relative_mass_imbalance,
+    value.max_relative_pressure_mismatch, value.max_relative_density_mismatch];
+  return metrics.every(x => Number.isFinite(x) && x >= 0) ? value : undefined;
+}
+
 export function batchRun(result: TransientResponse, networkId?: string): ComparisonRun {
   return {
     runId: result.run_id,
     networkId,
     networkHash: result.model_stamp.network_sha256,
+    modelStamp: result.model_stamp,
+    calendarOrigin: result.calendar_origin,
     status: result.status,
     reason: result.reason,
     steps: result.accepted_steps,
     summary: result.summary,
+    equilibrium: departureCheck(result.initial_equilibrium),
     events: result.events,
     monitoring: result.conditional_monitoring,
     referenceConditions: result.model_stamp.model_options?.reference_conditions,

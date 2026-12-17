@@ -1630,6 +1630,14 @@ export interface components {
         TransientResponse: components["schemas"]["TransientReport"] & {
             accepted_steps: components["schemas"]["TransientStep"][];
         };
+        /** @description Contrôle du départ sur les équations à dérivées temporelles nulles. Les quatre écarts sont sans dimension. Le verdict du moteur tient également compte des données de station. Absent des calculs interrompus et des archives antérieures. L’absence ne vaut ni accord ni échec. */
+        InitialEquilibrium: {
+            is_equilibrium: boolean;
+            scaled_residual: number;
+            relative_mass_imbalance: number;
+            max_relative_pressure_mismatch: number;
+            max_relative_density_mismatch: number;
+        };
         TransientReport: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
             status?: "converged" | "not_converged" | "ill_posed";
@@ -1643,6 +1651,7 @@ export interface components {
             /** @description Pas publiés en ordre chronologique selon output_mode. */
             accepted_steps?: components["schemas"]["TransientStep"][];
             delivery_audit?: components["schemas"]["DeliveryAudit"];
+            initial_equilibrium?: components["schemas"]["InitialEquilibrium"];
             /** @description Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan. */
             summary?: components["schemas"]["BalanceSummary"];
             /** @description Coût demandé et calculé sur l’horizon complet, ou raison typée d’indisponibilité. */
@@ -1675,6 +1684,7 @@ export interface components {
             status?: "converged" | "not_converged" | "ill_posed";
             last_accepted_time_s: number | null;
             accepted_step_count?: number;
+            initial_equilibrium?: components["schemas"]["InitialEquilibrium"];
             summary?: components["schemas"]["BalanceSummary"];
             delivery_audit?: components["schemas"]["DeliveryAudit"];
             transport_cost?: components["schemas"]["TransportCost"];

@@ -111,6 +111,17 @@ describe('analyse liée des sorties transitoires', () => {
     expect(analysisCsv(base, rows, columns)).toContain('"v1","révision1","30","edge","tube","","-2","0",""');
   });
 
+  it('conserve l’estampille et l’origine disponibles après rejeu dans le rapport comparatif', () => {
+    const model = { network_sha256: 'révision1', boundaries_sha256: 'frontières1', version: 'v2' };
+    const origin = { start_utc: '2025-10-25T04:00:00Z', source: 'Journée gazière datée' };
+    const archived = batchRun({
+      run_id: 'rejeu-v1', model_stamp: model, calendar_origin: origin, status: 'converged', accepted_steps: [step],
+    } as TransientResponse);
+    expect(comparisonReport(base, archived).variant).toMatchObject({
+      run_id: 'rejeu-v1', network_sha256: 'révision1', model_stamp: model, calendar_origin: origin,
+    });
+  });
+
   it('trace une limite déclarée sans fabriquer de point machine absent', () => {
     const model: AnalysisNetwork = { ...network, edges: [...network.edges, {
       id: 's1', kind: 'compressor_station', from: 'a', to: 'c',

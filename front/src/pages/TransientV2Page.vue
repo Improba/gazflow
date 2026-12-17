@@ -151,13 +151,13 @@
           <li v-for="issue in activeIssues" :key="issue">{{ issue }}</li>
         </ul>
         <div v-if="active.steps.length" class="text-caption">
-          Le banc B14 initial a refusé les neuf scénarios. L’API ne publie pas le contrôle d’équilibre initial.
-          Vérifier aussi le stock initial et les limites internes des conduites dans le rapport du banc.
+          Les neuf études du premier banc ont été refusées. Pour ce calcul, comparer le diagnostic
+          de départ, le stock et les limites internes des conduites avec le rapport du banc.
         </div>
       </q-banner>
-      <TransientComparison v-if="reference && reference.run.runId !== active.runId && !busy && !emptyDay"
+      <TransientComparison v-if="reference && reference.run.runId !== active.runId && !busy && active.steps.length"
         :reference="reference.run" :variant="active" :differences="appliedDifferences" />
-      <q-card v-else-if="!busy && !emptyDay" flat bordered class="bg-dark text-grey-2">
+      <q-card v-else-if="!busy" flat bordered class="bg-dark text-grey-2">
         <q-card-section><TransientSummary title="Résultat du calcul" :run="active" /></q-card-section>
       </q-card>
 
@@ -175,11 +175,11 @@
           <div class="text-subtitle1">Intégration en cours</div>
           <div class="text-caption text-grey-4">{{ active.steps.length }} sorties publiées</div>
         </q-card-section>
-        <q-card-actions v-if="!busy && !emptyDay">
-          <q-btn flat color="cyan-3" icon="bookmark" label="Retenir comme référence" no-caps
+        <q-card-actions v-if="!busy">
+          <q-btn v-if="active.steps.length" flat color="cyan-3" icon="bookmark" label="Retenir comme référence" no-caps
             :disable="reference?.run.runId === active.runId" @click="keepReference" />
-          <q-btn v-if="serverRun && studyAvailability !== 'absent'" flat icon="archive"
-            label="Dossier d’étude ZIP" no-caps :loading="exporting || studyAvailability === 'checking'"
+          <q-btn v-if="serverRun && studyAvailability === 'available'" flat icon="archive"
+            label="Dossier d’étude ZIP" no-caps :loading="exporting"
             @click="download(active.runId, true)" />
           <div v-if="serverRun && studyAvailability === 'absent'" class="text-caption text-grey-4">
             Dossier d’étude indisponible pour cette exécution.
@@ -220,7 +220,7 @@ import { demandModes } from 'src/utils/transientDemand';
 import { emptySchedule } from 'src/utils/transientSchedule';
 import { buildTransientRequest, copyDraft, inputDifferences, plannedDuration } from 'src/utils/transientDraft';
 import {
-  batchRun, elapsed, number, verifiedLimits, type ComparisonRun,
+  batchRun, departureCheck, elapsed, number, verifiedLimits, type ComparisonRun,
 } from 'src/utils/transientComparison';
 
 const route = useRoute();
@@ -235,6 +235,7 @@ function blankDraft(): ActiveDayDraft {
 const draft = ref<ActiveDayDraft>(blankDraft());
 const submitted = shallowRef<ActiveDayDraft>();
 const submittedNetwork = shallowRef<NetworkDocument>();
+const submittedOrigin = shallowRef<TransientResponse['calendar_origin']>();
 const reference = shallowRef<{ run: ComparisonRun; draft?: ActiveDayDraft }>();
 const opened = shallowRef<{ response: TransientResponse; run: ComparisonRun; server: boolean }>();
 const archiveFile = ref<File | null>(null);
@@ -274,10 +275,13 @@ const active = computed<ComparisonRun | undefined>(() => {
     runId: ticket.value.run_id,
     networkId: submitted.value.networkId,
     networkHash: ticket.value.model_stamp.network_sha256,
+    modelStamp: ticket.value.model_stamp,
+    calendarOrigin: submittedOrigin.value,
     steps: steps.value,
     status: terminal.value?.status ?? (busy.value ? 'running' : 'stream_interrupted'),
     reason: terminal.value?.reason,
     summary: terminal.value?.summary,
+    equilibrium: departureCheck(terminal.value?.initial_equilibrium),
     events: terminal.value?.events,
     monitoring: terminal.value?.conditional_monitoring,
     eventActions: Object.fromEntries((submitted.value.schedule?.conditional ?? []).map(event => [event.id.trim(), event.command.element])),
@@ -294,14 +298,14 @@ const active = computed<ComparisonRun | undefined>(() => {
 const activeIssues = computed(() => submitted.value?.activeDay && active.value && !busy.value
   ? activeDayIssues(submitted.value.activeDay, active.value) : []);
 const emptyDay = computed(() => !!submitted.value?.activeDay && !busy.value && !active.value?.steps.length);
-const serverRun = computed(() => !emptyDay.value && (opened.value?.server ?? !!terminal.value));
+const serverRun = computed(() => opened.value?.server ?? !!terminal.value);
 const archiveIsZip = computed(() => /\.zip$/i.test(archiveFile.value?.name ?? '') || archiveFile.value?.type === 'application/zip');
 
 watch([() => active.value?.runId, serverRun], async ([runId, isServerRun], _, onCleanup) => {
   studyAvailability.value = 'checking';
   if (!runId || !isServerRun) return;
   // A terminal stream is emitted only after atomic persistence. Older saved runs may lack a ZIP.
-  if (!opened.value) {
+  if (!opened.value && !emptyDay.value) {
     studyAvailability.value = 'available';
     return;
   }
@@ -418,6 +422,7 @@ function clearResult() {
   opened.value = undefined;
   submitted.value = undefined;
   submittedNetwork.value = undefined;
+  submittedOrigin.value = undefined;
   steps.value = [];
   terminal.value = undefined;
   ticket.value = undefined;
@@ -459,6 +464,7 @@ async function run() {
     clearResult();
     submitted.value = input;
     submittedNetwork.value = document;
+    submittedOrigin.value = request.calendar_origin;
     ticket.value = started;
     socket = connectTransient(started, message => {
       if ('step' in message) {

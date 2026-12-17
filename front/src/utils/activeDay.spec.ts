@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkDocument } from '../services/apiV2';
-import type { ComparisonRun } from './transientComparison';
+import { departureCheck, type ComparisonRun } from './transientComparison';
 import { buildTransientRequest } from './transientDraft';
 import {
   activeDayDraft, activeDayIssues, parseActiveDays, readActiveDays, requireActiveRevision,
@@ -82,6 +82,19 @@ describe('journées actives B14', () => {
     const draft = activeDayDraft(parseActiveDays(JSON.stringify(pack())), doc, 'nominal');
     const run: ComparisonRun = { runId: 'exemple', networkHash: digest, status: 'converged', steps: [] };
     expect(activeDayIssues(draft.activeDay, run).join(' ')).toContain('24 h');
+    const initial = {
+      is_equilibrium: false, scaled_residual: .2, relative_mass_imbalance: 0,
+      max_relative_pressure_mismatch: 0, max_relative_density_mismatch: 0,
+    };
+    expect(activeDayIssues(draft.activeDay, run).join(' ')).toContain('Équilibre initial indisponible');
+    expect(departureCheck(undefined)).toBeUndefined();
+    expect(departureCheck({ ...initial, scaled_residual: -1 })).toBeUndefined();
+    expect(departureCheck({ ...initial, relative_mass_imbalance: Number.NaN })).toBeUndefined();
+    expect(departureCheck(initial)).toEqual(initial);
+    const changed = { ...run, equilibrium: initial };
+    expect(activeDayIssues(draft.activeDay, changed).join(' ')).toContain('Départ hors équilibre');
+    const balanced = { ...run, equilibrium: { ...initial, is_equilibrium: true, scaled_residual: 0 } };
+    expect(activeDayIssues(draft.activeDay, balanced).join(' ')).not.toContain('équilibre');
     const refused = { ...run, status: 'not_converged', acceptedCount: 0, reason: 'Newton merit function stalled' };
     const messages = activeDayIssues(draft.activeDay, refused);
     expect(messages).toHaveLength(1);

@@ -120,6 +120,18 @@ async fn gaslib11_fixed_commands_match_the_service() {
     assert_eq!(http["status"], json!(execution.status));
     assert_eq!(execution.accepted_times_s, [30., 60., 90., 120.]);
     assert_eq!(http["summary"], json!(execution.summary));
+    let departure = &http["initial_equilibrium"];
+    let checked = execution.initial_equilibrium.as_ref().unwrap();
+    assert_eq!(departure["is_equilibrium"], checked.is_equilibrium);
+    assert_eq!(departure["scaled_residual"], json!(checked.report.scaled_residual));
+    for name in [
+        "scaled_residual",
+        "relative_mass_imbalance",
+        "max_relative_pressure_mismatch",
+        "max_relative_density_mismatch",
+    ] {
+        assert!(departure[name].as_f64().is_some_and(|v| v.is_finite() && v >= 0.0));
+    }
     let stations = http["summary"]["stations"].as_object().unwrap();
     assert_eq!(stations.len(), 2);
     for station in stations.values() {

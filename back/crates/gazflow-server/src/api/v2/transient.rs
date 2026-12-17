@@ -177,6 +177,16 @@ impl Job {
         let accepted_step_count = execution.accepted_times_s.len();
         let last_accepted_time_s = execution.accepted_times_s.last();
         let mut result = self.header(status);
+        if let Some(start) = &execution.initial_equilibrium {
+            // Publish the solver verdict itself, including compatibility checks on station data.
+            result["initial_equilibrium"] = json!({
+                "is_equilibrium": start.is_equilibrium,
+                "scaled_residual": start.report.scaled_residual,
+                "relative_mass_imbalance": start.report.relative_mass_imbalance,
+                "max_relative_pressure_mismatch": start.max_relative_pressure_mismatch,
+                "max_relative_density_mismatch": start.max_relative_density_mismatch,
+            });
+        }
         if let Some(summary) = &execution.summary {
             result["summary"] = json!(summary);
         }

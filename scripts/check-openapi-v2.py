@@ -133,6 +133,17 @@ def main():
     check("TransientResponse", "accepted but unpublished steps", batch | {"summary": balance}, True)
     check("StreamMessage", "final summary", terminal | {"summary": balance}, True)
     check("StreamMessage", "summary on a step frame", header | {"step": step, "summary": balance}, False)
+    departure = {"is_equilibrium": False, "scaled_residual": 0.001,
+                 "relative_mass_imbalance": 0, "max_relative_pressure_mismatch": 0,
+                 "max_relative_density_mismatch": 0}
+    check("TransientResponse", "departure in a completed calculation",
+          common | {"status": "converged", "accepted_steps": [step], "initial_equilibrium": departure}, True)
+    check("StreamMessage", "departure on the terminal frame",
+          common | {"status": "converged", "last_accepted_time_s": 1, "initial_equilibrium": departure}, True)
+    check("StreamMessage", "departure on an intermediate step",
+          header | {"step": step, "initial_equilibrium": departure}, False)
+    check("InitialEquilibrium", "verdict only", {"is_equilibrium": True}, False)
+    check("InitialEquilibrium", "negative relative mass error", departure | {"relative_mass_imbalance": -1}, False)
     interval = {"event_id": "low-p", "start_time_s": 0.5, "end_time_s": 1,
                 "reason": "time_tolerance"}
     monitor = {"status": "unresolved", "unresolved_intervals": [interval]}

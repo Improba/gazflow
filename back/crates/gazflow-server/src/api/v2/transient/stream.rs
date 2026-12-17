@@ -209,6 +209,7 @@ fn terminal_message(result: &Value) -> Value {
     }
     for field in [
         "summary",
+        "initial_equilibrium",
         "events",
         "conditional_monitoring",
         "delivery_audit",
@@ -248,6 +249,13 @@ mod tests {
             "accepted_step_count": 3,
             "last_accepted_time_s": 4.0,
             "summary": {"requested_end_s": 6.0, "last_accepted_time_s": 4.0, "accepted_steps": 3},
+            "initial_equilibrium": {
+                "is_equilibrium": false,
+                "scaled_residual": 0.01,
+                "relative_mass_imbalance": 0.0,
+                "max_relative_pressure_mismatch": 0.02,
+                "max_relative_density_mismatch": 0.0
+            },
             "delivery_audit": {"duration_s": 4.0, "deliveries": {}},
             "transport_cost": {"status": "unavailable", "rule": "source_mass_v1", "reason": "incomplete_horizon"},
             "conditional_monitoring": {
@@ -269,6 +277,7 @@ mod tests {
         let terminal: Value = serde_json::from_str(&frames.messages[0]).unwrap();
         assert_eq!(terminal, replayed);
         assert_eq!(terminal["summary"], result["summary"]);
+        assert_eq!(terminal["initial_equilibrium"], result["initial_equilibrium"]);
         assert_eq!(terminal["delivery_audit"], result["delivery_audit"]);
         assert_eq!(terminal["transport_cost"], result["transport_cost"]);
         assert_eq!(terminal["events"], result["events"]);
@@ -282,6 +291,7 @@ mod tests {
         assert_eq!(terminal["last_accepted_time_s"], 20);
         assert_eq!(terminal["accepted_step_count"], 2);
         assert!(terminal.get("summary").is_none());
+        assert!(terminal.get("initial_equilibrium").is_none());
         assert!(terminal.get("conditional_monitoring").is_none());
 
         let empty = terminal_message(&json!({"accepted_steps": []}));

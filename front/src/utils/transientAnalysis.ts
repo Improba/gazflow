@@ -254,6 +254,8 @@ export function comparisonReport(reference: ComparisonRun, variant: ComparisonRu
   const record = (run: ComparisonRun) => ({
     run_id: run.runId,
     network_sha256: run.networkHash,
+    model_stamp: run.modelStamp,
+    calendar_origin: run.calendarOrigin,
     status: run.status, reason: run.reason,
     requested_end_s: run.requestedEnd,
     last_accepted_time_s: run.lastAcceptedTime,
@@ -262,6 +264,7 @@ export function comparisonReport(reference: ComparisonRun, variant: ComparisonRu
     nodal_pressure_coverage: run.summary ? coverageLabel(run.summary.accepted.node_pressure_pa_abs.coverage) : null,
     events: run.events ?? null,
     conditional_monitoring: run.monitoring ?? null,
+    initial_equilibrium: run.equilibrium ?? null,
   });
   return { reference: record(reference), variant: record(variant), input_differences: differences ?? null };
 }

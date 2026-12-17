@@ -118,6 +118,8 @@ export function activeDayIssues(day: ActiveDay, run: ComparisonRun): string[] {
     issues.push(`Aucun pas accepté sur 24 h. Échec à l’initialisation ou au premier pas. ${run.reason || run.status}`);
     return issues;
   }
+  if (!run.equilibrium) issues.push('Équilibre initial indisponible. Consulter le rapport du banc.');
+  else if (!run.equilibrium.is_equilibrium) issues.push('Départ hors équilibre selon le moteur. Vérifier les consignes et les profils initiaux.');
   const summary = run.summary;
   if (run.status !== 'converged' || summary?.last_accepted_time_s !== 86400 || run.steps.at(-1)?.time_s !== 86400
       || run.steps.length !== summary?.accepted_steps || run.steps.length < 288) {

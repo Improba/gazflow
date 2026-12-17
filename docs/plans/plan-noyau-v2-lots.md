@@ -82,6 +82,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [B14](../science/validation/transient/b14/journee.md) suit trois demandes sur chacun des réseaux 11, 40 et 135. Les refus, les marges et la complétude du calcul sont distincts du [délai F1](../testing/temps-etude-f1.md).
 >
+> Le [contrôle au départ](../testing/etude-b14.md) publie le verdict du moteur avec quatre écarts sans dimension. Son absence reste visible sur les archives anciennes et les interruptions.
+>
 > [D09](../testing/continuite-d09.md) prépare l’empreinte du moteur avant l’ouverture du service. Le coût de calcul reste inclus dans la reprise.
 >
 > Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.

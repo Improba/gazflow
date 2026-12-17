@@ -25,20 +25,24 @@ async function publishedRun(page, ticket, banner) {
     const status = await banner.getAttribute('data-status');
     assert.ok(['not_converged', 'ill_posed'].includes(status), 'Statut sans état inattendu');
     assert.match(await banner.innerText(), /Aucun pas accepté sur 24 h/);
-    assert.equal(await button(page, 'Dossier d’étude ZIP').count(), 0);
     assert.equal(await button(page, 'Retenir comme référence').count(), 0);
-    return { status, last_accepted_time_s: null, accepted_steps: [] };
   }
   const response = await page.request.get(new URL('runs/' + encodeURIComponent(ticket.run_id) + '/export', api).href);
   assert.ok(response.ok(), 'Étude indisponible');
   const { result } = await response.json();
+  if (result.status === 'converged') {
+    assert.equal(typeof result.initial_equilibrium?.is_equilibrium, 'boolean');
+    const diagnostic = page.getByTestId('initial-equilibrium').last();
+    await diagnostic.waitFor({ state: 'visible' });
+    assert.ok((await diagnostic.innerText()).includes(result.initial_equilibrium.is_equilibrium
+      ? 'Équilibre initial vérifié' : 'Départ hors équilibre'));
+  }
   assert.equal(result.accepted_step_count, result.accepted_steps.length);
   assert.equal(result.model_stamp.network_sha256, ticket.model_stamp.network_sha256);
   return result;
 }
 
 async function replay(page, result) {
-  if (!result.accepted_steps.length) return null;
   const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Dossier d’étude ZIP').click()]);
   const zip = await readFile(await file.path());
   await page.locator('input[accept*=".zip"]').setInputFiles({
@@ -48,7 +52,7 @@ async function replay(page, result) {
   assert.ok(response.ok(), 'Rejeu refusé');
   const second = await response.json();
   assert.notEqual(second.run_id, result.run_id);
-  for (const field of ['model_stamp', 'status', 'summary', 'accepted_steps']) {
+  for (const field of ['model_stamp', 'status', 'reason', 'summary', 'initial_equilibrium', 'accepted_steps']) {
     assert.deepEqual(second[field], result[field], 'Écart au rejeu sur ' + field);
   }
   let secondMs = null;
@@ -62,7 +66,7 @@ async function replay(page, result) {
     });
     assert.ok(response.ok(), 'Réouverture sur le second serveur refusée');
     const cold = await response.json();
-    for (const field of ['model_stamp', 'status', 'summary', 'accepted_steps']) {
+    for (const field of ['model_stamp', 'status', 'reason', 'summary', 'initial_equilibrium', 'accepted_steps']) {
       assert.deepEqual(cold[field], result[field], 'Écart sur le second serveur pour ' + field);
     }
     coldId = cold.run_id;
