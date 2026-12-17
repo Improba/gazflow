@@ -417,11 +417,18 @@ def migrate_to_five(root, binaries, earlier, source_snapshot, source_manifest, a
             "excluded_connector_grants": 1, "excluded_connector_attestations": 1}
 
 
+def protected_workspace(root, name):
+    """Provision independent credentials for this disposable migration branch."""
+    folder = root / name
+    folder.mkdir(mode=0o700)
+    register(folder)
+    return folder
+
+
 def exercise_five(root, previous, current, latest, report, snapshots, archives, revisions):
     root.mkdir()
     binaries = {3: previous, 4: current, 5: latest}
-    sources = root / "source-v4"
-    sources.mkdir()
+    sources = protected_workspace(root, "source-v4")
     db_v4 = sources / "source.sqlite"
     report["stage"] = "sqlite5_prepare_protected_v4"
     require(maintenance(sources, current, "restore", snapshots[4], db_v4) == report["after_upgrade"],
@@ -438,8 +445,7 @@ def exercise_five(root, previous, current, latest, report, snapshots, archives, 
     for earlier, (snapshot, manifest, decision) in before.items():
         name = f"sqlite{earlier}_to_5"
         report["stage"] = name
-        branch = root / name
-        branch.mkdir()
+        branch = protected_workspace(root, name)
         stages[name] = migrate_to_five(branch, binaries, earlier, snapshot, manifest, archives,
                                       revisions[earlier], decision)
 

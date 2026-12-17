@@ -16,6 +16,22 @@ from deploiement import (DEMO, compare_results, edited, later_schema, require_do
 
 
 class DeploymentChecks(unittest.TestCase):
+    def test_every_protected_migration_branch_has_its_own_access_file(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            first, second = [deploiement.protected_workspace(root, label) for label in ("source-v4", "sqlite3_to_5")]
+            for folder in (first, second):
+                raw = (folder / "access.json").read_bytes()
+                entries = {p["role"]: p for p in json.loads(raw)["principals"] if p["id"] != "second-editor"}
+                self.assertEqual(set(entries), {"editor", "admin", "validator", "reader"})
+                for role, entry in entries.items():
+                    key = (folder / "tokens" / f"{role}.token").read_bytes()
+                    self.assertEqual(entry["token_sha256"], deploiement.sha256(key).hexdigest())
+                    self.assertNotIn(key, raw)
+            self.assertNotEqual((first / "access.json").read_bytes(), (second / "access.json").read_bytes())
+            with self.assertRaises(FileExistsError):
+                deploiement.protected_workspace(root, "source-v4")
+
     def test_only_local_id_can_change(self):
         old = {"run_id": "old", "accepted_steps": [{"a": 0.1}], "summary": {"a": 1}}
         new = dict(old, run_id="new")
