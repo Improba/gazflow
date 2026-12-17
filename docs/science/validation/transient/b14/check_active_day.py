@@ -17,8 +17,8 @@ OBSERVABLES = ("node_pressure_pa_abs", "element_inlet_flow_kg_s", "pipe_pressure
                "pipe_flow_kg_s", "pipe_outlet_flow_kg_s", "linepack_kg")
 
 
-def matrix(rows):
-    expected = [(n, v) for n in ACTIVE for v in VARIANTS]
+def matrix(rows, sizes=tuple(ACTIVE)):
+    expected = [(n, v) for n in sizes for v in VARIANTS]
     records = {}
     for row in rows:
         key = (row["size"], row["variant"])
@@ -27,7 +27,7 @@ def matrix(rows):
         records[key] = row
     if missing := set(expected) - records.keys():
         raise ValueError(f"Cas absents {sorted(missing)}")
-    for n in ACTIVE:
+    for n in sizes:
         stamps = [records[n, v]["stamp"] for v in VARIANTS if "stamp" in records[n, v]]
         if (len({stamp["network_sha256"] for stamp in stamps}) > 1
                 or len({stamp["boundaries_sha256"] for stamp in stamps}) != len(stamps)):

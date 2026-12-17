@@ -133,6 +133,14 @@ fn inputs(n: usize, edges: usize, variant: &str) -> Result<(Network, SimulationC
 }
 
 fn schedule(base: &SimulationConditions, variant: &str) -> Result<BoundarySchedule> {
+    schedule_with_anchor(base, variant, |_| None)
+}
+
+fn schedule_with_anchor(
+    base: &SimulationConditions,
+    variant: &str,
+    pressure_bar: impl Fn(f64) -> Option<f64>,
+) -> Result<BoundarySchedule> {
     let mut knots = Vec::new();
     for h in 0..=24 {
         let time_s = f64::from(h) * PROFILE_KNOT_SECONDS;
@@ -149,6 +157,17 @@ fn schedule(base: &SimulationConditions, variant: &str) -> Result<BoundarySchedu
             if flow.kg_per_second() < 0. {
                 *flow = MassFlow::from_kg_per_second(factor * flow.kg_per_second())?;
             }
+        }
+        if let Some(bar) = pressure_bar(factor) {
+            ensure!(
+                conditions.pressure_pa_abs.len() == 1,
+                "single pressure command required"
+            );
+            *conditions
+                .pressure_pa_abs
+                .values_mut()
+                .next()
+                .context("missing anchor")? = Pressure::from_bar_abs(bar)?;
         }
         knots.push(BoundaryKnot {
             time_s,
@@ -398,7 +417,25 @@ impl Checks {
 
 fn run(n: usize, edges: usize, variant: &str) -> Result<Value> {
     let (network, base) = inputs(n, edges, variant)?;
+    run_inputs(network, base, variant, day_solver())
+}
+
+fn run_inputs(
+    network: Network,
+    base: SimulationConditions,
+    variant: &str,
+    solver: SolverOptions,
+) -> Result<Value> {
     let schedule = schedule(&base, variant)?;
+    run_schedule(network, base, schedule, solver)
+}
+
+fn run_schedule(
+    network: Network,
+    base: SimulationConditions,
+    schedule: BoundarySchedule,
+    solver: SolverOptions,
+) -> Result<Value> {
     let eos = gas()?;
     let composition = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(&eos, &composition, Temperature::from_kelvin(T_K)?);
@@ -420,7 +457,14 @@ fn run(n: usize, edges: usize, variant: &str) -> Result<Value> {
         &base,
         &config.hydraulic,
         None,
-        stamp(serde_json::to_vec(&base)?, SolverOptions::default())?,
+        stamp(
+            serde_json::to_vec(&base)?,
+            SolverOptions {
+                relative_tolerance: solver.relative_tolerance,
+                continuity_tolerance: solver.continuity_tolerance,
+                ..SolverOptions::default()
+            },
+        )?,
     )
     .context("steady")?;
     let initial = initial_state(&network, &config, &steady)?;
@@ -432,7 +476,6 @@ fn run(n: usize, edges: usize, variant: &str) -> Result<Value> {
     let mut final_kg = None;
     let mut boundary_kg = None;
     let mut residual_kg = None;
-    let solver = day_solver();
     let stamp = stamp(serde_json::to_vec(&schedule)?, solver)?;
     let series = simulate_observed_with_diagnostics(
         &network,
@@ -467,7 +510,8 @@ fn run(n: usize, edges: usize, variant: &str) -> Result<Value> {
     let outcome = match series {
         Ok(s) => {
             json!({"rejected":s.rejected_steps,"reductions":s.step_reductions,"stages":s.implicit_stages,
-            "initial_equilibrium":s.initial_equilibrium.is_equilibrium})
+            "initial_equilibrium":s.initial_equilibrium.is_equilibrium,
+            "initial_report":s.initial_equilibrium,"steady_report":steady.report()})
         }
         Err(e) => json!({"error":format!("{:?}",e.error),"diagnostics":e.diagnostics}),
     };
@@ -485,6 +529,15 @@ fn run(n: usize, edges: usize, variant: &str) -> Result<Value> {
     )
 }
 
+fn accepts_day(row: &Value) -> bool {
+    row["outcome"]["initial_equilibrium"].as_bool() == Some(true)
+        && row["hours"] == json!((1..=24).collect::<Vec<_>>())
+        && row["failures"] == json!({})
+        && row["residual_kg"]
+            .as_f64()
+            .is_some_and(|r| r.abs() <= day_profile::CUMULATIVE_BALANCE_TOLERANCE_KG)
+}
+
 #[test]
 #[ignore = "B14 full 24 h matrix, run in release with corpus and audit the log"]
 fn active_day_matrix() {
@@ -498,12 +551,7 @@ fn active_day_matrix() {
             row["variant"] = json!(variant);
             row["elapsed_s"] = json!(start.elapsed().as_secs_f64());
             println!("B14 {row}");
-            let accepted = row["outcome"]["initial_equilibrium"].as_bool() == Some(true)
-                && row["hours"] == json!((1..=24).collect::<Vec<_>>())
-                && row["failures"] == json!({})
-                && row["residual_kg"]
-                    .as_f64()
-                    .is_some_and(|r| r.abs() <= day_profile::CUMULATIVE_BALANCE_TOLERANCE_KG);
+            let accepted = accepts_day(&row);
             if !accepted {
                 errors.push((n, variant));
             }
@@ -590,3 +638,11 @@ fn active_day_initial_equilibrium() -> Result<()> {
     }
     Ok(())
 }
+
+#[path = "support/b14_calibration.rs"]
+mod calibration;
+
+#[path = "support/active135.rs"]
+mod active135;
+#[path = "support/b14_profiles.rs"]
+mod b14_profiles;

@@ -33,7 +33,7 @@ Récupérer le [corpus d’import](../../../../../scripts/fetch-import-corpus.sh
 
 ```sh
 cargo test --locked --release -p gazflow-io --test transient_day_active
-cargo test --locked --release -p gazflow-io --test transient_day_active -- --ignored --nocapture --test-threads=1
+cargo test --locked --release -p gazflow-io --test transient_day_active active_day_matrix -- --ignored --exact --nocapture --test-threads=1
 ```
 
 Le test long poursuit la matrice après un refus, puis signale l’échec. Lire les journaux même en cas d’échec. Depuis la racine du dépôt, avec les chemins des deux journaux dans `JOURNAL` et `REJEU`, lancer les contrôles ci-dessous. Omettre `--replay` et sa valeur pour un premier diagnostic.
