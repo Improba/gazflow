@@ -73,16 +73,63 @@ NoVa conserve son verdict et les diagnostics d'IPOPT.
 ### B13, transitoire publié sur GasLib-135
 
 Préparer les données avec `scripts/fetch-import-corpus.sh` et utiliser
-l’image backend du projet (Rust, IPOPT, Python 3.10 ou plus récent).
-Depuis la racine du dépôt sous Linux, réserver le
+l’image backend du projet déjà construite (Rust, IPOPT, Python 3.10 ou plus récent).
+
+#### Chronométrage exploratoire sur poste partagé
+
+Depuis la racine du dépôt sous Linux avec cgroup v2, relever les ressources
+visibles sur l’hôte puis passer par le [lanceur CPU](../../../../../scripts/cpu/budget.py).
+Il attribue une part du budget global de quatre CPU au maximum, sans fixer
+l’affinité. Avec 22 processeurs accessibles et une part de deux CPU, le
+banc compare un et deux fils. Le palier quatre reste indisponible.
+Une part inférieure à deux CPU ne donne que la référence séquentielle.
+Pour que le plafond global reste respecté, les autres travaux GazFlow
+simultanés doivent également passer par ce lanceur.
+
+```bash
+set -eu
+D=docs/science/validation/benchmarks/d14-full-networks
+out=$(mktemp -d docs/temp/b13.XXXXXXXX)
+python3 -B "$D/measure_d14.py" host --shared > "$out/host.json"
+python3 -B scripts/cpu/budget.py --workers 2 --scenarios 1 --threads 2 -- \
+  bash -eu -c '
+    D=$1
+    out=$2
+    cargo bench --locked -p gazflow-io --features nlp-ipopt,d14-timings \
+      --bench d14_full_networks --no-run --message-format=json > "$out/build.jsonl"
+    D14_BINARY=$(python3 -B -c "
+import json, sys
+path, = [m[\"executable\"] for m in map(json.loads, sys.stdin)
+         if m.get(\"executable\") and m[\"target\"][\"name\"] == \"d14_full_networks\"]
+print(path)" < "$out/build.jsonl")
+    export D14_BINARY
+    python3 -B -m unittest discover -s "$D" -v
+    python3 -B "$D/measure_d14.py" run "$D14_BINARY" "$out/raw.jsonl" \
+      --host "$out/host.json" --pairs 1 > "$out/summary.json"
+  ' b13 "/app/$D" "/app/$out"
+python3 -B "$D/measure_d14.py" reduce "$out/raw.jsonl"
+```
+
+Le relevé `host --shared` porte la mention `mode: shared`. Le journal
+conserve la part attribuée et les plafonds de calcul. Le lancement et la
+relecture confrontent la capacité relevée, la part et le quota effectif.
+Les processeurs logiques d’un même cœur physique peuvent rester accessibles.
+Un quota absent, une demande excessive ou l’option `--dedicated`
+interrompent la recette. Les temps restent exploratoires même après
+vingt paires. Le rapport indique `decision_eligible: false`.
+
+#### Protocole historique à affinité fixée et qualification
+
+Ce protocole permet de relire les anciens journaux et de préparer une
+qualification sur une machine déjà dédiée au banc. Sur un poste partagé,
+utiliser la commande précédente. Respecter le
 [budget commun](../../../../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation).
-Suspendre les autres calculs GazFlow pendant cette commande. Exécuter
-`host` directement sur le poste, avant la restriction Docker. Il relève
+Exécuter `host` directement sur le poste, avant la restriction Docker. Il relève
 l’affinité, les couples processeur physique et cœur, les quotas cgroup v2
 visibles jusqu’à la racine et propose un CPU logique par cœur distinct.
-Vérifier que les quotas des groupes parents sont visibles et que la
-réservation est encore valable. Si un autre travail reste actif, réduire
-le quota et la liste des CPU à la part effectivement disponible.
+Vérifier que les quotas des groupes parents sont visibles.
+La commande ci-dessous effectue un essai à une paire. Les conditions de
+qualification sont rappelées après la commande.
 
 ```bash
 set -eu

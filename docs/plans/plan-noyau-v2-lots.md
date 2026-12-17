@@ -66,7 +66,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > Le [budget CPU](../testing/cpu-budget.md) est partagé entre les calculs. Les travaux ordinaires partagent le plafond par quotas de temps CPU et conservent l’affinité héritée. La charge réelle fait l’objet d’une vérification distincte.
 >
-> B13 · [Mesures sur 135 nœuds](../science/validation/benchmarks/d14-full-networks/README.md). Chronométrage facultatif sur un, deux et quatre fils. Le défaut d’assemblage reste séquentiel.
+> B13 · [Mesures sur 135 nœuds](../science/validation/benchmarks/d14-full-networks/README.md). Chronométrage facultatif sur un, deux et quatre fils. Le défaut d’assemblage reste séquentiel. Les mesures sous quota partagé conservent les temps bruts sans imposer de cœur précis. Elles ne qualifient pas les performances sur un hôte dédié.
 >
 > C12 · [Planification à budget CPU fixe](../science/validation/planning/c12.md). Sept variantes comparables sur huit. Le contrôle strict exclut l’économie lorsque le rapprochement du calendrier et du stock échoue. Le témoin fonctionnel sous quota ne fixe aucun cœur et ne produit aucun classement de vitesse.
 >

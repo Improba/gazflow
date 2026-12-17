@@ -1,8 +1,14 @@
 """Small synthetic B13 logs. No benchmark or GasLib files needed."""
 from copy import deepcopy
+from contextlib import redirect_stdout
+from io import StringIO
+import json
 import os
+from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import measure_d14 as d14
 
@@ -45,6 +51,40 @@ def fixture(pairs=1, allocated=2, candidate=None, dedicated=False):
 
 
 class TestBudget(unittest.TestCase):
+    def test_shared_cli_records_only_the_budget_and_rechecks_snapshot(self):
+        output = StringIO()
+        with patch("sys.argv", ["measure_d14", "host", "--shared"]), redirect_stdout(output), \
+                patch.object(d14, "resources", return_value=resources(22)):
+            d14.main()
+        host = json.loads(output.getvalue())
+        self.assertEqual(host, dict(resources(22), mode="shared"))
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / "host").write_text(output.getvalue())
+            (path / "binary").write_bytes(b"synthetic")
+            args = ["measure_d14", "run", str(path / "binary"), str(path / "log"),
+                    "--host", str(path / "host")]
+            env = d14.budget.allocate(range(22), [], 2, 1, 2)["environment"]
+            prepared = iter(fixture())
+
+            def simulated(binary, trial, campaign):
+                return dict(next(prepared), **trial, campaign=campaign)
+
+            output = StringIO()
+            with patch("sys.argv", args), redirect_stdout(output), \
+                    patch.dict(os.environ, dict(env, OTHER="private"), clear=True), \
+                    patch.object(d14, "resources", return_value=resources(22, 2)), \
+                    patch.object(d14.subprocess, "check_output", return_value="rustc test"), \
+                    patch.object(d14, "run", side_effect=simulated):
+                d14.main()
+                args.append("--dedicated")
+                with self.assertRaises(ValueError):
+                    d14.main()
+            result = json.loads(output.getvalue())
+            self.assertEqual(result["campaign"]["shared_environment"], env)
+            self.assertEqual(result, d14.reduce_samples([json.loads(r) for r in
+                                                         (path / "log").read_text().splitlines()]))
+
     def test_capacity_including_ancestor_and_fractional_limit(self):
         for count, expected in ((1, .5), (2, 1), (4, 2), (22, 4)):
             self.assertEqual(d14.allowance(resources(count)), expected)
@@ -89,6 +129,56 @@ class TestLogs(unittest.TestCase):
         self.assertEqual(result["comparisons"]["builds"]["base"]["metrics"]["cpu_s"],
                          {"median": 10.5, "p95": 19, "max": 20})
         self.assertFalse(d14.reduce_samples(fixture(20))["decision_eligible"])
+
+    def test_shared_quota_allows_visible_siblings_without_qualification(self):
+        rows = fixture(20)
+        for row in rows:
+            campaign = row["campaign"]
+            host = campaign["host"]
+            host["mode"] = "shared"
+            host["cores"][1][2] = 0  # Two logical CPUs on the same core.
+            campaign["container"] = dict(resources(22, 2), cores=host["cores"])
+            campaign["shared_environment"] = d14.budget.allocate(range(22), [], 4, 1, 4, 1)["environment"]
+        result = d14.reduce_samples(rows)
+        self.assertFalse(result["decision_eligible"])
+        self.assertEqual(result["skipped_threads"], [4])
+        self.assertEqual(result["comparisons"]["1v2"]["speedup"], 2)
+        for row in rows:
+            row["campaign"]["dedicated"] = True
+        with self.assertRaises(ValueError):
+            d14.reduce_samples(rows)
+
+    def test_shared_budget_is_verified_again_when_reducing(self):
+        base = fixture()[0]["campaign"]
+        base["host"]["mode"] = "shared"
+        base["container"] = resources(22, 2)
+        base["shared_environment"] = d14.budget.allocate(range(22), [], 4, 1, 4)["environment"]
+        for path, replacement in (
+            ("host.quotas", [3]), ("container.cpu", "other"), ("container.quotas", []),
+            ("container.quotas", [2, 1.5]), ("container.quotas", [3]),
+            ("container.cores", [[0, 0, 0]] * 22), ("shared_environment.GAZFLOW_CPU_SHARE", "2"),
+            ("shared_environment.GAZFLOW_CPU_QUOTA", "3"), ("shared_environment.OMP_NUM_THREADS", "2"),
+            ("shared_environment.RAYON_NUM_THREADS", "4"),
+        ):
+            with self.subTest(path=path):
+                campaign = deepcopy(base)
+                key, field = path.split(".")
+                campaign[key][field] = replacement
+                with self.assertRaises(ValueError):
+                    list(d14.schedule(campaign))
+        del base["shared_environment"]
+        with self.assertRaises(ValueError):
+            list(d14.schedule(base))
+
+    def test_shared_respects_lower_thread_ceiling_and_fractional_quota(self):
+        for capacity, quota in ((22, 2), (1.5, .75)):
+            rows = fixture(allocated=1)
+            for row in rows:
+                campaign = row["campaign"]
+                campaign["host"].update(mode="shared", quotas=[capacity])
+                campaign["container"] = resources(22, quota)
+                campaign["shared_environment"] = d14.budget.allocate(range(22), [capacity], 4, 1, 1)["environment"]
+            self.assertEqual(d14.reduce_samples(rows)["skipped_threads"], [2, 4])
 
     def test_reject_unsafe_or_identical_build_comparison(self):
         for requested in (4, 32):
