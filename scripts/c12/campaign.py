@@ -29,16 +29,38 @@ def policies(count, free):
     return {**{f"{n}x{count // n}": n for n in slots}, "auto": max(slots)}
 
 
-def resources():
-    ids, quotas = budget.observe()
-    require(quotas and len(ids) in (1, 2, 4) and min(quotas) == len(ids)
-            and len(ids) <= budget.allocation(float(os.environ["GAZFLOW_CPU_HOST_CAPACITY"])),
+def checked_count(host, capacity, functional):
+    ids = host["ids"]
+    if functional:
+        require(host.get("mode") == "functional" and ids and len(ids) == len(set(ids))
+                and all(type(cpu) is int and cpu >= 0 for cpu in ids)
+                and host["quota"] == 1 and budget.allocation(capacity) >= 1
+                and type(host["memory_limit"]) is int and host["memory_limit"] >= RESERVE + PER_CASE,
+                "Functional checks require a one-CPU quota and bounded memory")
+        return 1
+    require("mode" not in host and len(ids) in (1, 2, 4) and host["quota"] == len(ids)
+            and len(ids) <= budget.allocation(capacity),
             "A hard, pre-reserved quota and matching affinity are required")
+    return len(ids)
+
+
+def resources(functional=False):
+    ids, quotas = budget.observe()
+    require(quotas, "Explicit CPU quota required")
+    if functional and ("GAZFLOW_CPU_SHARE" in os.environ or "GAZFLOW_CPU_QUOTA" in os.environ):
+        budget.verify(ids, quotas, os.environ)
+    host = {"ids": ids, "quota": min(quotas)}
+    if functional:
+        host["mode"] = "functional"
+    else:
+        checked_count(host, float(os.environ["GAZFLOW_CPU_HOST_CAPACITY"]), False)
     # This bench runs in a private Docker cgroup with its own memory ceiling.
     require("0::/" in Path("/proc/self/cgroup").read_text().splitlines(),
             "Use a private cgroup v2 namespace")
-    maximum = int(Path("/sys/fs/cgroup/memory.max").read_text())
-    return {"ids": ids, "quota": min(quotas), "memory_limit": maximum}
+    host["memory_limit"] = int(Path("/sys/fs/cgroup/memory.max").read_text())
+    if functional:
+        checked_count(host, float(os.environ["GAZFLOW_CPU_HOST_CAPACITY"]), True)
+    return host
 
 
 def memory():
@@ -52,8 +74,19 @@ def partitions(ids, slots):
     return [ids[i:i+size] for i in range(0, len(ids), size)]
 
 
+def slot_masks(host, slots):
+    if host.get("mode") == "functional":
+        require(slots == 1, "Functional checks must run serially")
+        return [None]  # No requested mask. The child inherits the entire affinity.
+    return partitions(host["ids"], slots)
+
+
+def width(mask):
+    return 1 if mask is None else len(mask)
+
+
 def launch(binary, name, ids):
-    env = dict(os.environ, RAYON_NUM_THREADS=str(len(ids)), **dict.fromkeys(budget.NATIVE, "1"))
+    env = dict(os.environ, RAYON_NUM_THREADS=str(width(ids)), **dict.fromkeys(budget.NATIVE, "1"))
     output = tempfile.TemporaryFile()
     try:
         with tempfile.TemporaryFile() as data:
@@ -61,7 +94,7 @@ def launch(binary, name, ids):
             data.seek(0)
             # Single-threaded supervisor, before exec. The parent keeps the container mask.
             child = subprocess.Popen([binary], stdin=data, stdout=output, env=env,
-                                     preexec_fn=lambda: os.sched_setaffinity(0, ids))
+                                     preexec_fn=None if ids is None else lambda: os.sched_setaffinity(0, ids))
         return child, output
     except BaseException:
         output.close()
@@ -78,7 +111,7 @@ def stop(active):
 
 
 def execute(binary, host, slots):
-    masks = partitions(host["ids"], slots)
+    masks = slot_masks(host, slots)
     pending = list(VARIANTS)
     active, completed = {}, []
     peak = memory()
@@ -106,7 +139,7 @@ def execute(binary, host, slots):
                 data = json.load(output)
                 output.close()
                 del active[slot]
-                require(data["input_sha256"] == digest(case(name)) and data["cpus"] == len(masks[slot]),
+                require(data["input_sha256"] == digest(case(name)) and data["cpus"] == width(masks[slot]),
                         "Unexpected input or CPU count")
                 completed.append({"name": name, "slot": slot, "affinity": masks[slot],
                                   "start_ns": started, "end_ns": ended,
@@ -125,7 +158,7 @@ def quantile(values):
 
 
 def verify_pass(row, accounts):
-    masks = partitions(row["host"]["ids"], row["slots"])
+    masks = slot_masks(row["host"], row["slots"])
     jobs = sorted(row["jobs"], key=lambda job: job["start_ns"])
     require([job["name"] for job in jobs] == list(VARIANTS), "Changed FIFO order or case list")
     require(0 < row["sampled_cgroup_peak_bytes"] <= row["host"]["memory_limit"] - RESERVE,
@@ -134,7 +167,7 @@ def verify_pass(row, accounts):
     for job in jobs:
         name, slot = job["name"], job["slot"]
         require(0 <= slot < len(masks) and job["affinity"] == masks[slot]
-                and job["cpus"] == len(masks[slot]), "Wrong affinity")
+                and job["cpus"] == width(masks[slot]), "Wrong affinity")
         require(free_at[slot] <= job["start_ns"] < job["end_ns"] <= row["elapsed_ns"]
                 and 0 < job["cpu_s"] < math.inf and job["rss_kib"] > 0,
                 "Overlapping slot or invalid measurements")
@@ -145,13 +178,13 @@ def verify_pass(row, accounts):
     require(len({x["prefix_sha256"] for x in accounts.values()}) == 1, "Changed common prefix")
 
 
-def summarize(rows):
+def summarize(rows, functional=False):
     require(rows, "Empty C12 journal")
     first = rows[0]
     host = first["host"]
-    count = len(host["ids"])
-    require(host["quota"] == count and count <= budget.allocation(first["host_capacity"]),
-            "Unexpected CPU quota")
+    count = checked_count(host, first["host_capacity"], functional)
+    if functional:
+        require(first["free_bytes"] <= host["memory_limit"], "Invalid free memory")
     schedule = policies(count, first["free_bytes"])
     require(first["rounds"] > 0 and len(rows) == first["rounds"] * len(schedule), "Incomplete rounds")
     accounts, summary = {}, {}
@@ -163,6 +196,10 @@ def summarize(rows):
                 and row["policy"] == policy and row["slots"] == schedule[policy] and row["round"] == cycle,
                 "Changed campaign, build or scheduling policy")
         verify_pass(row, accounts)
+    if functional:
+        return {"mode": "functional", "accounts": accounts, "host": dict(sorted(host.items())),
+                "binary": first["binary"],
+                "rounds": first["rounds"], "passes": len(rows)}
     for policy, slots in schedule.items():
         subset = [row for row in rows if row["policy"] == policy]
         jobs = [job for row in subset for job in row["jobs"]]
@@ -181,20 +218,20 @@ def summarize(rows):
     return {"accounts": accounts, "policies": summary, "host": host, "binary": first["binary"]}
 
 
-def measure(binary, log, rounds):
+def measure(binary, log, rounds, functional=False):
     require(rounds >= 1, "At least one round required")
-    host = resources()
+    host = resources(functional)
     common = {"host": host, "host_capacity": float(os.environ["GAZFLOW_CPU_HOST_CAPACITY"]),
               "rounds": rounds, "binary": sha256(binary.read_bytes()).hexdigest(),
               "free_bytes": host["memory_limit"] - memory()}
-    schedule = policies(len(host["ids"]), common["free_bytes"])
+    schedule = policies(checked_count(host, common["host_capacity"], functional), common["free_bytes"])
     order = list(schedule)
     rows, accounts = [], {}
     with log.open("x") as stream:
         for cycle in range(rounds):
             for policy in order:
                 for before in (True, False):
-                    require(resources() == host and sha256(binary.read_bytes()).hexdigest() == common["binary"],
+                    require(resources(functional) == host and sha256(binary.read_bytes()).hexdigest() == common["binary"],
                             "Host or executable changed")
                     if before:
                         trial = execute(binary, host, schedule[policy])
@@ -204,7 +241,7 @@ def measure(binary, log, rounds):
                 verify_pass(row, accounts)
                 rows.append(row)
             order = order[1:] + order[:1]
-    return summarize(rows)
+    return summarize(rows, functional)
 
 
 def interrupt(signum, frame):
@@ -215,11 +252,12 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, interrupt)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("journal", type=Path)
+    parser.add_argument("--functional", action="store_true", help="Check serially under quota 1 without CPU pinning")
     parser.add_argument("--binary", type=Path, help="Omit to verify and summarize an existing journal")
     parser.add_argument("--rounds", type=int, default=1)
     args = parser.parse_args()
     if args.binary:
-        result = measure(args.binary.resolve(strict=True), args.journal, args.rounds)
+        result = measure(args.binary.resolve(strict=True), args.journal, args.rounds, args.functional)
     else:
-        result = summarize([json.loads(line) for line in args.journal.read_text().splitlines()])
+        result = summarize([json.loads(line) for line in args.journal.read_text().splitlines()], args.functional)
     print(json.dumps(result, indent=2, allow_nan=False))

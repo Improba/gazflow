@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 import time
 
-from campaign import PER_CASE, RESERVE, budget, memory, quantile, resources
+from campaign import PER_CASE, RESERVE, budget, checked_count, memory, quantile, resources
 from cases import VARIANTS, audit, case, digest, encode, require
 
 TIMEOUT_S = 20
@@ -49,7 +49,7 @@ def order(rounds):
 
 
 def execute(binary, host, test, mode):
-    cpu = host["ids"][0]
+    cpu = None if host.get("mode") == "functional" else host["ids"][0]
     env = dict(os.environ, RAYON_NUM_THREADS="1", **dict.fromkeys(budget.NATIVE, "1"))
     raw = encode(inputs(test))
     peak = memory()
@@ -59,7 +59,7 @@ def execute(binary, host, test, mode):
         source.seek(0)
         start = time.monotonic_ns()
         child = subprocess.Popen([binary, mode], stdin=source, stdout=out, stderr=err, env=env,
-                                 preexec_fn=lambda: os.sched_setaffinity(0, [cpu]))
+                                 preexec_fn=None if cpu is None else lambda: os.sched_setaffinity(0, [cpu]))
         failure = None
         try:
             while True:
@@ -147,19 +147,19 @@ def verify_exit(row):
     return True
 
 
-def summarize(rows):
+def summarize(rows, functional=False):
     require(rows, "Empty C12 prefix log")
     config = rows[0]["config"]
     schedule = list(order(config["rounds"]))
     host = config["host"]
-    count = len(set(host["ids"]))
-    require(count in (1, 2, 4) and count == len(host["ids"]) == host["quota"]
-            and count <= budget.allocation(config["host_capacity"]) and valid_hash(config["binary"])
+    checked_count(host, config["host_capacity"], functional)
+    cpu = None if functional else host["ids"][0]
+    require(len(set(host["ids"])) == len(host["ids"]) and valid_hash(config["binary"])
             and len(rows) == len(schedule), "Incomplete or unbounded experiment")
     ordinary, proof, accounts, totals = None, None, {}, {}
     for row, (test, mode) in zip(rows, schedule):
         require(row["config"] == config and (row["test"], row["mode"]) == (test, mode)
-                and row["input_sha256"] == digest(inputs(test)) and row["cpu"] == host["ids"][0]
+                and row["input_sha256"] == digest(inputs(test)) and row["cpu"] == cpu
                 and 0 < row["cpu_s"] < math.inf and row["rss_kib"] > 0
                 and 0 < row["peak_bytes"] <= host["memory_limit"] - RESERVE
                 and 0 < row["wall_ns"] <= TIMEOUT_S * 10**9, "Unexpected input, schedule or resources")
@@ -182,6 +182,9 @@ def summarize(rows):
         require(control["proof"] == proof and totals.setdefault(mode, control) == control,
                 "Divergent accepted samples, extrema, diagnostics or number of stages")
     require(totals["full"]["solved"] - totals["reuse"]["solved"] == 168, "Unexpected stage difference")
+    if functional:
+        return {"mode": "functional", "config": config, "negative_controls": len(INVALID) + 1,
+                "arms": totals, "results_sha256": ordinary, "accounts": accounts}
     metrics = {}
     for mode in ("full", "reuse"):
         selected = [r for r in rows if r["mode"] == mode and r["test"].isdigit()]
@@ -201,20 +204,25 @@ def main():
     signal.signal(signal.SIGTERM, interrupt)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("journal", type=Path)
+    parser.add_argument("--functional", action="store_true", help="Check serially under quota 1 without CPU pinning")
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--rounds", default=2, type=int)
     args = parser.parse_args()
     if args.binary:
         binary = args.binary.resolve(strict=True)
         config = {"binary": sha256(binary.read_bytes()).hexdigest(), "rounds": args.rounds,
-                  "host": resources(), "host_capacity": float(os.environ["GAZFLOW_CPU_HOST_CAPACITY"])}
+                  "host": resources(args.functional), "host_capacity": float(os.environ["GAZFLOW_CPU_HOST_CAPACITY"])}
         with args.journal.open("x") as output:
             for test, mode in order(args.rounds):
                 require(config["binary"] == sha256(binary.read_bytes()).hexdigest(), "Binary changed")
+                if args.functional:
+                    require(resources(True) == config["host"], "Cgroup limits changed")
                 row = {"config": config, **execute(binary, config["host"], test, mode)}
+                if args.functional:
+                    require(resources(True) == config["host"], "Cgroup limits changed")
                 print(encode(row).decode(), file=output, flush=True)
                 verify_exit(row)
-    result = summarize([json.loads(line) for line in args.journal.read_text().splitlines()])
+    result = summarize([json.loads(line) for line in args.journal.read_text().splitlines()], args.functional)
     print(json.dumps(result, indent=2, allow_nan=False))
 
 

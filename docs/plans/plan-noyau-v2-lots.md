@@ -68,7 +68,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > B13 · [Mesures sur 135 nœuds](../science/validation/benchmarks/d14-full-networks/README.md). Chronométrage facultatif sur un, deux et quatre fils. Le défaut d’assemblage reste séquentiel.
 >
-> C12 · [Planification à budget CPU fixe](../science/validation/planning/c12.md). Sept variantes comparables sur huit. Le contrôle strict exclut l’économie lorsque le rapprochement du calendrier et du stock échoue.
+> C12 · [Planification à budget CPU fixe](../science/validation/planning/c12.md). Sept variantes comparables sur huit. Le contrôle strict exclut l’économie lorsque le rapprochement du calendrier et du stock échoue. Le témoin fonctionnel sous quota ne fixe aucun cœur et ne produit aucun classement de vitesse.
 >
 > C05 · [Transport global sur 4 197 nœuds](../science/validation/transient/c05/README.md). Le témoin sans réduction passe les 24 h en 808 pas avec un défaut de masse de 3,646 × 10⁻⁸ kg. La comparaison à 256 reste incomplète à 81 225 s. À la fin du calcul sans réduction, 701 nœuds restent hors pression.
 >

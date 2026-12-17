@@ -50,7 +50,8 @@ Ce partage couvre les lancements de cette version sur un même moteur
 Docker local, à capacité hôte stable. Avant de changer de version ou de
 quota hôte, vérifier la fin des anciens travaux. Les commandes directes,
 la CI, les constructions d’image et les autres moteurs restent à compter
-séparément. Les mesures C12
+séparément. Le [contrôle fonctionnel C12](../science/validation/planning/c12.md)
+fonctionne sous quota sans affinité imposée. Les mesures de temps de C12
 conservent leur lanceur dédié, un masque identique au quota entier de
 1, 2 ou 4 CPU et une mémoire bornée. Exclure les autres charges pendant
 les mesures chronométrées.
