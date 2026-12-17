@@ -733,6 +733,7 @@ mod tests {
                 linepack_kg: 40.0 + time_s,
                 linepack_change_kg: 0.0,
                 net_boundary_mass_kg: -residual,
+                exit_mass_kg: None,
                 linepack_balance_error_kg: residual,
                 linepack_relative_imbalance: 0.0,
                 cell_balance: Default::default(),

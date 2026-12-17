@@ -479,6 +479,7 @@ impl PreparedTransient {
         ) -> bool,
     ) -> Result<Option<Execution>> {
         self.run_tracked(
+            false,
             #[cfg(feature = "c12-prefix")]
             None,
             accept,
@@ -487,6 +488,7 @@ impl PreparedTransient {
 
     pub(crate) fn run_tracked(
         &self,
+        measure_exit_masses: bool,
         #[cfg(feature = "c12-prefix")]
         prefix: Option<&std::sync::Mutex<transient::prefix::C12Prefix>>,
         mut accept: impl FnMut(
@@ -499,6 +501,7 @@ impl PreparedTransient {
     ) -> Result<Option<Execution>> {
         let eos = self.study.engine()?;
         let mut config = TransientConfig::new(self.study.config(eos.as_ref()));
+        config.measure_exit_masses = measure_exit_masses;
         // The caller consumes the selected samples. Drop off-grid solver states as we go.
         config.retain_outputs_only = true;
         #[cfg(feature = "c12-prefix")]

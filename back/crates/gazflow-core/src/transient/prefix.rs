@@ -58,7 +58,9 @@ fn hash(value: &impl Serialize, stamp: &ModelStamp) -> Result<Fingerprint, Solve
 
 impl Checkpoint {
     fn checksum(&self, key: &Fingerprint, stamp: &ModelStamp) -> Result<Fingerprint, SolveError> {
-        hash(&(key, &self.history, self.proposed, self.last_seconds, self.stages), stamp)
+        // Exit quadratures are deliberately absent from the public sample wire format.
+        let deliveries: Vec<_> = self.history.iter().map(|s| &s.values.exit_mass_kg).collect();
+        hash(&(key, &self.history, deliveries, self.proposed, self.last_seconds, self.stages), stamp)
     }
 }
 
@@ -118,7 +120,7 @@ impl C12Prefix {
         self.active = true;
         let left = schedule.interval_end(CUT).map_err(|e| ill_posed(stamp, e, vec![]))?;
         let key = hash(&(
-            "c12-prefix-v1", &self.parameters, network, initial, equilibrium,
+            "c12-prefix-v2", &self.parameters, network, initial, equilibrium, config.measure_exit_masses,
             (&schedule.knots()[..2], left), stamp.model_options(), options,
             (eos, h.temperature, h.composition, h.max_cell_length_m, h.velocity_warning_m_s),
         ), stamp)?;

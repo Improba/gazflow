@@ -1183,6 +1183,17 @@ impl ScheduledStepper<'_, '_> {
         }
         second.linepack_change_kg += first.linepack_change_kg;
         second.net_boundary_mass_kg += first.net_boundary_mass_kg;
+        // Step doubling accepts the two half steps, never the full trial.
+        if let Some(last) = &mut second.exit_mass_kg {
+            last.retain(|id, kg| {
+                let Some(before) = first.exit_mass_kg.as_ref().and_then(|values| values.get(id))
+                else {
+                    return false;
+                };
+                *kg += before;
+                kg.is_finite()
+            });
+        }
         second.linepack_balance_error_kg += first.linepack_balance_error_kg;
         second.linepack_relative_imbalance = second
             .linepack_relative_imbalance

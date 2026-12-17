@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     Dispatch, JOULES_PER_MWH, SupplyTransition, Validated, input, nonnegative,
     search::{ReducedCase, ReducedPlan, SearchBudget, SearchCoverage, SearchOrder, search},
+    service::{self, PeriodDelivery},
 };
 use crate::{PreparedTransient, Result, TransientInput, fingerprint};
 
@@ -53,8 +54,11 @@ pub struct SearchRun {
 pub struct Comparison {
     pub frozen_prefix_matches: bool,
     pub terminal_stock_difference_kg: f64,
-    /// Suppressed if the cost-guided result used more stock than the reference.
+    /// Suppressed unless service, history and terminal inventory are comparable.
     pub savings_eur: Option<f64>,
+    /// The reason for withholding a price difference between two hydraulic witnesses.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub non_comparable_reason: Option<String>,
 }
 
 /// Product of one detailed run and its assessment. Numerical convergence alone is insufficient.
@@ -119,7 +123,12 @@ pub struct HydraulicEvidence {
     pub absolute_balance_error_kg: Option<f64>,
     pub fuel_kg: f64,
     pub electricity_j: f64,
+    /// Nominated totals, available only after metered mass and nodal checks.
     pub delivered_kg: Option<BTreeMap<String, f64>>,
+    /// Accepted hydraulic quadrature by customer for each completed period.
+    pub deliveries: Vec<PeriodDelivery>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub service_unavailable: Option<String>,
     pub scheduled_mass_balance_difference_kg: Option<f64>,
     pub cost: Option<CashCost>,
 }
@@ -185,20 +194,7 @@ pub(super) fn compare(
     let comparison = reference.selected.zip(cost_guided.selected).map(|(a, b)| {
         let a = &reference.attempts[a].evidence;
         let b = &cost_guided.attempts[b].evidence;
-        let frozen_prefix_matches = a.frozen_prefix_steps == b.frozen_prefix_steps
-            && a.frozen_prefix_sha256 == b.frozen_prefix_sha256;
-        let terminal_stock_difference_kg = b.terminal_stock_kg.expect("verified terminal stock")
-            - a.terminal_stock_kg.expect("verified terminal stock");
-        let savings_eur =
-            (terminal_stock_difference_kg >= 0.0 && frozen_prefix_matches).then(|| {
-                a.cost.as_ref().expect("verified cost").total_eur
-                    - b.cost.as_ref().expect("verified cost").total_eur
-            });
-        Comparison {
-            frozen_prefix_matches,
-            terminal_stock_difference_kg,
-            savings_eur,
-        }
+        service::compare(a, b, case.cut != 0, limits.mass_balance_kg)
     });
     Ok(PlanComparison {
         budget,
@@ -401,6 +397,7 @@ fn replay(
     #[cfg(feature = "c12-prefix")]
     let mut trace = super::prefix::Trace::default();
     let execution = prepared.run_tracked(
+        true,
         #[cfg(feature = "c12-prefix")]
         schedule.experiment.map(|family| &family.session),
         |sample, _, _, _diagnostics, _balance| {
@@ -443,6 +440,11 @@ fn replay(
         });
     }
     let mut reason = observer.failure;
+    if prepared.study().quality.is_some() || prepared.study().thermal.is_some() {
+        evidence.service_unavailable = Some(
+            "service énergétique et qualité par client non certifiés par le bilan massique".into(),
+        );
+    }
     let opening = evidence.opening_stock_kg.expect("covered initial stock");
     let terminal = evidence
         .last_accepted_stock_kg
@@ -491,9 +493,13 @@ fn replay(
         });
         evidence.cost = Some(cost);
     }
-    if !observer.boundary_missing && evidence.max_boundary_error_kg_s <= limits.mass_flow_kg_s {
+    if !observer.boundary_missing && evidence.max_boundary_error_kg_s <= limits.mass_flow_kg_s
+        && observer.delivery_failure.is_none()
+        && evidence.deliveries.iter().all(|row| row.measured_kg.is_some())
+    {
         evidence.delivered_kg = Some(schedule.delivered_kg.clone());
     }
+    reason = reason.or(observer.delivery_failure);
     let status = if reason.is_none() {
         ReplayStatus::Verified
     } else {
@@ -553,6 +559,8 @@ struct Observer {
     electricity_eur: f64,
     boundary_missing: bool,
     breaks_observed: usize,
+    deliveries: service::Ledger,
+    delivery_failure: Option<String>,
 }
 
 fn check(failure: &mut Option<String>, satisfied: bool, message: impl FnOnce() -> String) {
@@ -606,7 +614,11 @@ impl Observer {
             sample.detailed && time <= end && seconds > 0.0,
             || format!("couverture détaillée manquante à {time} s"),
         );
+        self.deliveries.observe(period, sample.values.exit_mass_kg.as_ref());
         if time == end {
+            self.deliveries.close(
+                start..end, period, limits.mass_balance_kg, evidence, &mut self.delivery_failure,
+            );
             self.breaks_observed += 1;
         }
         evidence.accepted_steps += 1;

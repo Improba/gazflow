@@ -110,6 +110,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > Le [rapprochement F1](../testing/temps-etude-f1.md) compare les neuf parcours dans le navigateur à deux passages du calcul de référence, en incluant les refus et les délais. Une [résolution indépendante de la station 4](../science/validation/transient/b14/station40.md) contrôle six points de fonctionnement sur les trois journées à 40 nœuds.
 >
+> [C11](../science/validation/planning/c11-service.md) intègre les flux de chaque client aux étages hydrauliques acceptés. Une livraison manquante ou non comparable empêche l’annonce d’une économie.
+>
 > [La matrice de validation](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) sépare preuves analytiques, convergence, autre code, laboratoire et réseau instrumenté. A05 contrôle aussi la séparation du réglage et de la validation sur les séries synchronisées. Aucun réseau instrumenté complet n’est retenu.
 >
 > B01 étend les tables à l’API et à l’interface avec les mesures sur GasLib-135. Le rejet de GasLib-39 demeure. B02 franchit les quatre ruptures de pente de [C5 en adaptatif](../science/validation/transient/b02-c5-pressure-slope.md) avec quatre rejets. [B03](../science/validation/transient/b03-c4-station-restart.md) ramène C4 à quatre rejets. Les instants de bascule restent sensibles au pas. Le [banc B05](../science/validation/transient/b05/README.md) couvre trois grilles, Cha09 et deux réseaux passifs avec un second code. Il manque la référence indépendante sur 24 h avec ouvrages actifs. B07 fournit le [calcul de tenue du réservoir](../science/model/11-reservoir.md) en Rust et HTTP, sans rétroaction réseau.

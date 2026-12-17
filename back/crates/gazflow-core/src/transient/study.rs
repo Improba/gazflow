@@ -14,7 +14,7 @@ use crate::{
         station::law::{StationEquation, StationEquilibriumSeed, StationMode},
     },
     gas::composition::Composition,
-    network::{Element, Network, SimulationConditions},
+    network::{Element, Network, NodeKind, SimulationConditions},
     options::Integrator,
     result::{ConvergenceReport, ModelStamp, Solution, SolveError},
     steady::{
@@ -53,6 +53,8 @@ pub struct TransientConfig<'a> {
     /// retained, so the memory of a long study no longer grows with its number of steps. Off by
     /// default: the series then keeps every accepted step.
     pub retain_outputs_only: bool,
+    /// Account signed exit masses with the accepted hydraulic quadrature for planning.
+    pub measure_exit_masses: bool,
     /// Optional in-memory experiment restricted to the C12 hydraulic fixture.
     #[cfg(feature = "c12-prefix")]
     pub prefix: Option<&'a std::sync::Mutex<super::prefix::C12Prefix>>,
@@ -65,6 +67,7 @@ impl<'a> TransientConfig<'a> {
             quasi_steady_below_m: None,
             output_times_s: None,
             retain_outputs_only: false,
+            measure_exit_masses: false,
             #[cfg(feature = "c12-prefix")]
             prefix: None,
         }
@@ -179,6 +182,10 @@ pub struct TransientResult {
     pub linepack_kg: f64,
     pub linepack_change_kg: f64,
     pub net_boundary_mass_kg: f64,
+    /// Withdrawals are positive. Absent keys lack an attributable stage history.
+    /// This optional observation is never part of a restart or the HTTP response.
+    #[serde(skip)]
+    pub exit_mass_kg: Option<BTreeMap<String, f64>>,
     pub linepack_balance_error_kg: f64,
     pub linepack_relative_imbalance: f64,
     pub cell_balance: CellBalance,
@@ -534,6 +541,9 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             publish,
         )?;
         let net_boundary_mass = seconds * stage.boundary_flow;
+        if self.config.measure_exit_masses {
+            stage.exit_mass_kg = Some(exit_masses(self.network, seconds, &stage.hydraulics, None));
+        }
         let residual = seconds * stage.balances.max_error_kg_s;
         let quality = self.transport(
             &mut stage,
@@ -641,6 +651,14 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             })
             .sum();
         let weights = tr_bdf2_mass_weights();
+        if self.config.measure_exit_masses {
+            last.exit_mass_kg = Some(exit_masses(
+                self.network,
+                seconds,
+                &last.hydraulics,
+                Some((previous, &intermediate.hydraulics)),
+            ));
+        }
         let net_boundary_mass = seconds
             * (weights[0] * previous_boundary
                 + weights[1] * intermediate.boundary_flow
@@ -861,7 +879,57 @@ struct AcceptedStage {
     linepack: f64,
     change: f64,
     boundary_flow: f64,
+    exit_mass_kg: Option<BTreeMap<String, f64>>,
     transport: Option<PhaseSnapshot>,
+}
+
+/// The first TR term uses the *stored* pipe faces, not a reconstructed
+/// nomination. A supplied history has no reliable initial device-port or
+/// external fuel flow, so no TR mass is certified for an affected outlet.
+fn exit_masses(
+    network: &Network,
+    seconds: f64,
+    end: &SteadyResult,
+    tr: Option<(&TransientState, &SteadyResult)>,
+) -> BTreeMap<String, f64> {
+    let exits = network.nodes.iter().filter(|n| n.kind == NodeKind::Exit);
+    let Some((previous, middle)) = tr else {
+        return exits.filter_map(|node| {
+            let rate = end.net_injection_kg_s.get(&node.id)?;
+            Some((node.id.clone(), -rate * seconds))
+        }).collect();
+    };
+    let mut masses: BTreeMap<_, _> = exits.map(|node| (node.id.clone(), 0.0)).collect();
+    for edge in &network.elements {
+        let link = edge.link();
+        if let Element::Pipe { .. } = edge
+            && let Some(points) = previous.pipes.get(&link.id)
+            && let Some((first, last)) = points.first().zip(points.last())
+        {
+            if let Some(rate) = masses.get_mut(&link.from) {
+                *rate -= first.mass_flow_kg_s;
+            }
+            if let Some(rate) = masses.get_mut(&link.to) {
+                *rate += last.mass_flow_kg_s;
+            }
+        } else {
+            masses.remove(&link.from);
+            masses.remove(&link.to);
+            if let Element::CompressorStation { fuel_gas_node: Some(id), .. } = edge {
+                masses.remove(id);
+            }
+        }
+    }
+    let [a, b, c] = tr_bdf2_mass_weights();
+    masses.retain(|id, mass| {
+        let Some((mid, right)) = middle.net_injection_kg_s.get(id).zip(end.net_injection_kg_s.get(id))
+        else {
+            return false;
+        };
+        *mass = seconds * (a * *mass - b * mid - c * right);
+        mass.is_finite()
+    });
+    masses
 }
 
 impl TransientStepper<'_, '_> {
@@ -1126,6 +1194,7 @@ impl TransientStepper<'_, '_> {
             linepack,
             change,
             boundary_flow,
+            exit_mass_kg: None,
             transport,
         })
     }
@@ -1171,6 +1240,7 @@ fn finish(
         linepack_kg: stage.linepack,
         linepack_change_kg: stage.change,
         net_boundary_mass_kg: net,
+        exit_mass_kg: stage.exit_mass_kg,
         linepack_balance_error_kg: error,
         linepack_relative_imbalance: error.abs()
             / (stage.change.abs() + net.abs()).max(f64::MIN_POSITIVE),

@@ -4,6 +4,7 @@
 pub mod prefix;
 mod replay;
 mod search;
+mod service;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -18,6 +19,7 @@ pub use replay::{
 pub use search::{
     ReducedCase, ReducedPlan, SearchBudget, SearchCoverage, SearchOrder, search_reduced,
 };
+pub use service::PeriodDelivery;
 
 /// Shared initial state, offers, and discrete decision menus, in chronological order.
 #[derive(Clone, Debug, Deserialize, Serialize)]

@@ -320,6 +320,18 @@ et le défaut sont cumulés à chaque état accepté. Le rapport donne aussi
 le défaut maximal de continuité en kg/s et son rapport aux variations de
 stock et aux flux. [ADR de l'intégrateur et identité du bilan](../../architecture/adr/l6-tr-bdf2.md)
 
+Le [contrôle massique du service C11](../validation/planning/c11-service.md)
+utilise les mêmes poids pour chaque sortie. En notant `q` le soutirage
+positif en kg/s et `h` le pas accepté en secondes, la masse livrée vaut
+`h q_fin` avec Euler et `h [(q_début + q_γ)/(2√2) + (1 − 1/√2) q_fin]`
+avec TR-BDF2. Au début du pas, la somme des débits des conduites arrivant
+au client moins celle des départs utilise les profils acceptés dans leur
+orientation de stockage. En présence d’un port sans historique attribuable,
+la livraison TR-BDF2 reste inconnue à cette sortie. Les masses sont
+additionnées en kg par client et créneau sur les seuls pas retenus,
+y compris les deux demi-pas du contrôle adaptatif si retenus ensemble.
+Ce relevé est désactivé dans les études transitoires ordinaires.
+
 Le plancher `Δt_étage > Δx/(2Λ)` du pas Euler implicite garantit une
 solution sans oscillation de maille à maille derrière un front. Il ne vaut
 que pour Euler implicite. Pour TR-BDF2, le premier étage trapézoïdal n'est
