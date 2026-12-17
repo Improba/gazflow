@@ -3,11 +3,14 @@ use super::*;
 use gazflow_core::elements::station::law::StationEquation;
 use serde::Serialize;
 
+#[path = "plan49.rs"]
+mod plan49;
+
 #[test]
 fn commands_do_not_change_any_nomination_or_the_morning() -> Result<()> {
     let (_, base) = inputs(40, 45, "nominal")?;
     let a = schedule(&base, "nominal")?;
-    let b = alternative(&a)?;
+    let b = alternative(&a, DAY)?;
     for tick in 0..=288 {
         let t = f64::from(tick) * 300.;
         let expected = a.sample(t)?;
@@ -16,7 +19,7 @@ fn commands_do_not_change_any_nomination_or_the_morning() -> Result<()> {
             assert_eq!(candidate, expected);
         }
         let speed = command(&mut candidate)?;
-        assert!((*speed - rpm(t, true) / 60.).abs() < 1e-10);
+        assert!((*speed - rpm(t, true, DAY) / 60.).abs() < 1e-10);
         *speed = 7000. / 60.;
         assert_eq!(candidate, expected);
     }
@@ -25,8 +28,11 @@ fn commands_do_not_change_any_nomination_or_the_morning() -> Result<()> {
 
 #[test]
 fn missing_or_compensated_service_cannot_establish_a_preference() {
-    let demand = BTreeMap::from([("x".into(), [1.; 24]), ("y".into(), [1.; 24])]);
-    let a = BTreeMap::from([("x".into(), [Some(1.); 24]), ("y".into(), [Some(1.); 24])]);
+    let demand = BTreeMap::from([("x".into(), vec![1.; 24]), ("y".into(), vec![1.; 24])]);
+    let a = BTreeMap::from([
+        ("x".into(), vec![Some(1.); 24]),
+        ("y".into(), vec![Some(1.); 24]),
+    ]);
     assert!(check_service(&demand, &a, &a).is_ok());
     let mut b = a.clone();
     b.get_mut("x").unwrap()[9] = None;
@@ -46,18 +52,18 @@ fn opposite_pointwise_errors_fail_even_within_each_setpoint_tolerance() {
     let times: Vec<_> = (1..=288)
         .map(|i| f64::from(i) * IMPOSED_STEP_SECONDS)
         .collect();
-    let demand = BTreeMap::from([("x".into(), [3600.; 24])]);
+    let demand = BTreeMap::from([("x".into(), vec![3600.; 24])]);
     let reference = BTreeMap::from([("x".into(), vec![Some(1.); 288])]);
     let mut a = reference.clone();
     let mut b = reference.clone();
     a.get_mut("x").unwrap()[153] = Some(1. + 0.75e-8);
     b.get_mut("x").unwrap()[153] = Some(1. - 0.75e-8);
-    assert!(check_flows(&demand, &times, &a, &times, &reference).is_ok());
-    assert!(check_flows(&demand, &times, &b, &times, &reference).is_ok());
-    assert!(check_flows(&demand, &times, &a, &times, &b).is_err());
+    assert!(check_flows(&demand, &times, &a, &times, &reference, DAY).is_ok());
+    assert!(check_flows(&demand, &times, &b, &times, &reference, DAY).is_ok());
+    assert!(check_flows(&demand, &times, &a, &times, &b, DAY).is_err());
     b.get_mut("x").unwrap()[153] = None;
-    assert!(check_flows(&demand, &times, &a, &times, &b).is_err());
-    assert!(check_flows(&demand, &times, &a, &times[1..], &reference).is_err());
+    assert!(check_flows(&demand, &times, &a, &times, &b, DAY).is_err());
+    assert!(check_flows(&demand, &times, &a, &times[1..], &reference, DAY).is_err());
 }
 
 #[test]
@@ -76,8 +82,8 @@ fn no_credit_for_drawdown_overlap_or_incomplete_fuel() {
 fn a_changed_prefix_or_replay_blocks_ranking() {
     let a = json!({"prefix":"a","steps":144,"end_s":CUT});
     let b = json!({"prefix":"b","steps":144,"end_s":CUT});
-    assert!(same_prefix(&a, &a).is_ok());
-    assert!(same_prefix(&a, &b).is_err());
+    assert!(same_prefix(&a, &a, DAY).is_ok());
+    assert!(same_prefix(&a, &b, DAY).is_err());
     let prior = format!(
         "test pair40::compare_days ... B14-PAIR40 {}",
         json!({"evidence":a, "replay":"pending"})
@@ -93,17 +99,38 @@ const CUT: f64 = 43_200.;
 const HOUR: f64 = 3600.;
 const MASS_KG: f64 = 1e-6;
 const FLOW_KG_S: f64 = 1e-8;
-type Demand = BTreeMap<String, [f64; 24]>;
-type Measured = BTreeMap<String, [Option<f64>; 24]>;
+type Demand = BTreeMap<String, Vec<f64>>;
+type Measured = BTreeMap<String, Vec<Option<f64>>>;
 type Withdrawals = BTreeMap<String, Vec<Option<f64>>>;
+
+#[derive(Clone, Copy)]
+struct Horizon {
+    hours: usize,
+    cut_s: f64,
+}
+
+impl Horizon {
+    fn seconds(self) -> f64 {
+        self.hours as f64 * HOUR
+    }
+
+    fn steps(self) -> usize {
+        (self.seconds() / IMPOSED_STEP_SECONDS) as usize
+    }
+}
+
+const DAY: Horizon = Horizon {
+    hours: 24,
+    cut_s: CUT,
+};
 
 fn hash(value: impl Serialize) -> Fingerprint {
     Fingerprint::from_bytes(&serde_json::to_vec(&value).expect("serializable B14 evidence"))
 }
 
-fn rpm(time: f64, changed: bool) -> f64 {
+fn rpm(time: f64, changed: bool, horizon: Horizon) -> f64 {
     if changed {
-        7000. - 500. * ((time - CUT) / HOUR).clamp(0., 1.)
+        7000. - 500. * ((time - horizon.cut_s) / HOUR).clamp(0., 1.)
     } else {
         7000.
     }
@@ -120,16 +147,14 @@ fn command(c: &mut SimulationConditions) -> Result<&mut f64> {
     anyhow::bail!("commande CS4 absente")
 }
 
-fn alternative(a: &BoundarySchedule) -> Result<BoundarySchedule> {
+fn alternative(a: &BoundarySchedule, horizon: Horizon) -> Result<BoundarySchedule> {
     let mut knots = Vec::new();
-    for h in 0..=24 {
-        let time_s = f64::from(h) * HOUR;
+    for h in 0..=horizon.hours {
+        let time_s = h as f64 * HOUR;
         let mut conditions = a.sample(time_s)?;
         let speed = command(&mut conditions)?;
         ensure!(*speed == 7000. / 60., "référence CS4 différente");
-        if h >= 13 {
-            *speed = 6500. / 60.;
-        }
+        *speed = rpm(time_s, true, horizon) / 60.;
         knots.push(BoundaryKnot {
             time_s,
             conditions,
@@ -143,17 +168,24 @@ fn alternative(a: &BoundarySchedule) -> Result<BoundarySchedule> {
     Ok(BoundarySchedule::new(knots)?)
 }
 
-fn nominations(a: &BoundarySchedule, b: &BoundarySchedule, network: &Network) -> Result<Demand> {
-    let mut demand: Demand = (1..=29).map(|i| (format!("sink_{i}"), [0.; 24])).collect();
+fn nominations(
+    a: &BoundarySchedule,
+    b: &BoundarySchedule,
+    network: &Network,
+    horizon: Horizon,
+) -> Result<Demand> {
+    let mut demand: Demand = (1..=29)
+        .map(|i| (format!("sink_{i}"), vec![0.; horizon.hours]))
+        .collect();
     let mut previous = a.sample(0.)?;
-    for h in 0..=24 {
+    for h in 0..=horizon.hours {
         let time = h as f64 * HOUR;
         let expected = a.sample(time)?;
         let mut plan = b.sample(time)?;
         network.validate_simulation(&plan)?;
         let speed = command(&mut plan)?;
         ensure!(
-            *speed == rpm(time, true) / 60.,
+            *speed == rpm(time, true, horizon) / 60.,
             "consigne CS4 différente à {time}"
         );
         *speed = 7000. / 60.;
@@ -177,6 +209,10 @@ fn check_service(demand: &Demand, a: &Measured, b: &Measured) -> Result<()> {
         "liste des clients"
     );
     for (id, target) in demand {
+        ensure!(
+            a[id].len() == target.len() && b[id].len() == target.len(),
+            "créneaux manquants pour {id}"
+        );
         for (h, mass) in target.iter().enumerate() {
             let (Some(x), Some(y)) = (a[id][h], b[id][h]) else {
                 anyhow::bail!("masse absente pour {id} à {} h", h + 1)
@@ -199,15 +235,17 @@ fn check_flows(
     a: &Withdrawals,
     other_times: &[f64],
     b: &Withdrawals,
+    horizon: Horizon,
 ) -> Result<()> {
     ensure!(
         times == other_times
-            && times.len() == 288
+            && times.len() == horizon.steps()
             && times
                 .iter()
                 .enumerate()
                 .all(|(i, t)| *t == (i + 1) as f64 * IMPOSED_STEP_SECONDS),
-        "les deux séries de débits doivent couvrir les 288 fins de pas de 300 s"
+        "les deux séries de débits doivent couvrir {} fins de pas de 300 s",
+        horizon.steps()
     );
     ensure!(
         a.keys().eq(demand.keys()) && b.keys().eq(demand.keys()),
@@ -264,13 +302,16 @@ fn preference(
     Ok(["A", "B"][winner])
 }
 
-fn same_prefix(a: &Value, b: &Value) -> Result<()> {
+fn same_prefix(a: &Value, b: &Value, horizon: Horizon) -> Result<()> {
     ensure!(
         a == b
-            && a["steps"].as_u64().is_some_and(|n| n >= 144)
-            && a["end_s"] == CUT
+            && a["steps"]
+                .as_u64()
+                .is_some_and(|n| n as f64 >= horizon.cut_s / IMPOSED_STEP_SECONDS)
+            && a["end_s"] == horizon.cut_s
             && a["prefix"].is_string(),
-        "préfixes différents ou incomplets à 12 h"
+        "préfixes différents ou incomplets à {} s",
+        horizon.cut_s
     );
     Ok(())
 }
@@ -349,8 +390,11 @@ impl Start<'_> {
         config: &TransientConfig<'_>,
         plan: &BoundarySchedule,
         changed: bool,
+        horizon: Horizon,
     ) -> Result<Day> {
         let n = self.network;
+        let duration = horizon.seconds();
+        let expected_steps = horizon.steps();
         let stamp = ModelStamp::new(
             model(),
             day_solver(),
@@ -358,8 +402,7 @@ impl Start<'_> {
             hash(plan),
             EosEvaluation::Direct,
         )?;
-        let mut balance =
-            TransientBalance::new(n, 0., DAY_SECONDS, self.initial, Some(self.opening))?;
+        let mut balance = TransientBalance::new(n, 0., duration, self.initial, Some(self.opening))?;
         let mut checks = Checks::default();
         checks.observe(n, self.base, self.initial, self.steady, 0.);
         let mut trace = Vec::new();
@@ -368,14 +411,14 @@ impl Start<'_> {
         let mut measured: Measured = self
             .demand
             .keys()
-            .map(|id| (id.clone(), [Some(0.); 24]))
+            .map(|id| (id.clone(), vec![Some(0.); horizon.hours]))
             .collect();
         let mut worst = 0f64;
         let mut accepted_times_s = Vec::new();
         let mut withdrawal_kg_s: Withdrawals = self
             .demand
             .keys()
-            .map(|id| (id.clone(), Vec::with_capacity(288)))
+            .map(|id| (id.clone(), Vec::with_capacity(expected_steps)))
             .collect();
         let mut previous = 0.;
         let initial_rate = fuel_rate(self.steady, 7000.);
@@ -389,7 +432,7 @@ impl Start<'_> {
             plan,
             config,
             self.initial,
-            DAY_SECONDS,
+            duration,
             stamp.clone(),
             |sample| {
                 let t = sample.time_s;
@@ -407,7 +450,7 @@ impl Start<'_> {
                     t,
                 );
                 let accepted = hash((t, &v.state, &h.compressor_stations));
-                if t <= CUT {
+                if t <= horizon.cut_s {
                     prefix_end = t;
                     prefix.push(accepted.clone());
                 }
@@ -427,7 +470,7 @@ impl Start<'_> {
                         .iter()
                         .all(|node| h.net_injection_kg_s.contains_key(&node.id))
                     && previous < t
-                    && t <= DAY_SECONDS;
+                    && t <= duration;
                 if !complete {
                     checks.require(false, "sample".into(), t);
                     fuel = None;
@@ -439,7 +482,7 @@ impl Start<'_> {
                     "inventory".into(),
                     t,
                 );
-                let rate = fuel_rate(h, rpm(t, changed));
+                let rate = fuel_rate(h, rpm(t, changed, horizon));
                 rates.push((t, rate));
                 fuel = fuel
                     .zip(rate)
@@ -476,7 +519,7 @@ impl Start<'_> {
                     }
                 }
                 previous = t;
-                if t == DAY_SECONDS {
+                if t == duration {
                     closing = Some(v.linepack_kg);
                 }
                 boundary = Some(v.state.cumulative_boundary_mass_kg);
@@ -491,7 +534,7 @@ impl Start<'_> {
                     0.,
                 );
                 checks.require(
-                    series.accepted_steps >= 288 && series.accepted_steps == trace.len(),
+                    series.accepted_steps >= expected_steps && series.accepted_steps == trace.len(),
                     "accepted_steps".into(),
                     previous,
                 );
@@ -508,8 +551,8 @@ impl Start<'_> {
         let steps = report.accepted_steps;
         let obs = &report.accepted;
         checks.require(
-            steps >= 288
-                && report.last_accepted_time_s == Some(DAY_SECONDS)
+            steps >= expected_steps
+                && report.last_accepted_time_s == Some(duration)
                 && [
                     &obs.node_pressure_pa_abs,
                     &obs.element_inlet_flow_kg_s,
@@ -590,8 +633,8 @@ impl Start<'_> {
     }
 }
 
-fn eligible(demand: &Demand, opening: f64, a: &Day, b: &Day) -> Result<&'static str> {
-    same_prefix(&a.prefix, &b.prefix)?;
+fn verify_common_service(demand: &Demand, a: &Day, b: &Day, horizon: Horizon) -> Result<()> {
+    same_prefix(&a.prefix, &b.prefix, horizon)?;
     ensure!(
         a.stamp != b.stamp && a.trace_sha256 != b.trace_sha256,
         "commandes ou traces identiques"
@@ -607,7 +650,12 @@ fn eligible(demand: &Demand, opening: f64, a: &Day, b: &Day) -> Result<&'static 
         &a.withdrawal_kg_s,
         &b.accepted_times_s,
         &b.withdrawal_kg_s,
-    )?;
+        horizon,
+    )
+}
+
+fn eligible(demand: &Demand, opening: f64, a: &Day, b: &Day) -> Result<&'static str> {
+    verify_common_service(demand, a, b, DAY)?;
     let closing = [
         a.final_kg.context("stock A absent")?,
         b.final_kg.context("stock B absent")?,
@@ -615,11 +663,14 @@ fn eligible(demand: &Demand, opening: f64, a: &Day, b: &Day) -> Result<&'static 
     preference(opening, closing, [a.fuel_kg, b.fuel_kg])
 }
 
-fn experiment() -> Result<(Value, Result<&'static str>)> {
-    let (network, base) = inputs(40, 45, "nominal")?;
-    let a = schedule(&base, "nominal")?;
-    let b = alternative(&a)?;
-    let demand = nominations(&a, &b, &network)?;
+fn run_pair(
+    network: &Network,
+    base: &SimulationConditions,
+    a: &BoundarySchedule,
+    b: &BoundarySchedule,
+    demand: &Demand,
+    horizon: Horizon,
+) -> Result<(Fingerprint, f64, Day, Day)> {
     let eos = gas()?;
     let composition = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(&eos, &composition, Temperature::from_kelvin(T_K)?);
@@ -635,28 +686,36 @@ fn experiment() -> Result<(Value, Result<&'static str>)> {
             continuity_tolerance: solver.continuity_tolerance,
             ..SolverOptions::default()
         },
-        hash(&network),
-        hash(&base),
+        hash(network),
+        hash(base),
         EosEvaluation::Direct,
     )?;
-    let steady =
-        steady::solve(&network, &base, &config.hydraulic, None, stamp).context("steady")?;
-    let initial = initial_state(&network, &config, &steady)?;
-    let opening = Checks::default().observe(&network, &base, &initial, steady.values(), 0.);
+    let steady = steady::solve(network, base, &config.hydraulic, None, stamp).context("steady")?;
+    let initial = initial_state(network, &config, &steady)?;
+    let opening = Checks::default().observe(network, base, &initial, steady.values(), 0.);
     let start = Start {
-        network: &network,
-        base: &base,
+        network,
+        base,
         initial: &initial,
         steady: steady.values(),
         opening,
-        demand: &demand,
+        demand,
     };
-    let first = start.run(&config, &a, false)?;
-    let second = start.run(&config, &b, true)?;
+    let first = start.run(&config, a, false, horizon)?;
+    let second = start.run(&config, b, true, horizon)?;
+    Ok((hash(&initial), opening, first, second))
+}
+
+fn experiment() -> Result<(Value, Result<&'static str>)> {
+    let (network, base) = inputs(40, 45, "nominal")?;
+    let a = schedule(&base, "nominal")?;
+    let b = alternative(&a, DAY)?;
+    let demand = nominations(&a, &b, &network, DAY)?;
+    let (initial, opening, first, second) = run_pair(&network, &base, &a, &b, &demand, DAY)?;
     let verdict = eligible(&demand, opening, &first, &second);
     Ok((
         json!({"protocol":"b14-pair40/v1","cut_s":CUT,"ramp_end_s":CUT+HOUR,
-        "rpm":{"A":[7000,7000],"B":[7000,6500]},"initial_sha256":hash(&initial),
+        "rpm":{"A":[7000,7000],"B":[7000,6500]},"initial_sha256":initial,
         "nominal_kg":demand,"opening_kg":opening,"fuel_methods":["left","right","trapezoid"],
         "A":first,"B":second}),
         verdict,

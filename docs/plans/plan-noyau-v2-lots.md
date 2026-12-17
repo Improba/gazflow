@@ -100,7 +100,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [R05](../science/validation/transient/r05/pipe/README.md) éprouve un réservoir couplé à une conduite avec volume et inertie, sur une trajectoire exacte puis avec perturbation acoustique. Sept trajectoires contrôlées, premier contact à 5 400 s aux trois résolutions de déstockage. Le [maintien avec réalimentation](../science/validation/transient/r05/pipe/day24/README.md) atteint 24 h sur trois maillages avec reprise après le contact à 5 400 s et retour aux deux stocks initiaux.
 >
-> Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.
+> Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial. Sur le [témoin continu de 49 h](../science/validation/planning/plan49.md), les 1 421 masses horaires et les 17 052 débits par conduite concordent entre les deux exécutions. Le prix reste indisponible.
 >
 > [C08](../science/validation/nominations/c08/active/README.md) distingue l’effet du renforcement et la perte d’alimentation lors d’une panne sur une station à deux machines.
 >
