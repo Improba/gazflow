@@ -72,7 +72,7 @@ import json, runpy, sys
 
 parts = runpy.run_path(sys.argv[1])['archive_parts'](sys.stdin.buffer.read())
 print(json.dumps({name: json.loads(parts[name + '.json'])
-                  for name in ('manifest', 'scenario', 'calendar', 'publication')}))
+                  for name in ('manifest', 'network', 'scenario', 'calendar', 'publication')}))
 `, reader], { input: bytes, encoding: 'utf8' }));
 }
 
@@ -91,20 +91,23 @@ async function pendingReview(page, id, headers) {
   return review;
 }
 
-async function replayProposal(page, headers, protectedServer, variant, proposed) {
+async function replayProposal(page, headers, protectedServer, variant, proposed, document) {
   const archiveId = variant.decisionRunId;
   assert.match(archiveId, runId);
   assert.match(variant.variantId, new RegExp(`^${uuid}$`));
   assert.match(variant.id, new RegExp(`^c10-${uuid}$`));
   const originalReview = protectedServer ? await pendingReview(page, archiveId, headers) : null;
   const bytes = await studyZip(page, archiveId, headers);
-  const { manifest, scenario, calendar, publication } = studyParts(bytes);
+  const { manifest, network, scenario, calendar, publication } = studyParts(bytes);
   const request = variant.request;
   assert.equal(scenario.source, request.calendar_origin.source);
   assert.equal(scenario.start_utc, request.calendar_origin.start_utc);
   assert.equal(scenario.request.duration_s, request.duration_s);
   assert.deepEqual(scenario.request.boundary_profiles.mass_injection_kg_s, request.boundary_profiles.mass_injection_kg_s);
-  assert.equal(manifest.sha256['network.json'], proposed.model_stamp.network_sha256);
+  // archive_parts checks the bytes of network.json against the manifest.
+  // The model stamp instead follows the typed network's serialization order.
+  assert.deepEqual(network, document.network, 'Le réseau archivé diffère de la révision installée.');
+  assert.equal(proposed.model_stamp.network_sha256, document.network_sha256);
   assert.equal(calendar.status, 'converged');
   assert.deepEqual(calendar.output_times_s, request.output_times_s);
   assert.equal(calendar.accepted_times_s.length, proposed.accepted_step_count);
@@ -325,7 +328,7 @@ async function main() {
     const replayPage = await context.newPage();
     replayPage.setDefaultTimeout(timeout);
     replayPage.on('pageerror', failure => errors.push(failure.message));
-    const replayed = await replayProposal(replayPage, headers, identity.protected, variant, proposed);
+    const replayed = await replayProposal(replayPage, headers, identity.protected, variant, proposed, actual);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ plan_antérieur: previous.request.calendar_origin.source,
       plan_proposé: variant.request.calendar_origin.source, archive: variant.decisionRunId,
