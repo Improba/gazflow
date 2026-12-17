@@ -305,6 +305,29 @@ def d08_browser(raw):
     return {"status": "incomplet", "raison": "résumé navigateur D08 absent"}
 
 
+def check_d09_recovery(report, criteria):
+    gap = report["gap_at_restart"]
+    slot = report["slots"][gap["id"]]
+    require(report["loss_after_capture"]["jobs"] == criteria["missing_job_ids"]
+            and SHA.fullmatch(gap["accepted_input_sha256"])
+            and slot["input_sha256"] == gap["accepted_input_sha256"]
+            and isinstance(gap["start_utc"], str) and gap["start_utc"]
+            and gap["start_utc"] == slot["start_utc"], "créneau D09 resoumis différent de celui perdu après capture")
+
+    def restored(revisions):
+        return (isinstance(revisions, list) and len(revisions) == 3
+                and all(SHA.fullmatch(value) for value in revisions)
+                and revisions[0] == revisions[2] != revisions[1])
+
+    network = report["network"]
+    require(network["stale_submission"] == 409
+            and restored([network["before"], network["during"], network["after"]]),
+            "révision réseau D09 non rétablie ou soumission périmée acceptée")
+    connector = report["connector"]
+    require(restored(connector["mapping_sha256"]) and connector["pressure"] == ["fresh", "stale", "fresh"],
+            "correspondance ou décision de fraîcheur D07 non rétablie dans D09")
+
+
 def d09_current(raw, catalog):
     report = json.loads(raw)
     require(report["schema"] in ("gazflow-continuity/v1", "gazflow-continuity/v2"), "version du rapport D09 invalide")
@@ -338,6 +361,8 @@ def d09_current(raw, catalog):
     require(report["budgets_met"] == {key: True for key in timings}
             and all(0 <= actual <= limit for actual, limit in timings.values()), "budget de reprise D09 dépassé")
     attested = report["schema"] == "gazflow-continuity/v2" and connector.get("attestation_restored") is True
+    if attested:
+        check_d09_recovery(report, criteria)
     return {"status": "verifie" if attested else "incomplet", "attestation_restauree": attested,
             "origine": "simulation_synthetique", "reprise": prefix, "creneau_absent": gap,
             "inventaire": report["inventory"], "pertes_apres_capture": report["loss_after_capture"],

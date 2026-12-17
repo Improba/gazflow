@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from recette import (Catalog, D07_TESTS, HERE, d05, d07_protected, d08_browser, d09_current,
-                     d01_public, historical, read_json, statistical)
+                     d01_public, historical, read_json, recent, statistical)
 
 
 class MemoryCatalog:
@@ -93,31 +93,68 @@ class ConsolidationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "période D09 non calculée omise"):
             d09_current(json.dumps(report).encode(), catalog)
 
-    def test_d09_preserves_criteria_seal_and_requires_restored_attestation(self):
+    def recovery_report(self):
         criteria = read_json(HERE.parents[1] / "scripts/d09/criteres.json")
         catalog = MemoryCatalog(d09_criteria=criteria)
         missing = criteria["missing_job_ids"][0]
         day = {"outputs": 24, "horizon_s": 86400}
+        start = "2026-01-01T00:40:00Z"
+        accepted = "c" * 64
         report = {"schema": "gazflow-continuity/v2", "passed": True, "stage": "complete",
                   "criteria": criteria, "criteria_sha256": "a" * 64, "attempts": 2,
                   "coverage_at_restart": {"complete": False, "requested_end_s": 86400,
                                           "last_durable_time_s": 7200, "blocks": 2},
-                  "gap_at_restart": {"id": missing, "lookup_http": 404, "duration_s": 300},
+                  "gap_at_restart": {"id": missing, "lookup_http": 404, "duration_s": 300,
+                                     "start_utc": start, "accepted_input_sha256": accepted},
+                  "network": {"before": "d" * 64, "during": "e" * 64, "after": "d" * 64,
+                              "stale_submission": 409},
                   "reference": day, "resumed": day, "restored_inventory_sha256": "b" * 64,
-                  "snapshot_inventory_sha256": "b" * 64, "inventory": {}, "loss_after_capture": {},
-                  "slots": {missing: {"reissued": True},
+                  "snapshot_inventory_sha256": "b" * 64, "inventory": {}, "loss_after_capture": {"jobs": [missing]},
+                  "slots": {missing: {"reissued": True, "start_utc": start, "input_sha256": accepted},
                             **{f"slot-{n}": {"reissued": False} for n in range(8)}},
                   "connector": {"next_sequence": 41, "packets": 105, "unique": 100,
+                                "mapping_sha256": ["1" * 64, "2" * 64, "1" * 64],
+                                "pressure": ["fresh", "stale", "fresh"],
                                 "invalid_unit_rejected": True, "restart_s": 1},
                   "protection": {"no_registry_rejected": True, "anonymous": 401, "reader_write": 403},
                   "read_recovery_s": 1, "day_recovery_s": 60, "max_submit_s": 1,
                   "budgets_met": {"read": True, "day": True, "ingest": True, "admission": True}}
+        return report, catalog
+
+    def test_d09_preserves_criteria_seal_and_requires_restored_attestation(self):
+        report, catalog = self.recovery_report()
         self.assertEqual(d09_current(json.dumps(report).encode(), catalog)["status"], "incomplet")
         report["connector"]["attestation_restored"] = True
         self.assertEqual(d09_current(json.dumps(report).encode(), catalog)["status"], "verifie")
         report["criteria_sha256"] = "c" * 64
         with self.assertRaisesRegex(ValueError, "critères D09 différents"):
             d09_current(json.dumps(report).encode(), catalog)
+
+    def test_d09_attestation_cannot_mask_a_different_revision_after_restart(self):
+        report, catalog = self.recovery_report()
+        report["connector"]["attestation_restored"] = True
+        missing = report["gap_at_restart"]["id"]
+        changes = [
+            (("slots", missing, "input_sha256"), "f" * 64),
+            (("slots", missing, "start_utc"), "2026-01-01T00:45:00Z"),
+            (("loss_after_capture", "jobs"), []),
+            (("network", "after"), "e" * 64),
+            (("network", "stale_submission"), 202),
+            (("connector", "mapping_sha256"), ["1" * 64, "2" * 64, "2" * 64]),
+            (("connector", "pressure"), ["fresh", "stale", "stale"]),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "d09.json"
+            for keys, value in changes:
+                with self.subTest(field=keys):
+                    changed = copy.deepcopy(report)
+                    target = changed
+                    for key in keys[:-1]:
+                        target = target[key]
+                    target[keys[-1]] = value
+                    path.write_text(json.dumps(changed), encoding="utf-8")
+                    check = recent(path, lambda raw: d09_current(raw, catalog))
+                    self.assertEqual(check["status"], "incomplet")
 
 
 if __name__ == "__main__":
