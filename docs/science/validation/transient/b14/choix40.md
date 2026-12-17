@@ -126,3 +126,31 @@ premier passage puis `matched` ou `invalid`. Lire les motifs dans
 Un stock final ou un combustible journalier absent ne vaut jamais zéro.
 Le classement limité à ces deux conduites exige à la fois un rejeu
 concordant et tous les contrôles ci-dessus.
+
+## Contrôle hors du moteur
+
+Le [lecteur indépendant](../../../../../scripts/choix40/controle.py)
+reconstruit les demandes horaires et les 8 352 débits de fin de pas depuis
+le [fichier de consignes nominal](interface.md). Il exige les deux
+journaux complets et le fichier initial dont il connaît l’empreinte.
+Il recalcule les trois intégrales de combustible et contrôle le bilan
+de stock, les refus et les empreintes des trajectoires. Il ne refait
+pas la résolution hydraulique. Depuis la racine du dépôt, exécuter
+
+```sh
+python3 -B scripts/choix40/controle.py premier.log second.log --nominal journees.b14 > choix.json
+```
+
+Le code de sortie 0 indique une préférence sur cette paire. Le code 1
+indique que la comparaison ne tranche pas. Le code 2 signale des pièces
+manquantes ou incohérentes. Une synthèse JSON seule ne suffit pas à
+reproduire cette vérification.
+
+Sur le banc du 17 décembre 2026, les 144 premiers pas coïncident et
+les 696 masses horaires ont un écart maximal de 1,10 × 10⁻¹¹ kg après
+arrondi vers le haut. Les 8 352 débits comparés entre A et B sont
+identiques. L’intégrale par trapèzes donne 12 435,13 kg de combustible
+pour A et 11 998,17 kg pour B. Le stock final de B est supérieur de
+162,53 kg à celui de A. La différence de combustible varie de 435,38 à
+438,55 kg entre les trois intégrations. Ces résultats ne valent que pour
+cette paire, avec le profil de référence et le modèle synthétique.
