@@ -439,7 +439,7 @@ async fn approval_requires_the_archived_revision_and_restores_with_the_audit() {
         StatusCode::OK,
     )
     .await;
-    assert_eq!(versions["sqlite_schema_version"], 4);
+    assert_eq!(versions["sqlite_schema_version"], 5);
 
     let isolated = tempfile::tempdir().unwrap();
     let snapshot = directory.path().join("snapshot");
@@ -609,10 +609,12 @@ fn migrates_version_three_with_existing_results_and_keeps_cli_snapshots_usable()
         let connection = rusqlite::Connection::open(&db).unwrap();
         connection
             .execute_batch(
-                "DROP TABLE v2_run_approvals;
+                "DROP TABLE v2_connector_attestations;
+             DROP TABLE v2_connector_grants;
+             DROP TABLE v2_run_approvals;
              DROP TABLE v2_access_audit;
              DROP TABLE v2_access_policy;
-             DELETE FROM v2_store_migrations WHERE version=4;
+             DELETE FROM v2_store_migrations WHERE version >= 4;
              INSERT INTO v2_runs (id, network_id, study_kind, result_json)
              VALUES ('historic-run','historic-network','steady','{}');",
             )
@@ -660,7 +662,7 @@ fn migrates_version_three_with_existing_results_and_keeps_cli_snapshots_usable()
             row.get(0)
         })
         .unwrap();
-    assert_eq!((runs, schema), (1, 4));
+    assert_eq!((runs, schema), (1, 5));
 }
 
 #[tokio::test]
@@ -795,10 +797,11 @@ async fn connector_access_requires_an_audited_service_decision() {
             let actor = format!("test-{role}");
             if allowed {
                 let bytes = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
-                assert_eq!(
-                    serde_json::from_slice::<Value>(&bytes).unwrap(),
-                    json!({"actor":actor,"role":role,"audit_id":id})
-                );
+                let decision = serde_json::from_slice::<Value>(&bytes).unwrap();
+                assert_eq!(decision["actor"], actor);
+                assert_eq!(decision["role"], role);
+                assert_eq!(decision["audit_id"], id);
+                assert_eq!(decision["grant_id"].as_str().unwrap().len(), 64);
             }
             let audit = json(
                 &app,
@@ -815,6 +818,75 @@ async fn connector_access_requires_an_audited_service_decision() {
             assert_eq!(event["route"], path);
             assert_eq!(event["http_status"], expected.as_u16());
         }
+    }
+}
+
+#[tokio::test]
+async fn connector_attestations_bind_manifests_roles_and_the_original_audit() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = protected_app(dir.path());
+    let ingest_grant = "/api/v2/connectors/ingest/authorization";
+    let ingest_attest = "/api/v2/connectors/ingest/attestation";
+    let publish_grant = "/api/v2/connectors/publish/authorization";
+    let publish_attest = "/api/v2/connectors/publish/attestation";
+    let ingest = json(&app, "POST", ingest_grant, Some(READER), Value::Null, StatusCode::OK).await;
+    let body = json!({"grant_id":ingest["grant_id"],"manifest_sha256":"a".repeat(64)});
+    json(&app, "POST", ingest_attest, Some(VALIDATOR), body.clone(), StatusCode::CONFLICT).await;
+
+    let db = dir.path().join("test.db");
+    let earlier = dir.path().join("before-attestation");
+    gazflow_server::store::backup_database(&db, &earlier).unwrap();
+    let receipt = json(&app, "POST", ingest_attest, Some(READER), body.clone(), StatusCode::OK).await;
+    assert_eq!(receipt["manifest_sha256"], body["manifest_sha256"]);
+    assert_eq!(receipt["grant_id"], ingest["grant_id"]);
+    assert!(receipt["audit_id"].as_i64() > ingest["audit_id"].as_i64());
+    json(&app, "POST", ingest_attest, Some(READER), body, StatusCode::CONFLICT).await;
+
+    let publication = json(&app, "POST", publish_grant, Some(EDITOR), Value::Null, StatusCode::OK).await;
+    let mut request = json!({
+        "publication":{"grant_id":publication["grant_id"],"manifest_sha256":"b".repeat(64)},
+        "ingestion":{"attestation_id":receipt["attestation_id"],"manifest_sha256":"0".repeat(64)},
+    });
+    json(&app, "POST", publish_attest, Some(READER), request.clone(), StatusCode::FORBIDDEN).await;
+    json(&app, "POST", publish_attest, Some(EDITOR), request.clone(), StatusCode::CONFLICT).await;
+    request["ingestion"]["manifest_sha256"] = receipt["manifest_sha256"].clone();
+    // A valid ingest receipt cannot turn an unused ingest grant into a publish grant.
+    // Use the same editor for both operations so that only the purpose differs.
+    let other = json(&app, "POST", ingest_grant, Some(EDITOR), Value::Null, StatusCode::OK).await;
+    let mut swapped = request.clone();
+    swapped["publication"]["grant_id"] = other["grant_id"].clone();
+    for (token, payload, expected, actor) in [
+        (READER, request.clone(), StatusCode::FORBIDDEN, "test-reader"),
+        (VALIDATOR, request.clone(), StatusCode::FORBIDDEN, "test-validator"),
+        (EDITOR, swapped, StatusCode::CONFLICT, "test-editor"),
+    ] {
+        let refusal = json(&app, "POST", publish_attest, Some(token), payload, expected).await;
+        assert!(refusal.get("attestation_id").is_none());
+        let audit = json(&app, "GET", "/api/v2/admin/audit", Some(ADMIN), Value::Null, StatusCode::OK).await;
+        let denied = &audit["events"][0];
+        assert_eq!(denied["actor"], actor);
+        assert_eq!(denied["route"], publish_attest);
+        assert_eq!(denied["http_status"], expected.as_u16());
+    }
+    // A failed exchange must not consume either grant.
+    let original = json!({"grant_id":other["grant_id"],"manifest_sha256":"c".repeat(64)});
+    json(&app, "POST", ingest_attest, Some(EDITOR), original, StatusCode::OK).await;
+    let release = json(&app, "POST", publish_attest, Some(EDITOR), request.clone(), StatusCode::OK).await;
+    assert_eq!(release["manifest_sha256"], request["publication"]["manifest_sha256"]);
+    assert_eq!(release["grant_id"], publication["grant_id"]);
+    let audit = json(&app, "GET", "/api/v2/admin/audit", Some(ADMIN), Value::Null, StatusCode::OK).await;
+    assert_eq!(audit["events"][0]["id"], release["audit_id"]);
+    assert_eq!(audit["events"][0]["http_status"], 200);
+
+    let later = dir.path().join("after-attestation");
+    gazflow_server::store::backup_database(&db, &later).unwrap();
+    for (snapshot, status) in [(&earlier, StatusCode::CONFLICT), (&later, StatusCode::OK)] {
+        let restored = tempfile::tempdir().unwrap();
+        gazflow_server::store::restore_database(snapshot, &restored.path().join("test.db")).unwrap();
+        let restored_app = protected_app(restored.path());
+        let new_grant = json(&restored_app, "POST", publish_grant, Some(EDITOR), Value::Null, StatusCode::OK).await;
+        request["publication"]["grant_id"] = new_grant["grant_id"].clone();
+        json(&restored_app, "POST", publish_attest, Some(EDITOR), request.clone(), status).await;
     }
 }
 
@@ -1127,7 +1199,9 @@ fn legacy_network_heads_survive_v2_restore_and_migration() {
     drop(ScenarioRepo::open(Some(&path)).unwrap());
     let db = rusqlite::Connection::open(&path).unwrap();
     db.execute_batch(
-        "DROP TABLE v2_run_approvals;
+        "DROP TABLE v2_connector_attestations;
+         DROP TABLE v2_connector_grants;
+         DROP TABLE v2_run_approvals;
          DROP TABLE v2_access_audit;
          DROP TABLE v2_access_policy;
          DROP TABLE v2_job_blocks;
@@ -1153,6 +1227,15 @@ fn legacy_network_heads_survive_v2_restore_and_migration() {
         )
         .unwrap();
     assert_eq!(revision, 7);
+    let migrated: (i64, i64, i64) = upgraded
+        .query_row(
+            "SELECT max(version), (SELECT count(*) FROM v2_connector_grants),
+             (SELECT count(*) FROM v2_connector_attestations) FROM v2_store_migrations",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(migrated, (5, 0, 0));
     let source_version: i64 = db
         .query_row("SELECT max(version) FROM v2_store_migrations", [], |row| {
             row.get(0)

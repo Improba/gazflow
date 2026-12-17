@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Exercer deux binaires GazFlow sur des bases jetables, sans installation persistante."""
+"""Exercer les migrations GazFlow 3, 4 et 5 sur des bases jetables."""
 
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 import copy
@@ -30,6 +31,14 @@ DEMO = runpy.run_path(str(ROOT / "scripts/validate-demo-studies.py"))
 require = DEMO["require"]
 encode = DEMO["encode"]
 NETWORK = "/networks/GasLib-11"
+DOWNGRADE = {
+    3: "version SQLite v2 inconnue : {version}",
+    4: "historique de migrations SQLite inconnu ou incomplet, version {version}",
+}
+BASE_TABLES = ("v2_runs", "v2_study_archives", "v2_network_revisions", "v2_network_heads",
+               "v2_network_nominations", "v2_jobs", "v2_job_blocks")
+PROTECTED_TABLES = ("v2_access_policy", "v2_access_audit", "v2_run_approvals")
+CONNECTOR_TABLES = ("v2_connector_grants", "v2_connector_attestations")
 HISTORICAL = {
     "schema_version": "gazflow-export/v1",
     "simulation": {"id": "test-e07", "model": {"version": "0.2.0"}},
@@ -115,7 +124,7 @@ def environment(db, registry=None):
 
 
 @contextmanager
-def serve(root, binary, db, name, protected=False, catalog=False):
+def serve(root, binary, db, name, protected=False, catalog=False, schema=4):
     work = root / name
     work.mkdir()
     if catalog:
@@ -134,7 +143,7 @@ def serve(root, binary, db, name, protected=False, catalog=False):
                     api.call("/identity", actor=None, expected=401)
                     require(api.call("/identity")["protected"] is True, "protection absente")
                     info = api.call("/admin/versions", actor="admin")
-                    require(info["sqlite_schema_version"] == 4, "migration absente")
+                    require(info["sqlite_schema_version"] == schema, f"schéma SQLite {schema} attendu")
                 yield api
                 return
             sleep(.02)
@@ -164,14 +173,62 @@ def version(path):
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "intégrité SQLite")
         require(not db.execute("PRAGMA foreign_key_check").fetchall(), "clé étrangère invalide")
         history = db.execute("SELECT version FROM v2_store_migrations ORDER BY version").fetchall()
-        require(history == [(i,) for i in range(1, len(history) + 1)], "historique de migration incomplet")
+        require(history and history == [(i,) for i in range(1, len(history) + 1)],
+                "historique de migration absent ou incomplet")
         return len(history)
+
+
+def database_inventory(path, schema):
+    tables = BASE_TABLES
+    if schema >= 4:
+        tables += PROTECTED_TABLES
+    if schema >= 5:
+        tables += CONNECTOR_TABLES
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        inventory = {}
+        for table in tables:
+            rows = db.execute(f"SELECT * FROM {table}")
+            inventory[table] = sorted(sha256(encode([
+                {"blob_sha256": sha256(value).hexdigest()} if isinstance(value, bytes) else value
+                for value in row
+            ])).hexdigest() for row in rows)
+    return inventory
+
+
+def require_preserved(source, target, allow_append=()):
+    for table, rows in source.items():
+        require(table in target, f"table absente après migration ou restauration ({table})")
+        if table in allow_append:
+            match = Counter(rows) <= Counter(target[table])
+        else:
+            match = rows == target[table]
+        require(match, f"lignes altérées après migration ou restauration ({table})")
 
 
 def maintenance(root, binary, action, source, destination):
     proc = subprocess.run([binary, action, source, destination], cwd=root,
                           check=True, timeout=30, capture_output=True)
     return json.loads(proc.stdout)
+
+
+def require_downgrade_refusal(process, previous_schema, target_schema):
+    reason = DOWNGRADE[previous_schema].format(version=target_schema)
+    require(process.returncode != 0 and reason.encode() in process.stderr,
+            f"refus explicite de SQLite {target_schema} par le binaire {previous_schema} absent")
+    return reason
+
+
+def check_downgrade(root, binary, old_schema, database, target_schema):
+    before = checksum(database)
+    env = environment(database)
+    # A deliberately invalid port prevents listening if an old binary accepts the copy.
+    env["GAZFLOW_PORT"] = "invalid"
+    proc = subprocess.run([binary], cwd=root, env=env, capture_output=True, timeout=15)
+    reason = require_downgrade_refusal(proc, old_schema, target_schema)
+    require(version(database) == target_schema and checksum(database) == before,
+            "la copie a changé lors du refus du binaire précédent")
+    return {"executable_schema": old_schema, "refused_schema": target_schema,
+            "copy_sha256": before, "diagnostic": reason}
 
 
 def produce(api, label, binary_hash):
@@ -265,7 +322,129 @@ def compete(api, revision):
                        "winner": persisted["network_sha256"], "added_revisions": 1}
 
 
-def exercise(root, previous, current, report):
+def approve_archive(api, archive):
+    route = archive["path"] + "/approval"
+    review = api.call(route)
+    result = api.call(route, "POST", {"revision_sha256": review["revision_sha256"]}, "validator")
+    require(result["revision_sha256"] == review["revision_sha256"]
+            and result["approval"]["actor"] == "d07-validator", "approbation D06 absente ou différente")
+    return result
+
+
+def attest_archive_marker(api, archive):
+    # This fixture exercises storage only. The digest covers the existing E07 archive.
+    namespace = "/connectors/ingest/"
+    grant = api.call(namespace + "authorization", "POST")
+    manifest = sha256(archive["zip"]).hexdigest()
+    proved = api.call(namespace + "attestation", "POST", {
+        "grant_id": grant["grant_id"], "manifest_sha256": manifest,
+    })
+    require(proved["grant_id"] == grant["grant_id"] and proved["manifest_sha256"] == manifest
+            and proved["audit_id"] > grant["audit_id"], "attestation SQLite 5 absente")
+    return proved
+
+
+def verify_restored_attestation(api, proof):
+    namespace = "/connectors/publish/"
+    grant = api.call(namespace + "authorization", "POST", actor="editor")
+    proposal = sha256(encode({"test": "E07 restauration", "ingestion": proof["manifest_sha256"]})).hexdigest()
+    receipt = api.call(namespace + "attestation", "POST", {
+        "ingestion": {key: proof[key] for key in ("attestation_id", "manifest_sha256")},
+        "publication": {"grant_id": grant["grant_id"], "manifest_sha256": proposal},
+    }, "editor")
+    require(receipt["grant_id"] == grant["grant_id"] and receipt["manifest_sha256"] == proposal
+            and receipt["audit_id"] > grant["audit_id"], "attestation d’origine non reconnue après restauration")
+
+
+def migrate_to_five(root, binaries, earlier, source_snapshot, source_manifest, archive, revision, approval):
+    source_db = source_snapshot / "studies.sqlite"
+    require(version(source_db) == earlier and checksum(source_db) == source_manifest["sha256"],
+            "capture source absente ou altérée avant la migration 5")
+    inventory = database_inventory(source_db, earlier)
+    target = root / "migrated.sqlite"
+    latest = binaries[5]
+    require(maintenance(root, latest, "restore", source_snapshot, target) == source_manifest
+            and version(target) == earlier, "la restauration doit conserver le schéma source")
+    with serve(root, latest, target, "migrated", protected=True, schema=5) as api:
+        migrated(api, archive, revision)
+        if approval is not None:
+            require(api.call(archive["path"] + "/approval") == approval, "approbation v4 altérée par la migration")
+        proof = attest_archive_marker(api, archive)
+    require(version(target) == 5, "migration vers SQLite 5 absente")
+    new_inventory = database_inventory(target, 5)
+    require_preserved(inventory, new_inventory, allow_append=("v2_access_audit",))
+    require(all(len(new_inventory[table]) == 1 for table in CONNECTOR_TABLES), "trace de l’attestation v5 absente")
+
+    post_snapshot = root / "after-five"
+    post_manifest = maintenance(root, latest, "backup", target, post_snapshot)
+    evidence = post_manifest["evidence"]
+    require(evidence["schema_version"] == 5 and evidence["protected"] is True
+            and evidence["connector_grants"] == evidence["connector_attestations"] == 1,
+            "manifeste de sauvegarde 5 incomplet")
+    refusals = {}
+    for previous_schema in (3, 4):
+        disposable = root / f"incompatible-with-{previous_schema}.sqlite"
+        require(maintenance(root, latest, "restore", post_snapshot, disposable) == post_manifest,
+                "copie 5 de contrôle incohérente")
+        refusals[str(previous_schema)] = check_downgrade(root, binaries[previous_schema], previous_schema, disposable, 5)
+
+    restored_five = root / "restored-five.sqlite"
+    require(maintenance(root, latest, "restore", post_snapshot, restored_five) == post_manifest
+            and version(restored_five) == 5, "restauration du schéma 5 incomplète")
+    require_preserved(new_inventory, database_inventory(restored_five, 5))
+    with serve(root, latest, restored_five, "restored-five", protected=True, schema=5) as api:
+        migrated(api, archive, revision)
+        if approval is not None:
+            require(api.call(archive["path"] + "/approval") == approval, "approbation v4 altérée après restauration 5")
+        verify_restored_attestation(api, proof)
+
+    rollback_db = root / "rollback.sqlite"
+    started = monotonic()
+    require(maintenance(root, latest, "restore", source_snapshot, rollback_db) == source_manifest
+            and version(rollback_db) == earlier, "restauration du schéma source incomplète")
+    require_preserved(inventory, database_inventory(rollback_db, earlier))
+    with serve(root, binaries[earlier], rollback_db, "rollback", protected=earlier == 4, schema=earlier) as api:
+        migrated(api, archive, revision)
+        if approval is not None:
+            require(api.call(archive["path"] + "/approval") == approval, "approbation perdue au retour vers v4")
+    duration = monotonic() - started
+    require(version(rollback_db) == earlier and checksum(source_db) == source_manifest["sha256"]
+            and checksum(post_snapshot / "studies.sqlite") == post_manifest["sha256"], "capture ou version de retour altérée")
+    return {"source_schema": earlier, "destination_schema": 5, "before_upgrade": source_manifest,
+            "after_upgrade": post_manifest, "downgrade_refusals": refusals, "rollback_s": duration,
+            "rollback_schema": earlier, "rollback_protected": earlier == 4, "preserved_tables": list(inventory),
+            "attestation_restored": True, "approval_preserved": approval is not None,
+            "excluded_connector_grants": 1, "excluded_connector_attestations": 1}
+
+
+def exercise_five(root, previous, current, latest, report, snapshots, archives, revisions):
+    root.mkdir()
+    binaries = {3: previous, 4: current, 5: latest}
+    sources = root / "source-v4"
+    sources.mkdir()
+    db_v4 = sources / "source.sqlite"
+    report["stage"] = "sqlite5_prepare_protected_v4"
+    require(maintenance(sources, current, "restore", snapshots[4], db_v4) == report["after_upgrade"],
+            "source protégée v4 non restaurée")
+    with serve(sources, current, db_v4, "reviewed", protected=True) as api:
+        migrated(api, archives, revisions[4])
+        approval = approve_archive(api, archives)
+    v4_snapshot = sources / "approved"
+    v4_manifest = maintenance(sources, current, "backup", db_v4, v4_snapshot)
+    require(v4_manifest["evidence"]["schema_version"] == 4 and v4_manifest["evidence"]["protected"] is True
+            and v4_manifest["evidence"]["approvals"] == 1, "source protégée v4 sans approbation")
+    before = {3: (snapshots[3], report["before_upgrade"], None), 4: (v4_snapshot, v4_manifest, approval)}
+    stages = report["sqlite5_migrations"] = {}
+    for earlier, (snapshot, manifest, decision) in before.items():
+        name = f"sqlite{earlier}_to_5"
+        report["stage"] = name
+        branch = root / name
+        branch.mkdir()
+        stages[name] = migrate_to_five(branch, binaries, earlier, snapshot, manifest, archives,
+                                      revisions[earlier], decision)
+
+
+def exercise(root, previous, current, report, sqlite_five=None):
     register(root)
     old_db = root / "initial.sqlite"
     new_db = root / "upgrade.sqlite"
@@ -319,13 +498,7 @@ def exercise(root, previous, current, report):
             and post["evidence"]["study_archives"] == 2, "apports postérieurs non observés")
     disposable = root / "incompatible.sqlite"
     maintenance(root, current, "restore", current_snap, disposable)
-    env = environment(disposable)
-    env["GAZFLOW_PORT"] = "invalid"
-    # If downgrade unexpectedly works, a deliberately invalid port prevents listening.
-    proc = subprocess.run([previous], cwd=root, env=env, capture_output=True, timeout=15)
-    require(proc.returncode != 0 and b"version SQLite v2 inconnue : 4" in proc.stderr,
-            "refus explicite de la version 4 par le binaire précédent absent")
-    require(version(disposable) == 4, "version réécrite pendant le refus")
+    check_downgrade(root, previous, 3, disposable, 4)
 
     report["stage"] = "rollback"
     rollback_db = root / "rollback.sqlite"
@@ -346,6 +519,10 @@ def exercise(root, previous, current, report):
         "excluded_since_snapshot": {key: post["evidence"][key] - evidence[key]
                                     for key in ["study_archives", "network_revisions", "audit_events"]},
     }
+    if sqlite_five is not None:
+        report["sqlite3_to_4"] = "verified"
+        exercise_five(root / "sqlite5", previous, current, sqlite_five, report,
+                      {3: snap, 4: current_snap}, archives["jour"], {3: versioned, 4: persisted})
     report["stage"] = "complete"
 
 
@@ -354,22 +531,27 @@ def main():
     parser.add_argument("previous", type=Path, help="binaire avant D06, SQLite 3")
     parser.add_argument("current", type=Path, help="binaire avec D06, SQLite 4")
     parser.add_argument("report", type=Path)
+    parser.add_argument("--sqlite-five", type=Path, help="binaire avec attestation D07, SQLite 5")
     args = parser.parse_args()
     require(sys.platform == "linux", "cible de banc limitée à Linux")
     os.umask(0o077)
     previous = args.previous.resolve(strict=True)
     current = args.current.resolve(strict=True)
-    report = {"schema": "gazflow-deployment/v1", "passed": False, "stage": "startup",
+    latest = args.sqlite_five.resolve(strict=True) if args.sqlite_five else None
+    report = {"schema": "gazflow-deployment/v2" if latest else "gazflow-deployment/v1", "passed": False, "stage": "startup",
               "machine": platform.machine(), "kernel": platform.release(),
               "affinity": sorted(os.sched_getaffinity(0)),
               "previous_sha256": checksum(previous), "current_sha256": checksum(current)}
+    binaries = {report["previous_sha256"], report["current_sha256"]}
+    if latest:
+        report["sqlite_five_sha256"] = checksum(latest)
+        binaries.add(report["sqlite_five_sha256"])
     with args.report.open("x", encoding="utf-8") as output:
         try:
-            require(report["previous_sha256"] != report["current_sha256"],
-                    "deux binaires distincts requis")
+            require(len(binaries) == (3 if latest else 2), "un binaire distinct par schéma requis")
             require((ROOT / "back/dat/GasLib-11.net").is_file(), "GasLib-11 absent")
             with tempfile.TemporaryDirectory(prefix="gazflow-e07-") as name:
-                exercise(Path(name), previous, current, report)
+                exercise(Path(name), previous, current, report, latest)
             report["passed"] = True
         except Exception as error:
             report["failure"] = str(error)

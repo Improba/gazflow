@@ -28,7 +28,7 @@ python3 -B -m unittest discover -s scripts/d10 -v
 python3 -B scripts/d10/recette.py --archives "$preuves_historiques" > d10-historique.json
 ```
 
-Pour joindre les résultats courants, utiliser la sortie complète de la [recette protégée D07](connecteurs-d07.md), la sortie du [test navigateur D08](transport-plan-d08.md) et le JSON du [banc de continuité D09](continuite-d09.md). La consolidation vérifie les cas D07 et leurs deux refus de fin de recette, les empreintes des plans D08 et les deux motifs de rejet, puis les critères D09, la couverture observée à la réouverture et le créneau absent. Un échec enregistré reste visible avec son motif et son étape.
+Pour joindre les résultats courants, utiliser la sortie complète de la [recette protégée D07](connecteurs-d07.md), la sortie du [test navigateur D08](transport-plan-d08.md) et le JSON du [banc de continuité D09](continuite-d09.md). La consolidation vérifie les 16 noms de test D07, les refus de fin de recette et la confirmation de l’attestation v3. Elle contrôle les empreintes des plans D08 et les deux motifs de rejet. Elle vérifie ensuite les critères D09 scellés, la couverture à la réouverture, le créneau absent et la vérification d’une attestation restaurée dans le rapport D09 v2. Les preuves antérieures sans attestation restent consultables avec un statut incomplet pour cette vérification. Un échec enregistré reste visible avec son motif et son étape.
 
 ```bash
 python3 -B scripts/d10/recette.py --archives "$preuves_historiques" \

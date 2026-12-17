@@ -38,7 +38,9 @@ La sonde publique `GET /api/health` renvoie `ok`. Les autres opérations suivent
 
 Le WebSocket exige le même en-tête à l’ouverture. Aucun paramètre d’URL ne remplace le jeton. Pour les navigateurs qui ne peuvent pas ajouter cet en-tête à un WebSocket, utiliser les requêtes HTTP de suivi des jobs ou les résultats batch.
 
-Sur le banc D07, `POST /api/v2/connectors/ingest/authorization` autorise tous les rôles à lire et `POST /api/v2/connectors/publish/authorization` réserve la publication simulée à `editor` et `admin`. Ces routes exigent le mode protégé et une requête sans corps. Le service renvoie `actor`, `role` et `audit_id` après inscription de la décision. Le connecteur local lit les fichiers ou écrit chez le collecteur simulé. Cette décision ne garantit ni l’exécution ultérieure ni les droits du système de fichiers.
+Sur le banc D07, `POST /api/v2/connectors/ingest/authorization` autorise tous les rôles à lire et `POST /api/v2/connectors/publish/authorization` réserve la publication simulée à `editor` et `admin`. Les deux appels sans corps renvoient `actor`, `role`, `audit_id` et `grant_id` après inscription durable de l’autorisation. Chaque `grant_id` ouvre une seule attestation liée au même acteur, au même rôle et à la même opération.
+
+`POST /api/v2/connectors/ingest/attestation` associe l’empreinte du manifeste d’ingestion à son autorisation d’origine. `POST /api/v2/connectors/publish/attestation` exige aussi un reçu et une empreinte correspondant à une ingestion attestée dans la même base. Le serveur inscrit chaque attestation et son statut d’audit dans une transaction. Il renvoie HTTP 409 si un lien ou une empreinte diffère, ou si cette autorisation a déjà été utilisée. Le connecteur écrit ensuite la sortie chez le seul collecteur simulé. [Recette D07](connecteurs-d07.md)
 
 ## Examiner un résultat et son journal
 
@@ -58,11 +60,11 @@ jq -e --arg id "$RUN_ID" \
   'select(.archive.result.run_id == $id and .review.run_id == $id) | .review' examen.json
 ```
 
-La base reste en version 4. Le serveur lit le résultat, le ZIP éventuel et les décisions de cet identifiant dans une même transaction de lecture. Il libère le verrou de la connexion avant le calcul des empreintes, la sélection de la décision et la sérialisation JSON. La copie du résultat et du ZIP occupe temporairement de la mémoire proportionnelle à leur taille. Une consultation ne renvoie que le résultat et la décision correspondante.
+Le serveur lit le résultat, le ZIP éventuel et les décisions de cet identifiant dans une même transaction de lecture. Il libère le verrou de la connexion avant le calcul des empreintes, la sélection de la décision et la sérialisation JSON. La copie du résultat et du ZIP occupe temporairement de la mémoire proportionnelle à leur taille. Une consultation renvoie le résultat et la décision correspondante.
 
 Au moment de l’approbation, le serveur relit le contenu et calcule son empreinte hors du verrou. Il ouvre ensuite une transaction d’écriture immédiate, compare les octets du résultat et de l’éventuel ZIP à la copie vérifiée puis relit la décision avant d’enregistrer l’approbation et le statut d’audit. Une modification concurrente du contenu empêche l’écriture, même à taille identique. Un résultat supprimé entraîne HTTP 404. Après un conflit, rouvrir le résultat et reprendre l’examen.
 
-La migration SQLite 4 conserve les données des versions 1 à 3 et crée le journal, les approbations et l’indicateur de protection. Un historique de migrations incomplet ou inconnu entraîne un refus. Le service enregistre les refus HTTP 401 et 403 sur les routes reconnues et inscrit une ligne durable avant chaque mutation autorisée ou autorisation D07. La réponse fournit `X-Gazflow-Audit-Id` quand une ligne a été créée.
+La migration SQLite 4 crée le journal, les approbations et l’indicateur de protection. La migration 5 ajoute les autorisations et les attestations des connecteurs en conservant les données antérieures. Le manifeste d’une sauvegarde v5 compte ces deux catégories. Un historique de migrations incomplet ou inconnu entraîne un refus. Le service enregistre les refus HTTP 401 et 403 sur les routes reconnues et inscrit une ligne durable avant chaque mutation autorisée ou requête D07. La réponse fournit `X-Gazflow-Audit-Id` quand une ligne a été créée.
 
 Le journal conserve les dates, l’identité et le rôle reconnus, la méthode, le modèle statique de la route, la version du serveur et le statut HTTP. Une authentification refusée laisse identité et rôle vides. Les jetons, empreintes de jetons, paramètres de chemin, chaînes de requête et corps sont exclus. Le journal ne permet donc pas de rattacher chaque modification réseau à son objet précis. Un job accepté reste à suivre via son identifiant.
 
@@ -83,7 +85,7 @@ La commande de sauvegarde utilise l’API de copie cohérente de SQLite, y compr
 
 La restauration vérifie la taille, l’empreinte, l’intégrité SQLite, les clés étrangères et l’inventaire avant d’installer le nouveau fichier. Elle refuse toute cible existante ou accompagnée de fichiers annexes SQLite. Restaurer hors ligne. Les commandes de maintenance reposent sur les permissions locales des fichiers et ne passent pas par HTTP.
 
-Rouvrir le service de banc avec son registre sur la base isolée. Vérifier les derniers identifiants du journal, les refus et une approbation. Les écritures postérieures à la capture nécessitent une autre source si elles doivent être rejouées. Sauvegarder séparément le registre, les réseaux installés hors SQLite et l’environnement de calcul. Une ancienne sauvegarde déjà anonyme nécessite une activation explicite de la protection. Pour revenir à un binaire antérieur à la migration 4, conserver la sauvegarde réalisée avant migration.
+Rouvrir le service de banc avec son registre sur la base isolée. Vérifier les derniers identifiants du journal, les refus et une approbation. Une attestation capturée se vérifie après restauration. Les écritures postérieures à la capture nécessitent une autre source si elles doivent être rejouées. Sauvegarder séparément le registre, les réseaux installés hors SQLite et l’environnement de calcul. Une ancienne sauvegarde déjà anonyme nécessite une activation explicite de la protection. Pour revenir à un binaire antérieur à la migration 5, conserver la sauvegarde réalisée avant migration.
 
 ## Recette isolée
 

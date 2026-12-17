@@ -20,9 +20,10 @@ ACCESS_URL = re.compile(r"http://(127\.0\.0\.1|\[::1\]):([0-9]{1,5})/?")
 ACCESS_TOKEN = re.compile(rb"[A-Za-z0-9_-]{43,128}")
 ACCESS_ACTOR = re.compile(r"[A-Za-z0-9_.@-]{1,64}")
 ACCESS_ROLES = frozenset({"reader", "editor", "validator", "admin"})
+FINGERPRINT = re.compile(r"[a-f0-9]{64}")
 ACCESS_RESPONSE_LIMIT = 4096
-JOURNAL_SCHEMA = "gazflow-d07-journal/v2"
-CONTEXT_SCHEMA = "gazflow-d07-ingest-context/v1"
+JOURNAL_SCHEMA = "gazflow-d07-journal/v3"
+CONTEXT_SCHEMA = "gazflow-d07-ingest-context/v2"
 UNIT_ALIASES = {
     "Pa(a)": "pa_abs", "bar(a)": "bar_abs", "kg/s": "kg_s", "kg/h": "kg_h",
     "K": "kelvin", "degC": "celsius", "J": "joule", "kWh": "kwh", "W": "watt",
@@ -101,17 +102,21 @@ def read_object(path):
 
 
 def access_identity(value):
-    if not isinstance(value, dict) or set(value) != {"actor", "role", "audit_id"}:
+    if not isinstance(value, dict) or set(value) != {"actor", "role", "audit_id", "grant_id"}:
         raise ConnectorError("identité ou audit d’autorisation D06 invalide")
     actor, role, audit_id = value["actor"], value["role"], value["audit_id"]
     if (not isinstance(actor, str) or not ACCESS_ACTOR.fullmatch(actor)
             or not isinstance(role, str) or role not in ACCESS_ROLES
-            or type(audit_id) is not int or audit_id < 1):
+            or type(audit_id) is not int or audit_id < 1 or not fingerprint(value["grant_id"])):
         raise ConnectorError("identité ou audit d’autorisation D06 invalide")
     return value
 
 
-def authorize(args):
+def fingerprint(value):
+    return isinstance(value, str) and FINGERPRINT.fullmatch(value)
+
+
+def access_response(args, action, payload=None):
     endpoint = ACCESS_URL.fullmatch(args.access_url)
     if endpoint is None or not 1 <= int(endpoint[2]) <= 65535:
         raise ConnectorError("adresse HTTP locale et port explicite requis pour D06")
@@ -122,13 +127,20 @@ def authorize(args):
 
     with closing(HTTPConnection(endpoint[1].strip("[]"), int(endpoint[2]), timeout=5)) as access:
         try:
-            access.request("POST", f"/api/v2/connectors/{args.command}/authorization", body=b"",
-                           headers={"Authorization": "Bearer " + token.decode("ascii")})
+            headers = {"Authorization": "Bearer " + token.decode("ascii")}
+            body = b""
+            if payload is not None:
+                headers["Content-Type"] = "application/json"
+                body = encoded(payload)
+            access.request("POST", f"/api/v2/connectors/{args.command}/{action}", body=body,
+                           headers=headers)
             response = access.getresponse()
             if response.status == 401:
                 raise ConnectorError("identification D06 refusée")
             if response.status == 403:
                 raise ConnectorError("rôle D06 non habilité")
+            if action == "attestation" and response.status == 409:
+                raise ConnectorError("preuve D06 différente de l’audit d’origine")
             if response.status != 200:
                 raise ConnectorError(f"autorisation D06 indisponible (HTTP {response.status})")
             body = response.read(ACCESS_RESPONSE_LIMIT + 1)
@@ -140,13 +152,35 @@ def authorize(args):
     if content_type != "application/json" or len(body) > ACCESS_RESPONSE_LIMIT:
         raise ConnectorError("réponse d’autorisation D06 invalide")
     try:
-        identity = parse_json(body)
+        value = parse_json(body)
     except ValueError as error:
         raise ConnectorError("réponse d’autorisation D06 invalide") from error
-    identity = access_identity(identity)
-    if audit_header != str(identity["audit_id"]):
+    if (not isinstance(value, dict) or type(value.get("audit_id")) is not int
+            or value["audit_id"] < 1 or audit_header != str(value["audit_id"])):
         raise ConnectorError("identité ou audit d’autorisation D06 invalide")
-    return identity
+    return value
+
+
+def authorize(args):
+    return access_identity(access_response(args, "authorization"))
+
+
+def verify_attestation(value, identity, manifest_sha256):
+    if (not isinstance(value, dict) or set(value) != {"attestation_id", "audit_id", "grant_id", "manifest_sha256"}
+            or not fingerprint(value["attestation_id"]) or type(value["audit_id"]) is not int
+            or value["audit_id"] <= identity["audit_id"] or value["grant_id"] != identity["grant_id"]
+            or value["manifest_sha256"] != manifest_sha256):
+        raise ConnectorError("attestation D06 invalide pour cette autorisation et cette empreinte")
+    return value
+
+
+def attest(args, identity, manifest_sha256, ingestion=None):
+    operation = {"grant_id": identity["grant_id"], "manifest_sha256": manifest_sha256}
+    request = operation if ingestion is None else {
+        "publication": operation,
+        "ingestion": {key: ingestion[key] for key in ("attestation_id", "manifest_sha256")},
+    }
+    return verify_attestation(access_response(args, "attestation", request), identity, manifest_sha256)
 
 
 def load_mapping(raw):
@@ -404,8 +438,10 @@ def ingest(args):
         write_new(args.output / "replay.json", report)
         write_new(args.output / "mapping.json", mapping_bytes)
         write_new(args.output / "ingest-context.json", context)
-        journal.update(state="complete", observations_sha256=sha256(archive),
-                       replay_sha256=sha256(report), ingest_context_sha256=sha256(context))
+        complete = dict(journal, state="complete", observations_sha256=sha256(archive),
+                        replay_sha256=sha256(report), ingest_context_sha256=sha256(context))
+        receipt = attest(args, identity, sha256(encoded(complete)))
+        journal.update(complete, attestation=receipt)
     except (OSError, sqlite3.Error, ValueError) as error:
         journal.update(state="failed", error=str(error))
         raise
@@ -417,7 +453,7 @@ def read_completed_run(directory):
     journal_bytes = regular_file(directory / "journal.json").read_bytes()
     journal = json_object(journal_bytes, "journal D07")
     if journal.get("schema_version") != JOURNAL_SCHEMA or journal.get("state") != "complete":
-        raise ConnectorError("rejeu D07 v2 complet requis")
+        raise ConnectorError("rejeu D07 v3 attesté requis")
     identity = access_identity(journal.get("authorization"))
     products = {}
     for name in ("observations", "replay", "ingest-context"):
@@ -458,6 +494,8 @@ def read_completed_run(directory):
         raise ConnectorError("décision du rejeu D07 invalide") from error
     if encoded(journal.get("decision_freshness")) != encoded(freshness):
         raise ConnectorError("fraîcheur du journal D07 différente de la décision rejouée")
+    manifest = {key: value for key, value in journal.items() if key != "attestation"}
+    verify_attestation(journal.get("attestation"), identity, sha256(encoded(manifest)))
     return CompletedRun(journal, sha256(journal_bytes), result, freshness)
 
 
@@ -466,16 +504,18 @@ def publish(args):
     completed = read_completed_run(args.run)
     journal = completed.journal
     decision = completed.report["decision"]
-    payload = encoded({
-        "schema_version": "gazflow-d07-collector/v2", "status": "unapproved",
+    payload = {
+        "schema_version": "gazflow-d07-collector/v3", "status": "unapproved",
         "ingest_authorization": journal["authorization"], "ingest_journal_sha256": completed.journal_sha256,
+        "ingest_attestation": journal["attestation"],
         "authorization": identity, "observations_sha256": journal["observations_sha256"],
         "replay_sha256": journal["replay_sha256"],
         "decision_utc_ms": decision["utc_ms"],
         "latest": decision["latest"], "decision_freshness": completed.freshness,
-    })
+    }
+    receipt = attest(args, identity, sha256(encoded(payload)), journal["attestation"])
     args.collector.mkdir(mode=0o700)
-    write_new(args.collector / "results.json", payload)
+    write_new(args.collector / "results.json", encoded(dict(payload, attestation=receipt)))
 
 
 def main():

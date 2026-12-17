@@ -202,7 +202,10 @@ fn permission(method: &Method, route: &str) -> Permission {
         )
         | (
             &Method::POST,
-            "/exports/read" | "/networks/{network_id}/tables" | "/connectors/ingest/authorization",
+            "/exports/read"
+            | "/networks/{network_id}/tables"
+            | "/connectors/ingest/authorization"
+            | "/connectors/ingest/attestation",
         ) => Permission::Read,
         (&Method::POST, "/nova/validate" | "/runs/{run_id}/approval") => Permission::Validate,
         (&Method::PUT, "/networks/{network_id}")
@@ -219,7 +222,8 @@ fn permission(method: &Method, route: &str) -> Permission {
             | "/studies/n-1"
             | "/nova/capacity"
             | "/nova/compare"
-            | "/connectors/publish/authorization",
+            | "/connectors/publish/authorization"
+            | "/connectors/publish/attestation",
         ) => Permission::Edit,
         _ => Permission::Deny,
     }
@@ -331,8 +335,8 @@ async fn authorize(State(gate): State<Gate>, mut request: Request, next: Next) -
     }
     let response = next.run(request).await;
     let status = response.status();
-    // A successful approval includes its final audit status in the same transaction.
-    if approval && status == StatusCode::OK {
+    // Approvals and connector grants/attestations complete their audit transactionally.
+    if (approval || connector) && status == StatusCode::OK {
         return with_audit_id(response, audit_id);
     }
     let recorded =

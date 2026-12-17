@@ -488,6 +488,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/connectors/ingest/attestation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attester le manifeste du rejeu local après autorisation d’ingestion */
+        post: operations["attestConnectorIngest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/publish/attestation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attester le manifeste du collecteur simulé après vérification de l’ingestion */
+        post: operations["attestConnectorPublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/runs/{run_id}/review": {
         parameters: {
             query?: never;
@@ -582,6 +616,26 @@ export interface components {
             /** @enum {unknown} */
             role: "reader" | "editor" | "validator" | "admin";
             audit_id: number;
+            grant_id: components["schemas"]["ConnectorDigest"];
+        };
+        ConnectorDigest: string;
+        ConnectorManifest: {
+            grant_id: components["schemas"]["ConnectorDigest"];
+            manifest_sha256: components["schemas"]["ConnectorDigest"];
+        };
+        ConnectorIngestProof: {
+            attestation_id: components["schemas"]["ConnectorDigest"];
+            manifest_sha256: components["schemas"]["ConnectorDigest"];
+        };
+        ConnectorPublishManifest: {
+            publication: components["schemas"]["ConnectorManifest"];
+            ingestion: components["schemas"]["ConnectorIngestProof"];
+        };
+        ConnectorAttestation: {
+            attestation_id: components["schemas"]["ConnectorDigest"];
+            audit_id: number;
+            grant_id: components["schemas"]["ConnectorDigest"];
+            manifest_sha256: components["schemas"]["ConnectorDigest"];
         };
         ApproveRunRequest: {
             revision_sha256: components["schemas"]["RunRevisionDigest"];
@@ -2596,6 +2650,36 @@ export interface components {
                 "application/json": components["schemas"]["InputError"];
             };
         };
+        /** @description Manifeste attesté et journalisé dans la même transaction */
+        ConnectorAttested: {
+            headers: {
+                "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ConnectorAttestation"];
+            };
+        };
+        /** @description Identifiant ou empreinte mal formés */
+        ConnectorBadRequest: {
+            headers: {
+                "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["InputError"];
+            };
+        };
+        /** @description Autorisation absente, déjà utilisée ou preuve d’ingestion non concordante */
+        ConnectorConflict: {
+            headers: {
+                "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["InputError"];
+            };
+        };
     };
     parameters: never;
     requestBodies: never;
@@ -3795,6 +3879,62 @@ export interface operations {
                 };
                 content?: never;
             };
+            503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    attestConnectorIngest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorManifest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["ConnectorAttested"];
+            400: components["responses"]["ConnectorBadRequest"];
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Service en mode local */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: components["responses"]["ConnectorConflict"];
+            503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    attestConnectorPublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorPublishManifest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["ConnectorAttested"];
+            400: components["responses"]["ConnectorBadRequest"];
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Service en mode local */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: components["responses"]["ConnectorConflict"];
             503: components["responses"]["AccessAuditUnavailable"];
         };
     };

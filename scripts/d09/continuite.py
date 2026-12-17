@@ -243,10 +243,20 @@ def restart_collector(client, root, replay, baseline, version):
     rollback = collect(client, root, replay, "rollback", mapping)
     require(rollback["decision_freshness"] == baseline["decision_freshness"]
             and rollback["replay_sha256"] == baseline["replay_sha256"], "retour arrière D07 refusé")
+    collector = root / "collector-after-restore"
+    published = subprocess.run(
+        [sys.executable, "-B", D07 / "connecteurs.py", "publish", "--run", root / "reference",
+         "--collector", collector, "--access-url", client.address,
+         "--token-file", client.tokens / "editor.token"], cwd=root, capture_output=True, timeout=20,
+    )
+    require(published.returncode == 0, "attestation D07 antérieure à la sauvegarde refusée après restauration")
+    release = json.loads((collector / "results.json").read_bytes())
+    require(release["ingest_attestation"] == baseline["attestation"], "attestation D07 restaurée différente")
     return {"restart_s": elapsed, "next_sequence": cursor["next_sequence"],
             "packets": len(resumed["packets"]), "unique": len(ids),
             "replay_sha256": resumed["replay_sha256"], "mapping_sha256": [version, sha(update), sha(mapping)],
-            "pressure": ["fresh", "stale", "fresh"], "invalid_unit_rejected": True}
+            "pressure": ["fresh", "stale", "fresh"], "invalid_unit_rejected": True,
+            "attestation_restored": True}
 
 
 def database_command(server, root, command, source, target):
@@ -424,7 +434,7 @@ def main():
     os.umask(0o077)
     server = args.server.resolve(strict=True)
     replay = args.replay.resolve(strict=True)
-    report = {"schema": "gazflow-continuity/v1", "stage": "startup", "passed": False,
+    report = {"schema": "gazflow-continuity/v2", "stage": "startup", "passed": False,
               "criteria": C, "criteria_sha256": sha(PROTOCOL), "server_sha256": sha(server),
               "connector_replay_sha256": sha(replay), "cpu_affinity": sorted(os.sched_getaffinity(0))}
     with args.report.open("x", encoding="utf-8") as output:

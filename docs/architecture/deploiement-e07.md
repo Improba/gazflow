@@ -17,18 +17,19 @@ Conserver le binaire, son empreinte, les versions des dépendances de calcul, le
 
 | Objet | Décision de compatibilité |
 | --- | --- |
-| Base SQLite | Le binaire précédent ouvre le schéma 3. Le nouveau migre la copie vers le schéma 4 à l’ouverture. Il conserve son mode protégé après activation, restauration comprise. |
-| Dossier de calcul | Les deux exécutables produisent le [format gazflow-study/v1](../contracts/study-v1/README.md). Le rejeu vérifie le manifeste et les cinq pièces, puis exécute le moteur destinataire. Une version inconnue ou une empreinte incorrecte bloque la publication. |
+| Base SQLite | Le binaire `4d975b4` écrit le schéma 3. D06 migre les copies vers 4 et l’attestation D07 les migre vers 5. Le mode protégé persiste après activation et restauration. La version 5 ajoute le registre des autorisations et attestations de connecteurs. |
+| Dossier de calcul | Les exécutables du banc conservent le [format gazflow-study/v1](../contracts/study-v1/README.md). Le rejeu vérifie le manifeste et les cinq pièces, puis exécute le moteur destinataire. Une version inconnue ou une empreinte incorrecte bloque la publication. |
 | Export de résultats | Le lecteur accepte `gazflow-export/v1` et `gazflow-export/v2`. L’export historique reste étiqueté non comparable. Un export seul ne contient pas les entrées complètes du rejeu. |
 | Calcul en file | [B11](../testing/campaigns-b11.md) vérifie l’empreinte du binaire. Terminer les calculs concernés ou conserver leurs entrées, leur couverture et leur moteur avant un changement d’exécutable. |
 
 ## Préparer une mise à niveau réversible
 
 1. Suspendre les soumissions, examiner les travaux en cours et arrêter l’instance de banc. Relever les identifiants, les statuts et les dernières révisions. Conserver les entrées nécessaires aux calculs qui restent incomplets.
-2. Capturer la base avant toute ouverture par le nouveau serveur. La commande `backup` du nouveau binaire lit le schéma 3. Conserver la capture et son manifeste ensemble, puis restaurer vers une cible neuve réservée au test.
-3. Démarrer le nouveau service sur la copie, avec le registre. Contrôler la version, les droits et la conservation des résultats, des ZIP et de la révision courante. Sur une migration de banc, garder l’original hors ligne.
+2. Capturer la base avant toute ouverture par le nouveau serveur. La commande `backup` du binaire 5 accepte les schémas 3 et 4. Conserver la capture et son manifeste ensemble, puis restaurer vers une cible neuve réservée au test. La restauration garde le schéma de la capture. L’ouverture par le service déclenche ensuite la migration.
+3. Démarrer le nouveau service sur la copie, avec le registre. Contrôler la version, les droits et la conservation des résultats, des ZIP et de la révision courante. En venant de 4, vérifier aussi les décisions D06 et le journal protégé. Conserver la base d’origine hors ligne.
 4. Si deux éditeurs partent de la même empreinte réseau et soumettent des contenus différents, le second enregistrement doit échouer avec HTTP 409 sur `base_sha256`. Relire l’état enregistré et comparer les changements avant de soumettre une nouvelle version. L’empreinte porte sur le contenu. Deux révisions identiques en contenu peuvent partager la même empreinte.
-5. Pour revenir en arrière, arrêter le nouveau service et capturer les données postérieures. Isoler l’ancienne version sur une nouvelle copie du schéma 3. Le retour exclut les écritures intervenues après la première capture. Conserver la base 4 pour leur rapprochement. L’ancien binaire ne fournit aucune protection D06. Le laisser sans accès externe, même si les fichiers ont déjà été contrôlés.
+5. Pour revenir en arrière, arrêter le nouveau service et capturer ses écritures. Restaurer la sauvegarde initiale dans une nouvelle cible au schéma 3 ou 4 et utiliser le binaire correspondant. Reprendre le registre D06 pour une capture protégée en schéma 4. Isoler la copie 3 dans le banc sans accès externe. Les écritures et attestations postérieures à la première capture restent dans la sauvegarde récente pour rapprochement.
+6. Après restauration d’une capture 5, utiliser le binaire 5 et vérifier que le registre D07 reconnaît une attestation contenue dans cette capture. Le service vérifie l’empreinte contre son audit avant d’attester la publication sur le collecteur simulé.
 
 ## Dossier de support
 

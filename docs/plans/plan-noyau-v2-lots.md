@@ -86,6 +86,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [D09](../testing/continuite-d09.md) prépare l’empreinte du moteur avant l’ouverture du service. Le coût de calcul reste inclus dans la reprise.
 >
+> Le schéma SQLite 5 lie l’[attestation D07](../testing/connecteurs-d07.md) aux décisions d’origine. La [recette E07](../testing/deploiement-e07.md) distingue les passages vers les versions 4 et 5.
+>
 > Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.
 >
 > [La matrice de validation](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) sépare preuves analytiques, convergence, autre code, laboratoire et réseau instrumenté. A05 contrôle aussi la séparation du réglage et de la validation sur les séries synchronisées. Aucun réseau instrumenté complet n’est retenu.

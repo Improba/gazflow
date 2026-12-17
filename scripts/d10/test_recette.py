@@ -62,9 +62,14 @@ class ConsolidationTest(unittest.TestCase):
         tests = sorted(D07_TESTS)
         markers = ("Ran 16 tests in 0.012s\n\nOK\n"
                    "Refus vérifié (service d’autorisation D06 inaccessible)\n"
-                   "Refus vérifié (autorisation D06 indisponible)\n")
+                   "Refus vérifié (autorisation D06 indisponible)\n"
+                   "Attestation D07 v3 vérifiée et réécriture coordonnée refusée\n")
         lines = [f"{name} (test_connecteurs.ConnectorTest.{name}) ... ok\n" for name in tests]
         self.assertEqual(d07_protected(("".join(lines) + markers).encode())["status"], "verifie")
+        old_trace = markers.rsplit("Attestation", 1)[0]
+        prior = d07_protected(("".join(lines) + old_trace).encode())
+        self.assertEqual(prior["status"], "incomplet")
+        self.assertTrue(prior["test_droits_reels"])
         result = d07_protected(("".join(lines[1:]) + markers).encode())
         self.assertEqual(result["status"], "incomplet")
         self.assertEqual(result["tests_manquants"], [tests[0]])
@@ -86,6 +91,32 @@ class ConsolidationTest(unittest.TestCase):
         self.assertEqual(d09_current(json.dumps(report).encode(), catalog)["status"], "echec")
         report["passed"] = True
         with self.assertRaisesRegex(ValueError, "période D09 non calculée omise"):
+            d09_current(json.dumps(report).encode(), catalog)
+
+    def test_d09_preserves_criteria_seal_and_requires_restored_attestation(self):
+        criteria = read_json(HERE.parents[1] / "scripts/d09/criteres.json")
+        catalog = MemoryCatalog(d09_criteria=criteria)
+        missing = criteria["missing_job_ids"][0]
+        day = {"outputs": 24, "horizon_s": 86400}
+        report = {"schema": "gazflow-continuity/v2", "passed": True, "stage": "complete",
+                  "criteria": criteria, "criteria_sha256": "a" * 64, "attempts": 2,
+                  "coverage_at_restart": {"complete": False, "requested_end_s": 86400,
+                                          "last_durable_time_s": 7200, "blocks": 2},
+                  "gap_at_restart": {"id": missing, "lookup_http": 404, "duration_s": 300},
+                  "reference": day, "resumed": day, "restored_inventory_sha256": "b" * 64,
+                  "snapshot_inventory_sha256": "b" * 64, "inventory": {}, "loss_after_capture": {},
+                  "slots": {missing: {"reissued": True},
+                            **{f"slot-{n}": {"reissued": False} for n in range(8)}},
+                  "connector": {"next_sequence": 41, "packets": 105, "unique": 100,
+                                "invalid_unit_rejected": True, "restart_s": 1},
+                  "protection": {"no_registry_rejected": True, "anonymous": 401, "reader_write": 403},
+                  "read_recovery_s": 1, "day_recovery_s": 60, "max_submit_s": 1,
+                  "budgets_met": {"read": True, "day": True, "ingest": True, "admission": True}}
+        self.assertEqual(d09_current(json.dumps(report).encode(), catalog)["status"], "incomplet")
+        report["connector"]["attestation_restored"] = True
+        self.assertEqual(d09_current(json.dumps(report).encode(), catalog)["status"], "verifie")
+        report["criteria_sha256"] = "c" * 64
+        with self.assertRaisesRegex(ValueError, "critères D09 différents"):
             d09_current(json.dumps(report).encode(), catalog)
 
 

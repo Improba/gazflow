@@ -10,7 +10,10 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::Serialize;
 
 mod access;
-pub(crate) use access::{AUDIT_PAGE_SIZE, ApprovalResult, AuditEvent, RunReview, build_revision};
+pub(crate) use access::{
+    AUDIT_PAGE_SIZE, ApprovalResult, AuditEvent, ConnectorActor, ConnectorOperation, IngestProof,
+    RunReview, build_revision,
+};
 mod backup;
 pub use backup::{BackupManifest, backup_database, restore_database};
 mod jobs;
@@ -67,7 +70,7 @@ fn migration_version(conn: &Connection) -> Result<Option<i64>> {
     )?;
     if let Some(version) = max {
         anyhow::ensure!(
-            min == Some(1) && count == version && version <= 4,
+            min == Some(1) && count == version && version <= 5,
             "historique de migrations SQLite inconnu ou incomplet, version {version}"
         );
     }
@@ -116,6 +119,10 @@ impl ScenarioRepo {
         if version.unwrap_or(0) < 4 {
             transaction.execute_batch(access::MIGRATION)?;
             transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (4)", [])?;
+        }
+        if version.unwrap_or(0) < 5 {
+            transaction.execute_batch(access::CONNECTOR_MIGRATION)?;
+            transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (5)", [])?;
         }
         transaction.commit()?;
         Ok(())

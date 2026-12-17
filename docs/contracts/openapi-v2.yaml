@@ -772,6 +772,42 @@ paths:
         '403': {$ref: '#/components/responses/AccessForbidden'}
         '404': {description: Service en mode local}
         '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
+  /connectors/ingest/attestation:
+    post:
+      operationId: attestConnectorIngest
+      summary: Attester le manifeste du rejeu local après autorisation d’ingestion
+      security: [{GazFlowBearer: []}]
+      x-gazflow-roles: [reader, editor, validator, admin]
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ConnectorManifest'}}
+      responses:
+        '200': {$ref: '#/components/responses/ConnectorAttested'}
+        '400': {$ref: '#/components/responses/ConnectorBadRequest'}
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '404': {description: Service en mode local}
+        '409': {$ref: '#/components/responses/ConnectorConflict'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
+  /connectors/publish/attestation:
+    post:
+      operationId: attestConnectorPublish
+      summary: Attester le manifeste du collecteur simulé après vérification de l’ingestion
+      security: [{GazFlowBearer: []}]
+      x-gazflow-roles: [editor, admin]
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ConnectorPublishManifest'}}
+      responses:
+        '200': {$ref: '#/components/responses/ConnectorAttested'}
+        '400': {$ref: '#/components/responses/ConnectorBadRequest'}
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '404': {description: Service en mode local}
+        '409': {$ref: '#/components/responses/ConnectorConflict'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
   /runs/{run_id}/review:
     parameters:
       - {name: run_id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
@@ -885,6 +921,24 @@ components:
       description: Journal ou transaction d'approbation indisponible en mode protégé
       content:
         application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+    ConnectorAttested:
+      description: Manifeste attesté et journalisé dans la même transaction
+      headers:
+        X-Gazflow-Audit-Id: {$ref: '#/components/headers/AccessAuditId'}
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/ConnectorAttestation'}}
+    ConnectorBadRequest:
+      description: Identifiant ou empreinte mal formés
+      headers:
+        X-Gazflow-Audit-Id: {$ref: '#/components/headers/AccessAuditId'}
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+    ConnectorConflict:
+      description: Autorisation absente, déjà utilisée ou preuve d’ingestion non concordante
+      headers:
+        X-Gazflow-Audit-Id: {$ref: '#/components/headers/AccessAuditId'}
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   headers:
     AccessAuditId:
       description: Identifiant de journal durable renvoyé en mode protégé pour une mutation ou un refus
@@ -909,11 +963,45 @@ components:
     ConnectorAuthorization:
       type: object
       additionalProperties: false
-      required: [actor, role, audit_id]
+      required: [actor, role, audit_id, grant_id]
       properties:
         actor: {type: string}
         role: {enum: [reader, editor, validator, admin]}
         audit_id: {type: integer, minimum: 1}
+        grant_id: {$ref: '#/components/schemas/ConnectorDigest'}
+    ConnectorDigest:
+      type: string
+      pattern: '^[0-9a-f]{64}$'
+    ConnectorManifest:
+      type: object
+      additionalProperties: false
+      required: [grant_id, manifest_sha256]
+      properties:
+        grant_id: {$ref: '#/components/schemas/ConnectorDigest'}
+        manifest_sha256: {$ref: '#/components/schemas/ConnectorDigest'}
+    ConnectorIngestProof:
+      type: object
+      additionalProperties: false
+      required: [attestation_id, manifest_sha256]
+      properties:
+        attestation_id: {$ref: '#/components/schemas/ConnectorDigest'}
+        manifest_sha256: {$ref: '#/components/schemas/ConnectorDigest'}
+    ConnectorPublishManifest:
+      type: object
+      additionalProperties: false
+      required: [publication, ingestion]
+      properties:
+        publication: {$ref: '#/components/schemas/ConnectorManifest'}
+        ingestion: {$ref: '#/components/schemas/ConnectorIngestProof'}
+    ConnectorAttestation:
+      type: object
+      additionalProperties: false
+      required: [attestation_id, audit_id, grant_id, manifest_sha256]
+      properties:
+        attestation_id: {$ref: '#/components/schemas/ConnectorDigest'}
+        audit_id: {type: integer, minimum: 1}
+        grant_id: {$ref: '#/components/schemas/ConnectorDigest'}
+        manifest_sha256: {$ref: '#/components/schemas/ConnectorDigest'}
     ApproveRunRequest:
       type: object
       additionalProperties: false

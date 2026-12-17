@@ -114,7 +114,7 @@ class AuthorizationTest(unittest.TestCase):
         self.response.status = 200
         self.response.headers.get_content_type.return_value = "application/json"
         self.response.getheader.return_value = "42"
-        self.identity = {"actor": "example-reader", "role": "reader", "audit_id": 42}
+        self.identity = {"actor": "example-reader", "role": "reader", "audit_id": 42, "grant_id": "a" * 64}
         self.response.read.return_value = connecteurs.encoded(self.identity)
 
     def test_uses_bearer_and_audited_response(self):
@@ -122,6 +122,16 @@ class AuthorizationTest(unittest.TestCase):
         self.connection.request.assert_called_once_with(
             "POST", "/api/v2/connectors/ingest/authorization", body=b"",
             headers={"Authorization": "Bearer " + self.token},
+        )
+        receipt = {"attestation_id": "b" * 64, "grant_id": self.identity["grant_id"],
+                   "audit_id": 43, "manifest_sha256": "c" * 64}
+        self.response.getheader.return_value = "43"
+        self.response.read.return_value = connecteurs.encoded(receipt)
+        self.assertEqual(connecteurs.attest(self.args, self.identity, "c" * 64), receipt)
+        self.connection.request.assert_called_with(
+            "POST", "/api/v2/connectors/ingest/attestation",
+            body=connecteurs.encoded({"grant_id": "a" * 64, "manifest_sha256": "c" * 64}),
+            headers={"Authorization": "Bearer " + self.token, "Content-Type": "application/json"},
         )
 
     def test_denial_and_disconnection_leave_no_output(self):
@@ -336,11 +346,15 @@ class ConnectorTest(SourceFiles):
         journal_path = result / "journal.json"
         journal_bytes = journal_path.read_bytes()
         journal = load(journal_path)
-        self.assertEqual(publication["schema_version"], "gazflow-d07-collector/v2")
+        self.assertEqual(publication["schema_version"], "gazflow-d07-collector/v3")
         self.assertEqual(publication["status"], "unapproved")
         self.assertEqual(publication["ingest_authorization"], journal["authorization"])
         self.assertEqual(publication["ingest_authorization"]["role"], "reader")
         self.assertEqual(publication["ingest_journal_sha256"], hashlib.sha256(journal_bytes).hexdigest())
+        self.assertEqual(publication["ingest_attestation"], journal["attestation"])
+        content = {key: value for key, value in publication.items() if key != "attestation"}
+        self.assertEqual(publication["attestation"]["manifest_sha256"],
+                         connecteurs.sha256(connecteurs.encoded(content)))
         self.assertEqual(publication["decision_freshness"]["Q_AVAL"]["state"], "stale")
         self.assertEqual(publication["replay_sha256"], hashlib.sha256(
             (result / "replay.json").read_bytes()
@@ -358,7 +372,7 @@ class ConnectorTest(SourceFiles):
         substituted_identity = load(journal_path)
         substituted_identity["authorization"]["audit_id"] += 1
         for label, changed, message in (
-            ("journal-v1", old_journal, "rejeu D07 v2"),
+            ("journal-v1", old_journal, "rejeu D07 v3"),
             ("fraicheur-alteree", forged_freshness, "fraîcheur du journal D07"),
             ("autorisation-alteree", substituted_identity, "contexte d’autorisation d’ingestion D07"),
         ):
@@ -378,6 +392,32 @@ class ConnectorTest(SourceFiles):
         self.assertIn("empreinte de la correspondance", refusal.stderr)
         self.assertFalse(target.exists())
         (result / "mapping.json").write_bytes(self.config.read_bytes())
+
+        mapping_path, context_path = result / "mapping.json", result / "ingest-context.json"
+        context_bytes = context_path.read_bytes()
+        mapping = load(mapping_path)
+        mapping["points"]["AVAL/Q"]["max_age_ms"] = 61000
+        save(mapping_path, mapping)
+        context = load(context_path)
+        context["mapping_sha256"] = connecteurs.sha256(mapping_path.read_bytes())
+        context_path.write_bytes(connecteurs.encoded(context))
+        coordinated = load(journal_path)
+        coordinated["ingest_context_sha256"] = connecteurs.sha256(context_path.read_bytes())
+        points = {point["sensor"]["id"]: point for point in mapping["points"].values()}
+        coordinated["decision_freshness"] = connecteurs.decision_freshness(
+            load(result / "replay.json")["decision"], points,
+        )
+        manifest = {key: item for key, item in coordinated.items() if key != "attestation"}
+        coordinated["attestation"]["manifest_sha256"] = connecteurs.sha256(connecteurs.encoded(manifest))
+        save(journal_path, coordinated)
+        target = self.root / "reecriture-coordonnee"
+        refusal = self.run_cli("publish", "--run", result, "--collector", target,
+                               *self.credentials("editor"), success=False)
+        self.assertIn("preuve D06 différente de l’audit d’origine", refusal.stderr)
+        self.assertFalse(target.exists())
+        journal_path.write_bytes(journal_bytes)
+        context_path.write_bytes(context_bytes)
+        mapping_path.write_bytes(self.config.read_bytes())
 
         (result / "replay.json").write_text("{}", encoding="utf-8")
         corrupt = self.run_cli("publish", "--run", result, "--collector", self.root / "corrupt",

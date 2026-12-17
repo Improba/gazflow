@@ -9,7 +9,10 @@ use serde_json::{Value, json};
 
 use crate::{
     api::access::{AuditedMutation, Identity, decode_digest},
-    store::{AUDIT_PAGE_SIZE, ApprovalResult, AuditEvent, RunReview, build_revision},
+    store::{
+        AUDIT_PAGE_SIZE, ApprovalResult, AuditEvent, ConnectorActor, ConnectorOperation, IngestProof,
+        RunReview, build_revision,
+    },
 };
 
 use super::{Problem, Result, State, blocking};
@@ -20,11 +23,13 @@ pub(super) fn routes(router: Router<State>, protected: bool) -> Router<State> {
     }
     router
         .route("/identity", get(identity))
-        .route("/connectors/ingest/authorization", post(connector_decision))
+        .route("/connectors/ingest/authorization", post(authorize_ingest))
+        .route("/connectors/ingest/attestation", post(attest_ingest))
         .route(
             "/connectors/publish/authorization",
-            post(connector_decision),
+            post(authorize_publish),
         )
+        .route("/connectors/publish/attestation", post(attest_publish))
         .route("/runs/{run_id}/approval", get(review).post(approve))
         .route("/runs/{run_id}/review", get(super::archive::reviewed))
         .route("/admin/audit", get(audit))
@@ -39,12 +44,120 @@ async fn identity(Extension(identity): Extension<Identity>) -> Json<Value> {
     Json(json!({"protected":true, "actor":identity.actor, "role":identity.role.name()}))
 }
 
-async fn connector_decision(authorized: AuditedMutation) -> Json<Value> {
-    Json(json!({
-        "actor":authorized.identity.actor,
-        "role":authorized.identity.role.name(),
-        "audit_id":authorized.audit_id,
-    }))
+fn subject(authorized: &AuditedMutation) -> ConnectorActor<'_> {
+    ConnectorActor {
+        actor: &authorized.identity.actor,
+        role: authorized.identity.role.name(),
+        audit_id: authorized.audit_id,
+    }
+}
+
+fn connector_unavailable(error: anyhow::Error) -> Problem {
+    tracing::error!(%error, "échec de la transaction du connecteur");
+    Problem::new(StatusCode::SERVICE_UNAVAILABLE, "audit", "preuve du connecteur indisponible")
+}
+
+async fn authorize_ingest(
+    RouteState(state): RouteState<State>,
+    authorized: AuditedMutation,
+) -> Result<Json<Value>> {
+    grant_connector(state, authorized, ConnectorOperation::Ingest).await
+}
+
+async fn authorize_publish(
+    RouteState(state): RouteState<State>,
+    authorized: AuditedMutation,
+) -> Result<Json<Value>> {
+    grant_connector(state, authorized, ConnectorOperation::Publish).await
+}
+
+async fn grant_connector(
+    state: State,
+    authorized: AuditedMutation,
+    operation: ConnectorOperation,
+) -> Result<Json<Value>> {
+    blocking(move || {
+        let grant = state.repository.issue_connector_grant(operation, subject(&authorized))
+            .map_err(connector_unavailable)?;
+        Ok(Json(json!({
+            "actor":authorized.identity.actor,
+            "role":authorized.identity.role.name(),
+            "audit_id":authorized.audit_id,
+            "grant_id":grant,
+        })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ConnectorManifest {
+    grant_id: String,
+    manifest_sha256: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IngestAttestation {
+    attestation_id: String,
+    manifest_sha256: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PublishManifest {
+    publication: ConnectorManifest,
+    ingestion: IngestAttestation,
+}
+
+async fn attest_ingest(
+    RouteState(state): RouteState<State>,
+    authorized: AuditedMutation,
+    request: std::result::Result<Json<ConnectorManifest>, JsonRejection>,
+) -> Result<Json<Value>> {
+    attest_connector(state, authorized, request?.0, None).await
+}
+
+async fn attest_publish(
+    RouteState(state): RouteState<State>,
+    authorized: AuditedMutation,
+    request: std::result::Result<Json<PublishManifest>, JsonRejection>,
+) -> Result<Json<Value>> {
+    let Json(request) = request?;
+    attest_connector(state, authorized, request.publication, Some(request.ingestion)).await
+}
+
+async fn attest_connector(
+    state: State,
+    authorized: AuditedMutation,
+    request: ConnectorManifest,
+    ingestion: Option<IngestAttestation>,
+) -> Result<Json<Value>> {
+    if decode_digest(&request.grant_id).is_none() || decode_digest(&request.manifest_sha256).is_none()
+        || ingestion.as_ref().is_some_and(|proof| {
+            decode_digest(&proof.attestation_id).is_none() || decode_digest(&proof.manifest_sha256).is_none()
+        })
+    {
+        return Err(Problem::input("attestation", "identifiant et empreinte hexadécimaux invalides"));
+    }
+    blocking(move || {
+        let ingest = ingestion.as_ref().map(|proof| IngestProof {
+            attestation_id: &proof.attestation_id,
+            manifest_sha256: &proof.manifest_sha256,
+        });
+        let attestation = state.repository.attest_connector(
+            subject(&authorized), &request.grant_id, &request.manifest_sha256, ingest,
+        ).map_err(connector_unavailable)?.ok_or_else(|| Problem::new(
+            StatusCode::CONFLICT, "attestation", "autorisation ou empreinte du connecteur différente de l’audit d’origine",
+        ))?;
+        Ok(Json(json!({
+            "attestation_id":attestation,
+            "audit_id":authorized.audit_id,
+            "grant_id":request.grant_id,
+            "manifest_sha256":request.manifest_sha256,
+        })))
+    })
+    .await
 }
 
 async fn review(

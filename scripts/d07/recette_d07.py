@@ -101,6 +101,7 @@ def run(server, replay, replay_d01):
         check_refusal(root, url, tokens, replay, "service d’autorisation D06 inaccessible")
         with serve(server, root / "unprotected") as url:
             check_refusal(root, url, tokens, replay, "autorisation D06 indisponible")
+        print("Attestation D07 v3 vérifiée et réécriture coordonnée refusée", flush=True)
 
 
 def main():

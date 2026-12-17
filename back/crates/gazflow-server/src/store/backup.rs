@@ -39,6 +39,10 @@ struct DatabaseEvidence {
     audit_events: i64,
     last_audit_id: i64,
     approvals: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    connector_grants: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    connector_attestations: Option<i64>,
 }
 
 /// Copies a transactionally consistent database to a new snapshot directory.
@@ -192,6 +196,14 @@ fn inspect(conn: &Connection) -> Result<DatabaseEvidence> {
     } else {
         (0, 0, 0)
     };
+    let (connector_grants, connector_attestations) = if schema_version >= 5 {
+        (
+            Some(scalar(conn, "SELECT count(*) FROM v2_connector_grants")?),
+            Some(scalar(conn, "SELECT count(*) FROM v2_connector_attestations")?),
+        )
+    } else {
+        (None, None)
+    };
     Ok(DatabaseEvidence {
         schema_version,
         protected,
@@ -202,6 +214,8 @@ fn inspect(conn: &Connection) -> Result<DatabaseEvidence> {
         audit_events,
         last_audit_id,
         approvals,
+        connector_grants,
+        connector_attestations,
     })
 }
 

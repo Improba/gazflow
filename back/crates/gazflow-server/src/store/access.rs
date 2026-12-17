@@ -38,6 +38,53 @@ CREATE TABLE v2_run_approvals (
 );
 ";
 
+pub(super) const CONNECTOR_MIGRATION: &str = "
+CREATE TABLE v2_connector_grants (
+    grant_id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(32)))),
+    audit_id INTEGER NOT NULL UNIQUE REFERENCES v2_access_audit(id)
+);
+CREATE TABLE v2_connector_attestations (
+    attestation_id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(32)))),
+    grant_id TEXT NOT NULL UNIQUE REFERENCES v2_connector_grants(grant_id),
+    audit_id INTEGER NOT NULL UNIQUE REFERENCES v2_access_audit(id),
+    manifest_sha256 TEXT NOT NULL CHECK (length(manifest_sha256) = 64),
+    ingest_attestation_id TEXT REFERENCES v2_connector_attestations(attestation_id)
+);
+";
+
+#[derive(Clone, Copy)]
+pub(crate) enum ConnectorOperation {
+    Ingest,
+    Publish,
+}
+
+impl ConnectorOperation {
+    fn grant_route(self) -> &'static str {
+        match self {
+            Self::Ingest => "/api/v2/connectors/ingest/authorization",
+            Self::Publish => "/api/v2/connectors/publish/authorization",
+        }
+    }
+
+    fn attestation_route(self) -> &'static str {
+        match self {
+            Self::Ingest => "/api/v2/connectors/ingest/attestation",
+            Self::Publish => "/api/v2/connectors/publish/attestation",
+        }
+    }
+}
+
+pub(crate) struct ConnectorActor<'a> {
+    pub actor: &'a str,
+    pub role: &'a str,
+    pub audit_id: i64,
+}
+
+pub(crate) struct IngestProof<'a> {
+    pub attestation_id: &'a str,
+    pub manifest_sha256: &'a str,
+}
+
 pub(crate) const AUDIT_PAGE_SIZE: usize = 100;
 
 #[derive(Serialize)]
@@ -140,6 +187,77 @@ impl ScenarioRepo {
         )?;
         ensure!(updated == 1, "action d'audit non ouverte");
         Ok(())
+    }
+
+    pub(crate) fn issue_connector_grant(
+        &self,
+        operation: ConnectorOperation,
+        subject: ConnectorActor<'_>,
+    ) -> Result<String> {
+        let mut conn = self.conn.lock().expect("db lock");
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let grant = tx.query_row(
+            "INSERT INTO v2_connector_grants (audit_id) VALUES (?1) RETURNING grant_id",
+            [subject.audit_id],
+            |row| row.get(0),
+        )?;
+        finish_connector_audit(&tx, subject, operation.grant_route())?;
+        tx.commit()?;
+        Ok(grant)
+    }
+
+    pub(crate) fn attest_connector(
+        &self,
+        subject: ConnectorActor<'_>,
+        grant_id: &str,
+        manifest_sha256: &str,
+        ingest: Option<IngestProof<'_>>,
+    ) -> Result<Option<String>> {
+        let operation = if ingest.is_some() {
+            ConnectorOperation::Publish
+        } else {
+            ConnectorOperation::Ingest
+        };
+        let mut conn = self.conn.lock().expect("db lock");
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let grant_available: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM v2_connector_grants g
+             JOIN v2_access_audit a ON a.id=g.audit_id
+             WHERE g.grant_id=?1 AND a.actor=?2 AND a.role=?3 AND a.route=?4
+                 AND a.method='POST' AND a.http_status=200
+                 AND NOT EXISTS(SELECT 1 FROM v2_connector_attestations WHERE grant_id=g.grant_id))",
+            params![grant_id, subject.actor, subject.role, operation.grant_route()],
+            |row| row.get(0),
+        )?;
+        if !grant_available {
+            return Ok(None);
+        }
+        if let Some(proof) = &ingest {
+            let verified: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM v2_connector_attestations t
+                 JOIN v2_connector_grants g ON g.grant_id=t.grant_id
+                 JOIN v2_access_audit a ON a.id=g.audit_id
+                 JOIN v2_access_audit b ON b.id=t.audit_id
+                 WHERE t.attestation_id=?1 AND t.manifest_sha256=?2 AND t.ingest_attestation_id IS NULL
+                     AND a.route=?3 AND b.route=?4 AND a.actor=b.actor AND a.role=b.role
+                     AND a.method='POST' AND b.method='POST' AND a.http_status=200 AND b.http_status=200)",
+                params![proof.attestation_id, proof.manifest_sha256,
+                        ConnectorOperation::Ingest.grant_route(), ConnectorOperation::Ingest.attestation_route()],
+                |row| row.get(0),
+            )?;
+            if !verified {
+                return Ok(None);
+            }
+        }
+        let attestation = tx.query_row(
+            "INSERT INTO v2_connector_attestations (grant_id, audit_id, manifest_sha256, ingest_attestation_id)
+             VALUES (?1, ?2, ?3, ?4) RETURNING attestation_id",
+            params![grant_id, subject.audit_id, manifest_sha256, ingest.map(|proof| proof.attestation_id)],
+            |row| row.get(0),
+        )?;
+        finish_connector_audit(&tx, subject, operation.attestation_route())?;
+        tx.commit()?;
+        Ok(Some(attestation))
     }
 
     pub(crate) fn audit_page(&self, before: Option<i64>) -> Result<Vec<AuditEvent>> {
@@ -283,6 +401,17 @@ impl ScenarioRepo {
         tx.commit()?;
         Ok(ApprovalResult::Approved(review))
     }
+}
+
+fn finish_connector_audit(conn: &Connection, subject: ConnectorActor<'_>, route: &str) -> Result<()> {
+    let updated = conn.execute(
+        "UPDATE v2_access_audit
+         SET http_status=200, finished_at_utc=strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE id=?1 AND actor=?2 AND role=?3 AND route=?4 AND method='POST' AND http_status IS NULL",
+        params![subject.audit_id, subject.actor, subject.role, route],
+    )?;
+    ensure!(updated == 1, "audit du connecteur absent ou incohérent");
+    Ok(())
 }
 
 const CONTENT: &str = "SELECT r.network_id, r.study_kind, r.result_json, z.archive_zip

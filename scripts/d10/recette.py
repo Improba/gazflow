@@ -272,14 +272,16 @@ def d07_protected(raw):
     if re.search(r"^FAILED\b", text, re.MULTILINE):
         return {"status": "echec", "raison": "la recette D07 a échoué"}
     passed = re.findall(r"^(test_[a-z0-9_]+) \(.*\) \.\.\. ok$", text, re.MULTILINE)
-    complete = (
+    protected = (
         set(passed) == D07_TESTS and len(passed) == len(D07_TESTS)
         and re.search(rf"^Ran {len(D07_TESTS)} tests in ", text, re.MULTILINE) and re.search(r"^OK$", text, re.MULTILINE)
         and "Refus vérifié (service d’autorisation D06 inaccessible)" in text
         and "Refus vérifié (autorisation D06 indisponible)" in text
     )
-    return {"status": "verifie" if complete else "incomplet", "origine": "simulation_synthetique",
-            "test_droits_reels": bool(complete), "tests_observes": len(passed),
+    attested = bool(protected and re.search(r"^Attestation D07 v3 vérifiée et réécriture coordonnée refusée$",
+                                           text, re.MULTILINE))
+    return {"status": "verifie" if attested else "incomplet", "origine": "simulation_synthetique",
+            "test_droits_reels": bool(protected), "attestation_v3_verifiee": attested, "tests_observes": len(passed),
             "tests_manquants": sorted(D07_TESTS - set(passed))}
 
 
@@ -305,7 +307,7 @@ def d08_browser(raw):
 
 def d09_current(raw, catalog):
     report = json.loads(raw)
-    require(report["schema"] == "gazflow-continuity/v1", "version du rapport D09 invalide")
+    require(report["schema"] in ("gazflow-continuity/v1", "gazflow-continuity/v2"), "version du rapport D09 invalide")
     criteria = catalog.load("d09_criteria")
     require(report["criteria_sha256"] == catalog.checked["d09_criteria"]["sha256"] and report["criteria"] == criteria,
             "critères D09 différents")
@@ -335,7 +337,9 @@ def d09_current(raw, catalog):
                "admission": (report["max_submit_s"], criteria["max_single_submit_s"])}
     require(report["budgets_met"] == {key: True for key in timings}
             and all(0 <= actual <= limit for actual, limit in timings.values()), "budget de reprise D09 dépassé")
-    return {"status": "verifie", "origine": "simulation_synthetique", "reprise": prefix, "creneau_absent": gap,
+    attested = report["schema"] == "gazflow-continuity/v2" and connector.get("attestation_restored") is True
+    return {"status": "verifie" if attested else "incomplet", "attestation_restauree": attested,
+            "origine": "simulation_synthetique", "reprise": prefix, "creneau_absent": gap,
             "inventaire": report["inventory"], "pertes_apres_capture": report["loss_after_capture"],
             "horizon_final": report["resumed"], "connecteur": connector, "delais_et_limites_s": timings}
 

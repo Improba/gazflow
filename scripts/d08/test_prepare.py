@@ -42,7 +42,7 @@ class PrepareTests(unittest.TestCase):
 
     def export(self, journal_changes=None):
         data = encoded(self.replay)
-        identity = {"actor": "recette-reader", "role": "reader", "audit_id": 1}
+        identity = {"actor": "recette-reader", "role": "reader", "audit_id": 1, "grant_id": "b" * 64}
         context = encoded({"schema_version": CONTEXT_SCHEMA, "authorization": identity,
                            "mapping_sha256": digest(self.mapping)})
         (self.d07 / "observations.json").write_bytes(self.observations)
@@ -56,6 +56,8 @@ class PrepareTests(unittest.TestCase):
             "decision_freshness": decision_freshness(self.replay["decision"], {"x": self.point}),
         }
         journal.update(journal_changes or {})
+        journal["attestation"] = {"attestation_id": "c" * 64, "grant_id": identity["grant_id"], "audit_id": 2,
+                                  "manifest_sha256": digest(encoded(journal))}
         (self.d07 / "journal.json").write_bytes(encoded(journal))
         (self.d04 / "cycles" / f"{self.start:016}.json").write_bytes(encoded(self.report))
         return prepare(self.d04, self.d07, self.start)
@@ -84,12 +86,13 @@ class PrepareTests(unittest.TestCase):
             self.export()
 
     def test_refuses_a_legacy_or_forged_ingest_proof(self):
-        with self.assertRaisesRegex(ValueError, "rejeu D07 v2"):
+        with self.assertRaisesRegex(ValueError, "rejeu D07 v3"):
             self.export({"schema_version": "gazflow-d07-journal/v1", "authorization": None})
         with self.assertRaisesRegex(ValueError, "fraîcheur du journal D07"):
             self.export({"decision_freshness": {"x": {"state": "fresh"}}})
         with self.assertRaisesRegex(ValueError, "contexte d’autorisation d’ingestion D07"):
-            self.export({"authorization": {"actor": "replacement", "role": "reader", "audit_id": 2}})
+            self.export({"authorization": {"actor": "replacement", "role": "reader", "audit_id": 2,
+                                           "grant_id": "b" * 64}})
 
 
 if __name__ == "__main__":
