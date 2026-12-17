@@ -90,3 +90,5 @@ evidence=/evidence
 python3 -B -m unittest discover -s "$a"
 python3 -B "$a/audit_reserve.py" back/dat "$evidence/reserve" "$evidence/reduced" --raw "$evidence/raw"
 ```
+
+Le [témoin additionnel C05S](split.md) conserve le refus de cette première réserve et impose deux sorties calculées pour comparer les 324 observations du témoin à 256.

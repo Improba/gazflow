@@ -1,0 +1,11 @@
+{
+  "schema": "gazflow-c05-split-outputs/v1",
+  "parent_protocol_sha256": "41f962378c741a5b6a2fc7f5e310e5c7f9e001b8d1aa12241a818824d9c4a2b7",
+  "failed_parent_log_sha256": "b6b055367ff8b60a31c5ad1e349734c4688cb4add0cadf7a3ca457abcb9e6c42",
+  "raw_log_sha256": "bff894c93d08e08eeae7b4dcbc98abfebd79f5bec91a6d2ab8106c836f75a936",
+  "required_accepted_steps": [323, 324],
+  "required_endpoints_s": [81150, 81225],
+  "retained": 26,
+  "conditions": "Unmodified hourly hydraulic knots. Empty recipe maps impose two additional calendar endpoints. Original hourly outputs plus both endpoints, no interpolation.",
+  "acceptance": "All original numerical and material checks and all 324 exact observations of the original 256 journal, except wall time and RSS. Raw journal required. No claim of pressure feasibility."
+}

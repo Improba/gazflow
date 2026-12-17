@@ -142,6 +142,45 @@ pub fn run_observed_day(
     name: &str,
     network: &Network,
     base: &SimulationConditions,
+    hydraulic: SteadyConfig<'_>,
+    model: ModelOptions,
+    policy: Option<gazflow_core::quality::transport::ParcelReduction>,
+    inspect: impl FnMut(&gazflow_core::transient::TimedSample),
+) -> DayReport {
+    run_observed_day_at(name, network, (base, &[]), hydraulic, model, policy, inspect)
+}
+
+/// Keep the hydraulic ramp knots exactly as defined, including their evaluation order.
+/// A retention time alone cannot impose a step end. Empty recipe maps create dated
+/// stops without changing the base recipes or triggering a discontinuity restart.
+pub fn quality_output_grid(
+    base: &SimulationConditions,
+    extra: &[f64],
+) -> (BoundarySchedule, Vec<f64>) {
+    let (schedule, mut outputs) = day_schedule(base);
+    if extra.is_empty() {
+        return (schedule, outputs);
+    }
+    let marks = extra
+        .iter()
+        .map(|&time_s| {
+            assert!(time_s > 0.0 && time_s < DAY_SECONDS && !outputs.contains(&time_s));
+            outputs.push(time_s);
+            gazflow_core::transient::InjectionCompositionKnot {
+                time_s,
+                injection_composition: Default::default(),
+            }
+        })
+        .collect();
+    outputs.sort_by(f64::total_cmp);
+    (schedule.with_injection_composition(marks).unwrap(), outputs)
+}
+
+/// As run_observed_day, with mandatory accepted endpoints for a quality study.
+pub fn run_observed_day_at(
+    name: &str,
+    network: &Network,
+    (base, extra): (&SimulationConditions, &[f64]),
     mut hydraulic: SteadyConfig<'_>,
     model: ModelOptions,
     policy: Option<gazflow_core::quality::transport::ParcelReduction>,
@@ -179,9 +218,10 @@ pub fn run_observed_day(
     }
     let initializer_s = started.elapsed().as_secs_f64();
 
-    let (schedule, outputs) = day_schedule(base);
+    assert!(extra.is_empty() || config.hydraulic.quality.is_some());
+    let (schedule, outputs) = quality_output_grid(base, extra);
     config.output_times_s = Some(outputs.clone());
-    // Seules les sorties horaires et la fin sont gardées : la mémoire ne croît pas avec les pas.
+    // Seules les sorties demandées et la fin sont gardées : la mémoire ne croît pas avec les pas.
     config.retain_outputs_only = true;
     let solver = SolverOptions {
         integrator: Integrator::TrBdf2,
@@ -221,6 +261,12 @@ pub fn run_observed_day(
         assert!(
             detailed.iter().any(|s| (s.time_s - hour).abs() < 1e-6),
             "{name}: no detailed result at {hour} s"
+        );
+    }
+    for endpoint in extra {
+        assert!(
+            detailed.iter().any(|s| s.time_s == *endpoint),
+            "{name}: missing accepted endpoint {endpoint} s"
         );
     }
     let cells = last.values.state.pipes.values().map(|p| p.len() - 1).sum();

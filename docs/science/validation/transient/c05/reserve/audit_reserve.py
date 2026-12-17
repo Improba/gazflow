@@ -101,26 +101,30 @@ def material(rows):
 
 
 def read_reserve(data):
+    expected = dict(inputs=BASE.INPUTS, policy=SPEC["policy"], protocol_sha256=SHA)
+    return read_records(data, LIBTEST, b"C05R", expected)
+
+
+def read_records(data, libtest, marker, expected):
     rows = []
     header = end = None
     for line in data.splitlines():
-        if line.startswith(LIBTEST + b"C05R-BEGIN "):
-            line = line.removeprefix(LIBTEST)
+        if line.startswith(libtest + marker + b"-BEGIN "):
+            line = line.removeprefix(libtest)
         if not line.startswith(b"C05"):
             continue
         tag, _, payload = line.partition(b" ")
         record = json.loads(payload)
         require(isinstance(record, dict), "invalid row")
-        if tag == b"C05R-BEGIN" and header is None:
+        if tag == marker + b"-BEGIN" and header is None:
             header = record
-        elif tag == b"C05R" and header and end is None:
+        elif tag == marker and header and end is None:
             rows.append(record)
-        elif tag == b"C05R-END" and rows and end is None:
+        elif tag == marker + b"-END" and rows and end is None:
             end = record
         else:
             raise ValueError("unexpected record")
-    require(header == dict(inputs=BASE.INPUTS, policy=SPEC["policy"], protocol_sha256=SHA),
-            "inputs or policy")
+    require(header == expected, "inputs or policy")
     require(rows, "missing steps")
     return rows, end
 
@@ -160,13 +164,17 @@ def common(other, rows):
 
 def audit(candidate, control, raw=None):
     """Each input directory contains the original proof.log and unmodified process status."""
+    return evaluate(candidate, control, raw, read_reserve, SHA)
+
+
+def evaluate(candidate, control, raw, reader, protocol_sha):
     code = int((candidate / "status").read_text())
     data = (candidate / "proof.log").read_bytes()
-    rows, end = read_reserve(data)
+    rows, end = reader(data)
     hours = check_steps(rows)
     observed = [check_columns(r) for r in rows]
     touched = [r for r in rows if TRACKED in r["extra"]]
-    result = dict(protocol_sha256=SHA, log_sha256=hashlib.sha256(data).hexdigest(),
+    result = dict(protocol_sha256=protocol_sha, log_sha256=hashlib.sha256(data).hexdigest(),
                   exit_code=code, accepted=len(rows), hours=hours, last_s=rows[-1]["t_s"],
                   elapsed_s=rows[-1]["elapsed_s"], cumulative_kg=rows[-1]["cumulative_kg"],
                   max_step_kg=max(abs(r["step_kg"]) for r in rows),

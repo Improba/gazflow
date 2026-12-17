@@ -28,6 +28,49 @@ const PROTOCOL: &[u8] =
     include_bytes!("../../../../docs/science/validation/transient/c05/reserve/protocol.json");
 const SHA: &str = "41f962378c741a5b6a2fc7f5e310e5c7f9e001b8d1aa12241a818824d9c4a2b7";
 
+const SPLIT_PROTOCOL: &[u8] =
+    include_bytes!("../../../../docs/science/validation/transient/c05/reserve/split_protocol.json");
+const SPLIT_SHA: &str = "7550025ef7ad3a37ca57aeaf96aa3bca279086c61f8a6bbd4504ef710a6b53fb";
+const EXTRA: [f64; 2] = [81_150.0, 81_225.0];
+
+#[test]
+fn split_calendar_preserves_ramps_and_all_hourly_outputs() {
+    use gazflow_core::{network::SimulationConditions, units::MassFlow};
+    let mut base = SimulationConditions::default();
+    base.mass_injection_kg_s
+        .insert("exit".into(), MassFlow::from_kg_per_second(-17.3).unwrap());
+    let (original, hours) = day_profile::day_schedule(&base);
+    let (scheduled, outputs) = day_profile::quality_output_grid(&base, &EXTRA);
+    assert_eq!(outputs.len(), 26);
+    assert!(hours.iter().all(|t| outputs.contains(t)));
+    assert!(EXTRA.iter().all(|t| outputs.contains(t)));
+    for t in hours.into_iter().chain([
+        0., 80_999., 81_000., 81_087.123, EXTRA[0], EXTRA[1], 81_300., 82_000.,
+    ]) {
+        assert_eq!(original.sample(t).unwrap(), scheduled.sample(t).unwrap());
+        assert!(
+            scheduled
+                .sample_injection_composition(t)
+                .unwrap()
+                .is_none_or(|map| map.is_empty())
+        );
+    }
+    let plain = serde_json::to_value(original).unwrap();
+    let mut marked = serde_json::to_value(scheduled).unwrap();
+    let knots = marked
+        .as_object_mut()
+        .unwrap()
+        .remove("injection_composition_knots");
+    assert_eq!(marked, plain);
+    assert_eq!(
+        knots.unwrap(),
+        serde_json::json!([
+            {"time_s": EXTRA[0], "injection_composition": {}},
+            {"time_s": EXTRA[1], "injection_composition": {}}
+        ])
+    );
+}
+
 #[test]
 fn shared_capacity_does_not_grant_each_pipe_a_second_budget() {
     let count = |a, b| {
@@ -81,8 +124,24 @@ impl<'a> Inventory<'a> {
 #[test]
 #[ignore = "long GasLib-4197 bounded experiment, use the C05 reserve audit"]
 fn gaslib4197_shared_reserve() {
+    run_reserve(false);
+}
+
+#[test]
+#[ignore = "distinct C05S proof, run audit_split.py against the original 256 and raw logs"]
+fn gaslib4197_split_outputs() {
+    run_reserve(true);
+}
+
+fn run_reserve(split: bool) {
     let dir = workspace::data_dir();
     assert_eq!(Fingerprint::from_bytes(PROTOCOL).as_str(), SHA);
+    let (tag, protocol, extra): (&str, &str, &[f64]) = if split {
+        assert_eq!(Fingerprint::from_bytes(SPLIT_PROTOCOL).as_str(), SPLIT_SHA);
+        ("C05S", SPLIT_SHA, &EXTRA)
+    } else {
+        ("C05R", SHA, &[])
+    };
     let policy = Some(gazflow_core::quality::transport::ParcelReduction {
         max_parcels_per_pipe: BASE + SHARED,
         mole_fraction_bin_width: 0.01,
@@ -93,13 +152,15 @@ fn gaslib4197_shared_reserve() {
     for name in ["GasLib-4197.net", "GasLib-4197.cs", scn] {
         let path = dir.join(name);
         let bytes = std::fs::read(&path)
-            .unwrap_or_else(|error| panic!("C05R input {}: {error}", path.display()));
+            .unwrap_or_else(|error| panic!("{tag} input {}: {error}", path.display()));
         inputs.insert(name, Fingerprint::from_bytes(&bytes));
     }
-    eprintln!(
-        "C05R-BEGIN {}",
-        serde_json::json!({"inputs": inputs, "policy": policy, "protocol_sha256": SHA})
-    );
+    let mut header =
+        serde_json::json!({"inputs": inputs, "policy": policy, "protocol_sha256": protocol});
+    if split {
+        header["required_endpoints_s"] = serde_json::json!(extra);
+    }
+    eprintln!("{tag}-BEGIN {header}");
     let study = all_open_global_gas_case(
         &dir.join("GasLib-4197.net"),
         &dir.join("GasLib-4197.cs"),
@@ -128,10 +189,10 @@ fn gaslib4197_shared_reserve() {
     assert_eq!(study.network.nodes.len(), 4197);
     let mut step = 0_usize;
     let started = std::time::Instant::now();
-    let report = day_profile::run_observed_day(
+    let report = day_profile::run_observed_day_at(
         "GasLib-4197 (gaz global)",
         &study.network,
-        &study.conditions,
+        (&study.conditions, extra),
         hydraulic,
         ModelOptions {
             quality: true,
@@ -195,7 +256,7 @@ fn gaslib4197_shared_reserve() {
                             .ok()
                     });
             eprintln!(
-                "C05R {}",
+                "{tag} {}",
                 serde_json::json!({
                     "t_s": sample.time_s, "step_kg": sample.values.linepack_balance_error_kg,
                     "cumulative_kg": state.cumulative_balance_error_kg, "parcels": inventory.parcels,
@@ -221,15 +282,16 @@ fn gaslib4197_shared_reserve() {
         },
     );
     assert_eq!(report.accepted_steps, step);
-    assert_eq!(report.detailed_samples, 24);
-    eprintln!(
-        "C05R-END {}",
-        serde_json::json!({
-            "accepted": report.accepted_steps, "hours": report.detailed_samples,
-            "rejected": report.rejected_steps, "reductions": report.step_reductions,
-            "stages": report.implicit_stages, "cells": report.cells,
-            "initializer_s": report.initializer_s, "integration_s": report.integration_s,
-            "cumulative_kg": report.cumulative_balance_error_kg, "peak_parcels": report.peak_parcels,
-        })
-    );
+    assert_eq!(report.detailed_samples, 24 + extra.len());
+    let mut end = serde_json::json!({
+        "accepted": report.accepted_steps, "hours": report.detailed_samples - extra.len(),
+        "rejected": report.rejected_steps, "reductions": report.step_reductions,
+        "stages": report.implicit_stages, "cells": report.cells,
+        "initializer_s": report.initializer_s, "integration_s": report.integration_s,
+        "cumulative_kg": report.cumulative_balance_error_kg, "peak_parcels": report.peak_parcels,
+    });
+    if split {
+        end["retained"] = serde_json::json!(report.detailed_samples);
+    }
+    eprintln!("{tag}-END {end}");
 }
