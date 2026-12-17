@@ -31,6 +31,8 @@ python3 -B /app/scripts/d09/continuite.py \
   target/debug/gazflow-back target/debug/examples/replay_d07 /tmp/d09.json
 python3 -B /app/scripts/d09/admission.py /tmp/d09.json
 python3 -B /app/scripts/d09/decision.py /tmp/d09.json
+python3 -B /app/scripts/d09/rapprochement.py /tmp/d09.json
+python3 -B /app/scripts/d09/test_rapprochement.py /tmp/d09.json
 ```
 
 Le script lance uniquement ses processus enfants dans un répertoire temporaire, avec des ports attribués par le système et des identités jetables. Une interruption du lecteur est injectée immédiatement après l’écriture du curseur D07. Un second processus contrôle l’empreinte des données, du préfixe et de la correspondance, puis relit la source depuis l’origine. Ce rejeu complet nécessite un historique conservé. Le délai `connector.restart_s` va du contrôle du curseur à la lecture des résultats, une fois le service revenu. La correspondance change entre deux collectes, pendant que le serveur fonctionne. Le rapport D09 v2 vérifie aussi qu’une ingestion attestée avant la sauvegarde peut être publiée vers le collecteur simulé après restauration.
@@ -100,7 +102,7 @@ Le binaire serveur initialise désormais l’identité une seule fois avant d’
 
 ### Identité des résultats et limites
 
-Dans les deux essais, quatre blocs étaient durables lors de la panne, couvrant 3 780 s. La copie a restitué exactement ses dix tâches, 96 blocs et 18 entrées d’audit. Le seul créneau manquant et sa trace postérieurs à la capture sont les mêmes. Les deux tentatives de la journée ont abouti à 92 blocs, 1 463 pas et 24 sorties sur 86 400 s. Les empreintes des blocs et du résultat final sont identiques entre référence et reprise et entre les deux versions. Le rejeu D07 produit la même empreinte sur 105 paquets et 100 événements uniques. Les entrées figées incluent l’identité du serveur et diffèrent donc entre les deux binaires. Les empreintes des inventaires doivent coïncider entre capture et restauration à l’intérieur de chaque essai.
+Dans les deux essais, quatre blocs étaient durables lors de la panne, couvrant 3 780 s. La copie a restitué exactement ses dix tâches, 96 blocs et 18 entrées d’audit. Le même créneau manque dans les deux essais. Le lien avec une écriture du journal n’est pas établi par ces anciens rapports. Les deux tentatives de la journée ont abouti à 92 blocs, 1 463 pas et 24 sorties sur 86 400 s. Les empreintes des blocs et du résultat final sont identiques entre référence et reprise et entre les deux versions. Le rejeu D07 produit la même empreinte sur 105 paquets et 100 événements uniques. Les entrées figées incluent l’identité du serveur et diffèrent donc entre les deux binaires. Les empreintes des inventaires doivent coïncider entre capture et restauration à l’intérieur de chaque essai.
 
 | Objet | SHA-256 |
 | --- | --- |
@@ -111,6 +113,20 @@ Dans les deux essais, quatre blocs étaient durables lors de la panne, couvrant 
 | Résultat hydraulique | `eaec882150de1839c492dd6babd85c037a6d3aef7dbf6f979bc42745f5d5ab62` |
 | Rejeu D07 | `e2fd69fc7c1c02732c15f5d2864f33fc005540c6ab9294424d0bb4fa1b451827` |
 
+## Rapprocher les écritures postérieures à la capture
+
+La perte simultanée d’une tâche et d’un audit ne suffit pas pour les associer. Dans le rapport D09 du 17 décembre 2026 de SHA-256 `635fe80fd092e743e5bb7e7ea7355a9284e6b290897b9eb18bdd2249c94b7023`, la capture contient 10 tâches et 25 audits. La source arrêtée en contient 11 et 26. La tâche `slot-after-snapshot` est absente à la reprise puis soumise deux fois. L’écriture 26 manque aussi. Ce rapport ne garde pas l’identifiant HTTP de la soumission. Son association avec l’écriture 26 reste donc indémontrée.
+
+Le [lecteur complémentaire](../../scripts/d09/rapprochement.py) rend le code 1 pour cette preuve historique, le code 2 en cas de contradiction et le code 0 pour un rapprochement complet. Le [contre-test](../../scripts/d09/test_rapprochement.py) modifie uniquement des copies en mémoire. Le contrôle complémentaire s’ajoute à la recette D09 et à D10.
+
+* Le banc dispose du pilote resté en mémoire et des deux bases privées arrêtées. Il garde l’identifiant de la tâche, l’empreinte de la demande, le SHA-256 des entrées figées par le serveur et le reçu `X-Gazflow-Audit-Id`. La route auditée ne contient pas la clé de tâche. Le reçu permet de confronter la réponse à la ligne du bon journal. Un même numéro peut être réutilisé après restauration, par exemple pour le premier accès anonyme refusé. `job_reconciliation` distingue les deux origines.
+* Avant la réémission, le banc exige une absence HTTP 404 sur la copie, une source à zéro tentative en attente, une décision et son journal inchangés, un reçu et une demande concordants. Deux POST identiques doivent ensuite donner deux reçus distincts mais une seule tentative de calcul. Après la mesure des délais, la même clé avec un autre calendrier doit provoquer un conflit HTTP 409 sur le champ `id`. Le résultat doit rester inchangé. Aucune approbation n’est réémise.
+* Un exploitant peut conserver ses propres demandes et reçus hors de la base. Un administrateur peut lire le journal de l’instance active. Si la source est perdue, son contenu postérieur à la capture reste inconnu. Faute de reçu, de source exploitable ou de certitude sur une exécution ou une décision, suspendre toute nouvelle émission et toute publication concernée, puis instruire l’écart. Conserver les deux journaux séparément. Ne jamais recréer une ligne d’audit ni redonner une approbation sur la seule foi d’un numéro.
+
+Ce témoin concerne une tâche de calcul locale sans effet externe. Les empreintes permettent de détecter des contradictions internes. Elles n’authentifient pas un rapport et ne démontrent aucune garantie de livraison unique à un système tiers.
+
 ## Retour arrière
 
 Conserver la source arrêtée, la capture et la liste externe des demandes tant que le rapprochement des écritures est incomplet. Bloquer les publications si la protection, un inventaire ou une empreinte diffère. Pour revenir à la topologie précédente, soumettre son contenu en indiquant l’empreinte du réseau courant. Après un conflit, relire la révision active. Pour les correspondances, reprendre le fichier vérifié de la collecte précédente et relancer un rejeu neuf. Si un autre binaire est requis, reprendre sa sauvegarde compatible et requalifier le préfixe. B11 vérifie le binaire avant de reconstruire les calculs interrompus. Ne pas supprimer les baux ou réécrire les tables pour accélérer la reprise.
+
+Lors de l’essai complémentaire du 18 décembre 2026, le reçu 26 de la source correspond à la tâche postérieure à la capture. Le reçu 26 de l’instance restaurée appartient à un contrôle anonyme. La nouvelle soumission, sa répétition et le conflit sont identifiés par les reçus 37 à 39. Les sept contradictions introduites séparément dans des copies du rapport sont rejetées.

@@ -40,7 +40,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > D08 · [Décision sur état estimé](../testing/transport-plan-d08.md). La révision porte les empreintes des observations, du cycle et du plan. La fraîcheur est contrôlée à la décision.
 >
-> D09 · [Interruption et reprise](../testing/continuite-d09.md). Le journal distingue les données de l’instantané, les écritures postérieures à la capture et la resoumission. Le témoin synthétique rapproche les refus, la décision du validateur, le journal et les pièces de la copie restaurée. Un simple compteur ne suffit pas à démontrer leur conservation.
+> D09 · [Interruption et reprise](../testing/continuite-d09.md). Le journal distingue les données de l’instantané, les écritures postérieures à la capture et la resoumission. Le témoin synthétique rapproche les refus, la décision du validateur, le journal et les pièces de la copie restaurée. Un simple compteur ne suffit pas à démontrer leur conservation. La nouvelle recette rapproche chaque reçu de son journal sur l’instance concernée, y compris si un numéro est réutilisé après restauration.
 >
 > D10 · [Rapport de rejeu](../testing/recette-d10.md). Les mesures agrégées, la reconstruction statistique et le banc hydraulique ont des verdicts distincts.
 >

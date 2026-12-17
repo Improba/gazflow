@@ -17,6 +17,7 @@ import tempfile
 from time import monotonic, sleep
 
 from admission import annotate
+from rapprochement import authorize_retry, observe, reconcile
 from decision import approve, check_decision, read_api, read_disk
 from preuve import checkpoint, compare, digest, inventory, inventory_loss, require, summarize
 
@@ -43,6 +44,7 @@ class Client:
         self.tokens = tokens
         self.address = f"http://127.0.0.1:{port}"
         self.submissions = []
+        self.receipts = []
 
     def request(self, route, method="GET", body=None, role="reader", expected=200,
                 mime="application/json", *, with_audit=False):
@@ -65,7 +67,7 @@ class Client:
             return json.loads(data)
 
     def verify_access(self):
-        self.request("/identity", role=None, expected=401)
+        _, self.probe_id = self.request("/identity", role=None, expected=401, with_audit=True)
         self.request("/jobs", "POST", {}, expected=403)
         require(self.request("/identity") == {
             "protected": True, "actor": "d07-reader", "role": "reader",
@@ -73,12 +75,15 @@ class Client:
 
     def submit(self, key, study, version, expected=202):
         begin = monotonic()
-        ticket = self.request("/jobs", "POST", {"id": key, "request": study,
-                                               "expected_network_sha256": version},
-                              "editor", expected)
+        payload = {"id": key, "request": study, "expected_network_sha256": version}
+        ticket, audit_id = self.request("/jobs", "POST", payload, "editor", expected, with_audit=True)
         if expected == 202:
             self.submissions.append({"id": key, "client_s": monotonic() - begin})
             require(ticket["id"] == key, "id modifié")
+        if key in C["missing_job_ids"]:
+            detail = {"input_sha256": ticket["input_sha256"]} if expected == 202 else {"field": ticket["field"]}
+            self.receipts.append({"id": key, "audit_id": audit_id, "http": expected,
+                                  "request_sha256": digest(payload), **detail})
         return ticket
 
     def wait(self, key, deadline, partial=False):
@@ -387,6 +392,10 @@ def exercise(server, replay, root, report):
         report["protection"] = {"no_registry_rejected": True, "anonymous": 401, "reader_write": 403}
         report["stage"] = "replay"
         report["connector"] = restart_collector(api, root, replay, original, mapping_sha)
+        watermark = manifest["evidence"]["last_audit_id"]
+        original_job = observe(db, lost, primary.receipts, watermark)
+        authorize_retry(original_job, report, digest({"id": lost, "request": slots[lost],
+                                                      "expected_network_sha256": version}))
         replayed = api.submit(lost, slots[lost], version)
         require(replayed["input_sha256"] == accepted[lost], "entrées de rattrapage différentes")
         duplicate = api.submit(lost, slots[lost], version)
@@ -417,6 +426,11 @@ def exercise(server, replay, root, report):
         durations = primary.submissions + api.submissions
         report["max_submit_s"] = max(row["client_s"] for row in durations)
         report["accepted_submissions"] = len(durations)
+        report["stage"] = "conflict"
+        path = "/jobs/" + lost
+        before = digest(api.request(path))
+        api.submit(lost, slots["slot-0"], version, 409)
+        after = digest(api.request(path))
         report["stage"] = "review"
         run_id = decision["before"]["review"]["run_id"]
         decision["after_sha256"] = digest(read_api(api, run_id, decision["http_audit_ids"]))
@@ -438,6 +452,14 @@ def exercise(server, replay, root, report):
         "admission": report["max_submit_s"] <= C["max_single_submit_s"],
     }
     require(all(report["budgets_met"].values()), "dépassement du budget de laboratoire")
+    report["stage"] = "reconciliation"
+    report["job_reconciliation"] = {
+        "primary": original_job,
+        "restored": observe(restored, lost, api.receipts, watermark, api.probe_id),
+        "before_conflict_sha256": before, "after_conflict_sha256": after,
+    }
+    require(reconcile(report), "rapprochement non confirmé")
+    report["stage"] = "complete"
 
 
 def main():
