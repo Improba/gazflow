@@ -80,7 +80,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [C12](../science/validation/nominations/c12-582/README.md) reprend une nomination à 582 nœuds, vérifie le témoin à froid et confronte les commandes fixées aux contraintes de transport.
 >
-> [B14](../science/validation/transient/b14/journee.md) suit trois demandes sur chacun des réseaux 11, 40 et 135. Les refus, les marges et la complétude du calcul sont distincts du [délai F1](../testing/temps-etude-f1.md).
+> [B14](../science/validation/transient/b14/journee.md) suit trois demandes sur chacun des réseaux 11, 40 et 135. Les refus, les marges et la complétude du calcul sont distincts du [délai F1](../testing/temps-etude-f1.md). Le [témoin de pression sur le 11](../science/validation/transient/b14/pointe11.md) isole la commande d’entrée du réglage de précision. Le jeu initial conserve ses refus.
 >
 > Le [contrôle au départ](../testing/etude-b14.md) publie le verdict du moteur avec quatre écarts sans dimension. Son absence reste visible sur les archives anciennes et les interruptions.
 >
