@@ -47,6 +47,7 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | R11, R13 · [Décision sur état estimé](../../testing/transport-plan-d08.md) | Conduite D04 et horloge simulée | Contrôler la fenêtre de 60 s, le gel du passé, l’archive et la renomination | Un seul état à l’ouverture de J. Aucun coût implicite sur cet état. |
 | R11 · [comparaison des plans](planning/c11.md) | Rejeu de deux journées et d’une renomination | Refuser un coût déclaré sans relecture, une livraison compensée en retard et la baisse du stock de départ. | La comparaison porte sur les intervalles restitués. Le banc C11 reste distinct. |
 | R12 à R15 · [Rapport de rejeu](../../testing/recette-d10.md) | Archives scellées D01 à D05 et transports D07, D08, D09 | Vérifier empreintes, trous, refus et marqueurs de fin. Les échecs PS2 et MFS4 sont conservés. | Le rapport sur les archives historiques ne dispense pas de la recette courante. |
+| R21 · [Transitoires rapides](transient/e06/README.md) | Gaz monophasique, conduite intacte | Refuser les champs hors domaine dans les deux parcours de calcul et préserver les opérations prises en charge | Aucune simulation de rupture ou de changement de phase. |
 | R03, R04, R07, R12 · [données synchronisées](series/README.md#réserver-les-mesures-pour-la-validation) | Réseau instrumenté | Recherche et contrôle de recevabilité disponibles | Aucun résultat de réseau instrumenté complet retenu à ce jour |
 
 ## Contrôles de transition du lot L0

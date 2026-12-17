@@ -41,6 +41,20 @@ struct IsothermalInput {
     thermal: Option<ThermalInput>,
     #[serde(skip_serializing_if = "Option::is_none")]
     quality: Option<QualityInput>,
+    // Diagnostic only. Reject the declaration even if null, never archive it.
+    #[serde(
+        default,
+        rename = "phase",
+        skip_serializing,
+        deserialize_with = "reject_phase"
+    )]
+    _phase: (),
+}
+
+fn reject_phase<'de, D: serde::Deserializer<'de>>(_: D) -> std::result::Result<(), D::Error> {
+    Err(serde::de::Error::custom(
+        "closure.phase est hors domaine. Le calcul exige un gaz monophasique et ne modélise aucun changement de phase.",
+    ))
 }
 
 /// Validated fluid properties, models and solver options shared by study families.
@@ -77,6 +91,7 @@ impl Study {
                 velocity_warning_m_s: self.velocity_warning_m_s,
                 thermal: self.thermal.clone(),
                 quality: self.quality.clone(),
+                _phase: (),
             }),
         }
     }

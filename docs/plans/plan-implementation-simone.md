@@ -67,6 +67,7 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 | E03 | Banc thermodynamique | [Propriétés des corps purs](../science/validation/special-gas/e03/README.md). Les mesures et la comparaison de modèles restent séparées par fluide, phase et propriété. |
 | D08 | Banc synthétique | [Décision sur état estimé](../testing/transport-plan-d08.md). La révision porte les empreintes des observations, du cycle et du plan. La fraîcheur est contrôlée à la décision. |
 | D10 | Banc composite | [Rapport de rejeu](../testing/recette-d10.md). Les mesures agrégées, la reconstruction statistique et le banc hydraulique ont des verdicts distincts. |
+| E06 | Refus documenté | [Transitoires rapides](../science/validation/transient/e06/README.md). Les déclarations hors domaine interrompent la demande avant création d’une simulation. |
 
 **Recevabilité des preuves.** La [matrice](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) précise les références et les lacunes par résultat. Le [contrôle de séparation](../science/validation/series/README.md#réserver-les-mesures-pour-la-validation) exclut tout recouvrement entre réglage et validation avant comparaison sur une grille instrumentée. Aucun jeu de terrain complet n’a été retenu.
 

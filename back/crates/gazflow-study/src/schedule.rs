@@ -44,6 +44,7 @@ struct Point<T> {
 pub(super) struct Event {
     time_s: f64,
     element_id: String,
+    #[serde(deserialize_with = "read_action")]
     action: Action,
     #[serde(skip_serializing_if = "Option::is_none")]
     regulation: Option<RegulationControl>,
@@ -58,6 +59,18 @@ enum Action {
     Close,
     Regulate,
     Station,
+}
+
+fn read_action<'de, D: serde::Deserializer<'de>>(
+    input: D,
+) -> std::result::Result<Action, D::Error> {
+    let action = String::deserialize(input)?;
+    if action == "rupture" {
+        return Err(serde::de::Error::custom(
+            "L’action rupture est hors domaine. Le calcul suppose une conduite intacte.",
+        ));
+    }
+    Action::deserialize(serde::de::IntoDeserializer::into_deserializer(action))
 }
 
 impl Profiles {
@@ -367,6 +380,21 @@ fn check_time(field: &str, time: f64, duration: f64) -> Result<()> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn scheduled_actions_preserve_their_commands_on_round_trip() {
+        for value in [
+            json!({"time_s":1.0, "element_id":"valve", "action":"open"}),
+            json!({"time_s":2.0, "element_id":"valve", "action":"close"}),
+            json!({"time_s":3.0, "element_id":"regulator", "action":"regulate",
+                   "regulation":{"command":"forced_bypass"}}),
+            json!({"time_s":4.0, "element_id":"station", "action":"station",
+                   "control":{"command":"stopped"}}),
+        ] {
+            let event: Event = serde_json::from_value(value.clone()).unwrap();
+            assert_eq!(serde_json::to_value(event).unwrap(), value);
+        }
+    }
 
     fn network() -> Network {
         serde_json::from_value(json!({

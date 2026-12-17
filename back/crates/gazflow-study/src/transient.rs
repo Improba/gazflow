@@ -84,6 +84,21 @@ struct ProfilePoint {
     position_m: f64,
     pressure_pa_abs: Pressure,
     mass_flow_kg_s: MassFlow,
+    #[serde(
+        default,
+        rename = "liquid_volume_fraction",
+        skip_serializing,
+        deserialize_with = "reject_liquid_fraction"
+    )]
+    _liquid_volume_fraction: (),
+}
+
+fn reject_liquid_fraction<'de, D: serde::Deserializer<'de>>(
+    _: D,
+) -> std::result::Result<(), D::Error> {
+    Err(serde::de::Error::custom(
+        "initial.pipe_profiles ne prend pas en charge liquid_volume_fraction. Le calcul exige un gaz monophasique.",
+    ))
 }
 
 impl TransientInput {
