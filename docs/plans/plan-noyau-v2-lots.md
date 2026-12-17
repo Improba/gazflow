@@ -144,7 +144,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [B06](../science/validation/stations/b06.md) suit les débits et marges avant réduction. Les essais couvrent les stations libres, génériques et détaillées et la répartition à saturation.
 >
-> [B08](../testing/network-editor-b08.md) ajoute l’édition de réseau par couches et les révisions durables. La référence graphique sert au diagnostic de connectivité.
+> [B08](../testing/network-editor-b08.md) ajoute l’édition de réseau par couches et les révisions durables. La référence graphique sert au diagnostic de connectivité. La reprise R01 vérifie depuis l’écran deux erreurs de pression, la création, la modification puis le retour aux tables SI et la réouverture de la révision.
 >
 > [B09](../testing/transient-timeline-b09.md) conserve l’origine UTC et la provenance déclarées dans le dossier. Les manœuvres, les profils et les recettes utilisent les secondes physiques écoulées.
 >
