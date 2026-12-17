@@ -11,6 +11,7 @@ Le [protocole chiffré](../../scripts/d09/criteres.json) concerne le binaire de 
 | Couverture | Deux tentatives pour la journée interrompue. Mêmes empreintes de blocs, mêmes pas, mêmes 24 sorties horaires et même bilan que la journée continue. Les huit études en attente restent identifiables. |
 | Perte de données | Aucun job, bloc ou événement d’audit de l’instantané absent ou modifié lors de sa restauration. Une soumission volontaire après la capture doit manquer. Compter séparément ses traces et les blocs produits entre capture et panne. Rendre la période manquante visible avant de la resoumettre. |
 | Accès | Démarrage sans registre refusé sur la copie protégée. Lecture anonyme et écriture par un lecteur refusées, y compris après restauration. |
+| Décision synthétique | Exiger quatre refus sans effet puis une unique approbation autorisée. Retrouver la révision et les cinq événements d’audit dans la capture, la copie hors ligne et le service restauré. |
 | Révisions | Modifier le réseau pendant le calcul, refuser une soumission sur l’ancienne empreinte puis restaurer la topologie. Les demandes figées conservent leurs entrées. Modifier la limite de fraîcheur du point de pression D07, vérifier son effet puis revenir au réglage initial. Refuser un changement d’unité incohérent. |
 | Collecte | Après interruption du processus au paquet 40, reconstruire le rejeu complet sur une copie de la même source en dix secondes au plus. Attendre 105 paquets, 100 identifiants et une archive identique au parcours continu. Refuser une source ou une configuration modifiée pendant l’arrêt. |
 
@@ -29,11 +30,20 @@ cargo build --offline --locked -p gazflow-study --example replay_d07
 python3 -B /app/scripts/d09/continuite.py \
   target/debug/gazflow-back target/debug/examples/replay_d07 /tmp/d09.json
 python3 -B /app/scripts/d09/admission.py /tmp/d09.json
+python3 -B /app/scripts/d09/decision.py /tmp/d09.json
 ```
 
 Le script lance uniquement ses processus enfants dans un répertoire temporaire, avec des ports attribués par le système et des identités jetables. Une interruption du lecteur est injectée immédiatement après l’écriture du curseur D07. Un second processus contrôle l’empreinte des données, du préfixe et de la correspondance, puis relit la source depuis l’origine. Ce rejeu complet nécessite un historique conservé. Le délai `connector.restart_s` va du contrôle du curseur à la lecture des résultats, une fois le service revenu. La correspondance change entre deux collectes, pendant que le serveur fonctionne. Le rapport D09 v2 vérifie aussi qu’une ingestion attestée avant la sauvegarde peut être publiée vers le collecteur simulé après restauration.
 
 La référence et le calcul interrompu utilisent le profil ODRÉ rampe, un pas maximal de 60 s et des cellules de 1 000 m. Après observation du deuxième bloc ou d’un bloc ultérieur, le banc soumet huit études de cinq minutes, puis augmente d’un mètre l’altitude d’un nœud du réseau synthétique. Il exige HTTP 409 pour l’ancienne empreinte et remet le réseau à sa version initiale avant la sauvegarde. Un neuvième créneau est soumis après celle-ci. Le script arrête brutalement son serveur privé durant le calcul de la journée. Il utilise les commandes de maintenance D06 pour restaurer une base distincte et laisse expirer le bail B11 sans le modifier.
+
+## Décision synthétique et audit
+
+Avant la charge, un éditeur temporaire produit directement une archive de cinq minutes avec les entrées de `slot-0`. Cette exécution distincte ne passe pas par la file B11. Le lecteur et l’éditeur ne peuvent pas approuver (403). Le validateur ne peut ni imposer l’auteur dans la requête (400), ni approuver une autre empreinte (409). Le banc relit la décision encore vide après chaque refus. Il exige ensuite l’accord du validateur sur la bonne révision (200).
+
+Dans `approved_decision`, les cinq identifiants HTTP sont confrontés au journal lu par l’administrateur. L’auteur, le rôle, la route, le statut, l’heure et la référence de l’approbation doivent correspondre. La route journalisée est un modèle sans identifiant d’étude. Le lien avec l’archive est établi par la ligne d’approbation et son identifiant d’audit unique. Le banc recalcule la révision D06 à partir des empreintes binaires du JSON exact et du ZIP. Il compare aussi l’empreinte de la décision, des événements et du résultat décodé avant sauvegarde, dans les deux copies SQLite puis après redémarrage, sans approuver à nouveau.
+
+La relecture D10 contrôle toute approbation annoncée. Elle accepte les anciens rapports sans décision. Pour exiger le nouveau témoin, lancer aussi `decision.py`. Le rapport permet de relever des contradictions internes. Sans les fichiers SQLite temporaires, il ne permet pas de refaire l’extraction ni d’authentifier le producteur. Cette décision automatisée sur banc n’engage personne et ne vaut aucune approbation métier des plans D08.
 
 ## Lire la preuve
 

@@ -17,6 +17,7 @@ import tempfile
 from time import monotonic, sleep
 
 from admission import annotate
+from decision import approve, check_decision, read_api, read_disk
 from preuve import checkpoint, compare, digest, inventory, inventory_loss, require, summarize
 
 HERE = Path(__file__).resolve().parent
@@ -44,7 +45,7 @@ class Client:
         self.submissions = []
 
     def request(self, route, method="GET", body=None, role="reader", expected=200,
-                mime="application/json"):
+                mime="application/json", *, with_audit=False):
         headers = {"Content-Type": mime}
         if role:
             token = (self.tokens / f"{role}.token").read_text(encoding="ascii")
@@ -56,8 +57,11 @@ class Client:
             response = http.getresponse()
             data = response.read()
             require(response.status == expected, f"{method} {route}, HTTP {response.status}, attendu {expected}")
-            if expected in (401, 403, 409) or method != "GET":
-                require(int(response.getheader("X-Gazflow-Audit-Id", "0")) > 0, "audit absent")
+            if with_audit or expected in (401, 403, 409) or method != "GET":
+                audit_id = int(response.getheader("X-Gazflow-Audit-Id", "0"))
+                require(audit_id > 0, "audit absent")
+                if with_audit:
+                    return json.loads(data), audit_id
             return json.loads(data)
 
     def verify_access(self):
@@ -293,6 +297,10 @@ def exercise(server, replay, root, report):
         version = document["network_sha256"]
         day, slots = cases(document["network_id"])
         require(len(ODRE["HOURS"]) == C["expected_hourly_outputs"], "protocole horaire différent")
+        report["stage"] = "approval"
+        decision = approve(api, slots["slot-0"])
+        report["approved_decision"] = decision
+        report["stage"] = "reference"
         original, mapping_sha = interrupt_collector(api, root, replay)
         started = monotonic()
         api.submit("reference", day, version)
@@ -350,6 +358,8 @@ def exercise(server, replay, root, report):
     require(len(captured["jobs"]) == C["queued_jobs"] + 2, "file incomplète à la capture")
     report["snapshot_inventory_sha256"] = digest(captured)
     report["restored_inventory_sha256"] = digest(copy_rows)
+    decision["snapshot"] = read_disk(snapshot / "studies.sqlite")
+    decision["restored_offline"] = read_disk(restored)
     verify_no_downgrade(server, root, restored)
 
     report["stage"] = "restart"
@@ -407,6 +417,11 @@ def exercise(server, replay, root, report):
         durations = primary.submissions + api.submissions
         report["max_submit_s"] = max(row["client_s"] for row in durations)
         report["accepted_submissions"] = len(durations)
+        report["stage"] = "review"
+        run_id = decision["before"]["review"]["run_id"]
+        decision["after_sha256"] = digest(read_api(api, run_id, decision["http_audit_ids"]))
+        check_decision(report)
+        report["stage"] = "complete"
 
     report["admission_observations"] = {
         label: annotate(path.with_suffix(".log").read_text(encoding="utf-8"),

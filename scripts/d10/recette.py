@@ -12,6 +12,7 @@ import re
 import sys
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
 PROTOCOL = HERE / "protocole.json"
 HOUR = timedelta(hours=1)
 SHA = re.compile(r"[a-f0-9]{64}")
@@ -463,6 +464,11 @@ def d09_current(raw, catalog, strict=False):
     attested = report["schema"] == "gazflow-continuity/v2" and connector.get("attestation_restored") is True
     if attested:
         check_d09_recovery(report, criteria)
+    evidence = report["manifest"]["evidence"] if "manifest" in report else {}
+    if "approved_decision" in report or ("approvals" in evidence and evidence["approvals"] != 0):
+        # Les anciennes captures sans décision restent lisibles.
+        from d09.decision import check_decision
+        check_decision(report)
     if "server_sha256" in report:
         require(SHA.fullmatch(report["server_sha256"]), "empreinte serveur D09 invalide")
     return {"status": "verifie" if attested else "incomplet", "attestation_restauree": attested,

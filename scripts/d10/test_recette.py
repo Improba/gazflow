@@ -259,6 +259,17 @@ class ConsolidationTest(unittest.TestCase):
         replay["approbations"][0]["approval"] = {"actor": "validator"}
         self.assertEqual(read({"rejeu_proposition": replay}), "incomplet")
 
+    def test_restore_cannot_claim_approval_from_a_count_or_actor(self):
+        report, catalog = self.recovery_report()
+        report["connector"]["attestation_restored"] = True
+        report["manifest"]["evidence"]["approvals"] = 1
+        for proof in (None, {"actor": "d07-validator", "audit_id": 1}):
+            if proof:
+                report["approved_decision"] = proof
+            for strict in (False, True):
+                with self.subTest(proof=proof, strict=strict), self.assertRaises((KeyError, ValueError)):
+                    d09_current(json.dumps(report).encode(), catalog, strict=strict)
+
     def test_strict_check_requires_a_real_restoration_record(self):
         report, catalog = self.recovery_report()
         report["connector"]["attestation_restored"] = True
