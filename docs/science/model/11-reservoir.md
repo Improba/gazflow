@@ -13,3 +13,10 @@ Les [références analytiques et limites de qualification](../validation/transie
 ## Banc de couplage distinct
 
 Le [banc R05](../validation/transient/r05/README.md) relie ce réservoir à une résistance stationnaire sans volume. La pression du stock pilote le débit de soutirage lorsque la pression aval est imposée. L’exemple demeure extérieur au calcul transitoire général et à la route HTTP autonome.
+
+Le [banc à conduite avec accumulation](../validation/transient/r05/pipe/README.md)
+ajoute la conservation du stock réparti. Le débit soutiré au réservoir est
+recherché par égalité entre le transfert intégré de B07 et le flux amont
+intégré de la conduite à pression commune. Le débit livré à l’aval peut
+être différent. Le banc vérifie une solution affine et un mode acoustique
+jusqu’au premier contact du réservoir, hors API.

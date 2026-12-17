@@ -62,7 +62,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [D02](../testing/estimation-d02-mesh.md) conserve les deux verdicts historiques. Le nouvel essai emploie une vérité analytique et masque deux pressions dans une boucle horizontale passive.
 >
-> [R05](../science/validation/transient/r05/README.md) compare le réservoir isotherme à une solution fermée avec contre-pression. Le couplage aux conduites transitoires reste ouvert.
+> [R05](../science/validation/transient/r05/README.md) compare le réservoir isotherme à une solution fermée avec contre-pression. Un témoin distinct traite une conduite avec accumulation.
 >
 > Le [budget CPU](../testing/cpu-budget.md) est partagé entre les calculs. Les travaux ordinaires partagent le plafond par quotas de temps CPU et conservent l’affinité héritée. La charge réelle fait l’objet d’une vérification distincte.
 >
@@ -97,6 +97,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 > [C12](../science/validation/nominations/c12-day582/README.md) soumet la compression du réseau à 582 nœuds au contrôle de maintien puis de redistribution sur une journée.
 >
 > [C05](../science/validation/transient/c05/reserve/README.md) compare une réserve réseau de parcelles aux témoins sans réduction et à 256 places par conduite. Les limites de pression restent opposables.
+>
+> [R05](../science/validation/transient/r05/pipe/README.md) éprouve un réservoir couplé à une conduite avec volume et inertie, sur une trajectoire exacte puis avec perturbation acoustique.
 >
 > Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.
 >
