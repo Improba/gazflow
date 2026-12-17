@@ -2324,6 +2324,25 @@ export interface components {
             nodes: components["schemas"]["MappingLayer"];
             edges: components["schemas"]["MappingLayer"];
         };
+        InletPressureDecision: {
+            object: components["schemas"]["Id"];
+            source: string;
+            interpretation: {
+                /** @constant */
+                kind: "zero_gauge";
+            } | {
+                /** @constant */
+                kind: "corrected_absolute";
+                minimum_pa_abs: components["schemas"]["Positive"];
+            };
+        };
+        InletPressureReview: {
+            /** @constant */
+            schema_version: "gazflow-gaslib-inlet-pressure-review/v1";
+            net_sha256: components["schemas"]["Fingerprint"];
+            atmosphere_pa_abs: components["schemas"]["Positive"];
+            decisions: components["schemas"]["InletPressureDecision"][];
+        };
         GasLibImport: {
             /** @constant */
             format: "gaslib";
@@ -2335,6 +2354,7 @@ export interface components {
             scn?: string;
             atmosphere_pa_abs: components["schemas"]["Positive"];
             flow_densities?: components["schemas"]["FlowDensities"];
+            inlet_pressure_review?: components["schemas"]["InletPressureReview"];
         };
         CartographicImport: {
             /** @constant */

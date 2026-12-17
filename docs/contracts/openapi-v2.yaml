@@ -3959,6 +3959,38 @@ components:
       - nodes
       - edges
       additionalProperties: false
+    InletPressureDecision:
+      type: object
+      required: [object, source, interpretation]
+      additionalProperties: false
+      properties:
+        object: {$ref: '#/components/schemas/Id'}
+        source: {type: string, minLength: 1, maxLength: 512, pattern: '\S'}
+        interpretation:
+          oneOf:
+            - type: object
+              required: [kind]
+              additionalProperties: false
+              properties:
+                kind: {const: zero_gauge}
+            - type: object
+              required: [kind, minimum_pa_abs]
+              additionalProperties: false
+              properties:
+                kind: {const: corrected_absolute}
+                minimum_pa_abs: {$ref: '#/components/schemas/Positive'}
+    InletPressureReview:
+      type: object
+      required: [schema_version, net_sha256, atmosphere_pa_abs, decisions]
+      additionalProperties: false
+      properties:
+        schema_version: {const: gazflow-gaslib-inlet-pressure-review/v1}
+        net_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        atmosphere_pa_abs: {$ref: '#/components/schemas/Positive'}
+        decisions:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/InletPressureDecision'}
     GasLibImport:
       type: object
       properties:
@@ -3968,6 +4000,7 @@ components:
         scn: {type: string, format: binary}
         atmosphere_pa_abs: {$ref: '#/components/schemas/Positive'}
         flow_densities: {$ref: '#/components/schemas/FlowDensities'}
+        inlet_pressure_review: {$ref: '#/components/schemas/InletPressureReview'}
       required:
       - format
       - net

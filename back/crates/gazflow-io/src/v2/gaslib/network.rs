@@ -5,15 +5,16 @@ use gazflow_core::{
         ActiveLimits, Bounds, Coordinates, Element, GasSource, Link, Network, Node, NodeKind,
         Resistance, StationEquipment, TerminalLoss,
     },
-    units::MassFlow,
+    units::{MassFlow, Pressure},
 };
 use serde::Serialize;
 
 use crate::v2::ImportError;
 
 use super::{
-    ReadOptions, compressors,
+    InletPressureReview, ReadOptions, ReviewedInletPressure, compressors,
     flow::{DeclaredFlow, DensityContext, FlowDensities, check_bounds},
+    review,
     units::{
         Quantity::{self, *},
         length, number, optional, pressure, required, temperature,
@@ -103,6 +104,34 @@ pub fn parse_network_with_options(
     options: ReadOptions,
 ) -> Result<GasLibNetwork, ImportError> {
     let root = xml::parse(net, "network")?;
+    parse_network_tree(&root, cs, options, &BTreeMap::new())
+}
+
+/// Applies a complete explicit review of zero bar inlet limits without modifying the source.
+pub fn parse_network_with_pressure_review(
+    net: &str,
+    cs: Option<&str>,
+    options: ReadOptions,
+    inlet_review: &InletPressureReview,
+) -> Result<(GasLibNetwork, Vec<ReviewedInletPressure>), ImportError> {
+    let root = xml::parse(net.strip_prefix('\u{feff}').unwrap_or(net), "network")?;
+    let applied = review::resolved(net, &root, options, inlet_review)?;
+    let network = {
+        let minima = applied
+            .iter()
+            .map(|row| (row.object.as_str(), row.minimum_pa_abs))
+            .collect();
+        parse_network_tree(&root, cs, options, &minima)?
+    };
+    Ok((network, applied))
+}
+
+fn parse_network_tree(
+    root: &Tag,
+    cs: Option<&str>,
+    options: ReadOptions,
+    inlet_minima: &BTreeMap<&str, Pressure>,
+) -> Result<GasLibNetwork, ImportError> {
     let mut catalog = cs
         .map(compressors::parse_catalog)
         .transpose()?
@@ -165,9 +194,13 @@ pub fn parse_network_with_options(
     for tag in &root.required_child("network", "connections")?.children {
         let id = tag.required_attr(&tag.name, "id")?;
         insert_flow_bounds(&mut declared_flow_bounds, id, tag)?;
-        network
-            .elements
-            .push(connection(id, tag, &mut catalog, options)?);
+        network.elements.push(connection(
+            id,
+            tag,
+            &mut catalog,
+            options,
+            inlet_minima.get(id).copied(),
+        )?);
     }
     if let Some(id) = catalog.keys().next() {
         return Err(ImportError::new(
@@ -257,6 +290,7 @@ fn connection(
     tag: &Tag,
     catalog: &mut BTreeMap<String, StationEquipment>,
     options: ReadOptions,
+    inlet_minimum: Option<Pressure>,
 ) -> Result<Element, ImportError> {
     let link = Link {
         id: id.into(),
@@ -305,7 +339,7 @@ fn connection(
             link,
             // GasLib pressureLossIn/Out are fixed terminal drops, without quadratic calibration.
             open_loss: Default::default(),
-            limits: active_limits(id, tag, options)?,
+            limits: active_limits(id, tag, options, inlet_minimum)?,
             differential_bounds_pa: Bounds {
                 min: delta("pressureDifferentialMin")?,
                 max: delta("pressureDifferentialMax")?,
@@ -315,7 +349,7 @@ fn connection(
         },
         "compressorStation" => Element::CompressorStation {
             link,
-            limits: active_limits(id, tag, options)?,
+            limits: active_limits(id, tag, options, inlet_minimum)?,
             fuel_gas_node: tag.attr("fuelGasVertex").map(str::to_owned),
             gas_cooler_existing: boolean(id, tag, "gasCoolerExisting")?,
             equipment: Some(catalog.remove(id).ok_or_else(|| {
@@ -332,7 +366,12 @@ fn connection(
     })
 }
 
-fn active_limits(id: &str, tag: &Tag, options: ReadOptions) -> Result<ActiveLimits, ImportError> {
+fn active_limits(
+    id: &str,
+    tag: &Tag,
+    options: ReadOptions,
+    inlet_minimum: Option<Pressure>,
+) -> Result<ActiveLimits, ImportError> {
     let loss = |diameter, drag, fixed| -> Result<_, ImportError> {
         Ok(TerminalLoss {
             diameter_m: optional(id, tag, diameter, Distance)?
@@ -345,7 +384,10 @@ fn active_limits(id: &str, tag: &Tag, options: ReadOptions) -> Result<ActiveLimi
     Ok(ActiveLimits {
         inlet_loss: loss("diameterIn", "dragFactorIn", "pressureLossIn")?,
         outlet_loss: loss("diameterOut", "dragFactorOut", "pressureLossOut")?,
-        inlet_min_pressure_pa_abs: optional_pressure(id, tag, "pressureInMin", options)?,
+        inlet_min_pressure_pa_abs: match inlet_minimum {
+            Some(minimum) => Some(minimum),
+            None => optional_pressure(id, tag, "pressureInMin", options)?,
+        },
         outlet_max_pressure_pa_abs: optional_pressure(id, tag, "pressureOutMax", options)?,
         // Gas.xsd controlValveType and compressorStationType default this attribute to 1.
         internal_bypass_required: Some(boolean(id, tag, "internalBypassRequired")?.unwrap_or(true)),

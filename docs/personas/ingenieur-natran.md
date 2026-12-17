@@ -78,6 +78,8 @@ Dans **Études → Éditer**, Camille place une dérivation et vérifie les comp
 
 Camille peut récupérer les tables CSV d’un réseau importé. Elle contrôle les hypothèses du reçu et distingue le débit réel à l’aspiration d’une machine du débit aux conditions normales aux frontières.
 
+Pour une topologie GasLib qui déclare un minimum d’entrée à 0 bar, Camille identifie l’ouvrage et ses nœuds. Elle renseigne une décision d’après la source convenue et conserve la revue avec la topologie. Elle peut reprendre cette revue pour les autres nominations du même réseau.
+
 Sur un serveur protégé, Camille peut préparer un brouillon et examiner ses diagnostics avec le rôle Lecture. Elle retrouve les révisions dans la carte et les archives de résultats dans les outils. Les commandes de validation de nomination et d’approbation correspondent au rôle Validation.
 
 Camille utilise l’enveloppe générique pour une préétude. Elle réserve la décision sur les machines et leur combustible aux configurations détaillées documentées.

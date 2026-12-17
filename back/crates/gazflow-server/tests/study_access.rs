@@ -426,10 +426,7 @@ async fn approval_requires_the_archived_revision_and_restores_with_the_audit() {
     assert_eq!(reviewed["review"], approved);
     if let Some(directory) = std::env::var_os("GAZFLOW_V2_HTTP_EXAMPLES") {
         let directory = std::path::PathBuf::from(directory);
-        for (file, value) in [
-            ("review-pending.json", &study),
-            ("review-approved.json", &reviewed),
-        ] {
+        for (file, value) in [("review-pending.json", &study), ("review-approved.json", &reviewed)] {
             std::fs::write(directory.join(file), serde_json::to_vec(value).unwrap()).unwrap();
         }
     }

@@ -23,6 +23,7 @@ export type SteadyRequest = Schema['SteadyRequest'];
 export type SteadyResponse = Schema['SteadyResponse'];
 export type NetworkDocument = Schema['NetworkDocument'];
 export type NetworkCatalog = Schema['NetworkCatalog'];
+export type InletPressureReview = Schema['InletPressureReview'];
 export type NetworkRevisionHistory = Schema['NetworkRevisionHistory'];
 export type NetworkRevisionView = Schema['NetworkRevisionView'];
 export type NovaRequest = Schema['NovaRequest'];
@@ -182,6 +183,11 @@ export const apiV2 = {
       if (input.flow_densities) {
         body.set('flow_densities', new Blob(
           [JSON.stringify(input.flow_densities)], { type: 'application/json' },
+        ));
+      }
+      if (input.inlet_pressure_review) {
+        body.set('inlet_pressure_review', new Blob(
+          [JSON.stringify(input.inlet_pressure_review)], { type: 'application/json' },
         ));
       }
     } else if (input.format === 'tables') {

@@ -501,6 +501,7 @@ fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
                     "scn",
                     "atmosphere_pa_abs",
                     "flow_densities",
+                    "inlet_pressure_review",
                 ],
             )?;
             let raw = text(required(&parts, "atmosphere_pa_abs")?, "atmosphere_pa_abs")?;
@@ -514,7 +515,37 @@ fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
             };
             let net = text(required(&parts, "net")?, "net")?;
             let cs = parts.get("cs").map(|bytes| text(bytes, "cs")).transpose()?;
-            let typed = gaslib::parse_network_with_options(net, cs, options)?;
+            let mut applied = vec![AppliedValue {
+                object: "network".to_owned(),
+                field: "atmosphere_pa_abs".to_owned(),
+                source: "request",
+                value: json!(value),
+            }];
+            let typed = if let Some(review) = parts.get("inlet_pressure_review") {
+                let review: gaslib::InletPressureReview = serde_json::from_slice(review)
+                    .map_err(|error| Problem::input("inlet_pressure_review", error.to_string()))?;
+                let original = std::str::from_utf8(required(&parts, "net")?)
+                    .map_err(|error| Problem::input("net", error.to_string()))?;
+                let (network, reviewed) =
+                    gaslib::parse_network_with_pressure_review(original, cs, options, &review)?;
+                applied.push(AppliedValue {
+                    object: "network".into(),
+                    field: "inlet_pressure_review".into(),
+                    source: "review",
+                    value: serde_json::to_value(&review).map_err(Problem::internal)?,
+                });
+                for row in reviewed {
+                    applied.push(AppliedValue {
+                        object: row.object.clone(),
+                        field: "pressureInMin".into(),
+                        source: "review",
+                        value: serde_json::to_value(row).map_err(Problem::internal)?,
+                    });
+                }
+                network
+            } else {
+                gaslib::parse_network_with_options(net, cs, options)?
+            };
             let nomination = if let Some(scn) = parts.get("scn") {
                 let nomination = gaslib::parse_nomination_with_options(text(scn, "scn")?, options)?;
                 nomination.validate_network(&typed.network)?;
@@ -522,12 +553,6 @@ fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
             } else {
                 None
             };
-            let mut applied = vec![AppliedValue {
-                object: "network".to_owned(),
-                field: "atmosphere_pa_abs".to_owned(),
-                source: "request",
-                value: json!(value),
-            }];
             let densities = match parts.get("flow_densities") {
                 Some(bytes) => {
                     let densities: FlowDensities = serde_json::from_slice(bytes)

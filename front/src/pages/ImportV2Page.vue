@@ -10,13 +10,39 @@
       </q-tabs>
       <q-form @submit="submit">
         <q-card-section v-if="format === 'gaslib'" class="row q-col-gutter-md">
-          <q-file v-model="net" accept=".net,.xml" label="Topologie .net" dark outlined class="col-12 col-sm-6" />
+          <q-file :model-value="net" accept=".net,.xml" label="Topologie .net" dark outlined class="col-12 col-sm-6"
+            :disable="busy" @update:model-value="file => loadNet(file as File | null)" />
           <q-input v-model.number="atmosphere" label="Pression atmosphérique" suffix="Pa abs"
-            type="number" step="any" min="0" dark outlined class="col-12 col-sm-6" />
+            type="number" step="any" min="0" dark outlined class="col-12 col-sm-6" :disable="busy" />
           <q-file v-model="cs" accept=".cs,.xml" label="Catalogue de machines .cs" dark outlined
             class="col-12 col-sm-6" clearable />
           <q-file v-model="scn" accept=".scn,.xml" label="Nomination .scn" dark outlined
             class="col-12 col-sm-6" clearable />
+          <q-input v-model.number="density" label="Densité normale commune facultative" suffix="kg/m³"
+            type="number" step="any" min="0" dark outlined class="col-12 col-sm-6" :disable="busy" />
+          <div v-if="preview?.rows.length" class="col-12 q-gutter-y-md">
+            <h2 class="text-h6 q-mb-xs">Minima d’entrée à vérifier</h2>
+            <p class="text-caption">Le fichier déclare 0 bar. Vérifiez la source de chaque minimum. À 0 barg, la borne absolue vaut la pression atmosphérique saisie.</p>
+            <p class="text-caption">Topologie SHA-256 {{ preview.fingerprint }}</p>
+            <div class="row q-gutter-x-sm items-center">
+              <q-file :model-value="null" accept=".json,application/json" label="Ouvrir une revue des minima" dark outlined
+                :disable="busy" @update:model-value="file => loadPressureReview(file as File | null)" />
+              <q-btn flat no-caps icon="download" label="Exporter la revue des minima" :disable="!pressureReview || busy" @click="exportPressureReview" />
+            </div>
+            <div v-for="row in preview.rows" :key="row.object" class="q-pa-sm rounded-borders bg-grey-10">
+              <strong>{{ row.object }}</strong> · {{ row.from }} → {{ row.to }} · pressureInMin {{ row.original }} bar
+              <div class="row q-col-gutter-sm q-mt-xs">
+                <q-select v-model="row.kind" :options="pressureOptions" emit-value map-options dense dark outlined
+                  :disable="busy" :label="`Décision pour ${row.object}`" class="col-12 col-md-4" />
+                <q-input v-if="row.kind === 'corrected_absolute'" v-model.number="row.minimum" suffix="Pa abs"
+                  :disable="busy" :label="`Minimum confirmé pour ${row.object}`" type="number" step="any" :min="atmosphere"
+                  dense dark outlined class="col-12 col-md-4" />
+                <q-input v-model="row.source" :label="`Source pour ${row.object}`" dense dark outlined maxlength="512"
+                  :disable="busy" class="col-12 col-md-4" />
+              </div>
+              <div v-if="row.kind === 'zero_gauge'" class="text-caption q-mt-xs">Borne appliquée {{ atmosphere }} Pa abs</div>
+            </div>
+          </div>
         </q-card-section>
         <q-card-section v-else-if="format === 'tables'">
           <q-file v-model="files" multiple accept=".csv" label="Fichiers CSV du réseau et de son cas" dark outlined
@@ -75,6 +101,7 @@ import { canEditStudies } from 'src/services/access';
 import { apiV2, type ImportReceipt, type NetworkImport } from 'src/services/apiV2';
 import { downloadBlob } from 'src/utils/downloadBlob';
 import { formatApiError } from 'src/utils/importError';
+import { inspectGasLibNet, makePressureReview, restorePressureReview, type PressureReviewPreview } from 'src/utils/gasLibInletReview';
 
 const format = ref<NetworkImport['format']>('gaslib');
 const files = ref<File[] | null>(null);
@@ -83,6 +110,14 @@ const net = ref<File>();
 const cs = ref<File>();
 const scn = ref<File>();
 const atmosphere = ref(101325);
+const density = ref<number | '' | null>(null);
+const preview = ref<PressureReviewPreview>();
+const inspecting = ref(false);
+const pressureReview = computed(() => makePressureReview(preview.value, atmosphere.value));
+const pressureOptions = [
+  { label: 'Confirmer 0 barg', value: 'zero_gauge' },
+  { label: 'Renseigner un minimum absolu confirmé', value: 'corrected_absolute' },
+];
 const nodes = ref<File>();
 const edges = ref<File>();
 const mapping = ref<File>();
@@ -90,8 +125,43 @@ const receipt = ref<ImportReceipt>();
 const error = ref('');
 const busy = ref(false);
 const canImport = computed(() => canEditStudies.value && (format.value === 'gaslib'
-  ? !!net.value && Number.isFinite(atmosphere.value) && atmosphere.value > 0
+  ? !!net.value && !inspecting.value && !!preview.value && Number.isFinite(atmosphere.value) && atmosphere.value > 0
+    && (density.value == null || density.value === '' || (Number.isFinite(density.value) && density.value > 0))
+    && (!preview.value.rows.length || !!pressureReview.value)
   : format.value === 'tables' ? !!files.value?.length : !!(nodes.value && edges.value && mapping.value)));
+
+async function loadNet(file: File | null) {
+  net.value = file ?? undefined;
+  preview.value = undefined;
+  receipt.value = undefined;
+  error.value = '';
+  inspecting.value = !!file;
+  if (!file) return;
+  try {
+    const result = await inspectGasLibNet(file);
+    if (net.value === file) preview.value = result;
+  } catch (failure) {
+    if (net.value === file) error.value = formatApiError(failure);
+  } finally { if (net.value === file) inspecting.value = false; }
+}
+
+async function loadPressureReview(file: File | null) {
+  const current = preview.value;
+  if (!file || !current) return;
+  error.value = '';
+  try {
+    const restored = restorePressureReview(current, JSON.parse(await file.text()) as unknown);
+    if (preview.value === current) {
+      preview.value = restored.preview;
+      atmosphere.value = restored.atmosphere;
+    }
+  } catch (failure) { if (preview.value === current) error.value = formatApiError(failure); }
+}
+
+function exportPressureReview() {
+  if (!pressureReview.value) return;
+  downloadBlob(new Blob([JSON.stringify(pressureReview.value, null, 2)], { type: 'application/json' }), 'revue-minima-gaslib.json');
+}
 
 async function exportTables() {
   const snapshot = receipt.value;
@@ -122,6 +192,8 @@ async function submit() {
       request = {
         format: 'gaslib', net: net.value, cs: cs.value ?? undefined, scn: scn.value ?? undefined,
         atmosphere_pa_abs: atmosphere.value,
+        flow_densities: typeof density.value === 'number' ? { common_kg_m3: density.value } : undefined,
+        inlet_pressure_review: pressureReview.value,
       };
     } else if (format.value === 'tables' && files.value) {
       request = { format: 'tables', files: files.value };

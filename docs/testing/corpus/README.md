@@ -54,16 +54,32 @@ La [matrice v2](../../science/validation/README.md) indique les cas scientifique
 
 ### GasLib-39, diagnostic des bornes à zéro
 
-Après téléchargement du [jeu GasLib-39](https://gaslib.zib.de/data.html), exécuter les deux tests d’unités et le contrôle externe explicite. Le dernier doit échouer en cas de corpus absent.
+Après téléchargement du jeu GasLib-39, exécuter les tests d’unités et les contrôles externes explicites. Les contrôles externes doivent échouer en cas de corpus absent. [Jeu GasLib-39](https://gaslib.zib.de/testData.html)
 
 ```sh
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-io --test gaslib39_pressure
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-io --test gaslib39_pressure -- --ignored --nocapture
+docker compose run --rm --no-deps back cargo test --locked -p gazflow-server --test api_v2 inlet_pressure_review_keeps_the_bound_and_import_revision_provenance
 ```
 
-Dans la version 20231119, les dix nominations partagent un même réseau. Six entrées portent explicitement une borne `pressureInMin` à zéro avec l’unité `bar`. La lecture s’arrête à `CV_E.pressureInMin` avant la résolution des nominations. Le test vérifie ce diagnostic et les identifiants des dix fichiers. Il ne valide pas leur faisabilité hydraulique.
+Dans la version 20231119, les dix nominations partagent un réseau de 39 nœuds et 41 ouvrages. Les stations `CS_NW` et `CS_SE` et les régulateurs `CV_E`, `CV_W`, `CV_NE_1` et `CV_NE_2` portent tous la valeur explicite `pressureInMin=0.0 bar` et un maximum aval de 100 bar. L’import strict s’arrête à `CV_E.pressureInMin`. L’empreinte de la topologie publiée est `f13a0fcb0454d7a8fdaa94918a2337cc006dba315ed2d23b8423eabf53251e9d`. [Topologie publiée](https://gaslib.zib.de/download/testData/GasLib-39-v1-20231119.net) · [Description du jeu par le ZIB](https://gaslib.zib.de/download/testData/GasLib-39-description.txt) · [Thèse de Felix Hennings](https://doi.org/10.14279/depositonce-18303)
 
-Une borne minimale nulle en pression absolue pourrait représenter un plancher non contraignant. Une borne omise et une pression relative de 0 barg sont d’autres conventions possibles. À 101 325 Pa de pression atmosphérique, 0 barg donne 101 325 Pa absolus. Ces interprétations ne sont pas interchangeables. Tant que la convention du fichier reste incertaine, conserver l’erreur et les données originales. Ne jamais admettre un état à pression absolue nulle pour contourner cette ambiguïté.
+Le schéma GasLib demande un minimum d’entrée d’au moins 0 barg et utilise barg comme unité par défaut. Dans ces six lignes, l’unité `bar` est explicite. Une interprétation en `0 barg` est une décision de correction possible sous cette convention, à confirmer pour le dossier. Un zéro absolu, un champ omis et un zéro relatif ont des effets différents. L’état physique demeure strictement positif. [Schéma GasLib, minima d’entrée](https://gaslib.zib.de/download/schemaDocumentation.pdf#page=92)
+
+**Minima d’entrée à vérifier** donne les ouvrages, leurs extrémités, la donnée source et l’empreinte de la topologie. Chaque ouvrage doit avoir une source de décision et une borne positive. **Confirmer 0 barg** applique la pression atmosphérique saisie. **Renseigner un minimum absolu confirmé** applique la valeur sourcée en Pa absolus, au moins égale à la pression atmosphérique. Garder la décision ouverte si aucune interprétation n’est confirmée. L’import serveur contrôle la couverture exacte de la revue, sa topologie d’origine et la même pression atmosphérique. La revue conserve les six bornes et le fichier publié reste intact.
+
+Avec le mode `zero_gauge` et 101 325 Pa atmosphériques, chaque minimum importé vaut 101 325 Pa absolus. La recette saisit une densité normale commune de 0,8 kg/m³ pour les points sans valeur locale. C’est la valeur publiée aux deux entrées de ce banc et utilisée ici comme hypothèse d’étude. Le serveur stocke la revue et les décisions appliquées dans le reçu et les métadonnées de la révision. Les scénarios partagent une topologie issue de la même revue. Ce contrôle d’import et de conversion ne valide pas la faisabilité des dix nominations.
+
+Le format de revue exporté porte `schema_version: gazflow-gaslib-inlet-pressure-review/v1`, `net_sha256`, `atmosphere_pa_abs` et `decisions`. Chaque décision indique l’ouvrage `object`, la `source` et l’`interpretation`. Ce document peut être renvoyé dans la partie JSON `inlet_pressure_review` de l’import multipart. On joint les fichiers originaux `.net`, `.cs`, `.scn` et renseigne les mêmes hypothèses de densité pour reproduire le reçu. Les décisions figurent sous `applied` dans le reçu et dans `import_metadata` de la révision.
+
+Sur des services de recette avec une base jetable, la recette navigateur saisit une revue pour les six ouvrages, l’exporte, vérifie le refus d’une mauvaise empreinte et la recharge pour les neuf nominations suivantes.
+
+```bash
+GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
+  GAZFLOW_GASLIB39_DIR=docs/testing/corpus/external/gaslib-39 \
+  PLAYWRIGHT_MODULE=/chemin/vers/playwright \
+  node scripts/test-gaslib39-browser.cjs
+```
 
 ## Couverture par phase
 

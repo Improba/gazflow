@@ -5,6 +5,7 @@ pub mod decisions;
 mod flow;
 mod network;
 mod nomination;
+mod review;
 pub mod study;
 mod units;
 mod xml;
@@ -19,11 +20,15 @@ pub use compressors::{load_compressor_catalog, parse_catalog as parse_compressor
 pub use flow::{DeclaredFlow, FlowDensities, FlowUnit};
 pub use network::{
     GasLibNetwork, load_network, load_network_with_options, parse_network,
-    parse_network_with_options,
+    parse_network_with_options, parse_network_with_pressure_review,
 };
 pub use nomination::{
     BoundaryDirection, BoundaryNomination, MassFlowNomination, Nomination, PipeNomination,
     load_nomination, load_nomination_with_options, parse_nomination, parse_nomination_with_options,
+};
+pub use review::{
+    InletPressureDecision, InletPressureInterpretation, InletPressureReview, ReviewVersion,
+    ReviewedInletPressure,
 };
 
 /// Convention d'import pour les pressions relatives. Les pressions absolues sont indépendantes de cette référence.
