@@ -1,0 +1,11 @@
+--- a/scripts/forecast-d03/audit26.py
++++ b/scripts/forecast-d03/audit26.py
+@@ -117,7 +117,7 @@
+             cutoff, sector = t - 7 * DAY, civil.hour // 6
+             recent = q75([e[1] for e in adjusted if e[0] >= cutoff], whole)
+             block = q75([e[1] for e in adjusted if e[2] == sector], whole)
+-            scale = max(1., (whole + 2 * recent + block) / 4)
++            scale = max(1., fsum((whole, 2 * recent, block)) / 4)
+             if value is not None and len(ratios) >= 48:
+                 radius = scale * ratios[(level * (len(ratios) + 1) - 1) // 10000]
+                 corrected = max(0., value - radius), value + radius

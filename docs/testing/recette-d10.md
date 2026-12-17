@@ -6,6 +6,8 @@ La recette relit les preuves R12 à R15 depuis leurs fichiers d’origine, véri
 
 Les mesures publiques utilisables ici sont les chroniques de demande agrégée ODRÉ de D03. Dates de réception rétrospectives, exclusions civiles, couverture des prévisions, erreurs et périodes sans observation restent liées à leur série et à leur scénario de disponibilité. En 2025, le scénario principal compare les quatre méthodes sur 8 616 des 8 760 émissions par série de distribution, et sur 7 728 émissions des centrales. La méthode retenue selon 2024 reste sous 90 % de couverture empirique sur chacune des cinq séries du scénario principal. Le scénario de sensibilité à 24 h contient des prévisions par méthode et zéro créneau commun aux quatre méthodes. Il ne permet aucun choix de méthode sur ce sous-ensemble. Les plages UTC sans prévision dans ce scénario sont datées à partir de la méthode retenue sous le scénario principal, identifiée dans `methode_des_absences`. Les mesures hydrauliques locales synchronisées restent absentes. [Prévision D03](forecast-d03/README.md)
 
+Le [test des intervalles sur janvier à octobre 2026](forecast-d03/resultats26.md) est une expérience distincte. La relecture D10 reste liée aux empreintes de 2025. Elle ne contrôle pas les résultats de cette extension, dont les dix cas échouent aux critères de qualification.
+
 ## Simulations et témoins
 
 | Preuve | Résultat et couverture conservés |

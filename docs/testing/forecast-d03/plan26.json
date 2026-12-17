@@ -1,0 +1,43 @@
+{
+  "schema": "gazflow-forecast-evaluation/2026-blind-v1",
+  "historical_predictions_sha256": "4a686ff748a5479bdf20f49c92e24b0b635a4146fe3d1ea2c05e44fb8b805198",
+  "zone": "Europe/Paris",
+  "calibration_start_local": "2025-01-01",
+  "holdout_local": ["2026-01-01", "2026-11-01"],
+  "hours": 7296,
+  "scenarios": ["main", "sensitivity"],
+  "point_from_2024_main": {
+    "distribution-natran": "calendar_residual",
+    "distribution-terega": "calendar_residual",
+    "distribution-idf": "calendar_residual",
+    "distribution-occitanie": "calendar_residual",
+    "centrales-natran": "persistence"
+  },
+  "fresh_hour_policy": "final_only_all_members_no_fill_drop_ambiguous_row",
+  "peak_threshold": "scenario_2024_p95_received_by_2025_local_midnight",
+  "adjustment": {
+    "window_days": 60,
+    "recent_days": 7,
+    "block_hours_local": 6,
+    "minimum": 48,
+    "q75_weights_global_recent_block": [0.25, 0.5, 0.25],
+    "scale_floor_mwh": 1.0,
+    "level_initial_bp": 9000,
+    "hit_bp": -2,
+    "miss_bp": 18,
+    "level_limits_bp": [8000, 9700]
+  },
+  "gates_each_series_each_scenario": {
+    "minimum_paired_share_grid": 0.90,
+    "require_all_labels_paired": true,
+    "minimum_peak_pairs": 100,
+    "coverage_range": [0.89, 0.91],
+    "maximum_increase_target_distance": 0.0025,
+    "maximum_width_ratio": 1.05,
+    "maximum_winkler_ratio": 0.995,
+    "strict_winkler_gain": true,
+    "minimum_peak_coverage": 0.85,
+    "maximum_peak_winkler_ratio": 1.0
+  },
+  "qualification": "all_10_cells_must_pass_and_independent_audit_required_no_default_switch"
+}

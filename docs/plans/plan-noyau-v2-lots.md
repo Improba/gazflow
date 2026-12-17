@@ -24,7 +24,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [D01](../testing/replay-d01.md) sépare mesure et arrivée, contrôle les corrections et reproduit le journal sur le cas analytique et les séries Simscape.
 >
-> [D03](../testing/forecast-d03/README.md) compare quatre méthodes sur cinq agrégats publics ODRÉ. Le calendrier de réception est simulé. Les dates de publication effectives, la météo disponible à émission et les points individuels restent à documenter.
+> [D03](../testing/forecast-d03/README.md) compare quatre méthodes sur cinq agrégats publics ODRÉ. Le calendrier de réception est simulé. Les dates de publication effectives, la météo disponible à émission et les points individuels restent à documenter. La [contre-épreuve de 2026](../testing/forecast-d03/resultats26.md) conserve les cinq refus et la méthode de référence. Les commandes historiques du protocole scellé ont été adaptées au quota partagé sans affinité.
 >
 > [B14](../science/validation/transient/b14/calage-pas.md) anticipe la découpe du dernier intervalle à pas imposé. Les seuils de localisation et les planchers restent inchangés. Le diagnostic d’arrêt adaptatif détaille les contraintes actives.
 >

@@ -2,6 +2,10 @@
 
 L’essai prévoit l’énergie consommée pendant le créneau qui commence à l’heure d’émission UTC et se termine une heure plus tard. Il porte sur deux séries de distribution par opérateur, deux agrégats régionaux et la consommation des centrales à cycle combiné raccordées à NaTran. Les exports publics ont une résolution agrégée, avec des cibles par série publiée et par zone. Les trois jeux sont ceux de la [distribution nationale](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/), de la [distribution régionalisée](https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/) et des [centrales NaTran](https://www.data.gouv.fr/datasets/consommation-quotidienne-de-gaz-des-centrales-a-cycle-combine-gaz).
 
+## Extension de janvier à octobre 2026
+
+Le [test des intervalles sur une période réservée](resultats26.md) conserve la méthode ponctuelle choisie en 2024. Après vérification des 72 960 émissions, la correction est refusée dans les dix cas malgré une baisse du score moyen de Winkler. Voir les [critères initiaux](protocole26.md) et le [complément de relecture](arrondi26.md). Les résultats de 2025 et les choix par défaut sont conservés.
+
 ## Jeux et protocole figés
 
 Le [manifeste](sources.json) identifie les exports 2023–2025 acquis le 16 décembre 2026 et leurs empreintes. L’heure de départ des lignes de distribution est 06 h en Europe/Paris. Les colonnes de 00 h à 05 h appartiennent à la date civile suivante. Bien que la table régionale affiche ses colonnes dans l’ordre civil, l’alignement de la valeur par date et heure avec la somme nationale a été contrôlé en 2023. Sur les heures 00 h, 02 h et 05 h, le décalage d’un jour fait passer l’écart relatif médian de moins de 0,04 % à environ 10–13 %. Pour les centrales, l’horodatage source est contrôlé à minuit local. Les lignes qui traversent un changement d’heure et dont les colonnes ne discriminent pas les décalages sont écartées sans imputation. Les centrales contiennent aussi des lignes provisoires qui sont exclues.
