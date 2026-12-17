@@ -140,3 +140,119 @@ fn pressure_only_days() -> Result<()> {
     ensure!(refused.is_empty(), "refused supported studies: {refused:?}");
     Ok(())
 }
+
+mod speed_support {
+    use super::*;
+    const CS2: &str = "CS02_N04_N05";
+
+    fn with_speed(reference: &BoundarySchedule) -> Result<BoundarySchedule> {
+        let mut knots = Vec::new();
+        for hour in 0..=24 {
+            let time_s = f64::from(hour) * PROFILE_KNOT_SECONDS;
+            let mut conditions = reference.sample(time_s)?;
+            let factor = conditions.pressure_pa_abs["entry01"].pascals() / 6e6;
+            let Some(StationControl::InService(service)) = conditions.stations.get_mut(CS2) else {
+                anyhow::bail!("CS02 must be in service");
+            };
+            let StationSetpoint::SpeedPerS { machine_id, value } = &mut service.setpoint else {
+                anyhow::bail!("expected a speed command");
+            };
+            ensure!(
+                machine_id.as_str() == "T_CS2_M4_2" && *value == 5500. / 60.,
+                "unexpected machine or baseline speed"
+            );
+            *value *= 1. + 0.5 * (factor - 1.).max(0.);
+            knots.push(BoundaryKnot {
+                time_s,
+                conditions,
+                transition: if hour == 0 {
+                    Transition::Hold
+                } else {
+                    Transition::Linear
+                },
+            });
+        }
+        Ok(BoundarySchedule::new(knots)?)
+    }
+
+    fn check_change(reference: &BoundarySchedule, trial: &BoundarySchedule) -> Result<()> {
+        let mut data = serde_json::to_value(trial)?;
+        let knots = data["knots"].as_array_mut().context("missing calendar")?;
+        ensure!(knots.len() == 25, "missing hour");
+        for (hour, knot) in knots.iter_mut().enumerate() {
+            let value = &mut knot["conditions"]["stations"][CS2]["setpoint"]["value"];
+            let rpm = 60. * value.as_f64().context("missing speed")?;
+            let crest = (std::f64::consts::TAU * hour as f64 / 24.).sin().max(0.);
+            ensure!((rpm - (5500. + 82.5 * crest)).abs() < 1e-8, "wrong ramp");
+            *value = json!(5500. / 60.);
+        }
+        ensure!(
+            data == serde_json::to_value(reference)?,
+            "another input changed"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn only_cs02_speed_may_change() -> Result<()> {
+        let (_, mut base) = inputs(11, 11, "peak")?;
+        let reference = pressure_trial(&base, "peak")?;
+        check_only_anchor(&schedule(&base, "peak")?, &reference)?;
+        let plan = with_speed(&reference)?;
+        check_change(&reference, &plan)?;
+        for h in [0., 12., 17.5, 24.] {
+            assert_eq!(
+                plan.sample(h * PROFILE_KNOT_SECONDS)?,
+                reference.sample(h * PROFILE_KNOT_SECONDS)?
+            );
+        }
+        assert!(check_change(&reference, &reference).is_err());
+        base.mass_injection_kg_s
+            .insert("exit03".into(), MassFlow::from_kg_per_second(-52.)?);
+        assert!(check_change(&reference, &with_speed(&pressure_trial(&base, "peak")?)?).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "GasLib-11 peak, two controls, run twice in release and audit stderr"]
+    fn peak_days() -> Result<()> {
+        let (network, base) = inputs(11, 11, "peak")?;
+        let reference = pressure_trial(&base, "peak")?;
+        check_only_anchor(&schedule(&base, "peak")?, &reference)?;
+        let trial = with_speed(&reference)?;
+        check_change(&reference, &trial)?;
+        let mut passed = false;
+        for (arm, plan) in [("pressure", reference), ("pressure_speed", trial)] {
+            let solver = SolverOptions {
+                relative_tolerance: 1e-10,
+                continuity_tolerance: 1e-12,
+                ..day_solver()
+            };
+            ensure!(plan.sample(0.)? == base, "different initial state");
+            let digest = Fingerprint::from_bytes(&serde_json::to_vec(&plan)?);
+            let mut row = run_schedule(network.clone(), base.clone(), plan, solver)
+                .unwrap_or_else(|e| json!({"error": format!("{e:#}")}));
+            row["size"] = json!(11);
+            row["variant"] = json!("peak");
+            row["arm"] = json!(arm);
+            row["plan_sha256"] = json!(digest);
+            eprintln!("B14-P11B {row}");
+            let steps = &row["balance"]["accepted_steps"];
+            let follows_speed = row["balance"]["stations"][CS2]["margins"]
+                .as_array()
+                .is_some_and(|margins| {
+                    margins.iter().any(|m| {
+                        m["equation"] == "setpoint"
+                            && m["subject"] == "T_CS2_M4_2"
+                            && m["active_steps"] == *steps
+                            && m["observed_steps"] == *steps
+                    })
+                });
+            if arm == "pressure_speed" {
+                passed = accepts_day(&row) && follows_speed;
+            }
+        }
+        ensure!(passed, "speed support refused");
+        Ok(())
+    }
+}
