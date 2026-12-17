@@ -29,8 +29,11 @@
           </div>
           <q-select v-model="draft.networkId" :options="networkIds" label="Réseau" dark outlined
             class="col-12 col-sm-6" :disable="busy" @update:model-value="chooseNetwork" />
-          <q-select v-model="draft.pressureNode" :options="nodeIds" label="Nœud à pression imposée" dark outlined
+          <q-select v-if="!draft.activeDay" v-model="draft.pressureNode" :options="nodeIds" label="Nœud à pression imposée" dark outlined
             class="col-12 col-sm-6" :disable="busy || !nodeIds.length" />
+          <ActiveDayPicker :network="network" :applied="draft.activeDay" :busy="busy"
+            @apply="applyActiveDay" @reset="resetDraft" />
+          <template v-if="!draft.activeDay">
           <q-input v-model.number="draft.pressureBar" type="number" step="any" min="0" label="Pression initiale"
             suffix="bar abs" dark outlined class="col-12 col-sm-4" :disable="busy" />
           <q-input :model-value="duration" type="number" step="any" min="0" label="Durée"
@@ -40,8 +43,10 @@
             label="Résultats à conserver" placeholder="Tous les pas" stack-label clearable
             :hint="outputHint" dark outlined class="col-12 col-sm-4" :disable="busy" />
           <GasDayEditor v-model="draft.day" class="col-12" :disabled="busy" />
+          </template>
         </q-card-section>
 
+        <template v-if="!draft.activeDay">
         <q-separator dark />
         <TransientTimeline v-model="draft.schedule" :network="network?.network"
           :day="draft.day" :duration="duration" :disabled="busy" />
@@ -84,6 +89,7 @@
               dark outlined :disable="busy" hint="Options du modèle, du solveur ou de transport." />
           </q-card-section>
         </q-expansion-item>
+        </template>
 
         <q-separator dark />
         <q-card-actions>
@@ -97,6 +103,7 @@
       <q-card-section class="reference-heading">
         <div>
           <h2 class="text-subtitle1 q-my-none">Référence retenue</h2>
+          <div v-if="reference.draft?.activeDay" class="text-body2">B14 · {{ reference.draft.activeDay.label }}</div>
           <div class="text-caption text-grey-4">{{ reference.run.networkId || 'Réseau archivé' }} · {{ reference.run.runId }}</div>
         </div>
         <div class="row q-gutter-xs">
@@ -130,13 +137,31 @@
     </q-card>
 
     <section v-if="active" ref="results" class="results" aria-label="Résultats de l’étude">
-      <TransientComparison v-if="reference && reference.run.runId !== active.runId && !busy"
+      <q-banner v-if="submitted?.activeDay && !busy" class="demo-banner"
+        :data-run="active.runId" :data-status="active.status" :data-count="active.acceptedCount">
+        <strong>B14 · {{ submitted.activeDay.label }}</strong>
+        <div v-if="active.steps.length">
+          {{ active.steps.at(-1)?.time_s === 86400 ? 'Stock final' : 'Dernier stock connu' }}
+          de {{ number(active.steps[active.steps.length - 1].linepack_kg) }} kg.
+        </div>
+        <div v-else class="text-body2">
+          Aucun état publié pour {{ active.runId }}. Stock et comparaison indisponibles.
+        </div>
+        <ul v-if="activeIssues.length" role="alert" class="text-amber-3 q-my-xs q-pl-md">
+          <li v-for="issue in activeIssues" :key="issue">{{ issue }}</li>
+        </ul>
+        <div v-if="active.steps.length" class="text-caption">
+          Le banc B14 initial a refusé les neuf scénarios. L’API ne publie pas le contrôle d’équilibre initial.
+          Vérifier aussi le stock initial et les limites internes des conduites dans le rapport du banc.
+        </div>
+      </q-banner>
+      <TransientComparison v-if="reference && reference.run.runId !== active.runId && !busy && !emptyDay"
         :reference="reference.run" :variant="active" :differences="appliedDifferences" />
-      <q-card v-else-if="!busy" flat bordered class="bg-dark text-grey-2">
+      <q-card v-else-if="!busy && !emptyDay" flat bordered class="bg-dark text-grey-2">
         <q-card-section><TransientSummary title="Résultat du calcul" :run="active" /></q-card-section>
       </q-card>
 
-      <TransientAnalysis v-if="!busy" :run="active">
+      <TransientAnalysis v-if="!busy && !emptyDay" :run="active">
         <template #default="{ step }">
           <HydraulicResultsV2 :pressure="step.pressure_pa_abs" :temperature="step.temperature_k"
             :mass-flow="step.outlet_mass_flow_kg_s" :normal-flow="step.outlet_normal_flow_m3_s" outlet
@@ -150,7 +175,7 @@
           <div class="text-subtitle1">Intégration en cours</div>
           <div class="text-caption text-grey-4">{{ active.steps.length }} sorties publiées</div>
         </q-card-section>
-        <q-card-actions v-if="!busy">
+        <q-card-actions v-if="!busy && !emptyDay">
           <q-btn flat color="cyan-3" icon="bookmark" label="Retenir comme référence" no-caps
             :disable="reference?.run.runId === active.runId" @click="keepReference" />
           <q-btn v-if="serverRun && studyAvailability !== 'absent'" flat icon="archive"
@@ -179,6 +204,8 @@ import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
 import TransientComparison from 'src/components/TransientComparison.vue';
 import TransientSummary from 'src/components/TransientSummary.vue';
 import TransientAnalysis from 'src/components/transient/TransientAnalysis.vue';
+import ActiveDayPicker from 'src/components/transient/ActiveDayPicker.vue';
+import { activeDayIssues, requireActiveRevision, type ActiveDayDraft } from 'src/utils/activeDay';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
 import {
@@ -191,21 +218,24 @@ import { formatApiError } from 'src/utils/importError';
 import { maxOutputCount } from 'src/utils/transientOutputs';
 import { demandModes } from 'src/utils/transientDemand';
 import { emptySchedule } from 'src/utils/transientSchedule';
-import { buildTransientRequest, copyDraft, inputDifferences, plannedDuration, type Draft } from 'src/utils/transientDraft';
+import { buildTransientRequest, copyDraft, inputDifferences, plannedDuration } from 'src/utils/transientDraft';
 import {
-  batchRun, elapsed, verifiedLimits, type ComparisonRun,
+  batchRun, elapsed, number, verifiedLimits, type ComparisonRun,
 } from 'src/utils/transientComparison';
 
 const route = useRoute();
 const catalog = ref<NetworkCatalog>();
 const network = shallowRef<NetworkDocument>();
-const draft = ref<Draft>({
-  pressureBar: 60, duration: 86400, outputCount: 24, mode: 'step', points: [],
-  initialJson: '{}', profilesJson: '{}', modelJson: '', schedule: emptySchedule(),
-});
-const submitted = shallowRef<Draft>();
+function blankDraft(): ActiveDayDraft {
+  return {
+    pressureBar: 60, duration: 86400, outputCount: 24, mode: 'step', points: [],
+    initialJson: '{}', profilesJson: '{}', modelJson: '', schedule: emptySchedule(),
+  };
+}
+const draft = ref<ActiveDayDraft>(blankDraft());
+const submitted = shallowRef<ActiveDayDraft>();
 const submittedNetwork = shallowRef<NetworkDocument>();
-const reference = shallowRef<{ run: ComparisonRun; draft?: Draft }>();
+const reference = shallowRef<{ run: ComparisonRun; draft?: ActiveDayDraft }>();
 const opened = shallowRef<{ response: TransientResponse; run: ComparisonRun; server: boolean }>();
 const archiveFile = ref<File | null>(null);
 const steps = ref<TransientStep[]>([]);
@@ -261,7 +291,10 @@ const active = computed<ComparisonRun | undefined>(() => {
   };
   return submittedNetwork.value ? verifiedLimits(result, submittedNetwork.value) : result;
 });
-const serverRun = computed(() => opened.value?.server ?? !!terminal.value);
+const activeIssues = computed(() => submitted.value?.activeDay && active.value && !busy.value
+  ? activeDayIssues(submitted.value.activeDay, active.value) : []);
+const emptyDay = computed(() => !!submitted.value?.activeDay && !busy.value && !active.value?.steps.length);
+const serverRun = computed(() => !emptyDay.value && (opened.value?.server ?? !!terminal.value));
 const archiveIsZip = computed(() => /\.zip$/i.test(archiveFile.value?.name ?? '') || archiveFile.value?.type === 'application/zip');
 
 watch([() => active.value?.runId, serverRun], async ([runId, isServerRun], _, onCleanup) => {
@@ -287,19 +320,42 @@ watch(() => busy.value ? undefined : active.value?.runId, id => {
   if (id) results.value?.scrollIntoView({ block: 'start' });
 }, { flush: 'post' });
 
+function compareInputs(original: ActiveDayDraft, next: ActiveDayDraft, revisions: { original: string; next?: string }) {
+  if (original.activeDay && next.activeDay && original.networkId === next.networkId
+      && revisions.original === revisions.next) {
+    return original.activeDay.variant === next.activeDay.variant ? [] : [
+      `B14 · ${original.activeDay.label} → ${next.activeDay.label}`,
+      next.activeDay.description,
+    ];
+  }
+  return inputDifferences(original, next, revisions);
+}
+
 const differences = computed(() => reference.value?.draft
-  ? inputDifferences(reference.value.draft, draft.value, {
+  ? compareInputs(reference.value.draft, draft.value, {
     original: reference.value.run.networkHash, next: network.value?.network_sha256,
   }) : []);
 const appliedDifferences = computed(() => reference.value?.draft && submitted.value
-  ? inputDifferences(reference.value.draft, submitted.value, {
+  ? compareInputs(reference.value.draft, submitted.value, {
     original: reference.value.run.networkHash, next: active.value?.networkHash,
   }) : undefined);
+
+function applyActiveDay(input: ActiveDayDraft) {
+  draft.value = input;
+  error.value = '';
+}
+
+function resetDraft() {
+  draft.value = { ...blankDraft(), networkId: network.value?.network_id,
+    pressureNode: network.value?.network.nodes.find(n => n.kind === 'entry')?.id };
+  error.value = '';
+}
 
 async function chooseNetwork(id: string, reset = true) {
   const request = ++selection;
   network.value = undefined;
   if (reset) {
+    if (draft.value.activeDay) draft.value = { ...blankDraft(), networkId: id };
     draft.value.pressureNode = undefined;
     draft.value.demandNode = undefined;
     draft.value.points = [];
@@ -308,6 +364,7 @@ async function chooseNetwork(id: string, reset = true) {
   try {
     const document = await apiV2.readNetwork(id, lifetime.signal);
     if (request === selection) {
+      requireActiveRevision(draft.value, document);
       network.value = document;
       draft.value.pressureNode ??= document.network.nodes.find(node => node.kind === 'entry')?.id;
     }
@@ -367,12 +424,18 @@ function clearResult() {
 }
 
 async function run() {
-  const input = copyDraft(draft.value);
+  const input: ActiveDayDraft = copyDraft(draft.value);
   if (!canRun.value || !input.networkId || !input.pressureNode || busy.value) return;
   const document = network.value;
   busy.value = true;
   error.value = '';
   try {
+    if (input.activeDay) {
+      clearResult();
+      const current = await apiV2.readNetwork(input.networkId, lifetime.signal);
+      if (lifetime.signal.aborted) return;
+      requireActiveRevision(input, current);
+    }
     const request = buildTransientRequest(input, document?.network);
     input.duration = request.duration_s;
     // A browser WebSocket cannot set Authorization. Keep the token out of the URL.
@@ -410,7 +473,10 @@ async function run() {
       busy.value = false;
     });
   } catch (failure) {
-    if (!lifetime.signal.aborted) error.value = formatApiError(failure);
+    if (!lifetime.signal.aborted) {
+      const detail = formatApiError(failure);
+      error.value = input.activeDay ? `B14 · ${input.activeDay.label}. Préparation du calcul refusée. ${detail}` : detail;
+    }
     busy.value = false;
   }
 }

@@ -89,6 +89,8 @@ python3 -B -m unittest discover -s "$SCRIPT_DIR/../docs/science/validation/trans
 
 python3 -B -m unittest discover -s "$SCRIPT_DIR/../docs/science/validation/nominations/c12-582" || FAIL=1
 
+python3 -B -m unittest discover -s "$SCRIPT_DIR/../docs/science/validation/transient/b14" || FAIL=1
+
 if [[ "$FAIL" -ne 0 ]]; then
   echo ""
   echo "Corpus incomplet ou invalide. Lancer : ./scripts/fetch_test_corpus.sh"

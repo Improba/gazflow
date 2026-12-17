@@ -80,6 +80,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [C12](../science/validation/nominations/c12-582/README.md) reprend une nomination à 582 nœuds, vérifie le témoin à froid et confronte les commandes fixées aux contraintes de transport.
 >
+> [B14](../science/validation/transient/b14/journee.md) suit trois demandes sur chacun des réseaux 11, 40 et 135. Les refus, les marges et la complétude du calcul sont distincts du [délai F1](../testing/temps-etude-f1.md).
+>
 > [D09](../testing/continuite-d09.md) prépare l’empreinte du moteur avant l’ouverture du service. Le coût de calcul reste inclus dans la reprise.
 >
 > Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.

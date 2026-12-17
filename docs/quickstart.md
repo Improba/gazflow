@@ -86,6 +86,10 @@ Pour un essai libre, remplacer le modèle par `{"kind": "free"}` et nommer la no
 
 Dans **Transitoire**, cocher **Journée gazière datée**. Choisir la date, le début local et le fuseau. Pour le 25 octobre 2025 à 06 h dans `Europe/Paris`, la fin locale du lendemain à 06 h se situe à 90 000 s. Dans **Chronologie des manœuvres**, les deux passages du 26 à 02 h 30 correspondent à 73 800 s (UTC+02:00) et 77 400 s (UTC+01:00). Vérifier le décalage et l’intégrale du soutirage avant de lancer le calcul. Un organe commandé doit exister dans le réseau. La [recette complète](testing/transient-timeline-b09.md) ajoute une action retardée sur franchissement d’un seuil.
 
+### Contrôler une journée avec compression
+
+Dans **Journées avec compression**, charger le fichier `journees.b14` sur la révision GasLib-11, 40 ou 135 du banc. Choisir **Nominal**, puis lancer **Calculer la journée**. Si des états sont publiés, retenir le nominal comme référence et lancer **Pointe** puis **Indisponibilité**. Contrôler la durée atteinte, les marges, le bilan et le stock. Noter le motif et l’identifiant d’un refus. Conserver les ZIP disponibles et les rouvrir avec **Rejouer le ZIP**. [Guide B14](testing/etude-b14.md)
+
 ### Suivre un dépassement
 
 Pour préparer deux journées, ouvrir **Plan J/J+1**. Charger l’état daté et les nominations de J et de J+1. Pour compléter les nœuds sans nomination, importer la prévision D03 préparée pour cette révision. Vérifier sa date d’émission et la durée physique de chaque journée. Avec une reconstruction stationnaire en qualité, charger les hypothèses C09 puis fournir les charges propres à chaque variante. Fixer la coupure, geler la référence et modifier les consignes futures. Lire **Passé jusqu’à la coupure**, les contraintes observées, le stock final et la couverture de l’estimation d’énergie. Si l’écart C09 manque, lire son motif sous le coût alloué. Exporter le dossier calculé pour conserver les requêtes. À la réouverture, cliquer sur **Relire les calculs** pour comparer les résultats retrouvés dans la file. [Entrées et recette](testing/transport-plan-c10.md)

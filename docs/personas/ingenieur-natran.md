@@ -86,6 +86,8 @@ Camille utilise l’enveloppe générique pour une préétude. Elle réserve la 
 
 Sur un réseau avec compression, Camille contrôle dans **Stations sur les pas acceptés** le débit livré et le débit de combustible. Pour une contrainte active entre deux sorties, elle note la configuration, le sujet, l’instant et le nombre de pas en dépassement. Elle vérifie la couverture avant de conclure.
 
+Pour reprendre une journée B14, Camille vérifie le réseau et charge le fichier du banc dans **Journées avec compression**. Elle contrôle l’état de départ publié, les modes de station et le dernier stock connu. Si un scénario est refusé, elle relève le motif et conserve son identifiant avec les autres résultats. Elle confie les ZIP disponibles et le rapport du banc à sa collègue, qui peut rejouer les cas et comparer les résumés sans ouvrir les fichiers de calcul. [Guide de reprise B14](../testing/etude-b14.md)
+
 Camille sélectionne une marge négative, retrouve le nœud à cet instant sur la carte temporelle puis contrôle la valeur dans la table exportée. Pour une station, elle distingue la trajectoire des points publiés et les butées des autres pas acceptés. Elle remet les deux bilans dans le rapport comparatif.
 
 Dans une journée à changement d’heure, Camille contrôle le fuseau, choisit les deux décalages si une heure est répétée et relit les instants physiques des manœuvres. Elle compare la masse prescrite à la durée réelle du jour et conserve l’origine UTC dans le dossier.
