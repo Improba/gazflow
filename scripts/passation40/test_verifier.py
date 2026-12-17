@@ -41,7 +41,8 @@ def fixture(folder):
              "file_sha256": pack, "network_sha256": network, "status": "passed", "checked_steps": 864}
     for i, variant in enumerate(VARIANTS, 1):
         run, replay, cold = (f"transient-{key:032x}" for key in (i, i + 3, i + 6))
-        data = {"scenario.json": {"request": {"duration_s": 86400, "variant": variant}},
+        data = {"scenario.json": {"start_utc": "2026-01-01T00:00:00Z", "source": "Témoin synthétique",
+                                  "request": {"duration_s": 86400, "variant": variant}},
                 "network.json": {}, "engine.json": {"revision": None},
                 "calendar.json": {"accepted_times_s": clock, "output_times_s": clock, "status": "converged"},
                 "publication.json": {"times_s": clock, "output_mode": "all_steps"}}
@@ -60,6 +61,9 @@ def fixture(folder):
         boundary = digest(variant.encode())
         original = {"run_id": run, "status": "converged", "accepted_step_count": len(clock),
                     "last_accepted_time_s": clock[-1], "units": {"pressure": "Pa", "pressure_basis": "absolute"},
+                    "summary": {"requested_end_s": 86400, "accepted": {"node_pressure_pa_abs": {
+                        "coverage": {"complete": 288, "partial": 0, "missing": 0},
+                    }}},
                     "model_stamp": {"network_sha256": network, "boundaries_sha256": boundary},
                     "accepted_steps": [{"time_s": t, "linepack_kg": t, "pressure_pa_abs": {"sink_12": t + i}}
                                        for t in clock]}
@@ -150,7 +154,7 @@ class PassationChecks(unittest.TestCase):
                 export = {
                     "schema_version": "gazflow-export/v2",
                     "kind": "transient",
-                    "network_id": "GasLib-40",
+                    "network_id": f"replay-network-{index:032x}",
                     "result": {**original, "run_id": f"transient-{index:032x}"},
                 }
                 (folder / f"{name}.json").write_text(json.dumps(export), encoding="utf-8")

@@ -41,10 +41,11 @@ def archive_parts(raw):
             for key, value in read_archive(raw).items() if key != "manifest.json"}
 
 
-def result(raw):
+def result(raw, *, replay=False):
     export = json.loads(raw)
-    require((export["schema_version"], export["kind"], export["network_id"])
-            == ("gazflow-export/v2", "transient", "GasLib-40"), "Export différent de l’étude demandée")
+    expected_network = r"replay-network-[a-f0-9]{32}" if replay else r"GasLib-40"
+    require((export["schema_version"], export["kind"]) == ("gazflow-export/v2", "transient")
+            and re.fullmatch(expected_network, export["network_id"]), "Export différent de l’étude demandée")
     run = export["result"]
     require(re.fullmatch(RUN, run["run_id"]) and run["status"] in STATUS, "Exécution incohérente")
     require((run["units"]["pressure"], run["units"]["pressure_basis"]) == ("Pa", "absolute"),
@@ -132,20 +133,24 @@ def comparison(reference_run, variant_run):
     }
 
 
-def replay_checks(runs, previous_ids, folder):
+def replay_differences(original, replay):
     fields = ("units", "model_stamp", "status", "reason", "summary", "initial_equilibrium",
-              "accepted_step_count", "last_accepted_time_s", "accepted_steps")
+              "output_mode", "accepted_step_count", "last_accepted_time_s", "accepted_steps")
+    return [key for key in fields if replay.get(key) != original.get(key)]
+
+
+def replay_checks(runs, previous_ids, folder):
     seen = previous_ids.copy()
     ids, mismatches = {}, []
     for name, original in runs.items():
-        replay = result((folder / f"{name}.json").read_bytes())
+        replay = result((folder / f"{name}.json").read_bytes(), replay=True)
         run_id = replay["run_id"]
         if run_id in seen:
             mismatches.append(f"{name} : identifiant de rejeu réutilisé")
         seen.add(run_id)
         ids[f"{name}_rejeu"] = run_id
         mismatches.extend(f"{name} : {key} diffère dans l’export du rejeu"
-                          for key in fields if replay.get(key) != original.get(key))
+                          for key in replay_differences(original, replay))
     return ids, mismatches
 
 

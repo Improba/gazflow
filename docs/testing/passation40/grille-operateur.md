@@ -45,3 +45,24 @@ python3 -B scripts/passation40/verifier.py \
 Omettre `--revision` réserve l’essai à une répétition sur un moteur sans SHA dans les dossiers. Les temps et comptes sont exacts. Le lecteur accepte un arrondi au millième de kg ou de Pa. Inscrire le nombre de pas entièrement couverts pour la pression minimale. Les valeurs absentes sont notées « indisponible ».
 
 Le lecteur rapproche les empreintes des consignes, des ZIP et des résultats d’origine. Pour vérifier le binaire et les autres dépendances, conserver l’audit de livraison qui les a réellement mesurés. Les nouveaux exports servent à confronter le calendrier, le statut, le résumé et les valeurs détaillées des rejeux à l’original. Les preuves d’ouverture humaine, de refus et de compréhension restent dans la grille. Les résultats du lecteur distinguent concordance (0), valeurs en écart (1) et pièces ou réponses incomplètes ou incohérentes (2).
+
+## Conserver le rapport produit sur un service vierge
+
+Au début de la recette navigateur de ce comparatif, utiliser le service cible jetable avec un catalogue des résultats vide. Avec les variables habituelles décrites dans le [guide des études](../etude-b14.md), renseigner aussi le troisième ZIP transmis et un répertoire de sortie neuf.
+
+```sh
+GAZFLOW_PASSATION40_OUTAGE_ZIP="$DOSSIER/indisponibilite.zip" \
+GAZFLOW_PASSATION40_EVIDENCE="$DOSSIER/reprise-verifiee" \
+node scripts/test-passation40-browser.cjs
+```
+
+Le navigateur rejoue les trois transferts sur la même installation, enregistre le rapport comparatif réellement téléchargé depuis les rejeux nominal et pointe, puis rouvre l’indisponibilité. Il conserve les trois ZIP et exports JSON de la cible. `reprise.json` atteste les identifiants observés dans les catalogues initial et final et relie chaque pièce à son empreinte. Les exports de rejeu portent l’identifiant local `replay-network-…`. Le rapprochement utilise la révision du réseau.
+
+```sh
+python3 -B scripts/passation40/rapport_reprise.py \
+  --revision "$REVISION" --consignes "$DOSSIER/journees.b14" \
+  --rapport "$DOSSIER/rapport-f1.json" --controle "$DOSSIER/controle40.json" \
+  --archives "$DOSSIER/archives" --rejeux "$DOSSIER/reprise-verifiee"
+```
+
+Le lecteur exige le fichier `comparatif.json` produit par l’interface et les trois paires d’archives et de résultats de la cible. Il recoupe les composants de chaque ZIP avec ceux des transferts, compare projections et bilans aux résultats conservés et vérifie l’écart signé à `sink_12`, son instant et le nombre de points communs. Omettre `--revision` uniquement pour un pilote dont les ZIP d’origine indiquent que la révision Git est absente. La lecture établit la concordance des pièces et des résultats sur ce périmètre. La mesure du binaire en cours d’exécution et la séance avec l’ingénieur suivent leurs contrôles dédiés.

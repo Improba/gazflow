@@ -2,7 +2,8 @@
 // Real ZIP replays on a disposable, initially empty GazFlow instance.
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
-const { readFile } = require('node:fs/promises');
+const { mkdir, readFile, writeFile } = require('node:fs/promises');
+const { join } = require('node:path');
 
 const front = new URL(process.env.GAZFLOW_FRONT_URL || 'http://127.0.0.1:9000');
 const token = process.env.GAZFLOW_PASSATION40_TOKEN;
@@ -13,6 +14,7 @@ const display = value => String(value).replace(/\s+/gu, ' ').trim();
 const number = value => display(formatter.format(value));
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const button = (page, name) => page.getByRole('button', { name, exact: true });
+const proofDir = process.env.GAZFLOW_PASSATION40_EVIDENCE;
 
 function elapsed(seconds) {
   if (seconds < 3600) return number(seconds) + ' s';
@@ -98,6 +100,36 @@ function checkReportSide(side, run) {
   assert.deepEqual(side.summary, run.summary);
 }
 
+async function saveEvidence(page, studies, initial, final, reopened, profile, report) {
+  async function fetch(id, part, mime) {
+    const response = await page.request.get(new URL(`/api/v2/runs/${id}/${part}`, front).href, {
+      maxRedirects: 0, headers: { Accept: mime, ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    });
+    assert.equal(response.status(), 200, `Pièce ${part} indisponible sur ${id}`);
+    assert.equal(response.headers()['content-type']?.split(';')[0], mime);
+    return response.body();
+  }
+  await mkdir(proofDir, { mode: 0o700 });
+  const write = (name, bytes) => writeFile(join(proofDir, name), bytes, { flag: 'wx', mode: 0o600 });
+  const entries = {};
+  for (const [name, run, source] of studies) {
+    const archive = await fetch(run.run_id, 'study', 'application/zip');
+    const result = await fetch(run.run_id, 'export', 'application/json');
+    const exported = JSON.parse(result);
+    assert.match(exported.network_id, /^replay-network-[a-f0-9]{32}$/);
+    assert.deepEqual(exported.result, run);
+    await write(`${name}.zip`, archive);
+    await write(`${name}.json`, result);
+    entries[name] = { run_id: run.run_id, source_zip_sha256: digest(source),
+      replay_zip_sha256: digest(archive), replay_export_sha256: digest(result) };
+  }
+  await write('comparatif.json', report);
+  await write('reprise.json', JSON.stringify({ schema_version: 'gazflow-passation40-cold/v1',
+    initial_run_ids: initial.map(run => run.run_id), final_run_ids: final.map(run => run.run_id),
+    reopened_run_id: reopened, network_sha256: revision, profile_sha256: digest(profile),
+    comparison_sha256: digest(report), studies: entries }, null, 2));
+}
+
 async function main() {
   assert.ok(
     ['http:', 'https:'].includes(front.protocol) && ['127.0.0.1', 'localhost', '[::1]'].includes(front.hostname),
@@ -107,6 +139,10 @@ async function main() {
   for (const key of paths) assert.ok(process.env[key], key + ' requis.');
   const [nominalZip, peakZip, profile] = await Promise.all(paths.map(key => readFile(process.env[key])));
   assert.notEqual(digest(nominalZip), digest(peakZip), 'Les deux ZIP sont identiques.');
+  const outagePath = process.env.GAZFLOW_PASSATION40_OUTAGE_ZIP;
+  assert.equal(Boolean(proofDir), Boolean(outagePath), 'Renseigner ensemble GAZFLOW_PASSATION40_EVIDENCE et GAZFLOW_PASSATION40_OUTAGE_ZIP.');
+  const outageZip = outagePath && await readFile(outagePath);
+  if (outageZip) assert.equal(new Set([nominalZip, peakZip, outageZip].map(digest)).size, 3);
   const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const browser = await chromium.launch();
   try {
@@ -130,7 +166,8 @@ async function main() {
     };
     await page.goto(new URL('/transient', front).href);
     await authenticate();
-    assert.deepEqual(await listRuns(), [], 'Le serveur cible contient déjà des exécutions.');
+    const initialRuns = await listRuns();
+    assert.deepEqual(initialRuns, [], 'Le serveur cible contient déjà des exécutions.');
     const zip = page.locator('input[accept*=".zip"]');
     const attachment = page.locator('.q-file').filter({
       has: page.getByText('Fichier de consignes .b14 du dossier', { exact: true }),
@@ -198,15 +235,22 @@ async function main() {
       assert.deepEqual(report.pressure_comparison, comparison);
       if (maximum.time_s >= 3600) assert.ok(display(indication).includes('(' + number(maximum.time_s) + ' s écoulées)'));
     } else {
-      assert.equal(process.env.GAZFLOW_PASSATION40_ALLOW_SUMMARY_ONLY, '1',
+      assert.ok(!proofDir && process.env.GAZFLOW_PASSATION40_ALLOW_SUMMARY_ONLY === '1',
         'Le rapport exporté ne conserve ni le nœud sélectionné, ni son écart maximal, ni sa couverture comparée.');
     }
 
+    const studies = [['nominal', reference, nominalZip], ['pointe', variant, peakZip]];
+    if (outageZip) studies.push(['indisponibilite', await replay(outageZip, 'Indisponibilité', false), outageZip]);
+    const lastRun = studies.at(-1)[1].run_id;
     await page.reload();
     await authenticate();
-    await panel(page, 'Résultat du calcul').getByText(variant.run_id, { exact: false }).waitFor();
-    assert.deepEqual((await listRuns()).map(run => run.run_id).sort(), [reference.run_id, variant.run_id].sort());
+    await panel(page, 'Résultat du calcul').getByText(lastRun, { exact: false }).waitFor();
+    const finalRuns = await listRuns();
+    const ids = studies.map(([, run]) => run.run_id);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.deepEqual(finalRuns.map(run => run.run_id).sort(), ids.sort());
     assert.deepEqual(errors, []);
+    if (proofDir) await saveEvidence(page, studies, initialRuns, finalRuns, lastRun, profile, bytes);
     console.log(JSON.stringify({
       reference: reference.run_id, variant: variant.run_id, network_sha256: revision,
       zip_sha256: { nominal: digest(nominalZip), pointe: digest(peakZip) },

@@ -116,7 +116,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > La [séance guidée E01](../testing/formation-e01.md) fournit les commandes des deux rôles et leur débriefing sur une même console hors ligne.
 >
-> Le [rapprochement du rejeu B14](../testing/etude-b14.md) confronte les trois variantes du fichier à la requête effective dans le dossier du calcul. Plusieurs correspondances laissent la variante indéterminée. Le contrôle croisé des fichiers B14 et B14-BIS sur le réseau à 40 nœuds impose une correspondance des profils archivés.
+> Le [rapprochement du rejeu B14](../testing/etude-b14.md) confronte les trois variantes du fichier à la requête effective dans le dossier du calcul. Plusieurs correspondances laissent la variante indéterminée. Le contrôle croisé des fichiers B14 et B14-BIS sur le réseau à 40 nœuds impose une correspondance des profils archivés. La [reprise sur catalogue vide](../testing/passation40/grille-operateur.md) vérifie le rapport téléchargé et les trois couples de résultats et archives sans se substituer à la décision humaine.
 >
 > Les [parcours de travail](../testing/parcours-etude.md) regroupent les études de faisabilité, le plan de transport, le réseau et les archives. La lecture des pressions distingue la borne du réseau des exigences de la nomination. Depuis le verdict, le lien vers la journée reste accessible après reprise du dossier. Sur le 11, la [précision renforcée](../testing/etude-b14.md) est une option explicite du témoin v1. Le rapprochement du dossier doit distinguer les deux précisions.
 >
