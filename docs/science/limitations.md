@@ -16,6 +16,8 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 ## Calcul, données et résultats
 
+- Dans une comparaison de pressions, le maximum porte sur les instants publiés en commun pour le nœud sélectionné. Lorsque plusieurs instants donnent le même écart absolu, le rapport retient le premier. Aucune interpolation ne complète les lacunes.
+
 - La marge minimale aux sorties de l’étude stationnaire ou du rejeu hydraulique est le plus petit écart signé entre la pression calculée et une borne renseignée sur un nœud de sortie. La borne basse donne la pression moins le minimum. La borne haute donne le maximum moins la pression. Le résumé indique le nombre de sorties couvertes et exige une révision identique. Un écart positif partiel ne vaut ni validation de toutes les sorties, ni respect des seuils contractuels de la nomination, ni approbation.
 - Sur le formulaire de capacité, le facteur multiplie les bornes du soutirage nominal. Un facteur de 1 représente le nominal. Chaque fraction vérifiée s’appuie sur un essai et un rejeu hydraulique. Une recherche interrompue, des essais non résolus ou une faisabilité non monotone ne donnent pas un maximum garanti.
 - La carte d’un transitoire représente la dernière sortie publiée. Les instants intermédiaires et les extrema entre sorties ne s’en déduisent pas. Une étude de plan et un calcul archivé ont des identifiants distincts.

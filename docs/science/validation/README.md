@@ -83,6 +83,7 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | R15 · [continuité après restauration](../../testing/recette-d10.md) | Rapport D09 v2 | Rejeter une entrée différente sous le même identifiant et une restauration partielle des correspondances ou de la fraîcheur. | La consolidation ne certifie pas la provenance commune des exécutables. |
 | R23 · [intervalles incompatibles](hydrates-e08/inversions/README.md) | Incertitudes archivées de pression et de température | Vérifier les inversions avant interpolation et les bords des deux exclusions. | Conserver une réponse indéterminée dans les deux bandes. Aucun diagnostic de dépôt. |
 | R18 · [écarts de densité de H₂](special-gas/e03/precision/README.md) | 151 mesures et cinq agrégats | Inverser les mêmes coefficients en SI et examiner les 14 écarts, sans modifier les seuils. | Données du corps pur. L’accord des agrégats ne garantit pas une concordance ligne par ligne. |
+| R06 · [comparaison du nominal et de la pointe](../../testing/etude-b14.md) | Deux dossiers de la même révision | Rapprocher les valeurs affichées et exportées des deux réponses de rejeu. | La comparaison utilise les seules sorties communes, sans interpolation. |
 | R03, R04, R07, R12 · [données synchronisées](series/README.md#réserver-les-mesures-pour-la-validation) | Réseau instrumenté | Recherche et contrôle de recevabilité disponibles | Aucun résultat de réseau instrumenté complet retenu à ce jour |
 
 ## Contrôles de transition du lot L0

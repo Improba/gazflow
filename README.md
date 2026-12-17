@@ -4,6 +4,8 @@ GazFlow `1.0.0-rc` est un simulateur de réseaux de gaz pour les études de tran
 
 ## Études et interface
 
+Pour comparer deux journées, retenir un calcul comme référence puis sélectionner le nœud observé dans la variante. Le [rapport de comparaison](docs/testing/etude-b14.md) conserve le plus grand écart aux instants publiés en commun.
+
 Le [mode protégé](docs/testing/access-and-restore-d06.md) demande un jeton personnel à l’ouverture. Le rôle apparaît dans le volet de navigation. Dans **Archives**, l’équipe peut examiner puis approuver la version exacte d’un résultat. Par défaut, une base neuve est locale et anonyme. Réserver son accès à un environnement isolé.
 
 La navigation regroupe les questions de faisabilité, la planification, les opérations sur le réseau et les dossiers. Sur petit écran, ouvrir le menu en haut à gauche. La sélection du réseau de travail est commune aux pages dans cet onglet. Seul son identifiant passe d’un formulaire à l’autre. Les résultats restent attachés à leur révision.

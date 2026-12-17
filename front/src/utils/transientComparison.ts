@@ -149,6 +149,22 @@ export function maxPressureDifference(rows: readonly AlignedPressure[]): Aligned
   return worst;
 }
 
+export function pressureComparisonReport(node: string | undefined, rows: readonly AlignedPressure[]) {
+  if (!node) return null;
+  const maximum = maxPressureDifference(rows);
+  return {
+    node_id: node,
+    common_instant_count: rows.filter(row => row.difference != null).length,
+    maximum_difference: maximum?.difference != null ? {
+      time_s: maximum.time,
+      reference_pa_abs: maximum.reference,
+      variant_pa_abs: maximum.variant,
+      variant_minus_reference_pa: maximum.difference,
+      absolute_difference_pa: Math.abs(maximum.difference),
+    } : null,
+  };
+}
+
 type PressureMargin = {
   value: number;
   time: number;

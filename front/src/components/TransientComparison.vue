@@ -45,7 +45,8 @@
         <div><dt>Écart variante − référence</dt><dd>{{ pressureLabel(current.difference, 'Pa') }}</dd></div>
       </dl>
       <p v-if="worst?.difference != null" class="q-mb-none text-caption text-grey-4">
-        Écart maximal en valeur absolue de {{ number(Math.abs(worst.difference)) }} Pa à {{ elapsed(worst.time) }}.
+        Écart maximal en valeur absolue de {{ number(Math.abs(worst.difference)) }} Pa à {{ elapsed(worst.time) }}<template
+          v-if="worst.time >= 3600"> ({{ number(worst.time) }} s écoulées)</template>.
         {{ commonCount }} instants comparables.
       </p>
       <p v-else class="q-mb-none text-caption text-grey-4">Aucun instant publié en commun pour ce nœud.</p>
@@ -85,7 +86,7 @@ import { comparisonReport } from '../utils/transientAnalysis';
 import { downloadBlob } from '../utils/downloadBlob';
 import {
   alignPressure, comparisonNodes, elapsed, maxPressureDifference, nodalExtremaDifference, number, pressurePoints,
-  type ComparisonRun,
+  pressureComparisonReport, type ComparisonRun,
 } from '../utils/transientComparison';
 
 const props = defineProps<{ reference: ComparisonRun; variant: ComparisonRun; differences?: string[] }>();
@@ -159,7 +160,10 @@ const paths = computed(() => ({
 }));
 
 function downloadReport() {
-  const snapshot = comparisonReport(props.reference, props.variant, props.differences);
+  const snapshot = {
+    ...comparisonReport(props.reference, props.variant, props.differences),
+    pressure_comparison: pressureComparisonReport(sameNetwork.value ? node.value : undefined, rows.value),
+  };
   const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
   downloadBlob(blob, `${props.reference.runId}-${props.variant.runId}-comparaison.json`);
 }

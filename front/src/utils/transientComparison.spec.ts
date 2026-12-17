@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BalanceSummary, NetworkDocument, TransientResponse, TransientStep } from '../services/apiV2';
 import {
   alignPressure, batchRun, comparisonNodes, coverageLabel, locationLabel, maxPressureDifference,
-  nodalExtremaDifference, pressurePoints, publishedPressureMargin, verifiedLimits,
+  nodalExtremaDifference, pressureComparisonReport, pressurePoints, publishedPressureMargin, verifiedLimits,
   type ComparisonRun, type HydraulicExtrema,
 } from './transientComparison';
 import { buildTransientRequest, copyDraft, inputDifferences, type Draft } from './transientDraft';
@@ -162,5 +162,30 @@ describe('profils de demande de l’éditeur', () => {
     expect(() => demandSeries([{ time: 0, flow: '' }], 'step', 86400)).toThrow('chaque demande');
     expect(() => demandSeries([{ time: 0, flow: 2 }, { time: 0, flow: 1 }], 'step', 86400)).toThrow('croissants');
     expect(() => demandSeries([{ time: 0, flow: 2 }, { time: 120, flow: 1 }], 'centered', 86400)).toThrow('lissage');
+  });
+});
+
+describe('Rapport de comparaison des pressions', () => {
+  it('conserve le premier maximum commun avec son signe et sa couverture', () => {
+    const rows = alignPressure(
+      [{ time: 600, value: 10 }, { time: 300, value: 12 }, { time: 900, value: 120 }],
+      [{ time: 300, value: 10 }, { time: 600, value: 12 }],
+    );
+    expect(pressureComparisonReport('aval', rows)).toEqual({
+      node_id: 'aval', common_instant_count: 2,
+      maximum_difference: {
+        time_s: 300, reference_pa_abs: 12, variant_pa_abs: 10,
+        variant_minus_reference_pa: -2, absolute_difference_pa: 2,
+      },
+    });
+  });
+  it('distingue une absence de nœud, une absence de comparaison et un écart nul', () => {
+    expect(pressureComparisonReport(undefined, [])).toBeNull();
+    const points = [{ time: 300, value: 12 }];
+    expect(pressureComparisonReport('aval', alignPressure(points, []))).toEqual({
+      node_id: 'aval', common_instant_count: 0, maximum_difference: null,
+    });
+    expect(pressureComparisonReport('aval', alignPressure(points, points))?.maximum_difference)
+      .toMatchObject({ time_s: 300, variant_minus_reference_pa: 0, absolute_difference_pa: 0 });
   });
 });

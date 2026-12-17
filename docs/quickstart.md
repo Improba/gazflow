@@ -122,6 +122,8 @@ Les liens vers le calcul archivé et la carte apparaissent après vérification.
 
 ### Suivre un dépassement
 
+Choisir le **Nœud observé** avant de cliquer sur **Exporter le rapport comparatif**. Le bloc `pressure_comparison` reprend le nœud, le nombre d’instants communs, les deux pressions absolues en Pa et leur écart signé et absolu au plus grand écart. L’instant est exprimé en secondes écoulées.
+
 Dans **Analyse des résultats**, ouvrir une contrainte. Les onglets conservent l’objet et l’instant sélectionnés. Vérifier le temps et la provenance, puis choisir **Carte temporelle**, **Courbes XY** ou **Table et groupes**. Si l’instant provient du bilan hors grille, lire le minimum dans le résumé puis cliquer sur **Revenir aux sorties publiées** pour consulter les détails réellement disponibles. Le bouton **Exporter le rapport comparatif** conserve les bilans et la couverture des événements des deux variantes.
 
 ## 6. Importer, modifier et archiver
