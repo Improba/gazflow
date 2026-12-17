@@ -1,0 +1,20 @@
+{
+  "schema": "gazflow-c05-reserve/v1",
+  "control_log_sha256": "459ee445da5595ad2cef6df83e27b0c01fabd5989bc2fc06bc28848b72cf9706",
+  "prefix_steps": 324,
+  "prefix_s": 81225,
+  "network_pipes": 3537,
+  "hourly_details": 24,
+  "mesh_cells": 4292,
+  "integrator": "TR-BDF2",
+  "max_step_s": 300,
+  "base_parcels_per_pipe": 256,
+  "reserve_per_accepted_state": 128,
+  "max_active_parcels_per_accepted_state": 10611,
+  "policy": {"max_parcels_per_pipe": 384, "mole_fraction_bin_width": 0.01},
+  "tracked_pipe": "pipe_1213",
+  "hydraulic_day_balance_kg": 1e-7,
+  "transport_relative_balance": 1e-10,
+  "conditions": "unchanged C05 all-open study, no interpolation of accepted states",
+  "pressure_verdict": "any reported violation disproves pressure feasibility"
+}
