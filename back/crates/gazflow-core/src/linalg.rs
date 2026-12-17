@@ -153,6 +153,7 @@ pub trait SparseSolver {
 pub struct FaerSparseLu;
 
 /// Reusable validated structure and fill-reducing column permutation.
+#[cfg_attr(feature = "c12-prefix", derive(Clone))]
 pub struct FaerSymbolicLu {
     pattern: CscPattern,
     col_perm: Arc<Perm<usize>>,

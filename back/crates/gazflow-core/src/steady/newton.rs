@@ -15,6 +15,12 @@ use crate::transient::CellBalance;
 use super::{WarmStart, init, ptc};
 use std::collections::BTreeMap;
 
+// A C12 branch holds a read-only reference to the factors at its accepted checkpoint.
+#[cfg(feature = "c12-prefix")]
+type Numerical = std::sync::Arc<FaerNumericLu>;
+#[cfg(not(feature = "c12-prefix"))]
+type Numerical = FaerNumericLu;
+
 const ARMIJO: f64 = 1e-4;
 const MAX_BACKTRACKS: usize = 32;
 const STAGNANT_PROGRESS: f64 = 1e-3;
@@ -42,7 +48,7 @@ pub(super) struct Newton<'a, 'system> {
     pub floating: FloatingState,
     symbolic: Option<FaerSymbolicLu>,
     time: TimeTerm<'system>,
-    numeric: Option<FaerNumericLu>,
+    numeric: Option<Numerical>,
     reuse_numeric: bool,
     used_cached_direction: bool,
     factorizations: u32,
@@ -131,10 +137,11 @@ impl LinearizationContext {
 
 /// Reused symbolic analysis and the numerical linearization of a smooth transient study.
 #[derive(Default)]
+#[cfg_attr(feature = "c12-prefix", derive(Clone))]
 pub(crate) struct TransientLinearCache {
     pattern: Option<CscPattern>,
     symbolic: Option<FaerSymbolicLu>,
-    numeric: Option<FaerNumericLu>,
+    numeric: Option<Numerical>,
     context: Option<LinearizationContext>,
     fixed_bypasses: Vec<FixedStationBypass>,
 }
@@ -620,6 +627,8 @@ impl Newton<'_, '_> {
             .solve(&factors, &rhs)
             .map_err(|error| error.to_string());
         if self.reuse_numeric && result.is_ok() {
+            #[cfg(feature = "c12-prefix")]
+            let factors = std::sync::Arc::new(factors);
             self.numeric = Some(factors);
         }
         result

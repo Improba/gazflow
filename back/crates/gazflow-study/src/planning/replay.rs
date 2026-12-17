@@ -134,6 +134,21 @@ pub fn compare_plans(
     budget: SearchBudget,
     limits: ReplayLimits,
 ) -> Result<PlanComparison> {
+    compare(
+        network, template, dispatch, budget, limits,
+        #[cfg(feature = "c12-prefix")]
+        None,
+    )
+}
+
+pub(super) fn compare(
+    network: Arc<Network>,
+    template: &TransientInput,
+    dispatch: &Dispatch,
+    budget: SearchBudget,
+    limits: ReplayLimits,
+    #[cfg(feature = "c12-prefix")] experiment: Option<&super::prefix::Family>,
+) -> Result<PlanComparison> {
     let case = Validated::new(dispatch)?;
     if dispatch.transition != SupplyTransition::Linear {
         return Err(input(
@@ -153,6 +168,8 @@ pub fn compare_plans(
     }
     network.validate()?;
     let schedule = ReplaySchedule::new(&case, &network, template)?;
+    #[cfg(feature = "c12-prefix")]
+    let schedule = ReplaySchedule { experiment, ..schedule };
     let run = |order| {
         verify_search(
             search(&case, budget, order)?,
@@ -194,6 +211,8 @@ pub fn compare_plans(
 }
 
 struct ReplaySchedule<'a> {
+    #[cfg(feature = "c12-prefix")]
+    experiment: Option<&'a super::prefix::Family>,
     held: BTreeMap<String, Vec<(f64, f64)>>,
     availability: Vec<(f64, &'a str, bool)>,
     delivered_kg: BTreeMap<String, f64>,
@@ -297,6 +316,8 @@ impl<'a> ReplaySchedule<'a> {
             availability,
             delivered_kg,
             initial_pressure_margin,
+            #[cfg(feature = "c12-prefix")]
+            experiment: None,
         })
     }
 }
@@ -377,12 +398,26 @@ fn replay(
         );
     }
     let mut observation = Ok(());
-    let execution = prepared.run_while(|sample, _, _, _, _| {
-        observation = observer.observe(network, case, &plan, sample, limits);
-        observation.is_ok()
-    })?;
+    #[cfg(feature = "c12-prefix")]
+    let mut trace = super::prefix::Trace::default();
+    let execution = prepared.run_tracked(
+        #[cfg(feature = "c12-prefix")]
+        schedule.experiment.map(|family| &family.session),
+        |sample, _, _, _diagnostics, _balance| {
+            observation = observer.observe(network, case, &plan, sample, limits);
+            #[cfg(feature = "c12-prefix")]
+            if schedule.experiment.is_some() && observation.is_ok() {
+                observation = trace.accept(sample, _diagnostics, _balance);
+            }
+            observation.is_ok()
+        },
+    )?;
     observation?;
     let execution = execution.expect("observer only stops on error");
+    #[cfg(feature = "c12-prefix")]
+    if let Some(family) = schedule.experiment {
+        family.record(trace, &execution)?;
+    }
     let mut evidence = observer.evidence;
     evidence.absolute_balance_error_kg = execution
         .summary

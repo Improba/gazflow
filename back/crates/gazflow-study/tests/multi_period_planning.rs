@@ -501,3 +501,58 @@ fn a_numeric_interruption_keeps_the_attempt_and_never_grants_full_service() {
     }
     assert!(run.comparison.is_none());
 }
+
+#[cfg(feature = "c12-prefix")]
+#[test]
+fn c12_prefix_preserves_the_full_report_and_rejects_changed_inputs() {
+    use gazflow_study::planning::prefix::Family;
+
+    let (network, template, dispatch) = hydraulic_case();
+    let budget = SearchBudget { transitions: 32, candidates: 1 };
+    let strict = ReplayLimits { scheduled_mass_difference_kg: 0.1, ..LIMITS };
+    for limits in [LIMITS, strict] {
+        let expected = compare_plans(network.clone(), &template, &dispatch, budget, limits).unwrap();
+        let mut witness = None;
+        for reuse in [false, true] {
+            let family = Family::new(reuse, &network, &template, &dispatch, budget, limits).unwrap();
+            let actual = family.compare(network.clone(), &template, &dispatch, budget, limits).unwrap();
+            assert_eq!(serde_json::to_vec(&expected).unwrap(), serde_json::to_vec(&actual).unwrap());
+            let data = family.evidence().unwrap();
+            let first = &data["work"][0];
+            let next = &data["work"][1];
+            assert_eq!(first["reused_steps"], 0);
+            assert_eq!(next["reused_steps"], if reuse { 6 } else { 0 });
+            assert_eq!(first["checkpoint_sha256"], next["checkpoint_sha256"]);
+            assert_eq!(data["traces"][0]["prefix_balance_sha256"], data["traces"][1]["prefix_balance_sha256"]);
+            let trace = data["traces"].clone();
+            assert_eq!(&*witness.get_or_insert_with(|| trace.clone()), &trace);
+            let mut changed = dispatch.clone();
+            changed.periods[0].offers[0].eur_per_kg += 0.1;
+            assert!(family.compare(network.clone(), &template, &changed, budget, limits).is_err());
+            let mut changed = limits;
+            changed.mass_balance_kg *= 0.5;
+            assert!(family.compare(network.clone(), &template, &dispatch, budget, changed).is_err());
+            let mut changed = serde_json::to_value(&template).unwrap();
+            changed["initial"]["pipe_profiles"]["trunk"][1]["pressure_pa_abs"] = json!(5_000_001);
+            let changed = serde_json::from_value(changed).unwrap();
+            assert!(family.compare(network.clone(), &changed, &dispatch, budget, limits).is_err());
+            assert_eq!(family.evidence().unwrap(), data);
+        }
+    }
+}
+
+#[cfg(feature = "c12-prefix")]
+#[test]
+fn c12_prefix_refuses_to_guess_an_adaptive_controller_history() {
+    use gazflow_study::planning::prefix::Family;
+
+    let (network, template, dispatch) = hydraulic_case();
+    let budget = SearchBudget { transitions: 32, candidates: 1 };
+    let mut changed = serde_json::to_value(template).unwrap();
+    changed["solver_options"]["step_control"]["adaptive"] = json!(true);
+    let adaptive = serde_json::from_value(changed).unwrap();
+    let family = Family::new(true, &network, &adaptive, &dispatch, budget, LIMITS).unwrap();
+    let error = family.compare(network, &adaptive, &dispatch, budget, LIMITS).unwrap_err();
+    assert!(error.to_string().contains("not an eligible C12 fixed hydraulic run"), "{error}");
+    assert_eq!(family.evidence().unwrap()["work"], json!([]));
+}

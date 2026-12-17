@@ -474,6 +474,21 @@ impl PreparedTransient {
     /// Returning false cancels the caller's work, distinct from a numerical failure.
     pub fn run_while(
         &self,
+        accept: impl FnMut(
+            &TimedSample, &dyn Eos, bool, &TransientDiagnostics, &BalanceSummary,
+        ) -> bool,
+    ) -> Result<Option<Execution>> {
+        self.run_tracked(
+            #[cfg(feature = "c12-prefix")]
+            None,
+            accept,
+        )
+    }
+
+    pub(crate) fn run_tracked(
+        &self,
+        #[cfg(feature = "c12-prefix")]
+        prefix: Option<&std::sync::Mutex<transient::prefix::C12Prefix>>,
         mut accept: impl FnMut(
             &TimedSample,
             &dyn Eos,
@@ -486,6 +501,10 @@ impl PreparedTransient {
         let mut config = TransientConfig::new(self.study.config(eos.as_ref()));
         // The caller consumes the selected samples. Drop off-grid solver states as we go.
         config.retain_outputs_only = true;
+        #[cfg(feature = "c12-prefix")]
+        {
+            config.prefix = prefix;
+        }
         let transport = self.study.quality.is_some() || self.study.thermal.is_some();
         let requested = matches!(self.request.output_mode, OutputMode::Requested);
         if requested && !transport {

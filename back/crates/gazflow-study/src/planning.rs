@@ -1,5 +1,7 @@
 //! Bounded multi-period scheduling with an independent transient verification step.
 
+#[cfg(feature = "c12-prefix")]
+pub mod prefix;
 mod replay;
 mod search;
 

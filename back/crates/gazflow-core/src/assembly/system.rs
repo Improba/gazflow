@@ -290,6 +290,7 @@ pub(crate) struct System<'a> {
 }
 
 #[derive(PartialEq, Eq)]
+#[cfg_attr(feature = "c12-prefix", derive(Clone))]
 pub(crate) struct FixedStationBypass {
     element: usize,
     direction: Option<StationBypassDirection>,

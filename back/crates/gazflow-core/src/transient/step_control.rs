@@ -318,6 +318,31 @@ fn integrate_observed(
     // End of a trial on the triggered side and the finest tolerance of the events that crossed.
     let mut bracket: Option<(f64, f64)> = None;
     let mut actions_changed = false;
+    #[cfg(feature = "c12-prefix")]
+    let mut experiment = config.prefix.map(|lock| {
+        lock.try_lock().map_err(|_| ill_posed(&stamp, "busy C12 prefix", vec![]))
+    }).transpose()?;
+    #[cfg(feature = "c12-prefix")]
+    if let Some(prefix) = experiment.as_mut()
+        && let Some(checkpoint) = prefix.enter(
+            network, schedule, config, initial, duration_s, &stamp, &initial_equilibrium,
+        )?
+    {
+        // Rebuild every observer in ordinary acceptance order on the original timeline.
+        for sample in &checkpoint.history {
+            if !observe(sample, diagnostics) {
+                return Ok(None);
+            }
+        }
+        let last = checkpoint.history.last().expect("verified C12 history");
+        samples.push(last.clone());
+        time = last.time_s;
+        accepted_steps = checkpoint.history.len();
+        proposed = checkpoint.proposed;
+        last_seconds = Some(checkpoint.last_seconds);
+        study.stages = checkpoint.stages;
+        study.stepper.cache = checkpoint.cache.clone();
+    }
     while time < duration_s {
         let start = samples.last();
         let previous = start.map_or(initial, |sample| &sample.values.state);
@@ -642,6 +667,20 @@ fn integrate_observed(
                     }
                     last_seconds = Some(seconds);
                     time = end;
+                    #[cfg(feature = "c12-prefix")]
+                    if let Some(prefix) = experiment.as_mut()
+                        && time <= super::prefix::CUT
+                    {
+                        let clean = !filtered_restart && !post_switch && smoothing.is_none()
+                            && !restart && !floor_redone && !mode_rejected && !error_rejected
+                            && station_redos == 0 && study.fsal.is_none() && rejected_steps == 0
+                            && diagnostics.step_reductions.is_empty()
+                            && diagnostics.restart_euler_steps == 0;
+                        prefix.accept(
+                            samples.last().expect("accepted sample"), seconds, proposed, study.stages,
+                            clean, &study.stepper.cache, &stamp,
+                        )?;
+                    }
                     if actions_changed {
                         actions_changed = false;
                         let rebuilt = schedule
@@ -763,6 +802,10 @@ fn integrate_observed(
                 Err(error) => return Err(interval_error(error, time, end)),
             }
         }
+    }
+    #[cfg(feature = "c12-prefix")]
+    if let Some(prefix) = experiment.as_mut() {
+        prefix.finish(accepted_steps, study.stages, rejected_steps, &stamp)?;
     }
     Ok(Some(TransientSeries {
         initial_equilibrium,

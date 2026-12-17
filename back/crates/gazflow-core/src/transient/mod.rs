@@ -6,6 +6,8 @@ pub mod mesh;
 pub mod pipe;
 pub(crate) mod quality;
 
+#[cfg(feature = "c12-prefix")]
+pub mod prefix;
 mod events;
 mod mode_change;
 mod schedule;

@@ -53,6 +53,9 @@ pub struct TransientConfig<'a> {
     /// retained, so the memory of a long study no longer grows with its number of steps. Off by
     /// default: the series then keeps every accepted step.
     pub retain_outputs_only: bool,
+    /// Optional in-memory experiment restricted to the C12 hydraulic fixture.
+    #[cfg(feature = "c12-prefix")]
+    pub prefix: Option<&'a std::sync::Mutex<super::prefix::C12Prefix>>,
 }
 
 impl<'a> TransientConfig<'a> {
@@ -62,6 +65,8 @@ impl<'a> TransientConfig<'a> {
             quasi_steady_below_m: None,
             output_times_s: None,
             retain_outputs_only: false,
+            #[cfg(feature = "c12-prefix")]
+            prefix: None,
         }
     }
 }
@@ -454,7 +459,7 @@ pub fn initial_state(
 pub struct TransientStepper<'a, 'study> {
     network: &'a Network,
     config: &'a TransientConfig<'study>,
-    cache: TransientLinearCache,
+    pub(super) cache: TransientLinearCache,
     layout: LayoutCache,
     /// Floor over the received stage of the last stage refused by the inverse-CFL control.
     cfl_refusal: Option<f64>,

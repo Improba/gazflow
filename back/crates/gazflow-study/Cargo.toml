@@ -5,7 +5,12 @@ edition.workspace = true
 license-file.workspace = true
 publish = false
 
+[[example]]
+name = "c12_prefix"
+required-features = ["c12-prefix"]
+
 [features]
+c12-prefix = ["gazflow-core/c12-prefix"]
 nlp-ipopt = ["gazflow-core/nlp-ipopt"]
 
 [dependencies]
