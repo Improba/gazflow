@@ -14,5 +14,7 @@ pub mod reservoir;
 pub mod result;
 pub mod steady;
 pub mod thermal;
+#[cfg(feature = "d14-timings")]
+pub mod timings;
 pub mod transient;
 pub mod units;

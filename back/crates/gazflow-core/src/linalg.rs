@@ -189,6 +189,8 @@ impl SparseSolver for FaerSparseLu {
     type Numeric = FaerNumericLu;
 
     fn analyze(&self, pattern: &CscPattern) -> Result<Self::Symbolic, SparseError> {
+        #[cfg(feature = "d14-timings")]
+        let _cost = crate::timings::scope("symbolic");
         let n = pattern.dimension();
         let mut forward = try_zeroed(n, 0usize)?;
         let mut inverse = try_zeroed(n, 0usize)?;
@@ -218,6 +220,8 @@ impl SparseSolver for FaerSparseLu {
         pattern: &CscPattern,
         values: &[f64],
     ) -> Result<Self::Numeric, SparseError> {
+        #[cfg(feature = "d14-timings")]
+        let _cost = crate::timings::scope("factorization");
         if !symbolic.pattern.same_structure(pattern) {
             return Err(SparseError::PatternChanged);
         }
@@ -275,6 +279,8 @@ impl SparseSolver for FaerSparseLu {
     }
 
     fn solve(&self, numeric: &Self::Numeric, rhs: &[f64]) -> Result<Vec<f64>, SparseError> {
+        #[cfg(feature = "d14-timings")]
+        let _cost = crate::timings::scope("linear_solve");
         let n = numeric.factors.nrows();
         validate_values(rhs, n)?;
         let mut solution = try_zeroed(n, 0.0)?;

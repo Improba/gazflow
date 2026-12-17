@@ -66,6 +66,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > Le [budget CPU](../testing/cpu-budget.md) est partagé entre les calculs. Les travaux ordinaires partagent le plafond par quotas de temps CPU et conservent l’affinité héritée. La charge réelle fait l’objet d’une vérification distincte.
 >
+> B13 · [Mesures sur 135 nœuds](../science/validation/benchmarks/d14-full-networks/README.md). Chronométrage facultatif sur un, deux et quatre fils. Le défaut d’assemblage reste séquentiel.
+>
 > [D09](../testing/continuite-d09.md) prépare l’empreinte du moteur avant l’ouverture du service. Le coût de calcul reste inclus dans la reprise.
 >
 > Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.

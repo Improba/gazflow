@@ -6,6 +6,7 @@ license-file.workspace = true
 publish = false
 
 [features]
+d14-timings = ["gazflow-core/d14-timings"]
 nlp-ipopt = ["gazflow-core/nlp-ipopt"]
 
 [dependencies]
@@ -19,6 +20,7 @@ thiserror = "2"
 
 [dev-dependencies]
 criterion = "0.5"
+rayon = "1.11"
 
 [[bench]]
 name = "steady_gaslib"

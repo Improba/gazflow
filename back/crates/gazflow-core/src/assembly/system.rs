@@ -1382,6 +1382,8 @@ impl<'a> System<'a> {
         active: Option<ActiveAssembly<'_>>,
         output: &mut Evaluation,
     ) -> Result<(), String> {
+        #[cfg(feature = "d14-timings")]
+        let _cost = crate::timings::scope("assembly");
         let box_step = match (&self.transient, time) {
             (None, TimeTerm::Steady) => None,
             (Some(layout), TimeTerm::Implicit { forcing }) if forcing.len() == layout.count => {

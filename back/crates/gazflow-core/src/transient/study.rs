@@ -906,6 +906,8 @@ impl TransientStepper<'_, '_> {
         let Some(previous) = &forcing.initial.quality else {
             return Ok(TransportResult::default());
         };
+        #[cfg(feature = "d14-timings")]
+        let _cost = crate::timings::scope("transport");
         let snapshot = stage.transport.take().expect("parcel stage flow history");
         quality::advance(
             &mut stage.state,
@@ -939,6 +941,8 @@ impl TransientStepper<'_, '_> {
         // Keep the explicit station checks for configurations outside inertial low Mach.
         let contract_bypasses =
             self.config.quasi_steady_below_m.is_none() && !stamp.model_options().convective_term;
+        #[cfg(feature = "d14-timings")]
+        let _cost_preparation = crate::timings::scope("preparation");
         let topology = structure::build_transient(self.network, conditions, contract_bypasses)
             .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
         let system = System::prepare_transient(
@@ -952,6 +956,10 @@ impl TransientStepper<'_, '_> {
             Some(&mut self.layout),
         )
         .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
+        #[cfg(feature = "d14-timings")]
+        drop(_cost_preparation);
+        #[cfg(feature = "d14-timings")]
+        let _cost_history = crate::timings::scope("history");
         let (seed, historical) = system.transient_seed(previous).map_err(report_error)?;
         if let Err(refusal) = system.check_inverse_cfl(&seed, seconds) {
             self.cfl_refusal = refusal.required_ratio;
@@ -960,6 +968,8 @@ impl TransientStepper<'_, '_> {
         let forcing = system
             .transient_forcing(&historical, previous, seconds, scheme)
             .map_err(report_error)?;
+        #[cfg(feature = "d14-timings")]
+        drop(_cost_history);
         let time = TimeTerm::Implicit { forcing: &forcing };
         let context = LinearizationContext {
             seconds,
@@ -967,6 +977,8 @@ impl TransientStepper<'_, '_> {
             pressure_ref: system.pressure_ref,
             flow_ref: system.flow_ref,
         };
+        #[cfg(feature = "d14-timings")]
+        let _cost_newton_total = crate::timings::scope("newton_total");
         let steady::newton::SolvedStep {
             state: unknowns,
             report,
@@ -986,11 +998,15 @@ impl TransientStepper<'_, '_> {
             report: failure.report,
             model_stamp: Box::new(stamp.clone()),
         })?;
+        #[cfg(feature = "d14-timings")]
+        drop(_cost_newton_total);
         let failure = |reason| SolveError::NotConverged {
             reason,
             report: report.clone(),
             model_stamp: Box::new(stamp.clone()),
         };
+        #[cfg(feature = "d14-timings")]
+        let _cost_results = crate::timings::scope("results");
         let inverse_cfl = match system.check_inverse_cfl(&unknowns, seconds) {
             Ok(floor) => floor,
             Err(refusal) => {
@@ -1026,9 +1042,15 @@ impl TransientStepper<'_, '_> {
                 &hydraulics.mass_flow_kg_s,
             )
             .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
+        #[cfg(feature = "d14-timings")]
+        drop(_cost_results);
+        #[cfg(feature = "d14-timings")]
+        let _cost_state = crate::timings::scope("state");
         let (state, linepack, change) = system
             .transient_result(&unknowns, &historical, &hydraulics)
             .map_err(failure)?;
+        #[cfg(feature = "d14-timings")]
+        drop(_cost_state);
         if self.estimate_euler_error
             && matches!(scheme, StageScheme::Euler)
             && !modes_changed(previous, &state)

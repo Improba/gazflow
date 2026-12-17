@@ -86,6 +86,7 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<bool> {
+    let (rayon_threads, worker_budget) = rayon_threads()?;
     let study_filter = std::env::var("GAZFLOW_D14_STUDY").unwrap_or_else(|_| "all".into());
     let dataset_filter = std::env::var("GAZFLOW_D14_DATASET").unwrap_or_else(|_| "all".into());
     let scenario = match std::env::var("GAZFLOW_D14_SCENARIO")
@@ -111,7 +112,6 @@ fn run() -> Result<bool> {
     let mut hydraulic = SteadyConfig::new(&Gerg2008, &composition, temperature);
     hydraulic.assembly = AssemblyMode::Parallel;
     hydraulic.table = Some((&table, &fractions));
-    let rayon_threads = rayon_threads()?;
     let mut passed = true;
     let mut executed = 0;
     for dataset in DATASETS
@@ -154,6 +154,7 @@ fn run() -> Result<bool> {
             let mut record = json!({
                 "dataset": dataset.name, "study": study, "scenario": scenario,
                 "budget_ms": budget_ms, "rayon_threads": rayon_threads,
+                "worker_budget": worker_budget,
             });
             if let Ok(case) = &setup {
                 record["input_hashes"] = json!(case.inputs);
@@ -217,14 +218,28 @@ fn run() -> Result<bool> {
     Ok(passed)
 }
 
-// The benchmark launcher must set and record the explicit Rayon pool size.
-fn rayon_threads() -> Result<usize> {
+// The launcher computes the host reserve before applying a separate cgroup quota.
+fn rayon_threads() -> Result<(usize, usize)> {
+    let workers = std::env::var("GAZFLOW_D14_WORKERS")
+        .context("declare the D14 worker budget")?
+        .parse::<usize>()?;
     let threads = std::env::var("RAYON_NUM_THREADS")
-        .context("declare RAYON_NUM_THREADS (D14 reference: 8)")?
-        .parse()
-        .context("invalid RAYON_NUM_THREADS")?;
-    ensure!(threads > 0, "RAYON_NUM_THREADS must be positive");
-    Ok(threads)
+        .context("declare RAYON_NUM_THREADS")?
+        .parse::<usize>()?;
+    ensure!(
+        (1..=4).contains(&workers)
+            && workers <= std::thread::available_parallelism()?.get()
+            && matches!(threads, 1 | 2 | 4)
+            && threads <= workers,
+        "invalid D14 worker budget or Rayon thread count"
+    );
+    ensure!(
+        std::env::var("OMP_NUM_THREADS").as_deref() == Ok("1"),
+        "D14 requires OMP_NUM_THREADS=1"
+    );
+    let actual = rayon::current_num_threads();
+    ensure!(actual == threads, "unexpected Rayon pool size");
+    Ok((actual, workers))
 }
 
 fn fingerprint<T: Serialize>(value: &T) -> Result<Fingerprint> {
@@ -496,6 +511,8 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
             ..Default::default()
         },
     )?;
+    #[cfg(feature = "d14-timings")]
+    gazflow_core::timings::take();
     let start = Instant::now();
     let series = simulate(
         &case.network,
@@ -508,6 +525,19 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
     let duration_ms = start.elapsed().as_secs_f64() * 1000.0;
     let series =
         series.with_context(|| format!("24-hour transient failed after {duration_ms:.3} ms"))?;
+    #[cfg(feature = "d14-timings")]
+    let timings = {
+        let phases = gazflow_core::timings::take();
+        let serialization = Instant::now();
+        let samples = serde_json::to_vec(&series.samples)?;
+        let serialization_ms = serialization.elapsed().as_secs_f64() * 1000.0;
+        json!({
+            "calls_ns": phases,
+            "serialization_ms": serialization_ms,
+            "sample_bytes": samples.len(),
+            "samples_sha256": Fingerprint::from_bytes(&samples),
+        })
+    };
     if let Ok(path) = std::env::var("GAZFLOW_D14_DUMP") {
         // Trajectory of every accepted sample, for comparing step controllers.
         let samples: Vec<_> = series
@@ -571,25 +601,29 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         &last.values.hydraulics.pressure_pa_abs,
         &last.values.hydraulics.mass_flow_kg_s,
     ))?;
-    Ok((
-        duration_ms,
-        json!({
-            "initializer_ms": initializer_ms,
-            "simulated_seconds": last.time_s,
-            "accepted_steps": series.samples.len(),
-            "rejected_steps": series.rejected_steps,
-            "implicit_stages": series.implicit_stages,
-            "physical_pipes": last.values.state.pipes.len(),
-            "cells": cells,
-            "factorizations": series.samples.iter().map(|s| u64::from(s.values.numeric_factorizations)).sum::<u64>(),
-            "linepack_balance_error_kg": last.values.state.cumulative_balance_error_kg,
-            "max_local_balance_error_kg_s": max_local_balance_error_kg_s,
-            "max_local_relative_imbalance": max_local_relative_imbalance,
-            "station_modes_at_end": station_modes_at_end,
-            "accepted_mode_changes": accepted_mode_changes,
-            "terminal_state_hash": terminal_state_hash,
-        }),
-    ))
+    let detail = json!({
+        "initializer_ms": initializer_ms,
+        "simulated_seconds": last.time_s,
+        "accepted_steps": series.samples.len(),
+        "rejected_steps": series.rejected_steps,
+        "implicit_stages": series.implicit_stages,
+        "physical_pipes": last.values.state.pipes.len(),
+        "cells": cells,
+        "factorizations": series.samples.iter().map(|s| u64::from(s.values.numeric_factorizations)).sum::<u64>(),
+        "linepack_balance_error_kg": last.values.state.cumulative_balance_error_kg,
+        "max_local_balance_error_kg_s": max_local_balance_error_kg_s,
+        "max_local_relative_imbalance": max_local_relative_imbalance,
+        "station_modes_at_end": station_modes_at_end,
+        "accepted_mode_changes": accepted_mode_changes,
+        "terminal_state_hash": terminal_state_hash,
+    });
+    #[cfg(feature = "d14-timings")]
+    let detail = {
+        let mut detail = detail;
+        detail["timing"] = timings;
+        detail
+    };
+    Ok((duration_ms, detail))
 }
 
 fn study_nomination(case: &FullNetwork) -> Result<(Network, Nomination)> {

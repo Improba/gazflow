@@ -6,6 +6,7 @@ rust-version = "1.88"
 license-file = "../../../LICENSE"
 
 [features]
+d14-timings = []
 nlp-ipopt = []
 
 [dependencies]

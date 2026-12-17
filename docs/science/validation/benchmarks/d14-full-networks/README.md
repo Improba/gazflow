@@ -70,24 +70,97 @@ NoVa conserve son verdict et les diagnostics d'IPOPT.
 
 ## Reproduction
 
-Préparer les données avec `scripts/fetch-import-corpus.sh`. Le
-conteneur CI utilisé pour les mesures inclut Rust 1.88 et IPOPT 3.11.9.
-Cette commande épingle six cœurs Performance et deux cœurs Efficient
-de la machine de mesure, un Intel Core Ultra 7 155H. Adapter la liste
-des CPU à la topologie de la machine utilisée.
+### B13, transitoire publié sur GasLib-135
+
+Préparer les données avec `scripts/fetch-import-corpus.sh` et utiliser
+l’image backend du projet (Rust, IPOPT, Python 3.10 ou plus récent).
+Depuis la racine du dépôt sous Linux, réserver le
+[budget commun](../../../../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation).
+Suspendre les autres calculs GazFlow pendant cette commande. Exécuter
+`host` directement sur le poste, avant la restriction Docker. Il relève
+l’affinité, les couples processeur physique et cœur, les quotas cgroup v2
+visibles jusqu’à la racine et propose un CPU logique par cœur distinct.
+Vérifier que les quotas des groupes parents sont visibles et que la
+réservation est encore valable. Si un autre travail reste actif, réduire
+le quota et la liste des CPU à la part effectivement disponible.
 
 ```bash
-docker run --rm --network host --cpuset-cpus=0,1,3,6,8,10,12,13 \
-  -e CARGO_HOME=/usr/local/cargo -e CARGO_BUILD_JOBS=8 \
-  -e RAYON_NUM_THREADS=8 -e OMP_NUM_THREADS=1 \
-  -e GAZFLOW_D14_SCENARIO=published -e GAZFLOW_D14_STUDY=all \
-  -v "$PWD/back:/app" -v "$PWD/docs:/docs:ro" \
-  -v "${GASLIB_DAT:-$PWD/back/dat}:/app/dat:ro" \
-  -v gazflow-ipopt-cargo:/usr/local/cargo/registry \
-  -v gazflow-noyau-l7a-target:/app/target \
-  -w /app gazflow-noyau-ci:1.88 \
-  cargo bench --offline --locked -p gazflow-io --features nlp-ipopt --bench d14_full_networks
+set -eu
+D=docs/science/validation/benchmarks/d14-full-networks
+mkdir -p bench-results
+out=$(mktemp -d "$PWD/bench-results/b13.XXXXXXXX")
+python3 -B "$D/measure_d14.py" host > "$out/host.json"
+quota=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["cpus"])' < "$out/host.json")
+cpuset=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["cpuset"])' < "$out/host.json")
+docker run --rm -i --cpus="$quota" --cpuset-cpus="$cpuset" \
+  -e CARGO_HOME=/usr/local/cargo -e CARGO_BUILD_JOBS=1 -e RUST_TEST_THREADS=1 \
+  -e RAYON_NUM_THREADS=1 -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1 \
+  -e D="/app/$D" -v "$PWD:/app:ro" -v "$out:/results" \
+  -v "${GASLIB_DAT:-$PWD/back/dat}:/app/back/dat:ro" \
+  -v gazflow-b13-target:/app/back/target -v gazflow-b13-registry:/usr/local/cargo/registry \
+  -w /app/back "${GAZFLOW_BACK_IMAGE:-gazsim-back:latest}" bash -eu -s <<'SH'
+cargo test --locked -p gazflow-core --features d14-timings --lib timings::
+cargo bench --locked -p gazflow-io --features nlp-ipopt,d14-timings \
+  --bench d14_full_networks --no-run --message-format=json > /results/build.jsonl
+D14_BINARY=$(python3 -c '
+import json
+paths = [m["executable"] for m in map(json.loads, open("/results/build.jsonl"))
+         if m.get("executable") and m["target"]["name"] == "d14_full_networks"]
+path, = paths
+print(path)')
+export D14_BINARY
+python3 -B -m unittest discover -s "$D" -v
+python3 -B "$D/measure_d14.py" run "$D14_BINARY" /results/raw.jsonl \
+  --host /results/host.json --pairs 1 > /results/summary.json
+SH
+python3 -B "$D/measure_d14.py" reduce "$out/raw.jsonl"
 ```
+
+Le [lanceur](measure_d14.py) vérifie avant et après chaque passage
+l’empreinte du binaire, le modèle de CPU, le quota du conteneur et
+l’affinité. Il conserve les trois limites natives à un fil. Le banc
+contrôle avant l’étude la taille du groupe Rayon, le budget déclaré
+`GAZFLOW_D14_WORKERS` entre 1 et 4, le parallélisme disponible et
+`OMP_NUM_THREADS=1`. Une capacité hôte inférieure à deux oblige à
+limiter le temps CPU du travailleur unique à la moitié de la capacité.
+Le relevé initial reste une déclaration de l’opérateur pour les quotas
+hôtes invisibles depuis Docker. Le lanceur ne coordonne pas les clients
+du serveur ou les autres conteneurs.
+
+Le même binaire exécute deux comparaisons séparées, 1 contre 2 puis
+1 contre 4 fils Rayon, selon les paliers autorisés. Sous un seul fil,
+il exécute uniquement la référence. Chaque comparaison commence par
+une chauffe de chaque variante puis alterne l’ordre à chaque paire.
+Avec quatre fils disponibles, la commande réalise huit passages au total.
+Pour comparer deux binaires instrumentés, ajouter
+`--candidate /chemin/variante --threads 1` et ne changer qu’un paramètre.
+Conserver les versions du compilateur et des dépendances, les options
+de construction, les entrées, la configuration et le journal brut.
+L’option `--dedicated` atteste une machine dédiée et exige au moins
+`--pairs 20`, soit 84 passages au total pour les deux comparaisons.
+Une série sur poste partagé demeure exploratoire quel que soit son effectif.
+Les mesures historiques à huit fils restent séparées.
+
+La réduction refuse les séries tronquées, les paires hors ordre et les
+écarts d’entrées, de trajectoire sérialisée, de compteurs ou de diagnostics
+dès la chauffe. Elle calcule, hors chauffe, la médiane, le p95 au rang
+supérieur, le maximum, l’accélération des médianes T(1)/T(n) et son
+rapport au nombre de fils. La cible de 2 s porte sur `simulate` uniquement.
+Les temps de Newton incluent notamment l’assemblage et les résolutions
+linéaires. Les durées des phases ne s’additionnent donc pas. Les propriétés
+du gaz restent comprises dans les durées des opérations appelantes.
+Le temps écoulé du processus, son temps CPU et son pic résident en Kio
+incluent aussi l’import, la préparation, la sérialisation en mémoire
+des échantillons et leur empreinte SHA-256. Ce pic inclut le tampon
+JSON de l’instrumentation. Ce banc ne couvre ni l’archivage, ni
+l’interface, ni une campagne de scénarios concurrents.
+
+### Autres études
+
+Dans le même conteneur borné, les quatre variables
+`GAZFLOW_D14_WORKERS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 GAZFLOW_D14_STUDY=steady`
+peuvent préfixer `"$D14_BINARY" --bench`. Sans `d14-timings`, les
+compteurs de phases et la sérialisation des échantillons sont désactivés.
 
 `GAZFLOW_D14_DATASET` peut sélectionner un réseau et
 `GAZFLOW_D14_STUDY` une étude parmi `steady`, `thermal_quality`,
