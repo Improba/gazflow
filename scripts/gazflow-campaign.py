@@ -9,7 +9,7 @@ import sys
 import time
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 
 def job_id(value):
@@ -18,13 +18,44 @@ def job_id(value):
     return value
 
 
+class NoRedirect(HTTPRedirectHandler):
+    """Do not replay campaign submissions or credentials at another endpoint."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise HTTPError(req.full_url, code, "Redirection refusée", headers, fp)
+
+
+class CampaignApi:
+    def __init__(self, base, token_file=None):
+        self.base = base.rstrip("/")
+        url = urlsplit(self.base)
+        if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
+                or url.query or url.fragment or "\\" in self.base):
+            raise ValueError("URL d’API invalide")
+        self.headers = {"Content-Type": "application/json"}
+        if token_file is not None:
+            if url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1", "::1"):
+                raise ValueError("HTTPS requis pour transmettre un jeton hors boucle locale")
+            with token_file.open("rb") as source:
+                token = source.read(131)
+            if not re.fullmatch(rb"[A-Za-z0-9_-]{43,128}(?:\r?\n)?", token):
+                raise ValueError("Fichier de jeton invalide")
+            self.headers["Authorization"] = "Bearer " + token.rstrip().decode("ascii")
+        # A local credential may travel in cleartext only on the loopback interface.
+        local = url.hostname in ("localhost", "127.0.0.1", "::1")
+        self.opener = (build_opener(ProxyHandler({}), NoRedirect()) if local
+                       else build_opener(NoRedirect()))
+
+
 def fetch(api, path, body=None):
     data = None if body is None else json.dumps(body, allow_nan=False).encode()
-    request = Request(api + "/jobs" + path, data=data, headers={"Content-Type": "application/json"})
+    request = Request(api.base + "/jobs" + path, data=data, headers=api.headers)
     try:
-        with urlopen(request, timeout=120) as response:
+        with api.opener.open(request, timeout=120) as response:
             return json.load(response)
     except HTTPError as error:
+        if "Authorization" in api.headers:
+            raise ValueError(f"HTTP {error.code} sur la campagne protégée") from error
         raise ValueError(f"HTTP {error.code} {error.read(500).decode(errors='replace')}") from error
 
 
@@ -75,6 +106,7 @@ def collect(api, job):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api", default="http://127.0.0.1:3001/api/v2")
+    parser.add_argument("--token-file", type=Path, help="Fichier local du jeton personnel D06")
     actions = parser.add_subparsers(dest="action", required=True)
     for name in ("submit", "status", "cancel", "collect"):
         command = actions.add_parser(name)
@@ -84,10 +116,7 @@ def main():
         if name == "collect":
             command.add_argument("--timeout", type=int, default=600, help="Délai d’attente en secondes")
     args = parser.parse_args()
-    api = args.api.rstrip("/")
-    url = urlsplit(api)
-    if url.scheme not in ("http", "https") or not url.netloc or url.query or url.fragment:
-        parser.error("URL d’API invalide")
+    api = CampaignApi(args.api, args.token_file)
     if args.action == "submit":
         payload = json.loads(args.request.read_text(encoding="utf-8"))
         job = fetch(api, "", {"id": args.id, "request": payload})

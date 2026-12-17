@@ -12,9 +12,12 @@
         <q-btn flat no-caps icon="undo" label="Annuler la dernière action" :disable="busy || !undoStack.length" @click="undo" />
         <q-btn flat no-caps icon="refresh" label="Relire le serveur" :disable="busy" @click="emit('reload')" />
         <q-btn unelevated no-caps color="primary" icon="save" label="Enregistrer la révision" :loading="busy"
-          :disable="!dirty || blockingIssues" @click="emit('save', draft)" />
+          :disable="!canEditStudies || !dirty || blockingIssues" @click="save" />
       </div>
     </div>
+    <p v-if="!canEditStudies" class="text-caption text-blue-grey-3 q-mb-none">
+      Le brouillon et les diagnostics sont accessibles dans cet onglet. L’enregistrement sur le serveur est réservé aux rôles Édition et Administration.
+    </p>
 
     <q-banner v-if="error" dense class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
     <p v-if="notice" class="text-caption text-teal-3 q-mb-none" role="status">{{ notice }}</p>
@@ -100,7 +103,9 @@
       <q-card-section>
         <h3 class="text-subtitle1 q-my-none">Révisions</h3>
         <p class="text-caption text-blue-grey-3 q-mb-sm">
-          Historique serveur et copies locales récentes de ce navigateur. Une révision rouverte devient un brouillon à enregistrer.
+          {{ identity?.protected ? 'Historique serveur et copies temporaires de cette session.'
+            : 'Historique serveur et copies locales récentes de ce navigateur.' }}
+          Une révision rouverte devient un brouillon à enregistrer.
         </p>
         <p v-if="storageWarning" class="text-caption text-amber-3 q-mb-sm" role="status">{{ storageWarning }}</p>
         <p v-if="historyError" class="text-caption text-amber-3 q-mb-sm" role="status">{{ historyError }}</p>
@@ -146,6 +151,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef, watch } from 'vue';
+import { canEditStudies, identity, studyStorage } from 'src/services/access';
 import { apiV2, type NetworkDocument, type NetworkRevisionHistory, type NetworkRevisionView } from 'src/services/apiV2';
 import NetworkDraftGraph from './NetworkDraftGraph.vue';
 import NetworkObjectInspector from './NetworkObjectInspector.vue';
@@ -191,6 +197,9 @@ let historyRequest: AbortController | undefined;
 const issues = computed(() => diagnoseNetwork(draft.value, references.value));
 const blockingIssues = computed(() => issues.value.some(issue => issue.blocking));
 const dirty = computed(() => compareRevisions(props.document.network, draft.value).length > 0);
+function save() {
+  if (canEditStudies.value && !props.busy && dirty.value && !blockingIssues.value) emit('save', draft.value);
+}
 const localRevisions = computed(() => revisions.value.filter(item => item.network_id === props.document.network_id));
 const comparisonDocument = computed<NetworkDocument | undefined>(() => comparisonKey.value?.startsWith('server:')
   ? serverView.value?.document
@@ -234,7 +243,7 @@ watch(() => props.document, (document, previous, onCleanup) => {
   notice.value = previous?.network_id === document.network_id && previous.network_sha256 !== document.network_sha256
     ? 'Révision serveur actualisée.' : '';
   try {
-    const storage = window.localStorage;
+    const storage = studyStorage();
     if (previous?.network_id !== document.network_id) revisions.value = loadRevisions(storage);
     const saved = recordRevision(storage, revisions.value, document);
     revisions.value = saved.revisions;

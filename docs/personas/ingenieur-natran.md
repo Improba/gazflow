@@ -64,6 +64,8 @@ Camille **valide les nominations** des expéditeurs (shippers) contre la capacit
 
 ## 8. Parcours d’étude v2
 
+Sur le serveur protégé, Camille ouvre sa session avec son jeton d’édition. Après le calcul, elle communique l’identifiant du résultat. Sa collègue, habilitée à valider, consulte le rapport et les limites dans **Archives**, relève l’empreinte et approuve cette version. Camille peut ensuite retrouver la décision, son auteur et le numéro du journal. Un fichier importé isolément ne peut recevoir cette approbation.
+
 Camille ouvre **Études** sur GasLib-11, sélectionne **G20, méthane pur** avec un coefficient de 1, choisit la nomination du jour ou de pointe et lance la recherche. Le résultat distingue un point vérifié, une preuve structurelle d’infaisabilité et une recherche sans point vérifié. Les démonstrations couvrent une nomination du jour avec les stations en by-pass et une pointe qui demande de la compression. Camille peut lire les décisions et les diagnostics dans **Configurations examinées**. Dans **Carte**, le réseau sans coordonnées s’ouvre sur **Schéma**. Camille sélectionne un nœud pour lire la pression du rejeu vérifié et consulte les modes des ouvrages dans **Résultats**.
 
 Les résultats portent un identifiant et une estampille de modèle. Camille peut envoyer ce lien à un collègue ou télécharger le JSON ou ZIP. **Outils** donne accès aux études N-1, de capacité et au calage. Dans **Transitoire**, Camille peut garder tous les pas acceptés ou saisir **24** dans **Résultats à conserver** pour examiner une journée heure par heure. En cas d’arrêt, le dernier pas accepté peut être postérieur au dernier résultat affiché.
@@ -73,6 +75,8 @@ Dans [Plan J/J+1](../testing/transport-plan-c10.md), Camille vérifie l’heure 
 Dans **Études → Éditer**, Camille place une dérivation et vérifie les composantes isolées avant de raccorder le nouvel ouvrage. Elle annule une séparation de conduite, vérifie les écarts et enregistre la révision. Elle peut rouvrir le réseau initial depuis un autre navigateur relié au même serveur. Elle vérifie séparément les conditions aux limites de sa simulation.
 
 Camille peut récupérer les tables CSV d’un réseau importé. Elle contrôle les hypothèses du reçu et distingue le débit réel à l’aspiration d’une machine du débit aux conditions normales aux frontières.
+
+Sur un serveur protégé, Camille peut préparer un brouillon et examiner ses diagnostics avec le rôle Lecture. Elle retrouve les révisions dans la carte et les archives de résultats dans les outils. Les commandes de validation de nomination et d’approbation correspondent au rôle Validation.
 
 Camille utilise l’enveloppe générique pour une préétude. Elle réserve la décision sur les machines et leur combustible aux configurations détaillées documentées.
 

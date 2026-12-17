@@ -217,8 +217,23 @@ def main():
     check("ExportV2", "old transient export without summary", legacy_transient, True)
     check("ExportV2", "transient export with summary", legacy_transient | {
         "result": batch | {"summary": balance}}, True)
+    anonymous = {"protected": False, "actor": None, "role": None}
+    check("ServiceIdentity", "local mode", anonymous, True)
+    check("ServiceIdentity", "role in local mode", anonymous | {"role": "reader"}, False)
+    check("ServiceIdentity", "missing identity", anonymous | {"protected": True}, False)
+    actor = {"protected": True, "actor": "reviewer", "role": "validator"}
+    check("ServiceIdentity", "known role", actor, True)
+    check("ServiceIdentity", "unknown role", actor | {"role": "unknown"}, False)
+    review = {"run_id": response["run_id"], "revision_sha256": "a" * 64, "approval": None}
+    check("ReviewedRun", "pending decision", {"archive": exported, "review": review}, True)
+    check("ReviewedRun", "missing reviewed result", {"review": review}, False)
+    check("RunReview", "invalid digest", review | {"revision_sha256": "0" * 63}, False)
+    check("ApproveRunRequest", "client cannot set actor", {
+        "revision_sha256": review["revision_sha256"], "actor": "impersonated"}, False)
     if args.http_examples:
         for name, schema in {
+            "review-pending": "ReviewedRun",
+            "review-approved": "ReviewedRun",
             "reservoir": "ReservoirRun",
             "tables-import": "ImportReceipt",
             "run-catalogue": "RunSummary",

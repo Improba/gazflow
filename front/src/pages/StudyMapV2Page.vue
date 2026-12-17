@@ -7,7 +7,10 @@
         <q-select :model-value="networkId" :options="networkIds" label="Réseau" dark outlined
           class="col-12 col-sm-6" :disable="busy" @update:model-value="selectNetwork" />
         <q-btn flat label="Importer" icon="upload_file" :to="{ name: 'import' }" />
-        <q-btn flat label="Lancer une étude" icon="science" :to="{ name: 'dashboard', query: { network: networkId } }" />
+        <q-btn flat :label="canEditStudies || canValidateNominations ? 'Lancer une étude' : 'Ouvrir les études'"
+          icon="science" :to="{ name: 'dashboard', query: { network: networkId } }" />
+        <q-btn flat label="Exporter les tables CSV" icon="download" :disable="!document || busy"
+          :loading="exportingTables" @click="exportTables" />
       </q-card-section>
       <q-form @submit="loadRun">
         <q-card-section class="row q-col-gutter-md items-center">
@@ -30,7 +33,7 @@
         <q-tab v-if="document" name="map" label="Carte" no-caps :disable="!canMap" />
         <q-tab v-if="document" name="schema" label="Schéma" no-caps />
         <q-tab name="results" label="Résultats" no-caps />
-        <q-tab v-if="document" name="edit" label="Éditer" no-caps />
+        <q-tab v-if="document" name="edit" :label="canEditStudies ? 'Éditer' : 'Révisions'" no-caps />
       </q-tabs>
       <q-tab-panels v-if="document || study" v-model="section" class="bg-dark">
         <q-tab-panel v-if="canMap" name="map">
@@ -75,10 +78,12 @@ import CesiumViewer from 'src/components/CesiumViewer.vue';
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
 import NetworkRevisionEditor from 'src/components/workspace/NetworkRevisionEditor.vue';
 import SchematicView from 'src/components/workspace/SchematicView.vue';
+import { canEditStudies, canValidateNominations } from 'src/services/access';
 import { apiV2, type NetworkCatalog, type NetworkDocument, type SavedExportView } from 'src/services/apiV2';
 import { useNetworkStore } from 'src/stores/network';
 import { useSimulateStore } from 'src/stores/simulate';
 import { formatApiError } from 'src/utils/importError';
+import { downloadBlob } from 'src/utils/downloadBlob';
 
 type StudyArchive = Extract<SavedExportView, { schema_version: 'gazflow-export/v2' }>;
 const route = useRoute();
@@ -94,6 +99,7 @@ const replay = ref<StudyArchive>();
 const error = ref('');
 const geometryError = ref('');
 const busy = ref(false);
+const exportingTables = ref(false);
 const canMap = computed(() => {
   const nodes = document.value?.network.nodes;
   return !!nodes?.length && nodes.every(({ coordinates }) =>
@@ -225,10 +231,23 @@ async function loadRun() {
 
 async function saveRevision(network: NetworkDocument['network']) {
   const base = document.value;
-  if (!base || busy.value) return;
+  if (!canEditStudies.value || !base || busy.value) return;
   await execute(async () => {
     applyNetwork(await apiV2.replaceNetwork(base.network_id, { base_sha256: base.network_sha256, network }));
   });
+}
+
+async function exportTables() {
+  const base = document.value;
+  if (!base || exportingTables.value) return;
+  exportingTables.value = true;
+  error.value = '';
+  try {
+    const blob = await apiV2.exportTables(base.network_id, { base_sha256: base.network_sha256 });
+    if (!lifetime.signal.aborted) downloadBlob(blob, 'gazflow-tables.zip');
+  } catch (failure) {
+    if (!lifetime.signal.aborted) error.value = formatApiError(failure);
+  } finally { exportingTables.value = false; }
 }
 
 function confirmDiscard(): Promise<boolean> {

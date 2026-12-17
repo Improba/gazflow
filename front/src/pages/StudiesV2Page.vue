@@ -52,6 +52,11 @@
           <q-btn type="submit" color="primary" icon="play_arrow" label="Calculer"
             :disable="!canRun" :loading="busy" />
         </q-card-actions>
+        <q-card-section v-if="!canLaunchStudy" class="text-caption text-grey-4">
+          {{ studyKind === 'nomination'
+            ? 'La validation des nominations est réservée aux rôles Validation et Administration.'
+            : 'Le calcul stationnaire est réservé aux rôles Édition et Administration.' }}
+        </q-card-section>
       </q-form>
     </q-card>
 
@@ -112,6 +117,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
+import { canEditStudies, canValidateNominations } from 'src/services/access';
 import {
   apiV2, type ExportFormat, type NetworkCatalog, type NetworkDocument, type NovaResponse, type SteadyRequest, type SteadyResponse,
 } from 'src/services/apiV2';
@@ -131,7 +137,7 @@ const fuelOptions = [
   { value: 'fixed', label: 'Respecter les débits nominés' },
   { value: 'anchor_covers_fuel', label: 'Faire couvrir le combustible par l’entrée de référence' },
 ];
-const studyKind = ref<'nomination' | 'steady'>('nomination');
+const studyKind = ref<'nomination' | 'steady'>(canEditStudies.value && !canValidateNominations.value ? 'steady' : 'nomination');
 const catalog = ref<NetworkCatalog>();
 const network = ref<NetworkDocument>();
 const networkId = ref<string>();
@@ -162,9 +168,10 @@ const showPressureInputs = computed(() => !usingDemoProfile.value);
 const pressureLabel = computed(() => studyKind.value === 'steady' ? 'Pression imposée' : 'Pression initiale de recherche');
 const pressureNodes = computed(() => network.value?.network.nodes
   .filter(node => studyKind.value === 'steady' || node.kind !== 'interior').map(node => node.id) ?? []);
+const canLaunchStudy = computed(() => studyKind.value === 'steady' ? canEditStudies.value : canValidateNominations.value);
 const canRun = computed(() => {
   if (
-    !network.value || (showPressureInputs.value &&
+    !canLaunchStudy.value || !network.value || (showPressureInputs.value &&
     (!pressureNode.value || !Number.isFinite(pressureBar.value) || pressureBar.value <= 0))
   ) return false;
   return studyKind.value === 'steady' ||
@@ -287,6 +294,7 @@ onMounted(async () => {
       networkId.value = archive.network_id;
       await selectNetwork(archive.network_id);
       if (archive.kind === 'nova') {
+        studyKind.value = 'nomination';
         result.value = archive.result;
         if (archive.result.outcome.verdict === 'feasible') {
           const hydraulic = await apiV2.readRun(archive.result.outcome.replay_run_id);

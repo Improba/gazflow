@@ -17,10 +17,11 @@ anyhow = "1"
 axum = { version = "0.8", features = ["ws", "multipart"] }
 csv = "1"
 rand = "0.9"
-rusqlite = { version = "=0.31.0", features = ["bundled"] }
+rusqlite = { version = "=0.31.0", features = ["backup", "bundled"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
 sha2 = "0.10"
+subtle = "2.6"
 tempfile = "3"
 time = "0.3"
 tokio = { version = "1", features = ["full"] }
@@ -34,5 +35,6 @@ nlp-ipopt = ["gazflow-core/nlp-ipopt", "gazflow-study/nlp-ipopt"]
 
 [dev-dependencies]
 futures-util = "0.3"
+serde_yaml = "0.9"
 tower = "0.5"
 tokio-tungstenite = "0.24"

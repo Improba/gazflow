@@ -39,6 +39,21 @@
           <div class="text-caption">Pression en Pa absolus · débit en kg/s et m³/s aux références de l’estampille</div>
           <details><summary>Rapport et estampille</summary><pre>{{ pretty(archive) }}</pre></details>
         </q-card-section>
+        <q-card-section v-if="review" class="q-pt-none">
+          <h2 class="text-subtitle1 q-my-sm">Validation du résultat archivé</h2>
+          <div class="text-caption digest">SHA-256 · {{ review.revision_sha256 }}</div>
+          <p v-if="review.approval" role="status" class="text-green-3">
+            Version approuvée par {{ review.approval.actor }} le {{ review.approval.approved_at_utc }}
+            · Journal n° {{ review.approval.audit_id }}
+          </p>
+          <template v-else-if="canApproveRuns">
+            <q-checkbox v-model="examined" dark :disable="busy"
+              label="J’ai examiné le rapport et les limites de cette version." />
+            <q-btn no-caps outline color="cyan-3" label="Approuver cette version"
+              :disable="busy || !examined" @click="approve" />
+          </template>
+          <p v-else class="text-grey-4">En attente de validation.</p>
+        </q-card-section>
         <q-card-actions>
           <q-btn flat label="Enregistrer le JSON" icon="download" @click="save" />
           <q-btn v-if="isServerRun" flat label="Exporter les résultats ZIP" icon="archive"
@@ -57,7 +72,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { apiV2, type RunSummary, type SavedExportView } from 'src/services/apiV2';
+import { canApproveRuns, identity } from 'src/services/access';
+import { apiV2, type RunReview, type RunSummary, type SavedExportView } from 'src/services/apiV2';
 import { formatApiError } from 'src/utils/importError';
 import { downloadBlob } from 'src/utils/downloadBlob';
 
@@ -69,14 +85,39 @@ const archive = ref<SavedExportView>();
 const error = ref('');
 const busy = ref(false);
 const isServerRun = ref(false);
+const review = ref<RunReview>();
+const examined = ref(false);
+
+async function approve() {
+  const inspected = review.value;
+  if (!canApproveRuns.value || !inspected || !examined.value || busy.value || inspected.approval) return;
+  busy.value = true;
+  error.value = '';
+  try {
+    const receipt = await apiV2.approveRun(inspected);
+    if (receipt.run_id !== inspected.run_id || receipt.revision_sha256 !== inspected.revision_sha256 || !receipt.approval) {
+      throw new Error('La confirmation reçue ne correspond pas à la version examinée.');
+    }
+    review.value = receipt;
+  } catch (failure) {
+    review.value = undefined;
+    error.value = formatApiError(failure) + ' Rouvre le résultat pour vérifier son état.';
+  } finally {
+    examined.value = false;
+    busy.value = false;
+  }
+}
 
 function pretty(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
 async function view(read: () => Promise<SavedExportView>, server: boolean) {
+  if (busy.value) return;
   busy.value = true;
   error.value = '';
+  review.value = undefined;
+  examined.value = false;
   archive.value = undefined;
   try {
     archive.value = await read();
@@ -89,7 +130,14 @@ async function view(read: () => Promise<SavedExportView>, server: boolean) {
 }
 
 async function loadRun() {
-  if (runId.value && !busy.value) await view(() => apiV2.readRun(runId.value), true);
+  const id = runId.value;
+  if (!id || busy.value) return;
+  await view(async () => {
+    if (!identity.value?.protected) return apiV2.readRun(id);
+    const item = await apiV2.readReviewedRun(id);
+    review.value = item.review;
+    return item.archive;
+  }, true);
 }
 
 async function readFile(selected: File | null) {
@@ -123,5 +171,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.digest { overflow-wrap: anywhere; }
 pre { max-height: 34rem; overflow: auto; }
 </style>

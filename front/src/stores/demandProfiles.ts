@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
+import { studyStorage } from '../services/access';
 import type { DemandProfileDto } from 'src/utils/demandProfiles';
 
 const STORAGE_PREFIX = 'gazflow:demand-profiles:';
@@ -10,7 +11,7 @@ function datasetKey(datasetId: string | null | undefined): string {
 }
 
 function storageAvailable(): boolean {
-  return typeof window !== 'undefined' && !!window.localStorage;
+  return typeof window !== 'undefined' && !!studyStorage();
 }
 
 function isDemandProfileRecord(value: unknown): value is Record<string, DemandProfileDto> {
@@ -21,7 +22,7 @@ function readStoredProfiles(datasetId: string | null | undefined): Record<string
   if (!storageAvailable()) {
     return {};
   }
-  const raw = window.localStorage.getItem(datasetKey(datasetId));
+  const raw = studyStorage().getItem(datasetKey(datasetId));
   if (!raw) {
     return {};
   }
@@ -38,7 +39,7 @@ function writeStoredProfiles(
   data: Record<string, DemandProfileDto>,
 ): void {
   if (!storageAvailable()) return;
-  window.localStorage.setItem(datasetKey(datasetId), JSON.stringify(data));
+  studyStorage().setItem(datasetKey(datasetId), JSON.stringify(data));
 }
 
 export const useDemandProfilesStore = defineStore('demandProfiles', () => {
@@ -99,7 +100,7 @@ export const useDemandProfilesStore = defineStore('demandProfiles', () => {
       profiles.value = {};
     }
     if (!storageAvailable()) return;
-    window.localStorage.removeItem(datasetKey(datasetId));
+    studyStorage().removeItem(datasetKey(datasetId));
   }
 
   return {

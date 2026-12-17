@@ -1,10 +1,22 @@
 import axios from 'axios';
+import { authorize, signOut } from './access';
 import type { components, operations } from './apiV2.generated';
 
 const client = axios.create({ baseURL: '/api/v2' });
 
+client.interceptors.request.use(config => {
+  const bearer = authorize(config.url ?? '');
+  if (bearer) config.headers.set('Authorization', bearer);
+  return config;
+});
+client.interceptors.response.use(undefined, failure => {
+  if (axios.isAxiosError(failure) && failure.response?.status === 401) signOut();
+  return Promise.reject(failure);
+});
+
 type Schema = components['schemas'];
 
+export type RunReview = Schema['RunReview'];
 export type NodeQuality = Schema['NodeQuality'];
 export type SteadyValues = Schema['SteadyValues'];
 export type SteadyRequest = Schema['SteadyRequest'];
@@ -65,6 +77,22 @@ function networkPath(networkId: string): string {
 }
 
 export const apiV2 = {
+  async readApproval(runId: string): Promise<RunReview> {
+    return (await client.get<RunReview>(`/runs/${encodeURIComponent(runId)}/approval`)).data;
+  },
+  async readReviewedRun(runId: string): Promise<Schema['ReviewedRun']> {
+    const { data } = await client.get<Schema['ReviewedRun']>(`/runs/${encodeURIComponent(runId)}/review`);
+    if (data?.archive?.result?.run_id !== runId || data?.review?.run_id !== runId ||
+        !/^[0-9a-f]{64}$/.test(data.review.revision_sha256)) {
+      throw new Error('La version reçue ne correspond pas au résultat demandé.');
+    }
+    return data;
+  },
+  async approveRun(review: RunReview): Promise<RunReview> {
+    return (await client.post<RunReview>(`/runs/${encodeURIComponent(review.run_id)}/approval`, {
+      revision_sha256: review.revision_sha256,
+    })).data;
+  },
   async listNetworks(signal?: AbortSignal): Promise<NetworkCatalog> {
     const { data } = await client.get<NetworkCatalog>('/networks', { signal });
     return data;

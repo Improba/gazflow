@@ -1,4 +1,5 @@
 import { ref, watch } from 'vue';
+import { identity, studyStorage } from '../services/access';
 
 const STORAGE_KEY = 'gazflow.recentNetworks';
 const MAX_RECENT = 6;
@@ -6,7 +7,7 @@ const SEED: readonly string[] = ['GasLib-11'];
 
 function readFromStorage(): string[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = studyStorage().getItem(STORAGE_KEY);
     if (!raw) {
       return [...SEED];
     }
@@ -24,11 +25,12 @@ function readFromStorage(): string[] {
 const recentNetworks = ref<string[]>(readFromStorage());
 
 if (typeof window !== 'undefined') {
+  watch(identity, () => { recentNetworks.value = readFromStorage(); }, { flush: 'sync' });
   watch(
     recentNetworks,
     (value) => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+        studyStorage().setItem(STORAGE_KEY, JSON.stringify(value));
       } catch {
         // Quota dépassé ou stockage désactivé : silencieux.
       }

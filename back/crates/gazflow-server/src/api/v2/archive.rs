@@ -70,6 +70,43 @@ pub(super) async fn list(
     blocking(move || state.repository.list_v2_runs().map(Json).map_err(Problem::internal)).await
 }
 
+pub(super) async fn reviewed(
+    RouteState(state): RouteState<State>,
+    Path(run_id): Path<String>,
+) -> Result<Response> {
+    #[derive(Serialize)]
+    struct Reviewed<'a> {
+        archive: Export<'a>,
+        review: crate::store::RunReview,
+    }
+
+    let bytes = blocking(move || {
+        let (run, review) = state
+            .repository
+            .run_review(&run_id)
+            .map_err(Problem::internal)?
+            .ok_or_else(|| Problem::not_found("run_id", &run_id))?;
+        // Keep decimal spelling. A JSON-only review needs no CSV eligibility scan.
+        let result = RawValue::from_string(run.result_json).map_err(Problem::internal)?;
+        let archive = Export {
+            schema_version: CURRENT,
+            kind: &run.study_kind,
+            network_id: &run.network_id,
+            result: &result,
+        };
+        serde_json::to_vec(&Reviewed { archive, review }).map_err(Problem::internal)
+    })
+    .await?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, JSON),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+
 pub(super) async fn download(
     RouteState(state): RouteState<State>,
     Path(run_id): Path<String>,

@@ -56,6 +56,9 @@ python3 -B -m unittest discover -s "$SCRIPT_DIR/forecast-d03" || FAIL=1
 
 python3 -B -m unittest discover -s "$SCRIPT_DIR/incidents-d05" || FAIL=1
 
+python3 -B "$SCRIPT_DIR/test-campaign.py" || FAIL=1
+python3 -B "$SCRIPT_DIR/test-campaign-access.py" || FAIL=1
+
 if [[ "$FAIL" -ne 0 ]]; then
   echo ""
   echo "Corpus incomplet ou invalide. Lancer : ./scripts/fetch_test_corpus.sh"

@@ -8,6 +8,8 @@
       <q-btn flat no-caps icon="folder_open" label="Archives" :to="{ name: 'exports' }" />
     </div>
 
+    <p v-if="!canEditStudies" class="text-caption text-grey-4">Le calcul et le rejeu ZIP sont réservés aux rôles Édition et Administration. Les résultats restent consultables et comparables.</p>
+    <p v-else-if="identity?.protected" class="text-caption text-grey-4">En mode protégé, les résultats apparaissent à la fin du calcul.</p>
     <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
 
     <q-card flat bordered class="bg-dark text-grey-2">
@@ -122,7 +124,7 @@
         <div class="col-auto">
           <q-btn flat color="cyan-3" :icon="archiveIsZip ? 'replay' : 'folder_open'"
             :label="archiveIsZip ? 'Rejouer le ZIP' : 'Lire les résultats'" no-caps
-            :disable="!archiveFile || busy" @click="openFile" />
+            :disable="!archiveFile || busy || (archiveIsZip && !canEditStudies)" @click="openFile" />
         </div>
       </q-card-section>
     </q-card>
@@ -170,6 +172,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { canEditStudies, identity } from 'src/services/access';
 import { useRoute } from 'vue-router';
 import { centralRampFactors, odreModel, odreNetworkHash } from 'src/fixtures/odre/central-ramp';
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
@@ -230,7 +233,7 @@ const outputHint = computed(() => {
 });
 const canRun = computed(() => {
   const input = draft.value;
-  return !!input.networkId && nodeIds.value.includes(input.pressureNode ?? '')
+  return canEditStudies.value && !!input.networkId && nodeIds.value.includes(input.pressureNode ?? '')
     && Number.isFinite(input.pressureBar) && input.pressureBar > 0
     && Number.isFinite(duration.value) && duration.value > 0;
 });
@@ -372,6 +375,22 @@ async function run() {
   try {
     const request = buildTransientRequest(input, document?.network);
     input.duration = request.duration_s;
+    // A browser WebSocket cannot set Authorization. Keep the token out of the URL.
+    if (identity.value?.protected) {
+      const response = await apiV2.simulateTransient(request, lifetime.signal);
+      if (lifetime.signal.aborted) return;
+      clearResult();
+      submitted.value = input;
+      submittedNetwork.value = document;
+      const run = batchRun(response, input.networkId);
+      run.eventActions = Object.fromEntries((input.schedule?.conditional ?? []).map(event => [event.id.trim(), event.command.element]));
+      run.eventUnits = Object.fromEntries((input.schedule?.conditional ?? []).map(event => [
+        event.id.trim(), event.measure === 'node_pressure' ? 'Pa abs' : 'kg/s',
+      ]));
+      opened.value = { response, server: true, run: document ? verifiedLimits(run, document) : run };
+      busy.value = false;
+      return;
+    }
     const started = await apiV2.startTransient(request, lifetime.signal);
     if (lifetime.signal.aborted) return;
     clearResult();
@@ -415,7 +434,7 @@ async function showSaved(response: TransientResponse, server: boolean, networkId
 
 async function openFile() {
   const selected = archiveFile.value;
-  if (!selected || busy.value) return;
+  if (!selected || busy.value || (archiveIsZip.value && !canEditStudies.value)) return;
   busy.value = true;
   error.value = '';
   try {

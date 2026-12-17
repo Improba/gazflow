@@ -55,6 +55,7 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 | D03 · `288164a` | Intégré localement sur agrégats | [Prévision horaire](../testing/forecast-d03/README.md) sur cinq séries publiques. En 2025, la méthode calendaire réduit l’erreur absolue moyenne de 9,6 à 21,3 % sur les quatre distributions. La persistance est conservée pour les centrales. |
 | D04 · `4f5310a` | Intégré localement sur banc | [Anticipation](../testing/anticipation-d04.md) à 15 et 60 min, deux variantes et reprise. Quarante fenêtres complètes en continu, cinq cycles avec état périmé ou indisponible. Le budget de 500 ms porte sur le banc à une conduite. |
 | D05 | Banc synthétique | [Alarmes](../testing/incidents-d05.md) sur 627 créneaux réservés. Cinq pertes sur sept détectées, trois localisations uniques et deux ambiguës. Aucune fausse alerte dans ce corpus. |
+| D06 | Banc local | [Accès et restauration](../testing/access-and-restore-d06.md) avec quatre rôles, audit et approbation par empreinte. La protection activée suit la sauvegarde de la base. |
 
 **Recevabilité des preuves.** La [matrice](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) précise les références et les lacunes par résultat. Le [contrôle de séparation](../science/validation/series/README.md#réserver-les-mesures-pour-la-validation) exclut tout recouvrement entre réglage et validation avant comparaison sur une grille instrumentée. Aucun jeu de terrain complet n’a été retenu.
 

@@ -2,12 +2,21 @@ openapi: 3.1.1
 info:
   title: GazFlow
   version: 2.0.0-draft
-  description: Contrat des calculs et des études réseau. Les requêtes désignent explicitement le réseau, les conditions et le modèle.
+  description: |
+    Contrat des calculs et des études réseau. Les requêtes désignent explicitement
+    le réseau, les conditions et le modèle. En mode protégé, toutes les opérations
+    v2 requièrent un jeton Bearer. Le rôle requis figure dans x-gazflow-roles.
+    En mode local, le jeton est ignoré. Les opérations d'approbation,
+    d'administration et d'autorisation des connecteurs exigent le mode protégé.
 servers:
   - url: /api/v2
+security:
+  - GazFlowBearer: []
+  - {}
 paths:
   /simulate/steady:
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: simulateSteady
       summary: Résoudre un réseau en régime stationnaire
       requestBody:
@@ -17,6 +26,9 @@ paths:
             schema:
               $ref: '#/components/schemas/SteadyRequest'
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Résultat du calcul ou diagnostic du noyau
           content:
@@ -37,6 +49,7 @@ paths:
                 $ref: '#/components/schemas/InputError'
   /simulate/transient:
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: simulateTransient
       summary: Intégrer le réseau en temps ou démarrer une exécution suivie par WebSocket
       requestBody:
@@ -44,6 +57,9 @@ paths:
         content:
           application/json: {schema: {$ref: '#/components/schemas/TransientRequest'}}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Trajectoire et statut final
           content:
@@ -62,6 +78,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /jobs:
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: enqueueStudy
       summary: Mettre en file une étude transitoire figée et réutiliser son identifiant sur nouvelle soumission identique
       requestBody:
@@ -69,6 +86,9 @@ paths:
         content:
           application/json: {schema: {$ref: '#/components/schemas/JobSubmission'}}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '202':
           description: Étude acceptée ou déjà présente
           content:
@@ -80,9 +100,13 @@ paths:
     parameters:
       - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/JobId'}}
     get:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: readStudyJob
       summary: Suivre le calcul et lire le bilan terminal
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: État de la file et, à la fin, résultat sans les trames
           content:
@@ -92,9 +116,13 @@ paths:
     parameters:
       - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/JobId'}}
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: cancelStudyJob
       summary: Annuler une étude ou relire son état terminal
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: État définitif, même après une nouvelle annulation
           content:
@@ -104,12 +132,16 @@ paths:
     parameters:
       - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/JobId'}}
     get:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: readStudyBlocks
       summary: Lire une page de blocs ordonnés après le dernier numéro reçu
       parameters:
         - {name: after, in: query, schema: {type: integer, minimum: 0, default: 0}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 16, default: 4}}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Page de blocs à la date de lecture
           content:
@@ -118,6 +150,7 @@ paths:
         '404': {description: Étude absente}
   /runs/{run_id}/stream:
     get:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: streamTransient
       summary: Suivre les sorties du calcul transitoire
       parameters:
@@ -127,6 +160,9 @@ paths:
           schema: {$ref: '#/components/schemas/Id'}
       x-websocket-message-schema: {$ref: '#/components/schemas/StreamMessage'}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '101':
           description: Connexion WebSocket établie. Une trame par résultat publié selon output_mode, puis un message terminal, même si aucun résultat n’a été publié. Le message terminal contient le même bilan que le résultat batch ou archivé, lorsqu’il est disponible.
         '404':
@@ -135,6 +171,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /runs/{run_id}/study:
     get:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: exportTransientStudy
       summary: Télécharger le dossier rejouable d’une étude transitoire
       description: Le dossier gazflow-study/v1 contient à la racine manifest.json, network.json, scenario.json, engine.json, calendar.json et publication.json.
@@ -144,6 +181,9 @@ paths:
           required: true
           schema: {$ref: '#/components/schemas/Id'}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Dossier d’étude au format gazflow-study/v1 dans une archive ZIP.
           content:
@@ -158,6 +198,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /studies/replay:
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: replayTransientStudy
       summary: Rejouer un dossier d’étude transitoire
       requestBody:
@@ -165,6 +206,9 @@ paths:
         content:
           application/zip: {schema: {type: string, format: binary}}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Résultat du rejeu au même format qu’un calcul transitoire batch.
           headers:
@@ -191,6 +235,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /nova/validate:
     post:
+      x-gazflow-roles: [validator, admin]
       operationId: validateNomination
       summary: Chercher et vérifier une solution pour une nomination
       requestBody:
@@ -200,6 +245,9 @@ paths:
             schema:
               $ref: '#/components/schemas/NovaRequest'
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Rapport de l’étude avec le statut et les références du calcul.
           content:
@@ -223,6 +271,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /nova/capacity:
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: estimateCapacity
       summary: Évaluer la capacité honorée à une sortie
       requestBody:
@@ -232,6 +281,9 @@ paths:
             schema:
               $ref: '#/components/schemas/CapacityRequest'
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Rapport de l’étude avec le statut et les références du calcul.
           content:
@@ -255,6 +307,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /nova/compare:
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: compareNominations
       summary: Comparer deux nominations sur le même réseau
       requestBody:
@@ -264,6 +317,9 @@ paths:
             schema:
               $ref: '#/components/schemas/ComparisonRequest'
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Rapport de l’étude avec le statut et les références du calcul.
           content:
@@ -287,6 +343,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /studies/reservoir:
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: simulateReservoir
       summary: Calculer l’inventaire et le temps de tenue d’un réservoir isotherme idéal indépendant
       description: Calcul autonome sans couplage aux conduites. Les débits demandés sont positifs ou nuls. Le premier contact peut précéder un manque de livraison.
@@ -296,6 +353,9 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/ReservoirStudy'}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: État initial, transferts intégrés par phase et premier contact éventuel.
           content:
@@ -308,6 +368,7 @@ paths:
               schema: {$ref: '#/components/schemas/InputError'}
   /studies/n-1:
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: runContingencies
       summary: Évaluer les indisponibilités avec commandes figées ou réajustables
       requestBody:
@@ -317,6 +378,9 @@ paths:
             schema:
               $ref: '#/components/schemas/ContingencyRequest'
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Rapport de l’étude avec le statut et les références du calcul.
           content:
@@ -340,6 +404,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /calibrate:
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: calibrateNetwork
       summary: Ajuster des paramètres bornés à des mesures horodatées
       requestBody:
@@ -349,6 +414,9 @@ paths:
             schema:
               $ref: '#/components/schemas/CalibrationRequest'
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Rapport de l’étude avec le statut et les références du calcul.
           content:
@@ -367,9 +435,13 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /networks:
     get:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: listNetworks
       summary: Lister les réseaux disponibles pour les calculs v2
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Catalogue de réseaux sans notion de sélection active.
           content:
@@ -382,8 +454,12 @@ paths:
       required: true
       schema: {$ref: '#/components/schemas/Id'}
     get:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: readNetwork
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Topologie typée et empreinte de révision.
           content:
@@ -400,6 +476,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
     put:
+      x-gazflow-roles: [editor, admin]
       operationId: replaceNetwork
       summary: Enregistrer atomiquement une révision validée
       requestBody:
@@ -416,6 +493,9 @@ paths:
               - network
               additionalProperties: false
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Révision enregistrée durablement avec sa topologie.
           content:
@@ -438,6 +518,7 @@ paths:
               schema: {$ref: '#/components/schemas/InputError'}
   /networks/{network_id}/revisions:
     get:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: listNetworkRevisions
       summary: Lire l’historique des révisions conservées pour un réseau
       parameters:
@@ -450,6 +531,9 @@ paths:
           description: Curseur exclusif fourni par la page précédente.
           schema: {$ref: '#/components/schemas/NetworkRevisionId'}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Révision courante et jusqu’à cent révisions, de la plus récente à la plus ancienne.
           content:
@@ -465,6 +549,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /networks/{network_id}/revisions/{revision_id}:
     get:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: readNetworkRevision
       summary: Rouvrir la topologie exacte d’une révision enregistrée
       parameters:
@@ -477,6 +562,9 @@ paths:
           required: true
           schema: {$ref: '#/components/schemas/NetworkRevisionId'}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Topologie, provenance et métadonnées éventuelles de l’import.
           content:
@@ -492,6 +580,7 @@ paths:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /networks/{network_id}/tables:
     post:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: exportTables
       summary: Exporter une révision et ses conditions stationnaires facultatives en tables CSV
       parameters:
@@ -505,6 +594,9 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/TablesExport'}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Archive des fichiers CSV en unités explicites.
           content:
@@ -520,6 +612,7 @@ paths:
           description: La révision du réseau a changé.
   /networks/import:
     post:
+      x-gazflow-roles: [editor, admin]
       operationId: importNetwork
       summary: Importer un réseau GasLib, des tables CSV ou deux couches cartographiques
       requestBody:
@@ -532,6 +625,9 @@ paths:
               - {$ref: '#/components/schemas/CartographicImport'}
               - {$ref: '#/components/schemas/TablesImport'}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '201':
           description: Réseau validé et hypothèses appliquées.
           content:
@@ -544,9 +640,13 @@ paths:
               schema: {$ref: '#/components/schemas/InputError'}
   /runs:
     get:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: listRuns
       summary: Lister les cent dernières exécutions archivées
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Exécutions classées par ordre inverse de publication.
           content:
@@ -561,9 +661,13 @@ paths:
       required: true
       schema: {$ref: '#/components/schemas/Id'}
     get:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: exportRun
       summary: Exporter une exécution et son contexte physique
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Représentation sélectionnée par le champ HTTP Accept.
           content:
@@ -585,6 +689,7 @@ paths:
               schema: {$ref: '#/components/schemas/InputError'}
   /exports/read:
     post:
+      x-gazflow-roles: [reader, editor, validator, admin]
       operationId: readSavedExport
       summary: Lire un export JSON archivé
       description: Taille maximale du corps JSON de 64 Mio.
@@ -597,6 +702,9 @@ paths:
               - {$ref: '#/components/schemas/LegacyExport'}
               - {$ref: '#/components/schemas/ExportV2'}
       responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
         '200':
           description: Export v2 ou archive historique étiquetée.
           content:
@@ -615,8 +723,265 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
+  /identity:
+    get:
+      operationId: readIdentity
+      summary: Identifier le mode du service et le rôle du client
+      x-gazflow-roles: [reader, editor, validator, admin]
+      responses:
+        '200':
+          description: Identité reconnue ou mode local anonyme
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ServiceIdentity'}}
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
+  /connectors/ingest/authorization:
+    post:
+      operationId: authorizeConnectorIngest
+      summary: Autoriser la lecture sur le banc des connecteurs
+      description: Journalise la décision de droit. Le connecteur réalise ensuite l'opération locale.
+      security: [{GazFlowBearer: []}]
+      x-gazflow-roles: [reader, editor, validator, admin]
+      responses:
+        '200':
+          description: Identité habilitée et référence de la décision
+          headers:
+            X-Gazflow-Audit-Id: {$ref: '#/components/headers/AccessAuditId'}
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ConnectorAuthorization'}}
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '404': {description: Service en mode local}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
+  /connectors/publish/authorization:
+    post:
+      operationId: authorizeConnectorPublish
+      summary: Autoriser la publication vers le collecteur simulé
+      description: Journalise la décision de droit. Le connecteur réalise ensuite l'opération locale.
+      security: [{GazFlowBearer: []}]
+      x-gazflow-roles: [editor, admin]
+      responses:
+        '200':
+          description: Identité habilitée et référence de la décision
+          headers:
+            X-Gazflow-Audit-Id: {$ref: '#/components/headers/AccessAuditId'}
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ConnectorAuthorization'}}
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '404': {description: Service en mode local}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
+  /runs/{run_id}/review:
+    parameters:
+      - {name: run_id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+    get:
+      security: [{GazFlowBearer: []}]
+      x-gazflow-roles: [reader, editor, validator, admin]
+      operationId: readReviewedRun
+      summary: Examiner ensemble le résultat et la décision sur cette révision
+      responses:
+        '200':
+          description: Export JSON et approbation éventuelle issus de la même lecture SQLite
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ReviewedRun'}}
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '404': {description: Résultat absent ou service en mode local}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
+  /runs/{run_id}/approval:
+    parameters:
+      - {name: run_id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+    get:
+      security: [{GazFlowBearer: []}]
+      x-gazflow-roles: [reader, editor, validator, admin]
+      operationId: readRunApproval
+      summary: Lire l'empreinte du résultat archivé et son approbation
+      responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
+        '200':
+          description: Version de résultat et approbation éventuelle
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/RunReview'}}
+        '404': {description: Résultat absent ou service en mode local}
+    post:
+      security: [{GazFlowBearer: []}]
+      x-gazflow-roles: [validator, admin]
+      operationId: approveRun
+      summary: Approuver explicitement une version de résultat archivé
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ApproveRunRequest'}}
+      responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
+        '200':
+          description: Approbation enregistrée ou déjà présente pour cette version
+          headers:
+            X-Gazflow-Audit-Id: {$ref: '#/components/headers/AccessAuditId'}
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/RunReview'}}
+        '400': {description: Corps ou empreinte mal formés}
+        '404': {description: Résultat absent ou service en mode local}
+        '409': {description: Empreinte de résultat différente}
+  /admin/audit:
+    get:
+      security: [{GazFlowBearer: []}]
+      x-gazflow-roles: [admin]
+      operationId: listAccessAudit
+      summary: Lire une page du journal des accès
+      parameters:
+        - {name: before_id, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
+        '200':
+          description: Jusqu'à 100 événements, du plus récent au plus ancien
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AccessAuditPage'}}
+        '400': {description: Curseur invalide}
+        '404': {description: Service en mode local}
+  /admin/versions:
+    get:
+      security: [{GazFlowBearer: []}]
+      x-gazflow-roles: [admin]
+      operationId: readServiceVersions
+      summary: Lire les versions du service et du schéma de stockage
+      responses:
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '503': {$ref: '#/components/responses/AccessAuditUnavailable'}
+        '200':
+          description: Versions du service, du code et du schéma SQLite
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ServiceVersions'}}
+        '404': {description: Service en mode local}
 components:
+  securitySchemes:
+    GazFlowBearer:
+      type: http
+      scheme: bearer
+      description: Identité et rôle définis dans la configuration du service
+  responses:
+    AccessUnauthorized:
+      description: Identité Bearer absente ou inconnue en mode protégé
+      headers:
+        WWW-Authenticate: {schema: {type: string, const: Bearer}}
+        X-Gazflow-Audit-Id: {$ref: '#/components/headers/AccessAuditId'}
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+    AccessForbidden:
+      description: Identité authentifiée et rôle non habilité en mode protégé
+      headers:
+        X-Gazflow-Audit-Id: {$ref: '#/components/headers/AccessAuditId'}
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+    AccessAuditUnavailable:
+      description: Journal ou transaction d'approbation indisponible en mode protégé
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  headers:
+    AccessAuditId:
+      description: Identifiant de journal durable renvoyé en mode protégé pour une mutation ou un refus
+      schema: {type: integer, minimum: 1}
   schemas:
+    ServiceIdentity:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [protected, actor, role]
+          properties:
+            protected: {type: boolean, const: false}
+            actor: {type: 'null'}
+            role: {type: 'null'}
+        - type: object
+          additionalProperties: false
+          required: [protected, actor, role]
+          properties:
+            protected: {type: boolean, const: true}
+            actor: {type: string}
+            role: {enum: [reader, editor, validator, admin]}
+    ConnectorAuthorization:
+      type: object
+      additionalProperties: false
+      required: [actor, role, audit_id]
+      properties:
+        actor: {type: string}
+        role: {enum: [reader, editor, validator, admin]}
+        audit_id: {type: integer, minimum: 1}
+    ApproveRunRequest:
+      type: object
+      additionalProperties: false
+      required: [revision_sha256]
+      properties:
+        revision_sha256: {$ref: '#/components/schemas/RunRevisionDigest'}
+    RunRevisionDigest:
+      type: string
+      pattern: '^[0-9a-f]{64}$'
+    RunApproval:
+      type: object
+      additionalProperties: false
+      required: [actor, approved_at_utc, audit_id]
+      properties:
+        actor: {type: string}
+        approved_at_utc: {type: string, format: date-time}
+        audit_id: {type: integer, minimum: 1}
+    ReviewedRun:
+      type: object
+      additionalProperties: false
+      required: [archive, review]
+      properties:
+        archive: {$ref: '#/components/schemas/ExportV2'}
+        review: {$ref: '#/components/schemas/RunReview'}
+    RunReview:
+      type: object
+      additionalProperties: false
+      required: [run_id, revision_sha256, approval]
+      properties:
+        run_id: {$ref: '#/components/schemas/Id'}
+        revision_sha256: {$ref: '#/components/schemas/RunRevisionDigest'}
+        approval:
+          anyOf:
+            - {$ref: '#/components/schemas/RunApproval'}
+            - {type: 'null'}
+    AccessAuditPage:
+      type: object
+      additionalProperties: false
+      required: [events, next_before_id]
+      properties:
+        events:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/AccessAuditEvent'}
+        next_before_id: {type: [integer, 'null'], minimum: 1}
+    AccessAuditEvent:
+      type: object
+      additionalProperties: false
+      required: [id, started_at_utc, finished_at_utc, actor, role, method, route, http_status, server_version, build_revision]
+      properties:
+        id: {type: integer, minimum: 1}
+        started_at_utc: {type: string, format: date-time}
+        finished_at_utc: {type: [string, 'null'], format: date-time}
+        actor: {type: [string, 'null']}
+        role: {enum: [reader, editor, validator, admin, null]}
+        method: {enum: [GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS, OTHER]}
+        route: {type: string}
+        http_status: {type: [integer, 'null'], minimum: 100, maximum: 599}
+        server_version: {type: string}
+        build_revision: {type: [string, 'null'], pattern: '^[0-9a-f]{40}$'}
+    ServiceVersions:
+      type: object
+      additionalProperties: false
+      required: [server_version, build_revision, sqlite_schema_version]
+      properties:
+        server_version: {type: string}
+        build_revision: {type: [string, 'null'], pattern: '^[0-9a-f]{40}$'}
+        sqlite_schema_version: {type: integer, minimum: 1}
     Positive:
       type: number
       exclusiveMinimum: 0

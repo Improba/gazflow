@@ -4,6 +4,8 @@ GazFlow `1.0.0-rc` est un simulateur de réseaux de gaz pour les études de tran
 
 ## Études et interface
 
+Le [mode protégé](docs/testing/access-and-restore-d06.md) demande un jeton personnel à l’ouverture. Le rôle apparaît dans la barre d’outils. Dans **Archives**, l’équipe peut examiner puis approuver la version exacte d’un résultat. Par défaut, une base neuve est locale et anonyme. Réserver son accès à un environnement isolé.
+
 - **Études** propose le calcul stationnaire et la validation de nominations (NoVa). Le calcul stationnaire demande une référence de pression absolue et des conditions de débit explicites. NoVa distingue une nomination vérifiée par un rejeu hydraulique, une infaisabilité prouvée et une recherche sans point vérifié. Le journal de l’étude donne les décisions évaluées et leurs diagnostics. L’option de combustible permet à l’entrée de référence de couvrir aussi le gaz combustible des stations calculé au rejeu. Pour reproduire les deux démonstrations GasLib-11, sélectionner **G20, méthane pur** et suivre le [parcours de démarrage](docs/quickstart.md#4-valider-une-nomination).
 - Les [stations de compression](docs/science/model/04-station-control.md#niveaux-de-modélisation) peuvent utiliser une consigne libre, une enveloppe générique ou un catalogue détaillé. Les puissances simplifiées excluent la consommation de l’entraînement.
 - La [chronologie transitoire](docs/testing/transient-timeline-b09.md) traduit une journée locale en secondes écoulées. Elle accepte des profils de débit et de pression, des compositions, des manœuvres programmées et des déclenchements sur seuil.
@@ -13,6 +15,7 @@ GazFlow `1.0.0-rc` est un simulateur de réseaux de gaz pour les études de tran
 - Dans [Analyse des résultats](docs/testing/transient-analysis-b10.md), sélectionner un dépassement pour retrouver son instant et son ouvrage. Les vues par chemin, les courbes XY, la carte temporelle et la table CSV utilisent les sorties détaillées disponibles.
 - **Carte** et **Espace d’étude** affichent le réseau et les résultats archivés dans Cesium et en schéma. Le schéma s’ouvre automatiquement si des coordonnées géographiques manquent. L’édition d’un réseau vérifie l’empreinte de la version ouverte.
 - **Outils** couvre les imports GasLib, cartographiques et [par tables CSV](docs/architecture/import-tables.md), le réexport des tables, l’étude N-1, la capacité, le calage sur des mesures, la comparaison, les études en série et les archives. Chaque calcul v2 publie son identifiant et son estampille. Les archives JSON historiques restent consultables avec leur indication de version.
+- En mode protégé, les commandes de calcul, d’enregistrement et d’approbation suivent les droits indiqués par le serveur. Les pages de préparation et les résultats restent consultables. [Rôles et accès](docs/testing/access-and-restore-d06.md)
 
 [Parcours de démarrage](docs/quickstart.md) · [Guide de l’API v2](docs/architecture/api-v2.md) · [Contrat OpenAPI](docs/contracts/openapi-v2.yaml)
 

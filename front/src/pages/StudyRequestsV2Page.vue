@@ -19,10 +19,11 @@
         </q-card-section>
         <q-card-actions>
           <q-btn type="submit" color="primary" icon="play_arrow" label="Calculer"
-            :disable="(!batch && !networkId) || !input.trim()" :loading="busy" />
+            :disable="(!batch && !networkId) || !input.trim() || !maySubmit" :loading="busy" />
           <q-btn flat label="Enregistrer la configuration JSON" :disable="!input.trim() || busy"
             @click="saveConfiguration" />
         </q-card-actions>
+        <q-card-section v-if="accessNotice" class="text-caption text-grey-4">{{ accessNotice }}</q-card-section>
       </q-form>
     </q-card>
     <q-card v-if="results.length" flat bordered class="bg-dark text-grey-2">
@@ -53,6 +54,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { canEditStudies, canValidateNominations } from 'src/services/access';
 import {
   apiV2, type CalibrationRequest, type CapacityRequest, type ComparisonRequest, type ContingencyRequest,
   type NetworkCatalog, type NovaRequest, type SavedExportView, type SteadyRequest, type TransientRequest,
@@ -86,6 +88,24 @@ const catalog = ref<NetworkCatalog>();
 const networkId = ref<string>();
 const inputFile = ref<File>();
 const input = ref('');
+const permitted = (kind: string) => kind === 'nova' ? canValidateNominations.value : canEditStudies.value;
+const maySubmit = computed(() => {
+  if (!batch.value) return canEditStudies.value;
+  if (canEditStudies.value && canValidateNominations.value) return true;
+  if (!canEditStudies.value && !canValidateNominations.value) return false;
+  try {
+    const items: unknown = JSON.parse(input.value);
+    return Array.isArray(items) && !!items.length && items.every(item => typeof item?.kind === 'string' && permitted(item.kind));
+  } catch {
+    return false;
+  }
+});
+const accessNotice = computed(() => {
+  if (!batch.value) return canEditStudies.value ? '' : 'Ce calcul est réservé aux rôles Édition et Administration.';
+  if (!canEditStudies.value && !canValidateNominations.value) return 'Le rôle Lecture permet de préparer et d’exporter la configuration du lot.';
+  if (!canEditStudies.value) return 'Pour le rôle Validation, le lot doit contenir uniquement des validations de nomination (nova).';
+  return canValidateNominations.value ? '' : 'Les validations de nomination (nova) sont réservées aux rôles Validation et Administration.';
+});
 const busy = ref(false);
 const error = ref('');
 const results = ref<Outcome[]>([]);
@@ -109,13 +129,11 @@ function pretty(value: unknown): string {
 
 function reset() {
   const nomination = { nomination_id: nominations.value[0] ?? '', verification_pressure_node: '', verification_initial_pressure_pa_abs: 6e6 };
+  const sample = canValidateNominations.value && !canEditStudies.value
+    ? { kind: 'nova', request: { network_id: networkId.value ?? '', preset: 'gaz_h', nomination, search } }
+    : { kind: 'steady', request: { network_id: networkId.value ?? '', preset: 'gaz_h', conditions: { pressure_pa_abs: {} } } };
   const draft = {
-    batch: [{
-      kind: 'steady',
-      request: {
-        network_id: networkId.value ?? '', preset: 'gaz_h', conditions: { pressure_pa_abs: {} },
-      },
-    }],
+    batch: [sample],
     calibration: { preset: 'gaz_h', parameters: [], measurements: [], operating_points: [] },
     contingency: {
       preset: 'gaz_h', mode: 'fixed_controls', nomination,
@@ -186,7 +204,7 @@ async function dispatch(draft: Draft): Promise<Report> {
 }
 
 async function run() {
-  if (busy.value) return;
+  if (busy.value || !maySubmit.value) return;
   busy.value = true;
   results.value = [];
   error.value = '';
@@ -199,6 +217,7 @@ async function run() {
     } else {
       requests = [{ kind: props.mode, request: configuredRequest(parsed) }];
     }
+    if (requests.some(draft => !permitted(draft.kind))) throw new Error('Le lot contient un calcul réservé à un autre rôle.');
     for (const draft of requests) {
       if (lifetime.signal.aborted) break;
       try {

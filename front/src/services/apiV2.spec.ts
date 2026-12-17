@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiV2, type NetworkDocument, type SteadyRequest } from './apiV2';
 
-const calls = vi.hoisted(() => ({ get: vi.fn(), head: vi.fn(), post: vi.fn(), put: vi.fn() }));
+const calls = vi.hoisted(() => ({ interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } }, get: vi.fn(), head: vi.fn(), post: vi.fn(), put: vi.fn() }));
 vi.mock('axios', () => ({ default: { create: () => calls } }));
 
 beforeEach(() => {
@@ -9,6 +9,35 @@ beforeEach(() => {
 });
 
 describe('the typed v2 GazFlow client', () => {
+  it('fetches the archive and approval together and submits only the displayed revision', async () => {
+    const review = { run_id: 'sample 1', revision_sha256: 'a'.repeat(64), approval: null };
+    const pair = { archive: { result: { run_id: 'sample 1' } }, review };
+    calls.get.mockResolvedValue({ data: pair });
+    const read = await apiV2.readReviewedRun('sample 1');
+    expect(read).toBe(pair);
+    expect(calls.get).toHaveBeenCalledTimes(1);
+    expect(calls.get).toHaveBeenCalledWith('/runs/sample%201/review');
+    calls.post.mockResolvedValue({ data: review });
+    await apiV2.approveRun(read.review);
+    expect(calls.post).toHaveBeenCalledWith('/runs/sample%201/approval', {
+      revision_sha256: review.revision_sha256,
+    });
+  });
+
+  it('refuses mismatched archive and approval identifiers and malformed revisions', async () => {
+    const review = { run_id: 'one', revision_sha256: 'b'.repeat(64), approval: null };
+    const archive = { result: { run_id: 'one' } };
+    for (const data of [
+      { archive: { result: { run_id: 'two' } }, review },
+      { archive, review: { ...review, run_id: 'two' } },
+      { archive, review: { ...review, revision_sha256: 'invalid' } },
+    ]) {
+      calls.get.mockResolvedValueOnce({ data });
+      await expect(apiV2.readReviewedRun('one')).rejects.toThrow('version');
+    }
+    expect(calls.post).not.toHaveBeenCalled();
+  });
+
   it('passes a stationary diagnostic to the caller without constructing values', async () => {
     const input = {
       network_id: 'GasLib-11',
@@ -114,6 +143,16 @@ describe('the typed v2 GazFlow client', () => {
     expect(options.validateStatus(404)).toBe(true);
     expect(options.validateStatus(500)).toBe(false);
     expect(calls.get).not.toHaveBeenCalled();
+  });
+
+  it('approves only the explicit digest returned by the service', async () => {
+    const review = { run_id: 'a/b', revision_sha256: '6'.repeat(64), approval: null };
+    calls.get.mockResolvedValue({ data: review });
+    calls.post.mockResolvedValue({ data: review });
+    const inspected = await apiV2.readApproval(review.run_id);
+    expect(calls.get).toHaveBeenCalledWith('/runs/a%2Fb/approval');
+    await apiV2.approveRun(inspected);
+    expect(calls.post).toHaveBeenCalledWith('/runs/a%2Fb/approval', { revision_sha256: review.revision_sha256 });
   });
 
   it('passes saved archive text to the compatibility reader without reserializing it', async () => {

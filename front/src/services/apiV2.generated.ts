@@ -431,10 +431,202 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Identifier le mode du service et le rôle du client */
+        get: operations["readIdentity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/ingest/authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Autoriser la lecture sur le banc des connecteurs
+         * @description Journalise la décision de droit. Le connecteur réalise ensuite l'opération locale.
+         */
+        post: operations["authorizeConnectorIngest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/publish/authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Autoriser la publication vers le collecteur simulé
+         * @description Journalise la décision de droit. Le connecteur réalise ensuite l'opération locale.
+         */
+        post: operations["authorizeConnectorPublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Examiner ensemble le résultat et la décision sur cette révision */
+        get: operations["readReviewedRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Lire l'empreinte du résultat archivé et son approbation */
+        get: operations["readRunApproval"];
+        put?: never;
+        /** Approuver explicitement une version de résultat archivé */
+        post: operations["approveRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire une page du journal des accès */
+        get: operations["listAccessAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire les versions du service et du schéma de stockage */
+        get: operations["readServiceVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ServiceIdentity: {
+            /** @constant */
+            protected: false;
+            actor: null;
+            role: null;
+        } | {
+            /** @constant */
+            protected: true;
+            actor: string;
+            /** @enum {unknown} */
+            role: "reader" | "editor" | "validator" | "admin";
+        };
+        ConnectorAuthorization: {
+            actor: string;
+            /** @enum {unknown} */
+            role: "reader" | "editor" | "validator" | "admin";
+            audit_id: number;
+        };
+        ApproveRunRequest: {
+            revision_sha256: components["schemas"]["RunRevisionDigest"];
+        };
+        RunRevisionDigest: string;
+        RunApproval: {
+            actor: string;
+            /** Format: date-time */
+            approved_at_utc: string;
+            audit_id: number;
+        };
+        ReviewedRun: {
+            archive: components["schemas"]["ExportV2"];
+            review: components["schemas"]["RunReview"];
+        };
+        RunReview: {
+            run_id: components["schemas"]["Id"];
+            revision_sha256: components["schemas"]["RunRevisionDigest"];
+            approval: components["schemas"]["RunApproval"] | null;
+        };
+        AccessAuditPage: {
+            events: components["schemas"]["AccessAuditEvent"][];
+            next_before_id: number | null;
+        };
+        AccessAuditEvent: {
+            id: number;
+            /** Format: date-time */
+            started_at_utc: string;
+            /** Format: date-time */
+            finished_at_utc: string | null;
+            actor: string | null;
+            /** @enum {unknown} */
+            role: "reader" | "editor" | "validator" | "admin" | null;
+            /** @enum {unknown} */
+            method: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS" | "OTHER";
+            route: string;
+            http_status: number | null;
+            server_version: string;
+            build_revision: string | null;
+        };
+        ServiceVersions: {
+            server_version: string;
+            build_revision: string | null;
+            sqlite_schema_version: number;
+        };
         Positive: number;
         Id: string;
         Fingerprint: string;
@@ -2341,10 +2533,44 @@ export interface components {
             original: components["schemas"]["LegacyExport"];
         };
     };
-    responses: never;
+    responses: {
+        /** @description Identité Bearer absente ou inconnue en mode protégé */
+        AccessUnauthorized: {
+            headers: {
+                "WWW-Authenticate"?: "Bearer";
+                "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["InputError"];
+            };
+        };
+        /** @description Identité authentifiée et rôle non habilité en mode protégé */
+        AccessForbidden: {
+            headers: {
+                "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["InputError"];
+            };
+        };
+        /** @description Journal ou transaction d'approbation indisponible en mode protégé */
+        AccessAuditUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["InputError"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Identifiant de journal durable renvoyé en mode protégé pour une mutation ou un refus */
+        AccessAuditId: number;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -2380,6 +2606,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau ou préréglage inconnu */
             404: {
                 headers: {
@@ -2389,6 +2617,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     simulateTransient: {
@@ -2431,6 +2660,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau ou préréglage inconnu */
             404: {
                 headers: {
@@ -2440,6 +2671,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     enqueueStudy: {
@@ -2471,6 +2703,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau ou modèle inconnu */
             404: {
                 headers: {
@@ -2485,6 +2719,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     readStudyJob: {
@@ -2507,6 +2742,8 @@ export interface operations {
                     "application/json": components["schemas"]["StudyJob"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Étude absente */
             404: {
                 headers: {
@@ -2514,6 +2751,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     cancelStudyJob: {
@@ -2536,6 +2774,8 @@ export interface operations {
                     "application/json": components["schemas"]["StudyJob"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Étude absente */
             404: {
                 headers: {
@@ -2543,6 +2783,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     readStudyBlocks: {
@@ -2575,6 +2816,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Étude absente */
             404: {
                 headers: {
@@ -2582,6 +2825,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     streamTransient: {
@@ -2602,6 +2846,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Exécution inconnue */
             404: {
                 headers: {
@@ -2611,6 +2857,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     exportTransientStudy: {
@@ -2633,6 +2880,8 @@ export interface operations {
                     "application/zip": string;
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Exécution inconnue ou sans dossier rejouable, notamment pour une ancienne archive v2. */
             404: {
                 headers: {
@@ -2651,6 +2900,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     replayTransientStudy: {
@@ -2686,6 +2936,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Le ZIP ou la somme des tailles décompressées dépasse 64 Mio. */
             413: {
                 headers: {
@@ -2713,6 +2965,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     validateNomination: {
@@ -2746,6 +2999,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
             404: {
                 headers: {
@@ -2764,6 +3019,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     estimateCapacity: {
@@ -2797,6 +3053,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
             404: {
                 headers: {
@@ -2815,6 +3073,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     compareNominations: {
@@ -2848,6 +3107,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
             404: {
                 headers: {
@@ -2866,6 +3127,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     simulateReservoir: {
@@ -2899,6 +3161,9 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     runContingencies: {
@@ -2932,6 +3197,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
             404: {
                 headers: {
@@ -2950,6 +3217,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     calibrateNetwork: {
@@ -2983,6 +3251,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau ou préréglage inconnu */
             404: {
                 headers: {
@@ -2992,6 +3262,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     listNetworks: {
@@ -3012,6 +3283,9 @@ export interface operations {
                     "application/json": components["schemas"]["NetworkCatalog"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     readNetwork: {
@@ -3043,6 +3317,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau inconnu. */
             404: {
                 headers: {
@@ -3052,6 +3328,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     replaceNetwork: {
@@ -3090,6 +3367,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau inconnu. */
             404: {
                 headers: {
@@ -3108,6 +3387,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     listNetworkRevisions: {
@@ -3142,6 +3422,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau inconnu. */
             404: {
                 headers: {
@@ -3151,6 +3433,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     readNetworkRevision: {
@@ -3183,6 +3466,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Révision inconnue dans ce réseau. */
             404: {
                 headers: {
@@ -3192,6 +3477,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     exportTables: {
@@ -3227,6 +3513,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Réseau inconnu. */
             404: {
                 headers: {
@@ -3241,6 +3529,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     importNetwork: {
@@ -3274,6 +3563,9 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     listRuns: {
@@ -3294,6 +3586,9 @@ export interface operations {
                     "application/json": components["schemas"]["RunSummary"][];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     exportRun: {
@@ -3318,6 +3613,8 @@ export interface operations {
                     "application/zip": string;
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Exécution inconnue. */
             404: {
                 headers: {
@@ -3336,6 +3633,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
     readSavedExport: {
@@ -3369,6 +3667,8 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
             /** @description Le corps JSON dépasse la limite de 64 Mio. */
             413: {
                 headers: {
@@ -3378,6 +3678,276 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
+            503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    readIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Identité reconnue ou mode local anonyme */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceIdentity"];
+                };
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    authorizeConnectorIngest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Identité habilitée et référence de la décision */
+            200: {
+                headers: {
+                    "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorAuthorization"];
+                };
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Service en mode local */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    authorizeConnectorPublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Identité habilitée et référence de la décision */
+            200: {
+                headers: {
+                    "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorAuthorization"];
+                };
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Service en mode local */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    readReviewedRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Export JSON et approbation éventuelle issus de la même lecture SQLite */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewedRun"];
+                };
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Résultat absent ou service en mode local */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    readRunApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version de résultat et approbation éventuelle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunReview"];
+                };
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Résultat absent ou service en mode local */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    approveRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Approbation enregistrée ou déjà présente pour cette version */
+            200: {
+                headers: {
+                    "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunReview"];
+                };
+            };
+            /** @description Corps ou empreinte mal formés */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Résultat absent ou service en mode local */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Empreinte de résultat différente */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    listAccessAudit: {
+        parameters: {
+            query?: {
+                before_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Jusqu'à 100 événements, du plus récent au plus ancien */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessAuditPage"];
+                };
+            };
+            /** @description Curseur invalide */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Service en mode local */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    readServiceVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versions du service, du code et du schéma SQLite */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceVersions"];
+                };
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Service en mode local */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["AccessAuditUnavailable"];
         };
     };
 }

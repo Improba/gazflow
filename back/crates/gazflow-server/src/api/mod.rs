@@ -2,34 +2,78 @@
 
 use std::{path::PathBuf, sync::Arc};
 
-use axum::{Router, routing::get};
+use axum::{
+    Router,
+    http::{HeaderValue, header},
+    middleware,
+    response::Response,
+    routing::get,
+};
 use tokio::sync::Semaphore;
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowHeaders, CorsLayer};
 
 use crate::store::ScenarioRepo;
 
+mod access;
 mod v2;
 
-/// Builds the production API. The unversioned health probe is shared with existing deployments.
+pub use access::AccessConfig;
+
+/// Builds an anonymous router for local studies.
+///
+/// # Panics
+/// If the database requires authentication or its access policy is unreadable.
+/// Use [create_service_router] for configurable deployments and fallible startup.
 pub fn create_v2_router(
     available_datasets: Vec<String>,
     data_dir: PathBuf,
     max_concurrent_simulations: usize,
     repository: ScenarioRepo,
 ) -> Router {
+    create_service_router(
+        available_datasets,
+        data_dir,
+        max_concurrent_simulations,
+        repository,
+        None,
+    )
+    .expect("le mode local exige une base sans protection")
+}
+
+/// Checks the persistent access policy before starting any queue worker or HTTP route.
+pub fn create_service_router(
+    available_datasets: Vec<String>,
+    data_dir: PathBuf,
+    max_concurrent_simulations: usize,
+    repository: ScenarioRepo,
+    access: Option<AccessConfig>,
+) -> anyhow::Result<Router> {
+    repository.configure_access(access.is_some())?;
     let simulation_slots = Arc::new(Semaphore::new(max_concurrent_simulations.max(1)));
-    Router::new()
+    let v2 = v2::router(
+        Arc::new(data_dir),
+        available_datasets,
+        simulation_slots,
+        repository.clone(),
+        access.is_some(),
+    );
+    let v2 = match access {
+        Some(config) => access::protect(v2, config, repository),
+        None => v2,
+    };
+    Ok(Router::new()
         .route("/api/health", get(health))
-        .nest(
-            "/api/v2",
-            v2::router(
-                Arc::new(data_dir),
-                available_datasets,
-                simulation_slots,
-                repository,
-            ),
-        )
-        .layer(CorsLayer::permissive())
+        .nest("/api/v2", v2)
+        .layer(middleware::map_response(no_store))
+        // Browsers require an explicit Authorization name even with wildcard CORS headers.
+        .layer(CorsLayer::permissive().allow_headers(AllowHeaders::mirror_request())))
+}
+
+async fn no_store(mut response: Response) -> Response {
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
 }
 
 /// Limits the number of simultaneous solver requests served by this process.

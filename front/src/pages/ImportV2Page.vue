@@ -35,6 +35,9 @@
         <q-card-actions>
           <q-btn type="submit" color="primary" icon="upload" label="Importer" :loading="busy" :disable="!canImport" />
         </q-card-actions>
+        <q-card-section v-if="!canEditStudies" class="text-caption text-grey-4">
+          L’import sur le serveur est réservé aux rôles Édition et Administration.
+        </q-card-section>
       </q-form>
     </q-card>
     <q-card v-if="receipt" flat bordered class="bg-dark text-grey-2" aria-live="polite">
@@ -68,6 +71,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { canEditStudies } from 'src/services/access';
 import { apiV2, type ImportReceipt, type NetworkImport } from 'src/services/apiV2';
 import { downloadBlob } from 'src/utils/downloadBlob';
 import { formatApiError } from 'src/utils/importError';
@@ -85,9 +89,9 @@ const mapping = ref<File>();
 const receipt = ref<ImportReceipt>();
 const error = ref('');
 const busy = ref(false);
-const canImport = computed(() => format.value === 'gaslib'
+const canImport = computed(() => canEditStudies.value && (format.value === 'gaslib'
   ? !!net.value && Number.isFinite(atmosphere.value) && atmosphere.value > 0
-  : format.value === 'tables' ? !!files.value?.length : !!(nodes.value && edges.value && mapping.value));
+  : format.value === 'tables' ? !!files.value?.length : !!(nodes.value && edges.value && mapping.value)));
 
 async function exportTables() {
   const snapshot = receipt.value;

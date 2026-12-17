@@ -21,6 +21,8 @@ Ce parcours lance GazFlow en local et conduit une première étude.
 
 ## 3. Ouvrir l’application
 
+Sur un [serveur protégé](testing/access-and-restore-d06.md), saisir le jeton personnel dans l’application via HTTPS ou en boucle locale. Il reste en mémoire dans cet onglet. Le bouton de déconnexion ou le rechargement efface la session. En mode protégé, **Transitoire** restitue les résultats en fin de calcul. Pour approuver une version, ouvrir **Outils → Archives**, consulter le rapport et les limites, puis cocher la confirmation et choisir **Approuver cette version** avec le rôle de validation ou d’administration.
+
 - Interface : `http://localhost:9000`
 - API du serveur : `http://localhost:3001`
 
@@ -93,6 +95,8 @@ Dans **Analyse des résultats**, ouvrir une contrainte. Les onglets conservent l
 ## 6. Importer, modifier et archiver
 
 **Outils → Importer un réseau** accepte les fichiers GasLib, des couches cartographiques avec leur correspondance typée ou des tables CSV. Pour essayer **Tables CSV**, sélectionner ensemble les onze fichiers de [l’exemple GasLib-11](testing/corpus/synthetic/tables-gaslib-11). Examiner les hypothèses signalées et cliquer sur **Exporter les tables CSV** pour récupérer le réseau et ses conditions stationnaires. Après l’import, **Carte → Éditer** enregistre une topologie typée révisée. La révision est contrôlée par rapport à l’empreinte de la version ouverte.
+
+En mode protégé, les rôles Lecture et Validation retrouvent l’historique et les diagnostics dans **Carte → Révisions**. Ils peuvent exporter les tables et examiner les résultats. Pour lancer NoVa ou approuver une version des Archives, utiliser le rôle Validation ou Administration. [Droits de l’interface](testing/access-and-restore-d06.md)
 
 Sélectionner le réseau dans **Études → Éditer**. Avec **Ajouter un nœud**, créer un point, puis vérifier quelle composante se retrouve sans référence de pression. Dans **Ajouter un ouvrage**, raccorder ce point au réseau. Contrôler les bornes en pression absolue et les coordonnées. Essayer de séparer une conduite puis cliquer sur **Annuler la dernière action**. Comparer le brouillon à la version chargée. **Enregistrer la révision** modifie le réseau courant pour les études suivantes. Rouvrir une ancienne révision permet de la comparer et de la modifier avant enregistrement.
 

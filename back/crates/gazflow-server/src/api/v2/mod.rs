@@ -17,6 +17,7 @@ use gazflow_io::v2::ImportError;
 use serde::Serialize;
 use tokio::sync::Semaphore;
 
+mod access;
 mod archive;
 mod calibration;
 mod network;
@@ -58,6 +59,7 @@ pub(super) fn router(
     datasets: Vec<String>,
     simulation_slots: Arc<Semaphore>,
     repository: ScenarioRepo,
+    protected: bool,
 ) -> Router {
     let runtime = Arc::new(Runtime {
         data_dir,
@@ -98,7 +100,7 @@ pub(super) fn router(
         .route("/nova/capacity", post(ipopt_unavailable))
         .route("/nova/compare", post(ipopt_unavailable))
         .route("/studies/n-1", post(ipopt_unavailable));
-    router
+    let router = router
         .route(
             "/networks/{network_id}",
             get(network::read).put(network::replace),
@@ -108,7 +110,10 @@ pub(super) fn router(
             post(network::import).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
         )
         .route("/networks/{network_id}/revisions", get(network::revisions))
-        .route("/networks/{network_id}/revisions/{revision_id}", get(network::revision))
+        .route(
+            "/networks/{network_id}/revisions/{revision_id}",
+            get(network::revision),
+        )
         .route("/runs", get(archive::list))
         .route("/runs/{run_id}/export", get(archive::download))
         .route("/runs/{run_id}/study", get(study_archive::download))
@@ -119,8 +124,8 @@ pub(super) fn router(
         .route(
             "/exports/read",
             post(archive::read).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
-        )
-        .with_state(runtime)
+        );
+    access::routes(router, protected).with_state(runtime)
 }
 
 #[cfg(not(feature = "nlp-ipopt"))]

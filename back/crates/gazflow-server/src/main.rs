@@ -1,12 +1,36 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::Context;
+use anyhow::{Context, ensure};
 use gazflow_server::api;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    let mut args = std::env::args_os().skip(1);
+    if let Some(command) = args.next() {
+        let first = args.next().context("chemin source manquant")?;
+        let second = args.next().context("chemin de destination manquant")?;
+        ensure!(args.next().is_none(), "arguments surnuméraires");
+        let manifest = match command.to_str() {
+            Some("backup") => {
+                gazflow_server::store::backup_database(Path::new(&first), Path::new(&second))
+            }
+            Some("restore") => {
+                gazflow_server::store::restore_database(Path::new(&first), Path::new(&second))
+            }
+            _ => anyhow::bail!("commande inconnue, utiliser backup ou restore"),
+        }?;
+        println!("{}", serde_json::to_string_pretty(&manifest)?);
+        return Ok(());
+    }
+
+    let access = std::env::var_os("GAZFLOW_ACCESS_FILE")
+        .map(|path| {
+            api::AccessConfig::from_file(Path::new(&path))
+                .context("configuration de GAZFLOW_ACCESS_FILE")
+        })
+        .transpose()?;
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
         .init();
@@ -18,18 +42,22 @@ async fn main() -> anyhow::Result<()> {
     let available_datasets = discover_available_datasets(data_dir)?;
     tracing::info!(?available_datasets, "Catalogue des réseaux installés");
 
-    let db_path = std::env::var("GAZFLOW_DB_PATH")
+    let db_path = std::env::var_os("GAZFLOW_DB_PATH")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| data_dir.join("scenarios.db"));
+        .unwrap_or_else(|| data_dir.join("scenarios.db"));
     let scenario_repo = gazflow_server::store::ScenarioRepo::open(Some(&db_path))?;
     tracing::info!("Persistance scénarios : {:?}", db_path);
 
-    let app = api::create_v2_router(
+    let slots = api::max_concurrent_simulations_from_env();
+    let protected = access.is_some();
+    let app = api::create_service_router(
         available_datasets,
         data_dir.to_path_buf(),
-        api::max_concurrent_simulations_from_env(),
+        slots,
         scenario_repo,
-    );
+        access,
+    )?;
+    tracing::info!(protected, "Mode d'accès aux études");
 
     let port = std::env::var("GAZFLOW_PORT")
         .map_or_else(|_| Ok(3001), |port| port.parse::<u16>())

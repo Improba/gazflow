@@ -10,6 +10,9 @@
     </div>
 
     <q-banner v-if="error" dense class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
+    <p v-if="!canEditStudies" class="text-caption text-grey-4">
+      Le rejeu des plans est réservé aux rôles Édition et Administration. La préparation, l’export et la relecture restent accessibles.
+    </p>
 
     <q-card flat bordered class="bg-dark text-grey-2">
       <q-card-section class="q-gutter-md">
@@ -85,7 +88,7 @@
         </article>
       </q-card-section>
       <q-card-actions>
-        <q-btn no-caps color="primary" icon="play_arrow" label="Rejouer les plans" :disable="busy" :loading="busy" @click="runPlans" />
+        <q-btn no-caps color="primary" icon="play_arrow" label="Rejouer les plans" :disable="busy || !canEditStudies" :loading="busy" @click="runPlans" />
         <q-btn no-caps flat color="cyan-3" icon="download" label="Exporter le dossier de plan" @click="downloadPlan(false)" />
       </q-card-actions>
     </q-card>
@@ -129,6 +132,7 @@
 </template>
 
 <script setup lang="ts">
+import { canEditStudies } from 'src/services/access';
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import type { NetworkDocument, StudyJob, TransientRequest, TransientResponse, TransientStep } from 'src/services/apiV2';
 import { apiV2 } from 'src/services/apiV2';
@@ -312,7 +316,7 @@ async function complete(entry: Entry, stationList: string[], submitted?: StudyJo
 }
 async function runPlans() {
   const document = network.value;
-  if (!document || busy.value) return;
+  if (!canEditStudies.value || !document || busy.value) return;
   error.value = '';
   try {
     const plan = snapshot();

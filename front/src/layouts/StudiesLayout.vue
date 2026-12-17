@@ -14,6 +14,10 @@
           <q-route-tab :to="{ name: 'transport-plan' }" no-caps label="Plan J/J+1" />
         </q-tabs>
         <q-space />
+        <q-btn v-if="identity?.protected" flat no-caps icon="logout" aria-label="Se déconnecter" @click="signOut">
+          <span class="gt-sm q-ml-xs">{{ identity.actor }} · {{ roles[identity.role] }}</span>
+          <q-tooltip>Se déconnecter de GazFlow</q-tooltip>
+        </q-btn>
         <q-btn-dropdown flat no-caps icon="handyman" label="Outils">
           <q-list dark class="bg-dark text-grey-2">
             <q-item v-for="tool in tools" :key="tool.name" :to="{ name: tool.name }" clickable v-close-popup>
@@ -29,6 +33,8 @@
 </template>
 
 <script setup lang="ts">
+import { identity, roles, signOut } from 'src/services/access';
+
 const tools = [
   { name: 'import', icon: 'upload_file', label: 'Importer un réseau' },
   { name: 'contingency', icon: 'shield', label: 'Analyser N-1' },

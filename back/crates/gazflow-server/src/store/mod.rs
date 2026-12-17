@@ -9,6 +9,10 @@ use anyhow::{Context, Result};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::Serialize;
 
+mod access;
+pub(crate) use access::{AUDIT_PAGE_SIZE, ApprovalResult, AuditEvent, RunReview, build_revision};
+mod backup;
+pub use backup::{BackupManifest, backup_database, restore_database};
 mod jobs;
 pub(crate) use jobs::Claim;
 mod network_revisions;
@@ -55,6 +59,21 @@ pub struct ScenarioRepo {
     conn: Arc<Mutex<Connection>>,
 }
 
+fn migration_version(conn: &Connection) -> Result<Option<i64>> {
+    let (min, max, count): (Option<i64>, Option<i64>, i64) = conn.query_row(
+        "SELECT min(version), max(version), count(*) FROM v2_store_migrations",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+    )?;
+    if let Some(version) = max {
+        anyhow::ensure!(
+            min == Some(1) && count == version && version <= 4,
+            "historique de migrations SQLite inconnu ou incomplet, version {version}"
+        );
+    }
+    Ok(max)
+}
+
 impl ScenarioRepo {
     /// Ouvre (ou crée) la base à `path`. Si `path` est `None`, utilise un DB en mémoire
     /// (utile pour les tests).
@@ -81,14 +100,7 @@ impl ScenarioRepo {
     fn migrate(conn: &mut Connection) -> Result<()> {
         let transaction = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         transaction.execute_batch(BASE_SCHEMA)?;
-        let version = transaction.query_row("SELECT MAX(version) FROM v2_store_migrations", [], |row| {
-            row.get::<_, Option<i64>>(0)
-        })?;
-        if let Some(version) = version
-            && !(1..=3).contains(&version)
-        {
-            anyhow::bail!("version SQLite v2 inconnue : {version}");
-        }
+        let version = migration_version(&transaction)?;
         if version.is_none() {
             transaction.execute_batch(STUDY_ARCHIVE_MIGRATION)?;
             transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (1)", [])?;
@@ -100,6 +112,10 @@ impl ScenarioRepo {
         if version.unwrap_or(0) < 3 {
             transaction.execute_batch(jobs::MIGRATION)?;
             transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (3)", [])?;
+        }
+        if version.unwrap_or(0) < 4 {
+            transaction.execute_batch(access::MIGRATION)?;
+            transaction.execute("INSERT INTO v2_store_migrations (version) VALUES (4)", [])?;
         }
         transaction.commit()?;
         Ok(())
