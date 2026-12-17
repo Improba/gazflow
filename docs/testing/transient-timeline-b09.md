@@ -8,7 +8,7 @@ Les profils acceptent les paliers ou les rampes linéaires sur une pression abso
 
 ## Origine archivée
 
-`calendar_origin` transmet l’origine UTC et la provenance déclarées. Le serveur les inscrit dans les champs `start_utc` et `source` du dossier `gazflow-study/v1`. Elles restent en dehors de la requête normalisée et de l’empreinte de calcul. Le rejeu reprend les valeurs archivées. Une requête à temps relatif sans origine explicite conserve la provenance de publication des dossiers existants.
+`calendar_origin` transmet l’origine UTC et la provenance déclarées. Le serveur les inscrit sous `start_utc` et `source` dans le dossier `gazflow-study/v1` et les restitue dans le résultat JSON lorsque l’appel les fournit. Elles restent en dehors de la requête normalisée et de l’empreinte de calcul. Lors d’un rejeu ZIP, le résultat JSON reprend l’origine du scénario archivé, y compris celle fixée automatiquement à la publication.
 
 ## Vérification
 

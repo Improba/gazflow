@@ -18,6 +18,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [C09](../science/validation/transient/c09/README.md) affecte les coûts au stock et aux livraisons sur un horizon achevé. Le calcul versionné `source_mass_v1` distingue pertes, combustible, énergie électrique et frais déclarés. Le rejeu HTTP avec sortie réduite restitue les mêmes coûts et refuse les entrées incomplètes.
 >
+> Le plan accepte une prévision issue de D03 à émission fixe avant J. La comparaison de coût C09 exige des hypothèses économiques explicites et des livraisons et stocks comparables.
+>
 > [C10](../testing/transport-plan-c10.md) exécute un plan de référence et deux variantes avec état fourni. Les 24 observations avant coupure concordent et le rejet d’une empreinte périmée est vérifié. Le raccord des prévisions et de la valorisation analytique au plan manuel reste à terminer.
 >
 > [D01](../testing/replay-d01.md) sépare mesure et arrivée, contrôle les corrections et reproduit le journal sur le cas analytique et les séries Simscape.
@@ -53,6 +55,10 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 > E08 · [Risque d’hydrates](../science/validation/hydrates-e08/README.md). Les zones contredites par deux mesures rendent une réponse indéterminée.
 >
 > E03 · [Propriétés des corps purs](../science/validation/special-gas/e03/README.md). Les mesures et la comparaison de modèles restent séparées par fluide, phase et propriété.
+>
+> D08 · [Décision sur état estimé](../testing/transport-plan-d08.md). La révision porte les empreintes des observations, du cycle et du plan. La fraîcheur est contrôlée à la décision.
+>
+> Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.
 >
 > [La matrice de validation](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) sépare preuves analytiques, convergence, autre code, laboratoire et réseau instrumenté. A05 contrôle aussi la séparation du réglage et de la validation sur les séries synchronisées. Aucun réseau instrumenté complet n’est retenu.
 >

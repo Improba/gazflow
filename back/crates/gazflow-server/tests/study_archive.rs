@@ -116,6 +116,7 @@ async fn persisted_study_replays_after_restart_on_a_fresh_network() {
     assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
     let before: Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(before["status"], "converged", "{before}");
+    assert_eq!(before["calendar_origin"], request["calendar_origin"]);
     assert_eq!(before["accepted_step_count"], 2);
     assert_eq!(before["accepted_steps"].as_array().unwrap().len(), 1);
     let id = before["run_id"].as_str().unwrap();
@@ -168,6 +169,7 @@ async fn persisted_study_replays_after_restart_on_a_fresh_network() {
         "accepted_steps",
         "model_stamp",
         "last_accepted_time_s",
+        "calendar_origin",
     ] {
         assert_eq!(after[field], before[field], "{field}");
     }

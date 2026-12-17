@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkDocument, TransientResponse, TransientStep } from '../services/apiV2';
-import { planOutcome, planRequest, readInitial, readNomination, twoGasDays, utcText,
-  type InitialFile, type NominationFile, type Plan, type Variant } from './transportPlan';
+import { planOutcome, planRequest, readCostFile, readForecast, readInitial, readNomination, restorePlanExecutions, twoGasDays, utcText, versionedPlanRequest,
+  type ForecastFile, type InitialFile, type NominationFile, type Plan, type Variant } from './transportPlan';
 
 const sha = 'a'.repeat(64);
 const doc: NetworkDocument = {
@@ -100,7 +100,7 @@ describe('plan J/J+1', () => {
     const plan = planning();
     expect(() => planRequest(plan, { ...doc, network_sha256: 'b'.repeat(64) })).toThrow('révision');
     const incomplete = planning();
-    delete incomplete.initial.initial.pipe_profiles.tube;
+    if (incomplete.initial.initial.method === 'supplied') delete incomplete.initial.initial.pipe_profiles.tube;
     expect(() => planRequest(incomplete, doc)).toThrow('profil de chaque conduite');
     const wrongDay = planning();
     wrongDay.nominations[1].from_utc = '2025-10-26T04:00:00Z';
@@ -118,6 +118,27 @@ describe('plan J/J+1', () => {
     expect(() => planRequest(plan, doc, branch)).toThrow('pression aval hors limite');
   });
 
+  it('refuse une référence déclarée après le début du plan ou une renomination déclarée après la coupure', () => {
+    const plan = planning();
+    const time = twoGasDays(plan.day);
+    plan.nominations[1].issued_at_utc = utcText(time.start + 1);
+    expect(() => planRequest(plan, doc)).toThrow('émises au plus tard au début de J');
+    plan.nominations[1].issued_at_utc = utcText(time.start);
+    const nomination = { ...nominal('future', time.boundary, time.end, [[0, -1]]),
+      issued_at_utc: utcText(time.boundary + 1) };
+    expect(() => planRequest(plan, doc, { id: 'avenir', label: 'Avenir', source: 'Reçu après la coupure',
+      nomination, commands: [], outages: [] })).toThrow('disponible à la coupure');
+  });
+
+  it('lie le résultat C10 au contenu du plan, y compris les débits antérieurs à la coupure', async () => {
+    const plan = planning();
+    const original = await versionedPlanRequest(plan, doc);
+    expect(original.calendar_origin?.source).toMatch(/ · SHA-256 [a-f0-9]{64}$/);
+    plan.nominations[0].mass_profiles_kg_s.b[1].value = -.75;
+    const revised = await versionedPlanRequest(plan, doc);
+    expect(revised.calendar_origin?.source).not.toEqual(original.calendar_origin?.source);
+  });
+
   it('vérifie les formats UTC et publie le stock uniquement au terme effectivement atteint', () => {
     const plan = planning();
     expect(() => readInitial({ ...plan.initial, time_utc: '2025-02-29T04:00:00Z' })).toThrow('Instant UTC');
@@ -131,5 +152,177 @@ describe('plan J/J+1', () => {
       finalStock: 7200, driveEnergyJ: 0, coveredSeconds: request.duration_s,
     });
     expect(planOutcome({ ...terminal, status: 'ill_posed' }, [final], request, [])).toMatchObject({ finalStock: null });
+  });
+});
+
+function forecastPlan() {
+  const plan = planning();
+  const time = twoGasDays(plan.day);
+  for (const nomination of plan.nominations) nomination.mass_profiles_kg_s = { branch: [{ time_s: 0, value: 0 }] };
+  if (plan.initial.initial.conditions) plan.initial.initial.conditions.mass_injection_kg_s = { b: 0, branch: 0 };
+  const forecast: ForecastFile = {
+    schema_version: 'gazflow-plan-forecast/d03-v1', id: 'D03-automne', source: 'Prévision de recette',
+    network_sha256: sha, issued_at_utc: utcText(time.start),
+    nodes: { b: { series: 'distribution-idf', method: 'calendar_residual', allocation_fraction: .25, pcs_0c_mj_per_kg: 50,
+      slots: Array.from({ length: 49 }, (_, hour) => ({
+        start_utc: utcText(time.start + hour * 3600), prediction_mwh_pcs_0c: hour === 0 ? 0 : 100,
+        last_input_receipt_utc: utcText(time.start - 3600),
+      })) } },
+  };
+  plan.forecast = forecast;
+  return { plan, forecast, time };
+}
+
+describe('prévisions D03', () => {
+  it('convertit la part de PCS en débit et respecte la priorité des nominations sur J+1', () => {
+    const { plan, time } = forecastPlan();
+    plan.nominations[1].mass_profiles_kg_s.b = [{ time_s: 0, value: -.75 }];
+    const request = planRequest(plan, doc);
+    const points = request.boundary_profiles.mass_injection_kg_s?.b.points ?? [];
+    expect(points).toHaveLength(26);
+    expect(points[1]).toEqual({ time_s: 3600, value: -.5 });
+    expect(points.at(-1)).toEqual({ time_s: time.day1, value: -.75 });
+    expect(request.calendar_origin?.source).toContain('D03 D03-automne');
+  });
+
+  it('refuse les données futures, les trous du calendrier, les mauvais nœuds et un PCS absent', () => {
+    const { plan, forecast, time } = forecastPlan();
+    const profile = forecast.nodes.b;
+    const future = structuredClone(forecast);
+    future.nodes.b.slots[0].last_input_receipt_utc = utcText(time.start + 1);
+    expect(() => readForecast(future)).toThrow('instant d’émission');
+    expect(() => readForecast({ ...forecast, nodes: { b: { ...profile, pcs_0c_mj_per_kg: undefined } } })).toThrow('PCS');
+    expect(() => planRequest({ ...plan, forecast: { ...forecast, network_sha256: 'b'.repeat(64) } }, doc)).toThrow('autre révision');
+    expect(() => planRequest({ ...plan, forecast: { ...forecast, nodes: { a: profile } } }, doc)).toThrow('nœud de sortie');
+    profile.slots.splice(25, 1);
+    expect(() => planRequest(plan, doc)).toThrow('contigus');
+    profile.slots.splice(25);
+    expect(() => planRequest(plan, doc)).toThrow('couvrir exactement J et J+1');
+  });
+});
+
+const costData = {
+  schema_version: 'gazflow-plan-cost/v1',
+  source: 'Hypothèses de recette',
+  delivery_audit: { injection_nodes: ['a'], delivery_nodes: { b: {} } },
+  transport_cost: {
+    rule: 'source_mass_v1', opening_stock_eur_per_kg: .4, purchase_eur_per_kg: { a: .5 },
+    loss_nodes: [], electricity_energy_j: 0, electricity_eur_per_mwh: 75, operating_cost_eur: 1.1,
+  },
+};
+
+describe('valorisation C09', () => {
+  it('refuse les prix ou charges manquants et conserve les états fournis sans coût', () => {
+    const plan = planning();
+    expect(planRequest(plan, doc)).not.toHaveProperty('transport_cost');
+    plan.cost = readCostFile(costData);
+    expect(() => planRequest(plan, doc)).toThrow('stationnaire');
+    expect(() => readCostFile({ ...costData, transport_cost: { ...costData.transport_cost, purchase_eur_per_kg: {} } })).toThrow('prix d’achat');
+    expect(() => readCostFile({ ...costData, transport_cost: { ...costData.transport_cost, electricity_energy_j: null } })).toThrow('Électricité');
+  });
+
+  it('refuse avant le calcul un soutirage nommé absent du périmètre C09', () => {
+    const plan = planning();
+    const { initial } = plan.initial;
+    plan.initial.initial = { method: 'steady', conditions: { ...initial.conditions, pressure_pa_abs: { a: 5e6 } } };
+    plan.initial.model = {
+      model_options: { quality: true }, solver_options: {}, closure: { quality: {} },
+    } as typeof plan.initial.model;
+    const nodes = doc.network.nodes.map(node => node.id === 'branch' ? { ...node, kind: 'exit' as const } : node);
+    const network = { ...doc, network: { ...doc.network, nodes } };
+    plan.cost = readCostFile({ ...costData, delivery_audit: { injection_nodes: ['a'], delivery_nodes: { branch: {} } } });
+    expect(() => planRequest(plan, network)).toThrow('retrait de b doit être suivi');
+  });
+});
+
+function estimatedPlan() {
+  const { plan, forecast, time } = forecastPlan();
+  const decision = utcText(time.start + 60);
+  const estimate = {
+    decision_utc: decision, processed_utc: utcText(time.start), valid_through_utc: decision, pressure_age_ms: 0,
+    confidence: 'eligible', d04_cycle_sha256: '4'.repeat(64), d07_journal_sha256: '7'.repeat(64),
+    d07_replay_sha256: 'b'.repeat(64), observations_sha256: 'a'.repeat(64),
+  } as const;
+  plan.initial = { ...plan.initial, schema_version: 'gazflow-plan-initial/d08-v1', estimation: estimate };
+  for (const nomination of plan.nominations) {
+    nomination.issued_at_utc = utcText(time.start);
+    nomination.mass_profiles_kg_s.b = [{ time_s: 0, value: 0 }];
+  }
+  return { plan, forecast, decision, estimate, time };
+}
+
+describe('ouverture d’un dossier de plan calculé', () => {
+  it('reconstruit uniquement les références de relecture et écarte les résultats du fichier', async () => {
+    const plan = planning();
+    const variant: Variant = { id: 'alternative', label: '  Révision  ', source: 'Reprise', commands: [], outages: [] };
+    plan.variants = [variant];
+    const referenceRequest = await versionedPlanRequest(plan, doc);
+    const variantRequest = await versionedPlanRequest(plan, doc, variant);
+    const decisionRunId = 'transient-' + 'b'.repeat(32);
+    const input_sha256 = 'c'.repeat(64);
+    const [reference, restored] = await restorePlanExecutions(plan, [
+      { id: 'reference', label: 'Titre du fichier', request: referenceRequest, decisionRunId: 'exécution invalide' },
+      {
+        id: 'variant', variantId: variant.id, request: variantRequest, input_sha256, decisionRunId,
+        label: 'Numéro falsifié', state: 'completed', fromDossier: false, decisionVerified: true,
+        report: { transport_cost: { status: 'allocated', report: { total_allocated_eur: -50 } } },
+        outcome: { complete: true, finalStock: 9999 }, diagnostics: [null], evidence: {}, analysis: {}, error: 'ancien diagnostic',
+      },
+    ], doc);
+
+    expect(reference).toMatchObject({ label: 'Référence', state: 'pending', fromDossier: true, decisionRunId: undefined });
+    expect(restored).toEqual({
+      id: 'variant', variantId: 'alternative', label: 'Révision', request: variantRequest, input_sha256, decisionRunId,
+      state: 'pending', boundToPlan: true, fromDossier: true, decisionVerified: false,
+    });
+    expect(restored.request).not.toBe(variantRequest);
+  });
+
+  it('conserve la requête reconstruite d’un dossier C10 antérieur et refuse une requête altérée', async () => {
+    const plan = planning();
+    const request = planRequest(plan, doc);
+    const [restored] = await restorePlanExecutions(plan, [{ id: 'ancien', request }], doc);
+    expect(restored).toMatchObject({ request, boundToPlan: false, fromDossier: true, state: 'pending' });
+    expect(restored.request).not.toBe(request);
+    await expect(restorePlanExecutions(plan, [{
+      id: 'ancien', request: { ...request, duration_s: request.duration_s + 1 },
+    }], doc)).rejects.toThrow('diffère du plan gelé');
+  });
+});
+
+describe('plan D08 depuis un état estimé', () => {
+  it('admet 60 s de fraîcheur et refuse un état périmé, non publié ou incompatible avec la coupure', () => {
+    const { plan, estimate, time } = estimatedPlan();
+    delete plan.forecast;
+    expect(planRequest(plan, doc).duration_s).toBe(176400);
+    expect(() => readInitial({ ...plan.initial, estimation: { ...estimate, pressure_age_ms: 1 } })).toThrow('périmé');
+    expect(() => readInitial({ ...plan.initial, estimation: { ...estimate, processed_utc: utcText(time.start + 61) } })).toThrow('publié après');
+    expect(() => planRequest({ ...plan, cut_s: 59 }, doc)).toThrow('coupure D08');
+    plan.nominations[1].issued_at_utc = utcText(time.start + 61);
+    expect(() => planRequest(plan, doc)).toThrow('émises au plus tard');
+  });
+
+  it('fige les versions du plan et change l’empreinte au remplacement par D03 ou à la renomination', async () => {
+    const { plan, estimate, forecast, time } = estimatedPlan();
+    const initial = { ...plan, forecast: undefined };
+    const baseline = await versionedPlanRequest(initial, doc);
+    const earlier = structuredClone(initial);
+    expect(baseline.calendar_origin?.source).toMatch(/^D08 · [a-f0-9]{64}$/);
+    const d03 = { ...plan, forecast, useD03ForNominatedNodes: true };
+    const replaced = await versionedPlanRequest(d03, doc);
+    expect(replaced.initial).toEqual(baseline.initial);
+    expect(replaced.boundary_profiles.mass_injection_kg_s?.b.points[1]).toEqual({ time_s: 3600, value: -.5 });
+    expect(replaced.calendar_origin?.source).not.toEqual(baseline.calendar_origin?.source);
+    const variant: Variant = {
+      id: 'revision', label: 'Révision', source: 'Habilitation datée', commands: [], outages: [],
+      nomination: { ...nominal('J1-v2', time.boundary, time.end, [[0, -1]]), issued_at_utc: estimate.decision_utc },
+    };
+    const revised = await versionedPlanRequest({ ...d03, variants: [variant] }, doc, variant);
+    expect(revised.calendar_origin?.source).not.toEqual(replaced.calendar_origin?.source);
+    expect(revised.boundary_profiles.mass_injection_kg_s?.b.points.filter(row => row.time_s < plan.cut_s))
+      .toEqual(replaced.boundary_profiles.mass_injection_kg_s?.b.points.filter(row => row.time_s < plan.cut_s));
+    if (variant.nomination) variant.nomination.issued_at_utc = utcText(time.start + 61);
+    expect(() => planRequest(d03, doc, variant)).toThrow('disponible à l’instant de décision');
+    expect(await versionedPlanRequest(earlier, doc)).toEqual(baseline);
   });
 });

@@ -174,9 +174,17 @@ impl Runtime {
         snapshot: StudySnapshot,
         original: Option<Scenario>,
     ) -> Result<Json<Value>> {
-        let RunResult::Study(result) = run.result else {
+        let RunResult::Study(mut result) = run.result else {
             return Err(Problem::internal("résultat transitoire attendu"));
         };
+        if let Some(scenario) = &original {
+            result["calendar_origin"] = json!({
+                "start_utc": scenario.start_utc,
+                "source": scenario.source,
+            });
+        } else if let Some(origin) = &snapshot.calendar_origin {
+            result["calendar_origin"] = json!(origin);
+        }
         let archive = build_archive(snapshot, &result, original)?;
         let result_json = serde_json::to_string(&result).map_err(Problem::internal)?;
         self.repository

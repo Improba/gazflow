@@ -26,6 +26,18 @@ const fixture = `<network xmlns="http://gaslib.zib.de/Gas">
 <valve id="vanne-c10" from="amont-c10" to="branche-c10"/>
 </connections>
 </network>`;
+const costFixture = `<network xmlns="http://gaslib.zib.de/Gas">
+<nodes>
+<source id="amont-c10"><height value="0"/><gasTemperature value="288.15"/><normDensity value="0.7162"/></source>
+<sink id="aval-c10"><height value="0"/></sink>
+</nodes>
+<connections><pipe id="tube-c10" from="amont-c10" to="aval-c10">
+  <length value="1000"/><diameter value="0.5"/><roughness value="0.00001"/>
+</pipe></connections>
+</network>`;
+const startUtc = '2025-10-25T04:00:00Z';
+const cutUtc = '2025-10-26T05:00:00Z';
+const endUtc = '2025-10-27T05:00:00Z';
 
 async function json(response, action) {
   assert.ok(response.ok(), `${action} : HTTP ${response.status()} · ${await response.text()}`);
@@ -71,11 +83,11 @@ function initialFile(document) {
   };
 }
 
-function nomination(id, from, until, values) {
+function nomination(id, from, until, values, node = 'aval-c10') {
   return {
     schema_version: 'gazflow-plan-nomination/v1',
     id, source: `Hypothèse de demande déclarée ${id}`, from_utc: from, until_utc: until,
-    mass_profiles_kg_s: { 'aval-c10': values.map(([time_s, value]) => ({ time_s, value })) },
+    mass_profiles_kg_s: { [node]: values.map(([time_s, value]) => ({ time_s, value })) },
   };
 }
 
@@ -91,6 +103,117 @@ async function detailed(page, id) {
   }
 }
 
+function forecast(document) {
+  return {
+    schema_version: 'gazflow-plan-forecast/d03-v1', id: 'D03-test', source: 'Prévision de recette synthétique',
+    network_sha256: document.network_sha256, issued_at_utc: startUtc,
+    nodes: { 'aval-c10': { series: 'distribution-idf', method: 'calendar_residual', allocation_fraction: .25,
+      pcs_0c_mj_per_kg: 50, slots: Array.from({ length: 49 }, (_, hour) => ({
+        start_utc: new Date(Date.parse(startUtc) + hour * 3600000).toISOString().replace('.000Z', 'Z'),
+        prediction_mwh_pcs_0c: hour === 0 ? 0 : 100, last_input_receipt_utc: startUtc,
+      })) } },
+  };
+}
+
+async function setCalendar(page) {
+  await page.getByText('Journée gazière datée', { exact: true }).click();
+  await field(page, 'Date de début', '2025-10-25');
+  await field(page, 'Fuseau IANA', 'Europe/Paris');
+  await page.getByText(/J · 25 h.*J\+1 · 24 h/).waitFor();
+  await field(page, 'Instant de renomination', 90000);
+}
+
+async function importNetwork(page, name, contents) {
+  const { document } = await json(await page.request.post(new URL('networks/import', api).href, {
+    multipart: { format: 'gaslib', atmosphere_pa_abs: '101325',
+      net: { name, mimeType: 'application/xml', buffer: Buffer.from(contents) } },
+  }), 'Import du réseau C10');
+  await page.goto(new URL('/transport-plan', front).href);
+  if (await page.getByLabel('Réseau du plan', { exact: true }).inputValue() !== document.network_id) {
+    await choose(page, 'Réseau du plan', document.network_id);
+  }
+  return document;
+}
+
+async function exportDossier(page) {
+  const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Exporter le dossier calculé').click()]);
+  return JSON.parse(await fs.readFile(await download.path(), 'utf8'));
+}
+
+async function verifyCost(page) {
+  const document = await importNetwork(page, 'c10-cost-fixture.net', costFixture);
+  const file = initialFile(document);
+  file.model.model_options.quality = true;
+  file.model.closure.quality = {
+    injection_composition: { 'amont-c10': [1, ...Array(20).fill(0)] },
+    combustion_temperature: 'c0', metering_temperature: 'c15',
+    max_iterations: 80, damping: 0.85, mole_fraction_tolerance: 1e-10,
+  };
+  file.source = 'Conditions stationnaires déclarées pour la valorisation';
+  file.initial = { method: 'steady', conditions: { pressure_pa_abs: { 'amont-c10': 3e6 }, mass_injection_kg_s: { 'aval-c10': -.5 } } };
+  const costs = {
+    schema_version: 'gazflow-plan-cost/v1', source: 'Prix et charges synthétiques de la référence',
+    delivery_audit: { injection_nodes: ['amont-c10'], delivery_nodes: { 'aval-c10': {} } },
+    transport_cost: {
+      rule: 'source_mass_v1', opening_stock_eur_per_kg: .4, purchase_eur_per_kg: { 'amont-c10': .5 },
+      loss_nodes: [], electricity_energy_j: 0, electricity_eur_per_mwh: 75, operating_cost_eur: 1.1,
+    },
+  };
+  await load(page, 'État de départ daté', 'stationnaire.json', file);
+  await load(page, 'Nomination J', 'J.json', nomination('J-C09', startUtc, cutUtc, [[0, -.5]]));
+  await load(page, 'Nomination J+1', 'J1.json', nomination('J1-C09', cutUtc, endUtc, [[0, -.5]]));
+  await load(page, 'Hypothèses de coût C09', 'couts.json', costs);
+  await setCalendar(page);
+  await button(page, 'Geler la référence et le passé').click();
+  await field(page, 'Origine du changement 1', 'Hausse des charges déclarées');
+  await field(page, 'Origine du changement 2', 'Charges en attente');
+  await load(page, 'Charges C09 · variante 1', 'charges.json', {
+    schema_version: 'gazflow-plan-charges/v1', source: 'Hypothèse alternative de charges',
+    electricity_energy_j: 0, operating_cost_eur: 4.1,
+  });
+  await button(page, 'Rejouer les plans').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-cost-eur]').length === 2, undefined, { timeout });
+  await page.getByText('Charges de variante absentes', { exact: true }).waitFor();
+  await page.getByText('3 € par rapport à la référence', { exact: true }).waitFor();
+  await page.waitForFunction(() => document.querySelectorAll('[data-stock]').length === 3);
+  const dossier = await exportDossier(page);
+  const [base, candidate, missing] = dossier.executions;
+  assert.equal(base.request.initial.method, 'steady');
+  assert.match(base.request.calendar_origin.source, / · SHA-256 [a-f0-9]{64}$/);
+  assert.equal(candidate.request.transport_cost.operating_cost_eur, 4.1);
+  assert.equal(missing.request.transport_cost, undefined);
+  assert.equal(missing.report.transport_cost, undefined);
+  const first = base.report.transport_cost.report;
+  const second = candidate.report.transport_cost.report;
+  assert.equal(first.duration_s, 176400);
+  assert.ok(Math.abs(first.deliveries['aval-c10'].mass_kg - 88200) < 1e-5);
+  assert.ok(Math.abs(first.signed_residual_eur) < 1e-6);
+  assert.ok(Math.abs(second.total_allocated_eur - first.total_allocated_eur - 3) < 1e-6);
+  await page.reload();
+  const editedPlan = structuredClone(dossier);
+  editedPlan.plan.nominations[0].mass_profiles_kg_s['aval-c10'].push({ time_s: 3600, value: -.51 });
+  await load(page, 'Ouvrir un dossier de plan', 'passe-modifie.json', editedPlan);
+  await page.getByRole('alert').filter({ hasText: 'La requête du calcul déclaré diffère du plan gelé.' }).waitFor();
+  const editedReport = structuredClone(dossier);
+  editedReport.executions[1].report.transport_cost.report.total_allocated_eur -= 50;
+  delete editedReport.executions[1].report.transport_cost.report.closing_stock;
+  editedReport.executions[1].diagnostics = [null];
+  editedReport.executions[1].outcome.finalStock = 98765432;
+  await load(page, 'Ouvrir un dossier de plan', 'montant-declare.json', editedReport);
+  await page.getByText('Résultat déclaré dans le dossier').last().waitFor();
+  assert.equal(await page.locator('td').filter({ hasText: /^\s*À relire/ }).count(), 3);
+  assert.equal(await page.locator('[data-cost-eur]').count(), 0);
+  assert.equal(await page.locator('[data-stock]').count(), 0);
+  assert.equal(await page.getByText('3 € par rapport à la référence', { exact: true }).count(), 0);
+  await button(page, 'Relire les calculs').click();
+  await page.getByText('3 € par rapport à la référence', { exact: true }).waitFor();
+  await page.waitForFunction(() => document.querySelectorAll('[data-plan-past="matching"]').length === 2);
+  const amounts = await page.locator('[data-cost-eur]').evaluateAll(cells => cells.map(cell => Number(cell.dataset.costEur)));
+  assert.deepEqual(amounts, [first.total_allocated_eur, second.total_allocated_eur]);
+  return { durée_s: first.duration_s, livré_kg: first.deliveries['aval-c10'].mass_kg,
+    référence_eur: first.total_allocated_eur, variante_eur: second.total_allocated_eur };
+}
+
 async function main() {
   const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const browser = await chromium.launch();
@@ -100,23 +223,22 @@ async function main() {
   page.on('pageerror', failure => errors.push(failure.message));
   page.setDefaultTimeout(timeout);
   try {
-    const { document } = await json(await page.request.post(new URL('networks/import', api).href, {
-      multipart: { format: 'gaslib', atmosphere_pa_abs: '101325',
-        net: { name: 'c10-fixture.net', mimeType: 'application/xml', buffer: Buffer.from(fixture) } },
-    }), 'Import du réseau C10');
-
-    await page.goto(new URL('/transport-plan', front).href);
-    if (await page.getByLabel('Réseau du plan', { exact: true }).inputValue() !== document.network_id) {
-      await choose(page, 'Réseau du plan', document.network_id);
-    }
-    await load(page, 'État complet daté', 'etat.json', initialFile(document));
-    await load(page, 'Nomination J', 'J.json', nomination('J-v1', '2025-10-25T04:00:00Z', '2025-10-26T05:00:00Z', [[0, 0], [3600, -.5]]));
-    await load(page, 'Nomination J+1', 'J1.json', nomination('J1-v1', '2025-10-26T05:00:00Z', '2025-10-27T05:00:00Z', [[0, -.5]]));
-    await page.getByText('Journée gazière datée', { exact: true }).click();
-    await field(page, 'Date de début', '2025-10-25');
-    await field(page, 'Fuseau IANA', 'Europe/Paris');
-    await page.getByText(/J · 25 h.*J\+1 · 24 h/).waitFor();
-    await field(page, 'Instant de renomination', 90000);
+    const document = await importNetwork(page, 'c10-fixture.net', fixture);
+    const state = initialFile(document);
+    state.initial.conditions.mass_injection_kg_s['branche-c10'] = 0;
+    await load(page, 'État de départ daté', 'etat.json', state);
+    await load(page, 'Nomination J', 'J.json', nomination('J-v1', startUtc, cutUtc, [[0, 0]], 'branche-c10'));
+    const invalid = forecast(document);
+    invalid.nodes['aval-c10'].slots[0].last_input_receipt_utc = cutUtc;
+    await load(page, 'Prévision datée D03', 'd03-future.json', invalid);
+    await page.getByRole('alert').filter({ hasText: /instant d’émission/ }).waitFor();
+    await load(page, 'Prévision datée D03', 'd03.json', forecast(document));
+    await page.getByText(/D03 D03-test · émise le/).waitFor();
+    // L’autre jour nomine le point hydraulique auxiliaire et prend la priorité sur D03 au point de sortie.
+    const j1 = nomination('J1-v1', cutUtc, endUtc, [[0, -.5]]);
+    j1.mass_profiles_kg_s['branche-c10'] = [{ time_s: 0, value: 0 }];
+    await load(page, 'Nomination J+1', 'J1.json', j1);
+    await setCalendar(page);
     await button(page, 'Geler la référence et le passé').click();
     await page.getByRole('status').filter({ hasText: /Référence gelée/ }).waitFor();
     await field(page, 'Origine du changement 1', 'Révision centrale reçue à 06 h');
@@ -131,8 +253,7 @@ async function main() {
     await results.locator('[data-stock]').last().waitFor({ timeout });
     await page.waitForFunction(() => document.querySelectorAll('[data-stock]').length === 3, undefined, { timeout });
 
-    const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Exporter le dossier calculé').click()]);
-    const dossier = JSON.parse(await fs.readFile(await download.path(), 'utf8'));
+    const dossier = await exportDossier(page);
     assert.equal(dossier.schema_version, 'gazflow-transport-dossier/v1');
     assert.equal(dossier.plan.cut_s, 90000);
     assert.deepEqual(dossier.plan.nominations.map(entry => entry.id), ['J-v1', 'J1-v1']);
@@ -141,6 +262,9 @@ async function main() {
     assert.equal(dossier.executions.length, 3);
     const [baseline, replaced, outage] = dossier.executions;
     assert.equal(baseline.request.duration_s, 176400);
+    assert.equal(dossier.plan.forecast.id, 'D03-test');
+    assert.ok(baseline.request.calendar_origin.source.includes('D03 D03-test'));
+    assert.deepEqual(baseline.request.boundary_profiles.mass_injection_kg_s['aval-c10'].points[1], { time_s: 3600, value: -.5 });
     for (const entry of dossier.executions) {
       assert.equal(entry.outcome.status, 'converged');
       assert.ok(entry.outcome.finalStock > 0);
@@ -160,6 +284,11 @@ async function main() {
     assert.equal(past.length, 24);
     assert.deepEqual(histories[1].filter(step => step.time_s < 90000), past);
     assert.deepEqual(histories[2].filter(step => step.time_s < 90000), past);
+    const atCut = histories[0].find(step => step.time_s === 90000);
+    assert.ok(atCut, 'État à la coupure indisponible');
+    assert.deepEqual(histories[1].find(step => step.time_s === 90000), atCut);
+    assert.deepEqual(histories[2].find(step => step.time_s === 90000), atCut);
+    await page.waitForFunction(() => document.querySelectorAll('[data-plan-past="matching"]').length === 2);
 
     const impossible = await page.request.post(new URL('jobs', api).href, {
       data: { id: 'c10-revision-stale-proof', expected_network_sha256: 'f'.repeat(64), request: baseline.request },
@@ -179,11 +308,13 @@ async function main() {
       assert.equal(job.result.last_accepted_time_s, 176400);
     }
     await page.waitForFunction(() => document.querySelectorAll('[data-stock]').length === 3);
+    const cout = await verifyCost(page);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ ensemble: dossier.executions.map(item => ({
       label: item.label, stock_kg: item.outcome.finalStock, énergie_J: item.outcome.driveEnergyJ,
     })), horizon_s: baseline.request.duration_s, sorties_avant_coupure_identiques: past.length,
-    références: dossier.plan.nominations.map(file => file.id), rejet_révision_périmée: true }, null, 2));
+    références: dossier.plan.nominations.map(file => file.id), prévision: dossier.plan.forecast.id,
+    rejet_prévision_future: true, rejet_révision_périmée: true, cout }, null, 2));
   } catch (failure) {
     console.error(failure);
     console.error((await page.locator('body').innerText()).slice(-4300));

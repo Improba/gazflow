@@ -10,7 +10,7 @@ use gazflow_core::{
     result::{Fingerprint, ModelStamp, SolveStatus},
 };
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::measurement_replay::{Checkpoint, Quality, Reading, Replay, ReplayError, Unit};
 use crate::state_estimation::{
@@ -110,6 +110,7 @@ pub struct PipeForecast {
 pub struct Anticipation {
     pipe: PipeForecast,
     network: Arc<Network>,
+    network_sha256: Fingerprint,
     length_m: f64,
     policy: CyclePolicy,
     estimator: Estimator,
@@ -183,6 +184,15 @@ pub struct ForecastKnot {
     pub latest_received_utc_ms: i64,
 }
 
+/// Exact solver input reconstructed by D04 and reusable for offline planning.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlanningState {
+    network_sha256: Fingerprint,
+    initial: Value,
+    model: Value,
+}
+
 /// One commit unit. The checkpoint binds the output to the source archive and cycle instant.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -196,6 +206,9 @@ pub struct CycleReport {
     pub pressure_freshness: Freshness,
     pub confidence: Confidence,
     pub estimate: Option<Estimate>,
+    /// State prepared by the same reconstruction as the hydraulic forecast.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub planning_state: Option<PlanningState>,
     pub forecast_method: Option<String>,
     pub forecast: Vec<ForecastKnot>,
     pub windows: Vec<Window>,
@@ -253,12 +266,14 @@ impl Anticipation {
         }))
         .map_err(|_| CycleError::Invalid("géométrie de conduite hors domaine"))?;
         network.validate().map_err(crate::StudyError::from)?;
+        let network_sha256 = fingerprint(&network)?;
         let inlet_sensor = model.reference_pressure.clone();
         let demand_sensor = model.flow_sensor.clone();
         let estimator = Estimator::new(model, estimation, calibration)?;
         Ok(Self {
             pipe,
             network: Arc::new(network),
+            network_sha256,
             length_m,
             policy,
             estimator,
@@ -266,6 +281,11 @@ impl Anticipation {
             demand_sensor,
             method,
         })
+    }
+
+    /// Network revision used by the reconstructed state and the D04 forecast.
+    pub fn planning_network(&self) -> &Network {
+        &self.network
     }
 
     /// Advance the replay to the slot, then reconstruct and forecast without seeing later arrivals.
@@ -292,6 +312,7 @@ impl Anticipation {
             pressure_freshness: Freshness::Missing,
             confidence: Confidence::Unavailable,
             estimate: None,
+            planning_state: None,
             forecast_method: None,
             forecast: Vec::new(),
             windows: Vec::new(),
@@ -428,6 +449,9 @@ impl Anticipation {
         } else {
             Confidence::Eligible
         };
+        if report.state_valid_at_processing {
+            report.planning_state = Some(self.planning_state(&estimate));
+        }
         let forecast = self
             .forecast(replay, issued)
             .map_err(|reason| (WindowStatus::ForecastUnavailable, reason))?;
@@ -585,12 +609,7 @@ impl Anticipation {
             .collect()
     }
 
-    fn transient(
-        &self,
-        variant: &DemandVariant,
-        estimate: &Estimate,
-        forecast: &[ForecastKnot],
-    ) -> std::result::Result<PreparedTransient, Box<dyn std::error::Error>> {
+    fn planning_state(&self, estimate: &Estimate) -> PlanningState {
         let flow = estimate.flow.expect("checked state").value;
         let inlet = estimate.inlet.expect("checked state").value;
         let outlet = estimate.outlet.expect("checked state").value;
@@ -604,6 +623,35 @@ impl Anticipation {
             };
             json!({"position_m": fraction * self.length_m, "pressure_pa_abs": pressure, "mass_flow_kg_s": flow})
         }).collect();
+        let model = json!({
+            "model_options": {"eos": "ideal_gas", "friction": "nikuradse"},
+            "solver_options": {"step_control": {"adaptive": false, "max_seconds": 60.0}},
+            "closure": {
+                "temperature_k": TEMPERATURE_K,
+                "mole_fractions": {"CH4": 1.0},
+                "eos": {"model": "ideal_gas", "cp_j_kg_k": 2250.0, "specific_gas_constant_j_kg_k": GAS_CONSTANT},
+                "max_cell_length_m": self.length_m / f64::from(cells)
+            }
+        });
+        let initial = json!({"method": "supplied", "pressure_pa_abs": {(INLET): inlet, (OUTLET): outlet},
+                        "pipe_profiles": {(PIPE): profile},
+                        "conditions": {"pressure_pa_abs": {(INLET): inlet}, "mass_injection_kg_s": {(OUTLET): -flow}}});
+        PlanningState {
+            network_sha256: self.network_sha256.clone(),
+            initial,
+            model,
+        }
+    }
+
+    fn transient(
+        &self,
+        variant: &DemandVariant,
+        estimate: &Estimate,
+        forecast: &[ForecastKnot],
+    ) -> std::result::Result<PreparedTransient, Box<dyn std::error::Error>> {
+        let state = self.planning_state(estimate);
+        let inlet = estimate.inlet.expect("checked state").value;
+        let flow = estimate.flow.expect("checked state").value;
         let mut pressure = vec![json!({"time_s": 0, "value": inlet})];
         let mut withdrawal = vec![json!({"time_s": 0, "value": -flow})];
         for knot in forecast {
@@ -615,17 +663,10 @@ impl Anticipation {
         }
         let input: TransientInput = serde_json::from_value(json!({
             "duration_s": forecast.len() * 60,
-            "model_options": {"eos": "ideal_gas", "friction": "nikuradse"},
-            "solver_options": {"step_control": {"adaptive": false, "max_seconds": 60.0}},
-            "closure": {
-                "temperature_k": TEMPERATURE_K,
-                "mole_fractions": {"CH4": 1.0},
-                "eos": {"model": "ideal_gas", "cp_j_kg_k": 2250.0, "specific_gas_constant_j_kg_k": GAS_CONSTANT},
-                "max_cell_length_m": self.length_m / f64::from(cells)
-            },
-            "initial": {"method": "supplied", "pressure_pa_abs": {(INLET): inlet, (OUTLET): outlet},
-                        "pipe_profiles": {(PIPE): profile},
-                        "conditions": {"pressure_pa_abs": {(INLET): inlet}, "mass_injection_kg_s": {(OUTLET): -flow}}},
+            "model_options": state.model["model_options"],
+            "solver_options": state.model["solver_options"],
+            "closure": state.model["closure"],
+            "initial": state.initial,
             "boundary_profiles": {
                 "pressure_pa_abs": {(INLET): {"interpolation": "linear", "points": pressure}},
                 "mass_injection_kg_s": {(OUTLET): {"interpolation": "linear", "points": withdrawal}}

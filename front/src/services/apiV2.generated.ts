@@ -1261,17 +1261,18 @@ export interface components {
                 delivery_audit?: components["schemas"]["DeliveryAudit"];
             };
         };
+        /** @description Origine déclarée des temps relatifs conservée dans le dossier d’étude. Sans effet sur le calcul. */
+        CalendarOrigin: {
+            /** Format: date-time */
+            start_utc: string;
+            source: string;
+        };
         TransientRequest: {
             network_id: components["schemas"]["Id"];
             duration_s: components["schemas"]["Positive"];
             /** @enum {unknown} */
             delivery: "batch" | "stream";
-            /** @description Origine déclarée des temps relatifs conservée dans le dossier d’étude. Sans effet sur le calcul. */
-            calendar_origin?: {
-                /** Format: date-time */
-                start_utc: string;
-                source: string;
-            };
+            calendar_origin?: components["schemas"]["CalendarOrigin"];
             preset?: components["schemas"]["Id"];
             model_options?: components["schemas"]["ModelOptions"];
             solver_options?: components["schemas"]["SolverOptions"];
@@ -1632,6 +1633,7 @@ export interface components {
         TransientReport: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
             status?: "converged" | "not_converged" | "ill_posed";
+            calendar_origin?: components["schemas"]["CalendarOrigin"];
             /** @enum {unknown} */
             output_mode?: "all_steps" | "requested";
             /** @description Nombre total de pas acceptés, y compris les pas non publiés. */

@@ -217,6 +217,17 @@ fn main() -> Result<()> {
             lookback_ms: 240_000,
         },
     )?;
+    let network_path = directory.join("planning-network.json");
+    if !network_path.exists() {
+        publish(&network_path, anticipation.planning_network())?;
+    }
+    if serde_json::to_value(anticipation.planning_network())?
+        != serde_json::from_reader::<_, serde_json::Value>(File::open(&network_path)?)?
+    {
+        return Err(
+            io::Error::other("réseau de planification différent du journal existant").into(),
+        );
+    }
     let startup_ms = started.elapsed().as_secs_f64() * 1_000.0;
     let mut published = 0;
     let mut publication_elapsed_ms_max: f64 = 0.0;
