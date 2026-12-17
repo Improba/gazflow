@@ -1,0 +1,64 @@
+{
+  "schema": "gazflow-d02-analytic-loop/v1",
+  "network": {
+    "nodes": [
+      {"id":"A","kind":"entry","elevation_m":0.0},
+      {"id":"B","kind":"interior","elevation_m":0.0},
+      {"id":"C","kind":"interior","elevation_m":0.0},
+      {"id":"D","kind":"exit","elevation_m":0.0},
+      {"id":"E","kind":"exit","elevation_m":0.0}
+    ],
+    "edges": [
+      {"kind":"pipe","id":"ab","from":"A","to":"B","length_m":20000,"diameter_m":0.5,"roughness_m":0.0},
+      {"kind":"pipe","id":"bd","from":"B","to":"D","length_m":20000,"diameter_m":0.5,"roughness_m":0.0},
+      {"kind":"pipe","id":"ca","from":"C","to":"A","length_m":45000,"diameter_m":0.5,"roughness_m":0.0},
+      {"kind":"pipe","id":"dc","from":"D","to":"C","length_m":45000,"diameter_m":0.5,"roughness_m":0.0},
+      {"kind":"pipe","id":"de","from":"D","to":"E","length_m":22000,"diameter_m":0.5,"roughness_m":0.0}
+    ]
+  },
+  "k_pa2_per_kg2_s2": {"ab":200000000,"bd":200000000,"ca":450000000,"dc":450000000,"de":220000000},
+  "truth": {
+    "step_ms": 300000,
+    "steps_per_day": 288,
+    "sample_count": 864,
+    "theta": "2*pi*(i mod 288)/288",
+    "p_a_pa_abs": "6000000 + 40000*sin(theta)",
+    "withdrawal_d_kg_s": "2 + sin(2*theta)",
+    "withdrawal_e_kg_s": "8 + 2*sin(theta)",
+    "q": "withdrawal_d_kg_s + withdrawal_e_kg_s",
+    "branch_ab_bd": "0.6*q",
+    "branch_ca_dc": "-0.4*q",
+    "p_b_squared": "p_c_squared = p_a_squared - 72000000*q^2",
+    "hidden_p_d_squared": "p_a_squared - 144000000*q^2",
+    "hidden_p_e_squared": "hidden_p_d_squared - 220000000*withdrawal_e_kg_s^2"
+  },
+  "observations": {
+    "pressure_sites": ["A","B","C"],
+    "pressure_noise_pa": "(17*i + 11*site_index) mod 41 - 20",
+    "pressure_stddev_pa": 30,
+    "flow_stddev_kg_s": 0.005,
+    "pressure_c_bias_from_index": 432,
+    "pressure_c_bias_pa": 900,
+    "all_pressure_gaps": [310,311,312,313],
+    "bad_c_index": 470,
+    "absent_b_index": 285,
+    "missing_e_flow_index": 600,
+    "bad_d_flow_index": 601
+  },
+  "window_steps": 4,
+  "max_age_steps": 2,
+  "process_stddev_pa_per_minute": 20,
+  "thresholds": {
+    "exact_pressure_pa": 0.00001,
+    "exact_flow_kg_s": 1e-10,
+    "max_nodal_residual_kg_s": 1e-10,
+    "max_pipe_residual_pa2": 0.1,
+    "min_nominal_coverage": 0.90,
+    "snapshot_max_error_pa": 250,
+    "window_max_error_pa": 350,
+    "common_mae_strictly_below_previous_snapshot": true,
+    "exact_24h_persistence_error_pa": 0,
+    "snapshot_refusals": [310,311,312,313,600,601],
+    "window_refusals": [312,313,600,601]
+  }
+}

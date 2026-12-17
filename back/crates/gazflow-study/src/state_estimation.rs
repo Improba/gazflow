@@ -1,4 +1,6 @@
-//! Causal state reconstruction for a horizontal quasi-steady pipe from D01 observations.
+//! Causal state reconstruction for a horizontal quasi-steady pipe or single-loop network.
+
+pub mod mesh;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
