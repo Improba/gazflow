@@ -10,6 +10,7 @@ pub mod planning;
 pub mod reinforcement;
 mod reservoir;
 mod schedule;
+pub mod special_gas;
 pub mod state_estimation;
 mod steady;
 mod transient;

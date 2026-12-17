@@ -42,6 +42,7 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | R20 · [Distribution basse pression](distribution/e05/README.md) | Arbre, maille, colonne, détente et catalogue discret | Deux branches à 8 g/s, sommet à 103 667,134 Pa absolus pour 38 m de dénivelé | Les mesures de Cracovie ne permettent pas une qualification dynamique. |
 | R22 · [Migration et retour arrière](../../testing/deploiement-e07.md) | Installe deux versions sur copies jetables | Contrôler migration 3 vers 4, deux écritures concurrentes, intégrité des ZIP et restauration séparée | Une seule instance Linux. Aucun déploiement sur site. |
 | R23 · [Risque d’hydrates](hydrates-e08/README.md) | Méthane et eau pure, NIST SRD 156 | 18 témoins dans le domaine sur 23. Deux points en désaccord avec l’encadrement. | Point de rosée fourni. Ni cinétique ni masse d’eau libre calculée. |
+| R18 · [Propriétés des corps purs](special-gas/e03/README.md) | Hydrogène normal et CO₂ purs | 151 densités et 74 célérités mesurées. Grille indépendante de 60 états sur trois propriétés. | Aucune extrapolation à la saturation, au mélange ou aux machines. |
 | R03, R04, R07, R12 · [données synchronisées](series/README.md#réserver-les-mesures-pour-la-validation) | Réseau instrumenté | Recherche et contrôle de recevabilité disponibles | Aucun résultat de réseau instrumenté complet retenu à ce jour |
 
 ## Contrôles de transition du lot L0
