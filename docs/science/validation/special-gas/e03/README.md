@@ -226,3 +226,5 @@ fef9e600f66eaf19aae06d94bbeeccd37deac849681a3bf1f4b6ca99b3521742  h2.csv
 4b8b6faa103e9ebb4bc5b2c91d6495a90d0ce07ad7ac4e0b5174927961022fb4  co2.csv
 711cc2b02ca82b0e11cbd7c94322a1cf172fe8c153d8959175b9807606ec9c52  grid.json
 ```
+
+La [reconstruction en unités SI](precision/README.md) situe les 14 dépassements par état et examine la sensibilité à l’arrondi des mesures publiées.
