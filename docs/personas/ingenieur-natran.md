@@ -100,6 +100,8 @@ Pour reprendre une journée B14 ou B14-BIS, Camille vérifie le réseau, charge 
 
 Sur GasLib-11 avec le fichier B14 v1 vérifié, Camille peut activer **Précision renforcée** avant de calculer la variante. Elle note la tolérance relative de 1e-10 avec le libellé et le verdict. Sa collègue retrouve ce réglage en joignant le fichier d’origine après rejeu du ZIP.
 
+Pour la pointe **B14-SERVICE**, Camille relève la vitesse programmée de CS02 dans **Consignes horaires et provenance**. Elle contrôle dans le résultat si le bilan de station atteste le suivi de la consigne sur tous les pas acceptés. Sa collègue retrouve cette consigne après rejeu avec le ZIP et le fichier de campagne correspondant.
+
 Camille sélectionne une marge négative, retrouve le nœud à cet instant sur la carte temporelle puis contrôle la valeur dans la table exportée. Pour une station, elle distingue la trajectoire des points publiés et les butées des autres pas acceptés. Elle remet les deux bilans dans le rapport comparatif.
 
 Dans une journée à changement d’heure, Camille contrôle le fuseau, choisit les deux décalages si une heure est répétée et relit les instants physiques des manœuvres. Elle compare la masse prescrite à la durée réelle du jour et conserve l’origine UTC dans le dossier.

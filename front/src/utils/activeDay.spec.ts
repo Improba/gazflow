@@ -3,8 +3,9 @@ import type { NetworkDocument } from '../services/apiV2';
 import { departureCheck, type ComparisonRun } from './transientComparison';
 import { buildTransientRequest } from './transientDraft';
 import {
-  activeDayDraft, activeDayIssues, b14V1FileDigest, parseActiveDays, readActiveDays, requireActiveRevision, supportsActiveDayPrecision,
+  activeDayDraft, activeDayIssues, b14V1FileDigest, daySpeedRpm, parseActiveDays, readActiveDays, requireActiveRevision, supportsActiveDayPrecision,
 } from './activeDay';
+import { replayCandidates, uniqueReplayDay } from './activeDayReplay';
 
 const digest = 'a'.repeat(64);
 const doc: NetworkDocument = {
@@ -70,6 +71,38 @@ function calibratedPack() {
           interpolation: 'linear',
           points: Array.from({ length: 25 }, (_, h) => ({ time_s: h * 3600, value: h === 6 ? 6.1e6 : 6_000_003.123456789 })),
         } },
+      },
+    })),
+  };
+}
+
+const serviceStation = 'CS02_N04_N05';
+const serviceMachine = 'T_CS2_M4_2';
+const serviceSpeed = 91.66666666666667;
+
+function servicePack() {
+  const { studies, duration_s } = calibratedPack();
+  return {
+    schema_version: 'gazflow-active-day/v3', duration_s,
+    studies: studies.filter(study => study.size === 11).map(study => ({
+      ...study,
+      candidate_id: `11-service-${study.variant}`,
+      active: [serviceStation],
+      conditions: {
+        ...study.conditions,
+        stations: { [serviceStation]: { command: 'in_service', configuration_id: 'exemple',
+          setpoint: { quantity: 'speed_per_s', machine_id: serviceMachine, value: serviceSpeed } } },
+      },
+      boundary_profiles: {
+        ...study.boundary_profiles,
+        ...(study.variant === 'peak' ? {
+          station_speed_per_s: { [serviceStation]: {
+            interpolation: 'linear',
+            points: Array.from({ length: 25 }, (_, hour) => ({
+              time_s: hour * 3600, value: hour === 6 ? 93.04166666666667 : serviceSpeed,
+            })),
+          } },
+        } : {}),
       },
     })),
   };
@@ -170,6 +203,101 @@ describe('journées actives B14', () => {
     const text = JSON.stringify(calibratedPack());
     expect(parseActiveDays(text).schema_version).toBe('gazflow-active-day/v2');
     await expect(readActiveDays(new Blob([text]))).rejects.toThrow('Empreinte B14 différente');
+  });
+
+  it('conserve les consignes SI de la pointe B14-SERVICE en préparation et à la reprise', () => {
+    const raw = servicePack();
+    const data = parseActiveDays(JSON.stringify(raw));
+    const peak = raw.studies[1];
+    const draft = activeDayDraft(data, doc, 'peak');
+    expect(draft.activeDay).toMatchObject({ campaign: 'B14-SERVICE', candidate: '11-service-peak' });
+    expect(draft.activeDay.request).toEqual({
+      ...peak.model, network_id: doc.network_id, duration_s: raw.duration_s,
+      initial: { method: 'steady', conditions: peak.conditions }, boundary_profiles: peak.boundary_profiles,
+    });
+    expect(daySpeedRpm(draft.activeDay.stationSpeeds[0].hourlyPerS[6]).replace(/\s/g, '')).toBe('5582,5');
+    expect(activeDayDraft(data, doc, 'outage').activeDay.stationSpeeds).toEqual([]);
+    expect(supportsActiveDayPrecision({ ...data, fileDigest: b14V1FileDigest }, doc)).toBe(false);
+    expect(() => replayCandidates(data, doc)).toThrow('empreinte');
+    const batches = replayCandidates({ ...data, fileDigest: 'f'.repeat(64) }, doc);
+    expect(batches).toHaveLength(1);
+    expect(batches[0].map(candidate => candidate.day.candidate)).toEqual([
+      '11-service-nominal', '11-service-peak', '11-service-outage',
+    ]);
+    expect(batches[0][1].request.boundary_profiles).toEqual(peak.boundary_profiles);
+    expect(uniqueReplayDay(batches, [{ network_sha256: digest, matches: [1] }], digest)).toEqual({
+      ...draft.activeDay, fileDigest: 'f'.repeat(64),
+    });
+    expect(() => uniqueReplayDay(batches, [{ network_sha256: digest, matches: [] }], digest)).toThrow('correspond');
+  });
+
+  it.each([
+    ['profil absent', (source: ReturnType<typeof servicePack>) => { delete source.studies[1].boundary_profiles.station_speed_per_s; }],
+    ['mauvaise machine', (source: ReturnType<typeof servicePack>) => {
+      source.studies[1].conditions.stations[serviceStation].setpoint.machine_id = 'autre';
+    }],
+    ['départ incohérent', (source: ReturnType<typeof servicePack>) => {
+      source.studies[1].boundary_profiles.station_speed_per_s![serviceStation].points[0].value = 1;
+    }],
+    ['heure perdue', (source: ReturnType<typeof servicePack>) => {
+      source.studies[1].boundary_profiles.station_speed_per_s![serviceStation].points.pop();
+    }],
+    ['interpolation discontinue', (source: ReturnType<typeof servicePack>) => {
+      source.studies[1].boundary_profiles.station_speed_per_s![serviceStation].interpolation = 'hold';
+    }],
+    ['hors pointe', (source: ReturnType<typeof servicePack>) => {
+      source.studies[0].boundary_profiles.station_speed_per_s = source.studies[1].boundary_profiles.station_speed_per_s;
+    }],
+    ['autre réseau', (source: ReturnType<typeof servicePack>) => { source.studies[1].size = 40; }],
+    ['réglage permuté', (source: ReturnType<typeof servicePack>) => {
+      source.studies[1].candidate_id = '11-service-outage';
+    }],
+  ] as const)('refuse un fichier B14-SERVICE incohérent avec le protocole : %s', (_, alter) => {
+    const source = servicePack();
+    alter(source);
+    expect(() => parseActiveDays(JSON.stringify(source))).toThrow(/profil|vitesse|B14|réglage/);
+  });
+
+  it('refuse les profils de vitesse dans les anciens fichiers et les octets v3 non approuvés', async () => {
+    const old = calibratedPack();
+    const speeds = servicePack().studies[1].boundary_profiles.station_speed_per_s;
+    const changed = { ...old.studies[1].boundary_profiles, station_speed_per_s: speeds };
+    expect(() => parseActiveDays(JSON.stringify({
+      ...old, studies: old.studies.map((study, index) => index === 1 ? { ...study, boundary_profiles: changed } : study),
+    }))).toThrow('profils B14 non reconnus');
+    await expect(readActiveDays(new Blob([JSON.stringify(servicePack())]))).rejects.toThrow('Empreinte B14 différente');
+  });
+
+  it('exige une marge de consigne active sur tous les pas acceptés de la pointe', () => {
+    const data = parseActiveDays(JSON.stringify(servicePack()));
+    const peak = activeDayDraft(data, doc, 'peak').activeDay;
+    const nominal = activeDayDraft(data, doc, 'nominal').activeDay;
+    const run: ComparisonRun = { runId: 'exemple', networkHash: digest, status: 'converged', steps: [] };
+    const coverage = { complete: 0, partial: 0, missing: 288 };
+    const empty = { min: null, max: null, coverage };
+    const extrema = {
+      node_pressure_pa_abs: empty, element_inlet_flow_kg_s: empty, pipe_pressure_pa_abs: empty,
+      pipe_flow_kg_s: empty, pipe_outlet_flow_kg_s: empty, linepack_kg: empty,
+    };
+    const margin = {
+      equation: 'setpoint' as const, subject: serviceMachine, observed_steps: 288, active_steps: 288, violated_steps: 0,
+      configuration_id: 'exemple', unit: 'revolution_per_second' as const, min_si: 0, scale_si: 1,
+      time_s: 300, first_violation_s: null,
+    };
+    const withMargin = (value: typeof margin): ComparisonRun => ({ ...run, summary: {
+      initial_time_s: 0, requested_end_s: 86_400, last_accepted_time_s: 86_400, accepted_steps: 288,
+      initial: extrema, accepted: extrema, residual: { signed_kg: 0, absolute_kg: 0, coverage },
+      station_outlet_flow_kg_s: empty, station_margin: empty,
+      stations: { [serviceStation]: { modes: { compression: 288 }, margins: [value], fuel_kg_s: empty, outlet_kg_s: empty } },
+    } });
+    const mentionsSpeed = (day: typeof peak, result: ComparisonRun) =>
+      activeDayIssues(day, result).some(issue => issue.includes('suivi de la consigne de vitesse'));
+    expect(mentionsSpeed(peak, run)).toBe(true);
+    expect(mentionsSpeed(nominal, run)).toBe(false);
+    expect(mentionsSpeed(peak, withMargin({ ...margin, active_steps: 287 }))).toBe(true);
+    expect(mentionsSpeed(peak, withMargin({ ...margin, observed_steps: 287 }))).toBe(true);
+    expect(mentionsSpeed(peak, withMargin({ ...margin, violated_steps: 1 }))).toBe(true);
+    expect(mentionsSpeed(peak, withMargin(margin))).toBe(false);
   });
 
   it('ne transforme pas une couverture insuffisante en succès', () => {

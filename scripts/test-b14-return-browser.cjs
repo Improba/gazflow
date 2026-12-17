@@ -128,7 +128,8 @@ async function main() {
     const expectedIndex = Object.keys(label).indexOf(variant);
     const endpoint = new URL('/api/v2/runs/' + encodeURIComponent(result.run_id) + '/study/match', front);
     const banner = page.locator('section.results .demo-banner').filter({ has: finished });
-    const campaign = pack.schema_version.endsWith('/v2') ? 'B14-BIS' : 'B14';
+    const service = pack.schema_version === 'gazflow-active-day/v3';
+    const campaign = service ? 'B14-SERVICE' : pack.schema_version.endsWith('/v2') ? 'B14-BIS' : 'B14';
     async function checkIdentification(offset) {
       await attachment.setInputFiles(profilePath);
       await banner.getByText(campaign + ' · ' + label[variant], { exact: true }).waitFor();
@@ -142,6 +143,14 @@ async function main() {
         const request = response.request().postDataJSON();
         assert.equal(request.expected_network_sha256, revision);
         assert.equal(request.candidates.length, 3);
+        if (service) {
+          for (const [i, name] of Object.keys(label).entries()) {
+            const study = pack.studies.find(item => item.variant === name);
+            assert.deepEqual(request.candidates[i].boundary_profiles, study.boundary_profiles);
+            assert.deepEqual(request.candidates[i].initial.conditions, study.conditions);
+            assert.deepEqual(request.candidates[i].solver_options, study.model.solver_options);
+          }
+        }
         const outcome = await response.json();
         assert.equal(outcome.network_sha256, revision);
         assert.deepEqual(outcome.matches, index === Number(refined) ? [expectedIndex] : []);
@@ -168,6 +177,7 @@ async function main() {
       denied.push(role);
     }
     if (expected.candidate_id) await banner.getByText('Réglage ' + expected.candidate_id, { exact: true }).waitFor();
+    if (service && variant === 'peak') await finished.getByText(/CS02_N04_N05 · Consigne horaire/).waitFor();
     assert.equal(await banner.getAttribute('data-run'), result.run_id);
     if (process.env.GAZFLOW_B14_RETURN_NO_STEPS === '1') assert.equal(result.accepted_steps.length, 0);
     if (!result.accepted_steps.length) {
@@ -185,23 +195,30 @@ async function main() {
     if (!result.accepted_steps.length) assert.ok((await results.innerText()).includes(result.reason));
     await checkIdentification(batchCount);
 
-    // The two approved files for GasLib-40 share a network and station commands.
-    // The archive must still match the exact boundary profiles of the correct study.
+    // The archive must match the exact boundary profiles even when the network is the same.
     const other = process.env.GAZFLOW_B14_RETURN_OTHER_FILE;
     let comparisonsExpected = 2 * batchCount;
     if (other) {
-      assert.equal(expected.size, 40);
       const alternate = await readFile(other);
-      assert.equal(JSON.parse(alternate).schema_version, 'gazflow-active-day/' + (campaign === 'B14' ? 'v2' : 'v1'));
+      const alternatePack = JSON.parse(alternate);
+      if (service) {
+        assert.ok(['gazflow-active-day/v1', 'gazflow-active-day/v2'].includes(alternatePack.schema_version));
+        assert.ok(alternatePack.studies.some(study => study.network_sha256 === revision));
+      } else {
+        assert.equal(expected.size, 40);
+        assert.equal(alternatePack.schema_version, 'gazflow-active-day/' + (campaign === 'B14' ? 'v2' : 'v1'));
+      }
+      const extraBatches = service && alternatePack.schema_version === 'gazflow-active-day/v1' ? 2 : 1;
       await attachment.setInputFiles(other);
       await page.getByTestId('b14-replay-unidentified').filter({ hasText: /Aucune variante ne correspond/ }).waitFor();
       assert.equal(await finished.count(), 0);
-      comparisonsExpected++;
+      comparisonsExpected += extraBatches;
       assert.equal(matched, comparisonsExpected);
-      const response = comparisons.at(-1);
-      assert.ok(response.ok());
-      assert.equal(response.url(), endpoint.href);
-      assert.deepEqual(await response.json(), { network_sha256: revision, matches: [] });
+      for (const response of comparisons.slice(-extraBatches)) {
+        assert.ok(response.ok());
+        assert.equal(response.url(), endpoint.href);
+        assert.deepEqual(await response.json(), { network_sha256: revision, matches: [] });
+      }
       assert.equal(new URL(page.url()).searchParams.get('run'), result.run_id);
       await checkIdentification(comparisonsExpected);
       comparisonsExpected += batchCount;

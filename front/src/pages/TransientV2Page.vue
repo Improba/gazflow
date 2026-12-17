@@ -167,6 +167,10 @@
         <div v-if="recoveredDay" data-testid="b14-replay-identified" class="text-caption">
           Variante retrouvée dans le fichier de consignes vérifié.
           <div>{{ resultDay.description }}</div>
+          <div v-for="speed in resultDay.stationSpeeds" :key="speed.id">
+            {{ speed.id }} · Consigne horaire de {{ speed.machine }} de
+            {{ daySpeedRpm(Math.min(...speed.hourlyPerS)) }} à {{ daySpeedRpm(Math.max(...speed.hourlyPerS)) }} tr/min.
+          </div>
           Fichier SHA-256 <code>{{ resultDay.fileDigest }}</code>
         </div>
         <div v-if="active.steps.length">
@@ -236,7 +240,7 @@ import TransientSummary from 'src/components/TransientSummary.vue';
 import TransientAnalysis from 'src/components/transient/TransientAnalysis.vue';
 import ActiveDayPicker from 'src/components/transient/ActiveDayPicker.vue';
 import {
-  activeDayIssues, readActiveDays, requireActiveRevision, supportsActiveDayPrecision, type ActiveDayBundle, type ActiveDayDraft,
+  activeDayIssues, daySpeedRpm, readActiveDays, requireActiveRevision, supportsActiveDayPrecision, type ActiveDayBundle, type ActiveDayDraft,
 } from 'src/utils/activeDay';
 import { replayCandidates, uniqueReplayDay } from 'src/utils/activeDayReplay';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';

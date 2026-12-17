@@ -24,7 +24,7 @@
           <div v-if="applied">La journée précédemment chargée reste affichée sous « Journée chargée ».</div>
         </div>
         <div v-else-if="bundle" class="text-grey-4 text-caption q-mt-sm">
-          Révision vérifiée · {{ bundle.schema_version === 'gazflow-active-day/v2' ? 'B14-BIS' : 'B14' }}.
+          Révision vérifiée · {{ activeDayCampaign(bundle) }}.
           Le choix d’une variante remplace les réglages du formulaire.
         </div>
         <q-toggle v-if="applied && precisionAvailable" :model-value="applied.refinedSolver === true"
@@ -73,12 +73,16 @@
               <tr>
                 <th scope="col">Heure</th><th scope="col">Soutirage demandé (kg/s)</th>
                 <th v-for="pressure in applied.pressures" :key="pressure.id" scope="col">{{ pressure.id }} (bar abs)</th>
+                <th v-for="speed in applied.stationSpeeds" :key="speed.id" scope="col">
+                  {{ speed.id }} · {{ speed.machine }} (tr/min)
+                </th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(value, hour) in applied.withdrawal" :key="hour">
                 <th scope="row">{{ hour }} h</th><td>{{ number(value) }}</td>
                 <td v-for="pressure in applied.pressures" :key="pressure.id">{{ number(pressure.hourlyPa[hour] / 1e5) }}</td>
+                <td v-for="speed in applied.stationSpeeds" :key="speed.id">{{ daySpeedRpm(speed.hourlyPerS[hour]) }}</td>
               </tr>
             </tbody>
           </q-markup-table>
@@ -95,7 +99,7 @@ import { computed, ref, shallowRef } from 'vue';
 import type { NetworkDocument } from '../../services/apiV2';
 import { number } from '../../utils/transientComparison';
 import {
-  dayLabels, activeDayDraft, readActiveDays, supportsActiveDayPrecision, type ActiveDayBundle, type ActiveDayDraft,
+  activeDayCampaign, activeDayDraft, dayLabels, daySpeedRpm, readActiveDays, supportsActiveDayPrecision, type ActiveDayBundle, type ActiveDayDraft,
   type DayVariant,
 } from '../../utils/activeDay';
 
@@ -129,12 +133,21 @@ const max = computed(() => Math.max(...rates.value));
 const line = computed(() => rates.value.map((q, i) =>
   `${8 + i * 284 / 24},${54 - (q - min.value) * 46 / (max.value - min.value || 1)}`,
 ).join(' '));
-const stationCommands = computed(() => Object.entries(props.applied?.request.initial.conditions.stations ?? {})
-  .flatMap(([id, control]) => control.command === 'in_service' ? [{
-    id, configuration: control.configuration_id, setpoint: stationSetpoint(control.setpoint),
-    fixed: Object.entries(control.fixed_machine_speed_per_s ?? {}).map(([machine, speed]) =>
-      `${machine} ${number(speed * 60)} tr/min`).join(' · '),
-  }] : []));
+const stationCommands = computed(() => {
+  const day = props.applied;
+  return Object.entries(day?.request.initial.conditions.stations ?? {}).flatMap(([id, control]) => {
+    if (control.command !== 'in_service') return [];
+    const planned = day?.stationSpeeds.find(speed => speed.id === id);
+    return [{
+      id, configuration: control.configuration_id,
+      setpoint: planned
+        ? `Vitesse programmée de ${planned.machine} · ${daySpeedRpm(planned.hourlyPerS[0])} tr/min au départ`
+        : stationSetpoint(control.setpoint),
+      fixed: Object.entries(control.fixed_machine_speed_per_s ?? {}).map(([machine, speed]) =>
+        `${machine} ${number(speed * 60)} tr/min`).join(' · '),
+    }];
+  });
+});
 const modelDetails = computed(() => {
   const request = props.applied?.request;
   const solver = request?.solver_options;

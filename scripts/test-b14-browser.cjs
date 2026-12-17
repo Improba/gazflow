@@ -62,15 +62,16 @@ const post = (page, path) => page.waitForResponse(item =>
   new URL(item.url()).pathname === '/api/v2/' + path && item.request().method() === 'POST');
 const labels = { nominal: 'Nominal', peak: 'Pointe', outage: 'Indisponibilité' };
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
+const tenth = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const quantityLabels = {
   speed_per_s: 'Vitesse', inlet_pressure_pa_abs: 'Pression d’aspiration',
   outlet_pressure_pa_abs: 'Pression de refoulement',
   inlet_mass_flow_kg_s: 'Débit massique à l’entrée', pressure_ratio: 'Rapport de compression',
 };
 
-async function checkCalibratedInputs(page, study, digest) {
+async function checkCalibratedInputs(page, study, digest, campaign) {
   const form = page.locator('form').filter({ has: page.getByRole('heading', { name: /^Journée chargée · / }) });
-  await form.getByText('B14-BIS · Réglage ' + study.candidate_id, { exact: true }).waitFor();
+  await form.getByText(campaign + ' · Réglage ' + study.candidate_id, { exact: true }).waitFor();
   await form.getByText(study.description, { exact: true }).waitFor();
   const commands = form.getByTestId('b14-station-command');
   assert.equal(await commands.count(), study.active.length);
@@ -80,7 +81,10 @@ async function checkCalibratedInputs(page, study, digest) {
     assert.ok(command?.includes(station.configuration_id) && command.includes(quantityLabels[station.setpoint.quantity]));
     const { quantity, value } = station.setpoint;
     if (quantity.endsWith('_pa_abs')) assert.ok(command.includes(number.format(value / 1e5) + ' bar abs'));
-    else if (quantity === 'speed_per_s') assert.ok(command.includes(number.format(value * 60) + ' tr/min'));
+    else if (quantity === 'speed_per_s') {
+      const speed = study.boundary_profiles.station_speed_per_s?.[id];
+      assert.ok(command.includes((speed ? tenth : number).format(value * 60) + ' tr/min'));
+    }
     else assert.ok(command.includes(number.format(value)));
   }
   const toggle = form.getByText('Consignes horaires et provenance', { exact: true });
@@ -88,13 +92,19 @@ async function checkCalibratedInputs(page, study, digest) {
   await form.getByText(digest, { exact: true }).waitFor();
   const table = form.getByRole('table', { name: 'Consignes horaires B14' });
   assert.equal(await table.getByRole('row').count(), 26);
-  const columns = await table.getByRole('columnheader').allTextContents();
+  const columns = (await table.getByRole('columnheader').allTextContents()).map(text => text.trim());
   const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '6 h', exact: true }) });
   const values = await row.getByRole('cell').allTextContents();
   for (const [id, series] of Object.entries(study.boundary_profiles.pressure_pa_abs)) {
     const column = columns.indexOf(id + ' (bar abs)');
     assert.ok(column >= 2, 'Pression imposée absente pour ' + id);
     assert.equal(values[column - 1], number.format(series.points[6].value / 1e5));
+  }
+  for (const [id, series] of Object.entries(study.boundary_profiles.station_speed_per_s ?? {})) {
+    const machine = study.conditions.stations[id].setpoint.machine_id;
+    const column = columns.indexOf(id + ' · ' + machine + ' (tr/min)');
+    assert.ok(column >= 3, 'Consigne de vitesse absente pour ' + id);
+    assert.equal(values[column - 1], tenth.format(series.points[6].value * 60));
   }
   await toggle.click();
 }
@@ -161,11 +171,13 @@ async function replay(page, result, archives) {
 async function main() {
   const bytes = await readFile(process.env.GAZFLOW_B14_FILE);
   const pack = JSON.parse(bytes);
-  assert.ok(['gazflow-active-day/v1', 'gazflow-active-day/v2'].includes(pack.schema_version));
-  const calibrated = pack.schema_version === 'gazflow-active-day/v2';
+  assert.ok(['gazflow-active-day/v1', 'gazflow-active-day/v2', 'gazflow-active-day/v3'].includes(pack.schema_version));
+  const calibrated = pack.schema_version !== 'gazflow-active-day/v1';
+  const service = pack.schema_version === 'gazflow-active-day/v3';
+  const campaign = service ? 'B14-SERVICE' : 'B14-BIS';
   const file_sha256 = createHash('sha256').update(bytes).digest('hex');
   const source = { schema_version: pack.schema_version, file_sha256 };
-  const sizes = process.env.GAZFLOW_B14_ONLY ? [Number(process.env.GAZFLOW_B14_ONLY)] : [11, 40, 135];
+  const sizes = process.env.GAZFLOW_B14_ONLY ? [Number(process.env.GAZFLOW_B14_ONLY)] : service ? [11] : [11, 40, 135];
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ acceptDownloads: true });
   const errors = [];
@@ -198,7 +210,10 @@ async function main() {
         const name = labels[study.variant];
         await button(page, name).click();
         await page.getByRole('heading', { name: 'Journée chargée · ' + name }).waitFor();
-        if (calibrated) await checkCalibratedInputs(page, study, file_sha256);
+        if (calibrated) await checkCalibratedInputs(page, study, file_sha256, campaign);
+        if (service) {
+          assert.equal(await page.getByText('Précision renforcée (tolérance relative 1e-10)', { exact: true }).count(), 0);
+        }
         const first = study.variant === 'nominal';
         const clicked = performance.now();
         const [response] = await Promise.all([
