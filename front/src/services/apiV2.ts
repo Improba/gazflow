@@ -72,6 +72,8 @@ const exportMedia = {
 } as const;
 export type ExportFormat = keyof typeof exportMedia;
 export type StudyAvailability = 'available' | 'absent' | 'unknown';
+export type StudyMatchRequest = Schema['StudyMatchRequest'];
+export type StudyMatchReport = Schema['StudyMatchReport'];
 
 function networkPath(networkId: string): string {
   return `/networks/${encodeURIComponent(networkId)}`;
@@ -252,6 +254,12 @@ export const apiV2 = {
     const { data } = await client.post<TransientResponse>('/studies/replay', archive, {
       headers: { 'Content-Type': exportMedia.zip }, signal,
     });
+    return data;
+  },
+  async matchStudy(runId: string, input: StudyMatchRequest, signal?: AbortSignal): Promise<StudyMatchReport> {
+    const { data } = await client.post<StudyMatchReport>(
+      `/runs/${encodeURIComponent(runId)}/study/match`, input, { signal },
+    );
     return data;
   },
   async readSavedExport(archive: SavedExport | string): Promise<SavedExportView> {

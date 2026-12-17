@@ -5,16 +5,21 @@ use std::{
     fs::File,
     io::{Cursor, Read, Write},
     sync::{Arc, OnceLock},
+    time::Duration,
 };
 
 use axum::{
     Json,
     body::Bytes,
-    extract::{Path, State as RouteState, rejection::BytesRejection},
+    extract::{
+        Path, State as RouteState,
+        rejection::{BytesRejection, JsonRejection},
+    },
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use gazflow_core::{network::Network, result::Fingerprint};
+use gazflow_study::{PreparedTransient, TransientInput};
 use serde::{
     Deserialize, Deserializer, Serialize,
     de::{self, DeserializeOwned, MapAccess, SeqAccess, Visitor},
@@ -44,6 +49,11 @@ const PIECES: [&str; 5] = [
     "publication.json",
 ];
 const ENTRY_COUNT: usize = PIECES.len() + 1;
+pub(super) const MATCH_BODY_BYTES: usize = 2 * 1024 * 1024;
+const MATCH_ARCHIVE_BYTES: usize = 8 * 1024 * 1024;
+const MAX_MATCH_CANDIDATES: usize = 3;
+// One full day at five-minute intervals, including the initial state.
+const MAX_MATCH_INSTANTS: usize = 289;
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -233,6 +243,119 @@ pub(super) async fn download(
         .into_response())
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct StudyMatch {
+    expected_network_sha256: Fingerprint,
+    candidates: Vec<Value>,
+}
+
+/// Compare candidates with the effective request in an existing archive.
+/// Preparation resolves defaults but it never integrates or persists a run.
+pub(super) async fn match_study(
+    RouteState(state): RouteState<State>,
+    Path(run_id): Path<String>,
+    payload: std::result::Result<Json<StudyMatch>, JsonRejection>,
+) -> Result<Json<Value>> {
+    let Json(StudyMatch {
+        expected_network_sha256,
+        candidates,
+    }) = payload?;
+    if !(1..=MAX_MATCH_CANDIDATES).contains(&candidates.len()) {
+        return Err(Problem::input("candidates", "une à trois requêtes sont attendues"));
+    }
+    let unavailable = || {
+        Problem::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "study",
+            "aucun créneau de préparation disponible",
+        )
+    };
+    let slot = tokio::time::timeout(
+        Duration::from_secs(2),
+        Arc::clone(&state.simulation_slots).acquire_owned(),
+    )
+    .await
+    .map_err(|_| unavailable())?
+    .map_err(|_| unavailable())?;
+    blocking(move || {
+        let _slot = slot;
+        let record = state
+            .repository
+            .v2_study_match_archive(&run_id, MATCH_ARCHIVE_BYTES, MAX_UPLOAD_BYTES)
+            .map_err(Problem::internal)?
+            .ok_or_else(|| Problem::not_found("run_id", &run_id))?;
+        let archive = record.archive.ok_or_else(match_size_limit)?;
+        let study = read_archive_limited(&archive, MATCH_ARCHIVE_BYTES)?;
+        let mut archived = study.scenario.request;
+        let is_steady = archived
+            .get("initial")
+            .and_then(|initial| initial["method"].as_str())
+            == Some("steady");
+        if study.network.nodes.len() > 135 || study.network.elements.len() > 512
+            || duration(&archived).map_err(Problem::internal)? > 86_400.0
+            || !is_steady
+        {
+            return Err(Problem::input(
+                "study",
+                "le dossier dépasse le périmètre de la comparaison des journées",
+            ));
+        }
+        let document = NetworkDocument::new(run_id, study.network)?;
+        if record.network_sha256.as_deref() != Some(document.network_sha256.as_str()) {
+            return Err(Problem::internal("révision du réseau incompatible avec le calcul associé"));
+        }
+        if document.network_sha256 != expected_network_sha256 {
+            return Err(Problem::new(
+                StatusCode::CONFLICT,
+                "expected_network_sha256",
+                "la révision du fichier de journées diffère du dossier",
+            ));
+        }
+        let network = document.network;
+        archived.insert("output_mode".into(), json!(study.publication.output_mode));
+        archived.insert("output_times_s".into(), json!(study.calendar.output_times_s));
+        let archived = Value::Object(archived);
+        let mut matches = Vec::new();
+        for (index, candidate) in candidates.into_iter().enumerate() {
+            let valid_horizon = candidate["duration_s"]
+                .as_f64()
+                .is_some_and(|duration| duration > 0.0 && duration <= 86_400.0);
+            if candidate["initial"]["method"] != "steady"
+                || !valid_horizon
+            {
+                return Err(Problem::input(
+                    "candidates",
+                    "reconstruction stationnaire et durée de 24 h au plus requises",
+                ));
+            }
+            let candidate: TransientInput = decode("candidates", candidate)?;
+            let incompatible = |_| {
+                Problem::input(
+                    "candidates",
+                    format!("requête {} incompatible avec le réseau archivé", index + 1),
+                )
+            };
+            if candidate.hydraulic_instant_count(&network).map_err(incompatible)? > MAX_MATCH_INSTANTS {
+                return Err(Problem::input(
+                    "candidates",
+                    format!(
+                        "requête {} limitée à {MAX_MATCH_INSTANTS} instants hydrauliques distincts, origine comprise",
+                        index + 1,
+                    ),
+                ));
+            }
+            let prepared = PreparedTransient::prepare(Arc::clone(&network), candidate)
+                .map_err(incompatible)?;
+            if serde_json::to_value(prepared.input()).map_err(Problem::internal)? == archived {
+                matches.push(index);
+            }
+        }
+        Ok(Json(json!({"network_sha256": expected_network_sha256, "matches": matches})))
+    })
+    .await
+}
+
 pub(super) async fn replay(
     RouteState(state): RouteState<State>,
     headers: HeaderMap,
@@ -418,6 +541,14 @@ fn size_limit() -> Problem {
         StatusCode::PAYLOAD_TOO_LARGE,
         "study",
         "le dossier dépasse la limite de 64 Mio en ZIP ou après décompression",
+    )
+}
+
+fn match_size_limit() -> Problem {
+    Problem::new(
+        StatusCode::PAYLOAD_TOO_LARGE,
+        "study",
+        "dossier ou résultat trop volumineux pour vérifier les journées",
     )
 }
 
@@ -684,7 +815,11 @@ fn expected_publication(calendar: &Calendar, duration: f64, mode: OutputMode) ->
 }
 
 fn read_archive(bytes: &[u8]) -> Result<ReplayStudy> {
-    let mut pieces = unzip(bytes)?;
+    read_archive_limited(bytes, MAX_UPLOAD_BYTES)
+}
+
+fn read_archive_limited(bytes: &[u8], limit: usize) -> Result<ReplayStudy> {
+    let mut pieces = unzip(bytes, limit)?;
     let manifest: Manifest = parse_piece(MANIFEST, &pieces.remove(MANIFEST).expect("fixed names"))?;
     if manifest.schema_version != VERSION {
         return Err(Problem::input(
@@ -725,9 +860,14 @@ fn read_archive(bytes: &[u8]) -> Result<ReplayStudy> {
     })
 }
 
-fn unzip(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
-    if bytes.len() > MAX_UPLOAD_BYTES {
-        return Err(size_limit());
+fn unzip(bytes: &[u8], limit: usize) -> Result<BTreeMap<String, Vec<u8>>> {
+    let over_limit: fn() -> Problem = if limit == MAX_UPLOAD_BYTES {
+        size_limit
+    } else {
+        match_size_limit
+    };
+    if bytes.len() > limit {
+        return Err(over_limit());
     }
     check_zip_directory(bytes)?;
     let mut archive = ZipArchive::new(Cursor::new(bytes))
@@ -739,7 +879,7 @@ fn unzip(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
         ));
     }
     let mut pieces = BTreeMap::new();
-    let mut remaining = MAX_UPLOAD_BYTES as u64;
+    let mut remaining = limit as u64;
     for index in 0..ENTRY_COUNT {
         let mut file = archive
             .by_index(index)
@@ -757,7 +897,7 @@ fn unzip(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
         }
         let declared = file.size();
         if declared > remaining {
-            return Err(size_limit());
+            return Err(over_limit());
         }
         let mut value = Vec::new();
         (&mut file)
@@ -766,7 +906,7 @@ fn unzip(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
             .map_err(|why| Problem::input(&name, why.to_string()))?;
         let actual = value.len() as u64;
         if actual > remaining {
-            return Err(size_limit());
+            return Err(over_limit());
         }
         if actual != declared {
             return Err(Problem::input(&name, "taille de pièce ZIP incohérente"));

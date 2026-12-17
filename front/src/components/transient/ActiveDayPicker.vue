@@ -101,7 +101,7 @@ const props = defineProps<{
   applied?: ActiveDayDraft['activeDay'];
   busy: boolean;
 }>();
-const emit = defineEmits<{ apply: [draft: ActiveDayDraft]; reset: [] }>();
+const emit = defineEmits<{ apply: [draft: ActiveDayDraft]; reset: []; verified: [data: ActiveDayBundle | undefined] }>();
 const expanded = ref(false);
 const file = shallowRef<File | null>(null);
 const bundle = shallowRef<ActiveDayBundle>();
@@ -165,10 +165,14 @@ async function open(next: File | null) {
   bundle.value = undefined;
   error.value = '';
   reading.value = !!next;
+  emit('verified', undefined);
   if (!next) return;
   try {
     const data = await readActiveDays(next);
-    if (file.value === next) bundle.value = data;
+    if (file.value === next) {
+      bundle.value = data;
+      emit('verified', data);
+    }
   } catch (failure) {
     if (file.value === next) error.value = failure instanceof Error ? failure.message : 'Lecture impossible.';
   } finally {

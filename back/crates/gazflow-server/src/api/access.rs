@@ -218,6 +218,7 @@ fn permission(method: &Method, route: &str) -> Permission {
             | "/simulate/transient"
             | "/calibrate"
             | "/studies/replay"
+            | "/runs/{run_id}/study/match"
             | "/studies/reservoir"
             | "/studies/n-1"
             | "/nova/capacity"

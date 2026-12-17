@@ -196,6 +196,57 @@ paths:
           description: Erreur interne lors de la lecture ou de la production du dossier.
           content:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /runs/{run_id}/study/match:
+    post:
+      x-gazflow-roles: [editor, admin]
+      operationId: matchTransientStudy
+      summary: Comparer des requêtes portables aux entrées effectives d’un dossier archivé
+      description: >-
+        Prépare au plus trois candidats sur le réseau du dossier après vérification de sa révision.
+        Chaque candidat est limité à 289 instants hydrauliques distincts, origine comprise.
+        Les profils de pression et de débit, les événements programmés et les sorties demandées
+        partagent cette limite. Les instants simultanés ne comptent qu’une fois.
+        Renvoie leurs indices de position correspondant exactement aux entrées normalisées et aux
+        réglages de publication archivés. La route n’intègre aucun pas et n’écrit aucun calcul.
+        Le dossier et le résultat de référence restent attachés à l’identifiant d’exécution.
+      parameters:
+        - name: run_id
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/StudyMatchRequest'}}
+      responses:
+        '200':
+          description: Indices à partir de zéro, dans l’ordre des candidats. Plusieurs indices signalent une ambiguïté.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StudyMatchReport'}}
+        '400':
+          description: Candidats invalides, dossier incompatible ou périmètre de comparaison dépassé.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '404':
+          description: Exécution inconnue ou sans dossier rejouable.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '409':
+          description: Révision du réseau différente de celle attendue.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '413':
+          description: Corps supérieur à 2 Mio, dossier supérieur à 8 Mio sous forme ZIP ou après décompression, ou résultat archivé supérieur à 64 Mio.
+        '500':
+          description: Erreur interne lors de la lecture du dossier.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '503':
+          description: Créneau de préparation ou audit de l’accès indisponible.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /studies/replay:
     post:
       x-gazflow-roles: [editor, admin]
@@ -1942,6 +1993,64 @@ components:
           format: date-time
           pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
         source: {type: string, minLength: 1, maxLength: 256, pattern: '\S'}
+    StudyMatchRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_network_sha256, candidates]
+      properties:
+        expected_network_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        candidates:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: {$ref: '#/components/schemas/StudyMatchCandidate'}
+    StudyMatchCandidate:
+      description: Requête transitoire portable à départ stationnaire sur la révision archivée.
+      type: object
+      additionalProperties: false
+      required: [duration_s, initial, boundary_profiles]
+      oneOf:
+        - required: [preset]
+        - required: [model_options, solver_options, closure]
+      dependentRequired:
+        model_options: [solver_options, closure]
+        transport_cost: [delivery_audit]
+        solver_options: [model_options, closure]
+        closure: [model_options, solver_options]
+      properties:
+        duration_s: {type: number, exclusiveMinimum: 0, maximum: 86400}
+        initial:
+          type: object
+          additionalProperties: false
+          required: [method, conditions]
+          properties:
+            method: {const: steady}
+            conditions: {$ref: '#/components/schemas/Boundaries'}
+        preset: {$ref: '#/components/schemas/TransientRequest/properties/preset'}
+        model_options: {$ref: '#/components/schemas/TransientRequest/properties/model_options'}
+        solver_options: {$ref: '#/components/schemas/TransientRequest/properties/solver_options'}
+        closure: {$ref: '#/components/schemas/TransientRequest/properties/closure'}
+        delivery_audit: {$ref: '#/components/schemas/TransientRequest/properties/delivery_audit'}
+        parcel_reduction: {$ref: '#/components/schemas/TransientRequest/properties/parcel_reduction'}
+        transport_cost: {$ref: '#/components/schemas/TransientRequest/properties/transport_cost'}
+        boundary_profiles: {$ref: '#/components/schemas/TransientRequest/properties/boundary_profiles'}
+        events: {$ref: '#/components/schemas/TransientRequest/properties/events'}
+        conditional_events: {$ref: '#/components/schemas/TransientRequest/properties/conditional_events'}
+        injection_composition_knots: {$ref: '#/components/schemas/TransientRequest/properties/injection_composition_knots'}
+        injection_temperature_knots: {$ref: '#/components/schemas/TransientRequest/properties/injection_temperature_knots'}
+        output_mode: {$ref: '#/components/schemas/TransientRequest/properties/output_mode'}
+        output_times_s: {$ref: '#/components/schemas/TransientRequest/properties/output_times_s'}
+    StudyMatchReport:
+      type: object
+      additionalProperties: false
+      required: [network_sha256, matches]
+      properties:
+        network_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        matches:
+          type: array
+          uniqueItems: true
+          maxItems: 3
+          items: {type: integer, minimum: 0, maximum: 2}
     TransientRequest:
       type: object
       additionalProperties: false

@@ -102,6 +102,18 @@ fn reject_liquid_fraction<'de, D: serde::Deserializer<'de>>(
 }
 
 impl TransientInput {
+    /// Count distinct hydraulic knots before expanding left and right boundary states.
+    /// Composition and temperature overrides have their own unexpanded schedules.
+    pub fn hydraulic_instant_count(&self, network: &Network) -> Result<usize> {
+        let (times, _) = self.boundary_profiles.schedule_times(
+            network,
+            &self.events,
+            &self.output_times_s,
+            self.duration_s,
+        )?;
+        Ok(times.len())
+    }
+
     pub(super) fn dispatch_template(
         &self,
         duration_s: f64,

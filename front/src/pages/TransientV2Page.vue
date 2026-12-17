@@ -32,7 +32,7 @@
           <q-select v-if="!draft.activeDay" v-model="draft.pressureNode" :options="nodeIds" label="Nœud à pression imposée" dark outlined
             class="col-12 col-sm-6" :disable="busy || !nodeIds.length" />
           <ActiveDayPicker :network="network" :applied="draft.activeDay" :busy="busy"
-            @apply="applyActiveDay" @reset="resetDraft" />
+            @apply="applyActiveDay" @reset="resetDraft" @verified="pickerBundle = $event" />
           <template v-if="!draft.activeDay">
           <q-input v-model.number="draft.pressureBar" type="number" step="any" min="0" label="Pression initiale"
             suffix="bar abs" dark outlined class="col-12 col-sm-4" :disable="busy" />
@@ -103,9 +103,9 @@
       <q-card-section class="reference-heading">
         <div>
           <h2 class="text-subtitle1 q-my-none">Référence retenue</h2>
-          <div v-if="reference.draft?.activeDay" class="text-body2">
-            {{ reference.draft.activeDay.campaign }} · {{ reference.draft.activeDay.label }}
-            <span v-if="reference.draft.activeDay.candidate"> · Réglage {{ reference.draft.activeDay.candidate }}</span>
+          <div v-if="reference.day" class="text-body2">
+            {{ reference.day.campaign }} · {{ reference.day.label }}
+            <span v-if="reference.day.candidate"> · Réglage {{ reference.day.candidate }}</span>
           </div>
           <div class="text-caption text-grey-4">{{ reference.run.networkId || 'Réseau archivé' }} · {{ reference.run.runId }}</div>
         </div>
@@ -137,13 +137,35 @@
             :disable="!archiveFile || busy || (archiveIsZip && !canEditStudies)" @click="openFile" />
         </div>
       </q-card-section>
+      <q-card-section v-if="opened?.archived && opened.server" class="q-pt-none">
+        <template v-if="canEditStudies">
+          <q-file :model-value="archiveProfileFile" accept=".b14" class="col" outlined dark dense clearable
+            :disable="busy" label="Fichier de consignes .b14 du dossier" @update:model-value="readArchiveProfile" />
+          <p v-if="profileReading || matchingDay" role="status" class="text-caption q-my-xs">Vérification de la variante B14…</p>
+          <p v-else-if="profileError || matchError" role="status" data-testid="b14-replay-unidentified"
+            class="text-caption text-amber-3 q-my-xs">{{ profileError || matchError }}</p>
+          <p v-else-if="!recoveredDay" class="text-caption text-grey-4 q-my-xs">
+            Joindre le fichier .b14 transmis avec le dossier pour retrouver la variante et ses contrôles.
+          </p>
+          <q-btn v-if="matchError && !profileReading && !matchingDay" flat dense no-caps color="cyan-3"
+            label="Vérifier de nouveau" :disable="busy" @click="matchAttempt++" />
+        </template>
+        <p v-else class="text-caption text-grey-4 q-my-none">
+          L’identification B14 est disponible avec les droits de préparation d’une étude.
+        </p>
+      </q-card-section>
     </q-card>
 
     <section v-if="active" ref="results" class="results" aria-label="Résultats de l’étude">
-      <q-banner v-if="submitted?.activeDay && !busy" class="demo-banner"
+      <q-banner v-if="resultDay && !busy" class="demo-banner"
         :data-run="active.runId" :data-status="active.status" :data-count="active.acceptedCount">
-        <strong>{{ submitted.activeDay.campaign }} · {{ submitted.activeDay.label }}</strong>
-        <div v-if="submitted.activeDay.candidate" class="text-caption">Réglage {{ submitted.activeDay.candidate }}</div>
+        <strong>{{ resultDay.campaign }} · {{ resultDay.label }}</strong>
+        <div v-if="resultDay.candidate" class="text-caption">Réglage {{ resultDay.candidate }}</div>
+        <div v-if="recoveredDay" data-testid="b14-replay-identified" class="text-caption">
+          Variante retrouvée dans le fichier de consignes vérifié.
+          <div>{{ resultDay.description }}</div>
+          Fichier SHA-256 <code>{{ resultDay.fileDigest }}</code>
+        </div>
         <div v-if="active.steps.length">
           {{ active.steps.at(-1)?.time_s === 86400 ? 'Stock final' : 'Dernier stock connu' }}
           de {{ number(active.steps[active.steps.length - 1].linepack_kg) }} kg.
@@ -155,7 +177,7 @@
           <li v-for="issue in activeIssues" :key="issue">{{ issue }}</li>
         </ul>
         <div v-if="active.steps.length" class="text-caption">
-          <template v-if="submitted.activeDay.campaign === 'B14'">Les neuf études du premier banc ont été refusées. </template>
+          <template v-if="resultDay.campaign === 'B14'">Le premier banc, avant correction du diagnostic initial, a refusé les neuf études. </template>
           Comparer le diagnostic de départ, le stock et les limites internes des conduites avec le rapport du banc correspondant.
         </div>
       </q-banner>
@@ -202,14 +224,15 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { canEditStudies, identity } from 'src/services/access';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { centralRampFactors, odreModel, odreNetworkHash } from 'src/fixtures/odre/central-ramp';
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
 import TransientComparison from 'src/components/TransientComparison.vue';
 import TransientSummary from 'src/components/TransientSummary.vue';
 import TransientAnalysis from 'src/components/transient/TransientAnalysis.vue';
 import ActiveDayPicker from 'src/components/transient/ActiveDayPicker.vue';
-import { activeDayIssues, requireActiveRevision, type ActiveDayDraft } from 'src/utils/activeDay';
+import { activeDayIssues, readActiveDays, requireActiveRevision, type ActiveDayBundle, type ActiveDayDraft } from 'src/utils/activeDay';
+import { replayCandidates, uniqueReplayDay } from 'src/utils/activeDayReplay';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
 import {
@@ -228,6 +251,7 @@ import {
 } from 'src/utils/transientComparison';
 
 const route = useRoute();
+const router = useRouter();
 const catalog = ref<NetworkCatalog>();
 const network = shallowRef<NetworkDocument>();
 function blankDraft(): ActiveDayDraft {
@@ -240,18 +264,33 @@ const draft = ref<ActiveDayDraft>(blankDraft());
 const submitted = shallowRef<ActiveDayDraft>();
 const submittedNetwork = shallowRef<NetworkDocument>();
 const submittedOrigin = shallowRef<TransientResponse['calendar_origin']>();
-const reference = shallowRef<{ run: ComparisonRun; draft?: ActiveDayDraft }>();
-const opened = shallowRef<{ response: TransientResponse; run: ComparisonRun; server: boolean }>();
+type ActiveDay = NonNullable<ActiveDayDraft['activeDay']>;
+const reference = shallowRef<{ run: ComparisonRun; draft?: ActiveDayDraft; day?: ActiveDay }>();
+const opened = shallowRef<{
+  response: TransientResponse; run: ComparisonRun; server: boolean; archived?: boolean; document?: NetworkDocument;
+}>();
 const archiveFile = ref<File | null>(null);
+const pickerBundle = shallowRef<ActiveDayBundle>();
+const archiveProfileFile = shallowRef<File | null>(null);
+const archiveBundle = shallowRef<ActiveDayBundle>();
+const recovered = shallowRef<{ runId: string; day: ActiveDay }>();
+const profileReading = ref(false);
+const profileError = ref('');
+const matchingDay = ref(false);
+const matchError = ref('');
+const matchAttempt = ref(0);
 const steps = ref<TransientStep[]>([]);
 const error = ref('');
-const busy = ref(false);
+const processing = ref(false);
+const loadingArchive = ref(false);
+const busy = computed(() => processing.value || loadingArchive.value);
 const exporting = ref(false);
 const studyAvailability = ref<StudyAvailability | 'checking'>('checking');
 const results = ref<HTMLElement>();
 const ticket = ref<StreamTicket>();
 const terminal = ref<StreamTerminal>();
 let socket: WebSocket | undefined;
+let fileOpening: AbortController | undefined;
 let selection = 0;
 const lifetime = new AbortController();
 
@@ -299,11 +338,57 @@ const active = computed<ComparisonRun | undefined>(() => {
   };
   return submittedNetwork.value ? verifiedLimits(result, submittedNetwork.value) : result;
 });
-const activeIssues = computed(() => submitted.value?.activeDay && active.value && !busy.value
-  ? activeDayIssues(submitted.value.activeDay, active.value) : []);
-const emptyDay = computed(() => !!submitted.value?.activeDay && !busy.value && !active.value?.steps.length);
+const profileBundle = computed(() => archiveProfileFile.value ? archiveBundle.value : pickerBundle.value);
+const recoveredDay = computed(() => recovered.value?.runId === opened.value?.run.runId ? recovered.value?.day : undefined);
+const resultDay = computed(() => submitted.value?.activeDay ?? recoveredDay.value);
+const activeIssues = computed(() => resultDay.value && active.value && !busy.value
+  ? activeDayIssues(resultDay.value, active.value) : []);
+const emptyDay = computed(() => !!resultDay.value && !busy.value && !active.value?.steps.length);
 const serverRun = computed(() => opened.value?.server ?? !!terminal.value);
 const archiveIsZip = computed(() => /\.zip$/i.test(archiveFile.value?.name ?? '') || archiveFile.value?.type === 'application/zip');
+
+watch([opened, profileBundle, canEditStudies, busy, matchAttempt], async ([run, bundle, canEdit, running], _, onCleanup) => {
+  recovered.value = undefined;
+  matchingDay.value = false;
+  matchError.value = '';
+  if (!run?.archived || !run.server || !bundle || !canEdit || running || lifetime.signal.aborted) return;
+  if (!run.document || run.document.network_sha256 !== run.run.networkHash) {
+    matchError.value = 'La révision archivée est indisponible pour vérifier la variante.';
+    return;
+  }
+  const check = new AbortController();
+  onCleanup(() => check.abort());
+  matchingDay.value = true;
+  try {
+    const candidates = replayCandidates(bundle, run.document);
+    const report = await apiV2.matchStudy(run.run.runId, {
+      expected_network_sha256: run.run.networkHash, candidates: candidates.map(candidate => candidate.request),
+    }, check.signal);
+    if (!check.signal.aborted) {
+      recovered.value = { runId: run.run.runId, day: uniqueReplayDay(candidates, report, run.run.networkHash) };
+    }
+  } catch (failure) {
+    if (!check.signal.aborted) matchError.value = formatApiError(failure);
+  } finally {
+    if (!check.signal.aborted) matchingDay.value = false;
+  }
+});
+
+async function readArchiveProfile(file: File | null) {
+  archiveProfileFile.value = file;
+  archiveBundle.value = undefined;
+  profileError.value = '';
+  profileReading.value = !!file;
+  if (!file) return;
+  try {
+    const bundle = await readActiveDays(file);
+    if (archiveProfileFile.value === file && !lifetime.signal.aborted) archiveBundle.value = bundle;
+  } catch (failure) {
+    if (archiveProfileFile.value === file && !lifetime.signal.aborted) profileError.value = formatApiError(failure);
+  } finally {
+    if (archiveProfileFile.value === file) profileReading.value = false;
+  }
+}
 
 watch([() => active.value?.runId, serverRun], async ([runId, isServerRun], _, onCleanup) => {
   studyAvailability.value = 'checking';
@@ -330,25 +415,33 @@ watch(() => busy.value ? undefined : active.value?.runId, id => {
 
 function compareInputs(original: ActiveDayDraft, next: ActiveDayDraft, revisions: { original: string; next?: string }) {
   if (original.activeDay && next.activeDay && original.networkId === next.networkId && revisions.original === revisions.next) {
-    const before = original.activeDay;
-    const after = next.activeDay;
-    return before.fileDigest === after.fileDigest && before.campaign === after.campaign && before.variant === after.variant ? [] : [
-      `${before.campaign} · ${before.label} → ${after.campaign} · ${after.label}`,
-      ...(before.fileDigest !== after.fileDigest ? ['Le fichier de consignes a changé.'] : []),
-      after.description,
-    ];
+    return compareDays(original.activeDay, next.activeDay);
   }
   return inputDifferences(original, next, revisions);
+}
+
+function compareDays(before: ActiveDay, after: ActiveDay) {
+  return before.fileDigest === after.fileDigest && before.campaign === after.campaign && before.variant === after.variant ? [] : [
+    `${before.campaign} · ${before.label} → ${after.campaign} · ${after.label}`,
+    ...(before.fileDigest !== after.fileDigest ? ['Le fichier de consignes a changé.'] : []),
+    after.description,
+  ];
 }
 
 const differences = computed(() => reference.value?.draft
   ? compareInputs(reference.value.draft, draft.value, {
     original: reference.value.run.networkHash, next: network.value?.network_sha256,
   }) : []);
-const appliedDifferences = computed(() => reference.value?.draft && submitted.value
-  ? compareInputs(reference.value.draft, submitted.value, {
-    original: reference.value.run.networkHash, next: active.value?.networkHash,
-  }) : undefined);
+const appliedDifferences = computed(() => {
+  const stored = reference.value;
+  if (!stored) return undefined;
+  if (stored.day && resultDay.value && stored.run.networkHash === active.value?.networkHash) {
+    return compareDays(stored.day, resultDay.value);
+  }
+  return stored.draft && submitted.value ? compareInputs(stored.draft, submitted.value, {
+    original: stored.run.networkHash, next: active.value?.networkHash,
+  }) : undefined;
+});
 
 function applyActiveDay(input: ActiveDayDraft) {
   draft.value = input;
@@ -415,7 +508,7 @@ function addDemand() {
 function keepReference() {
   const run = active.value;
   if (!run) return;
-  reference.value = { run, draft: submitted.value && copyDraft(submitted.value) };
+  reference.value = { run, draft: submitted.value && copyDraft(submitted.value), day: resultDay.value };
 }
 
 async function duplicateReference() {
@@ -425,6 +518,7 @@ async function duplicateReference() {
 }
 
 function clearResult() {
+  recovered.value = undefined;
   opened.value = undefined;
   submitted.value = undefined;
   submittedNetwork.value = undefined;
@@ -438,7 +532,7 @@ async function run() {
   const input: ActiveDayDraft = copyDraft(draft.value);
   if (!canRun.value || !input.networkId || !input.pressureNode || busy.value) return;
   const document = network.value;
-  busy.value = true;
+  processing.value = true;
   error.value = '';
   try {
     if (input.activeDay) {
@@ -462,7 +556,7 @@ async function run() {
         event.id.trim(), event.measure === 'node_pressure' ? 'Pa abs' : 'kg/s',
       ]));
       opened.value = { response, server: true, run: document ? verifiedLimits(run, document) : run };
-      busy.value = false;
+      processing.value = false;
       return;
     }
     const started = await apiV2.startTransient(request, lifetime.signal);
@@ -477,59 +571,77 @@ async function run() {
         steps.value.push(message.step);
       } else {
         terminal.value = message;
-        busy.value = false;
+        processing.value = false;
       }
     }, () => {
       if (lifetime.signal.aborted) return;
       error.value = 'Flux transitoire interrompu avant le message final.';
-      busy.value = false;
+      processing.value = false;
     });
   } catch (failure) {
     if (!lifetime.signal.aborted) {
       const detail = formatApiError(failure);
       error.value = input.activeDay ? `${input.activeDay.campaign} · ${input.activeDay.label}. Préparation du calcul refusée. ${detail}` : detail;
     }
-    busy.value = false;
+    processing.value = false;
   }
 }
 
-async function showSaved(response: TransientResponse, server: boolean, networkId?: string) {
-  if (lifetime.signal.aborted) return;
+async function showSaved(response: TransientResponse, server: boolean, signal: AbortSignal, networkId?: string) {
+  if (signal.aborted) return;
   let result = batchRun(response, networkId);
+  let document: NetworkDocument | undefined;
   if (networkId && networkId === network.value?.network_id) {
-    result = verifiedLimits(result, network.value);
+    document = network.value;
   } else if (networkId) {
     try {
-      result = verifiedLimits(result, await apiV2.readNetwork(networkId, lifetime.signal));
+      document = await apiV2.readNetwork(networkId, signal);
     } catch {
       // The exact archived revision need not be installed to view its published states.
     }
   }
-  if (lifetime.signal.aborted) return;
+  if (document) result = verifiedLimits(result, document);
+  if (signal.aborted) return;
   clearResult();
-  opened.value = { response, run: result, server };
+  opened.value = { response, run: result, server, archived: true, document };
+}
+
+async function replaceRunQuery(runId?: string) {
+  if (route.query.run !== runId) {
+    await router.replace({ query: { ...route.query, run: runId }, hash: route.hash });
+  }
 }
 
 async function openFile() {
   const selected = archiveFile.value;
-  if (!selected || busy.value || (archiveIsZip.value && !canEditStudies.value)) return;
-  busy.value = true;
+  const zip = archiveIsZip.value;
+  if (!selected || busy.value || (zip && !canEditStudies.value)) return;
+  fileOpening = new AbortController();
+  const { signal } = fileOpening;
+  processing.value = true;
   error.value = '';
+  clearResult();
   try {
-    if (archiveIsZip.value) {
-      const response = await apiV2.replayStudy(selected, lifetime.signal);
-      const saved = await apiV2.readRun(response.run_id, lifetime.signal).catch(() => undefined);
-      await showSaved(response, true, saved?.network_id);
+    await replaceRunQuery();
+    if (signal.aborted) return;
+    if (zip) {
+      const response = await apiV2.replayStudy(selected, signal);
+      const saved = await apiV2.readRun(response.run_id, signal).catch(() => undefined);
+      await showSaved(response, true, signal, saved?.network_id);
+      if (!signal.aborted) await replaceRunQuery(response.run_id);
     } else {
-      const item = await apiV2.readSavedExport(await selected.text());
+      const content = await selected.text();
+      if (signal.aborted) return;
+      const item = await apiV2.readSavedExport(content);
       if ('compatibility' in item) throw new Error('Cette archive historique peut être ouverte dans les Archives d’étude.');
       if (item.kind !== 'transient') throw new Error('Choisir un résultat transitoire pour la comparaison.');
-      await showSaved(item.result, false, item.network_id);
+      await showSaved(item.result, false, signal, item.network_id);
     }
   } catch (failure) {
-    if (!lifetime.signal.aborted) error.value = formatApiError(failure);
+    if (!signal.aborted) error.value = formatApiError(failure);
   } finally {
-    busy.value = false;
+    fileOpening = undefined;
+    processing.value = false;
   }
 }
 
@@ -555,21 +667,38 @@ onMounted(async () => {
   } catch (failure) {
     if (!lifetime.signal.aborted) error.value = formatApiError(failure);
   }
-  if (typeof route.query.run !== 'string' || lifetime.signal.aborted) return;
-  busy.value = true;
-  try {
-    const item = await apiV2.readRun(route.query.run, lifetime.signal);
-    if (item.kind !== 'transient') throw new Error('Ce calcul archivé n’est pas un transitoire.');
-    await showSaved(item.result, true, item.network_id);
-  } catch (failure) {
-    if (!lifetime.signal.aborted) error.value = formatApiError(failure);
-  } finally {
-    busy.value = false;
-  }
 });
+
+watch(() => route.name === 'transient' ? route.query.run : undefined, async (runId, _, onCleanup) => {
+  loadingArchive.value = false;
+  const archived = opened.value?.archived && opened.value.server ? opened.value : undefined;
+  if (typeof runId !== 'string' || !runId) {
+    if (archived) clearResult();
+    return;
+  }
+  // The replay already displayed this run before setting its permalink.
+  if (archived?.run.runId === runId) return;
+
+  fileOpening?.abort();
+  const request = new AbortController();
+  onCleanup(() => request.abort());
+  loadingArchive.value = true;
+  error.value = '';
+  clearResult();
+  try {
+    const item = await apiV2.readRun(runId, request.signal);
+    if (item.kind !== 'transient') throw new Error('Ce calcul archivé n’est pas un transitoire.');
+    await showSaved(item.result, true, request.signal, item.network_id);
+  } catch (failure) {
+    if (!request.signal.aborted) error.value = formatApiError(failure);
+  } finally {
+    if (!request.signal.aborted) loadingArchive.value = false;
+  }
+}, { immediate: true });
 
 onUnmounted(() => {
   lifetime.abort();
+  fileOpening?.abort();
   socket?.close();
 });
 </script>

@@ -85,6 +85,27 @@ def main():
     check("JobSubmission", "campaign stream", {"id": "j-01", "request": transient}, False)
     check("JobSubmission", "invalid key", {"id": "../j", "request": transient | {"delivery": "batch"}}, False)
     check("TransientRequest", "steady initial state", transient, True)
+    portable = {key: value for key, value in transient.items() if key not in {"network_id", "delivery"}}
+    study_match = {"expected_network_sha256": "a" * 64, "candidates": [portable]}
+    check("StudyMatchRequest", "portable archived study comparison", study_match, True)
+    check("StudyMatchRequest", "comparison excludes live network id",
+          study_match | {"candidates": [portable | {"network_id": transient["network_id"]}]}, False)
+    check("StudyMatchRequest", "at most three candidates", study_match | {"candidates": [portable] * 4}, False)
+    for field, value in [("output_times_s", [-1]), ("output_mode", "partial"),
+                         ("duration_s", 86401), ("calendar_origin", None),
+                         ("model_options", {}), ("unknown", 1),
+                         ("boundary_profiles", {"mass_injection_kg_s": {"sink": 42}})]:
+        check("StudyMatchRequest", f"invalid portable field {field}",
+              study_match | {"candidates": [portable | {field: value}]}, False)
+    candidate_schema = spec["components"]["schemas"]["StudyMatchCandidate"]
+    transient_schema = spec["components"]["schemas"]["TransientRequest"]
+    if candidate_schema["properties"].keys() != transient_schema["properties"].keys() - {
+        "network_id", "delivery", "calendar_origin"
+    }:
+        raise ValueError("portable fields differ from the transient request")
+    check("StudyMatchReport", "ambiguous candidates are distinct positions", {
+        "network_sha256": "a" * 64, "matches": [0, 1],
+    }, True)
     bounded = {"max_parcels_per_pipe": 24, "mole_fraction_bin_width": 0.01,
                "protected_mole_fractions": {"hydrogen": [0.205]}}
     check("TransientRequest", "explicit bounded parcel transport",

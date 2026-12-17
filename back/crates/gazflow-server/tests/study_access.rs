@@ -232,6 +232,7 @@ async fn authenticated_routes_reject_before_mutation_and_keep_refusals() {
         "/api/v2/studies/reservoir",
         "/api/v2/studies/n-1",
         "/api/v2/studies/replay",
+        "/api/v2/runs/nonexistent/study/match",
         "/api/v2/nova/validate",
     ] {
         json(
@@ -323,6 +324,71 @@ async fn authenticated_routes_reject_before_mutation_and_keep_refusals() {
                 .contains(secret)
         );
     }
+}
+
+#[tokio::test]
+async fn study_match_requires_edition_and_checks_all_effective_settings_without_running() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = protected_app(temp.path());
+    let imported = upload(&app, Some(EDITOR), StatusCode::CREATED).await;
+    let document = &imported["document"];
+    let candidate = json!({
+        "preset":"pure_ch4", "duration_s":0.001,
+        "initial":{"method":"steady","conditions":{"pressure_pa_abs":{"source":6000000},"mass_injection_kg_s":{"sink":-2}}},
+        "boundary_profiles":{}
+    });
+    let mut request = candidate.clone();
+    request["network_id"] = document["network_id"].clone();
+    request["delivery"] = json!("batch");
+    let run = json(&app, "POST", "/api/v2/simulate/transient", Some(EDITOR), request, StatusCode::OK).await;
+    assert_eq!(run["accepted_steps"], json!([]));
+    assert!(matches!(run["status"].as_str(), Some("ill_posed" | "not_converged")));
+    let path = format!("/api/v2/runs/{}/study/match", run["run_id"].as_str().unwrap());
+    let mut changed = candidate.clone();
+    changed["initial"]["conditions"]["mass_injection_kg_s"]["sink"] = json!(-2.01);
+    let mut publication = candidate.clone();
+    publication["output_mode"] = json!("requested");
+    let body = json!({"expected_network_sha256":document["network_sha256"],
+                      "candidates":[changed, candidate.clone(), publication]});
+    for token in [READER, VALIDATOR] {
+        let refusal = json(&app, "POST", &path, Some(token), body.clone(), StatusCode::FORBIDDEN).await;
+        assert!(refusal.get("matches").is_none());
+    }
+    let matched = json(&app, "POST", &path, Some(EDITOR), body.clone(), StatusCode::OK).await;
+    assert_eq!(matched, json!({"network_sha256":document["network_sha256"],"matches":[1]}));
+    let mut ambiguous = body.clone();
+    ambiguous["candidates"] = json!([candidate.clone(), candidate.clone()]);
+    let result = json(&app, "POST", &path, Some(EDITOR), ambiguous, StatusCode::OK).await;
+    assert_eq!(result["matches"], json!([0, 1]));
+    let mut stale = body.clone();
+    stale["expected_network_sha256"] = json!("f".repeat(64));
+    json(&app, "POST", &path, Some(EDITOR), stale, StatusCode::CONFLICT).await;
+
+    // Exactly 289 distinct knots including the implicit origin. Overlapping
+    // profile and output times must count once, not once per series.
+    let mut bounded = candidate.clone();
+    bounded["duration_s"] = json!(86400);
+    bounded["output_times_s"] = json!((1..=288).map(|i| i * 300).collect::<Vec<_>>());
+    bounded["boundary_profiles"] = json!({
+        "pressure_pa_abs":{"source":{"interpolation":"linear","points":[
+            {"time_s":0,"value":6000000},{"time_s":300,"value":6000000}]}},
+        "mass_injection_kg_s":{"sink":{"interpolation":"step","points":[
+            {"time_s":0,"value":-2},{"time_s":86400,"value":-2}]}}
+    });
+    let mut limits = body.clone();
+    limits["candidates"] = json!([candidate.clone(), bounded]);
+    let within = json(&app, "POST", &path, Some(EDITOR), limits.clone(), StatusCode::OK).await;
+    assert_eq!(within["matches"], json!([0]));
+    limits["candidates"][1]["boundary_profiles"]["pressure_pa_abs"]["source"]["points"][1]["time_s"] = json!(150);
+    let excess = json(&app, "POST", &path, Some(EDITOR), limits, StatusCode::BAD_REQUEST).await;
+    assert_eq!(excess["field"], "candidates");
+    assert!(excess["reason"].as_str().unwrap().contains("289"));
+
+    let mut oversized = body;
+    oversized["candidates"] = json!([candidate.clone(), candidate.clone(), candidate.clone(), candidate]);
+    json(&app, "POST", &path, Some(EDITOR), oversized, StatusCode::BAD_REQUEST).await;
+    let archived = json(&app, "GET", "/api/v2/runs", Some(READER), Value::Null, StatusCode::OK).await;
+    assert_eq!(archived.as_array().unwrap().len(), 1);
 }
 
 #[tokio::test]

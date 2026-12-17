@@ -84,6 +84,10 @@ pub(super) fn router(
             "/studies/replay",
             post(study_archive::replay).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
         )
+        .route(
+            "/runs/{run_id}/study/match",
+            post(study_archive::match_study).layer(DefaultBodyLimit::max(study_archive::MATCH_BODY_BYTES)),
+        )
         .route("/studies/reservoir", post(reservoir::run))
         .route("/simulate/steady", post(steady::simulate))
         .route("/simulate/transient", post(transient::simulate))

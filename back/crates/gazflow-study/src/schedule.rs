@@ -116,14 +116,15 @@ impl Profiles {
         })
     }
 
-    pub(super) fn schedule(
+    // Both the preflight count and actual expansion must use the same union.
+    // This stage retains only times and event references, never network states.
+    pub(super) fn schedule_times<'a>(
         &self,
         network: &Network,
-        base: &SimulationConditions,
-        events: &[Event],
+        events: &'a [Event],
         output_times: &[f64],
         duration: f64,
-    ) -> Result<BoundarySchedule> {
+    ) -> Result<(Vec<f64>, Vec<&'a Event>)> {
         let nodes: BTreeSet<_> = network.nodes.iter().map(|node| node.id.as_str()).collect();
         let elements: BTreeMap<_, _> = network
             .elements
@@ -210,7 +211,18 @@ impl Profiles {
         }
         times.sort_by(f64::total_cmp);
         times.dedup_by(|a, b| a == b);
+        Ok((times, events))
+    }
 
+    pub(super) fn schedule(
+        &self,
+        network: &Network,
+        base: &SimulationConditions,
+        events: &[Event],
+        output_times: &[f64],
+        duration: f64,
+    ) -> Result<BoundarySchedule> {
+        let (times, events) = self.schedule_times(network, events, output_times, duration)?;
         let mut commands = base.clone();
         let mut events = events.into_iter().peekable();
         let mut knots = Vec::with_capacity(times.len());
@@ -423,6 +435,21 @@ mod tests {
             "control":{"command":"simplified","configuration_id":"candidate",
                        "model":{"kind":"free"}, "setpoint":{"quantity":"pressure_ratio","value":1.1}}
         })).unwrap()
+    }
+
+    #[test]
+    fn schedule_times_count_overlaps_and_scheduled_actions_once() {
+        let profiles: Profiles = serde_json::from_value(json!({
+            "pressure_pa_abs":{"a":{"interpolation":"linear","points":[
+                {"time_s":0.0,"value":5e6},{"time_s":100.0,"value":5e6}]}},
+            "mass_injection_kg_s":{"b":{"interpolation":"step","points":[
+                {"time_s":0.0,"value":-1.0},{"time_s":200.0,"value":-2.0}]}}
+        })).unwrap();
+        let actions = [switch(300.0, "station")];
+        let (times, _) = profiles
+            .schedule_times(&network(), &actions, &[-0.0, 100.0, 400.0], 600.0)
+            .unwrap();
+        assert_eq!(times, [0.0, 100.0, 200.0, 300.0, 400.0]);
     }
 
     #[test]

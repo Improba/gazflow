@@ -149,6 +149,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runs/{run_id}/study/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comparer des requêtes portables aux entrées effectives d’un dossier archivé
+         * @description Prépare au plus trois candidats sur le réseau du dossier après vérification de sa révision. Chaque candidat est limité à 289 instants hydrauliques distincts, origine comprise. Les profils de pression et de débit, les événements programmés et les sorties demandées partagent cette limite. Les instants simultanés ne comptent qu’une fois. Renvoie leurs indices de position correspondant exactement aux entrées normalisées et aux réglages de publication archivés. La route n’intègre aucun pas et n’écrit aucun calcul. Le dossier et le résultat de référence restent attachés à l’identifiant d’exécution.
+         */
+        post: operations["matchTransientStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/studies/replay": {
         parameters: {
             query?: never;
@@ -1320,6 +1340,37 @@ export interface components {
             /** Format: date-time */
             start_utc: string;
             source: string;
+        };
+        StudyMatchRequest: {
+            expected_network_sha256: components["schemas"]["Fingerprint"];
+            candidates: components["schemas"]["StudyMatchCandidate"][];
+        };
+        /** @description Requête transitoire portable à départ stationnaire sur la révision archivée. */
+        StudyMatchCandidate: {
+            duration_s: number;
+            initial: {
+                /** @constant */
+                method: "steady";
+                conditions: components["schemas"]["Boundaries"];
+            };
+            preset?: components["schemas"]["TransientRequest"]["preset"];
+            model_options?: components["schemas"]["TransientRequest"]["model_options"];
+            solver_options?: components["schemas"]["TransientRequest"]["solver_options"];
+            closure?: components["schemas"]["TransientRequest"]["closure"];
+            delivery_audit?: components["schemas"]["TransientRequest"]["delivery_audit"];
+            parcel_reduction?: components["schemas"]["TransientRequest"]["parcel_reduction"];
+            transport_cost?: components["schemas"]["TransientRequest"]["transport_cost"];
+            boundary_profiles: components["schemas"]["TransientRequest"]["boundary_profiles"];
+            events?: components["schemas"]["TransientRequest"]["events"];
+            conditional_events?: components["schemas"]["TransientRequest"]["conditional_events"];
+            injection_composition_knots?: components["schemas"]["TransientRequest"]["injection_composition_knots"];
+            injection_temperature_knots?: components["schemas"]["TransientRequest"]["injection_temperature_knots"];
+            output_mode?: components["schemas"]["TransientRequest"]["output_mode"];
+            output_times_s?: components["schemas"]["TransientRequest"]["output_times_s"];
+        } & (unknown | unknown);
+        StudyMatchReport: {
+            network_sha256: components["schemas"]["Fingerprint"];
+            matches: number[];
         };
         TransientRequest: {
             network_id: components["schemas"]["Id"];
@@ -3017,6 +3068,86 @@ export interface operations {
                 };
             };
             503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    matchTransientStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Indices à partir de zéro, dans l’ordre des candidats. Plusieurs indices signalent une ambiguïté. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyMatchReport"];
+                };
+            };
+            /** @description Candidats invalides, dossier incompatible ou périmètre de comparaison dépassé. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Exécution inconnue ou sans dossier rejouable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Révision du réseau différente de celle attendue. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Corps supérieur à 2 Mio, dossier supérieur à 8 Mio sous forme ZIP ou après décompression, ou résultat archivé supérieur à 64 Mio. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erreur interne lors de la lecture du dossier. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Créneau de préparation ou audit de l’accès indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
         };
     };
     replayTransientStudy: {

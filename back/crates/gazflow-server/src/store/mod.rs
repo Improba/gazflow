@@ -47,6 +47,11 @@ pub(crate) struct V2RunRecord {
     pub result_json: String,
 }
 
+pub(crate) struct StudyMatchArchive {
+    pub archive: Option<Vec<u8>>,
+    pub network_sha256: Option<String>,
+}
+
 #[derive(Serialize)]
 pub(crate) struct V2RunSummary {
     pub run_id: String,
@@ -160,6 +165,28 @@ impl ScenarioRepo {
                 "SELECT archive_zip FROM v2_study_archives WHERE run_id = ?1",
                 [run_id],
                 |row| row.get(0),
+            )
+            .optional()?)
+    }
+
+    /// Fetch only a bounded archive and the linked run's network fingerprint.
+    pub(crate) fn v2_study_match_archive(
+        &self,
+        run_id: &str,
+        max_zip_bytes: usize,
+        max_result_bytes: usize,
+    ) -> Result<Option<StudyMatchArchive>> {
+        let conn = self.conn.lock().expect("db lock");
+        Ok(conn
+            .query_row(
+                "SELECT CASE WHEN length(a.archive_zip) <= ?2 AND length(CAST(r.result_json AS BLOB)) <= ?3
+                             THEN a.archive_zip END,
+                        CASE WHEN length(CAST(r.result_json AS BLOB)) <= ?3
+                             THEN json_extract(r.result_json, '$.model_stamp.network_sha256') END
+                 FROM v2_study_archives AS a JOIN v2_runs AS r ON r.id = a.run_id
+                 WHERE a.run_id = ?1 AND r.study_kind = 'transient'",
+                params![run_id, max_zip_bytes as i64, max_result_bytes as i64],
+                |row| Ok(StudyMatchArchive { archive: row.get(0)?, network_sha256: row.get(1)? }),
             )
             .optional()?)
     }
