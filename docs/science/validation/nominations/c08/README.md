@@ -78,7 +78,10 @@ Les témoins utilisent des calculs et des hypothèses synthétiques. Le service
 couvre les pertes simples de conduites déclarées sur des réseaux passifs à un
 point d’entrée et un point de livraison. Les scénarios avec station, vanne
 pilotée, allocations multi-sorties, probabilités de panne et pression
-mesurée restent hors du domaine C08.
+mesurée restent hors du domaine de `reinforcement::compare`.
+Un [témoin actif séparé](active/README.md) examine une station à deux
+configurations, le combustible, les coupures simples et un changement
+de diamètre à coût actualisé. Le point d’entrée passif reste inchangé.
 
 ## Projection des données publiques
 

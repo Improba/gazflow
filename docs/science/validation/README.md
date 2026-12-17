@@ -67,6 +67,7 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | R08 · [réserve de transport](transient/c05/reserve/README.md) | 4 197 nœuds, capacité commune contrôlée à chaque pas accepté | Vérifier les 324 pas comparables, les bilans de transport et la couverture journalière. | Cas tout ouvert, sans garantie de respect des bornes de pression. |
 | R05 · [réservoir et conduite](transient/r05/pipe/README.md) | Résistance nulle, gaz idéal, sans convection | Vérifier séparément les transferts, les stocks, le bilan du système et le temps de tenue. | Exemple de couplage hors service, conditions idéalisées. |
 | R11 · [comparaison des plans](planning/c11.md) | Rejeu de deux journées et d’une renomination | Refuser un coût déclaré sans relecture, une livraison compensée en retard et la baisse du stock de départ. | La comparaison porte sur les intervalles restitués. Le banc C11 reste distinct. |
+| R10 · [capacité avec machines](nominations/c08/active/README.md) | Trois nœuds, coûts et commandes fixés | Confronter la borne du graphe, la pression, le combustible, le service et les investissements actualisés à la référence analytique. | Cas synthétique, sans optimisation continue du parc. |
 | R03, R04, R07, R12 · [données synchronisées](series/README.md#réserver-les-mesures-pour-la-validation) | Réseau instrumenté | Recherche et contrôle de recevabilité disponibles | Aucun résultat de réseau instrumenté complet retenu à ce jour |
 
 ## Contrôles de transition du lot L0
