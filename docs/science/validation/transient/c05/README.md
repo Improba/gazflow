@@ -95,3 +95,44 @@ L’empreinte SHA-256 du binaire est
 `de902b3802f9993c93bf9697dd2bc78311166cb089ed55ad72234af7bb0fe3eb`,
 celle du journal complet
 `459ee445da5595ad2cef6df83e27b0c01fabd5989bc2fc06bc28848b72cf9706`.
+
+## Journée sans réduction du 17 décembre 2026
+
+Sur la même archive de `4d975b4` avec le test C05, le même exécutable et
+les trois mêmes fichiers GasLib que pour le témoin à 256, le calcul
+`raw` a atteint 86 400 s et produit les 24 sorties horaires détaillées.
+Il a accepté 808 pas, rejeté 629 tentatives et effectué 586 réductions de
+pas. Les 4 292 cellules ont requis 2 831 résolutions d’étage. Le défaut
+de masse final est de +3,646 × 10⁻⁸ kg, le plus grand défaut absolu sur
+un pas de 2,031 × 10⁻⁹ kg. Le contrôle individuel réussit. La paire reste
+refusée puisque le témoin à 256 s’arrête à 81 225 s.
+
+Le dernier stock de conduite vaut 89 044 258,12 kg. Le maximum atteint
+806 433 parcelles sur le réseau et 13 511 dans une seule conduite. Le
+maximum résident relevé aux pas acceptés est de 2 400 044 Kio. Le groupe
+de processus atteint 2 980 433 920 octets, sans épuisement de mémoire.
+Les pressions vont de 9,112888 à 10,104224 MPa absolus. À chaque pas,
+entre 698 et 704 nœuds sont hors limites. On en compte 701 à la fin.
+Le scénario tout ouvert ne permet donc pas de conclure à un service
+admissible. Cette observation ne tranche pas la faisabilité d’autres
+commandes sur le réseau.
+
+| Mesure à la dernière heure commune, 79 200 s | Sans réduction | À 256 |
+| --- | ---: | ---: |
+| Durée depuis le départ (s) | 21 701,44 | 172,77 |
+| Maximum résident observé aux pas (Kio) | 2 392 264 | 328 764 |
+| Maximum de parcelles | 665 860 | 8 573 |
+
+Les ensembles de dépassement par nœud et sens coïncident aux 22 sorties
+horaires communes. Les écarts absolus maximaux à ces dates atteignent
+74,064 kg pour le stock, 10,316 Pa pour la pression minimale et 5,469 Pa
+pour la pire marge. L’accord des ensembles ne garantit ni l’égalité des
+pressions ni l’absence d’écart entre deux relevés.
+
+Le temps écoulé au dernier état sans réduction, 34 664,00 s, inclut une
+suspension de 423,66 s après le pas 668 et des périodes de partage CPU
+à partir du relevé 786. Seules les 22 h communes ci-dessus précèdent ces
+changements. Ce passage isolé ne mesure pas un gain de vitesse sur 24 h.
+
+Empreinte SHA-256 du binaire `de902b3802f9993c93bf9697dd2bc78311166cb089ed55ad72234af7bb0fe3eb`.
+Empreinte SHA-256 du journal `bff894c93d08e08eeae7b4dcbc98abfebd79f5bec91a6d2ab8106c836f75a936`.
