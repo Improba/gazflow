@@ -69,9 +69,10 @@ const quantityLabels = {
 };
 
 async function checkCalibratedInputs(page, study, digest) {
-  await page.getByText('B14-BIS · Réglage ' + study.candidate_id, { exact: true }).waitFor();
-  await page.getByText(study.description, { exact: true }).waitFor();
-  const commands = page.getByTestId('b14-station-command');
+  const form = page.locator('form').filter({ has: page.getByRole('heading', { name: /^Journée chargée · / }) });
+  await form.getByText('B14-BIS · Réglage ' + study.candidate_id, { exact: true }).waitFor();
+  await form.getByText(study.description, { exact: true }).waitFor();
+  const commands = form.getByTestId('b14-station-command');
   assert.equal(await commands.count(), study.active.length);
   for (const id of study.active) {
     const station = study.conditions.stations[id];
@@ -82,10 +83,10 @@ async function checkCalibratedInputs(page, study, digest) {
     else if (quantity === 'speed_per_s') assert.ok(command.includes(number.format(value * 60) + ' tr/min'));
     else assert.ok(command.includes(number.format(value)));
   }
-  const toggle = page.getByText('Consignes horaires et provenance', { exact: true });
+  const toggle = form.getByText('Consignes horaires et provenance', { exact: true });
   await toggle.click();
-  await page.getByText(digest, { exact: true }).waitFor();
-  const table = page.getByRole('table', { name: 'Consignes horaires B14' });
+  await form.getByText(digest, { exact: true }).waitFor();
+  const table = form.getByRole('table', { name: 'Consignes horaires B14' });
   assert.equal(await table.getByRole('row').count(), 26);
   const columns = await table.getByRole('columnheader').allTextContents();
   const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '6 h', exact: true }) });

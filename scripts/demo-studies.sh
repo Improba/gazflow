@@ -4,6 +4,7 @@ set -eu
 output=${1:?Indiquer le répertoire absolu des preuves}
 case "$output" in /*) ;; *) echo "Répertoire absolu requis" >&2; exit 2 ;; esac
 cd /app/back
+python3 -B /app/scripts/test-demo-origin.py
 cargo build --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back
 run=$(mktemp -d)
 binary="$PWD/target/debug/gazflow-back"

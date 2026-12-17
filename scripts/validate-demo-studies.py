@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+from datetime import datetime
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -426,6 +427,33 @@ def comparable(result):
     return {key: value for key, value in result.items() if key != "run_id"}
 
 
+def check_replay_result(result, replay, archived, label):
+    """Les trois cas A10 sont des requêtes à temps relatif, datées lors de la publication."""
+    require("calendar_origin" not in result and "calendar_origin" not in archived["request"],
+            f"{label} : origine inattendue dans une étude à temps relatif")
+    start = archived.get("start_utc")
+    require(isinstance(start, str) and len(start) == 20 and start.isascii(),
+            f"{label} : origine UTC absente ou mal formée")
+    try:
+        instant = datetime.strptime(start, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError as exc:
+        raise ValueError(f"{label} : origine UTC invalide") from exc
+    require(instant.isoformat(timespec="seconds") + "Z" == start,
+            f"{label} : origine UTC non canonique")
+    origin = {
+        "start_utc": start,
+        "source": "Requête transitoire v2 à temps relatif. Origine UTC fixée à la publication.",
+    }
+    require(archived.get("source") == origin["source"] and replay.get("calendar_origin") == origin,
+            f"{label} : date ou provenance du rejeu différente du dossier")
+    before, after = comparable(result) | {"calendar_origin": origin}, comparable(replay)
+    missing = object()
+    differing_fields = sorted(
+        key for key in before.keys() | after.keys() if before.get(key, missing) != after.get(key, missing)
+    )
+    require(not differing_fields, f"{label} : résultats différents sur {', '.join(differing_fields)}")
+
+
 def replay_case(source, destination, result, evidence, output, label, check_tampering=False):
     run_id = result["run_id"]
     original = export_study(source, run_id)
@@ -434,7 +462,8 @@ def replay_case(source, destination, result, evidence, output, label, check_tamp
     require(archive_parts(blob) == pieces, "L’attribution doit laisser les six pièces inchangées")
     calendar = json.loads(pieces["calendar.json"])
     publication = json.loads(pieces["publication.json"])
-    scenario = json.loads(pieces["scenario.json"])["request"]
+    archived = json.loads(pieces["scenario.json"])
+    scenario = archived["request"]
     duration = scenario["duration_s"]
     check_summary(result, duration)
     require(result["status"] == calendar["status"] == "converged" and publication["status"] == "complete",
@@ -459,12 +488,7 @@ def replay_case(source, destination, result, evidence, output, label, check_tamp
     require(replay["run_id"] != run_id, f"{label} : identifiant d'exécution réutilisé")
     require(headers.get("Location") == f"/api/v2/runs/{replay['run_id']}/export",
             f"{label} : Location du rejeu inattendu")
-    before, after = comparable(result), comparable(replay)
-    missing = object()
-    differing_fields = sorted(
-        key for key in before.keys() | after.keys() if before.get(key, missing) != after.get(key, missing)
-    )
-    require(not differing_fields, f"{label} : résultats différents sur {', '.join(differing_fields)}")
+    check_replay_result(result, replay, archived, label)
     exported = get_json(destination, f"/runs/{quote(replay['run_id'], safe='')}/export")
     require(exported["kind"] == "transient" and exported["result"] == replay
             and exported["network_id"].startswith("replay-network-"),
