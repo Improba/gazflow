@@ -178,6 +178,27 @@ de 10 ns et de 1 ms restent refusés. Aucun état de fin de pas n’est
 projeté sur le minimum. Les bornes, la sécante et les critères
 indépendants restent inchangés.
 
+## Vérification du 17 décembre 2026
+
+Les quatre tests en profil optimisé ont réussi. L’export comporte sept
+trajectoires, 256 pas acceptés et 1 316 résolutions pour le raccordement.
+Le lecteur indépendant a vérifié les deux références figées et accepté
+les sept trajectoires. Le plus grand défaut cumulé absolu du bilan global
+est de 7,28 × 10⁻¹¹ kg après arrondi vers le haut.
+
+| Cellules | Pas de déstockage (s) | Premier contact (s) | Stock du réservoir (kg) | Masse délivrée (kg) |
+| ---: | ---: | ---: | ---: | ---: |
+| 4 | 300 | 5 400 | 7 200 | 27 000 |
+| 8 | 150 | 5 400 | 7 200 | 27 000 |
+| 16 | 75 | 5 400 | 7 200 | 27 000 |
+
+En maintien les deux stocks restent constants. Sur l’onde de contrôle,
+l’erreur maximale de pression passe de 54,40 Pa à 27,38 Pa puis à 13,74 Pa
+pour 16, 32 et 64 cellules. Les contrôles portent sur les profils et les
+stocks à chaque instant. Ils ne mesurent aucun délai de calcul terrain.
+
+Empreinte SHA-256 de l’export `c50897c859d74d4c70b61c46e1af7ed02d3a8ad879b7972b99b04713c597ca1f`.
+
 ## Domaine
 
 Le régime affine est imposé à l’instant initial. Il n’atteste pas le

@@ -98,7 +98,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [C05](../science/validation/transient/c05/reserve/README.md) compare une réserve réseau de parcelles aux témoins sans réduction et à 256 places par conduite. Les limites de pression restent opposables.
 >
-> [R05](../science/validation/transient/r05/pipe/README.md) éprouve un réservoir couplé à une conduite avec volume et inertie, sur une trajectoire exacte puis avec perturbation acoustique.
+> [R05](../science/validation/transient/r05/pipe/README.md) éprouve un réservoir couplé à une conduite avec volume et inertie, sur une trajectoire exacte puis avec perturbation acoustique. Sept trajectoires contrôlées, premier contact à 5 400 s aux trois résolutions de déstockage.
 >
 > Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.
 >
