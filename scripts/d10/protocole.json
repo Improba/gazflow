@@ -1,0 +1,100 @@
+{
+  "schema_version": "gazflow-replay-d10-protocol/v1",
+  "evidence": {
+    "d01_public": {
+      "root": "repository",
+      "path": "docs/science/validation/series/h2-simnet/evidence.json",
+      "sha256": "292c695b5fecc2ad844aa922dc1448bf10f0da782e230d23a1206029b904a2b2"
+    },
+    "d02_statistics": {
+      "root": "repository",
+      "path": "docs/science/validation/series/h2-simnet-d02/verdict.json",
+      "sha256": "e32f90f23dd2d1ae288ec7cbb7295cbf3e7edda89f568d86fdb8e54d9a8d4084"
+    },
+    "d03_plan": {
+      "root": "repository",
+      "path": "docs/testing/forecast-d03/evaluation-plan.json",
+      "sha256": "1c77a6b901d8bd0dfa702e183f78581da5599e094d11a0dc648a2d601b63da07"
+    },
+    "d03_sources": {
+      "root": "repository",
+      "path": "docs/testing/forecast-d03/sources.json",
+      "sha256": "19b32ffdbf0dfedbb3b9304b83f9eed025053744857930ea0bd0dbd116fedcb8"
+    },
+    "d04_protocol": {
+      "root": "repository",
+      "path": "docs/testing/anticipation-d04-protocole.json",
+      "sha256": "e7dadeb185fc74b5132207934aa0bd50653601bbfac2310c58a9a50c61b117be"
+    },
+    "d05_protocol": {
+      "root": "repository",
+      "path": "docs/testing/incidents-d05-protocole.json",
+      "sha256": "cc11565fbecb27f1d1ff044041d446f5564a50a21f91338f7d3a859f8bf3b1b6"
+    },
+    "d05_public": {
+      "root": "repository",
+      "path": "docs/testing/incidents-d05-resultats.json",
+      "sha256": "d74b86b9cdaeaa2f40b42ad9efeb23ef81d9ee1dfa31f78e98dbd9e08c8a5f52"
+    },
+    "d09_criteria": {
+      "root": "repository",
+      "path": "scripts/d09/criteres.json",
+      "sha256": "a352dd76056d6dc167071e14443e66981ce4786320422a13d19b9fcbe77ef1c3"
+    },
+    "d01_observations": {
+      "root": "archives",
+      "path": "suite-parite/d01/.d01-proof/observations.json",
+      "sha256": "47bfa76578b42aa570c842a0ead4b350f35ea60c7b52bfa25c4f96c22a1baf31"
+    },
+    "d01_arrivals": {
+      "root": "archives",
+      "path": "suite-parite/d01/.d01-proof/arrivals.json",
+      "sha256": "33b9f1527c591459882cc04545b460b27f9998ce6486f1711c8ecfc1956ed504"
+    },
+    "d01_repeat_arrivals": {
+      "root": "archives",
+      "path": "suite-parite/d01/.d01-proof-repeat/arrivals.json",
+      "sha256": "33b9f1527c591459882cc04545b460b27f9998ce6486f1711c8ecfc1956ed504"
+    },
+    "d02_run": {
+      "root": "archives",
+      "path": "suite-parite/d02/.d02-review/estimates/run.json",
+      "sha256": "13ba9a07e8a35619b02b58db1977f78feed35c8d4f3bfe67ea43e6a0921092f5"
+    },
+    "d02_score": {
+      "root": "archives",
+      "path": "suite-parite/d02/.d02-review/score.json",
+      "sha256": "e50cbf881dc7e02c8bd18072f20e4ae0cc6a4299398a5013dc765d4c3c6a0580"
+    },
+    "d03_scores": {
+      "root": "archives",
+      "path": "data/d03-odre-final-audit/scores.json",
+      "sha256": "2ee7a5f27ecd0a6c2c5b61095dd0320f91704ea90893b980aa2784f323413676"
+    },
+    "d03_audit": {
+      "root": "archives",
+      "path": "data/d03-odre-final-audit/audit.json",
+      "sha256": "3dddf5be16dbd2ccf12decd1b93d1e4bcb44d690b7e9597ac684091383be7b13"
+    },
+    "d03_predictions": {
+      "root": "archives",
+      "path": "data/d03-odre-final-audit/predictions.csv.gz",
+      "sha256": "4a686ff748a5479bdf20f49c92e24b0b635a4146fe3d1ea2c05e44fb8b805198"
+    },
+    "d04_score": {
+      "root": "archives",
+      "path": "suite-parite/d04/.d04-review/runs/final/score.json",
+      "sha256": "aa64b590185e59e23df290c4c3a931c60bf7ff16ecdabc19fbc79cf638aa21ba"
+    },
+    "d05_score": {
+      "root": "archives",
+      "path": "suite-parite/d05/preuves-d05/holdout-score.json",
+      "sha256": "c82ae49de378a94eca690570142e290ba14c9f8572a577fc410db263238ef19a"
+    },
+    "d07_transport": {
+      "root": "archives",
+      "path": "suite-parite/d07/preuve-d07.json",
+      "sha256": "0b87870ce52af61ea4fe8901153d7e3883fe058d02a94783997de3ec95dc50bb"
+    }
+  }
+}

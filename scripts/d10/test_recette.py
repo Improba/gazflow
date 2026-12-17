@@ -1,0 +1,93 @@
+"""Contre-essais de la consolidation D10."""
+
+import copy
+from hashlib import sha256
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from recette import (Catalog, D07_TESTS, HERE, d05, d07_protected, d08_browser, d09_current,
+                     d01_public, historical, read_json, statistical)
+
+
+class MemoryCatalog:
+    def __init__(self, **pieces):
+        self.pieces = pieces
+        self.checked = {"d09_criteria": {"sha256": "a" * 64}}
+
+    def load(self, key):
+        return self.pieces[key]
+
+
+class ConsolidationTest(unittest.TestCase):
+    def test_hash_protects_files_and_absence_remains_visible(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "proof.json"
+            spec = {"proof": {"root": "archives", "path": path.name, "sha256": sha256(b"{}\n").hexdigest()}}
+            catalog = Catalog(spec, root, root)
+            self.assertEqual(historical(catalog, ("proof",), lambda _: {}),
+                             {"status": "absent", "pieces_manquantes": ["proof"]})
+            path.write_text('{"edited":true}\n', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "empreinte différente"):
+                historical(catalog, ("proof",), lambda _: {})
+
+    def test_statistical_failures_and_hidden_targets_cannot_be_omitted(self):
+        verdicts = read_json(HERE.parents[1] / "docs/science/validation/series/h2-simnet-d02/verdict.json")
+        valid = MemoryCatalog(d02_statistics=verdicts)
+        self.assertEqual(statistical(valid)["verdict"], "echec")
+        edited = copy.deepcopy(verdicts)
+        edited["PS2"]["verdict"] = "pass"
+        with self.assertRaisesRegex(ValueError, "échec statistique réservé modifié"):
+            statistical(MemoryCatalog(d02_statistics=edited))
+        del edited["MFS4"]
+        with self.assertRaisesRegex(ValueError, "cible réservée D02 statistique omise"):
+            statistical(MemoryCatalog(d02_statistics=edited))
+
+    def test_public_simulation_cannot_be_reported_as_field_measurements(self):
+        evidence = read_json(HERE.parents[1] / "docs/science/validation/series/h2-simnet/evidence.json")
+        self.assertEqual(d01_public(MemoryCatalog(d01_public=evidence))["origine"], "simulation_publique")
+        evidence["kind"] = "open_measurement"
+        with self.assertRaisesRegex(ValueError, "nature H₂-SimNet incorrecte"):
+            d01_public(MemoryCatalog(d01_public=evidence))
+
+    def test_d05_must_keep_each_reserved_trajectory_complete(self):
+        protocol = {"scenarios": {"holdout": [{"id": "normal", "samples": 7}, {"id": "peak", "samples": 10}]}}
+        score = {"runs": [{"id": "normal", "frames": 1}, {"id": "peak", "frames": 10}]}
+        with self.assertRaisesRegex(ValueError, "trajectoire ou créneau D05 omis"):
+            d05(MemoryCatalog(d05_score=score, d05_protocol=protocol, d05_public={}))
+
+    def test_d07_missing_case_and_incomplete_summary_stay_visible(self):
+        tests = sorted(D07_TESTS)
+        markers = ("Ran 16 tests in 0.012s\n\nOK\n"
+                   "Refus vérifié (service d’autorisation D06 inaccessible)\n"
+                   "Refus vérifié (autorisation D06 indisponible)\n")
+        lines = [f"{name} (test_connecteurs.ConnectorTest.{name}) ... ok\n" for name in tests]
+        self.assertEqual(d07_protected(("".join(lines) + markers).encode())["status"], "verifie")
+        result = d07_protected(("".join(lines[1:]) + markers).encode())
+        self.assertEqual(result["status"], "incomplet")
+        self.assertEqual(result["tests_manquants"], [tests[0]])
+        self.assertEqual(d07_protected(b"FAILED (errors=1)\n")["status"], "echec")
+
+    def test_d08_one_missing_rejection_prevents_a_verdict(self):
+        report = {"plan_antérieur": "D08 · " + "a" * 64, "plan_proposé": "D08 · " + "b" * 64,
+                  "archive": "trace-d08", "réseau_sha256": "c" * 64,
+                  "rejet_état_périmé": True, "rejet_renomination_future": True}
+        self.assertEqual(d08_browser(json.dumps(report, indent=2).encode())["status"], "verifie")
+        del report["rejet_renomination_future"]
+        self.assertEqual(d08_browser(json.dumps(report).encode())["status"], "incomplet")
+
+    def test_d09_failure_and_missing_restart_period_are_not_successes(self):
+        criteria = read_json(HERE.parents[1] / "scripts/d09/criteres.json")
+        catalog = MemoryCatalog(d09_criteria=criteria)
+        report = {"schema": "gazflow-continuity/v1", "passed": False, "stage": "replay",
+                  "criteria": criteria, "criteria_sha256": "a" * 64, "failure": "délai dépassé"}
+        self.assertEqual(d09_current(json.dumps(report).encode(), catalog)["status"], "echec")
+        report["passed"] = True
+        with self.assertRaisesRegex(ValueError, "période D09 non calculée omise"):
+            d09_current(json.dumps(report).encode(), catalog)
+
+
+if __name__ == "__main__":
+    unittest.main()
