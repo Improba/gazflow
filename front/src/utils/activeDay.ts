@@ -3,11 +3,17 @@ import { publishedPressureMargin, type ComparisonRun } from './transientComparis
 import type { Draft } from './transientDraft';
 import { emptySchedule } from './transientSchedule';
 
-// Exactly the file produced by the Rust B14 input check. Never include the local corpus.
-const expectedDigest = 'f15912a3e934b39454fb33df8ed84be3dd886866efdc91c87a4572e4c20ca512';
+type BundleVersion = 'gazflow-active-day/v1' | 'gazflow-active-day/v2';
+// Raw, review-approved bytes only. Validation of the input file does not establish hydraulic feasibility.
+const verifiedFiles = new Map<string, BundleVersion>([
+  ['f15912a3e934b39454fb33df8ed84be3dd886866efdc91c87a4572e4c20ca512', 'gazflow-active-day/v1'],
+]);
 export const dayLabels = { nominal: 'Nominal', peak: 'Pointe', outage: 'Indisponibilité' } as const;
 export type DayVariant = keyof typeof dayLabels;
 type Conditions = Extract<TransientRequest['initial'], { method: 'steady' }>['conditions'];
+type StudyModel = Required<Pick<TransientRequest, 'model_options' | 'closure' | 'solver_options'>>;
+type ActiveDayRequest = Omit<TransientRequest, 'delivery'> & { initial: { method: 'steady'; conditions: Conditions } };
+type BoundarySeries = NonNullable<TransientRequest['boundary_profiles']['mass_injection_kg_s']>[string];
 type Study = {
   network_sha256: string;
   size: number;
@@ -15,23 +21,38 @@ type Study = {
   conditions: Conditions;
   boundary_profiles: TransientRequest['boundary_profiles'];
 };
+type CalibratedStudy = Study & {
+  model: StudyModel;
+  candidate_id: string;
+  active: string[];
+  description: string;
+};
 
-export type ActiveDayBundle = {
+type LegacyBundle = {
   schema_version: 'gazflow-active-day/v1';
   duration_s: number;
   studies: Study[];
-  model: Required<Pick<TransientRequest, 'model_options' | 'closure' | 'solver_options'>>;
+  model: StudyModel;
 };
+type CalibratedBundle = {
+  schema_version: 'gazflow-active-day/v2';
+  duration_s: number;
+  studies: CalibratedStudy[];
+};
+export type ActiveDayBundle = (LegacyBundle | CalibratedBundle) & { fileDigest?: string };
 
 type ActiveDay = {
   hash: string;
+  fileDigest?: string;
+  campaign: 'B14' | 'B14-BIS';
+  candidate?: string;
   variant: DayVariant;
   label: string;
-  anchor: string;
-  bar: number;
   description: string;
   stations: string[];
   withdrawal: number[];
+  pressures: { id: string; hourlyPa: number[] }[];
+  request: ActiveDayRequest;
 };
 export type ActiveDayDraft = Draft & { activeDay?: ActiveDay };
 
@@ -40,19 +61,69 @@ export async function readActiveDays(file: Blob): Promise<ActiveDayBundle> {
   if (!globalThis.crypto?.subtle) throw new Error('La vérification du fichier nécessite HTTPS ou localhost.');
   const bytes = await file.arrayBuffer();
   const sha = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  if (Array.from(sha, v => v.toString(16).padStart(2, '0')).join('') !== expectedDigest) {
-    throw new Error('Empreinte B14 différente. Utiliser le fichier original de cette version du banc.');
-  }
-  return parseActiveDays(new TextDecoder().decode(bytes));
+  const fileDigest = Array.from(sha, v => v.toString(16).padStart(2, '0')).join('');
+  const expectedVersion = verifiedFiles.get(fileDigest);
+  if (!expectedVersion) throw new Error('Empreinte B14 différente. Utiliser un fichier de campagne reconnu par cette version de GazFlow.');
+  const bundle = parseActiveDays(new TextDecoder().decode(bytes));
+  if (bundle.schema_version !== expectedVersion) throw new Error('Version du fichier incompatible avec son empreinte B14.');
+  return { ...bundle, fileDigest };
 }
 
-/** The file digest authenticates the exact model and all controls before parsing. */
+const objectValue = (value: unknown) => value != null && typeof value === 'object' && !Array.isArray(value);
+const networkSizes = [11, 40, 135];
+
+function validModel(value: StudyModel) {
+  return objectValue(value) && Object.keys(value).length === 3 && objectValue(value.model_options)
+    && objectValue(value.solver_options) && objectValue(value.closure);
+}
+
+function hourly(series: BoundarySeries, initial: number | undefined, goodValue: (value: number) => boolean) {
+  return series?.interpolation === 'linear' && Array.isArray(series.points) && series.points.length === 25
+    && series.points[0]?.value === initial
+    && series.points.every((p, index) => p?.time_s === 3600 * index && Number.isFinite(p.value) && goodValue(p.value));
+}
+
+function activeStations(conditions: Conditions) {
+  return Object.entries(conditions.stations ?? {})
+    .filter(([, station]) => station?.command === 'in_service').map(([id]) => id);
+}
+
+function validateCalibrated(study: CalibratedStudy) {
+  if (!validModel(study.model) || typeof study.candidate_id !== 'string' || !study.candidate_id.trim()
+    || typeof study.description !== 'string' || !study.description.trim()) {
+    throw new Error('Le réglage, ses hypothèses et le modèle de chaque étude B14-BIS sont requis.');
+  }
+  const resources = Object.keys(study);
+  if (resources.some(key => ![
+    'network_sha256', 'size', 'variant', 'conditions', 'boundary_profiles', 'model', 'candidate_id', 'active', 'description',
+  ].includes(key))) throw new Error('Un champ de préparation B14-BIS est inconnu.');
+  const stations = activeStations(study.conditions);
+  if (!Array.isArray(study.active) || !stations.length || study.active.length !== stations.length
+    || new Set(study.active).size !== stations.length || stations.some(id => !study.active.includes(id))) {
+    throw new Error('Les stations B14-BIS attendues en compression et les commandes en service diffèrent.');
+  }
+  const anchors = Object.entries(study.conditions.pressure_pa_abs ?? {});
+  const pressures = study.boundary_profiles.pressure_pa_abs ?? {};
+  if (!anchors.length || Object.keys(pressures).length !== anchors.length || anchors.some(([id, initial]) => (
+    !Object.hasOwn(pressures, id) || Object.hasOwn(study.boundary_profiles.mass_injection_kg_s ?? {}, id)
+      || Object.hasOwn(study.conditions.mass_injection_kg_s ?? {}, id)
+      || !hourly(pressures[id], initial, value => value > 0)
+  ))) throw new Error('Le profil de pression B14-BIS doit couvrir chaque référence et commencer à sa pression initiale.');
+}
+
+/** Structural validation follows the digest check performed by readActiveDays. */
 export function parseActiveDays(text: string): ActiveDayBundle {
-  const bundle: ActiveDayBundle = JSON.parse(text);
-  if (bundle.schema_version !== 'gazflow-active-day/v1' || bundle.duration_s !== 86400
-      || bundle.studies.length !== 9) throw new Error('Les neuf journées de 24 h sont requises.');
+  const bundle: LegacyBundle | CalibratedBundle = JSON.parse(text);
+  if (!bundle || !['gazflow-active-day/v1', 'gazflow-active-day/v2'].includes(bundle.schema_version)
+    || bundle.duration_s !== 86400 || !Array.isArray(bundle.studies) || bundle.studies.length !== 9
+    || bundle.studies.some(item => !item || !networkSizes.includes(item.size))) {
+    throw new Error('Version ou journées B14 non reconnues.');
+  }
+  if (bundle.schema_version === 'gazflow-active-day/v1' && !validModel(bundle.model)) {
+    throw new Error('Le modèle B14 d’origine est requis.');
+  }
   const hashes = new Set<string>();
-  for (const size of [11, 40, 135]) {
+  for (const size of networkSizes) {
     const studies = bundle.studies.filter(item => item.size === size);
     const hash = studies[0]?.network_sha256;
     if (studies.length !== 3 || !/^[0-9a-f]{64}$/.test(hash) || hashes.has(hash)
@@ -62,45 +133,79 @@ export function parseActiveDays(text: string): ActiveDayBundle {
     }
     hashes.add(hash);
     for (const study of studies) {
+      if (!objectValue(study.conditions) || !objectValue(study.boundary_profiles)
+        || Object.keys(study.boundary_profiles).some(field => field !== 'mass_injection_kg_s' && field !== 'pressure_pa_abs')) {
+        throw new Error('Conditions ou profils B14 non reconnus.');
+      }
       const profiles = Object.entries(study.boundary_profiles.mass_injection_kg_s ?? {});
-      if (!profiles.length || profiles.some(([id, profile]) => profile.interpolation !== 'linear'
-          || profile.points.length !== 25 || profile.points[0]?.value !== study.conditions.mass_injection_kg_s?.[id]
-          || profile.points.some((p, index) => p.time_s !== 3600 * index || !Number.isFinite(p.value) || p.value >= 0))) {
+      if (!profiles.length || profiles.some(([id, profile]) => !hourly(profile, study.conditions.mass_injection_kg_s?.[id], value => value < 0))) {
         throw new Error('Profil de soutirage horaire incomplet ou incompatible avec les conditions initiales.');
       }
     }
   }
+  if (bundle.schema_version === 'gazflow-active-day/v2') {
+    if (Object.keys(bundle).some(key => !['schema_version', 'duration_s', 'studies'].includes(key))) {
+      throw new Error('Chaque étude B14-BIS déclare son propre modèle et ses commandes.');
+    }
+    bundle.studies.forEach(validateCalibrated);
+  }
   return bundle;
+}
+
+function legacyDescription(size: number, variant: DayVariant) {
+  const effect = variant === 'outage'
+    ? size === 11 ? 'CS01 en dérivation pendant toute la journée.' : 'Injection de source_2 nulle pendant toute la journée.'
+    : variant === 'peak' ? 'Pointe de 3 % à 6 h.' : 'Modulation journalière de ±1 %.';
+  const base = size === 11 ? 'Débits de l’étude de service.' : 'Débits de base à 40 % de la nomination.';
+  return `${base} ${effect}`;
+}
+
+function selectedStudy(data: ActiveDayBundle, doc: NetworkDocument, variant: DayVariant) {
+  const match = (item: Study) => item.network_sha256 === doc.network_sha256
+    && item.size === doc.network.nodes.length && item.variant === variant;
+  if (data.schema_version === 'gazflow-active-day/v2') return data.studies.find(match);
+  const study = data.studies.find(match);
+  return study && {
+    ...study, model: data.model, candidate_id: undefined, active: activeStations(study.conditions),
+    description: legacyDescription(study.size, variant),
+  };
 }
 
 export function activeDayDraft(
   data: ActiveDayBundle, doc: NetworkDocument, variant: DayVariant,
 ): ActiveDayDraft & { activeDay: ActiveDay } {
-  const entry = data.studies.find(item => item.network_sha256 === doc.network_sha256
-    && item.size === doc.network.nodes.length && item.variant === variant);
+  const entry = selectedStudy(data, doc, variant);
   if (!entry) throw new Error('Cette révision du réseau ne correspond pas au fichier B14.');
   const { pressure_pa_abs, ...initial } = entry.conditions;
   const [anchor] = Object.keys(pressure_pa_abs);
   const bar = pressure_pa_abs[anchor] / 1e5;
-  const stations = Object.entries(initial.stations ?? {})
-    .filter(([, station]) => station.command === 'in_service').map(([id]) => id);
-  if (Object.keys(pressure_pa_abs).length !== 1 || !Number.isFinite(bar) || bar <= 0 || !stations.length) {
-    throw new Error('Il faut une seule pression de référence et au moins une station en service.');
+  const stations = entry.active;
+  if (!Number.isFinite(bar) || bar <= 0 || !stations.length
+    || (data.schema_version === 'gazflow-active-day/v1' && Object.keys(pressure_pa_abs).length !== 1)) {
+    throw new Error('Une pression de référence valide et au moins une station en service sont requises.');
   }
   const profiles = Object.values(entry.boundary_profiles.mass_injection_kg_s ?? {});
+  const fixedWithdrawal = Object.entries(initial.mass_injection_kg_s ?? {})
+    .filter(([id, rate]) => rate < 0 && !Object.hasOwn(entry.boundary_profiles.mass_injection_kg_s ?? {}, id))
+    .reduce((total, [, rate]) => total - rate, 0);
   const withdrawal = Array.from({ length: 25 }, (_, h) =>
-    profiles.reduce((total, p) => total - p.points[h].value, 0));
-  const effect = variant === 'outage'
-    ? entry.size === 11 ? 'CS01 en dérivation pendant toute la journée.' : 'Injection de source_2 nulle pendant toute la journée.'
-    : variant === 'peak' ? 'Pointe de 3 % à 6 h.' : 'Modulation journalière de ±1 %.';
-  const base = entry.size === 11 ? 'Débits de l’étude de service.' : 'Débits de base à 40 % de la nomination.';
+    profiles.reduce((total, p) => total - p.points[h].value, fixedWithdrawal));
+  const pressures = Object.entries(pressure_pa_abs).map(([id, initialPa]) => ({
+    id, hourlyPa: entry.boundary_profiles.pressure_pa_abs?.[id]?.points.map(point => point.value) ?? Array<number>(25).fill(initialPa),
+  }));
+  const request: ActiveDayRequest = {
+    ...entry.model, network_id: doc.network_id, duration_s: data.duration_s,
+    initial: { method: 'steady', conditions: entry.conditions }, boundary_profiles: entry.boundary_profiles,
+  };
   return {
-    activeDay: { hash: doc.network_sha256, variant, label: dayLabels[variant], description: `${base} ${effect}`,
-      stations, withdrawal, anchor, bar },
+    activeDay: { hash: doc.network_sha256, fileDigest: data.fileDigest,
+      campaign: data.schema_version === 'gazflow-active-day/v2' ? 'B14-BIS' : 'B14',
+      candidate: entry.candidate_id, variant, label: dayLabels[variant],
+      description: entry.description, stations, withdrawal, pressures, request },
     networkId: doc.network_id, pressureNode: anchor, pressureBar: bar, duration: data.duration_s,
     outputCount: null, mode: 'linear', points: [], schedule: emptySchedule(),
     initialJson: JSON.stringify(initial), profilesJson: JSON.stringify(entry.boundary_profiles),
-    modelJson: JSON.stringify(data.model),
+    modelJson: JSON.stringify(entry.model),
   };
 }
 

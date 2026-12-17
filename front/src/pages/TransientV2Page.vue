@@ -103,7 +103,10 @@
       <q-card-section class="reference-heading">
         <div>
           <h2 class="text-subtitle1 q-my-none">Référence retenue</h2>
-          <div v-if="reference.draft?.activeDay" class="text-body2">B14 · {{ reference.draft.activeDay.label }}</div>
+          <div v-if="reference.draft?.activeDay" class="text-body2">
+            {{ reference.draft.activeDay.campaign }} · {{ reference.draft.activeDay.label }}
+            <span v-if="reference.draft.activeDay.candidate"> · Réglage {{ reference.draft.activeDay.candidate }}</span>
+          </div>
           <div class="text-caption text-grey-4">{{ reference.run.networkId || 'Réseau archivé' }} · {{ reference.run.runId }}</div>
         </div>
         <div class="row q-gutter-xs">
@@ -139,7 +142,8 @@
     <section v-if="active" ref="results" class="results" aria-label="Résultats de l’étude">
       <q-banner v-if="submitted?.activeDay && !busy" class="demo-banner"
         :data-run="active.runId" :data-status="active.status" :data-count="active.acceptedCount">
-        <strong>B14 · {{ submitted.activeDay.label }}</strong>
+        <strong>{{ submitted.activeDay.campaign }} · {{ submitted.activeDay.label }}</strong>
+        <div v-if="submitted.activeDay.candidate" class="text-caption">Réglage {{ submitted.activeDay.candidate }}</div>
         <div v-if="active.steps.length">
           {{ active.steps.at(-1)?.time_s === 86400 ? 'Stock final' : 'Dernier stock connu' }}
           de {{ number(active.steps[active.steps.length - 1].linepack_kg) }} kg.
@@ -151,8 +155,8 @@
           <li v-for="issue in activeIssues" :key="issue">{{ issue }}</li>
         </ul>
         <div v-if="active.steps.length" class="text-caption">
-          Les neuf études du premier banc ont été refusées. Pour ce calcul, comparer le diagnostic
-          de départ, le stock et les limites internes des conduites avec le rapport du banc.
+          <template v-if="submitted.activeDay.campaign === 'B14'">Les neuf études du premier banc ont été refusées. </template>
+          Comparer le diagnostic de départ, le stock et les limites internes des conduites avec le rapport du banc correspondant.
         </div>
       </q-banner>
       <TransientComparison v-if="reference && reference.run.runId !== active.runId && !busy && active.steps.length"
@@ -325,11 +329,13 @@ watch(() => busy.value ? undefined : active.value?.runId, id => {
 }, { flush: 'post' });
 
 function compareInputs(original: ActiveDayDraft, next: ActiveDayDraft, revisions: { original: string; next?: string }) {
-  if (original.activeDay && next.activeDay && original.networkId === next.networkId
-      && revisions.original === revisions.next) {
-    return original.activeDay.variant === next.activeDay.variant ? [] : [
-      `B14 · ${original.activeDay.label} → ${next.activeDay.label}`,
-      next.activeDay.description,
+  if (original.activeDay && next.activeDay && original.networkId === next.networkId && revisions.original === revisions.next) {
+    const before = original.activeDay;
+    const after = next.activeDay;
+    return before.fileDigest === after.fileDigest && before.campaign === after.campaign && before.variant === after.variant ? [] : [
+      `${before.campaign} · ${before.label} → ${after.campaign} · ${after.label}`,
+      ...(before.fileDigest !== after.fileDigest ? ['Le fichier de consignes a changé.'] : []),
+      after.description,
     ];
   }
   return inputDifferences(original, next, revisions);
@@ -441,7 +447,7 @@ async function run() {
       if (lifetime.signal.aborted) return;
       requireActiveRevision(input, current);
     }
-    const request = buildTransientRequest(input, document?.network);
+    const request = input.activeDay?.request ?? buildTransientRequest(input, document?.network);
     input.duration = request.duration_s;
     // A browser WebSocket cannot set Authorization. Keep the token out of the URL.
     if (identity.value?.protected) {
@@ -481,7 +487,7 @@ async function run() {
   } catch (failure) {
     if (!lifetime.signal.aborted) {
       const detail = formatApiError(failure);
-      error.value = input.activeDay ? `B14 · ${input.activeDay.label}. Préparation du calcul refusée. ${detail}` : detail;
+      error.value = input.activeDay ? `${input.activeDay.campaign} · ${input.activeDay.label}. Préparation du calcul refusée. ${detail}` : detail;
     }
     busy.value = false;
   }

@@ -106,6 +106,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [B14-BIS](../science/validation/transient/b14/calibrage.md) distingue la recherche des commandes stationnaires du rejeu sur une journée. Le réseau public à 135 nœuds conserve ses lois énergétiques.
 >
+> [B14](../testing/etude-b14.md) affiche les commandes de pression et de station de chaque étude avant envoi du fichier répertorié.
+>
 > [La matrice de validation](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) sépare preuves analytiques, convergence, autre code, laboratoire et réseau instrumenté. A05 contrôle aussi la séparation du réglage et de la validation sur les séries synchronisées. Aucun réseau instrumenté complet n’est retenu.
 >
 > B01 étend les tables à l’API et à l’interface avec les mesures sur GasLib-135. Le rejet de GasLib-39 demeure. B02 franchit les quatre ruptures de pente de [C5 en adaptatif](../science/validation/transient/b02-c5-pressure-slope.md) avec quatre rejets. [B03](../science/validation/transient/b03-c4-station-restart.md) ramène C4 à quatre rejets. Les instants de bascule restent sensibles au pas. Le [banc B05](../science/validation/transient/b05/README.md) couvre trois grilles, Cha09 et deux réseaux passifs avec un second code. Il manque la référence indépendante sur 24 h avec ouvrages actifs. B07 fournit le [calcul de tenue du réservoir](../science/model/11-reservoir.md) en Rust et HTTP, sans rétroaction réseau.

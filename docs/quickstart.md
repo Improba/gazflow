@@ -88,7 +88,7 @@ Dans **Transitoire**, cocher **Journée gazière datée**. Choisir la date, le d
 
 ### Contrôler une journée avec compression
 
-Dans **Journées avec compression**, charger le fichier `journees.b14` sur la révision GasLib-11, 40 ou 135 du banc. Choisir **Nominal**, puis lancer **Calculer la journée**. Si des états sont publiés, retenir le nominal comme référence et lancer **Pointe** puis **Indisponibilité**. Déplier le diagnostic d’équilibre initial et relever le verdict ou son absence. Contrôler la durée atteinte, les marges, le bilan et le stock. Noter le motif et l’identifiant d’un refus. Conserver les ZIP disponibles et les rouvrir avec **Rejouer le ZIP**. [Guide B14](testing/etude-b14.md)
+Dans **Journées avec compression**, charger le fichier `.b14` d’origine de la campagne sur la révision GasLib-11, 40 ou 135 du banc. L’empreinte des octets doit être reconnue par GazFlow. Vérifier la campagne, choisir **Nominal** et ouvrir **Consignes horaires et provenance** pour contrôler les soutirages et les pressions imposées. Pour B14-BIS, relever le réglage de l’étude et la consigne de chaque station en service. Lancer **Calculer la journée**. Si des états sont publiés, retenir le nominal comme référence et lancer **Pointe** puis **Indisponibilité**. Déplier le diagnostic d’équilibre initial et relever le verdict ou son absence. Contrôler la durée atteinte, les marges, le bilan et le stock. Noter le motif et l’identifiant d’un refus. Conserver les ZIP disponibles et les rouvrir avec **Rejouer le ZIP**. [Guide B14](testing/etude-b14.md)
 
 ### Suivre un dépassement
 

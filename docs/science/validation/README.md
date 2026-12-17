@@ -69,6 +69,7 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | R11 · [comparaison des plans](planning/c11.md) | Rejeu de deux journées et d’une renomination | Refuser un coût déclaré sans relecture, une livraison compensée en retard et la baisse du stock de départ. | La comparaison porte sur les intervalles restitués. Le banc C11 reste distinct. |
 | R10 · [capacité avec machines](nominations/c08/active/README.md) | Trois nœuds, coûts et commandes fixés | Confronter la borne du graphe, la pression, le combustible, le service et les investissements actualisés à la référence analytique. | Cas synthétique, sans optimisation continue du parc. |
 | R04, R06 · [réglages des stations](transient/b14/calibrage.md) | Cribles indépendants à 11, 40 et [135 nœuds](transient/b14/commandes135.md) | Comparer les départs, les pointes et les indisponibilités au banc de 24 h. | Les hypothèses de rendement d’une copie dérivée du 135 restent exclues des commandes de l’original. |
+| R02, R06 · [lecture des journées](../../testing/etude-b14.md) | Fichier de référence et empreinte inconnue | Vérifier les réglages réellement soumis et le rejeu des refus. | L’empreinte porte sur les entrées, sans garantie de convergence. |
 | R03, R04, R07, R12 · [données synchronisées](series/README.md#réserver-les-mesures-pour-la-validation) | Réseau instrumenté | Recherche et contrôle de recevabilité disponibles | Aucun résultat de réseau instrumenté complet retenu à ce jour |
 
 ## Contrôles de transition du lot L0

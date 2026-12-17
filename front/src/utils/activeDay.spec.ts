@@ -40,14 +40,49 @@ function pack() {
   };
 }
 
+function calibratedPack() {
+  const { studies, model, duration_s } = pack();
+  return {
+    schema_version: 'gazflow-active-day/v2', duration_s,
+    studies: studies.map(study => ({
+      ...study,
+      candidate_id: `sélection-${study.size}-${study.variant}`,
+      active: ['cs'],
+      description: 'Consigne de soutien à l’entrée. La source secondaire est maintenue à 2 kg/s.',
+      model: {
+        ...model,
+        solver_options: {
+          ...model.solver_options,
+          relative_tolerance: study.variant === 'peak' ? 1e-10 : 1e-8,
+          continuity_tolerance: study.variant === 'peak' ? 1e-13 : 1e-12,
+        },
+      },
+      conditions: {
+        ...study.conditions,
+        pressure_pa_abs: { entrée: 6_000_003.123456789 },
+        mass_injection_kg_s: { ...study.conditions.mass_injection_kg_s, '2': 2 },
+        stations: { cs: { ...study.conditions.stations.cs, setpoint: { quantity: 'inlet_pressure_pa_abs', value: 4.8e6 } } },
+      },
+      boundary_profiles: {
+        ...study.boundary_profiles,
+        pressure_pa_abs: { entrée: {
+          interpolation: 'linear',
+          points: Array.from({ length: 25 }, (_, h) => ({ time_s: h * 3600, value: h === 6 ? 6.1e6 : 6_000_003.123456789 })),
+        } },
+      },
+    })),
+  };
+}
+
 describe('journées actives B14', () => {
   it('préserve les commandes, les valeurs SI et tous les pas de publication', () => {
     const source = pack();
     const draft = activeDayDraft(parseActiveDays(JSON.stringify(source)), doc, 'peak');
-    const req = buildTransientRequest(draft, doc.network);
-    expect(req).toEqual({ network_id: doc.network_id, duration_s: 86400, ...source.model,
+    const request = { network_id: doc.network_id, duration_s: 86400, ...source.model,
       initial: { method: 'steady', conditions: source.studies[1].conditions },
-      boundary_profiles: source.studies[1].boundary_profiles });
+      boundary_profiles: source.studies[1].boundary_profiles };
+    expect(draft.activeDay.request).toEqual(request);
+    expect(buildTransientRequest(draft, doc.network)).toEqual(request);
     expect(draft.activeDay?.withdrawal[6]).toBe(11);
     expect(draft.activeDay?.stations).toEqual(['cs']);
   });
@@ -76,6 +111,40 @@ describe('journées actives B14', () => {
     source.studies[0].boundary_profiles.mass_injection_kg_s[1].points.pop();
     expect(() => parseActiveDays(JSON.stringify(source))).toThrow();
     await expect(readActiveDays(new Blob([JSON.stringify(source)]))).rejects.toThrow();
+  });
+
+  it('conserve sans reconversion la pression pilotée, le réglage de station et le modèle par étude B14-BIS', () => {
+    const source = calibratedPack();
+    const selected = source.studies[1];
+    const draft = activeDayDraft(parseActiveDays(JSON.stringify(source)), doc, 'peak');
+    expect(draft.activeDay.request).toEqual({ network_id: doc.network_id, duration_s: 86400, ...selected.model,
+      initial: { method: 'steady', conditions: selected.conditions }, boundary_profiles: selected.boundary_profiles });
+    expect(draft.activeDay).toMatchObject({
+      campaign: 'B14-BIS', candidate: selected.candidate_id, description: selected.description, stations: ['cs'],
+    });
+    expect(draft.activeDay.pressures[0].hourlyPa[6]).toBe(6.1e6);
+    expect(draft.activeDay.withdrawal[6]).toBe(11);
+  });
+
+  it('refuse une consigne de pression incohérente et une station déclarée active que les commandes ne mettent pas en service', () => {
+    const noPressure = calibratedPack();
+    noPressure.studies[0].boundary_profiles.pressure_pa_abs.entrée.points[0].value += 1;
+    expect(() => parseActiveDays(JSON.stringify(noPressure))).toThrow('profil de pression');
+    const displacedKnot = calibratedPack();
+    displacedKnot.studies[0].boundary_profiles.pressure_pa_abs.entrée.points[6].time_s += 10;
+    expect(() => parseActiveDays(JSON.stringify(displacedKnot))).toThrow('profil de pression');
+    const wrongStation = calibratedPack();
+    wrongStation.studies[0].active = ['autre-groupe'];
+    expect(() => parseActiveDays(JSON.stringify(wrongStation))).toThrow('commandes en service diffèrent');
+    const omitted = calibratedPack();
+    omitted.studies.pop();
+    expect(() => parseActiveDays(JSON.stringify(omitted))).toThrow();
+  });
+
+  it('refuse un B14-BIS structurellement valide dont les octets ne font pas partie des empreintes admises', async () => {
+    const text = JSON.stringify(calibratedPack());
+    expect(parseActiveDays(text).schema_version).toBe('gazflow-active-day/v2');
+    await expect(readActiveDays(new Blob([text]))).rejects.toThrow('Empreinte B14 différente');
   });
 
   it('ne transforme pas une couverture insuffisante en succès', () => {
