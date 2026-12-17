@@ -72,3 +72,5 @@ python3 scripts/incidents-d05/score.py docs/testing/incidents-d05-protocole.json
 ## Domaine
 
 La fuite représentée est un soutirage supplémentaire prescrit dans une chaîne fictive de trois volumes. Le générateur et le détecteur partagent la relation de conservation de masse, avec des bruits bornés et une référence de pression contrôlée. La campagne établit le comportement du diagnostic et du scoreur dans ce cadre. Elle laisse ouvertes l’erreur de modèle, l’incertitude d’inventaire reconstruite, les longues corrélations, les événements simultanés du même type et les preuves sur mesures synchronisées. Les ensembles de localisation sont des candidats par section, sans niveau de confiance probabiliste. Pour D10, conserver le découpage par trajectoire et publier séparément les résultats des séries mesurées si des séries compatibles deviennent disponibles. Le verdict s’applique au banc synthétique hors ligne.
+
+Lire la [reconstitution des pertes et des localisations](incidents-d05-pertes.md) sur les 627 créneaux réservés.

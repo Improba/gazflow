@@ -1,5 +1,7 @@
 """Reproduce the two sealed D05 replays in a private temporary directory."""
 import argparse
+
+from audit_losses import inspect
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -58,6 +60,11 @@ def main():
         subprocess.run([sys.executable, "-B", HERE / "score.py", protocol, case / "holdout-truth.json",
                         root / "holdout-diagnoses.json", score, "--holdout", frozen], check=True)
         check_score(summary, score)
+        analysis = inspect(root, case)
+        if analysis["désaccords_règle_archive"]:
+            raise ValueError("Décisions de perte différentes du protocole")
+        for event in analysis["pertes"]:
+            print(event["rejeu"], event["catégorie"], event["première_localisation_unique"])
     print("D05 · Deux rejeux identiques, empreintes et indicateurs vérifiés par régime.")
 
 
