@@ -54,8 +54,8 @@ async function run(page, plans) {
   await page.waitForFunction(count => document.querySelectorAll('[data-stock]').length === count, plans);
 }
 
-async function exportDossier(page) {
-  const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Exporter le dossier calculé').click()]);
+async function exportDossier(page, label = 'Exporter le dossier calculé') {
+  const [download] = await Promise.all([page.waitForEvent('download'), button(page, label).click()]);
   return JSON.parse(await fs.readFile(await download.path(), 'utf8'));
 }
 
@@ -164,6 +164,55 @@ async function replayProposal(page, headers, protectedServer, variant, proposed,
 
 const utc = milliseconds => new Date(milliseconds).toISOString().replace('.000Z', 'Z');
 
+// Exercise the real C10 dossier reader while the archived D08 version is still open.
+async function checkFutureForecast(page, dossier, stale) {
+  const { plan } = dossier;
+  const future = structuredClone(plan.forecast);
+  future.id += '-v2';
+  future.issued_at_utc = utc(Date.parse(plan.initial.estimation.decision_utc) + 1000);
+  // The format forbids issuing a forecast for a slot already in progress.
+  future.nodes.outlet.slots.shift();
+  const changed = structuredClone(future);
+  changed.nodes.outlet.slots[0].prediction_mwh_pcs_0c += 8;
+  const emission = 'La prévision doit être émise au plus tard au début de J.';
+  const age = 'État estimé périmé ou publié après la décision.';
+  const rejections = [];
+  let exported;
+  // Alternate errors so an alert left from the previous load cannot satisfy the wait.
+  for (const [file, replacement, expected] of [
+    ['future.json', { forecast: future }, emission],
+    ['age61.json', { initial: stale }, age],
+    ['future-modifiee.json', { forecast: changed }, emission],
+  ]) {
+    await load(page, 'Ouvrir un dossier de plan', file, {
+      ...dossier, plan: { ...plan, ...replacement },
+    });
+    const alert = page.getByRole('alert').filter({ hasText: expected });
+    await alert.waitFor();
+    rejections.push((await alert.innerText()).trim());
+    // Export the current, editable snapshot as well as the last calculation.
+    exported = await exportDossier(page, 'Exporter le dossier de plan');
+    assert.deepEqual(exported, dossier);
+    assert.deepEqual(await exportDossier(page), dossier);
+  }
+  return { 'prevision-v1': plan.forecast, 'prevision-v2': future,
+    'prevision-v2-modifiee': changed, 'etat-61s': stale,
+    'dossier-v1': dossier, 'dossier-apres': exported, refus: rejections };
+}
+
+async function saveR13(directory, files, summary) {
+  await fs.mkdir(directory, { mode: 0o700 });
+  const checksums = {};
+  for (const [name, value] of Object.entries(files)) {
+    const bytes = JSON.stringify(value);
+    await fs.writeFile(join(directory, name + '.json'), bytes, { flag: 'wx', mode: 0o600 });
+    checksums[name] = sha256(bytes);
+  }
+  await fs.writeFile(join(directory, 'controle.json'), JSON.stringify({
+    schema: 'gazflow-d08-r13/v1', sha256: checksums, resume_sha256: digestJson(summary),
+  }), { flag: 'wx', mode: 0o600 });
+}
+
 async function main() {
   const initial = JSON.parse(await fs.readFile(process.env.GAZFLOW_D08_STATE, 'utf8'));
   const network = JSON.parse(await fs.readFile(process.env.GAZFLOW_D08_NETWORK, 'utf8'));
@@ -194,6 +243,12 @@ async function main() {
     if (await page.getByLabel('Réseau du plan', { exact: true }).inputValue() !== actual.network_id) {
       await page.locator('.q-select').filter({ has: page.getByText('Réseau du plan', { exact: true }) }).click();
       await page.getByRole('option', { name: actual.network_id, exact: true }).click();
+    }
+    const r13 = process.env.GAZFLOW_D08_R13_DIR;
+    if (r13) {
+      assert.equal(Date.parse(initial.time_utc), 108000000);
+      assert.equal(initial.estimation.decision_utc, initial.time_utc);
+      assert.equal(initial.estimation.pressure_age_ms, 60000);
     }
     const stale = structuredClone(initial);
     stale.estimation.pressure_age_ms = 61000;
@@ -272,6 +327,9 @@ async function main() {
     const after = await exportDossier(page);
     assert.deepEqual(after.plan.initial, before.plan.initial);
     assert.equal(after.plan.useD03ForNominatedNodes, true);
+    assert.deepEqual(after.plan.forecast, syntheticD03);
+    assert.deepEqual(after.plan.nominations, before.plan.nominations);
+    assert.deepEqual(after.plan.variants[0].nomination, accepted);
     const [reference, variant] = after.executions;
     assert.equal(reference.request.boundary_profiles.mass_injection_kg_s.outlet.points[1].value, rate - .01);
     assert.notEqual(reference.request.calendar_origin.source, previous.request.calendar_origin.source);
@@ -287,6 +345,7 @@ async function main() {
     assert.deepEqual(archive.result, proposed);
     assert.deepEqual(archive.result.calendar_origin, variant.request.calendar_origin);
     assert.deepEqual(archive.result.model_stamp, variant.report.model_stamp);
+    const evidence = r13 ? await checkFutureForecast(page, after, stale) : null;
 
     for (const [link, pathname] of [[analysisLink, '/transient'], [mapLink, '/map']]) {
       const target = new URL(await link.getAttribute('href'), front);
@@ -330,10 +389,12 @@ async function main() {
     replayPage.on('pageerror', failure => errors.push(failure.message));
     const replayed = await replayProposal(replayPage, headers, identity.protected, variant, proposed, actual);
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ plan_antérieur: previous.request.calendar_origin.source,
+    const summaryD08 = { plan_antérieur: previous.request.calendar_origin.source,
       plan_proposé: variant.request.calendar_origin.source, archive: variant.decisionRunId,
       réseau_sha256: actual.network_sha256, rejet_état_périmé: true, rejet_renomination_future: true,
-      rejeu_proposition: replayed }, null, 2));
+      rejeu_proposition: replayed };
+    if (r13) await saveR13(r13, evidence, summaryD08);
+    console.log(JSON.stringify(summaryD08, null, 2));
   } catch (failure) {
     console.error(failure);
     console.error((await page.locator('body').innerText()).slice(-4300));

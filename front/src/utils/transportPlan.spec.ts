@@ -291,6 +291,37 @@ describe('ouverture d’un dossier de plan calculé', () => {
 });
 
 describe('plan D08 depuis un état estimé', () => {
+  it('R13 conserve la première prévision et refuse les deux contenus de la révision future', async () => {
+    const { plan, forecast, time, estimate } = estimatedPlan();
+    plan.useD03ForNominatedNodes = true;
+    const original = JSON.stringify(plan);
+    const request = await versionedPlanRequest(plan, doc);
+    const entries = [{ id: 'r13-first', request }];
+    const future = structuredClone(forecast);
+    future.id = 'D03-automne-v2';
+    future.issued_at_utc = utcText(time.start + 61);
+    future.nodes.b.slots.shift(); // H0 précède l’émission. H1 demeure dans le passé gelé.
+    for (const energy of [100, 150]) {
+      future.nodes.b.slots[0].prediction_mwh_pcs_0c = energy;
+      expect(readForecast(future)).toEqual(future);
+      await expect(restorePlanExecutions({ ...plan, forecast: future }, entries, doc))
+        .rejects.toThrow('émise au plus tard au début de J');
+      expect(JSON.stringify(plan)).toBe(original);
+      const [restored] = await restorePlanExecutions(plan, entries, doc);
+      expect(restored.request).toEqual(request);
+      expect(restored.boundToPlan).toBe(true);
+    }
+    // Changer seulement la version, sans changer les débits, invalide aussi l’ancien calcul.
+    await expect(restorePlanExecutions({ ...plan, forecast: { ...forecast, id: future.id } }, entries, doc))
+      .rejects.toThrow('diffère du plan gelé');
+    // La validité du cycle couvre les deux décisions. Seul l’âge dépasse la limite.
+    const valid_through_utc = utcText(time.start + 120);
+    const at = (age: number) => readInitial({ ...plan.initial,
+      estimation: { ...estimate, valid_through_utc, decision_utc: utcText(time.start + age) } });
+    expect(planRequest({ ...plan, initial: at(60) }, doc).duration_s).toBe(176400);
+    expect(() => at(61)).toThrow('périmé');
+  });
+
   it('admet 60 s de fraîcheur et refuse un état périmé, non publié ou incompatible avec la coupure', () => {
     const { plan, estimate, time } = estimatedPlan();
     delete plan.forecast;

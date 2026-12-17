@@ -38,7 +38,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [D07](../testing/connecteurs-d07.md) utilise les droits du service pour le rejeu hors ligne. Le lecteur SQLite attend une copie figée.
 >
-> D08 · [Décision sur état estimé](../testing/transport-plan-d08.md). La révision porte les empreintes des observations, du cycle et du plan. La fraîcheur est contrôlée à la décision.
+> D08 · [Décision sur état estimé](../testing/transport-plan-d08.md). La révision porte les empreintes des observations, du cycle et du plan. La fraîcheur est contrôlée à la décision. La vérification R13 sur le même dossier rejette une prévision émise après la décision, sa modification et un état âgé de 61 s. Les deux rejeux conservent le dossier d’origine.
 >
 > D09 · [Interruption et reprise](../testing/continuite-d09.md). Le journal distingue les données de l’instantané, les écritures postérieures à la capture et la resoumission. Le témoin synthétique rapproche les refus, la décision du validateur, le journal et les pièces de la copie restaurée. Un simple compteur ne suffit pas à démontrer leur conservation. La nouvelle recette rapproche chaque reçu de son journal sur l’instance concernée, y compris si un numéro est réutilisé après restauration.
 >

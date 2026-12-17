@@ -44,3 +44,64 @@ Le script télécharge le ZIP de la proposition archivée et charge deux fois se
 Le manifeste atteste les octets de chaque composant du ZIP, dont `network.json`. La recette compare aussi le réseau décodé à celui effectivement installé. Elle confronte ensuite l’empreinte du modèle à celle de la révision du réseau. Les deux sérialisations JSON peuvent ordonner les champs différemment.
 
 Sur le serveur protégé, le journal `rejeu_proposition.approbations` indique la révision distincte et l’état d’attente de validation des trois archives. Une décision humaine relève du validateur habilité sur l’archive choisie. Le script ne soumet aucune approbation. Hors mode protégé, ce champ vaut `null` puisque le service ne fournit pas cet état. La recette vérifie deux exécutions sur le même service et ne mesure pas la restauration après perte d’une base ou sur un autre moteur.
+
+## R13, prévision postérieure à la décision
+
+Ce contrôle s’applique au même dossier C10 calculé sur l’état D08. La
+première version de prévision est celle qui a servi au calcul sur les
+48 heures. Elle est distincte du premier plan sur nominations seules,
+que la recette continue de relire. Le dossier conserve les nominations
+`D08-J-v1` et `D08-J1-v1` ainsi que la renomination `D08-J1-v2`.
+
+Le banc tente trois substitutions à la réouverture, sans retirer les
+calculs du dossier.
+
+1. La prévision v2 est émise à 06 h 00 min 01 s UTC, une seconde après
+   la décision. Le format D03 interdit de prévoir un créneau déjà ouvert.
+   La v2 porte donc sur les 47 heures restantes à partir de 07 h. Le
+   refus attendu vise explicitement l’émission postérieure au début de J.
+   Un refus pour couverture incomplète ou pour calcul incompatible échoue
+   au test.
+2. Avec la prévision v1, seule la pression passe de 60 à 61 s d’âge.
+   Les instants de publication, de décision et de fin de validité D04
+   restent fixes. La valeur de 60 s est celle du cycle réellement fourni.
+   Celle de 61 s est une contre-épreuve synthétique sur cet état.
+3. Dans une copie distincte de v2, la première heure disponible augmente
+   de 8 MWh PCS à 0 °C, soit un soutirage supplémentaire de 0,125 kg/s
+   sur cette heure. Elle appartient au passé gelé avant la coupure de
+   24 h. Le même refus d’émission est requis.
+
+Après chaque refus, les exports du plan ouvert et du dossier calculé
+doivent rester identiques au dossier v1. Le navigateur recharge ensuite
+la v1, relit les calculs et rejoue deux fois le ZIP de la proposition.
+Le test unitaire R13 vérifie aussi le refus d’une substitution à débit
+identique mais d’identifiant différent. Il déplace la décision entre
+60 et 61 s à validité D04 plus longue pour dissocier les deux limites.
+
+Pour activer les trois substitutions et conserver les pièces, remplacer la dernière commande navigateur
+ci-dessus par les commandes suivantes, sur serveur protégé et avec un
+répertoire `r13` encore inexistant. Garder la sortie du lecteur séparée
+du journal D10. Si le pilote ajoute l’empreinte du serveur, la conserver
+en tête de ce même journal.
+
+```bash
+GAZFLOW_D08_STATE="$PROOF/etat.json" GAZFLOW_D08_NETWORK="$PROOF/d04/planning-network.json" \
+  GAZFLOW_D08_R13_DIR="$PROOF/r13" node scripts/test-d08-browser.cjs > "$PROOF/d08.log"
+node scripts/d08/verify-r13.cjs "$PROOF/r13" "$PROOF/d08.log"
+```
+
+Le [lecteur R13](../../scripts/d08/verify-r13.cjs) utilise Python 3.11
+ou ultérieur et le lecteur D10 existant en mode de rejeu protégé. Il
+contrôle les empreintes des pièces, le lien avec le résumé D10, le
+calendrier, les valeurs horaires, les versions, les deux requêtes
+et leur passé, le bilan et les identifiants de rejeu. Les pièces ne
+contiennent aucun jeton. L’intégrité est relative aux fichiers de recette
+conservés, sans signature d’origine. Un ancien journal D10 seul ne
+démontre pas R13.
+
+Dans le conteneur front, le contrôle unitaire se lance par
+`npm test -- src/utils/transportPlan.spec.ts`. Cette recette ne valide
+ni la précision de prévisions réelles ni une sélection automatisée
+entre plusieurs fournisseurs. Le début de J et la décision coïncident
+ici. La règle d’émission de la prévision porte sur le début de J, celle
+de renomination sur la décision.
