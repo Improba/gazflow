@@ -1,0 +1,39 @@
+{
+  "schema": "gazflow-c12-active-582/v1",
+  "files": {
+    "GasLib-582-v2-20211129.net": "f76ba873f7e1ef9ece34aed6b70ca619eb7e7b5f39ea9c29236dfd99544f5bf3",
+    "GasLib-582-v2-20211129.cs": "cbeba2ec201f00839c2653e4ec8e43b2fb37793f1eabc356dd68f21f5cdf98df",
+    "GasLib-582-v2-20211129.cdf": "0f46c55da225dabf363b9faea9b481fff1b2d6deaac12672f7ea836722b3d9ca",
+    "Nominations-582-v2-20211129/nomination_cold_3104.scn": "73d1239cc789792e2f739667647d15a0c687c17a508977b1664b46cb45a9e1d6"
+  },
+  "c07_commands_sha256":"1d2637d8f2d2723e8416c5d0f7169db39584f403ef91f10336b8f2a1177f7a18",
+  "reference": {
+    "decisions":["d1","d1_3"],
+    "source_28_pa_abs":8390000,
+    "station_count_running":0,
+    "sink_122_pa_abs":7871006.23,
+    "total_delivery_kg_s":381.40867278,
+    "live_nodes":568,"live_edges":586,"pipes":278
+  },
+  "active": {
+    "station":"compressorStation_5","configuration":"config_2","machine":"compressor_1",
+    "inlet_flow_kg_s":64,"ambient_temperature_k":288.15,
+    "source_28_covers_fuel":true,
+    "public_demand":{"controlValve_21_pa_abs":4800000,"station_command":"inlet_mass_flow_kg_s"},
+    "added_transfer":{
+      "source_26_kg_s":64,"sink_128_kg_s":-64,"controlValve_21":"forced_closed",
+      "station_inlet_pa_abs":[4800000,4900000],
+      "source_28_first_pa_abs":8390000,
+      "source_28_variant_start_pa_abs":[8390000,8380000],
+      "source_28_variant_limits_pa_abs":[8360000,8420000],
+      "variant_max_attempts":6,
+      "stock_matching":"bounded secant on anchor pressure, no change to withdrawals",
+      "stock_kg":"sum of pipe area times length times arithmetic mean of cell densities"
+    }
+  },
+  "acceptance":{
+    "pressure_pa":1,"mass_kg_s":1e-6,"replay_relative":1e-6,"stock_gap_kg":1,
+    "requirements":["NoVa direct replay","positive head and fuel","pressure gain","fixed service","all live and idle port checks","CDF signs","balance including fuel"],
+    "negative_controls":["withhold fuel allowance","swap published and augmented withdrawals","out-of-range pressure","depleted inventory"]
+  }
+}
