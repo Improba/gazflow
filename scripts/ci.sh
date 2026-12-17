@@ -52,6 +52,14 @@ docker compose run --rm --no-deps -T back sh -ec '
   python3 -B /app/scripts/incidents-d05/verify_holdout.py target/debug/examples/diagnose_d05
 '
 
+echo "Connecteurs simulés, accès et reprise"
+docker compose run --rm --no-deps -T back sh -ec '
+  cargo build --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back
+  cargo build --locked -p gazflow-study --example replay_d01 --example replay_d07
+  python3 -B /app/scripts/d07/recette_d07.py --server-bin target/debug/gazflow-back \
+    --replay-bin target/debug/examples/replay_d07 --replay-d01-bin target/debug/examples/replay_d01
+'
+
 echo "--- [5/8] Frontend : npm install ---"
 docker compose run --rm front npm install
 
