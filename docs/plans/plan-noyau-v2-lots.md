@@ -120,7 +120,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > Les [parcours de travail](../testing/parcours-etude.md) regroupent les études de faisabilité, le plan de transport, le réseau et les archives. La lecture des pressions distingue la borne du réseau des exigences de la nomination. Depuis le verdict, le lien vers la journée reste accessible après reprise du dossier. Sur le 11, la [précision renforcée](../testing/etude-b14.md) est une option explicite du témoin v1. Le rapprochement du dossier doit distinguer les deux précisions.
 >
-> Le [contrôle R03 de fermeture](../science/validation/transient/isolation-r03.md) impose une onde de pression dont la formule donne à la fois la date de franchissement et la masse à isoler.
+> Le [contrôle R03 de fermeture](../science/validation/transient/isolation-r03.md) impose une onde de pression dont la formule donne à la fois la date de franchissement et la masse à isoler. Le [témoin de régulation](../science/validation/transient/b05/regulateur-r03.md) retrouve deux changements de mode à l’intérieur des intervalles analytiques vérifiés sur cinq couples de pas et de mailles.
 >
 > Le [contrôle des entraînements](../science/validation/stations/entrainements-r04.md) confronte l’import de stations aux mesures des catalogues GasLib-4197 et 582 et au cas limite du 135.
 >
