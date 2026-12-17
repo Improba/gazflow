@@ -38,6 +38,17 @@ seule. Le résidu de bilan est limité à 10⁻⁸ kg par pas et 10⁻⁷ kg en
 cumul. L’observateur exige un pas et un étage par heure sans réduction
 ni rejet, même si la série conserve uniquement le dernier état.
 
+La tolérance relative de résolution de ce test analytique vaut 10⁻¹⁴.
+La tolérance de continuité reste à 10⁻¹². Ces réglages sont propres
+au banc et ne changent pas ceux des études utilisateur. À 10⁻¹² de
+tolérance relative, le résidu du pas à 21 h pour deux conduites vaut
+1,032 × 10⁻⁸ kg, avec un cumul de 1,092 × 10⁻⁷ kg. Réduire la seule
+tolérance de continuité à 10⁻¹³ ne suffit pas. Avec les deux tolérances
+à 10⁻¹³, huit conduites dépassent la limite au pas de 6 h. Avec le
+réglage retenu, les maximums absolus sur les 80 relevés horaires du banc,
+contrôle dissymétrique inclus, valent 3,069 × 10⁻¹⁰ kg par pas et
+3,418 × 10⁻⁹ kg en cumul, arrondis par excès.
+
 Le contrôle dissymétrique relève de 20 000 Pa une seule des trois
 pressions initiales et sa consigne. Seule la conduite centrale gagne
 100 kg. Omettre sa référence de pression doit faire échouer la
