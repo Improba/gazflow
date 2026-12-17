@@ -2112,6 +2112,26 @@ components:
           properties:
             pressure_pa_abs: {type: object, additionalProperties: {$ref: '#/components/schemas/TimeSeries'}}
             mass_injection_kg_s: {type: object, additionalProperties: {$ref: '#/components/schemas/TimeSeries'}}
+            station_speed_per_s:
+              type: object
+              description: >-
+                Profil linéaire en tours par seconde par identifiant de station ouverte en service.
+                La machine et sa configuration sont celles de la consigne initiale speed_per_s.
+                Le profil débute à zéro seconde à la vitesse initiale et reste dans les limites
+                de la machine. La dernière vitesse est maintenue. Aucun événement programmé ou
+                conditionnel ne peut commander la même station.
+              additionalProperties:
+                allOf:
+                  - $ref: '#/components/schemas/TimeSeries'
+                  - type: object
+                    properties:
+                      interpolation: {const: linear}
+                      points:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            value: {type: number, exclusiveMinimum: 0}
         events:
           type: array
           items:

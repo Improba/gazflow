@@ -1227,3 +1227,5 @@ async fn first_edit_preserves_the_installed_network_even_without_its_files() {
 mod delivery;
 #[path = "api_v2/pressure_review.rs"]
 mod pressure_review;
+#[path = "api_v2/service11.rs"]
+mod service11;

@@ -1,7 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use gazflow_core::{
-    network::{Element, Network, RegulationControl, SimulationConditions, StationControl},
+    network::{
+        Element, Network, RegulationControl, SimulationConditions, StationControl, StationSetpoint,
+    },
     transient::{BoundaryKnot, BoundarySchedule, Transition},
     units::{MassFlow, Pressure},
 };
@@ -16,6 +18,9 @@ pub(super) struct Profiles {
     pressure_pa_abs: BTreeMap<String, Profile<Pressure>>,
     #[serde(default)]
     mass_injection_kg_s: BTreeMap<String, Profile<MassFlow>>,
+    // Historical studies sign the serialized input. Preserve their bytes when absent.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    station_speed_per_s: BTreeMap<String, Profile<f64>>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -75,7 +80,19 @@ fn read_action<'de, D: serde::Deserializer<'de>>(
 
 impl Profiles {
     pub(super) fn is_empty(&self) -> bool {
-        self.pressure_pa_abs.is_empty() && self.mass_injection_kg_s.is_empty()
+        self.pressure_pa_abs.is_empty()
+            && self.mass_injection_kg_s.is_empty()
+            && self.station_speed_per_s.is_empty()
+    }
+
+    pub(super) fn check_event_target(&self, id: &str) -> Result<()> {
+        if self.station_speed_per_s.contains_key(id) {
+            return Err(speed_error(
+                id,
+                "une station pilotée en vitesse ne peut recevoir un événement",
+            ));
+        }
+        Ok(())
     }
 
     pub(super) fn dispatch(
@@ -111,8 +128,8 @@ impl Profiles {
             })
             .collect::<Result<_>>()?;
         Ok(Self {
-            pressure_pa_abs: BTreeMap::new(),
             mass_injection_kg_s,
+            ..Self::default()
         })
     }
 
@@ -121,6 +138,7 @@ impl Profiles {
     pub(super) fn schedule_times<'a>(
         &self,
         network: &Network,
+        base: &SimulationConditions,
         events: &'a [Event],
         output_times: &[f64],
         duration: f64,
@@ -153,6 +171,13 @@ impl Profiles {
                 times.extend(knots);
             }
         }
+        for (id, knots) in Self::times(&self.station_speed_per_s, duration)? {
+            let element = elements
+                .get(id)
+                .ok_or_else(|| speed_error(id, "station inconnue"))?;
+            self.station_speed_per_s[id].validate_speed(id, element, base)?;
+            times.extend(knots);
+        }
         let mut events: Vec<_> = events.iter().collect();
         events.sort_by(|a, b| {
             a.time_s
@@ -168,6 +193,7 @@ impl Profiles {
             }
         }
         for event in &events {
+            self.check_event_target(&event.element_id)?;
             check_time("events.time_s", event.time_s, duration)?;
             let element = elements.get(event.element_id.as_str()).ok_or_else(|| {
                 Problem::input("events.element_id", "ouvrage inconnu")
@@ -222,7 +248,7 @@ impl Profiles {
         output_times: &[f64],
         duration: f64,
     ) -> Result<BoundarySchedule> {
-        let (times, events) = self.schedule_times(network, events, output_times, duration)?;
+        let (times, events) = self.schedule_times(network, base, events, output_times, duration)?;
         let mut commands = base.clone();
         let mut events = events.into_iter().peekable();
         let mut knots = Vec::with_capacity(times.len());
@@ -296,7 +322,71 @@ impl Profiles {
             })?;
             conditions.mass_injection_kg_s.insert(id.clone(), value);
         }
+        for (id, profile) in &self.station_speed_per_s {
+            let Some(StationControl::InService(service)) = conditions.stations.get_mut(id) else {
+                return Err(speed_error(id, "station hors service"));
+            };
+            let StationSetpoint::SpeedPerS { value, .. } = &mut service.setpoint else {
+                return Err(speed_error(id, "consigne de vitesse requise"));
+            };
+            *value = profile.at(time, left, std::convert::identity);
+        }
         Ok(conditions)
+    }
+}
+
+fn speed_error(id: &str, reason: &str) -> Problem {
+    Problem::input("boundary_profiles.station_speed_per_s", reason).with_object(id.to_owned())
+}
+
+impl Profile<f64> {
+    fn validate_speed(
+        &self,
+        id: &str,
+        element: &Element,
+        base: &SimulationConditions,
+    ) -> Result<()> {
+        let Some(command @ StationControl::InService(service)) = base.stations.get(id) else {
+            return Err(speed_error(id, "station en service requise"));
+        };
+        command.validate(id, element)?;
+        let StationSetpoint::SpeedPerS { machine_id, value } = &service.setpoint else {
+            return Err(speed_error(id, "consigne initiale de vitesse requise"));
+        };
+        if base.closed_elements.contains(id)
+            || !matches!(self.interpolation, Interpolation::Linear)
+            || self.points.first().is_none_or(|p| p.value != *value)
+        {
+            return Err(speed_error(
+                id,
+                "station ouverte et profil linéaire partant de la vitesse initiale requis",
+            ));
+        }
+        let Element::CompressorStation {
+            equipment: Some(equipment),
+            ..
+        } = element
+        else {
+            return Err(speed_error(id, "station équipée requise"));
+        };
+        let bounds = equipment
+            .compressors
+            .iter()
+            .find(|c| c.id == *machine_id)
+            .ok_or_else(|| speed_error(id, "machine absente"))?
+            .speed_bounds_per_s;
+        if self.points.iter().any(|p| {
+            !p.value.is_finite()
+                || p.value <= 0.
+                || bounds.min.is_some_and(|min| p.value < min)
+                || bounds.max.is_some_and(|max| p.value > max)
+        }) {
+            return Err(speed_error(
+                id,
+                "vitesse hors des limites de la machine en tours par seconde",
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -426,7 +516,8 @@ mod tests {
         serde_json::from_value(json!({
             "pressure_pa_abs": {"a": 5e6},
             "stations": {"station": {"command":"stopped"}}
-        })).unwrap()
+        }))
+        .unwrap()
     }
 
     fn switch(time_s: f64, element_id: &str) -> Event {
@@ -447,7 +538,7 @@ mod tests {
         })).unwrap();
         let actions = [switch(300.0, "station")];
         let (times, _) = profiles
-            .schedule_times(&network(), &actions, &[-0.0, 100.0, 400.0], 600.0)
+            .schedule_times(&network(), &initial(), &actions, &[-0.0, 100.0, 400.0], 600.0)
             .unwrap();
         assert_eq!(times, [0.0, 100.0, 200.0, 300.0, 400.0]);
     }
@@ -481,5 +572,95 @@ mod tests {
             "action":"close", "time_s":300, "element_id":"valve", "control":{"command":"stopped"}
         })).unwrap();
         assert!(profiles.schedule(&network, &initial(), &[mismatched], &[], 600.0).is_err());
+    }
+
+    #[test]
+    fn legacy_profile_bytes_and_fingerprints_are_unchanged() {
+        let bytes = br#"{"pressure_pa_abs":{},"mass_injection_kg_s":{}}"#;
+        for data in [json!({}), json!({"station_speed_per_s":{}})] {
+            let input: Profiles = serde_json::from_value(data).unwrap();
+            assert!(input.is_empty());
+            assert_eq!(serde_json::to_vec(&input).unwrap(), bytes.as_slice());
+            assert_eq!(
+                crate::fingerprint(&input).unwrap(),
+                gazflow_core::result::Fingerprint::from_bytes(bytes)
+            );
+        }
+    }
+
+    #[test]
+    fn station_speed_is_linear_and_keeps_all_other_commands() {
+        let mut net = network();
+        let Element::CompressorStation { equipment, .. } = &mut net.elements[0] else {
+            panic!()
+        };
+        // Only command validation and interpolation are exercised on this unit fixture.
+        *equipment = Some(serde_json::from_value(json!({
+            "compressors":[{"id":"m","kind":"turbo","drive_id":"d",
+                "speed_bounds_per_s":{"min":50.,"max":100.},"characteristic":[],"surge_line":[]}],
+            "drives":[],
+            "configurations":[{"id":"c","stages":[{"number":1,"parallel_units":[{"compressor_id":"m"}]}]}]
+        })).unwrap());
+        let mut base = initial();
+        base.stations.insert(
+            "station".into(),
+            serde_json::from_value(json!({
+                "command":"in_service","configuration_id":"c",
+                "setpoint":{"quantity":"speed_per_s","machine_id":"m","value":70.}
+            }))
+            .unwrap(),
+        );
+        let input = json!({"station_speed_per_s":{"station":{"interpolation":"linear","points":[
+            {"time_s":0.,"value":70.},{"time_s":120.,"value":90.}]}}});
+        let profiles: Profiles = serde_json::from_value(input.clone()).unwrap();
+        assert_eq!(
+            serde_json::to_value(&profiles).unwrap()["station_speed_per_s"],
+            input["station_speed_per_s"]
+        );
+        assert!(!profiles.is_empty());
+        let outputs = [60., 120.];
+        assert_eq!(
+            profiles
+                .schedule_times(&net, &base, &[], &outputs, 300.)
+                .unwrap()
+                .0,
+            [0., 60., 120.]
+        );
+        let plan = profiles.schedule(&net, &base, &[], &outputs, 300.).unwrap();
+        for (t, speed) in [(0., 70.), (30., 75.), (60., 80.), (120., 90.), (240., 90.)] {
+            let mut expected = base.clone();
+            let Some(StationControl::InService(s)) = expected.stations.get_mut("station") else {
+                panic!()
+            };
+            s.setpoint = StationSetpoint::SpeedPerS {
+                machine_id: "m".into(),
+                value: speed,
+            };
+            assert_eq!(plan.sample(t).unwrap(), expected);
+        }
+        assert!(profiles.schedule(&net, &initial(), &[], &[], 300.).is_err());
+        assert!(
+            profiles
+                .schedule(&net, &base, &[switch(60., "station")], &[], 300.)
+                .is_err()
+        );
+        assert!(profiles.check_event_target("station").is_err());
+        assert!(profiles.check_event_target("valve").is_ok());
+        for (path, replacement) in [
+            ("/points/0/value", json!(71.)),
+            ("/points/1/value", json!(49.)),
+            ("/points/1/value", json!(101.)),
+            ("/points/1/time_s", json!(0.)),
+            ("/points/1/time_s", json!(301.)),
+            ("/interpolation", json!("step")),
+            ("/points", json!([])),
+        ] {
+            let mut bad = input.clone();
+            *bad["station_speed_per_s"]["station"]
+                .pointer_mut(path)
+                .unwrap() = replacement;
+            let bad: Profiles = serde_json::from_value(bad).unwrap();
+            assert!(bad.schedule(&net, &base, &[], &[], 300.).is_err());
+        }
     }
 }

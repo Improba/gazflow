@@ -105,8 +105,11 @@ impl TransientInput {
     /// Count distinct hydraulic knots before expanding left and right boundary states.
     /// Composition and temperature overrides have their own unexpanded schedules.
     pub fn hydraulic_instant_count(&self, network: &Network) -> Result<usize> {
+        let (InitialInput::Steady { conditions } | InitialInput::Supplied { conditions, .. }) =
+            &self.initial;
         let (times, _) = self.boundary_profiles.schedule_times(
             network,
+            conditions,
             &self.events,
             &self.output_times_s,
             self.duration_s,
@@ -364,6 +367,9 @@ impl PreparedTransient {
             .with_injection_temperature(request.injection_temperature_knots.clone())
             .map_err(|why| Problem::input("injection_temperature_knots", why.to_string()))?;
         for event in &request.conditional_events {
+            request
+                .boundary_profiles
+                .check_event_target(event.action.element_id())?;
             event.check_network(&network).map_err(|(why, object)| {
                 Problem::input("conditional_events", why).with_object(object)
             })?;

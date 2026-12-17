@@ -255,4 +255,87 @@ mod speed_support {
         ensure!(passed, "speed support refused");
         Ok(())
     }
+
+    #[test]
+    fn export_service_days() -> Result<()> {
+        let mut studies = Vec::new();
+        for (variant, description) in [
+            (
+                "nominal",
+                "Débits de service, modulation de ±1 %. Pression à 60 bar et vitesses fixes.",
+            ),
+            (
+                "peak",
+                "Soutirages à +3 % à 6 h. Pression à 61,8 bar et CS02 à 5 582,5 tr/min à cette heure.",
+            ),
+            (
+                "outage",
+                "CS01 en dérivation sur 24 h. Pression initiale à 69,25 bar, modulation de ±1 %.",
+            ),
+        ] {
+            let (network, base) = inputs(11, 11, variant)?;
+            let original = schedule(&base, variant)?;
+            let reference = if variant == "nominal" {
+                original
+            } else {
+                let plan = pressure_trial(&base, variant)?;
+                check_only_anchor(&original, &plan)?;
+                plan
+            };
+            let initial = reference.sample(0.)?;
+            network.validate_simulation(&initial)?;
+            let mut profiles = b14_profiles::boundary_profiles(&initial, &reference)?;
+            if variant == "peak" {
+                let plan = with_speed(&reference)?;
+                check_change(&reference, &plan)?;
+                // The old two-profile exporter must not silently drop a change of speed.
+                assert!(b14_profiles::boundary_profiles(&initial, &plan).is_err());
+                let mut points = Vec::new();
+                for hour in 0..=24 {
+                    let time_s = f64::from(hour) * PROFILE_KNOT_SECONDS;
+                    let conditions = plan.sample(time_s)?;
+                    let StationControl::InService(service) = &conditions.stations[CS2] else {
+                        anyhow::bail!("missing CS02");
+                    };
+                    let StationSetpoint::SpeedPerS { value, .. } = &service.setpoint else {
+                        anyhow::bail!("missing speed");
+                    };
+                    points.push(json!({"time_s":time_s,"value":value}));
+                }
+                profiles["station_speed_per_s"] =
+                    json!({(CS2):{"interpolation":"linear","points":points}});
+            }
+            let active: Vec<_> = initial
+                .stations
+                .iter()
+                .filter_map(|(id, c)| matches!(c, StationControl::InService(_)).then_some(id))
+                .collect();
+            assert_eq!(active.len(), if variant == "outage" { 1 } else { 2 });
+            let solver = SolverOptions {
+                relative_tolerance: 1e-10,
+                continuity_tolerance: 1e-12,
+                ..day_solver()
+            };
+            studies.push(json!({
+                "network_sha256":Fingerprint::from_bytes(&serde_json::to_vec(&network)?),
+                "size":11,"variant":variant,"conditions":initial,"boundary_profiles":profiles,
+                "candidate_id":format!("11-service-{variant}"),"description":description,"active":active,
+                "model":{"model_options":model(),"solver_options":solver,
+                  "closure":{"temperature_k":T_K,"max_cell_length_m":MAX_CELL_M,
+                   "mole_fractions":{"CH4":1.},"eos":gas()?.specification().context("missing gas model")?}}
+            }));
+        }
+        let bundle = json!({"schema_version":"gazflow-active-day/v3","duration_s":DAY_SECONDS,"studies":studies});
+        let bytes = serde_json::to_vec(&bundle)?;
+        assert_eq!(bundle, serde_json::from_slice::<Value>(&bytes)?);
+        if let Some(path) = std::env::var_os("GAZFLOW_B14_SERVICE11_OUTPUT") {
+            use std::io::Write;
+            fs::File::create_new(path)?.write_all(&bytes)?;
+            eprintln!(
+                "B14-SERVICE-SHA256 {}",
+                Fingerprint::from_bytes(&bytes).as_str()
+            );
+        }
+        Ok(())
+    }
 }

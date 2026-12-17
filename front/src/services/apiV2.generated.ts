@@ -1411,6 +1411,16 @@ export interface components {
                 mass_injection_kg_s?: {
                     [key: string]: components["schemas"]["TimeSeries"];
                 };
+                /** @description Profil linéaire en tours par seconde par identifiant de station ouverte en service. La machine et sa configuration sont celles de la consigne initiale speed_per_s. Le profil débute à zéro seconde à la vitesse initiale et reste dans les limites de la machine. La dernière vitesse est maintenue. Aucun événement programmé ou conditionnel ne peut commander la même station. */
+                station_speed_per_s?: {
+                    [key: string]: components["schemas"]["TimeSeries"] & {
+                        /** @constant */
+                        interpolation?: "linear";
+                        points?: {
+                            value?: number;
+                        }[];
+                    };
+                };
             };
             events?: ({
                 time_s: number;

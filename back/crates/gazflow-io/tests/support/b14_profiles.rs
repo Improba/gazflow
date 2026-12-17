@@ -1,7 +1,10 @@
 //! Prepare a separate local bundle from the same frozen inputs as the B14-BIS trials.
 use super::*;
 
-fn boundary_profiles(base: &SimulationConditions, plan: &BoundarySchedule) -> Result<Value> {
+pub(super) fn boundary_profiles(
+    base: &SimulationConditions,
+    plan: &BoundarySchedule,
+) -> Result<Value> {
     ensure!(
         base.pressure_pa_abs.len() == 1,
         "one pressure anchor required"
