@@ -37,6 +37,7 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | R13, R15 · [Interruption et reprise](../../testing/continuite-d09.md) | Un consommateur et huit études en attente | Comparer chaque bloc et les 24 sorties au témoin continu. Compter les pertes après capture. | Secours à froid sur copie, sans bascule automatique. |
 | R13, R15 · [admission D09](../../testing/continuite-d09.md) | 13 soumissions et restauration à froid | Maximum de 6,301 s avant, 0,0192 s après. Lecture à 6,866 s et 24 sorties obtenues à 64,048 s après redémarrage. | Une comparaison instrumentée en mode debug. Pas de garantie de disponibilité sur site. |
 | R16 · [Formation hors ligne](../../testing/formation-e01.md) | GasLib-11 et événement synthétique | Acquittement à 40 s, action à 50 s et score attendu de 2/2 au rejeu | Aucune commande réelle. Rôles locaux au scénario. |
+| R17 · [Suivi d’un racleur](../../testing/pig-tracking-e02.md) | Chemins prescrits et bifurcations sur GasLib-11 | Contrôler réception à 6 000 s sur le témoin et arrêt sur embranchement ambigu | Ni dynamique du racleur ni étalonnage sur une conduite réelle. |
 | R03, R04, R07, R12 · [données synchronisées](series/README.md#réserver-les-mesures-pour-la-validation) | Réseau instrumenté | Recherche et contrôle de recevabilité disponibles | Aucun résultat de réseau instrumenté complet retenu à ce jour |
 
 ## Contrôles de transition du lot L0

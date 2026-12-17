@@ -5,6 +5,7 @@ pub mod cost;
 pub mod incidents;
 pub mod measurement_replay;
 pub mod nova;
+pub mod pig_tracking;
 pub mod planning;
 pub mod reinforcement;
 mod reservoir;
