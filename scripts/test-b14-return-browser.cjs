@@ -4,10 +4,68 @@ const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { readFile } = require('node:fs/promises');
 const { isDeepStrictEqual } = require('node:util');
+const { dirname, join } = require('node:path');
 
 const label = { nominal: 'Nominal', peak: 'Pointe', outage: 'Indisponibilité' };
 const front = process.env.GAZFLOW_FRONT_URL || 'http://127.0.0.1:9000';
 const token = process.env.GAZFLOW_B14_RETURN_TOKEN;
+const stationId = 'CS02_N04_N05';
+const machineId = 'T_CS2_M4_2';
+const rpm = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+async function serviceExport(log, archivePath, archiveHash, variant, digest) {
+  const rows = (await readFile(log, 'utf8')).split(/\r?\n/)
+    .filter(line => line.startsWith('F1-EXPORT ')).map(line => JSON.parse(line.slice('F1-EXPORT '.length)));
+  const found = rows.filter(row => row.network === 'GasLib-11' && row.variant === variant && row.zip_sha256 === archiveHash);
+  assert.equal(found.length, 1, 'Export JSON de référence de la variante manquant ou ambigu');
+  const [{ export_sha256: hash, run }] = found;
+  assert.match(hash, /^[a-f0-9]{64}$/);
+  const raw = await readFile(join(dirname(archivePath), hash + '.json'));
+  assert.equal(digest(raw), hash, 'Empreinte de l’export JSON différente');
+  const result = JSON.parse(raw).result;
+  assert.equal(result.run_id, run);
+  return result;
+}
+
+function checkServiceSpeed(study, variant, result) {
+  const station = study.conditions.stations[stationId];
+  assert.equal(station.command, 'in_service');
+  assert.equal(station.setpoint.quantity, 'speed_per_s');
+  assert.equal(station.setpoint.machine_id, machineId);
+  const profile = study.boundary_profiles.station_speed_per_s?.[stationId];
+  assert.equal(Boolean(profile), variant === 'peak');
+  if (profile) {
+    assert.equal(profile.interpolation, 'linear');
+    assert.deepEqual(profile.points.map(point => point.time_s), Array.from({ length: 25 }, (_, hour) => hour * 3600));
+    assert.equal(profile.points[0].value, station.setpoint.value);
+  }
+  const { accepted_steps: steps, summary } = result;
+  assert.equal(result.status, 'converged');
+  assert.equal(result.last_accepted_time_s, 86400);
+  assert.equal(summary.accepted_steps, steps.length);
+  assert.ok(steps.length >= 288);
+  for (const step of steps) {
+    const time = step.time_s;
+    assert.ok(time > 0 && time <= 86400);
+    const observed = step.compressor_stations?.[stationId];
+    assert.equal(observed?.mode, 'compression');
+    const machines = observed.machines.filter(machine => machine.machine_id === machineId);
+    assert.equal(machines.length, 1);
+    let expected = station.setpoint.value;
+    if (profile) {
+      const left = Math.min(23, Math.floor(time / 3600));
+      const lower = profile.points[left].value, upper = profile.points[left + 1].value;
+      expected = lower + (upper - lower) * (time / 3600 - left);
+    }
+    assert.ok(Math.abs(machines[0].speed_per_s - expected) <= 1e-6,
+      `${variant} à ${time} s : vitesse CS02 différente de la consigne`);
+  }
+  const margins = summary.stations?.[stationId]?.margins ?? [];
+  assert.ok(margins.some(margin => margin.equation === 'setpoint' && margin.subject === machineId
+    && margin.observed_steps === steps.length && margin.active_steps === steps.length && margin.violated_steps === 0),
+  'Consigne CS02 non attestée sur les pas acceptés');
+  return { samples: steps.length, profile };
+}
 
 async function main() {
   const zipPath = process.env.GAZFLOW_B14_RETURN_ZIP;
@@ -16,6 +74,7 @@ async function main() {
   assert.ok(zipPath && profilePath && Object.hasOwn(label, variant), 'ZIP, profil .b14 et variante attendue requis');
   const bytes = await readFile(profilePath);
   const pack = JSON.parse(bytes);
+  const service = pack.schema_version === 'gazflow-active-day/v3';
   const refined = process.env.GAZFLOW_B14_RETURN_PRECISE === '1';
   const tampered = process.env.GAZFLOW_B14_RETURN_TAMPERED;
   const digest = data => createHash('sha256').update(data).digest('hex');
@@ -100,10 +159,14 @@ async function main() {
       assert.deepEqual(result.accepted_steps.map(step => step.time_s), expected.accepted_times_s);
     }
     const original = process.env.GAZFLOW_B14_RETURN_EXPORT;
-    if (original) {
-      const expected = JSON.parse(await readFile(original, 'utf8')).result;
+    const sourceLog = service && process.env.GAZFLOW_SERVICE11_BROWSER_LOG;
+    const originalResult = sourceLog
+      ? await serviceExport(sourceLog, zipPath, digest(archive), variant, digest)
+      : original ? JSON.parse(await readFile(original, 'utf8')).result : undefined;
+    if (originalResult) {
+      assert.notEqual(result.run_id, originalResult.run_id, 'Le rejeu doit créer un identifiant distinct');
       for (const field of ['model_stamp', 'status', 'reason', 'summary', 'initial_equilibrium', 'accepted_steps']) {
-        assert.ok(isDeepStrictEqual(result[field], expected[field]), 'Écart avec le résultat transmis sur ' + field);
+        assert.ok(isDeepStrictEqual(result[field], originalResult[field]), 'Écart avec le résultat transmis sur ' + field);
       }
     }
     const finished = page.getByTestId('b14-replay-identified');
@@ -128,8 +191,8 @@ async function main() {
     const expectedIndex = Object.keys(label).indexOf(variant);
     const endpoint = new URL('/api/v2/runs/' + encodeURIComponent(result.run_id) + '/study/match', front);
     const banner = page.locator('section.results .demo-banner').filter({ has: finished });
-    const service = pack.schema_version === 'gazflow-active-day/v3';
     const campaign = service ? 'B14-SERVICE' : pack.schema_version.endsWith('/v2') ? 'B14-BIS' : 'B14';
+    const speed = service ? checkServiceSpeed(expected, variant, result) : undefined;
     async function checkIdentification(offset) {
       await attachment.setInputFiles(profilePath);
       await banner.getByText(campaign + ' · ' + label[variant], { exact: true }).waitFor();
@@ -177,7 +240,13 @@ async function main() {
       denied.push(role);
     }
     if (expected.candidate_id) await banner.getByText('Réglage ' + expected.candidate_id, { exact: true }).waitFor();
-    if (service && variant === 'peak') await finished.getByText(/CS02_N04_N05 · Consigne horaire/).waitFor();
+    if (speed?.profile) {
+      const values = speed.profile.points.map(point => point.value * 60);
+      await finished.getByText(`${stationId} · Consigne horaire de ${machineId} de ${rpm.format(Math.min(...values))} à ${rpm.format(Math.max(...values))} tr/min.`,
+        { exact: true }).waitFor();
+    } else if (service) {
+      assert.equal(await finished.getByText(/CS02_N04_N05 · Consigne horaire/).count(), 0);
+    }
     assert.equal(await banner.getAttribute('data-run'), result.run_id);
     if (process.env.GAZFLOW_B14_RETURN_NO_STEPS === '1') assert.equal(result.accepted_steps.length, 0);
     if (!result.accepted_steps.length) {
@@ -196,9 +265,13 @@ async function main() {
     await checkIdentification(batchCount);
 
     // The archive must match the exact boundary profiles even when the network is the same.
-    const other = process.env.GAZFLOW_B14_RETURN_OTHER_FILE;
+    const others = service && sourceLog
+      ? [process.env.GAZFLOW_SERVICE11_B14_V1, process.env.GAZFLOW_SERVICE11_B14_V2]
+      : [process.env.GAZFLOW_B14_RETURN_OTHER_FILE].filter(Boolean);
+    assert.ok(others.every(Boolean), 'Fichiers des deux campagnes historiques requis');
+    const rejectedCampaigns = [];
     let comparisonsExpected = 2 * batchCount;
-    if (other) {
+    for (const other of others) {
       const alternate = await readFile(other);
       const alternatePack = JSON.parse(alternate);
       if (service) {
@@ -220,9 +293,11 @@ async function main() {
         assert.deepEqual(await response.json(), { network_sha256: revision, matches: [] });
       }
       assert.equal(new URL(page.url()).searchParams.get('run'), result.run_id);
+      rejectedCampaigns.push(alternatePack.schema_version);
       await checkIdentification(comparisonsExpected);
       comparisonsExpected += batchCount;
     }
+    if (sourceLog) assert.deepEqual(rejectedCampaigns, ['gazflow-active-day/v1', 'gazflow-active-day/v2']);
 
     // A readable ZIP with only its duration altered must fail on the component digest.
     if (tampered) {
@@ -289,12 +364,15 @@ async function main() {
     console.log(JSON.stringify({ run: result.run_id, variant, campaign, status: result.status,
       network_sha256: revision, published_steps: result.accepted_steps.length,
       zip_sha256: digest(archive), file_sha256: digest(bytes), altered_duration_rejected: Boolean(tampered),
-      other_campaign_rejected: Boolean(other),
-      profile_verified: true, trajectory_verified: Boolean(original), denied,
+      other_campaign_rejected: rejectedCampaigns.length > 0,
+      ...(service ? { rejected_campaigns: rejectedCampaigns, cs02_speed_samples: speed.samples,
+        cs02_time_profile: Boolean(speed.profile) } : {}),
+      profile_verified: true, trajectory_verified: Boolean(originalResult), denied,
       calendar_verified: Boolean(calendarPath), reload_verified: true, damaged_rejected: true }));
   } finally {
     await browser.close();
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { checkServiceSpeed };

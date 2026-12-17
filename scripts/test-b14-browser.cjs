@@ -109,7 +109,7 @@ async function checkCalibratedInputs(page, study, digest, campaign) {
   await toggle.click();
 }
 
-async function publishedRun(page, ticket, banner, exports40) {
+async function publishedRun(page, ticket, banner, exportsToKeep) {
   if (await banner.getAttribute('data-count') === '0') {
     const status = await banner.getAttribute('data-status');
     assert.ok(['not_converged', 'ill_posed'].includes(status), 'Statut sans état inattendu');
@@ -120,7 +120,7 @@ async function publishedRun(page, ticket, banner, exports40) {
   assert.ok(response.ok(), 'Étude indisponible');
   const payload = await response.body();
   const { result } = JSON.parse(payload.toString('utf8'));
-  if (exports40) exports40.push(payload);
+  if (exportsToKeep) exportsToKeep.push(payload);
   if (result.status === 'converged') {
     assert.equal(typeof result.initial_equilibrium?.is_equilibrium, 'boolean');
     const diagnostic = page.getByTestId('initial-equilibrium').last();
@@ -191,7 +191,7 @@ async function main() {
       const network = 'GasLib-' + size;
       const days = [];
       const archives = [];
-      const exports40 = output && size === 40 ? [] : null;
+      const exportsToKeep = output && (size === 40 || service) ? [] : null;
       const opened = performance.now();
       await page.goto(new URL('/transient', front).href);
       const select = page.locator('.q-select').filter({ has: page.getByText('Réseau', { exact: true }) });
@@ -230,7 +230,7 @@ async function main() {
         const banner = page.locator('section.results .demo-banner[data-run="' + ticket.run_id + '"]');
         await banner.waitFor();
         const elapsedMs = performance.now() - clicked;
-        const result = await publishedRun(page, ticket, banner, exports40);
+        const result = await publishedRun(page, ticket, banner, exportsToKeep);
         const issues = await page.locator('section.results .demo-banner li').allTextContents();
         if (result.status !== 'converged' || result.last_accepted_time_s !== 86400) {
           assert.ok(issues.some(issue => issue.includes('24 h')), 'Interruption non signalée');
@@ -256,9 +256,9 @@ async function main() {
       }
       // The exact API responses were already compared with both replays.
       // Keep them alongside the matching input archives for the station check.
-      if (exports40) {
-        assert.equal(exports40.length, days.length);
-        for (const [index, bytes] of exports40.entries()) {
+      if (exportsToKeep) {
+        assert.equal(exportsToKeep.length, days.length);
+        for (const [index, bytes] of exportsToKeep.entries()) {
           const { variant, run, zip_sha256 } = days[index];
           const export_sha256 = createHash('sha256').update(bytes).digest('hex');
           await writeFile(join(output, export_sha256 + '.json'), bytes, { flag: 'wx', mode: 0o600 });

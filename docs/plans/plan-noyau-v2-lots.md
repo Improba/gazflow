@@ -106,7 +106,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [B14-BIS](../science/validation/transient/b14/calibrage.md) distingue la recherche des commandes stationnaires du rejeu sur une journée. Le réseau public à 135 nœuds conserve ses lois énergétiques.
 >
-> [B14](../testing/etude-b14.md) affiche les commandes de pression et de station de chaque étude avant envoi du fichier répertorié. Pour B14-SERVICE, la pointe du 11 montre la vitesse horaire de CS02 en tr/min. Le service reçoit les consignes en tours par seconde.
+> [B14](../testing/etude-b14.md) affiche les commandes de pression et de station de chaque étude avant envoi du fichier répertorié. Pour B14-SERVICE, la pointe du 11 montre la vitesse horaire de CS02 en tr/min. Le service reçoit les consignes en tours par seconde. La [reprise des trois dossiers du 11](../science/validation/transient/b14/service11.md) vérifie les vitesses de CS02 aux 864 fins de pas et écarte les deux campagnes historiques.
 >
 > Le [rapprochement F1](../testing/temps-etude-f1.md) compare les neuf parcours dans le navigateur à deux passages du calcul de référence, en incluant les refus et les délais. Une [résolution indépendante de la station 4](../science/validation/transient/b14/station40.md) contrôle six points de fonctionnement sur les trois journées à 40 nœuds.
 >

@@ -138,3 +138,33 @@ de ces trois journées séparées ne qualifie ni leur enchaînement ni les
 journées refusées du jeu initial ou du jeu de calibrage. Le contrôle
 porte ici sur le routeur en mémoire. La reprise des archives et les droits
 sur une autre installation font l’objet d’un essai distinct.
+
+## Reprise sur une seconde installation de test
+
+La [campagne dans le navigateur](../../../../../scripts/test-b14-browser.cjs)
+écrit les trois ZIP et les rapports dans un dossier vide indiqué par
+`GAZFLOW_B14_ARCHIVES`. Garder son journal dans `F1_LOG`. Utiliser le
+fichier de consignes v3 de cette page et vérifier les pièces localement.
+
+```bash
+export GAZFLOW_B14_FILE="$PROOFS/service11.b14"
+python3 -B -m unittest discover -s scripts/service11 -v
+node scripts/service11/test-vitesse.cjs
+python3 -B scripts/service11/archives11.py "$GAZFLOW_B14_FILE" "$F1_LOG" "$GAZFLOW_B14_ARCHIVES"
+```
+
+Le [lecteur](../../../../../scripts/service11/archives11.py) donne les trois
+empreintes des ZIP et les variantes. Pour chaque entrée, fournir au
+[parcours protégé](../../../../../scripts/test-b14-return-browser.cjs)
+`GAZFLOW_B14_RETURN_ZIP` et `GAZFLOW_B14_RETURN_VARIANT`, ainsi que
+`GAZFLOW_SERVICE11_BROWSER_LOG` pour le journal original,
+`GAZFLOW_SERVICE11_B14_V1` et `GAZFLOW_SERVICE11_B14_V2` pour les fichiers
+historiques intacts. Conserver les exports originaux à côté des ZIP.
+Les profils historiques sont essayés avant de rattacher le bon fichier.
+
+Sur la copie pilote du service, les trois variantes se rouvrent à froid.
+Le contrôle compare 288 vitesses par variante. Il vérifie la rampe en pointe
+et les deux vitesses constantes. Les deux autres fichiers sont refusés
+pour chacune des trois variantes, tout comme une archive tronquée et
+une modification de durée. Les deux rôles sans droit ne lancent aucun
+rejeu. Ce contrôle automatique se distingue de la reprise par un ingénieur.
