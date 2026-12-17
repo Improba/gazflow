@@ -39,6 +39,7 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | R16 · [Formation hors ligne](../../testing/formation-e01.md) | GasLib-11 et événement synthétique | Acquittement à 40 s, action à 50 s et score attendu de 2/2 au rejeu | Aucune commande réelle. Rôles locaux au scénario. |
 | R17 · [Suivi d’un racleur](../../testing/pig-tracking-e02.md) | Chemins prescrits et bifurcations sur GasLib-11 | Contrôler réception à 6 000 s sur le témoin et arrêt sur embranchement ambigu | Ni dynamique du racleur ni étalonnage sur une conduite réelle. |
 | R19 · [Énergie par intervalle](../../testing/comptage-e04.md) | Deux heures au même état de référence, rapprochement ODRÉ | 2 200 kWh sur 200 m³. Sans deuxième heure, sous-total de 1 100 kWh et total indisponible. | Aucune habilitation de facturation. |
+| R20 · [Distribution basse pression](distribution/e05/README.md) | Arbre, maille, colonne, détente et catalogue discret | Deux branches à 8 g/s, sommet à 103 667,134 Pa absolus pour 38 m de dénivelé | Les mesures de Cracovie ne permettent pas une qualification dynamique. |
 | R03, R04, R07, R12 · [données synchronisées](series/README.md#réserver-les-mesures-pour-la-validation) | Réseau instrumenté | Recherche et contrôle de recevabilité disponibles | Aucun résultat de réseau instrumenté complet retenu à ce jour |
 
 ## Contrôles de transition du lot L0
