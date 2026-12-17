@@ -110,7 +110,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > Le [rapprochement F1](../testing/temps-etude-f1.md) compare les neuf parcours dans le navigateur à deux passages du calcul de référence, en incluant les refus et les délais. Une [résolution indépendante de la station 4](../science/validation/transient/b14/station40.md) contrôle six points de fonctionnement sur les trois journées à 40 nœuds.
 >
-> [C11](../science/validation/planning/c11-service.md) intègre les flux de chaque client aux étages hydrauliques acceptés. La dérivation sans combustible exige la concordance entre l’état et le rapport de station. Une livraison manquante ou non comparable empêche l’annonce d’une économie.
+> [C11](../science/validation/planning/c11-service.md) intègre les flux de chaque client aux étages hydrauliques acceptés. La dérivation sans combustible exige la concordance entre l’état et le rapport de station. Une livraison manquante ou non comparable empêche l’annonce d’une économie. Le [banc GasLib-40](../science/validation/transient/b14/choix40.md) applique ce principe à deux vitesses de station pour une même demande.
 >
 > Le [contrôle B14 des retraits](../science/validation/transient/b14/nomination135.md) repart des 105 débits XML avant d’examiner les consignes du réseau à 135 nœuds.
 >

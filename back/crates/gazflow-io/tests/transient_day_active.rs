@@ -646,3 +646,5 @@ mod calibration;
 mod active135;
 #[path = "support/b14_profiles.rs"]
 mod b14_profiles;
+#[path = "support/pair40.rs"]
+mod pair40;
