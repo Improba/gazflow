@@ -131,8 +131,21 @@ pub fn run_day(
     name: &str,
     network: &Network,
     base: &SimulationConditions,
+    hydraulic: SteadyConfig<'_>,
+    model: ModelOptions,
+) -> DayReport {
+    run_observed_day(name, network, base, hydraulic, model, None, |_| {})
+}
+
+/// Same scenario, with an explicit optional material policy and all accepted endpoints.
+pub fn run_observed_day(
+    name: &str,
+    network: &Network,
+    base: &SimulationConditions,
     mut hydraulic: SteadyConfig<'_>,
     model: ModelOptions,
+    policy: Option<gazflow_core::quality::transport::ParcelReduction>,
+    mut inspect: impl FnMut(&gazflow_core::transient::TimedSample),
 ) -> DayReport {
     hydraulic.assembly = AssemblyMode::Parallel;
     hydraulic.max_cell_length_m = Some(2_000.0);
@@ -158,8 +171,12 @@ pub fn run_day(
         stamp(base, SolverOptions::default()),
     )
     .unwrap_or_else(|error| panic!("{name}: stationary initializer failed: {error:?}"));
-    let initial = initial_state(network, &config, &steady)
+    let mut initial = initial_state(network, &config, &steady)
         .unwrap_or_else(|error| panic!("{name}: initial state failed: {error:?}"));
+    if let Some(policy) = policy {
+        initial.quality.as_mut().expect("material transport required")
+            .transport.enable_parcel_reduction(policy).expect("valid parcel policy");
+    }
     let initializer_s = started.elapsed().as_secs_f64();
 
     let (schedule, outputs) = day_schedule(base);
@@ -186,6 +203,7 @@ pub fn run_day(
         DAY_SECONDS,
         stamp(&schedule, solver),
         |sample| {
+            inspect(sample);
             max_step = max_step.max(sample.values.linepack_balance_error_kg.abs());
             if let Some(quality) = &sample.values.state.quality {
                 let count = quality.transport.columns().values().map(|c| c.parcels().count()).sum();

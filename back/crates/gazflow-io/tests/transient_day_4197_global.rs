@@ -22,38 +22,49 @@ use gazflow_core::{
     },
     options::{EosModel, ModelOptions},
     quality::{QualityInput, SourceGas},
+    result::Fingerprint,
     steady::SteadyConfig,
     units::{Pressure, Temperature},
 };
 use gazflow_io::{v2::gaslib::study::all_open_global_gas_case, workspace};
 
-/// Depuis le 7 décembre 2026 la série ne garde que les sorties horaires (`retain_outputs_only`) ; aucune borne
-/// n'est publiée tant que la journée n'est pas allée au bout.
-/// ÉCHEC DIAGNOSTIQUÉ (7 décembre 2026), test ignoré tant que le point n'est pas levé. Le groupe mort
-/// sans stockage, le refus d'inverse CFL de `pipe_1827[1]` et le basculement `OutsideEnvelope` /
-/// `Bypass` de `compressorStation_6/7` ne bloquent plus (by-pass hors bornes de débit du lien :
-/// même classe, `10-organes-pilotes.md` section 4.1). La journée passe 8 h (9 h en 996 s,
-/// 34 rejets depuis 0 h et 11 réductions de pas de 300 à 150 s entre 6 h et 9 h) mais n'aboutit pas : le
-/// processus est tué par manque de mémoire (45,8 Go résidents) après 3 h 25 min de calcul en
-/// `--release`. Cause mesurée : le nombre de parcelles croît linéairement (8 591 à 1 h,
-/// 44 714 à 6 h, jusqu'à 733 dans une seule conduite, `pipe_948`), l'état sérialisé passe de
-/// 4,8 à 12,5 Mo, et la série garde l'état complet de chaque pas accepté : mémoire quadratique
-/// en temps, coût du pas croissant (de 25 à 40 s par pas vers 13 h, contre 1 s environ à 1 h). Lancer avec
-/// `--ignored --release`.
+/// Lancer dans deux processus distincts pour attribuer la mémoire à chaque politique.
+/// Le diagnostic historique et la recette sont dans docs/science/validation/transient/c05/.
 #[test]
-#[ignore = "banc long, à lancer à la demande : parcelles en croissance linéaire (journée non aboutie, bornes à publier après un passage complet)"]
+#[ignore = "long GasLib-4197 baseline, run the C05 audit with explicit memory limits"]
 fn gaslib4197_global_gas_day_integrates_without_stopping() {
+    global_day(false);
+}
+
+#[test]
+#[ignore = "long GasLib-4197 reduced run, run the C05 audit with explicit memory limits"]
+fn gaslib4197_global_gas_day_with_parcel_reduction() {
+    global_day(true);
+}
+
+fn global_day(reduced: bool) {
     let dir = workspace::data_dir();
-    let scn = dir.join("Nominations-4197-v1-20220119/nomination_hot_2476.scn");
-    if !(dir.join("GasLib-4197.net").is_file() && scn.is_file()) {
-        eprintln!("GasLib-4197 dataset missing; run scripts/fetch-import-corpus.sh");
-        assert!(std::env::var_os("CI").is_none());
-        return;
+    let policy = reduced.then(|| gazflow_core::quality::transport::ParcelReduction {
+        max_parcels_per_pipe: 256,
+        mole_fraction_bin_width: 0.01,
+        protected_mole_fractions: Default::default(),
+    });
+    let scn = "Nominations-4197-v1-20220119/nomination_hot_2476.scn";
+    let mut inputs = std::collections::BTreeMap::new();
+    for name in ["GasLib-4197.net", "GasLib-4197.cs", scn] {
+        let path = dir.join(name);
+        let bytes = std::fs::read(&path)
+            .unwrap_or_else(|error| panic!("C05 input {}: {error}", path.display()));
+        inputs.insert(name, Fingerprint::from_bytes(&bytes));
     }
+    eprintln!(
+        "C05-BEGIN {}",
+        serde_json::json!({"inputs": inputs, "policy": policy})
+    );
     let study = all_open_global_gas_case(
         &dir.join("GasLib-4197.net"),
         &dir.join("GasLib-4197.cs"),
-        &scn,
+        &dir.join(scn),
     )
     .unwrap();
     // The nominal pseudo-critical EOS only selects the Papay form.
@@ -75,7 +86,10 @@ fn gaslib4197_global_gas_day_integrates_without_stopping() {
         SteadyConfig::new(&nominal, &composition, study.temperature).with_source_gas(&gas);
     hydraulic.constant_viscosity_pa_s = Some(1.1e-5);
     hydraulic.quality = Some(&input);
-    let report = day_profile::run_day(
+    assert_eq!(study.network.nodes.len(), 4197);
+    let mut step = 0_usize;
+    let started = std::time::Instant::now();
+    let report = day_profile::run_observed_day(
         "GasLib-4197 (gaz global)",
         &study.network,
         &study.conditions,
@@ -85,6 +99,81 @@ fn gaslib4197_global_gas_day_integrates_without_stopping() {
             eos: EosModel::PseudoCriticalPapay,
             ..Default::default()
         },
+        policy.clone(),
+        |sample| {
+            step += 1;
+            let state = &sample.values.state;
+            let transport = &state
+                .quality
+                .as_ref()
+                .expect("missing gas history")
+                .transport;
+            assert_eq!(transport.parcel_reduction(), policy.as_ref());
+            let mut max_per_pipe = 0;
+            let mut parcels = 0;
+            for column in transport.columns().values() {
+                let count = column.parcels().count();
+                max_per_pipe = max_per_pipe.max(count);
+                parcels += count;
+            }
+            let mut outside = Vec::new();
+            let mut min_pa = f64::INFINITY;
+            let mut max_pa = 0.0_f64;
+            let mut worst = 0.0_f64;
+            for node in &study.network.nodes {
+                let p = state.pressure_pa_abs[&node.id];
+                assert!(p.is_finite() && p > 0.0);
+                min_pa = min_pa.min(p);
+                max_pa = max_pa.max(p);
+                let limits = node.pressure_bounds_pa_abs;
+                let margin = limits
+                    .min
+                    .map_or(f64::INFINITY, |b| p - b.pascals())
+                    .min(limits.max.map_or(f64::INFINITY, |b| b.pascals() - p));
+                if margin < 0.0 {
+                    let below_min = limits.min.is_some_and(|b| p < b.pascals());
+                    outside.push((&node.id, below_min));
+                    worst = worst.min(margin);
+                }
+            }
+            let rss_peak_kib =
+                std::fs::read_to_string("/proc/self/status")
+                    .ok()
+                    .and_then(|status| {
+                        status
+                            .lines()
+                            .find(|line| line.starts_with("VmHWM:"))?
+                            .split_whitespace()
+                            .nth(1)?
+                            .parse::<u64>()
+                            .ok()
+                    });
+            eprintln!(
+                "C05 {}",
+                serde_json::json!({
+                    "t_s": sample.time_s, "step_kg": sample.values.linepack_balance_error_kg,
+                    "cumulative_kg": state.cumulative_balance_error_kg, "parcels": parcels,
+                    "max_per_pipe": max_per_pipe, "node_count": state.pressure_pa_abs.len(),
+                    "step": step, "linepack_kg": sample.values.linepack_kg,
+                    "min_pa": min_pa, "max_pa": max_pa, "outside": outside.len(),
+                    "outside_sha256": Fingerprint::from_bytes(&serde_json::to_vec(&outside).unwrap()),
+                    "worst_pa": worst, "rss_peak_kib": rss_peak_kib,
+                    "elapsed_s": started.elapsed().as_secs_f64(), "reduced": reduced,
+                    "detailed": sample.detailed,
+                })
+            );
+        },
     );
-    eprintln!("{report}");
+    assert_eq!(report.accepted_steps, step);
+    assert_eq!(report.detailed_samples, 24);
+    eprintln!(
+        "C05-END {}",
+        serde_json::json!({
+            "accepted": report.accepted_steps, "hours": report.detailed_samples,
+            "rejected": report.rejected_steps, "reductions": report.step_reductions,
+            "stages": report.implicit_stages, "cells": report.cells,
+            "initializer_s": report.initializer_s, "integration_s": report.integration_s,
+            "cumulative_kg": report.cumulative_balance_error_kg, "peak_parcels": report.peak_parcels,
+        })
+    );
 }

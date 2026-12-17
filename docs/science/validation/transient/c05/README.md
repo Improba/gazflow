@@ -1,0 +1,97 @@
+# C05 · Une journée sur GasLib-4197
+
+**Critère de couverture.** Les deux politiques doivent atteindre 86 400 s depuis le même état initial, produire les 24 sorties horaires détaillées et satisfaire chacune le bilan de masse final en valeur absolue à 10⁻⁷ kg. L’audit exige le succès des processus, les mesures mémoire et la concordance entre les pas observés et le rapport final. Les dépassements de pression restent visibles même si l’intégration réussit.
+
+## Périmètre du calcul
+
+Le [test](../../../../../back/crates/gazflow-io/tests/transient_day_4197_global.rs) emploie la topologie, le catalogue et la nomination GasLib-4197 `hot_2476`. Le [cas tout ouvert](../../../../../back/crates/gazflow-io/src/v2/gaslib/study.rs) fixe les commandes, la pression de référence à la borne supérieure de la source au plus grand débit nommé et le gaz des 32 injections hors sources par proximité dans le graphe. Ce sont des hypothèses d’étude. Chaque source porte un pseudo-constituant décrit par des grandeurs globales avec la loi pseudo-critique de Papay. Aucune composition moléculaire détaillée n’est qualifiée ici.
+
+Le [profil](../../../../../back/crates/gazflow-io/tests/support/day_profile.rs) module les soutirages de ±10 % par une sinusoïde échantillonnée chaque heure et interpolée linéairement. Le débit de la source de référence absorbe le bilan. Les conversions des volumes normaux utilisent le mélange local. TR-BDF2 avance par pas imposés de 300 s au plus avec réductions possibles et mailles de 2 km au plus. Les 3 537 longueurs de conduite du fichier XML donnent 4 292 cellules en arrondissant chaque longueur divisée par 2 km à l’entier supérieur. L’audit vérifie ce total. Chaque conduite est représentée par une colonne de transport non vide. Si le maximum par conduite vaut M, le nombre total de parcelles doit donc se situer entre 3 536 + M et 3 537 × M. Les états conservés sont les sorties horaires. L’observateur parcourt chaque pas accepté.
+
+| Politique | Traitement des parcelles |
+|---|---|
+| `raw` | Transport usuel sans la réduction C02. La règle usuelle de fusion des compositions identiques à la tolérance du moteur reste active. |
+| `reduced` | [Réduction C02](../c02-quality-memory/README.md) avec classes de largeur 0,01 en fraction molaire et capacité de 256 parcelles par conduite. Aucun seuil d’espèce déclaré pour ce gaz global. |
+
+Une capacité atteinte ne prouve pas qu’une nouvelle insertion a été refusée. Consulter la cause d’arrêt émise par le solveur. Un code 137 seul ne distingue pas un arrêt externe d’un épuisement mémoire.
+
+## Reproduction
+
+Depuis la racine, contrôler les trois SHA-256 avant de lancer un calcul. Le test Rust réémet les empreintes des fichiers lus dans le conteneur. L’absence d’un fichier fait échouer le test, y compris hors CI.
+
+```sh
+A=docs/science/validation/transient/c05
+python3 -B "$A/audit.py" back/dat
+python3 -B -m unittest discover -s "$A"
+```
+
+Respecter le [budget CPU commun](../../../../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation). Précompiler la cible en mode release dans Docker avec `--no-run`. Lancer ensuite séparément les deux commandes ci-dessous dans deux conteneurs Linux neufs, depuis `/app/back`, avec le même exécutable et le corpus en lecture seule. Fixer la mémoire à 12 Gio, `CI=1`, OpenMP et BLAS à un fil, Rayon et le quota Docker au même budget disponible, au plus quatre CPU. Vérifier l’affinité, les quotas et l’absence d’autre charge GazFlow avant chaque départ.
+
+```sh
+cargo test --locked --release -p gazflow-io --test transient_day_4197_global \
+  gaslib4197_global_gas_day_integrates_without_stopping -- --ignored --exact --nocapture
+cargo test --locked --release -p gazflow-io --test transient_day_4197_global \
+  gaslib4197_global_gas_day_with_parcel_reduction -- --ignored --exact --nocapture
+```
+
+Conserver pour chaque lancement un journal neuf réunissant les deux flux sans préfixes, le code de sortie réel, la révision, l’empreinte du binaire et les limites effectives. Relever séparément le pic du conteneur (`memory.peak` en octets sous cgroup v2) et `memory.events` avant sa suppression. Le groupe inclut les autres processus du conteneur et le cache de fichiers. Le maximum de `VmHWM` lu dans `/proc/self/status` à chaque pas ne couvre que le processus de test jusqu’au dernier relevé. L’audit conserve son plus grand relevé en Kio, même en cas de baisse ultérieure. Le délai `elapsed_s` va du début de l’initialisation au relevé, hors import, compilation et démarrage du conteneur.
+
+Depuis la racine, avec les chemins et statuts réels dans les quatre variables ci-dessous, comparer les deux journaux. Pour un seul passage, omettre la seconde ligne d’options et choisir le mode correspondant.
+
+```sh
+python3 -B "$A/audit.py" back/dat \
+  --mode raw --log "$RAW_LOG" --exit-code "$RAW_STATUS" \
+  --compare-reduced "$REDUCED_LOG" --reduced-exit-code "$REDUCED_STATUS"
+```
+
+Le champ `numerical_pass` de la paire exige deux réussites. La section `common` limite les pics et les délais à la dernière heure détaillée commune. Elle compare à chaque heure commune le stock, le bilan, les extrema des pressions nodales et les violations par empreinte des couples (nœud, sens du dépassement). Les heures où les décisions diffèrent sont publiées, sans interpolation ni seuil d’équivalence ajouté. `outside_node_steps` additionne les dépassements sur tous les pas acceptés, indépendamment de leur durée. Il ne donne ni une durée ni un nombre de nœuds distincts. Deux réussites numériques ne démontrent ni la faisabilité du scénario ni l’équivalence physique des trajectoires.
+
+## Traces historiques
+
+Le 7 décembre, la version qui conservait chaque état complet a été tuée après 3 h 25 de calcul et 45,8 Go résidents. Les décomptes de 8 591 parcelles à 1 h et 44 714 à 6 h illustraient le coût de la rétention. Le banc actuel ne conserve que les sorties horaires.
+
+Le 16 décembre, les deux processus ont été arrêtés sur demande, avec le code 137. Les préfixes ne sont pas des états de reprise et précèdent les contrôles d’identité et de séquence ajoutés à l’audit. Aucune journée complète n’est établie par ces traces.
+
+| Trace | Dernier instant (s) | Pas | Heures | Pic de parcelles | Maximum par conduite | Pic observé (Kio) | Maximum de nœuds hors pression |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `raw` | 12 850 | 60 | 3 | 24 299 | 298 | 146 448 | 701 |
+| `reduced` | 56 186,24675 | 238 | 15 | 7 409 | 175 | 255 204 | 702 |
+
+Au dernier horaire commun, 10 800 s, les maxima observés depuis le départ sont de 20 301 et 4 329 parcelles, 256 et 61 par conduite, 123 540 et 103 840 Kio, respectivement. Dans les deux cas, jusqu’à 701 nœuds sortent des bornes publiées et la pire marge atteint −9,1965 MPa. Les délais observés de 208,70 s et 56,35 s sur poste partagé ne constituent pas une mesure de performance isolée.
+
+## Refus à 256 parcelles du 17 décembre 2026
+
+Sur la base `4d975b4` avec le banc C05, le processus `reduced` s’est terminé
+avec le code 101 après 324 pas acceptés et 22 sorties horaires. La première
+observation à 256 parcelles dans une conduite date de 81 150 s. Le dernier
+état accepté, à 81 225 s (22 h 33 min 45 s), contient 8 635 parcelles.
+L’essai suivant sur [81 225,000000000 s, 81 236,309929367 s] échoue dans
+`pipe_1213` avec le motif
+`limit of 256 parcels reached without an admissible inlet merge`. Cette
+conduite relie `innode_1253` à `innode_1252` sur 2,10164899338 km, avec un
+diamètre de 150 mm. Le message établit que le lot entrant à cet instant
+ne peut rejoindre son voisin selon la règle C02. Il ne donne ni les
+fractions molaires ni le sens d’entrée qui ont provoqué ce refus.
+
+Le rapport de la tentative indique un résidu hydraulique normalisé de
+1,02 × 10⁻¹⁴ et un déséquilibre relatif de masse de 1,59 × 10⁻¹⁶.
+L’équation de quantité de mouvement de `pipe_2581[1]`, citée parce qu’elle
+porte le plus grand résidu, satisfait la tolérance. La limite atteinte
+concerne la représentation du gaz en parcelles. Le conteneur ne signale
+aucun événement OOM. Le pic du groupe vaut 388 620 288 octets, le maximum
+résident observé du processus 342 056 Kio, et le délai au dernier état
+accepté 177,944 s. Ces mesures portent sur un seul passage en profil
+optimisé avec quatre CPU autorisés, Rayon à quatre fils et 12 Gio de limite.
+
+Le défaut de bilan cumulé à cet instant vaut +8,408 × 10⁻⁹ kg et le plus
+grand défaut absolu d’un pas 1,859 × 10⁻⁹ kg. Il reste 5 175 s à calculer.
+**Le critère de journée est refusé.** Les pressions nodales mesurées vont
+de 9,112888 à 10,104224 MPa absolus. À chaque pas, entre 698 et 702 nœuds
+sortent des limites, avec une pire marge de −9,254691 MPa et 227 110
+dépassements cumulés sur les pas. Le scénario tout ouvert échoue donc aussi
+au contrôle des pressions, indépendamment de la capacité des files.
+
+L’empreinte SHA-256 du binaire est
+`de902b3802f9993c93bf9697dd2bc78311166cb089ed55ad72234af7bb0fe3eb`,
+celle du journal complet
+`459ee445da5595ad2cef6df83e27b0c01fabd5989bc2fc06bc28848b72cf9706`.

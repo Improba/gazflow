@@ -70,6 +70,7 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 | E03 | Banc thermodynamique | [Propriétés des corps purs](../science/validation/special-gas/e03/README.md). Les mesures et la comparaison de modèles restent séparées par fluide, phase et propriété. |
 | B13 | Partiel | [Mesures sur 135 nœuds](../science/validation/benchmarks/d14-full-networks/README.md). Chronométrage facultatif sur un, deux et quatre fils. Le défaut d’assemblage reste séquentiel. |
 | C12 | Partiel | [Planification à budget CPU fixe](../science/validation/planning/c12.md). Sept variantes comparables sur huit. Le contrôle strict exclut l’économie lorsque le rapprochement du calendrier et du stock échoue. |
+| C05 | Banc de grande taille | [Transport global sur 4 197 nœuds](../science/validation/transient/c05/README.md). Un audit de la couverture, des bilans et des parcelles distingue la complétude numérique et la viabilité hydraulique. |
 
 **Recevabilité des preuves.** La [matrice](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) précise les références et les lacunes par résultat. Le [contrôle de séparation](../science/validation/series/README.md#réserver-les-mesures-pour-la-validation) exclut tout recouvrement entre réglage et validation avant comparaison sur une grille instrumentée. Aucun jeu de terrain complet n’a été retenu.
 
