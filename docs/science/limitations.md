@@ -16,6 +16,8 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 ## Calcul, données et résultats
 
+- Le rapport [GasLib-40 sur 49 h](validation/planning/plan49.md#relire-le-rapport-dans-gazflow) couvre deux commandes de la station 4 à demande égale sur le banc isotherme. Le volet contrôle l’empreinte des octets reçus et la cohérence du rapport du lecteur. Les journaux d’origine restent nécessaires pour vérifier les masses à chaque client et les pas acceptés. Le rapport donne le service massique, les stocks et les estimations de combustible. Le coût reste indisponible faute de prix d’achat et de provenance de l’alimentation à pression imposée. L’identité de l’émetteur et la décision d’ingénierie suivent leur propre circuit.
+
 - Dans une comparaison de pressions, le maximum porte sur les instants publiés en commun pour le nœud sélectionné. Lorsque plusieurs instants donnent le même écart absolu, le rapport retient le premier. Aucune interpolation ne complète les lacunes.
 
 - La marge minimale aux sorties de l’étude stationnaire ou du rejeu hydraulique est le plus petit écart signé entre la pression calculée et une borne renseignée sur un nœud de sortie. La borne basse donne la pression moins le minimum. La borne haute donne le maximum moins la pression. Le résumé indique le nombre de sorties couvertes et exige une révision identique. Un écart positif partiel ne vaut ni validation de toutes les sorties, ni respect des seuils contractuels de la nomination, ni approbation.

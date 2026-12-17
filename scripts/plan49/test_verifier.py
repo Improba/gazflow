@@ -61,6 +61,19 @@ class Proof(unittest.TestCase):
         self.assertEqual((report["client_hours"], report["client_instants"]), (1421, 17052))
         self.assertIsNone(report["cost"]["amount_eur"])
 
+    def test_plan_export_carries_only_compact_checked_results(self):
+        value = verify(self.frozen, self.run, deepcopy(self.run), self.baseline, for_plan=True)
+        self.assertEqual(value["schema_version"], "gazflow-plan49-review/v1")
+        self.assertEqual(value["prefix"], self.run["evidence"]["A"]["prefix"])
+        self.assertEqual(value["stock_delta_kg"], 0.)
+        self.assertEqual(value["service"]["client_hours"], 1421)
+        self.assertNotIn("knots_s", value["calendar"])
+        self.assertNotIn("accepted_times_s", value["runs"]["B"])
+        self.run.update(checks="refused", reason="Arrêt avant J+1")
+        refused = verify(self.frozen, self.run, deepcopy(self.run), self.baseline, for_plan=True)
+        self.assertEqual(refused["status"], "refused")
+        self.assertNotIn("schema_version", refused)
+
     def test_exact_floats_on_grid_and_fractional_shift(self):
         for name in ("A", "B"):
             run = self.run["evidence"][name]

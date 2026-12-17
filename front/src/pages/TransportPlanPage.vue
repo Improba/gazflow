@@ -14,6 +14,8 @@
       Le rejeu des plans est réservé aux rôles Édition et Administration. La préparation, l’export et la relecture restent accessibles.
     </p>
 
+    <Plan49Comparison />
+
     <q-card flat bordered class="bg-dark text-grey-2">
       <q-card-section class="plan-start">
         <h2 class="text-h6 q-my-none">Référence et coupure</h2>
@@ -229,6 +231,7 @@ import {
 import { comparePlanCost, comparePlanHistory, type PlanEvidence } from 'src/utils/transportPlanComparison';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import PlanOperations from 'src/components/transient/PlanOperations.vue';
+import Plan49Comparison from 'src/components/transient/Plan49Comparison.vue';
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
 import TransientAnalysis from 'src/components/transient/TransientAnalysis.vue';
 

@@ -67,3 +67,21 @@ Empreintes SHA-256 des fichiers utilisés lors de cette lecture, avec les en-tê
 - Entrées `49df1320af2af61308d019649edff18372d265edcabb8ea2c331e49f78e64d31`
 - Premier passage `8df1cfec8e996fe57712b541048845687dfb6c5a34975e2b87ff285c6795cf44`
 - Second passage `a52c8fe6a8d641de9c10f4571cde8c78010b280d26b2f259b65e68172321c3f5`
+
+## Relire le rapport dans GazFlow
+
+À partir des trois journaux, produire un fichier neuf dans le dossier de l’étude. Le lecteur crée ce fichier lorsque les deux passages concordent et que les contrôles aboutissent. Il affiche alors son SHA-256 sur la sortie d’erreur standard. Transmettre le fichier et communiquer cette empreinte séparément. Conserver les journaux et le témoin B14 v1 pour la relecture détaillée.
+
+```bash
+python3 -B scripts/plan49/verifier.py --b14 "$B14_V1" --export-plan "$PROOFS/rapport-49h.json" \
+  "$PROOFS/entrees.log" "$PROOFS/premier.log" "$PROOFS/second.log"
+```
+
+Dans **Plan de transport J/J+1**, ouvrir **Comparer deux plans sur 49 h**, joindre le rapport, saisir l’empreinte et cliquer sur **Lire le rapport 49 h**. La comparaison montre les jours civils, les stocks, les trois estimations de combustible, le service contrôlé et la cause du coût indisponible. Le volet lit le rapport localement. Le contrôle de SHA-256 rapproche les octets reçus de l’empreinte communiquée. Le rapprochement de l’identité de l’émetteur et la validation relèvent de la revue humaine.
+
+Tester la lecture complète sur un front de recette. Donner au script le fichier et le SHA-256 affiché par le lecteur. En mode protégé, le scénario utilise le jeton de l’utilisateur au moyen de `GAZFLOW_PLAN49_TOKEN`.
+
+```bash
+GAZFLOW_PLAN49_PROOF="$PROOFS/rapport-49h.json" GAZFLOW_PLAN49_SHA256="$REPORT_SHA256" \
+  node scripts/test-plan49-browser.cjs
+```

@@ -8,10 +8,12 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 from zoneinfo import ZoneInfo
 
 
 PROTOCOL = "gazflow-plan49/v1"
+PLAN_EXPORT = "gazflow-plan49-review/v1"
 NETWORK = "21bbca5c4da58dc920ce2e00a051ce7deef2d1fd1bafa348f884652a6674ad66"
 NOMINATION = "e21134e1bc9481d17f58a1af1b0b4a4f2551ffba0d6297411f5e6ac6a0bee56c"
 B14_V1 = "f15912a3e934b39454fb33df8ed84be3dd886866efdc91c87a4572e4c20ca512"
@@ -136,6 +138,7 @@ def check_run(name, run, opening, stamps):
 
 
 def equal_service(inputs, a, b):
+    mass_max = flow_max = 0.
     for sink in sorted(SINKS):
         rates = inputs["withdrawal_knots_kg_s"][sink]
         targets = inputs["nominal_kg"][sink]
@@ -144,18 +147,41 @@ def equal_service(inputs, a, b):
         require(all(len(row) == HOURS for row in masses) and all(len(row) == END // STEP for row in flows),
                 f"Série de service incomplète pour {sink}")
         for h, (target, left, right) in enumerate(zip(targets, *masses), start=1):
-            require(finite(left) and finite(right) and max(abs(left - target), abs(right - target), abs(left - right)) <= MASS_KG,
+            require(finite(left) and finite(right), f"Service différent pour {sink}, heure physique {h}")
+            mass_max = max(mass_max, abs(left - target), abs(right - target), abs(left - right))
+            require(mass_max <= MASS_KG,
                     f"Service différent pour {sink}, heure physique {h}")
         for i, (t, left, right) in enumerate(zip(a["accepted_times_s"], *flows)):
             hour, elapsed = divmod(i * STEP, HOUR)
             ratio = (elapsed + STEP) / HOUR
             target = rates[hour] + ratio * (rates[hour + 1] - rates[hour])
-            require(finite(left) and finite(right) and min(left, right) > 0
-                    and max(abs(left - target), abs(right - target), abs(left - right)) <= FLOW_KG_S,
+            require(finite(left) and finite(right) and min(left, right) > 0, f"Débit différent pour {sink} à {t} s")
+            flow_max = max(flow_max, abs(left - target), abs(right - target), abs(left - right))
+            require(flow_max <= FLOW_KG_S,
                     f"Débit différent pour {sink} à {t} s")
+    return mass_max, flow_max
 
 
-def verify(frozen, first, second, baseline):
+def plan_export(inputs, proof, mass_max, flow_max):
+    a, b = proof["A"], proof["B"]
+    fields = ("trace_sha256", "final_kg", "boundary_kg", "residual_kg", "fuel_kg")
+    return {
+        "schema_version": PLAN_EXPORT, "status": "checked", "scope": "gazlib40_r11_service_massique",
+        "network_sha256": inputs["network_sha256"], "nomination_sha256": inputs["source_nomination"]["sha256"],
+        "initial_sha256": proof["initial_sha256"], "prefix": a["prefix"], "command": inputs["command"],
+        "calendar": {key: value for key, value in inputs["calendar"].items() if key != "knots_s"},
+        "service": {"clients": len(SINKS), "client_hours": len(SINKS) * HOURS,
+                    "client_instants": len(SINKS) * (END // STEP),
+                    "requested_kg": math.fsum(kg for cells in inputs["nominal_kg"].values() for kg in cells),
+                    "max_mass_error_kg": mass_max, "max_flow_error_kg_s": flow_max},
+        "opening_kg": proof["opening_kg"], "stock_delta_kg": b["final_kg"] - a["final_kg"],
+        "runs": {name: {**{field: run[field] for field in fields}, "schedule_sha256": inputs["schedule_sha256"][name],
+                        "accepted_steps": len(run["accepted_times_s"])} for name, run in (("A", a), ("B", b))},
+        "cost": inputs["cost"],
+    }
+
+
+def verify(frozen, first, second, baseline, *, for_plan=False):
     inputs = frozen["inputs"]
     check_inputs(inputs, baseline)
     require(first == second, "Les deux journaux de calcul divergent")
@@ -174,7 +200,9 @@ def verify(frozen, first, second, baseline):
         check_run(name, run, opening, inputs["schedule_sha256"])
         require(run["measured_kg"].keys() == run["withdrawal_kg_s"].keys() == SINKS, f"{name} : clients manquants ou supplémentaires")
     require(a["prefix"] == b["prefix"] and a["trace_sha256"] != b["trace_sha256"], "Passé modifié ou traces identiques")
-    equal_service(inputs, a, b)
+    mass_max, flow_max = equal_service(inputs, a, b)
+    if for_plan:
+        return plan_export(inputs, proof, mass_max, flow_max)
     return {"status": "checked", "scope": "gazlib40_r11_service_massique", "cost": COST,
             "hours": HOURS, "client_hours": len(SINKS) * HOURS, "client_instants": len(SINKS) * (END // STEP),
             "fuel_methods": ["rectangles_gauche", "rectangles_droite", "trapezes"],
@@ -185,6 +213,7 @@ def verify(frozen, first, second, baseline):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--b14", type=Path, required=True, help="fichier intact de consignes B14 v1")
+    parser.add_argument("--export-plan", type=Path, help="écrire un nouveau rapport pour le plan de transport")
     for name in ("entrees", "premier", "second"):
         parser.add_argument(name, type=Path)
     args = parser.parse_args(argv)
@@ -192,10 +221,16 @@ def main(argv=None):
         require(not args.premier.samefile(args.second), "Deux journaux de processus distincts sont requis")
         files = (args.entrees, args.premier, args.second)
         records, seals = zip(*(read_record(file, marker) for file, marker in zip(files, ("PLAN49-INPUT", "PLAN49-RUN", "PLAN49-RUN"))))
-        report = verify(*records, b14_baseline(args.b14))
+        report = verify(*records, b14_baseline(args.b14), for_plan=args.export_plan is not None)
         report["b14_sha256"] = B14_V1
         report["journals_sha256"] = dict(zip(("inputs", "first", "second"), seals))
-        print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
+        body = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        if args.export_plan and report["status"] == "checked":
+            data = body.encode("utf-8")
+            with args.export_plan.open("xb") as stream:
+                stream.write(data)
+            print(f"SHA-256 du rapport à transmettre séparément : {sha256(data).hexdigest()}", file=sys.stderr)
+        print(body, end="")
         return int(report["status"] == "refused")
     except (OSError, ValueError, TypeError, KeyError) as error:
         parser.exit(2, f"Preuve 49 h invalide ({error})\n")
