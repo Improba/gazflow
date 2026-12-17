@@ -1,5 +1,7 @@
 # C05S · Deux sorties calculées pour comparer les 324 premiers pas
 
+Voir les [mesures du 17 décembre 2026](mesures-c05s.md) pour le verdict de C05S, les bilans et les conditions réelles de calcul.
+
 Le [premier essai de réserve](README.md) C05R a atteint 86 400 s avec 350 pas acceptés et un défaut de masse cumulé de 9,014 × 10⁻⁹ kg. Il reste refusé. Ses 322 premiers enregistrements coïncident avec ceux de la politique à 256 hors durée et mémoire. Depuis 81 000 s la réserve a rejoint directement 81 300 s, tandis que le témoin à 256 s'est arrêté à 81 150 puis 81 225 s. Comparer les lignes de même rang confronte dès lors des états d'instants différents.
 
 ## Expérience supplémentaire
