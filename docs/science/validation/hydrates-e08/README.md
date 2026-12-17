@@ -45,3 +45,5 @@ python3 -B "$D/equilibrium.py" --cases "$A/cases.json"
 Le contrôle des mesures NIST apparaît comme ignoré si le corpus est absent. Les témoins analytiques n’éprouvent alors que les règles du programme. Avec les deux fichiers présents, les neuf tests doivent réussir. Une archive absente ou altérée produit un code de sortie non nul et, si des cas sont fournis, des résultats indéterminés. Un diagnostic indéterminé sur un état correctement lu est un résultat du modèle, avec son motif.
 
 Les cinq états synthétiques vérifient successivement la possibilité de condensation et d’hydrate, une proximité de la frontière d’hydrate, une température supérieure aux deux frontières, un désaccord expérimental et l’absence d’humidité. Le rapport contient l’empreinte des entrées, les lignes de référence employées et les unités dans le nom des champs. Aucune valeur de ces cinq cas n’est une mesure de terrain.
+
+Un [contrôle décimal indépendant](inversions/README.md) mesure les écarts entre les intervalles sources, avant interpolation, et vérifie les limites du diagnostic.
