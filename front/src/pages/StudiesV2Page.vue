@@ -135,7 +135,7 @@
           {{ pressure ? 'Aucune sortie ne possède à la fois une borne connue et une pression calculée.'
             : 'La révision du réseau ne permet pas de vérifier les marges de cette exécution.' }}
         </p>
-        <div class="text-caption text-grey-4">Calcul {{ result.run_id }}</div>
+        <div class="text-caption text-grey-4">Calcul <code>{{ compactStudyId(result.run_id) }}</code></div>
         <div v-if="canEditStudies && network && !outdated && result.model_stamp.network_sha256 === network.network_sha256" class="row q-gutter-sm q-mt-sm">
           <q-btn v-for="action in nextSteps" :key="action.name" outline no-caps color="cyan-3"
             :label="action.label" :to="{ name: action.name, query: { network: network.network_id } }" />
@@ -183,6 +183,8 @@
       <q-card-actions>
         <q-btn flat icon="download" label="Résultat JSON" @click="download(result.run_id, 'json')" />
         <q-btn flat icon="archive" label="Archive ZIP" @click="download(result.run_id, 'zip')" />
+        <q-btn flat icon="folder_open" label="Ouvrir dans les archives"
+          :to="{ name: 'exports', query: { run: result.run_id } }" />
         <q-btn flat icon="map" label="Voir sur la carte" :to="{ name: 'map', query: { run: result.run_id } }" />
         <q-btn v-if="replayId" flat icon="download" label="Rejeu hydraulique ZIP" @click="download(replayId, 'zip')" />
       </q-card-actions>
@@ -194,6 +196,7 @@
 import { useStudyNetwork } from 'src/composables/studyNetwork';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { presets, nominationLabel } from 'src/utils/studyLabels';
+import { compactStudyId } from 'src/utils/archiveSearch';
 import NetworkOverview from 'src/components/NetworkOverview.vue';
 import { exitPressure } from 'src/utils/exitPressure';
 import { useRoute } from 'vue-router';

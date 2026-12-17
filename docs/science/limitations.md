@@ -65,6 +65,6 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 Les ouvrages de terrain, les données importées et les conditions contractuelles doivent être qualifiés pour chaque étude. GazFlow sert à simuler et comparer des scénarios hors ligne. Les fonctions de commande en temps réel, de surveillance SCADA et de certification d’exploitation sortent de son périmètre.
 
-L’approbation sur un serveur protégé porte sur une version précise de l’archive examinée. Les critères scientifiques demeurent ceux du modèle et du banc associés à l’étude. [Circuit de décision D06](../testing/access-and-restore-d06.md)
+L’approbation sur un serveur protégé porte sur une version précise de l’archive examinée. Le repère abrégé peut être partagé par plusieurs études et sert au filtrage de la liste récente. Les liens et l’ouverture directe utilisent l’identifiant complet. Les critères scientifiques demeurent ceux du modèle et du banc associés à l’étude. [Circuit de décision D06](../testing/access-and-restore-d06.md)
 
 L’[estimation hors ligne D02](model/12-offline-estimation.md) reconstruit deux pressions et un débit pour une conduite quasi stationnaire de coefficient connu. Sa vérification s’appuie sur une solution analytique. Elle ne s’étend pas à l’observabilité d’un réseau maillé, aux commandes d’ouvrages et aux régimes transitoires. Les intervalles publiés sont des diagnostics de confiance du modèle et la validation sur un réseau instrumenté reste ouverte.

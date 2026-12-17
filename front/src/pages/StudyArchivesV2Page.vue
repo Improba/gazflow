@@ -24,11 +24,11 @@
         <q-list v-if="matchingStudies.length" dark separator class="recent-list" role="group" aria-label="Études récentes">
           <q-item v-for="entry in matchingStudies" :key="entry.run_id" tag="button" type="button"
             class="study-row full-width" role="button" clickable :disable="busy" :active="entry.run_id === selectedId"
-            :aria-pressed="entry.run_id === selectedId" @click="openRecent(entry.run_id)">
+            :aria-pressed="entry.run_id === selectedId" @click="loadRun(entry.run_id)">
             <q-item-section>
               <q-item-label>{{ studyLabel(entry.kind) }}</q-item-label>
               <q-item-label caption>{{ entry.network_id }}</q-item-label>
-              <q-item-label caption><code>{{ entry.run_id }}</code></q-item-label>
+              <q-item-label caption><code>{{ compactStudyId(entry.run_id) }}</code></q-item-label>
             </q-item-section>
             <q-item-section side top>
               <q-badge outline :color="statusColor(entry.status)" :label="statusLabel(entry.status)" />
@@ -55,7 +55,14 @@
             <h2 ref="selectionHeading" tabindex="-1" class="text-h6 q-my-none">{{ studyLabel(archive.kind) }}</h2>
             <dl class="study-identifiers">
               <dt>Réseau</dt><dd>{{ archive.network_id }}</dd>
-              <dt>Exécution</dt><dd><code>{{ archive.result.run_id }}</code></dd>
+              <dt>Exécution</dt>
+              <dd>
+                <details v-if="compactStudyId(archive.result.run_id) !== archive.result.run_id" class="execution-id">
+                  <summary><code>{{ compactStudyId(archive.result.run_id) }}</code> <span>Identifiant complet</span></summary>
+                  <code>{{ archive.result.run_id }}</code>
+                </details>
+                <code v-else>{{ archive.result.run_id }}</code>
+              </dd>
               <dt v-if="!isServerRun && file">Fichier</dt><dd v-if="!isServerRun && file">{{ file.name }}</dd>
             </dl>
             <div class="row items-center q-gutter-sm">
@@ -111,8 +118,9 @@
       <q-card dark flat bordered class="open-study">
         <q-card-section>
           <h2 class="text-h6 q-my-none">Ouvrir par identifiant ou fichier</h2>
-          <q-form class="lookup-form q-mt-sm" @submit="loadRun()">
-            <q-input v-model.trim="runId" label="Identifiant d’exécution" dark outlined dense :disable="busy" />
+          <q-form class="lookup-form q-mt-sm" @submit="loadRun(runId)">
+            <q-input v-model.trim="runId" label="Identifiant d’exécution" hint="Collez l’identifiant complet."
+              dark outlined dense :disable="busy" />
             <q-btn type="submit" color="primary" label="Ouvrir" :disable="!runId || busy" />
           </q-form>
           <q-file v-model="file" accept=".json,application/json" label="Lire un fichier JSON GazFlow"
@@ -125,6 +133,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { compactStudyId, filterArchiveStudies } from 'src/utils/archiveSearch';
 import { statusLabel, studyLabel } from 'src/utils/studyLabels';
 import StudyOutcome from 'src/components/StudyOutcome.vue';
 import { useRoute } from 'vue-router';
@@ -159,18 +168,7 @@ function statusColor(status: string): string {
   }
 }
 
-function normalizeSearch(value: string): string {
-  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr');
-}
-
-const matchingStudies = computed(() => {
-  const terms = normalizeSearch(search.value ?? '').split(/\s+/).filter(Boolean);
-  if (!terms.length) return recent.value;
-  return recent.value.filter(entry => {
-    const text = normalizeSearch([studyLabel(entry.kind), statusLabel(entry.status), entry.network_id, entry.run_id].join(' '));
-    return terms.every(term => text.includes(term));
-  });
-});
+const matchingStudies = computed(() => filterArchiveStudies(recent.value, search.value ?? ''));
 
 const selectedId = computed(() => {
   const item = archive.value;
@@ -251,8 +249,7 @@ async function view(read: () => Promise<{ archive: SavedExportView; review?: Run
   }
 }
 
-async function loadRun(focus = true) {
-  const id = runId.value;
+async function loadRun(id: string, focus = true) {
   if (!id || !sessionActive() || busy.value) return;
   file.value = null;
   await view(async () => {
@@ -261,12 +258,6 @@ async function loadRun(focus = true) {
     if (opened.result.run_id !== id) throw new Error('Le résultat reçu ne correspond pas à l’identifiant demandé.');
     return { archive: opened };
   }, true, focus);
-}
-
-function openRecent(id: string) {
-  if (!sessionActive() || busy.value) return;
-  runId.value = id;
-  void loadRun();
 }
 
 async function readFile(selected: File | null) {
@@ -318,8 +309,7 @@ watch([() => route.query.run, busy], ([requested, working]) => {
   }
   if (working || requested === handledLink) return;
   handledLink = requested;
-  runId.value = requested;
-  void loadRun(false);
+  void loadRun(requested, false);
 }, { immediate: true });
 
 onUnmounted(() => lifetime.abort());
@@ -350,12 +340,20 @@ onUnmounted(() => lifetime.abort());
   border-inline-start-color: #53d8c6;
   background: rgba(83, 216, 198, .1);
 }
-.study-row code, .digest { overflow-wrap: anywhere; }
+.study-row code {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.digest { overflow-wrap: anywhere; }
+.execution-id summary { cursor: pointer; }
+.execution-id summary span { color: #b6c4d2; }
 .lookup-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: .5rem;
-  align-items: center;
+  align-items: start;
 }
 .study-identifiers {
   display: grid;
