@@ -49,6 +49,8 @@ Dans le rôle Lecture, choisissez **Reprendre une étude** ou utilisez le dossie
 3. Lire le verdict puis la marge de pression aux sorties lorsque les bornes du réseau sont disponibles. Relever le nom de la sortie et le nombre de points couverts. Examiner ensuite le tableau **Configurations examinées**. Il donne les choix retenus, le premier diagnostic de chaque configuration écartée et l’existence éventuelle d’un point vérifié. L’option **Gaz combustible des stations** indique si l’entrée de référence peut fournir aussi le combustible calculé au rejeu. Un résultat faisable comprend un rejeu hydraulique distinct ; les champs de preuve expliquent une infaisabilité certifiée.
 4. Enregistrer le JSON ou le ZIP, ou choisir **Voir sur la carte** pour examiner le réseau et l’étude archivée. GasLib-11 s’ouvre sur **Schéma** faute de coordonnées géographiques. Cliquer sur un nœud pour lire sa pression absolue.
 
+Pour étudier le même réseau sur 24 h, choisir **Simuler une journée** sous le verdict. Ce lien reste disponible à la réouverture du résultat si le réseau correspond toujours et que vous avez le droit de calculer. Vérifier les réglages de la nouvelle étude.
+
 | Démonstration avec G20 | Débits nominés aux conditions normales du fichier | Minimum demandé à `exit01` | Résultat vérifié |
 |---|---|---|---|
 | Jour | 300 000 m³/h en entrée et en sortie | 20 barg | Deux stations en by-pass forcé |

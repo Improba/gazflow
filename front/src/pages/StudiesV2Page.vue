@@ -137,7 +137,7 @@
         </p>
         <div class="text-caption text-grey-4">Calcul {{ result.run_id }}</div>
         <div v-if="canEditStudies && network && !outdated && result.model_stamp.network_sha256 === network.network_sha256" class="row q-gutter-sm q-mt-sm">
-          <q-btn v-for="action in nextSteps.slice(0, 2)" :key="action.name" outline no-caps color="cyan-3"
+          <q-btn v-for="action in nextSteps" :key="action.name" outline no-caps color="cyan-3"
             :label="action.label" :to="{ name: action.name, query: { network: network.network_id } }" />
         </div>
       </q-card-section>

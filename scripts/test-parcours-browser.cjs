@@ -17,6 +17,7 @@ async function run() {
   const button = name => role('button', name);
   const menu = name => page.getByRole('navigation').getByRole('link', { name, exact: true });
   const field = name => page.locator('.q-select').filter({ has: page.getByText(name, { exact: true }) });
+  const simulate = role('link', 'Simuler une journée');
   async function select(label, value) {
     await field(label).click();
     const item = role('option', value);
@@ -40,6 +41,9 @@ async function run() {
   try {
     await page.goto(origin);
     await home();
+    const simulationTarget = new URL(await simulate.getAttribute('href'), origin);
+    assert.equal(simulationTarget.pathname, '/transient');
+    assert.equal(simulationTarget.searchParams.get('network'), 'GasLib-11');
     assert.equal(await page.getByRole('navigation').locator('[aria-current=page]').count(), 1);
     await capture('accueil');
     const [response] = await Promise.all([
@@ -55,6 +59,7 @@ async function run() {
     assert.equal(result.outcome.verdict, 'feasible');
     await role('heading', 'Nomination vérifiée').waitFor();
     await page.getByText('Marge minimale aux sorties', { exact: true }).waitFor();
+    await simulate.waitFor();
     await capture('verdict');
     await button('Charger la pointe').click();
     await page.getByText(/Les paramètres ont changé/).waitFor();
@@ -71,6 +76,10 @@ async function run() {
     await page.getByText(/Résultat archivé/).waitFor();
     await page.getByText('Marge minimale aux sorties', { exact: true }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get('run'), result.run_id);
+    await simulate.click();
+    await role('heading', 'Étude transitoire').waitFor();
+    await field('Réseau').getByText('GasLib-11', { exact: true }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('network'), 'GasLib-11');
     await menu('Capacité par sortie').click();
     await field('Sortie à étudier').waitFor();
     await select('Sortie à étudier', 'exit01');
