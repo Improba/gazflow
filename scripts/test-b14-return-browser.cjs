@@ -210,16 +210,41 @@ async function main() {
     // A readable ZIP with only its duration altered must fail on the component digest.
     if (tampered) {
       await zipInput.setInputFiles(tampered);
+      // Capture the reply on the real XHR. Intercepting the request can drop the
+      // file Blob, and Chromium may evict a 400 response from the inspector.
+      await page.evaluate(() => {
+        const original = XMLHttpRequest.prototype.send;
+        window.replayFailure = new Promise((resolve, reject) => {
+          XMLHttpRequest.prototype.send = function (body) {
+            if (body instanceof Blob) {
+              XMLHttpRequest.prototype.send = original;
+              this.addEventListener('loadend', () => {
+                try {
+                  resolve({ url: this.responseURL, status: this.status,
+                    value: this.responseType === 'json' ? this.response : JSON.parse(this.responseText) });
+                } catch (error) { reject(error); }
+              }, { once: true });
+            }
+            return original.call(this, body);
+          };
+        });
+      });
       const [mismatch] = await Promise.all([
         page.waitForResponse(replayResponse),
         page.getByRole('button', { name: 'Rejouer le ZIP', exact: true }).click(),
       ]);
       assert.equal(mismatch.status(), 400);
-      const failure = await mismatch.json();
+      await page.locator('.q-banner[role="alert"].bg-red-10').waitFor();
+      const reply = await page.evaluate(() => Promise.race([
+        window.replayFailure,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Réponse XHR absente')), 5000)),
+      ]));
+      assert.equal(reply.status, mismatch.status());
+      assert.equal(reply.url, mismatch.url());
+      const failure = reply.value;
       assert.equal(failure.field, 'scenario.json');
       assert.equal(failure.reason, 'empreinte SHA-256 incorrecte');
       assert.ok(!Object.hasOwn(failure, 'run_id'));
-      await page.locator('.q-banner[role="alert"].bg-red-10').waitFor();
       assert.equal(new URL(page.url()).searchParams.has('run'), false);
       assert.equal(await results.count(), 0);
       assert.equal(await finished.count(), 0);
