@@ -212,6 +212,14 @@ pub struct StationDrivePoint {
     pub net_calorific_value_j_kg: Option<f64>,
 }
 
+/// Local SI variables of an equipped steady station, in its declared layout order.
+#[derive(Clone, Debug, Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StationEquilibriumSeed {
+    pub configuration_id: String,
+    pub unknowns_si: Vec<(String, f64)>,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct StationReport {
     pub mode: StationMode,
@@ -236,6 +244,9 @@ pub struct StationReport {
     pub max_normalized_residual: f64,
     #[serde(skip)]
     pub(crate) shares_load: bool,
+    /// Passed to initial_state only. The public station report is unchanged.
+    #[serde(skip)]
+    pub(crate) equilibrium_seed: Option<StationEquilibriumSeed>,
 }
 
 /// Prepared local element. Row zero is always the station command or bypass row.
@@ -924,6 +935,7 @@ impl StationLaw {
             discharge_temperature_k: result.temperature,
             max_normalized_residual: residuals.into_iter().map(f64::abs).fold(0., f64::max),
             shares_load: sharing_mode(result.mode, result.equation),
+            equilibrium_seed: None,
         })
     }
 

@@ -510,6 +510,74 @@ impl System<'_> {
         Ok((pressure, density))
     }
 
+    /// The Newton guess uses nominal speeds and zero suction fuel. Check the
+    /// resolved physical point instead, without changing any step's starting guess.
+    pub(crate) fn restore_equilibrium_stations(
+        &self,
+        seed: &mut [f64],
+        previous: &TransientState,
+        conditions: &crate::network::SimulationConditions,
+    ) -> Result<bool, String> {
+        use crate::network::StationControl;
+
+        let saved = &previous.stationary_station_values;
+        if saved.is_empty() {
+            return Ok(true); // Legacy restart, profile input or no equipped stations.
+        }
+        for (id, point) in saved {
+            if point.configuration_id.is_empty()
+                || point.unknowns_si.is_empty()
+                || point.unknowns_si.iter().any(|(name, x)| name.is_empty() || !x.is_finite())
+            {
+                return Err(format!("{id}: invalid steady station variables"));
+            }
+        }
+        // A station may have stopped or entered a contracted bypass at time zero.
+        let mut visited = self.stations_without_cells.keys().filter(|&&edge| {
+            saved.contains_key(&self.network.elements[edge].link().id)
+        }).count();
+        let mut compatible = visited == 0;
+        for (edge, range) in &self.cell_ranges {
+            let id = &self.network.elements[*edge].link().id;
+            let Law::Station(station) = &self.cells[range.start].law else {
+                continue;
+            };
+            let unknowns = station.law.unknowns();
+            let Some(point) = saved.get(id) else {
+                compatible &= unknowns.is_empty();
+                continue;
+            };
+            visited += 1;
+            if !matches!(
+                conditions.stations.get(id),
+                Some(StationControl::InService(service))
+                    if service.configuration_id == point.configuration_id
+            ) {
+                // A new configuration may be a deliberate jump at zero.
+                compatible = false;
+                continue;
+            }
+            if point.unknowns_si.len() != unknowns.len() {
+                return Err(format!("{id}: wrong steady station variable count"));
+            }
+            for ((target, unknown), (name, value)) in seed[station.extra.clone()]
+                .iter_mut()
+                .zip(unknowns)
+                .zip(&point.unknowns_si)
+            {
+                let scaled = *value / unknown.scale;
+                if *name != unknown.id || !scaled.is_finite() {
+                    return Err(format!("{id}: invalid steady station variable {name}"));
+                }
+                *target = scaled;
+            }
+        }
+        if visited != saved.len() {
+            return Err("unknown station in steady departure".into());
+        }
+        Ok(compatible)
+    }
+
     pub fn transient_seed(
         &self,
         previous: &TransientState,
@@ -767,6 +835,7 @@ impl System<'_> {
             TransientState {
                 pressure_pa_abs: hydraulics.pressure_pa_abs.clone(),
                 element_inlet_flow_kg_s: hydraulics.mass_flow_kg_s.clone(),
+                stationary_station_values: Default::default(),
                 modes: Some(crate::transient::ModeSnapshot::from_hydraulics(hydraulics)),
                 logic_stopped_stations: Default::default(),
                 cumulative_boundary_mass_kg: 0.0,

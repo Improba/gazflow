@@ -1851,7 +1851,7 @@ impl<'a> System<'a> {
                     self.pressure_ref,
                     self.flow_ref,
                 );
-                let report = station
+                let mut report = station
                     .law
                     .report(
                         station::ports(&inputs),
@@ -1860,6 +1860,24 @@ impl<'a> System<'a> {
                         mode_tolerance,
                     )
                     .map_err(|error| format!("{id}: {error}"))?;
+                if self.transient.is_none() && !station.law.unknowns().is_empty() {
+                    use crate::elements::station::law::StationEquilibriumSeed;
+                    let configuration_id = report
+                        .configuration_id
+                        .clone()
+                        .ok_or_else(|| format!("{id}: missing station configuration"))?;
+                    let unknowns_si = station
+                        .law
+                        .unknowns()
+                        .iter()
+                        .zip(&inputs[3..])
+                        .map(|(unknown, &value)| (unknown.id.clone(), value))
+                        .collect();
+                    report.equilibrium_seed = Some(StationEquilibriumSeed {
+                        configuration_id,
+                        unknowns_si,
+                    });
+                }
                 port_transfers.insert(
                     *element,
                     PortTransfer {

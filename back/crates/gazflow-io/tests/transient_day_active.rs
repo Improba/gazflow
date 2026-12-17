@@ -511,3 +511,82 @@ fn active_day_matrix() {
     }
     assert!(errors.is_empty(), "refused studies: {errors:?}");
 }
+
+/// Only one accepted day-profile step is needed to expose the equilibrium check at zero.
+fn initial_diagnostic(n: usize, edges: usize, variant: &str) -> Result<Value> {
+    let (network, base) = inputs(n, edges, variant)?;
+    let schedule = schedule(&base, variant)?;
+    let first = schedule.sample(0.0)?;
+    ensure!(
+        serde_json::to_vec(&first)? == serde_json::to_vec(&base)?,
+        "conditions at zero changed"
+    );
+    let eos = gas()?;
+    let composition = Composition::pure(Component::Methane);
+    let mut hydraulic = SteadyConfig::new(&eos, &composition, Temperature::from_kelvin(T_K)?);
+    hydraulic.max_cell_length_m = Some(MAX_CELL_M);
+    let config = TransientConfig::new(hydraulic);
+    let stamp = |bytes: Vec<u8>, solver| {
+        ModelStamp::new(
+            model(),
+            solver,
+            Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+            Fingerprint::from_bytes(&bytes),
+            EosEvaluation::Direct,
+        )
+    };
+    let steady = steady::solve(
+        &network,
+        &base,
+        &config.hydraulic,
+        None,
+        stamp(serde_json::to_vec(&base)?, SolverOptions::default())?,
+    )
+    .context("steady")?;
+    let initial = initial_state(&network, &config, &steady)?;
+    let mut machines = BTreeMap::new();
+    for (id, station) in &steady.values().compressor_stations {
+        if !station.machines.is_empty() {
+            machines.insert(id, json!({
+                "control": first.stations[id],
+                "active": station.active_equation,
+                "mode": station.mode,
+                "inlet_kg_s": station.m_in_kg_s,
+                "outlet_kg_s": station.m_out_kg_s,
+                "fuel_kg_s": station.fuel_kg_s,
+                "station_residual": station.max_normalized_residual,
+                "speed_per_s": station.machines.iter().map(|m| m.speed_per_s).collect::<Vec<_>>(),
+            }));
+        }
+    }
+    let cells: usize = initial.pipes.values().map(|p| p.len() - 1).sum();
+    let solver = day_solver();
+    let report = gazflow_core::transient::simulate(
+        &network,
+        &schedule,
+        &config,
+        &initial,
+        IMPOSED_STEP_SECONDS,
+        stamp(serde_json::to_vec(&schedule)?, solver)?,
+    )?
+    .initial_equilibrium;
+    Ok(json!({
+        "size": n, "variant": variant, "same_conditions": true,
+        "initial_input": Fingerprint::from_bytes(&serde_json::to_vec(&first)?),
+        "cell_limit_m": MAX_CELL_M, "cells": cells, "stations": machines,
+        "relative_tolerance": solver.relative_tolerance,
+        "continuity_tolerance": solver.continuity_tolerance,
+        "steady": steady.report(), "initial": report
+    }))
+}
+
+#[test]
+#[ignore = "B14 initial-equilibrium diagnostic with the GasLib corpus"]
+fn active_day_initial_equilibrium() -> Result<()> {
+    for variant in VARIANTS {
+        let row = initial_diagnostic(40, 45, variant)?;
+        println!("B14-INITIAL {row}");
+        ensure!(row["initial"]["is_equilibrium"] == true, "not at equilibrium");
+    }
+    Ok(())
+}

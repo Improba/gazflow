@@ -666,6 +666,7 @@ mod tests {
             .into(),
             element_inlet_flow_kg_s: [("pipe".into(), inlet), ("station".into(), 5.0)].into(),
             pipe_cell_density_kg_m3: Default::default(),
+            stationary_station_values: Default::default(),
             quality: None,
             modes: None,
             logic_stopped_stations: Default::default(),

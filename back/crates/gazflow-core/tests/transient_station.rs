@@ -647,3 +647,106 @@ fn b06_simplified_ramps_only_interpolate_the_target() {
     assert_eq!(half, point(4.5e6, "ideal"));
     assert!(profile("other").is_err());
 }
+
+#[test]
+fn station_departure_uses_the_resolved_machine_variables_only_for_equilibrium() {
+    use gazflow_core::{
+        network::{StationControl, StationSetpoint},
+        transient::{TransientState, simulate},
+        units::MassFlow,
+    };
+
+    for gas_motor in [false, true] {
+        let n = network(gas_motor);
+        let c = conditions(40.0, gas_motor);
+        let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+        let mixture = Composition::pure(Component::Methane);
+        let mut hydraulic =
+            SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+        hydraulic.friction = Some(PipeFriction::Constant(0.02));
+        hydraulic.max_cell_length_m = Some(250.0);
+        let cfg = TransientConfig::new(hydraulic);
+        let control = StepControl {
+            adaptive: false,
+            max_seconds: 60.0,
+            ..Default::default()
+        };
+        let stationary = solve(
+            &n,
+            &c,
+            &cfg.hydraulic,
+            None,
+            stamp(&n, &c, Integrator::ImplicitEuler, control),
+        )
+        .unwrap();
+        let initial = initial_state(&n, &cfg, &stationary).unwrap();
+        let run = |start: &TransientState, conditions: &SimulationConditions| {
+            let plan = BoundarySchedule::new(vec![knot(0.0, conditions.clone(), Transition::Hold)])
+                .unwrap();
+            simulate(
+                &n,
+                &plan,
+                &cfg,
+                start,
+                60.0,
+                stamp(&n, conditions, Integrator::TrBdf2, control),
+            )
+        };
+
+        let bytes = serde_json::to_vec(&initial).unwrap();
+        let restored: TransientState = serde_json::from_slice(&bytes).unwrap();
+        let point = &restored.stationary_station_values["station"];
+        assert_eq!(point.configuration_id, "one");
+        assert!(point.unknowns_si.iter().any(|(key, _)| key == "machine/unit/speed"));
+        assert_eq!(
+            point.unknowns_si.iter().any(|(key, value)| key == "fuel" && *value > 0.0),
+            gas_motor
+        );
+        let complete = run(&restored, &c).unwrap();
+        let equilibrium = &complete.initial_equilibrium;
+        assert!(equilibrium.is_equilibrium, "{equilibrium:?}");
+        assert!(equilibrium.report.scaled_residual <= SolverOptions::default().relative_tolerance);
+        assert!(equilibrium.report.relative_mass_imbalance <= SolverOptions::default().continuity_tolerance);
+
+        // A restart without the optional data remains readable. Step values stay bit-identical.
+        let mut legacy = serde_json::to_value(&restored).unwrap();
+        legacy.as_object_mut().unwrap().remove("stationary_station_values");
+        let legacy: TransientState = serde_json::from_value(legacy).unwrap();
+        let old = run(&legacy, &c).unwrap();
+        assert_eq!(
+            serde_json::to_vec(&complete.samples).unwrap(),
+            serde_json::to_vec(&old.samples).unwrap()
+        );
+        assert!(complete.samples[0].values.state.stationary_station_values.is_empty());
+        if gas_motor {
+            assert!(!old.initial_equilibrium.is_equilibrium);
+        }
+
+        // Rechecking the physical equations must reveal a changed command or machine state.
+        let mut changed = c.clone();
+        let StationControl::InService(service) = changed.stations.get_mut("station").unwrap() else {
+            unreachable!()
+        };
+        service.setpoint = StationSetpoint::InletMassFlowKgS {
+            value: MassFlow::from_kg_per_second(39.9).unwrap(),
+        };
+        assert!(!run(&restored, &changed).unwrap().initial_equilibrium.is_equilibrium);
+        let mut altered = restored.clone();
+        let values = &mut altered.stationary_station_values.get_mut("station").unwrap().unknowns_si;
+        values[0].1 *= 1.01;
+        assert!(!run(&altered, &c).unwrap().initial_equilibrium.is_equilibrium);
+
+        let mut invalid = restored.clone();
+        invalid.stationary_station_values.get_mut("station").unwrap().unknowns_si[0].1 = f64::NAN;
+        assert!(run(&invalid, &c).is_err());
+        let mut invalid = restored.clone();
+        invalid.stationary_station_values.get_mut("station").unwrap().unknowns_si[0].0 = "bad".into();
+        assert!(run(&invalid, &c).is_err());
+        let mut invalid = restored.clone();
+        invalid.stationary_station_values.get_mut("station").unwrap().unknowns_si.pop();
+        assert!(run(&invalid, &c).is_err());
+        let mut stale = restored;
+        stale.stationary_station_values.get_mut("station").unwrap().configuration_id = "old".into();
+        assert!(!run(&stale, &c).unwrap().initial_equilibrium.is_equilibrium);
+    }
+}

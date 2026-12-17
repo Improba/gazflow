@@ -611,7 +611,7 @@ Pour un état initial fourni, la série rapporte les résidus de la boîte
 en annulant les dérivées temporelles. Elle mesure également les écarts
 entre pressions de connexion et pressions mémorisées, et entre les
 masses volumiques mémorisées et celles de l'EOS. Une histoire physique
-hors équilibre peut servir de condition initiale, avec son diagnostic.
+hors équilibre peut servir de condition initiale, avec son diagnostic. Au départ d’un stationnaire, le [contrôle des machines](../validation/transient/b14/equilibre-initial.md) réévalue leurs inconnues locales en SI avec les commandes de l’instant zéro.
 
 #### Estimateur embarqué (option `error_estimator: "embedded"`)
 

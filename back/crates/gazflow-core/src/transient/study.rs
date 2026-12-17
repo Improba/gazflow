@@ -11,7 +11,7 @@ use crate::{
         active::ActiveMode,
         complementarity::NcpMethod,
         pipe::IsothermalGas,
-        station::law::{StationEquation, StationMode},
+        station::law::{StationEquation, StationEquilibriumSeed, StationMode},
     },
     gas::composition::Composition,
     network::{Element, Network, SimulationConditions},
@@ -116,6 +116,9 @@ pub struct TransientState {
     pub pressure_pa_abs: BTreeMap<String, f64>,
     pub pipes: BTreeMap<String, Vec<PipePointState>>,
     pub element_inlet_flow_kg_s: BTreeMap<String, f64>,
+    /// Local SI values for the equilibrium check at a steady departure only.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stationary_station_values: BTreeMap<String, StationEquilibriumSeed>,
     /// Cell-side density pairs. At a shared pressure point, adjacent mixtures can have distinct densities.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub pipe_cell_density_kg_m3: BTreeMap<String, Vec<[f64; 2]>>,
@@ -235,7 +238,10 @@ pub(super) fn initial_equilibrium(
         None,
     )
     .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
-    let (seed, old) = system.transient_seed(state).map_err(report_error)?;
+    let (mut seed, old) = system.transient_seed(state).map_err(report_error)?;
+    let compatible_stations = system
+        .restore_equilibrium_stations(&mut seed, state, conditions)
+        .map_err(report_error)?;
     let forcing: Vec<_> = old.into_iter().map(PipeForcing::equilibrium).collect();
     let mut evaluation = system.evaluation();
     system
@@ -257,7 +263,8 @@ pub(super) fn initial_equilibrium(
         .map_err(report_error)?;
     let options = stamp.solver_options();
     Ok(InitialEquilibrium {
-        is_equilibrium: report.scaled_residual <= options.relative_tolerance
+        is_equilibrium: compatible_stations
+            && report.scaled_residual <= options.relative_tolerance
             && report.relative_mass_imbalance <= options.continuity_tolerance
             && pressure <= options.relative_tolerance
             && density <= options.relative_tolerance,
@@ -411,6 +418,11 @@ pub fn initial_state(
         pressure_pa_abs: stationary.pressure_pa_abs.clone(),
         pipes,
         element_inlet_flow_kg_s: stationary.mass_flow_kg_s.clone(),
+        stationary_station_values: stationary
+            .compressor_stations
+            .iter()
+            .filter_map(|(id, station)| Some((id.clone(), station.equilibrium_seed.clone()?)))
+            .collect(),
         modes: Some(ModeSnapshot::from_hydraulics(stationary)),
         logic_stopped_stations: stationary
             .compressor_stations

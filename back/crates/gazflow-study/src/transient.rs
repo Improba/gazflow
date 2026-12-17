@@ -760,6 +760,7 @@ impl InitialInput {
                 .collect(),
             pipes,
             element_inlet_flow_kg_s: BTreeMap::new(),
+            stationary_station_values: Default::default(),
             pipe_cell_density_kg_m3: BTreeMap::new(),
             quality: None,
             modes: None,
