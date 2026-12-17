@@ -70,7 +70,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > C12 · [Planification à budget CPU fixe](../science/validation/planning/c12.md). Sept variantes comparables sur huit. Le contrôle strict exclut l’économie lorsque le rapprochement du calendrier et du stock échoue. Le témoin fonctionnel sous quota ne fixe aucun cœur et ne produit aucun classement de vitesse.
 >
-> C05 · [Transport global sur 4 197 nœuds](../science/validation/transient/c05/README.md). Le témoin sans réduction passe les 24 h en 808 pas avec un défaut de masse de 3,646 × 10⁻⁸ kg. La comparaison à 256 reste incomplète à 81 225 s. À la fin du calcul sans réduction, 701 nœuds restent hors pression. Un témoin distinct de similitude compare les pressions locales et le stock global pour une, deux et huit conduites sur deux heures puis 24 h.
+> C05 · [Transport global sur 4 197 nœuds](../science/validation/transient/c05/README.md). Le témoin sans réduction passe les 24 h en 808 pas avec un défaut de masse de 3,646 × 10⁻⁸ kg. La comparaison à 256 reste incomplète à 81 225 s. À la fin du calcul sans réduction, 701 nœuds restent hors pression. Un témoin distinct de similitude compare les pressions locales et le stock global pour une, deux et huit conduites sur deux heures puis 24 h. Le [contrôle de pression](../../scripts/r08-4197/README.md) examine une seule branche à demande fixée. Les références de pression des îlots sont contrôlées avec leurs débits et les états des organes de coupure.
 >
 > [R01](../testing/corpus/README.md) distingue les six bornes ambiguës de GasLib-39 des limites physiques. Le choix de l’ingénieur est enregistré avec la révision du réseau.
 >

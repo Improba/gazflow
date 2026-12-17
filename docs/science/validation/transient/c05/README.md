@@ -52,6 +52,24 @@ hydraulique ne préjuge ni du respect des pressions sur GasLib-4197,
 ni de la mémoire, du temps de calcul ou du transport de composition
 sur ce réseau.
 
+## Pressions du scénario tout ouvert
+
+Le minimum de pression aux 808 pas du calcul sans réduction vaut
+91,12888 bar absolus. Or, dans le fichier de réseau contrôlé, 689 sorties,
+une source et un nœud interne ont tous un plafond de 71,01325 bar
+absolus ou moins. Ces 691 nœuds dépassent donc leur plafond de plus de
+20 bar à chaque pas. Pour les autres nœuds, le plafond est de
+101,01325 bar, et le maximum observé de 101,04224 bar. Tous les planchers
+restent sous les pressions calculées. Le nombre d’autres dépassements
+varie de 7 à 13. Leurs identifiants ne se déduisent pas du seul décompte.
+
+Le plancher le plus haut et le plafond le plus bas imposent un écart
+d’au moins 50,39 bar. Le champ calculé s’étend sur moins de 10 bar à
+chaque pas. Une simple translation du champ ne suffit donc pas. Le
+[contrôle local de détente](../../../../../scripts/r08-4197/README.md)
+compare deux initialisations stationnaires avec les mêmes soutirages.
+Il ne s’agit pas d’une seconde journée ni d’une qualification terrain.
+
 ## Périmètre du calcul
 
 Le [test](../../../../../back/crates/gazflow-io/tests/transient_day_4197_global.rs) emploie la topologie, le catalogue et la nomination GasLib-4197 `hot_2476`. Le [cas tout ouvert](../../../../../back/crates/gazflow-io/src/v2/gaslib/study.rs) fixe les commandes, la pression de référence à la borne supérieure de la source au plus grand débit nommé et le gaz des 32 injections hors sources par proximité dans le graphe. Ce sont des hypothèses d’étude. Chaque source porte un pseudo-constituant décrit par des grandeurs globales avec la loi pseudo-critique de Papay. Aucune composition moléculaire détaillée n’est qualifiée ici.
