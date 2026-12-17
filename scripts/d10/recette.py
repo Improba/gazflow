@@ -285,24 +285,98 @@ def d07_protected(raw):
             "tests_manquants": sorted(D07_TESTS - set(passed))}
 
 
-def d08_browser(raw):
+def distinct_keys(pairs):
+    value = dict(pairs)
+    require(len(value) == len(pairs), "clé JSON répétée dans la preuve")
+    return value
+
+
+def browser_log(raw, label, valid):
     text = raw.decode("utf-8")
-    decoder = json.JSONDecoder()
-    for candidate in re.finditer(r"^\{", text, re.MULTILINE):
+    if re.search(r"^(?:FAILED\b|(?:[A-Za-z]*Error)\b|Traceback\b)", text, re.MULTILINE):
+        return {"status": "echec", "raison": f"échec navigateur {label}"}
+    # Each runner emits exactly one terminal JSON object, optionally after sha256sum.
+    first = re.search(r"^[ \t]*\{", text, re.MULTILINE)
+    if not first:
+        return {"status": "incomplet", "raison": f"résumé {label} absent ou multiple"}
+    start = first.start()
+    markers = [line for line in text[:start].splitlines() if "/gazflow-back" in line]
+    server = None
+    if markers:
+        match = re.fullmatch(r"([0-9a-f]{64})  /build/(?:debug|release)/gazflow-back", markers[0])
+        if len(markers) != 1 or not match:
+            return {"status": "incomplet", "raison": f"empreinte serveur {label} ambiguë ou invalide"}
+        server = match[1]
+    try:
+        value = json.loads(text[start:], object_pairs_hook=distinct_keys)
+        require(valid(value), "résumé incohérent")
+    except (ValueError, KeyError, TypeError):
+        return {"status": "incomplet", "raison": f"résumé {label} incomplet ou contradictoire"}
+    return {"status": "verifie", "origine": "simulation_synthetique", "preuve": value, "server_sha256": server}
+
+
+def d06_browser(raw):
+    def valid(value):
+        flags = {"approvalReadBack", "preparationRoleControls", "loginAfterReturning"}
+        roles = value["authenticatedRoles"]
+        steps, blocks = value["acceptedSteps"], value["campaignBlocks"]
+        return (set(value) == flags | {"authenticatedRoles", "acceptedSteps", "campaignBlocks"}
+                and all(value[key] is True for key in flags)
+                and isinstance(roles, list) and sorted(roles) == ["editor", "reader", "validator"]
+                and type(steps) is int and type(blocks) is int and 0 < blocks <= steps <= 16 * blocks)
+
+    return browser_log(raw, "D06", valid)
+
+
+def check_proposal(archive, replay):
+    uuid = r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"
+    hashes = {"zip_sha256", "demande_sha256", "calendrier_sha256", "projections_sha256", "bilan_sha256"}
+    require(set(replay) == hashes | {"variante_id", "calcul_id", "exécutions", "approbations"}
+            and all(SHA.fullmatch(replay[key]) for key in hashes)
+            and re.fullmatch(uuid, replay["variante_id"]) and re.fullmatch("c10-" + uuid, replay["calcul_id"]),
+            "identité ou empreinte du rejeu D08 absente")
+    runs = [archive, *replay["exécutions"]]
+    require(isinstance(replay["exécutions"], list) and len(runs) == len(set(runs)) == 3
+            and all(re.fullmatch(r"transient-[a-f0-9]{32}", key) for key in runs),
+            "deux nouvelles exécutions D08 attendues")
+    reviews = replay["approbations"]
+    if reviews is None:
+        return "non_observable"
+    require(isinstance(reviews, list) and len(reviews) == 3
+            and all(set(review) == {"run_id", "revision_sha256", "approval"}
+                    and review["run_id"] == key and SHA.fullmatch(review["revision_sha256"])
+                    and review["approval"] is None for key, review in zip(runs, reviews))
+            and len({review["revision_sha256"] for review in reviews}) == 3,
+            "décisions ou révisions D08 incompatibles")
+    return "aucune_approbation_observee"
+
+
+def d08_browser(raw, require_replay=False):
+    def valid(value):
+        plans = {"plan_antérieur", "plan_proposé"}
+        flags = {"rejet_état_périmé", "rejet_renomination_future"}
+        required = plans | flags | {"archive", "réseau_sha256"}
+        return (set(value) in (required, required | {"rejeu_proposition"})
+                and all(value[key] is True for key in flags)
+                and SHA.fullmatch(value["réseau_sha256"])
+                and all(re.fullmatch(r"D08 · [a-f0-9]{64}", value[key]) for key in plans)
+                and value["plan_antérieur"] != value["plan_proposé"]
+                and isinstance(value["archive"], str) and bool(value["archive"].strip()))
+
+    result = browser_log(raw, "D08", valid)
+    if result["status"] != "verifie":
+        return result
+    summary = result["preuve"]
+    state = "absent"
+    if "rejeu_proposition" in summary:
         try:
-            value, _ = decoder.raw_decode(text[candidate.start():])
-        except ValueError:
-            continue
-        if "réseau_sha256" not in value:
-            continue
-        if (value.get("rejet_état_périmé") is not True or value.get("rejet_renomination_future") is not True
-                or not SHA.fullmatch(value["réseau_sha256"])
-                or not all(re.fullmatch(r"D08 · [a-f0-9]{64}", value.get(key, ""))
-                           for key in ("plan_antérieur", "plan_proposé"))
-                or value["plan_antérieur"] == value["plan_proposé"] or not value.get("archive")):
-            return {"status": "incomplet", "raison": "contrôles D08 absents ou identiques"}
-        return {"status": "verifie", "origine": "simulation_synthetique", "preuve": value}
-    return {"status": "incomplet", "raison": "résumé navigateur D08 absent"}
+            state = check_proposal(summary["archive"], summary["rejeu_proposition"])
+        except (ValueError, KeyError, TypeError):
+            return {"status": "incomplet", "raison": "rejeu de proposition D08 incohérent"}
+    result["decisions_rejeu"] = state
+    if require_replay and state != "aucune_approbation_observee":
+        result.update(status="incomplet", raison="rejeu D08 protégé absent ou décisions inobservables")
+    return result
 
 
 def check_d09_recovery(report, criteria):
@@ -328,8 +402,34 @@ def check_d09_recovery(report, criteria):
             "correspondance ou décision de fraîcheur D07 non rétablie dans D09")
 
 
-def d09_current(raw, catalog):
-    report = json.loads(raw)
+def protected_restore(report, criteria):
+    manifest = report["manifest"]
+    evidence = manifest["evidence"]
+    inventory = report["inventory"]
+    snapshot, losses = inventory["snapshot"], report["loss_after_capture"]
+    require(not report.get("failure") and manifest["format"] == "gazflow-sqlite-snapshot/v1" and SHA.fullmatch(manifest["sha256"])
+            and evidence["protected"] is True and evidence["connector_attestations"] > 0
+            and type(evidence["approvals"]) is int and evidence["approvals"] >= 0
+            and all(0 <= report[key] < float("inf") for key in ("backup_s", "restore_s")),
+            "sauvegarde protégée D09 absente")
+    require(SHA.fullmatch(report["snapshot_inventory_sha256"])
+            and snapshot == inventory["restored_offline"]
+            and snapshot["jobs"] == evidence["jobs"] == criteria["queued_jobs"] + 2
+            and snapshot["audit"] == evidence["audit_events"] > 0 and losses["audit"]
+            and all(isinstance(losses[table], list)
+                    and inventory["live_at_crash"][table] == snapshot[table] + len(losses[table])
+                    for table in ("jobs", "blocks", "audit")),
+            "inventaires de restauration D09 contradictoires")
+    day = report["resumed"]
+    require(all(SHA.fullmatch(day[key]) for key in ("input_sha256", "blocks_sha256", "result_sha256"))
+            and snapshot["blocks"] == day["blocks"] + report["coverage_at_restart"]["blocks"],
+            "blocs de restauration D09 incohérents")
+    return {"sauvegarde_sha256": manifest["sha256"], "inventaire_sha256": report["snapshot_inventory_sha256"],
+            "retour_s": report["restore_s"], "approbations_dans_capture": evidence["approvals"]}
+
+
+def d09_current(raw, catalog, strict=False):
+    report = json.loads(raw, object_pairs_hook=distinct_keys)
     require(report["schema"] in ("gazflow-continuity/v1", "gazflow-continuity/v2"), "version du rapport D09 invalide")
     criteria = catalog.load("d09_criteria")
     require(report["criteria_sha256"] == catalog.checked["d09_criteria"]["sha256"] and report["criteria"] == criteria,
@@ -363,7 +463,11 @@ def d09_current(raw, catalog):
     attested = report["schema"] == "gazflow-continuity/v2" and connector.get("attestation_restored") is True
     if attested:
         check_d09_recovery(report, criteria)
+    if "server_sha256" in report:
+        require(SHA.fullmatch(report["server_sha256"]), "empreinte serveur D09 invalide")
     return {"status": "verifie" if attested else "incomplet", "attestation_restauree": attested,
+            "server_sha256": report.get("server_sha256"),
+            "restauration_protegee": protected_restore(report, criteria) if strict and attested else None,
             "origine": "simulation_synthetique", "reprise": prefix, "creneau_absent": gap,
             "inventaire": report["inventory"], "pertes_apres_capture": report["loss_after_capture"],
             "horizon_final": report["resumed"], "connecteur": connector, "delais_et_limites_s": timings}
@@ -383,7 +487,26 @@ def recent(path, check):
     return {"path": str(path), "sha256": sha256(raw).hexdigest(), **result}
 
 
-def consolidate(catalog, d07_log, d08_log, d09_report):
+def current_evidence(catalog, d07_log, d08_log, d09_report, d06_log=None, require_same_server=False, require_replay=False):
+    required = require_same_server or d06_log is not None
+    current = {"D06_navigateur": recent(d06_log, d06_browser),
+               "D07_protection": recent(d07_log, d07_protected),
+               "D08_navigateur": recent(d08_log, lambda raw: d08_browser(raw, require_replay)),
+               "D09": recent(d09_report, lambda raw: d09_current(raw, catalog, required or require_replay))}
+    # D07's protected test transcript does not identify an executable.
+    digests = {key: current[key].get("server_sha256") for key in ("D06_navigateur", "D08_navigateur", "D09")}
+    missing = [key for key, value in digests.items() if not value]
+    mixed = len(set(digests.values()) - {None}) > 1
+    status = "echec" if mixed else "incomplet" if missing else "verifie"
+    complete = all(case["status"] == "verifie" for key, case in current.items()
+                   if required or key != "D06_navigateur")
+    return {"verifications_courantes": current,
+            "rapprochement_serveur": {"status": status, "exige": required, "empreintes": digests,
+                                       "empreintes_manquantes": missing},
+            "verifications_courantes_completes": complete and not mixed and (not required or not missing)}
+
+
+def consolidate(catalog, d07_log, d08_log, d09_report, d06_log=None, require_same_server=False, require_replay=False):
     measured = {"D03": historical(catalog, ("d03_plan", "d03_sources", "d03_scores", "d03_audit", "d03_predictions"), d03)}
     simulated = {
         "D01_H2_SimNet": historical(catalog, ("d01_public",), d01_public),
@@ -394,31 +517,36 @@ def consolidate(catalog, d07_log, d08_log, d09_report):
         "D05": historical(catalog, ("d05_score", "d05_protocol", "d05_public"), d05),
         "D07_transport": historical(catalog, ("d07_transport",), d07_transport),
     }
-    current = {"D07_protection": recent(d07_log, d07_protected), "D08_navigateur": recent(d08_log, d08_browser),
-               "D09": recent(d09_report, lambda raw: d09_current(raw, catalog))}
-    return {"observations_mesurees": measured, "simulations": simulated, "verifications_courantes": current,
+    current = current_evidence(catalog, d07_log, d08_log, d09_report, d06_log, require_same_server, require_replay)
+    return {"observations_mesurees": measured, "simulations": simulated, **current,
             "preuves_verifiees": catalog.checked, "mesures_hydrauliques_locales": {"status": "absent"},
             "validation_terrain": "non_evaluee", "trace_complete": all(case["status"] != "absent" for case in
-                (*measured.values(), *simulated.values())),
-            "verifications_courantes_completes": all(case["status"] == "verifie" for case in current.values())}
+                (*measured.values(), *simulated.values()))}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archives", type=Path, help="racine des preuves historiques en lecture seule")
+    parser.add_argument("--d06-log", type=Path, help="sortie complète de test-d06-browser.cjs avec empreinte serveur")
+    parser.add_argument("--require-same-server", action="store_true",
+                        help="exiger les preuves courantes et le même binaire D06, D08 et D09")
+    parser.add_argument("--require-proposal-replay", action="store_true",
+                        help="exiger les preuves courantes et deux rejeux de la proposition D08 en mode protégé")
     parser.add_argument("--d07-log", type=Path, help="sortie complète de recette_d07.py")
     parser.add_argument("--d08-log", type=Path, help="sortie complète de test-d08-browser.cjs")
     parser.add_argument("--d09-report", type=Path, help="rapport JSON produit par continuite.py")
-    parser.add_argument("--require-current", action="store_true", help="exiger les trois vérifications courantes et les pièces historiques")
+    parser.add_argument("--require-current", action="store_true", help="exiger les vérifications courantes et les pièces historiques")
     args = parser.parse_args()
     try:
         protocol = read_json(PROTOCOL)
         require(protocol["schema_version"] == "gazflow-replay-d10-protocol/v1", "version du protocole D10 invalide")
         catalog = Catalog(protocol["evidence"], HERE.parents[1], args.archives)
-        report = consolidate(catalog, args.d07_log, args.d08_log, args.d09_report)
+        report = consolidate(catalog, args.d07_log, args.d08_log, args.d09_report,
+                             args.d06_log, args.require_same_server, args.require_proposal_replay)
         print(json.dumps({"schema_version": "gazflow-replay-d10/v1", "protocole_sha256": digest(PROTOCOL), **report},
                          ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False))
-        if args.require_current and not (report["trace_complete"] and report["verifications_courantes_completes"]):
+        if (args.require_current or args.require_same_server or args.require_proposal_replay) and not (
+                report["trace_complete"] and report["verifications_courantes_completes"]):
             return 1
     except (OSError, KeyError, ValueError, TypeError) as error:
         print(f"Recette D10 : {error}", file=sys.stderr)
