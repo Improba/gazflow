@@ -63,6 +63,7 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 | E04 | Banc de comptage | [Énergie par intervalle](../testing/comptage-e04.md). La couverture et la substitution sont publiées indépendamment de la somme des intervalles connus. |
 | E05 | Référence analytique | [Distribution basse pression](../science/validation/distribution/e05/README.md). La référence sépare la pression absolue du gaz et la pression relative à l’air local. |
 | E07 | Banc Linux | [Migration et retour arrière](../testing/deploiement-e07.md). Le retour à la base antérieure exclut les écritures qui suivent la capture. |
+| E08 | Partiel | [Risque d’hydrates](../science/validation/hydrates-e08/README.md). Les zones contredites par deux mesures rendent une réponse indéterminée. |
 
 **Recevabilité des preuves.** La [matrice](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) précise les références et les lacunes par résultat. Le [contrôle de séparation](../science/validation/series/README.md#réserver-les-mesures-pour-la-validation) exclut tout recouvrement entre réglage et validation avant comparaison sur une grille instrumentée. Aucun jeu de terrain complet n’a été retenu.
 

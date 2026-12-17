@@ -1,0 +1,58 @@
+{
+  "01_cold": {
+    "dry_mole_fractions": {"CH4": 1.0},
+    "aqueous_phase": "pure_water",
+    "pressure_pa_abs": 5500000,
+    "pressure_uncertainty_pa": 10000,
+    "temperature_k": 279,
+    "temperature_uncertainty_k": 0.1,
+    "water_dew_point_k": 283,
+    "dew_point_uncertainty_k": 0.1,
+    "dew_pressure_pa_abs": 5500000,
+    "humidity_source": "synthetic_e08"
+  },
+  "02_near_boundary": {
+    "dry_mole_fractions": {"CH4": 1.0},
+    "aqueous_phase": "pure_water",
+    "pressure_pa_abs": 5500000,
+    "pressure_uncertainty_pa": 10000,
+    "temperature_k": 280.5,
+    "temperature_uncertainty_k": 0.1,
+    "water_dew_point_k": 283,
+    "dew_point_uncertainty_k": 0.1,
+    "dew_pressure_pa_abs": 5500000,
+    "humidity_source": "synthetic_e08"
+  },
+  "03_warm": {
+    "dry_mole_fractions": {"CH4": 1.0},
+    "aqueous_phase": "pure_water",
+    "pressure_pa_abs": 5500000,
+    "pressure_uncertainty_pa": 10000,
+    "temperature_k": 283.8,
+    "temperature_uncertainty_k": 0.1,
+    "water_dew_point_k": 283,
+    "dew_point_uncertainty_k": 0.1,
+    "dew_pressure_pa_abs": 5500000,
+    "humidity_source": "synthetic_e08"
+  },
+  "04_conflict": {
+    "dry_mole_fractions": {"CH4": 1.0},
+    "aqueous_phase": "pure_water",
+    "pressure_pa_abs": 4190000,
+    "pressure_uncertainty_pa": 10000,
+    "temperature_k": 277,
+    "temperature_uncertainty_k": 0.1,
+    "water_dew_point_k": 283,
+    "dew_point_uncertainty_k": 0.1,
+    "dew_pressure_pa_abs": 4190000,
+    "humidity_source": "synthetic_e08"
+  },
+  "05_missing_humidity": {
+    "dry_mole_fractions": {"CH4": 1.0},
+    "aqueous_phase": "pure_water",
+    "pressure_pa_abs": 5500000,
+    "pressure_uncertainty_pa": 10000,
+    "temperature_k": 279,
+    "temperature_uncertainty_k": 0.1
+  }
+}
