@@ -1,0 +1,12 @@
+{
+  "elapsed_ms": [30000, 30000, 35000, 35000, 35000, 35000, 40000, 40000, 50000, 50000, 60000, 90000, 90000],
+  "paused": [false, false, false, true, true, false, false, false, false, false, false, false, false],
+  "measurement_ids": ["initiale", "initiale", "baisse", "baisse", "baisse", "baisse", "baisse", "baisse", "baisse", "baisse", "correction", "fin", "fin"],
+  "rejected_sequences": [2],
+  "trainee_actions": [
+    {"action": "acquitter", "elapsed_ms": 40000, "measurement_id": "baisse"},
+    {"action": "limiter", "elapsed_ms": 50000, "limit_kg_s": 18}
+  ],
+  "final_limit_kg_s": 18,
+  "evaluation": {"score": 2, "maximum": 2}
+}

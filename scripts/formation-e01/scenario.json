@@ -1,0 +1,39 @@
+{
+  "schema_version": "gazflow-formation-scenario/v1",
+  "id": "gaslib11-sortie-exit01-v1",
+  "network": {
+    "name": "GasLib-11",
+    "node": "exit01",
+    "sha256": "80b97b511e67446d0c4c5a349177702bd1ad17986864b31434f8e2816752b2b4"
+  },
+  "participants": {"I01": "instructeur", "S01": "stagiaire"},
+  "sensor": "P_SORTIE",
+  "rate": [5, 2],
+  "alarm_below_pa_abs": 4700000,
+  "initial_limit_kg_s": 22,
+  "criteria": {
+    "acquitter": {"window_ms": [35000, 43000]},
+    "limiter": {"window_ms": [45000, 54000], "limit_kg_s": 18}
+  },
+  "observations": {
+    "schema_version": "gazflow-measurements/v1",
+    "source": "GazFlow E01, scénario synthétique de surveillance à exit01",
+    "window_start_utc_ms": 1760000000000,
+    "window_end_utc_ms": 1760000090000,
+    "replay_end_utc_ms": 1760000090000,
+    "sensors": [
+      {
+        "id": "P_SORTIE",
+        "location": "exit01",
+        "unit": "bar_abs",
+        "provenance": {"kind": "synthetic", "generator": "GazFlow E01, paliers prescrits", "seed": 0}
+      }
+    ],
+    "events": [
+      {"id": "initiale", "sensor": "P_SORTIE", "measured_utc_ms": 1760000000000, "received_utc_ms": 1760000000000, "revision": 1, "quality": "good", "value": 48.5, "uncertainty_stddev": 0.1},
+      {"id": "baisse", "sensor": "P_SORTIE", "measured_utc_ms": 1760000030000, "received_utc_ms": 1760000035000, "revision": 1, "quality": "good", "value": 46.5, "uncertainty_stddev": 0.1},
+      {"id": "correction", "sensor": "P_SORTIE", "measured_utc_ms": 1760000030000, "received_utc_ms": 1760000055000, "revision": 2, "quality": "good", "value": 47.2, "uncertainty_stddev": 0.1},
+      {"id": "fin", "sensor": "P_SORTIE", "measured_utc_ms": 1760000076000, "received_utc_ms": 1760000078000, "revision": 1, "quality": "good", "value": 48.1, "uncertainty_stddev": 0.1}
+    ]
+  }
+}

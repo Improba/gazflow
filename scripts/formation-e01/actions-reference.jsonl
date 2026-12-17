@@ -1,0 +1,13 @@
+{"acteur":"I01","action":"avance","duree_ms":12000}
+{"acteur":"S01","action":"acquitter"}
+{"acteur":"I01","action":"avance","duree_ms":2000}
+{"acteur":"I01","action":"pause"}
+{"acteur":"I01","action":"avance","duree_ms":12000}
+{"acteur":"I01","action":"reprendre"}
+{"acteur":"I01","action":"avance","duree_ms":2000}
+{"acteur":"S01","action":"acquitter"}
+{"acteur":"I01","action":"avance","duree_ms":4000}
+{"acteur":"S01","action":"limiter","limite_kg_s":18}
+{"acteur":"I01","action":"avance","duree_ms":4000}
+{"acteur":"I01","action":"avance","duree_ms":12000}
+{"acteur":"I01","action":"terminer"}
