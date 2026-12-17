@@ -170,9 +170,17 @@ impl Plant {
     /// Intersect the actual B07 transfer with the accepted implicit inlet flux.
     /// Each trial starts from the same state. Neither solver sees rejected history.
     fn advance(&self, old: &State, dt: f64, feed: f64, draw: f64) -> Result<(State, Record)> {
+        if old.tank_kg <= MINIMUM {
+            return Err("minimum stock reached".into());
+        }
+        self.solve_step(old, dt, feed, draw)
+    }
+
+    // The day experiment can also enter here on a verified inward restart.
+    fn solve_step(&self, old: &State, dt: f64, feed: f64, draw: f64) -> Result<(State, Record)> {
         if !dt.is_finite() || dt <= 0. || !draw.is_finite() || draw < 0.
             || !(0.0..=LIMIT).contains(&feed)
-            || old.tank_kg <= MINIMUM
+            || old.tank_kg < MINIMUM
             || (self.tank.state(old.tank_kg)?.pressure_pa_abs.pascals()
                 - old.pipe.pressure_pa_abs["tank"]).abs() > 0.001
         {
@@ -241,9 +249,20 @@ impl Plant {
     ) -> Result<(State, Record)> {
         let Trial { phase, mut contact, pipe, mismatch } = trial;
         let time_s = old.time_s + dt;
+        if old.tank_kg == MINIMUM {
+            // B07 reports contact at the start of this phase. Require actual release
+            // and rule out reaching the opposite limit even with no withdrawal.
+            if !contact.as_ref().is_some_and(|event| {
+                event.time_s == 0. && event.earliest_s == 0. && event.latest_s == 0.
+            }) || phase.state.inventory_kg <= MINIMUM
+                || old.tank_kg + phase.injected_kg >= self.tank.inventory_bounds().1
+            {
+                return Err("unresolved release from minimum stock".into());
+            }
+        }
         if let Some(event) = contact.as_mut() {
             if event.constraints != [Constraint::MinimumInventory]
-                || (event.time_s - dt).abs() > 1e-9
+                || (old.tank_kg > MINIMUM && (event.time_s - dt).abs() > 1e-9)
             {
                 return Err("interior contact or unsupported saturation".into());
             }
@@ -309,6 +328,10 @@ fn main() -> Result<()> {
     println!("{}", serde_json::to_string(&runs)?);
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "reservoir_pipe_r05/day24.rs"]
+mod day24;
 
 #[cfg(test)]
 mod tests {
