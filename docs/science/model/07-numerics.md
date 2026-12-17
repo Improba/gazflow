@@ -326,7 +326,16 @@ positif en kg/s et `h` le pas accepté en secondes, la masse livrée vaut
 `h q_fin` avec Euler et `h [(q_début + q_γ)/(2√2) + (1 − 1/√2) q_fin]`
 avec TR-BDF2. Au début du pas, la somme des débits des conduites arrivant
 au client moins celle des départs utilise les profils acceptés dans leur
-orientation de stockage. En présence d’un port sans historique attribuable,
+orientation de stockage. Une station en dérivation vérifiée apporte aussi
+son débit signé sans stockage ni combustible. Le signe est positif à
+l’arrivée, négatif au départ. Le rapport hydraulique doit fournir le même
+débit aux deux ports et confirmer avec l’état le mode de dérivation
+et son équation de pression. Au départ, le moteur relit la solution
+stationnaire seulement si l’équilibre et ses modes ont été vérifiés
+et si la mesure est demandée. Pour un pas ultérieur, il emprunte le rapport
+de l’état accepté. La seconde moitié d’un essai adaptatif utilise celui
+de la première moitié. Un rejet ne laisse aucun rapport mémorisé.
+En présence d’un port sans historique attribuable,
 la livraison TR-BDF2 reste inconnue à cette sortie. Les masses sont
 additionnées en kg par client et créneau sur les seuls pas retenus,
 y compris les deux demi-pas du contrôle adaptatif si retenus ensemble.

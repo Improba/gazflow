@@ -44,13 +44,20 @@ débit nodal calculé multiplié par la durée. Pour TR-BDF2, les coefficients
 de [quadrature massique](../../../../back/crates/gazflow-core/src/transient/integrator.rs)
 pondèrent le débit initial issu des extrémités orientées des conduites,
 le débit au premier étage et le débit à la fin du pas. Les deux derniers
-proviennent de l’injection nette calculée, changée de signe. La mesure
-du premier terme demande que seules des conduites avec historique
-desservent la sortie et qu’aucun prélèvement externe de combustible ne
-lui soit attribué. Une liaison sans volume est traitée avec la même
-prudence qu’un organe sans historique au port. Cette réserve s’applique
-aux pas TR-BDF2. L’observation d’Euler utilise directement le débit
-nodal final.
+proviennent de l’injection nette calculée, changée de signe. Le premier terme utilise les
+profils orientés des conduites et les dérivations vérifiées. Le
+[test de dérivation](../../../../back/crates/gazflow-core/tests/transient_exit_bypass.rs)
+contrôle les deux sens du débit, les deux demi-pas, le redémarrage
+et le refus de compléter une origine manquante par la demande.
+L’état et son rapport doivent s’accorder sur le mode de station, les
+débits aux deux ports et l’absence de combustible. Pour l’état initial,
+la comparaison reproduit la conversion du débit en unités du solveur
+puis son retour en kg/s. Aucun seuil d’accord supplémentaire ne s’applique.
+
+Un organe sans historique vérifiable ou susceptible de prélever du
+combustible à l’extérieur rend la mesure inconnue aux clients concernés.
+Cette réserve s’applique aux pas TR-BDF2. L’observation d’Euler utilise
+directement le débit nodal final.
 
 Lorsque le contrôleur adaptatif retient deux demi-pas, le
 [contrôleur](../../../../back/crates/gazflow-core/src/transient/step_control.rs)
@@ -93,7 +100,8 @@ La collecte est activée dans le rejeu C11. Elle est désactivée par
 défaut dans `TransientConfig`. Elle ne change ni les résidus, ni les
 options du solveur, ni les documents de reprise, ni le contrat HTTP.
 Elle ajoute des tableaux associatifs temporaires par sortie, une
-lecture des extrémités de conduite par pas TR-BDF2 tenté et un cumul
+lecture des extrémités de conduite et des dérivations vérifiées par pas
+TR-BDF2 tenté et un cumul
 par client. Le rapport conserve une ligne par client et par créneau
 terminé pour chaque candidat. Ce coût supplémentaire n’est pas mesuré
 ici. La [reprise C12](c12-prefix.md) garde ces masses en mémoire et les

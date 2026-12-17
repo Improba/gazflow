@@ -11,7 +11,7 @@ use crate::{
         active::ActiveMode,
         complementarity::NcpMethod,
         pipe::IsothermalGas,
-        station::law::{StationEquation, StationEquilibriumSeed, StationMode},
+        station::law::{StationEquation, StationEquilibriumSeed, StationMode, StationReport},
     },
     gas::composition::Composition,
     network::{Element, Network, NodeKind, SimulationConditions},
@@ -224,6 +224,43 @@ pub struct InitialEquilibrium {
     pub inverse_cfl: Option<InverseCourantFloor>,
 }
 
+/// A short-lived observation only. The scale is the one used to encode the
+/// checked initial seed. Accepted stages already carry dimensional rates.
+pub(super) type InitialStations = (BTreeMap<String, StationReport>, f64);
+
+#[derive(Clone, Copy)]
+pub(super) struct ExitOrigin<'a> {
+    pub state: &'a TransientState,
+    reports: Option<(&'a BTreeMap<String, StationReport>, f64)>,
+}
+
+impl<'a> ExitOrigin<'a> {
+    pub fn initial(state: &'a TransientState, proof: Option<&'a InitialStations>) -> Self {
+        Self { state, reports: proof.map(|(reports, scale)| (reports, *scale)) }
+    }
+
+    pub fn accepted(step: &'a TransientResult) -> Self {
+        Self { state: &step.state, reports: Some((&step.hydraulics.compressor_stations, 1.0)) }
+    }
+
+    fn bypass_rate(self, id: &str) -> Option<f64> {
+        let (reports, scale) = self.reports?;
+        let report = reports.get(id)?;
+        let q = *self.state.element_inlet_flow_kg_s.get(id)?;
+        // Compare in exactly the same SI round trip as transient_seed and
+        // results_detailed. Never synthesize a missing device flow from demand.
+        let mode = (StationMode::Bypass, StationEquation::BypassPressure);
+        (q.is_finite()
+            && self.state.modes.as_ref()?.stations.get(id) == Some(&mode)
+            && !self.state.logic_stopped_stations.contains(id)
+            && (report.mode, report.active_equation) == mode
+            && report.m_in_kg_s == (q / scale) * scale
+            && report.m_out_kg_s == report.m_in_kg_s
+            && report.fuel_kg_s == 0.0)
+            .then_some(q)
+    }
+}
+
 pub(super) fn initial_equilibrium(
     network: &Network,
     conditions: &SimulationConditions,
@@ -231,7 +268,7 @@ pub(super) fn initial_equilibrium(
     state: &TransientState,
     recipes: &BTreeMap<String, Composition>,
     stamp: &ModelStamp,
-) -> Result<InitialEquilibrium, SolveError> {
+) -> Result<(InitialEquilibrium, Option<InitialStations>), SolveError> {
     let report_error = |reason| ill_posed(stamp, reason, vec![]);
     validate_config(config, stamp, false)?;
     let conditions = resolve_normal_volumes(config, conditions, state, recipes).map_err(report_error)?;
@@ -274,7 +311,7 @@ pub(super) fn initial_equilibrium(
         .transient_history_mismatch(&seed, state)
         .map_err(report_error)?;
     let options = stamp.solver_options();
-    Ok(InitialEquilibrium {
+    let equilibrium = InitialEquilibrium {
         is_equilibrium: compatible_stations
             && report.scaled_residual <= options.relative_tolerance
             && report.relative_mass_imbalance <= options.continuity_tolerance
@@ -284,7 +321,24 @@ pub(super) fn initial_equilibrium(
         max_relative_pressure_mismatch: pressure,
         max_relative_density_mismatch: density,
         inverse_cfl: system.inverse_cfl_floor(&seed).map_err(report_error)?,
-    })
+    };
+    // Re-read the checked seed only when an outlet observation may use a
+    // bypass. Failure to establish provenance never affects the physical run.
+    let stations = if config.measure_exit_masses && equilibrium.is_equilibrium
+        && state.modes.as_ref().is_some_and(|m| m.stations.values().any(|&(mode, _)| mode == StationMode::Bypass))
+    {
+        system.results_detailed(
+            &seed, conditions, &config.hydraulic, stamp.model_options(), options.relative_tolerance, false,
+        ).ok().filter(|h| {
+            system.station_bypass_circulation(&seed, h, options).is_none()
+                && topology.check_solution_parallel_sharing(
+                    network, conditions, &h.element_modes, &h.mass_flow_kg_s,
+                ).is_ok()
+        }).map(|h| (h.compressor_stations, system.flow_ref))
+    } else {
+        None
+    };
+    Ok((equilibrium, stations))
 }
 
 /// Builds the conservative pipe history from a checked stationary result on the common mesh.
@@ -582,7 +636,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         self.tr_bdf2_with_boundary(
             intermediate_conditions,
             final_conditions,
-            previous,
+            ExitOrigin::initial(previous, None),
             seconds,
             &boundary,
             stamp,
@@ -595,12 +649,13 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         &mut self,
         intermediate_conditions: &SimulationConditions,
         final_conditions: &SimulationConditions,
-        previous: &TransientState,
+        origin: ExitOrigin<'_>,
         seconds: f64,
         boundary: &TransportBoundary,
         stamp: ModelStamp,
         publish: bool,
     ) -> Result<Solution<TransientResult>, SolveError> {
+        let previous = origin.state;
         validate_step(Integrator::TrBdf2, self.config, previous, seconds, &stamp)?;
         if intermediate_conditions.closed_elements != final_conditions.closed_elements {
             return Err(ill_posed(
@@ -656,7 +711,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
                 self.network,
                 seconds,
                 &last.hydraulics,
-                Some((previous, &intermediate.hydraulics)),
+                Some((origin, &intermediate.hydraulics)),
             ));
         }
         let net_boundary_mass = seconds
@@ -883,17 +938,16 @@ struct AcceptedStage {
     transport: Option<PhaseSnapshot>,
 }
 
-/// The first TR term uses the *stored* pipe faces, not a reconstructed
-/// nomination. A supplied history has no reliable initial device-port or
-/// external fuel flow, so no TR mass is certified for an affected outlet.
+/// The initial TR term uses stored pipe faces and certified, fuel-free
+/// bypasses. Every other device makes its affected outlets unavailable.
 fn exit_masses(
     network: &Network,
     seconds: f64,
     end: &SteadyResult,
-    tr: Option<(&TransientState, &SteadyResult)>,
+    tr: Option<(ExitOrigin<'_>, &SteadyResult)>,
 ) -> BTreeMap<String, f64> {
     let exits = network.nodes.iter().filter(|n| n.kind == NodeKind::Exit);
-    let Some((previous, middle)) = tr else {
+    let Some((origin, middle)) = tr else {
         return exits.filter_map(|node| {
             let rate = end.net_injection_kg_s.get(&node.id)?;
             Some((node.id.clone(), -rate * seconds))
@@ -902,15 +956,19 @@ fn exit_masses(
     let mut masses: BTreeMap<_, _> = exits.map(|node| (node.id.clone(), 0.0)).collect();
     for edge in &network.elements {
         let link = edge.link();
-        if let Element::Pipe { .. } = edge
-            && let Some(points) = previous.pipes.get(&link.id)
-            && let Some((first, last)) = points.first().zip(points.last())
-        {
+        let ports = match edge {
+            Element::Pipe { .. } => origin.state.pipes.get(&link.id).and_then(|points| {
+                Some((points.first()?.mass_flow_kg_s, points.last()?.mass_flow_kg_s))
+            }),
+            Element::CompressorStation { .. } => origin.bypass_rate(&link.id).map(|q| (q, q)),
+            _ => None,
+        };
+        if let Some((inlet, outlet)) = ports {
             if let Some(rate) = masses.get_mut(&link.from) {
-                *rate -= first.mass_flow_kg_s;
+                *rate -= inlet;
             }
             if let Some(rate) = masses.get_mut(&link.to) {
-                *rate += last.mass_flow_kg_s;
+                *rate += outlet;
             }
         } else {
             masses.remove(&link.from);

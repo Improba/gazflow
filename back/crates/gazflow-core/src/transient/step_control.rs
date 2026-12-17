@@ -16,7 +16,7 @@ use super::{
     integrator::{IMPLICIT_WEIGHT, TR_BDF2_GAMMA},
     mode_change::counted_change_between,
     quality::TransportBoundary,
-    study::{ModeSnapshot, ill_posed, initial_equilibrium},
+    study::{ExitOrigin, ModeSnapshot, ill_posed, initial_equilibrium},
 };
 
 #[derive(Clone, Debug, Serialize)]
@@ -174,7 +174,7 @@ fn integrate_observed(
         .map_err(|error| ill_posed(&stamp, error, vec![]))?;
     let boundary = TransientStepper::new(network, config)
         .transport_boundary(&initial_conditions, &stamp)?;
-    let initial_equilibrium = initial_equilibrium(
+    let (initial_equilibrium, initial_stations) = initial_equilibrium(
         network,
         &initial_conditions,
         config,
@@ -345,7 +345,11 @@ fn integrate_observed(
     }
     while time < duration_s {
         let start = samples.last();
-        let previous = start.map_or(initial, |sample| &sample.values.state);
+        let origin = start.map_or_else(
+            || ExitOrigin::initial(initial, initial_stations.as_ref()),
+            |sample| ExitOrigin::accepted(&sample.values),
+        );
+        let previous = origin.state;
         let jump = study.schedule.jumps_at(time);
         if jump {
             smoothing = Some(previous.clone());
@@ -500,7 +504,7 @@ fn integrate_observed(
                 || output_times
                     .binary_search_by(|time| time.total_cmp(&end))
                     .is_ok();
-            let trial = study.trial(time, end, previous, method, restart, detail, &stopped);
+            let trial = study.trial(time, end, origin, method, restart, detail, &stopped);
             let refusal = study.take_cfl_refusal();
             if let (Err(_), Some(ratio), false) = (&trial, refusal, floor_redone) {
                 // Inverse-CFL refusal on a state of this step: redo once with the step that
@@ -1061,12 +1065,13 @@ impl ScheduledStepper<'_, '_> {
         &mut self,
         time: f64,
         end: f64,
-        previous: &TransientState,
+        origin: ExitOrigin<'_>,
         method: Integrator,
         restart: bool,
         detail: bool,
         stopped: &BTreeSet<String>,
     ) -> Result<Trial, SolveError> {
+        let previous = origin.state;
         // Only the state that becomes the step result needs the full result of its last stage:
         // the other stages and the trial solutions keep what the control and the error checks use.
         let embedded = self.controls.error_estimator == ErrorEstimator::Embedded
@@ -1091,7 +1096,7 @@ impl ScheduledStepper<'_, '_> {
             &self.boundary,
             self.stamp,
             time..end,
-            previous,
+            origin,
             method,
             published_full,
             stopped,
@@ -1134,7 +1139,7 @@ impl ScheduledStepper<'_, '_> {
             &self.boundary,
             self.stamp,
             time..middle,
-            previous,
+            origin,
             method,
             false,
             stopped,
@@ -1145,7 +1150,7 @@ impl ScheduledStepper<'_, '_> {
             &self.boundary,
             self.stamp,
             middle..end,
-            &first.state,
+            ExitOrigin::accepted(&first),
             method,
             detail,
             stopped,
@@ -1333,11 +1338,12 @@ impl ScheduledStepper<'_, '_> {
         base_boundary: &TransportBoundary,
         stamp: &ModelStamp,
         interval: std::ops::Range<f64>,
-        previous: &TransientState,
+        origin: ExitOrigin<'_>,
         method: Integrator,
         publish: bool,
         stopped: &BTreeSet<String>,
     ) -> Result<TransientResult, SolveError> {
+        let previous = origin.state;
         let seconds = interval.end - interval.start;
         let stamp = stamp.with_integrator(method);
         let declared = schedule
@@ -1389,7 +1395,7 @@ impl ScheduledStepper<'_, '_> {
                 stepper.tr_bdf2_with_boundary(
                     &intermediate,
                     &final_conditions,
-                    previous,
+                    origin,
                     seconds,
                     boundary,
                     stamp,
