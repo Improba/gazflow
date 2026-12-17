@@ -1,0 +1,88 @@
+"""Small adversarial records only. No hydraulic evaluation or protected data."""
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import frozen
+import prepare
+import score
+
+
+def pair(value):
+    point = {"value": value, "nominal_95_half_width": .25}
+    return point, point
+
+
+class TestDynamic(unittest.TestCase):
+    def test_source_pins(self):
+        self.assertEqual(frozen.sources()["protocol.json"], frozen.PROTOCOL)
+
+    def test_baseline_never_contains_the_current_sample(self):
+        with patch.object(score, "COUNT", 4):
+            self.assertEqual(score.baseline({0: 6, 2: 8, 3: 10}), {1: 6, 2: 6, 3: 8})
+
+    def test_metrics_and_strict_tie(self):
+        grid = [1, 2, 145, 146]
+        truth = {i: [i * frozen.STEP_MS, 100, -5] for i in grid}
+        values = {i: pair(-5) for i in grid}
+        zero = score.grade(values, truth, 1, grid, values, frozen.spec())
+        self.assertFalse(zero["passed"])
+        self.assertEqual(zero["coverage"], 1.)
+        previous = {i: pair(-4) for i in grid}
+        values[146] = pair(-4.6)
+        result = score.grade(values, truth, 1, grid, previous, frozen.spec())
+        self.assertAlmostEqual(result["common_mae"], .1)
+        self.assertEqual(result["coverage"], .75)
+        self.assertEqual(result["before_bias"]["coverage"], 1.)
+        self.assertEqual(result["after_bias"]["coverage"], .5)
+        self.assertEqual(result["checks"], {"coverage": False, "maximum": True, "beats_hold": True})
+
+    def test_commit_does_not_need_hidden_values_and_tampering_stops_early(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "measurements").mkdir()
+            (root / "predictions").mkdir()
+            data = root / "measurements/observations.json"
+            predictions = root / "predictions/estimate.json"
+            frozen.write(data, {})
+            frozen.write(predictions, {"input_sha256": frozen.digest(data),
+                                       "protocol_sha256": frozen.PROTOCOL, "elapsed_ns": 10})
+            manifest = root / "manifest.json"
+            frozen.write(manifest, {"sources": frozen.sources(), "data_sha256": frozen.digest(data)})
+            score.commit(root, frozen.digest(manifest))
+            key = frozen.digest(root / "commit.json")
+            predictions.write_text("{}")
+            with self.assertRaisesRegex(ValueError, "Unsealed predictions"):
+                score.score(root, key)
+
+    def test_reject_stationary_reference_or_failed_balance(self):
+        rows = [{"time_s": i*300, "linepack_kg": 100., "max_mach_isothermal": .03,
+                 "stock_defect_kg": 0., "pressure_pa_abs": {"A": 5e6},
+                 "inlet_flow_kg_s": {"dc": -3.}, "outlet_flow_kg_s": {"dc": -3.}}
+                for i in range(2)]
+        with patch.object(prepare, "COUNT", 2):
+            run = {"status": "converged", "readings": rows}
+            with self.assertRaisesRegex(ValueError, "No resolved dynamic storage"):
+                prepare.reference_check(run, frozen.spec()["reference"])
+            rows[1]["stock_defect_kg"] = .1
+            with self.assertRaisesRegex(ValueError, "Invalid reference"):
+                prepare.reference_check(run, frozen.spec()["reference"])
+
+    def test_refusal_status_and_stale_anchor(self):
+        policy = frozen.spec()["estimator"]
+        rows = [{"utc_ms": i*300000, "method": {"method": "snapshot"}, "out_of_service": [],
+                 "state": None, "issues": ["pressure_stale"]} for i in range(2)]
+        with patch.object(score, "COUNT", 2):
+            with self.assertRaisesRegex(ValueError, "Wrong refusal reason"):
+                score.check_frames(rows, "snapshot", policy)
+            rows[0].update(state={}, pressure_age_ms=300000)
+            with self.assertRaisesRegex(ValueError, "stale anchor"):
+                score.check_frames(rows, "snapshot", policy)
+
+    def test_duplicate_keys_are_never_last_writer_wins(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / "input.json"
+            path.write_text('{"value":100,"value":101}')
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                frozen.read(path)

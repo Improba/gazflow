@@ -1,0 +1,177 @@
+# R12 et D02 · Pression et débit cachés sur une boucle dynamique
+
+Cette expérience mesure l’erreur d’un estimateur stationnaire quand une
+partie du gaz entreposé dans les conduites varie réellement dans le temps.
+Le [protocole](protocol.json) porte l’empreinte SHA-256
+`74437153b6f4ba95337585fe439e2e97b8a2ffd666e46b6dfd9138305de771e1`.
+Les sources de l’inversion et les critères ont été figés avant le calcul
+de référence. L’essai utilise de nouvelles sollicitations synthétiques.
+
+## Choix de la référence
+
+Les [deux échecs H₂-SimNet](../h2-simnet-d02/results.md) restent acquis.
+Ils ne fournissent aucune donnée de calage ou de validation à ce test.
+L’[inventaire D01](../h2-simnet/README.md) ne permet pas de localiser
+les canaux des modèles `center` et `up` avec certitude. Le nombre de
+capteurs ne correspond pas à celui des colonnes. Les [séries TRR154](../../transient/b05/README.md)
+documentent les frontières et l’état initial. Les [points numérisés du
+triangle](../../transient/osiadacz_triangle/README.md) donnent des pressions.
+Les pièces examinées ne réunissent donc pas une nouvelle trajectoire
+datée avec les deux cibles localisées sur une boucle passive.
+
+La [méthode indépendante B05](../../transient/b05/reseaux-passifs.md)
+calcule un état initial en pression au carré et en débit, puis la
+trajectoire par volumes finis décalés et intégration Radau IIA. Elle
+conserve le stock et l’inertie locale. La [reconstruction D02](../../../model/estimation-d02-mesh.md)
+emploie la continuité stationnaire et la fermeture d’une maille par
+dichotomie, puis un ancrage robuste. Les deux codes partagent les
+paramètres physiques. Le calcul temporel, sa discrétisation et le
+calcul de la circulation sont distincts. Aucune trajectoire GazFlow
+ne fournit les cibles.
+
+## Cas et mesures
+
+Les chemins A-B-D et A-C-D totalisent respectivement 12 et 18 km.
+Le sens déclaré de la conduite `dc` est D vers C. A est fixé à 5 MPa
+absolus. B et D soutirent suivant trois harmoniques déphasées, interpolées
+linéairement entre nœuds espacés de 30 min. Trois phases sont déterminées
+par un seul tirage scellé avant la première résolution. Aucune phase
+n’est choisie après examen du résultat. Le gaz idéal isotherme a une
+célérité de 400 m/s. Le facteur de Darcy vaut 0,012 sur chacune des quatre
+conduites horizontales de diamètre 0,4 m. D02 utilise le coefficient
+`K = λ c² L / (D S²)` avec S la section. La rugosité du fichier géométrique
+n’intervient pas dans cette fermeture imposée.
+
+La référence restitue 289 dates espacées de 300 s, bornes de la journée
+incluses. Les deux grilles, mailles de 2 km puis 1 km et pas maximaux de
+60 s puis 30 s, doivent toutes deux couvrir la journée. L’écart maximal
+entre grilles doit rester au plus égal à 100 Pa pour la pression cachée
+et à 0,02 kg/s pour le débit caché. Le plafond de Mach est 0,20, le défaut
+de stock maximal vaut 0,01 kg. L’amplitude de stock doit atteindre 1 kg et
+la différence entre débits de port de `dc` doit atteindre 0,001 kg/s.
+Ces contrôles écartent un témoin sans accumulation résolue.
+
+Les cibles sont la **pression absolue au nœud D** et le **débit signé
+à l’entrée de dc**, côté D, sur la grille fine. Une conduite pouvant
+se remplir ou se vider, le choix du port compte. Le débit stationnaire
+de D02 est comparé à ce port. L’archive D01 contient seulement les
+pressions A, B et C et les injections externes de B et D, de signe
+négatif en soutirage. Le débit externe en D est distinct du débit interne
+de `dc`. Aucun débit de conduite n’est disponible pour l’inversion.
+L’horloge UTC démarre à l’origine Unix fictive. Réception à la mesure.
+
+Le [générateur](prepare.py) utilise les 64 premiers bits de SHA-256,
+en ordre grand-boutiste, divisés par 2⁶⁴. Les clés des phases sont le
+tirage et les lettres a, b et c, séparés par une barre oblique. Pour le
+bruit, la clé est `0/nom-indice`. Le bruit uniforme centré a pour écart-type
+nominal 100 Pa ou 0,08 kg/s. Il s’agit d’une perturbation de banc.
+C prend un biais de +2 500 Pa à compter de l’indice 144. Des mesures
+isolées sont absentes ou suspectes. Les trois pressions manquent aux
+indices 76 à 79. Une injection manque à 155, une autre est invalide à 156.
+
+## Décision avant ouverture des cibles
+
+L’[exemple Rust](../../../../../back/crates/gazflow-study/examples/estimate_d02_dynamic.rs)
+fait avancer D01 chronologiquement et compare l’instantané robuste à la
+fenêtre causale de 20 min. Les choix de fraîcheur et de dispersion viennent
+du [banc analytique](../../../../testing/estimation-d02-mesh.md). Aucune
+calibration sur cette journée. L’instantané doit refuser les six instants
+sans mesure indispensable. La fenêtre doit récupérer 76 et 77 avec les
+âges de 5 et 10 min, puis refuser 78 et 79 pour ancienneté et 155 et 156
+pour absence d’injection exploitable. Les résidus internes doivent rester
+au plus à 10⁻¹⁰ kg/s et à 0,1 Pa².
+
+Le [lecteur](score.py) compare les quatre couples méthode-cible aux
+mêmes exigences. Aux 282 dates communes, l’erreur absolue moyenne doit
+être strictement inférieure à celle du maintien du dernier résultat
+instantané disponible **avant** la date courante. Sur toutes les dates
+publiées par chaque méthode, y compris les ancrages historiques,
+les intervalles nominaux doivent couvrir au moins 90 % des valeurs.
+Le maximum de l’erreur absolue doit rester au plus à 5 000 Pa ou
+0,5 kg/s, plafonds repris du banc B05. Les scores avant et après
+apparition du biais restent descriptifs. Une incertitude trop large,
+une discordance, les pertes de couverture et les refus restent visibles.
+Les intervalles de D02 ne modélisent pas l’erreur due à l’inertie ni au
+stock. Leur taux observé ne suffit pas à démontrer leur calibration.
+
+## Reproduire sans donner les cibles à l’estimateur
+
+Employer des conteneurs temporaires bornés, un fil de calcul, sans
+service réseau pendant l’essai. Monter le dépôt en lecture seule à
+`/app` et un dossier neuf de l’évaluateur à `/evidence`. Le premier
+conteneur nécessite Python 3.12, NumPy 2.4.3 et SciPy 1.17.1.
+Fixer OpenBLAS, MKL, OpenMP et Rayon à un fil. Garder les empreintes
+hors des dossiers de travail. Le protocole contrôle ses sources
+dans [frozen.py](frozen.py).
+
+```bash
+D=/app/docs/science/validation/series/d02-dynamic
+python3 -B -m unittest discover -s "$D" -v
+python3 -B "$D/prepare.py" /evidence
+```
+
+Le générateur écrit `reserved/seed.json` avant tout calcul. Conserver ce
+fichier, y compris après un arrêt. Pour un rejeu du tirage existant,
+ajouter `--replay-seed /chemin/seed.json` en utilisant un répertoire
+neuf. La valeur de `nonce` suffit. Relever `manifest_sha256`.
+
+Pour la prédiction, utiliser le conteneur backend, sans accès au
+répertoire de l’évaluateur. Monter seulement le sous-dossier
+`measurements` en lecture seule à `/measurements` et un répertoire
+vide `predictions` à `/predictions`, en plus du projet et de ses
+volumes de compilation. Depuis `/app/back`, exécuter
+
+```bash
+cargo build --locked -p gazflow-study --example estimate_d02_dynamic
+target/debug/examples/estimate_d02_dynamic < /measurements/observations.json > /predictions/estimate.json
+```
+
+De retour chez l’évaluateur, fournir l’empreinte relevée comme
+`MANIFEST`. La première commande n’ouvre aucune valeur cachée. Reporter
+son `commit_sha256` dans `COMMIT` avant la seconde.
+
+```bash
+D=/app/docs/science/validation/series/d02-dynamic
+python3 -B "$D/score.py" commit /evidence "$MANIFEST"
+python3 -B "$D/score.py" score /evidence "$COMMIT"
+```
+
+Le verdict écrit dans `verdict.json` inclut les contrôles physiques,
+les empreintes, les scores et le tirage pour reproduction. Un statut
+1 avec verdict négatif conserve l’échec. Sans verdict, un contrôle
+préalable ou une étape technique a échoué. Les empreintes détectent
+des modifications entre les phases si leurs valeurs ont été conservées
+séparément. Elles ne prouvent pas à elles seules l’isolement des volumes.
+Cet essai ne qualifie ni des mesures de terrain, ni un réseau actif,
+ni le mélange, ni une installation en exploitation.
+
+## Premier tirage du 17 décembre 2026
+
+La génération de la référence et le calcul des prédictions ont eu lieu
+dans des conteneurs distincts sans réseau. Le calcul Rust n’a eu accès
+qu’aux observations, hors résultats de référence. Les quatre comparaisons
+passent les conditions numériques fixées avant ouverture des cibles.
+Cette première exécution avait une affinité de quatre CPU et Rayon réglé
+à quatre, avec les bibliothèques de calcul matriciel limitées à un fil.
+Le protocole de reproduction prévoit un seul fil pour l’ensemble du calcul.
+
+| Grandeur | Méthode | Erreur absolue moyenne aux 282 instants communs | Maintien du dernier instantané | Maximum sur toutes les prédictions | Valeurs couvertes |
+|---|---|---:|---:|---:|---:|
+| Pression (Pa) | Instantané | 250,27 | 863,50 | 875,47 | 283/283 |
+| Pression (Pa) | Fenêtre | 258,99 | 863,50 | 811,23 | 285/285 |
+| Débit (kg/s) | Instantané | 0,03354 | 0,11895 | 0,08604 | 283/283 |
+| Débit (kg/s) | Fenêtre | 0,03354 | 0,11895 | 0,08604 | 285/285 |
+
+La fenêtre récupère les indices 76 et 77 puis refuse 78, 79, 155 et
+156. Son intervalle de pression a une demi-largeur moyenne de 4 636 Pa,
+contre 3 495 Pa pour l’instantané. La couverture de 100 % est compatible
+avec des intervalles trop larges. Les résultats négatifs de la
+[reconstruction statistique sur H₂-SimNet](../h2-simnet-d02/results.md)
+restent inchangés.
+
+| Objet | Valeur |
+|---|---|
+| Tirage divulgué après notation, champ `nonce` | `eba60c9e0e03271184df1d7dedece61e` |
+| SHA-256 du manifeste | `715bbed7dde01937c0aeb4aaa5911b6ffac2030ddf0f583b55eaf42de6b18865` |
+| SHA-256 du scellement | `256fffb10b6448152d40e7f3b6bc498707bee4826fa5b2ffa3475a29f5f2b618` |
+| SHA-256 du rapport | `c35c22f545b784d93806efb9ac1632367962c0dd50670170f8134eeadfb9beae` |

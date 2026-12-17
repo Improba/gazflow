@@ -92,6 +92,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [C12](../science/validation/planning/c12-prefix.md) isole la reprise du préfixe hydraulique commun derrière une option de compilation inactive par défaut.
 >
+> [D02](../science/validation/series/d02-dynamic/README.md) sépare sur un réseau dynamique la préparation des mesures, le scellement des prédictions et la lecture des pressions réservées.
+>
 > Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.
 >
 > [La matrice de validation](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) sépare preuves analytiques, convergence, autre code, laboratoire et réseau instrumenté. A05 contrôle aussi la séparation du réglage et de la validation sur les séries synchronisées. Aucun réseau instrumenté complet n’est retenu.

@@ -1,0 +1,72 @@
+{
+  "schema": "gazflow-d02-dynamic/1",
+  "origin": "1970-01-01T00:00:00Z",
+  "sample_interval_s": 300,
+  "duration_s": 86400,
+  "network": {
+    "nodes": [
+      {"id":"A","kind":"entry","elevation_m":0.0},
+      {"id":"B","kind":"exit","elevation_m":0.0},
+      {"id":"C","kind":"interior","elevation_m":0.0},
+      {"id":"D","kind":"exit","elevation_m":0.0}
+    ],
+    "edges": [
+      {"kind":"pipe","id":"ab","from":"A","to":"B","length_m":4000,"diameter_m":0.4,"roughness_m":0.0},
+      {"kind":"pipe","id":"bd","from":"B","to":"D","length_m":8000,"diameter_m":0.4,"roughness_m":0.0},
+      {"kind":"pipe","id":"ac","from":"A","to":"C","length_m":8000,"diameter_m":0.4,"roughness_m":0.0},
+      {"kind":"pipe","id":"dc","from":"D","to":"C","length_m":10000,"diameter_m":0.4,"roughness_m":0.0}
+    ]
+  },
+  "reference": {
+    "solver": "B05 Volumes, Radau IIA",
+    "sha256": "8103a87423f67891167a9d5ebf4ea51fccbac07286bb00bd177783de8bd5aefe",
+    "coarse": {"max_cell_length_m": 2000, "dt_s": 60},
+    "fine": {"max_cell_length_m": 1000, "dt_s": 30},
+    "max_coarse_fine_pa": 100,
+    "max_coarse_fine_kg_s": 0.02,
+    "max_stock_defect_kg": 0.01,
+    "max_mach_isothermal": 0.2,
+    "min_linepack_swing_kg": 1.0,
+    "min_inlet_outlet_difference_kg_s": 0.001,
+    "sound_m_s": 400,
+    "darcy": 0.012,
+    "supply_pa_abs": 5000000,
+    "profile_step_s": 1800,
+    "profile": "48 linear intervals, B=4+1.5*sin(2*pi*t/21600+a), D=14+4*sin(2*pi*t/28800+b)+2*cos(2*pi*t/10800+c), positive withdrawal kg/s. Three private phases uniform in [0,2*pi), no selection or retries."
+  },
+  "observations": {
+    "channels": [["pa","A","pa_abs"],["pb","B","pa_abs"],["pc","C","pa_abs"],["qb","B","kg_s"],["qd","D","kg_s"]],
+    "pressure_stddev_pa": 100,
+    "flow_stddev_kg_s": 0.08,
+    "noise": "independent deterministic uniform variates from SHA-256, width sqrt(12)*sigma, all visible channels",
+    "pressure_gaps": [76,77,78,79],
+    "missing_qd": 155,
+    "bad_qb": 156,
+    "missing_pb": 27,
+    "suspect_pc": 54,
+    "bias_pc_start": 144,
+    "bias_pc_pa": 2500
+  },
+  "targets": ["pressure_pa_abs/D","inlet_flow_kg_s/dc"],
+  "estimator": {
+    "mesh_sha256": "4b5e1c1c9dbfcb65c371d40e7549ca187bd07c5ef7fd579ae36de35e47587311",
+    "d02_sha256": "ecf70041656cbb89124f038c778711e7f97737e1d34c7e0df876884b7b9e30e2",
+    "d01_sha256": "1bae6d54c1789bb482a9d0c503c7e860e2567d0f3970b394c6e2b3ef15c4a3ee",
+    "lookback_ms": 1200000,
+    "max_pressure_age_ms": 600000,
+    "max_pressure_half_width_pa": 1000,
+    "pressure_process_stddev_pa_per_minute": 20,
+    "snapshot_refusals": [76,77,78,79,155,156],
+    "window_refusals": [78,79,155,156],
+    "historical_window_indices": [76,77],
+    "max_nodal_residual_kg_s": 1e-10,
+    "max_pipe_residual_pa2": 0.1
+  },
+  "decision": {
+    "coverage_lower_bound": 0.9,
+    "pressure_max_abs_error_pa": 5000,
+    "flow_max_abs_error_kg_s": 0.5,
+    "baseline": "Hold the latest available snapshot strictly before each instant. Compare MAE on times available to both methods and baseline. Ties fail.",
+    "scope": "Both methods, each target. Coverage and maximum error on all reported estimates, include historical anchors. Require exact refusals and numerical gates. Preserve failures. Report signed mean, MAE, RMSE, p95, nominal interval width, coverage, age, conflicts, time and bias periods separately."
+  }
+}
