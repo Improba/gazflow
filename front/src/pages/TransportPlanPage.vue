@@ -1,9 +1,9 @@
 <template>
-  <q-page padding class="transport-page">
+  <q-page padding class="transport-page gf-page">
     <div class="page-heading">
       <div>
         <h1 class="text-h5 q-my-none">Plan de transport J/J+1</h1>
-        <p class="text-body2 text-grey-4 q-my-xs">Préparer des variantes de conduite à partir d’un état daté et des nominations de J et J+1.</p>
+        <p class="text-body2 text-grey-4 q-my-xs">Fixez le plan de référence, puis comparez les effets d’une nouvelle nomination ou d’une indisponibilité sur deux jours.</p>
       </div>
       <q-file :model-value="null" accept=".json,application/json" label="Ouvrir un dossier de plan"
         outlined dense dark :disable="busy" @update:model-value="file => openPlan(file as File | null)" />
@@ -15,9 +15,9 @@
     </p>
 
     <q-card flat bordered class="bg-dark text-grey-2">
-      <q-card-section class="q-gutter-md">
+      <q-card-section class="plan-start">
         <h2 class="text-h6 q-my-none">Référence et coupure</h2>
-        <div class="form-grid">
+        <div class="form-grid plan-inputs">
           <q-select v-model="networkId" :options="networkIds" label="Réseau du plan" outlined dense dark
             :disable="!!baseline || busy" @update:model-value="id => selectNetwork(id)" />
           <q-file :model-value="null" accept=".json,application/json" label="État de départ daté" outlined dense dark
@@ -26,35 +26,35 @@
             :disable="!!baseline || busy" @update:model-value="file => loadNomination(file as File | null, 0)" />
           <q-file :model-value="null" accept=".json,application/json" label="Nomination J+1" outlined dense dark
             :disable="!!baseline || busy" @update:model-value="file => loadNomination(file as File | null, 1)" />
-          <q-file :model-value="null" accept=".json,application/json" label="Prévision datée D03" outlined dense dark
+          <q-file :model-value="null" accept=".json,application/json" label="Prévision de soutirage datée" outlined dense dark
             :disable="!!baseline || busy" @update:model-value="file => loadForecast(file as File | null)" />
-          <q-file :model-value="null" accept=".json,application/json" label="Hypothèses de coût C09" outlined dense dark
+          <q-file :model-value="null" accept=".json,application/json" label="Hypothèses de coût" outlined dense dark
             :disable="!!baseline || busy" @update:model-value="file => loadCost(file as File | null)" />
         </div>
-        <p class="text-caption text-grey-4 q-my-none">D03 complète les nœuds sans nomination. Le coût C09 utilise un état stationnaire daté avec suivi de la composition.</p>
+        <p class="text-caption text-grey-4 q-my-none">La prévision complète les nœuds sans nomination. Le calcul du coût utilise un état stationnaire daté avec suivi de la composition.</p>
         <ul v-if="initial || nominations.some(Boolean) || forecast || cost" class="q-my-xs q-pl-md">
           <li v-if="initial">
-            {{ initial.estimation ? 'État estimé D08' : initial.initial.method === 'steady' ? 'Reconstruction stationnaire' : 'État fourni' }}
+            {{ initial.estimation ? 'État estimé' : initial.initial.method === 'steady' ? 'Reconstruction stationnaire' : 'État fourni' }}
             du {{ initial.time_utc }} · {{ initial.source }}
           </li>
           <li v-if="initial?.estimation">
-            Décision {{ initial.estimation.decision_utc }} · Validité D04 jusqu’au {{ initial.estimation.valid_through_utc }}
+            Décision {{ initial.estimation.decision_utc }} · État valable jusqu’au {{ initial.estimation.valid_through_utc }}
             · Pression âgée de {{ number(pressureAgeAtDecision ?? 0) }} s à la décision
           </li>
           <li v-for="file in consideredNominations" :key="file.id">
             {{ file.id }} · {{ file.source }} · {{ file.from_utc }} à {{ file.until_utc }}
           </li>
           <li v-if="forecast">
-            D03 {{ forecast.id }} · émise le {{ forecast.issued_at_utc }} · {{ forecast.source }}
+            Prévision {{ forecast.id }} · émise le {{ forecast.issued_at_utc }} · {{ forecast.source }}
             <q-btn v-if="!baseline" flat no-caps dense icon="clear" label="Retirer la prévision" :disable="busy" @click="forecast = undefined" />
           </li>
           <li v-if="cost">
-            Coût C09 · {{ cost.source }}
+            Hypothèses de coût · {{ cost.source }}
             <q-btn v-if="!baseline" flat no-caps dense icon="clear" label="Retirer les hypothèses de coût" :disable="busy" @click="cost = undefined" />
           </li>
         </ul>
         <q-toggle v-if="initial?.estimation && forecast" v-model="useD03ForNominatedNodes" color="cyan-3"
-          label="Utiliser D03 aux nœuds couverts à la place des nominations" :disable="!!baseline || busy" />
+          label="Utiliser la prévision aux nœuds couverts à la place des nominations" :disable="!!baseline || busy" />
         <GasDayEditor :model-value="day" :disabled="!!baseline || busy" @update:model-value="day = $event" />
         <q-select v-if="finalOffsets.length > 1 && day" v-model="day.finalOffset" :options="finalOffsets"
           label="Décalage UTC de la fin de J+1" outlined dense dark :disable="!!baseline || busy" />
@@ -98,7 +98,7 @@
               outlined dense dark :disable="busy" />
             <q-file :model-value="null" accept=".json,application/json" :label="`Renomination ${index + 1}`" outlined dense dark :disable="busy"
               @update:model-value="file => loadReplacement(variant, file as File | null)" />
-            <q-file v-if="cost" :model-value="null" accept=".json,application/json" :label="`Charges C09 · variante ${index + 1}`" outlined dense dark :disable="busy"
+            <q-file v-if="cost" :model-value="null" accept=".json,application/json" :label="`Charges de transport · variante ${index + 1}`" outlined dense dark :disable="busy"
               @update:model-value="file => loadCharges(variant, file as File | null)" />
           </div>
           <div v-if="variant.charges" class="text-caption q-my-sm">
@@ -131,17 +131,26 @@
           </div>
         </div>
         <q-markup-table flat bordered dense dark role="region" aria-label="Comparaison des variantes du plan">
-          <thead><tr><th>Plan</th><th>État du calcul</th><th>Passé jusqu’à la coupure</th><th>Stock final</th><th>Énergie d’entraînement</th><th>Contraintes observées</th><th>Coût alloué C09</th></tr></thead>
+          <thead><tr><th>Plan</th><th>État du calcul</th><th>Passé jusqu’à la coupure</th><th>Stock final</th><th>Énergie d’entraînement</th><th>Contraintes observées</th><th>Coût alloué</th></tr></thead>
           <tbody>
             <tr v-for="entry in executions" :key="entry.id">
               <th scope="row">{{ entry.label }}<small>{{ entry.id }}</small></th>
               <td>{{ entry.fromDossier ? 'À relire' : entry.outcome ? runStatus(entry.outcome.status) : queueState(entry.state) }}
                 <small v-if="entry.fromDossier">Résultat déclaré dans le dossier</small>
                 <small v-if="entry.error" class="text-amber-3">{{ entry.error }}</small>
-                <q-btn v-if="canArchive(entry) && !entry.decisionRunId"
-                  flat no-caps dense color="cyan-3" label="Archiver pour décision" :disable="busy || !canEditStudies" @click="archiveForDecision(entry)" />
-                <q-btn v-if="entry.decisionRunId && entry.decisionVerified" flat no-caps dense color="cyan-3"
-                  :to="{ name: 'exports', query: { run: entry.decisionRunId } }" :label="`Décision sur ${entry.decisionRunId}`" />
+                <template v-if="canArchive(entry) && !entry.decisionRunId">
+                  <q-btn flat no-caps dense color="cyan-3" label="Archiver pour décision"
+                    :disable="busy || !canEditStudies" @click="archiveForDecision(entry)" />
+                  <small>Rejoue le calcul pour produire une archive à examiner.</small>
+                </template>
+                <div v-if="entry.decisionRunId && entry.decisionVerified" class="column items-start">
+                  <q-btn flat no-caps dense color="cyan-3"
+                    :to="{ name: 'exports', query: { run: entry.decisionRunId } }" :label="`Décision sur ${entry.decisionRunId}`" />
+                  <q-btn flat no-caps dense color="cyan-3" label="Analyser le calcul archivé"
+                    :to="{ name: 'transient', query: { run: entry.decisionRunId } }" />
+                  <q-btn flat no-caps dense color="cyan-3" label="Voir le calcul sur la carte"
+                    :to="{ name: 'map', query: { run: entry.decisionRunId } }" />
+                </div>
                 <small v-else-if="entry.decisionRunId">Archive déclarée {{ entry.decisionRunId }}</small>
               </td>
               <td v-if="entry.variantId" :data-plan-past="comparisons.get(entry.id)?.past">{{ pastLabel(entry) }}</td>
@@ -156,6 +165,8 @@
                 <small v-for="row in entry.diagnostics ?? []" :key="row.key">
                   {{ row.object?.id ?? 'Surveillance' }} · {{ row.label }} · {{ elapsed(row.time) }}
                 </small>
+                <q-btn v-if="entry.analysis?.steps.length" flat no-caps dense color="cyan-3" label="Examiner les sorties"
+                  :aria-label="`Examiner les sorties de ${entry.label}`" :disable="busy" @click="examine(entry.id)" />
               </td>
               <td v-if="entry.report?.transport_cost?.status === 'allocated'" :data-cost-eur="entry.report.transport_cost.report.total_allocated_eur">
                 {{ number(entry.report.transport_cost.report.total_allocated_eur) }} €
@@ -171,22 +182,44 @@
         </q-markup-table>
         <p class="text-caption q-mb-none text-grey-4">
           Énergie estimée par trapèzes sur les sorties disponibles. Le stock final requiert un état publié à la fin de J+1.
-          Les montants C09 incluent les charges déclarées. L’écart compare les livraisons par client entre les sorties du plan.
+          Les montants incluent les charges déclarées. L’écart compare les livraisons par client entre les sorties du plan.
         </p>
       </q-card-section>
     </q-card>
+    <section v-if="examinedEntry?.analysis" aria-labelledby="plan-analysis">
+      <div class="page-heading q-mb-sm">
+        <div>
+          <h2 id="plan-analysis" ref="analysisHeading" tabindex="-1" class="text-h6 q-my-none">
+            Sorties du plan · {{ examinedEntry.label }}
+          </h2>
+          <p class="text-caption text-grey-4 q-my-none">Temps écoulé depuis le début de J.</p>
+        </div>
+        <q-btn flat no-caps label="Fermer l’analyse" @click="examinedId = undefined" />
+      </div>
+      <TransientAnalysis :run="examinedEntry.analysis">
+        <template #default="{ step }">
+          <HydraulicResultsV2 :pressure="step.pressure_pa_abs" :temperature="step.temperature_k"
+            :mass-flow="step.outlet_mass_flow_kg_s" :normal-flow="step.outlet_normal_flow_m3_s" outlet
+            :reference="examinedEntry?.analysis?.referenceConditions" :energy="step.outlet_energy_flow_w"
+            :quality="step.quality?.node_properties" :modes="step.element_modes" :stations="step.compressor_stations" />
+        </template>
+      </TransientAnalysis>
+    </section>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { canEditStudies } from 'src/services/access';
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import { useStudyNetwork } from 'src/composables/studyNetwork';
+import { canEditStudies, identity } from 'src/services/access';
+import { Dialog } from 'quasar';
+import { computed, markRaw, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import { onBeforeRouteLeave } from 'vue-router';
 import type { NetworkDocument, StudyJob, TransientRequest, TransientResponse, TransientStep } from 'src/services/apiV2';
 import { apiV2 } from 'src/services/apiV2';
 import { gasDayBounds, localCandidates } from 'src/utils/gasDay';
 import { downloadBlob } from 'src/utils/downloadBlob';
 import { formatApiError } from 'src/utils/importError';
-import { batchRun, elapsed, number, runStatus, verifiedLimits } from 'src/utils/transientComparison';
+import { batchRun, elapsed, number, runStatus, verifiedLimits, type ComparisonRun } from 'src/utils/transientComparison';
 import { constraintRows, type ConstraintRow } from 'src/utils/transientAnalysis';
 import {
   canonicalJson, planOutcome, planRequest, readChargesFile, readCostFile, readForecast, readInitial, readNomination,
@@ -196,6 +229,8 @@ import {
 import { comparePlanCost, comparePlanHistory, type PlanEvidence } from 'src/utils/transportPlanComparison';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import PlanOperations from 'src/components/transient/PlanOperations.vue';
+import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
+import TransientAnalysis from 'src/components/transient/TransientAnalysis.vue';
 
 type Entry = {
   id: string;
@@ -210,13 +245,15 @@ type Entry = {
   variantId?: string;
   boundToPlan: boolean;
   evidence?: PlanEvidence;
+  analysis?: ComparisonRun;
   decisionRunId?: string;
   decisionVerified?: boolean;
   error?: string;
 };
-type RecordedEntry = Omit<Entry, 'boundToPlan' | 'evidence'>;
+type RecordedEntry = Omit<Entry, 'boundToPlan' | 'evidence' | 'analysis'>;
 type Dossier = { schema_version: 'gazflow-transport-dossier/v1'; plan: Plan; executions: RecordedEntry[] };
 
+const { choose, remember } = useStudyNetwork();
 const networkIds = ref<string[]>([]);
 const networkId = ref<string>();
 const network = shallowRef<NetworkDocument>();
@@ -233,6 +270,11 @@ const baseline = shallowRef<Plan>();
 const variants = ref<Variant[]>([]);
 const executions = ref<Entry[]>([]);
 const executionPlan = shallowRef<Plan>();
+const examinedId = ref<string>();
+const examinedEntry = computed(() => executions.value.find(entry => entry.id === examinedId.value));
+const analysisHeading = ref<HTMLElement>();
+let savedPlan: string | undefined;
+let savedCalculations = '[]';
 const comparisons = computed(() => {
   const cut = executionPlan.value?.cut_s;
   const [reference, ...variants] = executions.value;
@@ -286,7 +328,10 @@ async function selectNetwork(id: string) {
   error.value = '';
   try {
     const value = await apiV2.readNetwork(id, lifetime.signal);
-    if (selected === networkRead) network.value = value;
+    if (selected === networkRead) {
+      network.value = value;
+      remember(value.network_id);
+    }
   } catch (failure) { if (selected === networkRead) showFailure(failure); }
 }
 async function loadInitial(file: File | null) {
@@ -414,6 +459,7 @@ async function complete(entry: Entry, stationList: string[], submitted?: StudyJo
   entry.outcome = undefined;
   entry.diagnostics = undefined;
   entry.evidence = undefined;
+  entry.analysis = undefined;
   entry.decisionVerified = false;
   entry.error = undefined;
   try {
@@ -442,12 +488,14 @@ async function complete(entry: Entry, stationList: string[], submitted?: StudyJo
     }
     const outcome = planOutcome(report, steps, entry.request, stationList);
     const run = batchRun({ ...report, accepted_steps: steps }, job.network_id);
-    const diagnostics = constraintRows(network.value ? verifiedLimits(run, network.value) : run);
+    const analysis = network.value ? verifiedLimits(run, network.value) : run;
+    const diagnostics = constraintRows(analysis);
     entry.report = report;
     entry.outcome = outcome;
     entry.diagnostics = diagnostics;
     entry.fromDossier = false;
     if (entry.boundToPlan) {
+      entry.analysis = markRaw(analysis);
       entry.evidence = { request: entry.request, report, steps, history,
         hasViolations: entry.diagnostics.some(row => row.status !== 'active') };
     }
@@ -499,21 +547,26 @@ async function archiveForDecision(entry: Entry, reopening = false) {
   try {
     const variant = plan.variants.find(item => item.id === entry.variantId);
     const request = await versionedPlanRequest(plan, document, variant);
-    if (JSON.stringify(request) !== JSON.stringify(entry.request)) throw new Error('La requête ne correspond pas au plan D08 rejoué.');
-    if (!entry.decisionRunId) {
+    if (JSON.stringify(request) !== JSON.stringify(entry.request)) throw new Error('La requête ne correspond pas au plan rejoué.');
+    let result: TransientResponse;
+    if (entry.decisionRunId) {
+      const saved = await apiV2.readRun(entry.decisionRunId, lifetime.signal);
+      if (saved.kind !== 'transient' || saved.network_id !== plan.network_id || saved.result.run_id !== entry.decisionRunId) {
+        throw new Error('L’archive relue ne correspond pas au calcul demandé.');
+      }
+      result = saved.result;
+    } else {
       const current = await apiV2.readNetwork(plan.network_id, lifetime.signal);
       if (current.network_sha256 !== plan.network_sha256) throw new Error('Le réseau a changé avant l’archivage.');
+      result = await apiV2.simulateTransient(request, lifetime.signal);
     }
-    const result = entry.decisionRunId
-      ? await apiV2.readRun(entry.decisionRunId, lifetime.signal).then(archive => archive.kind === 'transient' ? archive.result : undefined)
-      : await apiV2.simulateTransient(request, lifetime.signal);
-    if (result?.status !== 'converged' || result.last_accepted_time_s !== request.duration_s
+    if (result.status !== 'converged' || result.last_accepted_time_s !== request.duration_s
       || result.model_stamp.network_sha256 !== plan.network_sha256
       || JSON.stringify(result.model_stamp) !== JSON.stringify(entry.report.model_stamp)
       || result.calendar_origin?.source !== request.calendar_origin?.source
       || result.calendar_origin?.start_utc !== request.calendar_origin?.start_utc
       || result.accepted_steps.at(-1)?.linepack_kg !== entry.outcome?.finalStock) {
-      throw new Error('Archive non concordante avec le rejeu D08 vérifié.');
+      throw new Error('L’archive ne correspond pas au calcul vérifié.');
     }
     entry.decisionRunId = result.run_id;
     entry.decisionVerified = true;
@@ -535,6 +588,11 @@ async function refresh() {
     }
   }
   finally { busy.value = false; }
+}
+async function examine(id: string) {
+  examinedId.value = id;
+  await nextTick();
+  analysisHeading.value?.focus();
 }
 function stockDelta(entry: Entry) {
   const reference = executions.value[0];
@@ -580,17 +638,24 @@ function queueState(state: Entry['state']) {
     cancelled: 'Annulé', failed: 'Échec' }[state];
 }
 
+function recordedCalculations(): RecordedEntry[] {
+  return executions.value.map(({
+    id, label, state, request, input_sha256, outcome, report, diagnostics, variantId, decisionRunId, error,
+  }) => ({ id, label, state, request, input_sha256, outcome, report, diagnostics, variantId, decisionRunId, error }));
+}
+
 function downloadPlan(calculated: boolean) {
   try {
     const plan = calculated && executionPlan.value ? executionPlan.value : snapshot();
-    const sameVersion = JSON.stringify(plan) === JSON.stringify(executionPlan.value);
+    const version = canonicalJson(plan);
+    const sameVersion = !!executionPlan.value && version === canonicalJson(executionPlan.value);
     const dossier: Dossier = {
       schema_version: 'gazflow-transport-dossier/v1', plan,
-      executions: sameVersion ? clone(executions.value.map(({
-        id, label, state, request, input_sha256, outcome, report, diagnostics, variantId, decisionRunId, error,
-      }) => ({ id, label, state, request, input_sha256, outcome, report, diagnostics, variantId, decisionRunId, error }))) : [],
+      executions: sameVersion ? recordedCalculations() : [],
     };
     downloadBlob(new Blob([JSON.stringify(dossier, null, 2)], { type: 'application/json' }), `plan-transport-${plan.day.date}.json`);
+    if (baseline.value && version === canonicalJson(snapshot())) savedPlan = version;
+    if (sameVersion) savedCalculations = JSON.stringify(dossier.executions);
   } catch (failure) { showFailure(failure); }
 }
 async function openPlan(file: File | null) {
@@ -615,8 +680,10 @@ async function openPlan(file: File | null) {
     }
     const records = await restorePlanExecutions(plan, input.executions, document);
     if (!networkIds.value.includes(plan.network_id)) networkIds.value = [...networkIds.value, plan.network_id];
+    ++networkRead;
     networkId.value = plan.network_id;
     network.value = document;
+    remember(plan.network_id);
     day.value = plan.day;
     initial.value = plan.initial;
     nominations.value = plan.nominations;
@@ -630,22 +697,66 @@ async function openPlan(file: File | null) {
     baseline.value = clone({ ...plan, variants: [] });
     executionPlan.value = input.executions.length ? clone(plan) : undefined;
     executions.value = records;
+    examinedId.value = undefined;
+    savedPlan = canonicalJson(snapshot());
+    savedCalculations = JSON.stringify(recordedCalculations());
   } catch (failure) { showFailure(failure); }
   finally { busy.value = false; }
 }
+function hasUnsavedChanges() {
+  if (!identity.value) return false;
+  if (baseline.value) {
+    return canonicalJson(snapshot()) !== savedPlan
+      || JSON.stringify(recordedCalculations()) !== savedCalculations;
+  }
+  return !!(day.value || initial.value || nominations.value.some(Boolean) || forecast.value || cost.value
+    || cut.value !== 0 || commands.value.length || outages.value.length || executions.value.length);
+}
+
+onBeforeRouteLeave(() => {
+  if (!hasUnsavedChanges()) return true;
+  return new Promise<boolean>(resolve => {
+    Dialog.create({
+      title: 'Quitter le plan ?',
+      message: baseline.value
+        ? 'Les modifications depuis le dernier export seront perdues. Restez sur la page pour exporter le dossier.'
+        : 'Les données de préparation seront perdues en quittant la page.',
+      ok: { label: 'Quitter le plan', color: 'primary' },
+      cancel: { label: 'Rester sur le plan', flat: true },
+      dark: true,
+    }).onOk(() => resolve(true)).onDismiss(() => resolve(false));
+  });
+});
+
+function warnBeforeUnload(event: BeforeUnloadEvent) {
+  if (!hasUnsavedChanges()) return;
+  event.preventDefault();
+  event.returnValue = '';
+}
+
 onMounted(async () => {
+  window.addEventListener('beforeunload', warnBeforeUnload);
   try {
-    networkIds.value = (await apiV2.listNetworks(lifetime.signal)).networks.map(item => item.id);
-    if (networkIds.value.length) {
-      networkId.value = networkIds.value[0];
-      await selectNetwork(networkId.value);
-    }
+    const { networks } = await apiV2.listNetworks(lifetime.signal);
+    networkIds.value = networks.map(item => item.id);
+    if (network.value) return;
+    networkId.value = choose(networks);
+    if (networkId.value) await selectNetwork(networkId.value);
   } catch (failure) { showFailure(failure); }
 });
-onUnmounted(() => lifetime.abort());
+onUnmounted(() => {
+  window.removeEventListener('beforeunload', warnBeforeUnload);
+  lifetime.abort();
+});
 </script>
 
 <style scoped>
+.plan-start > * + * { margin-top: 16px; }
+.plan-start .plan-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.plan-start .plan-inputs + p { margin-top: 10px; }
+@media (max-width: 640px) {
+  .plan-start .plan-inputs { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
 .transport-page { max-width: 90rem; margin-inline: auto; }
 .transport-page > * + * { margin-top: 1rem; }
 .page-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem; }

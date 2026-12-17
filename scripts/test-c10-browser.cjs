@@ -162,12 +162,12 @@ async function verifyCost(page) {
   await load(page, 'État de départ daté', 'stationnaire.json', file);
   await load(page, 'Nomination J', 'J.json', nomination('J-C09', startUtc, cutUtc, [[0, -.5]]));
   await load(page, 'Nomination J+1', 'J1.json', nomination('J1-C09', cutUtc, endUtc, [[0, -.5]]));
-  await load(page, 'Hypothèses de coût C09', 'couts.json', costs);
+  await load(page, 'Hypothèses de coût', 'couts.json', costs);
   await setCalendar(page);
   await button(page, 'Geler la référence et le passé').click();
   await field(page, 'Origine du changement 1', 'Hausse des charges déclarées');
   await field(page, 'Origine du changement 2', 'Charges en attente');
-  await load(page, 'Charges C09 · variante 1', 'charges.json', {
+  await load(page, 'Charges de transport · variante 1', 'charges.json', {
     schema_version: 'gazflow-plan-charges/v1', source: 'Hypothèse alternative de charges',
     electricity_energy_j: 0, operating_cost_eur: 4.1,
   });
@@ -230,10 +230,10 @@ async function main() {
     await load(page, 'Nomination J', 'J.json', nomination('J-v1', startUtc, cutUtc, [[0, 0]], 'branche-c10'));
     const invalid = forecast(document);
     invalid.nodes['aval-c10'].slots[0].last_input_receipt_utc = cutUtc;
-    await load(page, 'Prévision datée D03', 'd03-future.json', invalid);
+    await load(page, 'Prévision de soutirage datée', 'd03-future.json', invalid);
     await page.getByRole('alert').filter({ hasText: /instant d’émission/ }).waitFor();
-    await load(page, 'Prévision datée D03', 'd03.json', forecast(document));
-    await page.getByText(/D03 D03-test · émise le/).waitFor();
+    await load(page, 'Prévision de soutirage datée', 'd03.json', forecast(document));
+    await page.getByText(/Prévision D03-test · émise le/).waitFor();
     // L’autre jour nomine le point hydraulique auxiliaire et prend la priorité sur D03 au point de sortie.
     const j1 = nomination('J1-v1', cutUtc, endUtc, [[0, -.5]]);
     j1.mass_profiles_kg_s['branche-c10'] = [{ time_s: 0, value: 0 }];

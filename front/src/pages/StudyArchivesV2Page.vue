@@ -1,76 +1,132 @@
 <template>
-  <q-page padding class="q-gutter-md">
-    <h1 class="text-h5 q-mb-none">Archives d’étude</h1>
+  <q-page padding class="gf-page">
+    <div class="gf-heading">
+      <div>
+        <h1>Archives d’étude</h1>
+        <p>Retrouvez un calcul et consultez son résultat avant de le transmettre ou de le valider.</p>
+      </div>
+    </div>
     <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
-    <q-card flat bordered class="bg-dark text-grey-2">
-      <q-form @submit="loadRun">
-        <q-card-section class="row q-col-gutter-md items-center">
-          <q-input v-model.trim="runId" label="Identifiant d’exécution" class="col" dark outlined :disable="busy" />
-          <q-btn type="submit" color="primary" label="Ouvrir" :disable="!runId || busy" />
-        </q-card-section>
-      </q-form>
-      <q-card-section>
-        <q-file v-model="file" accept=".json,application/json" label="Lire un fichier JSON GazFlow"
-          dark outlined :disable="busy" @update:model-value="readFile" />
-      </q-card-section>
-    </q-card>
-    <q-card v-if="recent.length" flat bordered class="bg-dark text-grey-2">
-      <q-list dark separator>
-        <q-item v-for="entry in recent" :key="entry.run_id" clickable
-          @click="runId = entry.run_id; loadRun()">
-          <q-item-section>
-            <q-item-label>{{ entry.kind }} · {{ entry.status }} · {{ entry.network_id }}</q-item-label>
-            <q-item-label caption>{{ entry.run_id }} · modèle {{ entry.model_version }}</q-item-label>
-          </q-item-section>
-        </q-item>
-      </q-list>
-    </q-card>
-    <q-card v-if="archive" flat bordered class="bg-dark text-grey-2">
-      <q-card-section v-if="'compatibility' in archive" aria-live="polite">
-        <div class="text-h6">{{ archive.compatibility }}</div>
-        <details><summary>Données originales</summary><pre>{{ pretty(archive.original) }}</pre></details>
-        <q-btn v-if="file" flat icon="download" label="Enregistrer le fichier original" @click="saveOriginal" />
-      </q-card-section>
-      <template v-else>
-        <q-card-section aria-live="polite">
-          <div class="text-h6">{{ archive.kind }} · {{ archive.result.status }}</div>
-          <div>{{ archive.network_id }} · {{ archive.result.run_id }}</div>
-          <div class="text-caption">Modèle {{ archive.result.model_stamp.version }} · {{ archive.result.model_stamp.eos_evaluation }}</div>
-          <div class="text-caption">Pression en Pa absolus · débit en kg/s et m³/s aux références de l’estampille</div>
-          <details><summary>Rapport et estampille</summary><pre>{{ pretty(archive) }}</pre></details>
-        </q-card-section>
-        <q-card-section v-if="review" class="q-pt-none">
-          <h2 class="text-subtitle1 q-my-sm">Validation du résultat archivé</h2>
-          <div class="text-caption digest">SHA-256 · {{ review.revision_sha256 }}</div>
-          <p v-if="review.approval" role="status" class="text-green-3">
-            Version approuvée par {{ review.approval.actor }} le {{ review.approval.approved_at_utc }}
-            · Journal n° {{ review.approval.audit_id }}
+    <div class="archives-layout">
+      <q-card dark flat bordered class="recent-studies">
+        <q-card-section>
+          <h2 class="text-h6 q-my-none">Études récentes</h2>
+          <q-input v-if="recent.length" v-model="search" label="Rechercher dans les études récentes"
+            hint="Type de calcul, réseau, état ou fragment d’identifiant" type="search" dark outlined dense clearable
+            class="q-mt-sm" />
+          <p v-if="listing" role="status" class="text-grey-4 q-mb-none">Chargement des études récentes…</p>
+          <p v-else-if="listError" role="status" class="text-amber-3 q-mb-none">{{ listError }}</p>
+          <p v-else-if="!recent.length" class="text-grey-4 q-mb-none">Aucune étude archivée sur ce serveur.</p>
+          <p v-else-if="!matchingStudies.length" role="status" class="text-grey-4 q-mb-none">
+            Aucune étude récente ne correspond à la recherche.
           </p>
-          <template v-else-if="canApproveRuns">
-            <q-checkbox v-model="examined" dark :disable="busy"
-              label="J’ai examiné le rapport et les limites de cette version." />
-            <q-btn no-caps outline color="cyan-3" label="Approuver cette version"
-              :disable="busy || !examined" @click="approve" />
-          </template>
-          <p v-else class="text-grey-4">En attente de validation.</p>
         </q-card-section>
-        <q-card-actions>
-          <q-btn flat label="Enregistrer le JSON" icon="download" @click="save" />
-          <q-btn v-if="isServerRun" flat label="Exporter les résultats ZIP" icon="archive"
-            @click="downloadZip(archive.result.run_id)" />
-          <q-btn v-if="isServerRun && archive.kind === 'transient'"
-            flat label="Comparer les résultats transitoires" icon="compare_arrows"
-            :to="{ name: 'transient', query: { run: archive.result.run_id } }" />
-          <q-btn v-if="isServerRun && ['steady', 'nova', 'transient'].includes(archive.kind)"
-            flat label="Voir sur la carte" icon="map" :to="{ name: 'map', query: { run: archive.result.run_id } }" />
-        </q-card-actions>
-      </template>
-    </q-card>
+        <q-list v-if="matchingStudies.length" dark separator class="recent-list" role="group" aria-label="Études récentes">
+          <q-item v-for="entry in matchingStudies" :key="entry.run_id" tag="button" type="button"
+            class="study-row full-width" role="button" clickable :disable="busy" :active="entry.run_id === selectedId"
+            :aria-pressed="entry.run_id === selectedId" @click="openRecent(entry.run_id)">
+            <q-item-section>
+              <q-item-label>{{ studyLabel(entry.kind) }}</q-item-label>
+              <q-item-label caption>{{ entry.network_id }}</q-item-label>
+              <q-item-label caption><code>{{ entry.run_id }}</code></q-item-label>
+            </q-item-section>
+            <q-item-section side top>
+              <q-badge outline :color="statusColor(entry.status)" :label="statusLabel(entry.status)" />
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </q-card>
+
+      <q-card dark flat bordered class="selected-study" :aria-busy="busy">
+        <q-card-section v-if="!archive">
+          <h2 ref="selectionHeading" tabindex="-1" class="text-h6 q-my-none">Étude sélectionnée</h2>
+          <p class="text-grey-4 q-mb-none" role="status">
+            {{ busy ? 'Ouverture de l’étude…' : 'Sélectionner une étude récente ou ouvrir un résultat.' }}
+          </p>
+        </q-card-section>
+        <q-card-section v-else-if="'compatibility' in archive" aria-live="polite">
+          <h2 ref="selectionHeading" tabindex="-1" class="text-h6 q-my-none">{{ archive.compatibility }}</h2>
+          <p v-if="file" class="text-grey-4 q-mb-sm">{{ file.name }}</p>
+          <details><summary>Données originales</summary><pre>{{ pretty(archive.original) }}</pre></details>
+          <q-btn v-if="file" flat icon="download" label="Enregistrer le fichier original" @click="saveOriginal" />
+        </q-card-section>
+        <template v-else>
+          <q-card-section aria-live="polite">
+            <h2 ref="selectionHeading" tabindex="-1" class="text-h6 q-my-none">{{ studyLabel(archive.kind) }}</h2>
+            <dl class="study-identifiers">
+              <dt>Réseau</dt><dd>{{ archive.network_id }}</dd>
+              <dt>Exécution</dt><dd><code>{{ archive.result.run_id }}</code></dd>
+              <dt v-if="!isServerRun && file">Fichier</dt><dd v-if="!isServerRun && file">{{ file.name }}</dd>
+            </dl>
+            <div class="row items-center q-gutter-sm">
+              <span>État du calcul</span>
+              <q-badge outline :color="statusColor(archive.result.status)" :label="statusLabel(archive.result.status)" />
+            </div>
+            <p v-if="stateDetail" class="q-mt-sm q-mb-none"
+              :class="{ 'text-amber-3': statusColor(archive.result.status) === 'amber-3' }">{{ stateDetail }}</p>
+            <StudyOutcome :kind="archive.kind === 'n_minus_one' ? 'contingency' : archive.kind" :result="archive.result" />
+            <details class="q-mt-md">
+              <summary>Rapport et estampille</summary>
+              <p class="text-caption q-my-sm">
+                Modèle {{ archive.result.model_stamp.version }} · {{ archive.result.model_stamp.eos_evaluation }}.
+                Pression en Pa absolus · débit en kg/s et m³/s aux références de l’estampille.
+              </p>
+              <pre>{{ archiveReport }}</pre>
+            </details>
+          </q-card-section>
+          <q-separator v-if="review" dark />
+          <q-card-section v-if="review">
+            <h3 class="text-subtitle1 q-my-none">Validation du résultat archivé</h3>
+            <div class="text-caption digest">SHA-256 · {{ review.revision_sha256 }}</div>
+            <p v-if="review.approval" role="status" class="text-green-3 q-mt-sm q-mb-none">
+              Version approuvée par {{ review.approval.actor }} le {{ review.approval.approved_at_utc }}
+              · Journal n° {{ review.approval.audit_id }}
+            </p>
+            <template v-else>
+              <p class="text-grey-4 q-mt-sm q-mb-none">En attente de validation.</p>
+              <template v-if="canApproveRuns">
+                <q-checkbox v-model="examined" dark :disable="busy"
+                  label="J’ai examiné le rapport et les limites de cette version." />
+                <q-btn no-caps outline color="primary" label="Approuver cette version"
+                  :disable="busy || !examined" @click="approve" />
+              </template>
+            </template>
+          </q-card-section>
+          <q-card-actions>
+            <q-btn flat label="Enregistrer le JSON" icon="download" @click="save" />
+            <q-btn v-if="isServerRun" flat label="Exporter les résultats ZIP" icon="archive"
+              @click="downloadZip(archive.result.run_id)" />
+            <q-btn v-if="isServerRun && ['steady', 'nova'].includes(archive.kind)"
+              flat label="Examiner les pressions" icon="insights"
+              :to="{ name: 'dashboard', query: { run: archive.result.run_id } }" />
+            <q-btn v-if="isServerRun && archive.kind === 'transient'"
+              flat label="Analyser le calcul transitoire" icon="timeline"
+              :to="{ name: 'transient', query: { run: archive.result.run_id } }" />
+            <q-btn v-if="isServerRun && ['steady', 'nova', 'transient'].includes(archive.kind)"
+              flat label="Voir sur la carte" icon="map" :to="{ name: 'map', query: { run: archive.result.run_id } }" />
+          </q-card-actions>
+        </template>
+      </q-card>
+
+      <q-card dark flat bordered class="open-study">
+        <q-card-section>
+          <h2 class="text-h6 q-my-none">Ouvrir par identifiant ou fichier</h2>
+          <q-form class="lookup-form q-mt-sm" @submit="loadRun()">
+            <q-input v-model.trim="runId" label="Identifiant d’exécution" dark outlined dense :disable="busy" />
+            <q-btn type="submit" color="primary" label="Ouvrir" :disable="!runId || busy" />
+          </q-form>
+          <q-file v-model="file" accept=".json,application/json" label="Lire un fichier JSON GazFlow"
+            dark outlined dense :disable="busy" class="q-mt-md" @update:model-value="readFile" />
+        </q-card-section>
+      </q-card>
+    </div>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { statusLabel, studyLabel } from 'src/utils/studyLabels';
+import StudyOutcome from 'src/components/StudyOutcome.vue';
 import { useRoute } from 'vue-router';
 import { canApproveRuns, identity } from 'src/services/access';
 import { apiV2, type RunReview, type RunSummary, type SavedExportView } from 'src/services/apiV2';
@@ -78,30 +134,87 @@ import { formatApiError } from 'src/utils/importError';
 import { downloadBlob } from 'src/utils/downloadBlob';
 
 const route = useRoute();
+const session = identity.value;
+const lifetime = new AbortController();
 const runId = ref('');
+const search = ref<string | null>(null);
 const recent = ref<RunSummary[]>([]);
-const file = ref<File>();
-const archive = ref<SavedExportView>();
+const listing = ref(true);
+const listError = ref('');
+const file = ref<File | null>(null);
+const archive = shallowRef<SavedExportView>();
+const selectionHeading = ref<HTMLElement>();
 const error = ref('');
 const busy = ref(false);
 const isServerRun = ref(false);
 const review = ref<RunReview>();
 const examined = ref(false);
 
+function statusColor(status: string): string {
+  switch (status) {
+    case 'converged': return 'primary';
+    case 'not_converged':
+    case 'ill_posed': return 'amber-3';
+    default: return 'grey-4';
+  }
+}
+
+function normalizeSearch(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr');
+}
+
+const matchingStudies = computed(() => {
+  const terms = normalizeSearch(search.value ?? '').split(/\s+/).filter(Boolean);
+  if (!terms.length) return recent.value;
+  return recent.value.filter(entry => {
+    const text = normalizeSearch([studyLabel(entry.kind), statusLabel(entry.status), entry.network_id, entry.run_id].join(' '));
+    return terms.every(term => text.includes(term));
+  });
+});
+
+const selectedId = computed(() => {
+  const item = archive.value;
+  return isServerRun.value && item && !('compatibility' in item) ? item.result.run_id : undefined;
+});
+const archiveReport = computed(() => archive.value ? pretty(archive.value) : '');
+
+const stateDetail = computed(() => {
+  const item = archive.value;
+  if (!item || 'compatibility' in item) return '';
+  if ('reason' in item.result && item.result.reason) return item.result.reason;
+  if (item.kind === 'nova') {
+    const outcome = item.result.outcome;
+    switch (outcome.verdict) {
+      case 'feasible': return 'Nomination vérifiée par un rejeu hydraulique.';
+      case 'infeasible': return `Infaisabilité démontrée. ${outcome.reason}`;
+      case 'not_found': return 'Aucun point vérifié trouvé.';
+    }
+  }
+  return '';
+});
+
+function sessionActive() {
+  return !!session && identity.value === session && !lifetime.signal.aborted;
+}
+
 async function approve() {
   const inspected = review.value;
-  if (!canApproveRuns.value || !inspected || !examined.value || busy.value || inspected.approval) return;
+  if (!sessionActive() || !canApproveRuns.value || !inspected || !examined.value ||
+      busy.value || inspected.approval || inspected.run_id !== selectedId.value) return;
   busy.value = true;
   error.value = '';
   try {
     const receipt = await apiV2.approveRun(inspected);
+    if (!sessionActive()) return;
     if (receipt.run_id !== inspected.run_id || receipt.revision_sha256 !== inspected.revision_sha256 || !receipt.approval) {
       throw new Error('La confirmation reçue ne correspond pas à la version examinée.');
     }
     review.value = receipt;
   } catch (failure) {
-    review.value = undefined;
-    error.value = formatApiError(failure) + ' Rouvre le résultat pour vérifier son état.';
+    if (sessionActive()) {
+      review.value = undefined;
+      error.value = formatApiError(failure) + ' Rouvre le résultat pour vérifier son état.';
+    }
   } finally {
     examined.value = false;
     busy.value = false;
@@ -112,65 +225,154 @@ function pretty(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
-async function view(read: () => Promise<SavedExportView>, server: boolean) {
-  if (busy.value) return;
+async function view(read: () => Promise<{ archive: SavedExportView; review?: RunReview }>, server: boolean, focus: boolean) {
+  if (!sessionActive() || busy.value) return;
   busy.value = true;
   error.value = '';
   review.value = undefined;
   examined.value = false;
   archive.value = undefined;
+  isServerRun.value = false;
   try {
-    archive.value = await read();
+    const opened = await read();
+    if (!sessionActive()) return;
+    archive.value = opened.archive;
+    review.value = opened.review;
     isServerRun.value = server;
   } catch (failure) {
-    error.value = formatApiError(failure);
+    if (sessionActive()) error.value = formatApiError(failure);
   } finally {
     busy.value = false;
   }
+  if (focus && archive.value) {
+    const opened = archive.value;
+    await nextTick();
+    if (sessionActive() && archive.value === opened) selectionHeading.value?.focus();
+  }
 }
 
-async function loadRun() {
+async function loadRun(focus = true) {
   const id = runId.value;
-  if (!id || busy.value) return;
+  if (!id || !sessionActive() || busy.value) return;
+  file.value = null;
   await view(async () => {
-    if (!identity.value?.protected) return apiV2.readRun(id);
-    const item = await apiV2.readReviewedRun(id);
-    review.value = item.review;
-    return item.archive;
-  }, true);
+    if (session?.protected) return apiV2.readReviewedRun(id);
+    const opened = await apiV2.readRun(id, lifetime.signal);
+    if (opened.result.run_id !== id) throw new Error('Le résultat reçu ne correspond pas à l’identifiant demandé.');
+    return { archive: opened };
+  }, true, focus);
+}
+
+function openRecent(id: string) {
+  if (!sessionActive() || busy.value) return;
+  runId.value = id;
+  void loadRun();
 }
 
 async function readFile(selected: File | null) {
-  if (selected) await view(async () => apiV2.readSavedExport(await selected.text()), false);
+  if (!selected) return;
+  await view(async () => {
+    const content = await selected.text();
+    if (!sessionActive()) throw new Error('La session a pris fin.');
+    return { archive: await apiV2.readSavedExport(content) };
+  }, false, true);
 }
 
 function saveOriginal() {
-  if (file.value) downloadBlob(file.value, file.value.name);
+  if (sessionActive() && file.value) downloadBlob(file.value, file.value.name);
 }
 
 function save() {
-  if (!archive.value || 'compatibility' in archive.value) return;
-  downloadBlob(new Blob([pretty(archive.value)], { type: 'application/json' }), `${archive.value.result.run_id}.json`);
+  if (!sessionActive() || !archive.value || 'compatibility' in archive.value) return;
+  downloadBlob(new Blob([archiveReport.value], { type: 'application/json' }), `${archive.value.result.run_id}.json`);
 }
 
 async function downloadZip(id: string) {
+  if (!sessionActive()) return;
   try {
-    downloadBlob(await apiV2.downloadRun(id, 'zip'), `${id}.zip`);
+    const content = await apiV2.downloadRun(id, 'zip');
+    if (sessionActive()) downloadBlob(content, `${id}.zip`);
   } catch (failure) {
-    error.value = formatApiError(failure);
+    if (sessionActive()) error.value = formatApiError(failure);
   }
 }
 
 onMounted(async () => {
-  if (typeof route.query.run === 'string') {
-    runId.value = route.query.run;
-    await loadRun();
+  if (!sessionActive()) return;
+  try {
+    const runs = await apiV2.listRuns(lifetime.signal);
+    if (sessionActive()) recent.value = runs;
+  } catch (failure) {
+    if (sessionActive()) listError.value = formatApiError(failure);
+  } finally {
+    if (sessionActive()) listing.value = false;
   }
-  try { recent.value = await apiV2.listRuns(); } catch (failure) { error.value ||= formatApiError(failure); }
 });
+
+let handledLink: string | undefined;
+watch([() => route.query.run, busy], ([requested, working]) => {
+  if (route.name !== 'exports') return;
+  if (typeof requested !== 'string' || !requested) {
+    handledLink = undefined;
+    return;
+  }
+  if (working || requested === handledLink) return;
+  handledLink = requested;
+  runId.value = requested;
+  void loadRun(false);
+}, { immediate: true });
+
+onUnmounted(() => lifetime.abort());
 </script>
 
 <style scoped>
-.digest { overflow-wrap: anywhere; }
+.archives-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'recent selected' 'open selected';
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+.recent-studies { grid-area: recent; }
+.selected-study { grid-area: selected; }
+.open-study { grid-area: open; }
+.recent-list { max-height: 31rem; overflow-y: auto; }
+.study-row {
+  text-align: start;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-inline-start: .2rem solid transparent;
+}
+.study-row[aria-pressed='true'] {
+  border-inline-start-color: #53d8c6;
+  background: rgba(83, 216, 198, .1);
+}
+.study-row code, .digest { overflow-wrap: anywhere; }
+.lookup-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .5rem;
+  align-items: center;
+}
+.study-identifiers {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .2rem .75rem;
+  margin: .75rem 0;
+  overflow-wrap: anywhere;
+}
+.study-identifiers dd { margin: 0; }
+.study-identifiers dt { color: #b6c4d2; }
 pre { max-height: 34rem; overflow: auto; }
+@media (max-width: 760px) {
+  .archives-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'recent' 'selected' 'open';
+  }
+  .recent-list { max-height: 17rem; }
+}
 </style>

@@ -2,7 +2,7 @@ import axios from 'axios';
 
 export function formatImportError(err: unknown): string {
   if (axios.isAxiosError(err)) {
-    if (err.response?.status === 403) return 'Ton rôle ne permet pas cette opération.';
+    if (err.response?.status === 403) return 'Votre rôle ne permet pas cette opération.';
     const data = err.response?.data as { error?: string; field?: string; reason?: string; object?: string } | undefined;
     if (data?.error) return data.error;
     if (data?.reason) {

@@ -1,9 +1,9 @@
 <template>
-  <q-page padding class="transient-page">
+  <q-page padding class="transient-page gf-page">
     <div class="page-heading">
       <div>
         <h1 class="text-h5 q-my-none">Étude transitoire</h1>
-        <p class="text-body2 text-grey-4 q-mb-none q-mt-xs">Simuler une journée et comparer ses variantes.</p>
+        <p class="text-body2 text-grey-4 q-mb-none q-mt-xs">Suivez les pressions et le stock au fil du temps. Retenez un calcul comme référence pour comparer une variante.</p>
       </div>
       <q-btn flat no-caps icon="folder_open" label="Archives" :to="{ name: 'exports' }" />
     </div>
@@ -222,6 +222,7 @@
 </template>
 
 <script setup lang="ts">
+import { useStudyNetwork } from 'src/composables/studyNetwork';
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { canEditStudies, identity } from 'src/services/access';
 import { useRoute, useRouter } from 'vue-router';
@@ -250,6 +251,7 @@ import {
   batchRun, departureCheck, elapsed, number, verifiedLimits, type ComparisonRun,
 } from 'src/utils/transientComparison';
 
+const { choose, remember } = useStudyNetwork();
 const route = useRoute();
 const router = useRouter();
 const catalog = ref<NetworkCatalog>();
@@ -469,6 +471,7 @@ async function chooseNetwork(id: string, reset = true) {
     if (request === selection) {
       requireActiveRevision(draft.value, document);
       network.value = document;
+      if (!route.query.run || (!loadingArchive.value && !opened.value?.archived)) remember(id);
       draft.value.pressureNode ??= document.network.nodes.find(node => node.kind === 'entry')?.id;
     }
   } catch (failure) {
@@ -535,19 +538,20 @@ async function run() {
   processing.value = true;
   error.value = '';
   try {
+    const request = input.activeDay?.request ?? buildTransientRequest(input, document?.network);
+    input.duration = request.duration_s;
+    clearResult();
+    await replaceRunQuery();
+    if (lifetime.signal.aborted) return;
     if (input.activeDay) {
-      clearResult();
       const current = await apiV2.readNetwork(input.networkId, lifetime.signal);
       if (lifetime.signal.aborted) return;
       requireActiveRevision(input, current);
     }
-    const request = input.activeDay?.request ?? buildTransientRequest(input, document?.network);
-    input.duration = request.duration_s;
     // A browser WebSocket cannot set Authorization. Keep the token out of the URL.
     if (identity.value?.protected) {
       const response = await apiV2.simulateTransient(request, lifetime.signal);
       if (lifetime.signal.aborted) return;
-      clearResult();
       submitted.value = input;
       submittedNetwork.value = document;
       const run = batchRun(response, input.networkId);
@@ -561,7 +565,6 @@ async function run() {
     }
     const started = await apiV2.startTransient(request, lifetime.signal);
     if (lifetime.signal.aborted) return;
-    clearResult();
     submitted.value = input;
     submittedNetwork.value = document;
     submittedOrigin.value = request.calendar_origin;
@@ -662,7 +665,7 @@ async function download(id: string, study: boolean) {
 onMounted(async () => {
   try {
     catalog.value = await apiV2.listNetworks(lifetime.signal);
-    draft.value.networkId = catalog.value.networks.find(item => item.recommended_demo)?.id ?? networkIds.value[0];
+    draft.value.networkId = choose(catalog.value.networks);
     if (draft.value.networkId) await chooseNetwork(draft.value.networkId);
   } catch (failure) {
     if (!lifetime.signal.aborted) error.value = formatApiError(failure);

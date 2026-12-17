@@ -44,21 +44,25 @@ async function main() {
     const button = name => page.getByRole('button', { name, exact: true });
     const field = label => page.getByLabel(label, { exact: true });
     const id = await fixture(page.request, options);
-    await page.goto(front.origin + '/transient');
-    if (token) {
-      await page.getByLabel('Jeton personnel').fill(token);
-      await button('Ouvrir les études').click();
+    async function openStudy(runId) {
+      const url = new URL('/transient', front);
+      if (runId) url.searchParams.set('run', runId);
+      await page.goto(url.href);
+      if (token) {
+        await page.getByLabel('Jeton personnel').fill(token);
+        await button('Ouvrir les études').click();
+      }
+      await page.getByText('Chronologie des manœuvres', { exact: true }).waitFor();
+      await page.locator('button[type="submit"]:enabled').filter({ hasText: 'Calculer la journée' }).waitFor();
+      if (await field('Réseau').inputValue() !== id) {
+        await page.locator('.q-select').filter({ has: page.getByText('Réseau', { exact: true }) }).click();
+        await page.getByRole('option', { name: id, exact: true }).click();
+      }
+      await button('Charger la journée ODRÉ').waitFor();
+      await field('Résultats à conserver').fill('1');
+      await field('Durée').fill('10');
+      await page.getByText('Options avancées', { exact: true }).click();
     }
-    await page.getByText('Chronologie des manœuvres', { exact: true }).waitFor();
-    await page.locator('button[type="submit"]:enabled').filter({ hasText: 'Calculer la journée' }).waitFor();
-    if (await field('Réseau').inputValue() !== id) {
-      await page.locator('.q-select').filter({ has: page.getByText('Réseau', { exact: true }) }).click();
-      await page.getByRole('option', { name: id, exact: true }).click();
-    }
-    await button('Charger la journée ODRÉ').waitFor();
-    await field('Résultats à conserver').fill('1');
-    await field('Durée').fill('10');
-    await page.getByText('Options avancées', { exact: true }).click();
     const model = {
       model_options: { eos: 'ideal_gas', friction: 'nikuradse' },
       solver_options: { integrator: 'implicit_euler', step_control: { adaptive: false, max_seconds: 10 } },
@@ -78,24 +82,43 @@ async function main() {
       assert.equal(request.delivery, token ? 'batch' : 'stream');
       return response;
     }
-    for (const [invalid, detail] of [
-      [{ ...model, closure: { ...model.closure, phase: 'two_phase' } }, 'gaz monophasique'],
-      [{ ...model, events: [{ element_id: 'tube', time_s: 5, action: 'rupture' }] }, 'conduite intacte'],
-    ]) {
+    async function refuse(invalid, detail) {
       const response = await calculate(invalid);
       assert.equal(response.status(), 400);
       const error = await response.json();
       assert.equal(error.field, 'request');
       assert.ok(error.reason.includes(detail));
+      assert.equal(error.run_id, undefined);
       await page.getByRole('alert').filter({ hasText: error.reason }).waitFor();
-      assert.equal(await page.locator('.summary-panel').count(), 0);
+      assert.equal(await page.locator('section.results').count(), 0);
+      assert.equal(new URL(page.url()).searchParams.has('run'), false);
     }
+    await openStudy();
+    await refuse({ ...model, closure: { ...model.closure, phase: 'two_phase' } }, 'gaz monophasique');
     await field('Durée').fill('0.2');
     const response = await calculate(model);
     assert.equal(response.status(), token ? 200 : 202);
+    const { run_id: runId } = await response.json();
+    assert.ok(runId);
     const summary = page.locator('.summary-panel');
     await summary.getByText(/Aucun pas accepté\./).waitFor();
     await summary.getByText(/inverse CFL at tube\[1\]/).waitFor();
+    const path = api + '/runs/' + encodeURIComponent(runId) + '/export';
+    const archived = await page.request.get(path, { ...options, headers: { ...options.headers, Accept: 'application/json' } });
+    assert.ok(archived.ok());
+    const { result } = await archived.json();
+    assert.equal(result.status, 'ill_posed');
+    assert.equal(result.accepted_step_count, 0);
+    assert.equal(result.last_accepted_time_s, null);
+    assert.deepEqual(result.accepted_steps, []);
+
+    await openStudy(runId);
+    await summary.getByText(runId, { exact: false }).waitFor();
+    await button('Résultat JSON').waitFor();
+    await refuse({ ...model, events: [{ element_id: 'tube', time_s: 5, action: 'rupture' }] }, 'conduite intacte');
+    const retained = await page.request.get(path, { ...options, headers: { ...options.headers, Accept: 'application/json' } });
+    assert.ok(retained.ok(), 'Le précédent résultat doit rester dans les archives.');
+    assert.deepEqual((await retained.json()).result, result);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ protected: !!token, refusals: 2, diagnostic: 'inverse CFL', acceptedSteps: 0 }));
   } finally {

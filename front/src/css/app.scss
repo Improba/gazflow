@@ -146,3 +146,69 @@ body {
     max-width: 280px;
   }
 }
+
+/* Espace d’étude commun. Les menus Quasar téléportés gardent leur propre contraste. */
+.gf-layout {
+  --gf-surface: #142333;
+  --gf-rule: #2b3f53;
+  --gf-muted: #9eb4c9;
+  --gf-accent: #65e2ce;
+  --q-primary: #4cd4be;
+  --q-dark: var(--gf-surface);
+  background: #101b28;
+  color: #e8f0f8;
+  font-variant-numeric: tabular-nums;
+  .q-page-container, .q-page-container > .q-page { height: auto; }
+  .q-page-container { outline: none; }
+  .q-page-container > .q-page {
+    max-width: 1440px;
+    margin-inline: auto;
+    padding: clamp(20px, 2.8vw, 44px) clamp(18px, 3.2vw, 52px) 48px;
+    min-width: 0;
+  }
+  .gf-page > * + * { margin-top: 20px; }
+  .gf-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+  h1 { margin: 0; color: #f2f7fc; font-size: clamp(24px, 2.2vw, 32px); line-height: 1.24; font-weight: 600; letter-spacing: -.65px; }
+  .gf-heading p, .page-heading p { max-width: 78ch; color: #aec2d5 !important; margin: 7px 0 0; line-height: 1.55; font-size: 15px; }
+  .gf-heading + *, .page-heading + * { margin-top: 24px; }
+  .q-card, .q-markup-table, .q-tabs, .q-item__section, .q-field { min-width: 0; }
+  .q-card--bordered { border: 1px solid var(--gf-rule); border-radius: 12px; }
+  .q-card.bg-dark, .q-tab-panels.bg-dark { background: var(--gf-surface) !important; }
+  .q-card > .q-tab-panels:last-child { border-radius: 0 0 12px 12px; }
+  .q-card__actions { flex-wrap: wrap; gap: .4rem; padding: 12px 16px 16px; }
+  .q-card__actions .q-btn + .q-btn { margin-left: 0; }
+  .q-card__actions .q-btn { max-width: 100%; }
+  .q-btn { text-transform: none; letter-spacing: .05px; font-size: 14px; border-radius: 7px; }
+  .q-btn--round { border-radius: 50%; }
+  .q-btn.bg-primary { color: #0a2427 !important; font-weight: 600; min-height: 41px; }
+  .q-btn.bg-primary::before { box-shadow: none; }
+  .q-btn--flat.text-cyan-3, .q-btn--outline.text-cyan-3 { color: var(--gf-accent) !important; }
+  .q-field--outlined .q-field__control { border-radius: 7px; background: rgba(3, 15, 27, .32); }
+  .q-field--outlined:not(.q-field--error) .q-field__control::before { border-color: #476074; }
+  .q-field--dark .q-field__label, .q-field--dark .q-field__bottom { color: #adc1d4; }
+  .q-field--dark.q-field--focused:not(.q-field--error) .q-field__label { color: var(--gf-accent); }
+  .q-field--dark .q-field__native { color: #edf4fa; }
+  .q-field__native, .q-field__input { overflow-wrap: anywhere; min-width: 0; }
+  .q-tab { min-height: 46px; }
+  .q-tab--active.text-blue-3 { color: var(--gf-accent) !important; }
+  .q-separator { background: var(--gf-rule); }
+  .q-page .q-banner { border-radius: 8px; overflow-wrap: anywhere; }
+  .q-page .text-h6 { font-size: 18px; font-weight: 500; line-height: 1.45; }
+  .q-page .text-caption { overflow-wrap: anywhere; font-size: 13px; letter-spacing: .08px; }
+  .q-page .text-grey-4 { color: #b7c9db !important; }
+  .q-markup-table { max-width: 100%; overflow-x: auto; }
+  .q-page pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+  .q-page .q-table th { font-size: 13px; color: #bcd1df; }
+  .q-page .q-table td { font-size: 14px; }
+  .q-page .q-table tbody tr { background: transparent; }
+  .q-page code { overflow-wrap: anywhere; }
+  a:focus-visible, button:focus-visible, [role=tab]:focus-visible { outline: 2px solid #80e5d8; outline-offset: 2px; }
+  @media (max-width: 640px) {
+    .q-page-container > .q-page { padding: 19px 14px 36px; }
+    .q-page .q-card__section--vert { padding: 14px; }
+    .gf-page > * + * { margin-top: 14px; }
+    .q-card__actions { gap: .5rem; padding: 10px 14px 14px; }
+    .gf-heading p, .page-heading p { font-size: 14px; }
+    .q-page .q-field__label { max-width: 100%; }
+  }
+}

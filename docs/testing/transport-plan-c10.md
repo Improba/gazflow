@@ -6,7 +6,7 @@ Chaque variante est rejouée par une intégration transitoire depuis le même é
 
 - **État de départ daté** charge un fichier JSON `gazflow-plan-initial/v1`. Il contient `schema_version`, `network_sha256`, `time_utc`, `source`, `initial` et `model`. Le modèle contient un préréglage ou les options explicites `model_options`, `solver_options` et `closure`. Avec `initial.method: supplied`, toutes les pressions nodales et le profil de chaque conduite sur le maillage du solveur sont fournis, ainsi que les conditions de frontière. Avec `initial.method: steady`, le solveur reconstruit l’état à l’instant déclaré à partir de `initial.conditions`. Cette seconde option est requise pour le suivi des constituants et la valorisation qui en dépend.
 - **Nomination J, J+1 ou renomination** charge un fichier JSON `gazflow-plan-nomination/v1`. Il contient `schema_version`, `id`, `source`, `from_utc`, `until_utc` et `mass_profiles_kg_s`. Chaque clé de la dernière carte est un nœud. Ses valeurs sont des points `{time_s, value}` dont le premier est à zéro. Les débits sont positifs à l’injection. Les nominations priment sur la prévision aux nœuds qu’elles désignent. Les débits imposés au début de J doivent correspondre à ceux de l’état daté.
-- **Prévision datée D03** complète les soutirages au format `gazflow-plan-forecast/d03-v1` décrit ci-dessous. Elle couvre les deux journées physiques sans trou. Le dossier garde les créneaux, la méthode, les unités, l’affectation, le PCS et les dates de réception déclarées.
+- **Prévision de soutirage datée** complète les soutirages au format `gazflow-plan-forecast/d03-v1` décrit ci-dessous. Elle couvre les deux journées physiques sans trou. Le dossier garde les créneaux, la méthode, les unités, l’affectation, le PCS et les dates de réception déclarées.
 - **Dossier de plan** conserve au format `gazflow-transport-dossier/v1` les entrées, la coupure, la référence et les variantes. Le dossier calculé conserve aussi les requêtes mises en file, les identifiants et empreintes B11 et les rapports terminaux, notamment l’audit de livraisons et la valorisation C09 quand ils sont disponibles. La réouverture requiert le réseau d’origine à la révision déclarée. La mise en file refuse une révision différente. La relecture vérifie l’empreinte de requête publiée par le serveur.
 
 Une renomination prend effet à la coupure. Seuls ses points déclarés sont modifiés pendant sa fenêtre et le profil de référence reprend à sa fin. Les variantes conservent les commandes du passé, l’état initial et la grille de sortie commune qui inclut la coupure. Une indisponibilité utilise un organe manœuvrable, distinct d’une conduite stockée. Une commande manuelle peut utiliser une configuration de station existante, l’arrêt ou la dérivation. Les capacités déclarées et la présence de références aux frontières sont contrôlées avant le calcul, puis le solveur vérifie les contraintes physiques.
@@ -36,7 +36,7 @@ Le JSON exporté contient `issued_at_utc`, `network_sha256`, `id`, `source` et `
 
 Le stock final est la valeur publiée à la fin de J+1 dans un calcul convergé. L’énergie d’entraînement est estimée par trapèzes sur les observations disponibles, avec sa durée de couverture. La valorisation C09 utilise le bilan de provenance intégré par le moteur sur les pas acceptés. L’électricité et les frais d’exploitation sont des valeurs déclarées sur l’horizon, distinctes de l’estimation graphique d’énergie. [Règle C09](../science/validation/transient/c09/README.md)
 
-Pour valoriser le plan, choisir l’initialisation `steady` avec `model_options.quality: true` et fournir `closure.quality` avec les compositions molaires des sources. Dans **Hypothèses de coût C09**, charger un fichier tel que celui ci-dessous. Les prix et la définition des retraits sont communs au plan. Les charges de ce fichier s’appliquent à la référence.
+Pour valoriser le plan, choisir l’initialisation `steady` avec `model_options.quality: true` et fournir `closure.quality` avec les compositions molaires des sources. Dans **Hypothèses de coût**, charger un fichier tel que celui ci-dessous. Les prix et la définition des retraits sont communs au plan. Les charges de ce fichier s’appliquent à la référence.
 
 ```json
 {
@@ -58,7 +58,7 @@ Pour valoriser le plan, choisir l’initialisation `steady` avec `model_options.
 }
 ```
 
-Pour chaque variante valorisée, charger un fichier **Charges C09**. Les zéros sont explicites, par exemple pour une conduite sans entraînement électrique.
+Pour chaque variante valorisée, charger un fichier **Charges de transport**. Les zéros sont explicites, par exemple pour une conduite sans entraînement électrique.
 
 ```json
 {

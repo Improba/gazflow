@@ -21,18 +21,32 @@ Ce parcours lance GazFlow en local et conduit une première étude.
 
 ## 3. Ouvrir l’application
 
-Sur un [serveur protégé](testing/access-and-restore-d06.md), saisir le jeton personnel dans l’application via HTTPS ou en boucle locale. Il reste en mémoire dans cet onglet. Le bouton de déconnexion ou le rechargement efface la session. En mode protégé, **Transitoire** restitue les résultats en fin de calcul. Pour approuver une version, ouvrir **Outils → Archives**, consulter le rapport et les limites, puis cocher la confirmation et choisir **Approuver cette version** avec le rôle de validation ou d’administration.
+Sur un [serveur protégé](testing/access-and-restore-d06.md), saisir le jeton personnel dans l’application via HTTPS ou en boucle locale. Il reste en mémoire dans cet onglet. Le bouton de déconnexion ou le rechargement efface la session. En mode protégé, **Étude transitoire** restitue les résultats en fin de calcul. Pour approuver une version, ouvrir **Dossiers → Archives d’étude**, consulter le rapport et les limites, puis cocher la confirmation et choisir **Approuver cette version** avec le rôle de validation ou d’administration.
 
 - Interface : `http://localhost:9000`
 - API du serveur : `http://localhost:3001`
 
-L’application s’ouvre sur **Études** (`/`). **Carte** et **Espace d’étude** servent à examiner et modifier un réseau, **Outils** donne accès au transitoire, à N-1, au calage, à l’import et aux archives. Dans l’onglet **Stationnaire**, choisir un gaz prédéfini ou saisir la composition typée acceptée par la requête. L’API emploie la pression absolue et le débit massique signé. [Unités et champs d’entrée](architecture/api-v2.md)
+L’application s’ouvre sur **Étude de réseau** (`/`). Le menu se replie sur petit écran. Après ouverture d’un réseau, la navigation conserve son identifiant en mémoire pour les autres formulaires. Les paramètres propres à l’étude restent à renseigner. Un calcul archivé ou un dossier de plan utilise les données de son propre dossier. Un réseau demandé absent du catalogue impose une nouvelle sélection.
+
+| Votre question | Où aller |
+| --- | --- |
+| Les débits demandés sont-ils possibles ? | **Faisabilité → Étude de réseau → Nomination** |
+| Que change une deuxième nomination ou la perte d’un ouvrage ? | **Comparer les nominations** ou **Indisponibilités N-1** |
+| Combien peut-on livrer à une sortie ? | **Capacité par sortie** |
+| Comment évoluent la pression et le stock au cours de la journée ? | **Planification → Étude transitoire** |
+| Comment préparer une variante à partir d’un état daté ? | **Plan de transport J/J+1** |
+| Où vérifier le tracé ou modifier un ouvrage ? | **Réseau → Carte et révisions** |
+| Comment relire un calcul ou retrouver sa décision ? | **Dossiers → Archives d’étude** |
+
+L’API emploie la pression absolue et le débit massique signé. [Unités et champs d’entrée](architecture/api-v2.md)
+
+Dans le rôle Lecture, choisissez **Reprendre une étude** ou utilisez le dossier en haut à droite sur mobile. Retrouvez le calcul par son réseau, son type, son état ou une partie de son identifiant. **Examiner les pressions** ouvre les résultats d’une nomination ou d’un régime stationnaire. Une approbation concerne la version affichée.
 
 ## 4. Valider une nomination
 
-1. Ouvrir **Études** et choisir **GasLib-11**.
-2. Dans **Composition du gaz**, sélectionner **G20, méthane pur**. Garder le coefficient des soutirages à **1** et l’option **Respecter les débits nominés**. Choisir **Nomination du jour** ou **Nomination de pointe**, puis **Calculer**.
-3. Lire le verdict et le tableau **Configurations examinées**. Il donne les choix retenus, le premier diagnostic de chaque configuration écartée et l’existence éventuelle d’un point vérifié. L’option **Gaz combustible des stations** indique si l’entrée de référence peut fournir aussi le combustible calculé au rejeu. Un résultat faisable comprend un rejeu hydraulique distinct ; les champs de preuve expliquent une infaisabilité certifiée.
+1. Ouvrir **Étude de réseau** et choisir **GasLib-11**.
+2. Dans **Composition du gaz**, sélectionner **G20, méthane pur**. Garder le coefficient des soutirages à **1** et l’option **Respecter les débits nominés**. Choisir **Nomination du jour** ou **Nomination de pointe**, puis **Vérifier la nomination**. Les boutons **Charger le jour** et **Charger la pointe** préparent ces valeurs sans lancer le calcul.
+3. Lire le verdict puis la marge de pression aux sorties lorsque les bornes du réseau sont disponibles. Relever le nom de la sortie et le nombre de points couverts. Examiner ensuite le tableau **Configurations examinées**. Il donne les choix retenus, le premier diagnostic de chaque configuration écartée et l’existence éventuelle d’un point vérifié. L’option **Gaz combustible des stations** indique si l’entrée de référence peut fournir aussi le combustible calculé au rejeu. Un résultat faisable comprend un rejeu hydraulique distinct ; les champs de preuve expliquent une infaisabilité certifiée.
 4. Enregistrer le JSON ou le ZIP, ou choisir **Voir sur la carte** pour examiner le réseau et l’étude archivée. GasLib-11 s’ouvre sur **Schéma** faute de coordonnées géographiques. Cliquer sur un nœud pour lire sa pression absolue.
 
 | Démonstration avec G20 | Débits nominés aux conditions normales du fichier | Minimum demandé à `exit01` | Résultat vérifié |
@@ -42,11 +56,19 @@ L’application s’ouvre sur **Études** (`/`). **Carte** et **Espace d’étud
 
 La recherche démarre à 60 bar absolus sur `entry01`. Pour chaque station, elle peut conserver la commande d’étude ou forcer le by-pass, soit quatre combinaisons au total. Avec le gaz H par défaut, la recherche de pointe peut se terminer sans point vérifié. La faisabilité reste alors ouverte. Les [hypothèses des deux démonstrations](science/validation/nominations/README.md#démonstrations-gaslib-11-dans-linterface) précisent le bilan de combustible et les différences avec la ligne de commande.
 
+### Vérifier une modification de la demande
+
+- **Comparer les nominations** confronte deux demandes sur le même réseau. Vérifiez le gaz, la nomination et la référence de pression de chaque cas. Pour lire le résultat, distinguez un point vérifié, une infaisabilité établie et une recherche indéterminée.
+- **Capacité par sortie** demande une nomination, une sortie et un facteur maximal. Avec 1,10, le moteur explore des soutirages allant jusqu’à 110 % du nominal. La part vérifiée reste une valeur testée. Elle ne garantit aucune capacité supérieure.
+- **Indisponibilités N-1** étudie les ouvrages sélectionnés séparément. Pour les commandes figées, imposez une pression positive par composante et saisissez les débits signés en kg/s. Les commandes réajustables, la comparaison et la recherche de capacité demandent le moteur IPOPT.
+
+Les formulaires de ces trois études utilisent des pressions absolues en bar. **Configuration JSON** conserve les pressions en Pa et donne accès aux paramètres détaillés. Pour modifier la méthode d’un calcul, vérifiez les paramètres incompatibles dans la configuration. Les choix propres au calcul ne suivent pas le réseau vers une autre page.
+
 Le lien `/?run=<run_id>` ouvre directement une exécution v2 NoVa ou stationnaire. Dans l’onglet **Stationnaire**, choisir un nœud de référence et saisir sa pression absolue avant le calcul. [OpenAPI v2](contracts/openapi-v2.yaml)
 
 ## 5. Suivre un calcul transitoire
 
-1. Ouvrir **Transitoire**, choisir le réseau et la référence de pression absolue initiale.
+1. Ouvrir **Étude transitoire**, choisir le réseau et la référence de pression absolue initiale.
 2. Saisir la durée en secondes. Dans **Demande au cours de la journée**, choisir le nœud de soutirage et saisir la demande positive en kg/s. **Options avancées** donne accès aux autres conditions et au modèle.
 3. Laisser **Résultats à conserver** vide pour garder chaque pas accepté. Saisir **1** pour obtenir uniquement l’état final ou **24** sur une durée de **86 400 s** pour une sortie par heure, de 1 h à 24 h. Le formulaire accepte de 1 à 10 000 résultats. Chaque instant demandé impose une fin de pas au solveur. Des sorties trop rapprochées peuvent être incompatibles avec son pas minimal. Le bilan signale les extrema entre deux sorties. Conserver tous les pas pour examiner la forme détaillée du pic.
 4. Lancer l’étude et parcourir les résultats avec le curseur. Le compteur distingue les résultats publiés des pas acceptés. En cas d’arrêt, l’archive JSON contient les sorties déjà publiées, le motif et l’instant du dernier pas accepté, même entre deux sorties.
@@ -77,38 +99,42 @@ Pour un essai libre, remplacer le modèle par `{"kind": "free"}` et nommer la no
 
 ### Comparer deux journées
 
-1. Dans **Outils → Importer un réseau → GasLib**, charger la [conduite fictive](testing/corpus/synthetic/odre/conduite.net) en conservant la pression atmosphérique de 101 325 Pa. Dans **Transitoire**, choisir le réseau importé puis **Charger la journée ODRÉ**.
+1. Dans **Réseau → Importer un réseau → GasLib**, charger la [conduite fictive](testing/corpus/synthetic/odre/conduite.net) en conservant la pression atmosphérique de 101 325 Pa. Dans **Étude transitoire**, choisir le réseau importé puis **Charger la journée ODRÉ**.
 2. Cliquer sur **Calculer la journée**. Sur les données du 14 mars 2025, consulter le maximum de pression nodale au nœud aval à 2 h 01. Il dépasse de 72,46 mbar le maximum des 24 sorties horaires. Seule la forme du profil de consommation provient de données publiques. Le réseau et les pressions sont ceux de l’étude fictive.
 3. Choisir **Retenir comme référence** puis **Dupliquer la journée**. Dans **Transitions**, sélectionner **Paliers lissés sur 10 min**, puis **Calculer la variante**. Le curseur commun affiche la pression des deux études et leur différence aux instants communs. Les écarts d’extrema portent sur tout le réseau et requièrent deux horizons complets. Conserver la même grille pour isoler l’effet du profil. La marge de pression affichée utilise les bornes du réseau aux sorties publiées. Pour connaître les marges de la nomination GasLib-11 aux points de livraison, consulter la [recette A10](science/validation/demo/README.md).
-4. **Dossier d’étude ZIP** télécharge les entrées, la version du moteur et les calendriers. Sélectionner ce fichier sur la page **Transitoire** d’une seconde installation puis **Rejouer le ZIP**. L’adresse de la page permet de rouvrir le résultat du rejeu sur cette installation, y compris son motif en cas de refus du calcul. La lecture d’un **Résultat JSON** ouvre le fichier sans recalcul. Après rechargement, sélectionner de nouveau le JSON local pour le consulter. Les anciens résultats peuvent ne pas avoir de bilan ni de dossier de rejeu.
+4. **Dossier d’étude ZIP** télécharge les entrées, la version du moteur et les calendriers. Sélectionner ce fichier sur la page **Étude transitoire** d’une seconde installation puis **Rejouer le ZIP**. L’adresse de la page permet de rouvrir le résultat du rejeu sur cette installation, y compris son motif en cas de refus du calcul. La lecture d’un **Résultat JSON** ouvre le fichier sans recalcul. Après rechargement, sélectionner de nouveau le JSON local pour le consulter. Les anciens résultats peuvent ne pas avoir de bilan ni de dossier de rejeu.
 
 ### Programmer une journée datée
 
-Dans **Transitoire**, cocher **Journée gazière datée**. Choisir la date, le début local et le fuseau. Pour le 25 octobre 2025 à 06 h dans `Europe/Paris`, la fin locale du lendemain à 06 h se situe à 90 000 s. Dans **Chronologie des manœuvres**, les deux passages du 26 à 02 h 30 correspondent à 73 800 s (UTC+02:00) et 77 400 s (UTC+01:00). Vérifier le décalage et l’intégrale du soutirage avant de lancer le calcul. Un organe commandé doit exister dans le réseau. La [recette complète](testing/transient-timeline-b09.md) ajoute une action retardée sur franchissement d’un seuil.
+Dans **Étude transitoire**, cocher **Journée gazière datée**. Choisir la date, le début local et le fuseau. Pour le 25 octobre 2025 à 06 h dans `Europe/Paris`, la fin locale du lendemain à 06 h se situe à 90 000 s. Dans **Chronologie des manœuvres**, les deux passages du 26 à 02 h 30 correspondent à 73 800 s (UTC+02:00) et 77 400 s (UTC+01:00). Vérifier le décalage et l’intégrale du soutirage avant de lancer le calcul. Un organe commandé doit exister dans le réseau. La [recette complète](testing/transient-timeline-b09.md) ajoute une action retardée sur franchissement d’un seuil.
 
 ### Contrôler une journée avec compression
 
 Dans **Journées avec compression**, charger le fichier `.b14` d’origine de la campagne sur la révision GasLib-11, 40 ou 135 du banc. L’empreinte des octets doit être reconnue par GazFlow. Vérifier la campagne, choisir **Nominal** et ouvrir **Consignes horaires et provenance** pour contrôler les soutirages et les pressions imposées. Pour B14-BIS, relever le réglage de l’étude et la consigne de chaque station en service. Lancer **Calculer la journée**. Si des états sont publiés, retenir le nominal comme référence et lancer **Pointe** puis **Indisponibilité**. Déplier le diagnostic d’équilibre initial et relever le verdict ou son absence. Contrôler la durée atteinte, les marges, le bilan et le stock. Noter le motif et l’identifiant d’un refus. Pour reprendre l’étude, utiliser **Rejouer le ZIP**, puis joindre le **Fichier de consignes .b14 du dossier**. Le bandeau indique la variante quand une seule requête correspond. Après rechargement de la page, joindre de nouveau le fichier pour retrouver le bandeau. [Guide B14](testing/etude-b14.md)
 
-### Suivre un dépassement
+### Préparer et comparer deux jours de transport
 
-Pour préparer deux journées, ouvrir **Plan J/J+1**. Charger l’état daté et les nominations de J et de J+1. Pour compléter les nœuds sans nomination, importer la prévision D03 préparée pour cette révision. Vérifier sa date d’émission et la durée physique de chaque journée. Avec une reconstruction stationnaire en qualité, charger les hypothèses C09 puis fournir les charges propres à chaque variante. Fixer la coupure, geler la référence et modifier les consignes futures. Lire **Passé jusqu’à la coupure**, les contraintes observées, le stock final et la couverture de l’estimation d’énergie. Si l’écart C09 manque, lire son motif sous le coût alloué. Exporter le dossier calculé pour conserver les requêtes. À la réouverture, cliquer sur **Relire les calculs** pour comparer les résultats retrouvés dans la file. [Entrées et recette](testing/transport-plan-c10.md)
+Pour préparer deux journées, ouvrir **Plan de transport J/J+1**. Charger l’état daté et les nominations de J et de J+1. Pour compléter les nœuds sans nomination, utiliser **Prévision de soutirage datée** avec la prévision préparée pour cette révision. Vérifier sa date d’émission et la durée physique de chaque journée. Avec une reconstruction stationnaire en qualité, renseigner **Hypothèses de coût** puis fournir les charges propres à chaque variante. Fixer la coupure, geler la référence et modifier les consignes futures. Lire **Passé jusqu’à la coupure**, les contraintes observées, le stock final et la couverture de l’estimation d’énergie. Si l’écart de coût manque, lire son motif sous le coût alloué. Choisir **Examiner les sorties** pour lire un résultat dans le plan sans relancer le calcul. Avant de quitter, choisir **Exporter le dossier calculé** pour conserver les requêtes et les variantes. À la réouverture, cliquer sur **Relire les calculs** pour comparer les résultats retrouvés dans la file. [Entrées et recette](testing/transport-plan-c10.md)
 
 Sur le banc D04/D07, charger l’état estimé à l’ouverture de J, puis vérifier sa validité à l’instant de décision. Les nominations et la prévision portent leur date d’émission. **Archiver pour décision** rejoue la sélection convergée et ouvre son résultat dans le catalogue pour examen. [Parcours D08](testing/transport-plan-d08.md)
+
+Les liens vers le calcul archivé et la carte apparaissent après vérification. La carte précise l’instant de la dernière sortie publiée. Il peut précéder la fin demandée.
+
+### Suivre un dépassement
 
 Dans **Analyse des résultats**, ouvrir une contrainte. Les onglets conservent l’objet et l’instant sélectionnés. Vérifier le temps et la provenance, puis choisir **Carte temporelle**, **Courbes XY** ou **Table et groupes**. Si l’instant provient du bilan hors grille, lire le minimum dans le résumé puis cliquer sur **Revenir aux sorties publiées** pour consulter les détails réellement disponibles. Le bouton **Exporter le rapport comparatif** conserve les bilans et la couverture des événements des deux variantes.
 
 ## 6. Importer, modifier et archiver
 
-**Outils → Importer un réseau** accepte les fichiers GasLib, des couches cartographiques avec leur correspondance typée ou des tables CSV. Pour essayer **Tables CSV**, sélectionner ensemble les onze fichiers de [l’exemple GasLib-11](testing/corpus/synthetic/tables-gaslib-11). Examiner les hypothèses signalées et cliquer sur **Exporter les tables CSV** pour récupérer le réseau et ses conditions stationnaires. Après l’import, **Carte → Éditer** enregistre une topologie typée révisée. La révision est contrôlée par rapport à l’empreinte de la version ouverte.
+**Réseau → Importer un réseau** accepte les fichiers GasLib, des couches cartographiques avec leur correspondance typée ou des tables CSV. Pour essayer **Tables CSV**, sélectionner ensemble les onze fichiers de [l’exemple GasLib-11](testing/corpus/synthetic/tables-gaslib-11). Examiner les hypothèses signalées et cliquer sur **Exporter les tables CSV** pour récupérer le réseau et ses conditions stationnaires. Après l’import, **Carte et révisions → Éditer** enregistre une topologie typée révisée. La révision est contrôlée par rapport à l’empreinte de la version ouverte.
 
 Si **Minima d’entrée à vérifier** s’affiche pour une topologie GasLib, contrôler la source des bornes avec le fournisseur. Confirmer l’interprétation 0 barg ou saisir un minimum absolu confirmé pour chaque ouvrage. L’export de la revue permet de reprendre ces décisions avec la même topologie et la même pression atmosphérique. Le reçu indique les valeurs d’origine et les minima appliqués. [Recette GasLib-39](testing/corpus/README.md#gaslib-39-diagnostic-des-bornes-à-zéro)
 
-En mode protégé, les rôles Lecture et Validation retrouvent l’historique et les diagnostics dans **Carte → Révisions**. Ils peuvent exporter les tables et examiner les résultats. Pour lancer NoVa ou approuver une version des Archives, utiliser le rôle Validation ou Administration. [Droits de l’interface](testing/access-and-restore-d06.md)
+En mode protégé, les rôles Lecture et Validation retrouvent l’historique et les diagnostics dans **Carte et révisions → Révisions**. Ils peuvent exporter les tables et examiner les résultats. Pour lancer NoVa ou approuver une version des Archives, utiliser le rôle Validation ou Administration. [Droits de l’interface](testing/access-and-restore-d06.md)
 
-Sélectionner le réseau dans **Études → Éditer**. Avec **Ajouter un nœud**, créer un point, puis vérifier quelle composante se retrouve sans référence de pression. Dans **Ajouter un ouvrage**, raccorder ce point au réseau. Contrôler les bornes en pression absolue et les coordonnées. Essayer de séparer une conduite puis cliquer sur **Annuler la dernière action**. Comparer le brouillon à la version chargée. **Enregistrer la révision** modifie le réseau courant pour les études suivantes. Rouvrir une ancienne révision permet de la comparer et de la modifier avant enregistrement.
+Sélectionner le réseau dans **Carte et révisions → Éditer**. Avec **Ajouter un nœud**, créer un point, puis vérifier quelle composante se retrouve sans référence de pression. Dans **Ajouter un ouvrage**, raccorder ce point au réseau. Contrôler les bornes en pression absolue et les coordonnées. Essayer de séparer une conduite puis cliquer sur **Annuler la dernière action**. Comparer le brouillon à la version chargée. **Enregistrer la révision** modifie le réseau courant pour les études suivantes. Rouvrir une ancienne révision permet de la comparer et de la modifier avant enregistrement.
 
-**Outils → Archives** liste les exécutions v2 récentes. Saisir un identifiant d’exécution pour ouvrir un autre résultat enregistré, ou ouvrir une archive JSON depuis l’ordinateur. Un résultat v1 archivé porte son étiquette de modèle historique.
+**Dossiers → Archives d’étude** liste les calculs récents. Saisir un identifiant d’exécution pour ouvrir un autre résultat enregistré, ou ouvrir une archive JSON depuis l’ordinateur. Un résultat v1 archivé porte son étiquette de modèle historique. Si le serveur refuse une nouvelle demande transitoire, le résultat précédent reste disponible dans les archives. Il disparaît de la page pour que ses données ne soient pas attribuées à la demande refusée.
 
 ## Arrêt
 

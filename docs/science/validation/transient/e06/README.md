@@ -60,4 +60,6 @@ Le [parcours Chromium](../../../../../scripts/test-e06-browser.cjs) requiert un 
 GAZFLOW_FRONT_URL=http://127.0.0.1:9000 node scripts/test-e06-browser.cjs
 ```
 
-Le parcours saisit les options JSON dans l’éditeur avancé et exige deux réponses réelles HTTP 400. L’alerte doit afficher le motif reçu pour chacune des déclarations `two_phase` et `rupture`. Aucun résumé de calcul ne doit apparaître. Après retrait de la déclaration et réduction de l’horizon à 0,2 s, le résumé doit mentionner `inverse CFL at tube[1]` et l’absence de pas accepté. Le mode protégé utilise le calcul direct, le mode anonyme utilise le flux.
+Le parcours demande d’abord le mode `two_phase` et exige le motif du refus HTTP 400, sans identifiant ni résumé de calcul. Après retrait de la déclaration et réduction de l’horizon à 0,2 s, le résumé doit mentionner `inverse CFL at tube[1]` et l’absence de pas accepté. L’archive correspondante doit être lisible.
+
+Le test rouvre cette archive puis demande une `rupture`. Le nouveau refus doit afficher son propre motif, retirer l’ancien résumé, ses actions d’export et le lien du calcul précédent. Une lecture séparée de l’archive précédente doit toujours renvoyer le même diagnostic. Le mode protégé utilise le calcul direct, le mode anonyme utilise le flux.

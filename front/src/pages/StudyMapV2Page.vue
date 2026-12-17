@@ -1,6 +1,11 @@
 <template>
-  <q-page padding class="q-gutter-md">
-    <h1 class="text-h5 q-mb-none">{{ route.name === 'workspace' ? 'Espace d’étude' : 'Carte du réseau' }}</h1>
+  <q-page padding class="gf-page">
+    <div class="gf-heading">
+      <div>
+        <h1>Carte et révisions</h1>
+        <p>Examinez les ouvrages et les résultats sur le réseau. Le schéma reste disponible sans coordonnées géographiques.</p>
+      </div>
+    </div>
     <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
     <q-card flat bordered class="bg-dark text-grey-2">
       <q-card-section class="row q-col-gutter-md items-center">
@@ -8,7 +13,7 @@
           class="col-12 col-sm-6" :disable="busy" @update:model-value="selectNetwork" />
         <q-btn flat label="Importer" icon="upload_file" :to="{ name: 'import' }" />
         <q-btn flat :label="canEditStudies || canValidateNominations ? 'Lancer une étude' : 'Ouvrir les études'"
-          icon="science" :to="{ name: 'dashboard', query: { network: networkId } }" />
+          icon="science" :disable="!document || !networkId || busy" :to="{ name: 'dashboard', query: { network: networkId } }" />
         <q-btn flat label="Exporter les tables CSV" icon="download" :disable="!document || busy"
           :loading="exportingTables" @click="exportTables" />
       </q-card-section>
@@ -20,7 +25,10 @@
         </q-card-section>
       </q-form>
       <q-card-section v-if="study" aria-live="polite">
-        <div>{{ study.kind }} · {{ study.result.status }}</div>
+        <div>{{ studyLabel(study.kind) }} sur {{ study.network_id }} · {{ statusLabel(study.result.status) }}</div>
+        <p v-if="study.kind === 'transient'" class="q-mt-xs q-mb-none text-cyan-3">
+          {{ lastPublished }}
+        </p>
         <div class="text-caption">Calcul {{ study.result.run_id }} · {{ study.result.model_stamp.eos_evaluation }}</div>
         <div v-if="geometryError" role="status" class="text-caption">
           {{ geometryError }}
@@ -70,6 +78,7 @@
 </template>
 
 <script setup lang="ts">
+import { useStudyNetwork } from 'src/composables/studyNetwork';
 import axios from 'axios';
 import { Dialog } from 'quasar';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -83,9 +92,12 @@ import { apiV2, type NetworkCatalog, type NetworkDocument, type SavedExportView 
 import { useNetworkStore } from 'src/stores/network';
 import { useSimulateStore } from 'src/stores/simulate';
 import { formatApiError } from 'src/utils/importError';
+import { statusLabel, studyLabel } from 'src/utils/studyLabels';
+import { elapsed } from 'src/utils/transientComparison';
 import { downloadBlob } from 'src/utils/downloadBlob';
 
 type StudyArchive = Extract<SavedExportView, { schema_version: 'gazflow-export/v2' }>;
+const { choose, remember } = useStudyNetwork();
 const route = useRoute();
 const scene = useNetworkStore();
 const simulation = useSimulateStore();
@@ -121,6 +133,18 @@ const lifetime = new AbortController();
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
 const study = computed(() => archive.value);
 const rendered = computed(() => replay.value ?? archive.value);
+const lastPublished = computed(() => {
+  const item = rendered.value;
+  if (item?.kind !== 'transient') return '';
+  const step = item.result.accepted_steps.at(-1);
+  if (!step) return 'Aucune sortie publiée pour ce calcul.';
+  const origin = item.result.calendar_origin?.start_utc;
+  const time = new Date(Date.parse(origin ?? '') + step.time_s * 1000);
+  const stamp = Number.isFinite(time.getTime()) ? ' · ' + time.toISOString().replace('T', ' ').replace(/(\.000)?Z$/, ' UTC') : '';
+  const horizon = item.result.summary?.requested_end_s;
+  const incomplete = horizon != null && step.time_s < horizon ? ' · avant la fin demandée' : '';
+  return 'Dernière sortie publiée à ' + elapsed(step.time_s) + stamp + incomplete;
+});
 const result = computed(() => {
   const study = rendered.value;
   if (study?.kind === 'steady' && study.result.status === 'converged') {
@@ -185,7 +209,10 @@ async function selectNetwork(id: string) {
   archive.value = undefined;
   replay.value = undefined;
   geometryError.value = '';
-  await execute(async () => applyNetwork(await apiV2.readNetwork(id, lifetime.signal)));
+  await execute(async () => {
+    applyNetwork(await apiV2.readNetwork(id, lifetime.signal));
+    remember(id);
+  });
 }
 
 async function execute(work: () => Promise<void>) {
@@ -204,6 +231,7 @@ async function loadRun() {
   if (!runId.value || busy.value || !(await confirmDiscard())) return;
   await execute(async () => {
     const next = await apiV2.readRun(runId.value, lifetime.signal);
+    if (next.result.run_id !== runId.value) throw new Error('Ce résultat ne correspond pas au calcul demandé.');
     const requestedSection = requestedTab.value;
     archive.value = next;
     replay.value = undefined;
@@ -223,8 +251,15 @@ async function loadRun() {
         : `Impossible de charger la topologie du réseau. ${formatApiError(failure)}`;
     }
 
-    replay.value = next.kind === 'nova' && next.result.outcome.verdict === 'feasible'
-      ? await apiV2.readRun(next.result.outcome.replay_run_id, lifetime.signal) : undefined;
+    if (next.kind === 'nova' && next.result.outcome.verdict === 'feasible') {
+      const expected = next.result.outcome.replay_run_id;
+      const item = await apiV2.readRun(expected, lifetime.signal);
+      if (item.kind !== 'steady' || item.result.run_id !== expected || item.network_id !== next.network_id ||
+          item.result.model_stamp.network_sha256 !== next.result.model_stamp.network_sha256) {
+        throw new Error('Ce rejeu hydraulique ne correspond pas au calcul demandé.');
+      }
+      replay.value = item;
+    }
     if (matchingRevision.value) section.value = requestedSection;
   });
 }
@@ -280,9 +315,12 @@ onMounted(async () => {
   await execute(async () => {
     catalog.value = await apiV2.listNetworks(lifetime.signal);
     if (archive.value) return;
-    const requested = typeof route.query.network === 'string' ? route.query.network : undefined;
-    const id = requested ?? catalog.value.networks.find(item => item.recommended_demo)?.id ?? networkIds.value[0];
-    if (id) applyNetwork(await apiV2.readNetwork(id, lifetime.signal));
+    if (requestedRun) return;
+    const id = choose(catalog.value.networks);
+    if (id) {
+      applyNetwork(await apiV2.readNetwork(id, lifetime.signal));
+      remember(id);
+    }
   });
 });
 

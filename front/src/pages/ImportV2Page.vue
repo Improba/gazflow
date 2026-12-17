@@ -1,6 +1,11 @@
 <template>
-  <q-page padding class="q-gutter-md">
-    <h1 class="text-h5 q-mb-none">Importer un réseau</h1>
+  <q-page padding class="gf-page">
+    <div class="gf-heading">
+      <div>
+        <h1>Importer un réseau</h1>
+        <p>Choisissez le format de vos données, vérifiez les hypothèses, puis ouvrez le réseau sur la carte ou dans une étude.</p>
+      </div>
+    </div>
     <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
     <q-card flat bordered class="bg-dark text-grey-2">
       <q-tabs v-model="format" align="left" active-color="blue-3">
@@ -96,6 +101,7 @@
 </template>
 
 <script setup lang="ts">
+import { useStudyNetwork } from 'src/composables/studyNetwork';
 import { computed, ref } from 'vue';
 import { canEditStudies } from 'src/services/access';
 import { apiV2, type ImportReceipt, type NetworkImport } from 'src/services/apiV2';
@@ -121,6 +127,7 @@ const pressureOptions = [
 const nodes = ref<File>();
 const edges = ref<File>();
 const mapping = ref<File>();
+const { remember } = useStudyNetwork();
 const receipt = ref<ImportReceipt>();
 const error = ref('');
 const busy = ref(false);
@@ -206,6 +213,7 @@ async function submit() {
       return;
     }
     receipt.value = await apiV2.importNetwork(request);
+    remember(receipt.value.document.network_id);
   } catch (failure) {
     error.value = formatApiError(failure);
   } finally {

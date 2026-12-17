@@ -84,7 +84,7 @@ async function main() {
     await load(page, 'État de départ daté', 'perime.json', stale);
     await page.getByRole('alert').filter({ hasText: /état estimé périmé/i }).waitFor();
     await load(page, 'État de départ daté', 'etat-d08.json', initial);
-    await page.getByText(/État estimé D08 du/).waitFor();
+    await page.getByText(/État estimé du/).waitFor();
 
     const start = Date.parse(initial.time_utc);
     const boundary = utc(start + 86400000);
@@ -116,8 +116,8 @@ async function main() {
           last_input_receipt_utc: initial.time_utc,
         })) } },
     };
-    await load(page, 'Prévision datée D03', 'd03.json', syntheticD03);
-    await page.getByText('Utiliser D03 aux nœuds couverts à la place des nominations', { exact: true }).click();
+    await load(page, 'Prévision de soutirage datée', 'd03.json', syntheticD03);
+    await page.getByText('Utiliser la prévision aux nœuds couverts à la place des nominations', { exact: true }).click();
     await button(page, 'Geler la référence et le passé').click();
     await button(page, 'Retirer la variante 2').click();
     await page.getByLabel('Origine du changement 1', { exact: true }).fill('Nouvelle nomination disponible à la décision');
@@ -129,9 +129,24 @@ async function main() {
     await page.getByRole('alert').filter({ hasText: /disponible à l’instant de décision/ }).waitFor();
     await load(page, 'Renomination 1', 'reçue.json', accepted);
     await run(page, 2);
+    const analysisLink = page.getByRole('link', { name: 'Analyser le calcul archivé', exact: true });
+    const mapLink = page.getByRole('link', { name: 'Voir le calcul sur la carte', exact: true });
+    assert.equal(await analysisLink.count(), 0);
+    assert.equal(await mapLink.count(), 0);
+    await button(page, 'Examiner les sorties de Renomination').click();
+    await page.getByRole('heading', { name: 'Sorties du plan · Renomination', exact: true }).waitFor();
+    await page.getByRole('region', { name: 'Analyse des résultats transitoires', exact: true }).waitFor();
+    await button(page, 'Fermer l’analyse').click();
+
     const archiveAction = button(page, 'Archiver pour décision').last();
     await archiveAction.click();
     await page.getByRole('link', { name: /^Décision sur transient-/ }).waitFor();
+    const planUrl = page.url();
+    await analysisLink.click();
+    const leaving = page.getByRole('dialog').filter({ hasText: 'Quitter le plan ?' });
+    await leaving.getByRole('button', { name: 'Rester sur le plan', exact: true }).click();
+    await leaving.waitFor({ state: 'hidden' });
+    assert.equal(page.url(), planUrl);
     const after = await exportDossier(page);
     assert.deepEqual(after.plan.initial, before.plan.initial);
     assert.equal(after.plan.useD03ForNominatedNodes, true);
@@ -142,6 +157,24 @@ async function main() {
     const archive = await json(await page.request.get(new URL(`runs/${variant.decisionRunId}/export`, api).href, { headers }), 'Archive proposée');
     assert.deepEqual(archive.result.calendar_origin, variant.request.calendar_origin);
     assert.equal(archive.result.model_stamp.boundaries_sha256, variant.report.model_stamp.boundaries_sha256);
+
+    for (const [link, pathname] of [[analysisLink, '/transient'], [mapLink, '/map']]) {
+      const target = new URL(await link.getAttribute('href'), front);
+      assert.equal(target.pathname, pathname);
+      assert.equal(target.searchParams.get('run'), variant.decisionRunId);
+    }
+    await analysisLink.click();
+    const summary = page.locator('.summary-panel').filter({
+      has: page.getByRole('heading', { name: 'Résultat du calcul', exact: true }),
+    });
+    await summary.getByText(variant.decisionRunId, { exact: false }).waitFor();
+    await page.goBack();
+    await page.getByRole('heading', { name: 'Plan de transport J/J+1', exact: true }).waitFor();
+
+    await load(page, 'Ouvrir un dossier de plan', 'archive-declaree.json', after);
+    await page.getByText(`Archive déclarée ${variant.decisionRunId}`, { exact: true }).waitFor();
+    assert.equal(await analysisLink.count(), 0);
+    assert.equal(await mapLink.count(), 0);
 
     await load(page, 'Ouvrir un dossier de plan', 'original.json', before);
     await page.getByText('Résultat déclaré dans le dossier').waitFor();
