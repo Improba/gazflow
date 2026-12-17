@@ -1,0 +1,13 @@
+{
+  "schema_version": "gazflow-comptage-c04-reference/v1",
+  "scope": "sink",
+  "gas_basis": "dry",
+  "start_utc_ms": 0,
+  "end_utc_ms": 40000,
+  "source": "Audit C04 archivé, transient-6528efabba603dc5428659f68be96680, résultat b5833eff8ad287179e17fc8e781e3265e9d9a699716738cee8a21ff519a32188",
+  "audit": {
+    "duration_s": 40.0,
+    "basis": {"combustion_temperature": "c25", "metering_temperature": "c15", "metering_pressure_pa_abs": 101325.0},
+    "deliveries": {"sink": {"gross_energy_j": 22205571963.402126, "reference_volume_m3": 588.3876610863982}}
+  }
+}

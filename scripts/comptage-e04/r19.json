@@ -1,0 +1,36 @@
+{
+  "schema_version": "gazflow-comptage-e04/v1",
+  "scope": "sortie-synthetique-r19",
+  "grid": {"start_utc_ms": 0, "end_utc_ms": 7200000, "step_ms": 3600000},
+  "basis": {"metering_pressure_pa_abs": 101325, "metering_temperature": "c0", "gas_basis": "dry", "combustion_temperature": "c0", "calorific": "gross"},
+  "sources": {
+    "conditions": {"kind": "synthetic", "reference": "Témoin analytique R19, conditions prescrites", "method_version": "gazflow-r19/v1"},
+    "pcs": {"kind": "synthetic", "reference": "Témoin analytique R19, PCS constant prescrit", "method_version": "gazflow-r19/v1"},
+    "substitution": {"kind": "substituted", "reference": "Témoin analytique R19, volume normal fixé", "method_version": "gazflow-r19-substitution/v1", "reason": "Exercer une seconde heure remplacée à la base de référence"}
+  },
+  "intervals": [
+    {
+      "start_utc_ms": 0,
+      "end_utc_ms": 3600000,
+      "pcs_basis": {"metering_pressure_pa_abs": 101325, "metering_temperature": "c0", "gas_basis": "dry", "combustion_temperature": "c0", "calorific": "gross"},
+      "observations": {
+        "volume_m3": {"source": "conditions", "quality": "good", "value": 50, "absolute_bound": 0.5},
+        "pressure_pa_abs": {"source": "conditions", "quality": "good", "value": 202650, "absolute_bound": 0},
+        "temperature_k": {"source": "conditions", "quality": "good", "value": 273.15, "absolute_bound": 0},
+        "compression_meter": {"source": "conditions", "quality": "good", "value": 1, "absolute_bound": 0},
+        "compression_reference": {"source": "conditions", "quality": "good", "value": 1, "absolute_bound": 0},
+        "pcs_kwh_m3": {"source": "pcs", "quality": "good", "value": 11, "absolute_bound": 0.1}
+      }
+    },
+    {
+      "start_utc_ms": 3600000,
+      "end_utc_ms": 7200000,
+      "volume_basis": {"metering_pressure_pa_abs": 101325, "metering_temperature": "c0", "gas_basis": "dry"},
+      "pcs_basis": {"metering_pressure_pa_abs": 101325, "metering_temperature": "c0", "gas_basis": "dry", "combustion_temperature": "c0", "calorific": "gross"},
+      "observations": {
+        "reference_volume_m3": {"source": "substitution", "quality": "suspect", "value": 100, "absolute_bound": 1},
+        "pcs_kwh_m3": {"source": "pcs", "quality": "good", "value": 11, "absolute_bound": 0.1}
+      }
+    }
+  ]
+}
