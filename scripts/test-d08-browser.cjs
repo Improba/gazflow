@@ -5,7 +5,10 @@
  * GAZFLOW_D08_EDITOR_TOKEN est requis lorsque le serveur est protégé.
  */
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs/promises');
+const { join } = require('node:path');
 
 const front = new URL(process.env.GAZFLOW_FRONT_URL || 'http://127.0.0.1:9000');
 const api = new URL((process.env.GAZFLOW_API_URL || 'http://127.0.0.1:3001/api/v2').replace(/\/+$/, '') + '/');
@@ -16,10 +19,21 @@ const shellNetwork = `<network xmlns="http://gaslib.zib.de/Gas">
 <connections><pipe id="pipe" from="inlet" to="outlet"><length value="1000"/><diameter value="0.5"/><roughness value="0.0005"/></pipe></connections>
 </network>`;
 const button = (page, name) => page.getByRole('button', { name, exact: true });
+const apiRun = (id, part) => new URL(`runs/${encodeURIComponent(id)}/${part}`, api).href;
+const sha256 = value => createHash('sha256').update(value).digest('hex');
+const runId = /^transient-[a-f0-9]{32}$/;
+const revision = /^[a-f0-9]{64}$/;
+const uuid = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
 
 async function json(response, action) {
   assert.ok(response.ok(), `${action} · HTTP ${response.status()} · ${await response.text()}`);
   return response.json();
+}
+
+async function authenticate(page) {
+  if (!token) return;
+  await page.getByLabel('Jeton personnel').fill(token);
+  await button(page, 'Ouvrir les études').click();
 }
 
 async function load(page, label, name, data) {
@@ -45,6 +59,106 @@ async function exportDossier(page) {
   return JSON.parse(await fs.readFile(await download.path(), 'utf8'));
 }
 
+function digestJson(value) {
+  return sha256(JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.entries(item).sort(([first], [second]) => first < second ? -1 : Number(first > second)))
+    : item));
+}
+
+function studyParts(bytes) {
+  const reader = join(__dirname, 'validate-demo-studies.py');
+  return JSON.parse(execFileSync('python3', ['-B', '-c', `
+import json, runpy, sys
+
+parts = runpy.run_path(sys.argv[1])['archive_parts'](sys.stdin.buffer.read())
+print(json.dumps({name: json.loads(parts[name + '.json'])
+                  for name in ('manifest', 'scenario', 'calendar', 'publication')}))
+`, reader], { input: bytes, encoding: 'utf8' }));
+}
+
+async function studyZip(page, id, headers) {
+  const response = await page.request.get(apiRun(id, 'study'), { headers: { ...headers, Accept: 'application/zip' } });
+  assert.ok(response.ok(), `Dossier ZIP ${id} · HTTP ${response.status()}`);
+  assert.match(response.headers()['content-type'], /^application\/zip(?:;|$)/);
+  return response.body();
+}
+
+async function pendingReview(page, id, headers) {
+  const review = await json(await page.request.get(apiRun(id, 'approval'), { headers }), 'État de validation D06');
+  assert.equal(review.run_id, id);
+  assert.match(review.revision_sha256, revision);
+  assert.equal(review.approval, null, 'L’archivage et le rejeu laissent le résultat en attente de validation.');
+  return review;
+}
+
+async function replayProposal(page, headers, protectedServer, variant, proposed) {
+  const archiveId = variant.decisionRunId;
+  assert.match(archiveId, runId);
+  assert.match(variant.variantId, new RegExp(`^${uuid}$`));
+  assert.match(variant.id, new RegExp(`^c10-${uuid}$`));
+  const originalReview = protectedServer ? await pendingReview(page, archiveId, headers) : null;
+  const bytes = await studyZip(page, archiveId, headers);
+  const { manifest, scenario, calendar, publication } = studyParts(bytes);
+  const request = variant.request;
+  assert.equal(scenario.source, request.calendar_origin.source);
+  assert.equal(scenario.start_utc, request.calendar_origin.start_utc);
+  assert.equal(scenario.request.duration_s, request.duration_s);
+  assert.deepEqual(scenario.request.boundary_profiles.mass_injection_kg_s, request.boundary_profiles.mass_injection_kg_s);
+  assert.equal(manifest.sha256['network.json'], proposed.model_stamp.network_sha256);
+  assert.equal(calendar.status, 'converged');
+  assert.deepEqual(calendar.output_times_s, request.output_times_s);
+  assert.equal(calendar.accepted_times_s.length, proposed.accepted_step_count);
+  assert.equal(calendar.accepted_times_s.at(-1), request.duration_s);
+  assert.deepEqual(publication.times_s, proposed.accepted_steps.map(step => step.time_s));
+  assert.equal(publication.status, 'complete');
+  assert.equal(publication.output_mode, request.output_mode);
+  assert.equal(proposed.accepted_steps.at(-1)?.linepack_kg, variant.outcome.finalStock);
+  assert.ok(Number.isFinite(proposed.summary?.residual?.absolute_kg), 'Bilan de masse disponible sur le témoin.');
+  assert.deepEqual(proposed.summary, variant.report.summary);
+
+  const runs = [];
+  const approvals = originalReview ? [originalReview] : null;
+  const summary = page.locator('.summary-panel').filter({
+    has: page.getByRole('heading', { name: 'Résultat du calcul', exact: true }),
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.goto(new URL('/transient', front).href);
+    await authenticate(page);
+    await page.locator('input[accept*=".zip"]').setInputFiles({
+      name: `${archiveId}.zip`, mimeType: 'application/zip', buffer: bytes,
+    });
+    const [response] = await Promise.all([
+      page.waitForResponse(item => item.url() === new URL('/api/v2/studies/replay', front).href
+        && item.request().method() === 'POST'),
+      button(page, 'Rejouer le ZIP').click(),
+    ]);
+    const result = await json(response, `Rejeu de la proposition archivée ${attempt + 1}`);
+    assert.match(result.run_id, runId);
+    assert.notEqual(result.run_id, archiveId);
+    assert.ok(!runs.includes(result.run_id), 'Chaque rejeu doit produire une exécution distincte.');
+    runs.push(result.run_id);
+    await page.waitForURL(url => url.searchParams.get('run') === result.run_id);
+    await summary.getByText(result.run_id, { exact: false }).waitFor();
+    for (const field of ['status', 'reason', 'calendar_origin', 'model_stamp', 'initial_equilibrium',
+      'output_mode', 'accepted_step_count', 'last_accepted_time_s', 'accepted_steps', 'summary']) {
+      assert.deepEqual(result[field], proposed[field], `Écart du rejeu sur ${field}`);
+    }
+    const saved = await json(await page.request.get(apiRun(result.run_id, 'export'), { headers }), 'Résultat du rejeu archivé');
+    assert.deepEqual(saved.result, result);
+    const replayParts = studyParts(await studyZip(page, result.run_id, headers));
+    assert.deepEqual(replayParts.manifest, manifest, 'Les composants archivés du rejeu ont changé.');
+    if (approvals) approvals.push(await pendingReview(page, result.run_id, headers));
+  }
+  if (approvals) {
+    assert.deepEqual(await pendingReview(page, archiveId, headers), originalReview);
+    assert.equal(new Set(approvals.map(review => review.revision_sha256)).size, 3);
+  }
+  return { variante_id: variant.variantId, calcul_id: variant.id, zip_sha256: sha256(bytes),
+    exécutions: runs, demande_sha256: digestJson(scenario.request), calendrier_sha256: digestJson(calendar),
+    projections_sha256: digestJson(proposed.accepted_steps), bilan_sha256: digestJson(proposed.summary),
+    approbations: approvals };
+}
+
 const utc = milliseconds => new Date(milliseconds).toISOString().replace('.000Z', 'Z');
 
 async function main() {
@@ -60,6 +174,8 @@ async function main() {
   const errors = [];
   page.on('pageerror', failure => errors.push(failure.message));
   try {
+    const identity = await json(await page.request.get(new URL('identity', api).href, { headers }), 'Identité D06');
+    assert.equal(typeof identity.protected, 'boolean');
     const { document: original } = await json(await page.request.post(new URL('networks/import', api).href, {
       headers,
       multipart: { format: 'gaslib', atmosphere_pa_abs: '101325',
@@ -71,10 +187,7 @@ async function main() {
     assert.equal(actual.network_sha256, initial.network_sha256);
 
     await page.goto(new URL('/transport-plan', front).href);
-    if (token) {
-      await page.getByLabel('Jeton personnel').fill(token);
-      await button(page, 'Ouvrir les études').click();
-    }
+    await authenticate(page);
     if (await page.getByLabel('Réseau du plan', { exact: true }).inputValue() !== actual.network_id) {
       await page.locator('.q-select').filter({ has: page.getByText('Réseau du plan', { exact: true }) }).click();
       await page.getByRole('option', { name: actual.network_id, exact: true }).click();
@@ -138,9 +251,15 @@ async function main() {
     await page.getByRole('region', { name: 'Analyse des résultats transitoires', exact: true }).waitFor();
     await button(page, 'Fermer l’analyse').click();
 
-    const archiveAction = button(page, 'Archiver pour décision').last();
-    await archiveAction.click();
-    await page.getByRole('link', { name: /^Décision sur transient-/ }).waitFor();
+    const proposalRow = page.getByRole('row').filter({ has: button(page, 'Examiner les sorties de Renomination') });
+    await proposalRow.getByText('Passé publié concordant', { exact: true }).waitFor();
+    const [submission] = await Promise.all([
+      page.waitForResponse(item => item.url() === new URL('/api/v2/simulate/transient', front).href
+        && item.request().method() === 'POST'),
+      button(proposalRow, 'Archiver pour décision').click(),
+    ]);
+    const proposed = await json(submission, 'Calcul de l’archive proposée');
+    await page.getByRole('link', { name: `Décision sur ${proposed.run_id}`, exact: true }).waitFor();
     const planUrl = page.url();
     await analysisLink.click();
     const leaving = page.getByRole('dialog').filter({ hasText: 'Quitter le plan ?' });
@@ -154,9 +273,17 @@ async function main() {
     assert.equal(reference.request.boundary_profiles.mass_injection_kg_s.outlet.points[1].value, rate - .01);
     assert.notEqual(reference.request.calendar_origin.source, previous.request.calendar_origin.source);
     assert.notEqual(variant.request.calendar_origin.source, reference.request.calendar_origin.source);
-    const archive = await json(await page.request.get(new URL(`runs/${variant.decisionRunId}/export`, api).href, { headers }), 'Archive proposée');
+    assert.equal(variant.variantId, after.plan.variants[0].id);
+    assert.equal(variant.decisionRunId, proposed.run_id);
+    assert.equal(variant.request.calendar_origin.source, 'D08 · ' + digestJson({
+      plan: after.plan, selected_variant: variant.variantId,
+    }));
+    assert.deepEqual(submission.request().postDataJSON(), variant.request);
+    const archive = await json(await page.request.get(apiRun(variant.decisionRunId, 'export'), { headers }), 'Archive proposée');
+    assert.equal(archive.network_id, actual.network_id);
+    assert.deepEqual(archive.result, proposed);
     assert.deepEqual(archive.result.calendar_origin, variant.request.calendar_origin);
-    assert.equal(archive.result.model_stamp.boundaries_sha256, variant.report.model_stamp.boundaries_sha256);
+    assert.deepEqual(archive.result.model_stamp, variant.report.model_stamp);
 
     for (const [link, pathname] of [[analysisLink, '/transient'], [mapLink, '/map']]) {
       const target = new URL(await link.getAttribute('href'), front);
@@ -175,6 +302,18 @@ async function main() {
     await page.getByText(`Archive déclarée ${variant.decisionRunId}`, { exact: true }).waitFor();
     assert.equal(await analysisLink.count(), 0);
     assert.equal(await mapLink.count(), 0);
+    const [job] = await Promise.all([
+      page.waitForResponse(item => new URL(item.url()).pathname === `/api/v2/jobs/${variant.id}`),
+      button(page, 'Relire les calculs').click(),
+    ]);
+    const rereadProposal = await json(job, 'Calcul initial de la proposition relue');
+    assert.equal(rereadProposal.id, variant.id);
+    assert.match(variant.input_sha256, revision);
+    assert.equal(rereadProposal.input_sha256, variant.input_sha256);
+    await page.getByRole('link', { name: `Décision sur ${variant.decisionRunId}`, exact: true }).waitFor();
+    const reopened = await exportDossier(page);
+    assert.deepEqual(reopened.plan, after.plan);
+    assert.deepEqual(reopened.executions[1], variant);
 
     await load(page, 'Ouvrir un dossier de plan', 'original.json', before);
     await page.getByText('Résultat déclaré dans le dossier').waitFor();
@@ -183,10 +322,15 @@ async function main() {
       button(page, 'Relire les calculs').click(),
     ]);
     assert.deepEqual((await json(reread, 'Version initiale archivée')).result.calendar_origin, previous.request.calendar_origin);
+    const replayPage = await context.newPage();
+    replayPage.setDefaultTimeout(timeout);
+    replayPage.on('pageerror', failure => errors.push(failure.message));
+    const replayed = await replayProposal(replayPage, headers, identity.protected, variant, proposed);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ plan_antérieur: previous.request.calendar_origin.source,
       plan_proposé: variant.request.calendar_origin.source, archive: variant.decisionRunId,
-      réseau_sha256: actual.network_sha256, rejet_état_périmé: true, rejet_renomination_future: true }, null, 2));
+      réseau_sha256: actual.network_sha256, rejet_état_périmé: true, rejet_renomination_future: true,
+      rejeu_proposition: replayed }, null, 2));
   } catch (failure) {
     console.error(failure);
     console.error((await page.locator('body').innerText()).slice(-4300));
