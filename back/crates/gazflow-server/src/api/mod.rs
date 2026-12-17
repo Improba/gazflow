@@ -18,6 +18,7 @@ mod access;
 mod v2;
 
 pub use access::AccessConfig;
+pub use v2::prepare_job_identity;
 
 /// Builds an anonymous router for local studies.
 ///

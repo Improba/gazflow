@@ -54,6 +54,12 @@ struct Catalog {
 
 type State = Arc<Runtime>;
 
+/// Compute the identity shared by study archives and durable jobs before serving HTTP.
+/// An unavailable identity continues to prevent durable job admission.
+pub fn prepare_job_identity() -> bool {
+    study_archive::binary_digest().is_some()
+}
+
 pub(super) fn router(
     data_dir: Arc<PathBuf>,
     datasets: Vec<String>,

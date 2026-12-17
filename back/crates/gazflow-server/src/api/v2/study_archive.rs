@@ -439,6 +439,7 @@ fn engine() -> &'static Engine {
 }
 
 fn executable_digest() -> std::io::Result<String> {
+    let begin = std::time::Instant::now();
     // On Linux this opens the running image even if the path used to start it
     // has since been replaced by a deployment.
     let path = if cfg!(target_os = "linux") {
@@ -452,7 +453,10 @@ fn executable_digest() -> std::io::Result<String> {
     loop {
         let read = file.read(&mut buffer)?;
         if read == 0 {
-            return Ok(format!("{:x}", hashing.finalize()));
+            let fingerprint = format!("{:x}", hashing.finalize());
+            tracing::debug!(target: "gazflow_admission", "engine-identity-us {} {fingerprint}",
+                begin.elapsed().as_micros());
+            return Ok(fingerprint);
         }
         hashing.update(&buffer[..read]);
     }

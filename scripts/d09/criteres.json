@@ -1,0 +1,22 @@
+{
+  "schema": "gazflow-continuity-criteria/v1",
+  "domain": "ODRÉ rampe, conduite fictive 24 h, D07 synthétique, binaire debug, un consommateur, restauration à froid",
+  "day_s": 86400,
+  "min_running_blocks": 2,
+  "queued_jobs": 8,
+  "missing_job_ids": ["slot-after-snapshot"],
+  "max_recovery_to_authorized_read_s": 20,
+  "max_recovery_to_complete_day_s": 180,
+  "max_single_submit_s": 5,
+  "max_replay_connector_s": 10,
+  "deadline_s": 300,
+  "expected_day_attempts": 2,
+  "expected_hourly_outputs": 24,
+  "transport_checkpoint": 40,
+  "packets": 105,
+  "unique_events": 100,
+  "unauthorized_operations_allowed": 0,
+  "missing_or_changed_snapshot_jobs": 0,
+  "missing_or_changed_snapshot_blocks": 0,
+  "missing_or_changed_snapshot_audits": 0
+}

@@ -49,6 +49,7 @@ pub(in crate::api::v2) async fn submit(
     RouteState(state): RouteState<State>,
     request: std::result::Result<Json<Submission>, JsonRejection>,
 ) -> Result<(StatusCode, Json<Value>)> {
+    let begin = std::time::Instant::now();
     let Json(Submission {
         id,
         expected_network_sha256,
@@ -81,6 +82,8 @@ pub(in crate::api::v2) async fn submit(
     }
     start(&state);
     blocking(move || {
+        let elapsed = || begin.elapsed().as_micros();
+        let dispatch = elapsed();
         let document = state.network(&network_id)?;
         if expected_network_sha256
             .is_some_and(|expected| expected != document.network_sha256)
@@ -92,8 +95,11 @@ pub(in crate::api::v2) async fn submit(
             )
             .with_object(network_id));
         }
+        let network = elapsed();
+        let binary_sha256 = binary()?.to_owned();
+        let identity = elapsed();
         let frozen = Frozen {
-            binary_sha256: binary()?.to_owned(),
+            binary_sha256,
             network_id: network_id.clone(),
             network: Arc::clone(&document.network),
             study,
@@ -101,8 +107,10 @@ pub(in crate::api::v2) async fn submit(
         };
         let input = serde_json::to_string(&frozen).map_err(Problem::internal)?;
         let digest = Fingerprint::from_bytes(input.as_bytes());
+        let freeze = elapsed();
         // Validate the effective model and boundary schedule before queueing.
         Job::for_network(&state, document, frozen.study)?;
+        let validation = elapsed();
         if !state
             .repository
             .submit(&id, &network_id, digest.as_str(), &input)
@@ -114,7 +122,13 @@ pub(in crate::api::v2) async fn submit(
                 "identifiant déjà attribué à une autre étude, révision ou version du moteur",
             ));
         }
-        Ok((StatusCode::ACCEPTED, known(&id, state.repository.job(&id))?))
+        let queued = elapsed();
+        let ticket = known(&id, state.repository.job(&id))?;
+        // Cumulative microseconds only. Never log the body, actor, token or job identifier.
+        tracing::debug!(target: "gazflow_admission",
+            "admission-us {dispatch} {network} {identity} {freeze} {validation} {queued} {}",
+            elapsed());
+        Ok((StatusCode::ACCEPTED, ticket))
     })
     .await
 }

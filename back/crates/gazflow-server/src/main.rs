@@ -62,6 +62,10 @@ async fn main() -> anyhow::Result<()> {
     let port = std::env::var("GAZFLOW_PORT")
         .map_or_else(|_| Ok(3001), |port| port.parse::<u16>())
         .context("GAZFLOW_PORT doit être un port TCP valide")?;
+    // Check access policy and arguments first. Maintenance commands never need the digest.
+    if !api::prepare_job_identity() {
+        tracing::warn!("Empreinte binaire indisponible, file durable inaccessible");
+    }
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
     tracing::info!(
         "API disponible sur http://localhost:{}",
