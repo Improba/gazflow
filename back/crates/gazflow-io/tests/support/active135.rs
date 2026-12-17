@@ -522,3 +522,6 @@ fn days_135() -> Result<()> {
     assert!(refused.is_empty(), "refused studies: {refused:?}");
     Ok(())
 }
+
+#[path = "synthetic_days.rs"]
+mod synthetic_days;

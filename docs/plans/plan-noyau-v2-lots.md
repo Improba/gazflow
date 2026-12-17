@@ -112,7 +112,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [C11](../science/validation/planning/c11-service.md) intègre les flux de chaque client aux étages hydrauliques acceptés. La dérivation sans combustible exige la concordance entre l’état et le rapport de station. Une livraison manquante ou non comparable empêche l’annonce d’une économie. Le [banc GasLib-40](../science/validation/transient/b14/choix40.md) applique ce principe à deux vitesses de station pour une même demande.
 >
-> Le [contrôle B14 des retraits](../science/validation/transient/b14/nomination135.md) repart des 105 débits XML avant d’examiner les consignes du réseau à 135 nœuds. La [borne de puissance](../science/validation/transient/b14/power135.md) exclut la compression active avec les 29 lois publiées dans les conditions du banc.
+> Le [contrôle B14 des retraits](../science/validation/transient/b14/nomination135.md) repart des 105 débits XML avant d’examiner les consignes du réseau à 135 nœuds. La [borne de puissance](../science/validation/transient/b14/power135.md) exclut la compression active avec les 29 lois publiées dans les conditions du banc. Les [journées sur copie synthétique](../science/validation/transient/b14/drive135-jour.md) passent deux fois avec une loi de consommation différente à la station 2. Les refus sur les données publiées demeurent.
 >
 > La [séance guidée E01](../testing/formation-e01.md) fournit les commandes des deux rôles et leur débriefing sur une même console hors ligne.
 >

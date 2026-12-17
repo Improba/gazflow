@@ -436,6 +436,16 @@ fn run_schedule(
     schedule: BoundarySchedule,
     solver: SolverOptions,
 ) -> Result<Value> {
+    run_schedule_observing(network, base, schedule, solver, |_, _, _, _| {})
+}
+
+fn run_schedule_observing(
+    network: Network,
+    base: SimulationConditions,
+    schedule: BoundarySchedule,
+    solver: SolverOptions,
+    mut observe: impl FnMut(f64, &SteadyResult, &TransientState, f64),
+) -> Result<Value> {
     let eos = gas()?;
     let composition = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(&eos, &composition, Temperature::from_kelvin(T_K)?);
@@ -470,6 +480,7 @@ fn run_schedule(
     let initial = initial_state(&network, &config, &steady)?;
     let mut checks = Checks::default();
     let initial_kg = checks.observe(&network, &base, &initial, steady.values(), 0.);
+    observe(0., steady.values(), &initial, initial_kg);
     let mut balance = TransientBalance::new(&network, 0., DAY_SECONDS, &initial, Some(initial_kg))?;
     let mut hours = Vec::new();
     let mut trace = Vec::new();
@@ -494,6 +505,7 @@ fn run_schedule(
                 serde_json::to_vec(&(t, &v.state, &v.hydraulics.compressor_stations)).unwrap();
             trace.push(Fingerprint::from_bytes(&bytes));
             let inventory = checks.observe(&network, &base, &v.state, &v.hydraulics, t);
+            observe(t, &v.hydraulics, &v.state, inventory);
             checks.require(
                 (inventory - v.linepack_kg).abs() <= 1e-10 * inventory,
                 "inventory".into(),
