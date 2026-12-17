@@ -17,6 +17,7 @@ anyhow = "1"
 axum = { version = "0.8", features = ["ws", "multipart"] }
 csv = "1"
 rand = "0.9"
+rayon = "1.11"
 rusqlite = { version = "=0.31.0", features = ["backup", "bundled"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
@@ -29,6 +30,9 @@ tower-http = { version = "0.6", features = ["cors", "fs"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 zip = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
 
 [features]
 nlp-ipopt = ["gazflow-core/nlp-ipopt", "gazflow-study/nlp-ipopt"]

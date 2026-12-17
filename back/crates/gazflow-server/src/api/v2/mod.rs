@@ -78,9 +78,37 @@ pub(super) fn router(
         #[cfg(feature = "nlp-ipopt")]
         nova_engine: gazflow_study::nova::NovaEngine::default(),
     });
-    transient::queue::start(&runtime);
     let router = Router::new()
         .route("/jobs", post(transient::queue::submit))
+        .route(
+            "/studies/replay",
+            post(study_archive::replay).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
+        )
+        .route("/studies/reservoir", post(reservoir::run))
+        .route("/simulate/steady", post(steady::simulate))
+        .route("/simulate/transient", post(transient::simulate))
+        .route("/calibrate", post(calibration::run));
+    #[cfg(feature = "nlp-ipopt")]
+    let router = router
+        .route("/nova/validate", post(nova::validate))
+        .route("/nova/capacity", post(nova::estimate_capacity))
+        .route("/nova/compare", post(nova::compare))
+        .route("/studies/n-1", post(nova::outages::run));
+    // Only the calculation routes above are suspended. The outer access
+    // middleware still authenticates and audits refusals before this layer.
+    let router = if runtime.simulation_slots.is_closed() {
+        router.route_layer(axum::middleware::from_fn(cpu_unavailable))
+    } else {
+        transient::queue::start(&runtime);
+        router
+    };
+    #[cfg(not(feature = "nlp-ipopt"))]
+    let router = router
+        .route("/nova/validate", post(ipopt_unavailable))
+        .route("/nova/capacity", post(ipopt_unavailable))
+        .route("/nova/compare", post(ipopt_unavailable))
+        .route("/studies/n-1", post(ipopt_unavailable));
+    let router = router
         .route("/jobs/{id}", get(transient::queue::status))
         .route("/jobs/{id}/cancel", post(transient::queue::cancel))
         .route("/jobs/{id}/blocks", get(transient::queue::blocks))
@@ -89,24 +117,7 @@ pub(super) fn router(
             "/networks/{network_id}/tables",
             post(network::export_tables),
         )
-        .route("/studies/reservoir", post(reservoir::run))
-        .route("/simulate/steady", post(steady::simulate))
-        .route("/simulate/transient", post(transient::simulate))
         .route("/runs/{run_id}/stream", get(transient::stream::open))
-        .route("/calibrate", post(calibration::run));
-    #[cfg(feature = "nlp-ipopt")]
-    let router = router
-        .route("/nova/validate", post(nova::validate))
-        .route("/nova/capacity", post(nova::estimate_capacity))
-        .route("/nova/compare", post(nova::compare))
-        .route("/studies/n-1", post(nova::outages::run));
-    #[cfg(not(feature = "nlp-ipopt"))]
-    let router = router
-        .route("/nova/validate", post(ipopt_unavailable))
-        .route("/nova/capacity", post(ipopt_unavailable))
-        .route("/nova/compare", post(ipopt_unavailable))
-        .route("/studies/n-1", post(ipopt_unavailable));
-    let router = router
         .route(
             "/networks/{network_id}",
             get(network::read).put(network::replace),
@@ -124,14 +135,18 @@ pub(super) fn router(
         .route("/runs/{run_id}/export", get(archive::download))
         .route("/runs/{run_id}/study", get(study_archive::download))
         .route(
-            "/studies/replay",
-            post(study_archive::replay).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
-        )
-        .route(
             "/exports/read",
             post(archive::read).layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES)),
         );
     access::routes(router, protected).with_state(runtime)
+}
+
+async fn cpu_unavailable(_: axum::extract::Request, _: axum::middleware::Next) -> Problem {
+    Problem::new(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "cpu_budget",
+        "calcul suspendu, vérifier la réservation CPU du serveur",
+    )
 }
 
 #[cfg(not(feature = "nlp-ipopt"))]

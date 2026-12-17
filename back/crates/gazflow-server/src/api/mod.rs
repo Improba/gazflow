@@ -42,6 +42,7 @@ pub fn create_v2_router(
 }
 
 /// Checks the persistent access policy before starting any queue worker or HTTP route.
+/// A zero budget suspends both new studies and pending queue claims.
 pub fn create_service_router(
     available_datasets: Vec<String>,
     data_dir: PathBuf,
@@ -50,7 +51,10 @@ pub fn create_service_router(
     access: Option<AccessConfig>,
 ) -> anyhow::Result<Router> {
     repository.configure_access(access.is_some())?;
-    let simulation_slots = Arc::new(Semaphore::new(max_concurrent_simulations.max(1)));
+    let simulation_slots = Arc::new(Semaphore::new(max_concurrent_simulations));
+    if max_concurrent_simulations == 0 {
+        simulation_slots.close();
+    }
     let v2 = v2::router(
         Arc::new(data_dir),
         available_datasets,

@@ -5,8 +5,9 @@ use anyhow::{Context, ensure};
 use gazflow_server::api;
 use tracing_subscriber::EnvFilter;
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
+mod cpu_budget;
+
+fn main() -> anyhow::Result<()> {
     let mut args = std::env::args_os().skip(1);
     if let Some(command) = args.next() {
         let first = args.next().context("chemin source manquant")?;
@@ -25,15 +26,21 @@ async fn main() -> anyhow::Result<()> {
         return Ok(());
     }
 
+    tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::from_default_env())
+        .init();
+    // Reserve before Tokio creates its I/O and blocking workers.
+    serve(cpu_budget::simulation_slots())
+}
+
+#[tokio::main]
+async fn serve(slots: usize) -> anyhow::Result<()> {
     let access = std::env::var_os("GAZFLOW_ACCESS_FILE")
         .map(|path| {
             api::AccessConfig::from_file(Path::new(&path))
                 .context("configuration de GAZFLOW_ACCESS_FILE")
         })
         .transpose()?;
-    tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::from_default_env())
-        .init();
 
     tracing::info!("GazFlow backend starting…");
 
@@ -48,7 +55,6 @@ async fn main() -> anyhow::Result<()> {
     let scenario_repo = gazflow_server::store::ScenarioRepo::open(Some(&db_path))?;
     tracing::info!("Persistance scénarios : {:?}", db_path);
 
-    let slots = api::max_concurrent_simulations_from_env();
     let protected = access.is_some();
     let app = api::create_service_router(
         available_datasets,
