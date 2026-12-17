@@ -54,7 +54,7 @@ async function main() {
       }
       await page.getByText('Chronologie des manœuvres', { exact: true }).waitFor();
       await page.locator('button[type="submit"]:enabled').filter({ hasText: 'Calculer la journée' }).waitFor();
-      if (await field('Réseau').inputValue() !== id) {
+      if (await page.getByRole('combobox', { name: 'Réseau', exact: true }).inputValue() !== id) {
         await page.locator('.q-select').filter({ has: page.getByText('Réseau', { exact: true }) }).click();
         await page.getByRole('option', { name: id, exact: true }).click();
       }

@@ -77,7 +77,7 @@ function draft(networkId, tolerance) {
 async function liveResult(page, networkId) {
   await page.goto(new URL('/transient', front).href);
   await page.getByText('Chronologie des manœuvres', { exact: true }).waitFor();
-  if (await page.getByLabel('Réseau', { exact: true }).inputValue() !== networkId) await choose(page, 'Réseau', networkId);
+  if (await page.getByRole('combobox', { name: 'Réseau', exact: true }).inputValue() !== networkId) await choose(page, 'Réseau', networkId);
   await field(page, 'Pression initiale', 50);
   await field(page, 'Durée', 400);
   await field(page, 'Résultats à conserver', 1);

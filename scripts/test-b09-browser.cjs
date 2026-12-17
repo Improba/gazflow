@@ -53,7 +53,7 @@ async function main() {
       },
     }), 'Import B09');
     await page.goto(new URL('/transient', front).href);
-    if (await page.getByLabel('Réseau', { exact: true }).inputValue() !== document.network_id) {
+    if (await page.getByRole('combobox', { name: 'Réseau', exact: true }).inputValue() !== document.network_id) {
       await choose(page, 'Réseau', document.network_id);
     }
     await page.getByText('Chronologie des manœuvres', { exact: true }).waitFor();
