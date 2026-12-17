@@ -349,6 +349,22 @@ fn c4_follows_the_c5_profile_through_the_outlet_limit_and_back() {
 }
 
 #[test]
+#[ignore = "B13 experimental estimator comparison"]
+fn b13_estimators_c4_station() {
+    use gazflow_core::options::ErrorEstimator::{Embedded, StepDoubling};
+
+    for error_estimator in [StepDoubling, Embedded] {
+        eprintln!("C4 station {error_estimator:?}");
+        let (rejected, reductions) = c4_follows_the_c5_profile(StepControl {
+            error_estimator,
+            ..adaptive()
+        });
+        eprintln!("C4 {rejected} rejections, {reductions} reductions");
+        assert!(rejected <= 4 && reductions == 0);
+    }
+}
+
+#[test]
 fn c4_follows_the_c5_profile_in_imposed_step_mode_of_60_s() {
     let imposed = StepControl {
         adaptive: false,

@@ -1,0 +1,73 @@
+{
+  "case": "tube",
+  "metrics": {
+    "default": {
+      "error": "ill-posed problem: at 68.488638336 s normalized local error 1.245840 exceeds 1 at the smallest admissible step (0.088154703 s); TrBdf2; study minimum 0.050000000 s; next calendar stop 70.000000000 s; inverse CFL at line[3] requires each implicit stage above 0.012909944 s",
+      "prefix_steps": 346,
+      "last_s": 68.48863833572554,
+      "balance_ok": false
+    },
+    "embedded": {
+      "error": "ill-posed problem: at 0.124934760 s normalized local error 2.716820 exceeds 1 at the smallest admissible step (0.088154703 s); TrBdf2; study minimum 0.050000000 s; next calendar stop 10.000000000 s; inverse CFL at line[2] requires each implicit stage above 0.012909944 s",
+      "prefix_steps": 1,
+      "last_s": 0.12493475992367067,
+      "balance_ok": false
+    },
+    "coarse": {
+      "duration_ms": 416.65243499999997,
+      "accepted_steps": 960,
+      "rejected_steps": 0,
+      "implicit_stages": 1920,
+      "absolute_balance_kg": 4.4214610283850684e-10,
+      "max_normalized_error": null,
+      "balance_ok": true
+    },
+    "fine": {
+      "duration_ms": 636.4714369999999,
+      "accepted_steps": 1920,
+      "rejected_steps": 0,
+      "implicit_stages": 3840,
+      "absolute_balance_kg": 7.453339586276997e-10,
+      "max_normalized_error": null,
+      "balance_ok": true
+    }
+  },
+  "reference": {
+    "maxima": {
+      "pressure_pa_abs": {
+        "absolute": 26.499679293017834,
+        "point": "13",
+        "time_s": 110.0
+      },
+      "mass_flow_kg_s": {
+        "absolute": 0.05072554401012397,
+        "point": "0",
+        "time_s": 120.0
+      },
+      "linepack_kg": {
+        "absolute": 0.011802919154433766,
+        "point": null,
+        "time_s": 110.0
+      }
+    },
+    "within": false
+  },
+  "reference_adequate": false,
+  "versus_fine": {
+    "default": {
+      "within": false,
+      "incomplete": true,
+      "passed": false
+    },
+    "embedded": {
+      "within": false,
+      "incomplete": true,
+      "passed": false
+    }
+  },
+  "direct": {
+    "within": false,
+    "incomplete": true
+  },
+  "passed": false
+}

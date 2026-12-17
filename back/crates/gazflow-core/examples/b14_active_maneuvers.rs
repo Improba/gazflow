@@ -6,7 +6,7 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
+    options::{EosModel, ErrorEstimator, Integrator, ModelOptions, SolverOptions, StepControl},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
     transient::{
@@ -241,7 +241,7 @@ fn observation(sample: &TimedSample, length: f64) -> Observation {
     }
 }
 
-fn execute(run: Run) -> Value {
+fn execute(run: Run, error_estimator: ErrorEstimator) -> Value {
     let network = run.network();
     let schedule = run.schedule();
     let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
@@ -257,6 +257,7 @@ fn execute(run: Run) -> Value {
     let options = SolverOptions {
         integrator: run.integrator,
         step_control: StepControl {
+            error_estimator,
             adaptive: run.adaptive,
             max_seconds: run.max_step_s,
             min_seconds: if matches!(run.case, Case::Regulator)
@@ -325,6 +326,23 @@ fn main() {
         ..Run::new(Case::Regulator, label, ACTIVE_LENGTH, dx, 60.0)
     };
     let wave = |label, length| Run::new(Case::Acoustic, label, length, 62.5, 0.3125);
+    if filter.as_deref() == Some("b13-estimators") {
+        for run in [
+            Run {
+                adaptive: true,
+                ..a("active_dx125_dt4", 125.0, 4.0)
+            },
+            c("c1_adaptive_dx500", 500.0),
+            c("c1_adaptive_dx200", 200.0),
+        ] {
+            for estimator in [ErrorEstimator::StepDoubling, ErrorEstimator::Embedded] {
+                let mut row = execute(run, estimator);
+                row["estimator"] = json!(estimator);
+                println!("{row}");
+            }
+        }
+        return;
+    }
     let standard = [
         a("active_dx500_dt4", 500.0, 4.0),
         a("active_dx400_dt4", 400.0, 4.0),
@@ -389,6 +407,6 @@ fn main() {
     };
     for run in runs {
         eprintln!("{}…", run.label);
-        println!("{}", execute(run));
+        println!("{}", execute(run, ErrorEstimator::default()));
     }
 }

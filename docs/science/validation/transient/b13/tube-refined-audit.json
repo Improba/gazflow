@@ -1,0 +1,93 @@
+{
+  "case": "tube-refined",
+  "metrics": {
+    "default": {
+      "duration_ms": 3866.1225959999997,
+      "accepted_steps": 718,
+      "rejected_steps": 130,
+      "implicit_stages": 5088,
+      "absolute_balance_kg": 2.8939653708958535e-09,
+      "max_normalized_error": 0.9994666348608975,
+      "balance_ok": true
+    },
+    "embedded": {
+      "error": "ill-posed problem: at 30.000000000 s normalized local error 1.919754 exceeds 1 at the smallest admissible step (0.022038676 s); TrBdf2; study minimum 0.012500000 s; next calendar stop 40.000000000 s; inverse CFL at line[16] requires each implicit stage above 0.003227486 s",
+      "prefix_steps": 176,
+      "last_s": 30.0,
+      "balance_ok": false
+    },
+    "coarse": {
+      "duration_ms": 4734.239359,
+      "accepted_steps": 3840,
+      "rejected_steps": 0,
+      "implicit_stages": 7680,
+      "absolute_balance_kg": 9.44084257546825e-10,
+      "max_normalized_error": null,
+      "balance_ok": true
+    },
+    "fine": {
+      "duration_ms": 9184.647674,
+      "accepted_steps": 7680,
+      "rejected_steps": 0,
+      "implicit_stages": 15360,
+      "absolute_balance_kg": 2.407459327207584e-09,
+      "max_normalized_error": null,
+      "balance_ok": true
+    }
+  },
+  "reference": {
+    "maxima": {
+      "pressure_pa_abs": {
+        "absolute": 9.23709349008277,
+        "point": "200",
+        "time_s": 100.0
+      },
+      "mass_flow_kg_s": {
+        "absolute": 0.007430607316255111,
+        "point": "0",
+        "time_s": 60.0
+      },
+      "linepack_kg": {
+        "absolute": 0.0008825100958347321,
+        "point": null,
+        "time_s": 110.0
+      }
+    },
+    "within": true
+  },
+  "reference_adequate": true,
+  "versus_fine": {
+    "default": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 22.003921224270016,
+          "point": "200",
+          "time_s": 90.0
+        },
+        "mass_flow_kg_s": {
+          "absolute": 0.03721375477412603,
+          "point": "0",
+          "time_s": 120.0
+        },
+        "linepack_kg": {
+          "absolute": 0.00976345967137604,
+          "point": null,
+          "time_s": 110.0
+        }
+      },
+      "within": true,
+      "passed": true
+    },
+    "embedded": {
+      "within": false,
+      "incomplete": true,
+      "passed": false
+    }
+  },
+  "direct": {
+    "within": false,
+    "incomplete": true
+  },
+  "passed": false,
+  "cells": 200
+}

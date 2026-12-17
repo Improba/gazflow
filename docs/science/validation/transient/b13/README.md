@@ -1,0 +1,272 @@
+# B13. Comparaison temporelle de TR-BDF2
+
+## Protocole fixé avant les calculs
+
+Chaque cas a quatre trajectoires indépendantes sur le même maillage. Le
+doublement adaptatif reste le défaut. La seconde trajectoire change uniquement
+l’estimateur pour la paire embarquée brute. Les deux autres imposent le pas
+sans estimation, à deux niveaux de raffinement. Aucune interpolation. Les
+instants de restitution sont des nœuds du calendrier, fin comprise. L’état
+initial est commun et exclu des maxima.
+
+| Cas | Instants en s | Pas adaptatif maximal, s | Pas imposés, s | Pression absolue, Pa | Débit, kg/s | Stock, kg | Bilan cumulé, kg |
+|---|---|---:|---|---:|---:|---:|---:|
+| Tube | 10, 20, …, 120 | 5 | 0,125 puis 0,0625 | 50 | 0,05 | 0,1 | 0,000001 |
+| D14, GasLib-135 | 3 600, 7 200, …, 86 400 | 300 | 150 puis 75 | 100 | 0,01 | 10 | 0,001 |
+
+Ces enveloppes expérimentales sont proposées pour la comparaison numérique.
+Elles ne constituent pas une précision garantie du modèle. Sur le tube, 50 Pa
+représentent 0,5 mbar et 0,05 kg/s un quarantième du débit initial. Sur
+D14, les seuils retiennent une résolution de 1 mbar et de 10 g/s. Les seuils
+de stock sont distincts du défaut de conservation. Ils comparent deux
+inventaires à temps égal, alors que le bilan vérifie chaque étude isolément.
+
+1. Exiger les deux références complètes et sans réduction de pas. Pour chaque
+   grandeur, le maximum de l’écart absolu entre elles doit rester dans **un
+   quart** de son seuil. Sinon, le raffinement est insuffisant.
+2. Examiner séparément le doublement et l’embarqué face à la plus fine. Exiger
+   les trois seuils sur tous les points et toutes les dates. Publier aussi
+   l’écart direct entre les estimateurs, qui ne valide aucun des deux à lui seul.
+3. Vérifier le bilan cumulé en valeur absolue, au maximum de tous les pas du
+   tube et à l’instant final pour D14. Signaler toute interruption. Aucun
+   préfixe ne compte comme une journée ou un essai terminé.
+4. Le maximum de l’estimation normalisée sur les pas acceptés du tube décrit
+   le contrôle local. Une valeur inférieure à un ne borne ni l’écart de
+   trajectoire, ni l’erreur spatiale. Le dump D14 existant ne donne pas cette
+   estimation.
+
+Le tube horizontal de 500 m et diamètre 0,8 m comporte 50 mailles. Gaz idéal,
+300 K, constante spécifique 500 J/(kg K), frottement constant 0,02. La pression
+amont vaut 3 MPa. Le soutirage aval passe linéairement de 2 à 4 kg/s entre 0
+et 30 s, puis à −2 kg/s à 90 s et reste à cette valeur jusqu’à 120 s. Vérifier
+l’inversion aussi à l’amont, où le débit est libre. Comparer les 51 points
+de conduite, extrémités comprises. Conserver les tolérances adaptatives de
+StepControl, dont le plancher absolu de débit de 0,000001 kg/s. Minimum
+temporel demandé de 0,05 s, soumis au plancher physique de chaque essai.
+
+D14 conserve la journée calme, la nomination publiée, les 29 stations en
+dérivation forcée, les 3 533 mailles et les sorties détaillées à chaque pas.
+Comparer les 135 pressions nodales et les 170 débits d’éléments disponibles
+dans le dump. Le pas minimum demandé reste 60 s. Une restitution horaire ne
+détecte pas les extrema entre deux heures.
+
+Ces deux cas ne qualifient ni les bascules de C1, C4 et C5, ni les manœuvres
+actives B14, ni le redémarrage après discontinuité, ni les réseaux 582 et
+4 197. Le maintien du défaut s’impose quel que soit le résultat de ce banc.
+
+## Reproduction dans le conteneur
+
+Employer la [procédure CPU et corpus du banc D14](../../benchmarks/d14-full-networks/README.md).
+Relever les ressources de l’hôte dans `/results/host.json` avant son
+plafonnement. Vérifier la visibilité des quotas parents et l’absence d’autre
+consommation du budget partagé. Depuis `back` dans le conteneur Linux borné,
+avec `/results` inscriptible et le corpus D14 disponible en lecture seule,
+exécuter chaque commande séparément. N’exécuter aucun test en parallèle. Le
+banc compact nécessite seulement les dépendances de gazflow-core.
+
+```sh
+E=../docs/science/validation/transient/b13
+export RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 -B -m unittest discover -s "$E"
+cargo build --locked --release -j 1 -p gazflow-core --example b13_estimators
+target/release/examples/b13_estimators > /results/tube.json
+python3 -B "$E/audit.py" tube /results/tube.json
+```
+
+Le tube force Rayon à un fil et conserve le préfixe temporel et le diagnostic
+si le solveur interrompt un calcul. Le JSON brut du producteur n’est pas un
+verdict. Une erreur sur le tube ne dispense pas de mesurer D14 séparément.
+Construire le banc D14 ou réutiliser son exécutable identifié au préalable.
+Définir `D14_BINARY` avec le chemin exact annoncé par Cargo.
+
+```sh
+cargo bench --locked -j 1 -p gazflow-io --features nlp-ipopt,d14-timings --bench d14_full_networks --no-run
+python3 -B "$E/run_d14.py" "$D14_BINARY" /results/estimate --host /results/host.json
+python3 -B "$E/audit.py" d14 /results/estimate
+```
+
+Le lanceur D14 crée un nouveau répertoire et force un fil. Avant et après
+chaque exécution il vérifie les ressources et le binaire. Les quatre sorties
+brutes, leurs dumps et leurs métadonnées permettent de rejouer l’audit. Un
+dépassement du budget de 2 s reste un calcul complet. Une interruption
+arrête le lanceur et laisse le diagnostic de l’essai sur disque.
+
+Le réducteur renvoie 0 si les deux trajectoires adaptatives satisfont les
+contrôles et 1 en cas d’écart ou d’interruption. Des données incohérentes
+déclenchent une exception sans verdict. Les mesures de durée sont des
+observations d’un passage par bras, dans l’ordre indiqué. Elles incluent
+l’observateur léger du tube mais excluent l’écriture des dumps. Le temps
+de processus D14 inclut en plus l’initialisation, les contrôles et les
+sorties. Pour tout classement de performances, reprendre les mesures
+alternées du protocole B13. Conserver les dumps hors dépôt et respecter les
+conditions du corpus.
+
+## Sentinelles complémentaires
+
+Ces contrôles distincts rejouent les lois et seuils existants. Ils ne
+comparent pas deux trajectoires adaptatives entre des dates de restitution.
+
+```sh
+cargo test --release --locked -j 1 --no-fail-fast -p gazflow-core \
+  --test transient_station --test transient_mode_hysteresis --test transient_restart \
+  -- b13_estimators --ignored --nocapture --test-threads=1
+cargo run --release --locked -j 1 -p gazflow-core --example b14_active_maneuvers \
+  -- b13-estimators > /results/active.jsonl
+python3 -B "$E/switches.py" /results/active.jsonl
+```
+
+- C4, sur la station électrique, exige les équations actives successives, la
+  pression, le débit et la puissance aux paliers de 7 200 et 14 400 s. C5, sur
+  le régulateur, vérifie les deux bascules et la reprise Euler après les
+  changements de pente. Le plafond de quatre rejets est celui de chaque
+  témoin adaptatif à 500 m.
+- Le test de redémarrage reprend les fermetures à 60 et 120 cellules. Il
+  conserve son réglage volontairement permissif de tolérance relative 10
+  pour isoler le redémarrage, l’amplitude du saut, le dépassement du front,
+  sa variation totale et le retour à TR-BDF2. Il ne valide pas les tolérances
+  temporelles usuelles.
+- L’option `b13-estimators` de l’exemple B14 active l’adaptation sur le
+  [train de compression](../b14/manoeuvres.md) à 125 m et plafond 4 s. Les
+  oracles de puissance, combustible, bilan et action retardée restent ceux de
+  B14. Le crochet de franchissement et sa tolérance sont publiés séparément
+  de la couverture. Le même exemple reprend le calendrier C5 de C1 avec
+  deux maillages du [domaine étudié](../b14/regularite.md), à 500 et 200 m.
+  Une interruption à 500 m a déjà été observée sur cette famille. La sortie
+  1 de `switches.py` indique une couverture incomplète, même si les deux
+  estimateurs s’arrêtent pour la même raison. Aucune valeur manquante n’est
+  extrapolée. Un calcul achevé doit aussi satisfaire les valeurs C1 aux
+  deux paliers.
+
+## Premier résultat du tube à 50 cellules
+
+Le calcul adaptatif par doublement s’arrête à **68,488638336 s** après
+346 pas acceptés. À cet instant, le débit demandé approche de zéro, prévu
+à 70 s. L’embarqué s’arrête à **0,124934760 s**, après son unique pas
+accepté. Pour chacun, le plus petit pas admissible lors du rejet vaut
+0,088154703 s. L’erreur locale normalisée au rejet atteint respectivement
+1,245840 et 2,716820. Le pas demandé ne peut plus diminuer suffisamment
+pour satisfaire à la fois la tolérance d’erreur et le plancher inverse de
+Courant des étages. Aucun des deux essais ne couvre l’inversion imposée à 70 s.
+
+Les références imposées atteignent 120 s et l’inversion à l’amont, avec
+960 puis 1 920 pas, sans rejet. Les maxima du défaut cumulé sont de
+4,42 × 10⁻¹⁰ et 7,45 × 10⁻¹⁰ kg. La comparaison entre ces deux références
+ne respecte cependant pas tous les seuils fixés.
+
+| Écart absolu des références | Maximum | Date | Limite de raffinement | Verdict |
+|---|---:|---:|---:|---|
+| Pression au point 13 | 26,500 Pa | 110 s | 12,5 Pa | Dépassement |
+| Débit à l’entrée | 0,050726 kg/s | 120 s | 0,0125 kg/s | Dépassement |
+| Stock | 0,011803 kg | 110 s | 0,025 kg | Respectée |
+
+Cette référence est insuffisante. Il ne faut comparer ni la précision ni
+le temps à horizon complet des deux estimateurs à partir de ces préfixes.
+Le témoin est conservé comme échec.
+
+- SHA-256 du résultat `c4cae5fd757c1540a96dbde953f985d5e6ab8222079b5a3a7a83bb49ceb00995`
+- SHA-256 du [rapport à 50 cellules](tube-audit.json) `8d1c37c8120fd948c19f67ae0c37ffa5ebcd5eb8e38d306c19605b6d861aa289`
+
+## Deuxième protocole du tube, à 200 cellules
+
+Pour ce gaz parfait non convectif, le plancher d’un étage est
+`Δx / (2 √150000)`. Une maille de 2,5 m au lieu de 10 m abaisse ce
+plancher de 0,012909944 à 0,003227486 s. Le pas adaptatif minimal associé
+au doublement, commun aux deux contrôleurs dans cette étude, passe ainsi
+d’environ 0,088155 s à 0,022039 s. Le minimum demandé est divisé par
+quatre, à 0,0125 s, pour éviter de remplacer la contrainte physique par
+la borne de configuration. Les deux pas de référence sont aussi divisés
+par quatre, à 0,03125 et 0,015625 s. Le second reste au-dessus du
+plancher TR-BDF2 sans doublement, proche de 0,01102 s.
+
+Ce second essai repose sur le même tube, la même perturbation et le même
+plafond adaptatif de 5 s. La grille de restitution, les tolérances, le
+contrôle de bilan et tous les critères du tableau initial restent inchangés.
+Le contrôle spatial porte maintenant sur les 201 points. Le changement de
+maillage peut aussi modifier la raideur et la dissipation numérique.
+Un éventuel succès ne démontrerait pas la convergence spatiale et ne
+remplacerait pas le premier essai.
+
+```sh
+cargo run --locked --release -j 1 -p gazflow-core --example b13_estimators_refined > /results/tube-refined.json
+python3 -B "$E/audit.py" tube-refined /results/tube-refined.json > /results/tube-refined-audit.json
+```
+
+## Résultat à 200 cellules et décision
+
+**Le raffinement permet au doublement de terminer l’essai. L’embarqué
+s’arrête à 30 s.** Le pas imposé de 0,03125 s couvre 120 s en 3 840 pas,
+celui de 0,015625 s en 7 680 pas. Tous deux terminent sans rejet. Les
+défauts maximaux de bilan cumulé sont respectivement de 9,44 × 10⁻¹⁰ kg
+et de 2,41 × 10⁻⁹ kg. Le contrôle de raffinement satisfait désormais les
+trois limites fixées avant l’essai.
+
+| Grandeur | Écart maximal entre références | Limite de raffinement | Écart maximal du doublement à la plus fine | Seuil de trajectoire |
+|---|---:|---:|---:|---:|
+| Pression aval | 9,237 Pa à 100 s | 12,5 Pa | 22,004 Pa à 90 s | 50 Pa |
+| Débit amont | 0,007431 kg/s à 60 s | 0,0125 kg/s | 0,037214 kg/s à 120 s | 0,05 kg/s |
+| Stock | 0,000883 kg à 110 s | 0,025 kg | 0,009763 kg à 110 s | 0,1 kg |
+
+Le doublement atteint les 120 s avec 718 pas acceptés, 130 rejets et
+5 088 étages implicites. Le débit libre à l’entrée passe de +0,868867 kg/s
+à 60 s à −0,150918 kg/s à 70 s. Ce changement de signe établit
+l’inversion sans dater plus précisément le passage par zéro. Le défaut
+maximal de bilan cumulé vaut 2,89 × 10⁻⁹ kg, sous la limite de 10⁻⁶ kg.
+Le maximum de l’estimateur local sur les pas acceptés vaut 0,999467.
+Les trois écarts de trajectoire du tableau sont mesurés séparément sur
+les douze dates communes.
+
+L’embarqué accepte 176 pas jusqu’au sommet du soutirage, à 30 s. Lors
+de la tentative de reprise après ce changement de pente, l’erreur
+normalisée atteint 1,919754 pour le plus petit pas admissible,
+0,022038676 s. Le plancher de chaque étage vaut encore 0,003227486 s.
+Cet arrêt intervient avant l’inversion et exclut une comparaison des
+trajectoires et des durées sur l’horizon complet. Dans les deux rapports,
+`balance_ok: false` sur une trajectoire interrompue indique que le bilan
+sur 120 s ne peut pas être validé. Ce drapeau seul ne signale pas un
+dépassement numérique sur le préfixe.
+
+**L’essai comparatif reste négatif.** Le doublement satisfait les seuils
+sur ce maillage et ce profil. Le passage à 200 cellules n’a pas suffi à
+qualifier l’estimateur embarqué. Aucun changement de défaut ni gain de
+temps général ne se déduit de ces essais.
+
+- SHA-256 du résultat `19892eeb4dc24094a5e344aad302b33c714730372d0c17e7a377b2b2261f6d07`
+- SHA-256 du [rapport à 200 cellules](tube-refined-audit.json) `9bfca3970a9b59632aff78699ce984999c511be5f7b26ec94c5e0b940852f46b`
+
+Seules les synthèses JSON des deux audits sont conservées ici. Elles
+ont été reproduites à l’octet près depuis les sorties brutes d’origine.
+Les empreintes identifient ces passages précis. Les durées de calcul
+figurent dans les fichiers et peuvent changer au rejeu.
+
+## Résultat des bascules au 17 décembre 2026
+
+Sur une exécution séquentielle en profil release, le régulateur C5 prend
+151 pas, quatre rejets et 538 étages avec doublement. En mode embarqué,
+il prend 170 pas, cinq rejets et 298 étages. Sur la station C4, le nombre
+de rejets passe de quatre à six. Les deux critères à quatre rejets sont
+donc dépassés. Pour le redémarrage Euler, le doublement couvre les cinq
+configurations du témoin. Avec l’estimateur embarqué, le premier essai
+s’arrête sans série après les 64 choix d’horizon du test. Cette sentinelle
+ne permet pas d’attribuer l’arrêt à une cause unique ni de statuer sur les
+quatre configurations suivantes.
+
+Les trois tests longs marqués `ignored` signalent ces écarts par un échec.
+Le nombre d’étages inférieur sur C5 ne justifie pas un changement du
+réglage de référence.
+
+### Profils complémentaires du même jour
+
+Le lecteur `switches.py` donne un verdict global négatif. Sur le réseau
+actif avec un maillage de 125 m et un pas initial de 4 s, les deux méthodes
+acceptent six pas puis s’arrêtent à 24 s. Leurs erreurs normalisées au
+plus petit pas admissible sont respectivement de 3,97 et de 38,89 pour un
+seuil de 1. La contrainte de CFL inverse interdit de poursuivre le
+raffinement. Sur C1 à 500 m, les deux méthodes échouent dès la reprise
+Euler à l’instant zéro avec une erreur de 1,46.
+
+Sur C1 à 200 m, les deux méthodes atteignent 14 400 s avec deux
+changements de régime. Le doublement accepte 401 pas et en rejette trois.
+L’embarqué en accepte 407 et en rejette sept. Les écarts de bilan massique
+sont respectivement de 2,82 et 4,46 mg. Les intervalles de localisation
+des changements se recoupent entre les deux calculs. Ce recoupement
+n’établit pas une erreur absolue de datation par rapport à une mesure.

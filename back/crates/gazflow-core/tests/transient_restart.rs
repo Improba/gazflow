@@ -197,7 +197,26 @@ const ADAPTIVE_VARIATION: f64 = 1.05;
 
 #[test]
 fn the_euler_run_removes_the_closure_overshoot_without_more_steps() {
-    for (index, (name, control, cells, dt, count)) in cases().into_iter().enumerate() {
+    check_discontinuity(Default::default());
+}
+
+#[test]
+#[ignore = "B13 experimental estimator comparison"]
+fn b13_estimators_euler_restart() {
+    use gazflow_core::options::ErrorEstimator::{Embedded, StepDoubling};
+
+    for error_estimator in [StepDoubling, Embedded] {
+        eprintln!("Euler restart {error_estimator:?}");
+        check_discontinuity(error_estimator);
+    }
+}
+
+fn check_discontinuity(estimator: gazflow_core::options::ErrorEstimator) {
+    for (index, (name, mut control, cells, dt, count)) in cases().into_iter().enumerate() {
+        if !estimator.is_default() && !control.adaptive {
+            continue;
+        }
+        control.error_estimator = estimator;
         let m = closure(control, cells, 9.98 * dt, dt, count * dt, false);
         eprintln!(
             "{name}: peak {:.4} variation {:.4} jump {:.4} accepted {} euler {}",

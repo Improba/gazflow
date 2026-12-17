@@ -76,6 +76,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [B13](../science/validation/benchmarks/b13-simd/README.md) compare une boucle scalaire à une boucle vectorisée automatiquement. Le calcul du réseau complet ne change pas.
 >
+> [B13](../science/validation/transient/b13/README.md) vérifie séparément les estimateurs de pas, les inversions et les bascules. Le doublement reste le réglage de référence.
+>
 > [D09](../testing/continuite-d09.md) prépare l’empreinte du moteur avant l’ouverture du service. Le coût de calcul reste inclus dans la reprise.
 >
 > Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.

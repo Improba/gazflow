@@ -216,8 +216,30 @@ fn check_c5_round_trip(
 }
 #[test]
 fn the_round_trip_of_c5_counts_exactly_two_changes_and_reaches_the_c2_values() {
-    let (series, initial) = run(&C5_PROFILE);
+    check_regulator_restart(StepControl::default());
+}
+
+#[test]
+#[ignore = "B13 experimental estimator comparison"]
+fn b13_estimators_c5_regulator() {
+    use gazflow_core::options::ErrorEstimator::{Embedded, StepDoubling};
+
+    for error_estimator in [StepDoubling, Embedded] {
+        eprintln!("C5 regulator {error_estimator:?}");
+        check_regulator_restart(StepControl {
+            error_estimator,
+            ..Default::default()
+        });
+    }
+}
+
+fn check_regulator_restart(control: StepControl) {
+    let (series, initial) = run_with(&C5_PROFILE, 500.0, control);
     let rejected = check_c5_round_trip(&series, &initial);
+    eprintln!(
+        "C5 {} steps, {} rejections, {} stages",
+        series.accepted_steps, rejected, series.implicit_stages
+    );
     assert!(rejected <= 4, "{rejected} rejections");
     for time in [0.0, 3600.0, 7200.0, 10800.0] {
         let after = series.samples.iter().find(|sample| sample.time_s > time).unwrap();
