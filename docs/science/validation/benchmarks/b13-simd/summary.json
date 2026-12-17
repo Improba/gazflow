@@ -1,0 +1,39 @@
+{
+  "cpu": 0,
+  "results_sha256": "4120094b69a7097e592bdd42bfb67b99593179ed7a8e252a20f7a80ea62cb48d",
+  "scalar": {
+    "binary": "7c937256f177b2c8fe4cf8b4fd4fcb8fa0a81d48d344f873c57fa8321d3ca811",
+    "median_ns_per_cell": 0.9762599773563545
+  },
+  "auto": {
+    "binary": "4a8dd925b0c16c0738ba390f86e7ed7db23d31063e663bb429eb2a585da45bd2",
+    "median_ns_per_cell": 0.6242591282196434
+  },
+  "cells": 3533,
+  "repetitions": 2000,
+  "warmup_pairs": 1,
+  "measured_pairs": 4,
+  "source_sha256": "947c797044c08c106fe7f32ba4a34c9b6f4b68893eba9de3a9eaab005661d171",
+  "journal_sha256": "126c49392a26c21ccd59bf8fcc05599dca0824bf122fcd4b694f780f1aa5394d",
+  "llvm_packed_lanes": {
+    "scalar": {
+      "add": [],
+      "sub": [],
+      "mul": []
+    },
+    "auto": {
+      "add": [
+        2
+      ],
+      "sub": [
+        2
+      ],
+      "mul": [
+        2
+      ]
+    }
+  },
+  "rustc": "1.88.0",
+  "llvm": "20.1.5",
+  "target": "x86_64-unknown-linux-gnu"
+}
