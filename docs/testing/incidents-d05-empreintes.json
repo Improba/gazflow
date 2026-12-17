@@ -1,0 +1,10 @@
+{
+  "files": {
+    "development-observations.json": "a5f4ec8a789b3127ff95e87eab124e626ec699a394c3c488acc1950eb968f015",
+    "development-truth.json": "d7f58eddb342d2dee11f3a47d6a7861784fa0c2b844a36ca9c96d418e90f97ce",
+    "holdout-observations.json": "5f6c7de78d1a13df6c121673a2dfd71dc9b15c085e419700ae8b203023efd328",
+    "holdout-truth.json": "c4726915fa124605abcf99ba8d50c641a00f7fdbd58508cb6c76348a0b9320e6",
+    "thresholds.json": "c364157be52d7220d3fa4ecbf5bb04f0464f491b5c84217c7a00141cf53e0979"
+  },
+  "protocol_sha256": "cc11565fbecb27f1d1ff044041d446f5564a50a21f91338f7d3a859f8bf3b1b6"
+}

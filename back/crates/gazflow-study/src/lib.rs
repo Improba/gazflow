@@ -2,6 +2,7 @@
 pub mod anticipation;
 mod config;
 pub mod cost;
+pub mod incidents;
 pub mod measurement_replay;
 pub mod nova;
 pub mod planning;

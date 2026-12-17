@@ -1,0 +1,73 @@
+{
+  "schema_version": "gazflow-incidents-protocol/v1",
+  "thresholds": {
+    "cadence_ms": 60000,
+    "confirmation_samples": 2,
+    "pressure_guard_pa": 120.0,
+    "balance_guard_kg_s": 0.30
+  },
+  "measurement_bounds": {
+    "pressure_pa": 40.0,
+    "flow_kg_s": 0.025,
+    "linepack_kg": 0.5
+  },
+  "scenarios": {
+    "development": [
+      {"id":"dev-01","seed":8101,"regime":"stable","samples":48,"events":[]},
+      {"id":"dev-02","seed":8102,"regime":"transition","samples":52,"events":[
+        {"kind":"instrument_drift","from":21,"through":32,"place":"pressure_a","magnitude":77.0}
+      ]},
+      {"id":"dev-03","seed":8103,"regime":"pointe","samples":50,"events":[
+        {"kind":"simulated_loss","from":18,"through":31,"place":"aval","magnitude":1.0}
+      ]}
+    ],
+    "holdout": [
+      {"id":"eval-01","seed":5119,"regime":"stable","samples":67,"events":[]},
+      {"id":"eval-02","seed":6301,"regime":"transition","samples":58,"events":[]},
+      {"id":"eval-03","seed":9335,"regime":"pointe","samples":63,"events":[]},
+      {"id":"eval-04","seed":1339,"regime":"stable","samples":61,"events":[
+        {"kind":"instrument_drift","from":14,"through":28,"place":"pressure_b","magnitude":59.0},
+        {"kind":"simulated_loss","from":43,"through":58,"place":"amont","magnitude":0.74}
+      ]},
+      {"id":"eval-05","seed":2121,"regime":"transition","samples":67,"events":[
+        {"kind":"simulated_loss","from":19,"through":32,"place":"milieu","magnitude":0.56},
+        {"kind":"instrument_drift","from":42,"through":57,"place":"pressure_a","magnitude":45.0}
+      ]},
+      {"id":"eval-06","seed":5741,"regime":"pointe","samples":64,"events":[
+        {"kind":"unavailable","from":20,"through":27,"place":"cycle"},
+        {"kind":"simulated_loss","from":32,"through":55,"place":"aval","magnitude":0.51},
+        {"kind":"unavailable","from":30,"through":43,"place":"amont"}
+      ]},
+      {"id":"eval-07","seed":2223,"regime":"stable","samples":60,"events":[
+        {"kind":"simulated_loss","from":26,"through":38,"place":"aval","magnitude":0.13}
+      ]},
+      {"id":"eval-08","seed":6607,"regime":"transition","samples":68,"events":[
+        {"kind":"unavailable","from":15,"through":31,"place":"cycle"},
+        {"kind":"simulated_loss","from":20,"through":27,"place":"amont","magnitude":0.93},
+        {"kind":"unavailable","from":43,"through":54,"place":"pressure_b"}
+      ]},
+      {"id":"eval-09","seed":8045,"regime":"pointe","samples":66,"events":[
+        {"kind":"instrument_drift","from":16,"through":31,"place":"pressure_a","magnitude":83.0},
+        {"kind":"simulated_loss","from":22,"through":43,"place":"milieu","magnitude":0.91}
+      ]},
+      {"id":"eval-10","seed":3361,"regime":"stable","samples":53,"events":[
+        {"kind":"unavailable","from":17,"through":28,"place":"milieu"},
+        {"kind":"simulated_loss","from":24,"through":37,"place":"aval","magnitude":0.61}
+      ]}
+    ]
+  },
+  "scoring": {
+    "matching": "première émission incluse dans l'intervalle de vérité du même type et du même rejeu, chaque événement et alarme utilisés au plus une fois",
+    "gates": {
+      "false_alarm_events_on_normal_runs_max": 0,
+      "observable_loss_events_detected_min": 5,
+      "observable_loss_events_max_delay_ms": 120000,
+      "drift_events_detected_min": 3,
+      "drift_events_max_delay_ms": 420000,
+      "unavailability_events_detected_min": 5,
+      "unavailability_events_max_delay_ms": 60000,
+      "successful_loss_localizations_min": 3,
+      "loss_location_candidate_coverage_min": 1.0
+    }
+  }
+}

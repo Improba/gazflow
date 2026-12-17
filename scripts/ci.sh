@@ -46,6 +46,12 @@ docker compose run --rm --no-deps -T back sh -ec '
 
 
 echo ""
+echo "Rejeu des incidents réservés D05"
+docker compose run --rm --no-deps -T back sh -ec '
+  cargo build --locked -p gazflow-study --example diagnose_d05
+  python3 -B /app/scripts/incidents-d05/verify_holdout.py target/debug/examples/diagnose_d05
+'
+
 echo "--- [5/8] Frontend : npm install ---"
 docker compose run --rm front npm install
 

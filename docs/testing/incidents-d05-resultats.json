@@ -1,0 +1,334 @@
+{
+  "by_regime": {
+    "pointe": {
+      "episodes": {
+        "instrument_drift": {
+          "delays_ms": {
+            "max": 180000,
+            "median": 180000,
+            "min": 180000
+          },
+          "detected_events": 1,
+          "false_alarm_events": 0,
+          "false_positive_frame_rate": 0.0,
+          "locations": {
+            "ambiguous": 0,
+            "candidate_coverage": 1.0,
+            "candidate_sizes": [
+              1
+            ],
+            "correct_unique": 1,
+            "evaluated": 1
+          },
+          "missed_events": 0,
+          "missed_fully_unobservable": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "simulated_loss": {
+          "delays_ms": {
+            "max": 60000,
+            "median": 60000.0,
+            "min": 60000
+          },
+          "detected_events": 2,
+          "false_alarm_events": 0,
+          "false_positive_frame_rate": 0.0,
+          "locations": {
+            "ambiguous": 1,
+            "candidate_coverage": 1.0,
+            "candidate_sizes": [
+              2,
+              1
+            ],
+            "correct_unique": 1,
+            "evaluated": 2
+          },
+          "missed_events": 0,
+          "missed_fully_unobservable": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "unavailable": {
+          "delays_ms": {
+            "max": 60000,
+            "median": 60000.0,
+            "min": 60000
+          },
+          "detected_events": 2,
+          "false_alarm_events": 0,
+          "false_positive_frame_rate": 0.0,
+          "locations": {
+            "ambiguous": 0,
+            "candidate_coverage": null,
+            "candidate_sizes": [],
+            "correct_unique": 0,
+            "evaluated": 0
+          },
+          "missed_events": 0,
+          "missed_fully_unobservable": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      },
+      "scenarios": 3,
+      "slots": 193
+    },
+    "stable": {
+      "episodes": {
+        "instrument_drift": {
+          "delays_ms": {
+            "max": 180000,
+            "median": 180000,
+            "min": 180000
+          },
+          "detected_events": 1,
+          "false_alarm_events": 0,
+          "false_positive_frame_rate": 0.0,
+          "locations": {
+            "ambiguous": 0,
+            "candidate_coverage": 1.0,
+            "candidate_sizes": [
+              1
+            ],
+            "correct_unique": 1,
+            "evaluated": 1
+          },
+          "missed_events": 0,
+          "missed_fully_unobservable": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "simulated_loss": {
+          "delays_ms": {
+            "max": 60000,
+            "median": 60000.0,
+            "min": 60000
+          },
+          "detected_events": 2,
+          "false_alarm_events": 0,
+          "false_positive_frame_rate": 0.0,
+          "locations": {
+            "ambiguous": 1,
+            "candidate_coverage": 1.0,
+            "candidate_sizes": [
+              1,
+              2
+            ],
+            "correct_unique": 1,
+            "evaluated": 2
+          },
+          "missed_events": 1,
+          "missed_fully_unobservable": 0,
+          "precision": 1.0,
+          "recall": 0.6666666666666666
+        },
+        "unavailable": {
+          "delays_ms": {
+            "max": 60000,
+            "median": 60000,
+            "min": 60000
+          },
+          "detected_events": 1,
+          "false_alarm_events": 0,
+          "false_positive_frame_rate": 0.0,
+          "locations": {
+            "ambiguous": 0,
+            "candidate_coverage": null,
+            "candidate_sizes": [],
+            "correct_unique": 0,
+            "evaluated": 0
+          },
+          "missed_events": 0,
+          "missed_fully_unobservable": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      },
+      "scenarios": 4,
+      "slots": 241
+    },
+    "transition": {
+      "episodes": {
+        "instrument_drift": {
+          "delays_ms": {
+            "max": 300000,
+            "median": 300000,
+            "min": 300000
+          },
+          "detected_events": 1,
+          "false_alarm_events": 0,
+          "false_positive_frame_rate": 0.0,
+          "locations": {
+            "ambiguous": 0,
+            "candidate_coverage": 1.0,
+            "candidate_sizes": [
+              1
+            ],
+            "correct_unique": 1,
+            "evaluated": 1
+          },
+          "missed_events": 0,
+          "missed_fully_unobservable": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "simulated_loss": {
+          "delays_ms": {
+            "max": 60000,
+            "median": 60000,
+            "min": 60000
+          },
+          "detected_events": 1,
+          "false_alarm_events": 0,
+          "false_positive_frame_rate": 0.0,
+          "locations": {
+            "ambiguous": 0,
+            "candidate_coverage": 1.0,
+            "candidate_sizes": [
+              1
+            ],
+            "correct_unique": 1,
+            "evaluated": 1
+          },
+          "missed_events": 1,
+          "missed_fully_unobservable": 1,
+          "precision": 1.0,
+          "recall": 0.5
+        },
+        "unavailable": {
+          "delays_ms": {
+            "max": 60000,
+            "median": 60000.0,
+            "min": 60000
+          },
+          "detected_events": 2,
+          "false_alarm_events": 0,
+          "false_positive_frame_rate": 0.0,
+          "locations": {
+            "ambiguous": 0,
+            "candidate_coverage": null,
+            "candidate_sizes": [],
+            "correct_unique": 0,
+            "evaluated": 0
+          },
+          "missed_events": 0,
+          "missed_fully_unobservable": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      },
+      "scenarios": 3,
+      "slots": 193
+    }
+  },
+  "d04_adapter": {
+    "references_at_plus_59999_ms": 0,
+    "references_at_plus_60000_ms": 9,
+    "reports": 15
+  },
+  "gates": {
+    "correct_loss_localization": true,
+    "instrument_drift_delay": true,
+    "instrument_drift_detection": true,
+    "loss_candidate_coverage": true,
+    "loss_delay": true,
+    "loss_detection": true,
+    "normal_false_alarm_limit": true,
+    "unavailability_delay": true,
+    "unavailability_detection": true
+  },
+  "holdout": {
+    "episodes": {
+      "instrument_drift": {
+        "delays_ms": {
+          "max": 300000,
+          "median": 180000,
+          "min": 180000
+        },
+        "detected_events": 3,
+        "false_alarm_events": 0,
+        "false_positive_frame_rate": 0.0,
+        "locations": {
+          "ambiguous": 0,
+          "candidate_coverage": 1.0,
+          "candidate_sizes": [
+            1,
+            1,
+            1
+          ],
+          "correct_unique": 3,
+          "evaluated": 3
+        },
+        "missed_events": 0,
+        "missed_fully_unobservable": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "simulated_loss": {
+        "delays_ms": {
+          "max": 60000,
+          "median": 60000,
+          "min": 60000
+        },
+        "detected_events": 5,
+        "false_alarm_events": 0,
+        "false_positive_frame_rate": 0.0,
+        "locations": {
+          "ambiguous": 2,
+          "candidate_coverage": 1.0,
+          "candidate_sizes": [
+            1,
+            1,
+            2,
+            1,
+            2
+          ],
+          "correct_unique": 3,
+          "evaluated": 5
+        },
+        "missed_events": 2,
+        "missed_fully_unobservable": 1,
+        "precision": 1.0,
+        "recall": 0.7142857142857143
+      },
+      "unavailable": {
+        "delays_ms": {
+          "max": 60000,
+          "median": 60000,
+          "min": 60000
+        },
+        "detected_events": 5,
+        "false_alarm_events": 0,
+        "false_positive_frame_rate": 0.0,
+        "locations": {
+          "ambiguous": 0,
+          "candidate_coverage": null,
+          "candidate_sizes": [],
+          "correct_unique": 0,
+          "evaluated": 0
+        },
+        "missed_events": 0,
+        "missed_fully_unobservable": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "scenarios": 10,
+    "slots": 627
+  },
+  "proof_sha256": {
+    "d04-off-grid.json": "55089ef3ac08a08a14addf25a7739ea6418af23829b140f3cf458bd152c90743",
+    "d04-projections.json": "58924c291c513e1ba613a40ab6700daea018d5b48586bceae3786f7278749c3c",
+    "development-score.json": "575393d1459c45a008ae574b765ff14d1a13f426e1acc4d1945ecddc89f8dcb8",
+    "holdout-diagnoses.json": "a96a6f851b565dc5a8eec6dc208190d700fac7d277591c9d9c9fb8d33d31c915",
+    "holdout-repeat.json": "a96a6f851b565dc5a8eec6dc208190d700fac7d277591c9d9c9fb8d33d31c915",
+    "holdout-score.json": "c82ae49de378a94eca690570142e290ba14c9f8572a577fc410db263238ef19a"
+  },
+  "schema_version": "gazflow-incidents-evidence/v1",
+  "test_summary": {
+    "diagnostic_rejects_truth": true,
+    "gazflow-study": 35,
+    "python": 2
+  }
+}
