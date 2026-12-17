@@ -2,6 +2,56 @@
 
 **Critère de couverture.** Les deux politiques doivent atteindre 86 400 s depuis le même état initial, produire les 24 sorties horaires détaillées et satisfaire chacune le bilan de masse final en valeur absolue à 10⁻⁷ kg. L’audit exige le succès des processus, les mesures mémoire et la concordance entre les pas observés et le rapport final. Les dépassements de pression restent visibles même si l’intégration réussit.
 
+## R08 · Réplication de conduites indépendantes
+
+Le [test analytique](../../../../../back/crates/gazflow-core/tests/transient_r08_replication.rs)
+assemble dans une seule résolution N conduites avec chacune sa propre
+pression amont. Les N − 1 vannes qui les relient restent fermées.
+Chaque conduite horizontale de 3 000 m et de section 0,25 m² comprend
+deux cellules. Le gaz idéal à 300 K vérifie RT = 150 000 J/kg.
+L’inertie locale est conservée, sans frottement ni convection.
+
+Avec t en secondes et u = x/L, le profil initial lance un déstockage.
+La pression amont décroît de 5 Pa/s et la sortie prélève 5 kg/s.
+La solution exacte des équations de continuité et de quantité de
+mouvement est
+
+```text
+p(x,t) = p₀ − 5t                         Pa absolus
+q(x,t) = 4,975 + 0,025u                  kg/s
+M(t) = 750 p(x,t) / 150 000 = p(x,t)/200 kg
+```
+
+Le débit ne varie pas dans le temps et la pression est uniforme en
+espace. La différence entre entrée et sortie vaut −0,025 kg/s, soit
+−90 kg par heure. Avec p₀ = 3 000 000 Pa, le stock passe de 15 000 à
+12 840 kg en 24 h par conduite. Les équations discrètes d’Euler
+implicite sur ce profil affine reproduisent cette référence à l’arrondi
+et à la précision de résolution près.
+
+Le test fait croître N de 1 à 2 puis 8 sur 2 h et répète la série sur
+24 h. À chaque heure il vérifie toutes les pressions aux nœuds et aux
+points de maillage à 0,001 Pa près, les débits à 10⁻⁹ kg/s près et
+l’absence de transfert entre conduites. Le stock global doit retrouver
+à 10⁻⁶ kg près la somme analytique et N fois le résultat de la conduite
+seule. Le résidu de bilan est limité à 10⁻⁸ kg par pas et 10⁻⁷ kg en
+cumul. L’observateur exige un pas et un étage par heure sans réduction
+ni rejet, même si la série conserve uniquement le dernier état.
+
+Le contrôle dissymétrique relève de 20 000 Pa une seule des trois
+pressions initiales et sa consigne. Seule la conduite centrale gagne
+100 kg. Omettre sa référence de pression doit faire échouer la
+validation stationnaire. Supprimer une liaison physique doit déclencher
+le refus de connexité de la topologie. Le cas de gaz piégé dans un
+calcul transitoire reste distinct.
+
+Depuis `/app/back` dans le conteneur limité, lancer
+`cargo test --locked -p gazflow-core --test transient_r08_replication -- --test-threads=1`.
+Ces tests ordinaires ne requièrent pas le corpus. Leur similitude
+hydraulique ne préjuge ni du respect des pressions sur GasLib-4197,
+ni de la mémoire, du temps de calcul ou du transport de composition
+sur ce réseau.
+
 ## Périmètre du calcul
 
 Le [test](../../../../../back/crates/gazflow-io/tests/transient_day_4197_global.rs) emploie la topologie, le catalogue et la nomination GasLib-4197 `hot_2476`. Le [cas tout ouvert](../../../../../back/crates/gazflow-io/src/v2/gaslib/study.rs) fixe les commandes, la pression de référence à la borne supérieure de la source au plus grand débit nommé et le gaz des 32 injections hors sources par proximité dans le graphe. Ce sont des hypothèses d’étude. Chaque source porte un pseudo-constituant décrit par des grandeurs globales avec la loi pseudo-critique de Papay. Aucune composition moléculaire détaillée n’est qualifiée ici.
