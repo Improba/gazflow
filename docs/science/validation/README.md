@@ -73,6 +73,7 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | R02, R06 · [rapprochement F1](../../testing/temps-etude-f1.md) | Trois variantes par taille et deux services séparés | Contrôler les durées, le stock, les révisions et la couverture. Écarter une preuve incomplète. | Les seuils de temps sont internes et provisoires. |
 | R11 · [service massique par créneau](planning/c11-service.md) | Deux sorties, débits initiaux opposés, livraisons et stock contrôlés | Rechercher une sous-livraison compensée par un autre client, un autre créneau ou une baisse du stock de référence. | Le contrôle massique ne qualifie ni l’énergie ni la composition livrées. |
 | R01, R04 · [unités et retraits](transient/b14/nomination135.md) | Profils de demande de trois journées sur 135 nœuds | Rapprocher 7 425 valeurs des volumes XML et déceler un écart local à somme constante. | La demande est indépendante du service réalisé. |
+| R16 · [formation guidée](../../testing/formation-e01.md) | Deux participants sur un poste isolé | Comparer les archives issues de la console et du fichier de référence puis rejouer les décisions. | Rôles déclarés pour cet exercice. Aucune commande réelle. |
 | R03, R04, R07, R12 · [données synchronisées](series/README.md#réserver-les-mesures-pour-la-validation) | Réseau instrumenté | Recherche et contrôle de recevabilité disponibles | Aucun résultat de réseau instrumenté complet retenu à ce jour |
 
 ## Contrôles de transition du lot L0

@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 from math import isfinite
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -20,6 +21,19 @@ OPERATIONS = {
     "terminer": (INSTRUCTEUR, set()),
     "acquitter": (STAGIAIRE, set()),
     "limiter": (STAGIAIRE, {"limite_kg_s"}),
+}
+GUIDED_ROLES = {"1": INSTRUCTEUR, "2": STAGIAIRE}
+ROLE_LABELS = {INSTRUCTEUR: "Instructeur", STAGIAIRE: "Stagiaire"}
+GUIDED_ACTIONS = {
+    INSTRUCTEUR: {"1": ("avance", "Avancer l’horloge"), "2": ("pause", "Mettre en pause"),
+                  "3": ("reprendre", "Reprendre"), "4": ("terminer", "Clôturer et débriefer")},
+    STAGIAIRE: {"1": ("acquitter", "Acquitter l’alerte"), "2": ("limiter", "Fixer la limite simulée")},
+}
+GUIDED_VALUES = {
+    "avance": ("duree_ms", "Durée de l’impulsion en secondes (jusqu’à trois décimales)",
+               re.compile(r"(-?)([0-9]+)(?:[,.]([0-9]{1,3}))?")),
+    "limiter": ("limite_kg_s", "Limite de soutirage simulée en kg/s (nombre entier)",
+                re.compile(r"-?[0-9]+")),
 }
 
 
@@ -229,19 +243,140 @@ def simulate(session, lines, console=False):
     return session.report()
 
 
-def main():
+def seconds_text(milliseconds):
+    whole, fractional = divmod(milliseconds, 1000)
+    seconds = str(whole) if not fractional else f"{whole},{fractional:03d}".rstrip("0")
+    return f"{seconds} s"
+
+
+def show_state(session, output):
+    state = session.state()
+    time = seconds_text(state["utc_ms"] - session.start)
+    activity = "en pause" if state["paused"] else "en cours"
+    measurement = state["pressure"]
+    quality = {"good": "valide", "suspect": "suspecte"}.get(measurement["quality"]) if measurement else None
+    if quality:
+        value = f"{measurement['value'] / 100000:g}".replace(".", ",")
+        pressure = f"{value} bar abs, mesure {quality}"
+        alert = "active" if state["alert"] else "inactive"
+    else:
+        pressure = "mesure indisponible"
+        alert = "indéterminée"
+    acknowledgment = "consigné" if state["acknowledged"] else "non consigné"
+    print(f"\nTemps virtuel {time} · Séance {activity}", file=output)
+    print(f"Pression {pressure} · Alerte {alert} · Acquittement {acknowledgment}", file=output)
+    print(f"Limite simulée {state['limit_kg_s']} kg/s", file=output)
+    if state["utc_ms"] == session.end:
+        print("Fin de la fenêtre atteinte. L’instructeur peut clôturer la séance active.", file=output)
+
+
+def guide_input(source, output, prompt):
+    print(f"{prompt} > ", end="", file=output, flush=True)
+    value = source.readline()
+    if not value:
+        raise FormationError("entrée interrompue avant la clôture")
+    return value.strip().lower()
+
+
+def guide_value(action, source, output):
+    field, prompt, pattern = GUIDED_VALUES[action]
+    while True:
+        value = guide_input(source, output, prompt)
+        if value == "q":
+            return None
+        match = pattern.fullmatch(value)
+        if match is None:
+            print(f"Saisie invalide. {prompt}.", file=output)
+            continue
+        try:
+            if action == "limiter":
+                return {field: int(value)}
+            sign, whole, fractional = match.groups()
+            return {field: int(sign + whole + (fractional or "").ljust(3, "0"))}
+        except ValueError:
+            print("Saisie invalide. Le nombre ne peut pas être représenté.", file=output)
+
+
+def show_debriefing(report, output):
+    debriefing = report["debriefing"]
+    print(f"\nDébriefing · score {debriefing['score']} / {debriefing['maximum']}", file=output)
+    for action, label in (("acquitter", "Acquittement"), ("limiter", "Limite simulée")):
+        criterion = debriefing["criteria"][action]
+        elapsed = criterion["elapsed_ms"]
+        decision = "Aucune décision consignée" if elapsed is None else f"Décision à {seconds_text(elapsed)}"
+        print(f"{label} · {decision} · {criterion['point']} / 1", file=output)
+    accepted = sum(entry["status"] == "accepté" for entry in report["journal"])
+    refused = len(report["journal"]) - accepted
+    print(f"Journal · {accepted} action(s) acceptée(s), {refused} refus", file=output)
+    print(f"Limite finale {debriefing['final_state']['limit_kg_s']} kg/s", file=output)
+
+
+def guide(session, source, output):
+    """Lit les choix de la console et soumet les actions au moteur de séance."""
+    identities = {role: identity for identity, role in session.scenario["participants"].items()}
+    role = None
+    print("Formation GazFlow · séance simulée sur poste partagé", file=output)
+    print("L’instructeur pilote l’horloge. Le stagiaire surveille la pression et prend les décisions simulées.", file=output)
+    print("Tapez q pour quitter sans enregistrer la séance.", file=output)
+    while not session.closed:
+        show_state(session, output)
+        if role is None:
+            for key, option in GUIDED_ROLES.items():
+                print(f"{key}  {ROLE_LABELS[option]} ({identities[option]})", file=output)
+            choice = guide_input(source, output, "Choisir le rôle")
+            if choice == "q":
+                return None
+            role = GUIDED_ROLES.get(choice)
+            if role is None:
+                print("Choix invalide. Sélectionnez 1 ou 2.", file=output)
+            continue
+
+        print(f"{ROLE_LABELS[role]} ({identities[role]})", file=output)
+        actions = GUIDED_ACTIONS[role]
+        for key, (_, label) in actions.items():
+            print(f"{key}  {label}", file=output)
+        print("0  Passer le poste à l’autre participant", file=output)
+        choice = guide_input(source, output, "Action")
+        if choice == "q":
+            return None
+        if choice == "0":
+            role = None
+            continue
+        if choice not in actions:
+            print("Choix invalide. Sélectionnez une action du rôle affiché.", file=output)
+            continue
+
+        action, _ = actions[choice]
+        values = guide_value(action, source, output) if action in GUIDED_VALUES else {}
+        if values is None:
+            return None
+        entry = session.apply({"acteur": identities[role], "action": action, **values})
+        if entry["reason"]:
+            print(f"Action refusée · {entry['reason']}", file=output)
+        elif action == "avance" and entry["state"]["paused"]:
+            print("Impulsion consignée. L’horloge reste en pause.", file=output)
+        else:
+            print("Action consignée.", file=output)
+
+    report = session.report()
+    show_debriefing(report, output)
+    return report
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("jouer", help="jouer des décisions JSON par ligne ou saisir au clavier")
-    run.add_argument("--scenario", type=Path, default=HERE / "scenario.json")
     run.add_argument("--actions", type=Path)
-    run.add_argument("--archive", type=Path, required=True)
+    guided = commands.add_parser("guider", help="conduire une séance à deux rôles sans saisir de JSON")
+    for command in (run, guided):
+        command.add_argument("--scenario", type=Path, default=HERE / "scenario.json")
     replay = commands.add_parser("rejouer", help="rejouer exactement les décisions archivées")
-    replay.add_argument("--archive", type=Path, required=True)
-    for command in (run, replay):
+    for command in (run, guided, replay):
+        command.add_argument("--archive", type=Path, required=True)
         command.add_argument("--network", type=Path, required=True, help="fichier .net GasLib-11 local")
         command.add_argument("--replay-bin", type=Path, required=True, help="pont Rust replay_d07")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if args.command == "rejouer":
             stored = args.archive.read_bytes()
@@ -252,14 +387,28 @@ def main():
             if encode(session.report()) != stored:
                 raise FormationError("archive différente du rejeu reconstruit")
         else:
+            if args.command == "guider" and (args.archive.exists() or args.archive.is_symlink()):
+                raise FormationError("le chemin d’archive existe déjà")
             session = prepare(parse(args.scenario.read_bytes()), args.network, args.replay_bin)
-            if args.actions:
+            if args.command == "guider":
+                try:
+                    report = guide(session, sys.stdin, sys.stdout)
+                except KeyboardInterrupt:
+                    print()
+                    report = None
+                if report is None:
+                    print("Séance quittée sans archive.")
+                    return 0
+            elif args.actions:
                 with args.actions.open(encoding="utf-8") as actions:
                     report = simulate(session, actions)
             else:
                 report = simulate(session, sys.stdin, console=True)
             with args.archive.open("xb") as output:
                 output.write(encode(report))
+            if args.command == "guider":
+                print(f"Archive enregistrée dans {args.archive}")
+                return 0
         print(encode(session.report()["debriefing"]).decode(), end="")
     except (OSError, ValueError, KeyError, TypeError, OverflowError, subprocess.SubprocessError) as error:
         print(f"Formation E01 : {error}", file=sys.stderr)
