@@ -45,3 +45,5 @@ python3 -B "$A/check_active_day.py" "$JOURNAL" --replay "$REJEU"
 ```
 
 Un code 1 du lecteur indique au moins un refus du banc. Le code 2 signale un journal illisible, une matrice incomplète, des entrées incompatibles ou un rejeu différent. Toute conclusion positive exige les deux processus Rust et le lecteur terminés avec succès. Les temps comprennent l’import, le calcul, les contrôles et les empreintes. Ils ne mesurent pas la cible de performance D14.
+
+La [vérification de la station 4](station40.md) recalcule localement le refoulement et le combustible sur GasLib-40. Elle prend comme donnée la pression d’aspiration publiée par le banc.
