@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Use a B14 ZIP already produced on the recipe instance and its original profile file.
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { readFile } = require('node:fs/promises');
 const { isDeepStrictEqual } = require('node:util');
 
@@ -15,6 +16,9 @@ async function main() {
   assert.ok(zipPath && profilePath && Object.hasOwn(label, variant), 'ZIP, profil .b14 et variante attendue requis');
   const bytes = await readFile(profilePath);
   const pack = JSON.parse(bytes);
+  const tampered = process.env.GAZFLOW_B14_RETURN_TAMPERED;
+  const digest = data => createHash('sha256').update(data).digest('hex');
+  const archive = await readFile(zipPath);
   const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const browser = await chromium.launch();
   const page = await browser.newPage();
@@ -35,7 +39,7 @@ async function main() {
   try {
     await page.goto(new URL('/transient', front).href);
     await authenticate();
-    await zipInput.setInputFiles(zipPath);
+    await zipInput.setInputFiles({ name: 'dossier.zip', mimeType: 'application/zip', buffer: archive });
     const [replay] = await Promise.all([
       page.waitForResponse(replayResponse),
       page.getByRole('button', { name: 'Rejouer le ZIP', exact: true }).click(),
@@ -122,6 +126,25 @@ async function main() {
     assert.equal(await banner.getAttribute('data-run'), result.run_id);
     assert.equal(matched, 2);
 
+    // A readable ZIP with only its duration altered must fail on the component digest.
+    if (tampered) {
+      await zipInput.setInputFiles(tampered);
+      const [mismatch] = await Promise.all([
+        page.waitForResponse(replayResponse),
+        page.getByRole('button', { name: 'Rejouer le ZIP', exact: true }).click(),
+      ]);
+      assert.equal(mismatch.status(), 400);
+      const failure = await mismatch.json();
+      assert.equal(failure.field, 'scenario.json');
+      assert.equal(failure.reason, 'empreinte SHA-256 incorrecte');
+      assert.ok(!Object.hasOwn(failure, 'run_id'));
+      await page.locator('.q-banner[role="alert"].bg-red-10').waitFor();
+      assert.equal(new URL(page.url()).searchParams.has('run'), false);
+      assert.equal(await results.count(), 0);
+      assert.equal(await finished.count(), 0);
+      assert.equal(matched, 2);
+    }
+
     // Replacing a recognised archive with a damaged ZIP must not re-label the old result.
     await zipInput.setInputFiles({ name: 'tronque.zip', mimeType: 'application/zip',
       buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04]) });
@@ -138,6 +161,7 @@ async function main() {
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ run: result.run_id, variant, campaign, status: result.status,
       network_sha256: outcome.network_sha256, published_steps: result.accepted_steps.length,
+      zip_sha256: digest(archive), file_sha256: digest(bytes), altered_duration_rejected: Boolean(tampered),
       profile_verified: true, trajectory_verified: Boolean(original), denied,
       calendar_verified: Boolean(calendarPath), reload_verified: true, damaged_rejected: true }));
   } finally {
