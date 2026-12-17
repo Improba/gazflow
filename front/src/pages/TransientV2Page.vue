@@ -161,6 +161,9 @@
         :data-run="active.runId" :data-status="active.status" :data-count="active.acceptedCount">
         <strong>{{ resultDay.campaign }} · {{ resultDay.label }}</strong>
         <div v-if="resultDay.candidate" class="text-caption">Réglage {{ resultDay.candidate }}</div>
+        <div v-if="resultDay.refinedSolver" class="text-caption" data-testid="b14-refined-solver">
+          Précision renforcée · tolérance relative 1e-10. Les critères du banc restent les mêmes.
+        </div>
         <div v-if="recoveredDay" data-testid="b14-replay-identified" class="text-caption">
           Variante retrouvée dans le fichier de consignes vérifié.
           <div>{{ resultDay.description }}</div>
@@ -232,13 +235,15 @@ import TransientComparison from 'src/components/TransientComparison.vue';
 import TransientSummary from 'src/components/TransientSummary.vue';
 import TransientAnalysis from 'src/components/transient/TransientAnalysis.vue';
 import ActiveDayPicker from 'src/components/transient/ActiveDayPicker.vue';
-import { activeDayIssues, readActiveDays, requireActiveRevision, type ActiveDayBundle, type ActiveDayDraft } from 'src/utils/activeDay';
+import {
+  activeDayIssues, readActiveDays, requireActiveRevision, supportsActiveDayPrecision, type ActiveDayBundle, type ActiveDayDraft,
+} from 'src/utils/activeDay';
 import { replayCandidates, uniqueReplayDay } from 'src/utils/activeDayReplay';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
 import {
   apiV2, connectTransient, type NetworkCatalog, type NetworkDocument, type StreamTerminal, type StreamTicket,
-  type StudyAvailability,
+  type StudyAvailability, type StudyMatchReport,
   type TransientResponse, type TransientStep,
 } from 'src/services/apiV2';
 import { downloadBlob } from 'src/utils/downloadBlob';
@@ -362,13 +367,15 @@ watch([opened, profileBundle, canEditStudies, busy, matchAttempt], async ([run, 
   onCleanup(() => check.abort());
   matchingDay.value = true;
   try {
-    const candidates = replayCandidates(bundle, run.document);
-    const report = await apiV2.matchStudy(run.run.runId, {
-      expected_network_sha256: run.run.networkHash, candidates: candidates.map(candidate => candidate.request),
-    }, check.signal);
-    if (!check.signal.aborted) {
-      recovered.value = { runId: run.run.runId, day: uniqueReplayDay(candidates, report, run.run.networkHash) };
+    const batches = replayCandidates(bundle, run.document);
+    const reports: StudyMatchReport[] = [];
+    for (const candidates of batches) {
+      reports.push(await apiV2.matchStudy(run.run.runId, {
+        expected_network_sha256: run.run.networkHash, candidates: candidates.map(candidate => candidate.request),
+      }, check.signal));
+      if (check.signal.aborted) return;
     }
+    recovered.value = { runId: run.run.runId, day: uniqueReplayDay(batches, reports, run.run.networkHash) };
   } catch (failure) {
     if (!check.signal.aborted) matchError.value = formatApiError(failure);
   } finally {
@@ -423,9 +430,13 @@ function compareInputs(original: ActiveDayDraft, next: ActiveDayDraft, revisions
 }
 
 function compareDays(before: ActiveDay, after: ActiveDay) {
-  return before.fileDigest === after.fileDigest && before.campaign === after.campaign && before.variant === after.variant ? [] : [
-    `${before.campaign} · ${before.label} → ${after.campaign} · ${after.label}`,
+  const variantChanged = before.campaign !== after.campaign || before.variant !== after.variant;
+  const precisionChanged = before.refinedSolver !== after.refinedSolver;
+  if (before.fileDigest === after.fileDigest && !variantChanged && !precisionChanged) return [];
+  return [
+    ...(variantChanged ? [`${before.campaign} · ${before.label} → ${after.campaign} · ${after.label}`] : []),
     ...(before.fileDigest !== after.fileDigest ? ['Le fichier de consignes a changé.'] : []),
+    ...(precisionChanged ? [`Tolérance relative du solveur · ${before.request.solver_options?.relative_tolerance} → ${after.request.solver_options?.relative_tolerance}`] : []),
     after.description,
   ];
 }
@@ -516,6 +527,11 @@ function keepReference() {
 
 async function duplicateReference() {
   if (!reference.value?.draft) return;
+  const day = reference.value.draft.activeDay;
+  if (day?.refinedSolver && pickerBundle.value?.fileDigest !== day.fileDigest) {
+    error.value = 'Charger le fichier B14 v1 d’origine pour reprendre la précision renforcée.';
+    return;
+  }
   draft.value = copyDraft(reference.value.draft);
   if (draft.value.networkId) await chooseNetwork(draft.value.networkId, false);
 }
@@ -547,6 +563,9 @@ async function run() {
       const current = await apiV2.readNetwork(input.networkId, lifetime.signal);
       if (lifetime.signal.aborted) return;
       requireActiveRevision(input, current);
+      if (input.activeDay.refinedSolver && (!pickerBundle.value || !supportsActiveDayPrecision(pickerBundle.value, current))) {
+        throw new Error('Charger le fichier B14 v1 d’origine pour utiliser la précision renforcée.');
+      }
     }
     // A browser WebSocket cannot set Authorization. Keep the token out of the URL.
     if (identity.value?.protected) {

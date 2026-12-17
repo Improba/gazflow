@@ -27,6 +27,9 @@
           Révision vérifiée · {{ bundle.schema_version === 'gazflow-active-day/v2' ? 'B14-BIS' : 'B14' }}.
           Le choix d’une variante remplace les réglages du formulaire.
         </div>
+        <q-toggle v-if="applied && precisionAvailable" :model-value="applied.refinedSolver === true"
+          label="Précision renforcée (tolérance relative 1e-10)" color="cyan-3" :disable="busy || reading"
+          @update:model-value="changePrecision" />
         <section v-if="applied" class="day-details q-mt-md" aria-live="polite">
           <div>
             <h3 class="text-subtitle1 q-my-none">Journée chargée · {{ applied.label }}</h3>
@@ -92,7 +95,7 @@ import { computed, ref, shallowRef } from 'vue';
 import type { NetworkDocument } from '../../services/apiV2';
 import { number } from '../../utils/transientComparison';
 import {
-  dayLabels, activeDayDraft, readActiveDays, type ActiveDayBundle, type ActiveDayDraft,
+  dayLabels, activeDayDraft, readActiveDays, supportsActiveDayPrecision, type ActiveDayBundle, type ActiveDayDraft,
   type DayVariant,
 } from '../../utils/activeDay';
 
@@ -108,6 +111,12 @@ const bundle = shallowRef<ActiveDayBundle>();
 const error = ref('');
 const reading = ref(false);
 const supported = computed(() => !!props.applied || [11, 40, 135].includes(props.network?.network.nodes.length ?? 0));
+const precisionAvailable = computed(() => {
+  const { network, applied } = props;
+  const data = bundle.value;
+  return !!(network && data && applied?.campaign === 'B14' && applied.hash === network.network_sha256
+    && applied.fileDigest === data.fileDigest && supportsActiveDayPrecision(data, network));
+});
 const problem = computed(() => {
   if (error.value) return error.value;
   if (!props.network || !bundle.value) return '';
@@ -161,6 +170,7 @@ function stationSetpoint(point: { quantity: string; value: number; machine_id?: 
 }
 
 async function open(next: File | null) {
+  if (props.applied?.refinedSolver) emit('reset');
   file.value = next;
   bundle.value = undefined;
   error.value = '';
@@ -180,10 +190,14 @@ async function open(next: File | null) {
   }
 }
 
-function load(variant: DayVariant) {
+function changePrecision(refinedSolver: boolean) {
+  if (props.applied && precisionAvailable.value) load(props.applied.variant, refinedSolver);
+}
+
+function load(variant: DayVariant, refinedSolver = props.applied?.refinedSolver === true) {
   if (!props.network || !bundle.value || props.busy) return;
   try {
-    emit('apply', activeDayDraft(bundle.value, props.network, variant));
+    emit('apply', activeDayDraft(bundle.value, props.network, variant, refinedSolver));
   } catch (failure) {
     error.value = failure instanceof Error ? failure.message : 'Journée non disponible.';
   }

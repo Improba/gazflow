@@ -118,7 +118,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > Le [rapprochement du rejeu B14](../testing/etude-b14.md) confronte les trois variantes du fichier à la requête effective dans le dossier du calcul. Plusieurs correspondances laissent la variante indéterminée.
 >
-> Les [parcours de travail](../testing/parcours-etude.md) regroupent les études de faisabilité, le plan de transport, le réseau et les archives. La lecture des pressions distingue la borne du réseau des exigences de la nomination. Depuis le verdict, le lien vers la journée reste accessible après reprise du dossier.
+> Les [parcours de travail](../testing/parcours-etude.md) regroupent les études de faisabilité, le plan de transport, le réseau et les archives. La lecture des pressions distingue la borne du réseau des exigences de la nomination. Depuis le verdict, le lien vers la journée reste accessible après reprise du dossier. Sur le 11, la [précision renforcée](../testing/etude-b14.md) est une option explicite du témoin v1. Le rapprochement du dossier doit distinguer les deux précisions.
 >
 > Le [contrôle R03 de fermeture](../science/validation/transient/isolation-r03.md) impose une onde de pression dont la formule donne à la fois la date de franchissement et la masse à isoler.
 >

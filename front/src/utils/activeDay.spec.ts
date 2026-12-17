@@ -3,7 +3,7 @@ import type { NetworkDocument } from '../services/apiV2';
 import { departureCheck, type ComparisonRun } from './transientComparison';
 import { buildTransientRequest } from './transientDraft';
 import {
-  activeDayDraft, activeDayIssues, parseActiveDays, readActiveDays, requireActiveRevision,
+  activeDayDraft, activeDayIssues, b14V1FileDigest, parseActiveDays, readActiveDays, requireActiveRevision, supportsActiveDayPrecision,
 } from './activeDay';
 
 const digest = 'a'.repeat(64);
@@ -34,7 +34,8 @@ function pack() {
     studies, schema_version: 'gazflow-active-day/v1', duration_s: 86400,
     model: {
       model_options: { eos: 'ideal_gas', friction: 'nikuradse' },
-      solver_options: { integrator: 'tr_bdf2', step_control: { adaptive: false, max_seconds: 300 } },
+      solver_options: { integrator: 'tr_bdf2', relative_tolerance: 1e-8, continuity_tolerance: 1e-12,
+        step_control: { adaptive: false, max_seconds: 300 } },
       closure: { temperature_k: 288.15, max_cell_length_m: 2000, eos: { model: 'ideal_gas' } },
     },
   };
@@ -93,6 +94,30 @@ describe('journées actives B14', () => {
     expect(() => activeDayDraft(days, other, 'outage')).toThrow('révision');
     const draft = activeDayDraft(days, doc, 'nominal');
     expect(() => requireActiveRevision(draft, other)).toThrow('révision');
+  });
+
+  it('change seulement la tolérance relative du témoin v1 au 11 et retrouve le défaut après réinitialisation', () => {
+    const source = parseActiveDays(JSON.stringify(pack()));
+    const verified = { ...source, fileDigest: b14V1FileDigest };
+    const standard = activeDayDraft(verified, doc, 'peak').activeDay;
+    const adjusted = activeDayDraft(verified, doc, 'peak', true).activeDay;
+    expect(adjusted).toMatchObject({ refinedSolver: true, label: standard.label, fileDigest: standard.fileDigest });
+    expect(adjusted.request).toEqual({
+      ...standard.request, solver_options: { ...standard.request.solver_options, relative_tolerance: 1e-10 },
+    });
+    expect(activeDayDraft(verified, doc, 'peak').activeDay).toEqual(standard);
+    expect(() => activeDayDraft(source, doc, 'peak', true)).toThrow(/fichier B14 v1 vérifié/);
+    const otherDigest = { ...source, fileDigest: 'f'.repeat(64) };
+    expect(() => activeDayDraft(otherDigest, doc, 'peak', true)).toThrow(/fichier B14 v1 vérifié/);
+    const calibrated = { ...parseActiveDays(JSON.stringify(calibratedPack())), fileDigest: b14V1FileDigest };
+    expect(supportsActiveDayPrecision(calibrated, doc)).toBe(false);
+    expect(() => activeDayDraft(calibrated, doc, 'peak', true)).toThrow(/fichier B14 v1 vérifié/);
+    for (const [size, hash] of [[40, 'b'], [135, 'c']] as const) {
+      const other = { ...doc, network_sha256: hash.repeat(64), network: { ...doc.network,
+        nodes: Array.from({ length: size }, (_, i) => ({ id: String(i), kind: 'exit' as const, elevation_m: 0 })) } };
+      expect(supportsActiveDayPrecision(verified, other)).toBe(false);
+      expect(() => activeDayDraft(verified, other, 'peak', true)).toThrow(/GasLib-11/);
+    }
   });
 
   it('refuse les journées absentes, permutées entre réseaux ou répétées', () => {
@@ -169,6 +194,7 @@ describe('journées actives B14', () => {
     expect(messages).toHaveLength(1);
     expect(messages[0]).toContain('Aucun pas accepté');
     expect(messages[0]).toContain(refused.reason);
+    expect(activeDayIssues({ ...draft.activeDay, refinedSolver: true }, refused)).toEqual(messages);
     expect(activeDayIssues(draft.activeDay, { ...refused, status: 'stream_interrupted' }).join(' '))
       .not.toContain('initialisation');
   });

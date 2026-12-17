@@ -16,6 +16,7 @@ async function main() {
   assert.ok(zipPath && profilePath && Object.hasOwn(label, variant), 'ZIP, profil .b14 et variante attendue requis');
   const bytes = await readFile(profilePath);
   const pack = JSON.parse(bytes);
+  const refined = process.env.GAZFLOW_B14_RETURN_PRECISE === '1';
   const tampered = process.env.GAZFLOW_B14_RETURN_TAMPERED;
   const digest = data => createHash('sha256').update(data).digest('hex');
   const archive = await readFile(zipPath);
@@ -24,8 +25,10 @@ async function main() {
   const page = await browser.newPage();
   const errors = [];
   let matched = 0;
+  const comparisons = [];
   const matching = request => new URL(request.url()).pathname.endsWith('/study/match') && request.method() === 'POST';
   page.on('request', request => { if (matching(request)) matched++; });
+  page.on('response', response => { if (matching(response.request())) comparisons.push(response); });
   page.on('pageerror', failure => errors.push(failure.message));
   page.setDefaultTimeout(Number(process.env.GAZFLOW_B14_TIMEOUT_MS || 180000));
   async function authenticate() {
@@ -36,6 +39,47 @@ async function main() {
   }
   const zipInput = page.locator('input[accept*=".zip"]');
   const replayResponse = item => new URL(item.url()).pathname === '/api/v2/studies/replay' && item.request().method() === 'POST';
+  async function checkPicker() {
+    const network = page.locator('.q-select').filter({ has: page.getByText('Réseau', { exact: true }) });
+    const picker = page.locator('.day-panel');
+    const control = picker.getByText('Précision renforcée (tolérance relative 1e-10)', { exact: true });
+    const details = picker.locator('.day-details');
+    const input = picker.locator('input[accept=".b14"]');
+    async function selectNetwork(id) {
+      if (await network.getByText(id, { exact: true }).isVisible()) return;
+      await network.click();
+      await page.getByRole('option', { name: id, exact: true }).click();
+    }
+    async function selectNominal() {
+      await picker.getByRole('button', { name: 'Nominal', exact: true }).click();
+      await details.getByText(/tolérance relative 1e-8/).waitFor();
+    }
+    await selectNetwork('GasLib-11');
+    await picker.getByText('Journées avec compression', { exact: true }).click();
+    await input.setInputFiles(profilePath);
+    await selectNominal();
+    await control.click();
+    await details.getByText(/tolérance relative 1e-10/).waitFor();
+    await page.getByRole('button', { name: 'Quitter B14 et réinitialiser le formulaire', exact: true }).click();
+    await control.waitFor({ state: 'detached' });
+    await selectNominal();
+    await control.click();
+    await details.getByText(/tolérance relative 1e-10/).waitFor();
+    for (const id of ['GasLib-40', 'GasLib-135']) {
+      await selectNetwork(id);
+      await selectNominal();
+      assert.equal(await control.count(), 0);
+    }
+    await selectNetwork('GasLib-11');
+    await selectNominal();
+    await control.click();
+    await details.getByText(/tolérance relative 1e-10/).waitFor();
+    await input.setInputFiles({ name: 'copie-modifiee.b14', mimeType: 'application/octet-stream',
+      buffer: Buffer.concat([bytes, Buffer.from(' ')]) });
+    await picker.getByText(/Empreinte B14 différente/).waitFor();
+    assert.equal(await control.count(), 0);
+    assert.equal(await details.count(), 0);
+  }
   try {
     await page.goto(new URL('/transient', front).href);
     await authenticate();
@@ -75,19 +119,43 @@ async function main() {
     assert.equal(matched, 0);
     assert.equal(await finished.count(), 0);
 
-    const [comparison] = await Promise.all([
-      page.waitForResponse(item => matching(item.request())),
-      attachment.setInputFiles(profilePath),
-    ]);
-    assert.ok(comparison.ok(), 'Comparaison du dossier refusée');
-    const outcome = await comparison.json();
-    assert.equal(matched, 1);
+    const revision = result.model_stamp.network_sha256;
+    const expected = pack.studies.find(item => item.variant === variant && item.network_sha256 === revision);
+    assert.ok(expected, 'Variante attendue absente sur la révision archivée');
+    const supportsPrecision = pack.schema_version === 'gazflow-active-day/v1' && expected.size === 11;
+    if (refined) assert.ok(supportsPrecision, 'La précision renforcée exige une archive v1 de GasLib-11.');
+    const batchCount = supportsPrecision ? 2 : 1;
+    const expectedIndex = Object.keys(label).indexOf(variant);
     const endpoint = new URL('/api/v2/runs/' + encodeURIComponent(result.run_id) + '/study/match', front);
-    assert.equal(comparison.url(), endpoint.href);
-    const submitted = comparison.request().postDataJSON();
-    assert.equal(submitted.expected_network_sha256, result.model_stamp.network_sha256);
-    assert.equal(submitted.candidates.length, 3);
-    assert.equal(outcome.network_sha256, result.model_stamp.network_sha256);
+    const banner = page.locator('section.results .demo-banner').filter({ has: finished });
+    const campaign = pack.schema_version.endsWith('/v2') ? 'B14-BIS' : 'B14';
+    async function checkIdentification(offset) {
+      await attachment.setInputFiles(profilePath);
+      await banner.getByText(campaign + ' · ' + label[variant], { exact: true }).waitFor();
+      assert.equal(await banner.getAttribute('data-run'), result.run_id);
+      assert.equal(await banner.getByTestId('b14-refined-solver').count(), Number(refined));
+      assert.equal(matched, offset + batchCount);
+      const submitted = [];
+      for (const [index, response] of comparisons.slice(offset).entries()) {
+        assert.ok(response.ok(), 'Comparaison du dossier refusée');
+        assert.equal(response.url(), endpoint.href);
+        const request = response.request().postDataJSON();
+        assert.equal(request.expected_network_sha256, revision);
+        assert.equal(request.candidates.length, 3);
+        const outcome = await response.json();
+        assert.equal(outcome.network_sha256, revision);
+        assert.deepEqual(outcome.matches, index === Number(refined) ? [expectedIndex] : []);
+        submitted.push(request);
+      }
+      assert.equal(submitted.length, batchCount);
+      if (supportsPrecision) {
+        assert.deepEqual(submitted[1].candidates, submitted[0].candidates.map(candidate => ({
+          ...candidate, solver_options: { ...candidate.solver_options, relative_tolerance: 1e-10 },
+        })));
+      }
+      return submitted[0];
+    }
+    const submitted = await checkIdentification(0);
     const denied = [];
     for (const role of ['READER', 'VALIDATOR']) {
       const restricted = process.env['GAZFLOW_B14_RETURN_' + role];
@@ -99,12 +167,6 @@ async function main() {
       assert.ok(!Object.hasOwn(await response.json(), 'matches'));
       denied.push(role);
     }
-    const expected = pack.studies.find(item => item.variant === variant && item.network_sha256 === outcome.network_sha256);
-    assert.ok(expected, 'Variante attendue absente sur la révision archivée');
-    assert.deepEqual(outcome.matches, [Object.keys(label).indexOf(variant)]);
-    const banner = page.locator('section.results .demo-banner').filter({ has: finished });
-    const campaign = pack.schema_version.endsWith('/v2') ? 'B14-BIS' : 'B14';
-    await banner.getByText(campaign + ' · ' + label[variant], { exact: true }).waitFor();
     if (expected.candidate_id) await banner.getByText('Réglage ' + expected.candidate_id, { exact: true }).waitFor();
     assert.equal(await banner.getAttribute('data-run'), result.run_id);
     if (process.env.GAZFLOW_B14_RETURN_NO_STEPS === '1') assert.equal(result.accepted_steps.length, 0);
@@ -121,10 +183,7 @@ async function main() {
     await results.getByText(result.run_id, { exact: false }).first().waitFor();
     assert.equal(await finished.count(), 0);
     if (!result.accepted_steps.length) assert.ok((await results.innerText()).includes(result.reason));
-    await attachment.setInputFiles(profilePath);
-    await banner.waitFor();
-    assert.equal(await banner.getAttribute('data-run'), result.run_id);
-    assert.equal(matched, 2);
+    await checkIdentification(batchCount);
 
     // A readable ZIP with only its duration altered must fail on the component digest.
     if (tampered) {
@@ -142,7 +201,7 @@ async function main() {
       assert.equal(new URL(page.url()).searchParams.has('run'), false);
       assert.equal(await results.count(), 0);
       assert.equal(await finished.count(), 0);
-      assert.equal(matched, 2);
+      assert.equal(matched, 2 * batchCount);
     }
 
     // Replacing a recognised archive with a damaged ZIP must not re-label the old result.
@@ -157,10 +216,14 @@ async function main() {
     assert.equal(new URL(page.url()).searchParams.has('run'), false);
     assert.equal(await results.count(), 0);
     assert.equal(await finished.count(), 0);
-    assert.equal(matched, 2);
+    assert.equal(matched, 2 * batchCount);
+    if (process.env.GAZFLOW_B14_RETURN_CHECK_PICKER === '1') {
+      assert.equal(pack.schema_version, 'gazflow-active-day/v1', 'Le contrôle du formulaire attend le fichier v1.');
+      await checkPicker();
+    }
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ run: result.run_id, variant, campaign, status: result.status,
-      network_sha256: outcome.network_sha256, published_steps: result.accepted_steps.length,
+      network_sha256: revision, published_steps: result.accepted_steps.length,
       zip_sha256: digest(archive), file_sha256: digest(bytes), altered_duration_rejected: Boolean(tampered),
       profile_verified: true, trajectory_verified: Boolean(original), denied,
       calendar_verified: Boolean(calendarPath), reload_verified: true, damaged_rejected: true }));
