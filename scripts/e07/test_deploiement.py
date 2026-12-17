@@ -16,6 +16,72 @@ from deploiement import (DEMO, compare_results, edited, later_schema, require_do
 
 
 class DeploymentChecks(unittest.TestCase):
+    def test_r22_checks_the_three_debug_binaries_before_launch(self):
+        names = list(deploiement.R22_BINARIES)
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "back/dat").mkdir(parents=True)
+            (root / "back/dat/GasLib-11.net").touch()
+            binaries = [root / name for name in names]
+            for path in binaries:
+                path.write_bytes(path.name.encode())
+            for index, key in enumerate([*names, None]):
+                hashes = deploiement.R22_BINARIES.copy()
+                if key:
+                    hashes[key] = "0" * 64
+                report = root / f"report-{index}.json"
+                argv = ["deploiement.py", str(binaries[0]), str(binaries[1]), str(report),
+                        "--sqlite-five", str(binaries[2]), "--r22"]
+                with mock.patch.object(deploiement, "ROOT", root), mock.patch("sys.argv", argv), \
+                     mock.patch.object(deploiement.os, "umask"), mock.patch.object(deploiement, "exercise") as run, \
+                     mock.patch.object(deploiement, "checksum", side_effect=lambda path: hashes[path.name]):
+                    if key:
+                        with self.assertRaisesRegex(ValueError, key):
+                            deploiement.main()
+                        run.assert_not_called()
+                    else:
+                        deploiement.main()
+                        run.assert_called_once()
+                    data = json.loads(report.read_bytes())
+                    self.assertEqual(data["schema"], "gazflow-deployment/v3")
+                    self.assertIs(data["passed"], key is None)
+
+    def test_r22_checks_original_values_and_only_two_proved_additions(self):
+        before = {"run_id": "first", "summary": {"stock": 1.0}, "model_stamp": {
+            "solver_options": {"relative_tolerance": 1e-8, "continuity_tolerance": 1e-12}}}
+        origin = {"start_utc": "2026-02-01T10:20:30Z",
+                  "source": "Requête transitoire v2 à temps relatif. Origine UTC fixée à la publication."}
+        scenario = dict(origin, request={})
+        check = {"is_equilibrium": True, "scaled_residual": 1e-8, "relative_mass_imbalance": 1e-12,
+                 "max_relative_pressure_mismatch": 0., "max_relative_density_mismatch": 0.}
+        result = dict(before, run_id="second", calendar_origin=origin, initial_equilibrium=check)
+        expected = compare_results(before, dict(before, run_id="second"))
+        self.assertEqual(deploiement.compare_five(before, result, scenario), expected)
+        for change in ({"run_id": "first"}, {"new": 1}, {"summary": {"stock": 1}},
+                       {"summary": {"stock": 1.00001}}, {"calendar_origin": dict(origin, source="other")}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                deploiement.compare_five(before, result | change, scenario)
+        for change in ({"is_equilibrium": False}, {"is_equilibrium": 1}, {"scaled_residual": 1.1e-8},
+                       {"relative_mass_imbalance": 1.1e-12}, {"max_relative_pressure_mismatch": -1e-20},
+                       {"max_relative_density_mismatch": float("nan")}, {"other": 1}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                deploiement.compare_five(before, dict(result, initial_equilibrium=check | change), scenario)
+        for missing in ("initial_equilibrium", "calendar_origin", "summary"):
+            with self.assertRaises(ValueError):
+                deploiement.compare_five(before, {k: v for k, v in result.items() if k != missing}, scenario)
+
+    def test_r22_requires_both_replays_and_all_six_refusals_in_the_audit(self):
+        events = []
+        for index, status in enumerate([403, 400, 400] * 2 + [200, 200]):
+            role = "reader" if status == 403 else "editor"
+            events.append({"route": "/api/v2/studies/replay", "method": "POST", "id": index + 1,
+                           "actor": "d07-" + role, "role": role, "http_status": status, "finished_at_utc": "ok"})
+        self.assertEqual(deploiement.replay_audit(events[::-1]), [403, 400, 400] * 2 + [200, 200])
+        for changed in (events[1:], events + events[:1], events[:-1] + [dict(events[-1], actor="d07-reader")],
+                        events[:-1] + [dict(events[-1], finished_at_utc=None)]):
+            with self.assertRaises(ValueError):
+                deploiement.replay_audit(changed)
+
     def test_every_protected_migration_branch_has_its_own_access_file(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)

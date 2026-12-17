@@ -54,7 +54,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > E06 · [Transitoires rapides](../science/validation/transient/e06/README.md). Les déclarations hors domaine interrompent la demande avant création d’une simulation.
 >
-> E07 · [Migration et retour arrière](../testing/deploiement-e07.md). Le retour à la base antérieure exclut les écritures qui suivent la capture.
+> E07 · [Migration et retour arrière](../testing/deploiement-e07.md). Le retour à la base antérieure exclut les écritures qui suivent la capture. La vérification R22 complémentaire ouvre deux archives historiques sur une installation vierge de SQLite 5 et contrôle six refus avant les deux rejeux.
 >
 > E08 · [Risque d’hydrates](../science/validation/hydrates-e08/README.md). Les zones contredites par deux mesures rendent une réponse indéterminée.
 >

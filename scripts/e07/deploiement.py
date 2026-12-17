@@ -39,6 +39,14 @@ BASE_TABLES = ("v2_runs", "v2_study_archives", "v2_network_revisions", "v2_netwo
                "v2_network_nominations", "v2_jobs", "v2_job_blocks")
 PROTECTED_TABLES = ("v2_access_policy", "v2_access_audit", "v2_run_approvals")
 CONNECTOR_TABLES = ("v2_connector_grants", "v2_connector_attestations")
+# Only this extra witness binds the three exact debug builds. The historical
+# recipes continue to accept other distinct binaries of the required schemas.
+R22_BINARIES = {
+    "previous_sha256": "b20f565bdcfd566d7e26d3c43cab75a743a9da5914128cf1bcdb489f9866d4ee",
+    "current_sha256": "0367c5ece9d414bf5dd3c9d8ac9bc632a7c6f3c661518997c2dbb96d8d6e8e0c",
+    "sqlite_five_sha256": "ade24ee646a670364a441ad7dae13268cb02445c528bc9536777f9b33d4d03bb",
+}
+R22_REVISION = "ce23221a712ee2b83fd646bb00bbfc35fa62ac32"
 HISTORICAL = {
     "schema_version": "gazflow-export/v1",
     "simulation": {"id": "test-e07", "model": {"version": "0.2.0"}},
@@ -72,6 +80,28 @@ def compare_results(before, after):
                if key not in old or key not in new or encode(old[key]) != encode(new[key])]
     require(not changed, f"écart de rejeu sur {sorted(changed)}")
     return sha256(encode(old)).hexdigest()
+
+
+def compare_five(before, after, scenario):
+    additions = {"calendar_origin", "initial_equilibrium"}
+    require(not additions.intersection(before) and additions.issubset(after),
+            "ajouts calendar_origin et initial_equilibrium attendus uniquement au rejeu R22")
+    # Keep the bytewise canonical comparison for every original field and
+    # reject any other addition. A10 checks the UTC origin against the ZIP.
+    original = {key: value for key, value in after.items() if key not in additions}
+    digest = compare_results(before, original)
+    DEMO["check_replay_result"](before, original | {"calendar_origin": after["calendar_origin"]}, scenario, "R22")
+    equilibrium = after["initial_equilibrium"]
+    options = before["model_stamp"]["solver_options"]
+    relative = options["relative_tolerance"]
+    limits = {"scaled_residual": relative, "relative_mass_imbalance": options["continuity_tolerance"],
+              "max_relative_pressure_mismatch": relative, "max_relative_density_mismatch": relative}
+    require(isinstance(equilibrium, dict) and set(equilibrium) == set(limits) | {"is_equilibrium"}
+            and equilibrium["is_equilibrium"] is True, "diagnostic d’équilibre initial R22 absent ou négatif")
+    for key, limit in limits.items():
+        value = equilibrium[key]
+        require(type(value) in (float, int) and 0 <= value <= limit, f"équilibre R22 hors tolérance sur {key}")
+    return digest
 
 
 def edited(document, elevation_delta):
@@ -255,24 +285,37 @@ def migrated(api, archive, revision):
     require(api.call(NETWORK) == revision, "révision réseau altérée")
 
 
-def replay(api, archive, current_hash):
+def replay(api, archive, current_hash, *, r22=None):
     blob = archive["zip"]
+    start = monotonic()
     result = api.call("/studies/replay", "POST", blob, "editor")
-    same = compare_results(archive["export"]["result"], result)
+    elapsed = monotonic() - start
+    before = DEMO["archive_parts"](blob)
+    if r22 is None:
+        same = compare_results(archive["export"]["result"], result)
+    else:
+        r22["post_s"] = elapsed
+        r22["destination_result_sha256_without_id"] = sha256(encode(DEMO["comparable"](result))).hexdigest()
+        same = compare_five(archive["export"]["result"], result, json.loads(before["scenario.json"]))
+        r22.update(initial_equilibrium=result["initial_equilibrium"], calendar_origin=result["calendar_origin"])
     path = "/runs/" + result["run_id"]
     require(api.call(path + "/export")["result"] == result, "rejeu non archivé")
-    before = DEMO["archive_parts"](blob)
-    after = DEMO["archive_parts"](api.call(path + "/study"))
+    saved = api.call(path + "/study")
+    after = DEMO["archive_parts"](saved)
     for name in ("network.json", "scenario.json", "calendar.json", "publication.json"):
         require(before[name] == after[name], f"pièce modifiée, {name}")
-    require(json.loads(after["engine.json"])["binary_sha256"] == current_hash,
-            "binaire du rejeu incorrect")
+    engine = json.loads(after["engine.json"])
+    require(engine["binary_sha256"] == current_hash, "binaire du rejeu incorrect")
+    if r22 is not None:
+        require(engine["revision"] == R22_REVISION and engine["profile"] == "debug",
+                "révision ou profil du moteur R22 incorrect")
+        r22.update(destination_engine=engine, destination_archive_sha256=sha256(saved).hexdigest())
     return {"archive_sha256": sha256(blob).hexdigest(), "result_sha256_without_id": same,
             "engine": archive["engine"], "accepted_steps": result["accepted_step_count"],
             "end_s": result["last_accepted_time_s"]}
 
 
-def clean_install(api, sources, current_hash):
+def read_clean_exports(api, sources):
     require(api.call("/runs") == [] and api.call("/networks")["networks"] == [],
             "installation déjà peuplée")
     legacy = api.call("/exports/read", "POST", HISTORICAL)
@@ -281,17 +324,73 @@ def clean_install(api, sources, current_hash):
     for archive in sources.values():
         require(api.call("/exports/read", "POST", archive["export"]) == archive["export"],
                 "export v2 mal relu")
-    sample = sources["jour"]["zip"]
+    return legacy["compatibility"]
+
+
+def refuse_untrusted(api, sample):
     api.call("/studies/replay", "POST", sample, "reader", expected=403)
     corrupted = api.call("/studies/replay", "POST", DEMO["altered_archive"](sample), "editor", expected=400)
     unknown = api.call("/studies/replay", "POST", later_schema(sample), "editor", expected=400)
     require(corrupted["field"] == "scenario.json" and "SHA-256" in corrupted["reason"]
             and unknown["field"] == "schema_version", "mauvais motifs de refus")
     require(api.call("/runs") == [], "refus avec publication")
+    return {"reader_replay": 403, "invalid_digest": corrupted, "future_version": unknown}
+
+
+def clean_install(api, sources, current_hash):
+    legacy = read_clean_exports(api, sources)
+    refusals = refuse_untrusted(api, sources["jour"]["zip"])
     results = {label: replay(api, source, current_hash) for label, source in sources.items()}
     require(len(api.call("/runs")) == len(sources), "nombre de rejeux incorrect")
-    return {"replayed": results, "legacy_export": legacy["compatibility"],
-            "refusals": {"reader_replay": 403, "invalid_digest": corrupted, "future_version": unknown}}
+    return {"replayed": results, "legacy_export": legacy, "refusals": refusals}
+
+
+def replay_audit(events):
+    rows = sorted((row for row in events if row["route"] == "/api/v2/studies/replay"), key=lambda row: row["id"])
+    expected = [403, 400, 400] * 2 + [200, 200]
+    require(len({row["id"] for row in rows}) == len(expected)
+            and [row["http_status"] for row in rows] == expected, "audit des huit tentatives R22 incohérent")
+    for row in rows:
+        role = "reader" if row["http_status"] == 403 else "editor"
+        require(row["method"] == "POST" and row["finished_at_utc"] and row["role"] == role
+                and row["actor"] == "d07-" + role, "acteur ou clôture de l’audit R22 incorrect")
+    return expected
+
+
+def fresh_five(root, binary, archives, report):
+    report["stage"] = "sqlite5_fresh"
+    proof = report["sqlite5_fresh"] = {"archive_format": "gazflow-study/v1", "replayed": {}, "verified": 0}
+    started = monotonic()
+    try:
+        workspace = protected_workspace(root, "r22")
+        db = workspace / "fresh.sqlite"
+        require(not db.exists() and set(archives) == {"jour", "pointe"}, "installation ou entrées R22 incorrectes")
+        with serve(workspace, binary, db, "clean", protected=True, schema=5) as api:
+            proof["legacy_export"] = read_clean_exports(api, archives)
+            proof["refusals"] = {name: refuse_untrusted(api, archive["zip"]) for name, archive in archives.items()}
+            require(api.call("/networks")["networks"] == [], "refus R22 avec installation réseau")
+            for name, schema in (("jour", 3), ("pointe", 4)):
+                source = archives[name]
+                item = proof["replayed"][name] = {"source_schema": schema}
+                try:
+                    same = replay(api, source, report["sqlite_five_sha256"], r22=item)
+                    require(same == report["clean"]["replayed"][name], "source ou valeurs différentes du témoin 4")
+                    item.update(same)
+                    proof["verified"] += 1
+                except ValueError as exc:
+                    # Preserve both diagnoses if a scientific comparison fails.
+                    item["failure"] = str(exc)
+            failures = [name + " " + row["failure"] for name, row in proof["replayed"].items() if "failure" in row]
+            require(not failures, ", ".join(failures))
+            proof["audit_statuses"] = replay_audit(api.call("/admin/audit", actor="admin")["events"])
+            proof["published"] = len(api.call("/runs"))
+        proof["sqlite_schema_version"] = version(db)
+        inventory = database_inventory(db, 5)
+        require(proof["sqlite_schema_version"] == 5 and not inventory["v2_run_approvals"]
+                and len(inventory["v2_study_archives"]) == len(inventory["v2_runs"]) == proof["published"] == 2,
+                "inventaire final R22 incorrect")
+    finally:
+        proof["elapsed_s"] = monotonic() - started
 
 
 def compete(api, revision):
@@ -529,6 +628,8 @@ def exercise(root, previous, current, report, sqlite_five=None):
         report["sqlite3_to_4"] = "verified"
         exercise_five(root / "sqlite5", previous, current, sqlite_five, report,
                       {3: snap, 4: current_snap}, archives["jour"], {3: versioned, 4: persisted})
+        if report["schema"] == "gazflow-deployment/v3":
+            fresh_five(root, sqlite_five, archives, report)
     report["stage"] = "complete"
 
 
@@ -538,7 +639,10 @@ def main():
     parser.add_argument("current", type=Path, help="binaire avec D06, SQLite 4")
     parser.add_argument("report", type=Path)
     parser.add_argument("--sqlite-five", type=Path, help="binaire avec attestation D07, SQLite 5")
+    parser.add_argument("--r22", action="store_true", help="rejeu supplémentaire sur SQLite 5 vierge, cible ce23221")
     args = parser.parse_args()
+    if args.r22 and not args.sqlite_five:
+        parser.error("--r22 exige --sqlite-five")
     require(sys.platform == "linux", "cible de banc limitée à Linux")
     os.umask(0o077)
     previous = args.previous.resolve(strict=True)
@@ -552,9 +656,14 @@ def main():
     if latest:
         report["sqlite_five_sha256"] = checksum(latest)
         binaries.add(report["sqlite_five_sha256"])
+    if args.r22:
+        report["schema"] = "gazflow-deployment/v3"
     with args.report.open("x", encoding="utf-8") as output:
         try:
             require(len(binaries) == (3 if latest else 2), "un binaire distinct par schéma requis")
+            if args.r22:
+                for key, expected in R22_BINARIES.items():
+                    require(report[key] == expected, f"empreinte R22 inattendue pour {key}")
             require((ROOT / "back/dat/GasLib-11.net").is_file(), "GasLib-11 absent")
             with tempfile.TemporaryDirectory(prefix="gazflow-e07-") as name:
                 exercise(Path(name), previous, current, report, latest)
