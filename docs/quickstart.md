@@ -142,6 +142,8 @@ Sélectionner le réseau dans **Carte et révisions → Éditer**. Avec **Ajoute
 
 **Dossiers → Archives d’étude** liste les calculs récents. Rechercher par réseau, type, état, repère abrégé ou fragment d’identifiant. Depuis la nomination, **Ouvrir dans les archives** ouvre le résultat affiché. Déplier **Identifiant complet** dans l’étude sélectionnée pour obtenir la référence à transmettre. Coller cette référence pour ouvrir un autre résultat enregistré, ou ouvrir une archive JSON depuis l’ordinateur. Un résultat v1 archivé porte son étiquette de modèle historique. Si le serveur refuse une nouvelle demande transitoire, le résultat précédent reste disponible dans les archives. Il disparaît de la page pour que ses données ne soient pas attribuées à la demande refusée.
 
+Pour lire la comparaison GasLib-40 à demande inchangée, sélectionner le JSON produit par le lecteur indépendant dans **Lire un fichier JSON GazFlow**. La synthèse locale présente la préférence déclarée ou le motif du classement ouvert. Les quantités affichées viennent du fichier. Ouvrir **Provenance déclarée** pour retrouver les empreintes des consignes et des deux journaux à vérifier avec le lecteur indépendant. [Protocole GasLib-40](science/validation/transient/b14/choix40.md)
+
 ## Arrêt
 
 ```bash

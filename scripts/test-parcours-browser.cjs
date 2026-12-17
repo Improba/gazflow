@@ -80,6 +80,44 @@ async function run() {
     const compactId = `${result.run_id.slice(0, 11)}…${result.run_id.slice(-6)}`;
     const search = page.getByLabel('Rechercher dans les études récentes', { exact: true });
     const recent = page.getByRole('group', { name: 'Études récentes' });
+    if (process.env.GAZFLOW_PAIR40_REVIEW) {
+      const path = process.env.GAZFLOW_PAIR40_REVIEW;
+      const report = JSON.parse(await fs.readFile(path, 'utf8'));
+      const localFile = page.locator('input[type="file"][accept*=".json"]');
+      const comparison = role('heading', 'GasLib-40 · Comparaison de deux conduites');
+      let uploads = 0;
+      const countUpload = request => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v2/exports/read') uploads += 1;
+      };
+      page.on('request', countUpload);
+      await localFile.setInputFiles(path);
+      await comparison.waitFor();
+      await page.waitForFunction(() => document.activeElement?.textContent?.trim() ===
+        'GasLib-40 · Comparaison de deux conduites');
+      await page.getByText(`Préférence déclarée pour la conduite ${report.préférence}`, { exact: true }).waitFor();
+      assert.equal(await button('Enregistrer le fichier original').count(), 1);
+      assert.equal(await button('Approuver cette version').count(), 0);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await button('Ouvrir la navigation').waitFor();
+      await menu('Capacité par sortie').waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => {
+        const panel = document.querySelector('.q-page-container');
+        return panel && parseFloat(getComputedStyle(panel).paddingLeft) === 0;
+      });
+      await comparison.evaluate(item => item.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await capture('mobile-comparaison-gaslib40');
+      await page.setViewportSize({ width: 1440, height: 960 });
+      await menu('Capacité par sortie').waitFor();
+      await localFile.setInputFiles({
+        name: 'comparaison-incoherente.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify({ ...report, points_service_verifies: -1 })),
+      });
+      await page.getByRole('alert').filter({ hasText: /Comparaison GasLib-40 incohérente/ }).waitFor();
+      assert.equal(await comparison.count(), 0);
+      assert.equal(uploads, 0);
+      page.off('request', countUpload);
+    }
     await search.fill('introuvable-parcours');
     await page.getByText(/Aucune étude récente ne correspond/).waitFor();
     await search.fill(result.run_id);

@@ -44,6 +44,11 @@
             {{ busy ? 'Ouverture de l’étude…' : 'Sélectionner une étude récente ou ouvrir un résultat.' }}
           </p>
         </q-card-section>
+        <q-card-section v-else-if="'pair40' in archive" aria-live="polite">
+          <h2 ref="selectionHeading" tabindex="-1" class="text-h6 q-my-none">GasLib-40 · Comparaison de deux conduites</h2>
+          <Pair40Outcome :report="archive.pair40" />
+          <q-btn v-if="file" flat icon="download" label="Enregistrer le fichier original" @click="saveOriginal" />
+        </q-card-section>
         <q-card-section v-else-if="'compatibility' in archive" aria-live="polite">
           <h2 ref="selectionHeading" tabindex="-1" class="text-h6 q-my-none">{{ archive.compatibility }}</h2>
           <p v-if="file" class="text-grey-4 q-mb-sm">{{ file.name }}</p>
@@ -124,6 +129,7 @@
             <q-btn type="submit" color="primary" label="Ouvrir" :disable="!runId || busy" />
           </q-form>
           <q-file v-model="file" accept=".json,application/json" label="Lire un fichier JSON GazFlow"
+            hint="Résultat archivé ou fichier de relecture GasLib-40."
             dark outlined dense :disable="busy" class="q-mt-md" @update:model-value="readFile" />
         </q-card-section>
       </q-card>
@@ -135,6 +141,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { compactStudyId, filterArchiveStudies } from 'src/utils/archiveSearch';
 import { statusLabel, studyLabel } from 'src/utils/studyLabels';
+import { readPair40Review, type Pair40Review } from 'src/utils/pair40Review';
+import Pair40Outcome from 'src/components/Pair40Outcome.vue';
 import StudyOutcome from 'src/components/StudyOutcome.vue';
 import { useRoute } from 'vue-router';
 import { canApproveRuns, identity } from 'src/services/access';
@@ -151,7 +159,8 @@ const recent = ref<RunSummary[]>([]);
 const listing = ref(true);
 const listError = ref('');
 const file = ref<File | null>(null);
-const archive = shallowRef<SavedExportView>();
+type ArchiveView = SavedExportView | { pair40: Pair40Review };
+const archive = shallowRef<ArchiveView>();
 const selectionHeading = ref<HTMLElement>();
 const error = ref('');
 const busy = ref(false);
@@ -172,13 +181,13 @@ const matchingStudies = computed(() => filterArchiveStudies(recent.value, search
 
 const selectedId = computed(() => {
   const item = archive.value;
-  return isServerRun.value && item && !('compatibility' in item) ? item.result.run_id : undefined;
+  return isServerRun.value && item && 'result' in item ? item.result.run_id : undefined;
 });
 const archiveReport = computed(() => archive.value ? pretty(archive.value) : '');
 
 const stateDetail = computed(() => {
   const item = archive.value;
-  if (!item || 'compatibility' in item) return '';
+  if (!item || !('result' in item)) return '';
   if ('reason' in item.result && item.result.reason) return item.result.reason;
   if (item.kind === 'nova') {
     const outcome = item.result.outcome;
@@ -223,7 +232,7 @@ function pretty(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
-async function view(read: () => Promise<{ archive: SavedExportView; review?: RunReview }>, server: boolean, focus: boolean) {
+async function view(read: () => Promise<{ archive: ArchiveView; review?: RunReview }>, server: boolean, focus: boolean) {
   if (!sessionActive() || busy.value) return;
   busy.value = true;
   error.value = '';
@@ -265,6 +274,8 @@ async function readFile(selected: File | null) {
   await view(async () => {
     const content = await selected.text();
     if (!sessionActive()) throw new Error('La session a pris fin.');
+    const pair40 = readPair40Review(content);
+    if (pair40) return { archive: { pair40 } };
     return { archive: await apiV2.readSavedExport(content) };
   }, false, true);
 }
@@ -274,7 +285,7 @@ function saveOriginal() {
 }
 
 function save() {
-  if (!sessionActive() || !archive.value || 'compatibility' in archive.value) return;
+  if (!sessionActive() || !archive.value || !('result' in archive.value)) return;
   downloadBlob(new Blob([archiveReport.value], { type: 'application/json' }), `${archive.value.result.run_id}.json`);
 }
 

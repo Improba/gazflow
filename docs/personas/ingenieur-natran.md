@@ -80,6 +80,8 @@ Dans **Plan de transport J/J+1**, Camille vérifie l’heure d’origine de son 
 
 Camille examine les sorties directement dans le plan et exporte le dossier avant de changer d’écran. Sa collègue retrouve l’étude dans les archives par le nom du réseau. La carte lui indique la dernière sortie effectivement publiée.
 
+Pour la comparaison des deux commandes de la station sur GasLib-40, Camille ouvre le fichier de relecture dans **Archives d’étude**. Elle contrôle la couverture des masses horaires et des débits de fin de pas, puis lit ensemble les plages de combustible et le stock final des deux conduites. Pour vérifier l’origine des valeurs, elle rapproche les empreintes des consignes et des deux journaux avec le lecteur indépendant.
+
 Sur la conduite de recette D08, Camille utilise l’état estimé au début de J depuis les observations normalisées D07. Elle vérifie la fraîcheur à la décision et la version des nominations, puis archive sa sélection pour que le validateur ouvre le résultat correspondant. [Recette sur état estimé](../testing/transport-plan-d08.md)
 
 Dans **Carte et révisions → Éditer**, Camille place une dérivation et vérifie les composantes isolées avant de raccorder le nouvel ouvrage. Elle annule une séparation de conduite, vérifie les écarts et enregistre la révision. Elle peut rouvrir le réseau initial depuis un autre navigateur relié au même serveur. Elle vérifie séparément les conditions aux limites de sa simulation.
