@@ -62,6 +62,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [D02](../testing/estimation-d02-mesh.md) conserve les deux verdicts historiques. Le nouvel essai emploie une vérité analytique et masque deux pressions dans une boucle horizontale passive.
 >
+> [R05](../science/validation/transient/r05/README.md) compare le réservoir isotherme à une solution fermée avec contre-pression. Le couplage aux conduites transitoires reste ouvert.
+>
 > [D09](../testing/continuite-d09.md) prépare l’empreinte du moteur avant l’ouverture du service. Le coût de calcul reste inclus dans la reprise.
 >
 > Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial.

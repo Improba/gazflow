@@ -9,3 +9,7 @@ Sur un tel segment, `dm/dt = q_entrée − q_sortie = v₀ + b(m−m₀)`. Pour 
 À chaque phase, le moteur vérifie que la différence des deux masses transférées décrit la variation de stock. Pour des flux simultanés très grands, les arrondis des transferts peuvent rendre cette différence inexploitable. Au-delà de 64 fois l’epsilon machine multiplié par le plus grand stock aux deux extrémités et par le nombre de points de rupture augmenté de un, le moteur signale une erreur numérique. Cette garde concerne la représentation en double précision.
 
 Les [références analytiques et limites de qualification](../validation/transient/b07-reservoir.md) distinguent le premier contact avec une contrainte du premier manque de livraison. L’intervalle autour du contact représente la résolution de restitution. Il ne couvre ni l’incertitude des capacités ni l’erreur de modèle. Ce calcul ne représente pas les volumes poreux, la détente réelle, la stratification, la thermique d’une enceinte isolée ou la rétroaction du réseau.
+
+## Banc de couplage distinct
+
+Le [banc R05](../validation/transient/r05/README.md) relie ce réservoir à une résistance stationnaire sans volume. La pression du stock pilote le débit de soutirage lorsque la pression aval est imposée. L’exemple demeure extérieur au calcul transitoire général et à la route HTTP autonome.

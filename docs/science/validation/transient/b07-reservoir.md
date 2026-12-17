@@ -1,6 +1,6 @@
 # B07 · Réservoir agrégé et temps de tenue
 
-Le module Rust public `gazflow_core::reservoir` simule le stock d'un réservoir indépendant, à volume fixe, rempli d'un seul gaz idéal parfaitement mélangé et maintenu à température constante. Il calcule la pression absolue, les quantités transférées, les demandes de débit non satisfaites et le premier instant auquel une limite est atteinte. L'appelant fournit des demandes successives à débit constant. Une coupure puis une reprise s'expriment par des changements de demande entre phases. Le calcul du réseau et de ses pressions aux ports reste à raccorder.
+Le module Rust public `gazflow_core::reservoir` simule le stock d'un réservoir indépendant, à volume fixe, rempli d'un seul gaz idéal parfaitement mélangé et maintenu à température constante. Il calcule la pression absolue, les quantités transférées, les demandes de débit non satisfaites et le premier instant auquel une limite est atteinte. L'appelant fournit des demandes successives à débit constant. Une coupure puis une reprise s'expriment par des changements de demande entre phases. Un [banc séparé](r05/README.md) étudie le couplage à deux nœuds reliés par une résistance sans volume.
 
 ## Loi et limites d'exploitation
 
