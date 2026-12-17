@@ -131,7 +131,7 @@ async function replay(page, expected) {
   ]);
   const zip = await readFile(await download.path());
   assert.equal(zip.subarray(0, 4).toString('hex'), '504b0304');
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('.q-file').filter({ hasText: 'Fichier de résultats JSON ou dossier d’étude ZIP' }).locator('input[type=file]:enabled').setInputFiles({
     name: download.suggestedFilename(),
     mimeType: 'application/zip',
     buffer: zip,
@@ -156,7 +156,7 @@ async function readHistorical(page, archive) {
   delete historical.result.summary;
   delete historical.result.accepted_step_count;
   delete historical.result.last_accepted_time_s;
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('.q-file').filter({ hasText: 'Fichier de résultats JSON ou dossier d’étude ZIP' }).locator('input[type=file]:enabled').setInputFiles({
     name: 'resultat-historique-v2.json', mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(historical)),
   });

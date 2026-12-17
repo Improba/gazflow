@@ -232,7 +232,7 @@ async function main() {
 
     await button(page, 'Retenir comme référence').click();
     const otherExport = await json(await page.request.get(new URL(`runs/${sampled.run_id}/export`, api).href), 'Archive échantillonnée');
-    await page.locator('input[type=file]').setInputFiles({
+    await page.locator('.q-file').filter({ hasText: 'Fichier de résultats JSON ou dossier d’étude ZIP' }).locator('input[type=file]:enabled').setInputFiles({
       name: 'sampled.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(otherExport)),
     });
     await button(page, 'Lire les résultats').click();
