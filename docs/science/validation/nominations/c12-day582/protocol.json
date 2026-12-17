@@ -1,0 +1,31 @@
+{
+  "schema": "gazflow-582-compression-day/v1",
+  "source": "c12-582 published_demand, cold_3104 at published withdrawals, source_28 pays fuel",
+  "steady_protocol_sha256": "184e4b4b8d2a22c09217c03c8e3d37059722add9d69deb60a1eccd3e0c12898f",
+  "network_sha256": "6693c4a69199310b5017e7614c23d9bc2766b9a9d1099d9d057b058dbaa1e16c",
+  "steady_controls_sha256": "8835f4e4fc76b1132073566a7c804fc8235db98b482f7d947a9a352a878281cd",
+  "domain": {"live_nodes":568,"live_arcs":586,"analytical_nodes":14,"boundaries":160,"pipes":278,"cells":278},
+  "common_model": "Gaz H, 288.15 K, direct GERG-2008, Colebrook-White, one cell per pipe, no convective term",
+  "inventory_change": "steady mean-pressure density vs transient arithmetic mean of endpoint densities",
+  "horizon_s":86400,"step_s":300,"steps":288,"hourly_outputs":24,
+  "integrator":"implicit_euler","adaptive":false,
+  "trials":["hold","redistribute"],
+  "redistribute": {
+    "hours":[0,3,6,9,12,24],"extra_withdrawal_sink_122_kg_s":[0,1,0,-1,0,0],
+    "extra_withdrawal_sink_109_kg_s":[0,-1,0,1,0,0],
+    "interpolation":"linear",
+    "gate":"full hold and independent checks passed"
+  },
+  "limits":{
+    "pressure_pa":1,"flow_kg_s":1e-6,"replay_relative":1e-6,
+    "station":"station 5 config_2 in compression with 64 kg/s at suction, positive gain, shaft and fuel, no violated limits",
+    "pressure_scope":"nodes, nominations, pipe ends, equipment ports including idle components",
+    "boundary_scope":"all non-anchor injections per knot interpolation, anchor free at 8390000 Pa",
+    "absolute_cumulative_solver_balance_kg":1e-7,
+    "independent_day_balance_kg":0.0001,
+    "daily_delivery_error_kg":0.0001,
+    "terminal_inventory_delta_kg":1,
+    "hold_drift_pa":1,"hold_drift_kg_s":1e-6,
+    "initial_equilibrium":true,"max_step_reductions":0
+  }
+}
