@@ -1,5 +1,7 @@
 # R08 · Réguler un départ de GasLib-4197
 
+Pour recalculer la série A à G sans les journaux historiques, suivre le [rejeu indépendant sans sonde](reproduce.md). Les commandes archivées et leurs lecteurs restent inchangés.
+
 L'expérience compare les deux initialisations stationnaires de C05 sur `hot_2476`. L'état A reprend le réglage tout ouvert. L'état B ajoute uniquement une consigne de pression aval au régulateur `controlValve_116`. Chaque état recharge le réseau sans démarrage à chaud. Le modèle garde le gaz global, la loi de Papay, le maillage de 2 km, les 32 injections hors sources, la référence imposée à `source_11` et les nominations de C05. Aucune intégration temporelle.
 
 ## Pourquoi ce départ

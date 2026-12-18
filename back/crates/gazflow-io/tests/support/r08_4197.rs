@@ -46,12 +46,16 @@ fn read_seed_chunk<T: serde::de::DeserializeOwned>(
 }
 
 fn archived_b() -> (WarmStart, Fingerprint) {
-    let bytes = std::fs::read("/evidence/r08.log").expect("mount the original R08 A/B log");
+    let bytes = std::fs::read("/evidence/r08.log").expect("mount the R08 A/B log");
     let digest = Fingerprint::from_bytes(&bytes);
-    assert_eq!(
-        digest.as_str(),
-        "a786d8a7265d48e47744b56d8c45486d8b36cb8d97f146fa9f5009e02acd3295"
-    );
+    let expected = match std::env::var("R08_FRESH_AB_SHA256") {
+        Ok(fresh) => fresh,
+        Err(std::env::VarError::NotPresent) => {
+            "a786d8a7265d48e47744b56d8c45486d8b36cb8d97f146fa9f5009e02acd3295".to_owned()
+        }
+        Err(err) => panic!("invalid R08_FRESH_AB_SHA256: {err}"),
+    };
+    assert_eq!(digest.as_str(), expected.as_str());
     let mut warm = WarmStart::default();
     for row in std::str::from_utf8(&bytes)
         .unwrap()
@@ -314,6 +318,9 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
     } else {
         None
     };
+    if guess.is_some() && std::env::var_os("R08_FRESH_AB_SHA256").is_some() {
+        begin["fresh_ab"] = json!(true);
+    }
     eprintln!("\nR08-BEGIN {begin}");
     match solve(&study.network, &conditions, &config, guess.as_ref(), stamp) {
         Err(err) => eprintln!("R08-END {}", json!({"case":case,"refusal":err})),
