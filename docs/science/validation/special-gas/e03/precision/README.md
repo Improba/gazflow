@@ -29,9 +29,13 @@ L’écart signé en pourcentage vaut 100 × (calcul − mesure) / mesure. U est
 
 ## Portée de la reconstruction
 
-Le journal Rust de la première campagne publie uniquement les agrégats. Les 151 valeurs de la sortie JSON du lecteur proviennent de la reconstruction. L’accord porte sur les effectifs, les dépassements, le biais, le 95e centile et le maximum des trois séries H₂, à la précision imprimée de neuf décimales pour les écarts relatifs. Le contrôle retrouve aussi le biais, le 95e centile et le maximum sur les deux groupes de la [grille HEOS](../grid.json), pour la densité de H₂ uniquement. Il faudrait une sortie Rust nominative pour établir une identité ligne à ligne.
+Le [lecteur des agrégats](controle.py) retrouve les effectifs, les dépassements, le biais, le 95e centile et le maximum des trois séries H₂ à la précision imprimée de neuf décimales pour les écarts relatifs. Il retrouve aussi les agrégats de densité H₂ pour les deux groupes de la [grille HEOS](../grid.json). Le [lecteur ligne à ligne](../pointwise.py) utilise en plus les exports Rust pour les 151 densités et les 74 célérités. Il rapproche par série et indice de source, de façon à conserver les répétitions de couples pression-température, puis confronte l’état, la mesure, l’incertitude et le résultat.
+
+En unités SI, l’écart maximal entre Rust et la reconstruction vaut 1,60 × 10⁻¹⁴ kg/m³ pour H₂ et 5,69 × 10⁻¹⁴ m/s pour CO₂. Les 225 lignes passent la non-régression à 0,5 %. Les deux calculs retrouvent les mêmes 14 dépassements d’incertitude H₂ et aucun dépassement CO₂. Le rapprochement numérique utilise une demi-unité de la dernière décimale du journal, soit 5 × 10⁻¹⁰ en écart relatif à la mesure. Chaque dépassement d’incertitude et chaque verdict de non-régression sont comparés séparément.
 
 Le calcul lit seulement les coefficients du constituant 15 dans l’archive locale aga8 0.6.1, vérifiée contre le SHA-256 du Cargo.lock. Il reformule les 14 termes résiduels du corps pur en pression SI et résout par bissection en masse volumique. Il réutilise donc les données de GERG, avec une inversion numérique indépendante du port Rust. Le repère de réduction de la loi, 33,19 K, a un rôle différent de la température critique de classement. Il n’est pas remplacé.
+
+Le rapprochement CO₂ réextrait les 74 mesures du JSON ThermoML, vérifie le CSV et lit les coefficients du constituant 3 dans la même archive. Après inversion de la pression, il dérive la célérité à partir de la capacité thermique à volume constant et des dérivées isotherme et isochore. Avec R exprimé par unité de masse, A = (∂p/∂ρ)ₜ/(RT), B = (∂p/∂T)ᵨ/(ρR) et C = cᵥ/R, la célérité vérifie c² = RT(A + B²/C). L’accord vérifie deux évaluations des mêmes coefficients GERG sur ces points gazeux. La comparaison à HEOS et la comparaison aux mesures restent distinctes.
 
 - Dans le [test Rust](../../../../../../back/crates/gazflow-study/tests/special_gas_e03.rs), la pression de la table en MPa est multipliée par 10⁶. L’[adaptateur](../../../../../../back/crates/gazflow-core/src/gas/eos/gerg.rs) divise les Pa par 1 000 pour les kPa d’aga8. Le produit de la densité en mol/L par 2,01588 g/mol est en g/L, numériquement égal aux kg/m³. La reconstruction utilise directement les Pa et une masse molaire de 0,00201588 kg/mol.
 - Le programme rapproche les quatre colonnes du [CSV](../h2.csv) de la table 6 HTML. L’incertitude absolue vaut la masse volumique mesurée multipliée par U en pourcentage et divisée par 100. Les contributions de température, pression et composition sont déjà combinées. Elles ne sont pas ajoutées une seconde fois.
@@ -48,7 +52,7 @@ Dans le conteneur backend sous le plafond de calcul, depuis `/app/back`, enregis
 cargo test --locked -p gazflow-study --test special_gas_e03 -- --test-threads=1 --nocapture
 ```
 
-Utiliser le journal de ce passage avec la [copie HTML de référence](../README.md) et l’archive aga8 0.6.1 identifiée par le verrou Cargo. Le lecteur vérifie l’empreinte des données, celle de l’archive et les cinq agrégats du journal. Un changement d’habillage de la page HTML peut imposer une nouvelle revue de la source. Il ne faut pas substituer de nouvelles mesures aux valeurs de référence. Depuis la racine du dépôt, renseigner des chemins absolus pour les trois fichiers.
+Utiliser le journal de ce passage avec les [copies de référence HTML et ThermoML](../README.md) et l’archive aga8 0.6.1 identifiée par le verrou Cargo. Conserver le code de retour Rust. Une ancienne sortie qui contient seulement les agrégats reste lisible par `controle.py`. Le rapprochement nominatif exige les nouveaux enregistrements `E03_SOURCE` et `E03_POINT`. Depuis la racine du dépôt, renseigner les chemins absolus des pièces locales. Les empreintes des sources, des entrées incorporées au test et du journal accompagnent la comparaison.
 
 ```sh
 export E03_HTML="$ARCHIVES/h2.html"
@@ -57,6 +61,9 @@ export E03_CRATE="$ARCHIVES/aga8-0.6.1.crate"
 P=docs/science/validation/special-gas/e03/precision
 python3 -B "$P/controle.py" > "$ARCHIVES/diagnostic.json"
 python3 -B -m unittest discover -s "$P"
+python3 -B -m unittest discover -s "$(dirname "$P")" -p 'test_*.py'
+python3 -B "$P/../pointwise.py" --crate "$E03_CRATE" --h2-html "$E03_HTML" \
+  --co2-json "$ARCHIVES/co2.json" --log "$E03_LOG" > "$ARCHIVES/comparaison.json"
 ```
 
-Dans la sortie JSON, les champs bias, p95 et max des agrégats sont en fractions relatives, comme dans le journal Rust. Les champs suffixés par percent sont déjà en pourcentage.
+Dans la sortie agrégée, les champs bias, p95 et max sont en fractions relatives, comme dans le journal Rust. Les champs suffixés par percent sont déjà en pourcentage. Le lecteur ligne à ligne renvoie 0 si tous les contrôles aboutissent, 1 si un résultat diverge ou échoue à la non-régression et 2 si une pièce ou un rapprochement d’identité manque.

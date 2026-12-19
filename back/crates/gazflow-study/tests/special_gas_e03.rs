@@ -4,10 +4,12 @@ use gazflow_core::{
         composition::{Component, Composition},
         eos::{Eos, IdealGas},
     },
+    result::Fingerprint,
     units::{Pressure, Temperature},
 };
 use gazflow_study::special_gas::{Properties, Refusal, evaluate};
 use serde::Deserialize;
+use serde_json::json;
 
 const H2: &str = include_str!("../../../../docs/science/validation/special-gas/e03/h2.csv");
 const CO2: &str = include_str!("../../../../docs/science/validation/special-gas/e03/co2.csv");
@@ -60,6 +62,19 @@ impl Errors {
 fn laboratory(csv: &str, fluid: Component, header: &str, count: usize) {
     let mut rows = csv.lines();
     assert_eq!(rows.next(), Some(header));
+    let (series, pressure_scale) = match fluid {
+        Component::Hydrogen => ("h2_density", 1e6),
+        Component::CarbonDioxide => ("co2_sound_speed", 1e3),
+        _ => unreachable!(),
+    };
+    eprintln!(
+        "E03_SOURCE {}",
+        json!({
+            "series": series,
+            "count": count,
+            "csv_sha256": Fingerprint::from_bytes(csv.as_bytes()),
+        })
+    );
     let mut errors = Errors::default();
     let mut campaigns: [Errors; 2] = Default::default();
     for (index, row) in rows.enumerate() {
@@ -69,21 +84,24 @@ fn laboratory(csv: &str, fluid: Component, header: &str, count: usize) {
             .collect::<Vec<_>>()
             .try_into()
             .unwrap();
-        let (actual, uncertainty) = match fluid {
-            Component::Hydrogen => (
-                point(fluid, temperature, pressure * 1e6)
-                    .unwrap()
-                    .density_kg_m3,
-                u * value / 100.0,
-            ),
-            Component::CarbonDioxide => (
-                point(fluid, temperature, pressure * 1e3)
-                    .unwrap()
-                    .speed_of_sound_m_s,
-                u,
-            ),
-            _ => unreachable!(),
+        let state = point(fluid, temperature, pressure * pressure_scale).unwrap();
+        let (actual, uncertainty) = if fluid == Component::Hydrogen {
+            (state.density_kg_m3, u * value / 100.0)
+        } else {
+            (state.speed_of_sound_m_s, u)
         };
+        eprintln!(
+            "E03_POINT {}",
+            json!({
+                "series": series,
+                "observation": index + 1,
+                "temperature_k": state.temperature_k.kelvin(),
+                "pressure_pa_abs": state.pressure_pa_abs.pascals(),
+                "measured": value,
+                "expanded_uncertainty": uncertainty,
+                "calculated": actual,
+            })
+        );
         errors.add(actual, value, Some(uncertainty));
         if fluid == Component::Hydrogen {
             campaigns[usize::from(index >= 101)].add(actual, value, Some(uncertainty));

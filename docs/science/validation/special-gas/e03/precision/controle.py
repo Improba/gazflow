@@ -43,7 +43,7 @@ def default_crate():
     return found[0]
 
 
-def read_equation(crate):
+def read_coefficients(crate):
     """Use only the locked coefficient data. No external executable or Rust code is loaded."""
     need(sha256(crate.read_bytes()).hexdigest()==CRATE_SHA,"Archive aga8 incompatible")
     lock = (ROOT/"back/Cargo.lock").read_text()
@@ -55,16 +55,37 @@ def read_equation(crate):
     def table(name):
         block = text.split("const "+name+":")[1].split(" = ",1)[1].split(";")[0]
         return ast.literal_eval(re.sub("//.*","",block))
+    return table
 
-    index = 15
+
+def pure_parameters(table,index):
     mass,tc,dc = (table(k)[index] for k in ("MMI_GERG","TC","DC"))
-    need((mass,tc,dc)==(2.01588,33.19,14.94),"Index de H2")
     need(table("GTIJ")[index][index]==tc and table("GVIJ")[index][index]==1/dc
          and all(table(k)[index][index]==1. for k in ("BVIJ","BTIJ")), "Réduction du corps pur")
-    r = table("RGERG")/(mass/1000.)  # J/(kg K)
-    rho_reducing = dc*mass          # mol/L times g/mol, numerically kg/m³
     n = table("KPOL")[index]+table("KEXP")[index]
     coeff = list(zip(*(table(k)[index][1:n+1] for k in ("NOIK","DOIK","TOIK","COIK")),strict=True))
+    return mass,tc,dc,coeff
+
+
+def bisect_density(pressure,p,hi):
+    lo = 0.
+    need(pressure(lo) <= p <= pressure(hi),"Racine hors encadrement")
+    # Independent bisection in mass density and SI. No GERG library is invoked.
+    for _ in range(54):
+        mid = (lo+hi)/2
+        if pressure(mid) < p:
+            lo = mid
+        else:
+            hi = mid
+    return (lo+hi)/2
+
+
+def read_equation(crate):
+    table = read_coefficients(crate)
+    mass,tc,dc,coeff = pure_parameters(table,15)
+    need((mass,tc,dc)==(2.01588,33.19,14.94),"Index de H2")
+    r = table("RGERG")/(mass/1000.)  # J/(kg K)
+    rho_reducing = dc*mass          # mol/L times g/mol, numerically kg/m³
     need(len(coeff)==14 and sum(c==0 for *_,c in coeff)==5,"Termes du modèle")
 
     def density(t,p):
@@ -79,16 +100,7 @@ def read_equation(crate):
             z = 1.+fsum(contribution(*s) for s in terms)
             return rho*r*t*z
 
-        lo,hi = 0.,p/(r*t)
-        need(pressure(lo) <= p <= pressure(hi),"Racine hors encadrement")
-        # Independent bisection in mass density and SI. No GERG library is invoked.
-        for _ in range(54):
-            mid = (lo+hi)/2
-            if pressure(mid) < p:
-                lo = mid
-            else:
-                hi = mid
-        return (lo+hi)/2
+        return bisect_density(pressure,p,p/(r*t))
     return density
 
 
@@ -203,12 +215,13 @@ def display_sensitivity(eq,row):
                for v,dr,du in product(values,(-.0005,.0005),(-.0005,.0005)))
 
 
-def audit(eq):
-    for path,sha in SHA.items():
+def audit(eq, article=ARTICLE, journal=LOG):
+    hashes = {article:SHA[ARTICLE],CSV:SHA[CSV],GRID:SHA[GRID]}
+    for path,sha in hashes.items():
         need(sha256(path.read_bytes()).hexdigest()==sha,"Empreinte différente pour "+path.name)
-    rows = table6(ARTICLE.read_text())
+    rows = table6(article.read_text())
     check_csv(rows,CSV.read_text())
-    raw_log = LOG.read_bytes()
+    raw_log = journal.read_bytes()
     log = raw_log.decode()
     observed = [item(eq,i,row) for i,row in enumerate(rows,1)]
     campaigns = []
@@ -229,7 +242,7 @@ def audit(eq):
     for x in hits:
         x["display_corners_outside_of_16"] = display_sensitivity(eq,x)
     high = [x for x in observed if x["pressure_pa_abs"] >= 18_000_000]
-    return dict(status="reproduced",evidence_sha256={p.name:s for p,s in SHA.items()}|{"aga8":CRATE_SHA, "rust_log":sha256(raw_log).hexdigest()},
+    return dict(status="reproduced",evidence_sha256={p.name:s for p,s in hashes.items()}|{"aga8":CRATE_SHA, "rust_log":sha256(raw_log).hexdigest()},
                 campaigns=campaigns,grid=checks,limit_relative=LIMIT,observations=observed,
                 summary=dict(outside_ids=[x["observation"] for x in hits],
                              unique_p_t=len({(x["pressure_pa_abs"],x["temperature_k"]) for x in observed}),

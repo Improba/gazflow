@@ -58,7 +58,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > E08 · [Risque d’hydrates](../science/validation/hydrates-e08/README.md). Les zones contredites par deux mesures rendent une réponse indéterminée.
 >
-> E03 · [Propriétés des corps purs](../science/validation/special-gas/e03/README.md). Les mesures et la comparaison de modèles restent séparées par fluide, phase et propriété.
+> E03 · [Propriétés des corps purs](../science/validation/special-gas/e03/README.md). Le rapprochement ligne à ligne couvre 151 densités H₂ et 74 célérités CO₂. Les mesures et la comparaison de modèles restent séparées par fluide, phase et propriété.
 >
 > [D02](../testing/estimation-d02-mesh.md) conserve les deux verdicts historiques. Le nouvel essai emploie une vérité analytique et masque deux pressions dans une boucle horizontale passive.
 >

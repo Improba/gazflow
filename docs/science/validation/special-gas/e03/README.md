@@ -227,4 +227,4 @@ fef9e600f66eaf19aae06d94bbeeccd37deac849681a3bf1f4b6ca99b3521742  h2.csv
 711cc2b02ca82b0e11cbd7c94322a1cf172fe8c153d8959175b9807606ec9c52  grid.json
 ```
 
-La [reconstruction en unités SI](precision/README.md) situe les 14 dépassements par état et examine la sensibilité à l’arrondi des mesures publiées.
+La [reconstruction en unités SI](precision/README.md) rapproche les 151 densités H₂ et les 74 célérités CO₂ des résultats Rust ligne à ligne. Elle situe les 14 dépassements d’incertitude H₂ et examine leur sensibilité à l’arrondi des mesures publiées.
