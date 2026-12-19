@@ -146,6 +146,42 @@ pub struct TransientState {
 }
 
 impl TransientState {
+    /// Mass in all pipe cells at this instant, using the same two half-volumes
+    /// as the step balance. At a mixture front the two sides of a shared point
+    /// can have different densities. Missing profiles never give a partial sum.
+    pub fn linepack_kg(&self, network: &Network) -> Option<f64> {
+        let sided = self.quality.is_some() || !self.pipe_cell_density_kg_m3.is_empty();
+        let mut total = 0.0;
+        for element in &network.elements {
+            let Element::Pipe {
+                link,
+                length_m,
+                diameter_m,
+                ..
+            } = element
+            else {
+                continue;
+            };
+            let id = &link.id;
+            let points = self.pipes.get(id)?;
+            let cells = points.len().checked_sub(1)?;
+            if cells == 0 || (sided && self.pipe_cell_density_kg_m3.get(id)?.len() != cells) {
+                return None;
+            }
+            let volume = crate::elements::pipe::cross_section(diameter_m.metres())
+                * (length_m.metres() / cells as f64);
+            for (index, pair) in points.windows(2).enumerate() {
+                let [left, right] = self.cell_densities(id, index, pair);
+                let mass = volume * (0.5 * left + 0.5 * right);
+                if !(left > 0.0 && right > 0.0 && mass > 0.0 && mass.is_finite()) {
+                    return None;
+                }
+                total += mass;
+            }
+        }
+        total.is_finite().then_some(total)
+    }
+
     pub(crate) fn cell_densities(
         &self,
         id: &str,

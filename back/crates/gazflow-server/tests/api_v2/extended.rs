@@ -165,6 +165,14 @@ fn hydraulic_summary(run: &Value) -> &Value {
         summary["initial"]["node_pressure_pa_abs"]["coverage"]["complete"],
         1
     );
+    let opening = &summary["initial"]["linepack_kg"];
+    assert_eq!(
+        opening["coverage"],
+        json!({"complete": 1, "partial": 0, "missing": 0})
+    );
+    assert_eq!(opening["min"], opening["max"]);
+    assert_eq!(opening["min"]["time_s"], 0.0);
+    assert!(opening["min"]["value"].as_f64().unwrap() > 0.0);
     for quantity in [
         "node_pressure_pa_abs",
         "pipe_outlet_flow_kg_s",

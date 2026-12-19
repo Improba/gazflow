@@ -759,6 +759,30 @@ mod tests {
     }
 
     #[test]
+    fn opening_stock_integrates_half_cells_and_distinct_mixture_sides() {
+        let n = network();
+        let mut initial = state(110.0, 9.0, 0.0);
+        let volume = std::f64::consts::PI / 16.0;
+        assert_eq!(initial.linepack_kg(&n), Some(volume));
+        let points = initial.pipes.get_mut("pipe").unwrap();
+        points.push(points[1]);
+        points[1].density_kg_m3 = 3.0;
+        assert_eq!(initial.linepack_kg(&n), Some(2.0 * volume));
+        initial
+            .pipe_cell_density_kg_m3
+            .insert("pipe".into(), vec![[1.0, 3.0], [7.0, 1.0]]);
+        assert_eq!(initial.linepack_kg(&n), Some(3.0 * volume));
+        let sides = initial.pipe_cell_density_kg_m3.get_mut("pipe").unwrap();
+        sides[1][0] = f64::NAN;
+        assert_eq!(initial.linepack_kg(&n), None);
+        initial.pipe_cell_density_kg_m3.get_mut("pipe").unwrap().pop();
+        assert_eq!(initial.linepack_kg(&n), None);
+        initial.pipe_cell_density_kg_m3.clear();
+        initial.pipes.clear();
+        assert_eq!(initial.linepack_kg(&n), None);
+    }
+
+    #[test]
     fn supplied_state_without_inlet_flows_does_not_hide_missing_elements() {
         let mut initial = state(110.0, 9.0, 0.0);
         initial.element_inlet_flow_kg_s.clear();

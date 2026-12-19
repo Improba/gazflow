@@ -551,7 +551,13 @@ impl PreparedTransient {
             .as_ref()
             .ok()
             .map(|state| {
-                TransientBalance::new(&self.network, 0.0, self.request.duration_s, state, None)
+                TransientBalance::new(
+                    &self.network,
+                    0.0,
+                    self.request.duration_s,
+                    state,
+                    state.linepack_kg(&self.network),
+                )
             })
             .transpose()
             .map_err(Problem::internal)?;
