@@ -134,3 +134,22 @@ Empreintes SHA-256 avant exécution du moteur.
 1915c47400cec00f6fee1c90f6e686e04e44169e2e1393bae950dac495e45f30  expected.json
 2445eb12b51833a4fb060f3c4ce01a5f27480db31967fed630c4710ef22e6f77  krakow.csv
 ```
+
+## Variation de la demande et du stock
+
+Le [témoin transitoire](rampe.md) prolonge le contrôle de l’arbre. Depuis
+le répertoire de travail du conteneur de développement du serveur, lancer
+
+```sh
+cargo test --locked -p gazflow-study --test distribution_ramp --test distribution_e05 -- --nocapture
+```
+
+Le 20 décembre, les cinq contrôles stationnaires et le test transitoire
+passent. Sur 360 pas, les deux branches ont la même pression et le même
+débit réorienté dans les tolérances prévues. Les fins de palier donnent
+12, 6 et 8 g/s par sortie pour les deux orientations. Par rapport au stock
+initial, la plus grande variation observée atteint 0,88003 g. Le test
+reconstruit le stock depuis les pressions aux extrémités de chaque cellule.
+Il vérifie l’écart avec la masse nette intégrée par le solveur. La réponse
+transitoire réelle des réseaux de distribution reste à confronter à des
+mesures synchronisées.

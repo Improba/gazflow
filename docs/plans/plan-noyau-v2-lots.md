@@ -50,7 +50,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > E04 · [Énergie par intervalle](../testing/comptage-e04.md). La couverture et la substitution sont publiées indépendamment de la somme des intervalles connus.
 >
-> E05 · [Distribution basse pression](../science/validation/distribution/e05/README.md). La référence sépare la pression absolue du gaz et la pression relative à l’air local.
+> E05 · [Distribution basse pression](../science/validation/distribution/e05/README.md). La référence sépare la pression absolue du gaz et la pression relative à l’air local. La [rampe d’entrée](../science/validation/distribution/e05/rampe.md) retrouve les trois partages stationnaires dans les deux orientations de la branche et vérifie le stock à chaque pas.
 >
 > E06 · [Transitoires rapides](../science/validation/transient/e06/README.md). Les déclarations hors domaine interrompent la demande avant création d’une simulation.
 >
