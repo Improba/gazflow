@@ -1870,6 +1870,13 @@ components:
                     maxItems: 16
                     items: {$ref: '#/components/schemas/Positive'}
                   checkpoint_sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+                  output_prefix_sha256:
+                    description: >-
+                      Une empreinte par sortie, dans l’ordre de outputs, du premier pas de ce bloc
+                      au pas publié inclus, même hors grille entre deux sorties. Champ absent des anciens blocs.
+                    type: array
+                    maxItems: 16
+                    items: {type: string, pattern: '^[a-f0-9]{64}$'}
                   outputs:
                     type: array
                     maxItems: 16

@@ -591,6 +591,20 @@ async fn durable_job_reconstructs_a_verified_prefix_after_process_loss() {
     let blocks = all["blocks"].as_array().unwrap();
     assert_eq!(blocks.len(), 3);
     assert_eq!(blocks[0], page["blocks"][0]);
+    for entry in blocks {
+        let block = &entry["block"];
+        let outputs = block["outputs"].as_array().unwrap();
+        let prefixes = block["output_prefix_sha256"].as_array().unwrap();
+        assert_eq!(prefixes.len(), outputs.len());
+        let last_time = block["times_s"].as_array().unwrap().last().unwrap();
+        for (output, prefix) in outputs.iter().zip(prefixes) {
+            assert_eq!(prefix.as_str().unwrap().len(), 64);
+            assert_eq!(
+                prefix == &block["checkpoint_sha256"],
+                &output["time_s"] == last_time
+            );
+        }
+    }
     let samples: Vec<_> = blocks
         .iter()
         .flat_map(|b| b["block"]["outputs"].as_array().unwrap())
@@ -602,6 +616,19 @@ async fn durable_job_reconstructs_a_verified_prefix_after_process_loss() {
         .map(|v| v.as_f64().unwrap() as i32)
         .collect();
     assert_eq!(times, (1..=35).map(|i| i * 10).collect::<Vec<_>>());
+    // A block stored by an older server remains readable, with no fabricated proof.
+    let mut legacy = blocks[0]["block"].clone();
+    legacy
+        .as_object_mut()
+        .unwrap()
+        .remove("output_prefix_sha256");
+    conn.execute(
+        "UPDATE v2_job_blocks SET data=?1 WHERE number=1",
+        [legacy.to_string()],
+    )
+    .unwrap();
+    let old = campaign_call(&cold, "GET", "/cold/blocks", &Value::Null, StatusCode::OK).await;
+    assert_eq!(old["blocks"][0]["block"], legacy);
     drop(cold);
     conn.execute_batch(
         "BEGIN IMMEDIATE;

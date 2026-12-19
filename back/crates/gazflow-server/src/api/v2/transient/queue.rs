@@ -250,15 +250,27 @@ struct Buffer {
     hash: Sha256,
     times: Vec<f64>,
     outputs: Vec<Value>,
+    output_prefix_sha256: Vec<String>,
 }
 impl Buffer {
+    fn publish(&mut self, output: Value) {
+        // The current accepted step is already in the digest, including off-grid history.
+        self.output_prefix_sha256
+            .push(format!("{:x}", self.hash.clone().finalize()));
+        self.outputs.push(output);
+    }
+
     fn flush(&mut self, db: &ScenarioRepo, claim: &Claim) -> anyhow::Result<bool> {
         if self.times.is_empty() {
             return Ok(true);
         }
         self.number += 1;
-        let block = json!({"times_s":std::mem::take(&mut self.times),"outputs":std::mem::take(&mut self.outputs),
-            "checkpoint_sha256":format!("{:x}",self.hash.finalize_reset())});
+        let block = json!({
+            "times_s": std::mem::take(&mut self.times),
+            "outputs": std::mem::take(&mut self.outputs),
+            "output_prefix_sha256": std::mem::take(&mut self.output_prefix_sha256),
+            "checkpoint_sha256": format!("{:x}", self.hash.finalize_reset()),
+        });
         db.check_block(claim, self.number, &block)
     }
 }
@@ -295,7 +307,7 @@ fn run(state: &State, claim: &Claim) -> anyhow::Result<()> {
                 serde_json::to_writer(&mut buffer.hash, &(sample, diagnostics, summary))?;
                 buffer.times.push(sample.time_s);
                 if publish {
-                    buffer.outputs.push(
+                    buffer.publish(
                         step_frame(
                             sample,
                             job.prepared.normal_density_kg_m3(),
@@ -339,4 +351,42 @@ fn run(state: &State, claim: &Claim) -> anyhow::Result<()> {
     }
     db.finish(claim, buffer.number, &result)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn published_prefixes_include_hidden_steps_and_reset_per_block() -> anyhow::Result<()> {
+        let db = ScenarioRepo::open(None)?;
+        assert!(db.submit("test", "network", "digest", "input")?);
+        let claim = db.claim("worker")?.unwrap();
+        let mut buffer = Buffer::default();
+        for (i, byte) in b"abcdef".iter().enumerate() {
+            buffer.hash.update([*byte]);
+            buffer.times.push((i + 1) as f64);
+            if matches!(byte, b'b' | b'c' | b'f') {
+                buffer.publish(json!({"time_s": i + 1}));
+            }
+            if matches!(byte, b'd' | b'e' | b'f') {
+                assert!(buffer.flush(&db, &claim)?);
+            }
+        }
+        let page = db.blocks("test", 0, 4)?.unwrap();
+        let digest = |bytes: &[u8]| format!("{:x}", Sha256::digest(bytes));
+        let first = &page["blocks"][0]["block"];
+        assert_eq!(
+            first["output_prefix_sha256"],
+            json!([digest(b"ab"), digest(b"abc")])
+        );
+        assert_eq!(first["checkpoint_sha256"], digest(b"abcd"));
+        let empty = &page["blocks"][1]["block"];
+        assert_eq!(empty["output_prefix_sha256"], json!([]));
+        assert_eq!(empty["checkpoint_sha256"], digest(b"e"));
+        let last = &page["blocks"][2]["block"];
+        assert_eq!(last["output_prefix_sha256"], json!([digest(b"f")]));
+        assert_eq!(last["checkpoint_sha256"], digest(b"f"));
+        Ok(())
+    }
 }

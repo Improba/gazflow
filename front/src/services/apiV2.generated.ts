@@ -1248,6 +1248,8 @@ export interface components {
                 block: {
                     times_s: components["schemas"]["Positive"][];
                     checkpoint_sha256: string;
+                    /** @description Une empreinte par sortie, dans l’ordre de outputs, du premier pas de ce bloc au pas publié inclus, même hors grille entre deux sorties. Champ absent des anciens blocs. */
+                    output_prefix_sha256?: string[];
                     outputs: components["schemas"]["TransientStep"][];
                 };
             }[];
