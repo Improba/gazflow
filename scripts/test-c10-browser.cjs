@@ -223,6 +223,39 @@ async function verifyCost(page) {
   if (evidence) {
     await save('charges.json', dossier, await Promise.all(dossier.executions.map(entry => detailed(page, entry.id))));
   }
+  // A cut inside a 16-step block must use that block's intermediate digest.
+  // Change only the test browser's response, leaving the server records intact.
+  for (const mode of ['missing', 'changed']) {
+    const pattern = '**/jobs/' + candidate.id + '/blocks*';
+    let intercepted = 0;
+    await page.route(pattern, async route => {
+      const response = await route.fetch();
+      const body = await response.json();
+      for (const { block } of body.blocks) {
+        const index = block.outputs.findIndex(step => step.time_s === 90000);
+        if (index < 0 || block.times_s.at(-1) <= 90000) continue;
+        assert.match(block.output_prefix_sha256[index], /^[a-f0-9]{64}$/);
+        if (mode === 'missing') delete block.output_prefix_sha256;
+        else block.output_prefix_sha256[index] = 'f'.repeat(64);
+        intercepted++;
+      }
+      await route.fulfill({ response, json: body });
+    });
+    try {
+      await button(page, 'Relire les calculs').click();
+      const expected = mode === 'missing' ? 'unavailable' : 'different';
+      await page.waitForFunction(status => document.querySelectorAll('[data-plan-past="matching"]').length === 1
+        && document.querySelectorAll('[data-plan-past="' + status + '"]').length === 1, expected, { timeout });
+      assert.equal(intercepted, 1);
+      assert.equal(await page.getByText('3 € par rapport à la référence', { exact: true }).count(), 0);
+      assert.equal(await page.locator('[data-cost-eur]').count(), 2);
+    } finally {
+      await page.unroute(pattern);
+    }
+  }
+  await button(page, 'Relire les calculs').click();
+  await page.getByText('3 € par rapport à la référence', { exact: true }).waitFor();
+  console.log('C10-PAST', 'missing=unavailable changed=different restored=matching');
   return { durée_s: first.duration_s, livré_kg: first.deliveries['aval-c10'].mass_kg,
     référence_eur: first.total_allocated_eur, variante_eur: second.total_allocated_eur };
 }

@@ -9,7 +9,7 @@ export type PlanEvidence = {
   request: TransientRequest;
   report: Report;
   steps: TransientStep[];
-  history: { acceptedTimes: number[]; fullBlockDigests: string[] };
+  history: { acceptedTimes: number[]; blockDigests: string[]; cutVerified: boolean };
   hasViolations: boolean;
 };
 
@@ -19,12 +19,44 @@ const close = (a: number, b: number) => Number.isFinite(a) && Number.isFinite(b)
 const smaller = (a: number, b: number) => a < b && !close(a, b);
 const label = (reason: string) => ({ reason });
 
+const validDigest = (value: string) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+
+type HistoryBlock = {
+  times_s: number[];
+  outputs: Pick<TransientStep, 'time_s'>[];
+  checkpoint_sha256: string;
+  output_prefix_sha256?: string[];
+};
+
+/** A partial block contributes only the accepted states through the cut, inclusive. */
+export function includePlanBlock(history: PlanEvidence['history'], cut: number, block: HistoryBlock) {
+  const end = block.times_s.at(-1);
+  const prefixes = block.output_prefix_sha256;
+  if (end === undefined || !validDigest(block.checkpoint_sha256)
+    || (prefixes !== undefined && (!Array.isArray(prefixes) || prefixes.length !== block.outputs.length
+      || !prefixes.every(validDigest)
+      || (block.outputs.at(-1)?.time_s === end && prefixes.at(-1) !== block.checkpoint_sha256)))) {
+    throw new Error('Empreintes du bloc de calcul incohérentes.');
+  }
+  if (end <= cut) {
+    history.blockDigests.push(block.checkpoint_sha256);
+    if (end === cut) history.cutVerified = true;
+  } else if (block.times_s[0] <= cut) {
+    const index = block.outputs.findIndex(step => step.time_s === cut);
+    if (index >= 0 && prefixes) {
+      history.blockDigests.push(prefixes[index]);
+      history.cutVerified = true;
+    }
+  }
+}
+
 export function comparePlanHistory(cut: number, first?: PlanEvidence, second?: PlanEvidence) {
   if (!first || !second) return 'unavailable';
   if (cut === 0) return 'no-past';
   const a = first.steps.filter(step => step.time_s <= cut);
   const b = second.steps.filter(step => step.time_s <= cut);
-  if (a.at(-1)?.time_s !== cut || b.at(-1)?.time_s !== cut
+  if (!first.history.cutVerified || !second.history.cutVerified
+    || a.at(-1)?.time_s !== cut || b.at(-1)?.time_s !== cut
     || first.history.acceptedTimes.at(-1) !== cut || second.history.acceptedTimes.at(-1) !== cut) return 'unavailable';
   return same(first.history, second.history) && same(a, b) ? 'matching' : 'different';
 }

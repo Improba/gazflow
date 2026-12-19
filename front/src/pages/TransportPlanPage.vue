@@ -228,7 +228,7 @@ import {
   restorePlanExecutions, twoGasDays, utcText, versionedPlanRequest,
   type Change, type CostFile, type ForecastFile, type InitialFile, type NominationFile, type Outage, type Plan, type PlanDay, type Variant,
 } from 'src/utils/transportPlan';
-import { comparePlanCost, comparePlanHistory, type PlanEvidence } from 'src/utils/transportPlanComparison';
+import { comparePlanCost, comparePlanHistory, includePlanBlock, type PlanEvidence } from 'src/utils/transportPlanComparison';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import PlanOperations from 'src/components/transient/PlanOperations.vue';
 import Plan49Comparison from 'src/components/transient/Plan49Comparison.vue';
@@ -422,8 +422,7 @@ async function waitJob(id: string, start?: StudyJob): Promise<StudyJob> {
 }
 async function outputs(job: StudyJob, cut: number) {
   const steps: TransientStep[] = [];
-  const acceptedTimes: number[] = [];
-  const fullBlockDigests: string[] = [];
+  const history: PlanEvidence['history'] = { acceptedTimes: [], blockDigests: [], cutVerified: false };
   let after = 0;
   let count = 0;
   let acceptedCount = 0;
@@ -432,16 +431,16 @@ async function outputs(job: StudyJob, cut: number) {
     const page = await apiV2.readStudyBlocks(job.id, after, lifetime.signal);
     if (page.id !== job.id) throw new Error('Les blocs relus appartiennent à un autre calcul.');
     for (const { number, block } of page.blocks) {
-      if (number !== ++count || !block.times_s.length || !/^[a-f0-9]{64}$/.test(block.checkpoint_sha256)) {
+      if (number !== ++count || !block.times_s.length) {
         throw new Error('Bloc incomplet dans le calcul relu.');
       }
       for (const time of block.times_s) {
         if (!Number.isFinite(time) || time <= lastTime) throw new Error('Chronologie invalide des pas acceptés.');
         lastTime = time;
         acceptedCount++;
-        if (time <= cut) acceptedTimes.push(time);
+        if (time <= cut) history.acceptedTimes.push(time);
       }
-      if (lastTime <= cut) fullBlockDigests.push(block.checkpoint_sha256);
+      includePlanBlock(history, cut, block);
       for (const step of block.outputs) {
         if (!block.times_s.includes(step.time_s) || step.time_s <= (steps.at(-1)?.time_s ?? 0)) {
           throw new Error('Chronologie invalide des sorties du calcul.');
@@ -455,7 +454,7 @@ async function outputs(job: StudyJob, cut: number) {
   }
   lifetime.signal.throwIfAborted();
   if (count !== job.block_count) throw new Error('La relecture ne couvre pas tous les blocs du calcul.');
-  return { steps, acceptedCount, history: { acceptedTimes, fullBlockDigests } };
+  return { steps, acceptedCount, history };
 }
 async function complete(entry: Entry, stationList: string[], submitted?: StudyJob) {
   entry.report = undefined;
@@ -609,9 +608,12 @@ function costDifference(entry: Entry) {
 }
 function pastLabel(entry: Entry) {
   const status = comparisons.value.get(entry.id)?.past;
-  if (status === 'matching') return 'Passé publié concordant';
+  if (status === 'matching') return 'Tous les pas concordent jusqu’à la coupure';
   if (status === 'no-past') return 'Coupure au départ';
   if (status === 'different') return 'Passé simulé différent';
+  if (entry.evidence && !entry.evidence.history.cutVerified && executionPlan.value?.cut_s) {
+    return 'Passé non vérifiable à la coupure. Rejouer les plans.';
+  }
   return entry.boundToPlan ? 'Vérification indisponible' : 'Dossier antérieur sans empreinte de plan';
 }
 function matchedPast(entry: Entry) {

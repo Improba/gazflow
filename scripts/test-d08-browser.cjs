@@ -310,7 +310,7 @@ async function main() {
     await button(page, 'Fermer l’analyse').click();
 
     const proposalRow = page.getByRole('row').filter({ has: button(page, 'Examiner les sorties de Renomination') });
-    await proposalRow.getByText('Passé publié concordant', { exact: true }).waitFor();
+    await proposalRow.getByText('Tous les pas concordent jusqu’à la coupure', { exact: true }).waitFor();
     const [submission] = await Promise.all([
       page.waitForResponse(item => item.url() === new URL('/api/v2/simulate/transient', front).href
         && item.request().method() === 'POST'),

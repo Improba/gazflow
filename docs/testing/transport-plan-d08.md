@@ -2,7 +2,7 @@
 
 Ce parcours reprend le plan J/J+1 à partir de la reconstruction D04 d’une conduite horizontale isotherme. Il lie l’état aux événements normalisés D07, conserve les versions du plan et produit une archive à examiner avec les droits de validation D06. Le plan est un dossier d’étude hors ligne. [Plan C10](transport-plan-c10.md) · [D04](anticipation-d04.md) · [D07](connecteurs-d07.md) · [D06](access-and-restore-d06.md)
 
-Avant de proposer une variante à la décision, vérifier **Passé publié concordant**. À la réouverture, **Relire les calculs** rapproche les preuves du plan et de l’archive. Le contrôle utilise les sorties et les traces de la file disponibles jusqu’à la coupure. [Vérification du passé](transport-plan-c10.md#entrées-et-dossier)
+Avant de proposer une variante à la décision, vérifier **Tous les pas concordent jusqu’à la coupure**. À la réouverture, **Relire les calculs** rapproche les preuves du plan et de l’archive. Le contrôle utilise les sorties et les traces de la file disponibles jusqu’à la coupure. [Vérification du passé](transport-plan-c10.md#entrées-et-dossier)
 
 ## De la mesure à l’état daté
 

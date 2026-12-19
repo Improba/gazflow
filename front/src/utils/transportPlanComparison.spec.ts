@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TransientRequest, TransientResponse, TransientStep } from '../services/apiV2';
-import { comparePlanCost, comparePlanHistory, type PlanEvidence } from './transportPlanComparison';
+import { comparePlanCost, comparePlanHistory, includePlanBlock, type PlanEvidence } from './transportPlanComparison';
 
 const cut = 60;
 const hours = [60, 120, 180];
@@ -51,7 +51,7 @@ function evidence(total = 150): PlanEvidence {
     request: { network_id: 'plan-net', delivery: 'batch', duration_s: 180, output_times_s: hours.slice(0, -1), delivery_audit: auditInput,
       transport_cost: { ...cost }, initial: { method: 'steady', conditions: { pressure_pa_abs: { source: 3e6 },
         mass_injection_kg_s: { nord: -1 / 6, sud: -1 / 6 } } }, boundary_profiles: {} },
-    report, steps, history: { acceptedTimes: [30, 60], fullBlockDigests: ['a'.repeat(64)] }, hasViolations: false,
+    report, steps, history: { acceptedTimes: [30, 60], cutVerified: true, blockDigests: ['a'.repeat(64)] }, hasViolations: false,
   };
 }
 function ledger(item: PlanEvidence) {
@@ -73,13 +73,52 @@ describe('comparaison R11 du plan J/J+1', () => {
     changed.steps[0] = { ...changed.steps[0], pressure_pa_abs: { nord: 2.9e6 } };
     expect(comparePlanHistory(cut, reference, changed)).toBe('different');
     changed.steps = reference.steps;
-    changed.history.fullBlockDigests[0] = 'b'.repeat(64);
+    changed.history.blockDigests[0] = 'b'.repeat(64);
     expect(comparePlanHistory(cut, reference, changed)).toBe('different');
-    changed.history.fullBlockDigests = reference.history.fullBlockDigests;
+    changed.history.blockDigests = reference.history.blockDigests;
     changed.history.acceptedTimes = [29, 60];
     expect(comparePlanHistory(cut, reference, changed)).toBe('different');
     expect(comparePlanHistory(cut, reference, { ...changed, steps: changed.steps.slice(1) })).toBe('unavailable');
     expect(comparePlanCost(cut, reference, changed)).toHaveProperty('reason', 'Passé simulé différent');
+  });
+
+  function spanning(prefix: string | undefined, end = 'e'.repeat(64)) {
+    const plan = evidence();
+    plan.history = { acceptedTimes: [30, 60], blockDigests: [], cutVerified: false };
+    includePlanBlock(plan.history, cut, {
+      times_s: [30, 60, 90, 120], outputs: [{ time_s: 60 }, { time_s: 120 }],
+      checkpoint_sha256: end, output_prefix_sha256: prefix === undefined ? undefined : [prefix, end],
+    });
+    return plan;
+  }
+
+  it('compare les états non publiés avant la coupure et ignore le futur dans le même bloc', () => {
+    const reference = spanning('b'.repeat(64));
+    const future = spanning('b'.repeat(64), 'c'.repeat(64));
+    const past = spanning('a'.repeat(64));
+    expect(comparePlanHistory(cut, reference, future)).toBe('matching');
+    expect(comparePlanHistory(cut, reference, past)).toBe('different');
+    expect(comparePlanCost(cut, reference, past)).toHaveProperty('reason', 'Passé simulé différent');
+  });
+
+  it('conserve les blocs historiques complets et ne chiffre pas un passé incomplet', () => {
+    const old = spanning(undefined);
+    expect(comparePlanHistory(cut, old, old)).toBe('unavailable');
+    expect(comparePlanCost(cut, evidence(), old)).toHaveProperty('reason', 'Passé simulé indisponible à la coupure');
+    expect(comparePlanHistory(0, old, old)).toBe('no-past');
+    includePlanBlock(old.history, cut, {
+      times_s: [30, 60], outputs: [{ time_s: 60 }], checkpoint_sha256: 'a'.repeat(64),
+    });
+    expect(comparePlanHistory(cut, old, evidence())).toBe('matching');
+  });
+
+  it('refuse un index tronqué, une empreinte invalide ou un dernier état incohérent', () => {
+    for (const prefixes of [[], ['x'], ['d'.repeat(64)]]) {
+      expect(() => includePlanBlock(evidence().history, cut, {
+        times_s: [30, 60], outputs: [{ time_s: 60 }], checkpoint_sha256: 'a'.repeat(64),
+        output_prefix_sha256: prefixes,
+      })).toThrow(/Empreintes/);
+    }
   });
 
   it('refuse la vidange du stock même si les deux variantes terminent au même niveau', () => {
