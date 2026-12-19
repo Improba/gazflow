@@ -1,0 +1,53 @@
+{
+  "schema": "gazflow-r14-clock/v1",
+  "origin": "synthetic_design_only",
+  "sources_sha256": {
+    "docs/testing/incidents-d05-protocole.json": "cc11565fbecb27f1d1ff044041d446f5564a50a21f91338f7d3a859f8bf3b1b6",
+    "scripts/incidents-d05/score.py": "6a79ba371e8c5f17e366bdb82871c48e229c7fe9b878697f01604a635026bdf3",
+    "back/crates/gazflow-study/examples/diagnose_d05.rs": "82bb8db3b8e7c63b409b62977aa82c119cffb656965e8d32197efecd588f9824",
+    "back/crates/gazflow-study/src/incidents.rs": "3e3361a94a707a75430c078994d286eadd06791b8fb829bf64df64f15a0dce9b"
+  },
+  "clock": {"first_utc_ms": 0, "cadence_ms": 60000, "reference_lead_ms": 60000},
+  "nominal": {"pressure_pa_abs": 6000000, "flow_kg_s": 10, "stock_kg": 100000},
+  "sections": ["amont", "aval"],
+  "scenarios": [
+    {
+      "id": "r14-paire", "samples": 18,
+      "loss_intervals_inclusive": [[3, 8], [10, 12]], "loss_kg_s": 1,
+      "reference_gap": [10, 12],
+      "wide_upstream_inlet_bound": {"steps": [3, 5], "bound_kg_s": 0.30},
+      "outlet_low_bias": {"steps": [15, 16], "bias_kg_s": -1},
+      "expected": {
+        "pressure_gap": [10, 12], "section_gaps": [[0, 0], [10, 13]],
+        "availability_alarm": [11, 12],
+        "loss_episodes": [[4, 8], [16, 16]], "first_unique": 6,
+        "detection_delay_ms": 60000, "resolution_after_alarm_ms": 120000,
+        "precision": 0.5, "recall": 0.5, "missed_fully_unobservable": 1,
+        "false_alarm_events": 1, "false_alarm_frames": 1, "negative_frames": 9
+      }
+    },
+    {
+      "id": "r14-reprise", "samples": 10,
+      "loss_intervals_inclusive": [[2, 8]], "loss_kg_s": 1,
+      "reference_gap": [2, 4],
+      "expected": {
+        "pressure_gap": [2, 4], "section_gaps": [[0, 0], [2, 5]],
+        "availability_alarm": [3, 4],
+        "loss_episodes": [[7, 8]], "first_unique": 7,
+        "detection_delay_ms": 300000, "resolution_after_alarm_ms": 0,
+        "precision": 1, "recall": 1, "missed_fully_unobservable": 0,
+        "false_alarm_events": 0, "false_alarm_frames": 0, "negative_frames": 3
+      }
+    }
+  ],
+  "reject": ["duplicate_time", "missing_step", "issued_at_target", "issued_after_target"],
+  "criteria": [
+    "Appliquer les seuils D05 historiques sans modifier les 627 créneaux réservés. Aucun mélange des campagnes ou des deux scores de ce contrôle.",
+    "Deux volumes à stock fixe. Pertes en aval. Le défaut artificiel du débit de sortie hors borne est une perturbation de mesure sans perte physique.",
+    "Un épisode exige des émissions consécutives du même type. Appariement D05 un à un. Compter la perte intégralement masquée parmi les échecs.",
+    "L’alarme de perte et son premier ensemble de candidats restent figés. Mesurer séparément la première attribution unique correcte du même épisode, jamais depuis une alarme ultérieure.",
+    "Une panne de référence interrompt aussi les bilans. Aucune pression observable sans référence, aucune dérive. Première disponibilité de bilan après deux mesures consécutives avec référence.",
+    "Chaque entrée hors horloge doit être refusée sans diagnostic partiel. Rejouer le préfixe du premier cas jusqu’au dernier pas ambigu inclus sans changer les émissions passées.",
+    "Un écart au témoin invalide la reproduction. La perte masquée, la fausse alerte et le retard de cinq minutes sont des limites de détection. Le retard dépasse le plafond D05 de 120 s et ne le modifie pas."
+  ]
+}

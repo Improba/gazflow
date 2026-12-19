@@ -8,6 +8,8 @@ Les mesures publiques utilisables ici sont les chroniques de demande agrégée O
 
 Le [test des intervalles sur janvier à octobre 2026](forecast-d03/resultats26.md) est une expérience distincte. La relecture D10 reste liée aux empreintes de 2025. Elle ne contrôle pas les résultats de cette extension, dont les dix cas échouent aux critères de qualification.
 
+Le [témoin R14 de panne et de levée d’ambiguïté](r14-horloge.md) mesure séparément une perte masquée, une fausse alerte et une détection retardée à 300 s. Les 627 créneaux réservés gardent leur score initial.
+
 ## Simulations et témoins
 
 | Preuve | Résultat et couverture conservés |

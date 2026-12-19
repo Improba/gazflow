@@ -2,6 +2,8 @@
 
 Le module `gazflow_study::incidents` traite un rejeu causal à cadence fixe avec une prévision nominale archivée, deux mesures de pression redondantes et, pour chaque section, les débits moyens de l’intervalle écoulé et l’inventaire à son terme. L’exemple `diagnose_d05` lit des fichiers locaux. Les mesures portent une borne d’erreur absolue. La durée d’un pas, les seuils et le nombre de confirmations viennent du [protocole figé](incidents-d05-protocole.json).
 
+Le [témoin R14 de panne et de levée d’ambiguïté](r14-horloge.md) mesure séparément une perte masquée, une fausse alerte et une détection retardée à 300 s. Les 627 créneaux réservés gardent leur score initial.
+
 ## Règles de diagnostic
 
 - Une dérive est signalée après deux écarts consécutifs de même signe entre les deux pressions, au-delà de la somme des bornes et de 120 Pa. La prévision nominale situe le désaccord lorsqu’une seule mesure est en dehors de sa bande. Sinon les deux voies restent candidates. Une variation de pression commune aux deux voies est compatible avec un changement de régime.

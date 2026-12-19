@@ -32,7 +32,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [D04](../testing/anticipation-d04.md) raccorde le rejeu des observations à l’estimation puis à quatre fenêtres transitoires par cycle disponible. Les créneaux expirés, les échecs et le délai de reprise restent visibles.
 >
-> [D05](../testing/incidents-d05.md) exige la grille horaire complète, y compris les périodes normales. La perte sous le seuil et celle masquée par la panne restent dans le dénominateur.
+> [D05](../testing/incidents-d05.md) exige la grille horaire complète, y compris les périodes normales. La perte sous le seuil et celle masquée par la panne restent dans le dénominateur. Le [témoin R14](../testing/r14-horloge.md) mesure la précision et le rappel à 0,5. Le second scénario détecte la perte en 300 s, au-delà de l’objectif de 120 s.
 >
 > [D06](../testing/access-and-restore-d06.md) ajoute la migration SQLite 4 et la validation de la version examinée. Les actions acceptées avant une panne se rapprochent du journal et des résultats persistés.
 >
@@ -44,7 +44,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > D10 · [Rapport de rejeu](../testing/recette-d10.md). Les mesures agrégées, la reconstruction statistique et le banc hydraulique ont des verdicts distincts.
 >
-> E01 · [Formation hors ligne](../testing/formation-e01.md). Une horloge virtuelle règle la séance à deux rôles et le débriefing.
+> E01 · [Formation hors ligne](../testing/formation-e01.md). Une horloge virtuelle règle la séance à deux rôles et le débriefing. Le mode lisible vérifie l’archive avant de restituer l’ordre des actions, leurs dates, les états et le score.
 >
 > E02 · [Suivi d’un racleur](../testing/pig-tracking-e02.md). Distance et instant de passage découlent du chemin et des vitesses fournis.
 >
