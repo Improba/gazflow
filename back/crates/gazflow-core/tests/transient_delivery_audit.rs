@@ -327,3 +327,61 @@ fn radial_heat_and_two_injection_temperatures_do_not_change_gross_chemical_energ
         near(warm.gross_energy_balance.residual_j(), 0.0, 1e-5);
     }
 }
+
+#[test]
+fn r07_each_delivery_matches_the_displaced_masses_across_a_restart() {
+    // Translation in mass coordinates gives a reference even at a partially crossed front.
+    let recipes = recipes(Composition::pure(Component::Hydrogen));
+    let first = 8.0 * M_CH4 + 2.0 * M_H2;
+    let second = 6.0 * M_CH4 + 4.0 * M_H2;
+    for count in [1, 7, 40] {
+        let mut transport = state();
+        let dt = 10.0 / f64::from(count);
+        for i in 1..=2 * count {
+            let time = f64::from(i) * dt;
+            let source = if i <= count {
+                flows(8.0 * M_CH4, 2.0 * M_H2)
+            } else {
+                flows(6.0 * M_CH4, 4.0 * M_H2)
+            };
+            let balance = transport.advance(&source, &recipes, dt).unwrap();
+            near(balance.mass_residual_kg(), 0.0, 1e-12);
+            for residual in balance.component_residual_moles() {
+                near(residual, 0.0, 1e-10);
+            }
+            let audit = transport.delivery_audit().unwrap();
+            let delivered = &audit.deliveries["out"];
+            let total = first * time.min(10.0) + second * (time - 10.0).max(0.0);
+            let stock = total.min(0.5);
+            let mix1 = ((total - stock) / first).min(10.0);
+            let mix2 = (time - 10.0 - 0.5 / second).max(0.0);
+            let ch4 = 8.0 * mix1 + 6.0 * mix2;
+            let h2 = 2.0 * mix1 + 4.0 * mix2;
+            near(delivered.mass_kg, total, 1e-10);
+            near(delivered.origin_mass_kg.initial_stock_kg, stock, 1e-12);
+            for (id, mass) in [("a", ch4 * M_CH4), ("b", h2 * M_H2)] {
+                near(
+                    delivered
+                        .origin_mass_kg
+                        .source_kg
+                        .get(id)
+                        .copied()
+                        .unwrap_or(0.0),
+                    mass,
+                    1e-10,
+                );
+            }
+            near(delivered.hydrogen.hydrogen_above_maximum_s, mix2, 1e-10);
+            near(
+                delivered.gross_energy_j,
+                PCS_CH4 * (stock / M_CH4 + ch4) + PCS_H2 * h2,
+                1e-5,
+            );
+            near(audit.gross_energy_balance.residual_j(), 0.0, 1e-5);
+            if i == count {
+                transport =
+                    serde_json::from_slice(&serde_json::to_vec(&transport).unwrap()).unwrap();
+            }
+        }
+    }
+}

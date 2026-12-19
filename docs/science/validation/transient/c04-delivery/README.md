@@ -62,3 +62,24 @@ docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core \
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-server \
   --test api_v2 gas_delivery_audit -- --nocapture
 ```
+
+## R07 · Date d’arrivée et bilan pendant le changement de composition
+
+Le test `r07_each_delivery_matches_the_displaced_masses_across_a_restart`
+complète la commande `transient_delivery_audit` ci-dessus. Il découpe
+chacune des deux injections de 10 s en 1, 7 puis 40 parties égales.
+À 10 s, l’état est exporté en JSON puis relu pour la seconde injection.
+La référence est analytique en masse déplacée. Pour une masse soutirée
+M, les premiers 0,5 kg viennent du stock de méthane. Les masses suivantes
+proviennent de la première recette dans la limite de 10 q₁, puis de la
+seconde. Le temps cumulé au-dessus de 20 % de H₂ est le maximum de zéro
+et de t − 10 − 0,5/q₂ en secondes. Les débits q₁ et q₂ sont les sommes
+des débits molaires multipliés par les masses molaires de chaque espèce.
+
+Le 20 décembre, les trois découpages passent, soit 96 observations au total,
+avec le seuil de 10⁻¹⁰ s pour la durée de dépassement et 10⁻⁵ J pour
+l’énergie chimique cumulée. Le contrôle thermique séparé retrouve l’écart
+maximal de 0,003544 K sur trois jours au pas de 150 s. Ces témoins
+supposent des flux connus. Ils ne mesurent pas la dispersion physique.
+Les [incertitudes des propriétés du mélange](../../h2-binary-thermophysics/README.md)
+restent distinctes des erreurs de transport.
