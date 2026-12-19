@@ -302,3 +302,55 @@ fn public_gaslib11_serial_projection_retains_source_bound_and_pipe_orientation()
         );
     }
 }
+
+/// Separate 8 kg/s study, keeping both C08 pressure floors and the original geometry.
+#[test]
+#[ignore = "R10 exports all hydraulic witnesses and refusals for independent verification"]
+fn r10_export() {
+    r10_grid(None);
+}
+
+#[test]
+#[ignore = "R10 same grid with tighter nonlinear convergence for the pressure check"]
+fn r10_precise() {
+    r10_grid(Some(1e-11));
+}
+
+fn r10_grid(relative: Option<f64>) {
+    use gazflow_core::options::FrictionLaw;
+
+    let case = case();
+    let outages = ["a".to_owned(), "b".to_owned()].into();
+    let horizons = [Horizon {
+        year: 0,
+        demand_kg_s: 8.0,
+        reserve_fraction: 0.0,
+    }];
+    let mut common = arrangement(&case, &outages);
+    common.horizons = &horizons;
+    let original = [Design {
+        id: "original",
+        reinforcement: None,
+        operating_costs_eur: [(0, 30.0)].into(),
+    }];
+    for law in [FrictionLaw::ColebrookWhite, FrictionLaw::Nikuradse] {
+        let mut model = study(&case);
+        model.model.friction = law;
+        if let Some(tolerance) = relative {
+            model.solver.relative_tolerance = tolerance;
+        }
+        for minimum in [4_800_000.0, 4_999_000.0] {
+            let base = network(&case, "original", minimum);
+            let reports = compare(&model, &base, &common, &original).unwrap();
+            let mut row = json!({
+                "friction": law, "floor_pa": minimum, "geometry": case,
+                "budget": common.replay_budget, "tolerance": common.tolerance,
+                "result": reports[0].horizons[0]
+            });
+            if let Some(tolerance) = relative {
+                row["solver_relative"] = json!(tolerance);
+            }
+            println!("\nR10-DATA {row}");
+        }
+    }
+}

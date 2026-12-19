@@ -60,6 +60,10 @@ et un facteur de Darcy de 0,04.
 | Initiale | 8 kg/s | 5 kg/s | 3 kg/s | 4 kg/s | 54,84 € |
 | Renforcée | 11 kg/s | 5 kg/s | 6 kg/s | 2 kg/s | 105,75 € |
 
+Le [parcours R10 à 8 kg/s](r10/README.md) éprouve séparément les trois
+coupes initiales, garde les refus et mesure l’effet de la pression et du
+partage hydraulique entre branches.
+
 Les colonnes nominal et N-1 publient les capacités du graphe. Le rejeu de
 l’année 5 vise 7,7 kg/s en nominal avec réserve, puis les débits restants
 lorsqu’une conduite est retirée. Le débit demandé sans réserve vaut 6 kg/s
