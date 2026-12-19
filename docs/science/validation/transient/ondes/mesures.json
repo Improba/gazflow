@@ -1,0 +1,373 @@
+{
+  "protocol_sha256": "d8ee71064f5ac84c2f94e6a5368895c180a1e924569d21234ffc2a6655f0f209",
+  "studies": {
+    "A_ideal": [
+      {
+        "n": 32,
+        "steps": 88,
+        "checks": {
+          "cell_relative": 5.88991607678429e-20,
+          "step_relative": 1.1693876190823008e-16,
+          "final_relative": 1.0028623209406794e-16,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0,
+          "overshoot_pa": 2.2737367544323206e-13
+        },
+        "failures": [],
+        "outlet_peak_after_8_pa": 323.1579292565584,
+        "peak_time_s": 10.625,
+        "l1": {
+          "pressure_pa": 21.030554956748635,
+          "flow_kg_s": 0.028031545748695146
+        }
+      },
+      {
+        "n": 64,
+        "steps": 173,
+        "checks": {
+          "cell_relative": 5.88991607678429e-20,
+          "step_relative": 1.1028465222796772e-16,
+          "final_relative": 9.50840241138955e-17,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0,
+          "overshoot_pa": 2.2737367544323206e-13
+        },
+        "failures": [
+          "ratio pressure_pa",
+          "ratio flow_kg_s"
+        ],
+        "outlet_peak_after_8_pa": 403.9899230902083,
+        "peak_time_s": 10.71875,
+        "l1": {
+          "pressure_pa": 16.03572446974127,
+          "flow_kg_s": 0.02040244686262876
+        },
+        "ratio": {
+          "pressure_pa": 0.7624964962988512,
+          "flow_kg_s": 0.727838808660007
+        }
+      },
+      {
+        "n": 128,
+        "steps": 344,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 1.1076435828344018e-16,
+          "final_relative": 9.511508781312614e-17,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0,
+          "overshoot_pa": 2.2737367544323206e-13
+        },
+        "failures": [],
+        "outlet_peak_after_8_pa": 354.1872826674953,
+        "peak_time_s": 10.71875,
+        "l1": {
+          "pressure_pa": 9.728500946159564,
+          "flow_kg_s": 0.012099736611853262
+        },
+        "ratio": {
+          "pressure_pa": 0.6066767338461589,
+          "flow_kg_s": 0.5930532103978369
+        }
+      },
+      {
+        "n": 256,
+        "steps": 685,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 1.1136404837149247e-16,
+          "final_relative": 9.511505995250017e-17,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0,
+          "overshoot_pa": 2.2737367544323206e-13
+        },
+        "failures": [],
+        "outlet_peak_after_8_pa": 500.0,
+        "peak_time_s": 10.6953125,
+        "l1": {
+          "pressure_pa": 5.622446028701587,
+          "flow_kg_s": 0.007012524851992126
+        },
+        "ratio": {
+          "pressure_pa": 0.5779354969298853,
+          "flow_kg_s": 0.5795601240710023
+        }
+      }
+    ],
+    "A_drag": [
+      {
+        "n": 32,
+        "steps": 88,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 1.2872135495995967e-16,
+          "final_relative": 4.725674081649539e-17,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0
+        },
+        "failures": [],
+        "l1": {
+          "pressure_pa": 10.50114034549333,
+          "flow_kg_s": 0.013755381741040757
+        }
+      },
+      {
+        "n": 64,
+        "steps": 173,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 1.853579596848691e-16,
+          "final_relative": 2.492558991293242e-18,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0
+        },
+        "failures": [],
+        "l1": {
+          "pressure_pa": 6.531297054927119,
+          "flow_kg_s": 0.008447948481181328
+        },
+        "ratio": {
+          "pressure_pa": 0.6219607433139479,
+          "flow_kg_s": 0.6141558729683165
+        }
+      },
+      {
+        "n": 128,
+        "steps": 344,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 2.419510802637429e-16,
+          "final_relative": 1.6340263963839072e-16,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0
+        },
+        "failures": [],
+        "l1": {
+          "pressure_pa": 4.185813351551334,
+          "flow_kg_s": 0.005146633423186787
+        },
+        "ratio": {
+          "pressure_pa": 0.6408854652221974,
+          "flow_kg_s": 0.6092169518613236
+        }
+      },
+      {
+        "n": 256,
+        "steps": 685,
+        "checks": {
+          "cell_relative": 1.177983215356858e-19,
+          "step_relative": 2.3414826439237253e-16,
+          "final_relative": 8.098004506066461e-17,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0
+        },
+        "failures": []
+      }
+    ],
+    "B_ideal": [
+      {
+        "n": 32,
+        "steps": 89,
+        "checks": {
+          "cell_relative": 5.88991607678429e-20,
+          "step_relative": 1.1693876190823008e-16,
+          "final_relative": 2.4140200664197546e-17,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0,
+          "overshoot_pa": 2.2737367544323206e-13
+        },
+        "failures": [],
+        "outlet_peak_after_8_pa": 323.9297184678726,
+        "peak_time_s": 10.8125,
+        "l1": {
+          "pressure_pa": 25.887080956190733,
+          "flow_kg_s": 0.0345506788329086
+        }
+      },
+      {
+        "n": 64,
+        "steps": 174,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 1.1028465222796772e-16,
+          "final_relative": 2.3337210689686347e-18,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0,
+          "overshoot_pa": 2.2737367544323206e-13
+        },
+        "failures": [],
+        "outlet_peak_after_8_pa": 403.98993364255875,
+        "peak_time_s": 10.71875,
+        "l1": {
+          "pressure_pa": 16.082160634112462,
+          "flow_kg_s": 0.02045058182212388
+        },
+        "ratio": {
+          "pressure_pa": 0.6212427218553012,
+          "flow_kg_s": 0.5919010136103389
+        }
+      },
+      {
+        "n": 128,
+        "steps": 344,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 1.1076435828344018e-16,
+          "final_relative": 2.864622372762324e-18,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0,
+          "overshoot_pa": 2.2737367544323206e-13
+        },
+        "failures": [],
+        "outlet_peak_after_8_pa": 354.20420930488035,
+        "peak_time_s": 10.765625,
+        "l1": {
+          "pressure_pa": 9.689056948982474,
+          "flow_kg_s": 0.012072637534366196
+        },
+        "ratio": {
+          "pressure_pa": 0.6024723399684654,
+          "flow_kg_s": 0.5903322281670127
+        }
+      },
+      {
+        "n": 256,
+        "steps": 685,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 1.1136404837149247e-16,
+          "final_relative": 2.864536993424663e-18,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0,
+          "overshoot_pa": 2.2737367544323206e-13
+        },
+        "failures": [],
+        "outlet_peak_after_8_pa": 500.0,
+        "peak_time_s": 10.7421875,
+        "l1": {
+          "pressure_pa": 5.60293713573799,
+          "flow_kg_s": 0.006987665760089752
+        },
+        "ratio": {
+          "pressure_pa": 0.5782747655669832,
+          "flow_kg_s": 0.5788019179900442
+        }
+      }
+    ],
+    "B_drag": [
+      {
+        "n": 32,
+        "steps": 89,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 1.2872135495995967e-16,
+          "final_relative": 1.1716158939730687e-17,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0
+        },
+        "failures": [],
+        "l1": {
+          "pressure_pa": 10.62386565998642,
+          "flow_kg_s": 0.014201916450398543
+        }
+      },
+      {
+        "n": 64,
+        "steps": 174,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 1.853579596848691e-16,
+          "final_relative": 4.9582581821962854e-17,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0
+        },
+        "failures": [],
+        "l1": {
+          "pressure_pa": 6.605835152554714,
+          "flow_kg_s": 0.008514821901110635
+        },
+        "ratio": {
+          "pressure_pa": 0.6217920448142374,
+          "flow_kg_s": 0.5995544285061392
+        }
+      },
+      {
+        "n": 128,
+        "steps": 344,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 2.419510802637429e-16,
+          "final_relative": 7.780007185742705e-17,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0
+        },
+        "failures": [],
+        "l1": {
+          "pressure_pa": 4.1657051258741555,
+          "flow_kg_s": 0.005128596848959607
+        },
+        "ratio": {
+          "pressure_pa": 0.6306099122475267,
+          "flow_kg_s": 0.6023140481999577
+        }
+      },
+      {
+        "n": 256,
+        "steps": 685,
+        "checks": {
+          "cell_relative": 8.834874115176435e-20,
+          "step_relative": 2.3414826439237253e-16,
+          "final_relative": 4.5781354406169495e-17,
+          "drift_kg": 0.0,
+          "wall_kg_s": 0.0
+        },
+        "failures": []
+      }
+    ],
+    "source_plus": [
+      {
+        "steps": 16,
+        "error_kg_s": 1.070614819020932e-09,
+        "failures": []
+      },
+      {
+        "steps": 32,
+        "error_kg_s": 2.6757052129511294e-10,
+        "failures": []
+      },
+      {
+        "steps": 64,
+        "error_kg_s": 6.688205544946868e-11,
+        "failures": []
+      },
+      {
+        "steps": 128,
+        "error_kg_s": 1.6719070572435157e-11,
+        "failures": []
+      }
+    ],
+    "source_minus": [
+      {
+        "steps": 16,
+        "error_kg_s": 1.070614819020932e-09,
+        "failures": []
+      },
+      {
+        "steps": 32,
+        "error_kg_s": 2.6757052129511294e-10,
+        "failures": []
+      },
+      {
+        "steps": 64,
+        "error_kg_s": 6.688205544946868e-11,
+        "failures": []
+      },
+      {
+        "steps": 128,
+        "error_kg_s": 1.6719070572435157e-11,
+        "failures": []
+      }
+    ]
+  },
+  "failures": 2
+}
