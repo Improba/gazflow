@@ -2,6 +2,34 @@
 
 **Revue du 17 décembre 2026 · État initial [bf4d662](https://github.com/Improba/gazflow/tree/bf4d662d3e7eeb42fc6d8cf88527ce307e227700) · Implémentation commencée.** Cette révision remplace les projections initiales de 8 et 14 cycles. Les identifiants A01 à E08 désignent de nouveaux lots. Le tableau ci-dessous distingue les lots intégrés localement des objectifs restants.
 
+## Point du 20 décembre 2026
+
+Le périmètre reste de 54 lots, dont six partiels. Le point de départ est
+[6e80ed9](https://github.com/Improba/gazflow/commit/6e80ed916ce6bb398b69362b56f492fc621b66ff).
+La comparaison J/J+1 vérifie désormais les pas acceptés même si la coupure
+tombe au milieu d’un bloc. Le navigateur a vérifié la suspension de l’écart
+de coût en cas de preuve absente ou modifiée, puis son rétablissement après
+relecture des résultats intacts. Le lien avec une optimisation complète de
+la conduite et les données économiques du réseau de 40 nœuds restent ouverts.
+
+Avec la même définition du parcours reproductible que le 19 décembre,
+les témoins suivants s’ajoutent aux douze précédents.
+
+* F2 couvre aussi le [mélange et la livraison](../science/validation/transient/c04-delivery/README.md)
+  et le [plan et la renomination sur 49 h](../testing/transport-plan-c10.md#rapprochement-des-deux-journées).
+* F4 couvre aussi les [racleurs à vitesse prescrite](../testing/pig-tracking-e02.md),
+  les [propriétés des gaz purs](../science/validation/special-gas/e03/precision/README.md),
+  l’[énergie livrée](../testing/comptage-e04.md),
+  la [distribution à basse pression](../science/validation/distribution/e05/rampe.md)
+  et le [diagnostic des hydrates](../science/validation/hydrates-e08/README.md).
+  Les limites des mesures et les refus documentés restent applicables.
+
+Sur 23 usages, 19 ont un parcours reproductible sur témoins. R03, R08
+et R12 restent au stade de démonstration sur banc. Le [contre-essai sur les
+ondes décalées](../science/validation/transient/ondes/README.md) écarte une
+piste alternative en l’état. Le calcul physique des accidents R21 reste
+hors domaine. Les quatre jalons de remplacement restent ouverts.
+
 ## Point du 19 décembre 2026
 
 La version [ce23221](https://github.com/Improba/gazflow/commit/ce23221a712ee2b83fd646bb00bbfc35fa62ac32)
