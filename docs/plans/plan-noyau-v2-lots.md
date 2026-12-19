@@ -56,7 +56,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > E07 · [Migration et retour arrière](../testing/deploiement-e07.md). Le retour à la base antérieure exclut les écritures qui suivent la capture. La vérification R22 complémentaire ouvre deux archives historiques sur une installation vierge de SQLite 5 et contrôle six refus avant les deux rejeux.
 >
-> E08 · [Risque d’hydrates](../science/validation/hydrates-e08/README.md). Les zones contredites par deux mesures rendent une réponse indéterminée.
+> E08 · [Risque d’hydrates](../science/validation/hydrates-e08/README.md). Les zones contredites par deux mesures rendent une réponse indéterminée. Avec une archive manquante ou altérée, les cinq diagnostics restent indéterminés. La restauration rend la sortie initiale à l’octet près.
 >
 > E03 · [Propriétés des corps purs](../science/validation/special-gas/e03/README.md). Le rapprochement ligne à ligne couvre 151 densités H₂ et 74 célérités CO₂. Les mesures et la comparaison de modèles restent séparées par fluide, phase et propriété.
 >

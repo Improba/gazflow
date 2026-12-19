@@ -47,3 +47,25 @@ Le contrôle des mesures NIST apparaît comme ignoré si le corpus est absent. L
 Les cinq états synthétiques vérifient successivement la possibilité de condensation et d’hydrate, une proximité de la frontière d’hydrate, une température supérieure aux deux frontières, un désaccord expérimental et l’absence d’humidité. Le rapport contient l’empreinte des entrées, les lignes de référence employées et les unités dans le nom des champs. Aucune valeur de ces cinq cas n’est une mesure de terrain.
 
 Un [contrôle décimal indépendant](inversions/README.md) mesure les écarts entre les intervalles sources, avant interpolation, et vérifie les limites du diagnostic.
+
+## Recette de la commande hors ligne
+
+Le [lecteur](receipt.py) exécute la commande E08 sur les cinq états avec une copie temporaire des deux archives scellées. La copie du jeu de données est d’abord retirée, puis restaurée. Un saut de ligne est ensuite ajouté à la copie des notices. La restauration des notices permet une dernière ouverture. Les deux originaux sont lus pour établir leurs empreintes avant et après le rejeu.
+
+| Cache utilisé | Code de la commande | Résultat attendu |
+| --- | ---: | --- |
+| Deux archives scellées | 0 | Cinq diagnostics et comparaison scellée |
+| Jeu de données absent | 1 | Cinq états indéterminés, motif `model_unavailable` |
+| Copie des notices altérée | 1 | Cinq états indéterminés, motif `model_unavailable` et empreinte refusée |
+| Deux archives restaurées | 0 | Sortie identique à la première ouverture |
+
+Depuis la racine du dépôt, définir `E08_CACHE` comme le chemin des deux archives locales et conserver les deux rapports JSON. Le mode `check` relit ensuite les sorties et les codes sans exécuter la commande E08 ni ouvrir les archives NIST. Il rapproche les empreintes des entrées et les résultats des cinq états, dont les motifs distincts en cas de conflit et d’humidité manquante.
+
+```sh
+A=docs/science/validation/hydrates-e08
+nice -n 18 python3 -B "$A/receipt.py" replay "$E08_CACHE" > r23-replay.json
+nice -n 18 python3 -B "$A/receipt.py" check r23-replay.json > r23-check.json
+nice -n 18 python3 -B -m unittest discover -s "$A" -p 'test_receipt.py'
+```
+
+La recette vérifie le comportement de la commande avec ces entrées scellées. Le domaine de preuve physique reste celui de la confrontation décrite ci-dessus.
