@@ -2,6 +2,42 @@
 
 **Revue du 17 décembre 2026 · État initial [bf4d662](https://github.com/Improba/gazflow/tree/bf4d662d3e7eeb42fc6d8cf88527ce307e227700) · Implémentation commencée.** Cette révision remplace les projections initiales de 8 et 14 cycles. Les identifiants A01 à E08 désignent de nouveaux lots. Le tableau ci-dessous distingue les lots intégrés localement des objectifs restants.
 
+## Point du 19 décembre 2026
+
+La version [ce23221](https://github.com/Improba/gazflow/commit/ce23221a712ee2b83fd646bb00bbfc35fa62ac32)
+publiée sur main a une première réalisation des 54 lots. Six restent
+partiels (B13, B14, C10, C12, D02, E08). Les [contrôles distants](https://github.com/Improba/gazflow/actions/runs/50186226446)
+de compilation, de validation et de performance sont passés. La première
+campagne de transport admet 3 journées sur 9. La seconde en admet 4 avec
+des hypothèses différentes. Un essai de reprise par un autre ingénieur
+reste nécessaire pour F1.
+
+### Parcours reproductibles sur les témoins
+
+Le décompte ci-dessous inclut les compléments éprouvés localement. Un
+parcours reproductible permet de refaire le test à partir de ses entrées
+et d’en vérifier la conclusion, y compris un refus ou un délai dépassé.
+L’acceptation d’un remplacement exige aussi la précision et la performance
+définies pour l’usage. Aucun des quatre jalons complets n’est accepté.
+
+* F1 couvre R01, R02, [R04](../science/validation/transient/b14/r04_station40.md),
+  [R05](../science/validation/transient/b07-reservoir.md) et R06.
+  [R03](../science/validation/transient/r03-web/reproduction.md) échoue sur
+  la pression après fermeture ainsi que sur la convergence avant fermeture.
+* F2 couvre [R09](../science/validation/nominations/c07/r09_station_cost.md)
+  et [R10](../science/validation/nominations/c08/r10/README.md) sur des
+  problèmes bornés. Les trois autres usages sont démontrés sur banc.
+* F3 couvre R13, [R14](../testing/r14-horloge.md) et R15. Le délai
+  de détection atteint 300 s dans un cas de panne pour un objectif de
+  120 s. L’estimation et la prévision R12 restent à consolider.
+* F4 couvre [R16](../testing/formation-e01.md) et R22. Cinq autres
+  extensions sont sur banc. R21 reste ouvert pour la physique des
+  accidents. Le refus des situations hors domaine est vérifié séparément.
+
+Le total est de 12 parcours reproductibles sur 23, 10 démonstrations sur
+banc et un domaine ouvert. La [liste des usages](#registre-des-23-usages)
+précise ce que chaque témoin permet d’établir.
+
 ## Avancement du 17 décembre 2026
 
 Les lots A01 à A10, B01, B07 et C01 sont intégrés sur `main` par la [fusion bdd13c7](https://github.com/Improba/gazflow/commit/bdd13c70d88f71aea83ec0b661ead08a9c3dd2f7). La [fusion 006eaeb](https://github.com/Improba/gazflow/commit/006eaebc353e92d1fd7e1e4039b0ba5418f7e976) ajoute B02 à B06, B08 à B12 et C06, soit 24 lots dans ces deux publications. La [publication 4d975b4](https://github.com/Improba/gazflow/commit/4d975b4f6d710b151e0230357ac6bf02bbad983b) porte ce total à 37 sur 54 en incluant les 13 réalisations du point de reprise. B14, C10 et D02 sont partiels. Le tableau ci-dessous recense également les extensions étudiées depuis cette reprise. Une ligne atteste le travail sur un lot, y compris si sa recette est partielle ou négative. Elle ne donne aucun pourcentage de parité. Le pilote hors ligne F1 reste ouvert. Aucun résultat SIMONE n’est utilisé. La reproductibilité d’un calcul, sa conformité à une solution analytique et l’accord avec des mesures sont examinés séparément.
