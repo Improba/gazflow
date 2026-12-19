@@ -133,16 +133,65 @@ class GuideTest(unittest.TestCase):
                 self.assertEqual(formation.main(["rejouer", *args]), 0)
             self.assertEqual(json.loads(screen.getvalue()), json.loads(archive.read_bytes())["debriefing"])
 
+    def test_readable_replay_shows_order_states_and_score_after_verification(self):
+        report = self.run_guide(*WITNESS)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "seance.json"
+            args = ["rejouer", "--lisible", "--archive", str(path),
+                    "--network", "local.net", "--replay-bin", "replay_d07"]
+            path.write_bytes(formation.encode(report))
+            factory = lambda *unused: formation.Session(deepcopy(SCENARIO), visible_pressure)
+            with patch("formation.prepare", side_effect=factory), patch("sys.stdout", StringIO()) as view:
+                self.assertEqual(formation.main(args), 0)
+            text = view.getvalue()
+            milestones = [
+                "04 · 35 s · Instructeur (I01) · Mettre en pause · accepté",
+                "05 · 35 s · Instructeur (I01) · Avancer l’horloge · accepté",
+                "06 · 35 s · Instructeur (I01) · Reprendre · accepté",
+                "08 · 40 s · Stagiaire (S01) · Acquitter l’alerte · accepté",
+                "10 · 50 s · Stagiaire (S01) · Fixer la limite simulée à 18 kg/s · accepté",
+                "13 · 90 s · Instructeur (I01) · Clôturer et débriefer · accepté",
+            ]
+            offsets = [text.index(milestone) for milestone in milestones]
+            self.assertEqual(offsets, sorted(offsets))
+            self.assertIn("État initial\n  Temps virtuel 0 s", text)
+            self.assertIn("Motif du refus · aucune alerte visible à acquitter", text)
+            self.assertIn("Temps virtuel 35 s · Séance en pause", text[offsets[1]:offsets[2]])
+            self.assertIn("Pression 46,5 bar abs, mesure valide · Alerte active · Acquittement consigné",
+                          text[offsets[3]:offsets[4]])
+            self.assertIn("Limite simulée 18 kg/s", text[offsets[4]:offsets[5]])
+            self.assertIn("Temps virtuel 90 s · Séance clôturée", text)
+            self.assertIn("Débriefing · score 2 / 2", text)
+
+            report["journal"][3]["state"]["paused"] = False
+            path.write_bytes(formation.encode(report))
+            with patch("formation.prepare", side_effect=factory), patch("sys.stdout", StringIO()) as view, \
+                    patch("sys.stderr", StringIO()) as errors:
+                self.assertEqual(formation.main(args), 2)
+            self.assertEqual(view.getvalue(), "")
+            self.assertIn("archive différente du rejeu", errors.getvalue())
+
+    def test_readable_replay_handles_refusals_of_invalid_commands(self):
+        self.session.apply(["pas une commande"])
+        self.session.apply({"acteur": "intrus\x1b[2J", "action": "pause"})
+        report = self.run_guide(*WITNESS)
+        view = StringIO()
+        formation.show_verified_journal(report, view)
+        text = view.getvalue()
+        self.assertIn("Commande invalide · refusé", text)
+        self.assertIn("Motif du refus · rôle non habilité", text)
+        self.assertNotIn("\x1b", text)
+
 
 @unittest.skipUnless(REPLAY and GASLIB, "E01_REPLAY_BINARY et E01_GASLIB_NETWORK requis")
 class ConsoleIntegrationTest(unittest.TestCase):
     def test_real_bridge_guide_and_legacy_produce_the_same_archive(self):
         with tempfile.TemporaryDirectory() as directory:
-            def cli(mode, path, *extra, in_text=None):
+            def cli(mode, path, *extra, in_text=None, cwd=None, env=None):
                 outcome = subprocess.run(
                     [sys.executable, "-B", str(HERE / "formation.py"), mode, "--archive", str(path),
                      "--network", GASLIB, "--replay-bin", REPLAY, *map(str, extra)],
-                    text=True, input=in_text, capture_output=True, timeout=30, check=False,
+                    text=True, input=in_text, capture_output=True, timeout=30, check=False, cwd=cwd, env=env,
                 )
                 self.assertEqual(outcome.returncode, 0, outcome.stderr)
                 return outcome.stdout
@@ -154,3 +203,11 @@ class ConsoleIntegrationTest(unittest.TestCase):
             self.assertEqual(guided.read_bytes(), legacy.read_bytes())
             self.assertIn("2 / 2", screen)
             self.assertEqual(json.loads(cli("rejouer", guided))["score"], 2)
+            fresh = Path(directory) / "relecture"
+            fresh.mkdir()
+            readable = cli("rejouer", guided, "--lisible", cwd=fresh, env={"PATH": "/usr/bin:/bin", "PYTHONUTF8": "1"})
+            self.assertIn("Journal vérifié", readable)
+            self.assertIn("08 · 40 s · Stagiaire (S01) · Acquitter l’alerte · accepté", readable)
+            self.assertIn("10 · 50 s · Stagiaire (S01) · Fixer la limite simulée à 18 kg/s · accepté", readable)
+            self.assertIn("Débriefing · score 2 / 2", readable)
+            self.assertEqual(list(fresh.iterdir()), [])

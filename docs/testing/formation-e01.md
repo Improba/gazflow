@@ -32,6 +32,8 @@ python3 -B scripts/formation-e01/formation.py rejouer \
 
 Le rejeu reconstruit toute la séance et exige une égalité octet pour octet. Le mode `jouer --actions` reste disponible pour fournir des commandes JSON ligne par ligne dans une recette automatisée. Les modes `guider` et `jouer` utilisent le même moteur de séance, la même horloge rationnelle et la même archive v1.
 
+Pour lire le journal après la séance, ajouter `--lisible` à la commande `rejouer`. Après vérification, la console affiche l’heure UTC de départ, chaque action dans l’ordre et son état résultant. L’acquittement, la limite simulée, la pression, les refus et les points sont lisibles sur le poste. La commande sans option restitue le débriefing JSON pour les recettes automatisées.
+
 ## Recette R16 pour l’instructeur
 
 Dans un conteneur backend sans réseau, sans port publié et avec le dépôt et le corpus GasLib montés en lecture seule, construire le pont du [rejeu D07](connecteurs-d07.md) depuis `/app/back`. Utiliser une cible Cargo et un répertoire temporaire inscriptibles, sous le budget CPU partagé du poste.
@@ -67,9 +69,11 @@ python3 -B scripts/formation-e01/formation.py jouer \
 cmp "$e01_dir/guide.json" "$e01_dir/temoin.json"
 python3 -B scripts/formation-e01/formation.py rejouer \
   --network "$E01_GASLIB_NETWORK" --replay-bin "$E01_REPLAY_BINARY" \
-  --archive "$e01_dir/guide.json"
+  --archive "$e01_dir/guide.json" --lisible
 ```
 
 </details>
 
 La limite de soutirage évolue dans l’état pédagogique. La séance évalue ce scénario simulé et son rejeu. L’évaluation d’une compétence d’exploitation et le pilotage d’installations restent hors périmètre.
+
+La pause conserve l’état de la séance en cours. Après fermeture du programme, le rejeu repart de l’état initial avec les actions de l’archive clôturée. Il requiert le pont local et le fichier de topologie dont l’empreinte est déclarée. La vérification établit la reproductibilité du contenu et les rôles restent déclaratifs sur le poste partagé.

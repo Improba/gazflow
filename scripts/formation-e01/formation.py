@@ -1,6 +1,7 @@
 """Conduit ou rejoue une séance de formation locale à partir du rejeu D01."""
 
 import argparse
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from math import isfinite
@@ -249,10 +250,9 @@ def seconds_text(milliseconds):
     return f"{seconds} s"
 
 
-def show_state(session, output):
-    state = session.state()
-    time = seconds_text(state["utc_ms"] - session.start)
-    activity = "en pause" if state["paused"] else "en cours"
+def state_lines(state, start):
+    time = seconds_text(state["utc_ms"] - start)
+    activity = "clôturée" if state["closed"] else "en pause" if state["paused"] else "en cours"
     measurement = state["pressure"]
     quality = {"good": "valide", "suspect": "suspecte"}.get(measurement["quality"]) if measurement else None
     if quality:
@@ -263,9 +263,16 @@ def show_state(session, output):
         pressure = "mesure indisponible"
         alert = "indéterminée"
     acknowledgment = "consigné" if state["acknowledged"] else "non consigné"
-    print(f"\nTemps virtuel {time} · Séance {activity}", file=output)
-    print(f"Pression {pressure} · Alerte {alert} · Acquittement {acknowledgment}", file=output)
-    print(f"Limite simulée {state['limit_kg_s']} kg/s", file=output)
+    return (
+        f"Temps virtuel {time} · Séance {activity}",
+        f"Pression {pressure} · Alerte {alert} · Acquittement {acknowledgment}",
+        f"Limite simulée {state['limit_kg_s']} kg/s",
+    )
+
+
+def show_state(session, output):
+    state = session.state()
+    print("", *state_lines(state, session.start), sep="\n", file=output)
     if state["utc_ms"] == session.end:
         print("Fin de la fenêtre atteinte. L’instructeur peut clôturer la séance active.", file=output)
 
@@ -309,6 +316,43 @@ def show_debriefing(report, output):
     refused = len(report["journal"]) - accepted
     print(f"Journal · {accepted} action(s) acceptée(s), {refused} refus", file=output)
     print(f"Limite finale {debriefing['final_state']['limit_kg_s']} kg/s", file=output)
+
+
+def utc_text(milliseconds):
+    seconds, fraction = divmod(milliseconds, 1000)
+    try:
+        dt = datetime.fromtimestamp(seconds, tz=timezone.utc).replace(microsecond=fraction * 1000)
+        return dt.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    except (ValueError, OverflowError, OSError):
+        return f"{milliseconds} ms UTC"
+
+
+def show_verified_journal(report, output):
+    """Affiche les états reconstruits après la vérification du fichier."""
+    scenario = report["scenario"]
+    start = scenario["observations"]["window_start_utc_ms"]
+    roles = scenario["participants"]
+    labels = {action: label for actions in GUIDED_ACTIONS.values() for action, label in actions.values()}
+    print(f"Journal vérifié · début virtuel {utc_text(start)}", file=output)
+    print("État initial", file=output)
+    print(*(f"  {text}" for text in state_lines(report["initial_state"], start)), sep="\n", file=output)
+    for entry in report["journal"]:
+        command = entry["command"] if isinstance(entry["command"], dict) else {}
+        actor = command.get("acteur")
+        role = roles.get(actor) if isinstance(actor, str) else None
+        # A supplied identity must not add control characters to the console.
+        identity = "".join(char if char.isprintable() else "?" for char in actor) if isinstance(actor, str) else "inconnu"
+        operation = command.get("action")
+        label = labels.get(operation, "Action inconnue") if isinstance(operation, str) else "Commande invalide"
+        if operation == "limiter" and type(command.get("limite_kg_s")) is int:
+            label += f" à {command['limite_kg_s']} kg/s"
+        at = seconds_text(entry["previous_utc_ms"] - start)
+        actor_label = f"{ROLE_LABELS[role]} ({identity})" if role else f"Acteur ({identity})"
+        print(f"\n{entry['sequence']:02d} · {at} · {actor_label} · {label} · {entry['status']}", file=output)
+        if entry["reason"]:
+            print(f"  Motif du refus · {entry['reason']}", file=output)
+        print(*(f"  {text}" for text in state_lines(entry["state"], start)), sep="\n", file=output)
+    show_debriefing(report, output)
 
 
 def guide(session, source, output):
@@ -372,6 +416,7 @@ def main(argv=None):
     for command in (run, guided):
         command.add_argument("--scenario", type=Path, default=HERE / "scenario.json")
     replay = commands.add_parser("rejouer", help="rejouer exactement les décisions archivées")
+    replay.add_argument("--lisible", action="store_true", help="afficher le journal vérifié et le débriefing")
     for command in (run, guided, replay):
         command.add_argument("--archive", type=Path, required=True)
         command.add_argument("--network", type=Path, required=True, help="fichier .net GasLib-11 local")
@@ -384,8 +429,12 @@ def main(argv=None):
             session = prepare(record["scenario"], args.network, args.replay_bin)
             for entry in record["journal"]:
                 session.apply(entry["command"])
-            if encode(session.report()) != stored:
+            report = session.report()
+            if encode(report) != stored:
                 raise FormationError("archive différente du rejeu reconstruit")
+            if args.lisible:
+                show_verified_journal(report, sys.stdout)
+                return 0
         else:
             if args.command == "guider" and (args.archive.exists() or args.archive.is_symlink()):
                 raise FormationError("le chemin d’archive existe déjà")
@@ -408,6 +457,7 @@ def main(argv=None):
                 output.write(encode(report))
             if args.command == "guider":
                 print(f"Archive enregistrée dans {args.archive}")
+                print("Utiliser « rejouer --lisible » pour retrouver l’ordre des actions et les états vérifiés.")
                 return 0
         print(encode(session.report()["debriefing"]).decode(), end="")
     except (OSError, ValueError, KeyError, TypeError, OverflowError, subprocess.SubprocessError) as error:
