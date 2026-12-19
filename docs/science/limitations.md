@@ -17,6 +17,8 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 ## Calcul, données et résultats
 
+- La saisie guidée du transitoire expose une longueur maximale de maille globale. Le choix du nombre de mailles convertit en mètres sur un réseau à une seule conduite. Une borne de pas ou un pas imposé laisse au moteur la gestion des fins de pas liées aux consignes et aux instants demandés. Le résultat archivé donne la couverture effectivement obtenue. Les paramètres avancés non exposés restent dans le JSON du modèle. [Réglages et unités](../testing/transient-timeline-b09.md#paramétrer-le-modèle-sans-json)
+
 - Le rapport [GasLib-40 sur 49 h](validation/planning/plan49.md#relire-le-rapport-dans-gazflow) couvre deux commandes de la station 4 à demande égale sur le banc isotherme. Le volet contrôle l’empreinte des octets reçus et la cohérence du rapport du lecteur. Les journaux d’origine restent nécessaires pour vérifier les masses à chaque client et les pas acceptés. Le rapport donne le service massique, les stocks et les estimations de combustible. Le coût reste indisponible faute de prix d’achat et de provenance de l’alimentation à pression imposée. L’identité de l’émetteur et la décision d’ingénierie suivent leur propre circuit.
 
 - Dans une comparaison de pressions, le maximum porte sur les instants publiés en commun pour le nœud sélectionné. Lorsque plusieurs instants donnent le même écart absolu, le rapport retient le premier. Aucune interpolation ne complète les lacunes.

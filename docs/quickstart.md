@@ -78,6 +78,10 @@ Le lien `/?run=<run_id>` ouvre directement une exécution v2 NoVa ou stationnair
 
 5. Pour un calcul avec stations, ouvrir **Stations sur les pas acceptés** puis déplier chaque ouvrage. Vérifier le nombre de pas par mode et la couverture de chaque débit. Relever l’instant de la marge minimale et celui du premier dépassement éventuel. Une mise en butée peut respecter la contrainte. Les anciens résultats peuvent ne contenir que les rapports des sorties publiées.
 
+### Régler le modèle et le pas
+
+Dans **Options avancées → Paramètres physiques et numériques**, choisir le gaz, l’équation d’état et la température en kelvins. Définir la longueur maximale de maille en mètres ou, sur une seule conduite, le nombre de mailles. Choisir l’intégrateur et les bornes du pas en secondes. Cliquer sur **Appliquer les paramètres** avant de calculer. Le champ **Modèle et recettes d’injection (JSON)** donne accès aux options spécialisées. [Exemple sur une conduite de 1 600 m](testing/transient-timeline-b09.md#paramétrer-le-modèle-sans-json)
+
 ### Tester une enveloppe générique
 
 Dans les conditions initiales du transitoire, l’objet suivant est la commande d’une station. L’insérer sous son identifiant dans `stations` en conservant les autres conditions du réseau. Les débits sont massiques, le rapport est sans dimension et la puissance est en watts.

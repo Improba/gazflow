@@ -10,6 +10,14 @@ Les profils acceptent les paliers ou les rampes linéaires sur une pression abso
 
 `calendar_origin` transmet l’origine UTC et la provenance déclarées. Le serveur les inscrit sous `start_utc` et `source` dans le dossier `gazflow-study/v1` et les restitue dans le résultat JSON lorsque l’appel les fournit. Elles restent en dehors de la requête normalisée et de l’empreinte de calcul. Lors d’un rejeu ZIP, le résultat JSON reprend l’origine du scénario archivé, y compris celle fixée automatiquement à la publication.
 
+## Paramétrer le modèle sans JSON
+
+Dans **Options avancées → Paramètres physiques et numériques**, choisir **Méthane pur (G20)**, **Gaz parfait** et **Nikuradse** pour le témoin académique à une conduite de 1 600 m. Saisir 320 K, une capacité thermique cp de 1 750 J/(kg·K) et une constante spécifique R de 500 J/(kg·K). Choisir **TR-BDF2** et **Pas imposé**. Pour le premier niveau du témoin, saisir 64 mailles ou une longueur maximale de 25 m, puis 0,0625 s au pas minimal et 0,125 s au pas maximal. Les deux raffinements suivent les couples 128 mailles et 0,0625 s, puis 256 mailles et 0,03125 s. Fixer le pas minimal à la moitié du maximal pour chacun. Le rapport maximal des pas est de 2 dans ce témoin.
+
+**Appliquer les paramètres** met à jour le JSON utilisé au calcul, en conservant les autres options. **Annuler les réglages en attente** reprend les valeurs en vigueur. Lorsque le champ de longueur est vide, le choix du maillage revient au moteur. Le nombre de mailles apparaît sur un réseau à une seule conduite. Pour une composition spécialisée ou une autre recette de gaz déjà enregistrée, le JSON reste accessible. Les résultats disponibles et l’estampille du calcul permettent de vérifier les valeurs réellement utilisées.
+
+Lancer `node scripts/test-study-parameters-browser.cjs` sur une installation jetable pour contrôler l’application, l’annulation, le refus d’un pas incohérent et la réception des valeurs par le moteur. Utiliser `GAZFLOW_STUDY_PARAMS_TOKEN` en mode protégé avec un rôle Édition ou Administration. Les tests de fusion et de validation du formulaire se lancent avec `npm test -- src/utils/transientStudyParameters.spec.ts` dans le conteneur front.
+
 ## Vérification
 
 Démarrer un front et une API v2 de recette avec une base jetable, puis utiliser la commande ci-dessous.

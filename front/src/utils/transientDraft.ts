@@ -131,6 +131,10 @@ const qualityDefaults: ModelOptions = {
   },
 };
 
+export function defaultTransientModel(hasComposition: boolean) {
+  return hasComposition ? qualityDefaults : { preset: 'gaz_h' };
+}
+
 export function buildTransientRequest(
   input: Draft, network?: NetworkDocument['network'],
 ): Omit<TransientRequest, 'delivery'> {
@@ -164,7 +168,7 @@ export function buildTransientRequest(
   if (hasComposition && explicitModel?.injection_composition_knots?.length) {
     throw new Error('Saisir les recettes d’injection dans la chronologie ou dans les options avancées.');
   }
-  const model = explicitModel ?? (hasComposition ? qualityDefaults : { preset: 'gaz_h' });
+  const model = explicitModel ?? defaultTransientModel(hasComposition);
   if (input.demandNode) {
     if (input.demandNode === input.pressureNode) throw new Error('Choisir un autre nœud pour le soutirage.');
     if (Object.hasOwn(boundary_profiles.mass_injection_kg_s ?? {}, input.demandNode)) {

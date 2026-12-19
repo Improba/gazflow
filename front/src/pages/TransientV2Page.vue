@@ -87,6 +87,9 @@
 
         <q-expansion-item label="Options avancées" icon="tune" dark>
           <q-card-section class="q-gutter-md">
+            <StudyModelEditor :key="modelEditorKey" v-model="draft.modelJson" :disabled="busy || !canEditStudies"
+              :has-composition="!!draft.schedule?.compositions.length" :pipe-length="singlePipeLength"
+              :network-sha="network?.network_sha256" @pending="modelPending = $event" />
             <q-input v-model="draft.initialJson" type="textarea" label="Autres conditions initiales (JSON)" dark outlined
               :disable="busy" hint="Par exemple les commandes fixes de stations." />
             <q-input v-model="draft.profilesJson" type="textarea" label="Autres profils aux frontières (JSON)" dark outlined
@@ -99,6 +102,9 @@
 
         <q-separator dark />
         <q-card-actions>
+          <div v-if="modelPending && !draft.activeDay" class="full-width text-caption text-grey-4" role="status">
+            Appliquer ou annuler les réglages en attente dans les paramètres physiques et numériques.
+          </div>
           <q-btn type="submit" icon="play_arrow" color="primary" :label="reference ? 'Calculer la variante' : 'Calculer la journée'"
             :disable="!canRun || busy" :loading="busy" />
         </q-card-actions>
@@ -250,6 +256,7 @@ import {
 } from 'src/utils/activeDay';
 import { replayCandidates, uniqueReplayDay } from 'src/utils/activeDayReplay';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
+import StudyModelEditor from 'src/components/transient/StudyModelEditor.vue';
 import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
 import ReservoirStudy from 'src/components/transient/ReservoirStudy.vue';
 import {
@@ -279,6 +286,16 @@ function blankDraft(): ActiveDayDraft {
   };
 }
 const draft = ref<ActiveDayDraft>(blankDraft());
+const modelPending = ref(false);
+const modelEditorKey = ref(0);
+watch(draft, () => {
+  modelEditorKey.value++;
+  modelPending.value = false;
+}, { flush: 'sync' });
+const singlePipeLength = computed(() => {
+  const pipes = network.value?.network.edges.filter(edge => edge.kind === 'pipe') ?? [];
+  return pipes.length === 1 ? pipes[0]?.length_m : undefined;
+});
 const submitted = shallowRef<ActiveDayDraft>();
 const submittedNetwork = shallowRef<NetworkDocument>();
 const submittedOrigin = shallowRef<TransientResponse['calendar_origin']>();
@@ -326,6 +343,7 @@ const outputHint = computed(() => {
 const canRun = computed(() => {
   const input = draft.value;
   return canEditStudies.value && !!input.networkId && nodeIds.value.includes(input.pressureNode ?? '')
+    && (!!input.activeDay || !modelPending.value)
     && Number.isFinite(input.pressureBar) && input.pressureBar > 0
     && Number.isFinite(duration.value) && duration.value > 0;
 });
