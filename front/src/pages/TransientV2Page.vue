@@ -13,6 +13,12 @@
     <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
 
     <q-card flat bordered class="bg-dark text-grey-2">
+      <q-expansion-item label="Autonomie d’un réservoir" caption="Étude autonome de stock" icon="inventory_2" dark>
+        <ReservoirStudy />
+      </q-expansion-item>
+    </q-card>
+
+    <q-card flat bordered class="bg-dark text-grey-2">
       <q-form @submit="run">
         <q-card-section class="row q-col-gutter-md">
           <div class="col-12">
@@ -245,6 +251,7 @@ import {
 import { replayCandidates, uniqueReplayDay } from 'src/utils/activeDayReplay';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
+import ReservoirStudy from 'src/components/transient/ReservoirStudy.vue';
 import {
   apiV2, connectTransient, type NetworkCatalog, type NetworkDocument, type StreamTerminal, type StreamTicket,
   type StudyAvailability, type StudyMatchReport,

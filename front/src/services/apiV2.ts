@@ -47,6 +47,8 @@ export type ComparisonRequest = Schema['ComparisonRequest'];
 export type ComparisonResponse = Schema['ComparisonResponse'];
 export type ContingencyRequest = Schema['ContingencyRequest'];
 export type ContingencyResponse = Schema['ContingencyResponse'];
+export type ReservoirStudy = Schema['ReservoirStudy'];
+export type ReservoirRun = Schema['ReservoirRun'];
 export type ImportReceipt = Schema['ImportReceipt'];
 export type SavedExport = Schema['ExportV2'] | Schema['LegacyExport'];
 export type SavedExportView = Schema['ExportV2'] | Schema['LegacyExportView'];
@@ -110,6 +112,10 @@ export const apiV2 = {
   },
   async simulateTransient(request: Omit<TransientRequest, 'delivery'>, signal?: AbortSignal): Promise<TransientResponse> {
     const { data } = await client.post<TransientResponse>('/simulate/transient', { ...request, delivery: 'batch' }, { signal });
+    return data;
+  },
+  async simulateReservoir(request: ReservoirStudy, signal?: AbortSignal): Promise<ReservoirRun> {
+    const { data } = await client.post<ReservoirRun>('/studies/reservoir', request, { signal });
     return data;
   },
   async enqueueStudy(input: JobSubmission, signal?: AbortSignal): Promise<StudyJob> {

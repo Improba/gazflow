@@ -34,6 +34,7 @@ L’application s’ouvre sur **Étude de réseau** (`/`). Le menu se replie sur
 | Que change une deuxième nomination ou la perte d’un ouvrage ? | **Comparer les nominations** ou **Indisponibilités N-1** |
 | Combien peut-on livrer à une sortie ? | **Capacité par sortie** |
 | Comment évoluent la pression et le stock au cours de la journée ? | **Planification → Étude transitoire** |
+| Combien de temps tient un réservoir idéal autonome ? | **Étude transitoire → Autonomie d’un réservoir** |
 | Comment préparer une variante à partir d’un état daté ? | **Plan de transport J/J+1** |
 | Où vérifier le tracé ou modifier un ouvrage ? | **Réseau → Carte et révisions** |
 | Comment relire un calcul ou retrouver sa décision ? | **Dossiers → Archives d’étude** |
@@ -105,6 +106,12 @@ Pour un essai libre, remplacer le modèle par `{"kind": "free"}` et nommer la no
 2. Cliquer sur **Calculer la journée**. Sur les données du 14 mars 2025, consulter le maximum de pression nodale au nœud aval à 2 h 01. Il dépasse de 72,46 mbar le maximum des 24 sorties horaires. Seule la forme du profil de consommation provient de données publiques. Le réseau et les pressions sont ceux de l’étude fictive.
 3. Choisir **Retenir comme référence** puis **Dupliquer la journée**. Dans **Transitions**, sélectionner **Paliers lissés sur 10 min**, puis **Calculer la variante**. Le curseur commun affiche la pression des deux études et leur différence aux instants communs. Les écarts d’extrema portent sur tout le réseau et requièrent deux horizons complets. Conserver la même grille pour isoler l’effet du profil. La marge de pression affichée utilise les bornes du réseau aux sorties publiées. Pour connaître les marges de la nomination GasLib-11 aux points de livraison, consulter la [recette A10](science/validation/demo/README.md).
 4. **Dossier d’étude ZIP** télécharge les entrées, la version du moteur et les calendriers. Sélectionner ce fichier sur la page **Étude transitoire** d’une seconde installation puis **Rejouer le ZIP**. L’adresse de la page permet de rouvrir le résultat du rejeu sur cette installation, y compris son motif en cas de refus du calcul. La lecture d’un **Résultat JSON** ouvre le fichier sans recalcul. Après rechargement, sélectionner de nouveau le JSON local pour le consulter. Les anciens résultats peuvent ne pas avoir de bilan ni de dossier de rejeu.
+
+### Étudier l’autonomie d’un réservoir
+
+Dans **Étude transitoire**, ouvrir **Autonomie d’un réservoir**. Saisir le volume, la température, la constante du gaz et le stock initial, puis renseigner l’enveloppe et les phases. Les débits demandés d’injection et de soutirage s’expriment en kg/s et sont positifs ou nuls. **Charger le témoin R05** préremplit un cas synthétique.
+
+Choisir **Calculer la tenue**, puis lire le premier contact, le stock final et le déficit cumulé. Le témoin atteint le plancher à 3 600 s et cumule 1 200 kg non servis à 4 000 s. Avec 2 kg/s aux deux ports sur 4 000 s, le résultat reste à l’équilibre et indique une tenue d’au moins 4 000 s. Sur un serveur protégé, le calcul exige Édition ou Administration. **Exporter le dossier réservoir** conserve les paramètres et le résultat dans un JSON local. **Rouvrir les paramètres du réservoir** recharge la saisie avant un nouveau calcul sur le service. [Modèle et limites du témoin](science/validation/transient/b07-reservoir.md)
 
 ### Programmer une journée datée
 

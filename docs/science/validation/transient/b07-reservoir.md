@@ -39,3 +39,22 @@ curl -fsS -H 'Content-Type: application/json' \
   --data-binary @docs/science/validation/transient/reservoir-r05.json \
   http://localhost:3001/api/v2/studies/reservoir
 ```
+
+## Du calcul à la reprise de l’étude
+
+Dans **Étude transitoire**, ouvrir **Autonomie d’un réservoir**, puis
+**Charger le témoin R05** et **Calculer la tenue**. Le [contrôle dans
+le navigateur](../../../../scripts/test-reservoir-browser.cjs) utilise
+l’URL du front local dans `GAZFLOW_FRONT_URL`. En mode protégé, fournir
+les jetons éphémères d’édition et de lecture dans
+`GAZFLOW_D06_EDITOR_TOKEN` et `GAZFLOW_D06_READER_TOKEN`. Lancer
+`node scripts/test-reservoir-browser.cjs` avec Playwright disponible.
+
+Le 18 décembre 2026, le volet sur la copie de travail et le serveur de
+`ce23221` ont donné le premier contact à 3 600 s et un défaut de
+livraison de 1 200 kg à 4 000 s. L’export des paramètres puis sa
+réouverture reproduisent le calcul. Le second scénario équilibré ne
+touche aucune limite avant la fin. Un dépassement de capacité numérique
+rend 400 et retire l’ancien résultat. Le rôle Lecture ne peut lancer le
+calcul, y compris par la route directe qui rend 403. Ce cas ne valide
+ni la courbe réelle pression-stock ni le couplage à un réseau.
