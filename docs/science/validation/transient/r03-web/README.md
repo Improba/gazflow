@@ -1,0 +1,23 @@
+# R03, de la chronologie à la décision hydraulique
+
+## Protocole avant mesure
+
+Ce complément emploie la chronologie B09 et les vues B10 pour une manœuvre commandée par une pression **calculée**. Il conserve les trois couples de pas et mailles et les seuils du [contrôle de fermeture R03](../isolation-r03.md). Les six cas sont figés dans contract.json. Les résultats CE23221 B09 et B10, leurs deux calendriers et leur contre-exemple de surveillance restent séparés de cette expérience. Aucune conclusion de terrain.
+
+Le témoin est une conduite horizontale de 1 600 m et 0,8 m de diamètre, une vanne idéale amont ouverte, un débit aval nul, un gaz parfait de constante 500 J/(kg K) à 320 K, sans convection. Le modèle web emploie Nikuradse avec rugosité de 10⁻⁵ m et la loi dynamique aux faibles débits. L'interface ne propose pas la limite sans frottement de l'oracle acoustique B05. Le départ est stationnaire, pression uniforme 3 MPa absolus, débit nul, stock A L p₀/(RT). On exige le verdict initial du moteur, son résidu et ses écarts de pression et de densité au plus 10⁻⁸, son déséquilibre relatif de masse au plus 10⁻¹². Contrôler aussi les extrema initiaux publiés et la concordance entre les valeurs du flux et du calcul par lot. Chaque essai doit atteindre 8 s en TR-BDF2, sans réduction ni intervalle non résolu.
+
+La pression amont baisse linéairement entre les cinq points de contract.json. Soit d(t) la baisse en Pa, nulle pour t ≤ 0. La célérité c vaut 400 m/s. La première onde atteint la sortie à 4 s. Jusqu'à 8 s, sans frottement, la solution par caractéristiques donne les valeurs suivantes, avec A = πD²/4.
+
+* La pression aval vaut p₀ − 2 d(t − 4). L'onde de la fermeture amont n'arrive qu'après la fin de l'étude.
+* Le débit amont avant la fermeture vaut −A d(t)/c. Le premier retour de l'onde réfléchie est à 8 s.
+* Le stock vaut M₀ − A/c ∫ d(t) dt, intégrale depuis 0 jusqu'au minimum du temps courant et du temps de fermeture effectif. Utiliser l'aire exacte des trapèzes de la rampe.
+
+Le seuil de 2 999 754,8828125 Pa est atteint à 6,640625 s dans cette limite. Sur chaque grille, le crochet doit contenir à la fois cette date et l'instant de référence avec frottement, être celui du premier franchissement et durer au plus un pas. Les actions attendues sont 6,75 s, 6,6875 s et 6,65625 s. Aucun délai. Le seuil témoin de 2 999 250 Pa ne doit jamais provoquer de fermeture. Les 3 × 2 cas franchissent intentionnellement une borne d'étude aval de 2 999 800 Pa. L'étude est en infraction de pression, même si la recette détecte correctement cet écart. La borne n'est pas le seuil de fermeture.
+
+## Décisions et refus
+
+La comparaison dynamique distingue la limite acoustique ci-dessus et une référence par caractéristiques avec frottement à 256 puis 512 cellules et nombre de Courant un, calculée séparément de GazFlow. Vérifier les deux pressions de référence, l'entrée avant fermeture et la masse jusqu'à l'action, puis le maintien de la masse. Le stock de référence est évalué au temps effectif de commande. Les deux grilles de référence doivent donner le même crochet et respecter entre elles les limites ponctuelles. La première arrivée désigne le front physique de 4 s. La première baisse de 100 Pa fournit en plus un repère mesurable sur la rampe. Ne pas prendre le premier bruit numérique pour le front.
+
+Aux instants publiés, écarts maximaux à la limite acoustique et à la référence dissipative de 12,5 Pa, 1,25 % de A × 1 000/c kg/s et 0,04 kg. Comparer les erreurs aux instants communs espacés de 0,5 s jusqu'à 6,5 s inclus. Les maxima de pression, de débit et de stock vis-à-vis de la référence dissipative doivent être multipliés par au plus 0,6 à chaque raffinement. Même exigence pour le retard de fermeture et l'erreur sur la masse isolée au franchissement, face à la limite analytique. Le stock retenu doit rester dans la limite de 0,04 kg augmentée du retard multiplié par A × 1 000/c. Après l'action, débit nul à 10⁻⁹ kg/s près, stock constant à 10⁻⁷ kg près. Bilan relatif sur stock de 10⁻¹² par pas et 10⁻¹¹ au cumul final. Une donnée absente, une identité divergente, une tolérance manquée ou la première grille refusée restent signalées. Aucune suppression des échecs ou augmentation des seuils.
+
+Le contrôle par les caractéristiques porte sur la pression aval avant retour de l'onde de fermeture, le débit amont et le stock. Il ne valide pas le front de fermeture à l'intérieur de la conduite, la turbulence mesurée, une station ni un réseau de transport. Les contrôles de phase et amplitude sur une période restent ceux de B05. La présente rampe n'est pas périodique.
