@@ -58,3 +58,20 @@ Empreintes SHA-256 de la première campagne, à conserver avec les pièces.
 | Premier lecteur | 746431b3d3a411f1ed93ed3b2a8f6c85370aea098161a3ae45471ab3a6dc8a6a |
 | Première sortie incomplète | 91d14a78eda2ba33ed6fd628fa7c83338c05ba47da9adc07b0bcd8634cb1dd01 |
 | Relecture | 3fbe33c7aad70042b63a3693a1e16aa23aca0623ed95846941f40c3d6a0654cc |
+
+## Saisie guidée et stock initial du 19 décembre 2026
+
+Pour éprouver la saisie guidée, ajouter `GAZFLOW_R03_GUIDED=1` à
+l’environnement de la commande navigateur ci-dessus. La nouvelle lecture
+contrôle les six valeurs initiales et la couverture de leur bilan.
+Le témoin donne 15 079,644737 kg à l’instant zéro. Les six bilans sont
+complets à cet instant et conformes à la référence à 10⁻¹¹ près en
+relatif. Les calendriers et les six décisions sont conservés.
+
+Le lecteur rend le code 1. Le défaut de pression sur 64 mailles et les
+rapports de raffinement restent hors tolérance. Ce constat est distinct
+du code 2 obtenu avec la publication initiale incomplète. Les critères
+et les équations de propagation sont inchangés.
+
+Le SHA-256 du rapport de la copie de travail est
+`f9c34b37dd0d5c1bbfc1991e50b01dfaaea0e93ba52864eeb5168e3e2ca23c8c`.
