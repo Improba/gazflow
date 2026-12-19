@@ -1,8 +1,29 @@
 # Recette E02 · Temps de passage et bifurcations
 
-[Hypothèses et équations](../science/model/pig-tracking-e02.md) · [Tests](../../back/crates/gazflow-study/tests/pig_tracking.rs) · [Exemple GasLib-11](../../back/crates/gazflow-study/examples/track_pig_e02.rs)
+[Hypothèses et équations](../science/model/pig-tracking-e02.md) · [Tests](../../back/crates/gazflow-study/tests/pig_tracking.rs) · [Pilote](../../back/crates/gazflow-study/examples/track_pig_e02.rs)
 
-## Reproduction
+## Rejeu du cas de repli R17
+
+Le [témoin versionné](../science/validation/cases/r17/cases.json) reprend les deux réseaux et les consignes synthétiques des tests E02. Les sept essais couvrent la ligne de 12 km, le té sans observation, trois observations inutilisables, le passage avec une observation concordante et le retour dans la conduite d’arrivée après une pause au té. Le témoin se rejoue sans données GasLib et sans accès réseau.
+
+Dans le conteneur backend sous le [plafond partagé](../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation), depuis `/app/back`, lancer la commande suivante et conserver sa sortie standard dans `report.json`.
+
+```sh
+cargo run --quiet --locked -p gazflow-study --example track_pig_e02 -- \
+  --r17 /app/docs/science/validation/cases/r17/cases.json
+```
+
+Depuis la racine du projet, relire ce rapport avec Python 3.10 ou plus récent. La première commande exerce les contre-tests du lecteur. La seconde compare les traces exportées aux positions et aux dates calculées à la main. Elle vérifie aussi l’empreinte des entrées, la couverture des essais, le verdict, les candidats et les indices des observations utilisées.
+
+```sh
+b=docs/science/validation/cases/r17
+python3 -B -m unittest discover -s "$b" -p 'test_*.py'
+python3 -B "$b/check.py" report.json > check.json
+```
+
+Le code 0 exige que tous les contrôles passent, y compris les quatre arrêts sur ambiguïté à 2 000 s. Le code 1 signale un écart, et le code 2 un rapport illisible ou dépourvu de liste d’essais. Les écarts de temps, d’abscisse et de distance cumulée sont restitués par cas. Conserver `report.json`, `check.json`, les codes de retour et la révision utilisée.
+
+## Tests Rust et exemple GasLib-11
 
 Dans le conteneur backend sous le [plafond partagé](../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation), depuis `/app/back`, exécuter les tests déterministes et l’exemple avec le corpus [GasLib-11](https://gaslib.zib.de/data.html) monté en lecture seule sous `dat/`.
 

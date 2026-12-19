@@ -46,7 +46,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > E01 · [Formation hors ligne](../testing/formation-e01.md). Une horloge virtuelle règle la séance à deux rôles et le débriefing. Le mode lisible vérifie l’archive avant de restituer l’ordre des actions, leurs dates, les états et le score.
 >
-> E02 · [Suivi d’un racleur](../testing/pig-tracking-e02.md). Distance et instant de passage découlent du chemin et des vitesses fournis.
+> E02 · [Suivi d’un racleur](../testing/pig-tracking-e02.md). Le rejeu R17 exporte les trajectoires et les décisions du cas de 12 km et des bifurcations. Un lecteur indépendant contrôle les dates, les positions et les arrêts sur ambiguïté du témoin à vitesse prescrite.
 >
 > E04 · [Énergie par intervalle](../testing/comptage-e04.md). La couverture et la substitution sont publiées indépendamment de la somme des intervalles connus.
 >

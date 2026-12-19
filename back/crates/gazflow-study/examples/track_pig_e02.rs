@@ -1,21 +1,76 @@
 //! Two hypothetical runs on GasLib-11, without and with a synthetic branch observation.
 //! Optionally replay a supplied TrackingPlan JSON file on this same network.
+//! Use `--r17 cases.json` to replay the prescribed-speed validation cases.
 
+use std::{collections::BTreeMap, ffi::OsStr, path::Path};
+
+use gazflow_core::network::Network;
 use gazflow_core::result::Fingerprint;
 use gazflow_io::{v2::gaslib::load_network, workspace};
 use gazflow_study::pig_tracking::{BranchObservation, Outcome, SpeedInterval, TrackingPlan, track};
+use serde::Deserialize;
 use serde_json::json;
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Cases {
+    schema: String,
+    networks: BTreeMap<String, Network>,
+    cases: Vec<Case>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Case {
+    id: String,
+    network: String,
+    plan: TrackingPlan,
+}
+
+fn replay_r17(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = std::fs::read(path)?;
+    let input: Cases = serde_json::from_slice(&bytes)?;
+    if input.schema != "gazflow-r17-cases/v1" {
+        return Err("unknown R17 cases format".into());
+    }
+    let mut runs = Vec::with_capacity(input.cases.len());
+    for case in input.cases {
+        let network = input
+            .networks
+            .get(&case.network)
+            .ok_or_else(|| format!("{}: unknown network {}", case.id, case.network))?;
+        let trace = track(network, &case.plan).map_err(|error| format!("{}: {error}", case.id))?;
+        runs.push(json!({"case": case.id, "track": trace}));
+    }
+    let report = json!({
+        "schema": "gazflow-r17-report/v1",
+        "model": "prescribed_speed_only",
+        "cases_sha256": Fingerprint::from_bytes(&bytes),
+        "runs": runs,
+    });
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let usage = "usage: track_pig_e02 [plan.json | --r17 cases.json]";
+    let mut args = std::env::args_os().skip(1);
+    let path = args.next();
+    if path.as_deref() == Some(OsStr::new("--r17")) {
+        let cases = args.next().ok_or(usage)?;
+        if args.next().is_some() {
+            return Err(usage.into());
+        }
+        return replay_r17(Path::new(&cases));
+    }
+    if args.next().is_some() {
+        return Err(usage.into());
+    }
+
     let dir = workspace::data_dir();
     let net = dir.join("GasLib-11.net");
     let cs = dir.join("GasLib-11.cs");
     let network = load_network(&net, Some(&cs))?.network;
-    let mut args = std::env::args_os().skip(1);
-    let path = args.next();
-    if args.next().is_some() {
-        return Err("usage: track_pig_e02 [plan.json]".into());
-    }
     let runs = if let Some(path) = path {
         let plan: TrackingPlan = serde_json::from_slice(&std::fs::read(path)?)?;
         vec![json!({"input": plan, "track": track(&network,&plan)?})]

@@ -1,0 +1,134 @@
+{
+  "schema": "gazflow-r17-cases/v1",
+  "networks": {
+    "line": {
+      "nodes": [
+        { "id": "a", "kind": "entry", "elevation_m": 0 },
+        { "id": "junction", "kind": "interior", "elevation_m": 0 },
+        { "id": "receiver", "kind": "exit", "elevation_m": 0 }
+      ],
+      "edges": [
+        { "id": "first", "kind": "pipe", "from": "a", "to": "junction", "length_m": 4000, "diameter_m": 0.5, "roughness_m": 0 },
+        { "id": "second", "kind": "pipe", "from": "receiver", "to": "junction", "length_m": 8000, "diameter_m": 0.5, "roughness_m": 0 }
+      ]
+    },
+    "tee": {
+      "nodes": [
+        { "id": "a", "kind": "entry", "elevation_m": 0 },
+        { "id": "junction", "kind": "interior", "elevation_m": 0 },
+        { "id": "receiver", "kind": "exit", "elevation_m": 0 },
+        { "id": "other", "kind": "exit", "elevation_m": 0 }
+      ],
+      "edges": [
+        { "id": "first", "kind": "pipe", "from": "a", "to": "junction", "length_m": 4000, "diameter_m": 0.5, "roughness_m": 0 },
+        { "id": "second", "kind": "pipe", "from": "receiver", "to": "junction", "length_m": 8000, "diameter_m": 0.5, "roughness_m": 0 },
+        { "id": "branch", "kind": "pipe", "from": "junction", "to": "other", "length_m": 1000, "diameter_m": 0.5, "roughness_m": 0 }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "linear",
+      "network": "line",
+      "plan": {
+        "launch_node": "a",
+        "first_pipe": "first",
+        "receiver_node": "receiver",
+        "speeds": [
+          { "until_s": 3400, "speed_m_s": 2 },
+          { "until_s": 7000, "speed_m_s": 2 }
+        ],
+        "observations": []
+      }
+    },
+    {
+      "id": "ambiguous",
+      "network": "tee",
+      "plan": {
+        "launch_node": "a",
+        "first_pipe": "first",
+        "receiver_node": "receiver",
+        "speeds": [
+          { "until_s": 7000, "speed_m_s": 2 }
+        ],
+        "observations": []
+      }
+    },
+    {
+      "id": "early_observation",
+      "network": "tee",
+      "plan": {
+        "launch_node": "a",
+        "first_pipe": "first",
+        "receiver_node": "receiver",
+        "speeds": [
+          { "until_s": 7000, "speed_m_s": 2 }
+        ],
+        "observations": [
+          { "time_s": 1999, "node": "junction", "incoming_pipe": "first", "outgoing_pipe": "second" }
+        ]
+      }
+    },
+    {
+      "id": "late_observation",
+      "network": "tee",
+      "plan": {
+        "launch_node": "a",
+        "first_pipe": "first",
+        "receiver_node": "receiver",
+        "speeds": [
+          { "until_s": 7000, "speed_m_s": 2 }
+        ],
+        "observations": [
+          { "time_s": 2001, "node": "junction", "incoming_pipe": "first", "outgoing_pipe": "second" }
+        ]
+      }
+    },
+    {
+      "id": "opposite_observation",
+      "network": "tee",
+      "plan": {
+        "launch_node": "a",
+        "first_pipe": "first",
+        "receiver_node": "receiver",
+        "speeds": [
+          { "until_s": 7000, "speed_m_s": 2 }
+        ],
+        "observations": [
+          { "time_s": 2000, "node": "junction", "incoming_pipe": "second", "outgoing_pipe": "first" }
+        ]
+      }
+    },
+    {
+      "id": "observed",
+      "network": "tee",
+      "plan": {
+        "launch_node": "a",
+        "first_pipe": "first",
+        "receiver_node": "receiver",
+        "speeds": [
+          { "until_s": 3400, "speed_m_s": 2 },
+          { "until_s": 7000, "speed_m_s": 2 }
+        ],
+        "observations": [
+          { "time_s": 2000, "node": "junction", "incoming_pipe": "first", "outgoing_pipe": "second" }
+        ]
+      }
+    },
+    {
+      "id": "reversal_at_tee",
+      "network": "tee",
+      "plan": {
+        "launch_node": "a",
+        "first_pipe": "first",
+        "receiver_node": "receiver",
+        "speeds": [
+          { "until_s": 2000, "speed_m_s": 2 },
+          { "until_s": 2100, "speed_m_s": 0 },
+          { "until_s": 2125, "speed_m_s": -2 }
+        ],
+        "observations": []
+      }
+    }
+  ]
+}
