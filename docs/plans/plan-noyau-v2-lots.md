@@ -20,7 +20,7 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > Le plan accepte une prévision issue de D03 à émission fixe avant J. La comparaison de coût C09 exige des hypothèses économiques explicites et des livraisons et stocks comparables.
 >
-> [C10](../testing/transport-plan-c10.md) exécute un plan de référence et deux variantes avec état fourni. Les 24 observations avant coupure concordent et le rejet d’une empreinte périmée est vérifié. Le raccord des prévisions et de la valorisation analytique au plan manuel reste à terminer.
+> [C10](../testing/transport-plan-c10.md) exécute un plan de référence et deux variantes avec état fourni. Les 24 observations avant coupure concordent et le rejet d’une empreinte périmée est vérifié. Le raccord des prévisions et de la valorisation analytique au plan manuel reste à terminer. Le [contrôle de 49 heures](../testing/transport-plan-c10.md#rapprochement-des-deux-journées) vérifie la priorité des nominations, la coupure, les charges et le rapprochement horaire avec E04.
 >
 > [D01](../testing/replay-d01.md) sépare mesure et arrivée, contrôle les corrections et reproduit le journal sur le cas analytique et les séries Simscape.
 >

@@ -8,6 +8,15 @@ const fs = require('node:fs/promises');
 
 const front = new URL(process.env.GAZFLOW_FRONT_URL || 'http://127.0.0.1:9000');
 const api = new URL((process.env.GAZFLOW_API_URL || 'http://127.0.0.1:3001/api/v2').replace(/\/+$/, '') + '/');
+const evidence = process.env.GAZFLOW_C10_EVIDENCE;
+async function save(name, dossier, histories) {
+  if (!evidence) return;
+  const path = require('node:path');
+  const bytes = JSON.stringify({ dossier, histories }) + '\n';
+  await fs.writeFile(path.join(evidence, name), bytes, { flag: 'wx', mode: 0o600 });
+  console.log('C10-EXPORT', name, require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
+}
+
 const timeout = Number(process.env.GAZFLOW_C10_TIMEOUT_MS || 120000);
 
 const fixture = `<network xmlns="http://gaslib.zib.de/Gas">
@@ -86,6 +95,7 @@ function initialFile(document) {
 function nomination(id, from, until, values, node = 'aval-c10') {
   return {
     schema_version: 'gazflow-plan-nomination/v1',
+    issued_at_utc: id === 'J1-v2' ? cutUtc : startUtc,
     id, source: `Hypothèse de demande déclarée ${id}`, from_utc: from, until_utc: until,
     mass_profiles_kg_s: { [node]: values.map(([time_s, value]) => ({ time_s, value })) },
   };
@@ -110,7 +120,7 @@ function forecast(document) {
     nodes: { 'aval-c10': { series: 'distribution-idf', method: 'calendar_residual', allocation_fraction: .25,
       pcs_0c_mj_per_kg: 50, slots: Array.from({ length: 49 }, (_, hour) => ({
         start_utc: new Date(Date.parse(startUtc) + hour * 3600000).toISOString().replace('.000Z', 'Z'),
-        prediction_mwh_pcs_0c: hour === 0 ? 0 : 100, last_input_receipt_utc: startUtc,
+        prediction_mwh_pcs_0c: hour === 0 ? 0 : hour < 25 ? 100 : 120, last_input_receipt_utc: startUtc,
       })) } },
   };
 }
@@ -210,6 +220,9 @@ async function verifyCost(page) {
   await page.waitForFunction(() => document.querySelectorAll('[data-plan-past="matching"]').length === 2);
   const amounts = await page.locator('[data-cost-eur]').evaluateAll(cells => cells.map(cell => Number(cell.dataset.costEur)));
   assert.deepEqual(amounts, [first.total_allocated_eur, second.total_allocated_eur]);
+  if (evidence) {
+    await save('charges.json', dossier, await Promise.all(dossier.executions.map(entry => detailed(page, entry.id))));
+  }
   return { durée_s: first.duration_s, livré_kg: first.deliveries['aval-c10'].mass_kg,
     référence_eur: first.total_allocated_eur, variante_eur: second.total_allocated_eur };
 }
@@ -308,6 +321,7 @@ async function main() {
       assert.equal(job.result.last_accepted_time_s, 176400);
     }
     await page.waitForFunction(() => document.querySelectorAll('[data-stock]').length === 3);
+    await save('plan.json', dossier, histories);
     const cout = await verifyCost(page);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ ensemble: dossier.executions.map(item => ({

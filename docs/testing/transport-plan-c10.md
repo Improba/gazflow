@@ -91,3 +91,50 @@ python3 -B -m unittest discover -s scripts/forecast-d03 -v
 ```
 
 Dans le conteneur front, `npm test -- src/utils/transportPlan.spec.ts src/utils/transportPlanComparison.spec.ts` vérifie les refus avant mise en file, une vidange commune, un transfert de livraison entre clients compensé plus tard, une hausse de coût pour un client et la concordance du passé. Les tests du service vérifient le passage à une configuration choisie à l’instant prescrit et le rejet d’une cible ou d’une frontière incompatible.
+
+## Rapprochement des deux journées
+
+Lancer la recette précédente sur les services de test avec un répertoire vide.
+Les deux exports contiennent des historiques détaillés. Le navigateur écrit
+les fichiers en création exclusive et imprime les empreintes à conserver.
+
+```bash
+export GAZFLOW_C10_EVIDENCE=$(mktemp -d)
+node scripts/test-c10-browser.cjs
+python3 -B scripts/plan49/audit_c10.py "$GAZFLOW_C10_EVIDENCE"
+python3 -B scripts/plan49/contre_epreuves.py "$GAZFLOW_C10_EVIDENCE"
+```
+
+Le 20 décembre 2026 avec le serveur et l’interface de 6e80ed9, deux passages
+retrouvent les mêmes six historiques. Chaque passage détecte les quinze
+altérations du lecteur. Les heures de 02 h locales du 26 octobre 2025
+commencent à 00 h et 01 h UTC. La coupure à 05 h UTC suit 25 h de calcul.
+
+1. Le premier plan utilise une prévision synthétique au format D03.
+   La part de 25 % de 100 MWh avec un PCS de 50 MJ/kg donne 0,5 kg/s
+   après la première heure à zéro. Sur J+1 la prévision de 120 MWh
+   donnerait 0,6 kg/s. Les nominations priment, avec 0,5 kg/s pour
+   la référence et 0,7 kg/s après révision. Les 25 états publiés
+   jusqu’à la coupure incluse sont identiques. Les 147 débits observés
+   en fin d’heure concordent à 10⁻⁵ kg près après multiplication par
+   3 600 s. Ce contrôle ponctuel ne mesure pas une intégrale et les
+   services distincts interdisent de comparer les coûts.
+2. Sur un autre plan à débit constant, chaque variante livre 88 200 kg
+   de méthane en 49 h. La masse est vérifiée à 10⁻⁵ kg par heure et
+   sur l’horizon, le stock à 10⁻⁸ en relatif avec plancher de 1 kg.
+   Le coût inclut le stock initial à 0,40 €/kg, les achats à 0,50 €/kg
+   et les charges. Les deux montants de 45 679,665264 et 45 682,665264 €
+   concordent à 10⁻⁶ € près. La troisième variante reste sans montant.
+3. Le [lecteur E04](comptage-e04.md) associe les différences de volumes
+   de référence C04 au PCS volumique du nœud. Les bases sont 15 °C
+   et 101 325 Pa pour le volume sec et 0 °C pour la combustion. Le cumul
+   de 1 363 664,924207 kWh est retrouvé à environ 10⁻⁸ kWh près,
+   sous la tolérance relative de 10⁻⁸. Les mêmes propriétés physiques
+   alimentent les deux calculs. La suppression de la deuxième heure
+   de 02 h interdit le total et le rapprochement pour les trois variantes.
+
+Ces essais vérifient la cohérence interne sur les témoins synthétiques.
+Les incertitudes de comptage sont inconnues. Le coût du
+[réseau de 40 nœuds](../science/validation/planning/plan49.md) reste
+indisponible. Le [témoin d’optimisation C11](../science/validation/planning/c11.md)
+porte sur un autre problème.
