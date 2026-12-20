@@ -12,7 +12,13 @@ Chaque étage implicite doit aussi pouvoir tenir dans l’intervalle disponible 
 
 ## Références expérimentales examinées
 
-La revue porte sur les notices et les publications. Les fichiers de mesure bruts n’ont pas été importés dans GazFlow.
+Les notices et publications sont complétées par un [audit du classeur
+original de l’essai 11](azote/README.md). Ses 52 voies regroupent 1 468 263
+mesures. Les horloges de pression intérieure et de température du fluide
+ne coïncident qu’à 400 instants. Une comparaison par numéro de ligne
+mélangerait donc des temps distincts. L’audit porte sur les données et leur
+métrologie. Il ne valide aucune trajectoire calculée. Le classeur brut
+reste hors dépôt.
 
 | Référence publique | Observation utile | Limite de transposition |
 | --- | --- | --- |
