@@ -444,12 +444,23 @@ fn run_schedule_observing(
     base: SimulationConditions,
     schedule: BoundarySchedule,
     solver: SolverOptions,
+    observe: impl FnMut(f64, &SteadyResult, &TransientState, f64),
+) -> Result<Value> {
+    run_on_mesh(network, base, schedule, solver, MAX_CELL_M, observe)
+}
+
+fn run_on_mesh(
+    network: Network,
+    base: SimulationConditions,
+    schedule: BoundarySchedule,
+    solver: SolverOptions,
+    max_cell_m: f64,
     mut observe: impl FnMut(f64, &SteadyResult, &TransientState, f64),
 ) -> Result<Value> {
     let eos = gas()?;
     let composition = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(&eos, &composition, Temperature::from_kelvin(T_K)?);
-    hydraulic.max_cell_length_m = Some(MAX_CELL_M);
+    hydraulic.max_cell_length_m = Some(max_cell_m);
     let mut config = TransientConfig::new(hydraulic);
     // Keep details at every accepted step for equipment limits, only retain the latest state.
     config.retain_outputs_only = true;
@@ -646,7 +657,10 @@ fn active_day_initial_equilibrium() -> Result<()> {
     for variant in VARIANTS {
         let row = initial_diagnostic(40, 45, variant)?;
         println!("B14-INITIAL {row}");
-        ensure!(row["initial"]["is_equilibrium"] == true, "not at equilibrium");
+        ensure!(
+            row["initial"]["is_equilibrium"] == true,
+            "not at equilibrium"
+        );
     }
     Ok(())
 }

@@ -257,6 +257,71 @@ mod speed_support {
     }
 
     #[test]
+    #[ignore = "B14 service 11, three time steps and three meshes on the import corpus"]
+    fn refine_service_days() -> Result<()> {
+        for variant in VARIANTS {
+            let (network, base) = inputs(11, 11, variant)?;
+            let plan = match variant {
+                "nominal" => schedule(&base, variant)?,
+                "peak" => {
+                    let reference = pressure_trial(&base, variant)?;
+                    let plan = with_speed(&reference)?;
+                    check_change(&reference, &plan)?;
+                    plan
+                }
+                "outage" => pressure_trial(&base, variant)?,
+                _ => anyhow::bail!("unexpected variant"),
+            };
+            let initial = plan.sample(0.)?;
+            network.validate_simulation(&initial)?;
+            for (step, mesh, cells) in [
+                (300, 2000, 28),
+                (150, 2000, 28),
+                (75, 2000, 28),
+                (150, 990, 56),
+                (75, 990, 56),
+                (75, 495, 112),
+            ] {
+                let mut solver = SolverOptions {
+                    relative_tolerance: 1e-10,
+                    continuity_tolerance: 1e-12,
+                    ..day_solver()
+                };
+                solver.step_control.max_seconds = f64::from(step);
+                let mut series = Vec::new();
+                let result = run_on_mesh(
+                    network.clone(),
+                    initial.clone(),
+                    plan.clone(),
+                    solver,
+                    f64::from(mesh),
+                    |time, values, state, stock| {
+                        assert_eq!(state.pipes.len(), 8);
+                        assert!(state.pipes.values().all(|points| points.len() == cells + 1));
+                        let fuel: BTreeMap<_, _> = values
+                            .compressor_stations
+                            .iter()
+                            .map(|(id, c)| (id.clone(), c.fuel_kg_s))
+                            .collect();
+                        series.push(json!({
+                            "time_s":time, "pressure_pa":state.pressure_pa_abs,
+                            "flow_kg_s":values.mass_flow_kg_s, "stock_kg":stock, "fuel_kg_s":fuel,
+                        }));
+                    },
+                );
+                let mut row = result.unwrap_or_else(|e| json!({"error":format!("{e:#}")}));
+                row["size"] = json!(11);
+                row["variant"] = json!(variant);
+                row["step_s"] = json!(step);
+                row["cells_per_pipe"] = json!(cells);
+                row["series"] = json!(series);
+                eprintln!("B14-GRID11 {row}");
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn export_service_days() -> Result<()> {
         let mut studies = Vec::new();
         for (variant, description) in [

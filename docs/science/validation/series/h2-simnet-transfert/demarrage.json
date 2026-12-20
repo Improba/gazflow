@@ -1,0 +1,11 @@
+{
+  "seal_sha256": "4ef62bbadd32752b94647c479d7fdf6dd2392e1bd3db929990bd7fc54ff656f6",
+  "passed": false,
+  "threshold_kg_s": 0.5,
+  "startup_end_ms_exclusive": 60000,
+  "startup_samples": 67,
+  "excess_startup": 44,
+  "excess_after_startup": 435,
+  "first_excess_ms": 0,
+  "last_excess_ms": 19999800
+}

@@ -55,6 +55,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return ideal_throttle();
     }
 
+    let throttle = std::env::args().nth(1).as_deref() == Some("--joule-thomson");
     for line in io::stdin().lock().lines() {
         let point: Point = serde_json::from_str(&line?)?;
         let state = Gerg2008.evaluate(
@@ -62,6 +63,16 @@ fn main() -> Result<(), Box<dyn Error>> {
             Temperature::from_kelvin(point.temperature_k)?,
             &Composition::methane_hydrogen(point.x_h2)?,
         )?;
+        if throttle {
+            println!(
+                "{}",
+                json!({
+                    "id": point.id,
+                    "joule_thomson_k_mpa": 1e6 * state.values.joule_thomson_k_pa
+                })
+            );
+            continue;
+        }
         println!(
             "{}",
             json!({

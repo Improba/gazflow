@@ -1,0 +1,96 @@
+{
+  "table_sha256": "940ca6c6e5f36391c74c39702443c3e9d59bc8f9993a2d16427c126ddae660fb",
+  "overall": {
+    "count": 84,
+    "negative": 84,
+    "mean_signed": 0.0014492497621916237,
+    "mean_abs": 0.0037842940286875433,
+    "max_abs": 0.011207652020278236,
+    "max_at_k_mpa": [
+      298.15,
+      3.0
+    ],
+    "beyond_u": 19,
+    "beyond_2u_rounding": 0
+  },
+  "isotherms": {
+    "298.15": {
+      "count": 14,
+      "negative": 14,
+      "mean_signed": 0.0034914959830026427,
+      "mean_abs": 0.004420925769016783,
+      "max_abs": 0.011207652020278236,
+      "max_at_k_mpa": [
+        298.15,
+        3.0
+      ],
+      "beyond_u": 4,
+      "beyond_2u_rounding": 0
+    },
+    "323.15": {
+      "count": 14,
+      "negative": 14,
+      "mean_signed": 0.002744378721047979,
+      "mean_abs": 0.0030986916025990646,
+      "max_abs": 0.007344924091791827,
+      "max_at_k_mpa": [
+        323.15,
+        12.01
+      ],
+      "beyond_u": 2,
+      "beyond_2u_rounding": 0
+    },
+    "348.15": {
+      "count": 14,
+      "negative": 14,
+      "mean_signed": 0.003347367865026612,
+      "mean_abs": 0.0037406574881186133,
+      "max_abs": 0.007899505571899113,
+      "max_at_k_mpa": [
+        348.15,
+        10.02
+      ],
+      "beyond_u": 4,
+      "beyond_2u_rounding": 0
+    },
+    "373.15": {
+      "count": 14,
+      "negative": 14,
+      "mean_signed": 0.0034250589103581386,
+      "mean_abs": 0.003646782994862751,
+      "max_abs": 0.007969098214537118,
+      "max_at_k_mpa": [
+        373.15,
+        3.01
+      ],
+      "beyond_u": 4,
+      "beyond_2u_rounding": 0
+    },
+    "398.15": {
+      "count": 14,
+      "negative": 14,
+      "mean_signed": -0.000864512340132771,
+      "mean_abs": 0.0037689316692554203,
+      "max_abs": 0.009014291595887347,
+      "max_at_k_mpa": [
+        398.15,
+        7.01
+      ],
+      "beyond_u": 3,
+      "beyond_2u_rounding": 0
+    },
+    "423.15": {
+      "count": 14,
+      "negative": 14,
+      "mean_signed": -0.0034482905661528595,
+      "mean_abs": 0.004029774648272628,
+      "max_abs": 0.010818552963889283,
+      "max_at_k_mpa": [
+        423.15,
+        8.07
+      ],
+      "beyond_u": 2,
+      "beyond_2u_rounding": 0
+    }
+  }
+}

@@ -200,3 +200,51 @@ fn gerg_density_has_no_blend_breakpoints_in_hydrogen() {
     assert!(rho(0.0) > rho(dx));
     assert!(rho(1.0 - dx) > rho(1.0));
 }
+
+#[test]
+fn gerg_acoustic_and_isenthalpic_identities_on_nist_grid() {
+    use gazflow_core::thermal::enthalpy::temperature_at_enthalpy;
+
+    let case: Case = serde_json::from_str(NIST_CASE).unwrap();
+    assert_eq!(case.input.points.len(), 294);
+    let mut peaks = [
+        (0.0_f64, String::new()),
+        (0.0, String::new()),
+        (0.0, String::new()),
+        (0.0, String::new()),
+    ];
+    for point in case.input.points {
+        let gas = Composition::from_components(point.mole_fractions).unwrap();
+        let p = point.pressure_pa_abs;
+        let t = Temperature::from_kelvin(point.temperature_k).unwrap();
+        let pressure = |pa| Pressure::from_pascals(pa).unwrap();
+        let state = Gerg2008.evaluate(pressure(p), t, &gas).unwrap();
+        let v = state.values;
+        let rho = v.density_kg_m3;
+        let acoustic = v.cp_j_kg_k / (v.cv_j_kg_k * state.density_gradient.pressure);
+        let jt = -(1.0 + point.temperature_k * state.density_gradient.temperature / rho)
+            / (rho * v.cp_j_kg_k);
+        let flash = |pa| {
+            temperature_at_enthalpy(&Gerg2008, &gas, pressure(pa), v.enthalpy_j_kg, t)
+                .unwrap_or_else(|error| panic!("{} at {pa} Pa: {error}", point.id))
+                .kelvin()
+        };
+        let secant = |dp| (flash(p + dp) - flash(p - dp)) / (2.0 * dp);
+        let errors = [
+            (v.speed_of_sound_m_s.powi(2) / acoustic - 1.0).abs(),
+            1e6 * (v.joule_thomson_k_pa - jt).abs(),
+            1e6 * (v.joule_thomson_k_pa - secant(2000.0)).abs(),
+            1e6 * (v.joule_thomson_k_pa - secant(1000.0)).abs(),
+        ];
+        for (peak, error) in peaks.iter_mut().zip(errors) {
+            assert!(error.is_finite(), "{}", point.id);
+            if error > peak.0 {
+                *peak = (error, point.id.clone());
+            }
+        }
+    }
+    eprintln!("GERG-IDENTITIES {}", serde_json::to_string(&peaks).unwrap());
+    for ((value, id), bound) in peaks.iter().zip([1e-10, 1e-10, 1e-5, 1e-5]) {
+        assert!(*value <= bound, "{id}: {value} exceeds {bound}");
+    }
+}

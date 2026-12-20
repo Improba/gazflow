@@ -9,6 +9,8 @@ sur la révision `623edf83c276a9aa04fa30afc0c5e5d9ff8516fa5665d49e41a039f1d940dd
 Les commandes sont synthétiques. Le fichier ne contient ni le réseau
 ni les résultats du calcul.
 
+Le [raffinement du pas et du maillage](maillage11.md) contrôle les trois journées à six résolutions, y compris les marges et variations de stock.
+
 ## Consignes et preuves du banc moteur
 
 Avec s = sin(2πt / 86 400), les retraits prescrits aux heures entières

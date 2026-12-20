@@ -1,0 +1,50 @@
+{
+  "frost": {
+    "total": 22,
+    "excluded": {
+      "domain": 6,
+      "bukacek_only_missing": 0,
+      "heos_only_missing": 0,
+      "both_missing": 0
+    },
+    "bukacek": {
+      "count": 16,
+      "bias": 2.69546,
+      "mae": 3.63232,
+      "maximum_abs": 8.26872
+    },
+    "heos": {
+      "count": 16,
+      "bias": -0.45685,
+      "mae": 3.63391,
+      "maximum_abs": 9.13955
+    },
+    "closer_bukacek": 7,
+    "closer_heos": 9,
+    "equal": 0
+  },
+  "fonseca": {
+    "total": 6,
+    "excluded": {
+      "domain": 0,
+      "bukacek_only_missing": 1,
+      "heos_only_missing": 0,
+      "both_missing": 0
+    },
+    "bukacek": {
+      "count": 5,
+      "bias": -5.73497,
+      "mae": 5.73497,
+      "maximum_abs": 7.76501
+    },
+    "heos": {
+      "count": 5,
+      "bias": -7.72729,
+      "mae": 7.72729,
+      "maximum_abs": 11.66203
+    },
+    "closer_bukacek": 5,
+    "closer_heos": 0,
+    "equal": 0
+  }
+}

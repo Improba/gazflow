@@ -41,7 +41,7 @@ def stats(rows, field, scale=1):
     return median(values), values[ceil(.95 * len(values)) - 1], values[-1]
 
 
-def verify_d14(proof, readme):
+def verify_d14(proof, readme, assembly_calls=6672):
     phases = ("assembly", "history", "newton_total", "preparation", "results")
     counters = ("accepted_steps", "rejected_steps", "implicit_stages", "factorizations")
     columns = ("pair", "arm", "simulate_ms", "elapsed_s", "cpu_s", "rss_kib",
@@ -57,7 +57,7 @@ def verify_d14(proof, readme):
              proof["simulated_s"], proof["cells"]) == (2, 2, 300, 86400, 3533),
             "Configuration D14 inattendue")
     require(proof["phase_calls"] == {
-        "assembly": 6672, "factorization": 2, "history": 1728, "linear_solve": 3456,
+        "assembly": assembly_calls, "factorization": 2, "history": 1728, "linear_solve": 3456,
         "newton_total": 1728, "preparation": 1728, "results": 1728, "state": 1728,
         "symbolic": 2,
     }, "Compteurs d'appels D14 divergents")
@@ -182,6 +182,13 @@ def main():
     verify_d14(proof["d14"], (HERE / "README.md").read_text(encoding="utf-8"))
     latest = json.loads((HERE / "mesures-600bb6e.json").read_text(encoding="utf-8"))
     verify_d14(latest, (HERE / "optimisation-600bb6e.md").read_text(encoding="utf-8"))
+    refined = json.loads((HERE / "parallele.json").read_text(encoding="utf-8"))
+    reuse = json.loads((HERE / "reemploi.json").read_text(encoding="utf-8"))
+    verify_d14(reuse, (HERE / "reemploi.md").read_text(encoding="utf-8"), assembly_calls=6673)
+    require(reuse["base_revision"] == "b0644056b49adb60d1c4651de82a4724cd6549a1"
+            and reuse["build_sha256"]["base"] == refined["binary_sha256"]
+            and all(reuse[k] == refined[k] for k in ("samples_sha256", "terminal_state_sha256")),
+            "Origine ou trajectoires du banc de réemploi modifiées")
     previous = proof["d14"]
     require(latest["base_revision"] == previous["candidate_revision"]
             and latest["build_sha256"]["base"] == previous["build_sha256"]["candidate"]

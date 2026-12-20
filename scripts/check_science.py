@@ -1,6 +1,7 @@
 """Contrôle hors ligne des renvois et des tableaux scientifiques versionnés."""
 
 import argparse
+import hashlib
 import json
 from math import isfinite
 from statistics import median
@@ -412,9 +413,147 @@ def mass_table():
     return "\n".join(lines)
 
 
+def service_grid_table():
+    base = VALIDATION / "transient/b14"
+    report = read(base / "maillage11.json")
+    if report["protocol_sha256"] != hashlib.sha256((base / "protocole-maillage11.md").read_bytes()).hexdigest():
+        raise ValueError("Protocole des trois journées modifié")
+    variants = {"nominal": "Nominal", "peak": "Pointe", "outage": "Indisponibilité"}
+    grids = [(300, 28), (150, 28), (75, 28), (150, 56), (75, 56), (75, 112)]
+    if set(report["studies"]) != set(variants):
+        raise ValueError("Variantes manquantes ou inattendues")
+    rows = ["| Journée | Pas (s) | Cellules par conduite | Marge minimale (Pa) | Bilan signé (kg) | Décision |",
+            "|---|---:|---:|---:|---:|---|"]
+    for variant, name in variants.items():
+        cases = report["studies"][variant]["cases"]
+        if [(c["step_s"], c["cells"]) for c in cases] != grids:
+            raise ValueError("Grilles de service différentes du protocole")
+        for c in cases:
+            residual, margin = c["residual_kg"], c["margin_pa"]
+            if not (isfinite(margin) and isfinite(residual)) or (
+                    not c["issues"] and (abs(residual) > 1e-7 or margin < -1)):
+                raise ValueError("Décision incohérente sur le 11")
+            verdict = "Refus" if c["issues"] else "Acceptée"
+            mass = f"{residual:+.3e}".replace(".", ",")
+            rows.append(f"| {name} | {c['step_s']} | {c['cells']} | {number(margin, 2)} | {mass} | {verdict} |")
+    return "\n".join(rows)
+
+
+def service_grid_delta_table():
+    report = read(VALIDATION / "transient/b14/maillage11.json")
+    fields = ("pressure_pa", "flow_kg_s", "fuel_kg_s", "stock_kg", "change_kg")
+    grids = [(300, 28), (150, 28), (75, 28), (150, 56), (75, 56), (75, 112)]
+    comparisons = [(0, 1), (1, 2), (2, 4), (4, 5), (3, 4), (0, 5)]
+    rows = ["| Journée | Pression (Pa) | Débit (kg/s) | Combustible (kg/s) | Stock (kg) | Variation depuis 0 (kg) |",
+            "|---|---:|---:|---:|---:|---:|"]
+    for variant, name in (("nominal", "Nominal"), ("peak", "Pointe"), ("outage", "Indisponibilité")):
+        data = report["studies"][variant]
+        pairs = data["pairs"]
+        for pair, (i, j) in zip(pairs, comparisons, strict=True):
+            if tuple(pair["left"]) != grids[i] or tuple(pair["right"]) != grids[j]:
+                raise ValueError("Paire de maillages incorrecte")
+            if pair["stride_s"] != grids[i][0]:
+                raise ValueError("Pas de comparaison incompatible")
+        fine = data["fine_time_at_300s"]
+        if fine["stride_s"] != 300:
+            raise ValueError("Le raffinement temporel exige des dates communes à 300 s")
+        for pair in [*pairs, fine]:
+            for field in fields:
+                peak = pair["maxima"][field]
+                if (not isfinite(peak["abs"]) or peak["abs"] < 0
+                        or not 0 < peak["time_s"] <= 86400 or peak["time_s"] % pair["stride_s"]):
+                    raise ValueError("Maximum ou date hors grille")
+        for axis, coarse, refined in (("time", pairs[0], fine), ("space", pairs[2], pairs[3])):
+            flags = {k: coarse["maxima"][k]["abs"] > refined["maxima"][k]["abs"] for k in fields}
+            if flags != data[f"decreasing_{axis}"] or not all(flags.values()):
+                raise ValueError("Revoir la conclusion sur les écarts décroissants")
+        pressure, flow, fuel, stock, change = [pairs[-1]["maxima"][f]["abs"] for f in fields]
+        fuel_text = f"{fuel:.2e}".replace(".", ",")
+        rows.append(f"| {name} | {number(pressure, 3)} | {number(flow, 7)} | {fuel_text} | "
+                    f"{number(stock, 3)} | {number(change, 3)} |")
+    return "\n".join(rows)
+
+
+def hydrogen_jt_table():
+    report = read(VALIDATION / "h2-binary-thermophysics/detente-h2/resultats.json")
+    points = report["isotherms"]
+    if set(points) != {str(298.15 + 25 * i) for i in range(6)}:
+        raise ValueError("Isothermes de détente inattendues")
+    lines = ["| T (K) | Mesures | Biais | Écart absolu moyen | Maximum absolu | Au-delà de u | Au-delà de 2u + 0,005 |",
+             "|---|---:|---:|---:|---:|---:|---:|"]
+    for key in ("count", "negative", "beyond_u", "beyond_2u_rounding"):
+        if report["overall"][key] != sum(x[key] for x in points.values()):
+            raise ValueError("Décompte de détente incohérent")
+    for t, r in [*sorted(points.items()), ("Total", report["overall"])]:
+        n = r["count"]
+        if (n != (84 if t == "Total" else 14) or not 0 <= r["beyond_2u_rounding"] <= r["beyond_u"] <= n
+                or not 0 <= r["negative"] <= n or not isfinite(r["max_abs"])
+                or not abs(r["mean_signed"]) <= r["mean_abs"] <= r["max_abs"]):
+            raise ValueError("Écarts de détente incohérents")
+        lines.append(f"| {t.replace('.', ',')} | {n} | {number(r['mean_signed'], 5, True)} | "
+                     f"{number(r['mean_abs'], 5)} | {number(r['max_abs'], 5)} | "
+                     f"{r['beyond_u']} | {r['beyond_2u_rounding']} |")
+    return "\n".join(lines)
+
+
+def bukacek_tables():
+    data = read(VALIDATION / "hydrates-e08/rosee/bukacek/resultats.json")
+    contents = ["| Teneur à T et P mesurées | Hors domaine | Comparaisons | Biais relatif | Erreur absolue relative moyenne | Maximum absolu relatif |",
+                "|---|---:|---:|---:|---:|---:|"]
+    temperatures = ["| Température à y et P mesurées | Racines encadrées | Biais (K) | Erreur absolue moyenne (K) | Maximum absolu (K) | Effet maximal de la base sèche (K) |",
+                    "|---|---:|---:|---:|---:|---:|"]
+    for key, name, total, outside in [("frost", "Frost et al.", 22, 6), ("fonseca", "Fonseca et von Solms", 6, 0)]:
+        row = data[key]
+        water, temp = row["content_percent"], row["temperature_k"]
+        n, m = water["count"], temp["count"]
+        if (row["total"] != total or row["outside"] != outside or n + outside != total
+                or m + row["unbracketed"] != n or m != row["dry_pairs"] or not 0 < m <= n
+                or not 0 <= row["max_dry_shift_k"] < float("inf")):
+            raise ValueError("Couverture de Bukacek différente de celle des archives")
+        for errors in (water, temp):
+            if not abs(errors["bias"]) <= errors["mae"] <= errors["maximum_abs"] < float("inf"):
+                raise ValueError("Écarts de Bukacek incompatibles")
+        contents.append(f"| {name} | {outside} | {n} | {number(water['bias'], 2, True)} % | "
+                        f"{number(water['mae'], 2)} % | {number(water['maximum_abs'], 2)} % |")
+        temperatures.append(f"| {name} | {m} sur {n} | {number(temp['bias'], 3, True)} | "
+                            f"{number(temp['mae'], 3)} | {number(temp['maximum_abs'], 3)} | "
+                            f"{number(row['max_dry_shift_k'], 3)} |")
+    return "\n".join(contents), "\n".join(temperatures)
+
+
+def paired_dew_table():
+    base = VALIDATION / "hydrates-e08/rosee/bukacek"
+    original = read(base / "resultats.json")
+    data = read(base / "apparie.json")
+    rows = ["| Publication | Paires | Écart moyen absolu Bukacek (K) | HEOS (K) | Plus proche avec Bukacek | Plus proche avec HEOS | Égalités |",
+            "|---|---:|---:|---:|---:|---:|---:|"]
+    for key, name in (("frost", "Frost et al."), ("fonseca", "Fonseca et von Solms")):
+        r, ref = data[key], original[key]
+        a, b = r["bukacek"], r["heos"]
+        n = a["count"]
+        wins = (r["closer_bukacek"], r["closer_heos"], r["equal"])
+        if (a != ref["temperature_k"] or r["total"] != ref["total"] or n != b["count"]
+                or r["excluded"] != dict(domain=ref["outside"], bukacek_only_missing=ref["unbracketed"],
+                                         heos_only_missing=0, both_missing=0)
+                or sum(wins) != n or not all(type(v) is int and v >= 0 for v in wins)
+                or not abs(b["bias"]) <= b["mae"] <= b["maximum_abs"] < float("inf")):
+            raise ValueError("Échantillon de rosée non apparié")
+        rows.append(f"| {name} | {n} | {number(a['mae'], 3)} | {number(b['mae'], 3)} | "
+                    f"{wins[0]} | {wins[1]} | {wins[2]} |")
+    return "\n".join(rows)
+
+
 def check_tables(write):
     count = 0
     for path, blocks in [
+        (VALIDATION / "hydrates-e08/rosee/bukacek/README.md", [
+            ("teneur", lambda: bukacek_tables()[0]), ("temperature", lambda: bukacek_tables()[1]),
+            ("apparie", paired_dew_table)
+        ]),
+        (VALIDATION / "transient/b14/maillage11.md", [
+            ("maillage11", service_grid_table), ("ecarts11", service_grid_delta_table)
+        ]),
+        (VALIDATION / "h2-binary-thermophysics/detente-h2/README.md", [("detenteh2", hydrogen_jt_table)]),
         (VALIDATION / "benchmarks/d14-full-networks/parallele.md", [("fils", scaling_table)]),
         (VALIDATION / "cases/gerg-nist-grid/README.md", [("precision", gerg_table)]),
         (VALIDATION / "nominations/c12-day582/cout.md", [("energie582", energy_table)]),

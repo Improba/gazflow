@@ -1,0 +1,40 @@
+{
+  "frost": {
+    "total": 22,
+    "outside": 6,
+    "content_percent": {
+      "count": 16,
+      "bias": -11.02814,
+      "mae": 15.8548,
+      "maximum_abs": 30.07494
+    },
+    "unbracketed": 0,
+    "temperature_k": {
+      "count": 16,
+      "bias": 2.69546,
+      "mae": 3.63232,
+      "maximum_abs": 8.26872
+    },
+    "dry_pairs": 16,
+    "max_dry_shift_k": 0.08549
+  },
+  "fonseca": {
+    "total": 6,
+    "outside": 0,
+    "content_percent": {
+      "count": 6,
+      "bias": 42.85828,
+      "mae": 42.85828,
+      "maximum_abs": 69.85913
+    },
+    "unbracketed": 1,
+    "temperature_k": {
+      "count": 5,
+      "bias": -5.73497,
+      "mae": 5.73497,
+      "maximum_abs": 7.76501
+    },
+    "dry_pairs": 5,
+    "max_dry_shift_k": 0.01603
+  }
+}

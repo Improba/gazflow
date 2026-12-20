@@ -1,0 +1,70 @@
+{
+  "seal_sha256": "4ef62bbadd32752b94647c479d7fdf6dd2392e1bd3db929990bd7fc54ff656f6",
+  "protocole_sha256": "45743e3e97055a871c2faf7ad8d0589bf04bc8bc2fc10ebccf227579cb1a8b97",
+  "archive_sha256": "3886e9457001abe3842d0ca46bb3b744d29ca0c0de50e7a625aa4d5611537c05",
+  "manifest_sha256": "fe45a7411151093c193eed5abb9464f342e5b96e8e0a6911c3969b1c41ab7bd4",
+  "train_case": "center",
+  "holdout_case": "up",
+  "target": "MFS3",
+  "sensor": "PS1",
+  "holdout_time_ms": [
+    0,
+    19999800
+  ],
+  "predictor": {
+    "train_count": 15000,
+    "band_count": 10001,
+    "factor": 1.4342631994296433,
+    "half_width_kg_s": 0.4622801577001683,
+    "train_pressure_mpa": [
+      3.70022766874015,
+      7.07301286619291
+    ],
+    "freshness_ms": 0,
+    "wall_s": 0.07597182100289501
+  },
+  "passed": false,
+  "checks": {
+    "global_mae": true,
+    "peak_mae": true,
+    "max_abs_kg_s": false,
+    "global_coverage": true,
+    "peak_coverage": true
+  },
+  "reference_persistence_kg_s": 5.9327246894873,
+  "global": {
+    "count": 22223,
+    "mae_kg_s": 0.04043300432140016,
+    "p95_kg_s": 0.3025489902194556,
+    "max_abs_kg_s": 1.1729659056980348,
+    "time_of_max_error_ms": 14400,
+    "bias_kg_s": 0.02864306136275413,
+    "persistence_mae_kg_s": 0.9413168760220239,
+    "covered_count": 21633,
+    "coverage": 0.9734509292174773,
+    "outside_train": 19
+  },
+  "peaks": {
+    "absolute_threshold_kg_s": 6.94593933214057,
+    "count": 2223,
+    "mae_kg_s": 0.005824317292466731,
+    "p95_kg_s": 0.0058409094277083184,
+    "max_abs_kg_s": 0.006033177995703909,
+    "time_of_max_error_ms": 17006400,
+    "bias_kg_s": -0.005824317292466731,
+    "persistence_mae_kg_s": 1.0133268753957065,
+    "covered_count": 2223,
+    "coverage": 1.0,
+    "outside_train": 0
+  },
+  "peaks_center_threshold": {
+    "absolute_threshold_kg_s": 6.95237863837319,
+    "count": 0
+  },
+  "top_absolute_flow": {
+    "time_ms": 16999200,
+    "predicted_kg_s": 6.940315360293193,
+    "reference_kg_s": 6.94615761355266,
+    "outside_train": false
+  }
+}

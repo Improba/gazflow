@@ -72,6 +72,11 @@ NoVa conserve son verdict et les diagnostics d'IPOPT.
 
 ## Comparaison avec la version suivante
 
+Le [réemploi du terme spatial](reemploi.md) est mesuré face à la version
+avec densité affinée, à deux fils et sorties identiques. La médiane
+de simulation passe de 11,026 à 9,766 s. Ces durées proviennent
+d’une nouvelle campagne appariée sur poste partagé.
+
 La [campagne sur la continuité et la friction](optimisation-600bb6e.md)
 oppose le candidat de la première comparaison à `600bb6e` sans changer
 le calendrier. La [mesure à un et deux fils](parallele.md) utilise ensuite le

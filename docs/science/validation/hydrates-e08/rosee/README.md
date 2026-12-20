@@ -7,6 +7,10 @@ mesurée appartient à la plage obtenue en perturbant pression et teneur en
 eau. L’essai évalue une branche d’équilibre avec de l’eau liquide. Il ne
 détermine pas quelle phase apparaît en premier lors du refroidissement.
 
+La [comparaison avec Bukacek](bukacek/README.md) porte sur les mêmes
+archives. Les six mesures à 283,89 K sont en dehors du domaine publié
+de cette corrélation, qui exclut également toute la plage de R23.
+
 ## Données d’équilibre et résultats
 
 Les [résultats agrégés](confrontation.json) proviennent des deux fichiers

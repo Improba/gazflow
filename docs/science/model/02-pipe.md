@@ -293,3 +293,13 @@ invalide les tableaux. Les sauvegardes de branche C12 ne les recopient
 pas. Les [tests de réutilisation](../../../back/crates/gazflow-core/src/assembly/system/reuse_tests.rs)
 confrontent les résidus, les dérivées et le bilan aux calculs avec
 tableaux neufs. Les relevés successifs figurent dans les [campagnes D14](../validation/benchmarks/d14-full-networks/README.md).
+
+Pour un gaz homogène à table isotherme fixe, une évaluation avec dérivées
+conserve les densités, le terme spatial, la section et le facteur d’inertie.
+Le résidu scalaire peut les relire sur le même maillage si les deux pressions
+et les deux débits en unités SI sont identiques bit pour bit. Le terme
+historique du trapèze exige aussi l’identité des deux densités stockées.
+Les termes temporels, les normalisations et les dérivées sont recalculés.
+Un champ local de gaz, un nouveau maillage ou une reprise C12 impose un
+calcul neuf. La [mesure du réemploi](../validation/benchmarks/d14-full-networks/reemploi.md)
+concerne la configuration à stations en dérivation forcée.

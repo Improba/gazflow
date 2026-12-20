@@ -48,7 +48,8 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   des [passages et bilans](transient/e06/detente/trajet/README.md), de
   l’[effet de paroi](transient/e06/detente/paroi/README.md), du
   [débit masqué EnG2S](series/eng2s-d02/README.md), de la
-  [rosée](hydrates-e08/rosee/README.md), de la [précision GERG](cases/gerg-nist-grid/README.md),
+  [rosée](hydrates-e08/rosee/README.md), de [Bukacek](hydrates-e08/rosee/bukacek/README.md), de la [précision GERG](cases/gerg-nist-grid/README.md),
+  des [grilles du 11](transient/b14/maillage11.md), du [coefficient de Joule-Thomson](h2-binary-thermophysics/detente-h2/README.md),
   des [bilans du 582](nominations/c12-day582/README.md) et de la
   [valorisation des journées](nominations/c12-day582/cout.md)
   à leurs rapports versionnés. Le [contrôle des mesures](benchmarks/d14-full-networks/verifier_mesures.py)

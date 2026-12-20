@@ -44,7 +44,9 @@ Les 400 points ont déjà servi à la revue. La comparaison décrit ces échanti
 
 ## Détente
 
-La piste expérimentale de 1987 décrit des mesures de coefficient de Joule-Thomson pour deux compositions CH₄/H₂. Le banc utilise le cas limite reproductible d’un gaz parfait à composition et capacité thermique constantes. Pour x(H₂) = 0,10, une détente isenthalpique de 10 à 1 MPa conserve 300 K, donne Δh = 0 et μJT = 0 K/Pa, et divise la densité par dix. Ce contrôle indépendant de la relation idéale porte sur le chemin de calcul de l’EOS. La qualification d’une détente réelle exige des données CH₄/H₂ vérifiées avec leurs incertitudes et des températures aval mesurées. [Piste expérimentale, DOI 10.1021/je00053a021](https://doi.org/10.1021/je00053a021)
+Le [contrôle expérimental sur H₂ pur](detente-h2/README.md) porte sur 84 valeurs de μ. La transcription du tableau des mélanges reste à vérifier avant toute comparaison quantitative.
+
+L’article de Randelman et Wenzel paru en juillet 1988 décrit des mesures de coefficient de Joule-Thomson pour deux compositions CH₄/H₂. Le banc utilise le cas limite reproductible d’un gaz parfait à composition et capacité thermique constantes. Pour x(H₂) = 0,10, une détente isenthalpique de 10 à 1 MPa conserve 300 K, donne Δh = 0 et μJT = 0 K/Pa, et divise la densité par dix. Ce contrôle indépendant de la relation idéale porte sur le chemin de calcul de l’EOS. La qualification d’une détente réelle exige des données CH₄/H₂ vérifiées avec leurs incertitudes et des températures aval mesurées. [Piste expérimentale, DOI 10.1021/je00053a021](https://doi.org/10.1021/je00053a021)
 
 ## Reproduction
 

@@ -157,3 +157,38 @@ restantes interdisent de conclure à une monotonie stricte entre voisins
 numériques. Voir aussi les [bilans sur 582 nœuds](../../nominations/c12-day582/README.md).
 La référence décimale partage les coefficients de la bibliothèque. Elle
 contrôle le calcul numérique et ne constitue pas un essai expérimental.
+
+## Célérité et détente à enthalpie constante
+
+Sur les mêmes 294 états, le [test des identités](../../../../../back/crates/gazflow-core/tests/gas_validation.rs)
+recoupe les propriétés et les dérivées à composition constante. La masse
+volumique ρ est celle renvoyée par l’adaptateur, les capacités thermiques sont
+massiques. Les relations utilisées sont celles de la [célérité isentropique](https://shepherd.caltech.edu/EDL/PublicResources/sdt/doc/ShockDetonation/ShockDetonation.pdf#page=333)
+et du [coefficient de Joule-Thomson](https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_%28Physical_and_Theoretical_Chemistry%29/Thermodynamics/Real_%28Non-Ideal%29_Systems/Real_Gases_-_Joule-Thomson_Expansion).
+
+```text
+a² = Cp / [Cv (∂ρ/∂p)T]
+μJT = (∂T/∂p)h = −[1 + (T/ρ) (∂ρ/∂T)p] / (ρ Cp)
+μΔ = [T(p+Δp, h) − T(p−Δp, h)] / (2 Δp)
+```
+
+Le test fixe h au centre puis résout les températures des deux côtés
+avec le même gaz. Les sécantes représentent 1 176 inversions d’enthalpie.
+Les écarts sur μ sont absolus pour rester interprétables près d’un changement
+de signe. La conversion de K/Pa vers K/MPa multiplie le résultat par 10⁶.
+
+| Contrôle | Écart maximal | État du maximum | Limite |
+|---|---:|---|---:|
+| a², relatif | 6,66 × 10⁻¹⁶ | h50-p70-t300 | 10⁻¹⁰ |
+| μJT par les pentes, K/MPa | 9,64 × 10⁻¹³ | h50-p1-t350 | 10⁻¹⁰ |
+| μΔ avec Δp = 2 000 Pa, K/MPa | 5,02 × 10⁻⁸ | gas-h-nist1-p100-t250 | 10⁻⁵ |
+| μΔ avec Δp = 1 000 Pa, K/MPa | 1,26 × 10⁻⁸ | gas-h-nist1-p100-t250 | 10⁻⁵ |
+
+Le maximum sur les sécantes diminue d’un facteur proche de quatre
+lorsque le pas est divisé par deux. Les identités et l’inversion partagent
+la même équation d’état. Ces chiffres vérifient la cohérence interne.
+La [comparaison expérimentale sur H₂](../../h2-binary-thermophysics/detente-h2/README.md)
+évalue séparément l’écart aux mesures.
+
+Depuis `back` dans le conteneur de calcul, exécuter
+`cargo test --locked --release -p gazflow-core --test gas_validation gerg_acoustic_and_isenthalpic_identities_on_nist_grid -- --exact --nocapture`.

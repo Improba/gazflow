@@ -73,6 +73,12 @@ Le [recoupement HEOS](../validation/cases/gerg-nist-grid/recoupement-heos.md) co
 écarts de modèle et les échecs de flash HEOS. La qualification de la grille concerne la
 branche homogène calculée par GERG. [Adaptateur GERG](../../../back/crates/gazflow-core/src/gas/eos/gerg.rs)
 
+Le [contrôle de la célérité et de la détente](../validation/cases/gerg-nist-grid/README.md#célérité-et-détente-à-enthalpie-constante)
+utilise les pentes de densité et les températures obtenues par inversion
+à enthalpie fixée. Les 294 états satisfont les quatre contrôles internes.
+Le [banc expérimental de détente sur H₂](../validation/h2-binary-thermophysics/detente-h2/README.md)
+compare séparément le coefficient de Joule-Thomson de GERG aux mesures.
+
 Le [banc CH₄/H₂](../validation/h2-binary-thermophysics/README.md) distingue
 le recoupement entre implémentations de GERG et la comparaison aux mesures.
 Les écarts de GERG dépassent l’incertitude publiée pour 62 des 391

@@ -1,0 +1,1315 @@
+{
+  "archive_sha256": "3886e9457001abe3842d0ca46bb3b744d29ca0c0de50e7a625aa4d5611537c05",
+  "scenarios": {
+    "center": {
+      "exporter_sha256": "75792df64c096d4e773224134acb6f03c26a4fe035ee4a1dc1246196ebd1edd4",
+      "exporter_header": [
+        "Timestamp",
+        "PS1",
+        "PS2",
+        "PS3",
+        "PS4",
+        "PS5",
+        "PS6",
+        "PS7",
+        "PS8",
+        "PS9",
+        "PS10",
+        "MFS1",
+        "MFS2",
+        "MFS3"
+      ],
+      "members": [
+        {
+          "member": "H2-SimNet-Dataset/H2-SimNet-clean/normality-scenarios/csv/normality_gest_center.csv",
+          "offset": 470341300,
+          "crc32": "da873ac2",
+          "bytes": 5871596,
+          "header": [
+            "Timestamp",
+            "PS1",
+            "PS2",
+            "PS3",
+            "PS4",
+            "PS5",
+            "PS6",
+            "PS7",
+            "PS8",
+            "PS9",
+            "PS10",
+            "PS11",
+            "PS12",
+            "MFS1",
+            "MFS2",
+            "MFS3",
+            "MFS4",
+            "label_anomaly",
+            "Leak",
+            "CompressorFault",
+            "CompressorDelay",
+            "leak_G3",
+            "leak_G4",
+            "leak_G5",
+            "leak_G6"
+          ],
+          "matches_exporter": false
+        },
+        {
+          "member": "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets/normality_gest_center.csv",
+          "offset": 481647137,
+          "crc32": "ec8bfdfc",
+          "bytes": 5697536,
+          "header": [
+            "Timestamp",
+            "PS1",
+            "PS2",
+            "PS3",
+            "PS4",
+            "PS5",
+            "PS6",
+            "PS7",
+            "PS8",
+            "PS9",
+            "PS10",
+            "MFS1",
+            "MFS2",
+            "MFS3"
+          ],
+          "matches_exporter": true
+        },
+        {
+          "member": "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_gest_center.csv",
+          "offset": 488456035,
+          "crc32": "ec8bfdfc",
+          "bytes": 5697536,
+          "header": [
+            "Timestamp",
+            "PS1",
+            "PS2",
+            "PS3",
+            "PS4",
+            "PS5",
+            "PS6",
+            "PS7",
+            "PS8",
+            "PS9",
+            "PS10",
+            "MFS1",
+            "MFS2",
+            "MFS3"
+          ],
+          "matches_exporter": true
+        },
+        {
+          "member": "H2-SimNet-Dataset/normality-scenarios/csv/normality_gest_center.csv",
+          "offset": 494659694,
+          "crc32": "005402a3",
+          "bytes": 6056039,
+          "header": [
+            "Timestamp",
+            "PS1",
+            "PS2",
+            "PS3",
+            "PS4",
+            "PS5",
+            "PS6",
+            "PS7",
+            "PS8",
+            "PS9",
+            "PS10",
+            "PS11",
+            "PS12",
+            "MFS1",
+            "MFS2",
+            "MFS3",
+            "MFS4",
+            "label_anomaly",
+            "Leak",
+            "CompressorFault",
+            "CompressorDelay",
+            "leak_G3",
+            "leak_G4",
+            "leak_G5",
+            "leak_G6"
+          ],
+          "matches_exporter": false
+        }
+      ],
+      "model": {
+        "model_sha256": "710711f41e33adb9ea54220580adefd0065eeb9a8a376727dd045fc474ed7b1e",
+        "channels": {
+          "PS1": {
+            "variable": "pressure_sensor1",
+            "tag": "S1",
+            "sensor": "50",
+            "converter": "56",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "213#lconn:1",
+              "47#rconn:1",
+              "48#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS2": {
+            "variable": "pressure_sensor2",
+            "tag": "S2",
+            "sensor": "51",
+            "converter": "57",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "239#lconn:1",
+              "48#rconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS3": {
+            "variable": "pressure_sensor3",
+            "tag": "S3",
+            "sensor": "52",
+            "converter": "58",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "106#lconn:1",
+              "210#lconn:1",
+              "309#rconn:1",
+              "431#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS4": {
+            "variable": "pressure_sensor4",
+            "tag": "S4",
+            "sensor": "109",
+            "converter": "113",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "215#lconn:1",
+              "221#rconn:1",
+              "453#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS5": {
+            "variable": "pressure_sensor5",
+            "tag": "S5",
+            "sensor": "187",
+            "converter": "192",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "1#lconn:1",
+              "4#rconn:1",
+              "55#lconn:1",
+              "7#rconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS6": {
+            "variable": "pressure_sensor6",
+            "tag": "S6",
+            "sensor": "318",
+            "converter": "319",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "239#rconn:1",
+              "49#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS7": {
+            "variable": "pressure_sensor7",
+            "tag": "S7",
+            "sensor": "392",
+            "converter": "395",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "47#lconn:1",
+              "55#rconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS8": {
+            "variable": "pressure_sensor8",
+            "tag": "S8",
+            "sensor": "418",
+            "converter": "419",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "107#lconn:1",
+              "453#rconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS9": {
+            "variable": "pressure_sensor9",
+            "tag": "S9",
+            "sensor": "428",
+            "converter": "429",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "106#rconn:1",
+              "221#lconn:1",
+              "222#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS10": {
+            "variable": "pressure_sensor10",
+            "tag": "S10",
+            "sensor": "431",
+            "converter": "432",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "106#lconn:1",
+              "210#lconn:1",
+              "309#rconn:1",
+              "52#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "MFS1": {
+            "variable": "flow_sensor1",
+            "tag": "M1",
+            "sensor": "311",
+            "converter": "314",
+            "unit": "inherit",
+            "reference": null,
+            "gas_connections_left": [
+              "312#rconn:1"
+            ],
+            "gas_connections_right": [
+              "316#lconn:1"
+            ]
+          },
+          "MFS2": {
+            "variable": "flow_sensor2",
+            "tag": "M2",
+            "sensor": "210",
+            "converter": "211",
+            "unit": "inherit",
+            "reference": null,
+            "gas_connections_left": [
+              "106#lconn:1",
+              "309#rconn:1",
+              "431#lconn:1",
+              "52#lconn:1"
+            ],
+            "gas_connections_right": [
+              "205#lconn:1"
+            ]
+          },
+          "MFS3": {
+            "variable": "flow_sensor3",
+            "tag": "M3",
+            "sensor": "218",
+            "converter": "219",
+            "unit": "inherit",
+            "reference": null,
+            "gas_connections_left": [
+              "213#rconn:1"
+            ],
+            "gas_connections_right": [
+              "200#lconn:1"
+            ]
+          }
+        },
+        "configuration": {
+          "StartTime": "0.0",
+          "StopTime": "20000",
+          "SolverName": "VariableStepAuto",
+          "FixedStep": "1"
+        },
+        "physical_blocks": {
+          "1": {
+            "name": "Reservoir",
+            "type": "foundation.gas.elements.controlled_reservoir"
+          },
+          "205": {
+            "name": "Constant Volume Chamber (G)",
+            "type": "foundation.gas.elements.constant_volume_chamber",
+            "volume": "1",
+            "volume_unit": "m^3"
+          },
+          "210": {
+            "name": "Flow Rate Sensor (G)1",
+            "type": "foundation.gas.sensors.flow_sensor"
+          },
+          "218": {
+            "name": "Flow Rate Sensor (G)2",
+            "type": "foundation.gas.sensors.flow_sensor"
+          },
+          "311": {
+            "name": "Flow Rate Sensor (G)3",
+            "type": "foundation.gas.sensors.flow_sensor"
+          },
+          "4": {
+            "name": "Gas Properties (G)",
+            "type": "foundation.gas.utilities.gas_properties",
+            "R": "0.287",
+            "R_unit": "kJ/kg/K",
+            "cp_ref": "0.3469",
+            "cp_ref_unit": "kJ/kg/K",
+            "gas_spec": "1"
+          },
+          "453": {
+            "name": "Local Restriction (G)2",
+            "type": "foundation.gas.elements.local_restriction",
+            "area": "0.7853",
+            "area_unit": "m^2",
+            "restriction_area": "0.7852",
+            "restriction_area_unit": "m^2",
+            "restriction_type": "foundation.enum.restriction_type.fixed"
+          },
+          "213": {
+            "name": "Local Restriction (G)3",
+            "type": "foundation.gas.elements.local_restriction",
+            "area": "1.1304",
+            "area_unit": "m^2",
+            "restriction_area": "1e-3",
+            "restriction_area_unit": "m^2",
+            "restriction_type": "foundation.enum.restriction_type.fixed"
+          },
+          "222": {
+            "name": "Local Restriction (G)4",
+            "type": "foundation.gas.elements.local_restriction",
+            "area": "1.1304",
+            "area_unit": "m^2",
+            "restriction_area": "1e-3",
+            "restriction_area_unit": "m^2",
+            "restriction_type": "foundation.enum.restriction_type.fixed"
+          },
+          "312": {
+            "name": "Local Restriction (G)5",
+            "type": "foundation.gas.elements.local_restriction",
+            "area": "1.1304",
+            "area_unit": "m^2",
+            "restriction_area": "1e-3",
+            "restriction_area_unit": "m^2",
+            "restriction_type": "foundation.enum.restriction_type.fixed"
+          },
+          "215": {
+            "name": "Local Restriction (G)6",
+            "type": "foundation.gas.elements.local_restriction",
+            "area": "1.1304",
+            "area_unit": "m^2",
+            "restriction_area": "1e-3",
+            "restriction_area_unit": "m^2",
+            "restriction_type": "foundation.enum.restriction_type.fixed"
+          },
+          "47": {
+            "name": "Pipe (G)1",
+            "type": "foundation.gas.elements.pipe",
+            "length": "16000",
+            "length_unit": "m",
+            "area": "1.1304",
+            "area_unit": "m^2"
+          },
+          "48": {
+            "name": "Pipe (G)2",
+            "type": "foundation.gas.elements.pipe",
+            "length": "30000",
+            "length_unit": "m",
+            "area": "1.1304",
+            "area_unit": "m^2"
+          },
+          "49": {
+            "name": "Pipe (G)3",
+            "type": "foundation.gas.elements.pipe",
+            "length": "11000",
+            "length_unit": "m",
+            "area": "1.1304",
+            "area_unit": "m^2"
+          },
+          "106": {
+            "name": "Pipe (G)4",
+            "type": "foundation.gas.elements.pipe",
+            "length": "8000",
+            "length_unit": "m",
+            "area": "0.7853",
+            "area_unit": "m^2"
+          },
+          "107": {
+            "name": "Pipe (G)5",
+            "type": "foundation.gas.elements.pipe",
+            "length": "4000",
+            "length_unit": "m",
+            "area": "0.0989",
+            "area_unit": "m^2"
+          },
+          "221": {
+            "name": "Pipe (G)7",
+            "type": "foundation.gas.elements.pipe",
+            "length": "4000",
+            "length_unit": "m",
+            "area": "0.7853",
+            "area_unit": "m^2"
+          },
+          "309": {
+            "name": "Pipe (G)8",
+            "type": "foundation.gas.elements.pipe",
+            "length": "11000",
+            "length_unit": "m",
+            "area": "1.1304",
+            "area_unit": "m^2"
+          },
+          "50": {
+            "name": "Pressure & Temperature Sensor (G)",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "51": {
+            "name": "Pressure & Temperature Sensor (G)1",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "418": {
+            "name": "Pressure & Temperature Sensor (G)11",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "428": {
+            "name": "Pressure & Temperature Sensor (G)12",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "431": {
+            "name": "Pressure & Temperature Sensor (G)13",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "52": {
+            "name": "Pressure & Temperature Sensor (G)2",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "109": {
+            "name": "Pressure & Temperature Sensor (G)3",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "187": {
+            "name": "Pressure & Temperature Sensor (G)4",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "318": {
+            "name": "Pressure & Temperature Sensor (G)5",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "392": {
+            "name": "Pressure & Temperature Sensor (G)7",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "239": {
+            "name": "Pressure Source (G)1",
+            "type": "foundation.gas.sources.pressure_source"
+          },
+          "55": {
+            "name": "Pressure Source (G)3",
+            "type": "foundation.gas.sources.pressure_source"
+          },
+          "195": {
+            "name": "Reservoir (G)",
+            "type": "foundation.gas.elements.reservoir",
+            "reservoir_pressure": "0.101325",
+            "reservoir_pressure_unit": "MPa",
+            "pressure_spec": "foundation.enum.pressure_spec.atmospheric",
+            "reservoir_temperature": "293.15"
+          },
+          "200": {
+            "name": "Reservoir (G)1",
+            "type": "foundation.gas.elements.reservoir",
+            "reservoir_pressure": "0.101325",
+            "reservoir_pressure_unit": "MPa",
+            "pressure_spec": "foundation.enum.pressure_spec.atmospheric",
+            "reservoir_temperature": "293.15"
+          },
+          "217": {
+            "name": "Reservoir (G)2",
+            "type": "foundation.gas.elements.reservoir",
+            "reservoir_pressure": "0.101325",
+            "reservoir_pressure_unit": "MPa",
+            "pressure_spec": "foundation.enum.pressure_spec.atmospheric",
+            "reservoir_temperature": "293.15"
+          },
+          "224": {
+            "name": "Reservoir (G)3",
+            "type": "foundation.gas.elements.reservoir",
+            "reservoir_pressure": "0.101325",
+            "reservoir_pressure_unit": "MPa",
+            "pressure_spec": "foundation.enum.pressure_spec.atmospheric",
+            "reservoir_temperature": "293.15"
+          },
+          "316": {
+            "name": "Reservoir (G)4",
+            "type": "foundation.gas.elements.reservoir",
+            "reservoir_pressure": "0.101325",
+            "reservoir_pressure_unit": "MPa",
+            "pressure_spec": "foundation.enum.pressure_spec.atmospheric",
+            "reservoir_temperature": "293.15"
+          }
+        },
+        "physical_lines": [
+          [
+            "1#lconn:1",
+            "187#lconn:1",
+            "4#rconn:1",
+            "55#lconn:1"
+          ],
+          [
+            "106#lconn:1",
+            "210#lconn:1",
+            "309#rconn:1",
+            "431#lconn:1",
+            "52#lconn:1"
+          ],
+          [
+            "106#rconn:1",
+            "221#lconn:1",
+            "222#lconn:1",
+            "428#lconn:1"
+          ],
+          [
+            "107#lconn:1",
+            "418#lconn:1",
+            "453#rconn:1"
+          ],
+          [
+            "107#rconn:1",
+            "195#lconn:1"
+          ],
+          [
+            "109#lconn:1",
+            "215#lconn:1",
+            "221#rconn:1",
+            "453#lconn:1"
+          ],
+          [
+            "200#lconn:1",
+            "218#rconn:1"
+          ],
+          [
+            "205#lconn:1",
+            "210#rconn:1"
+          ],
+          [
+            "213#lconn:1",
+            "47#rconn:1",
+            "48#lconn:1",
+            "50#lconn:1"
+          ],
+          [
+            "213#rconn:1",
+            "218#lconn:1"
+          ],
+          [
+            "215#rconn:1",
+            "217#lconn:1"
+          ],
+          [
+            "222#rconn:1",
+            "224#lconn:1"
+          ],
+          [
+            "239#lconn:1",
+            "48#rconn:1",
+            "51#lconn:1"
+          ],
+          [
+            "239#rconn:1",
+            "318#lconn:1",
+            "49#lconn:1"
+          ],
+          [
+            "309#lconn:1",
+            "312#lconn:1",
+            "49#rconn:1"
+          ],
+          [
+            "311#lconn:1",
+            "312#rconn:1"
+          ],
+          [
+            "311#rconn:1",
+            "316#lconn:1"
+          ],
+          [
+            "392#lconn:1",
+            "47#lconn:1",
+            "55#rconn:1"
+          ]
+        ]
+      }
+    },
+    "up": {
+      "exporter_sha256": "413e028253c9b3cd5d3b6d3a7bc7fa5b31c0ab2aca3bf4ad4ec11a9d72a25063",
+      "exporter_header": [
+        "Timestamp",
+        "PS1",
+        "PS2",
+        "PS3",
+        "PS4",
+        "PS5",
+        "PS6",
+        "PS7",
+        "PS8",
+        "PS9",
+        "PS10",
+        "MFS1",
+        "MFS2",
+        "MFS3"
+      ],
+      "members": [
+        {
+          "member": "H2-SimNet-Dataset/H2-SimNet-clean/normality-scenarios/csv/normality_gest_up.csv",
+          "offset": 473994358,
+          "crc32": "a82bdb79",
+          "bytes": 5896262,
+          "header": [
+            "Timestamp",
+            "PS1",
+            "PS2",
+            "PS3",
+            "PS4",
+            "PS5",
+            "PS6",
+            "PS7",
+            "PS8",
+            "PS9",
+            "PS10",
+            "PS11",
+            "PS12",
+            "MFS1",
+            "MFS2",
+            "MFS3",
+            "MFS4",
+            "label_anomaly",
+            "Leak",
+            "CompressorFault",
+            "CompressorDelay",
+            "leak_G3",
+            "leak_G4",
+            "leak_G5",
+            "leak_G6"
+          ],
+          "matches_exporter": false
+        },
+        {
+          "member": "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets/normality_gest_up.csv",
+          "offset": 485614176,
+          "crc32": "8333e3aa",
+          "bytes": 5124763,
+          "header": [
+            "Timestamp",
+            "PS1",
+            "PS2",
+            "PS3",
+            "PS4",
+            "PS5",
+            "PS6",
+            "PS7",
+            "PS8",
+            "PS9",
+            "PS10",
+            "MFS1",
+            "MFS2",
+            "MFS3"
+          ],
+          "matches_exporter": true
+        },
+        {
+          "member": "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_gest_up.csv",
+          "offset": 492423036,
+          "crc32": "8333e3aa",
+          "bytes": 5124763,
+          "header": [
+            "Timestamp",
+            "PS1",
+            "PS2",
+            "PS3",
+            "PS4",
+            "PS5",
+            "PS6",
+            "PS7",
+            "PS8",
+            "PS9",
+            "PS10",
+            "MFS1",
+            "MFS2",
+            "MFS3"
+          ],
+          "matches_exporter": true
+        },
+        {
+          "member": "H2-SimNet-Dataset/normality-scenarios/csv/normality_gest_up.csv",
+          "offset": 499575263,
+          "crc32": "6f09af60",
+          "bytes": 6056170,
+          "header": [
+            "Timestamp",
+            "PS1",
+            "PS2",
+            "PS3",
+            "PS4",
+            "PS5",
+            "PS6",
+            "PS7",
+            "PS8",
+            "PS9",
+            "PS10",
+            "PS11",
+            "PS12",
+            "MFS1",
+            "MFS2",
+            "MFS3",
+            "MFS4",
+            "label_anomaly",
+            "Leak",
+            "CompressorFault",
+            "CompressorDelay",
+            "leak_G3",
+            "leak_G4",
+            "leak_G5",
+            "leak_G6"
+          ],
+          "matches_exporter": false
+        }
+      ],
+      "model": {
+        "model_sha256": "5c3c76e9866dcbbe0a2ec6937d150c6ab9af3ec010ea92df19c2ff92426380d4",
+        "channels": {
+          "PS1": {
+            "variable": "pressure_sensor1",
+            "tag": "S1",
+            "sensor": "50",
+            "converter": "56",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "213#lconn:1",
+              "47#rconn:1",
+              "48#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS2": {
+            "variable": "pressure_sensor2",
+            "tag": "S2",
+            "sensor": "51",
+            "converter": "57",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "239#lconn:1",
+              "48#rconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS3": {
+            "variable": "pressure_sensor3",
+            "tag": "S3",
+            "sensor": "52",
+            "converter": "58",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "106#lconn:1",
+              "210#lconn:1",
+              "309#rconn:1",
+              "431#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS4": {
+            "variable": "pressure_sensor4",
+            "tag": "S4",
+            "sensor": "109",
+            "converter": "113",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "215#lconn:1",
+              "221#rconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS5": {
+            "variable": "pressure_sensor5",
+            "tag": "S5",
+            "sensor": "187",
+            "converter": "192",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "1#lconn:1",
+              "4#rconn:1",
+              "55#lconn:1",
+              "7#rconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS6": {
+            "variable": "pressure_sensor6",
+            "tag": "S6",
+            "sensor": "318",
+            "converter": "319",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "239#rconn:1",
+              "49#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS7": {
+            "variable": "pressure_sensor7",
+            "tag": "S7",
+            "sensor": "392",
+            "converter": "395",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "47#lconn:1",
+              "55#rconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS8": {
+            "variable": "pressure_sensor8",
+            "tag": "S8",
+            "sensor": "418",
+            "converter": "419",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "107#lconn:1",
+              "453#rconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS9": {
+            "variable": "pressure_sensor9",
+            "tag": "S9",
+            "sensor": "428",
+            "converter": "429",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "106#rconn:1",
+              "221#lconn:1",
+              "222#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "PS10": {
+            "variable": "pressure_sensor10",
+            "tag": "S10",
+            "sensor": "431",
+            "converter": "432",
+            "unit": "MPa",
+            "reference": "foundation.enum.MeasurementReference.absolute",
+            "gas_connections_left": [
+              "106#lconn:1",
+              "210#lconn:1",
+              "309#rconn:1",
+              "52#lconn:1"
+            ],
+            "gas_connections_right": []
+          },
+          "MFS1": {
+            "variable": "flow_sensor1",
+            "tag": "M1",
+            "sensor": "311",
+            "converter": "314",
+            "unit": "inherit",
+            "reference": null,
+            "gas_connections_left": [
+              "312#rconn:1"
+            ],
+            "gas_connections_right": [
+              "316#lconn:1"
+            ]
+          },
+          "MFS2": {
+            "variable": "flow_sensor2",
+            "tag": "M2",
+            "sensor": "210",
+            "converter": "211",
+            "unit": "inherit",
+            "reference": null,
+            "gas_connections_left": [
+              "106#lconn:1",
+              "309#rconn:1",
+              "431#lconn:1",
+              "52#lconn:1"
+            ],
+            "gas_connections_right": [
+              "205#lconn:1"
+            ]
+          },
+          "MFS3": {
+            "variable": "flow_sensor3",
+            "tag": "M3",
+            "sensor": "218",
+            "converter": "219",
+            "unit": "inherit",
+            "reference": null,
+            "gas_connections_left": [
+              "213#rconn:1"
+            ],
+            "gas_connections_right": [
+              "200#lconn:1"
+            ]
+          }
+        },
+        "configuration": {
+          "StartTime": "0.0",
+          "StopTime": "20000",
+          "SolverName": "VariableStepAuto",
+          "FixedStep": "1"
+        },
+        "physical_blocks": {
+          "1": {
+            "name": "Reservoir",
+            "type": "foundation.gas.elements.controlled_reservoir"
+          },
+          "205": {
+            "name": "Constant Volume Chamber (G)",
+            "type": "foundation.gas.elements.constant_volume_chamber",
+            "volume": "1",
+            "volume_unit": "m^3"
+          },
+          "210": {
+            "name": "Flow Rate Sensor (G)1",
+            "type": "foundation.gas.sensors.flow_sensor"
+          },
+          "218": {
+            "name": "Flow Rate Sensor (G)2",
+            "type": "foundation.gas.sensors.flow_sensor"
+          },
+          "311": {
+            "name": "Flow Rate Sensor (G)3",
+            "type": "foundation.gas.sensors.flow_sensor"
+          },
+          "4": {
+            "name": "Gas Properties (G)",
+            "type": "foundation.gas.utilities.gas_properties",
+            "R": "0.287",
+            "R_unit": "kJ/kg/K",
+            "cp_ref": "0.3469",
+            "cp_ref_unit": "kJ/kg/K",
+            "gas_spec": "1"
+          },
+          "453": {
+            "name": "Local Restriction (G)2",
+            "type": "foundation.gas.elements.local_restriction",
+            "area": "0.7853",
+            "area_unit": "m^2",
+            "restriction_area": "0.7852",
+            "restriction_area_unit": "m^2",
+            "restriction_type": "foundation.enum.restriction_type.fixed"
+          },
+          "213": {
+            "name": "Local Restriction (G)3",
+            "type": "foundation.gas.elements.local_restriction",
+            "area": "1.1304",
+            "area_unit": "m^2",
+            "restriction_area": "1e-3",
+            "restriction_area_unit": "m^2",
+            "restriction_type": "foundation.enum.restriction_type.fixed"
+          },
+          "222": {
+            "name": "Local Restriction (G)4",
+            "type": "foundation.gas.elements.local_restriction",
+            "area": "1.1304",
+            "area_unit": "m^2",
+            "restriction_area": "1e-3",
+            "restriction_area_unit": "m^2",
+            "restriction_type": "foundation.enum.restriction_type.fixed"
+          },
+          "312": {
+            "name": "Local Restriction (G)5",
+            "type": "foundation.gas.elements.local_restriction",
+            "area": "1.1304",
+            "area_unit": "m^2",
+            "restriction_area": "1e-3",
+            "restriction_area_unit": "m^2",
+            "restriction_type": "foundation.enum.restriction_type.fixed"
+          },
+          "215": {
+            "name": "Local Restriction (G)6",
+            "type": "foundation.gas.elements.local_restriction",
+            "area": "1.1304",
+            "area_unit": "m^2",
+            "restriction_area": "1e-3",
+            "restriction_area_unit": "m^2",
+            "restriction_type": "foundation.enum.restriction_type.fixed"
+          },
+          "47": {
+            "name": "Pipe (G)1",
+            "type": "foundation.gas.elements.pipe",
+            "length": "16000",
+            "length_unit": "m",
+            "area": "1.1304",
+            "area_unit": "m^2"
+          },
+          "48": {
+            "name": "Pipe (G)2",
+            "type": "foundation.gas.elements.pipe",
+            "length": "30000",
+            "length_unit": "m",
+            "area": "1.1304",
+            "area_unit": "m^2"
+          },
+          "49": {
+            "name": "Pipe (G)3",
+            "type": "foundation.gas.elements.pipe",
+            "length": "11000",
+            "length_unit": "m",
+            "area": "1.1304",
+            "area_unit": "m^2"
+          },
+          "106": {
+            "name": "Pipe (G)4",
+            "type": "foundation.gas.elements.pipe",
+            "length": "8000",
+            "length_unit": "m",
+            "area": "0.7853",
+            "area_unit": "m^2"
+          },
+          "107": {
+            "name": "Pipe (G)5",
+            "type": "foundation.gas.elements.pipe",
+            "length": "4000",
+            "length_unit": "m",
+            "area": "0.0989",
+            "area_unit": "m^2"
+          },
+          "221": {
+            "name": "Pipe (G)7",
+            "type": "foundation.gas.elements.pipe",
+            "length": "4000",
+            "length_unit": "m",
+            "area": "0.7853",
+            "area_unit": "m^2"
+          },
+          "309": {
+            "name": "Pipe (G)8",
+            "type": "foundation.gas.elements.pipe",
+            "length": "11000",
+            "length_unit": "m",
+            "area": "1.1304",
+            "area_unit": "m^2"
+          },
+          "50": {
+            "name": "Pressure & Temperature Sensor (G)",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "51": {
+            "name": "Pressure & Temperature Sensor (G)1",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "418": {
+            "name": "Pressure & Temperature Sensor (G)11",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "428": {
+            "name": "Pressure & Temperature Sensor (G)12",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "431": {
+            "name": "Pressure & Temperature Sensor (G)13",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "52": {
+            "name": "Pressure & Temperature Sensor (G)2",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "109": {
+            "name": "Pressure & Temperature Sensor (G)3",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "187": {
+            "name": "Pressure & Temperature Sensor (G)4",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "318": {
+            "name": "Pressure & Temperature Sensor (G)5",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "392": {
+            "name": "Pressure & Temperature Sensor (G)7",
+            "type": "foundation.gas.sensors.pressure_temperature_sensor",
+            "pressure_spec": "foundation.enum.PressureMeasementSpec.Absolute"
+          },
+          "239": {
+            "name": "Pressure Source (G)1",
+            "type": "foundation.gas.sources.pressure_source"
+          },
+          "55": {
+            "name": "Pressure Source (G)3",
+            "type": "foundation.gas.sources.pressure_source"
+          },
+          "195": {
+            "name": "Reservoir (G)",
+            "type": "foundation.gas.elements.reservoir",
+            "reservoir_pressure": "0.101325",
+            "reservoir_pressure_unit": "MPa",
+            "pressure_spec": "foundation.enum.pressure_spec.atmospheric",
+            "reservoir_temperature": "293.15"
+          },
+          "200": {
+            "name": "Reservoir (G)1",
+            "type": "foundation.gas.elements.reservoir",
+            "reservoir_pressure": "0.101325",
+            "reservoir_pressure_unit": "MPa",
+            "pressure_spec": "foundation.enum.pressure_spec.atmospheric",
+            "reservoir_temperature": "293.15"
+          },
+          "217": {
+            "name": "Reservoir (G)2",
+            "type": "foundation.gas.elements.reservoir",
+            "reservoir_pressure": "0.101325",
+            "reservoir_pressure_unit": "MPa",
+            "pressure_spec": "foundation.enum.pressure_spec.atmospheric",
+            "reservoir_temperature": "293.15"
+          },
+          "224": {
+            "name": "Reservoir (G)3",
+            "type": "foundation.gas.elements.reservoir",
+            "reservoir_pressure": "0.101325",
+            "reservoir_pressure_unit": "MPa",
+            "pressure_spec": "foundation.enum.pressure_spec.atmospheric",
+            "reservoir_temperature": "293.15"
+          },
+          "316": {
+            "name": "Reservoir (G)4",
+            "type": "foundation.gas.elements.reservoir",
+            "reservoir_pressure": "0.101325",
+            "reservoir_pressure_unit": "MPa",
+            "pressure_spec": "foundation.enum.pressure_spec.atmospheric",
+            "reservoir_temperature": "293.15"
+          }
+        },
+        "physical_lines": [
+          [
+            "1#lconn:1",
+            "187#lconn:1",
+            "4#rconn:1",
+            "55#lconn:1"
+          ],
+          [
+            "106#lconn:1",
+            "210#lconn:1",
+            "309#rconn:1",
+            "431#lconn:1",
+            "52#lconn:1"
+          ],
+          [
+            "106#rconn:1",
+            "221#lconn:1",
+            "222#lconn:1",
+            "428#lconn:1"
+          ],
+          [
+            "107#lconn:1",
+            "418#lconn:1",
+            "453#rconn:1"
+          ],
+          [
+            "107#rconn:1",
+            "195#lconn:1"
+          ],
+          [
+            "109#lconn:1",
+            "215#lconn:1",
+            "221#rconn:1"
+          ],
+          [
+            "200#lconn:1",
+            "218#rconn:1"
+          ],
+          [
+            "205#lconn:1",
+            "210#rconn:1"
+          ],
+          [
+            "213#lconn:1",
+            "47#rconn:1",
+            "48#lconn:1",
+            "50#lconn:1"
+          ],
+          [
+            "213#rconn:1",
+            "218#lconn:1"
+          ],
+          [
+            "215#rconn:1",
+            "217#lconn:1"
+          ],
+          [
+            "222#rconn:1",
+            "224#lconn:1"
+          ],
+          [
+            "239#lconn:1",
+            "48#rconn:1",
+            "51#lconn:1"
+          ],
+          [
+            "239#rconn:1",
+            "318#lconn:1",
+            "49#lconn:1"
+          ],
+          [
+            "309#lconn:1",
+            "312#lconn:1",
+            "453#lconn:1",
+            "49#rconn:1"
+          ],
+          [
+            "311#lconn:1",
+            "312#rconn:1"
+          ],
+          [
+            "311#rconn:1",
+            "316#lconn:1"
+          ],
+          [
+            "392#lconn:1",
+            "47#lconn:1",
+            "55#rconn:1"
+          ]
+        ]
+      }
+    }
+  },
+  "launcher_sha256": "3440b008a6a799fbf506d62690b401409c7b1b05ca10a86d3fd205b0fbda46b6",
+  "launcher_solver": "ode14x",
+  "launcher_steps_s": [
+    "0.9",
+    "0.8",
+    "0.9"
+  ]
+}
