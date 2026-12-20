@@ -1,0 +1,615 @@
+{
+  "schema": "gazflow-e06-detente-essai11/v1",
+  "status": "exploratory_only",
+  "protocol_sha256": "16cd61c5e3785be0d48a832f96fe029d66347b12aa1dfca4f55ff14864346bb8",
+  "source": {
+    "doi": "10.5281/zenodo.3928227",
+    "hashes": {
+      "sha256": "4416d10029d9c0477caa93901fb7383d8a2196946687430318affd896e5fee61",
+      "md5_published": "2cd5143b6d6d5725d0374555a2e108c5"
+    },
+    "metadata": {
+      "license": "CC BY 4.0",
+      "source_citation": "Munkejord ST, Austegard A, Deng H, Hammer M, Stang HGJ, Løvseth SW. Depressurization of CO2 in a pipe: High-resolution pressure and temperature data and comparison with model predictions. Energy, 2020. https://doi.org/10.1016/j.energy.2020.118560",
+      "tube_nominal_25_c_m": 61.668,
+      "tube_actual_10_c_m": 61.654,
+      "tube_inner_diameter": "40.8 mm",
+      "initial_pressure_bar": 51.3,
+      "initial_temperature_c": 10.0
+    },
+    "window_us": [
+      -51830,
+      19991
+    ],
+    "samples_per_channel": 7183
+  },
+  "positions_m": {
+    "PT201": 0.08,
+    "PT202": 0.18,
+    "PT203": 0.28,
+    "PT204": 0.484,
+    "PT205": 0.799
+  },
+  "cases": [
+    {
+      "drop_bar": 2,
+      "arrivals": {
+        "PT201": {
+          "times_us": [
+            261,
+            271
+          ],
+          "drops_bar": [
+            1.0902396962089043,
+            2.070933448392786
+          ],
+          "interpolated_us": 270.2767013327573,
+          "returns": 0,
+          "baseline_bar": 51.2591380820494,
+          "sensitivity_us": [
+            251,
+            281
+          ]
+        },
+        "PT202": {
+          "times_us": [
+            551,
+            561
+          ],
+          "drops_bar": [
+            1.8479065801855938,
+            2.512071653379067
+          ],
+          "interpolated_us": 553.2899942492173,
+          "returns": 0,
+          "baseline_bar": 51.34099209135401,
+          "sensitivity_us": [
+            531,
+            581
+          ]
+        },
+        "PT203": {
+          "times_us": [
+            841,
+            851
+          ],
+          "drops_bar": [
+            1.7015301401053549,
+            2.2402742700831126
+          ],
+          "interpolated_us": 846.5401041660903,
+          "returns": 0,
+          "baseline_bar": 51.3305361346134,
+          "sensitivity_us": [
+            811,
+            871
+          ]
+        },
+        "PT204": {
+          "times_us": [
+            1441,
+            1451
+          ],
+          "drops_bar": [
+            1.7123899749979614,
+            2.0489428872168816
+          ],
+          "interpolated_us": 1449.5457595094276,
+          "returns": 0,
+          "baseline_bar": 51.25705227614638,
+          "sensitivity_us": [
+            1401,
+            1491
+          ]
+        },
+        "PT205": {
+          "times_us": [
+            2371,
+            2381
+          ],
+          "drops_bar": [
+            1.91070083906952,
+            2.109452132379772
+          ],
+          "interpolated_us": 2375.493010306659,
+          "returns": 0,
+          "baseline_bar": 51.26089849915465,
+          "sensitivity_us": [
+            2311,
+            2441
+          ]
+        }
+      },
+      "observed": {
+        "status": "descriptive",
+        "delay_us": 2105.2163089739015,
+        "speed_m_s": 340.7589239605812,
+        "max_fit_residual_us": 6.442148701386714,
+        "sensitivity_m_s": [
+          325.0845722602986,
+          357.24854053650256
+        ]
+      },
+      "ideal": [
+        {
+          "initial_pa": 5130000.0,
+          "delay_us": 2169.903264473329,
+          "speed_m_s": 331.35117669612487,
+          "minus_observed_delay_us": 64.68695549942731,
+          "minus_observed_speed_m_s": -9.407747264456361
+        },
+        {
+          "initial_pa": 5230000.0,
+          "delay_us": 2168.419775280647,
+          "speed_m_s": 331.57786522535457,
+          "minus_observed_delay_us": 63.20346630674567,
+          "minus_observed_speed_m_s": -9.181058735226657
+        }
+      ]
+    },
+    {
+      "drop_bar": 5,
+      "arrivals": {
+        "PT201": {
+          "times_us": [
+            291,
+            301
+          ],
+          "drops_bar": [
+            4.598937904614104,
+            5.85984949480558
+          ],
+          "interpolated_us": 294.1807312939759,
+          "returns": 0,
+          "baseline_bar": 51.2591380820494,
+          "sensitivity_us": [
+            281,
+            311
+          ]
+        },
+        "PT202": {
+          "times_us": [
+            591,
+            601
+          ],
+          "drops_bar": [
+            4.629193130692968,
+            5.385545591420083
+          ],
+          "interpolated_us": 595.902567104106,
+          "returns": 0,
+          "baseline_bar": 51.34099209135401,
+          "sensitivity_us": [
+            571,
+            621
+          ]
+        },
+        "PT203": {
+          "times_us": [
+            901,
+            911
+          ],
+          "drops_bar": [
+            4.788655178058477,
+            5.252108556487656
+          ],
+          "interpolated_us": 905.5602175273348,
+          "returns": 0,
+          "baseline_bar": 51.3305361346134,
+          "sensitivity_us": [
+            881,
+            931
+          ]
+        },
+        "PT204": {
+          "times_us": [
+            1541,
+            1551
+          ],
+          "drops_bar": [
+            4.888330131999339,
+            5.190263045522819
+          ],
+          "interpolated_us": 1544.6984993354154,
+          "returns": 0,
+          "baseline_bar": 51.25705227614638,
+          "sensitivity_us": [
+            1501,
+            1591
+          ]
+        },
+        "PT205": {
+          "times_us": [
+            2521,
+            2531
+          ],
+          "drops_bar": [
+            4.982018702531491,
+            5.166984968251896
+          ],
+          "interpolated_us": 2521.972139292453,
+          "returns": 0,
+          "baseline_bar": 51.26089849915465,
+          "sensitivity_us": [
+            2461,
+            2591
+          ]
+        }
+      },
+      "observed": {
+        "status": "descriptive",
+        "delay_us": 2227.791407998477,
+        "speed_m_s": 322.08505880976196,
+        "max_fit_residual_us": 5.335417605990301,
+        "sensitivity_m_s": [
+          308.0675720738473,
+          336.5086592271267
+        ]
+      },
+      "ideal": [
+        {
+          "initial_pa": 5130000.0,
+          "delay_us": 2296.54251269155,
+          "speed_m_s": 313.0793338362073,
+          "minus_observed_delay_us": 68.7511046930731,
+          "minus_observed_speed_m_s": -9.005724973554663
+        },
+        {
+          "initial_pa": 5230000.0,
+          "delay_us": 2292.1663605685994,
+          "speed_m_s": 313.67705781252437,
+          "minus_observed_delay_us": 64.37495257012233,
+          "minus_observed_speed_m_s": -8.408000997237593
+        }
+      ]
+    },
+    {
+      "drop_bar": 10,
+      "arrivals": {
+        "PT201": {
+          "times_us": [
+            331,
+            341
+          ],
+          "drops_bar": [
+            9.045060934334394,
+            10.039490855048065
+          ],
+          "interpolated_us": 340.6028794566064,
+          "returns": 0,
+          "baseline_bar": 51.2591380820494,
+          "sensitivity_us": [
+            321,
+            361
+          ]
+        },
+        "PT202": {
+          "times_us": [
+            671,
+            681
+          ],
+          "drops_bar": [
+            9.884012847760829,
+            10.41641233922391
+          ],
+          "interpolated_us": 673.1785736857191,
+          "returns": 0,
+          "baseline_bar": 51.34099209135401,
+          "sensitivity_us": [
+            651,
+            701
+          ]
+        },
+        "PT203": {
+          "times_us": [
+            1011,
+            1021
+          ],
+          "drops_bar": [
+            9.628230321902045,
+            10.047775441064651
+          ],
+          "interpolated_us": 1019.8612561824099,
+          "returns": 0,
+          "baseline_bar": 51.3305361346134,
+          "sensitivity_us": [
+            981,
+            1061
+          ]
+        },
+        "PT204": {
+          "times_us": [
+            1731,
+            1741
+          ],
+          "drops_bar": [
+            9.98506444586873,
+            10.177937521604669
+          ],
+          "interpolated_us": 1731.77437216544,
+          "returns": 0,
+          "baseline_bar": 51.25705227614638,
+          "sensitivity_us": [
+            1681,
+            1791
+          ]
+        },
+        "PT205": {
+          "times_us": [
+            2811,
+            2821
+          ],
+          "drops_bar": [
+            9.878103874863612,
+            10.05388012219079
+          ],
+          "interpolated_us": 2817.9347324789283,
+          "returns": 0,
+          "baseline_bar": 51.26089849915465,
+          "sensitivity_us": [
+            2731,
+            2911
+          ]
+        }
+      },
+      "observed": {
+        "status": "descriptive",
+        "delay_us": 2477.331853022322,
+        "speed_m_s": 289.47050975631424,
+        "max_fit_residual_us": 7.1069348084737385,
+        "sensitivity_m_s": [
+          274.68720963627453,
+          305.3002763924773
+        ]
+      },
+      "ideal": [
+        {
+          "initial_pa": 5130000.0,
+          "delay_us": 2565.679437280054,
+          "speed_m_s": 280.23765929317784,
+          "minus_observed_delay_us": 88.34758425773225,
+          "minus_observed_speed_m_s": -9.232850463136401
+        },
+        {
+          "initial_pa": 5230000.0,
+          "delay_us": 2553.677951373616,
+          "speed_m_s": 281.5546884497523,
+          "minus_observed_delay_us": 76.34609835129413,
+          "minus_observed_speed_m_s": -7.915821306561952
+        }
+      ]
+    },
+    {
+      "drop_bar": 15,
+      "arrivals": {
+        "PT201": {
+          "times_us": [
+            391,
+            401
+          ],
+          "drops_bar": [
+            14.591794467503568,
+            15.420978280803944
+          ],
+          "interpolated_us": 395.92297999488994,
+          "returns": 0,
+          "baseline_bar": 51.2591380820494,
+          "sensitivity_us": [
+            381,
+            421
+          ]
+        },
+        "PT202": {
+          "times_us": [
+            771,
+            781
+          ],
+          "drops_bar": [
+            14.940595024718768,
+            15.3593891566573
+          ],
+          "interpolated_us": 772.4184767825245,
+          "returns": 0,
+          "baseline_bar": 51.34099209135401,
+          "sensitivity_us": [
+            741,
+            801
+          ]
+        },
+        "PT203": {
+          "times_us": [
+            1171,
+            1181
+          ],
+          "drops_bar": [
+            14.898446780660876,
+            15.178983116222945
+          ],
+          "interpolated_us": 1174.6199667018411,
+          "returns": 0,
+          "baseline_bar": 51.3305361346134,
+          "sensitivity_us": [
+            1131,
+            1231
+          ]
+        },
+        "PT204": {
+          "times_us": [
+            1981,
+            1991
+          ],
+          "drops_bar": [
+            14.971644218434506,
+            15.225752272100095
+          ],
+          "interpolated_us": 1982.1158946423166,
+          "returns": 0,
+          "baseline_bar": 51.25705227614638,
+          "sensitivity_us": [
+            1911,
+            2051
+          ]
+        },
+        "PT205": {
+          "times_us": [
+            3231,
+            3241
+          ],
+          "drops_bar": [
+            14.992074781787409,
+            15.093919388607873
+          ],
+          "interpolated_us": 3231.7781676870295,
+          "returns": 0,
+          "baseline_bar": 51.26089849915465,
+          "sensitivity_us": [
+            3111,
+            3361
+          ]
+        }
+      },
+      "observed": {
+        "status": "descriptive",
+        "delay_us": 2835.8551876921397,
+        "speed_m_s": 252.88836859961674,
+        "max_fit_residual_us": 9.949628787197298,
+        "sensitivity_m_s": [
+          238.40927152706297,
+          269.24972345682284
+        ]
+      },
+      "ideal": [
+        {
+          "initial_pa": 5130000.0,
+          "delay_us": 2949.240313052264,
+          "speed_m_s": 243.7915950144747,
+          "minus_observed_delay_us": 113.38512536012422,
+          "minus_observed_speed_m_s": -9.096773585142046
+        },
+        {
+          "initial_pa": 5230000.0,
+          "delay_us": 2922.822204234572,
+          "speed_m_s": 245.99512038683574,
+          "minus_observed_delay_us": 86.96701654243225,
+          "minus_observed_speed_m_s": -6.893248212781003
+        }
+      ]
+    },
+    {
+      "drop_bar": 20,
+      "arrivals": {
+        "PT201": {
+          "times_us": [
+            461,
+            471
+          ],
+          "drops_bar": [
+            19.707212308837548,
+            20.147113106003857
+          ],
+          "interpolated_us": 467.65576632387325,
+          "returns": 0,
+          "baseline_bar": 51.2591380820494,
+          "sensitivity_us": [
+            441,
+            491
+          ]
+        },
+        "PT202": {
+          "times_us": [
+            911,
+            921
+          ],
+          "drops_bar": [
+            19.9991873026079,
+            20.289473602601042
+          ],
+          "interpolated_us": 911.0279964087908,
+          "returns": 0,
+          "baseline_bar": 51.34099209135401,
+          "sensitivity_us": [
+            871,
+            961
+          ]
+        },
+        "PT203": {
+          "times_us": [
+            1411,
+            1421
+          ],
+          "drops_bar": [
+            19.987652291528512,
+            20.190515256822124
+          ],
+          "interpolated_us": 1411.6086723840212,
+          "returns": 0,
+          "baseline_bar": 51.3305361346134,
+          "sensitivity_us": [
+            1341,
+            1491
+          ]
+        },
+        "PT204": {
+          "times_us": [
+            2321,
+            2331
+          ],
+          "drops_bar": [
+            19.95986604627438,
+            20.05298426410929
+          ],
+          "interpolated_us": 2325.3100001974663,
+          "returns": 0,
+          "baseline_bar": 51.25705227614638,
+          "sensitivity_us": [
+            2231,
+            2441
+          ]
+        },
+        "PT205": {
+          "times_us": [
+            3861,
+            3871
+          ],
+          "drops_bar": [
+            19.97793408902054,
+            20.00118346391087
+          ],
+          "interpolated_us": 3870.4909695781275,
+          "returns": 0,
+          "baseline_bar": 51.26089849915465,
+          "sensitivity_us": [
+            3671,
+            4071
+          ]
+        }
+      },
+      "observed": {
+        "status": "descriptive",
+        "delay_us": 3402.8352032542543,
+        "speed_m_s": 211.39776864079624,
+        "max_fit_residual_us": 36.720697330145185,
+        "sensitivity_m_s": [
+          195.88014123990905,
+          229.36550367968087
+        ]
+      },
+      "ideal": [
+        {
+          "initial_pa": 5130000.0,
+          "delay_us": 3546.1313686746435,
+          "speed_m_s": 202.75616587456668,
+          "minus_observed_delay_us": 143.29616542038912,
+          "minus_observed_speed_m_s": -8.641602766229568
+        },
+        {
+          "initial_pa": 5230000.0,
+          "delay_us": 3488.8341181252367,
+          "speed_m_s": 206.0860378155103,
+          "minus_observed_delay_us": 85.99891487098239,
+          "minus_observed_speed_m_s": -5.3117308252859345
+        }
+      ]
+    }
+  ]
+}

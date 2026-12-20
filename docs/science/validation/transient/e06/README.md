@@ -10,6 +10,13 @@ Une commande rapide peut appartenir au domaine de calcul. Sa durée seule ne per
 
 Chaque étage implicite doit aussi pouvoir tenir dans l’intervalle disponible avec une durée supérieure à `Δx / (2 min|λ|)`. Cette contrainte dépend du maillage et des caractéristiques du modèle. Un rejet pour ce motif ne démontre aucun accident. Réciproquement, la convergence ne qualifie pas un calcul hors domaine.
 
+## Confrontation indépendante
+
+Le [témoin analytique de détente](detente/README.md) fournit une première
+comparaison aux temps de passage mesurés sur cinq capteurs d’azote.
+L’hypothèse sonique à la sortie dépasse le domaine du solveur de réseau.
+Le témoin est autonome et ne donne aucun droit à étendre ce domaine.
+
 ## Références expérimentales examinées
 
 Les notices et publications sont complétées par un [audit du classeur

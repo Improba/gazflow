@@ -1,0 +1,95 @@
+{
+  "schema": "gazflow-e06-detente/v1",
+  "inputs": {
+    "length_m": 61.654,
+    "diameter_m": 0.0408,
+    "pressure_pa": 5130000.0,
+    "temperature_k": 283.15,
+    "r_j_kg_k": 296.80305204485137,
+    "gamma": 1.4,
+    "back_pa": 100000.0
+  },
+  "choked": true,
+  "critical_pa": 1431688.8503086423,
+  "sound_m_s": 343.0097635069584,
+  "horizon_s": 0.17974415471339572,
+  "exit_after_opening": {
+    "pressure_pa": 1431688.8503086423,
+    "density_kg_m3": 24.531618737493496,
+    "temperature_k": 196.63194444444443,
+    "outward_m_s": 285.84146958913203,
+    "sound_m_s": 285.84146958913203
+  },
+  "balances": [
+    {
+      "time_s": 0.0,
+      "mass_kg": 4.920439568323304,
+      "outward_momentum_kg_m_s": 0.0,
+      "internal_j": 1033781.6985615102,
+      "kinetic_j": 0.0,
+      "energy_j": 1033781.6985615102,
+      "released_kg": 0.0,
+      "released_j": 0.0,
+      "net_impulse_n_s": 0.0,
+      "residual_kg": 0.0,
+      "residual_kg_m_s": 0.0,
+      "residual_j": 0.0
+    },
+    {
+      "time_s": 0.04493603867834893,
+      "mass_kg": 4.50847825437091,
+      "outward_momentum_kg_m_s": 99.51871244611505,
+      "internal_j": 924090.7331335174,
+      "kinetic_j": 8712.640667900243,
+      "energy_j": 932803.3738014176,
+      "released_kg": 0.41196131395239427,
+      "released_j": 100978.32476009267,
+      "net_impulse_n_s": 99.51871244611498,
+      "residual_kg": 6.106226635438361e-16,
+      "residual_kg_m_s": 7.105427357601002e-14,
+      "residual_j": 1.3096723705530167e-10
+    },
+    {
+      "time_s": 0.08987207735669786,
+      "mass_kg": 4.096516940418516,
+      "outward_momentum_kg_m_s": 199.0374248922301,
+      "internal_j": 814399.7677055245,
+      "kinetic_j": 17425.281335800486,
+      "energy_j": 831825.049041325,
+      "released_kg": 0.8239226279047885,
+      "released_j": 201956.64952018534,
+      "net_impulse_n_s": 199.03742489222995,
+      "residual_kg": 3.3306690738754696e-16,
+      "residual_kg_m_s": 1.4210854715202004e-13,
+      "residual_j": 1.4551915228366852e-10
+    },
+    {
+      "time_s": 0.13480811603504678,
+      "mass_kg": 3.6845556264661212,
+      "outward_momentum_kg_m_s": 298.55613733834514,
+      "internal_j": 704708.8022775317,
+      "kinetic_j": 26137.92200370073,
+      "energy_j": 730846.7242812325,
+      "released_kg": 1.2358839418571828,
+      "released_j": 302934.97428027797,
+      "net_impulse_n_s": 298.5561373383449,
+      "residual_kg": 0.0,
+      "residual_kg_m_s": 2.2737367544323206e-13,
+      "residual_j": 2.3283064365386963e-10
+    },
+    {
+      "time_s": 0.17974415471339572,
+      "mass_kg": 3.2725943125137267,
+      "outward_momentum_kg_m_s": 398.0748497844602,
+      "internal_j": 595017.8368495387,
+      "kinetic_j": 34850.56267160097,
+      "energy_j": 629868.3995211397,
+      "released_kg": 1.647845255809577,
+      "released_j": 403913.2990403707,
+      "net_impulse_n_s": 398.0748497844599,
+      "residual_kg": -2.220446049250313e-16,
+      "residual_kg_m_s": 2.8421709430404007e-13,
+      "residual_j": 1.7462298274040222e-10
+    }
+  ]
+}
