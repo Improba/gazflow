@@ -7,6 +7,13 @@ questions différentes. Aucune des sources examinées ne donne simultanément
 les entrées, la version de SIMONE, les tolérances, les résultats numériques,
 le matériel et le temps de calcul pour un cas identique de GazFlow.
 
+Une comparaison numérique directe est possible sur [les courbes attribuées
+à SIMONE](../transient/osiadacz_triangle/simone.md) par Pambour et ses
+coauteurs. Dans le cas principal, l’écart maximal est de 0,0583 bar aux
+deux sorties et de 0,787 Sm³/s à l’entrée. Le stock diffère jusqu’à 1,13 %.
+La version, les fermetures exactes et le temps de calcul de SIMONE restent
+inconnus.
+
 ## Ce que les sources permettent de vérifier
 
 | Fonction documentée | Confrontation possible aujourd’hui | Limite de la démonstration |

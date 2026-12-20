@@ -11,7 +11,7 @@ Quand un pas échoue, la réponse HTTP et l’archive conservent les déclenchem
 | [Station C4 B03](b03-c4-station-restart.md) | Paliers analytiques et deux raffinements. | Quatre rejets, puissance et débit vérifiés sur les paliers. Retards de 9,62 et 15,28 s pour les deux bascules. |
 | [Régulateur C5 B02](b02-c5-pressure-slope.md) | Pression imposée par morceaux, deux bascules attendues. | Référence à pas imposé vérifiée. L’adaptatif atteint 14 400 s avec quatre rejets et deux bascules. Deux raffinements quantifient les écarts à la fin de la rampe. |
 | [GasLib-11 TRR154](trr154_gaslib11/README.md) | État initial de la distribution FAU, méthode ISO4 décrite par les auteurs et conditions aux limites sur 24 h. | Comparaison à l’intégrale analytique et écarts descriptifs aux valeurs initiales ISO4, sous les modes publiés. La trajectoire après t=0 demande une référence indépendante. |
-| [Triangle d'Osiadacz](osiadacz_triangle/README.md) | Entrées publiées, pressions Osiadacz à ±0,01 bar, débits Pambour et SIMONE à ±0,3 Sm³/s. | Référence V4 partielle. La qualification de L6 attend les paramètres de fermeture et la base massique. |
+| [Triangle d'Osiadacz](osiadacz_triangle/README.md) | Entrées publiées, pressions Osiadacz à ±0,01 bar, débits Pambour et SIMONE à ±0,3 Sm³/s. | [343 points par configuration comparés à SIMONE](osiadacz_triangle/simone.md). Référence V4 partielle. La qualification de L6 attend les paramètres de fermeture et la base massique. |
 
 L’[inventaire des sources TRR154 et PADM pour 11 et 40 nœuds](b05/README.md) sépare scénarios d’entrée, états initiaux et résultats agrégés. La validation indépendante des 24 h avec ouvrages actifs reste ouverte.
 

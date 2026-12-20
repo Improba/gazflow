@@ -2,6 +2,11 @@
 
 A. J. Osiadacz, *Simulation and Analysis of Gas Networks*, E. & F. N. Spon, Londres, 1987, ISBN 0-419-12480-2. Les notices consultées donnent la référence de l'ouvrage et un aperçu limité. Les valeurs d'origine et une série temporelle exploitable pour ce cas n'ont pas été retrouvées dans ces accès. [Notice Open Library](https://openlibrary.org/books/OL15035571M/Simulation_and_analysis_of_gas_networks) · [Aperçu de l'édition américaine](https://books.google.com/books/about/Simulation_and_Analysis_of_Gas_Networks.html?id=cMxTAAAAMAAJ)
 
+Le [rejeu face aux courbes attribuées à SIMONE](simone.md) compare
+343 points par configuration sur 24 h. Le stock dépend des paramètres
+pseudo-critiques, non renseignés dans la fiche d’origine. Conserver la
+référence V4 partielle et les résultats des deux hypothèses.
+
 ## Reproduction publiée par Pambour et al.
 
 Le modèle de Pambour, Bolado-Lavin et Dijkema compare ses pressions aux résultats attribués à Osiadacz, à Ke et Ti et à SIMONE. La figure 4 et les tableaux 4 et 5 donnent les paramètres ci-dessous pour la reproduction de Pambour. [Pambour et al., §4.1](https://pure.rug.nl/ws/files/38988366/An_integrated_transient_model_for_simulating_the_operation_of_natural_gas_transport_systems.pdf#page=12)

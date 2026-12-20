@@ -2,6 +2,16 @@
 
 **Revue du 17 décembre 2026 · État initial [bf4d662](https://github.com/Improba/gazflow/tree/bf4d662d3e7eeb42fc6d8cf88527ce307e227700) · Implémentation commencée.** Cette révision remplace les projections initiales de 8 et 14 cycles. Les identifiants A01 à E08 désignent de nouveaux lots. Le tableau ci-dessous distingue les lots intégrés localement des objectifs restants.
 
+## Triangle de référence et réutilisation des tableaux, 20 décembre 2026
+
+Le [triangle publié](../science/validation/transient/osiadacz_triangle/simone.md)
+fournit 343 points par configuration face aux courbes de SIMONE. Les
+fermetures et le temps de la référence restent inconnus. La [deuxième
+campagne B13](../science/validation/benchmarks/d14-full-networks/README.md)
+donne 14,173 puis 12,545 s par journée du 135 sur vingt paires. La cible
+de 2 s à pas de 300 s reste ouverte. Ces deux résultats n’ajoutent aucun
+usage aux vingt témoins reproductibles et ne ferment aucun jalon.
+
 ## Comparaisons publiques et temps de calcul, 20 décembre 2026
 
 **20 des 23 témoins restent reproductibles.** F1 en compte 6 sur 6,
