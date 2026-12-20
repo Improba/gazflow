@@ -187,6 +187,41 @@ def vessel_chart(measures, results):
                   565, marks)
 
 
+def sonic_chart(rows):
+    """Erreurs du bord accepté et des passages, mêmes seuils et maillage."""
+    if [r["cells"] for r in rows] != [256, 512, 1024, 2048]:
+        raise ValueError("Grilles de détente modifiées")
+    series = rows[-1]["modes"]
+    marks = []
+    for i, (heading, metric) in enumerate([
+        ("Erreur maximale à la sortie, depuis le relais de chaque calcul (Pa)",
+         lambda r: r["max_accepted_pa"]),
+        ("Erreur maximale à la sortie, à partir de 10 ms pour tous (Pa)",
+         lambda r: r["max_late_pa"]),
+        ("Temps de passage après une baisse de 2 bar, erreur absolue moyenne (µs)",
+         lambda r: r["errors"][0]["mae_us"]),
+    ]):
+        y = 124 + i * 139
+        marks.append(label(32, y, heading, 19, bold=True))
+        values = [metric(series[k]) for k in ("uniform", "fixed", "growing")]
+        if not all(isfinite(x) and x > 0 for x in values):
+            raise ValueError("Échelle de pression ou de délai invalide")
+        for j, (name, value, color) in enumerate(zip(
+            ("Immédiat", "32 traversées", "46 traversées"), values, (BLUE, AMBER, MINT), strict=True
+        )):
+            at = y + 34 + j * 30
+            marks.extend([
+                label(32, at, name, 17),
+                bar(195, at - 16, 580 * value / max(values), color),
+                label(922, at, f"{value:,.2f}".replace(",", " ").replace(".", ","), 18, color, "end", True),
+            ])
+    return figure(
+        "Une meilleure pression initiale suffit-elle ?",
+        "Azote simulé sans frottement · 2 048 cellules · Écarts à la solution par similitude",
+        533, marks,
+    )
+
+
 def check_figures(folder, figures, write=False):
     for name, svg in figures.items():
         path = folder / name

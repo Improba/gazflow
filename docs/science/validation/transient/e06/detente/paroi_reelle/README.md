@@ -64,6 +64,13 @@ elle diminue pour les deux lois. À 5,13 MPa, le biais à 2 bar passe de
 À ce même niveau, HEOS avec frottement conserve une avance moyenne de
 0,145 ms.
 
+## Pourquoi le minimum à la sortie résiste-t-il au raffinement ?
+
+Le [contrôle de l’amorçage](../amorcage/README.md) distingue les deux
+étages de Heun et les instants physiques. Les essais sans frottement
+réduisent le creux initial, mais dégradent certains temps de passage.
+La campagne historique ci-dessous reste inchangée.
+
 ## Effet du maillage et de la table
 
 Un [contrôle supplémentaire](raffinement.py), décidé après la campagne

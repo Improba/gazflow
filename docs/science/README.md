@@ -199,6 +199,23 @@ ne mesure pas l’écart au gaz réel.
   288,706 K, au-dessus du maximum du diagnostic, 284,01 K. Extrapoler cette
   corrélation ne fournirait pas la mesure manquante.
 
+### Peut-on se fier au minimum de pression pendant une détente ?
+
+Dans un tube sans frottement, la solution de référence prévoit une pression
+constante à la sortie avant le retour de l’onde. En azote, le calcul
+numérique peut créer un creux artificiel de 42 kPa. Une [moyenne de
+cellule exacte](validation/transient/e06/detente/amorcage/ideal.md)
+ne suffit pas à reconstruire la pression au bord.
+
+![Azote sans frottement à 2 048 cellules. L’erreur initiale diminue avec l’amorce, les faibles baisses de pression sont moins bien datées.](../assets/detente-sonique.svg)
+
+Une [amorce analytique](validation/transient/e06/detente/amorcage/raffinement-heos.md)
+réduit ce creux à moins de 0,2 kPa. Sur les dix sondes où le calcul
+prévoit une baisse de 2 bar, l’erreur absolue moyenne sur l’instant de
+passage augmente de 21,33 à 34,95 µs. Ces erreurs sont mesurées contre
+une solution mathématique. L’essai exclut le frottement, le temps réel
+d’ouverture et les changements de phase. Le domaine du réseau reste inchangé.
+
 ### Que change la vitesse d’une décharge ?
 
 ![Deux cuves d’air. Le modèle sans échange de chaleur suit mieux la décharge rapide. Pour la décharge lente, le calcul à température constante est plus proche des mesures.](../assets/decharge-cuves.svg)

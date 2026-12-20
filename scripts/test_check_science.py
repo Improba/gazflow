@@ -87,6 +87,15 @@ class TestScience(unittest.TestCase):
             with patch.dict(case["peaks"]["variation"], {"mae_mwh": -1}), self.assertRaises(ValueError):
                 science.demand_table()
 
+    def test_sonic_rejects_different_support_or_unbalanced_energy(self):
+        record = science.read(science.NITROGEN / "amorcage/raffinement-heos.json")
+        variant = record[-1]["modes"]["growing"]
+        with patch.object(science, "read", return_value=record):
+            with patch.dict(variant["errors"][0], {"pairs": 9}), self.assertRaises(ValueError):
+                science.sonic_arrivals_table()
+            with patch.dict(variant["relative_residuals"], {"j": 1e-7}), self.assertRaises(ValueError):
+                science.sonic_refinement_table(True)
+
     def test_scoped_replacement(self):
         before = "Avant\n<!-- chiffres:stock -->\n"
         after = "\n<!-- fin:stock -->\nAprès"

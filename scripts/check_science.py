@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from science_figures import check_figures, coupled_chart, duration_chart, triangle_chart, vessel_chart
+from science_figures import check_figures, coupled_chart, duration_chart, sonic_chart, triangle_chart, vessel_chart
 
 ROOT = Path(__file__).resolve().parents[1]
 SCIENCE = ROOT / "docs/science"
@@ -711,10 +711,66 @@ def demand_table():
     return "\n".join(lines)
 
 
+def sonic_refinement_table(real):
+    folder = NITROGEN / "amorcage"
+    modes = ("uniform", "fixed", "growing")
+    if real:
+        rows = read(folder / "raffinement-heos.json")
+    else:
+        data = read(folder / "raffinement-ideal.json")
+        rows = [{"cells": r["cells"], "modes": {m: data[m][i] for m in modes}}
+                for i, r in enumerate(data["uniform"])]
+    if [r["cells"] for r in rows] != [256, 512, 1024, 2048]:
+        raise ValueError("Grilles de détente inattendues")
+    lines = ["| Cellules | Traversées | Relais (ms) | Max. accepté (Pa) | Max. prédicteur (Pa) | Max. accepté dès 10 ms (Pa) |",
+             "|---:|---:|---:|---:|---:|---:|"]
+    for row, count in zip(rows, (16, 23, 32, 46), strict=True):
+        n = row["cells"]
+        if real and row["excluded"] != (["PT216"] if n == 256 else []):
+            raise ValueError("Positions exclues inattendues")
+        for key, width in zip(modes, (0, 32, count), strict=True):
+            r = row["modes"][key]
+            errors = r["relative_residuals"]
+            if (r.get("cells", n) != n or r["widths"] != width or not 0 <= r["start_ms"] < 10
+                    or set(errors) != {"kg", "kg_m_s", "j"}
+                    or not all(0 <= x < 1e-10 for x in errors.values())):
+                raise ValueError("Démarrage ou bilan de détente incohérent")
+            values = [r[k] for k in ("max_accepted_pa", "max_predictor_pa", "max_late_pa")]
+            if not all(isfinite(x) and x >= 0 for x in values) or values[2] > values[0]:
+                raise ValueError("Écart de pression incohérent")
+            if real and (r["changes"] or [a["bar"] for a in r["errors"]] != [2, 5, 10, 15, 20]
+                         or sum(a["pairs"] for a in r["errors"]) != (43 if n == 256 else 46)):
+                raise ValueError("Passages de détente incomparables")
+            if n == 1024 and key == "growing":
+                if r != row["modes"]["fixed"]:
+                    raise ValueError("Relais identiques mais résultats différents")
+                continue
+            lines.append(f"| {n} | {width} | {number(r['start_ms'], 3)} | "
+                         + " | ".join(number(v, 2) for v in values) + " |")
+    return "\n".join(lines)
+
+
+def sonic_arrivals_table():
+    report = read(NITROGEN / "amorcage/raffinement-heos.json")[-1]["modes"]
+    lines = ["| Baisse (bar) | Passages | Immédiat (µs) | 32 traversées (µs) | 46 traversées (µs) |",
+             "|---:|---:|---:|---:|---:|"]
+    for idx, (level, n) in enumerate(zip((2, 5, 10, 15, 20), (10, 10, 9, 9, 8), strict=True)):
+        samples = [report[m]["errors"][idx] for m in ("uniform", "fixed", "growing")]
+        if not all(s["bar"] == level and s["pairs"] == n
+                   and 0 <= s["mae_us"] <= s["max_us"] < float("inf") for s in samples):
+            raise ValueError("Temps ou effectifs de passage incohérents")
+        lines.append(f"| {level} | {n} | " + " | ".join(number(s["mae_us"], 3) for s in samples) + " |")
+    return "\n".join(lines)
+
+
 def check_tables(write):
     count = 0
     for path, blocks in [
         (VESSEL / "README.md", [("cuves", vessel_table)]),
+        (NITROGEN / "amorcage/raffinement-ideal.md", [("ideal", lambda: sonic_refinement_table(False))]),
+        (NITROGEN / "amorcage/raffinement-heos.md", [
+            ("heos", lambda: sonic_refinement_table(True)), ("passagesheos", sonic_arrivals_table),
+        ]),
         (VALIDATION / "series/d02-dynamic/README.md", [("coupled", coupled_table)]),
         (VALIDATION / "transient/replication/README.md", [("replication", replication_table)]),
         (VALIDATION / "hydrates-e08/rosee/bukacek/README.md", [
@@ -830,6 +886,7 @@ def main():
     )
     tables = check_tables(args.write_tables)
     figures = {
+        "detente-sonique.svg": sonic_chart(read(NITROGEN / "amorcage/raffinement-heos.json")),
         "temps-gaslib135.svg": duration_chart(
             read(VALIDATION / "benchmarks/d14-full-networks/reemploi.json")
         ),

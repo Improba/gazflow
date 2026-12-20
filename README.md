@@ -87,8 +87,9 @@ précisent les conséquences métier de ces résultats.
 
 **Le dernier usage sans témoin physique complet est la simulation d’accidents.**
 GazFlow calcule la décharge d’une cuve isolée. Les [deux expériences sur air](docs/science/validation/transient/e06/cuve/README.md)
-illustrent le rôle des échanges de chaleur. Le réseau refuse les scénarios
-de rupture de conduite.
+illustrent le rôle des échanges de chaleur. Sur un [tube sans frottement](docs/science/validation/transient/e06/detente/amorcage/raffinement-heos.md),
+améliorer la pression initiale dégrade certains temps de passage.
+Le réseau refuse les scénarios de rupture de conduite.
 
 Sur les [nominations publiées](docs/science/validation/nominations/README.md),
 GasLib-40 donne une solution vérifiée. La recherche reste sans point vérifié

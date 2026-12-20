@@ -31,6 +31,11 @@ GazFlow produit le schéma, les scénarios d’étude et les résultats affiché
 
 ## Graphiques produits à partir des rapports
 
+- [Détente sans frottement](detente-sonique.svg) montre trois démarrages du
+  même calcul en azote sur [2 048 cellules](../science/validation/transient/e06/detente/amorcage/raffinement-heos.json).
+  Chaque groupe a son échelle depuis zéro. Les maxima de pression sont
+  ceux des écarts absolus sur les états acceptés. Les temps portent sur
+  les dix passages communs à 2 bar. [Interprétation](../science/validation/transient/e06/detente/amorcage/raffinement-heos.md).
 - [Deux décharges de cuve](decharge-cuves.svg) joint les calculs aux dates
   des [symboles numérisés](../science/validation/transient/e06/cuve/points.json)
   de Dutton et Coverdill. Les [hypothèses et résultats](../science/validation/transient/e06/cuve/README.md)

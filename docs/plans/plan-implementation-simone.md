@@ -36,7 +36,9 @@ Les campagnes intermédiaires ci-dessous ne s’additionnent pas.
   Le transfert sur H₂-SimNet et l’intégration opérationnelle restent ouverts.
 * **R21.** Les [deux essais de décharge de cuve](../science/validation/transient/e06/cuve/README.md)
   confrontent les hypothèses adiabatique et isotherme à 96 lectures sur
-  des courbes expérimentales. Ce progrès ne qualifie pas les ruptures.
+  des courbes expérimentales. Sur le [tube en azote sans frottement](../science/validation/transient/e06/detente/amorcage/raffinement-heos.md),
+  deux amorces réduisent le défaut initial mais dégradent les premiers
+  passages à 2 bar. Ce progrès ne qualifie pas les ruptures.
 * **C10.** La [comparaison de plans](../testing/transport-plan-c10.md)
   contrôle le contenu énergétique du stock. Un dossier modifié après
   calcul est signalé avant interprétation ou export des résultats.

@@ -32,6 +32,7 @@ les jeux de données.
 ```bash
 python3 -B scripts/check_science.py
 python3 -B scripts/test_check_science.py
+python3 -B -m unittest discover -s scripts/forecast-d03
 python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test foundations
 ```
 
@@ -65,7 +66,9 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   Le contrôle vérifie les effectifs et les valeurs reportées. La vérification
   des cibles et des heures de réception nécessite les exports d’origine.
 * Le [générateur SVG](../../../scripts/science_figures.py) recalcule les
-  graphiques de [décharge](../../assets/decharge-cuves.svg),
+  graphiques de [détente](../../assets/detente-sonique.svg) à partir des
+  [erreurs de sortie et de passage](transient/e06/detente/amorcage/raffinement-heos.json),
+  de [décharge](../../assets/decharge-cuves.svg),
   de [durée](../../assets/temps-gaslib135.svg), de
   [mesures masquées](../../assets/mesures-masquees.svg) et de
   [précision de lecture](../../assets/triangle-simone.svg) à partir des
@@ -76,7 +79,7 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   Vérifier manuellement les légendes, le texte alternatif et les captures
   selon les [indications de reproduction](../../assets/README.md).
 * Après examen d’un nouveau rapport, `python3 -B scripts/check_science.py --write-tables`
-  actualise les blocs entre marqueurs et les quatre graphiques. Relire le diff et
+  actualise les blocs entre marqueurs et les cinq graphiques. Relire le diff et
   les conclusions en prose, puis relancer le contrôle sans option.
 * La [matrice des cas neutres](README.md#comparaisons-des-cas-neutres)
   dispose de son propre [profil de validation](../../../scripts/validation.sh).

@@ -9,6 +9,11 @@ la propagation d’une onde dans une conduite.
 
 La [comparaison spatiale et les bilans de décharge sonique](detente/trajet/README.md) séparent la conservation numérique du désaccord mesuré à distance.
 
+Le [banc de démarrage](detente/amorcage/README.md) explique un écart de
+pression à la sortie en l’absence de frottement. L’onde analytique
+améliore le calcul du minimum mais peut dégrader les délais. Elle ne
+représente pas l’ouverture réelle du disque.
+
 ## Périmètre scientifique
 
 Les [limites du modèle](../../../limitations.md) retiennent une conduite intacte, un gaz monophasique et un régime subsonique. La thermique suppose un faible nombre de Mach. Les [essais acoustiques](../l6-synthetic.md) et les [références B05](../b05/README.md) ne qualifient ni choc compressible, ni rupture, ni changement de phase. Le classement d’un signal en anomalie sur le banc D05 ne valide aucune loi physique d’accident.

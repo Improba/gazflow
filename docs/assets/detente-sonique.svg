@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 533" width="960" height="533" role="img" aria-labelledby="title desc">
+<title id="title">Une meilleure pression initiale suffit-elle ?</title>
+<desc id="desc">Azote simulé sans frottement · 2 048 cellules · Écarts à la solution par similitude</desc>
+<rect width="100%" height="100%" rx="14" fill="#101e2d"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="45" text-anchor="start" font-size="26" font-weight="700" fill="#f4f8fc">Une meilleure pression initiale suffit-elle ?</text>
+<text x="32" y="79" text-anchor="start" font-size="18" font-weight="400" fill="#bdcfe2">Azote simulé sans frottement · 2 048 cellules · Écarts à la solution par similitude</text>
+<text x="32" y="124" text-anchor="start" font-size="19" font-weight="700" fill="#f4f8fc">Erreur maximale à la sortie, depuis le relais de chaque calcul (Pa)</text>
+<text x="32" y="158" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">Immédiat</text>
+<rect x="195" y="142" width="580.00" height="20" rx="4" fill="#8fc6ff"/>
+<text x="922" y="158" text-anchor="end" font-size="18" font-weight="700" fill="#8fc6ff">41 879,03</text>
+<text x="32" y="188" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">32 traversées</text>
+<rect x="195" y="172" width="4.93" height="20" rx="4" fill="#ffca76"/>
+<text x="922" y="188" text-anchor="end" font-size="18" font-weight="700" fill="#ffca76">356,32</text>
+<text x="32" y="218" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">46 traversées</text>
+<rect x="195" y="202" width="2.74" height="20" rx="4" fill="#57e0c3"/>
+<text x="922" y="218" text-anchor="end" font-size="18" font-weight="700" fill="#57e0c3">197,76</text>
+<text x="32" y="263" text-anchor="start" font-size="19" font-weight="700" fill="#f4f8fc">Erreur maximale à la sortie, à partir de 10 ms pour tous (Pa)</text>
+<text x="32" y="297" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">Immédiat</text>
+<rect x="195" y="281" width="433.52" height="20" rx="4" fill="#8fc6ff"/>
+<text x="922" y="297" text-anchor="end" font-size="18" font-weight="700" fill="#8fc6ff">21,38</text>
+<text x="32" y="327" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">32 traversées</text>
+<rect x="195" y="311" width="535.62" height="20" rx="4" fill="#ffca76"/>
+<text x="922" y="327" text-anchor="end" font-size="18" font-weight="700" fill="#ffca76">26,41</text>
+<text x="32" y="357" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">46 traversées</text>
+<rect x="195" y="341" width="580.00" height="20" rx="4" fill="#57e0c3"/>
+<text x="922" y="357" text-anchor="end" font-size="18" font-weight="700" fill="#57e0c3">28,60</text>
+<text x="32" y="402" text-anchor="start" font-size="19" font-weight="700" fill="#f4f8fc">Temps de passage après une baisse de 2 bar, erreur absolue moyenne (µs)</text>
+<text x="32" y="436" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">Immédiat</text>
+<rect x="195" y="420" width="354.02" height="20" rx="4" fill="#8fc6ff"/>
+<text x="922" y="436" text-anchor="end" font-size="18" font-weight="700" fill="#8fc6ff">21,33</text>
+<text x="32" y="466" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">32 traversées</text>
+<rect x="195" y="450" width="517.01" height="20" rx="4" fill="#ffca76"/>
+<text x="922" y="466" text-anchor="end" font-size="18" font-weight="700" fill="#ffca76">31,15</text>
+<text x="32" y="496" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">46 traversées</text>
+<rect x="195" y="480" width="580.00" height="20" rx="4" fill="#57e0c3"/>
+<text x="922" y="496" text-anchor="end" font-size="18" font-weight="700" fill="#57e0c3">34,95</text>
+</g>
+</svg>
