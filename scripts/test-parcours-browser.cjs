@@ -182,7 +182,11 @@ async function run() {
     await home();
     await capture('portable');
     await page.setViewportSize({ width: 390, height: 844 });
-    await button('Ouvrir la navigation').waitFor();
+    const openNavigation = button('Ouvrir la navigation');
+    await openNavigation.waitFor();
+    const offset = await page.locator('#study-content').evaluate(el => getComputedStyle(el).paddingLeft);
+    assert.equal(offset, '0px', 'La navigation de bureau ne doit pas réduire la vue mobile.');
+    await page.locator('button[aria-label="Ouvrir la navigation"][aria-expanded="false"]').waitFor();
     await capture('mobile');
     await button('Ouvrir la navigation').focus();
     await page.keyboard.press('Enter');

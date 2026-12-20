@@ -117,6 +117,11 @@ nav h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-sp
 .selection + .role { margin-top: 16px; }
 .gf-mobile-head { background: #0c1621; border-bottom: 1px solid #273646; }
 .gf-mobile-head .brand { margin-left: .75rem; font-size: 19px; }
+/* Quasar updates its inline desktop offsets after the viewport change. */
+@media (max-width: 999px) {
+  #study-content { padding-left: 0 !important; }
+  .gf-mobile-head { left: 0 !important; }
+}
 @media (max-height: 825px) {
   .brand-row { padding-top: 16px; }
   nav h2 { margin-top: 14px; }

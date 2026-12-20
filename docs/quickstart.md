@@ -26,7 +26,7 @@ Sur un [serveur protégé](testing/access-and-restore-d06.md), saisir le jeton p
 - Interface : `http://localhost:9000`
 - API du serveur : `http://localhost:3001`
 
-L’application s’ouvre sur **Étude de réseau** (`/`). Le menu se replie sur petit écran. Après ouverture d’un réseau, la navigation conserve son identifiant en mémoire pour les autres formulaires. Les paramètres propres à l’étude restent à renseigner. Un calcul archivé ou un dossier de plan utilise les données de son propre dossier. Un réseau demandé absent du catalogue impose une nouvelle sélection.
+L’application s’ouvre sur **Étude de réseau** (`/`). Sur petit écran, le menu se replie et libère toute la largeur pour l’étude. Après ouverture d’un réseau, la navigation conserve son identifiant en mémoire pour les autres formulaires. Les paramètres propres à l’étude restent à renseigner. Un calcul archivé ou un dossier de plan utilise les données de son propre dossier. Un réseau demandé absent du catalogue impose une nouvelle sélection.
 
 | Votre question | Où aller |
 | --- | --- |

@@ -64,6 +64,8 @@ Camille **valide les nominations** des expéditeurs (shippers) contre la capacit
 
 ## 8. Parcours d’étude v2
 
+Lorsque Camille réduit la fenêtre, la page conserve toute la largeur disponible. Le bouton en haut à gauche rouvre la navigation et celui de droite donne accès aux dossiers.
+
 Camille joint au dossier le rapport comparatif du nœud qui motive sa décision. Elle vérifie la date de l’écart maximal et le nombre d’instants réellement comparables.
 
 Sur le serveur protégé, Camille ouvre sa session avec son jeton d’édition. Après le calcul, elle choisit **Ouvrir dans les archives** et communique l’adresse de l’étude ou son **Identifiant complet**. Sa collègue, habilitée à valider, consulte le rapport et les limites dans **Archives**, relève l’empreinte et approuve cette version. Camille peut ensuite retrouver la décision, son auteur et le numéro du journal. Un fichier importé isolément ne peut recevoir cette approbation.
