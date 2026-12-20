@@ -19,7 +19,7 @@ Le banc calcule un seul état stationnaire initial, puis lance chaque conduite d
 
 La date et les durées reprennent le [témoin civil C10](../../../testing/transport-plan-c10.md). Cette tranche emploie les profils linéaires et les commandes de vitesse du banc détaillé. Les nominations de l’interface C10 sont en paliers. Leur transposition exacte et le parcours de renomination commerciale sur le GasLib-40 restent à vérifier.
 
-La dépense reste `unavailable`. L’ancre de pression fournit le gaz physiquement requis, et le témoin ne fournit ni tarif d’achat ni suivi de provenance du gaz compatible avec le compte C09. Le gabarit d’optimisation C11 attend des frontières massiques auditées. Le dossier gèle cette déclaration avec les entrées. Il conserve les mesures de combustible en kg et ne les convertit pas en euros. Les tarifs des exemples synthétiques C09 ne s’appliquent pas à cette étude.
+Le coût C09 reste `unavailable` dans le dossier. La provenance du gaz livré et celle du stock final ne sont pas suivies. Le gabarit d’optimisation C11 attend des frontières massiques imposées. Sur le banc, le [compte des achats](#achats-aux-trois-entrées) accepte une alimentation à pression imposée. Il associe chaque entrée physique à son prix fictif et mesure la dépense sur l’horizon, sans allouer la valeur aux clients.
 
 ## Exécution dans le banc de recette
 
@@ -67,6 +67,57 @@ Empreintes SHA-256 des fichiers utilisés lors de cette lecture, avec les en-tê
 - Entrées `49df1320af2af61308d019649edff18372d265edcabb8ea2c331e49f78e64d31`
 - Premier passage `8df1cfec8e996fe57712b541048845687dfb6c5a34975e2b87ff285c6795cf44`
 - Second passage `a52c8fe6a8d641de9c10f4571cde8c78010b280d26b2f259b65e68172321c3f5`
+
+## Achats aux trois entrées
+
+Le [lecteur](../../../../scripts/plan49/achats.py) reprend les deux passages du banc et le même témoin B14. Les trois tests doivent avoir abouti. Le [barème fictif](../../../../scripts/plan49/tarif-synthetique.json) est commun aux deux trajectoires. Son empreinte SHA-256 vaut `a50599b8455a069ac58d18d9c5d01cea2246b277946efedabf5b09922ca9aa45`. Le tableau fixe le scénario avant le rejeu instrumenté.
+
+| Jour | Durée | source_1 (€/kg) | source_2 (€/kg) | source_3 (€/kg) | Électricité (€/MWh) | Exploitation (€) |
+|---|---:|---:|---:|---:|---:|---:|
+| J | 25 h | 0,43 | 0,40 | 0,47 | 75 | 0 |
+| J+1 | 24 h | 0,50 | 0,44 | 0,46 | 80 | 0 |
+
+1. Le [banc](../../../../back/crates/gazflow-io/tests/support/plan49.rs) consigne les injections nettes calculées au départ et aux 588 fins de pas. La première entrée alimente directement `pipe_1`. À chacun des 589 instants, le lecteur vérifie l’accord avec son débit amont et la pression de 6 MPa absolus à 1 Pa près. Les injections des deux autres sources doivent suivre les consignes B14. Les tolérances de débit sont de 10⁻⁸ kg/s. Une injection négative à un instant observé interdit le compte.
+2. À `source_3`, l’injection doit correspondre au débit entrant de la station 4. La différence entre ses deux ports doit retrouver le combustible et l’entraînement électrique doit être nul. Le combustible réduit la masse transmise. Son achat figure déjà à l’entrée. Les cinq stations en dérivation ont une consommation nulle contrôlée par le banc.
+3. Le lecteur contrôle le calendrier UTC, les bornes tarifaires et le réseau. Les historiques d’achat, de combustible et de stock doivent coïncider jusqu’à 90 000 s inclus, en complément des contrôles de service, d’état initial et de préfixe. Chaque heure physique contient douze pas de 300 s. Les deux occurrences locales de 2 h restent séparées. Le tarif change à la frontière entre deux pas.
+4. Les trapèzes utilisent les débits aux bornes de chaque pas, pour les achats et le combustible. Les livraisons restent intégrées par le moteur aux étages hydrauliques. À chaque heure et sur les 49 h, la valeur absolue de `achats − livraisons − combustible − variation du stock` doit rester au plus égale à **1 kg**. Ce seuil de rapprochement externe reprend celui du [témoin C11](c11.md). Il s’ajoute au contrôle du bilan du solveur et du stock à chaque instant.
+5. Pour chaque source et chaque heure, le compte multiplie la masse achetée par le prix du jour. Il ajoute les charges communes une fois par jour. Pour chiffrer une baisse avec B, le stock final de B doit atteindre au moins celui de A. La dépense maximale de B sur les trois règles d’intégration (rectangles à gauche, à droite, trapèzes) doit rester strictement sous la dépense minimale de A. Cette sensibilité ne borne pas les fluctuations entre observations. Le compte ignore la valeur du stock de clôture et ne garantit ni qualité livrée ni optimum économique.
+
+Depuis la racine du dépôt, après les deux passages décrits ci-dessus, lancer le contrôle suivant.
+
+```bash
+python3 -B scripts/plan49/achats.py --b14 "$B14_V1" \
+  --tarif scripts/plan49/tarif-synthetique.json \
+  "$PROOFS/entrees.log" "$PROOFS/premier.log" "$PROOFS/second.log" > "$PROOFS/achats.json"
+```
+
+Le code 0 signale une baisse estimée dans ce scénario. Le code 1 laisse l’écart indisponible. Le code 2 signale un contrôle en échec ou des pièces invalides. Conserver les journaux, le barème et le rapport `gazflow-plan49-purchases/v1` ensemble. Les empreintes identifient les fichiers relus. Elles ne certifient pas leur origine opérationnelle.
+
+### Rejeu instrumenté du 20 décembre 2026
+
+Sur les journaux historiques, le lecteur renvoie le code 1. Il manque 589 relevés par trajectoire. Les livraisons plus le combustible et la variation du stock, diminuées des deux injections imposées, donnent 11 194 331,954 kg pour A et 11 193 612,575 kg pour B. Ce calcul par différence ne permet pas de vérifier les débits de l’ancre ni de les répartir entre les deux tarifs.
+
+Les deux nouveaux passages concordent. Après retrait du champ `supply_samples`, les données de preuve retrouvent celles de la première campagne. Les débits observés de `source_1` vont de 62,108 à 64,753 kg/s. Chaque trajectoire livre 33 464 550 kg.
+
+| Mesure | A | B |
+|---|---:|---:|
+| Achat à source_1 (kg) | 11 194 332,192 | 11 193 612,813 |
+| Achat à source_2 (kg) | 11 154 850 | 11 154 850 |
+| Achat à source_3 (kg) | 11 154 850 | 11 154 850 |
+| Écart absolu maximal du bilan externe sur une heure (kg) | 0,11537 | 0,11537 |
+| Écart du bilan externe sur 49 h (kg) | +0,23794 | +0,23768 |
+| Dépense J, trapèzes (€) | 7 410 262,17 | 7 410 262,17 |
+| Dépense J+1, trapèzes (€) | 7 655 249,51 | 7 654 889,82 |
+| Dépense totale avant arrondi des journées (€) | 15 065 511,67 | 15 065 151,98 |
+
+Avec B, la réduction du combustible de 892,856 kg et le stock final supérieur de 173,477 kg donnent une baisse des achats estimée à 719,379 kg. Elle porte uniquement sur J+1 à `source_1`. À 0,50 €/kg, la dépense estimée baisse de **359,69 €**. Le calcul décimal direct sur les paires de débits bruts retrouve 359,689438626 € à 10⁻⁸ € près. Les neuf combinaisons des trois intégrations pour A et B donnent des écarts allant de 242,47 à 476,91 €. Cette comparaison vaut pour les hypothèses du banc uniquement.
+
+Empreintes SHA-256 du rejeu instrumenté
+
+- Entrées `04f5dfa5859b9b73debdf1a474d68092b2be42b01e33b5b3e163d6190e21b914`
+- Premier passage `3111498ce819198ffda9f6a14e09ee7d0cbed9dc79809c1cac354a7c1b62494c`
+- Second passage `380521f65473e225b85f333f530a9ed17561ce6a69623b0fdfbb5d676732d42f`
+- Rapport des achats `a8cfd9d074f896ce7ae3dd81313a0da9da368209d996f6dd087d49ebf021962e`
 
 ## Relire le rapport dans GazFlow
 

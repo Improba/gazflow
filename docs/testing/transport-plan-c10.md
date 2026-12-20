@@ -134,7 +134,9 @@ commencent à 00 h et 01 h UTC. La coupure à 05 h UTC suit 25 h de calcul.
    de 02 h interdit le total et le rapprochement pour les trois variantes.
 
 Ces essais vérifient la cohérence interne sur les témoins synthétiques.
-Les incertitudes de comptage sont inconnues. Le coût du
-[réseau de 40 nœuds](../science/validation/planning/plan49.md) reste
-indisponible. Le [témoin d’optimisation C11](../science/validation/planning/c11.md)
+Les incertitudes de comptage sont inconnues. Sur le réseau de 40 nœuds,
+le [compte des achats sur 49 h](../science/validation/planning/plan49.md#achats-aux-trois-entrées)
+utilise les débits calculés et des prix fictifs. Il se lit hors interface.
+Le coût C09 par client reste indisponible sur ce réseau.
+Le [témoin d’optimisation C11](../science/validation/planning/c11.md)
 porte sur un autre problème.

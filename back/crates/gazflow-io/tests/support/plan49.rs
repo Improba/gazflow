@@ -6,6 +6,39 @@ const PLAN: Horizon = Horizon {
     cut_s: 25. * HOUR,
 };
 
+// Keep the original 24 h protocol byte-compatible. Never infer a purchase from
+// the inventory change or from the (removed) source_1 mass nomination.
+pub(super) fn record_supply(
+    samples: &mut Vec<Value>,
+    horizon: Horizon,
+    t: f64,
+    h: &SteadyResult,
+    state: &TransientState,
+    stock: f64,
+) {
+    if horizon.hours != PLAN.hours {
+        return;
+    }
+    let cs = &h.compressor_stations[CS];
+    let electric = match cs.drives.as_slice() {
+        [drive] => Some(drive.electrical_input_w),
+        _ => None,
+    };
+    samples.push(json!({
+        "time_s": t, "linepack_kg": stock,
+        "boundary_kg": state.cumulative_boundary_mass_kg,
+        "injection_kg_s": {
+            "source_1": h.net_injection_kg_s.get("source_1"),
+            "source_2": h.net_injection_kg_s.get("source_2"),
+            "source_3": h.net_injection_kg_s.get("source_3"),
+        },
+        "anchor_pa_abs": state.pressure_pa_abs.get("source_1"),
+        "pipe_1_inlet_kg_s": state.pipes["pipe_1"].first().map(|p| p.mass_flow_kg_s),
+        "cs4_inlet_kg_s": cs.m_in_kg_s, "cs4_outlet_kg_s": cs.m_out_kg_s,
+        "cs4_electrical_input_w": electric,
+    }));
+}
+
 fn calendar() -> Value {
     json!({
         "zone": "Europe/Paris", "local_cutoff": "06:00",

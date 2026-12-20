@@ -47,11 +47,25 @@ def reject_constant(value):
     raise ValueError(f"Valeur JSON invalide ({value})")
 
 
-def read_record(path, marker):
+def load_json(raw):
+    def unique(pairs):
+        result = dict(pairs)
+        require(len(result) == len(pairs), "Clé JSON dupliquée")
+        return result
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=reject_constant)
+
+
+def read_record(path, marker, *, successful_test=False):
     raw = path.read_bytes()
-    rows = re.findall(rf"^(?:test pair40::plan49::\w+ \.\.\. )?{marker} (.+)$", raw.decode(), re.M)
+    text = raw.decode()
+    rows = list(re.finditer(rf"^(?:test pair40::plan49::\w+ \.\.\. )?{marker} (.+)$", text, re.M))
     require(len(rows) == 1, f"Témoin {marker} absent ou dupliqué dans {path.name}")
-    record = json.loads(rows[0], parse_constant=reject_constant)
+    if successful_test:
+        terminals = list(re.finditer(r"^test result: (.*)$", text, re.M))
+        require(len(terminals) == 1 and terminals[0].start() > rows[0].end()
+                and terminals[0][1].startswith("ok. 1 passed; 0 failed; 0 ignored; 0 measured;"),
+                f"Journal {path.name} incomplet ou sans succès")
+    record = load_json(rows[0][1])
     require(record["protocol"] == PROTOCOL, "Version du témoin inattendue")
     return record, sha256(raw).hexdigest()
 
@@ -69,14 +83,18 @@ def civil_calendar():
             "decision_s": CUT, "hours": hours, "duration_s": END, "knots_s": list(range(0, END + HOUR, HOUR))}
 
 
-def b14_baseline(path):
+def b14_reference(path):
     raw = path.read_bytes()
     require(sha256(raw).hexdigest() == B14_V1, "Octets du témoin B14 v1 différents")
     source = json.loads(raw)
     [study] = [row for row in source["studies"] if row["size"] == 40 and row["variant"] == "nominal"]
     require(source["schema_version"] == "gazflow-active-day/v1" and study["network_sha256"] == NETWORK,
             "Témoin nominal B14 du 40 absent")
-    return study["conditions"]
+    return study["conditions"], source["model"]
+
+
+def b14_baseline(path):
+    return b14_reference(path)[0]
 
 
 def check_inputs(inputs, baseline):

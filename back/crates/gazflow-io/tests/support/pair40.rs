@@ -370,6 +370,8 @@ struct Day {
     max_flow_error_kg_s: f64,
     accepted_times_s: Vec<f64>,
     withdrawal_kg_s: Withdrawals,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    supply_samples: Vec<Value>,
     fuel_samples_s_kg_s: Vec<(f64, Option<f64>)>,
     // Left, right, trapezoid. A partial run never publishes a daily estimate.
     fuel_kg: Option<[f64; 3]>,
@@ -422,6 +424,15 @@ impl Start<'_> {
             .collect();
         let mut previous = 0.;
         let initial_rate = fuel_rate(self.steady, 7000.);
+        let mut supply_samples = Vec::new();
+        plan49::record_supply(
+            &mut supply_samples,
+            horizon,
+            0.,
+            self.steady,
+            self.initial,
+            self.opening,
+        );
         let mut rates = vec![(0., initial_rate)];
         let mut fuel = initial_rate.map(|q| (q, 0., 0.));
         let mut closing = None;
@@ -477,6 +488,7 @@ impl Start<'_> {
                     return;
                 }
                 let stock = checks.observe(n, self.base, &v.state, h, t);
+                plan49::record_supply(&mut supply_samples, horizon, t, h, &v.state, stock);
                 checks.require(
                     (stock - v.linepack_kg).abs() <= 1e-10 * stock,
                     "inventory".into(),
@@ -627,6 +639,7 @@ impl Start<'_> {
             max_flow_error_kg_s: worst,
             accepted_times_s,
             withdrawal_kg_s,
+            supply_samples,
             fuel_samples_s_kg_s: rates,
             fuel_kg: closing.and(fuel).map(|(_, l, r)| [l, r, 0.5 * (l + r)]),
         })
