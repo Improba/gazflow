@@ -63,3 +63,27 @@ L’observation précise `engine_revision` (SHA Git complet). La référence ajo
 Le biais est la moyenne des valeurs observées moins les valeurs prévues. Le p95 porte sur les écarts absolus, au rang supérieur. La décision vaut vrai si la valeur atteint ou dépasse `limit`. Un seul désaccord de décision fait échouer le contrôle même si tous les écarts sont dans les tolérances.
 
 Un cas construit ou une simulation tierce conserve `physical_validation: not_assessed`. Une mesure conserve `review_required`, même si tous les tests numériques passent. La validation physique demande notamment de confronter les écarts aux incertitudes dans le domaine effectivement couvert. Le comparateur ne certifie ni la provenance déclarée ni l’équivalence avec un produit tiers.
+
+## Mesures réservées et conditions de transfert
+
+* Sur le [compresseur MetroPT2](metropt2-d02/README.md), les extraits
+  publiés permettent de tester la pression. Le débitmètre affiche la
+  même valeur dans les huit blocs. Une erreur de débit nulle n’évalue
+  donc aucune dynamique.
+* Sur l’[alimentation d’air PRONTO](pronto-d02/README.md), les trois
+  capteurs masqués varient. La pression aval observée sort du domaine
+  d’ajustement sur l’intégralité de l’essai. L’estimateur dynamique
+  échoue aux trois contrôles. Ces deux appareils ne fournissent aucune
+  qualification sur réseau de transport.
+* Pour les [deux sorties GTS](entsog-d03/README.md), l’exercice
+  porte sur la prévision journalière d’énergie. Les révisions publiées
+  après l’instant de décision restent inaccessibles au prédicteur.
+  L’erreur de la médiane calendaire dépasse celle du maintien.
+
+## Reconstruction de mesures absentes sur une conduite
+
+Le [banc Yamal D02](yamal-d02/README.md) masque trois pressions et trois
+débits sur toute la journée. Les trois débits dépassent le seuil fixé.
+La [comparaison avec état initial complet](yamal-d02/comparison.md)
+isole l’effet des mesures de pression. La réussite du [calcul direct](../transient/yamal/README.md)
+ne se transfère pas à la reconstruction de l’état.

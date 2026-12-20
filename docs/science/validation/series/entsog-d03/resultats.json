@@ -1,0 +1,258 @@
+{
+  "lignes_non_retenues": {
+    "ITP-00038": 0,
+    "ITP-00259": 0
+  },
+  "scelle": {
+    "calibration": {
+      "ITP-00038": {
+        "demi_largeurs_kwh_j": {
+          "mediane_calendaire": 77156476.55000001,
+          "persistance": 81882633.6,
+          "semaine_precedente": 76707315.80000001
+        },
+        "jours_communs": 350,
+        "jours_disponibles_par_methode": {
+          "mediane_calendaire": 365,
+          "persistance": 365,
+          "semaine_precedente": 350
+        },
+        "sans_cible": 0,
+        "seuil_pointe_kwh_j": 178438405.4
+      },
+      "ITP-00259": {
+        "demi_largeurs_kwh_j": {
+          "mediane_calendaire": 103231006.4,
+          "persistance": 83700246.1,
+          "semaine_precedente": 98265476.5
+        },
+        "jours_communs": 350,
+        "jours_disponibles_par_methode": {
+          "mediane_calendaire": 365,
+          "persistance": 365,
+          "semaine_precedente": 350
+        },
+        "sans_cible": 0,
+        "seuil_pointe_kwh_j": 181524145.8
+      }
+    },
+    "lignes_non_retenues": {
+      "ITP-00038": 0,
+      "ITP-00259": 0
+    },
+    "sha256_export_calibration": "e84c18d8a360c715ea4c5a9aa33867151dd918eef24049ed00f28133ddace9bd",
+    "sha256_lecteur": "bf3dc3ffa2904da73e14bedc169565b4be89579827054af3159ce0f1aad9dbaa",
+    "sha256_protocole": "8eb3f062fed7af6d21f3d07b96b9eaa66e4675c527976c1c6a0c45372e7e3f25"
+  },
+  "sha256_export_test": "33e1a1c3bc665c59c13025c13dba0cf0c1ca44239e806826084e1dc17af29dcb",
+  "test": {
+    "ITP-00038": {
+      "criteres": {
+        "au_moins_90_pct_jours_communs": false,
+        "couverture_mediane_au_moins_90_pct": true,
+        "mae_inferieure_aux_deux_references": false
+      },
+      "delai_disponibilite_h": {
+        "max": 16996.496666666666,
+        "mediane": 75.89958333333334,
+        "min": 50.2025,
+        "p95": 2836.8469444444445
+      },
+      "ensemble": {
+        "jours": 259,
+        "methodes": {
+          "mediane_calendaire": {
+            "biais_kwh_j": 1920184.791891892,
+            "couverture": 0.9613899613899614,
+            "demi_largeur_kwh_j": 77156476.55000001,
+            "jours_couverts": 249,
+            "mae_kwh_j": 22598433.395366795
+          },
+          "persistance": {
+            "biais_kwh_j": 2459730.162934363,
+            "couverture": 1.0,
+            "demi_largeur_kwh_j": 81882633.6,
+            "jours_couverts": 259,
+            "mae_kwh_j": 17298496.38996139
+          },
+          "semaine_precedente": {
+            "biais_kwh_j": 1378927.506949807,
+            "couverture": 0.9922779922779923,
+            "demi_largeur_kwh_j": 76707315.80000001,
+            "jours_couverts": 257,
+            "mae_kwh_j": 18589331.432818536
+          }
+        }
+      },
+      "jours_attendus": 366,
+      "jours_disponibles_par_methode": {
+        "mediane_calendaire": 318,
+        "persistance": 346,
+        "semaine_precedente": 263
+      },
+      "jours_dst_heures": {
+        "2024-03-30": 23,
+        "2024-10-26": 25
+      },
+      "nom": "Hilvarenbeek",
+      "pointes": {
+        "jours": 0,
+        "methodes": {
+          "mediane_calendaire": {
+            "biais_kwh_j": null,
+            "couverture": null,
+            "demi_largeur_kwh_j": 77156476.55000001,
+            "jours_couverts": 0,
+            "mae_kwh_j": null
+          },
+          "persistance": {
+            "biais_kwh_j": null,
+            "couverture": null,
+            "demi_largeur_kwh_j": 81882633.6,
+            "jours_couverts": 0,
+            "mae_kwh_j": null
+          },
+          "semaine_precedente": {
+            "biais_kwh_j": null,
+            "couverture": null,
+            "demi_largeur_kwh_j": 76707315.80000001,
+            "jours_couverts": 0,
+            "mae_kwh_j": null
+          }
+        }
+      },
+      "sans_cible": 0,
+      "satisfait": false,
+      "week_ends": {
+        "jours": 75,
+        "methodes": {
+          "mediane_calendaire": {
+            "biais_kwh_j": 1234902.9406666667,
+            "couverture": 0.9466666666666667,
+            "demi_largeur_kwh_j": 77156476.55000001,
+            "jours_couverts": 71,
+            "mae_kwh_j": 22195105.611333333
+          },
+          "persistance": {
+            "biais_kwh_j": 9509425.522666667,
+            "couverture": 1.0,
+            "demi_largeur_kwh_j": 81882633.6,
+            "jours_couverts": 75,
+            "mae_kwh_j": 18792977.178666666
+          },
+          "semaine_precedente": {
+            "biais_kwh_j": 2010836.7613333336,
+            "couverture": 0.9866666666666667,
+            "demi_largeur_kwh_j": 76707315.80000001,
+            "jours_couverts": 74,
+            "mae_kwh_j": 17910313.836
+          }
+        }
+      }
+    },
+    "ITP-00259": {
+      "criteres": {
+        "au_moins_90_pct_jours_communs": false,
+        "couverture_mediane_au_moins_90_pct": true,
+        "mae_inferieure_aux_deux_references": false
+      },
+      "delai_disponibilite_h": {
+        "max": 16996.496666666666,
+        "mediane": 98.24694444444444,
+        "min": 50.2025,
+        "p95": 2764.8469444444445
+      },
+      "ensemble": {
+        "jours": 233,
+        "methodes": {
+          "mediane_calendaire": {
+            "biais_kwh_j": -2253660.221030043,
+            "couverture": 0.9356223175965666,
+            "demi_largeur_kwh_j": 103231006.4,
+            "jours_couverts": 218,
+            "mae_kwh_j": 30397740.099570815
+          },
+          "persistance": {
+            "biais_kwh_j": 510097.93605150207,
+            "couverture": 0.9656652360515021,
+            "demi_largeur_kwh_j": 83700246.1,
+            "jours_couverts": 225,
+            "mae_kwh_j": 20699373.22188841
+          },
+          "semaine_precedente": {
+            "biais_kwh_j": -1474792.4626609443,
+            "couverture": 0.9613733905579399,
+            "demi_largeur_kwh_j": 98265476.5,
+            "jours_couverts": 224,
+            "mae_kwh_j": 23577585.60343348
+          }
+        }
+      },
+      "jours_attendus": 366,
+      "jours_disponibles_par_methode": {
+        "mediane_calendaire": 296,
+        "persistance": 343,
+        "semaine_precedente": 238
+      },
+      "jours_dst_heures": {
+        "2024-03-30": 23,
+        "2024-10-26": 25
+      },
+      "nom": "Zevenaar",
+      "pointes": {
+        "jours": 12,
+        "methodes": {
+          "mediane_calendaire": {
+            "biais_kwh_j": -119523301.90416665,
+            "couverture": 0.08333333333333333,
+            "demi_largeur_kwh_j": 103231006.4,
+            "jours_couverts": 1,
+            "mae_kwh_j": 119523301.90416665
+          },
+          "persistance": {
+            "biais_kwh_j": -39248972.25833333,
+            "couverture": 0.75,
+            "demi_largeur_kwh_j": 83700246.1,
+            "jours_couverts": 9,
+            "mae_kwh_j": 45886707.09166667
+          },
+          "semaine_precedente": {
+            "biais_kwh_j": -61528213.65833333,
+            "couverture": 0.5833333333333334,
+            "demi_largeur_kwh_j": 98265476.5,
+            "jours_couverts": 7,
+            "mae_kwh_j": 64226274.34166667
+          }
+        }
+      },
+      "sans_cible": 0,
+      "satisfait": false,
+      "week_ends": {
+        "jours": 69,
+        "methodes": {
+          "mediane_calendaire": {
+            "biais_kwh_j": -868863.6724637687,
+            "couverture": 0.9710144927536232,
+            "demi_largeur_kwh_j": 103231006.4,
+            "jours_couverts": 67,
+            "mae_kwh_j": 27849230.99710145
+          },
+          "persistance": {
+            "biais_kwh_j": 4658854.528985506,
+            "couverture": 0.9710144927536232,
+            "demi_largeur_kwh_j": 83700246.1,
+            "jours_couverts": 67,
+            "mae_kwh_j": 17707398.42463768
+          },
+          "semaine_precedente": {
+            "biais_kwh_j": -431836.7913043478,
+            "couverture": 0.9855072463768116,
+            "demi_largeur_kwh_j": 98265476.5,
+            "jours_couverts": 68,
+            "mae_kwh_j": 19628227.153623186
+          }
+        }
+      }
+    }
+  }
+}

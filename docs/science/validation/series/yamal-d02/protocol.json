@@ -1,0 +1,25 @@
+{
+  "schema": "yamal-d02/1",
+  "commit": "3b638762e4b43992e4df5ce744aaa87f14221080",
+  "manifest_sha256": "1d96abd6deba49ca84b952fd92a8d842d8a0de4bf0c76b2fbab70b537f59c494",
+  "samples": 60,
+  "time_s": "1440*(index+1)",
+  "units": {"p":"Pa absolute","q":"kg/s signed 1 to 2"},
+  "sensors": ["p0","p40","p81","p121","q0","q81","q121"],
+  "targets": ["p20","q20","p60","q60","p101","q101"],
+  "noise": "sqrt(12)*sigma*(u-0.5), u=big-endian first 64 bits SHA256(yamal-d02/1/index/sensor)/2^64",
+  "stddev": {"p":250,"q":0.12},
+  "fault": {"sensor":"p40","offset":75000,"first":29,"last":43},
+  "missing_p": [24,25],
+  "missing_q": [49],
+  "method": "positive cubic Bernstein flow, integrated Darcy pressure, omit inertia. Single pressure outlier by externally standardized leave-one-out above 8. Snapshot vs 2-epoch mass balance on three contiguous thirds. No historical target or boundary program.",
+  "effective_sigma": {"p":2000,"q":0.2,"balance_pa":30000},
+  "model_floor_sigma": {"p":2500,"q":0.75},
+  "refusals": {"snapshot":[24,25,49],"window":[25,49]},
+  "decision": {
+    "max_error": {"p":5000,"q":0.5},
+    "min_coverage": 0.90,
+    "baseline": "Each method beats last strictly earlier available snapshot estimate on the 56 common dates per target, MAE strictly lower.",
+    "scope": "All six targets separately, both methods. Maximum error and coverage on all produced estimates. Exact refusals, only p40 detected on all 15 biased dates and no false alarms. No retuning."
+  }
+}

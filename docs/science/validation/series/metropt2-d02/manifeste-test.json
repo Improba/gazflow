@@ -1,0 +1,28 @@
+{
+  "plages": {
+    "302415860": {
+      "derniere": "2022-05-21 07:42:22.260",
+      "intervalles_superieurs_a_2_s": 0,
+      "lignes": 3151,
+      "premiere": "2022-05-21 06:50:19.938",
+      "sha256": "002b75448d3cbabd3e8db2b934822ae3fdd5142a7a6dffc237573818a07cf371"
+    },
+    "604831721": {
+      "derniere": "2022-06-13 01:11:57.619",
+      "intervalles_superieurs_a_2_s": 0,
+      "lignes": 3035,
+      "premiere": "2022-06-13 00:21:51.003",
+      "sha256": "3282ef8d6c818853cefbf8998fde904ca833323f8c3966be524c034350e97e8d"
+    },
+    "907247582": {
+      "derniere": "2022-07-05 12:52:37.641",
+      "intervalles_superieurs_a_2_s": 0,
+      "lignes": 3119,
+      "premiere": "2022-07-05 12:01:07.755",
+      "sha256": "f6370ca43cd1601663c6366cf2c534571492cf406413e983ee6a08046a252ee0"
+    }
+  },
+  "sha256_cibles": "629072abd6be4778ac82dcd98e8cdf5a3ec44e692efb75092c58a2639ee69a9c",
+  "sha256_modele": "ec16fa375f567dfd44358277f05aa49c5e49f90a6bd90119befb806344439b39",
+  "sha256_observations": "824b92c8e19294e4ceffb79b83c7140e6fca3bffd2b7a115cb0c84028312330c"
+}

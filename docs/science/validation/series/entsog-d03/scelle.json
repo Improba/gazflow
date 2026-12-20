@@ -1,0 +1,41 @@
+{
+  "calibration": {
+    "ITP-00038": {
+      "demi_largeurs_kwh_j": {
+        "mediane_calendaire": 77156476.55000001,
+        "persistance": 81882633.6,
+        "semaine_precedente": 76707315.80000001
+      },
+      "jours_communs": 350,
+      "jours_disponibles_par_methode": {
+        "mediane_calendaire": 365,
+        "persistance": 365,
+        "semaine_precedente": 350
+      },
+      "sans_cible": 0,
+      "seuil_pointe_kwh_j": 178438405.4
+    },
+    "ITP-00259": {
+      "demi_largeurs_kwh_j": {
+        "mediane_calendaire": 103231006.4,
+        "persistance": 83700246.1,
+        "semaine_precedente": 98265476.5
+      },
+      "jours_communs": 350,
+      "jours_disponibles_par_methode": {
+        "mediane_calendaire": 365,
+        "persistance": 365,
+        "semaine_precedente": 350
+      },
+      "sans_cible": 0,
+      "seuil_pointe_kwh_j": 181524145.8
+    }
+  },
+  "lignes_non_retenues": {
+    "ITP-00038": 0,
+    "ITP-00259": 0
+  },
+  "sha256_export_calibration": "e84c18d8a360c715ea4c5a9aa33867151dd918eef24049ed00f28133ddace9bd",
+  "sha256_lecteur": "bf3dc3ffa2904da73e14bedc169565b4be89579827054af3159ce0f1aad9dbaa",
+  "sha256_protocole": "8eb3f062fed7af6d21f3d07b96b9eaa66e4675c527976c1c6a0c45372e7e3f25"
+}

@@ -1,0 +1,157 @@
+{
+  "manifeste": {
+    "plages": {
+      "302415860": {
+        "derniere": "2022-05-21 07:42:22.260",
+        "intervalles_superieurs_a_2_s": 0,
+        "lignes": 3151,
+        "premiere": "2022-05-21 06:50:19.938",
+        "sha256": "002b75448d3cbabd3e8db2b934822ae3fdd5142a7a6dffc237573818a07cf371"
+      },
+      "604831721": {
+        "derniere": "2022-06-13 01:11:57.619",
+        "intervalles_superieurs_a_2_s": 0,
+        "lignes": 3035,
+        "premiere": "2022-06-13 00:21:51.003",
+        "sha256": "3282ef8d6c818853cefbf8998fde904ca833323f8c3966be524c034350e97e8d"
+      },
+      "907247582": {
+        "derniere": "2022-07-05 12:52:37.641",
+        "intervalles_superieurs_a_2_s": 0,
+        "lignes": 3119,
+        "premiere": "2022-07-05 12:01:07.755",
+        "sha256": "f6370ca43cd1601663c6366cf2c534571492cf406413e983ee6a08046a252ee0"
+      }
+    },
+    "sha256_cibles": "629072abd6be4778ac82dcd98e8cdf5a3ec44e692efb75092c58a2639ee69a9c",
+    "sha256_modele": "ec16fa375f567dfd44358277f05aa49c5e49f90a6bd90119befb806344439b39",
+    "sha256_observations": "824b92c8e19294e4ceffb79b83c7140e6fca3bffd2b7a115cb0c84028312330c"
+  },
+  "sensors": {
+    "Flowmeter": {
+      "blocs": {
+        "302415860": {
+          "biais": 0.0,
+          "couvertes": 3151,
+          "couverture": 1.0,
+          "dates": 3151,
+          "dates_communes": 3150,
+          "demi_largeur": 0.0,
+          "erreur_absolue_p95": 0.0,
+          "mae_estimation": 0.0,
+          "mae_estimation_commune": 0.0,
+          "mae_persistance_commune": 0.0,
+          "mae_reference_fixe_commune": 0.0
+        },
+        "604831721": {
+          "biais": 0.0,
+          "couvertes": 3035,
+          "couverture": 1.0,
+          "dates": 3035,
+          "dates_communes": 3034,
+          "demi_largeur": 0.0,
+          "erreur_absolue_p95": 0.0,
+          "mae_estimation": 0.0,
+          "mae_estimation_commune": 0.0,
+          "mae_persistance_commune": 0.0,
+          "mae_reference_fixe_commune": 0.0
+        },
+        "907247582": {
+          "biais": 0.0,
+          "couvertes": 3119,
+          "couverture": 1.0,
+          "dates": 3119,
+          "dates_communes": 3118,
+          "demi_largeur": 0.0,
+          "erreur_absolue_p95": 0.0,
+          "mae_estimation": 0.0,
+          "mae_estimation_commune": 0.0,
+          "mae_persistance_commune": 0.0,
+          "mae_reference_fixe_commune": 0.0
+        }
+      },
+      "criteres": {
+        "au_moins_95_pct_communes": true,
+        "couverture_au_moins_90_pct": true,
+        "mae_inférieure_aux_deux_references": false
+      },
+      "ensemble": {
+        "biais": 0.0,
+        "couvertes": 9305,
+        "couverture": 1.0,
+        "dates": 9305,
+        "dates_communes": 9302,
+        "demi_largeur": 0.0,
+        "erreur_absolue_p95": 0.0,
+        "mae_estimation": 0.0,
+        "mae_estimation_commune": 0.0,
+        "mae_persistance_commune": 0.0,
+        "mae_reference_fixe_commune": 0.0
+      },
+      "satisfait": false
+    },
+    "TP3": {
+      "blocs": {
+        "302415860": {
+          "biais": -0.2327726796329305,
+          "couvertes": 2410,
+          "couverture": 0.7648365598222786,
+          "dates": 3151,
+          "dates_communes": 3150,
+          "demi_largeur": 0.5559069114014754,
+          "erreur_absolue_p95": 0.9217180604373887,
+          "mae_estimation": 0.3369984550808495,
+          "mae_estimation_commune": 0.33701955571761755,
+          "mae_persistance_commune": 0.3364398694684753,
+          "mae_reference_fixe_commune": 0.5028800000000001
+        },
+        "604831721": {
+          "biais": -0.0028498503709305893,
+          "couvertes": 2859,
+          "couverture": 0.9420098846787479,
+          "dates": 3035,
+          "dates_communes": 3034,
+          "demi_largeur": 0.5559069114014754,
+          "erreur_absolue_p95": 0.5798156223235278,
+          "mae_estimation": 0.27927249605379495,
+          "mae_estimation_commune": 0.27929247503358823,
+          "mae_persistance_commune": 0.2792170330760697,
+          "mae_reference_fixe_commune": 0.5390599868160842
+        },
+        "907247582": {
+          "biais": -0.0839869391524117,
+          "couvertes": 2897,
+          "couverture": 0.9288233408143636,
+          "dates": 3119,
+          "dates_communes": 3118,
+          "demi_largeur": 0.5559069114014754,
+          "erreur_absolue_p95": 0.5744766424555223,
+          "mae_estimation": 0.2748424639710795,
+          "mae_estimation_commune": 0.2748872420837612,
+          "mae_persistance_commune": 0.27415896244465676,
+          "mae_reference_fixe_commune": 0.464922386144965
+        }
+      },
+      "criteres": {
+        "au_moins_95_pct_communes": true,
+        "couverture_au_moins_90_pct": false,
+        "mae_inférieure_aux_deux_references": false
+      },
+      "ensemble": {
+        "biais": -0.10790663864755619,
+        "couvertes": 8166,
+        "couverture": 0.877592692101021,
+        "dates": 9305,
+        "dates_communes": 9302,
+        "demi_largeur": 0.5559069114014754,
+        "erreur_absolue_p95": 0.7624745629305885,
+        "mae_estimation": 0.29733560479407,
+        "mae_estimation_commune": 0.29736437224033213,
+        "mae_persistance_commune": 0.29689934552579367,
+        "mae_reference_fixe_commune": 0.5019574285099979
+      },
+      "satisfait": false
+    }
+  },
+  "sha256_predictions": "3e87b601e748f89b0f1e36ccafbcab1556ac3a4c86bef415ee923c82b79ae3cb"
+}
