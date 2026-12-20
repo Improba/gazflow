@@ -2,6 +2,38 @@
 
 **Revue du 17 décembre 2026 · État initial [bf4d662](https://github.com/Improba/gazflow/tree/bf4d662d3e7eeb42fc6d8cf88527ce307e227700) · Implémentation commencée.** Cette révision remplace les projections initiales de 8 et 14 cycles. Les identifiants A01 à E08 désignent de nouveaux lots. Le tableau ci-dessous distingue les lots intégrés localement des objectifs restants.
 
+## Comparaisons publiques et temps de calcul, 20 décembre 2026
+
+**20 des 23 témoins restent reproductibles.** F1 en compte 6 sur 6,
+F2 4 sur 5, F3 3 sur 4 et F4 7 sur 8. Aucune décision de remplacement
+n’est acquise. Les 54 lots ont une première réalisation, dont six
+partielles. Les [repères publics](../science/validation/benchmarks/reperes-publics.md)
+distinguent les fonctions décrites, les mesures et les hypothèses.
+
+* **B13, B14 et R08.** À trajectoire identique, la [médiane sur le 135](../science/validation/benchmarks/d14-full-networks/README.md)
+  passe de 18,56 à 15,20 s sur vingt paires. Le [pas horaire](../science/validation/transient/b13/README.md)
+  est une expérience séparée. Le [582](../science/validation/benchmarks/temoin-582/README.md)
+  tient ses bornes en 2,741 s sur 12 h synthétiques. Sur le [4 197](../../scripts/r08-4197/transit.md),
+  N12 conserve 173 nœuds, 564 conduites et 12 régulateurs hors limites.
+  Les [coupures du 28 et du 110](../../scripts/r08-4197/structural.md)
+  excluent toute sélection complète au sens strict des fichiers de ce cas.
+  Clarifier les dérivations avant une nouvelle journée C05.
+* **C10 et C12.** Le [rejeu sur 49 h](../science/validation/planning/plan49.md)
+  compare les achats par entrée à service identique. Le tarif est fictif.
+  L’allocation des coûts par client et l’optimalité restent à démontrer.
+* **D02 et R12.** Le [calcul direct Yamal](../science/validation/transient/yamal/README.md)
+  satisfait les quatre essais. Les [débits masqués](../science/validation/series/yamal-d02/README.md)
+  dépassent le plafond initial. Le [test de reprise](../science/validation/series/yamal-d02/holdout.md)
+  conserve l’échec après coupure et mesure l’effet de la correction par les pressions.
+  [MetroPT2](../science/validation/series/metropt2-d02/README.md)
+  et [PRONTO](../science/validation/series/pronto-d02/README.md) ne qualifient
+  pas les capteurs. Pour la prévision D03, la persistance bat la médiane
+  calendaire aux [deux sorties GTS](../science/validation/series/entsog-d03/README.md).
+* **R21 et E08.** La [détente d’azote](../science/validation/transient/e06/detente/README.md)
+  dépasse le domaine subsonique. La localisation des [états vis-à-vis des hydrates](../science/validation/hydrates-e08/README.md)
+  conserve les diagnostics indéterminés dans les archives. La contradiction de
+  mesures à 4,2 MPa interdit de choisir arbitrairement une branche.
+
 ## Manœuvre sur conduite isolée, 20 décembre 2026
 
 **Vingt usages sur 23 disposent d’un parcours reproductible sur leur

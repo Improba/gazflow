@@ -4,6 +4,13 @@ GazFlow `1.0.0-rc` est un simulateur de réseaux de gaz pour les études de tran
 
 ## Études et interface
 
+Pour repérer les tronçons où des hydrates sont possibles, ouvrir
+**Dossiers → Archives d’étude** et charger le [profil de 20 km](docs/science/validation/hydrates-e08/profil.json).
+Le filtre des cas indéterminés distingue les mesures manquantes des
+désaccords expérimentaux. La [préparation du profil](docs/science/validation/hydrates-e08/README.md#localiser-les-états-sur-le-réseau)
+nécessite des états locaux en méthane et eau pure. Ce repérage ne prédit
+pas une obstruction.
+
 Pour examiner la propagation d’une fermeture, ouvrir **Étude transitoire**,
 puis **Fermeture sur une conduite isolée**. Charger l’exemple de fermeture, modifier
 le seuil si nécessaire et calculer. Vérifier séparément la limite basse,
