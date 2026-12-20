@@ -20,6 +20,7 @@ use tokio::sync::Semaphore;
 mod access;
 mod archive;
 mod calibration;
+mod characteristic_pipe;
 mod network;
 #[cfg(feature = "nlp-ipopt")]
 mod nova;
@@ -89,6 +90,10 @@ pub(super) fn router(
             post(study_archive::match_study).layer(DefaultBodyLimit::max(study_archive::MATCH_BODY_BYTES)),
         )
         .route("/studies/reservoir", post(reservoir::run))
+        .route(
+            "/studies/characteristic-pipe",
+            post(characteristic_pipe::run).layer(DefaultBodyLimit::max(256 * 1024)),
+        )
         .route("/simulate/steady", post(steady::simulate))
         .route("/simulate/transient", post(transient::simulate))
         .route("/calibrate", post(calibration::run));

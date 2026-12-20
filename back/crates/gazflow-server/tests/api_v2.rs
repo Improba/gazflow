@@ -1003,6 +1003,9 @@ async fn v2_archives_survive_reopening_the_sqlite_repository() {
     assert_eq!(error["field"], "run_id");
 }
 
+#[path = "api_v2/characteristic_pipe.rs"]
+mod characteristic_pipe;
+
 #[path = "api_v2/extended.rs"]
 mod extended;
 

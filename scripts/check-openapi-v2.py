@@ -225,6 +225,20 @@ def main():
         {k: v for k, v in network["edges"][0].items() if k != "diameter_m"}]}, False)
     check("Network", "ambiguous pressure", network | {"nodes": [
         network["nodes"][0] | {"pressure_bar": 5.0}]}, False)
+    pipe = json.loads((Path(__file__).resolve().parents[1]
+                       / "docs/science/validation/transient/ondes/suivi/etude.json").read_text())
+    check("CharacteristicPipeStudy", "R03 isolated", pipe, True)
+    for closure, valid in [
+        ({"kind": "never"}, True), ({"kind": "at", "time_s": 6.75}, True),
+        ({"kind": "never", "time_s": 1}, False), ({"kind": "below"}, False),
+        ({"kind": "at", "time_s": 1, "outlet_pa": 2e6}, False),
+    ]:
+        check("CharacteristicPipeStudy", str(closure), pipe | {"closure": closure}, valid)
+    check("CharacteristicPipeStudy", "isolated pipe mesh limit", pipe | {"cells": 4097}, False)
+    check("CharacteristicPipeStudy", "no implicit network options", pipe | {"solver_options": {}}, False)
+    for source in [[[0, 3e6], [8, 3e6, 0]], [[0, 3e6], [8, -1]]]:
+        check("CharacteristicPipeStudy", "invalid source pair",
+              pipe | {"pipe": pipe["pipe"] | {"source_pa": source}}, False)
     reservoir = json.loads((Path(__file__).resolve().parents[1] / "docs/science/validation/transient/reservoir-r05.json").read_text())
     check("ReservoirStudy", "R05", reservoir, True)
     check("ReservoirStudy", "missing capacity curve", reservoir | {"envelope": []}, False)
@@ -267,6 +281,8 @@ def main():
             "review-pending": "ReviewedRun",
             "review-approved": "ReviewedRun",
             "reservoir": "ReservoirRun",
+            "characteristic-pipe-request": "CharacteristicPipeStudy",
+            "characteristic-pipe": "CharacteristicPipeRun",
             "tables-import": "ImportReceipt",
             "run-catalogue": "RunSummary",
             "steady-thermal-quality": "SteadyResponse",

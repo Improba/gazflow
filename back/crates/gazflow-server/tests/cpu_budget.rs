@@ -60,6 +60,7 @@ async fn no_cpu_permit_keeps_reads_audits_and_expired_job_prefixes_intact() {
         "/api/v2/simulate/transient",
         "/api/v2/studies/replay",
         "/api/v2/studies/reservoir",
+        "/api/v2/studies/characteristic-pipe",
         "/api/v2/calibrate",
     ] {
         let (status, body) = send("POST", path, true).await;
@@ -95,5 +96,5 @@ async fn no_cpu_permit_keeps_reads_audits_and_expired_job_prefixes_intact() {
         .iter()
         .filter(|event| event["http_status"] == 503 && event["actor"] == "budget-admin")
         .count();
-    assert_eq!(refusals, if cfg!(feature = "nlp-ipopt") { 10 } else { 6 });
+    assert_eq!(refusals, if cfg!(feature = "nlp-ipopt") { 11 } else { 7 });
 }

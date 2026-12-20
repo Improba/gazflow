@@ -230,6 +230,7 @@ async fn authenticated_routes_reject_before_mutation_and_keep_refusals() {
         "/api/v2/nova/capacity",
         "/api/v2/nova/compare",
         "/api/v2/studies/reservoir",
+        "/api/v2/studies/characteristic-pipe",
         "/api/v2/studies/n-1",
         "/api/v2/studies/replay",
         "/api/v2/runs/nonexistent/study/match",
@@ -1111,6 +1112,42 @@ fn restoration_rejects_sidecars_and_inconsistent_migrations() {
         .unwrap();
     assert!(ScenarioRepo::open(Some(&db)).is_err());
     assert!(gazflow_server::store::backup_database(&db, &dir.path().join("damaged")).is_err());
+}
+
+#[tokio::test]
+async fn isolated_pipe_runs_are_reserved_for_editors_and_admins_and_audited() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = protected_app(dir.path());
+    let path = "/api/v2/studies/characteristic-pipe";
+    let study: Value = serde_json::from_str(include_str!(
+        "../../../../docs/science/validation/transient/ondes/suivi/etude.json"
+    ))
+    .unwrap();
+    for (token, status) in [
+        (None, StatusCode::UNAUTHORIZED),
+        (Some(READER), StatusCode::FORBIDDEN),
+        (Some(VALIDATOR), StatusCode::FORBIDDEN),
+        (Some(EDITOR), StatusCode::OK),
+        (Some(ADMIN), StatusCode::OK),
+    ] {
+        let body = json(&app, "POST", path, token, study.clone(), status).await;
+        assert_eq!(body["samples"].is_array(), status == StatusCode::OK);
+    }
+    let report = json(
+        &app,
+        "GET",
+        "/api/v2/admin/audit",
+        Some(ADMIN),
+        Value::Null,
+        StatusCode::OK,
+    )
+    .await;
+    let events = report["events"].as_array().unwrap();
+    for (actor, code) in [("test-editor", 200), ("test-reader", 403)] {
+        assert!(events.iter().any(|e| e["route"] == path
+            && e["actor"] == actor
+            && e["http_status"] == code));
+    }
 }
 
 #[tokio::test]

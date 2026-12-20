@@ -257,6 +257,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/studies/characteristic-pipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simuler les ondes et la fermeture amont dans une conduite isolée
+         * @description Calcul expérimental en volumes finis caractéristiques, indépendant du réseau.
+         *     Gaz idéal isotherme au repos initial, aval fermé. Aucun archivage.
+         *     Corps limité à 256 Kio. Plafonds de 10 000 pas, 2 000 000 de mailles
+         *     cumulées sur les pas et 65 536 mailles cumulées sur les profils.
+         *     Un dépassement refuse toute la trajectoire.
+         */
+        post: operations["simulateCharacteristicPipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/studies/n-1": {
         parameters: {
             query?: never;
@@ -2492,6 +2516,96 @@ export interface components {
             /** Format: binary */
             edges: string;
         };
+        CharacteristicPipeConfig: {
+            length_m: components["schemas"]["Positive"];
+            diameter_m: components["schemas"]["Positive"];
+            /** @description Strictement inférieure au diamètre. */
+            roughness_m: components["schemas"]["Positive"];
+            /** @description Pression absolue initiale uniforme. */
+            p0_pa: components["schemas"]["Positive"];
+            temperature_k: components["schemas"]["Positive"];
+            specific_gas_constant_j_kg_k: components["schemas"]["Positive"];
+            /**
+             * @description Couples temps en s et pression amont absolue en Pa, interpolés linéairement.
+             *     Début à [0, p0_pa], temps strictement croissants jusqu’à la fermeture
+             *     programmée ou la fin de l’étude pour les autres modes.
+             */
+            source_pa: [
+                number,
+                components["schemas"]["Positive"]
+            ][];
+        };
+        /**
+         * @description La fermeture suit la publication de la trace ouverte à la date prescrite
+         *     ou au premier échantillon aval strictement inférieur au seuil absolu.
+         *     Le seuil doit être inférieur à la pression initiale.
+         */
+        CharacteristicPipeClosure: {
+            /** @constant */
+            kind: "never";
+        } | {
+            /** @constant */
+            kind: "at";
+            time_s: components["schemas"]["Positive"];
+        } | {
+            /** @constant */
+            kind: "below";
+            outlet_pa: components["schemas"]["Positive"];
+        };
+        CharacteristicPipeStudy: {
+            pipe: components["schemas"]["CharacteristicPipeConfig"];
+            cells: number;
+            /** @description Frottement de Darcy avec viscosité du méthane. */
+            friction: boolean;
+            duration_s: components["schemas"]["Positive"];
+            /** @description Chaque pas effectif doit être strictement inférieur à la durée de traversée. */
+            max_step_s: components["schemas"]["Positive"];
+            closure: components["schemas"]["CharacteristicPipeClosure"];
+            /** @description Dates strictement croissantes dans la durée simulée, imposant des fins de pas. */
+            profile_times_s?: components["schemas"]["Positive"][];
+        };
+        CharacteristicPipeStep: {
+            /** @description Fin de pas en secondes. */
+            t: components["schemas"]["Positive"];
+            /** @description Pression amont absolue. */
+            inlet_pa: components["schemas"]["Positive"];
+            /** @description Pression aval absolue. */
+            outlet_pa: components["schemas"]["Positive"];
+            /** @description Débit instantané amont en kg/s orienté vers l’aval. */
+            flow: number;
+            /** @description Stock en kg. */
+            mass: components["schemas"]["Positive"];
+            /** @description Transfert amont intégré sur le pas. */
+            inlet_kg: number;
+            /** @description Résidu signé du bilan global du pas. */
+            defect_kg: number;
+            /** @description Plus grand résidu absolu par maille. */
+            local_defect_kg: number;
+            /** @description Transfert aval intégré sur le pas. */
+            outlet_kg: number;
+        };
+        CharacteristicPipeProfile: {
+            time_s: components["schemas"]["Positive"];
+            /** @description Couples pression moyenne relative à p0_pa et débit moyen par maille, de l’amont à l’aval. */
+            relative_pressure_pa_and_flow_kg_s: [
+                number,
+                number
+            ][];
+        };
+        CharacteristicPipeRun: {
+            /** @constant */
+            method: "isolated_characteristic_pipe/v1";
+            initial_mass_kg: components["schemas"]["Positive"];
+            /** @description Date de la fermeture ou null en son absence. */
+            action_s: components["schemas"]["Positive"] | null;
+            samples: components["schemas"]["CharacteristicPipeStep"][];
+            profiles: components["schemas"]["CharacteristicPipeProfile"][];
+            /** @description Minimum et maximum des deux invariants relatifs, état initial inclus. */
+            invariant_range_pa: [
+                number,
+                number
+            ];
+        };
         ReservoirStudy: {
             volume_m3: components["schemas"]["Positive"];
             temperature_k: components["schemas"]["Positive"];
@@ -3423,6 +3537,59 @@ export interface operations {
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
             503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    simulateCharacteristicPipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CharacteristicPipeStudy"];
+            };
+        };
+        responses: {
+            /** @description Traces aux extrémités, bilans et profils demandés. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CharacteristicPipeRun"];
+                };
+            };
+            /** @description Entrée, calendrier ou état invalide, ou budget de calcul dépassé. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Corps supérieur à 256 Kio. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Réservation CPU ou journal d’accès indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
         };
     };
     runContingencies: {
