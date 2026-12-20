@@ -1,0 +1,246 @@
+{
+  "schema": "gazflow-r12-command-provenance/v1",
+  "archive_bytes": 509236976,
+  "archive_sha256_declared_by_d01": "3886e9457001abe3842d0ca46bb3b744d29ca0c0de50e7a625aa4d5611537c05",
+  "readme_sha256": "4c3d734bfed79c08570ef755f0923fa8ba40fbbb3f407f5e44beddc8177b07a4",
+  "inventory": {
+    "leakG3": {
+      "noisy_csv": {
+        "path": "H2-SimNet-Dataset/anomalous-scenarios/csv/anom_gestdown/constant_segment/leakG3.csv",
+        "size_bytes": 5914268,
+        "archive_crc32": "a81f6398"
+      },
+      "noisy_parquet": {
+        "path": "H2-SimNet-Dataset/anomalous-scenarios/parquet/anom_gestdown/constant_segment/leakG3.parquet",
+        "size_bytes": 2683124,
+        "archive_crc32": "7f74edb3"
+      },
+      "clean_csv": {
+        "path": "H2-SimNet-Dataset/H2-SimNet-clean/anomalous-scenarios/csv/anom_gestdown/constant_segment/leakG3.csv",
+        "size_bytes": 5742622,
+        "archive_crc32": "713d040b"
+      },
+      "clean_parquet": {
+        "path": "H2-SimNet-Dataset/H2-SimNet-clean/anomalous-scenarios/parquet/anom_gestdown/constant_segment/leakG3.parquet",
+        "size_bytes": 2333243,
+        "archive_crc32": "1e99e7a9"
+      }
+    },
+    "startdelayC1": {
+      "noisy_csv": {
+        "path": "H2-SimNet-Dataset/anomalous-scenarios/csv/anom_gestdown/constant_segment/startdelayC1.csv",
+        "size_bytes": 5911788,
+        "archive_crc32": "f61f1b67"
+      },
+      "noisy_parquet": {
+        "path": "H2-SimNet-Dataset/anomalous-scenarios/parquet/anom_gestdown/constant_segment/startdelayC1.parquet",
+        "size_bytes": 2686010,
+        "archive_crc32": "0d172bfa"
+      },
+      "clean_csv": {
+        "path": "H2-SimNet-Dataset/H2-SimNet-clean/anomalous-scenarios/csv/anom_gestdown/constant_segment/startdelayC1.csv",
+        "size_bytes": 5669108,
+        "archive_crc32": "bf28f838"
+      },
+      "clean_parquet": {
+        "path": "H2-SimNet-Dataset/H2-SimNet-clean/anomalous-scenarios/parquet/anom_gestdown/constant_segment/startdelayC1.parquet",
+        "size_bytes": 2332894,
+        "archive_crc32": "18feed4e"
+      }
+    }
+  },
+  "same_stem_start_transient": [
+    "H2-SimNet-Dataset/H2-SimNet-clean/anomalous-scenarios/csv/anom_gestdown/start_transient/leakG3.csv",
+    "H2-SimNet-Dataset/H2-SimNet-clean/anomalous-scenarios/parquet/anom_gestdown/start_transient/leakG3.parquet",
+    "H2-SimNet-Dataset/anomalous-scenarios/csv/anom_gestdown/start_transient/leakG3.csv",
+    "H2-SimNet-Dataset/anomalous-scenarios/parquet/anom_gestdown/start_transient/leakG3.parquet"
+  ],
+  "readme_named_families": {
+    "leakG3": {
+      "component": "G3",
+      "description": "Leak 1",
+      "intensity": "Strong",
+      "general_time": "4000s",
+      "general_phase": "Steady State"
+    },
+    "startdelayC1": {
+      "component": "C1",
+      "description": "Compressor Start Delay",
+      "intensity": "Strong",
+      "general_time": "1000s",
+      "general_phase": "Initial Ramp-up"
+    }
+  },
+  "candidate_structured_metadata_members": [],
+  "scripts": {
+    "script_sha256": {
+      "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets/models_launcher.asv": "36b945c0cd997b86d808124b334925e0c79bc719719e7c27425dc499e3c8c6a7",
+      "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets/models_launcher.m": "3440b008a6a799fbf506d62690b401409c7b1b05ca10a86d3fd205b0fbda46b6",
+      "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets/save_model_data_center.m": "75792df64c096d4e773224134acb6f03c26a4fe035ee4a1dc1246196ebd1edd4",
+      "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets/save_model_data_down.m": "0160c6d500dd5bfe6d30fee079e6a88f8d18a57f10c7ee8ea31a153a151c1c68",
+      "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets/save_model_data_up.m": "413e028253c9b3cd5d3b6d3a7bc7fa5b31c0ab2aca3bf4ad4ec11a9d72a25063",
+      "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/save_model_script.asv": "94dd9ac06a3c40015c630804517dc9a26ddd9f6022c1b3ac81974a7ead3475d1",
+      "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/save_model_script.m": "051aa010d56d6bf7ad38e3c7ce8712fcbcf67e88d3ee38167801fb0d2f039336"
+    },
+    "target_case_references": {
+      "leakG3": [],
+      "startdelayC1": []
+    },
+    "launcher_has_nominal_down_model": true,
+    "launcher_sets_ode14x_and_down_step_0_9": true
+  },
+  "models": {
+    "nominal": {
+      "sha256": "2fcf47dfe91adf54b758b3f2562a727755e4f0ecd8bbc8e6783aaceced14f496",
+      "metadata": {
+        "modified": "2025-07-04T16:32:04Z",
+        "revision": "4.26",
+        "version": "R2025a"
+      },
+      "saved_config": {
+        "StartTime": "0.0",
+        "StopTime": "20000",
+        "SolverName": "VariableStepAuto",
+        "FixedStep": "1",
+        "LoadInitialState": "off"
+      },
+      "channels": {
+        "PS2": {
+          "sensor": "51",
+          "converter": "57",
+          "converter_unit": "MPa",
+          "tag": "S2",
+          "workspace_input": 2,
+          "workspace_variable": "pressure_sensor2",
+          "workspace_sink": "89"
+        },
+        "PS7": {
+          "sensor": "318",
+          "converter": "319",
+          "converter_unit": "MPa",
+          "tag": "S7",
+          "workspace_input": 7,
+          "workspace_variable": "pressure_sensor7",
+          "workspace_sink": "323"
+        },
+        "MFS4": {
+          "sensor": "196",
+          "converter": "199",
+          "converter_unit": "inherit",
+          "tag": "M4",
+          "workspace_input": 16,
+          "workspace_variable": "flow_sensor4",
+          "workspace_sink": "517"
+        }
+      },
+      "workspace_xml_sha256": "4caa19ffdfb8f6af12082f015c8e7d31b681e54da1446ee2731e70c33b852cda",
+      "downstream_control_xml_sha256": "ab4cd4878953b9fa03d4b4058e2feafab4b05ff85a6e9f458141ae9974d071c4",
+      "gas_properties": {
+        "gas_spec": "1",
+        "R": "0.287",
+        "R_unit": "kJ/kg/K",
+        "Z": "0.998386"
+      },
+      "c1_ramp_241": {
+        "start_time": "10",
+        "start_time_unit": "s",
+        "slope": "-0.00001",
+        "slope_unit": "MPa/s",
+        "initial_output": "-0.3",
+        "initial_output_unit": "MPa"
+      },
+      "downstream_ramp_439": {
+        "start": "17000",
+        "slope": "-0.00142",
+        "InitialOutput": "0"
+      },
+      "g3_restriction_213": {
+        "restriction_type": "foundation.enum.restriction_type.fixed",
+        "restriction_area": "1e-3",
+        "restriction_area_unit": "m^2"
+      }
+    },
+    "anomalous": {
+      "sha256": "b1c0b93579d104127b163d60a49d7163e5afb4776bafb8ddd4b133777349191c",
+      "metadata": {
+        "modified": "2025-07-05T00:58:17Z",
+        "revision": "4.29",
+        "version": "R2025a"
+      },
+      "saved_config": {
+        "StartTime": "0.0",
+        "StopTime": "20000",
+        "SolverName": "ode14x",
+        "FixedStep": "0.9",
+        "LoadInitialState": "off"
+      },
+      "channels": {
+        "PS2": {
+          "sensor": "51",
+          "converter": "57",
+          "converter_unit": "MPa",
+          "tag": "S2",
+          "workspace_input": 2,
+          "workspace_variable": "pressure_sensor2",
+          "workspace_sink": "89"
+        },
+        "PS7": {
+          "sensor": "318",
+          "converter": "319",
+          "converter_unit": "MPa",
+          "tag": "S7",
+          "workspace_input": 7,
+          "workspace_variable": "pressure_sensor7",
+          "workspace_sink": "323"
+        },
+        "MFS4": {
+          "sensor": "196",
+          "converter": "199",
+          "converter_unit": "inherit",
+          "tag": "M4",
+          "workspace_input": 16,
+          "workspace_variable": "flow_sensor4",
+          "workspace_sink": "517"
+        }
+      },
+      "workspace_xml_sha256": "4caa19ffdfb8f6af12082f015c8e7d31b681e54da1446ee2731e70c33b852cda",
+      "downstream_control_xml_sha256": "ab4cd4878953b9fa03d4b4058e2feafab4b05ff85a6e9f458141ae9974d071c4",
+      "gas_properties": {
+        "gas_spec": "1",
+        "R": "0.287",
+        "R_unit": "kJ/kg/K",
+        "Z": "0.998386"
+      },
+      "c1_ramp_241": {
+        "start_time": "10",
+        "start_time_unit": "s",
+        "slope": "-0.00001",
+        "slope_unit": "MPa/s",
+        "initial_output": "-0.3",
+        "initial_output_unit": "MPa"
+      },
+      "downstream_ramp_439": {
+        "start": "17000",
+        "slope": "-0.00142",
+        "InitialOutput": "0"
+      },
+      "g3_restriction_213": {
+        "restriction_type": "foundation.enum.restriction_type.variable",
+        "restriction_area": "1e-3",
+        "restriction_area_unit": "m^2"
+      },
+      "g3_step_541": {
+        "step_time": "1",
+        "step_time_unit": "s",
+        "initial_value": "1e-10",
+        "initial_value_unit": "m^2",
+        "final_value": "0.001",
+        "final_value_unit": "m^2"
+      }
+    }
+  },
+  "conclusion": {
+    "leakG3": "documentary_candidate_without_execution_binding",
+    "startdelayC1": "no_archived_c1_change_or_execution_binding"
+  }
+}

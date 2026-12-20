@@ -65,6 +65,12 @@ segments communs au nominal et les segments réellement perturbés. Les
 versions bruitée et propre d’une même simulation ne constituent qu’une
 seule réalisation. Aucune autre série n’a été qualifiée ni notée ici.
 
+La [vérification de provenance](provenance/README.md) examine les modèles,
+les scripts et le répertoire de l’archive sans lire les cibles. Le schéma
+générique montre la commande G3 à 1 s et le démarrage de C1 à 10 s.
+Le lien entre ces commandes et les deux fichiers manque. Les scénarios
+restent hors qualification indépendante.
+
 ## Reproduction
 
 Utiliser Python 3.10+ avec la bibliothèque standard. Le code reprend les
