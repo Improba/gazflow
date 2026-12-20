@@ -1,0 +1,775 @@
+{
+  "decale": {
+    "protocol_sha256": "d8ee71064f5ac84c2f94e6a5368895c180a1e924569d21234ffc2a6655f0f209",
+    "studies": {
+      "A_ideal": [
+        {
+          "n": 32,
+          "steps": 88,
+          "checks": {
+            "cell_relative": 5.88991607678429e-20,
+            "step_relative": 1.1693876190823008e-16,
+            "final_relative": 1.0028623209406794e-16,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0,
+            "overshoot_pa": 2.2737367544323206e-13
+          },
+          "failures": [],
+          "outlet_peak_after_8_pa": 37.694824655074626,
+          "peak_time_s": 14.0625,
+          "l1": {
+            "pressure_pa": 4.701893214751691,
+            "flow_kg_s": 0.005083113403408642
+          }
+        },
+        {
+          "n": 64,
+          "steps": 173,
+          "checks": {
+            "cell_relative": 8.834874115176435e-20,
+            "step_relative": 1.1028465222796772e-16,
+            "final_relative": 9.50840241138955e-17,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0,
+            "overshoot_pa": 2.2737367544323206e-13
+          },
+          "failures": [],
+          "outlet_peak_after_8_pa": 21.482749075628817,
+          "peak_time_s": 14.0625,
+          "l1": {
+            "pressure_pa": 1.950095123261742,
+            "flow_kg_s": 0.0021019585173440085
+          },
+          "ratio": {
+            "pressure_pa": 0.41474679117414354,
+            "flow_kg_s": 0.4135179270119124
+          }
+        },
+        {
+          "n": 128,
+          "steps": 344,
+          "checks": {
+            "cell_relative": 8.834874115176435e-20,
+            "step_relative": 1.1076435828344018e-16,
+            "final_relative": 9.511508781312614e-17,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0,
+            "overshoot_pa": 2.2737367544323206e-13
+          },
+          "failures": [],
+          "outlet_peak_after_8_pa": 13.252096230629832,
+          "peak_time_s": 12.046875,
+          "l1": {
+            "pressure_pa": 0.8153210447661411,
+            "flow_kg_s": 0.0008786770454974922
+          },
+          "ratio": {
+            "pressure_pa": 0.4180929612307474,
+            "flow_kg_s": 0.4180277765936934
+          }
+        },
+        {
+          "n": 256,
+          "steps": 685,
+          "checks": {
+            "cell_relative": 8.834874115176435e-20,
+            "step_relative": 1.1136404837149247e-16,
+            "final_relative": 9.511505995250017e-17,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0,
+            "overshoot_pa": 2.2737367544323206e-13
+          },
+          "failures": [],
+          "outlet_peak_after_8_pa": 9.77546580415219,
+          "peak_time_s": 14.0390625,
+          "l1": {
+            "pressure_pa": 0.3355298022510519,
+            "flow_kg_s": 0.0003687242045550985
+          },
+          "ratio": {
+            "pressure_pa": 0.411530898662492,
+            "flow_kg_s": 0.41963564024405925
+          }
+        }
+      ],
+      "A_drag": [
+        {
+          "n": 32,
+          "steps": 88,
+          "checks": {
+            "cell_relative": 6.626155586382326e-20,
+            "step_relative": 1.2872135495995967e-16,
+            "final_relative": 4.725674081649539e-17,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0
+          },
+          "failures": [],
+          "l1": {
+            "pressure_pa": 3.397033521070106,
+            "flow_kg_s": 0.0033928992336286078
+          }
+        },
+        {
+          "n": 64,
+          "steps": 173,
+          "checks": {
+            "cell_relative": 8.834874115176435e-20,
+            "step_relative": 1.853579596848691e-16,
+            "final_relative": 2.492558991293242e-18,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0
+          },
+          "failures": [],
+          "l1": {
+            "pressure_pa": 1.3605071756601697,
+            "flow_kg_s": 0.0014005764061124572
+          },
+          "ratio": {
+            "pressure_pa": 0.40049860186001157,
+            "flow_kg_s": 0.41279634603665527
+          }
+        },
+        {
+          "n": 128,
+          "steps": 344,
+          "checks": {
+            "cell_relative": 8.834874115176435e-20,
+            "step_relative": 2.419510802637429e-16,
+            "final_relative": 1.6340263963839072e-16,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0
+          },
+          "failures": [],
+          "l1": {
+            "pressure_pa": 0.5666935489092871,
+            "flow_kg_s": 0.0005792203788424788
+          },
+          "ratio": {
+            "pressure_pa": 0.41653109887811207,
+            "flow_kg_s": 0.41355857225255244
+          }
+        },
+        {
+          "n": 256,
+          "steps": 685,
+          "checks": {
+            "cell_relative": 1.177983215356858e-19,
+            "step_relative": 2.3414826439237253e-16,
+            "final_relative": 8.098004506066461e-17,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0
+          },
+          "failures": []
+        }
+      ],
+      "B_ideal": [
+        {
+          "n": 32,
+          "steps": 89,
+          "checks": {
+            "cell_relative": 6.073975954183798e-20,
+            "step_relative": 1.1693876190823008e-16,
+            "final_relative": 2.4140200664197546e-17,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0,
+            "overshoot_pa": 2.2737367544323206e-13
+          },
+          "failures": [],
+          "outlet_peak_after_8_pa": 37.069673623889685,
+          "peak_time_s": 12,
+          "l1": {
+            "pressure_pa": 4.6228246908118855,
+            "flow_kg_s": 0.005118905860256171
+          }
+        },
+        {
+          "n": 64,
+          "steps": 174,
+          "checks": {
+            "cell_relative": 8.834874115176435e-20,
+            "step_relative": 1.1028465222796772e-16,
+            "final_relative": 2.3337210689686347e-18,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0,
+            "overshoot_pa": 2.2737367544323206e-13
+          },
+          "failures": [],
+          "outlet_peak_after_8_pa": 19.187668663915247,
+          "peak_time_s": 14.0625,
+          "l1": {
+            "pressure_pa": 1.9071607333944427,
+            "flow_kg_s": 0.002118913614379485
+          },
+          "ratio": {
+            "pressure_pa": 0.4125531165360927,
+            "flow_kg_s": 0.41393877368032816
+          }
+        },
+        {
+          "n": 128,
+          "steps": 344,
+          "checks": {
+            "cell_relative": 8.834874115176435e-20,
+            "step_relative": 1.1076435828344018e-16,
+            "final_relative": 2.864622372762324e-18,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0,
+            "overshoot_pa": 2.2737367544323206e-13
+          },
+          "failures": [],
+          "outlet_peak_after_8_pa": 13.283553345128894,
+          "peak_time_s": 14.015625,
+          "l1": {
+            "pressure_pa": 0.7832801309781061,
+            "flow_kg_s": 0.0008670914041409727
+          },
+          "ratio": {
+            "pressure_pa": 0.41070483324391444,
+            "flow_kg_s": 0.40921507996204787
+          }
+        },
+        {
+          "n": 256,
+          "steps": 685,
+          "checks": {
+            "cell_relative": 8.834874115176435e-20,
+            "step_relative": 1.1136404837149247e-16,
+            "final_relative": 2.864536993424663e-18,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0,
+            "overshoot_pa": 2.2737367544323206e-13
+          },
+          "failures": [],
+          "outlet_peak_after_8_pa": 9.761038087774068,
+          "peak_time_s": 12.0234375,
+          "l1": {
+            "pressure_pa": 0.3261573691993104,
+            "flow_kg_s": 0.00035663570273599657
+          },
+          "ratio": {
+            "pressure_pa": 0.41639939058843173,
+            "flow_kg_s": 0.41130116275263445
+          }
+        }
+      ],
+      "B_drag": [
+        {
+          "n": 32,
+          "steps": 89,
+          "checks": {
+            "cell_relative": 5.88991607678429e-20,
+            "step_relative": 1.2872135495995967e-16,
+            "final_relative": 1.1716158939730687e-17,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0
+          },
+          "failures": [],
+          "l1": {
+            "pressure_pa": 3.345718784572983,
+            "flow_kg_s": 0.0034300030201800578
+          }
+        },
+        {
+          "n": 64,
+          "steps": 174,
+          "checks": {
+            "cell_relative": 5.88991607678429e-20,
+            "step_relative": 1.853579596848691e-16,
+            "final_relative": 4.9582581821962854e-17,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0
+          },
+          "failures": [],
+          "l1": {
+            "pressure_pa": 1.342172458112795,
+            "flow_kg_s": 0.0014135716584545263
+          },
+          "ratio": {
+            "pressure_pa": 0.4011611688051952,
+            "flow_kg_s": 0.4121196541629637
+          }
+        },
+        {
+          "n": 128,
+          "steps": 344,
+          "checks": {
+            "cell_relative": 8.834874115176435e-20,
+            "step_relative": 2.419510802637429e-16,
+            "final_relative": 7.780007185742705e-17,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0
+          },
+          "failures": [],
+          "l1": {
+            "pressure_pa": 0.5454298460392422,
+            "flow_kg_s": 0.000565785851206353
+          },
+          "ratio": {
+            "pressure_pa": 0.40637836273749905,
+            "flow_kg_s": 0.4002526846250815
+          }
+        },
+        {
+          "n": 256,
+          "steps": 685,
+          "checks": {
+            "cell_relative": 8.834874115176435e-20,
+            "step_relative": 2.3414826439237253e-16,
+            "final_relative": 4.5781354406169495e-17,
+            "drift_kg": 0.0,
+            "wall_kg_s": 0.0
+          },
+          "failures": []
+        }
+      ],
+      "source_plus": [
+        {
+          "steps": 16,
+          "error_kg_s": 1.070614819020932e-09,
+          "failures": []
+        },
+        {
+          "steps": 32,
+          "error_kg_s": 2.6757052129511294e-10,
+          "failures": []
+        },
+        {
+          "steps": 64,
+          "error_kg_s": 6.688205544946868e-11,
+          "failures": []
+        },
+        {
+          "steps": 128,
+          "error_kg_s": 1.6719070572435157e-11,
+          "failures": []
+        }
+      ],
+      "source_minus": [
+        {
+          "steps": 16,
+          "error_kg_s": 1.070614819020932e-09,
+          "failures": []
+        },
+        {
+          "steps": 32,
+          "error_kg_s": 2.6757052129511294e-10,
+          "failures": []
+        },
+        {
+          "steps": 64,
+          "error_kg_s": 6.688205544946868e-11,
+          "failures": []
+        },
+        {
+          "steps": 128,
+          "error_kg_s": 1.6719070572435157e-11,
+          "failures": []
+        }
+      ]
+    },
+    "failures": 0
+  },
+  "r03": {
+    "contract_sha256": "72c850d1e328918086f38453936b688a30879f4d6b931dac914468ecb8a034a4",
+    "reference": {
+      "max_difference_two_grids": {
+        "pressure_pa": 1.526903361082077e-06,
+        "flow_kg_s": 1.4596131414634783e-08,
+        "stock_kg": 3.120294422842562e-08
+      },
+      "friction_minus_acoustic_abs_max": {
+        "pressure_pa": 0.14866391476243734,
+        "flow_kg_s": 0.0007238085051519683,
+        "stock_kg": 0.0009841133887675824
+      },
+      "trigger_estimate_s": [
+        6.640823894352414,
+        6.640823892745633
+      ],
+      "acoustic_crossing_s": 6.640625,
+      "analytic_front_s": 4.0,
+      "signal_100pa_s": 5.600106222626595
+    },
+    "scope": "Prototype volumes finis hors TR-BDF2 et hors recette web",
+    "cases": {
+      "64-close": {
+        "action_s": 6.75,
+        "steps": 65,
+        "acoustic": {
+          "pressure_pa": {
+            "absolute": 5.904924929141998,
+            "time_s": 6.8125
+          },
+          "flow_kg_s": {
+            "absolute": 0.00028530261804005086,
+            "time_s": 6.75
+          },
+          "stock_kg": {
+            "absolute": 0.00036202943738317117,
+            "time_s": 6.75
+          }
+        },
+        "dissipative": {
+          "pressure_pa": {
+            "absolute": 5.857417147606611,
+            "time_s": 6.8125
+          },
+          "flow_kg_s": {
+            "absolute": 2.8141191862673942e-05,
+            "time_s": 6.75
+          },
+          "stock_kg": {
+            "absolute": 6.308073352556676e-07,
+            "time_s": 6.75
+          }
+        },
+        "common": {
+          "pressure_pa": {
+            "absolute": 6.059883162379265e-05,
+            "time_s": 4.5
+          },
+          "flow_kg_s": {
+            "absolute": 2.4023419596619355e-05,
+            "time_s": 6.5
+          },
+          "stock_kg": {
+            "absolute": 5.394849722506478e-07,
+            "time_s": 6.5
+          }
+        },
+        "reference_neighbor_pa": 0.0,
+        "worst_step_relative": 1.8529968160519912e-16,
+        "signed_final_relative": 1.4610175877745468e-16,
+        "worst_cell_kg": 2.7755575615628914e-17,
+        "retained_drift_kg": 0.0,
+        "closed_flow_kg_s": 0.0,
+        "signal_100pa_s": 5.600106257435685,
+        "min_margin_pa": -301.2306044343859,
+        "trapezoid_vs_integral_max_kg": 3.305730460145817e-06,
+        "outlet_final_pa": 2999498.7693955656,
+        "bracket_s": [
+          6.625,
+          6.75
+        ],
+        "delay_s": 0.109375,
+        "retained_error_kg": 0.09785588419799751
+      },
+      "64-open": {
+        "action_s": null,
+        "steps": 64,
+        "acoustic": {
+          "pressure_pa": {
+            "absolute": 0.14865939691662788,
+            "time_s": 8.0
+          },
+          "flow_kg_s": {
+            "absolute": 0.0006831060180865212,
+            "time_s": 8.0
+          },
+          "stock_kg": {
+            "absolute": 0.0009829165301198373,
+            "time_s": 8.0
+          }
+        },
+        "dissipative": {
+          "pressure_pa": {
+            "absolute": 6.059883162379265e-05,
+            "time_s": 4.5
+          },
+          "flow_kg_s": {
+            "absolute": 5.051595246619023e-05,
+            "time_s": 7.875
+          },
+          "stock_kg": {
+            "absolute": 1.1968586477451026e-06,
+            "time_s": 8.0
+          }
+        },
+        "common": {
+          "pressure_pa": {
+            "absolute": 6.059883162379265e-05,
+            "time_s": 4.5
+          },
+          "flow_kg_s": {
+            "absolute": 2.4023419596619355e-05,
+            "time_s": 6.5
+          },
+          "stock_kg": {
+            "absolute": 5.394849722506478e-07,
+            "time_s": 6.5
+          }
+        },
+        "reference_neighbor_pa": 0.0,
+        "worst_step_relative": 1.8529968160519912e-16,
+        "signed_final_relative": 8.906393591973093e-18,
+        "worst_cell_kg": 2.7755575615628914e-17,
+        "retained_drift_kg": 0.0,
+        "closed_flow_kg_s": 0.0,
+        "signal_100pa_s": 5.600106257435685,
+        "min_margin_pa": -299.8513406030834,
+        "trapezoid_vs_integral_max_kg": 6.056993779257613e-06,
+        "outlet_final_pa": 2999500.148659397
+      },
+      "128-close": {
+        "action_s": 6.6875,
+        "steps": 129,
+        "acoustic": {
+          "pressure_pa": {
+            "absolute": 2.9705473138019443,
+            "time_s": 6.71875
+          },
+          "flow_kg_s": {
+            "absolute": 0.0002856300826015179,
+            "time_s": 6.6875
+          },
+          "stock_kg": {
+            "absolute": 0.00034335911004745867,
+            "time_s": 6.6875
+          }
+        },
+        "dissipative": {
+          "pressure_pa": {
+            "absolute": 2.9287656331434846,
+            "time_s": 6.71875
+          },
+          "flow_kg_s": {
+            "absolute": 1.3665743098689731e-05,
+            "time_s": 6.6875
+          },
+          "stock_kg": {
+            "absolute": 1.557291398057714e-07,
+            "time_s": 6.6875
+          }
+        },
+        "common": {
+          "pressure_pa": {
+            "absolute": 1.8160324543714523e-05,
+            "time_s": 4.5
+          },
+          "flow_kg_s": {
+            "absolute": 1.2173076124555315e-05,
+            "time_s": 6.5
+          },
+          "stock_kg": {
+            "absolute": 1.3837234291713685e-07,
+            "time_s": 6.5
+          }
+        },
+        "reference_neighbor_pa": 0.0,
+        "worst_step_relative": 2.346222814511087e-16,
+        "signed_final_relative": 1.288813791655656e-16,
+        "worst_cell_kg": 1.3877787807814457e-17,
+        "retained_drift_kg": 0.0,
+        "closed_flow_kg_s": 0.0,
+        "signal_100pa_s": 5.6001062457825075,
+        "min_margin_pa": -300.5409566052258,
+        "trapezoid_vs_integral_max_kg": 8.306920511388927e-07,
+        "outlet_final_pa": 2999499.459043395,
+        "bracket_s": [
+          6.625,
+          6.6875
+        ],
+        "delay_s": 0.046875,
+        "retained_error_kg": 0.041347362492160755,
+        "refinement": {
+          "pressure_pa": 0.29968110039574286,
+          "flow_kg_s": 0.5067170423259953,
+          "stock_kg": 0.2564897078409225,
+          "delay_s": 0.42857142857142855,
+          "retained_error_kg": 0.42253322660188963
+        }
+      },
+      "128-open": {
+        "action_s": null,
+        "steps": 128,
+        "acoustic": {
+          "pressure_pa": {
+            "absolute": 0.14865412702783942,
+            "time_s": 8.0
+          },
+          "flow_kg_s": {
+            "absolute": 0.0007033913129235181,
+            "time_s": 8.0
+          },
+          "stock_kg": {
+            "absolute": 0.000983806376098073,
+            "time_s": 8.0
+          }
+        },
+        "dissipative": {
+          "pressure_pa": {
+            "absolute": 1.8160324543714523e-05,
+            "time_s": 4.5
+          },
+          "flow_kg_s": {
+            "absolute": 2.6275678494114274e-05,
+            "time_s": 7.9375
+          },
+          "stock_kg": {
+            "absolute": 3.0701266950927675e-07,
+            "time_s": 8.0
+          }
+        },
+        "common": {
+          "pressure_pa": {
+            "absolute": 1.8160324543714523e-05,
+            "time_s": 4.5
+          },
+          "flow_kg_s": {
+            "absolute": 1.2173076124555315e-05,
+            "time_s": 6.5
+          },
+          "stock_kg": {
+            "absolute": 1.3837234291713685e-07,
+            "time_s": 6.5
+          }
+        },
+        "reference_neighbor_pa": 0.0,
+        "worst_step_relative": 2.346222814511087e-16,
+        "signed_final_relative": 5.046367235916542e-17,
+        "worst_cell_kg": 1.3877787807814457e-17,
+        "retained_drift_kg": 0.0,
+        "closed_flow_kg_s": 0.0,
+        "signal_100pa_s": 5.6001062457825075,
+        "min_margin_pa": -299.85134587297216,
+        "trapezoid_vs_integral_max_kg": 1.6090659399614626e-06,
+        "outlet_final_pa": 2999500.148654127,
+        "refinement": {
+          "pressure_pa": 0.29968110039574286,
+          "flow_kg_s": 0.5067170423259953,
+          "stock_kg": 0.2564897078409225
+        }
+      },
+      "256-close": {
+        "action_s": 6.65625,
+        "steps": 257,
+        "acoustic": {
+          "pressure_pa": {
+            "absolute": 1.503447891678661,
+            "time_s": 6.671875
+          },
+          "flow_kg_s": {
+            "absolute": 0.00028566539356711385,
+            "time_s": 6.65625
+          },
+          "stock_kg": {
+            "absolute": 0.0003342274958413327,
+            "time_s": 6.65625
+          }
+        },
+        "dissipative": {
+          "pressure_pa": {
+            "absolute": 1.4643962937407196,
+            "time_s": 6.671875
+          },
+          "flow_kg_s": {
+            "absolute": 6.7566181748413e-06,
+            "time_s": 6.65625
+          },
+          "stock_kg": {
+            "absolute": 4.205139703117311e-08,
+            "time_s": 6.65625
+          }
+        },
+        "common": {
+          "pressure_pa": {
+            "absolute": 4.738569259643555e-06,
+            "time_s": 4.5
+          },
+          "flow_kg_s": {
+            "absolute": 6.127515892573321e-06,
+            "time_s": 6.5
+          },
+          "stock_kg": {
+            "absolute": 3.808600013144314e-08,
+            "time_s": 6.5
+          }
+        },
+        "reference_neighbor_pa": 0.7320192055776715,
+        "worst_step_relative": 1.878204405911785e-16,
+        "signed_final_relative": 2.268215087310326e-17,
+        "worst_cell_kg": 1.0408340855860843e-17,
+        "retained_drift_kg": 0.0,
+        "closed_flow_kg_s": 0.0,
+        "signal_100pa_s": 5.600106224547334,
+        "min_margin_pa": -300.1961429454386,
+        "trapezoid_vs_integral_max_kg": 2.081812183404863e-07,
+        "outlet_final_pa": 2999499.8038570546,
+        "bracket_s": [
+          6.625,
+          6.65625
+        ],
+        "delay_s": 0.015625,
+        "retained_error_kg": 0.013495568045982509,
+        "refinement": {
+          "pressure_pa": 0.2609297674299341,
+          "flow_kg_s": 0.5033662674804935,
+          "stock_kg": 0.27524286521802,
+          "delay_s": 0.3333333333333333,
+          "retained_error_kg": 0.32639489516510756
+        }
+      },
+      "256-open": {
+        "action_s": null,
+        "steps": 256,
+        "acoustic": {
+          "pressure_pa": {
+            "absolute": 0.14866218622773886,
+            "time_s": 8.0
+          },
+          "flow_kg_s": {
+            "absolute": 0.0007135825896664727,
+            "time_s": 8.0
+          },
+          "stock_kg": {
+            "absolute": 0.0009840288421401056,
+            "time_s": 8.0
+          }
+        },
+        "dissipative": {
+          "pressure_pa": {
+            "absolute": 4.786066710948944e-06,
+            "time_s": 4.53125
+          },
+          "flow_kg_s": {
+            "absolute": 1.339686726953282e-05,
+            "time_s": 7.96875
+          },
+          "stock_kg": {
+            "absolute": 8.454662747681141e-08,
+            "time_s": 8.0
+          }
+        },
+        "common": {
+          "pressure_pa": {
+            "absolute": 4.738569259643555e-06,
+            "time_s": 4.5
+          },
+          "flow_kg_s": {
+            "absolute": 6.127515892573321e-06,
+            "time_s": 6.5
+          },
+          "stock_kg": {
+            "absolute": 3.808600013144314e-08,
+            "time_s": 6.5
+          }
+        },
+        "reference_neighbor_pa": 0.0,
+        "worst_step_relative": 2.0884858108222597e-16,
+        "signed_final_relative": -9.787603518242295e-18,
+        "worst_cell_kg": 1.3877787807814457e-17,
+        "retained_drift_kg": 0.0,
+        "closed_flow_kg_s": 0.0,
+        "signal_100pa_s": 5.600106224547334,
+        "min_margin_pa": -299.85133781377226,
+        "trapezoid_vs_integral_max_kg": 4.143835188458178e-07,
+        "outlet_final_pa": 2999500.148662186,
+        "refinement": {
+          "pressure_pa": 0.2609297674299341,
+          "flow_kg_s": 0.5033662674804935,
+          "stock_kg": 0.27524286521802
+        }
+      }
+    }
+  }
+}

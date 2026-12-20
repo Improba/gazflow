@@ -71,3 +71,122 @@ requiert à chaque maille une durée strictement supérieure à
 caractéristiques aux deux ports. Une maille à quantité de mouvement
 algébrique suit le bilan de stockage, sans caractéristique d'onde propre.
 [Kolb, Lang et Bales](https://link.springer.com/article/10.1007/s11075-009-9287-y) · [Qualification acoustique](../validation/transient/l6-synthetic.md)
+
+## Volumes finis caractéristiques sur une conduite isolée
+
+Le module expérimental `gazflow_core::transient::characteristic_pipe` étudie
+la propagation et une fermeture amont dans une conduite horizontale de
+section constante, initialement au repos à la pression absolue `p₀`.
+L'aval est une paroi imperméable. L'amont impose une pression affine par
+morceaux puis, si l'appelant le demande, devient une paroi imperméable.
+Le module ne prend en charge ni le couplage aux nœuds du réseau, ni la
+détection des événements, ni le choix du pas. Les essais ne qualifient
+pas le solveur implicite TR-BDF2 ni le parcours web R03.
+
+### Modèle et unités
+
+Pour un gaz parfait isotherme, on pose `c² = Rₛ T`, `ρ = p/c²`,
+`A = πD²/4`, `Z = c/A` et `p′ = p − p₀`. Le débit massique `q` est positif
+vers l'aval. En l'absence de convection et de gravité, les équations sont
+
+```text
+∂ₜp′ + (c²/A) ∂ₓq = 0
+∂ₜq  + A ∂ₓp′     = −ν(q,ρ) q
+ν(q,ρ) = g(q)/(2 D A ρ)
+```
+
+La viscosité de Lee, Gonzalez et Eakin emploie la masse molaire du méthane
+pur, indépendamment de la constante spécifique fournie pour l'équation
+d'état. La fermeture de Darcy du noyau donne `g = 16πDμ` en laminaire,
+`g = λ|q|` en turbulent, avec raccord quintique entre 2 000 et 4 000 en
+Reynolds et `λ = [2 log₁₀(3,7 D/k)]⁻²` pour la rugosité `k`. L'efficacité
+vaut un. L'option sans frottement annule le second membre.
+
+### Transport et fermeture
+
+Chaque maille de largeur `Δx` conserve les moyennes des invariants
+`R = p′ + Zq` et `L = p′ − Zq`, transportés respectivement à `+c` et `−c`.
+Pour un pas de durée `h`, deux relaxations de durée `τ = h/2` encadrent le
+transport. À densité constante, on prédit `qₘ = q exp(−τ ν(q,ρ)/2)` puis
+on applique `q⁺ = q exp(−τ ν(qₘ,ρ))`. Les corrections opposées de `R` et
+`L` laissent la pression moyenne inchangée à l'arrondi près.
+
+Dans les coordonnées en largeurs de maille, la reconstruction est affine
+de pente minmod entre voisins, constante aux deux extrémités. À la
+fermeture, un seul front se déplace sur le trajet aller-retour déplié,
+modulo `2N`. Si sa position interne `w` vérifie `0 < w < 1` et que les
+deux différences successives `a, b` sont de même signe strict, la maille
+de moyenne `v` prend deux valeurs constantes
+
+```text
+J = signe(a) min(|a|/(1−w), |b|/w)
+v_g = v − (1−w)J
+v_d = v + wJ
+```
+
+Leur moyenne pondérée vaut `v` et chaque état reste entre la moyenne et
+son voisin. À la paroi, la famille opposée fournit le voisin réfléchi.
+
+À chaque face `j`, avec `u = ch/Δx`, on intègre `R` sur `[j−u,j]`
+et `L` sur `[j,j+u]`. Les prolongements aux parois échangent les familles.
+À pression imposée, `R = 2 p′_amont − L` et l'intégrale de la commande
+affine est exacte sur la portion du pas concernée. Les sommes cumulées
+compensées des moyennes et les intégrales des deux portions de maille
+éventuelles donnent un coût et une mémoire en `O(N)` par pas pour le
+transport, quel que soit `u`. La recherche du segment de commande est
+dichotomique.
+
+### Bilan et traces
+
+Soient `F⁺, F⁻` ces intégrales et `K = A Δx/c²`. Le transfert signé
+`Φⱼ = K (F⁺ⱼ − F⁻ⱼ)/2` est une masse en kg. Les deux mailles adjacentes
+partagent le même transfert. L'évolution de chaque moyenne vérifie
+
+```text
+Rᵢ⁺ = Rᵢ + F⁺ᵢ − F⁺ᵢ₊₁
+Lᵢ⁺ = Lᵢ + F⁻ᵢ₊₁ − F⁻ᵢ
+Mᵢ = K (p₀ + (Rᵢ + Lᵢ)/2)
+ΔMᵢ = Φᵢ − Φᵢ₊₁
+```
+
+Le bilan local publié est le maximum des valeurs absolues des résidus
+de cette dernière égalité, relaxations comprises. Le bilan global est
+signé, `ΔM − Φ₀ + Φ_N`, avec le stock recalculé à partir des états.
+Aucune correction de stock n'est appliquée.
+
+Les pressions de port sont absolues en Pa. Les traces incidentes de fin
+de pas proviennent de la reconstruction après la première relaxation.
+À une discontinuité, la limite temporelle gauche correspond à la limite
+spatiale gauche en `u` pour `L` et droite en `N−u` pour `R`. Le débit
+instantané amont est `(p′_amont − L_incident)/Z` en kg/s. Il ne sert pas
+à calculer les transferts intégrés. Les champs par maille rendus par
+`fields()` sont la pression **relative** moyenne en Pa et le débit moyen
+en kg/s après les deux relaxations.
+
+### Domaine numérique et contrôles
+
+Le maillage uniforme contient de 1 à 262 144 mailles. Les grandeurs
+physiques doivent être finies et positives, avec `0 < k < D`. La commande
+commence par `[0,p₀]` et comprend au moins un second point à temps
+strictement supérieur. Les temps sont strictement croissants. Chaque pas
+résoluble doit vérifier `0 < u < N`. Tant que la conduite est ouverte,
+l'appelant doit atteindre chaque nœud de commande sans le dépasser et
+rester dans le domaine couvert. Pour publier la trace ouverte à la date
+de fermeture, il termine le pas à cette date puis demande la fermeture
+dès le début du pas suivant. Une réouverture est refusée.
+
+Les contrôles portent sur les états moyens et les traces calculées en fin
+de transport. Les deux conditions `p₀ + R > 0` et `p₀ + L > 0` imposent
+une pression positive et un écoulement subsonique. Un refus de pas
+préserve le dernier état accepté. Ces contrôles ne certifient pas les
+extrema entre deux observations.
+
+Les tests du module vérifient entre autres la projection d'une rampe,
+l'aller-retour d'une impulsion à grand nombre de Courant entier et les
+traces de part et d'autre d'un saut. Pour la relaxation seule en régime
+turbulent à densité constante, la solution est
+`q(t) = q₀/(1 + λ|q₀| t/(2 D A ρ))`. Avec `D = 0,8 m`, `k = 10⁻⁵ m`,
+`ρ = 18,75 kg/m³` et `q₀ = ±1 kg/s`, on obtient
+`q(20 s) = ±0,98904492956835765 kg/s`. Le test vérifie la conservation
+de pression et du signe, la décroissance du module et la division de
+l'erreur par au moins deux à chaque doublement de 16 à 128 étapes.

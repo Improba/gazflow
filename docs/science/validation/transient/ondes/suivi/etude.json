@@ -1,0 +1,17 @@
+{
+  "pipe": {
+    "length_m": 1600,
+    "diameter_m": 0.8,
+    "roughness_m": 0.00001,
+    "p0_pa": 3000000,
+    "temperature_k": 320,
+    "specific_gas_constant_j_kg_k": 500,
+    "source_pa": [[0, 3000000], [2, 2999937.5], [4, 2999750], [6, 2999437.5], [8, 2999000]]
+  },
+  "cells": 64,
+  "duration_s": 8,
+  "max_step_s": 0.125,
+  "friction": true,
+  "closure": {"kind": "below", "outlet_pa": 2999754.8828125},
+  "profile_times_s": [4, 8]
+}

@@ -1,5 +1,6 @@
 //! Gas study preparation and calculations shared by direct callers and the API.
 pub mod anticipation;
+pub mod characteristic_pipe;
 mod config;
 pub mod cost;
 pub mod incidents;

@@ -1,6 +1,7 @@
 //! Implicit transient discretization with optional quality and thermal parcel transport.
 
 pub mod balance;
+pub mod characteristic_pipe;
 pub mod integrator;
 pub mod mesh;
 pub mod pipe;

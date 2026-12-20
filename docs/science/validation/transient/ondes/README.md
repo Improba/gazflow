@@ -51,3 +51,6 @@ Chaque valeur est la plus grande erreur spatiale moyenne aux trois observations 
 * La source turbulente isolée conserve le signe, dissipe et maintient la pression. Pour les deux orientations, son erreur absolue passe de 1,07 × 10⁻⁹ à 1,67 × 10⁻¹¹ kg/s entre 16 et 128 étapes.
 
 Ces essais ne portent ni sur la convection, ni sur des jonctions couplées, une équation d'état réelle, la turbulence mesurée ou une chaîne de décision automatisée. Ils ne justifient pas un remplacement de l'intégrateur du moteur.
+
+Le [suivi du front de fermeture](suivi/README.md) reprend les mêmes
+critères. Les résultats du premier essai ci-dessus sont conservés.
