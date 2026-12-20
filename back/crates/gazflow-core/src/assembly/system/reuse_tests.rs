@@ -92,7 +92,7 @@ fn same_layout_recycles_only_work_arrays_and_uses_absolute_history() {
     }
     let mut pool = EvaluationBuffers::default();
     let mut dirty = first.evaluation();
-    dirty.box_evaluations.fill(Err("stale box error".into()));
+    dirty.box_residuals.fill(Err("stale box error".into()));
     dirty.residual.fill(f64::NAN);
     dirty.jacobian.fill(f64::NAN);
     dirty.throughflow.fill(f64::NAN);
@@ -204,7 +204,8 @@ fn tabulated_spatial_terms_match_cold_assembly_across_stages() {
     };
     let mut layout = LayoutCache::default();
     let first = prepare(&mut layout);
-    let next = prepare(&mut layout);
+    let mut next = prepare(&mut layout);
+    next.assembly = AssemblyMode::Parallel;
     let fresh = prepare(&mut LayoutCache::default());
     let (seed, history) = first.transient_seed(&previous).unwrap();
     let start = first
@@ -246,14 +247,53 @@ fn tabulated_spatial_terms_match_cold_assembly_across_stages() {
         if let Some(i) = perturb {
             trial[i] = trial[i].next_up();
         }
-        for derivatives in [false, true] {
-            compare(
-                &trial,
-                derivatives,
-                (&next, &warm, &mut reused),
-                (&fresh, &cold, &mut reference),
-            );
-        }
+        compare(
+            &trial,
+            false,
+            (&next, &warm, &mut reused),
+            (&fresh, &cold, &mut reference),
+        );
+        assert!(!reused.has_spatial_terms(&next));
+        assert!(!reused.box_jacobian_ready);
+        assert!(reused.jacobian.iter().all(|v| v.to_bits() == 0));
+        let scalar = [
+            bits(&reused.residual),
+            bits(&reused.throughflow),
+            bits(&reused.dynamic_throughflow),
+        ];
+        compare(
+            &trial,
+            true,
+            (&next, &warm, &mut reused),
+            (&fresh, &cold, &mut reference),
+        );
+        assert!(reused.has_spatial_terms(&next));
+        assert!(reused.box_jacobian_ready);
+        assert_eq!(
+            scalar,
+            [
+                bits(&reused.residual),
+                bits(&reused.throughflow),
+                bits(&reused.dynamic_throughflow),
+            ]
+        );
+
+        // Both boxes fail. A partial write must not authorize the old Jacobian
+        // or the SI cache, and the reported error must be the first in mesh order.
+        let mut invalid = trial;
+        invalid.fill(f64::NAN);
+        let reason = next
+            .assemble(
+                &invalid,
+                TimeTerm::Implicit { forcing: &warm },
+                None,
+                true,
+                &mut reused,
+            )
+            .unwrap_err();
+        assert!(reason.starts_with("p[1]:"), "{reason}");
+        assert!(!reused.has_spatial_terms(&next));
+        assert!(!reused.box_jacobian_ready);
     }
 }
 

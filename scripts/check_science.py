@@ -13,12 +13,13 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from science_figures import check_figures, coupled_chart, duration_chart, triangle_chart
+from science_figures import check_figures, coupled_chart, duration_chart, triangle_chart, vessel_chart
 
 ROOT = Path(__file__).resolve().parents[1]
 SCIENCE = ROOT / "docs/science"
 VALIDATION = SCIENCE / "validation"
 HYDROGEN = VALIDATION / "transhyde"
+VESSEL = VALIDATION / "transient/e06/cuve"
 NITROGEN = VALIDATION / "transient/e06/detente"
 TRIANGLE = VALIDATION / "transient/osiadacz_triangle"
 
@@ -634,9 +635,86 @@ def coupled_table():
     return "\n".join(lines)
 
 
+def vessel_table():
+    report = read(VESSEL / "comparaison.json")
+    lines = [
+        "| Décharge | Hypothèse | Biais | Erreur absolue moyenne | Maximum absolu | Intersections | Avec marge de lecture |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for key, name in [("fast", "Rapide"), ("slow", "Lente")]:
+        for model, label in [("adiabatic", "Adiabatique"), ("isothermal", "Isotherme")]:
+            row = report[key][model]
+            if not (0 <= row["compatible"] <= row["expanded"] <= row["count"] == 48
+                    and all(isfinite(row[k]) for k in ("bias", "mae", "max_abs"))):
+                raise ValueError("Résultats de décharge incohérents")
+            lines.append(f"| {name} | {label} | {number(row['bias'], 5, True)} | {number(row['mae'], 5)} "
+                         f"| {number(row['max_abs'], 5)} | {row['compatible']}/48 | {row['expanded']}/48 |")
+    return "\n".join(lines)
+
+
+def reserve_table():
+    report = read(ROOT / "docs/testing/observation-prevision-r12-reserves.json")
+    rows = report["runs"]
+    lines = [
+        "| Tirage | Phase (min) | Maximum initial | Maximum protégé | Erreur moyenne absolue protégée | Persistance |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    keys = []
+    for i, (base, guarded) in enumerate(rows, 1):
+        inputs = base["fixture"]
+        phase = inputs["phase_minutes"]
+        keys.append(f"{inputs['seed']}:{phase}\n")
+        if not (inputs == guarded["fixture"] and base["snapshot"] == guarded["snapshot"]
+                and base["policy"] == "original" and guarded["policy"] == "conflict_guard"
+                and base["common"][2] == guarded["common"][2]):
+            raise ValueError("R12, comparaison non appariée")
+        for r in (base, guarded):
+            common = r["common"]
+            if not (len(common) == 3 and all(c["samples"] == 4191 for c in common)
+                    and r["snapshot"]["samples"] == 4192 and r["window"]["samples"] == 4194
+                    and all(.9 <= r[k]["coverage"] <= 1 for k in ("snapshot", "window"))
+                    and all(0 <= c["mae_pa"] < common[2]["mae_pa"] for c in common[:2])
+                    and 0 <= r["snapshot"]["max_abs_pa"] <= 175
+                    and r["window"]["max_abs_pa"] == abs(r["worst_window"]["estimate_pa"] - r["worst_window"]["truth_pa"])
+                    and r["window_gate_passes"] == (r["window"]["max_abs_pa"] <= 300)):
+                raise ValueError("R12, données ou seuils incohérents")
+        if not guarded["window_gate_passes"] or len(guarded["switched_minutes"]) != 6:
+            raise ValueError("R12, échec de la fenêtre protégée")
+        values = [base["window"]["max_abs_pa"], guarded["window"]["max_abs_pa"],
+                  guarded["common"][1]["mae_pa"], guarded["common"][2]["mae_pa"]]
+        lines.append(f"| {i} | {phase} | " + " | ".join(number(v, 2) for v in values) + " |")
+    if len(set(keys)) != 5 or len(keys) != 5 or hashlib.sha256("".join(keys).encode()).hexdigest() != report["sha256_keys"]:
+        raise ValueError("R12, tirages différents du scellement")
+    return "\n".join(lines)
+
+
+def demand_table():
+    report = read(ROOT / "docs/testing/forecast-d03/variation-odre.json")
+    series = {"distribution-natran": "Distribution NaTran", "distribution-terega": "Distribution Teréga",
+              "distribution-idf": "Île-de-France", "distribution-occitanie": "Occitanie",
+              "centrales-natran": "Centrales NaTran"}
+    lines = ["| Réception | Série | Pointes | MAE réf. | MAE variante | En pointe réf. | En pointe variante |",
+             "|---|---|---:|---:|---:|---:|---:|"]
+    for mode, delay in (("main", "Rapide"), ("sensitivity", "Tardive")):
+        if set(report[mode]) != set(series):
+            raise ValueError("Séries ODRÉ différentes du plan")
+        for key, name in series.items():
+            case = report[mode][key]
+            n = case["peaks"]["pairs"]
+            if case["grid"] != 7296 or case["all"]["pairs"] != 7248 or not 0 < n <= 7248:
+                raise ValueError("Dénominateurs ODRÉ incohérents")
+            values = [case[group][model]["mae_mwh"] for group in ("all", "peaks")
+                      for model in ("baseline", "variation")]
+            if any(not isfinite(x) or x < 0 for x in values):
+                raise ValueError("Erreur absolue ODRÉ invalide")
+            lines.append(f"| {delay} | {name} | {n} | " + " | ".join(number(x, 2) for x in values) + " |")
+    return "\n".join(lines)
+
+
 def check_tables(write):
     count = 0
     for path, blocks in [
+        (VESSEL / "README.md", [("cuves", vessel_table)]),
         (VALIDATION / "series/d02-dynamic/README.md", [("coupled", coupled_table)]),
         (VALIDATION / "transient/replication/README.md", [("replication", replication_table)]),
         (VALIDATION / "hydrates-e08/rosee/bukacek/README.md", [
@@ -652,6 +730,8 @@ def check_tables(write):
         (VALIDATION / "nominations/c12-day582/cout.md", [("energie582", energy_table)]),
         (VALIDATION / "nominations/c12-day582/README.md", [("masse582", mass_table)]),
         (HYDROGEN / "README.md", [("pression", pressure_table), ("stock", stock_table)]),
+        (ROOT / "docs/testing/observation-prevision-r12.md", [("reserves", reserve_table)]),
+        (ROOT / "docs/testing/forecast-d03/variation-odre.md", [("demande", demand_table)]),
         (NITROGEN / "gaz_reel.md", [("azote", nitrogen_table)]),
         (TRIANGLE / "simone.md", [("triangle", triangle_table)]),
         (VALIDATION / "series/eng2s-d02/README.md", [("eng2s", eng2s_table)]),
@@ -754,6 +834,7 @@ def main():
             read(VALIDATION / "benchmarks/d14-full-networks/reemploi.json")
         ),
         "mesures-masquees.svg": coupled_chart(read(VALIDATION / "series/d02-dynamic/coupled-result.json")),
+        "decharge-cuves.svg": vessel_chart(read(VESSEL / "points.json"), read(VESSEL / "comparaison.json")),
         "triangle-simone.svg": triangle_chart(triangle_deviations()),
     }
     check_figures(ROOT / "docs/assets", figures, args.write_tables)
@@ -765,6 +846,9 @@ def main():
         ROOT / "docs/testing/README.md",
         ROOT / "docs/testing/transport-plan-c10.md",
         ROOT / "docs/testing/estimation-d02-multiloop.md",
+        ROOT / "docs/testing/observation-prevision-r12.md",
+        *sorted((ROOT / "docs/testing/forecast-d03").rglob("*.md")),
+        ROOT / "docs/plans/ecarts-simone.md",
         *sorted((ROOT / "scripts/r08-4197").glob("*.md")),
         *sorted(SCIENCE.rglob("*.md")),
         ROOT / "docs/plans/plan-implementation-simone.md",

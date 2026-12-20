@@ -149,9 +149,8 @@ impl BoxCell {
         cell: &Cell,
         state: &[f64],
         forcing: PipeForcing,
-        derivatives: bool,
-        previous: Option<&BoxEvaluation>,
-    ) -> Result<BoxEvaluation, String> {
+        work: BoxWork<'_>,
+    ) -> Result<BoxResidual, String> {
         let Law::Pipe(pipe) = &cell.law else {
             unreachable!("box must belong to a pipe");
         };
@@ -171,97 +170,116 @@ impl BoxCell {
         let gas = system.gas_at(cell.element, cell.local_index);
         let p2 = system.pressure_ref.powi(2);
         let q = system.flow_ref;
-        let (residual, gradient, continuity_scale, dynamic_scale, spatial) = if derivatives {
-            let dual: [Dual<4>; 4] = std::array::from_fn(|i| Dual::variable(input[i], i));
-            let ports = scaled_ports(dual, system.pressure_ref, q);
-            let (result, terms) =
-                box_with_forcing(pipe, ports, forcing, gas, self.model, None).map_err(compute)?;
-            let normalized = [
-                result.momentum_pa_squared / Dual::from_f64(p2),
-                result.continuity_kg_s / Dual::from_f64(q),
-            ];
-            let gradient = normalized.map(|x| *x.gradient());
-            for (row, entries) in self.rows.into_iter().zip(gradient) {
-                if entries
-                    .into_iter()
-                    .any(|coefficient| !coefficient.is_finite())
-                {
-                    return Err(format!("nonfinite derivative of {}", system.labels[row]));
-                }
-            }
-            (
-                normalized.map(Real::value),
-                gradient,
-                result.continuity_scale_kg_s / q,
-                result.dynamic_scale_kg_s / q,
-                Some(terms),
-            )
-        } else {
-            let (result, _) = box_with_forcing(
-                pipe,
-                scaled_ports(input, system.pressure_ref, q),
-                forcing,
-                gas,
-                self.model,
-                previous.and_then(|value| value.spatial.as_ref()),
-            )
-            .map_err(compute)?;
-            (
-                [result.momentum_pa_squared / p2, result.continuity_kg_s / q],
-                [[0.0; 4]; 2],
-                result.continuity_scale_kg_s / q,
-                result.dynamic_scale_kg_s / q,
-                None,
-            )
-        };
-        Ok(BoxEvaluation {
-            residual,
-            gradient,
-            continuity_scale,
-            dynamic_scale,
-            terminal_flux: [l, -r],
-            spatial,
-        })
-    }
-
-    pub fn scatter(&self, value: &BoxEvaluation, evaluation: &mut Evaluation, derivatives: bool) {
-        evaluation.throughflow[self.rows[1]] = value.continuity_scale;
-        evaluation.dynamic_throughflow[self.rows[1]] = value.dynamic_scale;
-        for (i, (row, slots)) in self.rows.into_iter().zip(self.slots).enumerate() {
-            evaluation.residual[row] = value.residual[i];
-            if derivatives {
-                for (location, coefficient) in slots.into_iter().zip(value.gradient[i]) {
-                    if let Some(location) = location {
-                        evaluation.jacobian[location] += coefficient;
+        match work {
+            BoxWork::Differentiate(target) => {
+                let dual: [Dual<4>; 4] = std::array::from_fn(|i| Dual::variable(input[i], i));
+                let ports = scaled_ports(dual, system.pressure_ref, q);
+                let (result, terms) = box_with_forcing(pipe, ports, forcing, gas, self.model, None)
+                    .map_err(compute)?;
+                let normalized = [
+                    result.momentum_pa_squared / Dual::from_f64(p2),
+                    result.continuity_kg_s / Dual::from_f64(q),
+                ];
+                let gradient = normalized.map(|x| *x.gradient());
+                for (row, entries) in self.rows.into_iter().zip(gradient) {
+                    if entries
+                        .into_iter()
+                        .any(|coefficient| !coefficient.is_finite())
+                    {
+                        return Err(format!("nonfinite derivative of {}", system.labels[row]));
                     }
                 }
+                *target = BoxEvaluation {
+                    gradient,
+                    spatial: Some(terms),
+                };
+                Ok(BoxResidual {
+                    residual: normalized.map(Real::value),
+                    continuity_scale: result.continuity_scale_kg_s / q,
+                    dynamic_scale: result.dynamic_scale_kg_s / q,
+                })
+            }
+            BoxWork::Residual(previous) => {
+                let (result, _) = box_with_forcing(
+                    pipe,
+                    scaled_ports(input, system.pressure_ref, q),
+                    forcing,
+                    gas,
+                    self.model,
+                    previous.and_then(|value| value.spatial.as_ref()),
+                )
+                .map_err(compute)?;
+                Ok(BoxResidual {
+                    residual: [result.momentum_pa_squared / p2, result.continuity_kg_s / q],
+                    continuity_scale: result.continuity_scale_kg_s / q,
+                    dynamic_scale: result.dynamic_scale_kg_s / q,
+                })
             }
         }
-        for (((row, slot), flux), sign) in self
+    }
+
+    pub fn scatter(
+        &self,
+        index: usize,
+        state: &[f64],
+        evaluation: &mut Evaluation,
+        derivatives: bool,
+    ) -> Result<(), String> {
+        let value = evaluation.box_residuals[index]
+            .as_ref()
+            .map_err(Clone::clone)?;
+        evaluation.throughflow[self.rows[1]] = value.continuity_scale;
+        evaluation.dynamic_throughflow[self.rows[1]] = value.dynamic_scale;
+        evaluation.residual[self.rows[0]] = value.residual[0];
+        evaluation.residual[self.rows[1]] = value.residual[1];
+        for ((row, column), sign) in self
             .terminal
             .into_iter()
-            .zip(self.terminal_slots)
-            .zip(value.terminal_flux)
+            .zip([self.rows[0], self.outlet])
             .zip([1.0, -1.0])
         {
             if let Some(row) = row {
+                let flux = sign * state[column];
                 evaluation.residual[row] += flux;
                 evaluation.throughflow[row] += flux.abs();
             }
-            if derivatives && let Some(slot) = slot {
-                evaluation.jacobian[slot] += sign;
+        }
+        if derivatives {
+            let gradient = evaluation.box_evaluations[index].gradient;
+            for (slots, entries) in self.slots.iter().zip(gradient) {
+                for (location, coefficient) in slots.iter().zip(entries) {
+                    if let Some(location) = location {
+                        evaluation.jacobian[*location] += coefficient;
+                    }
+                }
+            }
+            for (slot, sign) in self.terminal_slots.into_iter().zip([1.0, -1.0]) {
+                if let Some(slot) = slot {
+                    evaluation.jacobian[slot] += sign;
+                }
             }
         }
+        Ok(())
     }
+}
+
+/// A trial only writes the two residuals and their two mass scales. Neither
+/// the gradient nor the SI history needs to cross the parallel join again.
+#[derive(Clone, Copy, Default)]
+pub(super) struct BoxResidual {
+    residual: [f64; 2],
+    continuity_scale: f64,
+    dynamic_scale: f64,
+}
+
+pub(super) enum BoxWork<'a> {
+    Differentiate(&'a mut BoxEvaluation),
+    Residual(Option<&'a BoxEvaluation>),
 }
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct BoxEvaluation {
-    residual: [f64; 2],
     gradient: [[f64; 4]; 2],
-    continuity_scale: f64,
-    dynamic_scale: f64,
-    terminal_flux: [f64; 2],
     spatial: Option<PipeSpatial>,
 }
 
@@ -367,9 +385,7 @@ impl System<'_> {
                             h.state,
                             self.gas_at(cell.element, cell.local_index),
                             box_cell.model,
-                            previous
-                                .and_then(|last| last.box_evaluations[index].as_ref().ok())
-                                .and_then(|value| value.spatial.as_ref()),
+                            previous.and_then(|last| last.box_evaluations[index].spatial.as_ref()),
                         )
                         .map_err(|error| {
                             let id = &self.network.elements[cell.element].link().id;
@@ -408,10 +424,12 @@ impl System<'_> {
         state: &[f64],
         seconds: f64,
     ) -> Result<Option<crate::transient::InverseCourantFloor>, InverseCflRefusal> {
-        let floor = self.inverse_cfl_floor(state).map_err(|reason| InverseCflRefusal {
-            reason,
-            required_ratio: None,
-        })?;
+        let floor = self
+            .inverse_cfl_floor(state)
+            .map_err(|reason| InverseCflRefusal {
+                reason,
+                required_ratio: None,
+            })?;
         if let Some(floor) = &floor
             && seconds <= floor.seconds
         {
@@ -540,15 +558,20 @@ impl System<'_> {
         for (id, point) in saved {
             if point.configuration_id.is_empty()
                 || point.unknowns_si.is_empty()
-                || point.unknowns_si.iter().any(|(name, x)| name.is_empty() || !x.is_finite())
+                || point
+                    .unknowns_si
+                    .iter()
+                    .any(|(name, x)| name.is_empty() || !x.is_finite())
             {
                 return Err(format!("{id}: invalid steady station variables"));
             }
         }
         // A station may have stopped or entered a contracted bypass at time zero.
-        let mut visited = self.stations_without_cells.keys().filter(|&&edge| {
-            saved.contains_key(&self.network.elements[edge].link().id)
-        }).count();
+        let mut visited = self
+            .stations_without_cells
+            .keys()
+            .filter(|&&edge| saved.contains_key(&self.network.elements[edge].link().id))
+            .count();
         let mut compatible = visited == 0;
         for (edge, range) in &self.cell_ranges {
             let id = &self.network.elements[*edge].link().id;
@@ -714,8 +737,8 @@ impl System<'_> {
                 density_kg_m3: previous.cell_densities(id, index, old),
                 mass_flow_kg_s: old_ports.mass_flow_kg_s,
             };
-            let pressure = [cell.from, cell.to]
-                .map(|point| self.pressure(point, end) * self.pressure_ref);
+            let pressure =
+                [cell.from, cell.to].map(|point| self.pressure(point, end) * self.pressure_ref);
             let [left, right] = pressure.map(|p| gas.density_only(Dual::<1>::variable(p, 0)));
             let left = left.map_err(|error| error.to_string())?;
             let right = right.map_err(|error| error.to_string())?;
@@ -729,9 +752,8 @@ impl System<'_> {
             let flow = average(flows);
             let inertial = box_cell.model != MomentumModel::QuasiSteady;
             if inertial {
-                let rate =
-                    previous_momentum_rate(pipe, old_ports, old, gas, box_cell.model, None)
-                        .map_err(|error| error.to_string())?;
+                let rate = previous_momentum_rate(pipe, old_ports, old, gas, box_cell.model, None)
+                    .map_err(|error| error.to_string())?;
                 let flow_defect = 0.5 * (flow - average(old.mass_flow_kg_s) - 0.5 * seconds * rate);
                 let inertia = pipe
                     .fitted_momentum(pressure, flows[0], Some(flows[1]), gas)

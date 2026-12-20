@@ -41,7 +41,7 @@ def stats(rows, field, scale=1):
     return median(values), values[ceil(.95 * len(values)) - 1], values[-1]
 
 
-def verify_d14(proof, readme, assembly_calls=6672):
+def verify_d14(proof, readme, assembly_calls=6672, *, binary_id=False):
     phases = ("assembly", "history", "newton_total", "preparation", "results")
     counters = ("accepted_steps", "rejected_steps", "implicit_stages", "factorizations")
     columns = ("pair", "arm", "simulate_ms", "elapsed_s", "cpu_s", "rss_kib",
@@ -87,10 +87,18 @@ def verify_d14(proof, readme, assembly_calls=6672):
                for before, after in zip(*arms, strict=True))
     below = [sum(row["simulate_ms"] < 2000 for row in arm) for arm in arms]
     peak_delta = stats(arms[1], "rss_kib")[0] - stats(arms[0], "rss_kib")[0]
+    if binary_id:
+        changes = [100 * (y["simulate_ms"] / x["simulate_ms"] - 1)
+                   for x, y in zip(*arms, strict=True)]
+        require(proof["faster_candidate_pairs"] == wins
+                and abs(proof["median_paired_change_pct"] - median(changes)) < 1e-10
+                and number(median(changes), 2).replace("-", "−") + " %" in readme,
+                "Écarts appariés D14 divergents")
+    identifier = proof["build_sha256"]["candidate"] if binary_id else proof["candidate_revision"]
     for fragment in (f"{wins}/20 paires", f"{number(100 * (1 - candidate / base), 1)} %",
                      f"{number(base / candidate)} fois", f"{number(peak_delta, 0)} Kio",
                      f"{below[0]}/20 et {below[1]}/20",
-                     proof["base_revision"][:7], proof["candidate_revision"][:7]):
+                     proof["base_revision"][:7], identifier[:7]):
         require(fragment in readme, f"Synthèse D14 divergente ({fragment})")
 
 
@@ -189,6 +197,13 @@ def main():
             and reuse["build_sha256"]["base"] == refined["binary_sha256"]
             and all(reuse[k] == refined[k] for k in ("samples_sha256", "terminal_state_sha256")),
             "Origine ou trajectoires du banc de réemploi modifiées")
+    compact = json.loads((HERE / "residus-compacts-mesures.json").read_text(encoding="utf-8"))
+    verify_d14(compact, (HERE / "residus-compacts-mesures.md").read_text(encoding="utf-8"),
+               assembly_calls=6673, binary_id=True)
+    require(compact["base_revision"] == "ff836784b240682028f76383aacd19c89479cad5"
+            and compact["forced_bypass_stations"] == 29
+            and all(compact[k] == reuse[k] for k in ("samples_sha256", "terminal_state_sha256")),
+            "Origine ou trajectoires du banc de résidus modifiées")
     previous = proof["d14"]
     require(latest["base_revision"] == previous["candidate_revision"]
             and latest["build_sha256"]["base"] == previous["build_sha256"]["candidate"]

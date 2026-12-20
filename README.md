@@ -35,7 +35,7 @@ stations passent de la dérivation au service dans les solutions vérifiées.
 |---|---|---|
 | Que se passe-t-il si un ouvrage manque ? | [Indisponibilités N-1 et capacité](docs/parcours.md#vérifier-une-livraison) | Sorties desservies, limites actives et cas sans solution vérifiée |
 | À quelle heure la pression descend-elle le plus bas ? | [Journée avec compression](docs/quickstart.md#contrôler-une-journée-avec-compression) | Courbe du nœud, instant du minimum et pas de temps |
-| Quel plan retenir pour demain ? | [Plan de transport J/J+1](docs/quickstart.md#préparer-et-comparer-deux-jours-de-transport) | Demande servie, état de départ, coût et stock final |
+| Quel plan retenir pour demain ? | [Plan de transport J/J+1](docs/quickstart.md#préparer-et-comparer-deux-jours-de-transport) | Demande servie, état de départ, stock final et écart de coût à service et stock comparables |
 | Comment conserver une étude reproductible ? | [Import, révisions et archives](docs/quickstart.md#6-importer-modifier-et-archiver) | Révision du réseau, hypothèses, commandes et identifiant du calcul |
 
 ## Installation et vérification
@@ -61,7 +61,7 @@ conduite en temps réel ni une décision de sécurité.
 
 **Où en est la comparaison avec SIMONE ?** Au 20 décembre 2026, le
 [registre des 23 usages](docs/plans/plan-implementation-simone.md#registre-des-23-usages)
-recense **21 cas témoins reproductibles sur 23**. Six des 54 lots sont partiels.
+recense **22 cas témoins reproductibles sur 23**. Six des 54 lots sont partiels.
 **Aucune des quatre familles d’usages n’a passé la recette de remplacement.**
 Un témoin peut reproduire un refus, comme dans le cas de la fermeture ci-dessous.
 
@@ -69,15 +69,26 @@ Un témoin peut reproduire un refus, comme dans le cas de la fermeture ci-dessou
 |---|---:|---|
 | F1 · Étudier le transport sur 24 h | 6 sur 6 | [Pression aval insuffisante après fermeture](docs/science/validation/transient/r03-web/reproduction.md) |
 | F2 · Planifier et dimensionner | 5 sur 5 | [Montée en charge sur 4 197 nœuds](docs/science/validation/transient/c05/README.md) |
-| F3 · Observer et prévoir | 3 sur 4 | [Erreur maximale sur un débit masqué](docs/science/validation/series/h2-simnet-transfert/README.md) |
+| F3 · Observer et prévoir | 4 sur 4 | [Erreur maximale sur un débit masqué](docs/science/validation/series/h2-simnet-transfert/README.md) |
 | F4 · Étudier des phénomènes particuliers | 7 sur 8 | [Écart aux mesures lors d’une détente rapide](docs/science/validation/transient/e06/detente/paroi_reelle/README.md) |
 
 Le [test de montée en charge](docs/science/validation/transient/replication/README.md)
 passe désormais 48 fois sur 48. Il reproduit jusqu’à 2 112 fois le même
 petit réseau indépendant. Sur un grand réseau interconnecté, une commande
 locale peut modifier les pressions à distance. Cette difficulté reste ouverte.
-Les deux usages sans témoin complet sont [l’observation et la prévision](docs/science/validation/series/d02-dynamic/README.md)
-et [la physique des accidents](docs/science/validation/transient/e06/README.md).
+
+Sur [cinq nouvelles séries synthétiques](docs/testing/observation-prevision-r12.md),
+la protection contre les conflits de capteurs ramène l’erreur maximale
+de pression de 377 à 141 Pa. Sur le jour atypique du test de prévision,
+la méthode actuelle manque les 24 valeurs. Une [correction expérimentale](docs/testing/forecast-d03/variation-odre.md)
+en couvre 21, mais elle aggrave l’erreur en pointe dans 9 des 10 comparaisons
+sur données publiques. Les [écarts par usage](docs/plans/ecarts-simone.md)
+précisent les conséquences métier de ces résultats.
+
+**Le dernier usage sans témoin physique complet est la simulation d’accidents.**
+GazFlow calcule la décharge d’une cuve isolée. Les [deux expériences sur air](docs/science/validation/transient/e06/cuve/README.md)
+illustrent le rôle des échanges de chaleur. Le réseau refuse les scénarios
+de rupture de conduite.
 
 Sur les [nominations publiées](docs/science/validation/nominations/README.md),
 GasLib-40 donne une solution vérifiée. La recherche reste sans point vérifié
@@ -89,12 +100,18 @@ les comparaisons aux mesures et les [écarts aux courbes publiées de SIMONE](do
 
 ![Sur GasLib-135, la médiane passe de 11,026 à 9,766 secondes et le 95e centile de 11,487 à 10,072 secondes. La cible interne est de 2 secondes.](docs/assets/temps-gaslib135.svg)
 
-Sur GasLib-135, le réemploi des calculs de conduite fait passer la durée
+Sur GasLib-135, lors d’une première campagne, le réemploi des calculs de conduite fait passer la durée
 médiane de **11,026 à 9,766 s** pour 24 h simulées, soit une baisse
 de **11,4 %** à sorties identiques. Aucun des 20 essais de la nouvelle
 version ne passe sous 2 s. Les 29 stations sont en dérivation forcée.
 Le graphique compare **deux versions de GazFlow**. Il manque un chronométrage
 de SIMONE dans les mêmes conditions pour comparer leur vitesse.
+
+Lors d’une [seconde campagne](docs/science/validation/benchmarks/d14-full-networks/residus-compacts-mesures.md), le moteur évite
+de réécrire les dérivées pendant la recherche du pas de Newton. Sur la même
+journée, la médiane passe de **10,666 à 10,134 s**. Le nouveau moteur
+est plus rapide dans 15 des 20 paires. La charge du poste partagé varie
+entre campagnes. Comparer les versions au sein de chaque campagne.
 
 [Protocole et relevés](docs/science/validation/benchmarks/d14-full-networks/reemploi.md) · [Comparaisons publiques](docs/science/validation/benchmarks/reperes-publics.md) · [Limites du modèle](docs/science/limitations.md)
 

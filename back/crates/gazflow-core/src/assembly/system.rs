@@ -28,9 +28,9 @@ use crate::steady::{
 };
 
 pub(crate) mod calibration;
+mod layout;
 #[cfg(feature = "nlp-ipopt")]
 pub(crate) mod nlp;
-mod layout;
 #[cfg(test)]
 mod reuse_tests;
 mod sharing;
@@ -44,7 +44,7 @@ use station::{StationBlock, StationEvaluation};
 use crate::transient::{
     TransientConfig, TransientState, mesh::PipeMesh, pipe::PipeForcing, quality::GasField,
 };
-use transient::{BoxLayout, TransientPreparation};
+use transient::{BoxLayout, BoxWork, TransientPreparation};
 
 const MIN_FLOW_SCALE_KG_S: f64 = 1.0;
 const MASS_NORM_FLOOR: f64 = 1e-3;
@@ -306,7 +306,9 @@ struct Local {
 
 pub(crate) struct Evaluation {
     local: Vec<Result<Local, String>>,
-    box_evaluations: Vec<Result<transient::BoxEvaluation, String>>,
+    box_evaluations: Vec<transient::BoxEvaluation>,
+    box_residuals: Vec<Result<transient::BoxResidual, String>>,
+    box_jacobian_ready: bool,
     spatial_layout: Option<Arc<BoxLayout>>,
     station: Vec<StationEvaluation>,
     pub residual: Vec<f64>,
@@ -889,10 +891,20 @@ impl<'a> System<'a> {
         let mut station_sharing = if sharing_groups.is_empty() {
             Vec::new()
         } else {
-            let cell_by_element = cell_ranges.iter().map(|(edge, range)| (*edge, range.start)).collect();
+            let cell_by_element = cell_ranges
+                .iter()
+                .map(|(edge, range)| (*edge, range.start))
+                .collect();
             sharing_groups
                 .into_iter()
-                .map(|group| sharing::StationSharing::prepare(group, &cells, &cell_by_element, pressure_count))
+                .map(|group| {
+                    sharing::StationSharing::prepare(
+                        group,
+                        &cells,
+                        &cell_by_element,
+                        pressure_count,
+                    )
+                })
                 .collect()
         };
         let mut transient = transient_setup.map(|setup| {
@@ -1164,10 +1176,11 @@ impl<'a> System<'a> {
         self.stations_without_cells
             .values()
             .any(|law| law.fixed_open_bypass_direction().is_some())
-            && !evaluation.box_evaluations.iter().all(|cell| {
-                cell.as_ref()
-                    .is_ok_and(|box_evaluation| box_evaluation.certifies_pressure_rank())
-            })
+            && !(evaluation.box_jacobian_ready
+                && evaluation
+                    .box_evaluations
+                    .iter()
+                    .all(|cell| cell.certifies_pressure_rank()))
     }
 
     pub fn active_connectivity(
@@ -1234,16 +1247,15 @@ impl<'a> System<'a> {
     }
 
     pub fn evaluation(&self) -> Evaluation {
+        let box_slots = self.transient.as_ref().map_or(0, |_| self.cells.len());
         Evaluation {
             local: (0..self.cells.len())
                 .map(|_| Ok(Local::default()))
                 .collect(),
             spatial_layout: None,
-            box_evaluations: if self.transient.is_some() {
-                vec![Ok(transient::BoxEvaluation::default()); self.cells.len()]
-            } else {
-                Vec::new()
-            },
+            box_jacobian_ready: false,
+            box_residuals: vec![Ok(transient::BoxResidual::default()); box_slots],
+            box_evaluations: vec![transient::BoxEvaluation::default(); box_slots],
             station: self
                 .cells
                 .iter()
@@ -1468,20 +1480,22 @@ impl<'a> System<'a> {
         };
         if let Some((layout, forcing)) = box_step {
             let reuse = output.has_spatial_terms(self);
-            output.spatial_layout = (derivatives
-                && layout.count == self.cells.len()
-                && self.cell_gases.is_empty()
-                && self.gas.has_pressure_spline())
-            .then(|| Arc::clone(layout));
-            let compute = |(index, (local, result)): (usize, (_, &mut Result<_, String>))| {
+            // The compact scalar pass leaves the old derivative storage untouched.
+            // Publish it again only after every cell has differentiated successfully.
+            output.box_jacobian_ready = false;
+            output.spatial_layout = None;
+            let compute = |(index, ((local, result), terms)): (usize, ((_, &mut _), _))| {
                 if let Some(pipe) = &layout.cells[index] {
                     *result = pipe.evaluate(
                         self,
                         &self.cells[index],
                         state,
                         forcing[pipe.old_index],
-                        derivatives,
-                        if reuse { result.as_ref().ok() } else { None },
+                        if derivatives {
+                            BoxWork::Differentiate(terms)
+                        } else {
+                            BoxWork::Residual(reuse.then_some(terms))
+                        },
                     );
                 } else {
                     solve_cell((index, local));
@@ -1491,12 +1505,14 @@ impl<'a> System<'a> {
                 AssemblyMode::Sequential => output
                     .local
                     .iter_mut()
+                    .zip(&mut output.box_residuals)
                     .zip(&mut output.box_evaluations)
                     .enumerate()
                     .for_each(compute),
                 AssemblyMode::Parallel => output
                     .local
                     .par_iter_mut()
+                    .zip(output.box_residuals.par_iter_mut())
                     .zip(output.box_evaluations.par_iter_mut())
                     .enumerate()
                     .for_each(compute),
@@ -1522,10 +1538,7 @@ impl<'a> System<'a> {
             if let Some((layout, _)) = box_step
                 && let Some(pipe) = &layout.cells[index]
             {
-                let evaluated = *output.box_evaluations[index]
-                    .as_ref()
-                    .map_err(Clone::clone)?;
-                pipe.scatter(&evaluated, output, derivatives);
+                pipe.scatter(index, state, output, derivatives)?;
                 continue;
             }
             if let Law::Station(station) = &cell.law {
@@ -1568,6 +1581,15 @@ impl<'a> System<'a> {
                         output.jacobian[location] += sign;
                     }
                 }
+            }
+        }
+        if derivatives && let Some((layout, _)) = box_step {
+            output.box_jacobian_ready = true;
+            if layout.count == self.cells.len()
+                && self.cell_gases.is_empty()
+                && self.gas.has_pressure_spline()
+            {
+                output.spatial_layout = Some(Arc::clone(layout));
             }
         }
         output
@@ -1886,10 +1908,7 @@ impl<'a> System<'a> {
         };
         // The cells are independent: a transient study evaluates them together and the loop below
         // consumes the outcomes in its own order, so the first error and the warnings are unchanged.
-        let mut precomputed = self
-            .transient
-            .is_some()
-            .then(|| self.map_cells(diagnose));
+        let mut precomputed = self.transient.is_some().then(|| self.map_cells(diagnose));
         let mut flows = vec![0.0; self.network.elements.len()];
         let mut compressor_stations = BTreeMap::new();
         let mut port_transfers = BTreeMap::new();
@@ -2605,7 +2624,11 @@ mod tests {
             )
             .unwrap();
         let layout = system.transient.as_ref().unwrap();
-        let row = layout.continuity_rows.iter().position(|&flag| flag).unwrap();
+        let row = layout
+            .continuity_rows
+            .iter()
+            .position(|&flag| flag)
+            .unwrap();
         let stock_only = evaluation.residual[row].abs() / evaluation.throughflow[row];
         assert!(stock_only < solver_options.continuity_tolerance);
         let report = system.report(&evaluation, 1, 0.0);

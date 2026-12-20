@@ -51,6 +51,8 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   l’[effet de paroi](transient/e06/detente/paroi/README.md), du
   [débit masqué EnG2S](series/eng2s-d02/README.md), de la
   [rosée](hydrates-e08/rosee/README.md), de [Bukacek](hydrates-e08/rosee/bukacek/README.md), de la [précision GERG](cases/gerg-nist-grid/README.md),
+  des [cinq tirages de pression](../../testing/observation-prevision-r12.md),
+  des [décharges de cuve](transient/e06/cuve/README.md),
   du [tirage à deux boucles](series/d02-dynamic/README.md),
   des [48 essais de réplication](transient/replication/README.md),
   des [grilles du 11](transient/b14/maillage11.md), du [coefficient de Joule-Thomson](h2-binary-thermophysics/detente-h2/README.md),
@@ -58,18 +60,23 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   [valorisation des journées](nominations/c12-day582/cout.md)
   à leurs rapports versionnés. Le [contrôle des mesures](benchmarks/d14-full-networks/verifier_mesures.py)
   recalcule les statistiques du 135 et du 582 à partir des relevés.
+* Le [tableau ODRÉ](../../testing/forecast-d03/variation-odre.md) reprend
+  les erreurs des dix comparaisons horaires du [rapport](../../testing/forecast-d03/variation-odre.json).
+  Le contrôle vérifie les effectifs et les valeurs reportées. La vérification
+  des cibles et des heures de réception nécessite les exports d’origine.
 * Le [générateur SVG](../../../scripts/science_figures.py) recalcule les
-  graphiques de [durée](../../assets/temps-gaslib135.svg), de
+  graphiques de [décharge](../../assets/decharge-cuves.svg),
+  de [durée](../../assets/temps-gaslib135.svg), de
   [mesures masquées](../../assets/mesures-masquees.svg) et de
   [précision de lecture](../../assets/triangle-simone.svg) à partir des
-  [mesures D14](benchmarks/d14-full-networks/reemploi.json), du
+  [relevés de cuves](transient/e06/cuve/comparaison.json), des [mesures D14](benchmarks/d14-full-networks/reemploi.json), du
   [rapport D02](series/d02-dynamic/coupled-result.json) et des
   [écarts du triangle](transient/osiadacz_triangle/comparison.json).
   Une différence avec les SVG versionnés fait échouer le contrôle.
   Vérifier manuellement les légendes, le texte alternatif et les captures
   selon les [indications de reproduction](../../assets/README.md).
 * Après examen d’un nouveau rapport, `python3 -B scripts/check_science.py --write-tables`
-  actualise les blocs entre marqueurs et les trois graphiques. Relire le diff et
+  actualise les blocs entre marqueurs et les quatre graphiques. Relire le diff et
   les conclusions en prose, puis relancer le contrôle sans option.
 * La [matrice des cas neutres](README.md#comparaisons-des-cas-neutres)
   dispose de son propre [profil de validation](../../../scripts/validation.sh).

@@ -4,6 +4,8 @@ Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et archi
 décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (constats
 `A-…`). Ce fichier décrit **quoi faire, dans quel ordre, et comment savoir que c'est fait**.
 
+> **Suivi du 20 décembre, observation, planification et décharge.** La [recette R12](../testing/observation-prevision-r12.md) passe sur les cinq tirages de pression avec la protection optionnelle. [C10](../testing/transport-plan-c10.md) vérifie aussi l’énergie du stock. Le [banc de cuve E06](../science/validation/transient/e06/cuve/README.md) laisse la rupture de conduite hors domaine. Les [écarts par usage](ecarts-simone.md) séparent les témoins des décisions de remplacement.
+
 > **Suivi du 20 décembre, R08 et D02.** Les [48 essais sur motifs indépendants](../science/validation/transient/replication/README.md) passent après correction du bilan. La [reconstruction sur boucles couplées](../testing/estimation-d02-multiloop.md) étend D02. Les six lots partiels et les quatre décisions de remplacement restent ouverts.
 
 > **Suivi du 20 décembre, second banc B13.** La [réutilisation des tableaux](../science/model/02-pipe.md#historique-des-cellules-et-tableaux-de-newton-en-transitoire) abaisse la médiane de 11,5 % sur une deuxième série de vingt paires. Le [triangle face aux tracés de SIMONE](../science/validation/transient/osiadacz_triangle/simone.md) reste une référence V4 partielle. Les six lots partiels et les quatre décisions ouvertes sont inchangés.

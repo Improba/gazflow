@@ -1,5 +1,7 @@
 # Estimation hors ligne en conduite quasi stationnaire
 
+[Option de protection en cas de conflit entre sondes](d02-fenetre-conflit.md) · [Recette sur trois journées](../../testing/observation-prevision-r12.md)
+
 Le module `gazflow_study::state_estimation` prend un [rejeu D01](../../testing/replay-d01.md), la position des manomètres sur une conduite horizontale et son coefficient de perte `K` connu. Le débit `q` est signé de l’amont vers l’aval et supposé uniforme. Pour un point d’abscisse relative `f`, la relation analytique est `p(f)² = p(0)² − f K q |q|`, avec les pressions absolues en Pa et `q` en kg/s. [Modèle de conduite](02-pipe.md) · [Recette R12](../../testing/estimation-d02.md)
 
 ## Observabilité et estimation

@@ -1,4 +1,4 @@
-"""Graphiques SVG des rapports D14, D02 et du triangle, sans dépendance externe."""
+"""Graphiques SVG des rapports D14, D02, E06 et du triangle, sans dépendance externe."""
 
 from html import escape
 from math import isfinite
@@ -141,6 +141,50 @@ def triangle_chart(deviations):
     return figure("Triangle   /   Écarts aux courbes publiées de SIMONE",
                   "Instants dans la précision de lecture du tracé  ·  49 comparaisons par série sur 24 h",
                   456, marks)
+
+
+
+def vessel_chart(measures, results):
+    """Pressions réduites relevées sur deux essais et prévisions aux mêmes dates."""
+    marks = []
+    for x, name, color in [(32, "●    Mesure", "#ffffff"), (240, "━    Adiabatique", MINT),
+                           (510, "┄    Isotherme", AMBER)]:
+        marks.append(label(x, 120, name, 19, color, bold=True))
+    for key, title, left in [("fast", "Décharge rapide", 82), ("slow", "Décharge lente", 544)]:
+        raw = measures[key]
+        x0, y0 = raw["origin"]
+        ax, ay = raw["across"]
+        bx, by = raw["down"]
+        det = ax * by - ay * bx
+        points = [(5 * ((x-x0)*by - (y-y0)*bx) / det, 1 - ((y-y0)*ax - (x-x0)*ay) / det)
+                  for x, y in raw["centers"]]
+        if (len(points) != 48 or not all(0 < t <= 5 and 0 < p <= 1 for t, p in points)
+                or any(a[0] >= b[0] for a, b in zip(points, points[1:]))):
+            raise ValueError("Mesures de décharge invalides")
+        marks.append(label(left, 170, title, 21, bold=True))
+        for i in range(6):
+            y, x = 196 + i * 50, left + i * 74
+            marks.append(f'<path d="M {left} {y} h370 M {x} 196 v250" stroke="#324960" fill="none"/>')
+            marks.append(label(left - 12, y + 6, f"{1-i/5:.1f}".replace(".", ","), 16, MUTED, "end"))
+            marks.append(label(x, 470, str(i), 16, MUTED, "middle"))
+        for model, color, dash in [("adiabatic", MINT, ""), ("isothermal", AMBER, ' stroke-dasharray="9 5"')]:
+            report = results[key][model]
+            values = report["pressures"]
+            errors = [value - p for value, (_, p) in zip(values, points, strict=True)]
+            if (not all(0 < p <= 1 for p in values) or report["count"] != len(points)
+                    or abs(sum(map(abs, errors)) / len(errors) - report["mae"]) > 1e-8
+                    or abs(sum(errors) / len(errors) - report["bias"]) > 1e-8
+                    or abs(max(map(abs, errors)) - report["max_abs"]) > 1e-8):
+                raise ValueError("Chiffres de décharge incohérents")
+            path = " ".join(f"{left+74*t:.2f},{446-250*p:.2f}" for (t, _), p in zip(points, values))
+            marks.append(f'<polyline points="{left},196 {path}" fill="none" stroke="{color}" stroke-width="3"{dash}/>')
+        for t, p in points:
+            marks.append(f'<circle cx="{left+74*t:.2f}" cy="{446-250*p:.2f}" r="2.9" fill="#fff" stroke="#101e2d"/>')
+        marks.append(label(left + 185, 501, "Temps réduit", 17, MUTED, "middle"))
+    marks.append(label(32, 542, "Chaque essai a sa propre échelle de temps. Le point de départ est imposé.", 17, MUTED))
+    return figure("La durée de la décharge change le rôle de la paroi",
+                  "Pression divisée par sa valeur initiale  ·  48 mesures par cuve  ·  Dutton et Coverdill (1997)",
+                  565, marks)
 
 
 def check_figures(folder, figures, write=False):

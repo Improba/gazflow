@@ -27,7 +27,7 @@ function step(time_s: number, mass: number, cumulative: [number, number]): Trans
     outlet_mass_flow_kg_s: {}, inlet_normal_flow_m3_s: {}, outlet_normal_flow_m3_s: {},
     quality: { node_properties: {}, delivery_audit_cumulative: { duration_s: time_s, basis, deliveries, mixing: {},
       source_mass_balance: { initial: origin, final_stock: origin, injected: origin, withdrawn: origin, fuel: origin, max_absolute_residual_kg: 0 },
-      gross_energy_balance: { initial_j: 0, final_j: 0, injected_j: 0, withdrawn_j: 0, fuel_j: 0 },
+      gross_energy_balance: { initial_j: 5e9, final_j: mass * 5e7, injected_j: 0, withdrawn_j: 0, fuel_j: 0 },
     } },
   };
 }
@@ -131,6 +131,29 @@ describe('comparaison R11 du plan J/J+1', () => {
     ledger(reference).closing_stock.mass_kg = 100;
     reference.steps[2].linepack_kg = 100;
     expect(comparePlanCost(cut, reference, variant)).toHaveProperty('reason', 'Stocks de clôture différents');
+  });
+
+  it('refuse une économie par appauvrissement du stock à masse et livraisons identiques', () => {
+    const reference = evidence();
+    const variant = evidence(135);
+    const a = reference.steps[2].quality!.delivery_audit_cumulative!.gross_energy_balance;
+    const b = variant.steps[2].quality!.delivery_audit_cumulative!.gross_energy_balance;
+    b.final_j = 4.9e9;
+    expect(comparePlanCost(cut, reference, variant)).toEqual({ reason: 'Énergies PCS des stocks de clôture différentes' });
+    a.final_j = b.final_j;
+    expect(comparePlanCost(cut, reference, variant)).toEqual({ reason: 'Énergie PCS du stock de clôture inférieure à celle du départ' });
+    b.initial_j = Number.NaN;
+    expect(comparePlanCost(cut, reference, variant)).toEqual({ reason: 'Énergie PCS du stock indisponible' });
+    b.initial_j = 5.1e9;
+    expect(comparePlanCost(cut, reference, variant)).toEqual({ reason: 'Énergies PCS des stocks de départ différentes' });
+  });
+
+  it('conserve les coûts individuels et refuse un écart sans bilan énergétique publié', () => {
+    const variant = evidence(135);
+    const audit = variant.steps[2].quality!.delivery_audit_cumulative!;
+    Reflect.deleteProperty(audit, 'gross_energy_balance');
+    expect(comparePlanCost(cut, evidence(), variant)).toEqual({ reason: 'Énergie PCS du stock indisponible' });
+    expect(ledger(variant).total_allocated_eur).toBe(135);
   });
 
   it('rejette un report de livraison à service global et bilan final identiques', () => {

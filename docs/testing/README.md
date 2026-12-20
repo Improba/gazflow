@@ -2,6 +2,11 @@
 
 Les tests s’exécutent dans Docker. La [matrice scientifique](../science/validation/README.md) indique la donnée d’entrée, la référence indépendante et la tolérance de chaque cas.
 
+Pour rejouer une tâche précise, partir des [écarts par usage](../plans/ecarts-simone.md).
+La [recette R12](observation-prevision-r12.md) suit une pression cachée et
+une prévision horaire. La [recette C10](transport-plan-c10.md) vérifie que
+deux plans rendent le même service avant de comparer leurs coûts.
+
 ## Préparer les données
 
 ```bash

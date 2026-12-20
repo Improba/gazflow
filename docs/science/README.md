@@ -13,11 +13,11 @@ Ce dossier décrit le moteur v2 documenté au **20 décembre 2026**. Chaque
 banc conserve sa révision, ses données et son protocole. Les chiffres
 ci-dessous proviennent de plusieurs campagnes. Le
 [registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
-suit les décisions de remplacement de SIMONE séparément. Sur 23 usages, 21 ont
+suit les décisions de remplacement de SIMONE séparément. Sur 23 usages, 22 ont
 un témoin reproductible. La [montée en charge sur motifs indépendants](validation/transient/replication/README.md)
-est comprise dans ce total. Deux usages restent sans témoin complet,
-[l’observation et la prévision](validation/series/d02-dynamic/README.md)
-et [la physique des accidents](validation/transient/e06/README.md).
+et [la prévision sur série périodique](../testing/observation-prevision-r12.md)
+sont comprises dans ce total. La [physique des accidents](validation/transient/e06/README.md)
+reste sans témoin complet. Voir les [écarts par usage](../plans/ecarts-simone.md).
 Aucune des quatre familles ne satisfait tous les critères de remplacement.
 
 | Pour… | Commencer par… |
@@ -199,6 +199,16 @@ ne mesure pas l’écart au gaz réel.
   288,706 K, au-dessus du maximum du diagnostic, 284,01 K. Extrapoler cette
   corrélation ne fournirait pas la mesure manquante.
 
+### Que change la vitesse d’une décharge ?
+
+![Deux cuves d’air. Le modèle sans échange de chaleur suit mieux la décharge rapide. Pour la décharge lente, le calcul à température constante est plus proche des mesures.](../assets/decharge-cuves.svg)
+
+Dans la [petite cuve](validation/transient/e06/cuve/README.md), l’air
+se détend rapidement et se refroidit. Dans la grande, le col plus étroit
+laisse davantage de temps à la chaleur pour entrer. GazFlow calcule les
+deux [limites thermiques](model/blowdown-e06.md) et suit l’énergie
+emportée par le gaz. Ce banc autonome ne simule pas de rupture de conduite.
+
 ### Le scénario rend-il le service attendu ?
 
 | Question | Résultat et portée |
@@ -209,6 +219,12 @@ ne mesure pas l’écart au gaz réel.
 | Une autre nomination du 4 197 suffirait-elle ? | Sous la lecture stricte des dérivations publiées, [2 859 départs stationnaires](../../scripts/r08-4197/nominations.md) sont exclus. En autorisant une baisse du stock local sur 24 h, le [bilan du secteur 110](../../scripts/r08-4197/inventory.md) en exclut 2 843 et en laisse 16 indécis. |
 | La conservation tient-elle à grande échelle ? | Le [banc synthétique de 4 224 nœuds](validation/transient/replication/README.md) assemble 2 112 paires indépendantes. Après [correction numérique](model/07-numerics.md#précision-proche-de-larrondi), les 48 cas passent. Le défaut maximal par pas vaut 6,7812 × 10⁻⁹ kg pour une limite de 10⁻⁸ kg. Les [essais antérieurs](validation/transient/replication/echelles.md) sont conservés. |
 | Un débit masqué est-il reconstructible ailleurs ? | Sur le [transfert H₂-SimNet](validation/series/h2-simnet-transfert/README.md), l’erreur absolue moyenne vaut 0,04043 kg/s sur 22 223 dates simulées. Le maximum de 1,173 kg/s dépasse le plafond de 0,5 kg/s malgré une couverture de 97,35 %. |
+
+Sur une conduite, le [traitement optionnel des conflits](model/d02-fenetre-conflit.md)
+compare les incertitudes de la fenêtre et de l’instantané. Le
+[banc sur trois jours](../testing/observation-prevision-r12.md) combine
+des capteurs masqués, un défaut de mesure, des interruptions et une
+prévision à plusieurs horizons.
 
 Pour l’estimation, séparer les observations utilisées pour le calage,
 celles disponibles à l’instant de la décision et celles réservées à la
@@ -229,6 +245,14 @@ Elle récupère deux instants de mesure perdus, au prix d’une erreur
 légèrement supérieure en pression sur les dates communes. Ce résultat
 dépend de la trajectoire simulée et des capteurs disponibles.
 
+### Une meilleure moyenne protège-t-elle des pointes ?
+
+Sur les [séries publiques ODRÉ](../testing/forecast-d03/variation-odre.md),
+la correction horaire améliore la moyenne dans cinq des dix comparaisons,
+mais aggrave l’erreur en pointe dans neuf. Chaque comparaison conserve
+les mêmes heures pour les deux méthodes. La disponibilité des observations
+reste une hypothèse. La variante reste expérimentale.
+
 ## Mesurer les performances
 
 Le [banc à deux fils sur GasLib-135](validation/benchmarks/d14-full-networks/reemploi.md)
@@ -245,6 +269,14 @@ La médiane du **processus complet** passe de 11,942 à 10,655 s, import
 et sérialisation compris. Pour changer de machine ou de scénario, consigner
 le matériel, les quotas, le maillage, les commandes, les pas et les sorties,
 puis refaire les mesures et contrôler les résultats physiques.
+
+Une [nouvelle comparaison appariée](validation/benchmarks/d14-full-networks/residus-compacts-mesures.md)
+mesure l’effet des [résidus compacts](validation/benchmarks/d14-full-networks/residus-compacts.md)
+par rapport à `ff83678`. La simulation passe de 10,666 à 10,134 s en
+médiane sur vingt paires. L’écart entre ces deux médianes est de −5,0 %.
+La médiane des variations calculées paire par paire vaut −2,58 %.
+Les empreintes concordent. Les durées absolues des deux campagnes
+reflètent aussi la charge du poste.
 
 [Protocole du 135](validation/benchmarks/d14-full-networks/README.md) · [Optimisations antérieures](validation/benchmarks/d14-full-networks/optimisation-600bb6e.md) · [Un ou deux fils](validation/benchmarks/d14-full-networks/parallele.md) · [Banc du 582](validation/benchmarks/temoin-582/README.md) · [Repères publics et limites de comparaison](validation/benchmarks/reperes-publics.md)
 

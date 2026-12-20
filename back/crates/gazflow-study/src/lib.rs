@@ -2,6 +2,7 @@
 pub mod anticipation;
 pub mod characteristic_pipe;
 mod config;
+pub mod conflict_window;
 pub mod cost;
 pub mod incidents;
 pub mod measurement_replay;

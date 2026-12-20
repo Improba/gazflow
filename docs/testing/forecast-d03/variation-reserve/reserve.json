@@ -1,0 +1,152 @@
+[
+  {
+    "family": "niveau",
+    "start": 8,
+    "return": 168,
+    "ramp": 0,
+    "shift": 3.4,
+    "profile": "variable",
+    "id": "R01",
+    "seed": 14948617113840700722
+  },
+  {
+    "family": "niveau",
+    "start": 19,
+    "return": 168,
+    "ramp": 0,
+    "shift": -2.2,
+    "profile": "variable",
+    "id": "R02",
+    "seed": 8337786511465733490
+  },
+  {
+    "family": "niveau",
+    "start": 13,
+    "return": 168,
+    "ramp": 0,
+    "shift": 1.65,
+    "profile": "variable",
+    "id": "R03",
+    "seed": 13653963580920411082
+  },
+  {
+    "family": "niveau_retour",
+    "start": 5,
+    "return": 65,
+    "ramp": 0,
+    "shift": 2.85,
+    "profile": "variable",
+    "id": "R04",
+    "seed": 12217525839878254860
+  },
+  {
+    "family": "niveau_retour",
+    "start": 22,
+    "return": 89,
+    "ramp": 0,
+    "shift": -2.9,
+    "profile": "variable",
+    "id": "R05",
+    "seed": 5353984579888146131
+  },
+  {
+    "family": "niveau_retour",
+    "start": 9,
+    "return": 41,
+    "ramp": 0,
+    "shift": 1.1,
+    "profile": "fixe",
+    "id": "R06",
+    "seed": 7904079112917215862
+  },
+  {
+    "family": "progressif",
+    "start": 7,
+    "return": 168,
+    "ramp": 27,
+    "shift": 3.25,
+    "profile": "variable",
+    "id": "R07",
+    "seed": 6632824950581833427
+  },
+  {
+    "family": "progressif",
+    "start": 16,
+    "return": 106,
+    "ramp": 19,
+    "shift": -2.5,
+    "profile": "variable",
+    "id": "R08",
+    "seed": 6666580603224119184
+  },
+  {
+    "family": "progressif",
+    "start": 11,
+    "return": 76,
+    "ramp": 11,
+    "shift": 1.9,
+    "profile": "fixe",
+    "id": "R09",
+    "seed": 16675291705440345926
+  },
+  {
+    "family": "bref",
+    "start": 16,
+    "return": 19,
+    "ramp": 0,
+    "shift": 3.6,
+    "profile": "variable",
+    "id": "R10",
+    "seed": 6980583663648396701
+  },
+  {
+    "family": "bref",
+    "start": 6,
+    "return": 13,
+    "ramp": 0,
+    "shift": -3.1,
+    "profile": "fixe",
+    "id": "R11",
+    "seed": 16638436821196528189
+  },
+  {
+    "family": "bref",
+    "start": 0,
+    "return": 2,
+    "ramp": 0,
+    "shift": 2.75,
+    "profile": "variable",
+    "id": "R12",
+    "seed": 15393109001608016584
+  },
+  {
+    "family": "temoin",
+    "start": 168,
+    "return": 168,
+    "ramp": 0,
+    "shift": 0.0,
+    "profile": "exact",
+    "id": "R13",
+    "seed": 15420248959677132580
+  },
+  {
+    "family": "temoin",
+    "start": 168,
+    "return": 168,
+    "ramp": 0,
+    "shift": 0.0,
+    "profile": "fixe",
+    "id": "R14",
+    "seed": 7296905199805305829
+  },
+  {
+    "family": "temoin",
+    "start": 168,
+    "return": 168,
+    "ramp": 0,
+    "shift": 0.0,
+    "profile": "variable",
+    "id": "R15",
+    "seed": 11629380491567888480
+  }
+]

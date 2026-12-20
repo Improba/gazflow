@@ -2,6 +2,13 @@
 
 L’essai prévoit l’énergie consommée pendant le créneau qui commence à l’heure d’émission UTC et se termine une heure plus tard. Il porte sur deux séries de distribution par opérateur, deux agrégats régionaux et la consommation des centrales à cycle combiné raccordées à NaTran. Les exports publics ont une résolution agrégée, avec des cibles par série publiée et par zone. Les trois jeux sont ceux de la [distribution nationale](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/), de la [distribution régionalisée](https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/) et des [centrales NaTran](https://www.data.gouv.fr/datasets/consommation-quotidienne-de-gaz-des-centrales-a-cycle-combine-gaz).
 
+## Réaction à une variation de demande
+
+La [correction du niveau](variation.md) suit mieux un décalage d’une journée,
+mais prolonge à tort certaines pointes brèves. Sur les [exports déjà étudiés](variation-odre.md),
+les effets diffèrent selon la série et le retard de réception. La sélection
+des méthodes reste inchangée.
+
 ## Extension de janvier à octobre 2026
 
 Le [test des intervalles sur une période réservée](resultats26.md) conserve la méthode ponctuelle choisie en 2024. Après vérification des 72 960 émissions, la correction est refusée dans les dix cas malgré une baisse du score moyen de Winkler. Voir les [critères initiaux](protocole26.md) et le [complément de relecture](arrondi26.md). Les résultats de 2025 et les choix par défaut sont conservés.

@@ -1,0 +1,250 @@
+{
+  "source_revision": "ff83678",
+  "rust_host": {
+    "cpu_quota": 2,
+    "profile": "dev",
+    "passed": 2,
+    "failed": 1
+  },
+  "d03_test_passed": true,
+  "d02_unopened_reserves": 5,
+  "sections": [
+    {
+      "bias_flagged": 2158,
+      "common": [
+        {
+          "bias_pa": 23.64668074533707,
+          "coverage": 1.0,
+          "mae_pa": 38.01793596678107,
+          "max_abs_pa": 116.7475770553574,
+          "p95_abs_pa": 102.39003786817193,
+          "p95_half_width_pa": 1912.0641342825857,
+          "samples": 4191
+        },
+        {
+          "bias_pa": 24.836380256730127,
+          "coverage": 1.0,
+          "mae_pa": 35.17058478549578,
+          "max_abs_pa": 307.9593925382942,
+          "p95_abs_pa": 89.55892479233444,
+          "p95_half_width_pa": 2707.3739828328175,
+          "samples": 4191
+        },
+        {
+          "bias_pa": 19.384293323465844,
+          "coverage": null,
+          "mae_pa": 110.27691836353944,
+          "max_abs_pa": 892.9648410165682,
+          "p95_abs_pa": 210.30047414731234,
+          "p95_half_width_pa": null,
+          "samples": 4191
+        }
+      ],
+      "fixture": {
+        "phase_minutes": 173,
+        "seed": 913
+      },
+      "section": "d02",
+      "snapshot": {
+        "bias_pa": 23.6525686115621,
+        "coverage": 1.0,
+        "mae_pa": 38.02039557555824,
+        "max_abs_pa": 116.7475770553574,
+        "p95_abs_pa": 102.39003786817193,
+        "p95_half_width_pa": 1912.0641342825857,
+        "samples": 4192
+      },
+      "snapshot_gate_passes": true,
+      "snapshot_p95_us": 7.771000000000001,
+      "window": {
+        "bias_pa": 24.85186538511521,
+        "coverage": 1.0,
+        "mae_pa": 35.17867777902481,
+        "max_abs_pa": 307.9593925382942,
+        "p95_abs_pa": 89.55892479233444,
+        "p95_half_width_pa": 2707.3739828328175,
+        "samples": 4194
+      },
+      "window_gate_passes": false,
+      "window_p95_us": 32.042,
+      "worst_window": {
+        "age_ms": 0,
+        "estimate_pa": 5992178.384871673,
+        "half_width_pa": 695.6647217639693,
+        "minute": 2304,
+        "truth_pa": 5991870.425479135,
+        "utc_ms": 224640000
+      }
+    },
+    {
+      "catch_up_expired_cycles": 2,
+      "late_revision_changes_consumption_only_after_arrival": true,
+      "missing_history_refused": true,
+      "mutating_future_target_invariant": true,
+      "recovered_cycles_equal": 2,
+      "section": "d04_degradation"
+    },
+    {
+      "cycles": 47,
+      "demand_knots_exact": 2820,
+      "hydraulics": {
+        "bias_pa": 0.11022837594950717,
+        "coverage": null,
+        "mae_pa": 0.8687873801939744,
+        "max_abs_pa": 1.6643205359578133,
+        "p95_abs_pa": 1.4136597821488976,
+        "p95_half_width_pa": null,
+        "samples": 2820
+      },
+      "max_cycle_ms": 140.472218,
+      "max_mass_balance_kg": 4.325524660675484e-09,
+      "nominal_long_first_limits": 24,
+      "section": "d04_periodique",
+      "stress_first_limit_earlier_or_additional": 2,
+      "windows": 188
+    },
+    {
+      "atypical_day": {
+        "calendar_residual": {
+          "bias": -0.4583333333333333,
+          "coverage": 0.75,
+          "interval_n": 24,
+          "mae": 0.4583333333333333,
+          "n": 24,
+          "width": 0.0
+        },
+        "persistence": {
+          "bias": -0.16666666666666666,
+          "coverage": 0.8333333333333334,
+          "interval_n": 24,
+          "mae": 0.8243042830990537,
+          "n": 24,
+          "width": 2.015432721578668
+        },
+        "previous_week": {
+          "bias": -2.0,
+          "coverage": 0,
+          "interval_n": 24,
+          "mae": 2.0,
+          "n": 24,
+          "width": 0.0
+        },
+        "same_hour": {
+          "bias": -2.0,
+          "coverage": 0,
+          "interval_n": 24,
+          "mae": 2.0,
+          "n": 24,
+          "width": 0.0
+        }
+      },
+      "atypical_holdout": {
+        "calendar_residual": {
+          "bias": 0.0,
+          "coverage": 0.9285714285714286,
+          "interval_n": 168,
+          "mae": 0.13095238095238096,
+          "n": 168,
+          "width": 0.0
+        },
+        "persistence": {
+          "bias": 0.0,
+          "coverage": 0.8928571428571429,
+          "interval_n": 168,
+          "mae": 0.6854229698320379,
+          "n": 168,
+          "width": 2.0154327215786676
+        },
+        "previous_week": {
+          "bias": -0.2857142857142857,
+          "coverage": 0.8571428571428571,
+          "interval_n": 168,
+          "mae": 0.2857142857142857,
+          "n": 168,
+          "width": 0.0
+        },
+        "same_hour": {
+          "bias": 0.0,
+          "coverage": 0.7142857142857143,
+          "interval_n": 168,
+          "mae": 0.5714285714285714,
+          "n": 168,
+          "width": 0.0
+        }
+      },
+      "atypical_peak_threshold": 9.946758516920896,
+      "atypical_peaks": {
+        "calendar_residual": {
+          "bias": -0.2916666666666667,
+          "coverage": 0.6666666666666666,
+          "interval_n": 24,
+          "mae": 0.625,
+          "n": 24,
+          "width": 0.0
+        },
+        "persistence": {
+          "bias": -0.30228376197237733,
+          "coverage": 0.875,
+          "interval_n": 24,
+          "mae": 0.5779801066312521,
+          "n": 24,
+          "width": 2.015432721578668
+        },
+        "previous_week": {
+          "bias": -1.0,
+          "coverage": 0.5,
+          "interval_n": 24,
+          "mae": 1.0,
+          "n": 24,
+          "width": 0.0
+        },
+        "same_hour": {
+          "bias": -0.8333333333333334,
+          "coverage": 0.4166666666666667,
+          "interval_n": 24,
+          "mae": 1.1666666666666667,
+          "n": 24,
+          "width": 0.0
+        }
+      },
+      "clean_holdout": {
+        "calendar_residual": {
+          "bias": 0.0,
+          "coverage": 1,
+          "interval_n": 168,
+          "mae": 0.0,
+          "n": 168,
+          "width": 0.0
+        },
+        "persistence": {
+          "bias": 0.0,
+          "coverage": 0.9166666666666666,
+          "interval_n": 168,
+          "mae": 0.657637616432387,
+          "n": 168,
+          "width": 2.0154327215786676
+        },
+        "previous_week": {
+          "bias": 0.0,
+          "coverage": 1,
+          "interval_n": 168,
+          "mae": 0.0,
+          "n": 168,
+          "width": 0.0
+        },
+        "same_hour": {
+          "bias": 0.0,
+          "coverage": 1,
+          "interval_n": 168,
+          "mae": 0.0,
+          "n": 168,
+          "width": 0.0
+        }
+      },
+      "prefix_unchanged": 745,
+      "section": "d03",
+      "selection_choice": "same_hour",
+      "units": "kg/s"
+    }
+  ]
+}

@@ -1,0 +1,386 @@
+{
+  "main": {
+    "distribution-natran": {
+      "grid": 7296,
+      "threshold_mwh": 56703.0,
+      "all": {
+        "pairs": 7248,
+        "baseline": {
+          "mae_mwh": 1655.5686051324503,
+          "bias_mwh": 72.28535458057395,
+          "coverage": 0.8823123620309051,
+          "width_mwh": 7494.806532836645,
+          "winkler_mwh": 11310.331505242826
+        },
+        "variation": {
+          "mae_mwh": 1413.3156043046358,
+          "bias_mwh": 4.7260623620309055,
+          "coverage": 0.8788631346578366,
+          "width_mwh": 6427.315190397351,
+          "winkler_mwh": 10275.329815121413
+        }
+      },
+      "peaks": {
+        "pairs": 202,
+        "baseline": {
+          "mae_mwh": 1852.5891089108911,
+          "bias_mwh": -484.3242574257426,
+          "coverage": 0.995049504950495,
+          "width_mwh": 10295.55693069307,
+          "winkler_mwh": 10430.037128712871
+        },
+        "variation": {
+          "mae_mwh": 1954.980198019802,
+          "bias_mwh": -243.96039603960395,
+          "coverage": 0.905940594059406,
+          "width_mwh": 8386.346534653465,
+          "winkler_mwh": 11019.316831683169
+        }
+      }
+    },
+    "distribution-terega": {
+      "grid": 7296,
+      "threshold_mwh": 4803.0,
+      "all": {
+        "pairs": 7248,
+        "baseline": {
+          "mae_mwh": 170.83819674392936,
+          "bias_mwh": 9.58067742825607,
+          "coverage": 0.8952814569536424,
+          "width_mwh": 814.7951503863135,
+          "winkler_mwh": 1182.7987375827815
+        },
+        "variation": {
+          "mae_mwh": 147.9476407284768,
+          "bias_mwh": 1.145212472406181,
+          "coverage": 0.8886589403973509,
+          "width_mwh": 714.6787389624724,
+          "winkler_mwh": 1084.1641142384105
+        }
+      },
+      "peaks": {
+        "pairs": 255,
+        "baseline": {
+          "mae_mwh": 231.4421568627451,
+          "bias_mwh": -78.71862745098039,
+          "coverage": 0.9921568627450981,
+          "width_mwh": 1409.5901960784313,
+          "winkler_mwh": 1424.021568627451
+        },
+        "variation": {
+          "mae_mwh": 255.37450980392157,
+          "bias_mwh": -71.24509803921569,
+          "coverage": 0.9294117647058824,
+          "width_mwh": 1226.678431372549,
+          "winkler_mwh": 1336.3647058823528
+        }
+      }
+    },
+    "distribution-idf": {
+      "grid": 7296,
+      "threshold_mwh": 13626.005857,
+      "all": {
+        "pairs": 7248,
+        "baseline": {
+          "mae_mwh": 440.0562034936879,
+          "bias_mwh": 11.58509388786562,
+          "coverage": 0.8751379690949227,
+          "width_mwh": 1917.2088048494068,
+          "winkler_mwh": 2852.463216502966
+        },
+        "variation": {
+          "mae_mwh": 350.2166350416667,
+          "bias_mwh": 0.13944314403973077,
+          "coverage": 0.8766556291390728,
+          "width_mwh": 1563.0225596185155,
+          "winkler_mwh": 2374.8152946916393
+        }
+      },
+      "peaks": {
+        "pairs": 212,
+        "baseline": {
+          "mae_mwh": 698.9891370117925,
+          "bias_mwh": -152.17984154716976,
+          "coverage": 0.910377358490566,
+          "width_mwh": 2750.966051695756,
+          "winkler_mwh": 3281.202988087264
+        },
+        "variation": {
+          "mae_mwh": 599.5883398561322,
+          "bias_mwh": -56.209188615566084,
+          "coverage": 0.8443396226415094,
+          "width_mwh": 2092.131082207548,
+          "winkler_mwh": 3080.1242631509426
+        }
+      }
+    },
+    "distribution-occitanie": {
+      "grid": 7296,
+      "threshold_mwh": 3287.992537,
+      "all": {
+        "pairs": 7248,
+        "baseline": {
+          "mae_mwh": 113.70658574083886,
+          "bias_mwh": 6.1313223719922725,
+          "coverage": 0.89969646799117,
+          "width_mwh": 542.1957841559741,
+          "winkler_mwh": 759.5185561725303
+        },
+        "variation": {
+          "mae_mwh": 100.97902126909491,
+          "bias_mwh": 0.7713767895695347,
+          "coverage": 0.8923841059602649,
+          "width_mwh": 482.7703490487307,
+          "winkler_mwh": 705.5602246431015
+        }
+      },
+      "peaks": {
+        "pairs": 268,
+        "baseline": {
+          "mae_mwh": 154.64293746305975,
+          "bias_mwh": -61.16650773731349,
+          "coverage": 0.9813432835820896,
+          "width_mwh": 958.7325613880594,
+          "winkler_mwh": 973.1482516791043
+        },
+        "variation": {
+          "mae_mwh": 179.9090185630597,
+          "bias_mwh": -61.14178115485077,
+          "coverage": 0.9514925373134329,
+          "width_mwh": 801.5909404261193,
+          "winkler_mwh": 875.8992083589553
+        }
+      }
+    },
+    "centrales-natran": {
+      "grid": 7296,
+      "threshold_mwh": 9165.3001,
+      "all": {
+        "pairs": 7248,
+        "baseline": {
+          "mae_mwh": 916.5463988177428,
+          "bias_mwh": -1.1562489810982346,
+          "coverage": 0.8875551876379691,
+          "width_mwh": 3886.2608533369207,
+          "winkler_mwh": 7330.484083187914
+        },
+        "variation": {
+          "mae_mwh": 1095.6683772211645,
+          "bias_mwh": 124.94269278559602,
+          "coverage": 0.88810706401766,
+          "width_mwh": 4285.050835708747,
+          "winkler_mwh": 7601.071927887279
+        }
+      },
+      "peaks": {
+        "pairs": 303,
+        "baseline": {
+          "mae_mwh": 1121.2945868811883,
+          "bias_mwh": -722.9478231518152,
+          "coverage": 0.900990099009901,
+          "width_mwh": 5798.00346859736,
+          "winkler_mwh": 11192.943633547855
+        },
+        "variation": {
+          "mae_mwh": 1750.93333759736,
+          "bias_mwh": -524.1146473432343,
+          "coverage": 0.8448844884488449,
+          "width_mwh": 6407.303170521452,
+          "winkler_mwh": 12490.054450455445
+        }
+      }
+    }
+  },
+  "sensitivity": {
+    "distribution-natran": {
+      "grid": 7296,
+      "threshold_mwh": 56315.0,
+      "all": {
+        "pairs": 7248,
+        "baseline": {
+          "mae_mwh": 2610.214369481236,
+          "bias_mwh": 479.60571881898454,
+          "coverage": 0.8955573951434879,
+          "width_mwh": 12349.303704470198,
+          "winkler_mwh": 16201.215266280353
+        },
+        "variation": {
+          "mae_mwh": 5688.295529801325,
+          "bias_mwh": 2185.95543598234,
+          "coverage": 0.8845198675496688,
+          "width_mwh": 24704.33885209713,
+          "winkler_mwh": 32235.242549668874
+        }
+      },
+      "peaks": {
+        "pairs": 211,
+        "baseline": {
+          "mae_mwh": 5279.5663507109,
+          "bias_mwh": -817.2322274881517,
+          "coverage": 0.933649289099526,
+          "width_mwh": 22436.7654028436,
+          "winkler_mwh": 24179.087677725118
+        },
+        "variation": {
+          "mae_mwh": 15435.729857819906,
+          "bias_mwh": -15385.094786729858,
+          "coverage": 0.8436018957345972,
+          "width_mwh": 52216.47867298578,
+          "winkler_mwh": 57765.00947867298
+        }
+      }
+    },
+    "distribution-terega": {
+      "grid": 7296,
+      "threshold_mwh": 4750.0,
+      "all": {
+        "pairs": 7248,
+        "baseline": {
+          "mae_mwh": 252.54815121412804,
+          "bias_mwh": 49.55449779249448,
+          "coverage": 0.9028697571743929,
+          "width_mwh": 1180.26997102649,
+          "winkler_mwh": 1655.0533595474615
+        },
+        "variation": {
+          "mae_mwh": 479.38921081677705,
+          "bias_mwh": 189.25703642384107,
+          "coverage": 0.8911423841059603,
+          "width_mwh": 2263.984271523179,
+          "winkler_mwh": 2962.0485651214126
+        }
+      },
+      "peaks": {
+        "pairs": 266,
+        "baseline": {
+          "mae_mwh": 578.6550751879699,
+          "bias_mwh": -307.2753759398496,
+          "coverage": 0.9511278195488722,
+          "width_mwh": 2270.6146616541355,
+          "winkler_mwh": 2875.2387218045114
+        },
+        "variation": {
+          "mae_mwh": 1647.1221804511279,
+          "bias_mwh": -1623.9492481203008,
+          "coverage": 0.7556390977443609,
+          "width_mwh": 5251.161654135339,
+          "winkler_mwh": 8631.988721804511
+        }
+      }
+    },
+    "distribution-idf": {
+      "grid": 7296,
+      "threshold_mwh": 13522.818051,
+      "all": {
+        "pairs": 7248,
+        "baseline": {
+          "mae_mwh": 723.0428396132037,
+          "bias_mwh": 103.1408799251518,
+          "coverage": 0.8896247240618101,
+          "width_mwh": 3503.7096002345475,
+          "winkler_mwh": 4760.235418820364
+        },
+        "variation": {
+          "mae_mwh": 1386.791930763314,
+          "bias_mwh": 427.57115095371137,
+          "coverage": 0.8812086092715232,
+          "width_mwh": 6070.644132187569,
+          "winkler_mwh": 8244.442467062017
+        }
+      },
+      "peaks": {
+        "pairs": 228,
+        "baseline": {
+          "mae_mwh": 1705.6981069199562,
+          "bias_mwh": -719.020905027412,
+          "coverage": 0.7982456140350878,
+          "width_mwh": 6502.277371535088,
+          "winkler_mwh": 8836.031209605264
+        },
+        "variation": {
+          "mae_mwh": 4590.090295666667,
+          "bias_mwh": -4590.090295666667,
+          "coverage": 0.8728070175438597,
+          "width_mwh": 13527.761570258772,
+          "winkler_mwh": 15108.117784820177
+        }
+      }
+    },
+    "distribution-occitanie": {
+      "grid": 7296,
+      "threshold_mwh": 3264.0349770000003,
+      "all": {
+        "pairs": 7248,
+        "baseline": {
+          "mae_mwh": 165.96892180689846,
+          "bias_mwh": 31.94044346237583,
+          "coverage": 0.9043874172185431,
+          "width_mwh": 794.7777942760348,
+          "winkler_mwh": 1053.7209503982754
+        },
+        "variation": {
+          "mae_mwh": 333.2649205174393,
+          "bias_mwh": 126.01595389006621,
+          "coverage": 0.8900386313465783,
+          "width_mwh": 1548.749046237431,
+          "winkler_mwh": 1972.6174884098923
+        }
+      },
+      "peaks": {
+        "pairs": 280,
+        "baseline": {
+          "mae_mwh": 408.44383238000006,
+          "bias_mwh": -189.4818643196429,
+          "coverage": 0.8892857142857142,
+          "width_mwh": 1599.9005404775,
+          "winkler_mwh": 2031.148837823929
+        },
+        "variation": {
+          "mae_mwh": 1106.2356084067858,
+          "bias_mwh": -1097.6274841410714,
+          "coverage": 0.7964285714285714,
+          "width_mwh": 3716.7884004110715,
+          "winkler_mwh": 5531.3366052325
+        }
+      }
+    },
+    "centrales-natran": {
+      "grid": 7296,
+      "threshold_mwh": 9167.29048,
+      "all": {
+        "pairs": 7248,
+        "baseline": {
+          "mae_mwh": 2353.9346744155628,
+          "bias_mwh": 935.6156358548566,
+          "coverage": 0.8813465783664459,
+          "width_mwh": 8669.035046061259,
+          "winkler_mwh": 12726.144704463577
+        },
+        "variation": {
+          "mae_mwh": 1950.9704584454332,
+          "bias_mwh": -669.7410562500689,
+          "coverage": 0.9027317880794702,
+          "width_mwh": 6902.982139835817,
+          "winkler_mwh": 11470.947323723785
+        }
+      },
+      "peaks": {
+        "pairs": 303,
+        "baseline": {
+          "mae_mwh": 3846.1551236369637,
+          "bias_mwh": -3659.2277403762378,
+          "coverage": 0.768976897689769,
+          "width_mwh": 12861.015491346536,
+          "winkler_mwh": 18540.76997279868
+        },
+        "variation": {
+          "mae_mwh": 7045.833015744224,
+          "bias_mwh": -7045.833015744224,
+          "coverage": 0.5676567656765676,
+          "width_mwh": 10739.244159556105,
+          "winkler_mwh": 39347.049540348184
+        }
+      }
+    }
+  }
+}

@@ -70,7 +70,12 @@ son débit imposé. La publication distingue l'achèvement de la campagne,
 ses diagnostics et le respect du budget.
 NoVa conserve son verdict et les diagnostics d'IPOPT.
 
-## Comparaison avec la version suivante
+## Comparaisons successives du moteur
+
+Le [calcul des résidus compacts](residus-compacts.md) sépare les quatre
+valeurs de bilan des dérivées locales. Sur les [vingt paires face à `ff83678`](residus-compacts-mesures.md),
+la médiane de simulation passe de 10,666 à 10,134 s, sans changement
+des sorties observées. Les 29 stations restent en dérivation forcée.
 
 Le [réemploi du terme spatial](reemploi.md) est mesuré face à la version
 avec densité affinée, à deux fils et sorties identiques. La médiane

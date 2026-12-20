@@ -29,6 +29,7 @@ echo "--- Cohérence de la documentation scientifique ---"
 docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   python3 -B /repo/scripts/test_check_science.py
   python3 -B /repo/scripts/check_science.py
+  python3 -B -m unittest discover -s /repo/scripts/forecast-d03
 '
 
 echo "--- [2/8] Rust : cargo check ---"

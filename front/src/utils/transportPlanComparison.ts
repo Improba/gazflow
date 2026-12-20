@@ -148,6 +148,18 @@ function auditIntervals(first: PlanEvidence, second: PlanEvidence, base: Ledger,
   }
 }
 
+function stockEnergyIssue(first: PlanEvidence, second: PlanEvidence): string | undefined {
+  const [a, b] = [first, second].map(item => item.steps.at(-1)?.quality?.delivery_audit_cumulative?.gross_energy_balance);
+  if (!a || !b || [a.initial_j, a.final_j, b.initial_j, b.final_j].some(value => !Number.isFinite(value) || value < 0)) {
+    return 'Énergie PCS du stock indisponible';
+  }
+  if (!close(a.initial_j, b.initial_j)) return 'Énergies PCS des stocks de départ différentes';
+  if (!close(a.final_j, b.final_j)) return 'Énergies PCS des stocks de clôture différentes';
+  if (smaller(a.final_j, a.initial_j) || smaller(b.final_j, b.initial_j)) {
+    return 'Énergie PCS du stock de clôture inférieure à celle du départ';
+  }
+}
+
 export function comparePlanCost(cut: number, first?: PlanEvidence, second?: PlanEvidence): Verdict {
   if (!first || !second) return label('Rejeux correspondants à vérifier');
   const a = first.report.transport_cost;
@@ -181,6 +193,8 @@ export function comparePlanCost(cut: number, first?: PlanEvidence, second?: Plan
     || smaller(next.closing_stock.mass_kg, next.opening_stock.mass_kg)) return label('Stock de clôture inférieur au stock de départ');
   const intervalIssue = auditIntervals(first, second, base, next);
   if (intervalIssue) return label(intervalIssue);
+  const inventoryIssue = stockEnergyIssue(first, second);
+  if (inventoryIssue) return label(inventoryIssue);
   const observedQualityIssue = qualityIssue(first) ?? qualityIssue(second);
   if (observedQualityIssue) return label(observedQualityIssue);
   if (smaller(next.total_allocated_eur, base.total_allocated_eur)) {

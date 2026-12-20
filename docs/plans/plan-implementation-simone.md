@@ -1,9 +1,9 @@
 # GazFlow et SIMONE, plan d’implémentation par agents
 
 **État du 20 décembre 2026.** Les 54 lots ont une première réalisation,
-dont six partielles (B13, B14, C10, C12, D02, E08). Les 21 témoins
+dont six partielles (B13, B14, C10, C12, D02, E08). Les 22 témoins
 reproductibles sur 23 ne suffisent à aucune des quatre décisions de
-remplacement. R12 et R21 restent à compléter. Le [registre des usages](#registre-des-23-usages)
+remplacement. R21 reste sans témoin physique complet. Le [registre des usages](#registre-des-23-usages)
 définit le périmètre. La [matrice scientifique](../science/validation/README.md)
 distingue les comparaisons, les hypothèses et les limites.
 
@@ -16,6 +16,32 @@ compare directement `16bf133` et `fe2a512` sur la même journée. Le
 Les campagnes intermédiaires ci-dessous ne s’additionnent pas.
 
 ## Derniers résultats du 20 décembre 2026
+
+**F1 6/6, F2 5/5, F3 4/4 et F4 7/8 sur les témoins.** Les
+[écarts par usage](ecarts-simone.md) indiquent les autres conditions
+à satisfaire pour remplacer une tâche.
+
+* **B13.** Les [résidus compacts](../science/validation/benchmarks/d14-full-networks/residus-compacts.md)
+  réduisent les écritures à chaque recherche de pas. Sur le 135,
+  la [nouvelle comparaison](../science/validation/benchmarks/d14-full-networks/residus-compacts-mesures.md)
+  donne 10,666 puis 10,134 s en médiane sur vingt paires à deux fils.
+  La cible de 2 s et la comparaison de vitesse avec SIMONE restent ouvertes.
+* **R12.** Le [cas de repli prévu au registre](../testing/observation-prevision-r12.md)
+  associe le rejeu, la pression aval cachée, le biais et les pertes de
+  capteur à la prévision périodique et aux refus d’anticipation. La
+  fenêtre avec protection réussit cinq tirages sur cinq contre deux
+  pour la fenêtre historique. Le jour atypique reste un contre-exemple.
+  Une [correction du niveau](../testing/forecast-d03/variation-odre.md)
+  augmente l’erreur de pointe dans neuf confrontations ODRÉ sur dix.
+  Le transfert sur H₂-SimNet et l’intégration opérationnelle restent ouverts.
+* **R21.** Les [deux essais de décharge de cuve](../science/validation/transient/e06/cuve/README.md)
+  confrontent les hypothèses adiabatique et isotherme à 96 lectures sur
+  des courbes expérimentales. Ce progrès ne qualifie pas les ruptures.
+* **C10.** La [comparaison de plans](../testing/transport-plan-c10.md)
+  contrôle le contenu énergétique du stock. Un dossier modifié après
+  calcul est signalé avant interprétation ou export des résultats.
+
+### Campagnes précédentes du même jour
 
 * **B13.** Le [réemploi des calculs de conduite](../science/validation/benchmarks/d14-full-networks/reemploi.md)
   abaisse la médiane de 11,026 à 9,766 s à deux fils. Aucun des 20 essais
@@ -281,7 +307,7 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 | C10 · `c4f9648` et extension | Partiel | [Plan sur deux jours](../testing/transport-plan-c10.md), prévision figée avant J et coût C09 sur départ stationnaire avec suivi de qualité. L’état fourni ne reçoit aucun coût implicite. |
 | C11 · `8da1f67` | Intégré localement sur témoins | [Recherche multi-périodes](../science/validation/planning/c11.md). Optimum entier 5 puis deux plans hydrauliques détaillés, même passé et même livraison de 360 kg. L’écart entre calendrier et stock limite la comparaison financière. |
 | D01 · `455ffa5` | Publié avec `4d975b4` | [Horloge de rejeu](../testing/replay-d01.md) avec doublon, révision, retard et heure répétée. [H₂-SimNet](../science/validation/series/h2-simnet/README.md) fournit 210 000 valeurs rejouées en continu puis avec reprise. |
-| D02 · `efa8f78` | Partiel | [Estimation hors ligne](../testing/estimation-d02-results.md) sur conduite, amélioration sur 4 191 points communs. La [reconstruction statistique sur H₂-SimNet](../science/validation/series/h2-simnet-d02/results.md) échoue aux critères sur les deux canaux. Un [essai hydraulique synthétique à une maille](../testing/estimation-d02-mesh.md) étudie l’observabilité et les lacunes sans réutiliser les deux séries réservées. |
+| D02 · `efa8f78` | Partiel | [Repli sur conflit et comparaison sur cinq tirages](../testing/observation-prevision-r12.md). [Estimation hors ligne](../testing/estimation-d02-results.md) sur conduite, amélioration sur 4 191 points communs. La [reconstruction statistique sur H₂-SimNet](../science/validation/series/h2-simnet-d02/results.md) échoue aux critères sur les deux canaux. Un [essai hydraulique synthétique à une maille](../testing/estimation-d02-mesh.md) étudie l’observabilité et les lacunes sans réutiliser les deux séries réservées. |
 | D03 · `288164a` | Intégré localement sur agrégats | [Prévision horaire](../testing/forecast-d03/README.md) sur cinq séries publiques. En 2025, la méthode calendaire réduit l’erreur absolue moyenne de 9,6 à 21,3 % sur les quatre distributions. La persistance est conservée pour les centrales. [Janvier à octobre 2026](../testing/forecast-d03/resultats26.md), correction des intervalles refusée pour les dix couples série et délai. |
 | D04 · `4f5310a` | Intégré localement sur banc | [Anticipation](../testing/anticipation-d04.md) à 15 et 60 min, deux variantes et reprise. Quarante fenêtres complètes en continu, cinq cycles avec état périmé ou indisponible. Le budget de 500 ms porte sur le banc à une conduite. |
 | D05 | Banc synthétique | [Alarmes](../testing/incidents-d05.md) sur 627 créneaux réservés. Cinq pertes sur sept détectées, trois localisations uniques et deux ambiguës. Aucune fausse alerte dans ce corpus. |
@@ -294,7 +320,7 @@ La campagne A07 retrouve les quatre équilibres et les 19 trajectoires de 24 h d
 | E02 | Banc cinématique | [Suivi d’un racleur](../testing/pig-tracking-e02.md). Distance et instant de passage découlent du chemin et des vitesses fournis. |
 | E04 | Banc de comptage | [Énergie par intervalle](../testing/comptage-e04.md). La couverture et la substitution sont publiées indépendamment de la somme des intervalles connus. |
 | E05 | Référence analytique | [Distribution basse pression](../science/validation/distribution/e05/README.md). La référence sépare la pression absolue du gaz et la pression relative à l’air local. |
-| E06 | Refus documenté | [Transitoires rapides](../science/validation/transient/e06/README.md). Les déclarations hors domaine interrompent la demande avant création d’une simulation. |
+| E06 | Refus réseau et [calcul de cuve](../science/model/blowdown-e06.md) | [Transitoires rapides](../science/validation/transient/e06/README.md). Les déclarations hors domaine interrompent la demande avant création d’une simulation. |
 | E07 | Banc Linux | [Migration et retour arrière](../testing/deploiement-e07.md). Le retour à la base antérieure exclut les écritures qui suivent la capture. |
 | E08 | Partiel | [Risque d’hydrates](../science/validation/hydrates-e08/README.md). Les zones contredites par deux mesures rendent une réponse indéterminée. |
 | E03 | Banc thermodynamique | [Propriétés des corps purs](../science/validation/special-gas/e03/README.md). Les mesures et la comparaison de modèles restent séparées par fluide, phase et propriété. |

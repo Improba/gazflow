@@ -31,6 +31,10 @@ GazFlow produit le schéma, les scénarios d’étude et les résultats affiché
 
 ## Graphiques produits à partir des rapports
 
+- [Deux décharges de cuve](decharge-cuves.svg) joint les calculs aux dates
+  des [symboles numérisés](../science/validation/transient/e06/cuve/points.json)
+  de Dutton et Coverdill. Les [hypothèses et résultats](../science/validation/transient/e06/cuve/README.md)
+  distinguent l’erreur de lecture des écarts de modèle.
 - [Mesures masquées](mesures-masquees.svg) compare les champs `common_mae`
   et `previous_snapshot_mae` du [rapport à deux boucles](../science/validation/series/d02-dynamic/coupled-result.json).
   Chaque grandeur a sa propre échelle, de zéro à l’erreur du maintien.

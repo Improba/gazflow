@@ -256,6 +256,47 @@ async function verifyCost(page) {
   await button(page, 'Relire les calculs').click();
   await page.getByText('3 € par rapport à la référence', { exact: true }).waitFor();
   console.log('C10-PAST', 'missing=unavailable changed=different restored=matching');
+  const pattern = '**/jobs/' + candidate.id + '/blocks*';
+  for (const [mode, reason] of [
+    ['stock', 'Énergies PCS des stocks de clôture différentes'],
+    ['missing', 'Énergie PCS du stock indisponible'],
+    ['delivery', 'Service différent pour aval-c10 à 93600 s'],
+  ]) {
+    await page.route(pattern, async route => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const target = mode === 'delivery' ? 93600 : first.duration_s;
+      for (const { block } of body.blocks) {
+        const step = block.outputs.find(output => output.time_s === target);
+        if (!step) continue;
+        const audit = step.quality.delivery_audit_cumulative;
+        if (mode === 'stock') audit.gross_energy_balance.final_j *= .99;
+        if (mode === 'missing') delete audit.gross_energy_balance;
+        if (mode === 'delivery') audit.deliveries['aval-c10'].gross_energy_j *= .999;
+      }
+      await route.fulfill({ response, json: body });
+    });
+    try {
+      await button(page, 'Relire les calculs').click();
+      await page.getByText(reason, { exact: true }).waitFor({ timeout });
+      assert.equal(await page.getByText('3 € par rapport à la référence', { exact: true }).count(), 0);
+      assert.equal(await page.locator('[data-cost-eur]').count(), 2);
+      console.log('C10-COST', mode, reason);
+    } finally {
+      await page.unroute(pattern);
+    }
+  }
+  await button(page, 'Relire les calculs').click();
+  await page.getByText('3 € par rapport à la référence', { exact: true }).waitFor();
+  const staleNotice = page.getByRole('status').filter({ hasText: 'La comparaison porte sur le dernier dossier calculé.' });
+  assert.equal(await staleNotice.count(), 0);
+  await field(page, 'Nom de la variante 1', 'Variante modifiée');
+  await staleNotice.waitFor();
+  const prior = await exportDossier(page);
+  assert.deepEqual(prior.plan, dossier.plan);
+  await field(page, 'Nom de la variante 1', dossier.plan.variants[0].label);
+  await staleNotice.waitFor({ state: 'hidden' });
+  console.log('C10-UI', 'version calculée exportée, avertissement après modification, retiré après restauration');
   return { durée_s: first.duration_s, livré_kg: first.deliveries['aval-c10'].mass_kg,
     référence_eur: first.total_allocated_eur, variante_eur: second.total_allocated_eur };
 }

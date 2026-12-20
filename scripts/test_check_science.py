@@ -59,6 +59,34 @@ class TestScience(unittest.TestCase):
             ), self.assertRaises(ValueError):
                 science.coupled_table()
 
+    def test_vessel_rejects_moved_marker_or_wrong_count(self):
+        points = science.read(science.VESSEL / "points.json")
+        report = science.read(science.VESSEL / "comparaison.json")
+        self.assertIn("Décharge lente", science.vessel_chart(points, report))
+        points["slow"]["centers"][0][1] += 10
+        with self.assertRaises(ValueError):
+            science.vessel_chart(points, report)
+        report["fast"]["adiabatic"]["expanded"] = 49
+        with patch.object(science, "read", return_value=report), self.assertRaises(ValueError):
+            science.vessel_table()
+
+    def test_reserves_reject_tampered_key_and_mismatched_comparison(self):
+        record = science.read(science.ROOT / "docs/testing/observation-prevision-r12-reserves.json")
+        with patch.object(science, "read", return_value=record):
+            with patch.dict(record, {"sha256_keys": "0"*64}), self.assertRaises(ValueError):
+                science.reserve_table()
+            with patch.dict(record["runs"][0][1]["fixture"], {"phase_minutes": -1}), self.assertRaises(ValueError):
+                science.reserve_table()
+
+    def test_demand_rejects_lost_pairs_or_negative_error(self):
+        data = science.read(science.ROOT / "docs/testing/forecast-d03/variation-odre.json")
+        case = data["sensitivity"]["distribution-idf"]
+        with patch.object(science, "read", return_value=data):
+            with patch.dict(case["all"], {"pairs": 7247}), self.assertRaises(ValueError):
+                science.demand_table()
+            with patch.dict(case["peaks"]["variation"], {"mae_mwh": -1}), self.assertRaises(ValueError):
+                science.demand_table()
+
     def test_scoped_replacement(self):
         before = "Avant\n<!-- chiffres:stock -->\n"
         after = "\n<!-- fin:stock -->\nAprès"

@@ -132,6 +132,9 @@
             <q-btn flat no-caps icon="download" label="Exporter le dossier calculé" @click="downloadPlan(true)" />
           </div>
         </div>
+        <p v-if="planChangedSinceReplay" class="text-amber-3 q-my-sm" role="status">
+          La comparaison porte sur le dernier dossier calculé. Rejouez les plans pour appliquer vos modifications.
+        </p>
         <q-markup-table flat bordered dense dark role="region" aria-label="Comparaison des variantes du plan">
           <thead><tr><th>Plan</th><th>État du calcul</th><th>Passé jusqu’à la coupure</th><th>Stock final</th><th>Énergie d’entraînement</th><th>Contraintes observées</th><th>Coût alloué</th></tr></thead>
           <tbody>
@@ -176,7 +179,7 @@
                 <small v-for="(delivery, node) in entry.report.transport_cost.report.deliveries" :key="node">
                   {{ node }} · {{ number(delivery.mass_kg) }} kg · {{ number(delivery.gross_energy_j / 3.6e9) }} MWh PCS · {{ number(delivery.total_eur) }} €
                 </small>
-                <small v-if="entry.id !== executions[0]?.id">{{ costDifference(entry) }}</small>
+                <small v-if="entry.variantId">{{ costDifference(entry) }}</small>
               </td>
               <td v-else>Indisponible<small v-if="!entry.fromDossier">{{ unpriced(entry) }}</small></td>
             </tr>
@@ -184,7 +187,7 @@
         </q-markup-table>
         <p class="text-caption q-mb-none text-grey-4">
           Énergie estimée par trapèzes sur les sorties disponibles. Le stock final requiert un état publié à la fin de J+1.
-          Les montants incluent les charges déclarées. L’écart compare les livraisons par client entre les sorties du plan.
+          Les montants incluent les charges déclarées. L’écart exige des livraisons comparables par client entre les sorties et des stocks de clôture comparables en masse et en énergie PCS.
         </p>
       </q-card-section>
     </q-card>
@@ -273,6 +276,8 @@ const baseline = shallowRef<Plan>();
 const variants = ref<Variant[]>([]);
 const executions = ref<Entry[]>([]);
 const executionPlan = shallowRef<Plan>();
+const planChangedSinceReplay = computed(() => !!executionPlan.value && (!baseline.value
+  || canonicalJson({ ...baseline.value, variants: variants.value }) !== canonicalJson(executionPlan.value)));
 const examinedId = ref<string>();
 const examinedEntry = computed(() => executions.value.find(entry => entry.id === examinedId.value));
 const analysisHeading = ref<HTMLElement>();

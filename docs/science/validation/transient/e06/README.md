@@ -2,6 +2,11 @@
 
 **Le domaine des accidents reste non validé.** La recette R21 vérifie le refus de déclarations incompatibles et le diagnostic du solveur. Les comparaisons des premiers passages sur azote portent sur des témoins autonomes. Le moteur de réseau reste sans validation expérimentale de trajectoire de rupture.
 
+Un [banc autonome de décharge de cuve](cuve/README.md) calcule la
+transition sonique et le retour à l’équilibre en gaz parfait. Le choix
+thermique change la confrontation aux mesures. Le banc ne modélise pas
+la propagation d’une onde dans une conduite.
+
 La [comparaison spatiale et les bilans de décharge sonique](detente/trajet/README.md) séparent la conservation numérique du désaccord mesuré à distance.
 
 ## Périmètre scientifique

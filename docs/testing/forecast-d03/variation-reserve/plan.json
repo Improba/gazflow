@@ -1,0 +1,26 @@
+{
+  "schema": "gazflow-d03-reserve31/v1",
+  "begin": "2025-02-02T23:00:00+00:00",
+  "zone": "Europe/Paris",
+  "history_days": 70,
+  "scored_hours": 168,
+  "selection_days": 14,
+  "peak_quantile": 0.95,
+  "delivery_modes": ["r12_2h", "delais_variables"],
+  "candidate_settings": {
+    "history_days": 56,
+    "minimum_same_hour_samples": 6,
+    "recent_hour_samples": 8,
+    "minimum_residual_samples": 3,
+    "coverage_target": 0.9,
+    "residual_window_days": 60,
+    "minimum_completed_evaluations": 48
+  },
+  "strong_change_relative_gain": 0.1,
+  "weekly_case_margin_kg_s": 0.05,
+  "weekly_peak_case_margin_kg_s": 0.1,
+  "control_day_margin_kg_s": 0.05,
+  "post_change_day_margin_kg_s": 0.1,
+  "weekly_absolute_volume_margin_kg": 30240.0,
+  "numeric_tolerance": 1e-10
+}
