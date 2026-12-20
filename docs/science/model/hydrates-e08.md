@@ -33,3 +33,17 @@ Soient $X$ l’intervalle de température locale et $D$ celui de rosée. Dans le
 3. Si $X$ est strictement sous $H$, `possible` signale des conditions compatibles avec la stabilité d’un hydrate sous les hypothèses du scénario. Si $X$ est strictement au-dessus, `above_boundary` indique le côté chaud de la plage de référence. Un recouvrement donne `indeterminate` pour les hydrates, même si la condensation est possible.
 
 Le diagnostic ne détermine ni la quantité d’eau libre, ni la présence effective d’hydrates. Il ignore les apports liquides extérieurs, l’historique thermique, la nucléation, les cinétiques, la capillarité et le transport des phases. Il ne simule ni dépôt, ni obstruction, ni écoulement multiphasique. Les résultats ne fondent aucune décision de conduite.
+
+## Repérage par tronçon
+
+Le [lecteur de profils](../../../scripts/hydrates-e08/pipe_profile.py) applique
+le même diagnostic à des états locaux fournis à une date commune. Chaque
+conduite du réseau est parcourue depuis son extrémité `from`, indépendamment
+du sens instantané du débit. Une maille décrit une valeur représentative
+déclarée pour tout son intervalle. Le lecteur ne déduit aucune humidité
+des seules pressions. Il n’interpole pas entre deux mesures, ne transporte
+pas l’eau et ne cherche pas d’extremum à l’intérieur d’une maille.
+Une conduite omise reste visible sur toute sa longueur avec un état inconnu.
+
+La [confrontation à trois essais supplémentaires](../validation/hydrates-e08/inversions/qureshi.md)
+renforce le motif d’exclusion près de 4,2 MPa. Elle ne modifie aucun seuil.

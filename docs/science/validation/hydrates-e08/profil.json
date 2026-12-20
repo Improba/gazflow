@@ -1,0 +1,69 @@
+{
+  "schema_version": "gazflow-hydrates-profile/v1",
+  "study": "Refroidissement simulé sur 20 km",
+  "time_utc": "2026-01-15T12:00:00Z",
+  "input_sha256": "26ebe50e6227710c2e2cb74b9cd66e0a79e33852456e497c9b7b0f99ae6e49ce",
+  "model": "gazflow-e08-srd156-v1",
+  "pipes": [
+    {
+      "id": "pipe",
+      "length_m": 20000,
+      "segments": [
+        {
+          "from_m": 0,
+          "to_m": 4000,
+          "pressure_pa_abs": 5500000,
+          "temperature_k": 283.8,
+          "free_water": "above_dew_point",
+          "hydrate": "above_boundary",
+          "reason": null
+        },
+        {
+          "from_m": 4000,
+          "to_m": 8000,
+          "pressure_pa_abs": 5500000,
+          "temperature_k": 280.5,
+          "free_water": "condensation_possible",
+          "hydrate": "indeterminate",
+          "reason": "hydrate_boundary_overlap"
+        },
+        {
+          "from_m": 8000,
+          "to_m": 12000,
+          "pressure_pa_abs": 5500000,
+          "temperature_k": 279,
+          "free_water": "condensation_possible",
+          "hydrate": "possible",
+          "reason": null
+        },
+        {
+          "from_m": 12000,
+          "to_m": 15000,
+          "pressure_pa_abs": 4190000,
+          "temperature_k": 277,
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "conflicting_reference"
+        },
+        {
+          "from_m": 15000,
+          "to_m": 17000,
+          "pressure_pa_abs": 5500000,
+          "temperature_k": 279,
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "missing_humidity"
+        },
+        {
+          "from_m": 17000,
+          "to_m": 20000,
+          "pressure_pa_abs": null,
+          "temperature_k": null,
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "missing_state"
+        }
+      ]
+    }
+  ]
+}

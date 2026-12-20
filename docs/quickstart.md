@@ -159,6 +159,8 @@ Sélectionner le réseau dans **Carte et révisions → Éditer**. Avec **Ajoute
 
 Pour lire la comparaison GasLib-40 à demande inchangée, sélectionner le JSON produit par le lecteur indépendant dans **Lire un fichier JSON GazFlow**. La synthèse locale présente la préférence déclarée ou le motif du classement ouvert. Les quantités affichées viennent du fichier. Ouvrir **Provenance déclarée** pour retrouver les empreintes des consignes et des deux journaux à vérifier avec le lecteur indépendant. [Protocole GasLib-40](science/validation/transient/b14/choix40.md)
 
+Pour relire un **profil eau libre et hydrates R23**, sélectionner le JSON du diagnostic hors ligne dans le même champ. Relever les distances depuis l’origine de la conduite, l’état de l’eau libre et celui des hydrates. Filtrer par état des hydrates ou par conduite et consulter le motif des tronçons indéterminés. **Provenance déclarée** reprend le modèle et l’empreinte des observations indiqués dans le fichier. [Exemple et scénario de lecture](testing/hydrates-e08-profile.md)
+
 ## Arrêt
 
 ```bash

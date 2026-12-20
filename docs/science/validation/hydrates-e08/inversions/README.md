@@ -122,3 +122,5 @@ Les six tests contrôlent ensuite les décomptes publiés, le contact des
 intervalles, les quatre bords d’exclusion, les deux limites de décision,
 les unités, la composition et la pression de rosée. Les six ont réussi
 sur les deux archives scellées et la fonction de décision inchangée.
+
+Les [trois essais de Qureshi et al.](qureshi.md) confirment la première inversion avec une autre série de mesures.

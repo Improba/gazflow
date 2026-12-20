@@ -49,6 +49,11 @@
           <Pair40Outcome :report="archive.pair40" />
           <q-btn v-if="file" flat icon="download" label="Enregistrer le fichier original" @click="saveOriginal" />
         </q-card-section>
+        <q-card-section v-else-if="'hydrates' in archive">
+          <h2 ref="selectionHeading" tabindex="-1" class="text-h6 q-my-none">Eau libre et hydrates · R23</h2>
+          <HydratesProfileOutcome :report="archive.hydrates" />
+          <q-btn v-if="file" flat icon="download" label="Enregistrer le fichier original" @click="saveOriginal" />
+        </q-card-section>
         <q-card-section v-else-if="'compatibility' in archive" aria-live="polite">
           <h2 ref="selectionHeading" tabindex="-1" class="text-h6 q-my-none">{{ archive.compatibility }}</h2>
           <p v-if="file" class="text-grey-4 q-mb-sm">{{ file.name }}</p>
@@ -129,7 +134,7 @@
             <q-btn type="submit" color="primary" label="Ouvrir" :disable="!runId || busy" />
           </q-form>
           <q-file v-model="file" accept=".json,application/json" label="Lire un fichier JSON GazFlow"
-            hint="Résultat archivé ou fichier de relecture GasLib-40."
+            hint="Résultat archivé, comparaison GasLib-40 ou profil d’hydrates R23."
             dark outlined dense :disable="busy" class="q-mt-md" @update:model-value="readFile" />
         </q-card-section>
       </q-card>
@@ -142,6 +147,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } fr
 import { compactStudyId, filterArchiveStudies } from 'src/utils/archiveSearch';
 import { statusLabel, studyLabel } from 'src/utils/studyLabels';
 import { readPair40Review, type Pair40Review } from 'src/utils/pair40Review';
+import { readHydratesProfile, type HydratesProfile } from 'src/utils/hydratesProfile';
+import HydratesProfileOutcome from 'src/components/HydratesProfileOutcome.vue';
 import Pair40Outcome from 'src/components/Pair40Outcome.vue';
 import StudyOutcome from 'src/components/StudyOutcome.vue';
 import { useRoute } from 'vue-router';
@@ -159,7 +166,7 @@ const recent = ref<RunSummary[]>([]);
 const listing = ref(true);
 const listError = ref('');
 const file = ref<File | null>(null);
-type ArchiveView = SavedExportView | { pair40: Pair40Review };
+type ArchiveView = SavedExportView | { pair40: Pair40Review } | { hydrates: HydratesProfile };
 const archive = shallowRef<ArchiveView>();
 const selectionHeading = ref<HTMLElement>();
 const error = ref('');
@@ -274,6 +281,8 @@ async function readFile(selected: File | null) {
   await view(async () => {
     const content = await selected.text();
     if (!sessionActive()) throw new Error('La session a pris fin.');
+    const hydrates = readHydratesProfile(content);
+    if (hydrates) return { archive: { hydrates } };
     const pair40 = readPair40Review(content);
     if (pair40) return { archive: { pair40 } };
     return { archive: await apiV2.readSavedExport(content) };

@@ -69,3 +69,41 @@ nice -n 18 python3 -B -m unittest discover -s "$A" -p 'test_receipt.py'
 ```
 
 La recette vérifie le comportement de la commande avec ces entrées scellées. Le domaine de preuve physique reste celui de la confrontation décrite ci-dessus.
+
+## Localiser les états sur le réseau
+
+Le [témoin d’entrée](profil-entree.json) réemploie les cinq états précédents
+et une zone sans aucune mesure. Seule la géométrie provient du
+[réseau de démonstration](../../../contracts/study-v1/nominal/network.json).
+Le scénario thermique est synthétique. Les pressions et températures ne
+proviennent pas du calcul nominal du dossier. Après acquisition des deux
+archives NIST, depuis la racine du dépôt, exécuter ces commandes.
+
+```sh
+D=docs/science/validation/hydrates-e08
+N=docs/contracts/study-v1/nominal/network.json
+python3 -B scripts/hydrates-e08/pipe_profile.py "$N" "$D/profil-entree.json" > /tmp/profil-gazflow.json
+cmp "$D/profil.json" /tmp/profil-gazflow.json
+python3 -B -m unittest discover -s scripts/hydrates-e08
+```
+
+Le document `gazflow-hydrates-input/v1` identifie le fichier réseau
+par l’empreinte SHA-256 de ses octets. Il nomme l’étude et précise sa date
+UTC à la seconde. La carte `pipes` associe à chaque identifiant la liste
+ordonnée de ses tronçons, dans le sens géométrique de la conduite.
+Le premier commence à zéro. Chaque valeur `to_m` est une abscisse
+cumulative en mètres, strictement croissante jusqu’à la longueur exacte.
+Le champ `state` est un [état E08](../../model/hydrates-e08.md) ou
+`null` lorsqu’il manque. L’incertitude doit tenir compte de la
+représentativité de la mesure dans le tronçon. Une couverture incomplète
+d’une conduite renseignée, une autre empreinte réseau, des clés dupliquées,
+un corpus de référence altéré ou plus de 1 000 tronçons font échouer la
+commande avec le code 2 et sans rapport. Le lecteur ne valide pas
+l’hydraulique ou la topologie métier du fichier réseau.
+
+Ouvrir le [rapport](profil.json) dans les [archives d’étude](../../../testing/hydrates-e08-profile.md).
+Sur les 20 km, 4 km ont une possibilité d’hydrates, 12 km restent
+indéterminés et 4 km sont au-dessus de la frontière. Il s’agit des
+longueurs des zones déclarées, sans prédiction d’étendue d’un dépôt.
+L’empreinte d’entrée renvoie au document d’états, qui contient celle du
+réseau. Elle ne garantit ni la signature du rapport ni son origine.
