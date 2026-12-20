@@ -4,19 +4,19 @@
 
 ## Rejeu du cas de repli R17
 
-Le [témoin versionné](../science/validation/cases/r17/cases.json) reprend les deux réseaux et les consignes synthétiques des tests E02. Les sept essais couvrent la ligne de 12 km, le té sans observation, trois observations inutilisables, le passage avec une observation concordante et le retour dans la conduite d’arrivée après une pause au té. Le témoin se rejoue sans données GasLib et sans accès réseau.
+Le [témoin versionné](../science/validation/pig-tracking-e02/cases.json) reprend les deux réseaux et les consignes synthétiques des tests E02. Les sept essais couvrent la ligne de 12 km, le té sans observation, trois observations inutilisables, le passage avec une observation concordante et le retour dans la conduite d’arrivée après une pause au té. Le témoin se rejoue sans données GasLib et sans accès réseau.
 
 Dans le conteneur backend sous le [plafond partagé](../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation), depuis `/app/back`, lancer la commande suivante et conserver sa sortie standard dans `report.json`.
 
 ```sh
 cargo run --quiet --locked -p gazflow-study --example track_pig_e02 -- \
-  --r17 /app/docs/science/validation/cases/r17/cases.json
+  --r17 /app/docs/science/validation/pig-tracking-e02/cases.json
 ```
 
 Depuis la racine du projet, relire ce rapport avec Python 3.10 ou plus récent. La première commande exerce les contre-tests du lecteur. La seconde compare les traces exportées aux positions et aux dates calculées à la main. Elle vérifie aussi l’empreinte des entrées, la couverture des essais, le verdict, les candidats et les indices des observations utilisées.
 
 ```sh
-b=docs/science/validation/cases/r17
+b=docs/science/validation/pig-tracking-e02
 python3 -B -m unittest discover -s "$b" -p 'test_*.py'
 python3 -B "$b/check.py" report.json > check.json
 ```
