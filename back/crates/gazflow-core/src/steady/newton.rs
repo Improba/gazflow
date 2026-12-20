@@ -156,6 +156,10 @@ pub(crate) struct SolvedStep {
 }
 
 impl TransientLinearCache {
+    pub(crate) fn previous(&self, system: &System<'_>) -> Option<&Evaluation> {
+        self.buffers.previous(system)
+    }
+
     /// Solve with the current endpoint tangent, even if Newton used a cached linearization.
     pub(crate) fn solve_current_tangent(
         &self,

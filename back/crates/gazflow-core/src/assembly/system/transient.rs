@@ -14,7 +14,7 @@ use crate::{
         CellBalance, PipePointState, TransientState,
         integrator::{INITIAL_BDF_WEIGHT, StageScheme},
         pipe::{
-            MomentumModel, PipeForcing, PipeHistory, PipePorts, box_with_forcing,
+            MomentumModel, PipeForcing, PipeHistory, PipePorts, PipeSpatial, box_with_forcing,
             inverse_cfl_bound_seconds, previous_momentum_rate,
         },
     },
@@ -150,6 +150,7 @@ impl BoxCell {
         state: &[f64],
         forcing: PipeForcing,
         derivatives: bool,
+        previous: Option<&BoxEvaluation>,
     ) -> Result<BoxEvaluation, String> {
         let Law::Pipe(pipe) = &cell.law else {
             unreachable!("box must belong to a pipe");
@@ -170,11 +171,11 @@ impl BoxCell {
         let gas = system.gas_at(cell.element, cell.local_index);
         let p2 = system.pressure_ref.powi(2);
         let q = system.flow_ref;
-        let (residual, gradient, continuity_scale, dynamic_scale) = if derivatives {
+        let (residual, gradient, continuity_scale, dynamic_scale, spatial) = if derivatives {
             let dual: [Dual<4>; 4] = std::array::from_fn(|i| Dual::variable(input[i], i));
             let ports = scaled_ports(dual, system.pressure_ref, q);
-            let result =
-                box_with_forcing(pipe, ports, forcing, gas, self.model).map_err(compute)?;
+            let (result, terms) =
+                box_with_forcing(pipe, ports, forcing, gas, self.model, None).map_err(compute)?;
             let normalized = [
                 result.momentum_pa_squared / Dual::from_f64(p2),
                 result.continuity_kg_s / Dual::from_f64(q),
@@ -193,14 +194,16 @@ impl BoxCell {
                 gradient,
                 result.continuity_scale_kg_s / q,
                 result.dynamic_scale_kg_s / q,
+                Some(terms),
             )
         } else {
-            let result = box_with_forcing(
+            let (result, _) = box_with_forcing(
                 pipe,
                 scaled_ports(input, system.pressure_ref, q),
                 forcing,
                 gas,
                 self.model,
+                previous.and_then(|value| value.spatial.as_ref()),
             )
             .map_err(compute)?;
             (
@@ -208,6 +211,7 @@ impl BoxCell {
                 [[0.0; 4]; 2],
                 result.continuity_scale_kg_s / q,
                 result.dynamic_scale_kg_s / q,
+                None,
             )
         };
         Ok(BoxEvaluation {
@@ -216,6 +220,7 @@ impl BoxCell {
             continuity_scale,
             dynamic_scale,
             terminal_flux: [l, -r],
+            spatial,
         })
     }
 
@@ -257,6 +262,7 @@ pub(super) struct BoxEvaluation {
     continuity_scale: f64,
     dynamic_scale: f64,
     terminal_flux: [f64; 2],
+    spatial: Option<PipeSpatial>,
 }
 
 impl BoxEvaluation {
@@ -320,6 +326,7 @@ impl System<'_> {
         old: &[CellHistory],
         seconds: f64,
         scheme: StageScheme<'_>,
+        previous: Option<&Evaluation>,
     ) -> Result<Vec<PipeForcing>, String> {
         let layout = self.transient.as_ref().expect("transient system");
         debug_assert_eq!(old.len(), layout.count);
@@ -360,6 +367,9 @@ impl System<'_> {
                             h.state,
                             self.gas_at(cell.element, cell.local_index),
                             box_cell.model,
+                            previous
+                                .and_then(|last| last.box_evaluations[index].as_ref().ok())
+                                .and_then(|value| value.spatial.as_ref()),
                         )
                         .map_err(|error| {
                             let id = &self.network.elements[cell.element].link().id;
@@ -719,8 +729,9 @@ impl System<'_> {
             let flow = average(flows);
             let inertial = box_cell.model != MomentumModel::QuasiSteady;
             if inertial {
-                let rate = previous_momentum_rate(pipe, old_ports, old, gas, box_cell.model)
-                    .map_err(|error| error.to_string())?;
+                let rate =
+                    previous_momentum_rate(pipe, old_ports, old, gas, box_cell.model, None)
+                        .map_err(|error| error.to_string())?;
                 let flow_defect = 0.5 * (flow - average(old.mass_flow_kg_s) - 0.5 * seconds * rate);
                 let inertia = pipe
                     .fitted_momentum(pressure, flows[0], Some(flows[1]), gas)

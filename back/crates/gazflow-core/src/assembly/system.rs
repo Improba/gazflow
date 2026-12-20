@@ -307,6 +307,7 @@ struct Local {
 pub(crate) struct Evaluation {
     local: Vec<Result<Local, String>>,
     box_evaluations: Vec<Result<transient::BoxEvaluation, String>>,
+    spatial_layout: Option<Arc<BoxLayout>>,
     station: Vec<StationEvaluation>,
     pub residual: Vec<f64>,
     pub jacobian: Vec<f64>,
@@ -316,8 +317,23 @@ pub(crate) struct Evaluation {
     anchored: Vec<bool>,
 }
 
+impl Evaluation {
+    // Layouts belong to one stepper with an immutable network and hydraulic
+    // configuration. The same Arc binds the geometry and momentum model.
+    // Local gas fields can change between stages even on the same layout.
+    fn has_spatial_terms(&self, system: &System<'_>) -> bool {
+        self.spatial_layout
+            .as_ref()
+            .zip(system.transient.as_ref())
+            .is_some_and(|(old, current)| Arc::ptr_eq(old, current))
+            && system.cell_gases.is_empty()
+            && system.gas.has_pressure_spline()
+    }
+}
+
 /// Retain the two Newton work arrays only for exactly the same fully bound
-/// transient layout. Their contents are scratch, never an accepted evaluation.
+/// transient layout. Only the spatial terms of a fixed tabulated gas may
+/// be read again, with all SI inputs checked before reuse.
 #[derive(Default)]
 pub(crate) struct EvaluationBuffers(Option<(Arc<BoxLayout>, [Evaluation; 2])>);
 
@@ -330,6 +346,11 @@ impl Clone for EvaluationBuffers {
 }
 
 impl EvaluationBuffers {
+    pub fn previous(&self, system: &System<'_>) -> Option<&Evaluation> {
+        let (_, [last, _]) = self.0.as_ref()?;
+        last.has_spatial_terms(system).then_some(last)
+    }
+
     pub fn take(&mut self, system: &System<'_>) -> Option<[Evaluation; 2]> {
         let (layout, buffers) = self.0.take()?;
         // A fresh layout gets its own Arc even if dimension and sparsity match.
@@ -1217,6 +1238,7 @@ impl<'a> System<'a> {
             local: (0..self.cells.len())
                 .map(|_| Ok(Local::default()))
                 .collect(),
+            spatial_layout: None,
             box_evaluations: if self.transient.is_some() {
                 vec![Ok(transient::BoxEvaluation::default()); self.cells.len()]
             } else {
@@ -1445,7 +1467,13 @@ impl<'a> System<'a> {
             };
         };
         if let Some((layout, forcing)) = box_step {
-            let compute = |(index, (local, result)): (usize, (_, &mut _))| {
+            let reuse = output.has_spatial_terms(self);
+            output.spatial_layout = (derivatives
+                && layout.count == self.cells.len()
+                && self.cell_gases.is_empty()
+                && self.gas.has_pressure_spline())
+            .then(|| Arc::clone(layout));
+            let compute = |(index, (local, result)): (usize, (_, &mut Result<_, String>))| {
                 if let Some(pipe) = &layout.cells[index] {
                     *result = pipe.evaluate(
                         self,
@@ -1453,6 +1481,7 @@ impl<'a> System<'a> {
                         state,
                         forcing[pipe.old_index],
                         derivatives,
+                        if reuse { result.as_ref().ok() } else { None },
                     );
                 } else {
                     solve_cell((index, local));
@@ -2351,7 +2380,7 @@ mod tests {
             let (seed, history) = system.transient_seed(&previous).unwrap();
             let seconds = 60.0;
             let forcing = system
-                .transient_forcing(&history, seconds, StageScheme::Euler)
+                .transient_forcing(&history, seconds, StageScheme::Euler, None)
                 .unwrap();
             let state = solve_step(
                 &system,
@@ -2556,7 +2585,7 @@ mod tests {
         .unwrap();
         let (mut perturbation, history) = system.transient_seed(&previous).unwrap();
         let forcing = system
-            .transient_forcing(&history, 0.1, StageScheme::Euler)
+            .transient_forcing(&history, 0.1, StageScheme::Euler, None)
             .unwrap();
         // Inject a finite mass-flow error at the fixed-pressure inlet, leaving the outlet
         // flow and both stored pressures alone. Nodal and momentum rows retain zero residual.

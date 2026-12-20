@@ -1148,7 +1148,7 @@ impl TransientStepper<'_, '_> {
             return Err(report_error(refusal.reason));
         }
         let forcing = system
-            .transient_forcing(&historical, seconds, scheme)
+            .transient_forcing(&historical, seconds, scheme, self.cache.previous(&system))
             .map_err(report_error)?;
         #[cfg(feature = "d14-timings")]
         drop(_cost_history);

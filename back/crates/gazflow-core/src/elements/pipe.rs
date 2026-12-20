@@ -218,6 +218,10 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
         Ok(self.density(pressure)?.0)
     }
 
+    pub(crate) fn has_pressure_spline(&self) -> bool {
+        self.pressure_spline.is_some()
+    }
+
     pub(crate) fn ideal_isothermal_coefficient(&self) -> Option<f64> {
         if self.table.is_some() {
             return None;

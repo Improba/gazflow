@@ -18,8 +18,7 @@ fn bits(values: &[f64]) -> Vec<u64> {
     values.iter().map(|x| x.to_bits()).collect()
 }
 
-#[test]
-fn same_layout_recycles_only_work_arrays_and_uses_absolute_history() {
+fn fixture() -> (Network, SimulationConditions, TransientState) {
     let (network, conditions): (Network, SimulationConditions) = serde_json::from_value(json!([{
         "nodes": [
             {"id":"a","kind":"entry","elevation_m":0.0},
@@ -44,6 +43,12 @@ fn same_layout_recycles_only_work_arrays_and_uses_absolute_history() {
         "pipe_cell_density_kg_m3":{"p":[[20.,19.9],[20.1,19.8]]}
     }))
     .unwrap();
+    (network, conditions, latest)
+}
+
+#[test]
+fn same_layout_recycles_only_work_arrays_and_uses_absolute_history() {
+    let (network, conditions, latest) = fixture();
     let mut initial = latest.clone();
     initial.pipes.get_mut("p").unwrap()[0].pressure_pa_abs = 3000011.;
     let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
@@ -100,7 +105,7 @@ fn same_layout_recycles_only_work_arrays_and_uses_absolute_history() {
 
     let (seed, history) = next.transient_seed(&latest).unwrap();
     let forcing = next
-        .transient_forcing(&history, 60., StageScheme::Bdf { initial: &initial })
+        .transient_forcing(&history, 60., StageScheme::Bdf { initial: &initial }, None)
         .unwrap();
     let expected: Vec<_> = (0..2)
         .map(|i| {
@@ -121,44 +126,168 @@ fn same_layout_recycles_only_work_arrays_and_uses_absolute_history() {
         .collect();
     let mut reference = fresh.evaluation();
     for derivatives in [false, true, false] {
-        for (system, data, target) in [
+        compare(
+            &seed,
+            derivatives,
             (&next, &forcing, &mut reused),
             (&fresh, &expected, &mut reference),
-        ] {
-            system
-                .assemble_with_modes(
-                    &seed,
-                    TimeTerm::Implicit { forcing: data },
-                    None,
-                    derivatives,
-                    ActiveAssembly {
-                        method: NcpMethod::Min,
-                        floating: &FloatingState::default(),
-                    },
-                    target,
-                )
-                .unwrap();
-        }
-        assert_eq!(bits(&reference.residual), bits(&reused.residual));
-        assert_eq!(bits(&reference.jacobian), bits(&reused.jacobian));
-        assert_eq!(bits(&reference.throughflow), bits(&reused.throughflow));
-        assert_eq!(
-            bits(&reference.dynamic_throughflow),
-            bits(&reused.dynamic_throughflow)
         );
-        assert_eq!(
-            bits(&reference.physical_mass_residual),
-            bits(&reused.physical_mass_residual)
-        );
-        assert_eq!(reference.anchored, reused.anchored);
+        assert!(!reused.has_spatial_terms(&next), "direct EOS");
     }
     pool.store(&next, [reused, trial]);
     assert!(pool.take(&fresh).is_none(), "equal size is insufficient");
 
     initial.pipes.get_mut("p").unwrap()[0].pressure_pa_abs = f64::NAN;
-    let failure = next.transient_forcing(&history, 60., StageScheme::Bdf { initial: &initial });
+    let failure =
+        next.transient_forcing(&history, 60., StageScheme::Bdf { initial: &initial }, None);
     assert_eq!(
         failure.err().as_deref(),
         Some("p[0]: invalid previous pipe point")
     );
+}
+
+#[test]
+fn tabulated_spatial_terms_match_cold_assembly_across_stages() {
+    use crate::gas::{
+        eos::Gerg2008,
+        table::{GasTable, GridAxis, TableSpec, TemperatureGrid},
+    };
+
+    let (network, conditions, mut previous) = fixture();
+    let t = Temperature::from_kelvin(288.15).unwrap();
+    let mix = Composition::pure(Component::Methane);
+    let table = GasTable::build(
+        &Gerg2008,
+        &TableSpec {
+            pressure: GridAxis::new(1e5, 25e6, 121).unwrap(),
+            temperature: TemperatureGrid::Isothermal(t),
+            sources: vec![mix],
+            simplex_degree: 0,
+        },
+    )
+    .unwrap();
+    let mut hydraulic = SteadyConfig::new(&Gerg2008, &mix, t);
+    hydraulic.max_cell_length_m = Some(1000.);
+    hydraulic.table = Some((&table, &[1.]));
+    let config = TransientConfig::new(hydraulic);
+    let options = ModelOptions {
+        convective_term: true,
+        ..Default::default()
+    };
+    let topology = structure::build_transient(&network, &conditions, false).unwrap();
+    previous.pipe_cell_density_kg_m3.clear();
+    previous.pipes.get_mut("p").unwrap()[0].pressure_pa_abs = 3e6;
+    for point in previous.pipes.get_mut("p").unwrap() {
+        point.pressure_pa_abs = (point.pressure_pa_abs / 3e6) * 3e6;
+        point.density_kg_m3 = table
+            .evaluate(
+                crate::units::Pressure::from_pascals(point.pressure_pa_abs).unwrap(),
+                t,
+                &[1.],
+            )
+            .unwrap()
+            .values
+            .density_kg_m3;
+    }
+    let prepare = |cache: &mut LayoutCache| {
+        System::prepare_transient(
+            &network,
+            &topology,
+            &config,
+            &options,
+            &conditions,
+            &previous,
+            None,
+            Some(cache),
+        )
+        .unwrap()
+    };
+    let mut layout = LayoutCache::default();
+    let first = prepare(&mut layout);
+    let next = prepare(&mut layout);
+    let fresh = prepare(&mut LayoutCache::default());
+    let (seed, history) = first.transient_seed(&previous).unwrap();
+    let start = first
+        .transient_forcing(&history, 30., StageScheme::Euler, None)
+        .unwrap();
+    let mut changed = history.clone();
+    changed[0].state.density_kg_m3[1] *= 1.01;
+    let mut pool = EvaluationBuffers::default();
+    for (past, perturb) in [(&history, None), (&changed, None)]
+        .into_iter()
+        .chain((0..seed.len()).map(|i| (&history, Some(i))))
+    {
+        let mut last = first.evaluation();
+        first
+            .assemble_with_modes(
+                &seed,
+                TimeTerm::Implicit { forcing: &start },
+                None,
+                true,
+                ActiveAssembly {
+                    method: NcpMethod::Min,
+                    floating: &FloatingState::default(),
+                },
+                &mut last,
+            )
+            .unwrap();
+        pool.store(&first, [last, first.evaluation()]);
+        assert!(pool.previous(&next).is_some());
+        assert!(pool.previous(&fresh).is_none());
+        let warm = next
+            .transient_forcing(past, 75., StageScheme::Trapezoidal, pool.previous(&next))
+            .unwrap();
+        let cold = fresh
+            .transient_forcing(past, 75., StageScheme::Trapezoidal, None)
+            .unwrap();
+        let [mut reused, _] = pool.take(&next).unwrap();
+        let mut reference = fresh.evaluation();
+        let mut trial = seed.clone();
+        if let Some(i) = perturb {
+            trial[i] = trial[i].next_up();
+        }
+        for derivatives in [false, true] {
+            compare(
+                &trial,
+                derivatives,
+                (&next, &warm, &mut reused),
+                (&fresh, &cold, &mut reference),
+            );
+        }
+    }
+}
+
+fn compare(
+    seed: &[f64],
+    derivatives: bool,
+    (next, warm, reused): (&System<'_>, &[PipeForcing], &mut Evaluation),
+    (fresh, cold, reference): (&System<'_>, &[PipeForcing], &mut Evaluation),
+) {
+    for (system, data, target) in [(next, warm, &mut *reused), (fresh, cold, &mut *reference)] {
+        system
+            .assemble_with_modes(
+                seed,
+                TimeTerm::Implicit { forcing: data },
+                None,
+                derivatives,
+                ActiveAssembly {
+                    method: NcpMethod::Min,
+                    floating: &FloatingState::default(),
+                },
+                target,
+            )
+            .unwrap();
+    }
+    assert_eq!(bits(&reference.residual), bits(&reused.residual));
+    assert_eq!(bits(&reference.jacobian), bits(&reused.jacobian));
+    assert_eq!(bits(&reference.throughflow), bits(&reused.throughflow));
+    assert_eq!(
+        bits(&reference.dynamic_throughflow),
+        bits(&reused.dynamic_throughflow)
+    );
+    assert_eq!(
+        bits(&reference.physical_mass_residual),
+        bits(&reused.physical_mass_residual)
+    );
+    assert_eq!(reference.anchored, reused.anchored);
 }

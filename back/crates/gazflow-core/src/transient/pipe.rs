@@ -163,7 +163,9 @@ pub fn euler_box_with_momentum<R: Real, E: Eos + ?Sized>(
         PipeForcing::euler(previous, None, seconds),
         gas,
         model,
+        None,
     )
+    .map(|(result, _)| result)
 }
 
 /// Accepted pipe states supplying history to one implicit stage.
@@ -271,18 +273,47 @@ fn spatial_momentum<R: Real, E: Eos + ?Sized>(
     Ok((spatial, inertia_factor, area))
 }
 
+/// Primal terms independent of step length, forcing, and solver scales.
+/// A caller may offer these only for the same pipe, model and fixed gas.
+#[derive(Clone, Copy)]
+pub(crate) struct PipeSpatial {
+    ports: PipePorts<f64>,
+    density: [f64; 2],
+    spatial: f64,
+    inertia: f64,
+    area: f64,
+}
+
+impl PipeSpatial {
+    fn matches<R: Real>(&self, ports: PipePorts<R>) -> bool {
+        let bits = |x: R| x.value().to_bits();
+        self.ports.pressure_pa_abs.map(f64::to_bits) == ports.pressure_pa_abs.map(bits)
+            && self.ports.mass_flow_kg_s.map(f64::to_bits) == ports.mass_flow_kg_s.map(bits)
+    }
+}
+
 pub(crate) fn previous_momentum_rate<E: Eos + ?Sized>(
     cell: &PipeCell,
     ports: PipePorts<f64>,
     history: PipeHistory,
     gas: &IsothermalGas<'_, E>,
     model: MomentumModel,
+    cached: Option<&PipeSpatial>,
 ) -> Result<f64, ElementError> {
     if model == MomentumModel::QuasiSteady {
         return Ok(0.0);
     }
-    let (spatial, inertia, _) = spatial_momentum(cell, ports, history.density_kg_m3, gas, model)?;
-    let rate = spatial / inertia;
+    // A restart may supply different stored densities, including at a shared port.
+    let rate = if let Some(old) = cached.filter(|old| {
+        old.matches(ports)
+            && old.density.map(f64::to_bits) == history.density_kg_m3.map(f64::to_bits)
+    }) {
+        old.spatial / old.inertia
+    } else {
+        let (spatial, inertia, _) =
+            spatial_momentum(cell, ports, history.density_kg_m3, gas, model)?;
+        spatial / inertia
+    };
     if !rate.is_finite() {
         return Err(ElementError::InvalidParameter(
             "nonfinite prior momentum rate",
@@ -297,14 +328,27 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
     forcing: PipeForcing,
     gas: &IsothermalGas<'_, E>,
     model: MomentumModel,
-) -> Result<PipeBoxResidual<R>, ElementError> {
+    cached: Option<&PipeSpatial>,
+) -> Result<(PipeBoxResidual<R>, PipeSpatial), ElementError> {
     if forcing.seconds.is_some_and(|s| !s.is_finite() || s <= 0.0) {
         return Err(ElementError::InvalidParameter("implicit box time step"));
     }
     let [p_in, p_out] = current.pressure_pa_abs;
     let [m_in, m_out] = current.mass_flow_kg_s;
-    let density = [gas.density_only(p_in)?, gas.density_only(p_out)?];
-    let (spatial, inertia, area) = spatial_momentum(cell, current, density, gas, model)?;
+    let (density, spatial, inertia, area) = if R::DERIVATIVE_ORDER == 0
+        && let Some(old) = cached.filter(|old| old.matches(current))
+    {
+        (
+            old.density.map(R::from_f64),
+            R::from_f64(old.spatial),
+            R::from_f64(old.inertia),
+            old.area,
+        )
+    } else {
+        let density = [gas.density_only(p_in)?, gas.density_only(p_out)?];
+        let (spatial, inertia, area) = spatial_momentum(cell, current, density, gas, model)?;
+        (density, spatial, inertia, area)
+    };
     let density_change = forcing.density_change(
         current.pressure_pa_abs,
         density,
@@ -345,10 +389,22 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
             "nonfinite implicit box residual",
         ));
     }
-    Ok(PipeBoxResidual {
-        continuity_kg_s: continuity,
-        momentum_pa_squared: momentum,
-        continuity_scale_kg_s,
-        dynamic_scale_kg_s,
-    })
+    Ok((
+        PipeBoxResidual {
+            continuity_kg_s: continuity,
+            momentum_pa_squared: momentum,
+            continuity_scale_kg_s,
+            dynamic_scale_kg_s,
+        },
+        PipeSpatial {
+            ports: PipePorts {
+                pressure_pa_abs: current.pressure_pa_abs.map(Real::value),
+                mass_flow_kg_s: current.mass_flow_kg_s.map(Real::value),
+            },
+            density: density.map(Real::value),
+            spatial: spatial.value(),
+            inertia: inertia.value(),
+            area,
+        },
+    ))
 }
