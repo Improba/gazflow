@@ -190,3 +190,20 @@ turbulent à densité constante, la solution est
 `q(20 s) = ±0,98904492956835765 kg/s`. Le test vérifie la conservation
 de pression et du signe, la décroissance du module et la division de
 l'erreur par au moins deux à chaque doublement de 16 à 128 étapes.
+
+## Historique des cellules et tableaux de Newton en transitoire
+
+Le germe de Newton tient compte des nouvelles pressions fixées et de la
+mise à l’échelle. Le terme historique utilise les pressions absolues en
+Pa de l’état précédent, recueillies lors de la validation des points de
+conduite avec les masses volumiques et les débits. L’étage BDF valide
+aussi l’état antérieur sur la grille et les groupes de pression de
+l’étage courant. Les termes trapézoïdaux gardent l’ordre des cellules.
+
+Les deux tableaux d’évaluation de Newton ne sont réutilisés que pour un
+assemblage entièrement constitué de cellules actives en boîte et le même
+objet de disposition partagé. À dimension égale, une reconstruction
+invalide les tableaux. Les sauvegardes de branche C12 ne les recopient
+pas. Les [tests de réutilisation](../../../back/crates/gazflow-core/src/assembly/system/reuse_tests.rs)
+confrontent les résidus, les dérivées et le bilan aux calculs avec
+tableaux neufs. Voir aussi la [seconde campagne D14](../validation/benchmarks/d14-full-networks/README.md).

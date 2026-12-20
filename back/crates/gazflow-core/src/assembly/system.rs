@@ -31,6 +31,8 @@ pub(crate) mod calibration;
 #[cfg(feature = "nlp-ipopt")]
 pub(crate) mod nlp;
 mod layout;
+#[cfg(test)]
+mod reuse_tests;
 mod sharing;
 mod station;
 mod transient;
@@ -275,7 +277,7 @@ pub(crate) struct System<'a> {
     pub points: Vec<Point>,
     cells: Vec<Cell>,
     pub cell_ranges: Vec<(usize, Range<usize>)>,
-    transient: Option<BoxLayout>,
+    transient: Option<Arc<BoxLayout>>,
     active_without_cells: BTreeMap<usize, ActiveDevice>,
     stations_without_cells: BTreeMap<usize, StationLaw>,
     station_sharing: Vec<sharing::StationSharing>,
@@ -312,6 +314,38 @@ pub(crate) struct Evaluation {
     dynamic_throughflow: Vec<f64>,
     pub physical_mass_residual: Vec<f64>,
     anchored: Vec<bool>,
+}
+
+/// Retain the two Newton work arrays only for exactly the same fully bound
+/// transient layout. Their contents are scratch, never an accepted evaluation.
+#[derive(Default)]
+pub(crate) struct EvaluationBuffers(Option<(Arc<BoxLayout>, [Evaluation; 2])>);
+
+#[cfg(feature = "c12-prefix")]
+impl Clone for EvaluationBuffers {
+    fn clone(&self) -> Self {
+        // Checkpoints carry numerical factors but no mutable work arrays.
+        Self::default()
+    }
+}
+
+impl EvaluationBuffers {
+    pub fn take(&mut self, system: &System<'_>) -> Option<[Evaluation; 2]> {
+        let (layout, buffers) = self.0.take()?;
+        // A fresh layout gets its own Arc even if dimension and sparsity match.
+        Arc::ptr_eq(&layout, system.transient.as_ref()?).then_some(buffers)
+    }
+
+    pub fn store(&mut self, system: &System<'_>, buffers: [Evaluation; 2]) {
+        // All rows of a pure box system are reset or overwritten by assembly.
+        // In particular, there are no inactive boxes or station derivatives
+        // whose values could leak into a later rank test or diagnostic.
+        if let Some(layout) = &system.transient
+            && layout.count == system.cells.len()
+        {
+            self.0 = Some((Arc::clone(layout), buffers));
+        }
+    }
 }
 
 impl<'a> System<'a> {
@@ -925,7 +959,7 @@ impl<'a> System<'a> {
                 points,
                 cells,
                 cell_ranges,
-                transient,
+                transient: transient.map(Arc::new),
                 active_without_cells,
                 stations_without_cells,
                 station_sharing,
@@ -1008,7 +1042,7 @@ impl<'a> System<'a> {
             points,
             cells,
             cell_ranges,
-            transient,
+            transient: transient.map(Arc::new),
             active_without_cells,
             stations_without_cells,
             station_sharing,
@@ -2317,7 +2351,7 @@ mod tests {
             let (seed, history) = system.transient_seed(&previous).unwrap();
             let seconds = 60.0;
             let forcing = system
-                .transient_forcing(&history, &previous, seconds, StageScheme::Euler)
+                .transient_forcing(&history, seconds, StageScheme::Euler)
                 .unwrap();
             let state = solve_step(
                 &system,
@@ -2522,7 +2556,7 @@ mod tests {
         .unwrap();
         let (mut perturbation, history) = system.transient_seed(&previous).unwrap();
         let forcing = system
-            .transient_forcing(&history, &previous, 0.1, StageScheme::Euler)
+            .transient_forcing(&history, 0.1, StageScheme::Euler)
             .unwrap();
         // Inject a finite mass-flow error at the fixed-pressure inlet, leaving the outlet
         // flow and both stored pressures alone. Nodal and momentum rows retain zero residual.

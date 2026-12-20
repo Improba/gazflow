@@ -1,0 +1,153 @@
+use super::*;
+use crate::{
+    assembly::structure,
+    gas::{
+        composition::{Component, Composition},
+        eos::IdealGas,
+    },
+    options::EosModel,
+    transient::{
+        integrator::{INITIAL_BDF_WEIGHT, StageScheme},
+        pipe::PipeHistory,
+    },
+    units::Temperature,
+};
+use serde_json::json;
+
+fn bits(values: &[f64]) -> Vec<u64> {
+    values.iter().map(|x| x.to_bits()).collect()
+}
+
+#[test]
+fn same_layout_recycles_only_work_arrays_and_uses_absolute_history() {
+    let (network, conditions): (Network, SimulationConditions) = serde_json::from_value(json!([{
+        "nodes": [
+            {"id":"a","kind":"entry","elevation_m":0.0},
+            {"id":"b","kind":"exit","elevation_m":0.0}
+        ],
+        "edges": [
+            {"kind":"pipe","id":"p","from":"a","to":"b","length_m":2000.0,
+             "diameter_m":0.8,"roughness_m":0.00001}
+        ]
+    },{"pressure_pa_abs":{"a":3e6}}]))
+    .unwrap();
+    // Fixed pressure has changed since both historical states. The densities
+    // on either side of the internal pressure point deliberately differ.
+    let latest: TransientState = serde_json::from_value(json!({
+        "pressure_pa_abs":{"a":3000001., "b":2999900.},
+        "element_inlet_flow_kg_s":{"p":-1.},
+        "pipes":{"p":[
+            {"pressure_pa_abs":3000001.,"mass_flow_kg_s":-1.,"density_kg_m3":20.},
+            {"pressure_pa_abs":3000002.,"mass_flow_kg_s":0.5,"density_kg_m3":20.},
+            {"pressure_pa_abs":2999900.,"mass_flow_kg_s":1.,"density_kg_m3":20.}
+        ]},
+        "pipe_cell_density_kg_m3":{"p":[[20.,19.9],[20.1,19.8]]}
+    }))
+    .unwrap();
+    let mut initial = latest.clone();
+    initial.pipes.get_mut("p").unwrap()[0].pressure_pa_abs = 3000011.;
+    let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let mut hydraulic =
+        SteadyConfig::new(&eos, &composition, Temperature::from_kelvin(300.).unwrap());
+    hydraulic.max_cell_length_m = Some(1000.);
+    let config = TransientConfig::new(hydraulic);
+    let options = ModelOptions {
+        eos: EosModel::IdealGas,
+        ..Default::default()
+    };
+    let topology = structure::build_transient(&network, &conditions, false).unwrap();
+    let prepare = |cache: &mut LayoutCache| {
+        System::prepare_transient(
+            &network,
+            &topology,
+            &config,
+            &options,
+            &conditions,
+            &latest,
+            None,
+            Some(cache),
+        )
+        .unwrap()
+    };
+    let mut layout = LayoutCache::default();
+    let first = prepare(&mut layout);
+    let next = prepare(&mut layout);
+    let fresh = prepare(&mut LayoutCache::default());
+    let mut pool = EvaluationBuffers::default();
+    let mut dirty = first.evaluation();
+    dirty.box_evaluations.fill(Err("stale box error".into()));
+    dirty.residual.fill(f64::NAN);
+    dirty.jacobian.fill(f64::NAN);
+    dirty.throughflow.fill(f64::NAN);
+    dirty.physical_mass_residual.fill(f64::NAN);
+    dirty.anchored.fill(true);
+    let allocation = dirty.residual.as_ptr();
+    pool.store(&first, [dirty, first.evaluation()]);
+    let [mut reused, trial] = pool.take(&next).expect("same bound overlay");
+    assert_eq!(reused.residual.as_ptr(), allocation);
+
+    let (seed, history) = next.transient_seed(&latest).unwrap();
+    let forcing = next
+        .transient_forcing(&history, 60., StageScheme::Bdf { initial: &initial })
+        .unwrap();
+    let expected: Vec<_> = (0..2)
+        .map(|i| {
+            let pressures = |state: &TransientState| {
+                let p = &state.pipes["p"];
+                [p[i].pressure_pa_abs, p[i + 1].pressure_pa_abs]
+            };
+            let old = PipeHistory {
+                density_kg_m3: latest.pipe_cell_density_kg_m3["p"][i],
+                mass_flow_kg_s: [[-1., 0.5], [0.5, 1.]][i],
+            };
+            PipeForcing::euler(old, Some(pressures(&latest)), 60.).with_earlier(
+                old,
+                pressures(&initial),
+                INITIAL_BDF_WEIGHT,
+            )
+        })
+        .collect();
+    let mut reference = fresh.evaluation();
+    for derivatives in [false, true, false] {
+        for (system, data, target) in [
+            (&next, &forcing, &mut reused),
+            (&fresh, &expected, &mut reference),
+        ] {
+            system
+                .assemble_with_modes(
+                    &seed,
+                    TimeTerm::Implicit { forcing: data },
+                    None,
+                    derivatives,
+                    ActiveAssembly {
+                        method: NcpMethod::Min,
+                        floating: &FloatingState::default(),
+                    },
+                    target,
+                )
+                .unwrap();
+        }
+        assert_eq!(bits(&reference.residual), bits(&reused.residual));
+        assert_eq!(bits(&reference.jacobian), bits(&reused.jacobian));
+        assert_eq!(bits(&reference.throughflow), bits(&reused.throughflow));
+        assert_eq!(
+            bits(&reference.dynamic_throughflow),
+            bits(&reused.dynamic_throughflow)
+        );
+        assert_eq!(
+            bits(&reference.physical_mass_residual),
+            bits(&reused.physical_mass_residual)
+        );
+        assert_eq!(reference.anchored, reused.anchored);
+    }
+    pool.store(&next, [reused, trial]);
+    assert!(pool.take(&fresh).is_none(), "equal size is insufficient");
+
+    initial.pipes.get_mut("p").unwrap()[0].pressure_pa_abs = f64::NAN;
+    let failure = next.transient_forcing(&history, 60., StageScheme::Bdf { initial: &initial });
+    assert_eq!(
+        failure.err().as_deref(),
+        Some("p[0]: invalid previous pipe point")
+    );
+}

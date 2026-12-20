@@ -298,82 +298,80 @@ pub struct InverseCflRefusal {
     pub required_ratio: Option<f64>,
 }
 
+/// Absolute SI values collected together while validating the previous state.
+/// The seed itself is scaled and may already contain new fixed pressures.
+#[derive(Clone, Copy)]
+pub(crate) struct CellHistory {
+    pub state: PipeHistory,
+    pressure_pa_abs: [f64; 2],
+}
+
+impl CellHistory {
+    fn forcing(self, seconds: f64) -> PipeForcing {
+        PipeForcing::euler(self.state, Some(self.pressure_pa_abs), seconds)
+    }
+}
+
 impl System<'_> {
     pub fn transient_forcing(
         &self,
-        old: &[PipeHistory],
-        previous: &TransientState,
+        old: &[CellHistory],
         seconds: f64,
         scheme: StageScheme<'_>,
     ) -> Result<Vec<PipeForcing>, String> {
         let layout = self.transient.as_ref().expect("transient system");
-        let earlier = if let StageScheme::Bdf { initial } = scheme {
-            Some((initial, self.transient_seed(initial)?.1))
-        } else {
-            None
-        };
-        // Cells are independent; the outcomes keep the cell order, which is the order of the
-        // box layout, and the first failing cell is the one reported.
-        let mut latest: Vec<&[PipePointState]> = vec![&[]; self.cells.len()];
-        let mut start: Vec<&[PipePointState]> = vec![&[]; self.cells.len()];
-        for (element, range) in &self.cell_ranges {
-            if layout.cells[range.start].is_none() {
-                continue;
+        debug_assert_eq!(old.len(), layout.count);
+        match scheme {
+            StageScheme::Euler => Ok(old.iter().map(|h| h.forcing(seconds)).collect()),
+            StageScheme::Bdf { initial } => {
+                // Validate the earlier state against this stage's mesh and boundary groups.
+                let (_, earlier) = self.transient_seed(initial)?;
+                Ok(old
+                    .iter()
+                    .zip(earlier)
+                    .map(|(h, start)| {
+                        h.forcing(seconds).with_earlier(
+                            start.state,
+                            start.pressure_pa_abs,
+                            INITIAL_BDF_WEIGHT,
+                        )
+                    })
+                    .collect())
             }
-            let id = &self.network.elements[*element].link().id;
-            for index in range.clone() {
-                latest[index] = &previous.pipes[id];
-                if let Some((initial, _)) = &earlier {
-                    start[index] = &initial.pipes[id];
-                }
-            }
-        }
-        let forcing = self.map_cells(|index| {
-            let box_cell = layout.cells[index].as_ref()?;
-            let element = &self.cells[index].element;
-            let id = &self.network.elements[*element].link().id;
-            let states = latest[index];
-            let local = self.cells[index].local_index;
-            let ports = [states[local], states[local + 1]].map(|state| state.pressure_pa_abs);
-            let old_state = old[box_cell.old_index];
-            let base = PipeForcing::euler(old_state, Some(ports), seconds);
-            Some(match scheme {
-                StageScheme::Euler => Ok(base),
-                StageScheme::Trapezoidal => {
-                    let Law::Pipe(pipe) = &self.cells[index].law else {
+            StageScheme::Trapezoidal => {
+                // Only this scheme requires gas evaluations. Transfer one scalar per cell
+                // out of the parallel loop, preserving the original first-error order.
+                let rates = self.map_cells(|index| {
+                    let box_cell = layout.cells[index].as_ref()?;
+                    let cell = &self.cells[index];
+                    let Law::Pipe(pipe) = &cell.law else {
                         unreachable!("pipe box");
                     };
-                    previous_momentum_rate(
-                        pipe,
-                        PipePorts {
-                            pressure_pa_abs: ports,
-                            mass_flow_kg_s: old_state.mass_flow_kg_s,
-                        },
-                        old_state,
-                        self.gas_at(*element, local),
-                        box_cell.model,
+                    let h = old[box_cell.old_index];
+                    Some(
+                        previous_momentum_rate(
+                            pipe,
+                            PipePorts {
+                                pressure_pa_abs: h.pressure_pa_abs,
+                                mass_flow_kg_s: h.state.mass_flow_kg_s,
+                            },
+                            h.state,
+                            self.gas_at(cell.element, cell.local_index),
+                            box_cell.model,
+                        )
+                        .map_err(|error| {
+                            let id = &self.network.elements[cell.element].link().id;
+                            format!("{id}[{}]: {error}", cell.local_index + 1)
+                        }),
                     )
-                    .map(|rate| base.trapezoid(rate))
-                    .map_err(|error| format!("{id}[{}]: {error}", local + 1))
+                });
+                let mut forcing = Vec::with_capacity(layout.count);
+                for (h, rate) in old.iter().zip(rates.into_iter().flatten()) {
+                    forcing.push(h.forcing(seconds).trapezoid(rate?));
                 }
-                StageScheme::Bdf { .. } => {
-                    let (_, histories) = earlier.as_ref().expect("earlier accepted history");
-                    let initial_points = start[index];
-                    let pressures = [initial_points[local], initial_points[local + 1]]
-                        .map(|state| state.pressure_pa_abs);
-                    Ok(base.with_earlier(
-                        histories[box_cell.old_index],
-                        pressures,
-                        INITIAL_BDF_WEIGHT,
-                    ))
-                }
-            })
-        });
-        let forcing = forcing
-            .into_iter()
-            .flatten()
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(forcing)
+                Ok(forcing)
+            }
+        }
     }
 
     pub fn transient_cell_balance(&self, evaluation: &Evaluation) -> CellBalance {
@@ -581,7 +579,7 @@ impl System<'_> {
     pub fn transient_seed(
         &self,
         previous: &TransientState,
-    ) -> Result<(Vec<f64>, Vec<PipeHistory>), String> {
+    ) -> Result<(Vec<f64>, Vec<CellHistory>), String> {
         let layout = self.transient.as_ref().expect("transient system");
         let mut state = vec![0.0; self.dimension()];
         state[..self.pressure_count].fill(1.0);
@@ -644,9 +642,13 @@ impl System<'_> {
                         .expect("internal pressure column");
                     state[column] = right / self.pressure_ref;
                 }
-                history.push(PipeHistory {
-                    density_kg_m3: densities,
-                    mass_flow_kg_s: flows,
+                debug_assert_eq!(history.len(), pipe.old_index);
+                history.push(CellHistory {
+                    state: PipeHistory {
+                        density_kg_m3: densities,
+                        mass_flow_kg_s: flows,
+                    },
+                    pressure_pa_abs: [left, right],
                 });
             }
         }
@@ -761,7 +763,7 @@ impl System<'_> {
     pub fn transient_result(
         &self,
         state: &[f64],
-        old: &[PipeHistory],
+        old: &[CellHistory],
         hydraulics: &SteadyResult,
     ) -> Result<(TransientState, f64, f64), String> {
         let layout = self.transient.as_ref().expect("transient system");
@@ -814,7 +816,7 @@ impl System<'_> {
                 if self.node_composition.is_some() {
                     cell_densities.push(current.density_kg_m3);
                 }
-                let past = old[layout.old_index];
+                let past = old[layout.old_index].state;
                 total += linepack(pipe, current)?;
                 // Sum each density difference before applying the half-volume.
                 change += 0.5

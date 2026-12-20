@@ -2,7 +2,7 @@
 
 use crate::assembly::structure::{FloatingState, Partition};
 use crate::assembly::system::{
-    ActiveAssembly, Evaluation, FixedStationBypass, PseudoTime, System, TimeTerm,
+    ActiveAssembly, Evaluation, EvaluationBuffers, FixedStationBypass, PseudoTime, System, TimeTerm,
 };
 use crate::elements::complementarity::NcpMethod;
 use crate::linalg::{
@@ -70,7 +70,7 @@ pub(super) fn solve(
         state: None,
     })?;
     let seed = init::initial_state(system, symbolic.as_ref(), warm);
-    let mut solver = Newton::new(system, options, symbolic, TimeTerm::Steady, seed);
+    let mut solver = Newton::new(system, options, symbolic, TimeTerm::Steady, seed, None);
     let mut attempt = solver.stage(None, options.max_iterations);
     if system.has_active() && warm.is_some() {
         // A structurally open network can be numerically blocked in a bad warm
@@ -144,6 +144,7 @@ pub(crate) struct TransientLinearCache {
     numeric: Option<Numerical>,
     context: Option<LinearizationContext>,
     fixed_bypasses: Vec<FixedStationBypass>,
+    buffers: EvaluationBuffers,
 }
 
 pub(crate) struct SolvedStep {
@@ -200,7 +201,14 @@ pub(crate) fn solve_step(
         cache.numeric = None;
         cache.context = None;
     }
-    let mut solver = Newton::new(system, options, cache.symbolic.take(), time, seed);
+    let mut solver = Newton::new(
+        system,
+        options,
+        cache.symbolic.take(),
+        time,
+        seed,
+        cache.buffers.take(system),
+    );
     solver.step_start = solver.state[..system.pressure_count].to_vec();
     // Branch-selecting laws need the current derivative. Explicit GasLib bypasses
     // have an affine pressure row, independent of flow and the NCP method.
@@ -246,6 +254,7 @@ pub(crate) fn solve_step(
     cache.fixed_bypasses = fixed_bypasses.unwrap_or_default();
     cache.numeric = solver.numeric.take();
     let balances = system.transient_cell_balance(&solver.eval);
+    cache.buffers.store(system, [solver.eval, solver.trial_eval]);
     Ok(SolvedStep {
         state: solver.state,
         report,
@@ -262,7 +271,9 @@ impl<'a, 'system> Newton<'a, 'system> {
         symbolic: Option<FaerSymbolicLu>,
         time: TimeTerm<'system>,
         state: Vec<f64>,
+        buffers: Option<[Evaluation; 2]>,
     ) -> Self {
+        let [eval, trial_eval] = buffers.unwrap_or_else(|| [system.evaluation(), system.evaluation()]);
         Self {
             system,
             options,
@@ -275,8 +286,8 @@ impl<'a, 'system> Newton<'a, 'system> {
             factorizations: 0,
             iteration: 0,
             floating: FloatingState::default(),
-            eval: system.evaluation(),
-            trial_eval: system.evaluation(),
+            eval,
+            trial_eval,
             trial_state: vec![0.0; system.dimension()],
             step_start: Vec::new(),
         }

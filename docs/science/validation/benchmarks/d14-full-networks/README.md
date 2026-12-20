@@ -421,3 +421,56 @@ de ce poste et dépendent de la chaîne de compilation.
 Le réducteur a été relancé sur le journal et les deux rapports sont
 identiques. La comparaison porte sur deux versions de GazFlow et reste
 exploratoire sur ce poste partagé. Voir les [repères externes](../reperes-publics.md).
+
+## Réutilisation des tableaux de travail, seconde campagne du 20 décembre
+
+Comparer le binaire avec table préparée de la campagne précédente et le
+binaire qui réutilise également les tableaux de Newton et l’historique
+des cellules. Même procédure, même réseau, 288 pas et 1 728 étages,
+deux fils sans affinité. Les valeurs de la base diffèrent entre les deux
+campagnes sur poste partagé. Utiliser les paires de cette série pour
+mesurer l’effet supplémentaire de la modification.
+
+| Mesure | Table préparée | Avec réutilisation |
+|---|---:|---:|
+| Médiane de simulation | 14,173 s | 12,545 s |
+| 95e centile | 14,716 s | 12,798 s |
+| Médiane du processus | 15,035 s | 13,401 s |
+| Temps CPU médian | 22,634 s | 20,901 s |
+| Pic résident médian | 572,18 Mio | 572,54 Mio |
+| Historique, médiane | 1,828 s | 1,244 s |
+| Préparation, médiane | 0,865 s | 0,625 s |
+| Newton, médiane | 8,990 s | 8,298 s |
+| Assemblage, médiane | 6,040 s | 6,111 s |
+
+Un premier passage isolé avait donné un résultat défavorable à la
+réutilisation. Les 20 paires alternées après chauffe la favorisent toutes,
+avec une réduction de 11,5 % des médianes de simulation. Le pic mémoire
+reste voisin de 572 Mio et le coût de l’assemblage ne diminue pas. Les
+temps des phases sont imbriqués. Aucun passage ne tient le budget de 2 s.
+Le [test temporel à pas horaire](../../transient/b13/README.md) est une
+expérience distincte conduite avec le binaire à table préparée.
+
+La trajectoire physique des 288 pas est identique à l’octet près à celle
+de la version de départ. Le réducteur retrouve les mêmes empreintes des
+échantillons et du dernier état dans les 42 exécutions. Les mesures
+restent indicatives. Ne pas additionner les pourcentages des deux séries.
+
+| Objet | SHA-256 |
+|---|---|
+| Binaire avec table préparée | `c77ff501ef9f696d3537efb19ca96e968731ab6d6fef6a9c191094c47eab8962` |
+| Binaire avec réutilisation | `37589fa3644e28b98acae87a244e4aaf2f86616a645a7c8059ac6d8a36f51b74` |
+| Journal de la deuxième campagne | `fe3e82a030f197e49f60a373aed6cd4cd8c8aafbdf2f5ceda17bdfda9e8d4d10` |
+
+### Contrôles sur d’autres régimes
+
+Les dix trajectoires du [triangle](../../transient/osiadacz_triangle/simone.md)
+avec les paramètres initiaux sont reproduites à l’octet près. Les quatre
+trajectoires [Yamal](../../transient/yamal/README.md), les deux charges
+synthétiques D02 et les six passages du [582 en charge](../temoin-582/README.md)
+sont inchangés hors champs de durée. Le 582 à 300 s donne 2,322 s,
+2,358 s et 2,437 s. Ces trois chronométrages de rejeu ne constituent pas
+une comparaison appariée. Le contrôle des limites et du raffinement
+conserve le même verdict. Les huit essais de planification avec la
+fonctionnalité Cargo `c12-prefix` passent, y compris les refus en cas
+d’historique incomplet ou modifié.

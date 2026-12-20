@@ -137,7 +137,7 @@ struct Skeleton {
     labels: Arc<Vec<String>>,
     unknowns: Arc<Vec<String>>,
     pressure_count: usize,
-    transient: Option<BoxLayout>,
+    transient: Option<Arc<BoxLayout>>,
     pattern: CscPattern,
     storage_slots: Vec<usize>,
 }
@@ -150,7 +150,7 @@ pub(super) struct Layout {
     pub labels: Arc<Vec<String>>,
     pub unknowns: Arc<Vec<String>>,
     pub pressure_count: usize,
-    pub transient: Option<BoxLayout>,
+    pub transient: Option<Arc<BoxLayout>>,
     pub pattern: CscPattern,
     pub storage_slots: Vec<usize>,
 }

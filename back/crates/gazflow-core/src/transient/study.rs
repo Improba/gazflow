@@ -327,7 +327,10 @@ pub(super) fn initial_equilibrium(
     let compatible_stations = system
         .restore_equilibrium_stations(&mut seed, state, conditions)
         .map_err(report_error)?;
-    let forcing: Vec<_> = old.into_iter().map(PipeForcing::equilibrium).collect();
+    let forcing: Vec<_> = old
+        .into_iter()
+        .map(|h| PipeForcing::equilibrium(h.state))
+        .collect();
     let mut evaluation = system.evaluation();
     system
         .assemble_with_modes(
@@ -1145,7 +1148,7 @@ impl TransientStepper<'_, '_> {
             return Err(report_error(refusal.reason));
         }
         let forcing = system
-            .transient_forcing(&historical, previous, seconds, scheme)
+            .transient_forcing(&historical, seconds, scheme)
             .map_err(report_error)?;
         #[cfg(feature = "d14-timings")]
         drop(_cost_history);
