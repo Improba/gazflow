@@ -7,7 +7,7 @@ use thiserror::Error;
 
 use super::composition::{COMPONENT_COUNT, Composition, MOLE_FRACTION_SUM_TOLERANCE};
 use super::eos::{Eos, EosError, EosValues, Gerg2008};
-use crate::real::{Dual2, Real};
+use crate::real::{Dual, Dual2, Real};
 use crate::result::EosEvaluation;
 use crate::units::{Pressure, Temperature};
 
@@ -297,6 +297,63 @@ pub struct GasTable {
     local_thermal: Option<(LocalThermal, LocalTableValidation)>,
 }
 
+/// A borrowed, single-source isothermal row. The gas closure validates
+/// temperature and fractions before binding this immutable view.
+#[derive(Clone, Copy)]
+pub(crate) struct PressureSpline<'a> {
+    axis: GridAxis,
+    controls: &'a [Fields],
+}
+
+impl PressureSpline<'_> {
+    /// Preserve the stencil and accumulation order of accumulate_grid.
+    /// Both Dual and Dual2 use the same primal and first derivative rules.
+    #[inline]
+    fn density_row<R: Real>(self, pressure: R) -> R {
+        let stencil = self.axis.stencil(pressure);
+        let controls = &self.controls[stencil.start..stencil.start + 4];
+        let mut rho = R::from_f64(0.0);
+        for (weight, fields) in stencil.weights.into_iter().zip(controls) {
+            let weight = R::from_f64(1.0) * weight;
+            rho = rho + weight * R::from_f64(fields[1]);
+        }
+        rho
+    }
+
+    /// The caller requests at most one derivative. Compute the scalar slope
+    /// before lifting it to the caller's lanes, just as in density_at_pressure.
+    #[inline]
+    pub(crate) fn density<R: Real>(self, pressure: R) -> Result<R, TableError> {
+        debug_assert!(R::DERIVATIVE_ORDER < 2);
+        let p = Pressure::from_pascals(pressure.value()).map_err(|_| TableError::InvalidState)?;
+        let result = if R::DERIVATIVE_ORDER == 0 {
+            R::from_f64(self.density_row(p.pascals()))
+        } else {
+            let rho = self.density_row(Dual::<1>::variable(p.pascals(), 0));
+            pressure.map_unary(rho.value(), rho.gradient()[0], 0.0)
+        };
+        if !result.value().is_finite() || result.value() <= 0.0 {
+            return Err(TableError::InvalidState);
+        }
+        Ok(result)
+    }
+
+    /// Diagnostics require all eight properties, including their stability
+    /// checks. No derivative is consumed by a scalar diagnostic.
+    #[inline]
+    pub(crate) fn values(self, pressure: Pressure) -> Result<EosValues, TableError> {
+        let stencil = self.axis.stencil(pressure.pascals());
+        let controls = &self.controls[stencil.start..stencil.start + 4];
+        let mut values = [0.0; 8];
+        for (weight, fields) in stencil.weights.into_iter().zip(controls) {
+            for (value, coefficient) in values.iter_mut().zip(fields) {
+                *value += weight * coefficient;
+            }
+        }
+        checked_values(values)
+    }
+}
+
 impl GasTable {
     /// Samples an EOS and builds an immutable interpolant before solving.
     pub fn build(eos: &(impl Eos + ?Sized), spec: &TableSpec) -> Result<Self, TableError> {
@@ -367,6 +424,21 @@ impl GasTable {
     /// The immutable table specification, including its axes and source recipes.
     pub fn specification(&self) -> &TableSpec {
         &self.spec
+    }
+
+    pub(crate) fn pressure_spline(&self) -> Option<PressureSpline<'_>> {
+        if self.spec.sources.len() != 1
+            || !matches!(self.spec.temperature, TemperatureGrid::Isothermal(_))
+            || self.local.is_some()
+            || self.local_thermal.is_some()
+            || self.mixture.is_some()
+        {
+            return None;
+        }
+        Some(PressureSpline {
+            axis: self.spec.pressure,
+            controls: &self.coefficients[0],
+        })
     }
 
     /// Validated gas composition that the table evaluates at these source fractions.
@@ -556,19 +628,33 @@ impl GasTable {
 
     /// Density, isentropic exponent and enthalpy with derivatives of this interpolant.
     pub(crate) fn station_properties<R: Real>(
-        &self, pressure: R, temperature: R, source_fractions: &[f64],
+        &self,
+        pressure: R,
+        temperature: R,
+        source_fractions: &[f64],
     ) -> Result<[R; 3], TableError> {
-        let t = Temperature::from_kelvin(temperature.value()).map_err(|_| TableError::InvalidState)?;
+        let t =
+            Temperature::from_kelvin(temperature.value()).map_err(|_| TableError::InvalidState)?;
         let weights = self.check_point(t, source_fractions)?;
         let (p, t) = (pressure.value(), t.kelvin());
         let points = self.interpolate_hydraulics(p, t, weights, [1, 6, 7]);
-        if !(points[0].0 > 0. && points[1].0 > 0. && points.iter().all(|(value, _)| value.is_finite())) {
+        if !(points[0].0 > 0.
+            && points[1].0 > 0.
+            && points.iter().all(|(value, _)| value.is_finite()))
+        {
             return Err(TableError::InvalidState);
         }
-        Ok(points.map(|(value,d)| {
+        Ok(points.map(|(value, d)| {
             let pt = d.pressure_temperature.unwrap_or(0.);
-            R::compose_external(value, &[d.pressure,d.temperature.unwrap_or(0.)],
-                &[[d.pressure_pressure,pt],[pt,d.temperature_temperature.unwrap_or(0.)]], &[pressure,temperature])
+            R::compose_external(
+                value,
+                &[d.pressure, d.temperature.unwrap_or(0.)],
+                &[
+                    [d.pressure_pressure, pt],
+                    [pt, d.temperature_temperature.unwrap_or(0.)],
+                ],
+                &[pressure, temperature],
+            )
         }))
     }
 

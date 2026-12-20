@@ -72,29 +72,64 @@ impl ViscosityModel {
                 if composition.fraction(Component::Hydrogen) > 0.0 {
                     return Err(TransportError::HydrogenNotCovered);
                 }
-                lee_gonzalez_eakin(temperature, mass, density_kg_m3)
+                LeeGonzalezEakin::new(temperature, mass).raw(density_kg_m3)
             }
             Self::LennardJones => lennard_jones(temperature, mass, density_kg_m3, composition)?,
         };
-        if value.value().is_finite() && value.value() > 0.0 {
-            Ok(value)
-        } else {
-            Err(TransportError::InvalidViscosity)
-        }
+        checked_viscosity(value)
     }
 }
 
-fn lee_gonzalez_eakin<R: Real>(temperature: f64, molar_mass_kg_mol: f64, density_kg_m3: R) -> R {
-    // Lee, Gonzalez and Eakin, JPT (1966), DOI 10.2118/1340-PA. The unrounded coefficient
-    // set is reproduced in the SPE reservoir-fluid appendix, eq. A-29, and in
-    // DOI 10.1016/j.petrol.2018.05.029 (eqs 19–22).
-    let t = temperature * (9.0 / 5.0); // K to Rankine, exact unit ratio.
-    let m = molar_mass_kg_mol * 1000.0;
-    let rho = density_kg_m3 / R::from_f64(1000.0); // kg/m³ to g/cm³.
-    let k = (9.379 + 0.01607 * m) * t.powf(1.5) / (209.2 + 19.26 * m + t);
-    let x = 3.448 + 986.4 / t + 0.01009 * m;
-    let y = 2.447 - 0.2224 * x;
-    R::from_f64(1e-7 * k) * (R::from_f64(x) * rho.powf(y)).exp() // LGE 10⁻⁴ cP to Pa·s.
+fn checked_viscosity<R: Real>(value: R) -> Result<R, TransportError> {
+    if value.value().is_finite() && value.value() > 0.0 {
+        Ok(value)
+    } else {
+        Err(TransportError::InvalidViscosity)
+    }
+}
+
+/// Coefficients shared by every evaluation of a fixed gas at one temperature.
+#[derive(Clone, Copy)]
+pub(crate) struct LeeGonzalezEakin {
+    scale: f64,
+    x: f64,
+    y: f64,
+}
+
+impl LeeGonzalezEakin {
+    fn new(temperature: f64, molar_mass_kg_mol: f64) -> Self {
+        // Lee, Gonzalez and Eakin, JPT (1966), DOI 10.2118/1340-PA. The unrounded coefficient
+        // set is reproduced in the SPE reservoir-fluid appendix, eq. A-29, and in
+        // DOI 10.1016/j.petrol.2018.05.029 (eqs 19–22).
+        let t = temperature * (9.0 / 5.0); // K to Rankine, exact unit ratio.
+        let m = molar_mass_kg_mol * 1000.0;
+        let k = (9.379 + 0.01607 * m) * t.powf(1.5) / (209.2 + 19.26 * m + t);
+        let x = 3.448 + 986.4 / t + 0.01009 * m;
+        let y = 2.447 - 0.2224 * x;
+        Self {
+            scale: 1e-7 * k,
+            x,
+            y,
+        } // LGE 10⁻⁴ cP to Pa·s.
+    }
+
+    pub(crate) fn prepare(temperature: Temperature, composition: &Composition) -> Option<Self> {
+        (ViscosityModel::from_composition(composition) == ViscosityModel::LeeGonzalezEakin)
+            .then(|| Self::new(temperature.kelvin(), composition.molar_mass_kg_mol()))
+    }
+
+    fn raw<R: Real>(self, density_kg_m3: R) -> R {
+        let rho = density_kg_m3 / R::from_f64(1000.0); // kg/m³ to g/cm³.
+        R::from_f64(self.scale) * (R::from_f64(self.x) * rho.powf(self.y)).exp()
+    }
+
+    #[inline]
+    pub(crate) fn evaluate<R: Real>(self, density: R) -> Result<R, TransportError> {
+        if !density.value().is_finite() || density.value() <= 0.0 {
+            return Err(TransportError::InvalidDensity);
+        }
+        checked_viscosity(self.raw(density))
+    }
 }
 
 fn lennard_jones<R: Real>(

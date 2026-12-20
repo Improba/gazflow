@@ -85,6 +85,28 @@ composition différente doit vérifier l'erreur sur son propre domaine. Les test
 les dérivées renvoyées aux différences finies de la table et contrôlent les raccords.
 [Test des trois régimes](../../../back/crates/gazflow-core/tests/gas_tables.rs)
 
+### Évaluation des conduites à température et composition fixes
+
+Pour une table isotherme à une seule source, `IsothermalGas::with_table` valide la température,
+les fractions et la composition, puis conserve une vue immuable des coefficients de pression.
+En chaque point, le calcul de densité parcourt les quatre coefficients dans l'ordre de la
+spline existante, y compris en prolongement tangent. Le contrôle de Courant et la jacobienne
+des mailles demandent une dérivée première. Une seule interpolation fournit alors la densité
+et sa pente en pression. La pente est ensuite appliquée aux dérivées des inconnues de la maille.
+Les demandes de dérivées secondes conservent le calcul général.
+
+Pour les diagnostics scalaires, les huit propriétés et leurs contrôles de validité sont conservés.
+Les coefficients de Lee, Gonzalez et Eakin qui dépendent uniquement de la température et de la
+masse molaire sont préparés avec cette vue. La viscosité reste évaluée à chaque densité. Une
+viscosité prescrite garde la priorité et les compositions contenant de l'hydrogène conservent
+la loi de Lennard-Jones. Aucune valeur calculée à une pression précédente n'est réemployée.
+
+Les [tests de comparaison](../../../back/crates/gazflow-core/src/elements/pipe/prepared_tests.rs)
+confrontent les deux chemins sur la grille du 135, entre ses nœuds, au-delà de ses bornes et
+dans les deux sens de débit. Ils contrôlent aussi les refus, le changement de table, la borne
+de Courant et les quatre dérivées des deux résidus de maille. L'effet sur une journée complète
+se mesure séparément avec le [banc B13](../validation/benchmarks/d14-full-networks/README.md).
+
 ## Coût d'évaluation
 
 Le banc Criterion utilise Rust 1.88 dans Docker sur un Intel Core Ultra 7 155H (x86-64).

@@ -270,3 +270,69 @@ L’embarqué en accepte 407 et en rejette sept. Les écarts de bilan massique
 sont respectivement de 2,82 et 4,46 mg. Les intervalles de localisation
 des changements se recoupent entre les deux calculs. Ce recoupement
 n’établit pas une erreur absolue de datation par rapport à une mesure.
+
+## Journée calme sur le 135, 20 décembre 2026
+
+Le plafond de 300 s reste le cas de référence. Un essai complémentaire
+porte le maximum adaptatif à 3 600 s sur une journée lente. Toutes les
+frontières sont échantillonnées sur le même calendrier horaire et le
+banc produit chaque état accepté. Le lecteur ne compare que les 24 dates
+horaires communes. Les références à pas imposés de 150 et 75 s sont
+identiques d’une campagne à l’autre, et vérifient le quart des seuils.
+
+| Pas maximal en s | Estimateur | Pas | Étages | Simulation en s, premier passage | Écart en Pa | Écart en kg/s | Écart de stock en kg |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 300 | Doublement | 288 | 1728 | 23,131 | 0,000289 | 0,0000000696 | 0,0002008 |
+| 300 | Embarqué | 288 | 580 | 8,352 | 0,001455 | 0,0000001008 | 0,0010303 |
+| 3600 | Doublement | 24 | 144 | 1,989 | 0,061526 | 0,0000025152 | 0,0402524 |
+| 3600 | Embarqué | 24 | 52 | 0,663 | 0,319122 | 0,0000142311 | 0,1513949 |
+
+Aucun pas rejeté. Les écarts sont les maxima face au pas de 75 s. Les
+bilans à 24 h respectent le seuil de 1 g. Les [temps à pas inchangé sur deux fils](../../benchmarks/d14-full-networks/README.md)
+mesurent séparément l’effet des tables préparées.
+
+### Répétitions au plafond de 3 600 s
+
+Même binaire release, un fil Rayon, deux CPU partagés sans affinité,
+Core Ultra 7 155H. Une paire de chauffe est exclue. Les deux estimateurs
+alternent ensuite en ordre AB puis BA. Le 95e centile est la dix-neuvième
+valeur ordonnée sur vingt. Toutes les trajectoires exportées sont
+identiques à celle du premier passage de leur propre méthode.
+
+| Estimateur | Temps mesuré | Médiane en s | 95e centile en s | Maximum en s | Sous 2 s |
+|---|---|---:|---:|---:|---:|
+| Doublement | simulation | 1,781 | 1,820 | 1,875 | 20/20 |
+| Doublement | processus complet | 1,935 | 1,979 | 2,019 | 19/20 |
+| Embarqué | simulation | 0,653 | 0,684 | 0,700 | 20/20 |
+| Embarqué | processus complet | 0,806 | 0,855 | 0,869 | 20/20 |
+
+Le processus complet inclut la production des sorties et l’écriture
+du fichier d’échantillons. Ces durées indicatives sur poste partagé ne
+qualifient pas le budget D14. L’estimateur embarqué conserve les échecs
+du tube et des bascules. Une sortie à l’heure ne contrôle pas les extrema
+intermédiaires. Conserver le réglage de référence en exploitation.
+
+### Rejeu partagé
+
+Sur l’hôte, produire le fichier avec `measure_d14.py host --shared`
+selon la [procédure D14](../../benchmarks/d14-full-networks/README.md).
+Dans le conteneur de cette procédure, prendre deux CPU partagés, conserver
+l’environnement de quota et la valeur de Rayon du lanceur. Chaque
+sous-processus de calcul passe à un fil. Depuis `back`, utiliser le même
+binaire pour toutes les expériences. Le répertoire des résultats doit être
+neuf et hors dépôt.
+
+```sh
+E=../docs/science/validation/transient/b13
+for n in 300 3600
+do
+  python3 -B "$E/run_d14.py" "$D14_BINARY" /results/step$n --host /results/host.json --adaptive-max "$n"
+  python3 -B "$E/audit.py" d14 /results/step$n --adaptive-max "$n"
+done
+python3 -B "$E/repeat_hourly.py" /results/step3600 /results/paired.jsonl --binary "$D14_BINARY"
+python3 -B "$E/repeat_hourly.py" /results/step3600 /results/paired.jsonl
+```
+
+La dernière commande vérifie le journal et recalcule les statistiques
+sans lancer le solveur. Un journal tronqué, une empreinte modifiée ou
+un plafond incompatible entraînent un refus.

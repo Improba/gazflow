@@ -6,8 +6,8 @@ use thiserror::Error;
 
 use crate::gas::composition::{Composition, MOLE_FRACTION_SUM_TOLERANCE};
 use crate::gas::eos::{Eos, EosError, EosValues};
-use crate::gas::table::{GasTable, TableError};
-use crate::gas::transport::{TransportError, ViscosityModel};
+use crate::gas::table::{GasTable, PressureSpline, TableError};
+use crate::gas::transport::{LeeGonzalezEakin, TransportError, ViscosityModel};
 use crate::real::Real;
 use crate::units::{Pressure, Temperature};
 
@@ -45,6 +45,8 @@ pub struct IsothermalGas<'a, E: Eos + ?Sized> {
     viscosity: ViscosityModel,
     constant_viscosity_pa_s: Option<f64>,
     pub(super) table: Option<(&'a GasTable, &'a [f64])>,
+    pressure_spline: Option<PressureSpline<'a>>,
+    prepared_viscosity: Option<LeeGonzalezEakin>,
     stationary_convection: bool,
     #[cfg(feature = "nlp-ipopt")]
     calibrated_domain_only: bool,
@@ -60,6 +62,8 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             viscosity: ViscosityModel::from_composition(composition),
             constant_viscosity_pa_s: None,
             table: None,
+            pressure_spline: None,
+            prepared_viscosity: None,
             stationary_convection: false,
             #[cfg(feature = "nlp-ipopt")]
             calibrated_domain_only: false,
@@ -102,6 +106,11 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             return Err(ElementError::InvalidParameter("table gas composition"));
         }
         self.table = Some((table, fractions));
+        // Rebinding the gas also invalidates a previously selected row.
+        self.pressure_spline = table.pressure_spline();
+        self.prepared_viscosity = self
+            .pressure_spline
+            .and_then(|_| LeeGonzalezEakin::prepare(self.temperature, self.composition));
         Ok(self)
     }
 
@@ -143,6 +152,12 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
     pub(crate) fn density<R: Real>(&self, pressure: R) -> Result<(R, EosValues), ElementError> {
         let p = absolute_pressure(pressure.value())?;
         self.check_calibrated_domain(p.pascals(), self.temperature.kelvin())?;
+        if R::DERIVATIVE_ORDER == 0
+            && let Some(spline) = self.pressure_spline
+        {
+            let values = spline.values(p)?;
+            return Ok((R::from_f64(values.density_kg_m3), values));
+        }
         if let Some((table, fractions)) = self.table {
             let point = table.evaluate(p, self.temperature, fractions)?;
             let rho = pressure.map_unary(
@@ -190,7 +205,13 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
         Ok((rho, state.values))
     }
 
+    #[inline]
     pub(crate) fn density_only<R: Real>(&self, pressure: R) -> Result<R, ElementError> {
+        if R::DERIVATIVE_ORDER < 2
+            && let Some(spline) = self.pressure_spline
+        {
+            return Ok(spline.density(pressure)?);
+        }
         if let Some((table, fractions)) = self.table {
             return Ok(table.density_at_pressure(pressure, self.temperature, fractions)?);
         }
@@ -266,9 +287,10 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
     }
 
     fn dynamic_viscosity<R: Real>(&self, density_kg_m3: R) -> Result<R, ElementError> {
-        match self.constant_viscosity_pa_s {
-            Some(mu) => Ok(R::from_f64(mu)),
-            None => Ok(self.viscosity.evaluate_real(
+        match (self.constant_viscosity_pa_s, self.prepared_viscosity) {
+            (Some(mu), _) => Ok(R::from_f64(mu)),
+            (None, Some(lge)) => Ok(lge.evaluate(density_kg_m3)?),
+            (None, None) => Ok(self.viscosity.evaluate_real(
                 self.temperature,
                 density_kg_m3,
                 self.composition,
@@ -489,7 +511,9 @@ impl PipeCell {
         let maximum_mach = maximum_velocity_m_s / low_values.speed_of_sound_m_s;
         if !mach.is_finite()
             || !maximum_mach.is_finite()
-            || !re.is_finite() || darcy_factor.is_some_and(|x| !x.is_finite()) {
+            || !re.is_finite()
+            || darcy_factor.is_some_and(|x| !x.is_finite())
+        {
             return Err(ElementError::InvalidParameter("nonfinite pipe diagnostic"));
         }
         Ok(PipeDiagnostics {
@@ -563,3 +587,6 @@ pub(super) fn validate_state<R: Real>(state: &[R; 3]) -> Result<(), ElementError
 pub(crate) fn cross_section(diameter: f64) -> f64 {
     PI * diameter.powi(2) / 4.0
 }
+
+#[cfg(test)]
+mod prepared_tests;

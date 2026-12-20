@@ -373,3 +373,51 @@ passes entrelacées sous charge (6 à 7), les trois variantes donnent
 (pas imposé), sans écart attribuable au calcul à la demande : le dernier
 étage seul construisait déjà le résultat détaillé, et les bilans, l'état
 et les diagnostics de cellules restent calculés à chaque pas.
+
+## Table de gaz préparée, mesure du 20 décembre 2026
+
+Le moteur prépare une vue de la ligne isotherme lorsque la table contient
+une recette unique. Le calcul du résidu et de sa première dérivée ne
+construit plus les secondes dérivées. Les diagnostics scalaires conservent
+les huit propriétés et leurs contrôles de validité. Les chemins généraux
+restent disponibles pour les mélanges, les tables thermiques et les
+secondes dérivées. Voir le [modèle de gaz](../../../model/01-gas.md).
+
+Deux exécutables instrumentés construits avec les mêmes options, deux
+fils Rayon, quota de deux CPU partagé, sans affinité. Deux chauffes puis
+vingt paires alternées AB et BA, sans autre campagne GazFlow simultanée.
+Les durées de simulation excluent l’initialisation et la sérialisation.
+Le temps écoulé pour le processus les comprend.
+
+| Mesure sur le 135, 24 h | Base 16bf133 | Table préparée |
+|---|---:|---:|
+| Médiane de simulation | 18,556 s | 15,202 s |
+| 95e centile | 19,153 s | 15,613 s |
+| Maximum | 19,332 s | 15,777 s |
+| Médiane du processus | 19,499 s | 16,102 s |
+| Temps CPU médian | 30,713 s | 24,158 s |
+| Pic résident médian | 572,15 Mio | 571,88 Mio |
+| Assemblage, médiane | 7,667 s | 6,408 s |
+| Historique, médiane | 2,637 s | 1,954 s |
+| Résultats, médiane | 3,009 s | 1,615 s |
+
+Les vingt paires favorisent la table préparée. La réduction des médianes de
+simulation est de 18,1 %. Les durées de phase sont imbriquées. Le solveur
+linéaire reste proche de 0,4 s, la factorisation de 0,003 s. Aucun passage
+sous 2 s. Les 42 exécutions conservent les mêmes empreintes des échantillons
+et de l’état terminal, les compteurs d’appels, les bilans et tous les
+1 728 étages des 288 pas acceptés sans rejet. Une exécution complémentaire
+par binaire produit deux fichiers de 2 653 739 octets identiques pour les
+pressions, débits et stocks. Les empreintes identifient les exécutables
+de ce poste et dépendent de la chaîne de compilation.
+
+| Objet | SHA-256 |
+|---|---|
+| Exécutable de base | `f4987009e3ac82e6a0da16e7293c305d47402e3dcc35a4951cd5204678ee7c37` |
+| Exécutable avec table préparée | `c77ff501ef9f696d3537efb19ca96e968731ab6d6fef6a9c191094c47eab8962` |
+| Échantillons sérialisés | `bf79d17259f07e38ab8620bb7841164f7fc0f8ab185b1bd090347543407b505c` |
+| Pressions, débits et stocks | `69fcd265a87b45e3141f5f3f5f812585ca33d66e12f349db6cd3ccdcc582ff4e` |
+
+Le réducteur a été relancé sur le journal et les deux rapports sont
+identiques. La comparaison porte sur deux versions de GazFlow et reste
+exploratoire sur ce poste partagé. Voir les [repères externes](../reperes-publics.md).

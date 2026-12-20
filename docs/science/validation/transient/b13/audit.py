@@ -5,8 +5,8 @@ import json
 import math
 from pathlib import Path
 
-from run_d14 import ARMS, require, settings, workers
-from measure_d14 import digest, positive
+from run_d14 import ARMS, require, settings, time_limits
+from measure_d14 import campaign_workers, digest, positive
 
 P, Q, M = "pressure_pa_abs", "mass_flow_kg_s", "linepack_kg"
 THRESHOLDS = {"tube": {P: 50, Q: .05, M: .1}, "d14": {P: 100, Q: .01, M: 10}}
@@ -23,9 +23,9 @@ def demand(time):
     return 2 + time / 15 if time <= 30 else max(-2, 4 - (time - 30) / 10)
 
 
-def timeline(case, name, steps, complete=True, refinement=1):
+def timeline(case, name, steps, complete=True, refinement=1, adaptive_max=300):
     times = [s["time_s"] for s in steps]
-    maximum = (TUBE_STEPS if case == "tube" else ARMS)[name]
+    maximum = (TUBE_STEPS if case == "tube" else time_limits(adaptive_max))[name]
     imposed = name in ("coarse", "fine")
     if imposed and case == "tube":
         maximum /= refinement
@@ -112,14 +112,15 @@ def tube(data, refined=False):
     return report
 
 
-def d14(folder):
+def d14(folder, maximum=300):
     stats, probes, frozen = {}, {}, None
     for name in ARMS:
         meta = json.loads((folder / (name + ".meta.json")).read_bytes())
-        budget = workers(meta["host"], meta["container"])
+        require(meta.get("adaptive_max_s", 300) == maximum, "Changed adaptive ceiling")
+        budget = campaign_workers(meta)
         raw = (folder / (name + ".json")).read_bytes()
         dump = (folder / (name + ".samples.json")).read_bytes()
-        require(meta["config"] == settings(name, budget) and digest(meta["binary"])
+        require(meta["config"] == settings(name, budget, maximum) and digest(meta["binary"])
                 and meta["record_sha256"] == sha256(raw).hexdigest()
                 and meta["samples_sha256"] == sha256(dump).hexdigest(), "Changed build, dump or command")
         record, steps = json.loads(raw), json.loads(dump)
@@ -139,12 +140,12 @@ def d14(folder):
                 and set(hashes) == {f"GasLib-135.{ext}" for ext in ("net", "cs", "scn")}
                 and all(map(digest, [*hashes.values(), record["network_hash"], record["conditions_hash"]])),
                 "Unexpected D14 setup or outcome")
-        identity = (meta["host"], meta["container"], meta["binary"],
+        identity = (meta["host"], meta["container"], meta["binary"], meta.get("shared_environment"),
                     {k: v for k, v in record.items() if k not in ("duration_ms", "outcome", "detail")})
         if frozen is None:
             frozen = identity
         require(frozen == identity, "Changed inputs or resources")
-        timeline("d14", name, steps)
+        timeline("d14", name, steps, adaptive_max=maximum)
         stats[name] = counters(name, record, steps, detail["linepack_balance_error_kg"])
         for field in ("cpu_s", "peak_rss_kib", "elapsed_s"):
             require(positive(meta[field]), "Invalid resource measurement")
@@ -152,7 +153,8 @@ def d14(folder):
         require(record["duration_ms"] <= meta["elapsed_s"] * 1000, "Impossible duration")
         probes[name] = [s for s in steps if s["time_s"] in GRID["d14"]]
     result = compare("d14", probes, stats)
-    result.update(input_hashes=hashes, binary=meta["binary"])
+    result.update(input_hashes=hashes, binary=meta["binary"], adaptive_max_s=maximum,
+                  allocation=meta["host"].get("mode", "pinned"))
     return result
 
 
@@ -208,10 +210,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", choices=("tube", "tube-refined", "d14"))
     parser.add_argument("source", type=Path)
+    parser.add_argument("--adaptive-max", type=int, default=300, choices=(300, 900, 1800, 3600))
     args = parser.parse_args()
     if args.case == "d14":
-        result = d14(args.source)
+        result = d14(args.source, args.adaptive_max)
     else:
+        require(args.adaptive_max == 300, "Adaptive ceiling only available on D14")
         result = tube(json.loads(args.source.read_bytes()), refined=args.case == "tube-refined")
     print(json.dumps(result, indent=2, allow_nan=False))
     raise SystemExit(0 if result["passed"] else 1)

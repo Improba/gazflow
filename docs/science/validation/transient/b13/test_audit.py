@@ -112,6 +112,20 @@ class Audit(unittest.TestCase):
             with self.assertRaises(ValueError):
                 tube(data)
 
+    def test_wide_steps_need_an_explicit_ceiling_and_keep_fine_reference(self):
+        for arm in ("embedded", "default"):
+            steps = [{"time_s": t} for t in GRID["d14"]]
+            with self.assertRaises(ValueError):
+                timeline("d14", arm, steps)
+            timeline("d14", arm, steps, adaptive_max=3600)
+            self.assertEqual(settings(arm, 2, 3600)["GAZFLOW_D14_MAX_STEP"], "3600")
+        for arm in ("coarse", "fine"):
+            self.assertEqual(settings(arm, 2, 3600), settings(arm, 2))
+            with self.assertRaises(ValueError):
+                timeline("d14", arm, steps, adaptive_max=3600)
+        with self.assertRaises(ValueError):
+            settings("default", 2, 4000)
+
     def test_d14_configuration_and_hourly_grid(self):
         self.assertNotIn("GAZFLOW_D14_ESTIMATOR", settings("default", 4))
         self.assertEqual(settings("embedded", 4)["GAZFLOW_D14_ESTIMATOR"], "embedded")
