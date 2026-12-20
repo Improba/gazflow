@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-labelledby="title desc">
+<title id="title">GasLib-135   /   Simuler 24 h avec deux versions de GazFlow</title>
+<desc id="desc">20 paires après chauffe  ·  2 fils de calcul  ·  3 533 cellules  ·  288 pas acceptés</desc>
+<rect width="100%" height="100%" rx="14" fill="#101e2d"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="45" text-anchor="start" font-size="26" font-weight="700" fill="#f4f8fc">GasLib-135   /   Simuler 24 h avec deux versions de GazFlow</text>
+<text x="32" y="79" text-anchor="start" font-size="18" font-weight="400" fill="#bdcfe2">20 paires après chauffe  ·  2 fils de calcul  ·  3 533 cellules  ·  288 pas acceptés</text>
+<text x="150" y="147" text-anchor="start" font-size="17" font-weight="400" fill="#8fc6ff">b064405</text>
+<rect x="250" y="131" width="518.24" height="20" rx="4" fill="#8fc6ff"/>
+<text x="923" y="147" text-anchor="end" font-size="19" font-weight="700" fill="#f4f8fc">11,026 s</text>
+<text x="150" y="258" text-anchor="start" font-size="17" font-weight="400" fill="#8fc6ff">b064405</text>
+<rect x="250" y="242" width="539.91" height="20" rx="4" fill="#8fc6ff"/>
+<text x="923" y="258" text-anchor="end" font-size="19" font-weight="700" fill="#f4f8fc">11,487 s</text>
+<text x="150" y="183" text-anchor="start" font-size="17" font-weight="400" fill="#57e0c3">f6262c7</text>
+<rect x="250" y="167" width="459.01" height="20" rx="4" fill="#57e0c3"/>
+<text x="923" y="183" text-anchor="end" font-size="19" font-weight="700" fill="#f4f8fc">9,766 s</text>
+<text x="150" y="294" text-anchor="start" font-size="17" font-weight="400" fill="#57e0c3">f6262c7</text>
+<rect x="250" y="278" width="473.39" height="20" rx="4" fill="#57e0c3"/>
+<text x="923" y="294" text-anchor="end" font-size="19" font-weight="700" fill="#f4f8fc">10,072 s</text>
+<text x="250" y="336" text-anchor="middle" font-size="17" font-weight="400" fill="#bdcfe2">0</text>
+<text x="344" y="336" text-anchor="middle" font-size="17" font-weight="400" fill="#bdcfe2">2</text>
+<path d="M344 115 V310" stroke="#ffca76" stroke-width="3" stroke-dasharray="5 5"/>
+<text x="344" y="109" text-anchor="middle" font-size="16" font-weight="400" fill="#ffca76">Cible de 2 s</text>
+<text x="438" y="336" text-anchor="middle" font-size="17" font-weight="400" fill="#bdcfe2">4</text>
+<text x="532" y="336" text-anchor="middle" font-size="17" font-weight="400" fill="#bdcfe2">6</text>
+<text x="626" y="336" text-anchor="middle" font-size="17" font-weight="400" fill="#bdcfe2">8</text>
+<text x="720" y="336" text-anchor="middle" font-size="17" font-weight="400" fill="#bdcfe2">10</text>
+<text x="814" y="336" text-anchor="middle" font-size="17" font-weight="400" fill="#bdcfe2">12</text>
+<text x="32" y="165" text-anchor="start" font-size="18" font-weight="700" fill="#f4f8fc">Médiane</text>
+<text x="32" y="276" text-anchor="start" font-size="18" font-weight="700" fill="#f4f8fc">95ᵉ centile</text>
+<text x="32" y="374" text-anchor="start" font-size="18" font-weight="400" fill="#bdcfe2">Durée de simulation en secondes  ·  29 stations en dérivation forcée</text>
+</g>
+</svg>

@@ -1,4 +1,4 @@
-"""Contrôle hors ligne des renvois et des tableaux scientifiques versionnés."""
+"""Contrôle hors ligne des renvois et des tableaux et graphiques scientifiques versionnés."""
 
 import argparse
 import hashlib
@@ -12,6 +12,8 @@ from difflib import unified_diff
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+
+from science_figures import check_figures, duration_chart, triangle_chart
 
 ROOT = Path(__file__).resolve().parents[1]
 SCIENCE = ROOT / "docs/science"
@@ -115,9 +117,14 @@ def nitrogen_table():
     return "\n".join(lines)
 
 
-def triangle_table():
+def triangle_deviations():
     data = read(TRIANGLE / "comparison.json")
     (run,) = (r for r in data["runs"] if r["run"] == ["colebrook", 1, 180])
+    return run["deviations"]
+
+
+def triangle_table():
+    deviations = triangle_deviations()
     lines = [
         "| Mesure | Erreur absolue moyenne | Maximum | Biais | Dans la précision de lecture |",
         "|---|---:|---:|---:|---:|",
@@ -129,7 +136,7 @@ def triangle_table():
         *((f"pipe_{i}_sm3_s", f"Conduite {i} en Sm³/s") for i in range(1, 4)),
         ("linepack_msm3", "Stock en millions de Sm³"),
     ]:
-        row = run["deviations"][field]
+        row = deviations[field]
         lines.append(
             f"| {title} | {number(row['mean_abs'], 5)} | {number(row['maximum'], 5)} | {number(row['bias'], 5, True)} | {row['within_reading']}/49 |"
         )
@@ -644,12 +651,30 @@ def main():
     parser.add_argument(
         "--write-tables",
         action="store_true",
-        help="Actualiser les tableaux depuis les rapports déjà vérifiés.",
+        help="Actualiser les tableaux et les graphiques depuis les rapports déjà vérifiés.",
     )
     args = parser.parse_args()
+    subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            str(VALIDATION / "benchmarks/d14-full-networks/verifier_mesures.py"),
+        ],
+        check=True,
+    )
     tables = check_tables(args.write_tables)
+    figures = {
+        "temps-gaslib135.svg": duration_chart(
+            read(VALIDATION / "benchmarks/d14-full-networks/reemploi.json")
+        ),
+        "triangle-simone.svg": triangle_chart(triangle_deviations()),
+    }
+    check_figures(ROOT / "docs/assets", figures, args.write_tables)
     files = [
         ROOT / "README.md",
+        ROOT / "docs/quickstart.md",
+        ROOT / "docs/parcours.md",
+        ROOT / "docs/assets/README.md",
         ROOT / "docs/testing/README.md",
         ROOT / "docs/testing/transport-plan-c10.md",
         *sorted((ROOT / "scripts/r08-4197").glob("*.md")),
@@ -658,15 +683,7 @@ def main():
     ]
     count = check_links(ROOT, files)
     print(
-        f"{count} liens locaux vérifiés dans {len(files)} documents, {tables} tableaux conformes."
-    )
-    subprocess.run(
-        [
-            sys.executable,
-            "-B",
-            str(VALIDATION / "benchmarks/d14-full-networks/verifier_mesures.py"),
-        ],
-        check=True,
+        f"{count} liens locaux vérifiés dans {len(files)} documents, {tables} tableaux et {len(figures)} figures conformes."
     )
 
 

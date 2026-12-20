@@ -1,5 +1,7 @@
 # Matrice de validation du noyau v2
 
+[Dossier scientifique](../README.md) · [Limites du modèle](../limitations.md) · [Comparaison graphique avec SIMONE](../README.md#comparaisons-avec-simone)
+
 Voir le [protocole des séries publiques et des cas prédéterminés](series/README.md) pour comparer les pressions, les débits, les stocks et les décisions sur une grille figée.
 
 [Contrôler la cohérence des résultats et du code](coherence.md) · [Portée des comparaisons avec SIMONE](benchmarks/reperes-publics.md)

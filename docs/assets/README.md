@@ -1,0 +1,46 @@
+# Origine des illustrations
+
+[Accueil](../../README.md) · [Démarrage](../quickstart.md) · [Dossier scientifique](../science/README.md)
+
+## Captures de GazFlow
+
+Les deux captures ont été réalisées le 20 décembre 2026 dans Chromium
+en français, sur la [révision fb7224f](https://github.com/Improba/gazflow/commit/fb7224f746c7a8897af318920b8d4b5046235a4c).
+L’interface utilise le serveur local et les résultats de ses calculs.
+Les scénarios sont des études de démonstration. Les valeurs affichées
+ne sont pas des mesures d’exploitation.
+
+| Capture | Comment la retrouver | Ce qu’il faut lire |
+|---|---|---|
+| [Nomination sur GasLib-11](nomination-gaslib11.png) | [Étude de réseau](../quickstart.md#4-valider-une-nomination), **Charger le jour**, G20, coefficient 1, débits nominés respectés, **Vérifier la nomination** | La borne basse du réseau à `exit02` et les trois sorties couvertes |
+| [Pression sur GasLib-40](pression-gaslib40.png) | [Journées avec compression](../science/validation/transient/b14/interface.md), fichier B14 de la première campagne, **Nominal**, calcul, puis panneau **Analyse des résultats** sur `sink_12` | Le creux de la pression absolue et les 288 pas acceptés |
+
+La deuxième capture nécessite les équipements et le fichier de campagne
+correspondant à la révision du réseau. L’empreinte est publiée dans
+[le protocole de rejeu](../science/validation/transient/b14/interface.md).
+Le calcul utilise la [correction du contrôle initial](../science/validation/transient/b14/equilibre-initial.md#contrôle-des-journées-originales-après-correction).
+Les identifiants d’exécution changent au rejeu. Les captures sont à reprendre
+si le parcours ou les résultats évoluent.
+
+Réseaux et données de départ issus de [GasLib](https://gaslib.zib.de/),
+sous licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+© 2013 FAU Erlangen-Nuremberg, HU Berlin, LU Hannover, TU Darmstadt,
+University Duisburg-Essen, WIAS Berlin, Zuse Institute Berlin.
+Schmidt et al., [Data 2(4), 40 (2017)](https://doi.org/10.3390/data2040040).
+GazFlow produit le schéma, les scénarios d’étude et les résultats affichés.
+
+## Graphiques produits à partir des rapports
+
+- [Durée sur GasLib-135](temps-gaslib135.svg) utilise le champ `simulate_ms`
+  des [42 mesures](../science/validation/benchmarks/d14-full-networks/reemploi.json).
+  La paire zéro sert de chauffe. Sur chaque série de vingt temps triés, la
+  médiane est la moyenne des rangs 10 et 11 et le 95ᵉ centile est le rang 19.
+  [Paramètres, versions et mesures du processus](../science/validation/benchmarks/d14-full-networks/reemploi.md).
+- [Triangle](triangle-simone.svg) reprend `within_reading` des
+  [écarts calculés](../science/validation/transient/osiadacz_triangle/comparison.json)
+  pour Colebrook-White, une maille par conduite et 180 s par pas.
+  La figure représente les décomptes de la [comparaison avec les tracés publiés par Pambour et al.](../science/validation/transient/osiadacz_triangle/protocol.md).
+
+Le [générateur SVG](../../scripts/science_figures.py) est appelé par le
+[contrôle documentaire](../science/validation/coherence.md). Celui-ci
+compare les graphiques aux rapports locaux sans relancer les simulations.

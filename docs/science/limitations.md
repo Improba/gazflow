@@ -2,6 +2,8 @@
 
 Les résultats qualifient le réseau, les commandes et les conditions du calcul. L’estampille identifie l’EOS, les options du modèle et du solveur, le réseau et les frontières. Les champs publiés comme solutions respectent les contrôles du solveur. Les résultats d’un autre modèle ou d’une autre version doivent être rapprochés avec leurs hypothèses. [Conventions](model/00-conventions.md) · [Matrice de validation](validation/README.md)
 
+[Dossier scientifique](README.md) · [Matrice de validation](validation/README.md) · [Registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
+
 ## Portée des comparaisons publiques
 
 Sur le [triangle](validation/transient/osiadacz_triangle/simone.md), les
@@ -16,6 +18,9 @@ sont évaluées séparément. Sur [onze autres capteurs](validation/transient/e0
 le calcul prévoit quatre baisses qui n’apparaissent pas dans la fenêtre
 de mesure. Sur ce même essai, le [témoin en gaz parfait avec frottement](validation/transient/e06/detente/paroi/README.md)
 améliore les délais des fortes baisses et dégrade ceux des faibles baisses.
+Sur le [banc en gaz réel](validation/transient/e06/detente/paroi_reelle/README.md),
+le frottement améliore le délai moyen pour HEOS mais la baisse prévue de
+15 bar à PT213 manque dans les observations à 5,13 MPa.
 Le régime sonique reste hors domaine pour le moteur de réseau.
 
 Le [raffinement de l’inversion GERG](validation/cases/gerg-nist-grid/README.md)
@@ -33,6 +38,12 @@ emploie des commandes synthétiques et des stations génériques. La
 [restitution horaire sur 135 nœuds](validation/transient/b13/README.md)
 ne borne pas une pointe entre deux sorties. Ces trois expériences ne
 qualifient ni un réseau d’exploitation ni une vitesse relative à SIMONE.
+
+Sur le [banc de 4 224 nœuds](validation/transient/replication/README.md),
+le défaut de masse maximal par pas dépasse le seuil, même lorsque le
+cumul le respecte. Les 2 112 paires indépendantes de ce banc diffèrent
+du [réseau GasLib-4197](validation/transient/c05/README.md), où des
+dépassements de pression subsistent après 24 h.
 
 ## Domaine physique
 
@@ -119,6 +130,17 @@ L’approbation sur un serveur protégé porte sur une version précise de l’a
 
 La synthèse GasLib-40 importée dans les archives est un document local déclaratif. L’interface contrôle la cohérence interne de ses indicateurs. La lecture des journaux, le rejeu de la simulation et l’approbation d’une archive serveur relèvent de leurs propres contrôles. Les plages de combustible valent pour les deux conduites simulées et les méthodes d’intégration du protocole. Les coûts et l’optimalité restent hors de cette comparaison. [Protocole GasLib-40](validation/transient/b14/choix40.md)
 
+Le [domaine de la corrélation de Bukacek](validation/hydrates-e08/rosee/bukacek/README.md)
+commence à 288,706 K et ne recouvre pas le profil R23 qui s'arrête à
+284,01 K. Fournir le point de rosée local et son incertitude.
+
 Le profil R23 ouvert dans les archives reprend les états déclarés par le fichier et vérifie leur cohérence ainsi que la continuité des tronçons. Les comparaisons de température concernent exclusivement le scénario modélisé de refroidissement du méthane avec de l’eau pure. Une possibilité physique ne quantifie ni eau libre ni dépôt d’hydrates. L’usage est limité à la lecture d’études hors ligne. [Hypothèses et interprétation E08](model/hydrates-e08.md)
 
 L’[estimation hors ligne D02](model/12-offline-estimation.md) reconstruit deux pressions et un débit pour une conduite quasi stationnaire de coefficient connu. Sa vérification s’appuie sur une solution analytique. Elle ne s’étend pas à l’observabilité d’un réseau maillé, aux commandes d’ouvrages et aux régimes transitoires. Les intervalles publiés sont des diagnostics de confiance du modèle et la validation sur un réseau instrumenté reste ouverte.
+
+L’[extension à une maille](model/estimation-d02-mesh.md) impose une
+topologie et des coefficients connus sur un réseau passif. Sur un autre
+banc, le [transfert entre deux scénarios H₂-SimNet](validation/series/h2-simnet-transfert/README.md)
+dépasse le plafond d’erreur de 0,5 kg/s malgré une bonne couverture
+moyenne. La prévision et la reconstruction d’état en exploitation restent
+à qualifier séparément.

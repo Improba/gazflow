@@ -1,21 +1,237 @@
 # Modèle scientifique de GazFlow v2
 
-La [matrice de validation](validation/README.md) relie chaque comparaison à son cas d’entrée, à son oracle et à son seuil. Les [limites du modèle](limitations.md) précisent la portée des résultats. L’[audit de décembre 2026](audit-2026-12.md) conserve les constats sur le moteur 0.2 et les essais qui contrôlent leur remplacement.
+[Accueil](../../README.md) · [Première étude](../quickstart.md) · [Matrice de validation](validation/README.md) · [Limites du modèle](limitations.md)
+
+**À quelle question le calcul répond-il ?** Une étude stationnaire recherche
+un état compatible avec les entrées, les sorties et les commandes. Une étude
+transitoire part d’un état initial et suit l’évolution du réseau. Même si
+la pression de départ convient, le gaz disponible dans les conduites peut
+diminuer au cours de la journée. Il faut donc vérifier la trajectoire et
+le stock final pour savoir si l’on pourrait recommencer le lendemain.
+
+Ce dossier décrit le moteur v2 documenté au **20 décembre 2026**. Chaque
+banc conserve sa révision, ses données et son protocole. Les chiffres
+ci-dessous proviennent de plusieurs campagnes. Le
+[registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
+suit les décisions de remplacement de SIMONE séparément. Trois usages
+restent sans témoin complet, la montée en charge (R08), l’observation et
+la prévision (R12) et la physique des accidents (R21).
+
+| Pour… | Commencer par… |
+|---|---|
+| Comprendre les entrées et le calcul | [Unités et frontières](#préparer-les-entrées), [équations et bilan](#du-débit-au-stock-de-gaz) |
+| Vérifier une étude | [Résolution numérique](#vérifier-la-résolution-numérique), [critères et contre-exemples](#lire-les-preuves) |
+| Situer GazFlow face à SIMONE | [Triangle et hydrogène](#comparaisons-avec-simone), [durée des calculs](#mesurer-les-performances) |
+| Auditer un résultat | [Équations et fichiers sources](#des-équations-au-code), [reproduction](#reproduire-un-résultat) |
+
+## Préparer les entrées
+
+Le domaine de la simulation de réseau couvre des conduites intactes, un gaz
+monophasique et un écoulement subsonique. Les essais autonomes sur une
+fermeture, une détente rapide ou les hydrates ont leurs propres hypothèses.
+Consulter les [exclusions physiques et numériques](limitations.md) avant
+de choisir un scénario.
+
+1. **Fixer la révision du réseau.** Contrôler longueurs, diamètres, rugosités,
+   altitudes, sens des arcs, connexions, équipements en service et limites.
+   Identifier les données importées et les décisions ajoutées à l’étude.
+2. **Spécifier les frontières.** Distinguer une pression imposée d’une borne
+   admissible, un débit imposé d’un débit à déterminer. Identifier la source
+   qui équilibre le réseau. Si elle compense du combustible ou une variation
+   de stock, son débit peut s’écarter de la nomination.
+3. **Définir le gaz.** Fournir des fractions molaires normalisées et une
+   température en kelvins. Dans le noyau, les valeurs par défaut sont
+   GERG-2008, Colebrook-White, sans terme convectif, sans thermique couplée
+   ni transport de qualité. Vérifier les [options effectives](model/00-conventions.md#options-sérialisées)
+   dans le résultat, car les scénarios peuvent les remplacer.
+4. **Dater la demande et les mesures.** Distinguer le temps physique écoulé,
+   l’heure locale, le fuseau et l’instant de disponibilité de chaque donnée.
+   Une [journée gazière](../testing/transient-timeline-b09.md) peut durer
+   23, 24 ou 25 h.
+
+| Grandeur | Convention du noyau | Piège courant |
+|---|---|---|
+| Pression | Pa absolus, 1 bar = 100 000 Pa | Ajouter la pression atmosphérique locale à une valeur relative en barg. |
+| Débit | kg/s positifs de l’origine vers l’extrémité, injection nodale positive vers le réseau | Un signe négatif dans une conduite indique un écoulement inverse. |
+| Volume de référence | `Q₀ = ṁ / ρ₀`, avec `ρ₀` à la composition et aux conditions déclarées | La référence GasLib est 273,15 K et 101 325 Pa. Un volume à 15 °C demande une conversion. |
+| Énergie supérieure | Volume de référence multiplié par le pouvoir calorifique supérieur sur la même base | Intégrer sur les intervalles de mesure en tenant compte des changements de gaz et de conditions. |
+
+[Conventions et conversions](model/00-conventions.md) · [Pouvoir calorifique et indice de Wobbe](model/calorific-iso6976.md) · [Comptage par intervalle](model/comptage-energie-e04.md)
+
+## Du débit au stock de gaz
+
+### Conduite et réseau
+
+La loi d’état relie pression, température et composition à la masse volumique
+`ρ`. En stationnaire, la perte de pression dépend entre autres du frottement,
+du dénivelé et du sens du débit. La [loi de conduite](model/02-pipe.md)
+précise la pression d’évaluation des propriétés et le résidu en Pa².
+Aux jonctions, les débits entrants, sortants et les injections extérieures
+doivent se compenser.
+
+En transitoire, les deux extrémités d’une conduite peuvent avoir des débits
+différents. Pour une [maille isotherme](model/02-pipe.md#maille-transitoire-isotherme)
+de section `A`, de longueur `Δx` et de composition fixée, le noyau additionne
+les masses de deux demi-volumes. Avec Euler implicite et les deux débits
+orientés du port 1 vers le port 2, on obtient
+
+```text
+ρ₁ = ρ(p₁, T, composition)          ρ₂ = ρ(p₂, T, composition)
+M = A Δx (ρ₁ + ρ₂) / 2                                    [kg]
+F_masse = (Mⁿ⁺¹ − Mⁿ) / Δt + ṁ₂ⁿ⁺¹ − ṁ₁ⁿ⁺¹ = 0             [kg/s]
+```
+
+**Exemple de bilan.** Si 12 kg/s entrent et 10 kg/s sortent pendant 300 s,
+la maille gagne 600 kg. Sur le réseau, les flux internes s’annulent dans
+la somme. Pour contrôler le stock de gaz, ou *linepack*, comparer sa
+variation aux entrées cumulées moins les livraisons et le combustible
+prélevé sur le réseau. Ne compter chaque prélèvement qu’une fois.
+Un bilan quotidien signé proche de zéro peut masquer deux défauts opposés.
+Vérifier aussi les écarts locaux et le maximum par pas.
+
+### Stations, température et composition
+
+Une dérivation, une machine en service et un arrêt imposent des relations
+différentes aux bornes d’une station. Examiner le mode actif, la consigne,
+la limite atteinte, la puissance disponible et le combustible. Distinguer
+une [enveloppe générique et une machine caractérisée](model/04-station-control.md#niveaux-de-modélisation).
+Un réglage admissible dans la première peut être hors carte dans la seconde.
+
+Lorsque le couplage est activé, le [bilan thermique](model/05b-transient-thermal-coupling.md)
+et le [transport de composition](model/06a-transient-quality-coupling.md)
+suivent aussi les échanges de chaleur et la progression des tranches de gaz.
+Vérifier le sens des transferts en cas d’inversion et les bilans par constituant.
+Deux programmes qui livrent le même volume peuvent fournir des énergies
+différentes si les pouvoirs calorifiques diffèrent.
+
+## Vérifier la résolution numérique
+
+Le [solveur](model/07-numerics.md) assemble des résidus et leurs dérivées,
+résout les systèmes linéaires creux et met à jour les inconnues par Newton.
+Par défaut, le noyau utilise Euler implicite avec adaptation par doublement
+du pas. TR-BDF2 est disponible à deux étages implicites. Les tolérances
+numériques s’appliquent aux quantités définies par le solveur. Elles ne
+fixent pas la précision des pressions sur le terrain.
+
+| Étape | Contrôle à effectuer | Exemple documenté |
+|---|---|---|
+| Initialisation | Retrouver l’équilibre avant la première variation de commande. | [B14 et correction du contrôle à zéro](validation/transient/b14/equilibre-initial.md) |
+| Intégration | Relever pas acceptés et rejetés, limites de pas et événements. Distinguer fréquence de sortie et pas interne. | [Restitution horaire sur 135 nœuds](validation/transient/b13/README.md) |
+| Raffinement | Rejouer les mêmes commandes avec un pas et un maillage plus fins. Comparer aux instants communs et contrôler les extrema. | [Trois journées sur six grilles](validation/transient/b14/maillage11.md) |
+| Conservation | Comparer le stock aux flux, les écarts locaux au cumul et chacun aux seuils annoncés. | [Bilan externe du 582](validation/nominations/c12-day582/README.md) |
+| Service | Examiner toutes les bornes, la couverture des observations et les commandes permises. | [Une journée achevée avec des pressions hors limites](validation/transient/c05/README.md) |
+
+Sur les 18 calculs de raffinement de GasLib-11, le plus grand écart entre
+les deux grilles extrêmes est **13,43 Pa** aux instants communs. Il apparaît
+à `entry03` dix minutes après le début de la pointe. La plus faible marge
+observée, **5 750 Pa**, appartient à une autre journée, avec indisponibilité.
+Ce test de sensibilité ne donne pas une borne d’erreur entre les pas.
+
+## Comparaisons avec SIMONE
+
+### Réseau triangulaire sur 24 h
+
+Les [tracés publiés par Pambour et al.](validation/transient/osiadacz_triangle/protocol.md)
+permettent de comparer sept séries à 49 instants, état initial compris.
+Le cas de référence emploie Papay, Colebrook-White, une maille par conduite
+et un pas imposé de 180 s avec TR-BDF2. Le calcul reçoit les entrées du problème indépendamment
+des courbes utilisées pour le noter.
+
+![Sur les 49 instants, les décomptes dans la précision de lecture sont 5 et 4 pour les pressions, 42 pour le débit entrant, 13, 12 et 49 pour les conduites, zéro pour le stock.](../assets/triangle-simone.svg)
+
+[Agrandir le graphique](../assets/triangle-simone.svg)
+
+La précision de lecture retenue vaut 0,01 bar, 0,3 Sm³/s ou 0,002 million
+de Sm³ selon la grandeur. Les écarts maximaux atteignent **0,0583 bar** sur
+les pressions et **0,787 Sm³/s** à la source. Le stock est plus faible à
+chaque date, avec un écart maximal de **1,13 %**. Modifier uniquement les
+paramètres pseudo-critiques du gaz ramène ce maximum à 0,24 % et inverse le
+signe du biais. Les propriétés du gaz sont donc une source de sensibilité
+à examiner avant d’attribuer l’écart au pas de temps.
+
+[Tableau des biais, maxima et variantes](validation/transient/osiadacz_triangle/simone.md) · [Données et hypothèses](validation/transient/osiadacz_triangle/README.md)
+
+### Hydrogène et données imposées
+
+Sur [TransHyDE](validation/transhyde/README.md), les calculs de pression
+utilisent le débit imposé et une résistance étalonnée par conduite. Le
+contrôle du stock réutilise des conditions terminales. Cette expérience
+ne démontre pas la prédiction autonome du réseau complet. Il manque, pour
+une comparaison directe, des entrées entièrement spécifiées et des sorties
+numériques homologues produites avec les deux moteurs.
 
 ## Lire les preuves
 
-| Question | Où vérifier | Limite principale |
-|---|---|---|
-| Quelles options le noyau applique-t-il par défaut ? | [Conventions et réglages sérialisés](model/00-conventions.md) et [test Rust](../../back/crates/gazflow-core/tests/foundations.rs) | Un scénario peut remplacer ces valeurs. |
-| Quelles sorties sont confrontées à SIMONE ? | [Triangle sur 24 h](validation/transient/osiadacz_triangle/simone.md) et [hydrogène TransHyDE](validation/transhyde/README.md) | Tracés numérisés ou calculs par conduite avec des données imposées. |
-| Le moteur tient-il les délais ? | [Campagnes sur 135 nœuds](validation/benchmarks/d14-full-networks/README.md), [optimisations](validation/benchmarks/d14-full-networks/optimisation-600bb6e.md), [un et deux fils](validation/benchmarks/d14-full-networks/parallele.md), [sensibilité au pas](validation/transient/b13/README.md) et [cas sur 582 nœuds](validation/benchmarks/temoin-582/README.md) | Pas de chronométrage commun avec SIMONE. |
-| La précision de la densité suffit-elle au bilan du 582 ? | [Inversion sur 300 états](validation/cases/gerg-nist-grid/README.md) et [deux journées sur 582 nœuds](validation/nominations/c12-day582/README.md) | Trois inversions locales de pente subsistent dans la grille. Les deux bilans de journée respectent le seuil sur ce cas. |
-| Comment est contrôlé un capteur masqué ? | [Gazoduc simulé](validation/series/h2-simnet-d02/physique/README.md) et [réseau d’air comprimé](validation/series/eng2s-d02/README.md) | La couverture dépend du régime observé et de la synchronisation des mesures. |
-| Quels cas restent hors domaine ? | [Détente d’azote](validation/transient/e06/detente/gaz_reel.md), [bilans et propagation](validation/transient/e06/detente/trajet/README.md), [effet de paroi](validation/transient/e06/detente/paroi/README.md), [limites du réseau](limitations.md) et [commandes du 4 197](../../scripts/r08-4197/nominations.md) et [autonomie locale](../../scripts/r08-4197/inventory.md) | Une expérience autonome ne modifie pas les refus du moteur. |
+La [matrice de validation](validation/README.md) précise pour chaque cas
+la référence, les seuils et les données de départ. Trois questions appellent
+des preuves différentes.
 
-La [procédure de mise à jour](validation/coherence.md) décrit les contrôles
-automatisés et les vérifications scientifiques qui restent à faire lors
-d’une modification.
+### Le moteur calcule-t-il la loi annoncée ?
+
+La [grille GERG-2008 du NIST](validation/cases/gerg-nist-grid/README.md)
+croise sept compositions, sept pressions de 1 à 250 bar absolus et six
+températures de 250 à 350 K. Les dix propriétés sur 294 états sont comparées
+au C++ du NIST avec une tolérance relative de 10⁻⁶. Un essai distinct
+d’inversion de densité sur 300 états conserve trois inversions locales de
+pente. La [vérification du coefficient de Joule-Thomson](validation/cases/gerg-nist-grid/README.md#célérité-et-détente-à-enthalpie-constante)
+utilise aussi 1 176 inversions d’enthalpie. L’accord entre implémentations
+ne mesure pas l’écart au gaz réel.
+
+### Que disent les mesures indépendantes ?
+
+- Sur les [mélanges méthane-hydrogène](validation/h2-binary-thermophysics/README.md),
+  62 masses volumiques sur 391 et 7 célérités sur 9 s’écartent des mesures
+  de plus que l’incertitude élargie publiée. Ces incertitudes concernent les mesures.
+- Sur [l’hydrogène pur](validation/h2-binary-thermophysics/detente-h2/README.md),
+  le coefficient de Joule-Thomson a le signe observé sur les 84 états.
+  L’écart absolu moyen vaut 0,00378 K/MPa. Dix-neuf écarts dépassent
+  l’incertitude type.
+- Sur la [détente d’azote à 5,13 MPa](validation/transient/e06/detente/paroi_reelle/README.md),
+  le frottement ramène l’erreur absolue moyenne de 2,339 à 0,994 ms sur
+  42 délais avec HEOS. La baisse de 15 bar prévue à PT213 manque dans
+  les mesures. L’essai autonome laisse ouverte la physique des accidents.
+- Pour les [hydrates de méthane](model/hydrates-e08.md), le diagnostic
+  requiert le point de rosée local et son incertitude. La plage publiée de
+  [Bukacek](validation/hydrates-e08/rosee/bukacek/README.md) commence à
+  288,706 K, au-dessus du maximum du diagnostic, 284,01 K. Extrapoler cette
+  corrélation ne fournirait pas la mesure manquante.
+
+### Le scénario rend-il le service attendu ?
+
+| Question | Résultat et portée |
+|---|---|
+| La demande est-elle réalisable ? | [NoVa](model/08-nova.md) distingue un point rejoué, une infaisabilité prouvée et une recherche sans point vérifié. Les [nominations](validation/nominations/README.md) documentent le gaz et les commandes autorisées. |
+| Une journée avec compression passe-t-elle sur GasLib-582 ? | Les [deux journées sur `cold_3104`](validation/nominations/c12-day582/README.md) passent avec un défaut cumulé du solveur maximal de 4,7221 × 10⁻⁸ kg. La source 28 équilibre le réseau. Le calcul transitoire porte sur 568 nœuds, les îlots sans stock sont vérifiés séparément. Ces résultats ne tranchent pas `mild_618`. |
+| Que se passe-t-il sur GasLib-4197 ? | La [journée C05](validation/transient/c05/README.md) sans réduction atteint 24 h avec 701 pressions nodales hors limites à la fin. Le plafonnement à 256 parcelles par conduite interrompt le calcul avant 24 h. |
+| Une autre nomination du 4 197 suffirait-elle ? | Sous la lecture stricte des dérivations publiées, [2 859 départs stationnaires](../../scripts/r08-4197/nominations.md) sont exclus. En autorisant une baisse du stock local sur 24 h, le [bilan du secteur 110](../../scripts/r08-4197/inventory.md) en exclut 2 843 et en laisse 16 indécis. |
+| La conservation tient-elle à grande échelle ? | Le [banc synthétique de 4 224 nœuds](validation/transient/replication/README.md) assemble 2 112 paires indépendantes. Le défaut maximal par pas vaut 1,345 × 10⁻⁸ kg pour une limite de 10⁻⁸ kg. Le [changement d’échelles](validation/transient/replication/echelles.md) ne lève pas le refus. |
+| Un débit masqué est-il reconstructible ailleurs ? | Sur le [transfert H₂-SimNet](validation/series/h2-simnet-transfert/README.md), l’erreur absolue moyenne vaut 0,04043 kg/s sur 22 223 dates simulées. Le maximum de 1,173 kg/s dépasse le plafond de 0,5 kg/s malgré une couverture de 97,35 %. |
+
+Pour l’estimation, séparer les observations utilisées pour le calage,
+celles disponibles à l’instant de la décision et celles réservées à la
+vérification. Contrôler l’[observabilité](model/estimation-d02-mesh.md)
+avant d’interpréter un résidu faible. Comparer les protocoles sur
+[gazoduc simulé](validation/series/h2-simnet-d02/physique/README.md) et
+[réseau d’air comprimé](validation/series/eng2s-d02/README.md).
+
+## Mesurer les performances
+
+Le [banc à deux fils sur GasLib-135](validation/benchmarks/d14-full-networks/reemploi.md)
+compare deux binaires instrumentés de GazFlow sur un poste partagé.
+Les 29 stations sont en dérivation forcée. Chaque simulation couvre 24 h,
+3 533 cellules et 288 pas acceptés, sans rejet. Les empreintes des sorties
+échantillonnées et de l’état terminal concordent.
+
+![Temps médians de simulation de 11,026 et 9,766 s, avec une cible interne de 2 s.](../assets/temps-gaslib135.svg)
+
+Après une paire de chauffe écartée, les vingt paires favorisent le réemploi
+des termes spatiaux. Le pic mémoire résident médian augmente de 1 182 Kio.
+La médiane du **processus complet** passe de 11,942 à 10,655 s, import
+et sérialisation compris. Pour changer de machine ou de scénario, consigner
+le matériel, les quotas, le maillage, les commandes, les pas et les sorties,
+puis refaire les mesures et contrôler les résultats physiques.
+
+[Protocole du 135](validation/benchmarks/d14-full-networks/README.md) · [Optimisations antérieures](validation/benchmarks/d14-full-networks/optimisation-600bb6e.md) · [Un ou deux fils](validation/benchmarks/d14-full-networks/parallele.md) · [Banc du 582](validation/benchmarks/temoin-582/README.md) · [Repères publics et limites de comparaison](validation/benchmarks/reperes-publics.md)
 
 ## Des équations au code
 
@@ -33,5 +249,32 @@ d’une modification.
 | Composition locale, livraison d’énergie et fronts de qualité | [Bilans par constituant](model/06-quality-energy.md), [phases du pas hydraulique](model/06a-transient-quality-coupling.md) | [Mélange stationnaire](../../back/crates/gazflow-core/src/quality/mixing.rs), [tranches](../../back/crates/gazflow-core/src/quality/batches.rs), [transferts aux ports](../../back/crates/gazflow-core/src/quality/transport.rs) |
 | Résidus, dérivées, factorisation et pas de temps | [Numérique et performances](model/07-numerics.md), [différentiation automatique](model/automatic-differentiation.md), [solveur creux](model/sparse-solver.md) | [Scalaires différentiés](../../back/crates/gazflow-core/src/real.rs), [algèbre creuse](../../back/crates/gazflow-core/src/linalg.rs), [Newton](../../back/crates/gazflow-core/src/steady/newton.rs), [intégrateur](../../back/crates/gazflow-core/src/transient/integrator.rs), [contrôle du pas](../../back/crates/gazflow-core/src/transient/step_control.rs) |
 | Faisabilité d’une nomination, capacité d’une sortie, indisponibilité | [Formulation et qualification des verdicts](model/08-nova.md) | [Problème non linéaire](../../back/crates/gazflow-core/src/nova/nlp.rs), [rejeu](../../back/crates/gazflow-core/src/nova/verify.rs), [preuves structurelles](../../back/crates/gazflow-core/src/nova/proof.rs), [capacité](../../back/crates/gazflow-core/src/nova/capacity.rs), [études d’indisponibilité](../../back/crates/gazflow-core/src/nova/contingency.rs) |
-| Organes pilotés : consigne, limites, sélection du mode, recyclage, marche et arrêt par rampe | [Organes pilotés](model/10-organes-pilotes.md) | [Régulateur](../../back/crates/gazflow-core/src/elements/regulator.rs), [station](../../back/crates/gazflow-core/src/elements/station/law.rs), [contrôle du pas](../../back/crates/gazflow-core/src/transient/step_control.rs) |
+| Organes pilotés, consigne, limites, sélection du mode, recyclage, marche et arrêt par rampe | [Organes pilotés](model/10-organes-pilotes.md) | [Régulateur](../../back/crates/gazflow-core/src/elements/regulator.rs), [station](../../back/crates/gazflow-core/src/elements/station/law.rs), [contrôle du pas](../../back/crates/gazflow-core/src/transient/step_control.rs) |
 | Ajustement des paramètres, sensibilités et incertitude | [Calibration](model/09-calibration.md) | [Résidus pondérés et estimation](../../back/crates/gazflow-core/src/calibration.rs), [opérateurs de mesure](../../back/crates/gazflow-core/src/calibration/measurements.rs), [sensibilités du système](../../back/crates/gazflow-core/src/assembly/system/calibration.rs) |
+| Reconstruction d’un état à partir de mesures | [Conduite](model/12-offline-estimation.md), [réseau à une maille](model/estimation-d02-mesh.md) | [Estimation hors ligne](../../back/crates/gazflow-study/src/state_estimation.rs), [observabilité](../../back/crates/gazflow-study/src/state_estimation/mesh.rs) |
+| Décompte énergétique sur une période | [Comptage par intervalle](model/comptage-energie-e04.md) | [Calcul hors ligne](../../scripts/comptage-e04/comptage.py) |
+| Eau libre et hydrates de méthane | [Domaine et incertitudes](model/hydrates-e08.md) | [Équilibre hors ligne](../../scripts/hydrates-e08/equilibrium.py) |
+| Position d’un racleur | [Cinématique prescrite](model/pig-tracking-e02.md) | [Suivi du racleur](../../back/crates/gazflow-study/src/pig_tracking.rs) |
+
+## Reproduire un résultat
+
+1. Choisir la ligne de la [matrice de validation](validation/README.md),
+   lire le protocole et vérifier la révision, les empreintes des entrées,
+   les conditions imposées, les grandeurs évaluées et les seuils.
+2. Préparer les données selon les [procédures de test](../testing/README.md).
+   Pour le profil général, lancer `./scripts/validation.sh validation` depuis
+   la racine. Pour un banc spécialisé, suivre sa commande de rejeu.
+3. Comparer les statuts, les écarts signés et absolus, les cas exclus et les
+   maxima aux seuils prévus. Conserver les échecs et les arrêts précoces.
+4. Vérifier les liens, les tableaux et les graphiques générés avec Python 3.11
+   ou plus récent depuis la racine du dépôt.
+
+```bash
+python3 -B scripts/test_check_science.py
+python3 -B scripts/check_science.py
+```
+
+Ces deux commandes travaillent sur les rapports versionnés. Le [test Rust des réglages](../../back/crates/gazflow-core/tests/foundations.rs) et les
+rejeux physiques sont distincts. La [procédure de mise à jour](validation/coherence.md)
+décrit ces contrôles. L’[audit de décembre 2026](audit-2026-12.md) conserve
+les constats historiques sur le moteur 0.2.

@@ -9,6 +9,35 @@ import check_science as science
 
 
 class TestScience(unittest.TestCase):
+    def test_figures_detect_stale_output(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder)
+            figures = {"triangle.svg": science.triangle_chart(science.triangle_deviations())}
+            science.check_figures(target, figures, write=True)
+            science.check_figures(target, figures)
+            (target / "triangle.svg").write_text("<svg/>")
+            with self.assertRaises(ValueError):
+                science.check_figures(target, figures)
+
+    def test_triangle_rejects_impossible_count(self):
+        data = science.triangle_deviations()
+        data["p2_bar_abs"]["within_reading"] = 50
+        with self.assertRaises(ValueError):
+            science.triangle_chart(data)
+
+    def test_duration_excludes_warmup_and_requires_pairs(self):
+        data = science.read(science.VALIDATION / "benchmarks/d14-full-networks/reemploi.json")
+        expected = science.duration_chart(data)
+        self.assertIn("11,026 s", expected)
+        self.assertIn("10,072 s", expected)
+        for row in data["rows"]:
+            if row[0] == 0:
+                row[2] = 100000
+        self.assertEqual(expected, science.duration_chart(data))
+        data["rows"].pop()
+        with self.assertRaises(ValueError):
+            science.duration_chart(data)
+
     def test_scoped_replacement(self):
         before = "Avant\n<!-- chiffres:stock -->\n"
         after = "\n<!-- fin:stock -->\nAprès"

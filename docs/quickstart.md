@@ -1,6 +1,8 @@
 # Démarrage
 
 Ce parcours lance GazFlow en local et conduit une première étude.
+Pour aller plus loin, [choisir une autre étude](parcours.md) ou
+[examiner les hypothèses du calcul](science/README.md).
 
 ## Prérequis
 
@@ -58,6 +60,22 @@ Pour étudier le même réseau sur 24 h, choisir **Simuler une journée** sous l
 | Pointe | 589 000 m³/h en entrée, 587 000 m³/h en sortie | 46 barg | Deux stations en service |
 
 La recherche démarre à 60 bar absolus sur `entry01`. Pour chaque station, elle peut conserver la commande d’étude ou forcer le by-pass, soit quatre combinaisons au total. Avec le gaz H par défaut, la recherche de pointe peut se terminer sans point vérifié. La faisabilité reste alors ouverte. Les [hypothèses des deux démonstrations](science/validation/nominations/README.md#démonstrations-gaslib-11-dans-linterface) précisent le bilan de combustible et les différences avec la ligne de commande.
+
+### Interpréter le verdict
+
+Sur la [capture du jour](assets/nomination-gaslib11.png), la plus petite
+marge vaut 48,00709 − 40 = **8,00709 bar** à `exit02`. Elle porte sur les
+trois sorties renseignées. La colonne du tableau ci-dessus concerne une
+autre sortie, `exit01`, et une exigence de la nomination exprimée en
+pression relative. Pour la comparer à une pression absolue, ajouter la
+[pression atmosphérique retenue](science/model/00-conventions.md).
+
+- **Nomination vérifiée** indique qu’une configuration a passé le rejeu hydraulique.
+- **Infaisabilité prouvée** exige une preuve dont il faut lire les hypothèses.
+- **Sans point vérifié** laisse la question ouverte. Examiner les diagnostics
+  avant de changer le gaz ou la demande, car ces changements définissent une autre étude.
+
+[Critères de vérification et portée des preuves](science/model/08-nova.md)
 
 ### Vérifier une modification de la demande
 
@@ -128,6 +146,26 @@ Dans **Journées avec compression**, charger le fichier `.b14` d’origine de la
 Sur GasLib-11 avec le témoin B14 v1 intact, choisir la variante, puis activer **Précision renforcée (tolérance relative 1e-10)** avant le calcul si nécessaire. Désactiver l’option pour retrouver la tolérance de référence de 1e-8. **Quitter B14 et réinitialiser le formulaire** revient à la préparation d’origine. Un calcul avec précision renforcée reste soumis aux mêmes contrôles et peut être refusé.
 
 Sur GasLib-11 avec le fichier **B14-SERVICE**, choisir une des trois journées. Pour **Pointe**, lire la vitesse horaire de CS02 en tr/min dans **Consignes horaires et provenance**, puis vérifier le suivi de la consigne dans le bilan de station. Le modèle et les tolérances proviennent du fichier. Après rejeu du ZIP, joindre les consignes B14-SERVICE d’origine pour retrouver le réglage affiché. [Guide B14](testing/etude-b14.md)
+
+#### Exemple de lecture sur GasLib-40
+
+Avec le [fichier de campagne B14 v1](testing/etude-b14.md) de la révision
+GasLib-40, choisir **Nominal** puis **Calculer la journée**. Dans **Analyse
+des résultats**, sélectionner le nœud `sink_12` et **Courbes XY**. Garder
+la pression nodale absolue en ordonnée et le temps écoulé en abscisse.
+
+![La courbe de pression de sink_12 descend jusqu’au creux du matin, puis remonte avant de décroître en fin de journée.](assets/pression-gaslib40.png)
+
+[Agrandir la courbe](assets/pression-gaslib40.png)
+
+Le curseur est à 24 h. Pour retrouver le creux, revenir à **7 h 40**,
+soit 27 600 s depuis le départ. Le minimum enregistré vaut environ
+**51,402 bar absolus** (5 140 219 Pa). Les 288 sorties décrivent une journée
+synthétique. Une valeur plus basse entre deux sorties reste possible.
+La butée affichée au-dessus de la courbe concerne la commande de la machine.
+Elle ne mesure pas la marge de pression du nœud.
+
+[Origine de la capture](assets/README.md) · [Contrôles du pas et du maillage](science/README.md#vérifier-la-résolution-numérique)
 
 ### Préparer et comparer deux jours de transport
 

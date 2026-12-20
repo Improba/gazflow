@@ -41,7 +41,9 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   noyau. Il vérifie également l’estimateur omis à sa valeur par défaut.
 * Le [contrôle Python](../../../scripts/check_science.py) vérifie les
   liens Markdown locaux en ligne et les ancres de titres dans les fiches
-  scientifiques, les deux pages d’accueil du projet et des tests, le [plan de transport](../../testing/transport-plan-c10.md),
+  scientifiques, les pages d’accueil du projet et des tests, le
+  [démarrage](../../quickstart.md), les [parcours](../../parcours.md),
+  les [illustrations](../../assets/README.md), le [plan de transport](../../testing/transport-plan-c10.md),
   les [audits du 4 197](../../../scripts/r08-4197/structural.md) et le [plan des usages](../../plans/plan-implementation-simone.md).
   Il compare les tableaux délimités du [triangle](transient/osiadacz_triangle/simone.md),
   de [TransHyDE](transhyde/README.md), de [l’azote](transient/e06/detente/gaz_reel.md),
@@ -54,8 +56,16 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   [valorisation des journées](nominations/c12-day582/cout.md)
   à leurs rapports versionnés. Le [contrôle des mesures](benchmarks/d14-full-networks/verifier_mesures.py)
   recalcule les statistiques du 135 et du 582 à partir des relevés.
+* Le [générateur SVG](../../../scripts/science_figures.py) recalcule les
+  graphiques de [durée](../../assets/temps-gaslib135.svg) et de
+  [précision de lecture](../../assets/triangle-simone.svg) à partir des
+  [mesures D14](benchmarks/d14-full-networks/reemploi.json) et des
+  [écarts du triangle](transient/osiadacz_triangle/comparison.json).
+  Une différence avec les SVG versionnés fait échouer le contrôle.
+  Vérifier manuellement les légendes, le texte alternatif et les captures
+  selon les [indications de reproduction](../../assets/README.md).
 * Après examen d’un nouveau rapport, `python3 -B scripts/check_science.py --write-tables`
-  actualise uniquement les blocs entre marqueurs. Relire le diff et
+  actualise les blocs entre marqueurs et les deux graphiques. Relire le diff et
   les conclusions en prose, puis relancer le contrôle sans option.
 * La [matrice des cas neutres](README.md#comparaisons-des-cas-neutres)
   dispose de son propre [profil de validation](../../../scripts/validation.sh).
