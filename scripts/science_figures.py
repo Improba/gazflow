@@ -222,6 +222,53 @@ def sonic_chart(rows):
     )
 
 
+def stock_chart(data):
+    """Minimum de stock entre 21 h et 22 h sur la pointe de 1 %."""
+    series = data["inventory_window"]
+    y = series["linepack_kg"]
+    if (series["factor"] != "1.01" or series["start_s"] != 75600 or series["step_s"] != 75
+            or len(y) != 49 or any(type(v) not in (int, float) or not isfinite(v) or v <= 0 for v in y)):
+        raise ValueError("Grille ou stock invalide")
+    base = y[-1]
+    if (y[0] < base or y.index(min(y)) != 31 or round(base - min(y), 2) != 139.64
+            or max(y) - base > 350):
+        raise ValueError("Le minimum ou la légende de la figure de stock a changé")
+
+    def coord(i):
+        return 90 + 674 * i / 48, 300 - (y[i] - base) * .50
+
+    def dot(i, r=4):
+        a, b = coord(i)
+        return f'<circle cx="{a:.3f}" cy="{b:.3f}" r="{r}" fill="#005e68" />'
+
+    items = ['''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 476" role="img" aria-labelledby="titre info">
+    <title id="titre">Un creux de stock invisible sur le relevé horaire</title>
+    <desc id="info">Sur la référence à 75 secondes et pour la hausse de demande de 1 pour cent, le stock entre 21 et 22 heures atteint un minimum à 21 h 38 min 45 s, 139,64 kg sous le plus bas des deux relevés horaires.</desc>
+    <rect width="820" height="476" fill="#f3f6fa" rx="14"/>
+    <g fill="#132f44" font-family="system-ui,sans-serif">
+    <text x="30" y="39" font-size="24" font-weight="700">Deux relevés horaires peuvent masquer un creux de stock</text>
+    <text x="30" y="69" font-size="16">GasLib-135 · pointe de demande de 1 % · 49 valeurs de la même simulation à pas de 75 s</text>
+    <text x="30" y="105" font-size="15" font-weight="600">Stock du réseau en kg, par rapport au relevé de 22 h</text>''']
+    for v in (300, 200, 100, 0, -100):
+        h = 300 - v / 2
+        color = '#8ea4b7' if not v else '#c7d6de'
+        items.append(f'<path d="M90 {h} H764" stroke="{color}" /><text x="75" y="{h+5}" font-size="15" text-anchor="end">{v}</text>')
+    for i, t in [(0, '21 h'), (12, '21 h 15'), (24, '21 h 30'), (36, '21 h 45'), (48, '22 h')]:
+        items.append(f'<text x="{coord(i)[0]}" y="411" font-size="15" text-anchor="middle">{t}</text>')
+    points = " ".join("%.3f,%.3f" % coord(i) for i in range(len(y)))
+    items.append(f'<polyline fill="none" stroke="#006a69" stroke-width="2.5" points="{points}"/>')
+    items.extend(dot(i, 5 if i in (0, 48) else 2.5) for i in range(49))
+    a, b = coord(31)
+    items.append(f'''<path d="M{a:.2f} {b:.2f} V300" stroke="#ae3e08" stroke-width="2" stroke-dasharray="4 3"/>
+    <circle cx="{a:.2f}" cy="{b:.2f}" r="5" fill="#ae3e08"/>
+    <text x="415" y="228" font-size="19" font-weight="700" fill="#953506">139,64 kg sous le relevé de 22 h</text>
+    <text x="415" y="254" font-size="16" fill="#953506">Minimum observé à 21 h 38 min 45 s</text>
+    <path d="M{a:.2f} 268 V300" stroke="#ae3e08" stroke-width="1.5" />
+    <text x="30" y="449" font-size="14">Le stock à 22 h vaut {base:,.2f} kg. Le creux mesure un effet de la fréquence de lecture.</text>
+    </g></svg>'''.replace(f'{base:,.2f}',f'{base:,.2f}'.replace(',',' ').replace('.',',')))
+    return "\n".join(items)
+
+
 def check_figures(folder, figures, write=False):
     for name, svg in figures.items():
         path = folder / name

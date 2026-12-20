@@ -1,5 +1,8 @@
 # B13. Comparaison temporelle de TR-BDF2
 
+[Extension sur trois pointes de demande](pointes/README.md). Elle distingue la précision aux heures communes,
+les extrema entre les relevés et le refus au changement de pente à midi. Le protocole initial reste inchangé.
+
 ## Protocole fixé avant les calculs
 
 Chaque cas a quatre trajectoires indépendantes sur le même maillage. Le

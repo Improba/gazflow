@@ -53,6 +53,10 @@ GazFlow produit le schéma, les scénarios d’étude et les résultats affiché
   pour Colebrook-White, une maille par conduite et 180 s par pas.
   La figure représente les décomptes de la [comparaison avec les tracés publiés par Pambour et al.](../science/validation/transient/osiadacz_triangle/protocol.md).
 
+[Stock entre deux relevés horaires](stock-horaire.svg). Les 49 valeurs de la simulation
+à pas de 75 s sont celles de la [pointe de 1 %](../science/validation/transient/b13/pointes/README.md).
+La référence du graphique est la masse de gaz à 22 h.
+
 Le [générateur SVG](../../scripts/science_figures.py) est appelé par le
 [contrôle documentaire](../science/validation/coherence.md). Celui-ci
 compare les graphiques aux rapports locaux sans relancer les simulations.

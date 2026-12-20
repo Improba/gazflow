@@ -88,6 +88,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [B13](../science/validation/benchmarks/b13-simd/README.md) compare une boucle scalaire à une boucle vectorisée automatiquement. Le calcul du réseau complet ne change pas.
 >
+> [B13, pointes sur le 135](../science/validation/transient/b13/pointes/README.md). Le rythme de restitution horaire masque un creux de stock à 1 %. Les deux estimateurs échouent sur la pointe de 10 % au plancher de 60 s. Le budget de référence à 300 s reste ouvert.
+
 > [B13](../science/validation/transient/b13/README.md) vérifie séparément les estimateurs de pas, les inversions et les bascules. Le doublement reste le réglage de référence.
 >
 > [C12](../science/validation/nominations/c12-582/README.md) reprend une nomination à 582 nœuds, vérifie le témoin à froid et confronte les commandes fixées aux contraintes de transport.

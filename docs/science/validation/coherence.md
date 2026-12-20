@@ -65,6 +65,8 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   les erreurs des dix comparaisons horaires du [rapport](../../testing/forecast-d03/variation-odre.json).
   Le contrôle vérifie les effectifs et les valeurs reportées. La vérification
   des cibles et des heures de réception nécessite les exports d’origine.
+* La figure de [stock horaire](../../assets/stock-horaire.svg) reprend les 49 valeurs
+  du [relevé de la pointe de 1 %](transient/b13/pointes/mesures.json) entre 21 h et 22 h.
 * Le [générateur SVG](../../../scripts/science_figures.py) recalcule les
   graphiques de [détente](../../assets/detente-sonique.svg) à partir des
   [erreurs de sortie et de passage](transient/e06/detente/amorcage/raffinement-heos.json),
@@ -79,7 +81,7 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   Vérifier manuellement les légendes, le texte alternatif et les captures
   selon les [indications de reproduction](../../assets/README.md).
 * Après examen d’un nouveau rapport, `python3 -B scripts/check_science.py --write-tables`
-  actualise les blocs entre marqueurs et les cinq graphiques. Relire le diff et
+  actualise les blocs entre marqueurs et les six graphiques. Relire le diff et
   les conclusions en prose, puis relancer le contrôle sans option.
 * La [matrice des cas neutres](README.md#comparaisons-des-cas-neutres)
   dispose de son propre [profil de validation](../../../scripts/validation.sh).

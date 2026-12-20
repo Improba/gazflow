@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 476" role="img" aria-labelledby="titre info">
+    <title id="titre">Un creux de stock invisible sur le relevé horaire</title>
+    <desc id="info">Sur la référence à 75 secondes et pour la hausse de demande de 1 pour cent, le stock entre 21 et 22 heures atteint un minimum à 21 h 38 min 45 s, 139,64 kg sous le plus bas des deux relevés horaires.</desc>
+    <rect width="820" height="476" fill="#f3f6fa" rx="14"/>
+    <g fill="#132f44" font-family="system-ui,sans-serif">
+    <text x="30" y="39" font-size="24" font-weight="700">Deux relevés horaires peuvent masquer un creux de stock</text>
+    <text x="30" y="69" font-size="16">GasLib-135 · pointe de demande de 1 % · 49 valeurs de la même simulation à pas de 75 s</text>
+    <text x="30" y="105" font-size="15" font-weight="600">Stock du réseau en kg, par rapport au relevé de 22 h</text>
+<path d="M90 150.0 H764" stroke="#c7d6de" /><text x="75" y="155.0" font-size="15" text-anchor="end">300</text>
+<path d="M90 200.0 H764" stroke="#c7d6de" /><text x="75" y="205.0" font-size="15" text-anchor="end">200</text>
+<path d="M90 250.0 H764" stroke="#c7d6de" /><text x="75" y="255.0" font-size="15" text-anchor="end">100</text>
+<path d="M90 300.0 H764" stroke="#8ea4b7" /><text x="75" y="305.0" font-size="15" text-anchor="end">0</text>
+<path d="M90 350.0 H764" stroke="#c7d6de" /><text x="75" y="355.0" font-size="15" text-anchor="end">-100</text>
+<text x="90.0" y="411" font-size="15" text-anchor="middle">21 h</text>
+<text x="258.5" y="411" font-size="15" text-anchor="middle">21 h 15</text>
+<text x="427.0" y="411" font-size="15" text-anchor="middle">21 h 30</text>
+<text x="595.5" y="411" font-size="15" text-anchor="middle">21 h 45</text>
+<text x="764.0" y="411" font-size="15" text-anchor="middle">22 h</text>
+<polyline fill="none" stroke="#006a69" stroke-width="2.5" points="90.000,143.189 104.042,157.686 118.083,171.701 132.125,185.235 146.167,198.288 160.208,210.861 174.250,222.954 188.292,234.567 202.333,245.700 216.375,256.354 230.417,266.528 244.458,276.223 258.500,285.439 272.542,294.176 286.583,302.434 300.625,310.215 314.667,317.517 328.708,324.341 342.750,330.688 356.792,336.557 370.833,341.949 384.875,346.864 398.917,351.302 412.958,355.263 427.000,358.748 441.042,361.757 455.083,364.290 469.125,366.347 483.167,367.928 497.208,369.034 511.250,369.665 525.292,369.820 539.333,369.501 553.375,368.708 567.417,367.440 581.458,365.698 595.500,363.482 609.542,360.792 623.583,357.629 637.625,353.993 651.667,349.883 665.708,345.301 679.750,340.246 693.792,334.718 707.833,328.718 721.875,322.246 735.917,315.302 749.958,307.887 764.000,300.000"/>
+<circle cx="90.000" cy="143.189" r="5" fill="#005e68" />
+<circle cx="104.042" cy="157.686" r="2.5" fill="#005e68" />
+<circle cx="118.083" cy="171.701" r="2.5" fill="#005e68" />
+<circle cx="132.125" cy="185.235" r="2.5" fill="#005e68" />
+<circle cx="146.167" cy="198.288" r="2.5" fill="#005e68" />
+<circle cx="160.208" cy="210.861" r="2.5" fill="#005e68" />
+<circle cx="174.250" cy="222.954" r="2.5" fill="#005e68" />
+<circle cx="188.292" cy="234.567" r="2.5" fill="#005e68" />
+<circle cx="202.333" cy="245.700" r="2.5" fill="#005e68" />
+<circle cx="216.375" cy="256.354" r="2.5" fill="#005e68" />
+<circle cx="230.417" cy="266.528" r="2.5" fill="#005e68" />
+<circle cx="244.458" cy="276.223" r="2.5" fill="#005e68" />
+<circle cx="258.500" cy="285.439" r="2.5" fill="#005e68" />
+<circle cx="272.542" cy="294.176" r="2.5" fill="#005e68" />
+<circle cx="286.583" cy="302.434" r="2.5" fill="#005e68" />
+<circle cx="300.625" cy="310.215" r="2.5" fill="#005e68" />
+<circle cx="314.667" cy="317.517" r="2.5" fill="#005e68" />
+<circle cx="328.708" cy="324.341" r="2.5" fill="#005e68" />
+<circle cx="342.750" cy="330.688" r="2.5" fill="#005e68" />
+<circle cx="356.792" cy="336.557" r="2.5" fill="#005e68" />
+<circle cx="370.833" cy="341.949" r="2.5" fill="#005e68" />
+<circle cx="384.875" cy="346.864" r="2.5" fill="#005e68" />
+<circle cx="398.917" cy="351.302" r="2.5" fill="#005e68" />
+<circle cx="412.958" cy="355.263" r="2.5" fill="#005e68" />
+<circle cx="427.000" cy="358.748" r="2.5" fill="#005e68" />
+<circle cx="441.042" cy="361.757" r="2.5" fill="#005e68" />
+<circle cx="455.083" cy="364.290" r="2.5" fill="#005e68" />
+<circle cx="469.125" cy="366.347" r="2.5" fill="#005e68" />
+<circle cx="483.167" cy="367.928" r="2.5" fill="#005e68" />
+<circle cx="497.208" cy="369.034" r="2.5" fill="#005e68" />
+<circle cx="511.250" cy="369.665" r="2.5" fill="#005e68" />
+<circle cx="525.292" cy="369.820" r="2.5" fill="#005e68" />
+<circle cx="539.333" cy="369.501" r="2.5" fill="#005e68" />
+<circle cx="553.375" cy="368.708" r="2.5" fill="#005e68" />
+<circle cx="567.417" cy="367.440" r="2.5" fill="#005e68" />
+<circle cx="581.458" cy="365.698" r="2.5" fill="#005e68" />
+<circle cx="595.500" cy="363.482" r="2.5" fill="#005e68" />
+<circle cx="609.542" cy="360.792" r="2.5" fill="#005e68" />
+<circle cx="623.583" cy="357.629" r="2.5" fill="#005e68" />
+<circle cx="637.625" cy="353.993" r="2.5" fill="#005e68" />
+<circle cx="651.667" cy="349.883" r="2.5" fill="#005e68" />
+<circle cx="665.708" cy="345.301" r="2.5" fill="#005e68" />
+<circle cx="679.750" cy="340.246" r="2.5" fill="#005e68" />
+<circle cx="693.792" cy="334.718" r="2.5" fill="#005e68" />
+<circle cx="707.833" cy="328.718" r="2.5" fill="#005e68" />
+<circle cx="721.875" cy="322.246" r="2.5" fill="#005e68" />
+<circle cx="735.917" cy="315.302" r="2.5" fill="#005e68" />
+<circle cx="749.958" cy="307.887" r="2.5" fill="#005e68" />
+<circle cx="764.000" cy="300.000" r="5" fill="#005e68" />
+<path d="M525.29 369.82 V300" stroke="#ae3e08" stroke-width="2" stroke-dasharray="4 3"/>
+    <circle cx="525.29" cy="369.82" r="5" fill="#ae3e08"/>
+    <text x="415" y="228" font-size="19" font-weight="700" fill="#953506">139,64 kg sous le relevé de 22 h</text>
+    <text x="415" y="254" font-size="16" fill="#953506">Minimum observé à 21 h 38 min 45 s</text>
+    <path d="M525.29 268 V300" stroke="#ae3e08" stroke-width="1.5" />
+    <text x="30" y="449" font-size="14">Le stock à 22 h vaut 189 770 090,14 kg. Le creux mesure un effet de la fréquence de lecture.</text>
+    </g></svg>

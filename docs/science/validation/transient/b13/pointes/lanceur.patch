@@ -1,0 +1,53 @@
+--- d14_full_networks.rs
++++ d14_full_networks.rs
+@@ -436,0 +437,6 @@
++    let ramp_factor = match std::env::var("GAZFLOW_D14_RAMP_FACTOR").as_deref() {
++        Ok("1.0001") | Err(std::env::VarError::NotPresent) => 1.0001,
++        Ok("1.01") => 1.01,
++        Ok("1.10") => 1.10,
++        _ => anyhow::bail!("unexpected D14 ramp factor"),
++    };
+@@ -440 +446 @@
+-            *flow = MassFlow::from_kg_per_second(1.0001 * flow.kg_per_second())?;
++            *flow = MassFlow::from_kg_per_second(ramp_factor * flow.kg_per_second())?;
+@@ -625,0 +632,40 @@
++
++    use std::io::{BufWriter, Write};
++    use std::process::{Command, Stdio};
++
++    struct CountBytes<W: Write> {
++        writer: W,
++        count: usize,
++    }
++
++    impl<W: Write> Write for CountBytes<W> {
++        fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
++            let written = self.writer.write(data)?;
++            self.count += written;
++            Ok(written)
++        }
++
++        fn flush(&mut self) -> std::io::Result<()> {
++            self.writer.flush()
++        }
++    }
++
++    let mut sha = Command::new("sha256sum")
++        .stdin(Stdio::piped())
++        .stdout(Stdio::piped())
++        .spawn()?;
++    let stdin = sha.stdin.take().context("missing SHA-256 input")?;
++    let mut samples = CountBytes { writer: BufWriter::with_capacity(65_536, stdin), count: 0 };
++    serde_json::to_writer(&mut samples, &series.samples)?;
++    samples.flush()?;
++    let sample_bytes = samples.count;
++    drop(samples);
++    let digest = sha.wait_with_output()?;
++    ensure!(digest.status.success(), "sample fingerprint failed");
++    let output = std::str::from_utf8(&digest.stdout)?;
++    let samples_sha256 = output.split_whitespace().next().context("missing SHA-256 digest")?;
++    let mut detail = detail;
++    detail["sample_proof"] = json!({
++        "sample_bytes": sample_bytes,
++        "samples_sha256": samples_sha256,
++    });

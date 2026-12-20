@@ -9,6 +9,17 @@ import check_science as science
 
 
 class TestScience(unittest.TestCase):
+    def test_inventory_sampling(self):
+        data = science.read(science.VALIDATION / "transient/b13/pointes/mesures.json")
+        self.assertIn("139,64 kg", science.stock_chart(data))
+        window = data["inventory_window"]
+        window["linepack_kg"][31] += 1
+        with self.assertRaises(ValueError):
+            science.stock_chart(data)
+        window["linepack_kg"].pop()
+        with self.assertRaises(ValueError):
+            science.stock_chart(data)
+
     def test_figures_detect_stale_output(self):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder)

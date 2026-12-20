@@ -1,0 +1,706 @@
+{
+  "engine": "f20088ebd23ad72e844e9d8746efd49087753e98",
+  "inputs": {
+    "GasLib-135.cs": "712063f5800dfd26a801d41c4a969aaca6fe97791a9e46b961a35c3df46ceb71",
+    "GasLib-135.net": "bdc83a37183a2bb737b5799951f74ce429d0d1fb64ddaff88ca28546c6f058e7",
+    "GasLib-135.scn": "e8055a42be241aa2eae469d290ff920060049ee4a6d96722831079190a78f057"
+  },
+  "hardware": "Intel Core Ultra 7 155H",
+  "threads": 2,
+  "cpu_quota": 2,
+  "inventory_window": {
+    "factor": "1.01",
+    "start_s": 75600,
+    "step_s": 75,
+    "linepack_kg": [
+      189770403.75880152,
+      189770374.76652178,
+      189770346.73640516,
+      189770319.6680266,
+      189770293.56095907,
+      189770268.41477615,
+      189770244.22905248,
+      189770221.0033616,
+      189770198.73727992,
+      189770177.4303811,
+      189770157.08224213,
+      189770137.6924386,
+      189770119.26054642,
+      189770101.78614265,
+      189770085.268805,
+      189770069.70810997,
+      189770055.10363647,
+      189770041.45496204,
+      189770028.76166463,
+      189770017.02332428,
+      189770006.2395209,
+      189769996.40983304,
+      189769987.53384057,
+      189769979.61112416,
+      189769972.64126405,
+      189769966.6238425,
+      189769961.55844042,
+      189769957.4446389,
+      189769954.28202143,
+      189769952.07016894,
+      189769950.80866548,
+      189769950.4970937,
+      189769951.13503754,
+      189769952.72208086,
+      189769955.25780687,
+      189769958.74180102,
+      189769963.17364866,
+      189769968.5529338,
+      189769974.8792435,
+      189769982.1521626,
+      189769990.37127706,
+      189769999.53617498,
+      189770009.64644232,
+      189770020.7016662,
+      189770032.70143524,
+      189770045.64533582,
+      189770059.5329579,
+      189770074.3638889,
+      189770090.1377184
+    ]
+  },
+  "ramps": {
+    "1.0001": {
+      "reference": {
+        "pressure_pa_abs": {
+          "absolute": 0.00028902292251586914,
+          "point": "sink_63",
+          "time_s": 46800.0
+        },
+        "mass_flow_kg_s": {
+          "absolute": 6.962747889360799e-08,
+          "point": "pipe_74",
+          "time_s": 46800.0
+        },
+        "linepack_kg": {
+          "absolute": 0.00020074844360351562,
+          "point": null,
+          "time_s": 43200.0
+        }
+      },
+      "hourly_sampling": {
+        "pressure_pa_abs": {
+          "id": "sink_77",
+          "excess": 0.13273386657238007,
+          "time_s": 81075,
+          "value": 3757105.389110703,
+          "start_s": 79200,
+          "end_s": 82800,
+          "left": 3757105.538827286,
+          "right": 3757105.5218445696
+        },
+        "mass_flow_kg_s": {
+          "id": "pipe_129",
+          "excess": 1.839070903741913e-05,
+          "time_s": 45075,
+          "value": 15.944672708266696,
+          "start_s": 43200,
+          "end_s": 46800,
+          "left": 15.944634998282824,
+          "right": 15.944654317557658
+        },
+        "linepack_kg": {
+          "id": "network",
+          "excess": 1.4309520423412323,
+          "time_s": 77925,
+          "value": 190026631.7091586,
+          "start_s": 75600,
+          "end_s": 79200,
+          "left": 190026636.1747231,
+          "right": 190026633.14011064
+        }
+      },
+      "fixed": {
+        "fine": {
+          "min_step_s": 75.0,
+          "max_step_s": 75.0,
+          "trajectory_sha256": "2cd9008e5efc7edcd5f0e9ae55031fd8e65b04acf879bdd97b197d2526b67847",
+          "terminal_sha256": "32704bd5d8bd87cdb227ecb49192da831c6bf2117fa3352c8b449c82b8df339b",
+          "full_samples_sha256": "54dc17951b28c82e07d7f2c0a988457938f54a7de1709c19f32a45efd57ae4fe",
+          "simulation_ms": 11823.062322,
+          "accepted": 1152,
+          "rejected": 0,
+          "stages": 2304,
+          "balance_kg": 2.2297392556181904e-05
+        },
+        "coarse": {
+          "min_step_s": 150.0,
+          "max_step_s": 150.0,
+          "trajectory_sha256": "17d765fc211a382c6ac1cecf34960a352098ad46dc445c5ef22a0bfcea4bea5f",
+          "terminal_sha256": "e8469c402cf59de9629e777dd76f4d61f773d2ed1c0098ec8f24a42f7daf0a3a",
+          "full_samples_sha256": "b2c90fc5fb2999e4b38ed175db6a32d235f22060eaa6a26c888b5ce847068180",
+          "simulation_ms": 5895.700638,
+          "accepted": 576,
+          "rejected": 0,
+          "stages": 1152,
+          "balance_kg": 1.1422801816152184e-05
+        }
+      },
+      "adaptive": {
+        "300": {
+          "default": {
+            "min_step_s": 300.0,
+            "max_step_s": 300.0,
+            "trajectory_sha256": "2f6d6ffc1b8bedfb41148ee56816789d7687868919a9cc60c3f0b45d1c4275ef",
+            "terminal_sha256": "e8469c402cf59de9629e777dd76f4d61f773d2ed1c0098ec8f24a42f7daf0a3a",
+            "full_samples_sha256": "e0289f0803665f507109f665ed51ceffead06c1d2b92326cfcc7b2748648a863",
+            "simulation_ms": 9360.380915,
+            "accepted": 288,
+            "rejected": 0,
+            "stages": 1728,
+            "balance_kg": 1.1422801816152184e-05,
+            "maxima": {
+              "pressure_pa_abs": {
+                "absolute": 0.00028902292251586914,
+                "point": "sink_63",
+                "time_s": 46800.0
+              },
+              "mass_flow_kg_s": {
+                "absolute": 6.962747889360799e-08,
+                "point": "pipe_74",
+                "time_s": 46800.0
+              },
+              "linepack_kg": {
+                "absolute": 0.00020074844360351562,
+                "point": null,
+                "time_s": 43200.0
+              }
+            },
+            "passed": true
+          },
+          "embedded": {
+            "min_step_s": 300.0,
+            "max_step_s": 300.0,
+            "trajectory_sha256": "90917f2e09e8063e0a2317e02bf9f36b328b2a9c6e4ed1b82ea12b76637eec06",
+            "terminal_sha256": "569c19f24a168b89d0e2adcc90e0f7625a4f42962e1801f5016ceaff761dfb43",
+            "full_samples_sha256": "6a4481217f459074cc9bc99f21773208a64dc58b0cdba226808d3fac29f4a122",
+            "simulation_ms": 3172.0180450000003,
+            "accepted": 288,
+            "rejected": 0,
+            "stages": 580,
+            "balance_kg": 6.9698136318831205e-06,
+            "maxima": {
+              "pressure_pa_abs": {
+                "absolute": 0.0014551812782883644,
+                "point": "sink_63",
+                "time_s": 46800.0
+              },
+              "mass_flow_kg_s": {
+                "absolute": 1.0080824264235844e-07,
+                "point": "pipe_74",
+                "time_s": 46800.0
+              },
+              "linepack_kg": {
+                "absolute": 0.0010304152965545654,
+                "point": null,
+                "time_s": 43200.0
+              }
+            },
+            "passed": true
+          }
+        },
+        "3600": {
+          "default": {
+            "min_step_s": 3600.0,
+            "max_step_s": 3600.0,
+            "trajectory_sha256": "4f2afad26273053fd2c864068251e203250a2e9b57136afaa0361d9916331bce",
+            "terminal_sha256": "cd95e61a378b033b987157371e659381b5025f323996664e87cd775eb183a57f",
+            "full_samples_sha256": "1afe8e9c0aa6d08e70f7ea626ac1c07c4eb2028cf95bdd87655166905a335c84",
+            "simulation_ms": 769.111756,
+            "accepted": 24,
+            "rejected": 0,
+            "stages": 144,
+            "balance_kg": 3.3549429392376595e-06,
+            "maxima": {
+              "pressure_pa_abs": {
+                "absolute": 0.061525567434728146,
+                "point": "sink_63",
+                "time_s": 46800.0
+              },
+              "mass_flow_kg_s": {
+                "absolute": 2.5151591600547363e-06,
+                "point": "pipe_113",
+                "time_s": 46800.0
+              },
+              "linepack_kg": {
+                "absolute": 0.04025256633758545,
+                "point": null,
+                "time_s": 43200.0
+              }
+            },
+            "passed": true,
+            "measured_ms": [
+              765.630002,
+              780.6716110000001,
+              747.825736,
+              882.81894,
+              765.66271
+            ],
+            "process_s": [
+              0.9575129889999516,
+              0.9779089580115397,
+              0.9239087419991847,
+              1.0519077210046817,
+              0.9526257159886882
+            ]
+          },
+          "embedded": {
+            "min_step_s": 3600.0,
+            "max_step_s": 3600.0,
+            "trajectory_sha256": "7da1dde29852f91f51897f81dd38ff27e5a13d012fd6c38e324339e41b9b2412",
+            "terminal_sha256": "de78a24851d9f873ea4c61256117aecff2e51c32b08667430d637589c9ddcd3f",
+            "full_samples_sha256": "1502c438bc4bdefee1915165ccf307e33d8841950cde0ba0e2e3f2ee0e9d7f64",
+            "simulation_ms": 264.716407,
+            "accepted": 24,
+            "rejected": 0,
+            "stages": 52,
+            "balance_kg": 4.00194682814714e-06,
+            "maxima": {
+              "pressure_pa_abs": {
+                "absolute": 0.319122145883739,
+                "point": "sink_63",
+                "time_s": 46800.0
+              },
+              "mass_flow_kg_s": {
+                "absolute": 1.4231149501497953e-05,
+                "point": "pipe_123",
+                "time_s": 46800.0
+              },
+              "linepack_kg": {
+                "absolute": 0.1513950526714325,
+                "point": null,
+                "time_s": 43200.0
+              }
+            },
+            "passed": true,
+            "measured_ms": [
+              278.458314,
+              293.15646699999996,
+              275.977706,
+              274.225612,
+              286.794083
+            ],
+            "process_s": [
+              0.45373143401229754,
+              0.49625291099073365,
+              0.47045765997609124,
+              0.4605856990092434,
+              0.4570358880155254
+            ]
+          }
+        }
+      }
+    },
+    "1.01": {
+      "reference": {
+        "pressure_pa_abs": {
+          "absolute": 0.0291225453838706,
+          "point": "sink_63",
+          "time_s": 46800.0
+        },
+        "mass_flow_kg_s": {
+          "absolute": 6.833419856633327e-06,
+          "point": "pipe_74",
+          "time_s": 46800.0
+        },
+        "linepack_kg": {
+          "absolute": 0.020883113145828247,
+          "point": null,
+          "time_s": 43200.0
+        }
+      },
+      "hourly_sampling": {
+        "pressure_pa_abs": {
+          "id": "sink_77",
+          "excess": 12.979724990203977,
+          "time_s": 81075,
+          "value": 3742801.0875011384,
+          "start_s": 79200,
+          "end_s": 82800,
+          "left": 3742816.407510606,
+          "right": 3742814.0672261287
+        },
+        "mass_flow_kg_s": {
+          "id": "pipe_129",
+          "excess": 0.0017942509634956139,
+          "time_s": 45075,
+          "value": 16.089911360279466,
+          "start_s": 43200,
+          "end_s": 46800,
+          "left": 16.08611056674695,
+          "right": 16.08811710931597
+        },
+        "linepack_kg": {
+          "id": "network",
+          "excess": 139.64062470197678,
+          "time_s": 77925,
+          "value": 189769950.4970937,
+          "start_s": 75600,
+          "end_s": 79200,
+          "left": 189770403.75880152,
+          "right": 189770090.1377184
+        }
+      },
+      "fixed": {
+        "fine": {
+          "min_step_s": 75.0,
+          "max_step_s": 75.0,
+          "trajectory_sha256": "1f19634ffb4d1b5a372c913eac45b01b65fe488e7313c4bf77673722340852b5",
+          "terminal_sha256": "a6b8f601ddb0d0a129f41607f0382c5867fd11ae40c944cf90c2fbe40f86410e",
+          "full_samples_sha256": "6daa2c458f9563181ffad4fef46564c440f81972d0ccf694a29e034e1da0acb7",
+          "simulation_ms": 14483.895376,
+          "accepted": 1152,
+          "rejected": 0,
+          "stages": 2304,
+          "balance_kg": 1.2008540694830039e-05
+        },
+        "coarse": {
+          "min_step_s": 150.0,
+          "max_step_s": 150.0,
+          "trajectory_sha256": "4f5e04c86b460501517681ab31551d0ac834927d31da1f60d054468e41431a80",
+          "terminal_sha256": "6fbe3be8ca17f1885d45e4f2bdb77ac1cd490b54ef6b0fbdde4c8e9062a5b03e",
+          "full_samples_sha256": "a133a5ecc6b947ecba3b4e933849b27c3b8a1e6943e16feebcd03c3d306ea68e",
+          "simulation_ms": 6972.611889,
+          "accepted": 576,
+          "rejected": 0,
+          "stages": 1152,
+          "balance_kg": 9.731773253141007e-06
+        }
+      },
+      "adaptive": {
+        "300": {
+          "default": {
+            "min_step_s": 300.0,
+            "max_step_s": 300.0,
+            "trajectory_sha256": "df5a736a82c924c07ad592f043dfe1eb00b43a47b23386e53e9d4e3dfd31617e",
+            "terminal_sha256": "6fbe3be8ca17f1885d45e4f2bdb77ac1cd490b54ef6b0fbdde4c8e9062a5b03e",
+            "full_samples_sha256": "8257da12f3c0023076d427189ab374aed7689b452c9bdaecee79fc7e1ab76f83",
+            "simulation_ms": 10941.352531,
+            "accepted": 288,
+            "rejected": 0,
+            "stages": 1728,
+            "balance_kg": 9.731773253141007e-06,
+            "maxima": {
+              "pressure_pa_abs": {
+                "absolute": 0.0291225453838706,
+                "point": "sink_63",
+                "time_s": 46800.0
+              },
+              "mass_flow_kg_s": {
+                "absolute": 6.833419856633327e-06,
+                "point": "pipe_74",
+                "time_s": 46800.0
+              },
+              "linepack_kg": {
+                "absolute": 0.020883113145828247,
+                "point": null,
+                "time_s": 43200.0
+              }
+            },
+            "passed": true
+          },
+          "embedded": {
+            "min_step_s": 148.52815681399807,
+            "max_step_s": 300.0,
+            "trajectory_sha256": "a2e63a67813bc19261d58f2a3f10f8fa138d701f91cd2aca2678504e5cbd1c69",
+            "terminal_sha256": "172ec2c99a3d11f2e88a68657282cce305dc35051ebb83eb00913a759b0f7af2",
+            "full_samples_sha256": "7582f818d7b87e409f2719d08f3e6b19202ed91f016dcc383e3b92d91e480ba0",
+            "simulation_ms": 4003.2892760000004,
+            "accepted": 290,
+            "rejected": 2,
+            "stages": 588,
+            "balance_kg": 4.019935871735214e-06,
+            "maxima": {
+              "pressure_pa_abs": {
+                "absolute": 0.12176677025854588,
+                "point": "sink_63",
+                "time_s": 46800.0
+              },
+              "mass_flow_kg_s": {
+                "absolute": 1.199586085576243e-05,
+                "point": "pipe_74",
+                "time_s": 46800.0
+              },
+              "linepack_kg": {
+                "absolute": 0.10385045409202576,
+                "point": null,
+                "time_s": 43200.0
+              }
+            },
+            "passed": true
+          }
+        },
+        "3600": {
+          "default": {
+            "min_step_s": 661.9831471542525,
+            "max_step_s": 3600.0,
+            "trajectory_sha256": "5893abe422015b1d44288ca545342d8a72c791b43298471cfbaa274b48e3a85f",
+            "terminal_sha256": "0b4d694ad0aa428cfb435c3d6016c79ae22b760c559b345cf36943459c0635fa",
+            "full_samples_sha256": "d015c584f3e647de7a45dfc4d78b62aed3c618aebf70067ae2c848b6fec898bc",
+            "simulation_ms": 2128.258419,
+            "accepted": 40,
+            "rejected": 6,
+            "stages": 276,
+            "balance_kg": 5.005357351706152e-06,
+            "maxima": {
+              "pressure_pa_abs": {
+                "absolute": 0.5666639870032668,
+                "point": "sink_63",
+                "time_s": 46800.0
+              },
+              "mass_flow_kg_s": {
+                "absolute": 3.3245663530578895e-05,
+                "point": "pipe_140",
+                "time_s": 14400.0
+              },
+              "linepack_kg": {
+                "absolute": 3.4860309958457947,
+                "point": null,
+                "time_s": 43200.0
+              }
+            },
+            "passed": true,
+            "measured_ms": [
+              2157.3842170000003,
+              2244.6398489999997,
+              2384.529646,
+              2366.3714019999998,
+              2279.5642869999997
+            ],
+            "process_s": [
+              2.4143826860236004,
+              2.5117388229991775,
+              2.6851998600177467,
+              2.641482698993059,
+              2.525873189995764
+            ]
+          },
+          "embedded": {
+            "min_step_s": 148.5283638451947,
+            "max_step_s": 2400.0,
+            "trajectory_sha256": "53ebc2289bd679b15c28a924ce8de26c601b0689af273b8446d77c51a4e65cc2",
+            "terminal_sha256": "959db9e38787df022ec9710abfe15b0b7df6b4395dddb5fa4d7a32d3b96d578d",
+            "full_samples_sha256": "16e7b4e5d35a72dfa0771b7a210039a1cbaba81c539c977e3cf6f186f0849f56",
+            "simulation_ms": 1528.851607,
+            "accepted": 60,
+            "rejected": 9,
+            "stages": 154,
+            "balance_kg": 1.7254059798688104e-05,
+            "maxima": {
+              "pressure_pa_abs": {
+                "absolute": 1.2059732684865594,
+                "point": "sink_35",
+                "time_s": 61200.0
+              },
+              "mass_flow_kg_s": {
+                "absolute": 4.8442285617511516e-05,
+                "point": "pipe_140",
+                "time_s": 57600.0
+              },
+              "linepack_kg": {
+                "absolute": 4.72603052854538,
+                "point": null,
+                "time_s": 43200.0
+              }
+            },
+            "passed": true,
+            "measured_ms": [
+              1566.901737,
+              1606.338841,
+              1450.006093,
+              1641.924112,
+              1489.7536040000002
+            ],
+            "process_s": [
+              1.9232522099919152,
+              2.107056912005646,
+              1.859635241999058,
+              2.023549637000542,
+              1.8403060720011126
+            ]
+          }
+        }
+      }
+    },
+    "1.10": {
+      "reference": {
+        "pressure_pa_abs": {
+          "absolute": 0.3100302489474416,
+          "point": "sink_63",
+          "time_s": 46800.0
+        },
+        "mass_flow_kg_s": {
+          "absolute": 5.86454712694362e-05,
+          "point": "pipe_74",
+          "time_s": 46800.0
+        },
+        "linepack_kg": {
+          "absolute": 0.20060476660728455,
+          "point": null,
+          "time_s": 43200.0
+        }
+      },
+      "hourly_sampling": {
+        "pressure_pa_abs": {
+          "id": "sink_99",
+          "excess": 176.77709715394303,
+          "time_s": 69975,
+          "value": 3248263.841026455,
+          "start_s": 68400,
+          "end_s": 72000,
+          "left": 3248440.618123609,
+          "right": 3248536.59142343
+        },
+        "mass_flow_kg_s": {
+          "id": "pipe_32",
+          "excess": 0.014637343347430942,
+          "time_s": 44550,
+          "value": -77.14882717914301,
+          "start_s": 43200,
+          "end_s": 46800,
+          "left": -77.13418983579558,
+          "right": -77.13415041968494
+        },
+        "linepack_kg": {
+          "id": "network",
+          "excess": 1119.1856661140919,
+          "time_s": 78075,
+          "value": 187422659.25890204,
+          "start_s": 75600,
+          "end_s": 79200,
+          "left": 187427766.68068296,
+          "right": 187423778.44456816
+        }
+      },
+      "fixed": {
+        "fine": {
+          "min_step_s": 75.0,
+          "max_step_s": 75.0,
+          "trajectory_sha256": "023a1132f0ecdd5f50b8ace88369a7d5cfd93c5f79a34709031bd70d56f5cf5e",
+          "terminal_sha256": "e81af4e79a6be197b7941de37061f201a877dc97f80e073dbc8fd23b855217f5",
+          "full_samples_sha256": "8d69016d6fe77bfdd0ce61be6d3f9153ce7513ba24000932bbd9f00e36cf9dd8",
+          "simulation_ms": 18153.760723000003,
+          "accepted": 1152,
+          "rejected": 0,
+          "stages": 2304,
+          "balance_kg": 3.9038268329072423e-07
+        },
+        "coarse": {
+          "min_step_s": 150.0,
+          "max_step_s": 150.0,
+          "trajectory_sha256": "2926d9394261630a591957275338f3a0f1cc214d7af262f70ebf258a0bcbdb5d",
+          "terminal_sha256": "8b221f21571264a00bffd0328c2ba235bc7b581b9dd5a72c9e5b70700dce0e93",
+          "full_samples_sha256": "9ce5efc943028d0d0d7df204febc35f3b3af1c8213b9bdaf99a032cf0b45494d",
+          "simulation_ms": 9498.390795000001,
+          "accepted": 576,
+          "rejected": 0,
+          "stages": 1152,
+          "balance_kg": -2.839263935072722e-07
+        }
+      },
+      "adaptive": {
+        "300": {
+          "default": {
+            "failure": "24-hour transient failed after 14321.596 ms: ill-posed problem: at 43200.000000000 s normalized local error 1.805634 exceeds 1 at the smallest admissible step (60.000000000 s); TrBdf2; study minimum 60.000000000 s; next calendar stop 46800.000000000 s; inverse CFL at pipe_1[1] requires each implicit stage above 2.907896398 s"
+          },
+          "embedded": {
+            "failure": "24-hour transient failed after 5180.766 ms: ill-posed problem: at 43200.000000000 s normalized local error 18.782060 exceeds 1 at the smallest admissible step (60.000000000 s); TrBdf2; study minimum 60.000000000 s; next calendar stop 46800.000000000 s; inverse CFL at pipe_1[1] requires each implicit stage above 2.907896399 s"
+          }
+        },
+        "3600": {
+          "default": {
+            "failure": "24-hour transient failed after 2532.260 ms: ill-posed problem: at 43200.000000000 s normalized local error 1.805634 exceeds 1 at the smallest admissible step (60.000000000 s); TrBdf2; study minimum 60.000000000 s; next calendar stop 46800.000000000 s; inverse CFL at pipe_1[1] requires each implicit stage above 2.907896415 s"
+          },
+          "embedded": {
+            "failure": "24-hour transient failed after 1426.604 ms: ill-posed problem: at 43200.000000000 s normalized local error 18.784824 exceeds 1 at the smallest admissible step (60.000000000 s); TrBdf2; study minimum 60.000000000 s; next calendar stop 46800.000000000 s; inverse CFL at pipe_1[1] requires each implicit stage above 2.907896465 s"
+          }
+        }
+      }
+    }
+  },
+  "diagnostic": {
+    "300": {
+      "default": {
+        "min_step_s": 34.1418474620441,
+        "max_step_s": 300.0,
+        "trajectory_sha256": "d30275358ac4484ddd249c545ca388f297543eebf39ade86405446947299c638",
+        "terminal_sha256": "2081416b26e37918180bde37d704b564b5519053a218dbafe338badc4ab30c15",
+        "full_samples_sha256": "c58211888c0f6dd003cfb04c71791bebad0094b9e3e5a71f0fef43f533b3871f",
+        "simulation_ms": 21923.289437,
+        "accepted": 314,
+        "rejected": 12,
+        "stages": 1956,
+        "balance_kg": 8.7274738691967e-05,
+        "maxima": {
+          "pressure_pa_abs": {
+            "absolute": 0.16514870896935463,
+            "point": "sink_63",
+            "time_s": 46800.0
+          },
+          "mass_flow_kg_s": {
+            "absolute": 3.549310704009656e-05,
+            "point": "pipe_74",
+            "time_s": 3600.0
+          },
+          "linepack_kg": {
+            "absolute": 0.1782572865486145,
+            "point": null,
+            "time_s": 43200.0
+          }
+        },
+        "passed": true
+      },
+      "embedded": {
+        "failure": "24-hour transient failed after 4879.601 ms: ill-posed problem: at 43200.000000000 s normalized local error 6.207798 exceeds 1 at the smallest admissible step (19.856378504 s); TrBdf2; study minimum 15.000000000 s; next calendar stop 46800.000000000 s; inverse CFL at pipe_1[1] requires each implicit stage above 2.907896399 s"
+      }
+    },
+    "3600": {
+      "default": {
+        "min_step_s": 34.53114945492416,
+        "max_step_s": 3600.0,
+        "trajectory_sha256": "0101fedfd53f3f43a82a904037ccae21e4c21d34b221deea07341d795bd0c916",
+        "terminal_sha256": "a79534c3c83d9ec1e7d4b7991c7c3a6813dc7cde547819f667a7372c1345d03d",
+        "full_samples_sha256": "5513342cbc300e19da824a6922064e91d9bb7f8c6492613cbb3823e034988437",
+        "simulation_ms": 6346.409621000001,
+        "accepted": 81,
+        "rejected": 20,
+        "stages": 606,
+        "balance_kg": 1.4028690946688016e-05,
+        "maxima": {
+          "pressure_pa_abs": {
+            "absolute": 2.2152613140642643,
+            "point": "sink_35",
+            "time_s": 64800.0
+          },
+          "mass_flow_kg_s": {
+            "absolute": 0.00014251562598133205,
+            "point": "pipe_140",
+            "time_s": 86400.0
+          },
+          "linepack_kg": {
+            "absolute": 11.584614515304565,
+            "point": null,
+            "time_s": 86400.0
+          }
+        },
+        "passed": false
+      },
+      "embedded": {
+        "failure": "24-hour transient failed after 1317.196 ms: ill-posed problem: at 43200.000000000 s normalized local error 6.206746 exceeds 1 at the smallest admissible step (19.856378957 s); TrBdf2; study minimum 15.000000000 s; next calendar stop 46800.000000000 s; inverse CFL at pipe_1[1] requires each implicit stage above 2.907896465 s"
+      }
+    }
+  },
+  "launcher_60": {
+    "binary_sha256": "d7344eca01281b8d50a4845877c10d2bd04727604e9bdaef2d634781c9970c1c",
+    "overlay_sha256": "1344ea0c34592a6d676b5ee19edd3f1af273f0c0ee42fe72a499696e1fa35ee7"
+  },
+  "launcher_15": {
+    "binary_sha256": "7217db31356e17f8df4333cc4866a3f897ba9436c1cfeb61957145a37d50a56b",
+    "overlay_sha256": "fc4b5cae6097fc46e6311d7e7fb37321235735575e02e614b5558775c12940ad"
+  }
+}

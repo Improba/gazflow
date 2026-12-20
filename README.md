@@ -114,6 +114,13 @@ journée, la médiane passe de **10,666 à 10,134 s**. Le nouveau moteur
 est plus rapide dans 15 des 20 paires. La charge du poste partagé varie
 entre campagnes. Comparer les versions au sein de chaque campagne.
 
+**Une sortie par heure suffit-elle ?** Sur une [pointe de demande de 1 %](docs/science/validation/transient/b13/pointes/README.md),
+le stock simulé à 21 h 38 min 45 s descend **139,64 kg sous le plus bas des deux
+relevés horaires**. Pour vérifier une marge de stock, examiner aussi les instants
+entre les deux relevés.
+
+![Stock simulé entre 21 h et 22 h sur GasLib-135, relevé toutes les 75 secondes.](docs/assets/stock-horaire.svg)
+
 [Protocole et relevés](docs/science/validation/benchmarks/d14-full-networks/reemploi.md) · [Comparaisons publiques](docs/science/validation/benchmarks/reperes-publics.md) · [Limites du modèle](docs/science/limitations.md)
 
 ## Documentation

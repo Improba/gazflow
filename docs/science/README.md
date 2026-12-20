@@ -295,6 +295,12 @@ La médiane des variations calculées paire par paire vaut −2,58 %.
 Les empreintes concordent. Les durées absolues des deux campagnes
 reflètent aussi la charge du poste.
 
+Le [test de trois pointes de demande](validation/transient/b13/pointes/README.md) distingue le plafond du pas
+interne, la fréquence de lecture et la durée du calcul. Sur la pointe de 1 %, les
+deux estimateurs passent la comparaison aux heures communes. Une lecture horaire
+du calcul fin manque pourtant un creux de stock de 139,64 kg. Sur la pointe de
+10 %, les deux méthodes s’arrêtent à midi avec le plancher du banc fixé à 60 s.
+
 [Protocole du 135](validation/benchmarks/d14-full-networks/README.md) · [Optimisations antérieures](validation/benchmarks/d14-full-networks/optimisation-600bb6e.md) · [Un ou deux fils](validation/benchmarks/d14-full-networks/parallele.md) · [Banc du 582](validation/benchmarks/temoin-582/README.md) · [Repères publics et limites de comparaison](validation/benchmarks/reperes-publics.md)
 
 ## Des équations au code
