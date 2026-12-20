@@ -1,4 +1,4 @@
-//! Quasi-steady pressure and flow reconstruction on one connected horizontal loop or tree.
+//! Quasi-steady pressure and flow reconstruction on a connected horizontal pipe network.
 //! Signed external injections are observed or known zero except at one balancing node.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -59,11 +59,85 @@ impl Pipe {
     }
 }
 
+#[derive(Clone, Copy)]
 struct Step {
     parent: usize,
     child: usize,
     pipe: usize,
     sign: f64,
+}
+
+/// A chord and the return path through the tree. Sorted by pipe index so the
+/// summation order does not depend on the input order of the pipes.
+struct Cycle(Vec<(usize, f64)>);
+
+impl Cycle {
+    fn new(index: usize, chord: &Pipe, parents: &[Option<Step>], depth: &[usize]) -> Self {
+        let mut edges = vec![(index, 1.0)];
+        let (mut from, mut to) = (chord.from, chord.to);
+        // Follow each endpoint to the common ancestor. The return path
+        // ascends from the head and descends towards the tail of the chord.
+        while from != to {
+            if depth[from] >= depth[to] {
+                let step = parents[from].expect("non-root tail");
+                edges.push((step.pipe, step.sign));
+                from = step.parent;
+            } else {
+                let step = parents[to].expect("non-root head");
+                edges.push((step.pipe, -step.sign));
+                to = step.parent;
+            }
+        }
+        edges.sort_unstable_by_key(|&(i, _)| i);
+        Self(edges)
+    }
+
+    /// Minimize the strictly convex pipe potential along this circulation.
+    /// The two endpoints bracket the root even when a pipe reverses.
+    fn adjust(&self, pipes: &[Pipe], flow: &mut [f64]) -> Option<()> {
+        let mut hi = self
+            .0
+            .iter()
+            .map(|&(i, _)| flow[i].abs())
+            .fold(0.0, f64::max);
+        let mut lo = -hi;
+        for _ in 0..64 {
+            let x = lo.midpoint(hi);
+            if x == lo || x == hi {
+                break;
+            }
+            let loss: f64 = self
+                .0
+                .iter()
+                .map(|&(i, c)| c * pipes[i].loss(flow[i] + x * c))
+                .sum();
+            if !loss.is_finite() {
+                return None;
+            }
+            if loss == 0.0 {
+                lo = x;
+                hi = x;
+                break;
+            }
+            if loss > 0.0 { hi = x } else { lo = x }
+        }
+        let correction = lo.midpoint(hi);
+        for &(i, c) in &self.0 {
+            flow[i] += correction * c;
+        }
+        Some(())
+    }
+
+    fn closed(&self, pipes: &[Pipe], flow: &[f64]) -> bool {
+        let mut signed = 0.0;
+        let mut scale = 0.0;
+        for &(i, c) in &self.0 {
+            let loss = pipes[i].loss(flow[i]);
+            signed += c * loss;
+            scale += loss.abs();
+        }
+        scale.is_finite() && signed.abs() <= 64.0 * f64::EPSILON * scale.max(1.0)
+    }
 }
 
 /// Indexed topology and observation contract, independent of the replay and its clock.
@@ -73,7 +147,7 @@ pub struct MeshEstimator {
     index: BTreeMap<String, usize>,
     pipes: Vec<Pipe>,
     tree: Vec<Step>,
-    cycle: Vec<f64>,
+    cycles: Vec<Cycle>,
 }
 
 // Relative squared pressure loss from slack to each node and oriented pipe flow.
@@ -171,7 +245,7 @@ impl MeshEstimator {
             index,
             pipes,
             tree: Vec::new(),
-            cycle: Vec::new(),
+            cycles: Vec::new(),
         };
         estimator.build_tree()?;
         Ok(estimator)
@@ -187,6 +261,8 @@ impl MeshEstimator {
         }
         let mut visited = vec![false; n];
         let mut used = vec![false; self.pipes.len()];
+        let mut parents = vec![None; n];
+        let mut depth = vec![0; n];
         let mut queue = VecDeque::from([root]);
         visited[root] = true;
         while let Some(parent) = queue.pop_front() {
@@ -195,12 +271,15 @@ impl MeshEstimator {
                     visited[child] = true;
                     used[pipe] = true;
                     queue.push_back(child);
-                    self.tree.push(Step {
+                    let step = Step {
                         parent,
                         child,
                         pipe,
                         sign,
-                    });
+                    };
+                    parents[child] = Some(step);
+                    depth[child] = depth[parent] + 1;
+                    self.tree.push(step);
                 }
             }
         }
@@ -211,16 +290,14 @@ impl MeshEstimator {
                 )));
             }
         }
-        if n < 2 || self.pipes.len() > n {
-            return Err(invalid("arbre ou réseau à une maille requis"));
+        if n < 2 {
+            return Err(invalid("au moins deux nœuds requis"));
         }
-        if let Some(i) = used.iter().position(|v| !v) {
-            // Complete one unit of chord flow by an opposite flow through the tree.
-            let mut rhs = vec![0.0; n];
-            rhs[self.pipes[i].from] = -1.0;
-            rhs[self.pipes[i].to] = 1.0;
-            self.cycle = self.tree_flows(rhs);
-            self.cycle[i] = 1.0;
+        for (i, in_tree) in used.into_iter().enumerate() {
+            if !in_tree {
+                self.cycles
+                    .push(Cycle::new(i, &self.pipes[i], &parents, &depth));
+            }
         }
         Ok(())
     }
@@ -237,41 +314,21 @@ impl MeshEstimator {
 
     fn solve(&self, injections: &[f64]) -> Option<Solution> {
         let mut flow = self.tree_flows(injections.to_vec());
-        if !self.cycle.is_empty() {
-            // Every nonzero cycle coefficient is ±1. At ±max|q_tree| all
-            // oriented cycle losses have the same sign, bracketing the unique root.
-            let mut hi = flow
-                .iter()
-                .zip(&self.cycle)
-                .map(|(q, c)| (c * q).abs())
-                .fold(0.0, f64::max);
-            let mut lo = -hi;
-            for _ in 0..64 {
-                let x = lo.midpoint(hi);
-                if x == lo || x == hi {
+        if !self.cycles.is_empty() {
+            // A later chord can disturb a loop already visited in this sweep.
+            // Check every loop on the same final state, also for ±sigma solves.
+            let mut closed = false;
+            for _ in 0..256 {
+                for cycle in &self.cycles {
+                    cycle.adjust(&self.pipes, &mut flow)?;
+                }
+                if self.cycles.iter().all(|c| c.closed(&self.pipes, &flow)) {
+                    closed = true;
                     break;
                 }
-                let loss: f64 = self
-                    .pipes
-                    .iter()
-                    .enumerate()
-                    .map(|(i, p)| {
-                        let c = self.cycle[i];
-                        c * p.loss(flow[i] + x * c)
-                    })
-                    .sum();
-                if !loss.is_finite() {
-                    return None;
-                }
-                if loss == 0.0 {
-                    lo = x;
-                    hi = x;
-                    break;
-                }
-                if loss > 0.0 { hi = x } else { lo = x }
             }
-            for (q, c) in flow.iter_mut().zip(&self.cycle) {
-                *q += lo.midpoint(hi) * c;
+            if !closed {
+                return None;
             }
         }
         let mut drop = vec![0.0; injections.len()];

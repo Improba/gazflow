@@ -36,3 +36,31 @@ pub use study::{
     step_tr_bdf2,
 };
 pub use thermal::TransientThermalResult;
+
+// Reserve extra work for requests within 64 spacings above 1.0. This selects arithmetic only, never the convergence criteria.
+pub(crate) fn near_roundoff(options: &crate::options::SolverOptions) -> bool {
+    options.relative_tolerance <= 64.0 * f64::EPSILON
+}
+
+// Neumaier summation. Keep the low parts separate when subtracting two prefixes.
+#[derive(Clone, Copy, Default)]
+struct CompensatedSum {
+    main: f64,
+    correction: f64,
+}
+
+impl CompensatedSum {
+    fn add(&mut self, value: f64) {
+        let next = self.main + value;
+        self.correction += if self.main.abs() >= value.abs() {
+            (self.main - next) + value
+        } else {
+            (value - next) + self.main
+        };
+        self.main = next;
+    }
+
+    fn value(self) -> f64 {
+        self.main + self.correction
+    }
+}

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 451" width="960" height="451" role="img" aria-labelledby="title desc">
+<title id="title">Peut-on retrouver une mesure manquante ?</title>
+<desc id="desc">Erreur absolue moyenne sur 282 instants communs · Réseau simulé à deux boucles</desc>
+<rect width="100%" height="100%" rx="14" fill="#101e2d"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="45" text-anchor="start" font-size="26" font-weight="700" fill="#f4f8fc">Peut-on retrouver une mesure manquante ?</text>
+<text x="32" y="79" text-anchor="start" font-size="18" font-weight="400" fill="#bdcfe2">Erreur absolue moyenne sur 282 instants communs · Réseau simulé à deux boucles</text>
+<text x="32" y="126" text-anchor="start" font-size="21" font-weight="700" fill="#f4f8fc">Pression en D (Pa)</text>
+<text x="32" y="166" text-anchor="start" font-size="18" font-weight="400" fill="#f4f8fc">Maintien</text>
+<rect x="206" y="150" width="565.00" height="20" rx="4" fill="#ffca76"/>
+<text x="924" y="166" text-anchor="end" font-size="19" font-weight="700" fill="#ffca76">1645,13</text>
+<text x="32" y="203" text-anchor="start" font-size="18" font-weight="400" fill="#f4f8fc">Instantané</text>
+<rect x="206" y="187" width="84.53" height="20" rx="4" fill="#57e0c3"/>
+<text x="924" y="203" text-anchor="end" font-size="19" font-weight="700" fill="#57e0c3">246,13</text>
+<text x="32" y="240" text-anchor="start" font-size="18" font-weight="400" fill="#f4f8fc">Fenêtre</text>
+<rect x="206" y="224" width="86.87" height="20" rx="4" fill="#8fc6ff"/>
+<text x="924" y="240" text-anchor="end" font-size="19" font-weight="700" fill="#8fc6ff">252,94</text>
+<text x="32" y="302" text-anchor="start" font-size="21" font-weight="700" fill="#f4f8fc">Débit à l’entrée de DC (kg/s)</text>
+<text x="32" y="342" text-anchor="start" font-size="18" font-weight="400" fill="#f4f8fc">Maintien</text>
+<rect x="206" y="326" width="565.00" height="20" rx="4" fill="#ffca76"/>
+<text x="924" y="342" text-anchor="end" font-size="19" font-weight="700" fill="#ffca76">0,23551</text>
+<text x="32" y="379" text-anchor="start" font-size="18" font-weight="400" fill="#f4f8fc">Instantané</text>
+<rect x="206" y="363" width="75.26" height="20" rx="4" fill="#57e0c3"/>
+<text x="924" y="379" text-anchor="end" font-size="19" font-weight="700" fill="#57e0c3">0,03137</text>
+<text x="32" y="416" text-anchor="start" font-size="18" font-weight="400" fill="#f4f8fc">Fenêtre</text>
+<rect x="206" y="400" width="75.26" height="20" rx="4" fill="#8fc6ff"/>
+<text x="924" y="416" text-anchor="end" font-size="19" font-weight="700" fill="#8fc6ff">0,03137</text>
+</g>
+</svg>

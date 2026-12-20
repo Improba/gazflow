@@ -16,7 +16,27 @@ def pair(value):
 
 class TestDynamic(unittest.TestCase):
     def test_source_pins(self):
-        self.assertEqual(frozen.sources()["protocol.json"], frozen.PROTOCOL)
+        for path, digest in frozen.CASES.values():
+            self.assertEqual(frozen.digest(frozen.HERE / path), digest)
+        self.assertEqual(frozen.sources()[frozen.PROTOCOL_FILE], frozen.PROTOCOL)
+
+    def test_coupled_result_uses_the_frozen_inputs(self):
+        record = frozen.read(frozen.HERE / "coupled-result.json")
+        sources = frozen.sources()
+        sources.pop(frozen.PROTOCOL_FILE)
+        sources["coupled.json"] = frozen.CASES["coupled"][1]
+        self.assertEqual(record["manifest"]["sources"], sources)
+
+    def test_coupled_case_is_faster_and_keeps_the_same_gates(self):
+        single, coupled = [frozen.read(frozen.HERE / path) for path, _ in frozen.CASES.values()]
+        for field in ("estimator", "targets", "decision"):
+            self.assertEqual(single[field], coupled[field])
+        a, b = [prepare.dynamic_case(p, "test") for p in (single, coupled)]
+        self.assertEqual(set(b["darcy"]), set(a["darcy"]) | {"bc"})
+        self.assertEqual(b["darcy"].keys(), b["seed_flow_kg_s"].keys())
+        self.assertEqual(b["profile_step_s"] * 2, a["profile_step_s"])
+        for node in "BD":
+            self.assertEqual(a["flow_kg_s"][node], b["flow_kg_s"][node][:49])
 
     def test_baseline_never_contains_the_current_sample(self):
         with patch.object(score, "COUNT", 4):

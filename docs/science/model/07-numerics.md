@@ -162,7 +162,8 @@ la table utilisée.
   étape n'est jamais déclaré convergé avant qu'une direction ait été résolue et
   que la norme de son pas complet respecte le critère, même si ses résidus
   passent déjà. Un démarrage à chaud déjà convergé coûte donc une résolution
-  de contrôle, sans itération comptée.
+  de contrôle, sans itération comptée, sauf si la correction transitoire
+  décrite ci-dessous est acceptée.
 
 `IllPosed` identifie les données ou objets incompatibles, les composantes
 initialement sans pression et les défauts de rang structurel.
@@ -355,6 +356,47 @@ contrôle les interfaces à densités distinctes. Le calcul du bilan ne rééval
 Le pas fournit la variation du stock, la masse traversant les frontières après déduction du combustible et le défaut de leur identité discrète. Le rapport contrôle aussi le résidu de continuité par maille avec la tolérance de bilan. Son échelle relative utilise les deux stocks divisés par le pas et les modules des débits de port. Le défaut dimensionnel reste disponible en kg/s. L'assemblage conserve les colonnes creuses d'origine et ajoute un débit de sortie par conduite. Les deux résidus de la maille s'obtiennent avec quatre voies de dérivation automatique.
 
 Pour une maille inertielle, le pas doit dépasser `Δx/(2 Λ)`, où `Λ` est le plus petit module des vitesses caractéristiques aux deux ports. Pour l'Euler isotherme avec transport convectif, `Λ = c − |v|` au port, avec `c² = (∂p/∂ρ)_T`. Sans transport convectif, les caractéristiques du modèle sont `±c`. La comparaison est faite avant la résolution et sur l'état candidat. La limite scalaire correspond au coefficient amont `(C − 1/2)/(C + 1/2)` du schéma boîte à vitesse gelée, avec `C = Λ Δt / Δx`. Pour le système non linéaire, ce contrôle de maillage s'applique dans le domaine subsonique. [Fokken et al., §3.2](https://www.cambridge.org/core/journals/european-journal-of-applied-mathematics/article/efficient-simulation-of-coupled-gas-and-power-networks-under-uncertain-demands/ED11027369F0BD1F57CC41D2BA680CF0) · [Kolb, Lang et Bales, analyse scalaire](https://link.springer.com/article/10.1007/s11075-009-9287-y) · [Essais du réseau transitoire](../../../back/crates/gazflow-core/tests/transient_network.rs)
+
+### Précision proche de l’arrondi
+
+Pour une étude transitoire, `relative_tolerance ≤ 64 ε` active deux
+précautions numériques. Ici `ε = 2⁻⁵²` est l’espacement juste au-dessus
+de 1 en double précision. Le choix de 64 limite le travail supplémentaire
+aux demandes proches de la précision machine, dans les six puissances de
+deux au-dessus de cet espacement. Cette convention de calcul ne borne pas
+l’erreur du réseau. Les échelles, les équations et les critères de
+convergence restent les mêmes. À la tolérance par défaut de 10⁻⁸, les deux
+opérations restent désactivées.
+
+1. Quand la direction complète de [Newton](../../../back/crates/gazflow-core/src/steady/newton.rs)
+   vient de confirmer la convergence d’un étage implicite sans organe actif
+   conservé ni pseudo-temps, le solveur peut encore essayer cette direction
+   une fois. Le budget d’itérations doit le permettre. La pression garde
+   sa marge au plancher. La norme maximale entre le pas proposé et le pas
+   effectivement représenté doit satisfaire la tolérance. Si l’état change,
+   un assemblage complet supplémentaire vérifie les résidus et la Jacobienne,
+   sans nouvelle factorisation pour cet essai. Le carré de la norme du
+   résidu initial doit être un nombre normal strictement positif. Celui du
+   candidat doit être fini et au plus égal à `(1 − 2 × 10⁻⁴)` fois le
+   précédent. Si la convergence et cette condition d’Armijo sont vérifiées,
+   le rapport compte une itération et décrit le nouvel état. Sinon, le
+   solveur conserve l’état déjà convergé et son rapport.
+2. Pour le [bilan de masse](../../../back/crates/gazflow-core/src/transient/study.rs),
+   la somme compensée de Neumaier garde les termes de faible amplitude
+   lorsque les entrées et les prélèvements se compensent. Elle porte sur
+   les injections nodales et le combustible compté négativement. Pour
+   TR-BDF2, elle sert aussi à sommer les débits de port signés du départ
+   et les trois termes pondérés du pas. Le coût est linéaire en nombre
+   de termes avec deux accumulateurs scalaires. La variation de stock
+   est toujours calculée séparément à partir des densités. Les cumuls
+   additionnent à chaque pas la masse nette ainsi obtenue et le défaut
+   signé, en double précision, y compris après une reprise.
+
+La [réplication R08](../validation/transient/replication/README.md)
+contrôle l’effet des arrondis cohérents de nombreuses conduites. Les
+[tests du réseau](../../../back/crates/gazflow-core/tests/transient_network.rs)
+vérifient également le bilan TR-BDF2 d’une rampe de soutirage avec frottement
+et dénivelé aux tolérances relatives de 10⁻⁸ et 10⁻¹⁴.
 
 ## TR-BDF2 et diagnostic de continuité
 

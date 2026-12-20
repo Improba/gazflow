@@ -557,6 +557,16 @@ impl Newton<'_, '_> {
                 && self.residual_converged(&report)
                 && full_step <= self.options.relative_tolerance
             {
+                // The iteration limit above allows one more update, including
+                // the optional refinement. No new direction is computed.
+                if crate::transient::near_roundoff(self.options)
+                    && matches!(self.time, TimeTerm::Implicit { .. })
+                    && pseudo.is_none()
+                    && !self.system.has_active()
+                    && let Some(improved) = self.refine_endpoint(&direction, full_step)
+                {
+                    return Ok(improved);
+                }
                 return Ok(ConvergenceReport {
                     scaled_step: full_step,
                     ..report
@@ -597,6 +607,59 @@ impl Newton<'_, '_> {
                 };
             }
         }
+    }
+
+    /// Try the already available direction once before returning a converged
+    /// passive implicit state. Reassemble the full Jacobian for the endpoint.
+    fn refine_endpoint(&mut self, direction: &[f64], mut step: f64) -> Option<ConvergenceReport> {
+        let n = self.system.pressure_count;
+        let floor = self.system.pressure_floor();
+        if positive_step(&self.state[..n], &direction[..n], floor) < 1.0 {
+            return None;
+        }
+        for (i, ((target, &start), &dx)) in self
+            .trial_state
+            .iter_mut()
+            .zip(&self.state)
+            .zip(direction)
+            .enumerate()
+        {
+            *target = start + dx;
+            if !target.is_finite() || (i < n && *target <= floor) {
+                return None;
+            }
+            step = step.max((*target - start).abs() / start.abs().max(1.0));
+        }
+        if self.trial_state == self.state || step > self.options.relative_tolerance {
+            return None;
+        }
+        #[cfg(test)]
+        tests::JACOBIAN_ASSEMBLIES.with(|count| count.set(count.get() + 1));
+        self.system
+            .assemble_with_modes(
+                &self.trial_state,
+                self.time,
+                None,
+                true,
+                ActiveAssembly {
+                    method: NcpMethod::Min,
+                    floating: &self.floating,
+                },
+                &mut self.trial_eval,
+            )
+            .ok()?;
+        let report = self
+            .system
+            .report(&self.trial_eval, self.iteration + 1, step);
+        if !converged(&report, self.options)
+            || !improves_merit(&self.eval.residual, &self.trial_eval.residual)
+        {
+            return None;
+        }
+        self.iteration += 1;
+        std::mem::swap(&mut self.state, &mut self.trial_state);
+        std::mem::swap(&mut self.eval, &mut self.trial_eval);
+        Some(report)
     }
 
     fn direction(&mut self) -> Result<Vec<f64>, String> {
@@ -742,6 +805,13 @@ fn step_norm(state: &[f64], delta: &[f64], alpha: f64) -> f64 {
         .zip(delta)
         .map(|(&value, &direction)| alpha * direction.abs() / value.abs().max(1.0))
         .fold(0.0, f64::max)
+}
+
+// Do not accept a last correction on a zero, underflowed or nonfinite merit.
+fn improves_merit(before: &[f64], after: &[f64]) -> bool {
+    let baseline = squared_norm(before);
+    let trial = squared_norm(after);
+    baseline.is_normal() && trial.is_finite() && trial <= baseline * (1.0 - 2.0 * ARMIJO)
 }
 
 fn squared_norm(residual: &[f64]) -> f64 {
@@ -992,6 +1062,104 @@ mod tests {
                 .column
                 .unwrap();
             assert!((solver.state[column] * system.pressure_ref - 3_000_000.0).abs() < 0.1);
+        }
+    }
+
+    #[test]
+    fn refinement_requires_a_measurable_decrease_in_merit() {
+        assert!(improves_merit(&[1.0], &[0.0]));
+        assert!(!improves_merit(&[1.0], &[1.0]));
+        assert!(!improves_merit(&[1.0], &[f64::NAN]));
+        assert!(!improves_merit(&[f64::MAX], &[1.0]));
+        assert!(!improves_merit(&[1e-160], &[0.0]));
+        assert!(!improves_merit(&[1e-200], &[0.0]));
+    }
+
+    #[test]
+    fn implicit_refinement_keeps_a_converged_state_when_the_trial_is_worse() {
+        use crate::elements::pipe::PipeFriction;
+        use crate::transient::{TransientConfig, TransientState, integrator::StageScheme};
+
+        let (network, conditions, previous): (Network, SimulationConditions, TransientState) =
+            serde_json::from_value(json!([{
+                "nodes": [
+                    {"id":"a","kind":"entry","elevation_m":0.0},
+                    {"id":"b","kind":"exit","elevation_m":0.0}
+                ],
+                "edges": [
+                    {"kind":"pipe","id":"p","from":"a","to":"b","length_m":200.0,
+                    "diameter_m":0.6,"roughness_m":0.0}
+                ]
+            }, {"pressure_pa_abs":{"a":3e6}}, {
+                "pressure_pa_abs":{"a":3e6,"b":3e6},
+                "element_inlet_flow_kg_s":{"p":0.0},
+                "pipes":{"p":[
+                    {"pressure_pa_abs":3e6,"density_kg_m3":20.0,"mass_flow_kg_s":0.0},
+                    {"pressure_pa_abs":3e6,"density_kg_m3":20.0,"mass_flow_kg_s":0.0}
+                ]}
+            }]))
+            .unwrap();
+        let gas = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+        let mix = Composition::pure(Component::Methane);
+        let mut hydraulic = SteadyConfig::new(&gas, &mix, Temperature::from_kelvin(300.0).unwrap());
+        hydraulic.friction = Some(PipeFriction::Frictionless);
+        let config = TransientConfig::new(hydraulic);
+        let topology = structure::build_transient(&network, &conditions, false).unwrap();
+        let system = System::prepare_transient(
+            &network,
+            &topology,
+            &config,
+            &ModelOptions::default(),
+            &conditions,
+            &previous,
+            None,
+            None,
+        )
+        .unwrap();
+        let (mut seed, old) = system.transient_seed(&previous).unwrap();
+        let forcing = system
+            .transient_forcing(&old, 30., StageScheme::Euler, None)
+            .unwrap();
+        let inlet = system.pressure_count;
+        let error = 8.0 * f64::EPSILON;
+        seed[inlet] = error;
+        for (tolerance, expected_steps) in [
+            (1e-8, 0),
+            (65.0 * f64::EPSILON, 0),
+            (64.0 * f64::EPSILON, 1),
+        ] {
+            let options = SolverOptions {
+                relative_tolerance: tolerance,
+                max_iterations: 1,
+                ..Default::default()
+            };
+            let symbolic = analyze(&system).unwrap_or_else(|e| panic!("{}", e.reason));
+            let mut solver = Newton::new(
+                &system,
+                &options,
+                symbolic,
+                TimeTerm::Implicit { forcing: &forcing },
+                seed.clone(),
+                None,
+            );
+            let report = solver
+                .stage(None, 1)
+                .unwrap_or_else(|e| panic!("{}", e.reason));
+            assert!(converged(&report, &options));
+            assert_eq!(report.iterations, expected_steps);
+            assert_eq!(solver.factorizations, 1);
+            if expected_steps == 0 {
+                assert_eq!(solver.state, seed);
+                continue;
+            }
+            assert!(solver.state[inlet].abs() < error);
+            let accepted = solver.state.clone();
+            let residual = solver.eval.residual.clone();
+            let mut wrong = vec![0.0; seed.len()];
+            wrong[inlet] = error;
+            assert!(solver.refine_endpoint(&wrong, error).is_none());
+            assert_eq!(solver.state, accepted);
+            assert_eq!(solver.eval.residual, residual);
         }
     }
 

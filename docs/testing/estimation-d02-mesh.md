@@ -1,5 +1,7 @@
 # D02 · Recette R12 sur une maille de transport synthétique
 
+La [recette à plusieurs boucles](estimation-d02-multiloop.md) étend ce cas à des conduites partagées. Le [calcul dynamique indépendant](../science/validation/series/d02-dynamic/README.md) examine les variations de stock.
+
 Le [protocole figé](estimation-d02-mesh-protocol.json) précède l’implémentation et l’essai. Le test vérifie son SHA-256 `387e562ebb82595f86edba9cf10f29ba92f31e149fdd4595af40d917cd74b71d`. Cette recette complète la [conduite unique](estimation-d02.md) sans modifier ses critères. [Hypothèses et calcul](../science/model/estimation-d02-mesh.md).
 
 ## Vérité analytique indépendante

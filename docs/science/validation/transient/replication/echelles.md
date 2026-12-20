@@ -58,6 +58,5 @@ let (pressure_ref, flow_ref) = (up(pressure_ref), up(flow_ref));
 Modifier les échelles change aussi les résidus normalisés qui gouvernent
 l’arrêt de Newton. Les résultats se dégradent au premier réglage et le
 bilan par pas reste au-dessus de 10⁻⁸ kg aux deux autres. Cette variante
-est donc écartée. La prochaine comparaison doit distinguer l’erreur
-sur chaque débit de bord et celle du résidu de continuité local avant
-d’envisager une nouvelle méthode de correction.
+est donc écartée. Le [relevé à 16 h](bilan-16h.md) distingue les écarts
+de débit aux limites, les résidus locaux et les arrondis des réductions.

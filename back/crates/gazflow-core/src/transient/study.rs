@@ -732,18 +732,15 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             gas.as_ref(),
             publish,
         )?;
-        let previous_boundary: f64 = previous
-            .pipes
-            .values()
-            .map(|points| {
-                points
-                    .first()
-                    .zip(points.last())
-                    .map_or(0.0, |(first, last)| {
-                        first.mass_flow_kg_s - last.mass_flow_kg_s
-                    })
-            })
-            .sum();
+        let precise = super::near_roundoff(stamp.solver_options());
+        let ports = previous.pipes.values().filter_map(|points| {
+            Some((points.first()?.mass_flow_kg_s, points.last()?.mass_flow_kg_s))
+        });
+        let previous_boundary: f64 = if precise {
+            compensated(ports.flat_map(|(inlet, outlet)| [inlet, -outlet]))
+        } else {
+            ports.map(|(inlet, outlet)| inlet - outlet).sum()
+        };
         let weights = tr_bdf2_mass_weights();
         if self.config.measure_exit_masses {
             last.exit_mass_kg = Some(exit_masses(
@@ -753,10 +750,17 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
                 Some((origin, &intermediate.hydraulics)),
             ));
         }
+        let [start, mid, end] = [
+            weights[0] * previous_boundary,
+            weights[1] * intermediate.boundary_flow,
+            weights[2] * last.boundary_flow,
+        ];
         let net_boundary_mass = seconds
-            * (weights[0] * previous_boundary
-                + weights[1] * intermediate.boundary_flow
-                + weights[2] * last.boundary_flow);
+            * if precise {
+                compensated([start, mid, end])
+            } else {
+                start + mid + end
+            };
         let auxiliary = previous
             .quality
             .as_ref()
@@ -1252,12 +1256,14 @@ impl TransientStepper<'_, '_> {
                 .map_err(failure)?;
             self.euler_error = Some(error);
         }
-        let fuel: f64 = hydraulics
-            .compressor_stations
-            .values()
-            .map(|station| station.fuel_kg_s)
-            .sum();
-        let boundary_flow = hydraulics.net_injection_kg_s.values().copied().sum::<f64>() - fuel;
+        // A small net flow can be lost when all inlets precede all withdrawals.
+        let nodes = hydraulics.net_injection_kg_s.values().copied();
+        let fuel = hydraulics.compressor_stations.values().map(|s| s.fuel_kg_s);
+        let boundary_flow = if super::near_roundoff(stamp.solver_options()) {
+            compensated(nodes.chain(fuel.map(|q| -q)))
+        } else {
+            nodes.sum::<f64>() - fuel.sum::<f64>()
+        };
         if !boundary_flow.is_finite() {
             return Err(failure("nonfinite net boundary flow".into()));
         }
@@ -1300,6 +1306,14 @@ impl TransientStepper<'_, '_> {
 fn modes_changed(before: &TransientState, after: &TransientState) -> bool {
     before.modes.is_some()
         && counted_change_between(before.modes.as_ref(), after.modes.as_ref())
+}
+
+fn compensated(terms: impl IntoIterator<Item = f64>) -> f64 {
+    let mut total = super::CompensatedSum::default();
+    for term in terms {
+        total.add(term);
+    }
+    total.value()
 }
 
 fn finish(
@@ -1350,4 +1364,17 @@ fn finish(
         stage_state,
     };
     Solution::checked(values, stamp, stage.report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compensation_preserves_small_withdrawals_between_opposite_flows() {
+        let residual = -f64::EPSILON;
+        let terms = [24.0, residual, -24.0];
+        assert_eq!(terms.iter().sum::<f64>(), 0.0);
+        assert_eq!(compensated(terms), residual);
+    }
 }

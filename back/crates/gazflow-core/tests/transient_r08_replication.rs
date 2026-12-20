@@ -19,6 +19,9 @@ use serde_json::json;
 
 const HOUR: f64 = 3600.;
 const BASE: f64 = 3_000_000.;
+fn diameter() -> f64 {
+    std::f64::consts::FRAC_1_PI.sqrt()
+}
 
 #[derive(Clone, Copy)]
 struct Profile {
@@ -80,7 +83,7 @@ fn fixture(profile: Profile, anchors: &[f64]) -> (Network, SimulationConditions,
         nodes.push(json!({"id":b,"kind":"exit","elevation_m":0.0}));
         edges.push(
             json!({"kind":"pipe","id":line,"from":a,"to":b,"length_m":profile.length,
-            "diameter_m":std::f64::consts::FRAC_1_PI.sqrt(),"roughness_m":0.0}),
+            "diameter_m":diameter(),"roughness_m":0.0}),
         );
         // The public topology stays connected. Each closed tie cuts the active graph.
         if i > 0 {
@@ -212,6 +215,8 @@ fn run(profile: Profile, anchors: &[f64], hours: usize, outputs: Outputs) -> (Ve
     let mut errors = Errors::default();
     let mut stocks = Vec::new();
     let n = anchors.len();
+    let trace_balance = n == 2112 && hours == 24 && std::env::var_os("R08_BALANCE_TRACE").is_some();
+    let mut previous_pipes = trace_balance.then(|| initial.pipes.clone());
     let series = simulate_observed(
         &network,
         &schedule,
@@ -227,6 +232,45 @@ fn run(profile: Profile, anchors: &[f64], hours: usize, outputs: Outputs) -> (Ve
                 outputs != Outputs::FinalOnly || s.time_s == duration
             );
             let v = &s.values;
+            if let Some(previous) = &mut previous_pipes {
+                assert!(v.hydraulics.compressor_stations.is_empty());
+                assert_eq!(v.hydraulics.net_injection_kg_s.len(), 2 * n);
+                let area = std::f64::consts::PI * diameter().powi(2) / 4.;
+                eprintln!(
+                    "R08_BALANCE {}",
+                    json!({
+                        "hour": stocks.len() + 1,
+                        "seconds": HOUR,
+                        "area_m2": area,
+                        "cell_length_m": profile.length / 2.,
+                        "relative_tolerance": profile.relative_tolerance,
+                        "hourly": hourly,
+                        "change_kg": v.linepack_change_kg,
+                        "boundary_kg": v.net_boundary_mass_kg,
+                        "balance_kg": v.linepack_balance_error_kg,
+                        "max_cell_kg_s": v.cell_balance.max_error_kg_s,
+                    })
+                );
+                for i in 0..n {
+                    let line = format!("line{i}");
+                    let density =
+                        |points: &[PipePointState]| [0, 1, 2].map(|j| points[j].density_kg_m3);
+                    let points = &v.state.pipes[&line];
+                    let flow = [0, 1, 2].map(|j| points[j].mass_flow_kg_s);
+                    eprintln!(
+                        "R08_PIPE {}",
+                        json!({
+                            "copy": i,
+                            "density_before": density(&previous[&line]),
+                            "density_after": density(points),
+                            "flow": flow,
+                            "injection": [v.hydraulics.net_injection_kg_s[&format!("a{i}")],
+                                          v.hydraulics.net_injection_kg_s[&format!("b{i}")]],
+                        })
+                    );
+                }
+                previous.clone_from(&v.state.pipes);
+            }
             assert_eq!(
                 v.hydraulics.pipe_cells.len(),
                 if s.detailed { n } else { 0 }

@@ -1,4 +1,4 @@
-//! Causal state reconstruction for a horizontal quasi-steady pipe or single-loop network.
+//! Causal state reconstruction for a horizontal quasi-steady pipe or passive network.
 
 pub mod mesh;
 

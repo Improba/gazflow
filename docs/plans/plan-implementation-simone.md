@@ -1,9 +1,9 @@
 # GazFlow et SIMONE, plan d’implémentation par agents
 
 **État du 20 décembre 2026.** Les 54 lots ont une première réalisation,
-dont six partielles (B13, B14, C10, C12, D02, E08). Les 20 témoins
+dont six partielles (B13, B14, C10, C12, D02, E08). Les 21 témoins
 reproductibles sur 23 ne suffisent à aucune des quatre décisions de
-remplacement. R08, R12 et R21 restent à compléter. Le [registre des usages](#registre-des-23-usages)
+remplacement. R12 et R21 restent à compléter. Le [registre des usages](#registre-des-23-usages)
 définit le périmètre. La [matrice scientifique](../science/validation/README.md)
 distingue les comparaisons, les hypothèses et les limites.
 
@@ -26,10 +26,17 @@ Les campagnes intermédiaires ci-dessous ne s’additionnent pas.
 * **C01.** Les [quatre contrôles thermodynamiques](../science/validation/cases/gerg-nist-grid/README.md#célérité-et-détente-à-enthalpie-constante)
   passent sur 294 états. Sur les [84 mesures de détente de H₂](../science/validation/h2-binary-thermophysics/detente-h2/README.md),
   19 écarts dépassent une incertitude type.
-* **R08.** La [réplication](../science/validation/transient/replication/README.md)
-  atteint 4 224 nœuds sur 24 h. Le défaut maximal par pas dépasse le
-  seuil de 10⁻⁸ kg. La compensation des sommes et les puissances de deux
-  ne suffisent pas. Isoler les erreurs de chaque débit de bord.
+* **R08.** Le [témoin de repli prévu au registre](../science/validation/transient/replication/README.md)
+  passe de 42 à 48 succès sur 48, sans changer les seuils. Un
+  [recalcul indépendant du bilan](../science/validation/transient/replication/bilan-16h.md)
+  confirme les six journées corrigées. Les 4 224 nœuds se répartissent
+  en 2 112 paires indépendantes. Les contraintes du réseau interconnecté
+  de 4 197 nœuds restent ouvertes. Ce témoin porte F2 à 5 sur 5, avec
+  F1 à 6 sur 6, F3 à 3 sur 4 et F4 à 7 sur 8.
+* **D02.** L’[estimation sur plusieurs boucles](../testing/estimation-d02-multiloop.md)
+  retrouve des pressions masquées, y compris après perte d’une liaison.
+  La [référence dynamique](../science/validation/series/d02-dynamic/README.md)
+  distingue l’erreur d’inversion de celle du modèle stationnaire.
 * **R12.** Le [transfert entre deux réalisations](../science/validation/series/h2-simnet-transfert/README.md)
   réduit fortement l’erreur moyenne du débit caché. Le maximum dépasse
   0,5 kg/s et 435 dépassements surviennent encore après la première minute.

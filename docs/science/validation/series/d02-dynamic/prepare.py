@@ -18,14 +18,19 @@ def dynamic_case(protocol, nonce):
     ref = protocol["reference"]
     a, b, c = [math.tau * uniform(nonce, name) for name in "abc"]
     grid = range(0, protocol["duration_s"] + 1, ref["profile_step_s"])
-    b_rate = [-(4 + 1.5 * math.sin(math.tau*t/21600+a)) for t in grid]
-    d_rate = [-(14 + 4 * math.sin(math.tau*t/28800+b) + 2 * math.cos(math.tau*t/10800+c)) for t in grid]
-    return {"size": 4, "variant": "d02-dynamic", "network": protocol["network"],
+    coupled = protocol["schema"] == "gazflow-d02-dynamic-coupled/1"
+    rate = 2 if coupled else 1
+    b_rate = [-(4 + 1.5 * math.sin(math.tau*(rate*t)/21600+a)) for t in grid]
+    d_rate = [-(14 + 4 * math.sin(math.tau*(rate*t)/28800+b) + 2 * math.cos(math.tau*(rate*t)/10800+c)) for t in grid]
+    seeds = {"ab": 10., "bd": 6., "ac": 8., "dc": -8.}
+    if coupled:
+        seeds["bc"] = 1.
+    return {"size": 4, "variant": protocol["schema"], "network": protocol["network"],
             "pressure_pa_abs": {"A": ref["supply_pa_abs"]},
             "source_pressure_pa_abs": dict.fromkeys("ABCD", ref["supply_pa_abs"]),
             "flow_kg_s": {"B": b_rate, "D": d_rate}, "profile_step_s": ref["profile_step_s"],
-            "seed_flow_kg_s": {"ab": 10., "bd": 6., "ac": 8., "dc": -8.},
-            "darcy": dict.fromkeys(("ab", "bd", "ac", "dc"), ref["darcy"]),
+            "seed_flow_kg_s": seeds,
+            "darcy": dict.fromkeys(seeds, ref["darcy"]),
             "contract": {"duration_s": protocol["duration_s"], "isothermal_sound_m_s": ref["sound_m_s"],
                          "sample_interval_s": protocol["sample_interval_s"],
                          "limits": {"max_mach_isothermal": ref["max_mach_isothermal"]}}}
@@ -50,10 +55,13 @@ def reference_check(run, ref):
             "max_stock_defect_kg": max(abs(r["stock_defect_kg"]) for r in rows)}
 
 
-def observations(protocol, case, rows):
+def observations(protocol, case, rows, nonce):
+    coupled = protocol["schema"] == "gazflow-d02-dynamic-coupled/1"
+    noise_seed = nonce if coupled else 0
+    generator = "d02-dynamic-coupled/1-observation" if coupled else "d02-dynamic/1-observation"
     policy = protocol["observations"]
     sensors = [{"id": name, "location": node, "unit": unit,
-                "provenance": {"kind": "synthetic", "generator": "d02-dynamic/1-observation", "seed": 0}}
+                "provenance": {"kind": "synthetic", "generator": generator, "seed": 0}}
                for name, node, unit in policy["channels"]]
     events = []
     for i, row in enumerate(rows):
@@ -70,7 +78,7 @@ def observations(protocol, case, rows):
                 fraction = index - lo
                 value = rates[lo] * (1-fraction) + rates[lo+1] * fraction
                 sigma = policy["flow_stddev_kg_s"]
-            value += math.sqrt(12) * sigma * (uniform(0, f"{name}-{i}") - .5)
+            value += math.sqrt(12) * sigma * (uniform(noise_seed, f"{name}-{i}") - .5)
             quality = "good"
             if ((unit == "pa_abs" and i in policy["pressure_gaps"])
                     or (name == "pb" and i == policy["missing_pb"])
@@ -115,7 +123,7 @@ def prepare(root, replay_seed):
         require(gap <= ref[gate], f"Inadequate reference refinement: {gate}={gap}")
     data = visible / "observations.json"
     truth = private / "truth.json"
-    write(data, observations(protocol, case, grids["fine"]))
+    write(data, observations(protocol, case, grids["fine"], nonce))
     write(truth, {"checks": stats, "targets": protocol["targets"],
                   "rows": [[i*STEP_MS, r["pressure_pa_abs"]["D"], r["inlet_flow_kg_s"]["dc"]]
                            for i, r in enumerate(grids["fine"])]})

@@ -61,16 +61,23 @@ conduite en temps réel ni une décision de sécurité.
 
 **Où en est la comparaison avec SIMONE ?** Au 20 décembre 2026, le
 [registre des 23 usages](docs/plans/plan-implementation-simone.md#registre-des-23-usages)
-recense **20 cas témoins reproductibles**. Six des 54 lots sont partiels.
+recense **21 cas témoins reproductibles sur 23**. Six des 54 lots sont partiels.
 **Aucune des quatre familles d’usages n’a passé la recette de remplacement.**
 Un témoin peut reproduire un refus, comme dans le cas de la fermeture ci-dessous.
 
 | Famille d’usages | Témoins reproductibles | Exemple de limite |
 |---|---:|---|
 | F1 · Étudier le transport sur 24 h | 6 sur 6 | [Pression aval insuffisante après fermeture](docs/science/validation/transient/r03-web/reproduction.md) |
-| F2 · Planifier et dimensionner | 4 sur 5 | [Montée en charge sur 4 197 nœuds](docs/science/validation/transient/c05/README.md) |
+| F2 · Planifier et dimensionner | 5 sur 5 | [Montée en charge sur 4 197 nœuds](docs/science/validation/transient/c05/README.md) |
 | F3 · Observer et prévoir | 3 sur 4 | [Erreur maximale sur un débit masqué](docs/science/validation/series/h2-simnet-transfert/README.md) |
 | F4 · Étudier des phénomènes particuliers | 7 sur 8 | [Écart aux mesures lors d’une détente rapide](docs/science/validation/transient/e06/detente/paroi_reelle/README.md) |
+
+Le [test de montée en charge](docs/science/validation/transient/replication/README.md)
+passe désormais 48 fois sur 48. Il reproduit jusqu’à 2 112 fois le même
+petit réseau indépendant. Sur un grand réseau interconnecté, une commande
+locale peut modifier les pressions à distance. Cette difficulté reste ouverte.
+Les deux usages sans témoin complet sont [l’observation et la prévision](docs/science/validation/series/d02-dynamic/README.md)
+et [la physique des accidents](docs/science/validation/transient/e06/README.md).
 
 Sur les [nominations publiées](docs/science/validation/nominations/README.md),
 GasLib-40 donne une solution vérifiée. La recherche reste sans point vérifié

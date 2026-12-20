@@ -4,6 +4,8 @@ Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et archi
 décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (constats
 `A-…`). Ce fichier décrit **quoi faire, dans quel ordre, et comment savoir que c'est fait**.
 
+> **Suivi du 20 décembre, R08 et D02.** Les [48 essais sur motifs indépendants](../science/validation/transient/replication/README.md) passent après correction du bilan. La [reconstruction sur boucles couplées](../testing/estimation-d02-multiloop.md) étend D02. Les six lots partiels et les quatre décisions de remplacement restent ouverts.
+
 > **Suivi du 20 décembre, second banc B13.** La [réutilisation des tableaux](../science/model/02-pipe.md#historique-des-cellules-et-tableaux-de-newton-en-transitoire) abaisse la médiane de 11,5 % sur une deuxième série de vingt paires. Le [triangle face aux tracés de SIMONE](../science/validation/transient/osiadacz_triangle/simone.md) reste une référence V4 partielle. Les six lots partiels et les quatre décisions ouvertes sont inchangés.
 
 > **Suivi du 20 décembre, comparaison publique.** Les [mesures et écarts par lot](plan-implementation-simone.md#comparaisons-publiques-et-temps-de-calcul-20-décembre-2026) maintiennent B13, B14, C10, C12, D02 et E08 partiels. Le coût médian sur 135 nœuds baisse de 18,1 % à trajectoire identique. Les quatre calculs directs sur Yamal satisfont les seuils. La reprise après perte des débitmètres fait l’objet d’un essai synthétique distinct. Les décisions strictes du 4 197 présentent deux incompatibilités locales.

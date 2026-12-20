@@ -2,12 +2,17 @@
 from hashlib import sha256
 import json
 import math
+import os
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 STUDY = HERE.parents[4] / "back/crates/gazflow-study"
 REFERENCE = HERE.parents[1] / "transient/b05/network-reference.py"
-PROTOCOL = "74437153b6f4ba95337585fe439e2e97b8a2ffd666e46b6dfd9138305de771e1"
+CASES = {
+    "single": ("protocol.json", "c368a7fc8b8e23332e09ad74bf3098877bb6bab8689322aace9577a7d43a7563"),
+    "coupled": ("coupled.json", "f683607891ca1e67900139d268d8e574b45947a6abcdc55b2fd9c54cda9093bd"),
+}
+PROTOCOL_FILE, PROTOCOL = CASES[os.environ.get("D02_CASE", "single")]
 COUNT = 289
 STEP_MS = 300_000
 
@@ -40,7 +45,7 @@ def write(path, data):
 
 
 def spec():
-    path = HERE / "protocol.json"
+    path = HERE / PROTOCOL_FILE
     require(digest(path) == PROTOCOL, "Changed protocol")
     return read(path)
 
@@ -57,5 +62,5 @@ def sources():
     for file, expected in fixed.items():
         require(digest(file) == expected, f"Source mismatch: {file.name}")
     paths = [*fixed, STUDY / "examples/estimate_d02_dynamic.rs",
-             *(HERE / name for name in ("protocol.json", "frozen.py", "prepare.py", "score.py"))]
+             *(HERE / name for name in (PROTOCOL_FILE, "frozen.py", "prepare.py", "score.py"))]
     return {path.name: digest(path) for path in paths}

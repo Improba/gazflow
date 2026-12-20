@@ -20,15 +20,16 @@ fn stamp(n: &Network, c: &SimulationConditions) -> ModelStamp {
 }
 
 fn integrator_stamp(n: &Network, c: &SimulationConditions, integrator: Integrator) -> ModelStamp {
+    solver_stamp(n, c, SolverOptions { integrator, ..Default::default() })
+}
+
+fn solver_stamp(n: &Network, c: &SimulationConditions, options: SolverOptions) -> ModelStamp {
     ModelStamp::new(
         ModelOptions {
             eos: EosModel::IdealGas,
             ..Default::default()
         },
-        SolverOptions {
-            integrator,
-            ..Default::default()
-        },
+        options,
         Fingerprint::from_bytes(&serde_json::to_vec(n).unwrap()),
         Fingerprint::from_bytes(&serde_json::to_vec(c).unwrap()),
         EosEvaluation::Direct,
@@ -187,6 +188,11 @@ fn dynamic_step_below_inverse_cfl_is_rejected_with_pipe_and_seconds() {
 
 #[test]
 fn tr_bdf2_closes_its_weighted_mass_ledger_during_a_demand_ramp() {
+    check_tr_bdf2_ramp(SolverOptions::default().relative_tolerance);
+    check_tr_bdf2_ramp(1e-14);
+}
+
+fn check_tr_bdf2_ramp(relative_tolerance: f64) {
     let (n, c) = fixture(false);
     let mixture = Composition::pure(Component::Methane);
     let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
@@ -209,7 +215,15 @@ fn tr_bdf2_closes_its_weighted_mass_ledger_during_a_demand_ramp() {
         &config,
         &previous,
         60.0,
-        integrator_stamp(&n, &end, Integrator::TrBdf2),
+        solver_stamp(
+            &n,
+            &end,
+            SolverOptions {
+                relative_tolerance,
+                integrator: Integrator::TrBdf2,
+                ..Default::default()
+            },
+        ),
     )
     .unwrap();
     let result = solution.values();

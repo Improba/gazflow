@@ -1,4 +1,4 @@
-"""Graphiques SVG des rapports D14 et du triangle, sans dépendance externe."""
+"""Graphiques SVG des rapports D14, D02 et du triangle, sans dépendance externe."""
 
 from html import escape
 from math import isfinite
@@ -37,6 +37,41 @@ def figure(title, subtitle, height, marks):
         *marks,
         '</g>', '</svg>', '',
     ])
+
+
+def coupled_chart(report):
+    """Chaque échelle part de zéro. Les lignes portent sur les mêmes dates."""
+    rows = report["reports"]
+    marks = []
+    for key, title, top, digits in [
+        ("pressure_pa_abs", "Pression en D (Pa)", 126, 2),
+        ("flow_kg_s", "Débit à l’entrée de DC (kg/s)", 302, 5),
+    ]:
+        instant = rows["snapshot"][key]
+        window = rows["window"][key]
+        baseline = instant["previous_snapshot_mae"]
+        if not (baseline == window["previous_snapshot_mae"] and 0 < baseline < float("inf")
+                and instant["common_count"] == window["common_count"] == 282):
+            raise ValueError("Comparaison D02 incohérente")
+        marks.append(label(32, top, title, 21, bold=True))
+        for index, (name, value, color) in enumerate([
+            ("Maintien", baseline, AMBER),
+            ("Instantané", instant["common_mae"], MINT),
+            ("Fenêtre", window["common_mae"], BLUE),
+        ]):
+            if not 0 <= value <= baseline:
+                raise ValueError("Échelle D02 à revoir")
+            y = top + 40 + 37 * index
+            marks.extend([
+                label(32, y, name),
+                bar(206, y - 16, 565 * value / baseline, color),
+                label(924, y, f"{value:.{digits}f}".replace(".", ","), 19, color, "end", True),
+            ])
+    return figure(
+        "Peut-on retrouver une mesure manquante ?",
+        "Erreur absolue moyenne sur 282 instants communs · Réseau simulé à deux boucles",
+        451, marks,
+    )
 
 
 def duration_chart(report):

@@ -15,6 +15,7 @@ def check_frames(frames, method, policy):
     expected = {"method": method}
     if method == "window":
         expected["lookback_ms"] = policy["lookback_ms"]
+    expected_flows = {edge["id"] for edge in spec()["network"]["edges"]}
     present, gaps, issues, ages = {}, [], Counter(), []
     maxima = {"max_nodal_residual_kg_s": 0.0, "max_pipe_residual_pa2": 0.0}
     historical = []
@@ -43,7 +44,7 @@ def check_frames(frames, method, policy):
             require(number(value) and 0 <= value <= policy[key], f"{key} at {i}")
             maxima[key] = max(maxima[key], value)
         pressures, flows = state["pressures_pa_abs"], state["flows_kg_s"]
-        require(set(pressures) == set("ABCD") and set(flows) == {"ab", "bd", "ac", "dc"},
+        require(set(pressures) == set("ABCD") and set(flows) == expected_flows,
                 f"Incomplete state at {i}")
         for value in [*pressures.values(), *flows.values(), state["slack_injection_kg_s"]]:
             require(number(value["value"]) and number(value["nominal_95_half_width"])

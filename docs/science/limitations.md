@@ -40,8 +40,8 @@ ne borne pas une pointe entre deux sorties. Ces trois expériences ne
 qualifient ni un réseau d’exploitation ni une vitesse relative à SIMONE.
 
 Sur le [banc de 4 224 nœuds](validation/transient/replication/README.md),
-le défaut de masse maximal par pas dépasse le seuil, même lorsque le
-cumul le respecte. Les 2 112 paires indépendantes de ce banc diffèrent
+les 48 cas respectent les seuils après correction à très haute précision.
+Les six refus antérieurs sont documentés. Les 2 112 paires indépendantes de ce banc diffèrent
 du [réseau GasLib-4197](validation/transient/c05/README.md), où des
 dépassements de pression subsistent après 24 h.
 
@@ -136,10 +136,15 @@ commence à 288,706 K et ne recouvre pas le profil R23 qui s'arrête à
 
 Le profil R23 ouvert dans les archives reprend les états déclarés par le fichier et vérifie leur cohérence ainsi que la continuité des tronçons. Les comparaisons de température concernent exclusivement le scénario modélisé de refroidissement du méthane avec de l’eau pure. Une possibilité physique ne quantifie ni eau libre ni dépôt d’hydrates. L’usage est limité à la lecture d’études hors ligne. [Hypothèses et interprétation E08](model/hydrates-e08.md)
 
-L’[estimation hors ligne D02](model/12-offline-estimation.md) reconstruit deux pressions et un débit pour une conduite quasi stationnaire de coefficient connu. Sa vérification s’appuie sur une solution analytique. Elle ne s’étend pas à l’observabilité d’un réseau maillé, aux commandes d’ouvrages et aux régimes transitoires. Les intervalles publiés sont des diagnostics de confiance du modèle et la validation sur un réseau instrumenté reste ouverte.
+Sur une conduite isolée, l’[estimation hors ligne D02](model/12-offline-estimation.md) reconstruit deux pressions et un débit pour une conduite quasi stationnaire de coefficient connu. Sa vérification s’appuie sur une solution analytique. Cette vérification ne s’étend pas à l’observabilité d’un réseau maillé, aux commandes d’ouvrages et aux régimes transitoires. Les intervalles publiés sont des diagnostics de confiance du modèle et la validation sur un réseau instrumenté reste ouverte.
 
-L’[extension à une maille](model/estimation-d02-mesh.md) impose une
-topologie et des coefficients connus sur un réseau passif. Sur un autre
+L’[estimation sur réseau maillé](model/estimation-d02-mesh.md) accepte
+plusieurs boucles couplées sur un réseau passif horizontal. Elle exige
+une topologie fixe, des coefficients connus et les injections aux nœuds
+hors référence connues ou mesurées. Elle peut refuser la reconstruction
+si les pertes ne s’équilibrent pas sur toutes les boucles en 256 passages.
+La [recette synthétique](../testing/estimation-d02-multiloop.md) ne couvre
+ni le stockage dynamique ni les machines actives. Sur un autre
 banc, le [transfert entre deux scénarios H₂-SimNet](validation/series/h2-simnet-transfert/README.md)
 dépasse le plafond d’erreur de 0,5 kg/s malgré une bonne couverture
 moyenne. La prévision et la reconstruction d’état en exploitation restent

@@ -38,6 +38,27 @@ class TestScience(unittest.TestCase):
         with self.assertRaises(ValueError):
             science.duration_chart(data)
 
+    def test_replication_requires_both_outputs_and_all_thresholds(self):
+        rows = science.read(science.VALIDATION / "transient/replication/mesures.json")
+        for changed in (rows[:-1], rows + [rows[0]]):
+            with patch.object(science, "read", return_value=changed), self.assertRaises(ValueError):
+                science.replication_table()
+        for key, value in [("step_kg", 1.01e-8), ("cumulative_kg", float("nan"))]:
+            with patch.dict(rows[0]["max_abs"], {key: value}), patch.object(
+                science, "read", return_value=rows
+            ), self.assertRaises(ValueError):
+                science.replication_table()
+
+    def test_coupled_rejects_bad_scores(self):
+        original = science.read
+        report = original(science.VALIDATION / "series/d02-dynamic/coupled-result.json")
+        row = report["reports"]["window"]["flow_kg_s"]
+        for key, value in [("max_abs", 0.51), ("covered", 284), ("common_mae", row["previous_snapshot_mae"])]:
+            with patch.dict(row, {key: value}), patch.object(
+                science, "read", side_effect=lambda path: report if path.name == "coupled-result.json" else original(path)
+            ), self.assertRaises(ValueError):
+                science.coupled_table()
+
     def test_scoped_replacement(self):
         before = "Avant\n<!-- chiffres:stock -->\n"
         after = "\n<!-- fin:stock -->\nAprès"

@@ -246,8 +246,8 @@ fn reverse_injections_zero_flow_and_impossible_absolute_pressures() {
 }
 
 #[test]
-fn rejects_unmodeled_cycles_invalid_inventory_and_misplaced_sensor() {
-    let (mut network, model, opts) = fixture();
+fn rejects_invalid_inventory_and_misplaced_sensor() {
+    let (network, model, opts) = fixture();
     let estimator = MeshEstimator::new(&network, model.clone(), opts).unwrap();
     let mut data = archive(1, false);
     data.sensors[3].location = "E".into();
@@ -262,13 +262,66 @@ fn rejects_unmodeled_cycles_invalid_inventory_and_misplaced_sensor() {
     let mut invalid = model.clone();
     invalid.zero_injection_nodes.insert("E".into());
     assert!(MeshEstimator::new(&network, invalid, opts).is_err());
+}
+
+#[test]
+fn shared_parallel_pipe_redistributes_flow_and_outage_restores_original_split() {
+    let (mut network, mut model, opts) = fixture();
     let mut extra = network.elements[0].clone();
+    assert_eq!(extra.link().id, "ab");
     extra.link_mut().id = "parallel".into();
     network.elements.push(extra);
-    let mut model = model;
     model.pipe_coefficients.insert("parallel".into(), 200e6);
-    network.validate().unwrap();
-    assert!(MeshEstimator::new(&network, model, opts).is_err());
+    // Keep only A as pressure anchor. B and C from the original topology are stale.
+    model.pressure_sensors.retain(|node, _| node == "A");
+    let mut replay = Replay::new(archive(1, false)).unwrap();
+    replay.advance_to(0).unwrap();
+    let estimate = |model| {
+        MeshEstimator::new(&network, model, opts)
+            .unwrap()
+            .estimate(&replay, SNAP)
+            .unwrap()
+            .state
+            .unwrap()
+    };
+    let state = estimate(model.clone());
+    // Two equal pipes in parallel reduce K by four. The paths A-B-D and
+    // A-C-D thus have coefficients 250 and 900 million in SI units.
+    let bd = 10.0 / (1.0 + (250.0_f64 / 900.0).sqrt());
+    for (id, expected) in [
+        ("ab", bd / 2.0),
+        ("parallel", bd / 2.0),
+        ("bd", bd),
+        ("dc", bd - 10.0),
+    ] {
+        assert!((state.flows_kg_s[id].value - expected).abs() < 1e-10);
+    }
+    assert!(state.max_pipe_residual_pa2 < 0.1);
+    assert!(state.max_nodal_residual_kg_s < 1e-10);
+    model.out_of_service.insert("parallel".into());
+    let restored = estimate(model);
+    assert!(!restored.flows_kg_s.contains_key("parallel"));
+    assert!((restored.flows_kg_s["ab"].value - 6.0).abs() < 1e-10);
+}
+
+#[test]
+fn unresolved_coupled_loops_never_publish_the_last_iterate() {
+    let (mut network, mut model, opts) = fixture();
+    // Two almost lossless parallel chords sharing a highly resistive tree
+    // edge make successive coordinate corrections converge very slowly.
+    model.pipe_coefficients.insert("ab".into(), 1e14);
+    for id in ["parallel1", "parallel2"] {
+        let mut extra = network.elements[0].clone();
+        extra.link_mut().id = id.into();
+        network.elements.push(extra);
+        model.pipe_coefficients.insert(id.into(), 1e6);
+    }
+    let mut replay = Replay::new(archive(1, false)).unwrap();
+    replay.advance_to(0).unwrap();
+    let estimator = MeshEstimator::new(&network, model, opts).unwrap();
+    let result = estimator.estimate(&replay, SNAP).unwrap();
+    assert!(result.state.is_none());
+    assert!(result.issues.contains(&Issue::InvalidHydraulicState));
 }
 
 #[derive(Default)]

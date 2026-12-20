@@ -31,6 +31,9 @@ GazFlow produit le schéma, les scénarios d’étude et les résultats affiché
 
 ## Graphiques produits à partir des rapports
 
+- [Mesures masquées](mesures-masquees.svg) compare les champs `common_mae`
+  et `previous_snapshot_mae` du [rapport à deux boucles](../science/validation/series/d02-dynamic/coupled-result.json).
+  Chaque grandeur a sa propre échelle, de zéro à l’erreur du maintien.
 - [Durée sur GasLib-135](temps-gaslib135.svg) utilise le champ `simulate_ms`
   des [42 mesures](../science/validation/benchmarks/d14-full-networks/reemploi.json).
   La paire zéro sert de chauffe. Sur chaque série de vingt temps triés, la

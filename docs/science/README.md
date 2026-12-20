@@ -13,9 +13,12 @@ Ce dossier décrit le moteur v2 documenté au **20 décembre 2026**. Chaque
 banc conserve sa révision, ses données et son protocole. Les chiffres
 ci-dessous proviennent de plusieurs campagnes. Le
 [registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
-suit les décisions de remplacement de SIMONE séparément. Trois usages
-restent sans témoin complet, la montée en charge (R08), l’observation et
-la prévision (R12) et la physique des accidents (R21).
+suit les décisions de remplacement de SIMONE séparément. Sur 23 usages, 21 ont
+un témoin reproductible. La [montée en charge sur motifs indépendants](validation/transient/replication/README.md)
+est comprise dans ce total. Deux usages restent sans témoin complet,
+[l’observation et la prévision](validation/series/d02-dynamic/README.md)
+et [la physique des accidents](validation/transient/e06/README.md).
+Aucune des quatre familles ne satisfait tous les critères de remplacement.
 
 | Pour… | Commencer par… |
 |---|---|
@@ -204,15 +207,27 @@ ne mesure pas l’écart au gaz réel.
 | Une journée avec compression passe-t-elle sur GasLib-582 ? | Les [deux journées sur `cold_3104`](validation/nominations/c12-day582/README.md) passent avec un défaut cumulé du solveur maximal de 4,7221 × 10⁻⁸ kg. La source 28 équilibre le réseau. Le calcul transitoire porte sur 568 nœuds, les îlots sans stock sont vérifiés séparément. Ces résultats ne tranchent pas `mild_618`. |
 | Que se passe-t-il sur GasLib-4197 ? | La [journée C05](validation/transient/c05/README.md) sans réduction atteint 24 h avec 701 pressions nodales hors limites à la fin. Le plafonnement à 256 parcelles par conduite interrompt le calcul avant 24 h. |
 | Une autre nomination du 4 197 suffirait-elle ? | Sous la lecture stricte des dérivations publiées, [2 859 départs stationnaires](../../scripts/r08-4197/nominations.md) sont exclus. En autorisant une baisse du stock local sur 24 h, le [bilan du secteur 110](../../scripts/r08-4197/inventory.md) en exclut 2 843 et en laisse 16 indécis. |
-| La conservation tient-elle à grande échelle ? | Le [banc synthétique de 4 224 nœuds](validation/transient/replication/README.md) assemble 2 112 paires indépendantes. Le défaut maximal par pas vaut 1,345 × 10⁻⁸ kg pour une limite de 10⁻⁸ kg. Le [changement d’échelles](validation/transient/replication/echelles.md) ne lève pas le refus. |
+| La conservation tient-elle à grande échelle ? | Le [banc synthétique de 4 224 nœuds](validation/transient/replication/README.md) assemble 2 112 paires indépendantes. Après [correction numérique](model/07-numerics.md#précision-proche-de-larrondi), les 48 cas passent. Le défaut maximal par pas vaut 6,7812 × 10⁻⁹ kg pour une limite de 10⁻⁸ kg. Les [essais antérieurs](validation/transient/replication/echelles.md) sont conservés. |
 | Un débit masqué est-il reconstructible ailleurs ? | Sur le [transfert H₂-SimNet](validation/series/h2-simnet-transfert/README.md), l’erreur absolue moyenne vaut 0,04043 kg/s sur 22 223 dates simulées. Le maximum de 1,173 kg/s dépasse le plafond de 0,5 kg/s malgré une couverture de 97,35 %. |
 
 Pour l’estimation, séparer les observations utilisées pour le calage,
 celles disponibles à l’instant de la décision et celles réservées à la
 vérification. Contrôler l’[observabilité](model/estimation-d02-mesh.md)
-avant d’interpréter un résidu faible. Comparer les protocoles sur
+avant d’interpréter un résidu faible. Dans un réseau passif, une conduite
+peut appartenir à plusieurs boucles. L’[essai de reconstruction](../testing/estimation-d02-multiloop.md)
+vérifie ensemble les pressions cachées, les débits et les cas où les
+mesures ne permettent plus de publier un état. Comparer les protocoles sur
 [gazoduc simulé](validation/series/h2-simnet-d02/physique/README.md) et
 [réseau d’air comprimé](validation/series/eng2s-d02/README.md).
+
+![Erreur de pression de 246 Pa en instantané contre 1 645 Pa au maintien. Erreur de débit de 0,0314 contre 0,2355 kg/s.](../assets/mesures-masquees.svg)
+
+Dans le [test à deux boucles](validation/series/d02-dynamic/README.md),
+le maintien consiste à reprendre l’estimation instantanée précédente.
+La fenêtre réutilise jusqu’à dix minutes d’historique de pression.
+Elle récupère deux instants de mesure perdus, au prix d’une erreur
+légèrement supérieure en pression sur les dates communes. Ce résultat
+dépend de la trajectoire simulée et des capteurs disponibles.
 
 ## Mesurer les performances
 
@@ -251,7 +266,7 @@ puis refaire les mesures et contrôler les résultats physiques.
 | Faisabilité d’une nomination, capacité d’une sortie, indisponibilité | [Formulation et qualification des verdicts](model/08-nova.md) | [Problème non linéaire](../../back/crates/gazflow-core/src/nova/nlp.rs), [rejeu](../../back/crates/gazflow-core/src/nova/verify.rs), [preuves structurelles](../../back/crates/gazflow-core/src/nova/proof.rs), [capacité](../../back/crates/gazflow-core/src/nova/capacity.rs), [études d’indisponibilité](../../back/crates/gazflow-core/src/nova/contingency.rs) |
 | Organes pilotés, consigne, limites, sélection du mode, recyclage, marche et arrêt par rampe | [Organes pilotés](model/10-organes-pilotes.md) | [Régulateur](../../back/crates/gazflow-core/src/elements/regulator.rs), [station](../../back/crates/gazflow-core/src/elements/station/law.rs), [contrôle du pas](../../back/crates/gazflow-core/src/transient/step_control.rs) |
 | Ajustement des paramètres, sensibilités et incertitude | [Calibration](model/09-calibration.md) | [Résidus pondérés et estimation](../../back/crates/gazflow-core/src/calibration.rs), [opérateurs de mesure](../../back/crates/gazflow-core/src/calibration/measurements.rs), [sensibilités du système](../../back/crates/gazflow-core/src/assembly/system/calibration.rs) |
-| Reconstruction d’un état à partir de mesures | [Conduite](model/12-offline-estimation.md), [réseau à une maille](model/estimation-d02-mesh.md) | [Estimation hors ligne](../../back/crates/gazflow-study/src/state_estimation.rs), [observabilité](../../back/crates/gazflow-study/src/state_estimation/mesh.rs) |
+| Reconstruction d’un état à partir de mesures | [Conduite](model/12-offline-estimation.md), [réseau passif à plusieurs boucles](model/estimation-d02-mesh.md) | [Estimation hors ligne](../../back/crates/gazflow-study/src/state_estimation.rs), [observabilité](../../back/crates/gazflow-study/src/state_estimation/mesh.rs) |
 | Décompte énergétique sur une période | [Comptage par intervalle](model/comptage-energie-e04.md) | [Calcul hors ligne](../../scripts/comptage-e04/comptage.py) |
 | Eau libre et hydrates de méthane | [Domaine et incertitudes](model/hydrates-e08.md) | [Équilibre hors ligne](../../scripts/hydrates-e08/equilibrium.py) |
 | Position d’un racleur | [Cinématique prescrite](model/pig-tracking-e02.md) | [Suivi du racleur](../../back/crates/gazflow-study/src/pig_tracking.rs) |

@@ -1,11 +1,61 @@
 # R08 · 4 224 nœuds en composantes indépendantes
 
-**Journée refusée à 4 224 nœuds.** Les 24 pas ont été calculés, les
-pressions et le stock retrouvent leurs références. Le pire défaut de bilan
-sur un pas vaut 1,345 × 10⁻⁸ kg pour une limite de 10⁻⁸ kg. Changer la
-précision de résolution rétablit le cumul sans rétablir le critère par pas.
-Les deux modes de sortie donnent le même verdict. Au palier précédent,
-512 nœuds, les deux modes satisfont les critères sur 24 h.
+**Les 48 calculs satisfont les seuils du banc après correction.** Les
+six journées auparavant refusées à 4 224 nœuds passent avec les deux
+politiques de sortie et les trois tolérances de résolution. Le défaut de
+masse maximal par pas passe de 1,345 × 10⁻⁸ à **6,7812 × 10⁻⁹ kg** pour
+une limite de 10⁻⁸ kg. Les seuils, le gaz, la géométrie, les échelles,
+les sollicitations et les horizons sont inchangés.
+
+Le [cas de repli R08](../../../../plans/plan-implementation-simone.md#registre-des-23-usages)
+mesure la montée en charge sur des motifs indépendants. Le
+[cas de transport sur GasLib-4197](../c05/README.md) comporte des
+interactions entre ouvrages et des commandes distinctes. Ses dépassements
+de pression restent ouverts.
+
+## Pourquoi le bilan échouait
+
+À 16 h, chacune des 2 112 entrées présente le même écart de débit de deux
+unités du dernier bit. Les erreurs s’ajoutent. Le [contrôle indépendant](bilan-16h.md)
+sépare les résidus locaux, l’écart entre les flux aux ports et aux nœuds
+et les arrondis des sommes. La sommation seule aurait masqué une partie
+du problème.
+
+À très haute précision, le [solveur](../../../model/07-numerics.md#précision-proche-de-larrondi)
+essaie la dernière correction disponible de Newton et la conserve si elle
+améliore le résidu tout en respectant les contrôles de convergence. Une
+somme compensée réduit ensuite l’erreur sur les flux nets aux frontières.
+La tolérance ordinaire de 10⁻⁸ n’active aucune de ces deux opérations.
+
+## Journées après correction
+
+Les [48 relevés](mesures.json) couvrent les 16 points du protocole à
+chacune des trois tolérances, y compris les deux réglages plus stricts
+à titre de contrôle de non-régression. Chaque ligne ci-dessous concerne
+2 112 conduites sur 24 h. Les deux dernières colonnes donnent les maxima
+absolus sur tous les pas. Les durées et pics résidents sont des mesures
+uniques par cas sur poste partagé.
+
+<!-- chiffres:replication -->
+| Tolérance | Sortie | Durée (s) | Pic (Kio) | Pas (kg) | Cumul (kg) |
+|---|---|---:|---:|---:|---:|
+| 10⁻¹⁴ | Finale | 0,696789 | 37408 | 6,7812e−09 | 7,3924e−09 |
+| 10⁻¹⁴ | Horaire | 0,819500 | 106060 | 6,7812e−09 | 7,3924e−09 |
+| 10⁻¹⁵ | Finale | 0,772177 | 37232 | 6,7812e−09 | 7,4506e−09 |
+| 10⁻¹⁵ | Horaire | 0,829411 | 105940 | 6,7812e−09 | 7,4506e−09 |
+| 5 × 10⁻¹⁶ | Finale | 0,723724 | 37456 | 2,9104e−11 | 6,9849e−10 |
+| 5 × 10⁻¹⁶ | Horaire | 0,843388 | 105512 | 2,9104e−11 | 6,9849e−10 |
+<!-- fin:replication -->
+
+Un second passage complet avec le même exécutable reproduit les 48
+relevés à l’identique, hors durée et pic de mémoire.
+
+Sur les 48 points, l’écart maximal aux pressions analytiques est inférieur
+à 4,66 × 10⁻¹⁰ Pa. Celui des débits est inférieur à 1,78 × 10⁻¹⁵ kg/s.
+Le stock final du grand cas vaut 39 916 792,749 kg. Le stock global est
+identique à N fois le stock unitaire en double précision à chaque heure.
+Les deux modes de sortie donnent les mêmes écarts maximaux et les mêmes
+stocks finaux à précision, taille et durée fixées.
 
 ## Ce que contrôle la réplication
 
@@ -46,7 +96,7 @@ cellules en Euler implicite. Plusieurs constantes exactes en base deux
 facilitent le contrôle du cumul. Ce choix ne teste pas la sensibilité
 à toutes les représentations numériques.
 
-## Mesures du 20 décembre 2026
+## Avant correction, mesures du 20 décembre 2026 sur fb7224f
 
 Le tableau reprend les seize points du protocole à 10⁻¹⁴. Les deux modes
 donnent les mêmes maxima absolus et le même stock final pour chaque paire.
@@ -77,7 +127,10 @@ sont les deux reprises de ce palier.
 | 5 × 10⁻¹⁶ | 0,757891 | 36 828 | 0,784008 | 105 440 | **1,345 × 10⁻⁸** | 6,618 × 10⁻⁸ |
 
 À 4 224 nœuds sur 24 h, le stock passe de 45 619 192,749 kg à
-39 916 792,749 kg. Sur les 48 points, l’écart maximal entre le stock
+39 916 792,749 kg. Un second passage complet avec le même exécutable reproduit les 48
+relevés à l’identique, hors durée et pic de mémoire.
+
+Sur les 48 points, l’écart maximal entre le stock
 calculé et N fois le calcul unitaire est nul en double précision.
 Les maxima absolus contre la solution analytique sont inférieurs à
 7,46 × 10⁻⁹ kg pour le stock, 4,66 × 10⁻¹⁰ Pa pour les pressions,
@@ -93,9 +146,8 @@ espacement binaire de 2⁻⁴⁹ kg/s. Un écart de ce seul ordre, de même
 signe sur les 2 112 entrées pendant 3 600 s, représenterait
 1,351 × 10⁻⁸ kg. Ce calcul explique la sensibilité du seuil absolu.
 Il ne localise pas la cause du défaut entre résolution locale et
-sommation des flux. Un diagnostic futur devrait comparer les deux
-termes du bilan à partir des flux de chaque composante en précision
-étendue.
+sommation des flux. Le [diagnostic ultérieur](bilan-16h.md) les distingue
+à partir des flux et des densités de chaque composante.
 
 Ces 4 224 nœuds appartiennent à 2 112 paires indépendantes. Les mesures
 ne qualifient ni le couplage des secteurs, ni les mélanges, ni la
@@ -123,9 +175,15 @@ Les quatre tests ordinaires passent, y compris le nouveau profil court
 et un contrôle de refus. Les trois commandes suivantes lancent les
 tolérances 10⁻¹⁴, 10⁻¹⁵ puis 5 × 10⁻¹⁶. Chaque recette étendue exige
 seize objets JSON préfixés par `R08`, tous avec `pass=true`, et un code
-de sortie nul. Sur cette version les trois commandes renvoient le code
-101 avec deux objets `pass=false` chacune. Les tableaux proviennent du
-rejeu des trois réglages avec le même exécutable Rust 1.88.0 de SHA-256
+de sortie nul. Sur la version corrigée, les trois commandes renvoient le code zéro avec
+l’exécutable de test Rust 1.88.0 d’empreinte SHA-256
+`4a8823920ff2d59261cbf420d001a4a66b44726d2bbc2c318e028ee4761418af`.
+Conserver les lignes JSON des 48 calculs, sans le préfixe du banc, pour
+former le tableau de [mesures](mesures.json). Le [contrôle documentaire](../../coherence.md)
+recalcule chaque verdict à partir des maxima et vérifie les deux modes.
+
+Avant correction, les trois commandes renvoyaient le code 101 avec deux
+objets `pass=false` chacune. Les mesures historiques utilisent le binaire
 `f12a70385f1ee8a0df2a5eddc347ebbe4e6516a232b1acd925bd39b7b506e37d`.
 
 Chaque objet décrit un processus neuf.
@@ -143,6 +201,5 @@ diagnostics et restent dans la série. Les vérifications couvrent les deux
 nœuds, les trois points de conduite, les débits nuls des liaisons et les
 bilans, même hors des sorties conservées.
 
-Le [diagnostic des arrondis](echelles.md) examine les sommes et la
-normalisation des inconnues. Aucun des deux essais ne rétablit le bilan
-sur le grand réseau. Les seuils de la recette restent inchangés.
+Le [diagnostic historique](echelles.md) documente deux pistes insuffisantes
+avant la correction de Newton. Les seuils de la recette restent inchangés.

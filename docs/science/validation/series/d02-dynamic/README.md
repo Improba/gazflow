@@ -1,19 +1,81 @@
-# R12 et D02 · Pression et débit cachés sur une boucle dynamique
+# R12 et D02 · Pression et débit cachés sur une ou deux boucles dynamiques
 
 Cette expérience mesure l’erreur d’un estimateur stationnaire quand une
 partie du gaz entreposé dans les conduites varie réellement dans le temps.
-Le [protocole](protocol.json) porte l’empreinte SHA-256
+Le [protocole du premier tirage](https://github.com/Improba/gazflow/blob/2561f0a009eef719dece1eccf5f79a5ad3d50fae/docs/science/validation/series/d02-dynamic/protocol.json) porte l’empreinte SHA-256
 `74437153b6f4ba95337585fe439e2e97b8a2ffd666e46b6dfd9138305de771e1`.
 Les sources de l’inversion et les critères ont été figés avant le calcul
 de référence. L’essai utilise de nouvelles sollicitations synthétiques.
+
+## Rejeu après extension aux boucles couplées
+
+Le [protocole de rejeu](protocol.json) porte l’empreinte SHA-256
+`c368a7fc8b8e23332e09ad74bf3098877bb6bab8689322aace9577a7d43a7563`.
+Seules les empreintes des deux sources Rust de l’estimateur ont changé.
+Le lecteur Python et l’exemple Rust vérifient cette nouvelle empreinte.
+Les critères, le cas, la référence et les refus attendus restent inchangés.
+Pour reproduire la première version à l’identique, utiliser la révision
+`2561f0a` du dépôt avec son protocole.
+
+Le rejeu du 20 décembre sur l’archive visible d’empreinte
+`e5d6305f9e360c96e9a2580d1718945b55c94a48de4c379263f3d164e38b0393`
+compare les tableaux `snapshot` et `window` au calcul du 17 décembre.
+Les 289 rapports de chacune des deux méthodes, refus compris, concordent
+intégralement. La durée et l’empreinte du protocole sont hors comparaison.
+Ce contrôle de non-régression porte sur une seule boucle. Le [nouvel essai
+analytique](../../../../testing/estimation-d02-multiloop.md) examine les
+boucles partageant des conduites.
+
+## Deux boucles couplées, tirage du 20 décembre 2026
+
+**Que gagne-t-on à conserver les dernières mesures de pression ?**
+La fenêtre fournit deux estimations de plus, aux indices 76 et 77,
+avec une pression datant au plus de dix minutes. Aux dates communes,
+l’instantané est légèrement plus précis en pression. Les deux méthodes
+réduisent l’erreur par rapport au maintien de la dernière estimation
+instantanée disponible avant chaque date.
+
+<!-- chiffres:coupled -->
+| Grandeur | Méthode | Erreur moyenne absolue (282 dates communes) | Maintien | Maximum | Couverture |
+|---|---|---:|---:|---:|---:|
+| Pression (Pa) | Instantané | 246,13 | 1645,13 | 938,00 | 283/283 |
+| Pression (Pa) | Fenêtre | 252,94 | 1645,13 | 1041,34 | 285/285 |
+| Débit (kg/s) | Instantané | 0,03137 | 0,23551 | 0,06912 | 283/283 |
+| Débit (kg/s) | Fenêtre | 0,03137 | 0,23551 | 0,06912 | 285/285 |
+<!-- fin:coupled -->
+
+Le [protocole à deux boucles](coupled.json), figé avant le tirage,
+ajoute une conduite de B vers C de 6 km et de diamètre 0,4 m. Les périodes
+des variations de demande sont divisées par deux, avec interpolation
+linéaire tous les quarts d’heure. La pression en D et le débit à l’entrée
+de la conduite DC restent masqués. Un seul tirage a été effectué. Les
+prédictions ont été scellées avant notation, dans des conteneurs séparés
+sans réseau, avec un fil de calcul. Le [rapport complet](coupled-result.json)
+conserve le tirage, les versions, les empreintes, les refus et les erreurs
+avant et après le biais de 2 500 Pa sur la pression de C.
+
+La référence dynamique passe de 18 à 36 cellules. Les écarts maximaux
+entre les deux résolutions sont de 3,55 Pa et 0,000025 kg/s en arrondissant
+par excès. Le stock varie de 580 kg. Les quatre comparaisons passent
+les critères initiaux. La couverture de 100 % s’accompagne de demi-largeurs
+moyennes de 3 481 et 4 607 Pa en pression. Elle ne démontre donc pas une
+bonne calibration des intervalles à 95 %. Ce réseau passif synthétique
+ne résout pas le [dépassement observé sur H₂-SimNet](../h2-simnet-transfert/README.md).
+
+Pour reproduire cet essai, définir `D02_CASE=coupled` dans **chaque**
+conteneur de la [procédure](#reproduire-sans-donner-les-cibles-à-lestimateur).
+Utiliser `--replay-seed` avec un fichier JSON contenant le champ `nonce`
+égal à `4462f3ce6775e5c481338f13e4d0e35f`. Sans cette variable d’environnement,
+la procédure utilise la boucle initiale décrite ci-dessous. La durée du
+calcul fait partie des prédictions sérialisées et peut changer leur empreinte.
 
 ## Choix de la référence
 
 Les [deux échecs H₂-SimNet](../h2-simnet-d02/results.md) restent acquis.
 Ils ne fournissent aucune donnée de calage ou de validation à ce test.
-L’[inventaire D01](../h2-simnet/README.md) ne permet pas de localiser
+Au moment de la première étude, l’[inventaire D01](../h2-simnet/README.md) ne permettait pas de localiser
 les canaux des modèles `center` et `up` avec certitude. Le nombre de
-capteurs ne correspond pas à celui des colonnes. Les [séries TRR154](../../transient/b05/README.md)
+capteurs ne correspond pas à celui des colonnes. L’[audit ultérieur des exports bruts](../h2-simnet-transfert/README.md) a identifié PS1 et MFS3. Les [séries TRR154](../../transient/b05/README.md)
 documentent les frontières et l’état initial. Les [points numérisés du
 triangle](../../transient/osiadacz_triangle/README.md) donnent des pressions.
 Les pièces examinées ne réunissent donc pas une nouvelle trajectoire
@@ -31,7 +93,7 @@ ne fournit les cibles.
 
 ## Cas et mesures
 
-Les chemins A-B-D et A-C-D totalisent respectivement 12 et 18 km.
+Sur la boucle initiale, les chemins A-B-D et A-C-D totalisent respectivement 12 et 18 km.
 Le sens déclaré de la conduite `dc` est D vers C. A est fixé à 5 MPa
 absolus. B et D soutirent suivant trois harmoniques déphasées, interpolées
 linéairement entre nœuds espacés de 30 min. Trois phases sont déterminées

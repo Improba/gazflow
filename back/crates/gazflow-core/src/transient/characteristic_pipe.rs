@@ -1,6 +1,7 @@
 //! Experimental characteristic finite volumes for one horizontal ideal-gas pipe.
 //! No network coupling, event detection, convection or TR-BDF2 time stepping.
 
+use super::CompensatedSum as Sum;
 use crate::{
     elements::{
         friction::{PipeFriction, darcy_mass_weight},
@@ -338,29 +339,6 @@ impl Pipe {
             local_defect_kg,
             outlet_kg,
         })
-    }
-}
-
-// Neumaier summation. Keep the low parts separate when subtracting two prefixes.
-#[derive(Clone, Copy, Default)]
-struct Sum {
-    main: f64,
-    correction: f64,
-}
-
-impl Sum {
-    fn add(&mut self, value: f64) {
-        let next = self.main + value;
-        self.correction += if self.main.abs() >= value.abs() {
-            (self.main - next) + value
-        } else {
-            (value - next) + self.main
-        };
-        self.main = next;
-    }
-
-    fn value(self) -> f64 {
-        self.main + self.correction
     }
 }
 

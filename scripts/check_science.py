@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from science_figures import check_figures, duration_chart, triangle_chart
+from science_figures import check_figures, coupled_chart, duration_chart, triangle_chart
 
 ROOT = Path(__file__).resolve().parents[1]
 SCIENCE = ROOT / "docs/science"
@@ -550,9 +550,95 @@ def paired_dew_table():
     return "\n".join(rows)
 
 
+def replication_table():
+    report = read(VALIDATION / "transient/replication/mesures.json")
+    limits = {
+        "pressure_pa": 0.001, "density_kg_m3": 1e-8, "flow_kg_s": 1e-9,
+        "stock_kg": 1e-6, "vs_single_kg": 1e-6, "boundary_kg": 1e-6,
+        "step_kg": 1e-8, "cumulative_kg": 1e-7, "cell_kg_s": 1e-10,
+    }
+    precisions = {1e-14: "10⁻¹⁴", 1e-15: "10⁻¹⁵", 5e-16: "5 × 10⁻¹⁶"}
+    expected = {
+        (tol, h, n, hourly) for tol in precisions for h in (2, 24)
+        for n in (1, 16, 256, 2112) for hourly in (False, True)
+    }
+    cases = {}
+    for row in report:
+        key = (row["relative_tolerance"], row["hours"], row["copies"], row["hourly"])
+        if type(row["hourly"]) is not bool or key not in expected or key in cases:
+            raise ValueError(f"R08, configuration inattendue ou dupliquée {key}")
+        errors = row["max_abs"]
+        if errors.keys() != limits.keys() or not all(
+            0 <= errors[name] <= limit for name, limit in limits.items()
+        ) or row["pass"] is not True:
+            raise ValueError(f"R08, verdict ou seuil non respecté {key}")
+        stock = key[2] * 900 * (3145728 - 16384 * key[1] - 0.5) / 131072
+        if not abs(row["final_kg"] - stock) <= limits["stock_kg"] or not all(
+            0 < row[name] and isfinite(row[name]) for name in ("elapsed_s", "peak_kib")
+        ):
+            raise ValueError(f"R08, stock ou mesure invalide {key}")
+        cases[key] = row
+    if cases.keys() != expected:
+        raise ValueError("R08, campagne incomplète")
+    for (tol, h, n, _), row in cases.items():
+        other = cases[tol, h, n, True]
+        if any(other[k] != row[k] for k in ("final_kg", "max_abs")):
+            raise ValueError("R08, les deux modes divergent")
+    lines = [
+        "| Tolérance | Sortie | Durée (s) | Pic (Kio) | Pas (kg) | Cumul (kg) |",
+        "|---|---|---:|---:|---:|---:|",
+    ]
+    for tol, label in precisions.items():
+        for hourly, mode in [(False, "Finale"), (True, "Horaire")]:
+            row = cases[tol, 24, 2112, hourly]
+            errors = row["max_abs"]
+            step, total = [f"{errors[k]:.4e}".replace(".", ",").replace("-", "−")
+                           for k in ("step_kg", "cumulative_kg")]
+            lines.append(
+                f"| {label} | {mode} | {number(row['elapsed_s'], 6)} | {row['peak_kib']} | {step} | {total} |"
+            )
+    return "\n".join(lines)
+
+
+def coupled_table():
+    folder = VALIDATION / "series/d02-dynamic"
+    report = read(folder / "coupled-result.json")
+    protocol = read(folder / "coupled.json")
+    limits = protocol["decision"]
+    digest = hashlib.sha256((folder / "coupled.json").read_bytes()).hexdigest()
+    if report["manifest"]["sources"]["coupled.json"] != digest or report["passed"] is not True:
+        raise ValueError("D02, protocole ou verdict divergent")
+    lines = [
+        "| Grandeur | Méthode | Erreur moyenne absolue (282 dates communes) | Maintien | Maximum | Couverture |",
+        "|---|---|---:|---:|---:|---:|",
+    ]
+    for key, label, decimals, bound in [
+        ("pressure_pa_abs", "Pression (Pa)", 2, limits["pressure_max_abs_error_pa"]),
+        ("flow_kg_s", "Débit (kg/s)", 5, limits["flow_max_abs_error_kg_s"]),
+    ]:
+        for mode, name in [("snapshot", "Instantané"), ("window", "Fenêtre")]:
+            result = report["reports"][mode]
+            row = result[key]
+            refusals = protocol["estimator"][mode + "_refusals"]
+            n = protocol["duration_s"] // protocol["sample_interval_s"] + 1 - len(refusals)
+            if not (
+                result["refusals"] == refusals and row["count"] == n and row["common_count"] == 282
+                and row["passed"] is True and row["coverage"] == row["covered"] / n
+                and limits["coverage_lower_bound"] <= row["coverage"] <= 1
+                and 0 <= row["common_mae"] <= row["max_abs"] <= bound
+                and row["common_mae"] < row["previous_snapshot_mae"] and isfinite(row["previous_snapshot_mae"])
+            ):
+                raise ValueError(f"D02, résultat incohérent pour {mode} et {key}")
+            values = [number(row[k], decimals) for k in ("common_mae", "previous_snapshot_mae", "max_abs")]
+            lines.append(f"| {label} | {name} | " + " | ".join(values) + f" | {row['covered']}/{n} |")
+    return "\n".join(lines)
+
+
 def check_tables(write):
     count = 0
     for path, blocks in [
+        (VALIDATION / "series/d02-dynamic/README.md", [("coupled", coupled_table)]),
+        (VALIDATION / "transient/replication/README.md", [("replication", replication_table)]),
         (VALIDATION / "hydrates-e08/rosee/bukacek/README.md", [
             ("teneur", lambda: bukacek_tables()[0]), ("temperature", lambda: bukacek_tables()[1]),
             ("apparie", paired_dew_table)
@@ -667,6 +753,7 @@ def main():
         "temps-gaslib135.svg": duration_chart(
             read(VALIDATION / "benchmarks/d14-full-networks/reemploi.json")
         ),
+        "mesures-masquees.svg": coupled_chart(read(VALIDATION / "series/d02-dynamic/coupled-result.json")),
         "triangle-simone.svg": triangle_chart(triangle_deviations()),
     }
     check_figures(ROOT / "docs/assets", figures, args.write_tables)
@@ -677,6 +764,7 @@ def main():
         ROOT / "docs/assets/README.md",
         ROOT / "docs/testing/README.md",
         ROOT / "docs/testing/transport-plan-c10.md",
+        ROOT / "docs/testing/estimation-d02-multiloop.md",
         *sorted((ROOT / "scripts/r08-4197").glob("*.md")),
         *sorted(SCIENCE.rglob("*.md")),
         ROOT / "docs/plans/plan-implementation-simone.md",

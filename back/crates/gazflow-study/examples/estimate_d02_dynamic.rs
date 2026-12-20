@@ -17,7 +17,10 @@ use serde_json::{Value, json};
 
 const PROTOCOL: &[u8] =
     include_bytes!("../../../../docs/science/validation/series/d02-dynamic/protocol.json");
-const SEAL: &str = "74437153b6f4ba95337585fe439e2e97b8a2ffd666e46b6dfd9138305de771e1";
+const SEAL: &str = "c368a7fc8b8e23332e09ad74bf3098877bb6bab8689322aace9577a7d43a7563";
+const COUPLED: &[u8] =
+    include_bytes!("../../../../docs/science/validation/series/d02-dynamic/coupled.json");
+const COUPLED_SEAL: &str = "f683607891ca1e67900139d268d8e574b45947a6abcdc55b2fd9c54cda9093bd";
 const STEP: i64 = 300_000;
 const COUNT: usize = 289;
 
@@ -68,10 +71,15 @@ fn checked_archive(bytes: &[u8]) -> Result<Archive, Box<dyn std::error::Error>> 
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    if Fingerprint::from_bytes(PROTOCOL).as_str() != SEAL {
+    let (protocol, seal) = match std::env::var("D02_CASE").as_deref() {
+        Err(std::env::VarError::NotPresent) | Ok("single") => (PROTOCOL, SEAL),
+        Ok("coupled") => (COUPLED, COUPLED_SEAL),
+        _ => return Err("unknown D02_CASE".into()),
+    };
+    if Fingerprint::from_bytes(protocol).as_str() != seal {
         return Err("changed R12 protocol".into());
     }
-    let spec: Value = serde_json::from_slice(PROTOCOL)?;
+    let spec: Value = serde_json::from_slice(protocol)?;
     let network: Network = serde_json::from_value(spec["network"].clone())?;
     let mut pipe_coefficients = BTreeMap::new();
     for pipe in spec["network"]["edges"].as_array().ok_or("missing pipes")? {
@@ -119,7 +127,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let elapsed_ns = start.elapsed().as_nanos() as u64;
     println!("{}", json!({
-        "protocol_sha256": SEAL,
+        "protocol_sha256": seal,
         "input_sha256": Fingerprint::from_bytes(&bytes),
         "elapsed_ns": elapsed_ns,
         "snapshot": snapshot, "window": window
