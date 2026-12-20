@@ -499,6 +499,19 @@ fn integrate_observed(
                     vec![],
                 ));
             }
+            // Refine against the same reserve as the next pass through this loop.
+            // In particular, Euler may have to leave room for a TR-BDF2 half step.
+            let retry = |proposed, retry_limits| {
+                shorter_step(
+                    time,
+                    stop,
+                    end,
+                    proposed,
+                    retry_limits,
+                    reserve,
+                    controls.max_seconds,
+                )
+            };
             let detail = !on_demand
                 || end == duration_s
                 || output_times
@@ -541,9 +554,7 @@ fn integrate_observed(
                         .map(|(_, when)| *when)
                         .reduce(f64::min);
                     if let Some(when) = first_interior
-                        && let Some(smaller) = fit_interval(
-                            remaining, when - time, refine, physical_minimum, controls.max_seconds,
-                        ).filter(|retry| *retry < seconds)
+                        && let Some(smaller) = retry(when - time, refine)
                     {
                         // A stage is only a witness. Retry with a possible accepted endpoint
                         // at that time before reporting a trigger or applying a command.
@@ -560,8 +571,7 @@ fn integrate_observed(
                             .map(|&(i, _)| conditional[i].time_tolerance_s)
                             .fold(f64::INFINITY, f64::min);
                         let smaller = if observed_seconds > tolerance {
-                            fit_interval(remaining, seconds / 2.0, refine, physical_minimum, controls.max_seconds)
-                                .filter(|smaller| *smaller < seconds)
+                            retry(seconds / 2.0, refine)
                         } else {
                             None
                         };
@@ -743,15 +753,9 @@ fn integrate_observed(
                         continue;
                     }
                     limits.min_seconds = physical_minimum;
-                    let smaller = fit_interval(
-                        remaining,
-                        seconds * resize_factor(error, method, lagged_transport, controls),
-                        limits,
-                        physical_minimum,
-                        controls.max_seconds,
-                    )
-                    .unwrap_or(seconds);
-                    if smaller >= seconds {
+                    let proposed =
+                        seconds * resize_factor(error, method, lagged_transport, controls);
+                    let Some(smaller) = retry(proposed, limits) else {
                         let recovery = if filtered_restart { " (filtered recovery)" } else { "" };
                         let cfl = floor.map_or_else(String::new, |bound| format!(
                             "; inverse CFL at {} requires each implicit stage above {:.9} s",
@@ -765,7 +769,7 @@ fn integrate_observed(
                             ),
                             vec![],
                         ));
-                    }
+                    };
                     attempt_seconds = smaller;
                 }
                 Err(error @ SolveError::NotConverged { .. }) => {
@@ -780,17 +784,9 @@ fn integrate_observed(
                     if restart {
                         limits.min_seconds = physical_minimum;
                     }
-                    let smaller = fit_interval(
-                        remaining,
-                        seconds / factor,
-                        limits,
-                        physical_minimum,
-                        controls.max_seconds,
-                    )
-                    .unwrap_or(seconds);
-                    if smaller >= seconds {
+                    let Some(smaller) = retry(seconds / factor, limits) else {
                         return Err(interval_error(error, time, end));
-                    }
+                    };
                     rejected_steps += 1;
                     if !controls.adaptive {
                         diagnostics.step_reductions.push(StepReduction {
@@ -891,6 +887,22 @@ fn interval_error(mut error: SolveError, start: f64, end: f64) -> SolveError {
     };
     *reason = format!("time interval [{start:.9}, {end:.9}] s: {reason}");
     error
+}
+
+/// Refuse reductions that cannot advance to a strictly earlier representable endpoint.
+/// A smaller duration alone is insufficient after calendar fitting or floating-point rounding.
+fn shorter_step(
+    time: f64,
+    stop: f64,
+    end: f64,
+    proposed: f64,
+    limits: StepControl,
+    reserve: f64,
+    ceiling: f64,
+) -> Option<f64> {
+    let candidate = fit_interval(stop - time, proposed, limits, reserve, ceiling)?;
+    let (next_end, seconds) = step_end(time, stop, candidate, limits, reserve);
+    (time < next_end && next_end < end).then_some(seconds)
 }
 
 fn fit_interval(
@@ -1646,6 +1658,35 @@ mod tests {
     }
 
     #[test]
+    fn retry_respects_the_next_step_and_the_representable_endpoint() {
+        let limits = StepControl {
+            min_seconds: 1.3,
+            max_seconds: 100.0,
+            max_step_ratio: 4.0,
+            ..Default::default()
+        };
+        // A 4.75 s retry would fit two Euler steps, but not the next TR-BDF2 step.
+        assert_eq!(
+            shorter_step(12.0, 21.5, 21.5, 4.75, limits, 8.82, 100.0),
+            None
+        );
+        assert_eq!(
+            shorter_step(12.0, 29.0, 21.5, 4.75, limits, 8.82, 100.0),
+            Some(4.75)
+        );
+        let t = 2.0_f64.powi(54);
+        assert_eq!(t + 3.0, t + 4.0);
+        assert_eq!(
+            shorter_step(t, t + 20.0, t + 4.0, 3.0, limits, 1.3, 100.0),
+            None
+        );
+        assert_eq!(
+            shorter_step(t, t + 20.0, t + 4.0, 1.5, limits, 1.3, 100.0),
+            None
+        );
+    }
+
+    #[test]
     fn rounding_a_split_preserves_room_for_the_last_step() {
         let time = 1153.6309127947286;
         let stop = 1200.0;
@@ -1738,6 +1779,10 @@ mod tests {
         assert!((moment(&hat, 0) - 1.0).abs() < 1e-15);
         assert!((moment(&hat, 1) - 0.5).abs() < 1e-15);
         assert!((moment(&hat, 2) - 1.0 / 3.0).abs() < 1e-15);
+        // The remaining order-three condition involves the stage matrix, not just c.
+        let ac = [0.0, D * C[1], W * C[1] + D];
+        let tree: f64 = hat.iter().zip(ac).map(|(b, v)| b * v).sum();
+        assert!((tree - 1.0 / 6.0).abs() < 1e-15);
         // The advancing weights are second order and not third order.
         assert!((moment(&advance, 0) - 1.0).abs() < 1e-15);
         assert!((moment(&advance, 1) - 0.5).abs() < 1e-15);
@@ -1759,6 +1804,24 @@ mod tests {
         let y1 = ((1.0 - INITIAL_BDF_WEIGHT) * ym + INITIAL_BDF_WEIGHT * y0 + stage * g(t + h))
             / (1.0 - stage * a);
         (ym, y1)
+    }
+
+    #[test]
+    fn raw_embedded_estimate_overstates_the_error_of_a_stiff_decay() {
+        // Independent rational stability functions for y' = z y over one unit step.
+        for z in [-0.1_f64, -1.0, -100.0, -10000.0] {
+            let (middle, end) = step(z, |_| 0.0, 0.0, 1.0, 1.0);
+            let (estimate, _) = embedded_estimate(1.0, middle, end, z);
+            let denominator = (1.0 - D * z).powi(2);
+            let stability = (1.0 + (1.0 - 2.0 * D) * z) / denominator;
+            let defect = (3.0 * std::f64::consts::SQRT_2 - 4.0) * z.powi(3) / (6.0 * denominator);
+            assert!((end - stability).abs() < 1e-14);
+            assert!((estimate - defect).abs() < 1e-14 * defect.abs().max(1.0));
+            if z <= -100.0 {
+                assert!((end - z.exp()).abs() < 0.05);
+                assert!(estimate.abs() > 40.0);
+            }
+        }
     }
 
     #[test]

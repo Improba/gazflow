@@ -613,3 +613,31 @@ fn a_missing_initial_observation_cannot_arm_a_flow_event() {
     assert_eq!(interval.reason, UnresolvedEventReason::MissingObservation);
     assert_eq!((interval.start_time_s, interval.end_time_s), (0.0, 60.0));
 }
+
+#[test]
+fn restart_cannot_bisect_when_the_next_tr_step_would_not_fit() {
+    // At 12 s the command jumps. The remaining 9.5 s fit a single Euler restart,
+    // but not that restart plus the reserve for the next adaptive TR-BDF2 step.
+    let mut event = close_v_when_a_below(None, 0.0);
+    event.time_tolerance_s = 1.0;
+    let schedule = BoundarySchedule::new(vec![
+        knot(0.0, &conditions(5e6, -6.0, &[]), Transition::Hold),
+        knot(12.0, &conditions(4.94e6, -6.0, &[]), Transition::Hold),
+    ])
+    .unwrap()
+    .with_conditional_events(vec![event])
+    .unwrap();
+    let series = run(&schedule, adaptive(), 21.5).unwrap();
+    assert_eq!(series.events.len(), 1);
+    let observed = &series.events[0];
+    assert_eq!(observed.bracket_start_s, 12.0);
+    assert_eq!(observed.trigger_time_s, 21.5);
+    assert!(!observed.tolerance_met);
+    let monitor = series.conditional_monitoring.unwrap();
+    assert_eq!(monitor.unresolved_intervals.len(), 1);
+    let interval = &monitor.unresolved_intervals[0];
+    assert_eq!(interval.reason, UnresolvedEventReason::TimeTolerance);
+    assert_eq!(interval.event_id, observed.event_id);
+    assert_eq!(interval.start_time_s, observed.bracket_start_s);
+    assert_eq!(interval.end_time_s, observed.trigger_time_s);
+}

@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from science_figures import check_figures, coupled_chart, duration_chart, sonic_chart, stock_chart, triangle_chart, vessel_chart
+from science_figures import check_figures, coupled_chart, duration_chart, refinement_chart, sonic_chart, stock_chart, triangle_chart, vessel_chart
 
 ROOT = Path(__file__).resolve().parents[1]
 SCIENCE = ROOT / "docs/science"
@@ -876,7 +876,7 @@ def main():
         help="Actualiser les tableaux et les graphiques depuis les rapports déjà vérifiés.",
     )
     args = parser.parse_args()
-    for script in ("verifier_mesures.py", "verifier_bilan.py"):
+    for script in ("verifier_mesures.py", "verifier_bilan.py", "verifier_courant.py"):
         subprocess.run(
             [sys.executable, "-B", str(VALIDATION / "benchmarks/d14-full-networks" / script)],
             check=True,
@@ -888,6 +888,7 @@ def main():
     )
     tables = check_tables(args.write_tables)
     figures = {
+        "raffinement-debit.svg": refinement_chart(read(VALIDATION / "transient/b13/pointes/raffinement.json")),
         "stock-horaire.svg": stock_chart(read(VALIDATION / "transient/b13/pointes/mesures.json")),
         "detente-sonique.svg": sonic_chart(read(NITROGEN / "amorcage/raffinement-heos.json")),
         "temps-gaslib135.svg": duration_chart(

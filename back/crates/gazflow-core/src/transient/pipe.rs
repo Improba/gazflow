@@ -97,6 +97,69 @@ pub fn inverse_cfl_bound_seconds(
     gas: &IsothermalGas<'_, impl Eos + ?Sized>,
     model: MomentumModel,
 ) -> Result<f64, ElementError> {
+    inverse_cfl_bound_by(cell, current, model, |p| cfl_properties(gas, p))
+}
+
+#[inline]
+fn cfl_properties(
+    gas: &IsothermalGas<'_, impl Eos + ?Sized>,
+    pressure: f64,
+) -> Result<(f64, f64), ElementError> {
+    let density = gas.density_only(Dual::<1>::variable(pressure, 0))?;
+    Ok((density.value(), density.gradient()[0].recip().sqrt()))
+}
+
+/// Last port of one ordered run of cells, bound to one immutable gas table.
+/// Only density and sound speed depend on pressure alone. Geometry, flow and
+/// the subsonic check still apply separately at both ports of every cell.
+pub(crate) struct CflSweep<'a, 'gas, E: Eos + ?Sized> {
+    gas: &'a IsothermalGas<'gas, E>,
+    last: Option<(u64, f64, f64)>,
+    #[cfg(test)]
+    evaluations: usize,
+}
+
+impl<'a, 'gas, E: Eos + ?Sized> CflSweep<'a, 'gas, E> {
+    pub(crate) fn new(gas: &'a IsothermalGas<'gas, E>) -> Self {
+        debug_assert!(gas.has_pressure_spline());
+        Self {
+            gas,
+            last: None,
+            #[cfg(test)]
+            evaluations: 0,
+        }
+    }
+
+    pub(crate) fn bound(
+        &mut self,
+        cell: &PipeCell,
+        current: PipePorts<f64>,
+        model: MomentumModel,
+    ) -> Result<f64, ElementError> {
+        inverse_cfl_bound_by(cell, current, model, |p| {
+            if let Some((bits, rho, sound)) = self.last
+                && bits == p.to_bits()
+            {
+                return Ok((rho, sound));
+            }
+            #[cfg(test)]
+            {
+                self.evaluations += 1;
+            }
+            let (rho, sound) = cfl_properties(self.gas, p)?;
+            self.last = Some((p.to_bits(), rho, sound));
+            Ok((rho, sound))
+        })
+    }
+}
+
+#[inline]
+fn inverse_cfl_bound_by(
+    cell: &PipeCell,
+    current: PipePorts<f64>,
+    model: MomentumModel,
+    mut properties: impl FnMut(f64) -> Result<(f64, f64), ElementError>,
+) -> Result<f64, ElementError> {
     let MomentumModel::Inertial { convective } = model else {
         return Ok(0.0);
     };
@@ -110,9 +173,8 @@ pub fn inverse_cfl_bound_seconds(
         .into_iter()
         .zip(current.mass_flow_kg_s)
     {
-        let density = gas.density_only(Dual::<1>::variable(pressure, 0))?;
-        let sound_speed = density.gradient()[0].recip().sqrt();
-        let velocity = flow.abs() / (area * density.value());
+        let (density, sound_speed) = properties(pressure)?;
+        let velocity = flow.abs() / (area * density);
         if !(sound_speed.is_finite() && sound_speed > velocity) {
             return Err(ElementError::InvalidParameter(
                 "subsonic isothermal characteristic speed",
@@ -407,4 +469,84 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
             area,
         },
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        elements::pipe::PipeFriction,
+        gas::{
+            composition::{Component, Composition},
+            eos::Gerg2008,
+            table::{GasTable, GridAxis, TableSpec, TemperatureGrid},
+        },
+        units::Temperature,
+    };
+
+    #[test]
+    fn inverse_cfl_evaluates_shared_pressure_once_and_checks_each_flow() {
+        let t = Temperature::from_kelvin(288.15).unwrap();
+        let mix = Composition::pure(Component::Methane);
+        let table = GasTable::build(
+            &Gerg2008,
+            &TableSpec {
+                pressure: GridAxis::new(1e5, 25e6, 121).unwrap(),
+                temperature: TemperatureGrid::Isothermal(t),
+                sources: vec![mix],
+                simplex_degree: 0,
+            },
+        )
+        .unwrap();
+        let gas = IsothermalGas::new(&Gerg2008, &mix, t)
+            .with_table(&table, &[1.0])
+            .unwrap();
+        let cell = PipeCell {
+            length_m: 1000.,
+            diameter_m: 0.8,
+            roughness_m: 1e-5,
+            elevation_change_m: 0.,
+            efficiency: 1.,
+            friction: PipeFriction::Frictionless,
+        };
+        for convective in [false, true] {
+            let model = MomentumModel::Inertial { convective };
+            let mut sweep = CflSweep::new(&gas);
+            let mut ports = PipePorts {
+                pressure_pa_abs: [6e6, 6e6],
+                mass_flow_kg_s: [0., 0.],
+            };
+            for i in 1..=64 {
+                let q = f64::from(i);
+                ports.pressure_pa_abs = [ports.pressure_pa_abs[1], 6e6 - 500. * q];
+                ports.mass_flow_kg_s = [ports.mass_flow_kg_s[1], 32. - q];
+                let cold = inverse_cfl_bound_seconds(&cell, ports, &gas, model).unwrap();
+                assert_eq!(
+                    sweep.bound(&cell, ports, model).unwrap().to_bits(),
+                    cold.to_bits()
+                );
+            }
+            assert_eq!(sweep.evaluations, 65); // 128 ports, 63 shared
+            ports.pressure_pa_abs[0] = ports.pressure_pa_abs[1].next_up();
+            sweep.bound(&cell, ports, model).unwrap();
+            assert_eq!(sweep.evaluations, 67);
+
+            ports.pressure_pa_abs[0] = ports.pressure_pa_abs[1];
+            ports.mass_flow_kg_s[0] = 1e10;
+            assert_eq!(
+                sweep.bound(&cell, ports, model).unwrap_err(),
+                inverse_cfl_bound_seconds(&cell, ports, &gas, model).unwrap_err()
+            );
+            assert_eq!(sweep.evaluations, 67);
+            assert_eq!(
+                sweep.bound(&cell, ports, MomentumModel::QuasiSteady),
+                Ok(0.)
+            );
+            ports.pressure_pa_abs[0] = f64::NAN;
+            assert_eq!(
+                sweep.bound(&cell, ports, model).unwrap_err(),
+                inverse_cfl_bound_seconds(&cell, ports, &gas, model).unwrap_err()
+            );
+        }
+    }
 }

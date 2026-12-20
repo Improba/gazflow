@@ -9,7 +9,7 @@ la pression de départ convient, le gaz disponible dans les conduites peut
 diminuer au cours de la journée. Il faut donc vérifier la trajectoire et
 le stock final pour savoir si l’on pourrait recommencer le lendemain.
 
-Ce dossier décrit le moteur v2 documenté au **20 décembre 2026**. Chaque
+Ce dossier décrit le moteur v2 documenté au **21 décembre 2026**. Chaque
 banc conserve sa révision, ses données et son protocole. Les chiffres
 ci-dessous proviennent de plusieurs campagnes. Le
 [registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
@@ -313,6 +313,23 @@ interne, la fréquence de lecture et la durée du calcul. Sur la pointe de 1 %, 
 deux estimateurs passent la comparaison aux heures communes. Une lecture horaire
 du calcul fin manque pourtant un creux de stock de 139,64 kg. Sur la pointe de
 10 %, les deux méthodes s’arrêtent à midi avec le plancher du banc fixé à 60 s.
+
+Sur la journée calme, le [réemploi de la densité et de la célérité](validation/benchmarks/d14-full-networks/courant.md)
+donne une médiane de 10,369 s contre 10,276 s pour la référence appariée du 21 décembre.
+Les vingt passages du candidat dépassent 2 s.
+
+Le [contrôle de raffinement](validation/transient/b13/pointes/raffinement.md)
+reprend la pointe de 10 % et sépare trois effets. Le pas interne limite
+l’erreur d’intégration, la fréquence de lecture détermine les écarts
+que l’on observe et la longueur des mailles influe sur le stock. Avec
+un minimum demandé de 15 s et le doublement, les plafonds de 300, 900
+et 1 800 s passent les critères horaires. À 3 600 s, le bilan de masse
+reste sous 1 g alors que le stock s’écarte de 11,61 kg de la référence
+à 37,5 s. Les quatre calculs dépassent le budget de 2 s.
+Entre mailles de 2 km et de 500 m au maximum, le stock diffère déjà
+de 20,61 kg avant le premier pas. Sur la journée à 75 s, la variation
+du stock diffère de 1,22 kg. Il faut donc vérifier le profil initial
+avant d’attribuer l’écart de stock à l’intégration temporelle.
 
 [Protocole du 135](validation/benchmarks/d14-full-networks/README.md) · [Optimisations antérieures](validation/benchmarks/d14-full-networks/optimisation-600bb6e.md) · [Un ou deux fils](validation/benchmarks/d14-full-networks/parallele.md) · [Banc du 582](validation/benchmarks/temoin-582/README.md) · [Repères publics et limites de comparaison](validation/benchmarks/reperes-publics.md)
 

@@ -5,17 +5,19 @@ use std::{
     ops::Range,
 };
 
+use rayon::prelude::*;
+
 use crate::{
     elements::pipe::PipeCell,
     network::Network,
     real::{Dual, Real},
-    steady::SteadyResult,
+    steady::{AssemblyMode, SteadyResult},
     transient::{
         CellBalance, PipePointState, TransientState,
         integrator::{INITIAL_BDF_WEIGHT, StageScheme},
         pipe::{
-            MomentumModel, PipeForcing, PipeHistory, PipePorts, PipeSpatial, box_with_forcing,
-            inverse_cfl_bound_seconds, previous_momentum_rate,
+            CflSweep, MomentumModel, PipeForcing, PipeHistory, PipePorts, PipeSpatial,
+            box_with_forcing, inverse_cfl_bound_seconds, previous_momentum_rate,
         },
     },
 };
@@ -449,9 +451,7 @@ impl System<'_> {
         state: &[f64],
     ) -> Result<Option<crate::transient::InverseCourantFloor>, String> {
         let layout = self.transient.as_ref().expect("transient system");
-        // Each cell bound is independent. Keep the sequential scan of the outcomes, so that the
-        // first error and the first of equal maxima are the same in both assembly modes.
-        let bounds = self.map_cells(|index| {
+        let inputs = |index: usize| {
             let box_cell = layout.cells[index].as_ref()?;
             let cell = &self.cells[index];
             let Law::Pipe(pipe) = &cell.law else {
@@ -467,13 +467,33 @@ impl System<'_> {
                 self.pressure_ref,
                 self.flow_ref,
             );
-            Some(inverse_cfl_bound_seconds(
-                pipe,
-                ports,
-                self.gas_at(cell.element, cell.local_index),
-                box_cell.model,
-            ))
-        });
+            Some((pipe, ports, box_cell.model))
+        };
+        // A shared endpoint has the same absolute pressure on both sides.
+        // Keep the last gas evaluation local to this scan and each Rayon job.
+        // Indexed collection preserves the first error and first equal maximum.
+        let bounds = if self.cell_gases.is_empty() && self.gas.has_pressure_spline() {
+            let init = || CflSweep::new(&self.gas);
+            let bound = |sweep: &mut CflSweep<'_, '_, _>, index| {
+                let (pipe, ports, model) = inputs(index)?;
+                Some(sweep.bound(pipe, ports, model))
+            };
+            let indices = 0..self.cells.len();
+            match self.assembly {
+                AssemblyMode::Sequential => {
+                    let mut sweep = init();
+                    indices.map(|index| bound(&mut sweep, index)).collect()
+                }
+                AssemblyMode::Parallel => indices.into_par_iter().map_init(init, bound).collect(),
+            }
+        } else {
+            self.map_cells(|index| {
+                let (pipe, ports, model) = inputs(index)?;
+                let cell = &self.cells[index];
+                let gas = self.gas_at(cell.element, cell.local_index);
+                Some(inverse_cfl_bound_seconds(pipe, ports, gas, model))
+            })
+        };
         let mut worst = None;
         for (index, bound) in bounds.into_iter().enumerate() {
             let Some(bound) = bound else {
@@ -897,6 +917,109 @@ fn linepack(pipe: &PipeCell, history: PipeHistory) -> Result<f64, String> {
 #[cfg(test)]
 mod tests {
     use super::BoxEvaluation;
+
+    #[test]
+    fn inverse_cfl_keeps_first_tie_first_error_and_local_gases() {
+        use super::{AssemblyMode, Law, PipePorts, System, inverse_cfl_bound_seconds};
+        use crate::{
+            assembly::structure,
+            elements::pipe::IsothermalGas,
+            gas::{
+                composition::{Component, Composition},
+                eos::Gerg2008,
+                table::{GasTable, GridAxis, TableSpec, TemperatureGrid},
+            },
+            network::{Network, SimulationConditions},
+            options::ModelOptions,
+            steady::SteadyConfig,
+            transient::{TransientConfig, TransientState},
+            units::Temperature,
+        };
+        use serde_json::json;
+
+        let (network, conditions, previous): (Network, SimulationConditions, TransientState) =
+            serde_json::from_value(json!([{
+                "nodes":[{"id":"a","kind":"entry","elevation_m":0.0},
+                         {"id":"b","kind":"exit","elevation_m":0.0}],
+                "edges":[{"kind":"pipe","id":"p","from":"a","to":"b","length_m":2000.0,
+                          "diameter_m":0.8,"roughness_m":0.00001}]
+            },{"pressure_pa_abs":{"a":3e6}},
+            {"pressure_pa_abs":{},"pipes":{},"element_inlet_flow_kg_s":{}}]))
+            .unwrap();
+        let mix = Composition::pure(Component::Methane);
+        let t = Temperature::from_kelvin(288.15).unwrap();
+        let table = GasTable::build(
+            &Gerg2008,
+            &TableSpec {
+                pressure: GridAxis::new(1e5, 25e6, 121).unwrap(),
+                temperature: TemperatureGrid::Isothermal(t),
+                sources: vec![mix],
+                simplex_degree: 0,
+            },
+        )
+        .unwrap();
+        let mut hydraulic = SteadyConfig::new(&Gerg2008, &mix, t);
+        hydraulic.max_cell_length_m = Some(1000.);
+        hydraulic.table = Some((&table, &[1.]));
+        let config = TransientConfig::new(hydraulic);
+        let topology = structure::build_transient(&network, &conditions, false).unwrap();
+        let mut system = System::prepare_transient(
+            &network,
+            &topology,
+            &config,
+            &ModelOptions::default(),
+            &conditions,
+            &previous,
+            None,
+            None,
+        )
+        .unwrap();
+        let state = vec![1.; system.dimension()];
+        let mut invalid = state.clone();
+        invalid[system.pressure_count..].fill(1e12);
+        assert!(system.gas.has_pressure_spline());
+        for local in [false, true] {
+            if local {
+                let cold = Temperature::from_kelvin(250.).unwrap();
+                system.cell_gases = vec![vec![
+                    IsothermalGas::new(&Gerg2008, &mix, t),
+                    IsothermalGas::new(&Gerg2008, &mix, cold),
+                ]];
+            }
+            let expected = if local { 1 } else { 0 };
+            let Law::Pipe(pipe) = &system.cells[expected].law else {
+                panic!("expected pipe");
+            };
+            let reference = inverse_cfl_bound_seconds(
+                pipe,
+                PipePorts {
+                    pressure_pa_abs: [system.pressure_ref; 2],
+                    mass_flow_kg_s: [system.flow_ref; 2],
+                },
+                system.gas_at(0, expected),
+                system.transient.as_ref().unwrap().cells[expected]
+                    .as_ref()
+                    .unwrap()
+                    .model,
+            )
+            .unwrap();
+            for mode in [AssemblyMode::Sequential, AssemblyMode::Parallel] {
+                system.assembly = mode;
+                let floor = system.inverse_cfl_floor(&state).unwrap().unwrap();
+                assert_eq!(floor.pipe_cell, format!("p[{}]", expected + 1));
+                assert_eq!(floor.seconds.to_bits(), reference.to_bits());
+                let refusal = system.check_inverse_cfl(&state, reference).unwrap_err();
+                assert_eq!(refusal.required_ratio, Some(1.));
+                assert!(
+                    system
+                        .check_inverse_cfl(&state, reference.next_up())
+                        .is_ok()
+                );
+                let error = system.inverse_cfl_floor(&invalid).unwrap_err();
+                assert!(error.starts_with("p[1]:"), "{error}");
+            }
+        }
+    }
 
     #[test]
     fn sufficient_rank_test_rejects_a_positive_pressure_off_diagonal() {

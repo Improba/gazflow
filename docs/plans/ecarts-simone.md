@@ -1,6 +1,6 @@
 # GazFlow et SIMONE, écarts par usage
 
-État au 20 décembre 2026, avec les essais complémentaires sur cuve, stock et observations. Le [plan](plan-implementation-simone.md#registre-des-23-usages) recense 22 témoins reproductibles sur 23. Le rejeu d'un refus ou d'un dépassement peut donc compter parmi ces 22. Les quatre décisions F1 à F4 restent ouvertes. Les colonnes ci-dessous décrivent la preuve disponible et le premier écart qui empêche d'étendre son verdict à la tâche métier.
+État au 21 décembre 2026, avec les essais complémentaires sur cuve, [stock et maillage](../science/validation/transient/b13/pointes/raffinement.md) et observations. Le [plan](plan-implementation-simone.md#registre-des-23-usages) recense 22 témoins reproductibles sur 23. Le rejeu d'un refus ou d'un dépassement peut donc compter parmi ces 22. Les quatre décisions F1 à F4 restent ouvertes. Les colonnes ci-dessous décrivent la preuve disponible et le premier écart qui empêche d'étendre son verdict à la tâche métier.
 
 Le fournisseur décrit les fonctions de référence. Les témoins analytiques vérifient un cas défini, les comparaisons entre codes examinent l'accord numérique, et seules les mesures étayent la précision physique sur leur domaine. Une recette utilisateur vérifie la tâche complète et son délai sur la charge retenue. [Règles de qualification](plan-implementation-simone.md#preuves-admissibles-et-portée-du-verdict) · [Repères publics et méthode de comparaison](../science/validation/benchmarks/reperes-publics.md)
 

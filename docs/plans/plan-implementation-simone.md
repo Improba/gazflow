@@ -1,6 +1,6 @@
 # GazFlow et SIMONE, plan d’implémentation par agents
 
-**État du 20 décembre 2026.** Les 54 lots ont une première réalisation,
+**État du 21 décembre 2026.** Les 54 lots ont une première réalisation,
 dont six partielles (B13, B14, C10, C12, D02, E08). Les 22 témoins
 reproductibles sur 23 ne suffisent à aucune des quatre décisions de
 remplacement. R21 reste sans témoin physique complet. Le [registre des usages](#registre-des-23-usages)
@@ -14,6 +14,18 @@ comparent trois lois d’état en dehors du solveur de réseau. Le [bilan interm
 compare directement `16bf133` et `fe2a512` sur la même journée. Le
 [calcul horaire](../science/validation/transient/b13/README.md) mesure une autre charge.
 Les campagnes intermédiaires ci-dessous ne s’additionnent pas.
+
+## Contrôles du 21 décembre 2026
+
+* **B04.** Après un saut, une subdivision impossible pouvait répéter le même
+  pas indéfiniment. Le [témoin de reprise](../science/validation/transient/b04-conditional-events.md#reprise-après-un-saut)
+  retrouve la fin du calcul et signale l’intervalle non résolu. La
+  [vérification de TR-BDF2](../science/model/07-numerics.md#contrôle-analytique-sur-une-décroissance-raide)
+  distingue l’ordre en régime régulier de l’estimation d’erreur sur un mode raide.
+* **B13.** Sur la [rampe de 10 %](../science/validation/transient/b13/pointes/raffinement.md),
+  trois des quatre plafonds essayés avec le doublement et un minimum demandé de 15 s
+  respectent les critères temporels. Tous dépassent 2 s. Les écarts spatiaux
+  exigent un contrôle séparé avant de fixer une marge de stock.
 
 ## Derniers résultats du 20 décembre 2026
 

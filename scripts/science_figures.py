@@ -222,6 +222,28 @@ def sonic_chart(rows):
     )
 
 
+def refinement_chart(data):
+    """Même trajectoire, deux grilles de lecture. Écarts absolus maximaux en g/s."""
+    marks = [label(32, 127, "Pas imposés comparés", 17, MUTED),
+             label(300, 127, "Écart maximal de débit sur les 170 éléments (g/s)", 17, MUTED)]
+    for i, pair in enumerate(("150/75", "75/37.5", "37.5/18.75")):
+        y = 172 + 85 * i
+        marks.append(label(32, y + 10, pair.replace(".", ",").replace("/", " s et ") + " s", 19, bold=True))
+        for j, (grid, color) in enumerate((("3600", BLUE), ("150", AMBER))):
+            gap = 1000 * data[grid][pair]["maxima"]["mass_flow_kg_s"]["absolute"]
+            if not (0 <= gap <= 1):
+                raise ValueError("Écart de débit hors de l’échelle de la figure")
+            width = gap * 520
+            top = y - 18 + j * 26
+            marks.extend((bar(300, top, width, color),
+                          label(312 + width, top + 16, f"{gap:.4f}".replace(".", ","), 17, color)))
+    for x, color, text in ((32, BLUE, "24 dates, toutes les heures"), (448, AMBER, "576 dates, toutes les 150 s")):
+        marks.extend((bar(x, 408, 24, color), label(x + 36, 425, text, 18)))
+    marks.append(label(32, 469, "Même échelle depuis zéro. Ces écarts comparent des calculs sur le même maillage.", 17, MUTED))
+    return figure("L’heure de lecture change le maximum observé",
+                  "GasLib-135  ·  Pointe de 10 % à midi  ·  TR-BDF2 à pas fixe  ·  3 533 cellules", 496, marks)
+
+
 def stock_chart(data):
     """Minimum de stock entre 21 h et 22 h sur la pointe de 1 %."""
     series = data["inventory_window"]

@@ -39,6 +39,13 @@ emploie des commandes synthétiques et des stations génériques. La
 ne borne pas une pointe entre deux sorties. Ces trois expériences ne
 qualifient ni un réseau d’exploitation ni une vitesse relative à SIMONE.
 
+Sur la [pointe de 10 %](validation/transient/b13/pointes/raffinement.md),
+réduire le pas de temps ne suffit pas à stabiliser le niveau de stock
+entre deux maillages. Le plus grand écart horaire entre mailles maximales
+de 2 km et de 1 km reste voisin de 17,52 kg à 75 et 37,5 s. Le seuil
+temporel de 10 kg s’applique à maillage identique. Un bilan de masse
+satisfaisant sur chaque calcul ne garantit pas la précision du stock.
+
 Sur le [banc de 4 224 nœuds](validation/transient/replication/README.md),
 les 48 cas respectent les seuils après correction à très haute précision.
 Les six refus antérieurs sont documentés. Les 2 112 paires indépendantes de ce banc diffèrent

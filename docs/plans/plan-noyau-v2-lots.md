@@ -4,6 +4,8 @@ Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et archi
 décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (constats
 `A-…`). Ce fichier décrit **quoi faire, dans quel ordre, et comment savoir que c'est fait**.
 
+> **21 décembre 2026, B04 et B13.** Une subdivision après reprise Euler conserve la place nécessaire au retour à TR-BDF2 et doit réellement avancer la fin de l’essai. Le [témoin B04](../science/validation/transient/b04-conditional-events.md#reprise-après-un-saut) se termine avec une tolérance manquée. Le [raffinement de la pointe à 10 %](../science/validation/transient/b13/pointes/raffinement.md) distingue les écarts liés aux pas internes, au calendrier des observations et aux longueurs de maille. B13 reste partiel.
+
 > **E06, vérification numérique.** Le [démarrage de la détente](../science/validation/transient/e06/detente/amorcage/README.md) réduit le défaut du minimum sur un tube sans frottement. Le contrôle des premiers passages écarte les deux variantes. Le refus des ruptures est maintenu.
 
 > **Suivi du 20 décembre, observation, planification et décharge.** La [recette R12](../testing/observation-prevision-r12.md) passe sur les cinq tirages de pression avec la protection optionnelle. [C10](../testing/transport-plan-c10.md) vérifie aussi l’énergie du stock. Le [banc de cuve E06](../science/validation/transient/e06/cuve/README.md) laisse la rupture de conduite hors domaine. Les [écarts par usage](ecarts-simone.md) séparent les témoins des décisions de remplacement.

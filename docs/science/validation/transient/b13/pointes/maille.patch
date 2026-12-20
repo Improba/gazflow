@@ -1,0 +1,9 @@
+--- back/crates/gazflow-io/benches/d14_full_networks.rs
++++ back/crates/gazflow-io/benches/d14_full_networks.rs
+@@ -412 +412,5 @@
+-    config.max_cell_length_m = Some(2_000.0);
++    config.max_cell_length_m = Some(match std::env::var("GAZFLOW_D14_CELL_LENGTH").as_deref() {
++        Ok("1000") => 1_000.0,
++        Ok("500") => 500.0,
++        _ => anyhow::bail!("unexpected D14 maximum cell length"),
++    });

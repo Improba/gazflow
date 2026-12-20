@@ -1,0 +1,432 @@
+{
+  "base_revision": "f20088ebd23ad72e844e9d8746efd49087753e98",
+  "base_back_tree": "6ecb9826b7ea8f677f053e52b43132153b105d83",
+  "harness_sha256": "86de47a97f00b614543c76ad87a3cddd82f6e9d0910c51d49a543653dde4a82b",
+  "build_sha256": {
+    "base": "7167e77bbeb07f529994d4aed63104154f392b41395c2591127815fec3e30b8a",
+    "candidate": "dcdd2c879f3e20c7397ef962d770c31e6ddd0a16299993d57b28549e4f6396d7"
+  },
+  "journal_sha256": "2b7a9cc445b10f46163e9a648ec9f0ea03b9df761566ca19d943a97f3ba402db",
+  "reference_journal_sha256": "2a043ba4df6da560c126154314e8b7a4291501fc8b72dbf09d51f299405e825a",
+  "cpu_model": "Intel(R) Core(TM) Ultra 7 155H",
+  "cpu_quota": 2,
+  "rayon_threads": 2,
+  "phase_timers": false,
+  "samples": {
+    "sample_bytes": 395027726,
+    "samples_sha256": "c8c3327478c4cacad72c6a995e6e5f11f91b5120aed0c201198ace12393e85a7"
+  },
+  "diagnostics": {
+    "accepted_mode_changes": 0,
+    "accepted_steps": 288,
+    "cells": 3533,
+    "factorizations": 2,
+    "implicit_stages": 1728,
+    "linepack_balance_error_kg": 1.1642848439552198e-05,
+    "max_local_balance_error_kg_s": 8.986686747406228e-12,
+    "max_local_relative_imbalance": 3.1502272074110435e-12,
+    "physical_pipes": 141,
+    "rejected_steps": 0,
+    "simulated_seconds": 86400.0,
+    "station_modes_at_end": {
+      "compressorStation_1": "bypass",
+      "compressorStation_10": "bypass",
+      "compressorStation_11": "bypass",
+      "compressorStation_12": "bypass",
+      "compressorStation_13": "bypass",
+      "compressorStation_14": "bypass",
+      "compressorStation_15": "bypass",
+      "compressorStation_16": "bypass",
+      "compressorStation_17": "bypass",
+      "compressorStation_18": "bypass",
+      "compressorStation_19": "bypass",
+      "compressorStation_2": "bypass",
+      "compressorStation_20": "bypass",
+      "compressorStation_21": "bypass",
+      "compressorStation_22": "bypass",
+      "compressorStation_23": "bypass",
+      "compressorStation_24": "bypass",
+      "compressorStation_25": "bypass",
+      "compressorStation_26": "bypass",
+      "compressorStation_27": "bypass",
+      "compressorStation_28": "bypass",
+      "compressorStation_29": "bypass",
+      "compressorStation_3": "bypass",
+      "compressorStation_4": "bypass",
+      "compressorStation_5": "bypass",
+      "compressorStation_6": "bypass",
+      "compressorStation_7": "bypass",
+      "compressorStation_8": "bypass",
+      "compressorStation_9": "bypass"
+    },
+    "terminal_state_hash": "b98ddb6a4c776b981e09b030bb003e9e985c6c85b85c2e1b31ddd58650fc1c17"
+  },
+  "input_sha256": {
+    "GasLib-135.cs": "712063f5800dfd26a801d41c4a969aaca6fe97791a9e46b961a35c3df46ceb71",
+    "GasLib-135.net": "bdc83a37183a2bb737b5799951f74ce429d0d1fb64ddaff88ca28546c6f058e7",
+    "GasLib-135.scn": "e8055a42be241aa2eae469d290ff920060049ee4a6d96722831079190a78f057"
+  },
+  "conditions_sha256": "b3dcfda7d31c61c6d772ab049a0ac9cc1fc9a006c674fa91c0c21e0c26f0da76",
+  "settings": {
+    "GAZFLOW_D14_DATASET": "GasLib-135",
+    "GAZFLOW_D14_STUDY": "transient",
+    "GAZFLOW_D14_SCENARIO": "published",
+    "GAZFLOW_D14_ADAPTIVE": "1",
+    "GAZFLOW_D14_MAX_STEP": "300",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "row_columns": [
+    "pair",
+    "arm",
+    "simulation_ms",
+    "elapsed_s",
+    "cpu_s",
+    "peak_rss_kib"
+  ],
+  "rows": [
+    [
+      0,
+      "base",
+      8876.50396,
+      10.40680919602164,
+      16.69339,
+      202132
+    ],
+    [
+      0,
+      "candidate",
+      8532.213095,
+      9.987205028010067,
+      16.046325,
+      202196
+    ],
+    [
+      1,
+      "candidate",
+      8960.425596000001,
+      10.78783890500199,
+      17.011699,
+      202616
+    ],
+    [
+      1,
+      "base",
+      9337.80531,
+      11.54739311800222,
+      18.181358000000003,
+      202080
+    ],
+    [
+      2,
+      "base",
+      9353.997719,
+      10.796187870990252,
+      17.245408,
+      202180
+    ],
+    [
+      2,
+      "candidate",
+      8896.798121,
+      11.022966533986619,
+      17.253869,
+      202540
+    ],
+    [
+      3,
+      "candidate",
+      9326.456023,
+      11.539177338010632,
+      17.942736,
+      202320
+    ],
+    [
+      3,
+      "base",
+      9437.481557,
+      11.599726106011076,
+      18.138809000000002,
+      202592
+    ],
+    [
+      4,
+      "base",
+      9191.073558999999,
+      11.167383669991978,
+      17.466896000000002,
+      202172
+    ],
+    [
+      4,
+      "candidate",
+      8918.182277,
+      10.332518712006276,
+      16.582156,
+      202040
+    ],
+    [
+      5,
+      "candidate",
+      9052.819681,
+      10.520135561993811,
+      16.772848000000003,
+      202456
+    ],
+    [
+      5,
+      "base",
+      9205.610345000001,
+      10.721530508017167,
+      17.109751,
+      202200
+    ],
+    [
+      6,
+      "base",
+      9387.718333,
+      10.908294563007075,
+      17.481952,
+      202252
+    ],
+    [
+      6,
+      "candidate",
+      9149.129181999999,
+      10.6340532139875,
+      17.051803,
+      202052
+    ],
+    [
+      7,
+      "candidate",
+      9174.705152999999,
+      10.750741342984838,
+      17.20396,
+      202012
+    ],
+    [
+      7,
+      "base",
+      9898.748915,
+      12.053963785001542,
+      18.915831,
+      202472
+    ],
+    [
+      8,
+      "base",
+      11320.573951,
+      13.7040307430143,
+      21.656464999999997,
+      202188
+    ],
+    [
+      8,
+      "candidate",
+      11771.858182,
+      13.712785985000664,
+      21.287159,
+      201452
+    ],
+    [
+      9,
+      "candidate",
+      11055.847506,
+      13.251359273999697,
+      20.819502999999997,
+      201768
+    ],
+    [
+      9,
+      "base",
+      10080.298649,
+      11.974673340999288,
+      19.007939999999998,
+      202032
+    ],
+    [
+      10,
+      "base",
+      10437.295157999999,
+      12.777175442985026,
+      19.914906000000002,
+      201960
+    ],
+    [
+      10,
+      "candidate",
+      11711.021293,
+      14.119409851991804,
+      21.902565000000003,
+      201112
+    ],
+    [
+      11,
+      "candidate",
+      11778.217907,
+      13.79740515499725,
+      21.456502999999998,
+      201952
+    ],
+    [
+      11,
+      "base",
+      11645.572552000001,
+      13.791372017993126,
+      21.661208,
+      202100
+    ],
+    [
+      12,
+      "base",
+      11257.085677,
+      13.768278534000274,
+      21.324987,
+      202024
+    ],
+    [
+      12,
+      "candidate",
+      11909.603103,
+      14.134071467007743,
+      21.758737999999997,
+      201924
+    ],
+    [
+      13,
+      "candidate",
+      10393.555034,
+      12.93959648400778,
+      19.949514999999998,
+      201088
+    ],
+    [
+      13,
+      "base",
+      10114.669136,
+      12.466107272019144,
+      19.592125000000003,
+      202068
+    ],
+    [
+      14,
+      "base",
+      10571.644616,
+      13.216316108009778,
+      20.523636,
+      202032
+    ],
+    [
+      14,
+      "candidate",
+      10787.27116,
+      12.539105686009862,
+      19.729262000000002,
+      201460
+    ],
+    [
+      15,
+      "candidate",
+      10413.918088999999,
+      12.529451555019477,
+      19.636663,
+      201656
+    ],
+    [
+      15,
+      "base",
+      11698.390526000001,
+      14.12206091999542,
+      21.635139,
+      201528
+    ],
+    [
+      16,
+      "base",
+      11365.686473,
+      14.466770023020217,
+      22.124851,
+      202116
+    ],
+    [
+      16,
+      "candidate",
+      11054.111304,
+      13.392525935021695,
+      20.856735999999998,
+      202068
+    ],
+    [
+      17,
+      "candidate",
+      10949.727076000001,
+      12.94956027000444,
+      20.423908,
+      201884
+    ],
+    [
+      17,
+      "base",
+      11004.98633,
+      13.202659948001383,
+      20.578324,
+      201484
+    ],
+    [
+      18,
+      "base",
+      10796.558084,
+      13.390733820007881,
+      20.867625,
+      202284
+    ],
+    [
+      18,
+      "candidate",
+      10345.258838,
+      12.275612165016355,
+      19.551855,
+      202096
+    ],
+    [
+      19,
+      "candidate",
+      10036.835109,
+      12.797290312999394,
+      19.694309999999998,
+      202188
+    ],
+    [
+      19,
+      "base",
+      10998.436592,
+      13.74840108799981,
+      21.18917,
+      201724
+    ],
+    [
+      20,
+      "base",
+      10111.873771,
+      11.704057745984755,
+      18.641,
+      202100
+    ],
+    [
+      20,
+      "candidate",
+      9677.773068,
+      11.627586058981251,
+      18.268023,
+      201860
+    ]
+  ],
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "source_sha256": {
+    "back/crates/gazflow-core/src/assembly/system/transient.rs": "ff818151f761ea0d27a45fd1738f7527bfb97ab6e09dee79232732088848c152",
+    "back/crates/gazflow-core/src/transient/pipe.rs": "17a574cf71d295df6eb9f7dfe70407973902b1a3b3cc0e357d40d81c444948ff",
+    "back/crates/gazflow-core/src/transient/step_control.rs": "1ac657797155b18fa138913ef34ff0ccfea91a15165abd9c42ac5b37330aa282"
+  }
+}

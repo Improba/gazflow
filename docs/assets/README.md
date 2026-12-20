@@ -31,6 +31,9 @@ GazFlow produit le schéma, les scénarios d’étude et les résultats affiché
 
 ## Graphiques produits à partir des rapports
 
+- [Écarts de débit entre pas imposés](raffinement-debit.svg) reprend les maxima
+  des débits signés sur deux grilles de lecture du [raffinement B13](../science/validation/transient/b13/pointes/raffinement.md).
+  Chaque écart absolu en kg/s est multiplié par mille pour l’afficher en g/s.
 - [Détente sans frottement](detente-sonique.svg) montre trois démarrages du
   même calcul en azote sur [2 048 cellules](../science/validation/transient/e06/detente/amorcage/raffinement-heos.json).
   Chaque groupe a son échelle depuis zéro. Les maxima de pression sont

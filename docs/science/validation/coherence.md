@@ -67,6 +67,11 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   les erreurs des dix comparaisons horaires du [rapport](../../testing/forecast-d03/variation-odre.json).
   Le contrôle vérifie les effectifs et les valeurs reportées. La vérification
   des cibles et des heures de réception nécessite les exports d’origine.
+* Le [contrôle de raffinement](transient/b13/pointes/test_raffinement.py)
+  recalcule les écarts aux maxima archivés, les rapports d’ordre et les
+  décisions temporelles. Le [graphique de débit](../../assets/raffinement-debit.svg)
+  emploie les deux grilles de cette comparaison. La recherche indépendante
+  des maxima exige les trajectoires complètes du [rejeu](transient/b13/pointes/raffinement.md).
 * La figure de [stock horaire](../../assets/stock-horaire.svg) reprend les 49 valeurs
   du [relevé de la pointe de 1 %](transient/b13/pointes/mesures.json) entre 21 h et 22 h.
 * Le [générateur SVG](../../../scripts/science_figures.py) recalcule les

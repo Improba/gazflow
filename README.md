@@ -59,7 +59,7 @@ GazFlow sert aux **études hors ligne** sur des conduites intactes, en gaz
 monophasique et en régime subsonique. La simulation ne qualifie ni la
 conduite en temps réel ni une décision de sécurité.
 
-**Où en est la comparaison avec SIMONE ?** Au 20 décembre 2026, le
+**Où en est la comparaison avec SIMONE ?** Au 21 décembre 2026, le
 [registre des 23 usages](docs/plans/plan-implementation-simone.md#registre-des-23-usages)
 recense **22 cas témoins reproductibles sur 23**. Les 54 lots ont une
 première réalisation, dont six partielles. Ce décompte mesure la couverture
@@ -102,9 +102,14 @@ les comparaisons aux mesures et les [écarts aux courbes publiées de SIMONE](do
 
 ### Combien de temps prend une journée de calcul ?
 
-Sur **GasLib-135**, GazFlow simule une journée calme en **9,858 s en médiane**.
-Les cinq essais dépassent la cible interne de 2 s. Les 29 stations sont en
-dérivation forcée. La vitesse relative à SIMONE reste inconnue.
+Le 21 décembre, sur **GasLib-135**, la [comparaison du contrôle de Courant](docs/science/validation/benchmarks/d14-full-networks/courant.md)
+donne **10,369 s en médiane** pour une journée calme, contre 10,276 s
+pour la version précédente mesurée dans les mêmes conditions. Le gain
+de temps sur la journée reste incertain. Aucun des
+vingt essais du nouveau moteur ne tient la cible interne de 2 s. Les 29
+stations sont en dérivation forcée. La vitesse relative à SIMONE reste inconnue.
+
+Les deux mesures du 20 décembre ci-dessous portent sur des périmètres différents.
 
 | Cas de 24 h | Temps médian | Ce que couvre la mesure |
 |---|---:|---|
@@ -118,6 +123,8 @@ dérivation forcée. La vitesse relative à SIMONE reste inconnue.
 les tests Docker et les cas de validation passent. Le contrôle de performance
 échoue sur une des 54 comparaisons à chaque tentative. L’opération qui dépasse
 le seuil de 20 % change entre les deux passages, à sources de calcul identiques.
+La [vérification suivante, n° 136](https://github.com/Improba/gazflow/actions/runs/50687717130/job/156407552038),
+passe les 54 comparaisons sur le même moteur. La hausse maximale est de 2,7 %.
 
 <details>
 <summary>Quels gains a-t-on mesurés entre versions de GazFlow ?</summary>
@@ -147,6 +154,13 @@ entre les deux relevés.
 ![Stock simulé entre 21 h et 22 h sur GasLib-135, relevé toutes les 75 secondes.](docs/assets/stock-horaire.svg)
 
 [Comparaison appariée du réemploi](docs/science/validation/benchmarks/d14-full-networks/reemploi.md) · [Comparaisons publiques](docs/science/validation/benchmarks/reperes-publics.md) · [Limites du modèle](docs/science/limitations.md)
+
+**Quel pas de calcul choisir ?** Sur la [pointe de 10 %](docs/science/validation/transient/b13/pointes/raffinement.md),
+avec le minimum demandé ramené à 15 s, le doublement de pas respecte
+les critères horaires avec un plafond de 30 minutes. À une heure, l’écart
+de stock atteint **11,61 kg** pour une limite de 10 kg face au calcul à
+37,5 s. Le maillage influence lui aussi le stock. Ces résultats valent
+pour le scénario testé avec les 29 stations en dérivation.
 
 ## Documentation
 

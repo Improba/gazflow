@@ -72,6 +72,10 @@ NoVa conserve son verdict et les diagnostics d'IPOPT.
 
 ## Temps de simulation et seuils
 
+La [comparaison du 21 décembre](courant.md) donne 10,276 puis 10,369 s en médiane
+sur vingt paires avec le nouveau calcul de la borne inverse de Courant.
+Les empreintes des trajectoires concordent. La cible de 2 s reste ouverte.
+
 Le [bilan du 20 décembre](bilan-20-decembre.md) donne 9,858 s en médiane
 sur cinq simulations de GasLib-135 sans chronométrage par phase.
 Il distingue la cible de 2 s, le contrôle relatif de 20 % entre versions

@@ -700,6 +700,16 @@ Un événement lit une grandeur calculée à la fin de chaque pas accepté, pres
 
 **Localisation.** Quand l'extrémité résolue d'un essai se trouve du côté déclenché pour un événement armé, le contrôleur cherche un intervalle plus court par subdivision, jusqu'à la tolérance en temps. Les essais de subdivision contribuent au compteur d'étages. Ils gardent le décompte distinct des rejets d'intégration. Le déclenchement et la valeur restent ceux du premier état accepté du côté déclenché. Aucun état interpolé ne commande un organe.
 
+Chaque réduction d’essai doit donner une date de fin représentable
+strictement entre le départ et la fin de l’essai courant. Le contrôleur
+ajuste la subdivision au calendrier avec la même réserve que lors de la
+tentative suivante, puis tient compte de l’arrondi de la date. Après un
+saut, la durée disponible doit permettre la reprise Euler et, s’il reste
+du temps, le retour à l’intégrateur de l’étude. Sans subdivision admissible,
+la localisation signale sa limite. En cas d’échec de Newton, le moteur
+renvoie l’échec sur l’intervalle. Le [cas de reprise B04](../validation/transient/b04-conditional-events.md#reprise-après-un-saut)
+vérifie que la même subdivision ne se répète plus.
+
 Le contrôleur examine aussi l'étage intermédiaire de TR-BDF2 et, lorsqu'il accepte les deux demi-pas, leur point de raccord et leurs étages intermédiaires. Si les extrémités d'un pas restent du côté sûr alors qu'un étage indique un franchissement possible, il essaye de placer une extrémité plus tôt. Un témoin d'étage seul n'exécute aucune action.
 
 **Ordre des actions.** Les événements constatés sur le même état lisent tous cet état avant la première action. Les déclenchements sont listés par instant puis par ordre de déclaration à instant égal. L'action prend effet à l'instant de déclenchement plus le délai. À instant d'action égal, le calendrier programmé est appliqué d'abord, puis les actions conditionnelles dans l'ordre de leur déclaration, y compris si leurs délais diffèrent. Si plusieurs actions écrivent la commande du même organe, la dernière de cet ordre l'emporte. L'échantillon de l'instant d'action porte la limite à gauche. Un changement effectif de commande suit la reprise des discontinuités. Une action à la fin de l'horizon ou après celui-ci reste publiée sans modifier le calcul.
@@ -780,7 +790,10 @@ La formulation du dépôt (étage trapézoïdal de poids `d·h`, puis BDF2 de po
 `w = √2/4` et `z_i = h·f(Y_i)` dans la formulation différentielle. Le test `derivative_history_does_not_need_the_previous_derivative` vérifie que `z₃` reconstitué
 égale `h·f(y_{n+1})` sur un problème linéaire. Les poids d'ordre trois
 `b̂ = ((1−w)/3, (3w+1)/3, d/3)` vérifient `Σb̂ = 1`, `Σb̂c = 1/2`,
-`Σb̂c² = 1/3` pour `c = (0, γ, 1)` (test `embedded_weights_satisfy_the_order_conditions`). L'estimation
+`Σb̂c² = 1/3` et `b̂ᵀAc = 1/6` pour `c = (0, γ, 1)`. Les lignes de la
+matrice des étages `A` sont `(0, 0, 0)`, `(d, d, 0)` et `(w, w, d)`.
+Ici `Ac = c²/2` composante par composante. Le test
+`embedded_weights_satisfy_the_order_conditions` vérifie les quatre égalités. L'estimation
 `(b − b̂)·z = ((4w−1)/3)·z₁ − z₂/3 + (2d/3)·z₃` estime l’erreur locale
 de `y_{n+1}` sans garantie de majoration.
 
@@ -813,6 +826,27 @@ fois celle des deux demi-pas sur le même intervalle. Le facteur de réduction
 théorique du pas est alors proche de `4^(1/3) ≈ 1,6` à tolérance égale.
 L’estimation embarquée reste brute, sans le filtre de raideur de Hosea
 et Shampine, et peut surestimer l’erreur des modes raides.
+
+#### Contrôle analytique sur une décroissance raide
+
+Sur `y′ = λy` avec `y₀ = 1` et `z = hλ`, l’étage intermédiaire vaut
+`(1 + dz)/(1 − dz)`. En le reportant dans les deux combinaisons de poids,
+on obtient la valeur avancée `R` et l’estimation signée brute `E`.
+
+* `R(z) = [1 + (1 − 2d)z] / (1 − dz)²`
+* `E(z) = (3√2 − 4)z³ / [6(1 − dz)²]`
+
+Au voisinage de zéro, `R(z) − exp(z)` et `E(z)` ont le même terme
+dominant d’ordre trois. Quand `z` tend vers moins l’infini sur l’axe
+réel, l’erreur vraie tend vers zéro tandis que `E(z) ∼ √2 z / 3`.
+À `z = −100`, l’erreur vaut environ −0,04406 et l’estimation −44,08.
+Le test `raw_embedded_estimate_overstates_the_error_of_a_stiff_decay`
+compare l’algorithme aux expressions rationnelles à quatre valeurs de `z`.
+
+Cette limite de l’estimateur est étudiée par [Hosea et Shampine, 1996](https://www.sciencedirect.com/science/article/pii/0168927495001158).
+Le cas scalaire ne permet ni d’attribuer un rejet sur réseau à un mode
+précis, ni de conclure à l’ordre trois sur l’ensemble des variables
+algébriques.
 
 Le [banc B13](../validation/transient/b13/README.md) montre la limite pratique
 de ce choix. Sur le tube à 200 mailles, le doublement intègre 120 s et
@@ -860,12 +894,26 @@ et des temps qui restent au-dessus de la cible D14 de 2 s, ont conduit
 
 Le plancher inverse de Courant garde la borne du doublement de pas (étage
 d'un demi-pas), plus prudente que celle de l'estimateur embarqué. Le
-premier pas et les reprises exigent les demi-pas.
+premier pas et les reprises exigent les demi-pas lors du retour au
+doublement. Pour une durée minimale d’étage `F`, la borne du pas
+TR-BDF2 adaptatif avant marge vaut `2F/d`. Elle reste en vigueur même
+si l’historique permet une estimation embarquée sur le pas entier.
+À midi sur la [pointe de 10 %](../validation/transient/b13/pointes/README.md),
+`F ≈ 2,907896 s` donne 19,856 s avec la marge, au-dessus des 15 s demandées.
+Le calcul `F/d ≈ 9,928 s` pour le seul pas entier ne couvrirait pas
+le retour au doublement. Cette variante n’a pas été validée.
 
 Le contrôleur utilise le plancher inverse de Courant du dernier état
 accepté pour choisir le prochain pas. Il tient compte de la plus
 petite durée implicite utilisée par l'estimateur. Au sein de chaque
 étape, la borne est aussi réévaluée avant Newton et après convergence.
+
+Lorsque le gaz est homogène avec une table de pression fixe, le
+[balayage des mailles](../validation/benchmarks/d14-full-networks/courant.md)
+peut réutiliser la dernière évaluation de `ρ` et de `√(1 / (∂ρ/∂p)ₜ)`
+à pression absolue identique au bit près. La vitesse et le caractère
+subsonique sont vérifiés séparément à chaque extrémité. Le réemploi
+ne traverse ni un changement d’état ni une frontière de tâche parallèle.
 
 La borne peut augmenter entre le début et la fin d’un pas.
 Le [contrôleur](../../../back/crates/gazflow-core/src/transient/step_control.rs)

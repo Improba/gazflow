@@ -59,7 +59,9 @@ Les deux références à pas imposé, 150 s et 75 s, doivent couvrir toute la jo
 | 300 | Embarqué | - | - | - | Arrêt à midi |
 | 3 600 | Embarqué | - | - | - | Arrêt à midi |
 
-Pour l’embarqué, la contrainte de CFL inverse impose un minimum effectif de 19,856 s. L’erreur normalisée y atteint encore environ 6,21 aux deux plafonds. Le seul calcul à 10 % qui passe les critères numériques emploie le doublement avec le plafond de 300 s. Il reste bien au-dessus des 2 s. Ces diagnostics ne changent ni les refus de la première série ni la méthode par défaut.
+Pour l’embarqué, la [réserve prévue pour le doublement](../../../../model/07-numerics.md#plancher-inverse-de-courant-et-réemploi-des-facteurs) porte le minimum effectif à 19,856 s. L’erreur normalisée y atteint encore environ 6,21 aux deux plafonds. Dans cette première série, le seul calcul à 10 % qui passe les critères numériques emploie le doublement avec le plafond de 300 s. Il reste bien au-dessus des 2 s. Ces diagnostics ne changent ni les refus de la première série ni la méthode par défaut.
+
+Le [raffinement du 21 décembre](raffinement.md) ajoute les plafonds de 900 et 1 800 s, une référence de 37,5 s et un contrôle de la sensibilité au maillage. Il conserve les seuils de la première série.
 
 ## Ce que les valeurs horaires peuvent masquer
 

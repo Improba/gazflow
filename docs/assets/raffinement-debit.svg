@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 496" width="960" height="496" role="img" aria-labelledby="title desc">
+<title id="title">L’heure de lecture change le maximum observé</title>
+<desc id="desc">GasLib-135  ·  Pointe de 10 % à midi  ·  TR-BDF2 à pas fixe  ·  3 533 cellules</desc>
+<rect width="100%" height="100%" rx="14" fill="#101e2d"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="45" text-anchor="start" font-size="26" font-weight="700" fill="#f4f8fc">L’heure de lecture change le maximum observé</text>
+<text x="32" y="79" text-anchor="start" font-size="18" font-weight="400" fill="#bdcfe2">GasLib-135  ·  Pointe de 10 % à midi  ·  TR-BDF2 à pas fixe  ·  3 533 cellules</text>
+<text x="32" y="127" text-anchor="start" font-size="17" font-weight="400" fill="#bdcfe2">Pas imposés comparés</text>
+<text x="300" y="127" text-anchor="start" font-size="17" font-weight="400" fill="#bdcfe2">Écart maximal de débit sur les 170 éléments (g/s)</text>
+<text x="32" y="182" text-anchor="start" font-size="19" font-weight="700" fill="#f4f8fc">150 s et 75 s</text>
+<rect x="300" y="154" width="30.50" height="20" rx="4" fill="#8fc6ff"/>
+<text x="342.4956450601068" y="170" text-anchor="start" font-size="17" font-weight="400" fill="#8fc6ff">0,0586</text>
+<rect x="300" y="180" width="396.35" height="20" rx="4" fill="#ffca76"/>
+<text x="708.3493359461268" y="196" text-anchor="start" font-size="17" font-weight="400" fill="#ffca76">0,7622</text>
+<text x="32" y="267" text-anchor="start" font-size="19" font-weight="700" fill="#f4f8fc">75 s et 37,5 s</text>
+<rect x="300" y="239" width="6.91" height="20" rx="4" fill="#8fc6ff"/>
+<text x="318.91239944515587" y="255" text-anchor="start" font-size="17" font-weight="400" fill="#8fc6ff">0,0133</text>
+<rect x="300" y="265" width="235.41" height="20" rx="4" fill="#ffca76"/>
+<text x="547.4094179775501" y="281" text-anchor="start" font-size="17" font-weight="400" fill="#ffca76">0,4527</text>
+<text x="32" y="352" text-anchor="start" font-size="19" font-weight="700" fill="#f4f8fc">37,5 s et 18,75 s</text>
+<rect x="300" y="324" width="16.71" height="20" rx="4" fill="#8fc6ff"/>
+<text x="328.7129616401951" y="340" text-anchor="start" font-size="17" font-weight="400" fill="#8fc6ff">0,0321</text>
+<rect x="300" y="350" width="135.15" height="20" rx="4" fill="#ffca76"/>
+<text x="447.14585921704736" y="366" text-anchor="start" font-size="17" font-weight="400" fill="#ffca76">0,2599</text>
+<rect x="32" y="408" width="24.00" height="20" rx="4" fill="#8fc6ff"/>
+<text x="68" y="425" text-anchor="start" font-size="18" font-weight="400" fill="#f4f8fc">24 dates, toutes les heures</text>
+<rect x="448" y="408" width="24.00" height="20" rx="4" fill="#ffca76"/>
+<text x="484" y="425" text-anchor="start" font-size="18" font-weight="400" fill="#f4f8fc">576 dates, toutes les 150 s</text>
+<text x="32" y="469" text-anchor="start" font-size="17" font-weight="400" fill="#bdcfe2">Même échelle depuis zéro. Ces écarts comparent des calculs sur le même maillage.</text>
+</g>
+</svg>

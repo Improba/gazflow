@@ -1,0 +1,29 @@
+--- back/crates/gazflow-io/benches/d14_full_networks.rs
++++ back/crates/gazflow-io/benches/d14_full_networks.rs
+@@ -412 +412,6 @@
+-    config.max_cell_length_m = Some(2_000.0);
++    config.max_cell_length_m = Some(match std::env::var("GAZFLOW_D14_CELL_LENGTH").as_deref() {
++        Ok("2000") => 2_000.0,
++        Ok("1000") => 1_000.0,
++        Ok("500") => 500.0,
++        _ => anyhow::bail!("unexpected D14 maximum cell length"),
++    });
+@@ -436,0 +442,18 @@
++    if std::env::var("GAZFLOW_D14_INITIAL_ONLY").as_deref() == Ok("1") {
++        let linepack_kg = initial
++            .linepack_kg(&case.network)
++            .context("invalid initial pipe inventory")?;
++        let cells = initial.pipes.values().map(|points| points.len() - 1).sum::<usize>();
++        return Ok((
++            initializer_ms,
++            json!({
++                "time_s": 0.0,
++                "linepack_kg": linepack_kg,
++                "physical_pipes": initial.pipes.len(),
++                "cells": cells,
++                "pressure_nodes": initial.pressure_pa_abs.len(),
++                "initial_state_sha256": fingerprint(&initial)?,
++            }),
++        ));
++    }
++

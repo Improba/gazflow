@@ -2,6 +2,8 @@
 
 [Extension sur trois pointes de demande](pointes/README.md). Elle distingue la précision aux heures communes,
 les extrema entre les relevés et le refus au changement de pente à midi. Le protocole initial reste inchangé.
+Le [raffinement à 10 %](pointes/raffinement.md) isole la sensibilité aux pas,
+au choix des dates de comparaison et au maillage.
 
 ## Protocole fixé avant les calculs
 

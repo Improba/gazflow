@@ -1,0 +1,755 @@
+{
+  "network_hash": "98f7516faf926dbc2215f75359abdd66303f7c2de45a116b6a53f15c4f8b0b78",
+  "conditions_hash": "b3dcfda7d31c61c6d772ab049a0ac9cc1fc9a006c674fa91c0c21e0c26f0da76",
+  "input_hashes": {
+    "GasLib-135.cs": "712063f5800dfd26a801d41c4a969aaca6fe97791a9e46b961a35c3df46ceb71",
+    "GasLib-135.net": "bdc83a37183a2bb737b5799951f74ce429d0d1fb64ddaff88ca28546c6f058e7",
+    "GasLib-135.scn": "e8055a42be241aa2eae469d290ff920060049ee4a6d96722831079190a78f057"
+  },
+  "back_tree": "6ecb9826b7ea8f677f053e52b43132153b105d83",
+  "spatial_launcher": "8b7a94dbd3c070a2c93728b0e8c0b8d2d317345649e4bda7456ceb84086e9c41",
+  "runs": {
+    "150": {
+      "cells": 3533,
+      "accepted": 576,
+      "rejected": 0,
+      "stages": 1152,
+      "balance_kg": -2.839263935072722e-07,
+      "simulation_ms": 9498.390795000001,
+      "trajectory_sha256": "2926d9394261630a591957275338f3a0f1cc214d7af262f70ebf258a0bcbdb5d",
+      "terminal_sha256": "8b221f21571264a00bffd0328c2ba235bc7b581b9dd5a72c9e5b70700dce0e93",
+      "full_samples_sha256": "9ce5efc943028d0d0d7df204febc35f3b3af1c8213b9bdaf99a032cf0b45494d",
+      "binary_sha256": "d7344eca01281b8d50a4845877c10d2bd04727604e9bdaef2d634781c9970c1c"
+    },
+    "75": {
+      "cells": 3533,
+      "accepted": 1152,
+      "rejected": 0,
+      "stages": 2304,
+      "balance_kg": 3.9038268329072423e-07,
+      "simulation_ms": 18153.760723000003,
+      "trajectory_sha256": "023a1132f0ecdd5f50b8ace88369a7d5cfd93c5f79a34709031bd70d56f5cf5e",
+      "terminal_sha256": "e81af4e79a6be197b7941de37061f201a877dc97f80e073dbc8fd23b855217f5",
+      "full_samples_sha256": "8d69016d6fe77bfdd0ce61be6d3f9153ce7513ba24000932bbd9f00e36cf9dd8",
+      "binary_sha256": "d7344eca01281b8d50a4845877c10d2bd04727604e9bdaef2d634781c9970c1c"
+    },
+    "37.5": {
+      "cells": 3533,
+      "accepted": 2304,
+      "rejected": 0,
+      "stages": 4608,
+      "balance_kg": 4.1860806316851296e-06,
+      "simulation_ms": 33871.448332,
+      "trajectory_sha256": "9f9d99abd08871dfddb0bb8548106a1db78d3549a4c1232ac9627f4eb31dc3f2",
+      "terminal_sha256": "d820250ce2922f2db3f70b6f5e64edc69e4fb37b63e0a077b11f81bdff3a8e6b",
+      "full_samples_sha256": "dad884457af751cebea220d3e64f4c49814cadf1f07a776b8b61dc0934d54404",
+      "binary_sha256": "7217db31356e17f8df4333cc4866a3f897ba9436c1cfeb61957145a37d50a56b"
+    },
+    "18.75": {
+      "cells": 3533,
+      "accepted": 4608,
+      "rejected": 0,
+      "stages": 9216,
+      "balance_kg": 9.730172036342966e-06,
+      "simulation_ms": 77082.068245,
+      "trajectory_sha256": "116b0d5712f93a1c979de4ef52c202f12124db36f11559faecb4596924064d6c",
+      "terminal_sha256": "710dd861a8ecba659f5963b5551b83f80668c7c415c24e24d87c2cf1c4701d16",
+      "full_samples_sha256": "4327e7d30f4d9a8d7d7ac0c9449a78bca8a2708a25b5164f39a14b289770d766",
+      "binary_sha256": "7217db31356e17f8df4333cc4866a3f897ba9436c1cfeb61957145a37d50a56b"
+    },
+    "300": {
+      "cells": 3533,
+      "accepted": 314,
+      "rejected": 12,
+      "stages": 1956,
+      "balance_kg": 8.7274738691967e-05,
+      "simulation_ms": 21923.289437,
+      "trajectory_sha256": "d30275358ac4484ddd249c545ca388f297543eebf39ade86405446947299c638",
+      "terminal_sha256": "2081416b26e37918180bde37d704b564b5519053a218dbafe338badc4ab30c15",
+      "full_samples_sha256": "c58211888c0f6dd003cfb04c71791bebad0094b9e3e5a71f0fef43f533b3871f",
+      "binary_sha256": "7217db31356e17f8df4333cc4866a3f897ba9436c1cfeb61957145a37d50a56b"
+    },
+    "900": {
+      "cells": 3533,
+      "accepted": 133,
+      "rejected": 11,
+      "stages": 864,
+      "balance_kg": 3.7154787770887765e-05,
+      "simulation_ms": 10681.211689,
+      "trajectory_sha256": "8c0119b845280aa5a8298d5b66dd6f17bb77a5799a40525c507701893cd1a254",
+      "terminal_sha256": "f7f8640a035c1693cabedae96ff018c1dfcb877a326278967943a2418115064e",
+      "full_samples_sha256": "dbe6d144a2f74924e06cb5611355f57d6f9fff6fd9845eb7722af01bd03644b7",
+      "binary_sha256": "7217db31356e17f8df4333cc4866a3f897ba9436c1cfeb61957145a37d50a56b"
+    },
+    "1800": {
+      "cells": 3533,
+      "accepted": 90,
+      "rejected": 18,
+      "stages": 648,
+      "balance_kg": 1.2703296283333998e-05,
+      "simulation_ms": 6846.512269,
+      "trajectory_sha256": "7cd896acd4595b7ca59902a305b1c63427932a40e9dee6c991f19274250627f2",
+      "terminal_sha256": "d84eec10b813eae4105cc6decad656d128c517a3eb314073d988fbd547e7c43f",
+      "full_samples_sha256": "5917fe4abb4c14bada32609ba13efd09e4bd29c6d0dc268ed7845aff5b1baf3a",
+      "binary_sha256": "7217db31356e17f8df4333cc4866a3f897ba9436c1cfeb61957145a37d50a56b"
+    },
+    "3600": {
+      "cells": 3533,
+      "accepted": 81,
+      "rejected": 20,
+      "stages": 606,
+      "balance_kg": 1.4028690946688016e-05,
+      "simulation_ms": 6346.409621000001,
+      "trajectory_sha256": "0101fedfd53f3f43a82a904037ccae21e4c21d34b221deea07341d795bd0c916",
+      "terminal_sha256": "a79534c3c83d9ec1e7d4b7991c7c3a6813dc7cde547819f667a7372c1345d03d",
+      "full_samples_sha256": "5513342cbc300e19da824a6922064e91d9bb7f8c6492613cbb3823e034988437",
+      "binary_sha256": "7217db31356e17f8df4333cc4866a3f897ba9436c1cfeb61957145a37d50a56b"
+    },
+    "1000m75": {
+      "cells": 7008,
+      "accepted": 1152,
+      "rejected": 0,
+      "stages": 2304,
+      "balance_kg": 1.1864570892416992e-06,
+      "simulation_ms": 38743.822552,
+      "trajectory_sha256": "199e7f31602cba3d231936e64e244ed233f6348b6bbbf5e493bdb7f3961cb541",
+      "terminal_sha256": "34b61e6d574f535c6b23fa6ef2b619f6dd6d86d189dac83b756476aa0e5282d5",
+      "full_samples_sha256": "0b1843179497d2d3d59df5957cc2b4ae56297e839223cf8b75deb00493dab4ec",
+      "binary_sha256": "66a3fab3cfc5c83e04caf53fe6dca29b273942b5a8d4019d1981ca4a063fce6a"
+    },
+    "500m75": {
+      "cells": 13942,
+      "accepted": 1152,
+      "rejected": 0,
+      "stages": 2304,
+      "balance_kg": 9.301735799160937e-06,
+      "simulation_ms": 78564.258387,
+      "trajectory_sha256": "6c79231e0893166f9c07ac46b6e694f44495ed33734dc20ec942ba085bcea66d",
+      "terminal_sha256": "c26a65ee7fd64e8c15ed0fb951c1f610ed261e4b383989b9b72b137562c0113a",
+      "full_samples_sha256": "fcaed2717120b5e63060971cc9009baba4a192c995886400ac5512664b5e7563",
+      "binary_sha256": "66a3fab3cfc5c83e04caf53fe6dca29b273942b5a8d4019d1981ca4a063fce6a"
+    },
+    "1000m37.5": {
+      "cells": 7008,
+      "accepted": 2304,
+      "rejected": 0,
+      "stages": 4608,
+      "balance_kg": 7.1446467365676725e-06,
+      "simulation_ms": 82963.692158,
+      "trajectory_sha256": "dac9e30d3af1774d2e893d67d8336ea90e73cb05ea8a1c56d3f4d5e0857213fe",
+      "terminal_sha256": "080bf6bd208565b8cf6bc30708c7e3ba4b07bde9b281ded40e9b65d54f10d5a3",
+      "full_samples_sha256": "51ab9cee23ebaad8d50b73e0563fff60d54a120f97470e2c1d4ee6b709062a1b",
+      "binary_sha256": "66a3fab3cfc5c83e04caf53fe6dca29b273942b5a8d4019d1981ca4a063fce6a"
+    }
+  },
+  "3600": {
+    "150/75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.3100302489474416,
+          "point": "sink_63",
+          "time_s": 46800.0,
+          "left": 5393890.9847708875,
+          "right": 5393891.2948011365
+        },
+        "mass_flow_kg_s": {
+          "absolute": 5.86454712694362e-05,
+          "point": "compressorStation_3",
+          "time_s": 46800.0,
+          "left": -5.593795018609456,
+          "right": -5.593736373138187
+        },
+        "linepack_kg": {
+          "absolute": 0.20060476660728455,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530601.40287942,
+          "right": 188530601.20227465
+        }
+      },
+      "first_kg": 0.0421161949634552,
+      "last_kg": -0.11273911595344543,
+      "change_gap_kg": -0.15485531091690063
+    },
+    "75/37.5": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.07720335014164448,
+          "point": "sink_63",
+          "time_s": 46800.0,
+          "left": 5393891.2948011365,
+          "right": 5393891.372004487
+        },
+        "mass_flow_kg_s": {
+          "absolute": 1.3293075856068981e-05,
+          "point": "pipe_75",
+          "time_s": 46800.0,
+          "left": -7.078071180279045,
+          "right": -7.0780578872031885
+        },
+        "linepack_kg": {
+          "absolute": 0.0501503050327301,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530601.20227465,
+          "right": 188530601.15212435
+        }
+      },
+      "first_kg": 0.010522603988647461,
+      "last_kg": -0.028193622827529907,
+      "change_gap_kg": -0.03871622681617737
+    },
+    "37.5/18.75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.01926605310291052,
+          "point": "sink_63",
+          "time_s": 46800.0,
+          "left": 5393891.372004487,
+          "right": 5393891.39127054
+        },
+        "mass_flow_kg_s": {
+          "absolute": 3.214031084652902e-05,
+          "point": "pipe_75",
+          "time_s": 46800.0,
+          "left": -7.0780578872031885,
+          "right": -7.078090027514035
+        },
+        "linepack_kg": {
+          "absolute": 0.012525737285614014,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530601.15212435,
+          "right": 188530601.1395986
+        }
+      },
+      "first_kg": 0.0026298165321350098,
+      "last_kg": -0.007051706314086914,
+      "change_gap_kg": -0.009681522846221924
+    },
+    "150/37.5": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.38723359908908606,
+          "point": "sink_63",
+          "time_s": 46800.0,
+          "left": 5393890.9847708875,
+          "right": 5393891.372004487
+        },
+        "mass_flow_kg_s": {
+          "absolute": 5.85718971276572e-05,
+          "point": "compressorStation_4",
+          "time_s": 46800.0,
+          "left": 0.9638016640885021,
+          "right": 0.9637430921913744
+        },
+        "linepack_kg": {
+          "absolute": 0.25075507164001465,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530601.40287942,
+          "right": 188530601.15212435
+        }
+      },
+      "first_kg": 0.05263879895210266,
+      "last_kg": -0.14093273878097534,
+      "change_gap_kg": -0.193571537733078
+    },
+    "300/75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.16514870896935463,
+          "point": "sink_63",
+          "time_s": 46800.0,
+          "left": 5393891.1296524275,
+          "right": 5393891.2948011365
+        },
+        "mass_flow_kg_s": {
+          "absolute": 3.549310704009656e-05,
+          "point": "compressorStation_3",
+          "time_s": 3600.0,
+          "left": -4.130351429305525,
+          "right": -4.130386922412565
+        },
+        "linepack_kg": {
+          "absolute": 0.1782572865486145,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530601.38053194,
+          "right": 188530601.20227465
+        }
+      },
+      "first_kg": 0.03279846906661987,
+      "last_kg": -0.11874309182167053,
+      "change_gap_kg": -0.1515415608882904
+    },
+    "300/37.5": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.2423520591109991,
+          "point": "sink_63",
+          "time_s": 46800.0,
+          "left": 5393891.1296524275,
+          "right": 5393891.372004487
+        },
+        "mass_flow_kg_s": {
+          "absolute": 3.347594471847515e-05,
+          "point": "compressorStation_4",
+          "time_s": 3600.0,
+          "left": 2.114790685320133,
+          "right": 2.1148241612648513
+        },
+        "linepack_kg": {
+          "absolute": 0.2284075915813446,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530601.38053194,
+          "right": 188530601.15212435
+        }
+      },
+      "first_kg": 0.043321073055267334,
+      "last_kg": -0.14693671464920044,
+      "change_gap_kg": -0.19025778770446777
+    },
+    "900/75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.7517974451184273,
+          "point": "sink_63",
+          "time_s": 50400.0,
+          "left": 5395831.482518715,
+          "right": 5395832.23431616
+        },
+        "mass_flow_kg_s": {
+          "absolute": 7.289087869555289e-05,
+          "point": "compressorStation_3",
+          "time_s": 46800.0,
+          "left": -5.593809264016882,
+          "right": -5.593736373138187
+        },
+        "linepack_kg": {
+          "absolute": 1.7243036925792694,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530602.92657834,
+          "right": 188530601.20227465
+        }
+      },
+      "first_kg": 0.19289204478263855,
+      "last_kg": -1.1552944481372833,
+      "change_gap_kg": -1.3481864929199219
+    },
+    "900/37.5": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.7833381490781903,
+          "point": "sink_63",
+          "time_s": 50400.0,
+          "left": 5395831.482518715,
+          "right": 5395832.265856864
+        },
+        "mass_flow_kg_s": {
+          "absolute": 7.971135960027631e-05,
+          "point": "compressorStation_4",
+          "time_s": 46800.0,
+          "left": 0.9638228035509747,
+          "right": 0.9637430921913744
+        },
+        "linepack_kg": {
+          "absolute": 1.7744539976119995,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530602.92657834,
+          "right": 188530601.15212435
+        }
+      },
+      "first_kg": 0.203414648771286,
+      "last_kg": -1.1834880709648132,
+      "change_gap_kg": -1.3869027197360992
+    },
+    "1800/75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 1.318769951350987,
+          "point": "sink_35",
+          "time_s": 14400.0,
+          "left": 5421704.021175156,
+          "right": 5421702.702405205
+        },
+        "mass_flow_kg_s": {
+          "absolute": 8.58439505577735e-05,
+          "point": "pipe_140",
+          "time_s": 14400.0,
+          "left": -133.66131431674603,
+          "right": -133.6614001606966
+        },
+        "linepack_kg": {
+          "absolute": 8.441646248102188,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530609.6439209,
+          "right": 188530601.20227465
+        }
+      },
+      "first_kg": 0.19289204478263855,
+      "last_kg": 0.4807399809360504,
+      "change_gap_kg": 0.28784793615341187
+    },
+    "1800/37.5": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 1.3291654912754893,
+          "point": "sink_35",
+          "time_s": 14400.0,
+          "left": 5421704.021175156,
+          "right": 5421702.692009665
+        },
+        "mass_flow_kg_s": {
+          "absolute": 8.652219560190133e-05,
+          "point": "pipe_140",
+          "time_s": 14400.0,
+          "left": -133.66131431674603,
+          "right": -133.66140083894163
+        },
+        "linepack_kg": {
+          "absolute": 8.491796553134918,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530609.6439209,
+          "right": 188530601.15212435
+        }
+      },
+      "first_kg": 0.203414648771286,
+      "last_kg": 0.4525463581085205,
+      "change_gap_kg": 0.2491317093372345
+    },
+    "3600/75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 2.2152613140642643,
+          "point": "sink_35",
+          "time_s": 64800.0,
+          "left": 5348446.376339606,
+          "right": 5348448.59160092
+        },
+        "mass_flow_kg_s": {
+          "absolute": 0.00014251562598133205,
+          "point": "pipe_140",
+          "time_s": 86400.0,
+          "left": -145.3489686255326,
+          "right": -145.3488261099066
+        },
+        "linepack_kg": {
+          "absolute": 11.584614515304565,
+          "point": null,
+          "time_s": 86400.0,
+          "left": 187480830.76640427,
+          "right": 187480842.3510188
+        }
+      },
+      "first_kg": 0.19289204478263855,
+      "last_kg": -11.584614515304565,
+      "change_gap_kg": -11.777506560087204
+    },
+    "3600/37.5": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 2.230891182087362,
+          "point": "sink_35",
+          "time_s": 64800.0,
+          "left": 5348446.376339606,
+          "right": 5348448.607230788
+        },
+        "mass_flow_kg_s": {
+          "absolute": 0.0001429031833595218,
+          "point": "pipe_140",
+          "time_s": 86400.0,
+          "left": -145.3489686255326,
+          "right": -145.34882572234923
+        },
+        "linepack_kg": {
+          "absolute": 11.612808138132095,
+          "point": null,
+          "time_s": 86400.0,
+          "left": 187480830.76640427,
+          "right": 187480842.3792124
+        }
+      },
+      "first_kg": 0.203414648771286,
+      "last_kg": -11.612808138132095,
+      "change_gap_kg": -11.816222786903381
+    },
+    "75/1000m75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.3839123472571373,
+          "point": "sink_95",
+          "time_s": 50400.0,
+          "left": 3255074.7995719267,
+          "right": 3255075.183484274
+        },
+        "mass_flow_kg_s": {
+          "absolute": 3.2703681256407435e-05,
+          "point": "pipe_140",
+          "time_s": 43200.0,
+          "left": -143.98684671898513,
+          "right": -143.9868794226664
+        },
+        "linepack_kg": {
+          "absolute": 17.523704171180725,
+          "point": null,
+          "time_s": 64800.0,
+          "left": 187575320.9173375,
+          "right": 187575338.44104168
+        }
+      },
+      "first_kg": -16.423478603363037,
+      "last_kg": -17.380476593971252,
+      "change_gap_kg": -0.9569979906082153
+    },
+    "1000m75/500m75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.09444434009492397,
+          "point": "sink_95",
+          "time_s": 50400.0,
+          "left": 3255075.183484274,
+          "right": 3255075.277928614
+        },
+        "mass_flow_kg_s": {
+          "absolute": 8.287959929020872e-06,
+          "point": "pipe_140",
+          "time_s": 43200.0,
+          "left": -143.9868794226664,
+          "right": -143.98688771062632
+        },
+        "linepack_kg": {
+          "absolute": 4.483615070581436,
+          "point": null,
+          "time_s": 64800.0,
+          "left": 187575338.44104168,
+          "right": 187575342.92465675
+        }
+      },
+      "first_kg": -4.204918801784515,
+      "last_kg": -4.447610378265381,
+      "change_gap_kg": -0.24269157648086548
+    },
+    "75/500m75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.47835668735206127,
+          "point": "sink_95",
+          "time_s": 50400.0,
+          "left": 3255074.7995719267,
+          "right": 3255075.277928614
+        },
+        "mass_flow_kg_s": {
+          "absolute": 4.099164118542831e-05,
+          "point": "pipe_140",
+          "time_s": 43200.0,
+          "left": -143.98684671898513,
+          "right": -143.98688771062632
+        },
+        "linepack_kg": {
+          "absolute": 22.00731924176216,
+          "point": null,
+          "time_s": 64800.0,
+          "left": 187575320.9173375,
+          "right": 187575342.92465675
+        }
+      },
+      "first_kg": -20.628397405147552,
+      "last_kg": -21.828086972236633,
+      "change_gap_kg": -1.1996895670890808
+    },
+    "37.5/1000m37.5": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.3839161922223866,
+          "point": "sink_95",
+          "time_s": 50400.0,
+          "left": 3255074.8086075876,
+          "right": 3255075.19252378
+        },
+        "mass_flow_kg_s": {
+          "absolute": 3.27041639707204e-05,
+          "point": "pipe_140",
+          "time_s": 43200.0,
+          "left": -143.98684710814655,
+          "right": -143.98687981231052
+        },
+        "linepack_kg": {
+          "absolute": 17.523708999156952,
+          "point": null,
+          "time_s": 64800.0,
+          "left": 187575320.9176583,
+          "right": 187575338.4413673
+        }
+      },
+      "first_kg": -16.42347925901413,
+      "last_kg": -17.380487471818924,
+      "change_gap_kg": -0.9570082128047943
+    },
+    "1000m75/1000m37.5": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.07719029020518064,
+          "point": "sink_63",
+          "time_s": 46800.0,
+          "left": 5393891.400118828,
+          "right": 5393891.477309118
+        },
+        "mass_flow_kg_s": {
+          "absolute": 1.48169477107718e-05,
+          "point": "compressorStation_4",
+          "time_s": 46800.0,
+          "left": 0.963755643414985,
+          "right": 0.9637408264672742
+        },
+        "linepack_kg": {
+          "absolute": 0.05014720559120178,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530618.4853481,
+          "right": 188530618.4352009
+        }
+      },
+      "first_kg": 0.010521948337554932,
+      "last_kg": -0.028204500675201416,
+      "change_gap_kg": -0.03872644901275635
+    }
+  },
+  "150": {
+    "150/75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.5335558955557644,
+          "point": "sink_42",
+          "time_s": 43500.0,
+          "left": 3559645.181894934,
+          "right": 3559645.7154508294
+        },
+        "mass_flow_kg_s": {
+          "absolute": 0.0007622102614348591,
+          "point": "compressorStation_20",
+          "time_s": 43950.0,
+          "left": 4.113218236982329,
+          "right": 4.1139804472437635
+        },
+        "linepack_kg": {
+          "absolute": 0.20060476660728455,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530601.40287942,
+          "right": 188530601.20227465
+        }
+      },
+      "first_kg": 0.00748831033706665,
+      "last_kg": -0.11273911595344543,
+      "change_gap_kg": -0.12022742629051208
+    },
+    "75/37.5": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.22940822038799524,
+          "point": "sink_4",
+          "time_s": 43350.0,
+          "left": 5879857.3737598965,
+          "right": 5879857.603168117
+        },
+        "mass_flow_kg_s": {
+          "absolute": 0.00045271041918759636,
+          "point": "pipe_55",
+          "time_s": 43500.0,
+          "left": 8.229865463361664,
+          "right": 8.229412752942476
+        },
+        "linepack_kg": {
+          "absolute": 0.0501503050327301,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530601.20227465,
+          "right": 188530601.15212435
+        }
+      },
+      "first_kg": 0.0013898015022277832,
+      "last_kg": -0.028193622827529907,
+      "change_gap_kg": -0.02958342432975769
+    },
+    "37.5/18.75": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.18181051826104522,
+          "point": "sink_2",
+          "time_s": 43350.0,
+          "left": 4113908.9951616386,
+          "right": 4113909.176972157
+        },
+        "mass_flow_kg_s": {
+          "absolute": 0.00025989588310970646,
+          "point": "pipe_139",
+          "time_s": 43350.0,
+          "left": 8.669848181412878,
+          "right": 8.669588285529768
+        },
+        "linepack_kg": {
+          "absolute": 0.012525737285614014,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530601.15212435,
+          "right": 188530601.1395986
+        }
+      },
+      "first_kg": 0.0005388259887695312,
+      "last_kg": -0.007051706314086914,
+      "change_gap_kg": -0.007590532302856445
+    },
+    "150/37.5": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.642564766574651,
+          "point": "sink_42",
+          "time_s": 43500.0,
+          "left": 3559645.181894934,
+          "right": 3559645.8244597004
+        },
+        "mass_flow_kg_s": {
+          "absolute": 0.0008459647380867352,
+          "point": "pipe_58",
+          "time_s": 43500.0,
+          "left": 8.163486227766684,
+          "right": 8.162640263028598
+        },
+        "linepack_kg": {
+          "absolute": 0.25075507164001465,
+          "point": null,
+          "time_s": 43200.0,
+          "left": 188530601.40287942,
+          "right": 188530601.15212435
+        }
+      },
+      "first_kg": 0.008878111839294434,
+      "last_kg": -0.14093273878097534,
+      "change_gap_kg": -0.14981085062026978
+    }
+  },
+  "initial_launcher": "e9f6610f9ee82901ddc3131798a78c5cce66d7543a22878e8557781a64a602bf",
+  "initial": {
+    "2000": {
+      "linepack_kg": 190029222.81446305,
+      "cells": 3533,
+      "initial_state_sha256": "58089ac814299022b7ce6d7bc25a765e9d743017f62b975f259c96d2cb030cf8"
+    },
+    "1000": {
+      "linepack_kg": 190029239.2216416,
+      "cells": 7008,
+      "initial_state_sha256": "39e468d8bedf4f4ae53625e82f9f5dcf60e5d9515a7b2d1c52c96ee8bd1ec6b2"
+    },
+    "500": {
+      "linepack_kg": 190029243.42243424,
+      "cells": 13942,
+      "initial_state_sha256": "7500048ac287be242a876ffe84a686a2b6bef12099b1d329adcf896308ba9858"
+    }
+  }
+}

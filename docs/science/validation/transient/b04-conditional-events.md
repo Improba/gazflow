@@ -20,6 +20,21 @@ docker compose run --rm --no-deps back cargo test --locked -p gazflow-server \
   --test api_v2 transient_conditional_events_publish_their_trigger_and_action_instants
 ```
 
+## Reprise après un saut
+
+Le [test de reprise](../../../../back/crates/gazflow-core/tests/transient_events.rs)
+`restart_cannot_bisect_when_the_next_tr_step_would_not_fit` impose à
+12 s un saut de 5,00 à 4,94 MPa au nœud `a`. L’horizon finit à 21,5 s.
+La pression franchit le seuil de 4,95 MPa, avec une tolérance demandée de 1 s.
+
+Sur les 9,5 s restantes, diviser le pas Euler en deux laisserait 4,75 s
+pour un retour à TR-BDF2 qui exige environ 8,82 s. Même le pas Euler
+minimal d’environ 1,29 s ne laisse pas assez de place. Auparavant, le
+contrôleur proposait 4,75 s puis rétablissait 9,5 s à chaque tentative.
+Le test exige désormais un franchissement unique sur [12 s, 21,5 s],
+`tolerance_met: false` et le signalement `time_tolerance`. La détection
+à 21,5 s ne donne pas une localisation à la seconde.
+
 ## Résultat v2
 
 `conditional_monitoring` est transmis par la réponse de calcul et par les trames terminales directes et rejouées. Le champ reste disponible en sortie réduite et lors d'un arrêt après calcul d'un préfixe. Il est absent des anciens résultats et des études sans événement conditionnel surveillé. Chaque intervalle non résolu contient l'identifiant de l'événement, les instants de début et de fin en secondes et sa raison. L’absence de la grandeur suivie à une extrémité est explicitement signalée par `missing_observation`. Le test efface le débit d'entrée à l'état initial, comme dans un profil maillé fourni, et vérifie que le premier débit observé du côté déclenché ne commande pas la vanne.
