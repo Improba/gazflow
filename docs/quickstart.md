@@ -164,3 +164,15 @@ Pour lire la comparaison GasLib-40 à demande inchangée, sélectionner le JSON 
 ```bash
 ./scripts/stop.sh
 ```
+
+## Vérifier une fermeture automatique
+
+Dans **Étude transitoire**, ouvrir **Fermeture sur une conduite isolée**,
+puis **Charger l’exemple de fermeture** et **Calculer la conduite isolée**.
+Sur les 64 mailles du témoin, la pression calculée déclenche la fermeture à
+6,75 s. La courbe de marge indique un premier relevé sous la limite
+à 6,5 s, avant la fermeture. Le minimum aval reste inférieur à la limite basse. Abaisser le seuil
+à 29,9925 bar absolus puis relancer. La vanne reste ouverte et l’infraction
+de pression persiste. Exporter le dossier de chaque variante avant de
+modifier la saisie. Le [cas et son domaine physique](science/validation/transient/ondes/suivi/commande.md)
+sont aussi disponibles en ligne de commande.

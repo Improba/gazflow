@@ -4,6 +4,12 @@ GazFlow `1.0.0-rc` est un simulateur de réseaux de gaz pour les études de tran
 
 ## Études et interface
 
+Pour examiner la propagation d’une fermeture, ouvrir **Étude transitoire**,
+puis **Fermeture sur une conduite isolée**. Charger l’exemple de fermeture, modifier
+le seuil si nécessaire et calculer. Vérifier séparément la limite basse,
+l’instant de fermeture et le stock final. Cette [méthode par caractéristiques](docs/science/validation/transient/ondes/suivi/commande.md)
+concerne une conduite idéale au repos. Le solveur de réseau reste distinct.
+
 Pour comparer deux journées, retenir un calcul comme référence puis sélectionner le nœud observé dans la variante. Le [rapport de comparaison](docs/testing/etude-b14.md) conserve le plus grand écart aux instants publiés en commun.
 
 Le [mode protégé](docs/testing/access-and-restore-d06.md) demande un jeton personnel à l’ouverture. Le rôle apparaît dans le volet de navigation. Dans **Archives**, l’équipe peut examiner puis approuver la version exacte d’un résultat. Par défaut, une base neuve est locale et anonyme. Réserver son accès à un environnement isolé.

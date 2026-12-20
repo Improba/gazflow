@@ -4,6 +4,14 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 ## Domaine physique
 
+- **Fermeture sur une conduite isolée** emploie les [volumes finis caractéristiques](model/02-pipe.md#volumes-finis-caractéristiques-sur-une-conduite-isolée).
+  On suppose le gaz idéal isotherme, le débit initial nul, une géométrie
+  horizontale uniforme, une seule fermeture sans réouverture et une paroi
+  aval imperméable. Le seuil est surveillé aux instants calculés.
+  Une excursion entre deux instants peut passer inaperçue. L’action intervient
+  après la mesure. L’export concerne ce calcul autonome. Le réseau TR-BDF2
+  conserve son échec de précision sur la première grille du témoin R03.
+
 - La [comparaison de renforcements](validation/nominations/c08/README.md) concerne des réseaux passifs avec une entrée et une sortie, sur des horizons stationnaires distincts. La coupe capacitaire donne une borne supérieure. Un point vérifié donne une borne inférieure. Un échec du solveur ne prouve pas l’impossibilité de servir la demande.
 - Le [réservoir idéal](model/11-reservoir.md) est une étude indépendante. La pression dépend du stock à température et volume fixes. Le calcul ne transmet pas les contraintes au solveur réseau.
 - Le volet **Autonomie d’un réservoir** porte sur le premier contact avec une limite dans l’horizon saisi. Le contact avec une capacité peut précéder un déficit. L’intervalle affiché reflète la résolution de restitution. Le dossier local permet de relancer le même calcul autonome avec ses paramètres. [Critères et limites du banc](validation/transient/b07-reservoir.md)

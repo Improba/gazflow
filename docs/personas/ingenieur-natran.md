@@ -64,6 +64,13 @@ Camille **valide les nominations** des expéditeurs (shippers) contre la capacit
 
 ## 8. Parcours d’étude v2
 
+Camille vérifie d’abord une fermeture sur une conduite isolée horizontale.
+Elle charge l’exemple de fermeture et repère sur la courbe le premier
+relevé sous la limite. Elle le compare à l’instant de fermeture de la vanne. Elle exporte l’étude, abaisse le seuil
+et vérifie si le délai, la pression minimale et le stock changent.
+Elle utilise ensuite le calcul de réseau pour étudier une installation
+avec plusieurs ouvrages. Les résultats des deux méthodes restent séparés.
+
 Lorsque Camille réduit la fenêtre, la page conserve toute la largeur disponible. Le bouton en haut à gauche rouvre la navigation et celui de droite donne accès aux dossiers.
 
 Camille joint au dossier le rapport comparatif du nœud qui motive sa décision. Elle vérifie la date de l’écart maximal et le nombre d’instants réellement comparables.

@@ -2,7 +2,41 @@
 
 **Revue du 17 décembre 2026 · État initial [bf4d662](https://github.com/Improba/gazflow/tree/bf4d662d3e7eeb42fc6d8cf88527ce307e227700) · Implémentation commencée.** Cette révision remplace les projections initiales de 8 et 14 cycles. Les identifiants A01 à E08 désignent de nouveaux lots. Le tableau ci-dessous distingue les lots intégrés localement des objectifs restants.
 
-## Point du 20 décembre 2026
+## Manœuvre sur conduite isolée, 20 décembre 2026
+
+**Vingt usages sur 23 disposent d’un parcours reproductible sur leur
+témoin.** Ces témoins couvrent respectivement 6/6, 4/5, 3/4 et 7/8 des
+usages de F1 à F4. Les quatre décisions de remplacement restent ouvertes.
+Les 54 lots ont une première réalisation, dont six partielles, B13, B14,
+C10, C12, D02 et E08. La passation de l’étude de 24 h à un autre ingénieur,
+les journées encore refusées et les délais à ressources comparables
+restent à vérifier pour F1.
+
+* **R03.** L’[étude de conduite isolée](../science/validation/transient/ondes/suivi/commande.md)
+  permet de charger la manœuvre, modifier le maillage, simuler puis
+  télécharger le dossier. Les trois seuils atteints et les trois essais
+  sans déclenchement ont été vérifiés dans le navigateur. Les six bilans
+  et les écarts aux références passent les critères existants. La pression
+  aval reste insuffisante dans les six cas. Le calcul suit un seul front.
+  Le [calcul de réseau](../science/validation/transient/r03-web/reproduction.md)
+  garde son échec à 64 mailles.
+* **R08.** Les [huit secteurs](../../scripts/r08-4197/sectors.md) font
+  passer le banc stationnaire de 646 à 545 nœuds et de 1 897 à 1 570
+  conduites hors pression. La [coupure de deux vannes](../../scripts/r08-4197/cut.md)
+  puis [huit reprises cumulées](../../scripts/r08-4197/chain.md) ramènent
+  ces nombres à 400 nœuds et 1 201 conduites. Les essais 2001 et 2716
+  sont écartés car les références de pression changent. Les débits inverses
+  de plusieurs appareils restent hors limites. La journée initiale termine avec 701 nœuds
+  hors pression. Les consignes expérimentales restent séparées de la journée.
+* **R12.** Le [modèle physique](../science/validation/series/h2-simnet-d02/physique/README.md)
+  respecte les critères de pression de PS2 sur une simulation déjà étudiée.
+  Pour MFS4, il manque 29 instants sur 15 000 pour atteindre 90 % de
+  couverture. Réserver les nouvelles cibles pour une évaluation indépendante.
+* **R21.** L’[audit du classeur d’azote](../science/validation/transient/e06/azote/README.md)
+  vérifie les horloges et les ordres de grandeur des mesures. Le domaine
+  de la rupture reste à qualifier indépendamment du contrôle de refus.
+
+## Point du 20 décembre 2026 avant la manœuvre
 
 Le périmètre reste de 54 lots, dont six partiels. Le point de départ est
 [6e80ed9](https://github.com/Improba/gazflow/commit/6e80ed916ce6bb398b69362b56f492fc621b66ff).
