@@ -1,0 +1,249 @@
+{
+  "gaslib135": {
+    "revision": "f20088ebd23ad72e844e9d8746efd49087753e98",
+    "bench_sha256": "7167e77bbeb07f529994d4aed63104154f392b41395c2591127815fec3e30b8a",
+    "reference_journal_sha256": "cbfed7f713a97ad9c08a3b95051a622eb03bcb614b69cbcb1fcf4a18e7631ce1",
+    "cpu_model": "Intel(R) Core(TM) Ultra 7 155H",
+    "cpu_quota": 2.0,
+    "rayon_threads": 2,
+    "max_step_s": 300,
+    "phase_timers": false,
+    "warmup": 1,
+    "measured": 5,
+    "same_trajectory": true,
+    "samples": {
+      "sample_bytes": 395027726,
+      "samples_sha256": "c8c3327478c4cacad72c6a995e6e5f11f91b5120aed0c201198ace12393e85a7"
+    },
+    "detail": {
+      "accepted_mode_changes": 0,
+      "accepted_steps": 288,
+      "cells": 3533,
+      "factorizations": 2,
+      "implicit_stages": 1728,
+      "linepack_balance_error_kg": 1.1642848439552198e-05,
+      "max_local_balance_error_kg_s": 8.986686747406228e-12,
+      "max_local_relative_imbalance": 3.1502272074110435e-12,
+      "physical_pipes": 141,
+      "rejected_steps": 0,
+      "simulated_seconds": 86400.0,
+      "terminal_state_hash": "b98ddb6a4c776b981e09b030bb003e9e985c6c85b85c2e1b31ddd58650fc1c17"
+    },
+    "simulation_s": {
+      "median": 9.858018015,
+      "min": 9.787177546,
+      "max": 10.087981861
+    },
+    "peak_rss_kib": {
+      "median": 202068,
+      "min": 201484,
+      "max": 202444
+    },
+    "under_2_s": 0,
+    "measurements": [
+      [
+        9.787177546,
+        202444
+      ],
+      [
+        10.087981861,
+        202168
+      ],
+      [
+        9.858018015,
+        202068
+      ],
+      [
+        9.78814676,
+        201712
+      ],
+      [
+        9.879516756,
+        201484
+      ]
+    ],
+    "stations_in_bypass": 29,
+    "columns": [
+      "simulate_s",
+      "peak_rss_kib"
+    ],
+    "launcher_sha256": "86de47a97f00b614543c76ad87a3cddd82f6e9d0910c51d49a543653dde4a82b",
+    "warmup_simulate_s": 9.262801712,
+    "inputs": {
+      "GasLib-135.cs": "712063f5800dfd26a801d41c4a969aaca6fe97791a9e46b961a35c3df46ceb71",
+      "GasLib-135.net": "bdc83a37183a2bb737b5799951f74ce429d0d1fb64ddaff88ca28546c6f058e7",
+      "GasLib-135.scn": "e8055a42be241aa2eae469d290ff920060049ee4a6d96722831079190a78f057"
+    },
+    "network_sha256": "98f7516faf926dbc2215f75359abdd66303f7c2de45a116b6a53f15c4f8b0b78",
+    "conditions_sha256": "b3dcfda7d31c61c6d772ab049a0ac9cc1fc9a006c674fa91c0c21e0c26f0da76",
+    "journal_sha256": "2a043ba4df6da560c126154314e8b7a4291501fc8b72dbf09d51f299405e825a"
+  },
+  "triangle": {
+    "revision": "f20088ebd23ad72e844e9d8746efd49087753e98",
+    "sha256_output": "b2dffb7f9dfcdc8775ab0f92686b64f32a558ef478842f481d7525562e933da6",
+    "binary": "c146a50bd1603f9ea6cf7b86cbafd0af0efb06ace270094d877bb45a62f9b530",
+    "input": "6cb826547e0bb37506dd6ddafa916e8d99f77a978212fc5e2a7c1445fcd82fd2",
+    "identical_to_previous": true,
+    "first_ms": 30.2993,
+    "repeats_ms": [
+      30.970708,
+      29.37559,
+      30.063836,
+      35.342409,
+      32.012586,
+      27.316015,
+      29.175313,
+      32.887929,
+      30.597739,
+      29.857588,
+      35.815321,
+      27.245916,
+      29.9411,
+      30.032447,
+      30.730043,
+      29.590163,
+      30.510904,
+      28.70618,
+      39.259416,
+      34.064278
+    ],
+    "median_ms": 30.28737,
+    "p95_ms": 35.815321,
+    "min_ms": 27.245916,
+    "max_ms": 39.259416,
+    "max_balance_kg": 2.614672212075675e-07,
+    "accepted_steps": 480,
+    "rejected_steps": 0,
+    "segments_per_pipe": 1,
+    "dt_s": 180,
+    "friction": "colebrook",
+    "launcher_sha256": "e12dc3a4c70e96daa0eaf768f5acbae1b3356e87258052ce5dc6dfde2d9bfee8",
+    "rayon_threads": 1
+  },
+  "criterion": {
+    "base_revision": "f20088ebd23ad72e844e9d8746efd49087753e98",
+    "candidate_revision": "32c8b2281e58090671bfd0998d42c0d6911113aa",
+    "back_tree": "6ecb9826b7ea8f677f053e52b43132153b105d83",
+    "run_id": 50678457844,
+    "jobs": [
+      156378451279,
+      156395171238
+    ],
+    "columns": [
+      "base_ns",
+      "candidate_ns",
+      "change_pct"
+    ],
+    "refusal_above_pct": 20,
+    "local_pairs": {
+      "sparse_saddle/factorize/100000": {
+        "binary_sha256": "5812b6f4c16206e93c37a784c622fb30053b2d87363d6397dce7f5d0f1f8ff96",
+        "warmup_ns": 5451171.6644736845,
+        "pairs_ns": [
+          [
+            5416791.230902778,
+            5736013.897203947
+          ],
+          [
+            5427443.35064935,
+            5503201.541666667
+          ],
+          [
+            5486420.068713451,
+            5498375.999007937
+          ],
+          [
+            5665004.0855263155,
+            5448019.053571429
+          ],
+          [
+            5513883.988095238,
+            5450116.988486842
+          ]
+        ]
+      },
+      "gerg_simplex_table/compressibility_with_derivatives": {
+        "binary_sha256": "8169283b58da60af60b54d0ac2666ac845ec129d43b17f782c138e93fe59a676",
+        "warmup_ns": 1047.0782769847553,
+        "pairs_ns": [
+          [
+            983.3295371646268,
+            937.5958142975137
+          ],
+          [
+            926.9195396585135,
+            1012.2889035087719
+          ],
+          [
+            966.1037157733595,
+            944.0278286496487
+          ],
+          [
+            1001.4005817292089,
+            1001.5575917167041
+          ],
+          [
+            984.2588370967576,
+            995.6822014699296
+          ]
+        ]
+      }
+    },
+    "comparisons": {
+      "GasLib-135/gerg_direct_cold": [[2258894, 2401069, 6.3], [2796210, 2760062, -1.3]],
+      "GasLib-135/gerg_direct_warm": [[1018009, 1085283, 6.6], [1297753, 1430417, 10.2]],
+      "GasLib-135/gerg_pressure_table_cold": [[990874, 1048455, 5.8], [1261889, 1293303, 2.5]],
+      "GasLib-135/gerg_pressure_table_warm": [[546692, 577352, 5.6], [753893, 765311, 1.5]],
+      "GasLib-4197/gerg_direct_cold": [[41929979, 46107861, 10], [51973507, 51990764, 0]],
+      "GasLib-4197/gerg_direct_warm": [[24251107, 27049242, 11.5], [30330050, 30201868, -0.4]],
+      "GasLib-4197/gerg_pressure_table_cold": [[16979816, 18552658, 9.3], [21441466, 21367597, -0.3]],
+      "GasLib-4197/gerg_pressure_table_warm": [[13420565, 14803958, 10.3], [16806548, 16775078, -0.2]],
+      "GasLib-582/gerg_direct_cold": [[4172383, 4440320, 6.4], [5024249, 5035338, 0.2]],
+      "GasLib-582/gerg_direct_warm": [[2352940, 2510393, 6.7], [2807710, 2828714, 0.7]],
+      "GasLib-582/gerg_pressure_table_cold": [[1973278, 2074792, 5.1], [2357543, 2356448, 0]],
+      "GasLib-582/gerg_pressure_table_warm": [[1467093, 1545712, 5.4], [1738796, 1737711, -0.1]],
+      "gerg_direct/1_component": [[792, 785, -0.8], [992, 1151, 16]],
+      "gerg_direct/21_components": [[6451, 6422, -0.5], [8707, 8687, -0.2]],
+      "gerg_direct/5_components": [[2604, 2601, -0.1], [3309, 3322, 0.4]],
+      "gerg_local_binary_gas_h_hydrogen/cache_hit": [[17, 17, 0.4], [20, 20, -0.1]],
+      "gerg_local_binary_gas_h_hydrogen/compressibility": [[25, 24, -3.3], [25, 25, -0.4]],
+      "gerg_local_binary_gas_h_hydrogen/compressibility_with_derivatives": [[47, 45, -4.2], [71, 70, -1.6]],
+      "gerg_local_binary_gas_h_hydrogen/state_and_derivatives": [[84, 83, -0.3], [98, 98, 0.1]],
+      "gerg_local_ternary_gas_h_hydrogen_gas_b/cache_hit": [[22, 22, 0], [30, 29, -0.2]],
+      "gerg_local_ternary_gas_h_hydrogen_gas_b/compressibility": [[47, 47, -0.3], [51, 58, 13.3]],
+      "gerg_local_ternary_gas_h_hydrogen_gas_b/compressibility_with_derivatives": [[100, 97, -3.2], [133, 133, -0.1]],
+      "gerg_local_ternary_gas_h_hydrogen_gas_b/state_and_derivatives": [[229, 217, -5.5], [288, 288, 0.1]],
+      "gerg_local_ternary_table/cache_hit": [[21, 20, -4.1], [33, 28, -14.3]],
+      "gerg_local_ternary_table/compressibility": [[41, 41, -0.3], [43, 44, 2.3]],
+      "gerg_local_ternary_table/compressibility_with_derivatives": [[96, 93, -3], [125, 125, 0]],
+      "gerg_local_ternary_table/state_and_derivatives": [[207, 207, -0.2], [282, 282, 0]],
+      "gerg_local_thermal_binary/compressibility": [[58, 58, 0], [62, 62, -0.5]],
+      "gerg_local_thermal_binary/compressibility_with_derivatives": [[81, 82, 1.7], [97, 98, 0.9]],
+      "gerg_local_thermal_binary/state_and_derivatives": [[176, 186, 5.3], [220, 241, 9.4]],
+      "gerg_local_thermal_ternary/compressibility": [[81, 85, 4.3], [108, 103, -5.2]],
+      "gerg_local_thermal_ternary/compressibility_with_derivatives": [[144, 145, 0.9], [180, 180, 0.2]],
+      "gerg_local_thermal_ternary/state_and_derivatives": [[555, 573, 3.3], [728, 720, -1.1]],
+      "gerg_pressure_table/compressibility": [[16, 16, 0], [21, 18, -14.2]],
+      "gerg_pressure_table/compressibility_with_derivatives": [[91, 94, 2.6], [119, 121, 1.9]],
+      "gerg_pressure_table/state_and_derivatives": [[105, 106, 0.6], [103, 103, -0.3]],
+      "gerg_simplex_table/compressibility": [[282, 275, -2.5], [357, 406, 13.7]],
+      "gerg_simplex_table/compressibility_with_derivatives": [[649, 686, 5.7], [769, 947, 23.1]],
+      "gerg_simplex_table/state_and_derivatives": [[1911, 1944, 1.7], [3136, 3048, -2.8]],
+      "gerg_thermal_binary_table/compressibility": [[227, 221, -2.6], [263, 262, -0.6]],
+      "gerg_thermal_binary_table/compressibility_with_derivatives": [[451, 484, 7.5], [542, 574, 5.8]],
+      "gerg_thermal_binary_table/state_and_derivatives": [[1399, 1513, 8.2], [1885, 1773, -6]],
+      "gerg_thermal_table/compressibility": [[27, 27, -0.1], [33, 32, -0.3]],
+      "gerg_thermal_table/compressibility_with_derivatives": [[63, 65, 2.4], [75, 74, -0.5]],
+      "gerg_thermal_table/state_and_derivatives": [[119, 119, 0.3], [126, 126, -0.2]],
+      "gerg_thermal_ternary_table/compressibility": [[486, 492, 1.3], [578, 563, -2.6]],
+      "gerg_thermal_ternary_table/compressibility_with_derivatives": [[1946, 1940, -0.3], [3982, 3936, -1.2]],
+      "gerg_thermal_ternary_table/state_and_derivatives": [[7857, 7171, -8.7], [16447, 16119, -2]],
+      "sparse_saddle/analyze/10000": [[660227, 659691, -0.1], [810834, 934269, 15.2]],
+      "sparse_saddle/analyze/100000": [[7034694, 7455679, 6], [10597475, 10965432, 3.5]],
+      "sparse_saddle/factorize/10000": [[288669, 280202, -2.9], [391004, 393387, 0.6]],
+      "sparse_saddle/factorize/100000": [[3038844, 4909458, 61.6], [5897127, 5384555, -8.7]],
+      "sparse_saddle/solve/10000": [[36426, 36342, -0.2], [40949, 41028, 0.2]],
+      "sparse_saddle/solve/100000": [[403036, 421124, 4.5], [544723, 546624, 0.3]]
+    }
+  }
+}

@@ -5,6 +5,8 @@ implantation. La [matrice](README.md) indique ce qui a été vérifié et dans
 quelles limites. Pour retrouver un résultat, partir du rapport et du
 protocole de sa ligne. Les plans conservent aussi des campagnes historiques.
 
+Le [contrôle des durées](benchmarks/d14-full-networks/verifier_bilan.py) recalcule les médianes de GasLib-135 et du triangle, le 95e centile du triangle et les dépassements relevés aux deux passages GitHub. Il vérifie les chiffres affichés dans le README et le dossier scientifique, sans relancer les simulations ni les tâches distantes.
+
 ## Lors d’une modification
 
 1. Identifier la formule, sa convention de signe, ses unités, sa plage et

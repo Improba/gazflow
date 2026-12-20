@@ -876,14 +876,11 @@ def main():
         help="Actualiser les tableaux et les graphiques depuis les rapports déjà vérifiés.",
     )
     args = parser.parse_args()
-    subprocess.run(
-        [
-            sys.executable,
-            "-B",
-            str(VALIDATION / "benchmarks/d14-full-networks/verifier_mesures.py"),
-        ],
-        check=True,
-    )
+    for script in ("verifier_mesures.py", "verifier_bilan.py"):
+        subprocess.run(
+            [sys.executable, "-B", str(VALIDATION / "benchmarks/d14-full-networks" / script)],
+            check=True,
+        )
     subprocess.run(
         [sys.executable, "-B", "-m", "unittest", "discover", "-s",
          str(VALIDATION / "transient/b13/pointes")],

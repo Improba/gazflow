@@ -88,6 +88,8 @@ décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-
 >
 > [B13](../science/validation/benchmarks/b13-simd/README.md) compare une boucle scalaire à une boucle vectorisée automatiquement. Le calcul du réseau complet ne change pas.
 >
+> [B13, contrôles du 20 décembre](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md). La journée à pas maximal de 300 s reste hors budget à 9,858 s en médiane. Le contrôle relatif de performance de la vérification n° 135 échoue aux deux passages.
+
 > [B13, pointes sur le 135](../science/validation/transient/b13/pointes/README.md). Le rythme de restitution horaire masque un creux de stock à 1 %. Les deux estimateurs échouent sur la pointe de 10 % au plancher de 60 s. Le budget de référence à 300 s reste ouvert.
 
 > [B13](../science/validation/transient/b13/README.md) vérifie séparément les estimateurs de pas, les inversions et les bascules. Le doublement reste le réglage de référence.

@@ -70,6 +70,13 @@ son débit imposé. La publication distingue l'achèvement de la campagne,
 ses diagnostics et le respect du budget.
 NoVa conserve son verdict et les diagnostics d'IPOPT.
 
+## Temps de simulation et seuils
+
+Le [bilan du 20 décembre](bilan-20-decembre.md) donne 9,858 s en médiane
+sur cinq simulations de GasLib-135 sans chronométrage par phase.
+Il distingue la cible de 2 s, le contrôle relatif de 20 % entre versions
+et les limites de la comparaison avec SIMONE.
+
 ## Comparaisons successives du moteur
 
 Le [calcul des résidus compacts](residus-compacts.md) sépare les quatre

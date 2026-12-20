@@ -7,6 +7,10 @@ GazFlow est inférieur à chaque date. L’écart atteint 1,13 % de la lecture
 SIMONE. La comparaison porte sur des tracés publiés, sans accès à une
 installation du logiciel. La qualification V4 reste partielle.
 
+Le [chronométrage de GazFlow](../../benchmarks/d14-full-networks/bilan-20-decembre.md)
+porte sur le seul cas principal. La médiane de 30,287 ms inclut le lancement,
+le calcul initial et l’export. Aucune durée comparable de SIMONE n’est établie.
+
 ## Mesures
 
 Le [protocole initial](protocol.md) retient Papay et Colebrook-White sur

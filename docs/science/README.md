@@ -272,6 +272,19 @@ reste une hypothèse. La variante reste expérimentale.
 
 ## Mesurer les performances
 
+**Journée de référence.** Sur la [révision mesurée le 20 décembre](validation/benchmarks/d14-full-networks/bilan-20-decembre.md),
+la simulation de GasLib-135 prend **9,858 s en médiane** sur cinq essais après chauffe,
+sans chronométrage par phase. Aucun ne tient la cible interne de 2 s. Sur le
+triangle, la médiane de **30,287 ms** couvre le processus entier, y compris
+le démarrage et l’export. Ces durées répondent à deux questions différentes.
+
+La [vérification GitHub n° 135](validation/benchmarks/d14-full-networks/bilan-20-decembre.md#contrôle-de-régression-github-du-20-décembre)
+compare les versions opération par opération. Les deux passages dépassent le seuil
+relatif de 20 % sur des opérations différentes. Les douze essais stationnaires
+sur les réseaux GasLib restent sous ce seuil dans les deux séries.
+
+### Comparaisons appariées entre versions
+
 Le [banc à deux fils sur GasLib-135](validation/benchmarks/d14-full-networks/reemploi.md)
 compare deux binaires instrumentés de GazFlow sur un poste partagé.
 Les 29 stations sont en dérivation forcée. Chaque simulation couvre 24 h,

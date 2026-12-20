@@ -51,4 +51,6 @@ docker compose run --rm --no-deps front npm run typecheck
 
 La CI vérifie aussi la [cohérence de la documentation scientifique](../science/validation/coherence.md), les réglages Rust et les exemples TransHyDE. Les rejeux sur classeurs externes sont séparés.
 
+Le [comparateur Criterion](../../scripts/compare-bench.py) échoue si une mesure suivie manque ou si une médiane dépasse de plus de 20 % la médiane de référence. Ce seuil relatif diffère du budget de 2 s pour une simulation transitoire de 24 h. Le [bilan de la vérification n° 135](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md) conserve les deux passages et les contrôles locaux à binaire constant.
+
 La CI contrôle les types générés depuis OpenAPI puis vérifie les fichiers TypeScript et les composants Vue avec `vue-tsc`. Elle s’exécute pour chaque mise à jour de `main`. Sur cette branche, le banc Criterion compare les médianes au commit qui précédait le push. Si ce commit ne contient pas encore le banc, la CI enregistre les premières mesures. Les [archives du noyau 0.2.x](../archive/v1/README.md) conservent le protocole et les résultats antérieurs à la bascule.

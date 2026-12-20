@@ -61,9 +61,12 @@ conduite en temps réel ni une décision de sécurité.
 
 **Où en est la comparaison avec SIMONE ?** Au 20 décembre 2026, le
 [registre des 23 usages](docs/plans/plan-implementation-simone.md#registre-des-23-usages)
-recense **22 cas témoins reproductibles sur 23**. Six des 54 lots sont partiels.
+recense **22 cas témoins reproductibles sur 23**. Les 54 lots ont une
+première réalisation, dont six partielles. Ce décompte mesure la couverture
+des cas de référence.
 **Aucune des quatre familles d’usages n’a passé la recette de remplacement.**
-Un témoin peut reproduire un refus, comme dans le cas de la fermeture ci-dessous.
+Par exemple, la fermeture d’une vanne est bien détectée, mais la pression
+en aval peut devenir insuffisante.
 
 | Famille d’usages | Témoins reproductibles | Exemple de limite |
 |---|---:|---|
@@ -99,6 +102,26 @@ les comparaisons aux mesures et les [écarts aux courbes publiées de SIMONE](do
 
 ### Combien de temps prend une journée de calcul ?
 
+Sur **GasLib-135**, GazFlow simule une journée calme en **9,858 s en médiane**.
+Les cinq essais dépassent la cible interne de 2 s. Les 29 stations sont en
+dérivation forcée. La vitesse relative à SIMONE reste inconnue.
+
+| Cas de 24 h | Temps médian | Ce que couvre la mesure |
+|---|---:|---|
+| GasLib-135, demande en hausse de 0,01 % à midi | 9,858 s | Simulation seule, deux fils, pas maximal de 300 s, cinq essais |
+| Triangle de trois conduites | 30,287 ms | Processus complet, un fil, pas de 180 s, vingt essais |
+
+[Mesures, conditions et limites](docs/science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md)
+· [Comparaison aux courbes de SIMONE](docs/science/validation/transient/osiadacz_triangle/simone.md)
+
+**Contrôle de performance du 20 décembre 2026.** Sur la [vérification GitHub n° 135](https://github.com/Improba/gazflow/actions/runs/50678457844),
+les tests Docker et les cas de validation passent. Le contrôle de performance
+échoue sur une des 54 comparaisons à chaque tentative. L’opération qui dépasse
+le seuil de 20 % change entre les deux passages, à sources de calcul identiques.
+
+<details>
+<summary>Quels gains a-t-on mesurés entre versions de GazFlow ?</summary>
+
 ![Sur GasLib-135, la médiane passe de 11,026 à 9,766 secondes et le 95e centile de 11,487 à 10,072 secondes. La cible interne est de 2 secondes.](docs/assets/temps-gaslib135.svg)
 
 Sur GasLib-135, lors d’une première campagne, le réemploi des calculs de conduite fait passer la durée
@@ -114,6 +137,8 @@ journée, la médiane passe de **10,666 à 10,134 s**. Le nouveau moteur
 est plus rapide dans 15 des 20 paires. La charge du poste partagé varie
 entre campagnes. Comparer les versions au sein de chaque campagne.
 
+</details>
+
 **Une sortie par heure suffit-elle ?** Sur une [pointe de demande de 1 %](docs/science/validation/transient/b13/pointes/README.md),
 le stock simulé à 21 h 38 min 45 s descend **139,64 kg sous le plus bas des deux
 relevés horaires**. Pour vérifier une marge de stock, examiner aussi les instants
@@ -121,7 +146,7 @@ entre les deux relevés.
 
 ![Stock simulé entre 21 h et 22 h sur GasLib-135, relevé toutes les 75 secondes.](docs/assets/stock-horaire.svg)
 
-[Protocole et relevés](docs/science/validation/benchmarks/d14-full-networks/reemploi.md) · [Comparaisons publiques](docs/science/validation/benchmarks/reperes-publics.md) · [Limites du modèle](docs/science/limitations.md)
+[Comparaison appariée du réemploi](docs/science/validation/benchmarks/d14-full-networks/reemploi.md) · [Comparaisons publiques](docs/science/validation/benchmarks/reperes-publics.md) · [Limites du modèle](docs/science/limitations.md)
 
 ## Documentation
 

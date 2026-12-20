@@ -21,6 +21,12 @@ Les campagnes intermédiaires ci-dessous ne s’additionnent pas.
 [écarts par usage](ecarts-simone.md) indiquent les autres conditions
 à satisfaire pour remplacer une tâche.
 
+* **B13.** Le [bilan de la journée de référence](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md)
+  mesure 9,858 s en médiane sans chronométrage par phase. La cible de 2 s
+  reste ouverte. Les deux tentatives du contrôle GitHub n° 135 échouent
+  sur des opérations différentes malgré des sources de calcul identiques.
+  Les [pointes de demande](../science/validation/transient/b13/pointes/README.md)
+  montrent les limites d’une restitution horaire pour le suivi du stock.
 * **B13.** Les [résidus compacts](../science/validation/benchmarks/d14-full-networks/residus-compacts.md)
   réduisent les écritures à chaque recherche de pas. Sur le 135,
   la [nouvelle comparaison](../science/validation/benchmarks/d14-full-networks/residus-compacts-mesures.md)
