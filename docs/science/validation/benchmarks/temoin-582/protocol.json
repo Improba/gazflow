@@ -1,0 +1,22 @@
+{
+  "protocol": "temoin-582-v1",
+  "duration_s": 43200,
+  "evaluation_dt_s": 300,
+  "temporal_refinement_dt_s": [150, 75],
+  "dx_m": 2000,
+  "spatial_check": {"dt_s": 150, "dx_m": 1000},
+  "tolerance": {
+    "sink_flow_kg_s": 0.000001,
+    "station_ratio_residual_pa": 1.0,
+    "cumulative_balance_kg": 0.001,
+    "cell_kg_s": 0.000001,
+    "minimum_linepack_span_kg": 1.0,
+    "minimum_sensor_span_pa": 1.0,
+    "max_nodal_pressure_difference_pa": 1000.0,
+    "max_flow_difference_kg_s": 0.25,
+    "max_linepack_difference_kg": 100.0,
+    "max_relative_station_energy_difference": 0.005
+  },
+  "release_median_budget_ms_exclusive": 5000,
+  "required_repeats": 3
+}

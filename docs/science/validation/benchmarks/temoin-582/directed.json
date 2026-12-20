@@ -1,0 +1,533 @@
+{
+  "protocol": "temoin-582-v1",
+  "inputs": {
+    "GasLib-582.cs": "cbeba2ec201f00839c2653e4ec8e43b2fb37793f1eabc356dd68f21f5cdf98df",
+    "GasLib-582.net": "f76ba873f7e1ef9ece34aed6b70ca619eb7e7b5f39ea9c29236dfd99544f5bf3"
+  },
+  "network": "0ad8588cc8d6f63781f07ffa2fcdd9018c5cc5e36bf95589ae17b2292272006f",
+  "schedule": "2a2149148576fdb48fea41523e2a1da2d2042f20e8987c67daf1d2c03dd06833",
+  "mode": "directed",
+  "threads": 2,
+  "runs": [
+    {
+      "dt_s": 300,
+      "dx_m": 2000,
+      "cells": 896,
+      "init_ms": 30.364283999999998,
+      "simulate_ms": 2612.560879,
+      "accepted": 144,
+      "rejected": 0,
+      "stages": 288,
+      "restarts": 0,
+      "checks": {
+        "pressure_positive": true,
+        "sensor_response": true,
+        "linepack_response": true,
+        "withdrawals": true,
+        "mass": true,
+        "station_operation": true
+      },
+      "pressure_range_pa": [
+        228410.96596521203,
+        6649012.900316008
+      ],
+      "sensors_pa": {
+        "sink_9": [
+          6297748.359766286,
+          6298215.735128174
+        ],
+        "sink_113": [
+          6289279.850117352,
+          6293921.365591561
+        ],
+        "sink_116": [
+          6625560.606663485,
+          6647994.396037982
+        ],
+        "sink_122": [
+          6091691.192246198,
+          6103139.973476224
+        ]
+      },
+      "nodes_outside_bounds": 0,
+      "worst_pressure_gap_pa": 0,
+      "worst_node": null,
+      "sensors_outside_bounds": [],
+      "energy_kwh": [
+        143.64429915015427,
+        143.64429915015424,
+        143.64429915015424,
+        657.2525816472864,
+        2467.2245997973023
+      ],
+      "total_kwh": 3555.4100788950514,
+      "station_faults": 0,
+      "min_station_flow_kg_s": [
+        0.6739638375741027,
+        0.6739638375741025,
+        0.6739638375741025,
+        5.865448884090256,
+        101.54796857444134
+      ],
+      "ratio_residual_pa": 2.7939677238464355e-09,
+      "sink_error_kg_s": 2.220446049250313e-16,
+      "cell_kg_s": 6.869557006572435e-13,
+      "max_mass_residual_kg": 7.662765710847452e-08,
+      "linepack_range_kg": [
+        29225450.92929639,
+        29237424.223963995
+      ],
+      "linepack_delta_kg": 52.6814763918519,
+      "boundary_kg": 52.68147637775719,
+      "ports": {
+        "branches": 609,
+        "terminals": 160,
+        "max_branch_flow_gaps_kg_s": {},
+        "max_branch_pressure_gaps_pa": {},
+        "max_terminal_flow_gaps_kg_s": {},
+        "branch_limits_ok": true,
+        "terminal_limits_ok": true
+      }
+    },
+    {
+      "dt_s": 150,
+      "dx_m": 2000,
+      "cells": 896,
+      "init_ms": 35.814479000000006,
+      "simulate_ms": 6770.084937,
+      "accepted": 288,
+      "rejected": 0,
+      "stages": 576,
+      "restarts": 0,
+      "checks": {
+        "pressure_positive": true,
+        "sensor_response": true,
+        "linepack_response": true,
+        "withdrawals": true,
+        "mass": true,
+        "station_operation": true
+      },
+      "pressure_range_pa": [
+        228410.96596521614,
+        6649012.485157176
+      ],
+      "sensors_pa": {
+        "sink_9": [
+          6297748.359766217,
+          6298215.735128781
+        ],
+        "sink_113": [
+          6289278.596834044,
+          6293921.3815692365
+        ],
+        "sink_116": [
+          6625559.423883851,
+          6647993.743124507
+        ],
+        "sink_122": [
+          6091691.192246198,
+          6103139.880995056
+        ]
+      },
+      "nodes_outside_bounds": 0,
+      "worst_pressure_gap_pa": 0,
+      "worst_node": null,
+      "sensors_outside_bounds": [],
+      "energy_kwh": [
+        143.64353070513909,
+        143.64353070513909,
+        143.64353070513909,
+        657.2519725360842,
+        2467.2242334253087
+      ],
+      "total_kwh": 3555.40679807681,
+      "station_faults": 0,
+      "min_station_flow_kg_s": [
+        0.6741146631522467,
+        0.6741146631522469,
+        0.6741146631522469,
+        5.86492561030937,
+        101.5482993655241
+      ],
+      "ratio_residual_pa": 2.7939677238464355e-09,
+      "sink_error_kg_s": 5.551115123125783e-16,
+      "cell_kg_s": 1.2935381932255297e-12,
+      "max_mass_residual_kg": 6.037407729309052e-08,
+      "linepack_range_kg": [
+        29225450.48790462,
+        29237423.969235912
+      ],
+      "linepack_delta_kg": 52.98500879853964,
+      "boundary_kg": 52.98500874681262,
+      "ports": {
+        "branches": 609,
+        "terminals": 160,
+        "max_branch_flow_gaps_kg_s": {},
+        "max_branch_pressure_gaps_pa": {},
+        "max_terminal_flow_gaps_kg_s": {},
+        "branch_limits_ok": true,
+        "terminal_limits_ok": true
+      }
+    },
+    {
+      "dt_s": 75,
+      "dx_m": 2000,
+      "cells": 896,
+      "init_ms": 30.310879999999997,
+      "simulate_ms": 10077.659257000001,
+      "accepted": 576,
+      "rejected": 0,
+      "stages": 1152,
+      "restarts": 0,
+      "checks": {
+        "pressure_positive": true,
+        "sensor_response": true,
+        "linepack_response": true,
+        "withdrawals": true,
+        "mass": true,
+        "station_operation": true
+      },
+      "pressure_range_pa": [
+        228410.96596521727,
+        6649013.061962642
+      ],
+      "sensors_pa": {
+        "sink_9": [
+          6297748.359766201,
+          6298215.735128926
+        ],
+        "sink_113": [
+          6289278.696942179,
+          6293921.394053332
+        ],
+        "sink_116": [
+          6625559.246300309,
+          6647994.356944688
+        ],
+        "sink_122": [
+          6091691.192246198,
+          6103139.525308373
+        ]
+      },
+      "nodes_outside_bounds": 0,
+      "worst_pressure_gap_pa": 0,
+      "worst_node": null,
+      "sensors_outside_bounds": [],
+      "energy_kwh": [
+        143.64329256453178,
+        143.64329256453178,
+        143.64329256453178,
+        657.2518445870816,
+        2467.224143727183
+      ],
+      "total_kwh": 3555.40586600786,
+      "station_faults": 0,
+      "min_station_flow_kg_s": [
+        0.6742218264233744,
+        0.6742218264233744,
+        0.6742218264233744,
+        5.8650048935880825,
+        101.54839130403627
+      ],
+      "ratio_residual_pa": 2.8219074010849e-07,
+      "sink_error_kg_s": 6.227657278756737e-16,
+      "cell_kg_s": 2.45242382174507e-11,
+      "max_mass_residual_kg": 8.623294434073614e-08,
+      "linepack_range_kg": [
+        29225450.580508977,
+        29237424.166856125
+      ],
+      "linepack_delta_kg": 53.01664846763015,
+      "boundary_kg": 53.01664843635321,
+      "ports": {
+        "branches": 609,
+        "terminals": 160,
+        "max_branch_flow_gaps_kg_s": {},
+        "max_branch_pressure_gaps_pa": {},
+        "max_terminal_flow_gaps_kg_s": {},
+        "branch_limits_ok": true,
+        "terminal_limits_ok": true
+      }
+    },
+    {
+      "dt_s": 150,
+      "dx_m": 1000,
+      "cells": 1605,
+      "init_ms": 38.29699,
+      "simulate_ms": 9148.791815999999,
+      "accepted": 288,
+      "rejected": 0,
+      "stages": 576,
+      "restarts": 0,
+      "checks": {
+        "pressure_positive": true,
+        "sensor_response": true,
+        "linepack_response": true,
+        "withdrawals": true,
+        "mass": true,
+        "station_operation": true
+      },
+      "pressure_range_pa": [
+        228410.97591878317,
+        6649012.485087484
+      ],
+      "sensors_pa": {
+        "sink_9": [
+          6297748.360199984,
+          6298215.734762989
+        ],
+        "sink_113": [
+          6289278.598346335,
+          6293921.380751729
+        ],
+        "sink_116": [
+          6625559.42462114,
+          6647993.746448229
+        ],
+        "sink_122": [
+          6091691.192222306,
+          6103139.879336115
+        ]
+      },
+      "nodes_outside_bounds": 0,
+      "worst_pressure_gap_pa": 0,
+      "worst_node": null,
+      "sensors_outside_bounds": [],
+      "energy_kwh": [
+        143.64353116860207,
+        143.64353116860207,
+        143.64353116860207,
+        657.2519723640695,
+        2467.2242333307777
+      ],
+      "total_kwh": 3555.4067992006535,
+      "station_faults": 0,
+      "min_station_flow_kg_s": [
+        0.6741133132679247,
+        0.6741133132679242,
+        0.6741133132679242,
+        5.864924842406843,
+        101.54829842381262
+      ],
+      "ratio_residual_pa": 3.725290298461914e-09,
+      "sink_error_kg_s": 5.551115123125783e-16,
+      "cell_kg_s": 7.692319003993475e-13,
+      "max_mass_residual_kg": 7.651760824956e-08,
+      "linepack_range_kg": [
+        29225450.682372287,
+        29237424.161909584
+      ],
+      "linepack_delta_kg": 52.986569590866566,
+      "boundary_kg": 52.98656958419299,
+      "ports": {
+        "branches": 609,
+        "terminals": 160,
+        "max_branch_flow_gaps_kg_s": {},
+        "max_branch_pressure_gaps_pa": {},
+        "max_terminal_flow_gaps_kg_s": {},
+        "branch_limits_ok": true,
+        "terminal_limits_ok": true
+      }
+    },
+    {
+      "dt_s": 300,
+      "dx_m": 2000,
+      "cells": 896,
+      "init_ms": 35.701997,
+      "simulate_ms": 2983.197002,
+      "accepted": 144,
+      "rejected": 0,
+      "stages": 288,
+      "restarts": 0,
+      "checks": {
+        "pressure_positive": true,
+        "sensor_response": true,
+        "linepack_response": true,
+        "withdrawals": true,
+        "mass": true,
+        "station_operation": true
+      },
+      "pressure_range_pa": [
+        228410.96596521203,
+        6649012.900316008
+      ],
+      "sensors_pa": {
+        "sink_9": [
+          6297748.359766286,
+          6298215.735128174
+        ],
+        "sink_113": [
+          6289279.850117352,
+          6293921.365591561
+        ],
+        "sink_116": [
+          6625560.606663485,
+          6647994.396037982
+        ],
+        "sink_122": [
+          6091691.192246198,
+          6103139.973476224
+        ]
+      },
+      "nodes_outside_bounds": 0,
+      "worst_pressure_gap_pa": 0,
+      "worst_node": null,
+      "sensors_outside_bounds": [],
+      "energy_kwh": [
+        143.64429915015427,
+        143.64429915015424,
+        143.64429915015424,
+        657.2525816472864,
+        2467.2245997973023
+      ],
+      "total_kwh": 3555.4100788950514,
+      "station_faults": 0,
+      "min_station_flow_kg_s": [
+        0.6739638375741027,
+        0.6739638375741025,
+        0.6739638375741025,
+        5.865448884090256,
+        101.54796857444134
+      ],
+      "ratio_residual_pa": 2.7939677238464355e-09,
+      "sink_error_kg_s": 2.220446049250313e-16,
+      "cell_kg_s": 6.869557006572435e-13,
+      "max_mass_residual_kg": 7.662765710847452e-08,
+      "linepack_range_kg": [
+        29225450.92929639,
+        29237424.223963995
+      ],
+      "linepack_delta_kg": 52.6814763918519,
+      "boundary_kg": 52.68147637775719,
+      "ports": {
+        "branches": 609,
+        "terminals": 160,
+        "max_branch_flow_gaps_kg_s": {},
+        "max_branch_pressure_gaps_pa": {},
+        "max_terminal_flow_gaps_kg_s": {},
+        "branch_limits_ok": true,
+        "terminal_limits_ok": true
+      }
+    },
+    {
+      "dt_s": 300,
+      "dx_m": 2000,
+      "cells": 896,
+      "init_ms": 40.309301999999995,
+      "simulate_ms": 2741.060575,
+      "accepted": 144,
+      "rejected": 0,
+      "stages": 288,
+      "restarts": 0,
+      "checks": {
+        "pressure_positive": true,
+        "sensor_response": true,
+        "linepack_response": true,
+        "withdrawals": true,
+        "mass": true,
+        "station_operation": true
+      },
+      "pressure_range_pa": [
+        228410.96596521203,
+        6649012.900316008
+      ],
+      "sensors_pa": {
+        "sink_9": [
+          6297748.359766286,
+          6298215.735128174
+        ],
+        "sink_113": [
+          6289279.850117352,
+          6293921.365591561
+        ],
+        "sink_116": [
+          6625560.606663485,
+          6647994.396037982
+        ],
+        "sink_122": [
+          6091691.192246198,
+          6103139.973476224
+        ]
+      },
+      "nodes_outside_bounds": 0,
+      "worst_pressure_gap_pa": 0,
+      "worst_node": null,
+      "sensors_outside_bounds": [],
+      "energy_kwh": [
+        143.64429915015427,
+        143.64429915015424,
+        143.64429915015424,
+        657.2525816472864,
+        2467.2245997973023
+      ],
+      "total_kwh": 3555.4100788950514,
+      "station_faults": 0,
+      "min_station_flow_kg_s": [
+        0.6739638375741027,
+        0.6739638375741025,
+        0.6739638375741025,
+        5.865448884090256,
+        101.54796857444134
+      ],
+      "ratio_residual_pa": 2.7939677238464355e-09,
+      "sink_error_kg_s": 2.220446049250313e-16,
+      "cell_kg_s": 6.869557006572435e-13,
+      "max_mass_residual_kg": 7.662765710847452e-08,
+      "linepack_range_kg": [
+        29225450.92929639,
+        29237424.223963995
+      ],
+      "linepack_delta_kg": 52.6814763918519,
+      "boundary_kg": 52.68147637775719,
+      "ports": {
+        "branches": 609,
+        "terminals": 160,
+        "max_branch_flow_gaps_kg_s": {},
+        "max_branch_pressure_gaps_pa": {},
+        "max_terminal_flow_gaps_kg_s": {},
+        "branch_limits_ok": true,
+        "terminal_limits_ok": true
+      }
+    }
+  ],
+  "differences": {
+    "300_150": {
+      "max_nodal_pressure_difference_pa": 9.323434955440462,
+      "max_flow_difference_kg_s": 0.004508701140476745,
+      "max_linepack_difference_kg": 1.6769265867769718,
+      "max_relative_station_energy_difference": 5.349666716005565e-06,
+      "within_limits": true
+    },
+    "150_75": {
+      "max_nodal_pressure_difference_pa": 10.03305154107511,
+      "max_flow_difference_kg_s": 0.00590853305498884,
+      "max_linepack_difference_kg": 0.46338195726275444,
+      "max_relative_station_energy_difference": 1.6578609627834787e-06,
+      "within_limits": true
+    },
+    "300_75": {
+      "max_nodal_pressure_difference_pa": 3.5613459553569555,
+      "max_flow_difference_kg_s": 0.004528420333207883,
+      "max_linepack_difference_kg": 2.054406028240919,
+      "max_relative_station_energy_difference": 7.007536547792656e-06,
+      "within_limits": true
+    },
+    "2000_1000": {
+      "max_nodal_pressure_difference_pa": 0.009953567030606791,
+      "max_flow_difference_kg_s": 2.513871759513009e-05,
+      "max_linepack_difference_kg": 0.20379746332764626,
+      "max_relative_station_energy_difference": 3.2264800092260613e-09,
+      "within_limits": true
+    }
+  },
+  "complete_refinement": true,
+  "numerical_checks": true,
+  "median_ms": 2741.060575,
+  "time_ok": true,
+  "active_witness_ok": true,
+  "xml_branch_limits_ok": true,
+  "xml_terminal_flow_limits_ok": true,
+  "normal_density_kg_m3": 0.7174442220849302,
+  "published_node_pressure_bounds_ok": true,
+  "all_checks_ok": true
+}
