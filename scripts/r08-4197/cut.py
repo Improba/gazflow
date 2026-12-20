@@ -148,6 +148,8 @@ def read_trial(path, parent, warm, case="J"):
             expected = dict(parent, case=case, previous_controls=parent["controls"], controls=item["controls"],
                             added_targets_pa=warm["targets"], closed_elements=closed,
                             seed_sha256=digest(warm), sector_input_sha256=sha256(encode(warm)).hexdigest())
+            if case in ("L", "M"):
+                expected.update(bypass_110_rejected=True, isolated_pa=3550662.5)
             check(begin is None and item == expected and item["controls"] != parent["controls"]
                   and re.fullmatch("[0-9a-f]{64}", item["controls"]), "changed experiment")
             begin = item
@@ -201,7 +203,26 @@ def impact(source, previous, data, tol):
                 left=sorted(old-current), outside_flow=flow_outside, near_zero_flow=near_zero)
 
 
-def assess(source, previous, trial, old, area, edges, pipes, sectors=(PORTS,)):
+def zero_drag(e):
+    if e.get("id") not in ("controlValve_31", "controlValve_35"):
+        return False
+    check(e.find("{*}pressureSet") is None and all(
+          e.find("{*}pressureLoss" + side) is None and
+          e.find("{*}dragFactor" + side).get("value") == "0" and
+          value(e, "diameter" + side, "mm") > 0 for side in ("In", "Out")), "terminal drag")
+    return True
+
+
+def operating_margins(e, upstream, downstream):
+    if not zero_drag(e):
+        return valve(e, upstream, downstream)
+    drop = upstream - downstream
+    return dict(inlet=upstream-bar(e, "pressureInMin"), outlet=bar(e, "pressureOutMax")-downstream,
+                drop_lower=drop-bar(e, "pressureDifferentialMin"),
+                drop_upper=bar(e, "pressureDifferentialMax")-drop)
+
+
+def assess(source, previous, trial, old, area, edges, pipes, sectors=(PORTS,), *, split_2274=None):
     inlets = {k for group in sectors for k in group}
     closed = set(trial[0]["closed_elements"])
     head, data, end = trial
@@ -223,15 +244,28 @@ def assess(source, previous, trial, old, area, edges, pipes, sectors=(PORTS,)):
     check(all(rho[n] == v for n, v in data["density"].items()), "inconsistent exit density")
     check(modes.keys() == previous[1]["modes"].keys() and modes[REG] == end["mode"],
           "mode coverage")
-    live = {k: e for k, e in links.items() if k not in closed}
+    # An active regulator no longer contracts the two ends of its internal bypass.
+    switched = {k for k in inlets if not service(links[k])}
+    if switched:
+        check(head["case"] == "M" and switched == {"controlValve_3", "controlValve_11"}
+              and all(k in head["added_targets_pa"] and
+                      links[k].get("internalBypassRequired") == "1" for k in switched),
+              "unexpected active bypass change")
+    live = {k: e for k, e in links.items() if k not in closed | switched}
     # The all-open reader fixes 39 passive components. Reuse its checks only
     # after proving the cut leaves all candidate islands and the flow scale intact.
     def partition(graph):
         return {frozenset(g) for g in components(nodes, graph, lambda k, e: not service(e))}
 
     before, after = partition(links), partition(live)
+    split = set()
+    if split_2274 is not None:
+        split = {frozenset(split_2274), frozenset({"innode_3188", "innode_3169"})}
+        check(head["case"] in ("L", "M") and split <= after - before
+              and frozenset().union(*split) in before and "valve_413" in closed,
+              "unverified 2274 split")
     check(len(after) >= 40 and all(g <= area or not g & area for g in after)
-          and all(any(nominal.get(k, 0) != 0 for k in g) for g in after - before)
+          and all(any(nominal.get(k, 0) != 0 for k in g) for g in after - before - split)
           and reference_scale(nodes, links, data["injection"]) ==
               reference_scale(nodes, live, data["injection"]), "unexpected island change")
     islands = verify_islands(nodes, links, nominal, p, q, data["injection"], modes,
@@ -250,7 +284,7 @@ def assess(source, previous, trial, old, area, edges, pipes, sectors=(PORTS,)):
     exits = area & nominal.keys()
     delivered = {k: -data["injection"][k] / rho[k] for k in exits}
     flow_margin = min(flow_margin, *(margin(nodes[k], 3.6*v) for k, v in delivered.items()))
-    service_ok = all(abs(v - nominal[k]) <= CONTINUITY * nominal[k] for k, v in delivered.items())
+    service_ok = all(abs(v - nominal[k]) <= CONTINUITY * abs(nominal[k]) for k, v in delivered.items())
     gates, ports = {}, {}
     local_valves = {k for k in edges if kind(links[k]) == "valve"}
     for k in sorted(closed | local_valves | {"valve_381"}):
@@ -263,7 +297,7 @@ def assess(source, previous, trial, old, area, edges, pipes, sectors=(PORTS,)):
         e = links[k]
         p1, p2 = p[e.get("from")], p[e.get("to")]
         mode = modes[k]["mode"]
-        vm = valve(e, p1, p2)
+        vm = operating_margins(e, p1, p2)
         active = (mode == {"pressure": "regulating"} and q[k] > tol
                   and abs(p2 - target) <= 1 and vm["drop_lower"] > 0)
         standby = mode == "automatic_closed" and abs(q[k]) <= tol and p2 > target
@@ -279,12 +313,15 @@ def assess(source, previous, trial, old, area, edges, pipes, sectors=(PORTS,)):
           and service_ok and flow_margin >= 0 and all(g["ok"] for g in gates.values())
           and all(v["ok"] for v in ports.values())
           and all(any(ports[k]["active"] for k in group) for group in sectors)
-          and not changed and not missed and not new and not inlet_nodes & outside)
-    result.update(effect=ok, pressure_pa=p[SINK], sink_margin_pa=min(
+          and not missed and not new and not inlet_nodes & outside)
+    if split_2274 is not None:
+        result["hydraulic_checks"] = ok
+    result.update(effect=ok and not changed, pressure_pa=p[SINK], sink_margin_pa=min(
         p[SINK]-bar(nodes[SINK], "pressureMin"), bar(nodes[SINK], "pressureMax")-p[SINK]),
         cut_service=service_ok, min_flow_margin_thousand_normal_m3_h=flow_margin,
         floating_set_changed=changed, floating_pa=end["floating_pa"], gates=gates,
         ports={k: dict(ports[k], normal_m3_h=1000*rates[k]) for k in sorted(inlets)},
+        inlet_pressure_violations=sorted(inlet_nodes & outside),
         failed_controls=sorted(k for k, v in ports.items() if not v["ok"]),
         unresolved_cut=sorted(missed), new_pressure_violations=sorted(new),
         remedied_nodes=len((old-outside) & nodes.keys()),

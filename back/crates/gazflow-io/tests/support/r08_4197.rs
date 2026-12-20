@@ -202,6 +202,13 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
     assert_eq!(study.injection_gas.len(), 32);
     let mut group = BTreeMap::new();
     let mut predecessor = None;
+    let original_control = |id: &str| {
+        if case == "M" && matches!(id, "controlValve_3" | "controlValve_11") {
+            RegulationControl::ForcedBypass
+        } else {
+            RegulationControl::InService(ServiceControl::default())
+        }
+    };
     for (id, pressure, loss) in
         std::iter::once((REG, target, 100_000.0)).chain(additional.iter().map(|&(id, p)| {
             let loss = if id == "controlValve_115" {
@@ -229,15 +236,21 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
             panic!("unexpected control device")
         };
         assert!(pressure_set_pa_abs.is_none() && open_loss.is_empty());
-        assert_eq!(limits.inlet_loss.pressure_loss_pa, Some(loss));
-        assert_eq!(limits.outlet_loss.pressure_loss_pa, Some(loss));
+        if case == "M" && matches!(id, "controlValve_31" | "controlValve_35") {
+            // Exact zero drag in both XML terminals. No replacement fixed drop.
+            for terminal in [&limits.inlet_loss, &limits.outlet_loss] {
+                assert_eq!(terminal.drag_factor, Some(0.0));
+                assert!(terminal.diameter_m.is_some());
+                assert!(terminal.pressure_loss_pa.is_none());
+            }
+        } else {
+            assert_eq!(limits.inlet_loss.pressure_loss_pa, Some(loss));
+            assert_eq!(limits.outlet_loss.pressure_loss_pa, Some(loss));
+        }
         assert_eq!(differential_bounds_pa.min, Some(0.0));
         assert_eq!(differential_bounds_pa.max, Some(12_000_000.0));
         let command = conditions.regulation.get_mut(id).unwrap();
-        assert_eq!(
-            *command,
-            RegulationControl::InService(ServiceControl::default())
-        );
+        assert_eq!(*command, original_control(id));
         if let Some(p) = pressure {
             *command = RegulationControl::InService(ServiceControl {
                 pressure_setpoint_pa_abs: Some(Pressure::from_pascals(p).unwrap()),
@@ -275,7 +288,7 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
         }
     }
 
-    if case == "K" {
+    if matches!(case, "K" | "L" | "M") {
         // The independent XML reader derives the cut and rebuilds this file from its parent.
         let bytes = std::fs::read("/evidence/sector.json").unwrap();
         let item: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
@@ -285,9 +298,24 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
         assert!(!ids.is_empty());
         for id in ids {
             assert!(group.contains_key(id.as_str()));
-            previous
-                .regulation
-                .insert(id, RegulationControl::InService(ServiceControl::default()));
+            let original = original_control(&id);
+            previous.regulation.insert(id, original);
+        }
+        if matches!(case, "L" | "M") {
+            // A closed 413 splits off an unserved, zero-flow tree. Its reference
+            // pressure is an explicit hypothesis, not a second source of gas.
+            if previous.closed_elements.contains("valve_413") {
+                previous.pressure_pa_abs.insert(
+                    "innode_2274".to_owned(),
+                    Pressure::from_pascals(3_550_662.5).unwrap(),
+                );
+            }
+            if case == "L" {
+                assert_eq!(
+                    fingerprint(&previous).as_str(),
+                    "fb4a0d761f610cb1a56a54f71328cb78c2225b4059ed5ffc0130c4d1cebeb2f7"
+                );
+            }
         }
         let parent = fingerprint(&previous);
         assert_eq!(json!(parent), item["previous_controls"]);
@@ -305,6 +333,27 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
                 .iter()
                 .all(|id| id.starts_with("valve_"))
         );
+    }
+
+    if matches!(case, "L" | "M") {
+        assert!(conditions.closed_elements.contains("valve_421"));
+        assert!(conditions.closed_elements.contains("valve_422"));
+        assert!(group.contains_key("controlValve_100") && group.contains_key("controlValve_110"));
+        if conditions.closed_elements.contains("valve_413") {
+            conditions.pressure_pa_abs.insert(
+                "innode_2274".to_owned(),
+                Pressure::from_pascals(3_550_662.5).unwrap(),
+            );
+        }
+        // The published dG_43 bypass cannot be forced on this .net in GazFlow.
+        let mut bypass = conditions.clone();
+        bypass.regulation.insert(
+            "controlValve_110".to_owned(),
+            RegulationControl::ForcedBypass,
+        );
+        let error = study.network.validate_simulation(&bypass).unwrap_err();
+        assert_eq!(error.object, "controlValve_110");
+        assert_eq!(error.field, "forced_bypass");
     }
 
     // Same gas, discretization, linearization and solver as the C05 steady initializer.
@@ -353,10 +402,19 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
         begin["previous_controls"] = json!(previous);
         begin["added_targets_pa"] = json!(group);
     }
-    if matches!(case, "J" | "K") {
+    if matches!(case, "J" | "K" | "L" | "M") {
         begin["closed_elements"] = json!(conditions.closed_elements);
     }
-    let guess = if matches!(case, "S" | "J" | "K") {
+    if matches!(case, "L" | "M") {
+        begin["bypass_110_rejected"] = json!(true);
+        begin["isolated_pa"] = json!(
+            conditions
+                .pressure_pa_abs
+                .get("innode_2274")
+                .map(|p| p.pascals())
+        );
+    }
+    let guess = if matches!(case, "S" | "J" | "K" | "L" | "M") {
         let bytes = std::fs::read("/evidence/sector.json").unwrap();
         let mut item: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(item["targets"], begin["added_targets_pa"]);
@@ -409,7 +467,7 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
             emit(case, "flow", &state.mass_flow_kg_s);
             emit(case, "injection", &state.net_injection_kg_s);
             emit(case, "density", &state.normal_density_kg_m3);
-            if matches!(case, "J" | "K") {
+            if matches!(case, "J" | "K" | "L" | "M") {
                 let rho: BTreeMap<_, _> = quality
                     .global_gas
                     .as_ref()
