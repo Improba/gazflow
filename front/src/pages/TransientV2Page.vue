@@ -19,6 +19,12 @@
     </q-card>
 
     <q-card flat bordered class="bg-dark text-grey-2">
+      <q-expansion-item label="Fermeture sur une conduite isolée" caption="Vérifier la pression aval et le stock après une fermeture" icon="linear_scale" dark>
+        <CharacteristicPipeStudy />
+      </q-expansion-item>
+    </q-card>
+
+    <q-card flat bordered class="bg-dark text-grey-2">
       <q-form @submit="run">
         <q-card-section class="row q-col-gutter-md">
           <div class="col-12">
@@ -259,6 +265,7 @@ import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import StudyModelEditor from 'src/components/transient/StudyModelEditor.vue';
 import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
 import ReservoirStudy from 'src/components/transient/ReservoirStudy.vue';
+import CharacteristicPipeStudy from 'src/components/transient/CharacteristicPipeStudy.vue';
 import {
   apiV2, connectTransient, type NetworkCatalog, type NetworkDocument, type StreamTerminal, type StreamTicket,
   type StudyAvailability, type StudyMatchReport,

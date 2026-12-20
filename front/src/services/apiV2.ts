@@ -49,6 +49,9 @@ export type ContingencyRequest = Schema['ContingencyRequest'];
 export type ContingencyResponse = Schema['ContingencyResponse'];
 export type ReservoirStudy = Schema['ReservoirStudy'];
 export type ReservoirRun = Schema['ReservoirRun'];
+export type CharacteristicPipeStudy = Schema['CharacteristicPipeStudy'];
+export type CharacteristicPipeRun = Schema['CharacteristicPipeRun'];
+export type CharacteristicPipeStep = Schema['CharacteristicPipeStep'];
 export type ImportReceipt = Schema['ImportReceipt'];
 export type SavedExport = Schema['ExportV2'] | Schema['LegacyExport'];
 export type SavedExportView = Schema['ExportV2'] | Schema['LegacyExportView'];
@@ -116,6 +119,10 @@ export const apiV2 = {
   },
   async simulateReservoir(request: ReservoirStudy, signal?: AbortSignal): Promise<ReservoirRun> {
     const { data } = await client.post<ReservoirRun>('/studies/reservoir', request, { signal });
+    return data;
+  },
+  async simulateCharacteristicPipe(request: CharacteristicPipeStudy, signal?: AbortSignal): Promise<CharacteristicPipeRun> {
+    const { data } = await client.post<CharacteristicPipeRun>('/studies/characteristic-pipe', request, { signal });
     return data;
   },
   async enqueueStudy(input: JobSubmission, signal?: AbortSignal): Promise<StudyJob> {
