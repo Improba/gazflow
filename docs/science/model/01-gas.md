@@ -43,6 +43,30 @@ Z_p|T      = Z (1/p - ρ_p|T / ρ)
 Z_T|p      = -Z (1/T + ρ_T|p / ρ)
 ```
 
+Le port `aga8` inverse la pression en coordonnées logarithmiques. Au retour de
+l’inversion, `properties()` calcule la pression directe en kPa et la renvoie
+sans modifier la pression demandée dans `model.p`. La soustraction dans le
+domaine logarithmique perd de la précision sur de faibles écarts de pression.
+L’adaptateur conserve donc le retour direct `P₀` et affine la masse volumique
+avec la pente analytique disponible, sans évaluation thermodynamique supplémentaire.
+
+```text
+e = fma(−1000, P₀, p)    en Pa
+Δρ = ρ_p|T e             en kg/m³
+ρ = fma(D, M, Δρ)        avec D en mol/L et M en g/mol
+```
+
+Chaque opération `fma` arrondit une seule fois le produit et la somme.
+Si `|Δρ| > √ε × (D M)`, avec ε l’epsilon du type binaire64, l’adaptateur
+conserve le produit initial. Cela borne l’amplitude du raffinement près
+d’une inversion mal conditionnée. Les autres propriétés et les pentes
+de densité restent évaluées par GERG à la racine initiale. La formule
+des pentes de `Z` utilise la densité publiée. Les contrôles de validité,
+la sélection de la racine et les seuils de bilan restent inchangés.
+Le [contrôle décimal local](../validation/cases/gerg-nist-grid/README.md#précision-de-linversion)
+porte sur la précision numérique en gaz homogène. Il ne garantit pas
+la monotonie entre deux pressions flottantes consécutives.
+
 La [grille V2 NIST](../validation/cases/gerg-nist-grid/README.md) couvre 294 états de 1 à
 250 bar et 250 à 350 K. Elle compare dix valeurs et dérivées au C++ NIST à `1e-6` relatif.
 Le [recoupement HEOS](../validation/cases/gerg-nist-grid/recoupement-heos.md) conserve les

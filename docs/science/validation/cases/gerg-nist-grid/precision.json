@@ -1,0 +1,108 @@
+{
+  "journal_sha256": "6c34d37ba5108d568aa3cc3bb6c3bc72b4b54e76fd5420ac7cbec5be3d2ab194",
+  "smaller_means": true,
+  "results": {
+    "methane_pur": {
+      "centers": {
+        "count": 50,
+        "before_mean_ulp": 3.753857920771686,
+        "after_mean_ulp": 0.7214944273222252,
+        "improved": 43,
+        "unchanged": 3,
+        "worse": 4,
+        "before_worst": {
+          "error_ulp": 13.15051653224166,
+          "temperature_k": 325.0,
+          "pressure_pa": 17500000.0
+        },
+        "after_worst": {
+          "error_ulp": 2.1941529523510575,
+          "temperature_k": 280.15,
+          "pressure_pa": 12500000.0
+        },
+        "largest_increase": {
+          "error_ulp": 2.0,
+          "temperature_k": 265.0,
+          "pressure_pa": 8750000.0
+        }
+      },
+      "increments": {
+        "count": 100,
+        "before_mean_ulp": 3.491972268920021,
+        "after_mean_ulp": 0.5497879190027074,
+        "improved": 62,
+        "unchanged": 29,
+        "worse": 9,
+        "before_worst": {
+          "error_ulp": 18.893429845528907,
+          "temperature_k": 280.15,
+          "pressure_pa": 17499999.999999996
+        },
+        "after_worst": {
+          "error_ulp": 2.8407432810109863,
+          "temperature_k": 325.0,
+          "pressure_pa": 8749999.999999998
+        },
+        "largest_increase": {
+          "error_ulp": 1.3047055122847069,
+          "temperature_k": 325.0,
+          "pressure_pa": 2500000.0000000005
+        }
+      },
+      "negative_steps_before": 12,
+      "negative_steps_after": 1,
+      "max_relative_slope_error": 1.8942605959554e-15
+    },
+    "gaz_h": {
+      "centers": {
+        "count": 50,
+        "before_mean_ulp": 5.441008323803348,
+        "after_mean_ulp": 3.0584304348818483,
+        "improved": 31,
+        "unchanged": 5,
+        "worse": 14,
+        "before_worst": {
+          "error_ulp": 18.14637786836021,
+          "temperature_k": 325.0,
+          "pressure_pa": 17500000.0
+        },
+        "after_worst": {
+          "error_ulp": 8.50741603792942,
+          "temperature_k": 280.15,
+          "pressure_pa": 22500000.0
+        },
+        "largest_increase": {
+          "error_ulp": 5.407649257113674,
+          "temperature_k": 305.15,
+          "pressure_pa": 22500000.0
+        }
+      },
+      "increments": {
+        "count": 100,
+        "before_mean_ulp": 3.284866461411042,
+        "after_mean_ulp": 0.6131912872429234,
+        "improved": 61,
+        "unchanged": 23,
+        "worse": 16,
+        "before_worst": {
+          "error_ulp": 18.141846875836595,
+          "temperature_k": 325.0,
+          "pressure_pa": 17499999.999999996
+        },
+        "after_worst": {
+          "error_ulp": 3.4382447949504713,
+          "temperature_k": 280.15,
+          "pressure_pa": 12499999.999999998
+        },
+        "largest_increase": {
+          "error_ulp": 1.944434945598867,
+          "temperature_k": 265.0,
+          "pressure_pa": 6249999.999999999
+        }
+      },
+      "negative_steps_before": 10,
+      "negative_steps_after": 2,
+      "max_relative_slope_error": 2.700864660469e-15
+    }
+  }
+}

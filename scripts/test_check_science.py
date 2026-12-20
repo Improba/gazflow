@@ -37,6 +37,42 @@ class TestScience(unittest.TestCase):
                     science.check_tables(False)
             self.assertEqual(page.read_text(), original)
 
+    def test_blind_series_cannot_gain_an_untested_peak(self):
+        report = science.read(science.VALIDATION / "series/eng2s-d02/resultats.json")
+        report["models"]["dynamic"]["peak"] = {"count": 1}
+        with patch.object(science, "read", return_value=report):
+            with self.assertRaisesRegex(ValueError, "réserve EnG2S"):
+                science.eng2s_table()
+
+    def test_censored_passages_are_not_counted_as_pairs(self):
+        report = science.read(science.NITROGEN / "trajet/delais.json")
+        report["summary"][0]["counts"]["paired"] += 1
+        with patch.object(science, "read", return_value=report):
+            with self.assertRaisesRegex(ValueError, "passages observables"):
+                science.delay_table()
+
+    def test_mass_rejects_relabelled_failure(self):
+        data = science.read(science.VALIDATION / "nominations/c12-day582/bilans.json")
+        data[1]["accepted"] = True
+        with patch.object(science, "read", return_value=data):
+            with self.assertRaisesRegex(ValueError, "Bilan du 582"):
+                science.mass_table()
+
+    def test_fuel_cannot_be_charged_twice(self):
+        cost = science.read(science.VALIDATION / "nominations/c12-day582/cost.json")
+        days = science.read(science.VALIDATION / "nominations/c12-day582/bilans.json")
+        cost["hold"]["gas_purchase_eur"] += cost["hold"]["fuel_part_eur"]
+        with patch.object(science, "read", side_effect=[cost, days]):
+            with self.assertRaisesRegex(ValueError, "Valorisation incompatible"):
+                science.energy_table()
+
+    def test_scaling_rejects_repeated_pair(self):
+        report = science.read(science.VALIDATION / "benchmarks/d14-full-networks/parallele.json")
+        report["rows"][-1] = report["rows"][0]
+        with patch.object(science, "read", return_value=report):
+            with self.assertRaisesRegex(ValueError, "campagne parallèle"):
+                science.scaling_table()
+
     def test_local_references(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d).resolve()

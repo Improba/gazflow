@@ -1,0 +1,143 @@
+{
+  "case": "d14",
+  "metrics": {
+    "default": {
+      "duration_ms": 18587.334931,
+      "accepted_steps": 288,
+      "rejected_steps": 0,
+      "implicit_stages": 1728,
+      "absolute_balance_kg": 1.1422801816152184e-05,
+      "cpu_s": 19.443028,
+      "peak_rss_kib": 585928,
+      "elapsed_s": 19.47949763800716,
+      "balance_ok": true
+    },
+    "embedded": {
+      "duration_ms": 6647.93357,
+      "accepted_steps": 288,
+      "rejected_steps": 0,
+      "implicit_stages": 580,
+      "absolute_balance_kg": 6.9698136318831205e-06,
+      "cpu_s": 7.617649,
+      "peak_rss_kib": 585836,
+      "elapsed_s": 7.641018034017179,
+      "balance_ok": true
+    },
+    "coarse": {
+      "duration_ms": 11688.21608,
+      "accepted_steps": 576,
+      "rejected_steps": 0,
+      "implicit_stages": 1152,
+      "absolute_balance_kg": 1.1422801816152184e-05,
+      "cpu_s": 13.374466,
+      "peak_rss_kib": 1139632,
+      "elapsed_s": 13.39215933100786,
+      "balance_ok": true
+    },
+    "fine": {
+      "duration_ms": 24687.0164,
+      "accepted_steps": 1152,
+      "rejected_steps": 0,
+      "implicit_stages": 2304,
+      "absolute_balance_kg": 2.2297392556181904e-05,
+      "cpu_s": 28.666731,
+      "peak_rss_kib": 2258932,
+      "elapsed_s": 28.701913001015782,
+      "balance_ok": true
+    }
+  },
+  "reference": {
+    "maxima": {
+      "pressure_pa_abs": {
+        "absolute": 0.00028902292251586914,
+        "point": "sink_63",
+        "time_s": 46800.0
+      },
+      "mass_flow_kg_s": {
+        "absolute": 6.962747889360799e-08,
+        "point": "pipe_74",
+        "time_s": 46800.0
+      },
+      "linepack_kg": {
+        "absolute": 0.00020074844360351562,
+        "point": null,
+        "time_s": 43200.0
+      }
+    },
+    "within": true
+  },
+  "reference_adequate": true,
+  "versus_fine": {
+    "default": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.00028902292251586914,
+          "point": "sink_63",
+          "time_s": 46800.0
+        },
+        "mass_flow_kg_s": {
+          "absolute": 6.962747889360799e-08,
+          "point": "pipe_74",
+          "time_s": 46800.0
+        },
+        "linepack_kg": {
+          "absolute": 0.00020074844360351562,
+          "point": null,
+          "time_s": 43200.0
+        }
+      },
+      "within": true,
+      "passed": true
+    },
+    "embedded": {
+      "maxima": {
+        "pressure_pa_abs": {
+          "absolute": 0.0014551812782883644,
+          "point": "sink_63",
+          "time_s": 46800.0
+        },
+        "mass_flow_kg_s": {
+          "absolute": 1.0080824264235844e-07,
+          "point": "pipe_74",
+          "time_s": 46800.0
+        },
+        "linepack_kg": {
+          "absolute": 0.0010304152965545654,
+          "point": null,
+          "time_s": 43200.0
+        }
+      },
+      "within": true,
+      "passed": true
+    }
+  },
+  "direct": {
+    "maxima": {
+      "pressure_pa_abs": {
+        "absolute": 0.0011661583557724953,
+        "point": "sink_63",
+        "time_s": 46800.0
+      },
+      "mass_flow_kg_s": {
+        "absolute": 4.3219113621262295e-08,
+        "point": "pipe_113",
+        "time_s": 46800.0
+      },
+      "linepack_kg": {
+        "absolute": 0.0008296668529510498,
+        "point": null,
+        "time_s": 43200.0
+      }
+    },
+    "within": true
+  },
+  "passed": true,
+  "input_hashes": {
+    "GasLib-135.cs": "712063f5800dfd26a801d41c4a969aaca6fe97791a9e46b961a35c3df46ceb71",
+    "GasLib-135.net": "bdc83a37183a2bb737b5799951f74ce429d0d1fb64ddaff88ca28546c6f058e7",
+    "GasLib-135.scn": "e8055a42be241aa2eae469d290ff920060049ee4a6d96722831079190a78f057"
+  },
+  "binary": "939d6b2af8ad51ac350f6520e38f11a4dbc7d1581a8db4d01e97235abb005768",
+  "adaptive_max_s": 300,
+  "allocation": "shared"
+}

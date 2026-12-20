@@ -30,6 +30,8 @@ ne s’applique plus. Aucune conclusion de faisabilité physique générale ne
 s’ensuit. Le résultat reste valable même en laissant de côté l’identifiant
 absent `valve_22` de `dG_191`.
 
+La [vérification des 2 859 nominations](nominations.md) étend les deux coupures à tout le corpus épinglé.
+
 ## Une deuxième dérivation imposée
 
 Les fermetures 413, 421 et 422 des groupes `dG_389`, `dG_395` et

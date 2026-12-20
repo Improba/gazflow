@@ -1,5 +1,7 @@
 # Premier passage d’une détente d’azote dans un tube
 
+**Limite spatiale.** La [comparaison avec onze capteurs plus éloignés](trajet/README.md) montre quatre baisses annoncées avant la fin de la fenêtre et absentes des mesures.
+
 À 5,13 MPa absolus et 10 °C, une loi de gaz réel rapproche le calcul des temps observés. **L’écart absolu moyen entre les délais calculés et mesurés passe de 95,7 µs en gaz parfait à 39,5 µs avec Peng-Robinson et à 19,6 µs avec HEOS.** Il s’agit du délai entre PT201 et PT205 sur cinq niveaux d’une seule détente. Les cinq observations sont corrélées. Le résultat ne mesure ni le temps de calcul ni les performances du moteur de réseau.
 
 <!-- chiffres:azote -->

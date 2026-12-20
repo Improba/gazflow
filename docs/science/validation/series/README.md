@@ -66,6 +66,9 @@ Un cas construit ou une simulation tierce conserve `physical_validation: not_ass
 
 ## Mesures réservées et conditions de transfert
 
+* Sur le [réseau d’air comprimé EnG2S](eng2s-d02/README.md), les trois
+  autres prélèvements améliorent le débit masqué sur 867 lignes. Les
+  pointes et la synchronisation physique restent à contrôler.
 * Sur le [compresseur MetroPT2](metropt2-d02/README.md), les extraits
   publiés permettent de tester la pression. Le débitmètre affiche la
   même valeur dans les huit blocs. Une erreur de débit nulle n’évalue

@@ -4,6 +4,11 @@
 
 Ce diagnostic situe des états locaux par rapport à deux températures distinctes. Le point de rosée sur eau liquide est une donnée d’entrée. La frontière gaz, eau liquide et hydrate vient des mesures archivées par le [NIST, SRD 156](https://www.nist.gov/mml/acmd/trc/clathrate-hydrate-database). Le calcul reste indépendant du solveur de réseau. Il ne modifie ni le bilan de masse ni le bilan d’énergie.
 
+L’[essai de calcul de rosée à partir de la teneur en eau](../validation/hydrates-e08/rosee/README.md)
+retrouve des écarts allant jusqu’à 13,523 K sur les 28 points comparés.
+Le profil continue donc d’exiger un point de rosée fourni avec son incertitude
+à la pression locale.
+
 ## Hypothèses et entrées
 
 Le scénario est un refroidissement à pression constante, sans retrait de l’eau condensée. Il suppose un gaz sec constitué exclusivement de méthane et une phase aqueuse sans sel ni inhibiteur. Le mot « sec » désigne ici la base de composition hors eau. Ni gaz naturel multiconstituant, ni H₂, ni CO₂, ni solution saline, ni méthanol ou glycol ne sont couverts.

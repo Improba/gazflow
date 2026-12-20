@@ -1,0 +1,39 @@
+{
+  "base": {
+    "binary": "37589fa3644e28b98acae87a244e4aaf2f86616a645a7c8059ac6d8a36f51b74",
+    "samples": "9aeddff632c54d6c814ed526860e50538283ea740be5f61d006d586ff7ad70ca",
+    "network_hash": "0a2b0daae533b224b79b54f8686395662a4dce901f8a74101ce99c3bec2f507e",
+    "conditions_hash": "c8e683be985fd7ade0d90a9ea55f632b05b8a07e70dcf52c4c7c69995613d6de",
+    "reference_density_kg_m3": 0.7174442220849302
+  },
+  "candidate": {
+    "binary": "939d6b2af8ad51ac350f6520e38f11a4dbc7d1581a8db4d01e97235abb005768",
+    "samples": "2f6d6ffc1b8bedfb41148ee56816789d7687868919a9cc60c3f0b45d1c4275ef",
+    "network_hash": "98f7516faf926dbc2215f75359abdd66303f7c2de45a116b6a53f15c4f8b0b78",
+    "conditions_hash": "b3dcfda7d31c61c6d772ab049a0ac9cc1fc9a006c674fa91c0c21e0c26f0da76",
+    "reference_density_kg_m3": 0.7174442220849301
+  },
+  "maxima": {
+    "pressure_pa_abs": {
+      "absolute": 1.648440957069397e-07,
+      "time_s": 13500.0,
+      "point": "sink_30"
+    },
+    "mass_flow_kg_s": {
+      "absolute": 1.1897327567567118e-10,
+      "time_s": 13500.0,
+      "point": "pipe_140"
+    },
+    "linepack_kg": {
+      "absolute": 4.172325134277344e-07,
+      "time_s": 13800.0,
+      "point": null
+    }
+  },
+  "steps": 288,
+  "input_hashes": {
+    "GasLib-135.cs": "712063f5800dfd26a801d41c4a969aaca6fe97791a9e46b961a35c3df46ceb71",
+    "GasLib-135.net": "bdc83a37183a2bb737b5799951f74ce429d0d1fb64ddaff88ca28546c6f058e7",
+    "GasLib-135.scn": "e8055a42be241aa2eae469d290ff920060049ee4a6d96722831079190a78f057"
+  }
+}

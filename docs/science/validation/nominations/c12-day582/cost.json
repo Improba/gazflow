@@ -1,0 +1,66 @@
+{
+  "schema": "gazflow-c12-day-cost/v1",
+  "protocol_sha256": "99689b3e6a4432773c1e8bba62822629ca3cc74f29a50a4b33780e2a8e8a71ee",
+  "source_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+  "steps": 288,
+  "step_s": 300,
+  "pricing": {
+    "gas_eur_per_kg": 0.5,
+    "hypothetical": true,
+    "electrical_input_mwh": 0
+  },
+  "hold": {
+    "supply_kg": 32989882.409017794,
+    "delivery_kg": 32953709.327999994,
+    "fuel_kg": 36173.081017795696,
+    "shaft_mwh": 131.55820627285584,
+    "drive_input_mwh": 490.8890629960171,
+    "change_kg": 3.725290298461914e-08,
+    "balance_kg": -3.3272954169660807e-08,
+    "journal_sha256": "83e0e9ca12bdb51233d266962489b2fa942486547006b2fc27f553cf0e580b93",
+    "anchor_supply_kg": 20660813.08101779,
+    "gas_purchase_eur": 16494941.204508897,
+    "closing_stock_change_eur": 1.862645149230957e-08,
+    "gas_net_of_stock_eur": 16494941.204508878,
+    "fuel_part_eur": 18086.540508897848
+  },
+  "redistribute": {
+    "supply_kg": 32989882.409002617,
+    "delivery_kg": 32953709.327999994,
+    "fuel_kg": 36173.08101830716,
+    "shaft_mwh": 131.5582062727834,
+    "drive_input_mwh": 490.8890629958081,
+    "change_kg": -1.5638768672943115e-05,
+    "balance_kg": -4.5547494664788246e-08,
+    "journal_sha256": "f615abcb772eee87899dbfa58f88e80eb9b44a2f2cc8323639b302ef3fbf2290",
+    "anchor_supply_kg": 20660813.08100262,
+    "gas_purchase_eur": 16494941.204501309,
+    "closing_stock_change_eur": -7.819384336471558e-06,
+    "gas_net_of_stock_eur": 16494941.204509128,
+    "fuel_part_eur": 18086.54050915358
+  },
+  "redistribute_minus_hold": {
+    "supply_kg": -1.5176832675933838e-05,
+    "delivery_kg": 0.0,
+    "fuel_kg": 5.114634404890239e-07,
+    "shaft_mwh": -7.244693733809981e-11,
+    "drive_input_mwh": -2.0901325115119107e-10,
+    "change_kg": -1.5676021575927734e-05,
+    "anchor_supply_kg": -1.5169382095336914e-05,
+    "gas_purchase_eur": -7.588416337966919e-06,
+    "closing_stock_change_eur": -7.838010787963867e-06,
+    "gas_net_of_stock_eur": 2.4959444999694824e-07,
+    "fuel_part_eur": 2.5573172024451196e-07
+  },
+  "max_absolute_observed_rate_delta": {
+    "fuel_kg_s": 9.587247662423692e-11,
+    "shaft_w": 4.9221329391002655e-05,
+    "drive_input_w": 0.00014204159379005432,
+    "anchor_supply_kg_s": 0.2485792372964113
+  },
+  "compression_equal_at_0_001": {
+    "fuel_kg": true,
+    "shaft_mwh": true,
+    "drive_input_mwh": true
+  }
+}

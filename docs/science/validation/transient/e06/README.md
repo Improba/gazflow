@@ -2,6 +2,8 @@
 
 **Le domaine des accidents reste non validé.** La recette R21 vérifie le refus de déclarations incompatibles et le diagnostic du solveur. Les comparaisons des premiers passages sur azote portent sur des témoins autonomes. Le moteur de réseau reste sans validation expérimentale de trajectoire de rupture.
 
+La [comparaison spatiale et les bilans de décharge sonique](detente/trajet/README.md) séparent la conservation numérique du désaccord mesuré à distance.
+
 ## Périmètre scientifique
 
 Les [limites du modèle](../../../limitations.md) retiennent une conduite intacte, un gaz monophasique et un régime subsonique. La thermique suppose un faible nombre de Mach. Les [essais acoustiques](../l6-synthetic.md) et les [références B05](../b05/README.md) ne qualifient ni choc compressible, ni rupture, ni changement de phase. Le classement d’un signal en anomalie sur le banc D05 ne valide aucune loi physique d’accident.

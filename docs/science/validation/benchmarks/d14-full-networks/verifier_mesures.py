@@ -180,6 +180,15 @@ def verify_582(proof, readme):
 def main():
     proof = json.loads((HERE / "mesures-fe2a512.json").read_text(encoding="utf-8"))
     verify_d14(proof["d14"], (HERE / "README.md").read_text(encoding="utf-8"))
+    latest = json.loads((HERE / "mesures-600bb6e.json").read_text(encoding="utf-8"))
+    verify_d14(latest, (HERE / "optimisation-600bb6e.md").read_text(encoding="utf-8"))
+    previous = proof["d14"]
+    require(latest["base_revision"] == previous["candidate_revision"]
+            and latest["build_sha256"]["base"] == previous["build_sha256"]["candidate"]
+            and latest["candidate_revision"] == "600bb6efa3e1930fdbbef7dfb57f5e74a0b3cd85",
+            "Révisions ou binaire de référence D14 divergents")
+    for key in ("samples_sha256", "terminal_state_sha256"):
+        require(latest[key] == previous[key], f"Empreinte de trajectoire D14 différente ({key})")
     verify_hourly(proof["hourly"], (VALIDATION / "transient/b13/README.md").read_text(encoding="utf-8"))
     verify_582(proof["witness_582"], (HERE.parent / "temoin-582/README.md").read_text(encoding="utf-8"))
     print("Mesures publiées vérifiées pour D14, B13 et le témoin 582.")

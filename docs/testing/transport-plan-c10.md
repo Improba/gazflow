@@ -140,3 +140,31 @@ utilise les débits calculés et des prix fictifs. Il se lit hors interface.
 Le coût C09 par client reste indisponible sur ce réseau.
 Le [témoin d’optimisation C11](../science/validation/planning/c11.md)
 porte sur un autre problème.
+
+### Contrôles hors navigateur
+
+Le lecteur rapproche chaque requête de l’état initial, du modèle et du
+calendrier du dossier. Il vérifie la convergence à 176 400 s et la concordance
+des 25 sorties publiées jusqu’à la coupure dans les deux témoins. Sur le
+premier réseau, il rapproche l’indisponibilité de la vanne auxiliaire des
+deux événements envoyés au solveur, fermeture à 91 000 s et ouverture à
+92 000 s. Le navigateur contrôle les empreintes des pas acceptés jusqu’à
+la coupure. Les historiques exportés ont une observation par heure.
+
+Sur le témoin valorisé, le lecteur retrouve chaque poste du coût C09 à partir
+des masses par origine du bilan C04, des prix déclarés et de la ventilation
+des charges entre le client et le stock final. Les montants des postes sont
+contrôlés à 10⁻⁶ € près. La hausse de 3 € sur l’ensemble de la variante se
+répartit selon cette même règle. Le rapport du lecteur présente l’allocation
+au client séparément du total de l’étude.
+
+| Plan | Coût alloué à `aval-c10` (€) | Coût unitaire (€/MWh PCS) |
+|---|---:|---:|
+| Référence | 43 706,411574 | 32,050697 |
+| Variante avec charges déclarées | 43 709,283091 | 32,052803 |
+| Variante avec charges en attente | Indisponible | Indisponible |
+
+La relecture des deux témoins existants détecte 26 altérations isolées,
+notamment une fermeture avant la coupure, la divergence d’une pression
+passée et la falsification d’un montant client qui laisse le coût total
+inchangé.

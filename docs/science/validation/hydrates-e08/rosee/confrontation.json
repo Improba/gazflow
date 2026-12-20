@@ -1,0 +1,41 @@
+{
+  "sha256": {
+    "10.1021/je400684k": "a78159d0ab6cfbadebb4028c590dffff5ccdf0acba9e4938bbcbc62379b9fe4a",
+    "10.1016/j.fluid.2012.05.024": "eafb565620748dda3587c62001dacfb6243ed57ab1a1a5ed3f4a4a5dae6e6b29"
+  },
+  "frost_unmatched_gas_rows": [
+    22
+  ],
+  "frost": {
+    "count": 22,
+    "bias_k": -1.22066,
+    "mae_k": 3.74644,
+    "maximum_abs_k": 9.13955,
+    "in_sensitivity": 6,
+    "incomplete": 0
+  },
+  "frost_up_to_284_01_k": {
+    "count": 6,
+    "bias_k": -3.25748,
+    "mae_k": 4.04651,
+    "maximum_abs_k": 5.14815,
+    "in_sensitivity": 1,
+    "incomplete": 0
+  },
+  "frost_above_284_01_k": {
+    "count": 16,
+    "bias_k": -0.45685,
+    "mae_k": 3.63391,
+    "maximum_abs_k": 9.13955,
+    "in_sensitivity": 5,
+    "incomplete": 0
+  },
+  "fonseca": {
+    "count": 6,
+    "bias_k": -8.69332,
+    "mae_k": 8.69332,
+    "maximum_abs_k": 13.52347,
+    "in_sensitivity": 0,
+    "incomplete": 0
+  }
+}

@@ -10,10 +10,49 @@ distingue les comparaisons, les hypothèses et les limites.
 Les [scénarios TransHyDE](../science/validation/transhyde/README.md)
 testent une pression par conduite étalonnée et un stock sous conditions
 imposées. Les [temps de passage sur azote](../science/validation/transient/e06/detente/gaz_reel.md)
-comparent trois lois d’état en dehors du solveur de réseau. Le [bilan final sur le 135](../science/validation/benchmarks/d14-full-networks/README.md)
+comparent trois lois d’état en dehors du solveur de réseau. Le [bilan intermédiaire sur le 135](../science/validation/benchmarks/d14-full-networks/README.md)
 compare directement `16bf133` et `fe2a512` sur la même journée. Le
 [calcul horaire](../science/validation/transient/b13/README.md) mesure une autre charge.
 Les campagnes intermédiaires ci-dessous ne s’additionnent pas.
+
+## Contrôles supplémentaires du 20 décembre 2026
+
+* **B13.** La [comparaison avec `600bb6e`](../science/validation/benchmarks/d14-full-networks/optimisation-600bb6e.md)
+  conserve les 288 pas et les empreintes des échantillons. Le temps de 2 s
+  reste à atteindre avec la même charge. Avec la densité affinée, les
+  [mesures à un et deux fils](../science/validation/benchmarks/d14-full-networks/parallele.md)
+  donnent respectivement 16,935 et 11,150 s de médiane. Le changement de
+  conversion des débits interdit une comparaison à sorties identiques entre
+  les versions avant et après correction.
+* **R08.** Les [2 859 nominations du 4 197](../../scripts/r08-4197/nominations.md)
+  sont incompatibles avec un départ stationnaire sous lecture stricte
+  des dérivations. En autorisant une [baisse de stock](../../scripts/r08-4197/inventory.md)
+  sous Papay isotherme, deux coupures excluent ensemble 2 843 cas sur 24 h.
+  Les 16 autres restent indécis. Une nouvelle étude doit documenter le
+  traitement des dérivations ou partir d’un autre jeu de commandes.
+* **C12.** Le [contrôle de 24 h à 582 nœuds](../science/validation/nominations/c12-day582/README.md)
+  accepte désormais maintien et redistribution. Le défaut de masse cumulé
+  de la redistribution tombe de 1,75 × 10⁻⁷ à 4,72 × 10⁻⁸ kg. La
+  [grille de précision GERG](../science/validation/cases/gerg-nist-grid/README.md)
+  distingue les gains moyens des variations locales de dernier rang.
+  Le [calcul des achats et du combustible](../science/validation/nominations/c12-day582/cout.md)
+  ne fait apparaître aucune économie significative à réglage identique.
+* **C10.** Le [lecteur du plan de transport](../testing/transport-plan-c10.md)
+  contrôle les trois historiques de chaque témoin, deux événements de vanne
+  et la ventilation des charges entre livraison et stock. Le coût par client
+  sur le 40 exige encore la provenance du gaz livré.
+* **R12.** Le [test EnG2S](../science/validation/series/eng2s-d02/README.md)
+  masque 867 valeurs de débit d’air comprimé. L’erreur absolue moyenne du
+  modèle dynamique vaut 0,05849 contre 0,17029 au maintien, dans l’unité
+  du classeur. Pas de pointe sur la réserve ni d’horloge publiée.
+* **R21.** Les [onze capteurs supplémentaires sur azote](../science/validation/transient/e06/detente/trajet/README.md)
+  révèlent quatre baisses prédites mais absentes dans la fenêtre. La
+  conservation théorique de l’énergie n’établit pas l’exactitude des délais.
+  Le [calcul avec frottement](../science/validation/transient/e06/detente/paroi/README.md)
+  améliore les fortes baisses en gaz parfait mais dégrade les faibles.
+* **E08.** La [comparaison de rosée sur 28 points](../science/validation/hydrates-e08/rosee/README.md)
+  conserve des écarts atteignant 13,523 K. Maintenir le point de rosée en
+  entrée avec son incertitude et sa pression de mesure.
 
 ## Historique des campagnes
 

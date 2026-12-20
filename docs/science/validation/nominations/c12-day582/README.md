@@ -78,6 +78,41 @@ sont contrôlés à 10⁻⁶ kg/s. Sept altérations du premier échantillon év
 la capacité de détection sur les débits, la livraison, le combustible, la
 vitesse, la pression, la densité et le stock publié.
 
+## Nouvelle comparaison après raffinement de la densité
+
+Le [raffinement de l’inversion GERG](../../../model/01-gas.md) emploie la
+pression recalculée et la dérivée analytique déjà disponibles. Le même
+[protocole](protocol.json) et le même départ stationnaire fourni servent aux
+quatre essais. Les deux journées après correction satisfont les contrôles.
+La variante historique de redistribution reste refusée. Les observations
+sont des [relevés de calcul](bilans.json), sans nouvelle mesure de terrain.
+
+<!-- chiffres:masse582 -->
+| Journée | Défaut cumulé du solveur (kg) | Bilan externe (kg) | Somme des écarts absolus locaux (kg) | Verdict |
+|---|---:|---:|---:|---|
+| Maintien, historique | 5,6519e−08 | −5,4628e−08 | 1,8073e−06 | Conforme |
+| Redistribution, historique | 1,7495e−07 | −1,7595e−07 | 2,8610e−06 | Refus |
+| Maintien, après correction | 3,8119e−08 | −3,3273e−08 | 5,1015e−07 | Conforme |
+| Redistribution, après correction | 4,7221e−08 | −4,5547e−08 | 6,6407e−07 | Conforme |
+<!-- fin:masse582 -->
+
+Les défauts signés de fin de journée et la somme des valeurs absolues
+n’ont pas la même définition. La limite de 10⁻⁷ kg porte sur le premier
+indicateur uniquement. Le [lecteur cellule par cellule](cell_errors.py)
+additionne, sans compensation entre conduites, 278 × 288 valeurs absolues
+de la différence entre variation de stock et intégrale du flux entrant
+moins le flux sortant. Cette somme diminue aussi. La comparaison porte
+sur deux campagnes avec le même protocole et inclut les autres évolutions
+du noyau intervenues entre les deux. Elle n’isole pas leur effet individuel.
+
+Pour les deux derniers essais, la livraison est de 32 953 709,328 kg et la
+marge minimale de pression de 31 325 Pa. La variation de stock dans la
+redistribution est de −0,00001564 kg. La référence de pression compense
+le combustible et la variation de stock. La recette porte sur la tenue
+hydraulique de deux profils. La [valorisation des deux journées](cout.md)
+retrouve la même consommation à 0,001 kg près. Elle ne démontre ni
+économie ni optimum.
+
 ## Reproduction
 
 Préparer le [journal stationnaire](../c12-582/README.md#reproduction-et-provenance)
@@ -117,3 +152,22 @@ essai est une soumission unique, sans recherche de commande, budget de prix
 ni hypothèse de coût amont. L’essai évalue un rejeu hydraulique sur état
 fourni. L’optimalité, le pilotage réel et la répartition des ressources
 entre plusieurs scénarios restent hors de ce périmètre.
+
+## Rapprochement des bilans locaux
+
+Conserver les rapports JSON produits par les deux appels à `audit_day.py`
+ci-dessus dans `hold.audit.json` et `redistribute.audit.json`, à côté des
+journaux correspondants. Depuis la racine du dépôt, après leurs contrôles,
+exécuter les deux lectures suivantes.
+
+```sh
+for trial in hold redistribute
+do
+  python3 -B "$lot/cell_errors.py" . back/dat "$evidence/c12-582.jsonl" \
+    "$evidence/$trial.jsonl" "$evidence/$trial.audit.json"
+done
+```
+
+Le lecteur vérifie l’empreinte du journal par rapport à son propre audit.
+Les horodatages et durées peuvent varier lors d’un rejeu. Comparer les
+résultats numériques, le protocole et les empreintes des échantillons.

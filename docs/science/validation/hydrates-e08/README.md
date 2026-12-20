@@ -4,6 +4,11 @@
 
 **Verdict borné.** La comparaison à deux séries indépendantes du jeu d’interpolation couvre 18 points sur 23. Deux points de Yang et al. contredisent l’encadrement monotone même en tenant compte des incertitudes archivées. Les intervalles concernés donnent désormais une réponse indéterminée. Le point de rosée est fourni en entrée. La prédiction d’une frontière de condensation à partir d’une teneur massique en eau reste non validée.
 
+La [confrontation aux équilibres eau et méthane](rosee/README.md) examine
+séparément la conversion de teneur en eau en point de rosée. Les deux séries
+ThermoML donnent des erreurs absolues moyennes de 3,746 K et 8,693 K.
+L’essai ne modifie pas les décisions d’hydrates.
+
 ## Provenance
 
 Les données proviennent de la [NIST Clathrate Hydrate Physical Property Database, SRD 156](https://www.nist.gov/mml/acmd/trc/clathrate-hydrate-database), K. Kroenlein, C. D. Muzny, A. Kazakov, V. V. Diky, R. D. Chirico, E. D. Sloan et M. Frenkel, National Institute of Standards and Technology, Gaithersburg, MD, États-Unis. Version identifiée par les deux SHA-256 du [rapport](comparison.json), consultation du [portail](https://gashydrates.nist.gov/hydrate-browser/) le 17 décembre 2026. Le dépôt ne redistribue ni le [corpus](https://gashydrates.nist.gov/hydrate-browser/dataset_jsons.json), ni les [notices](https://gashydrates.nist.gov/hydrate-browser/references_jsons.json). L’acquisition conserve les originaux dans un cache local ignoré. Une nouvelle empreinte exige de réexaminer l’extraction.

@@ -70,6 +70,13 @@ son débit imposé. La publication distingue l'achèvement de la campagne,
 ses diagnostics et le respect du budget.
 NoVa conserve son verdict et les diagnostics d'IPOPT.
 
+## Comparaison avec la version suivante
+
+La [campagne sur la continuité et la friction](optimisation-600bb6e.md)
+oppose le candidat de la première comparaison à `600bb6e` sans changer
+le calendrier. La [mesure à un et deux fils](parallele.md) utilise ensuite le
+moteur avec le raffinement GERG. Ne pas additionner les pourcentages des deux campagnes.
+
 ## Comparaison directe sur le 135, 20 décembre 2026
 
 La campagne compare `16bf133` à `fe2a512` sur la journée publiée,

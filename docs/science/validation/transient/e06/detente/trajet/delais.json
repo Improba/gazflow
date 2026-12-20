@@ -1,0 +1,927 @@
+{
+  "source": {
+    "doi": "10.5281/zenodo.3928227",
+    "hashes": {
+      "sha256": "4416d10029d9c0477caa93901fb7383d8a2196946687430318affd896e5fee61",
+      "md5_published": "2cd5143b6d6d5725d0374555a2e108c5"
+    },
+    "metadata": {
+      "license": "CC BY 4.0",
+      "source_citation": "Munkejord ST, Austegard A, Deng H, Hammer M, Stang HGJ, Løvseth SW. Depressurization of CO2 in a pipe: High-resolution pressure and temperature data and comparison with model predictions. Energy, 2020. https://doi.org/10.1016/j.energy.2020.118560",
+      "tube_nominal_25_c_m": 61.668,
+      "tube_actual_10_c_m": 61.654,
+      "tube_inner_diameter": "40.8 mm",
+      "initial_pressure_bar": 51.3,
+      "initial_temperature_c": 10.0
+    },
+    "window_us": [
+      -51830,
+      169999
+    ],
+    "samples_per_channel": 22184,
+    "protocol_sha256": "1bc1026ae4d4779b3cf122b6e4e2894374d8832d54d47e154f1f227b13bc3892"
+  },
+  "positions_m": {
+    "PT201": 0.08,
+    "PT206": 1.599,
+    "PT207": 3.198,
+    "PT208": 4.796,
+    "PT209": 6.395,
+    "PT210": 7.994,
+    "PT211": 9.593,
+    "PT212": 19.985,
+    "PT213": 29.979,
+    "PT214": 39.975,
+    "PT215": 49.97,
+    "PT216": 61.465
+  },
+  "summary": [
+    {
+      "law": "ideal",
+      "initial_pa": 5130000.0,
+      "counts": {
+        "paired": 42,
+        "both_censored": 9,
+        "observation_censored": 4
+      },
+      "clipped_mae_us": 4202.552822966437,
+      "paired_mae_us": 2018.857497818075,
+      "paired_bias_us": -1100.5350947654965,
+      "before_lower": 9,
+      "after_upper": 9
+    },
+    {
+      "law": "PR",
+      "initial_pa": 5130000.0,
+      "counts": {
+        "paired": 42,
+        "both_censored": 9,
+        "observation_censored": 4
+      },
+      "clipped_mae_us": 4520.127697323486,
+      "paired_mae_us": 2159.170162052308,
+      "paired_bias_us": -2003.350433355885,
+      "before_lower": 13,
+      "after_upper": 0
+    },
+    {
+      "law": "HEOS",
+      "initial_pa": 5130000.0,
+      "counts": {
+        "paired": 42,
+        "both_censored": 9,
+        "observation_censored": 4
+      },
+      "clipped_mae_us": 4729.598071975568,
+      "paired_mae_us": 2342.9841617939137,
+      "paired_bias_us": -2341.3915105420474,
+      "before_lower": 13,
+      "after_upper": 0
+    },
+    {
+      "law": "ideal",
+      "initial_pa": 5230000.0,
+      "counts": {
+        "paired": 42,
+        "both_censored": 9,
+        "observation_censored": 4
+      },
+      "clipped_mae_us": 4406.247991404988,
+      "paired_mae_us": 2130.0459103706476,
+      "paired_bias_us": -1292.0043654432584,
+      "before_lower": 12,
+      "after_upper": 7
+    },
+    {
+      "law": "PR",
+      "initial_pa": 5230000.0,
+      "counts": {
+        "paired": 42,
+        "both_censored": 9,
+        "observation_censored": 4
+      },
+      "clipped_mae_us": 4772.141088405488,
+      "paired_mae_us": 2331.0047142996023,
+      "paired_bias_us": -2216.4069272477554,
+      "before_lower": 14,
+      "after_upper": 0
+    },
+    {
+      "law": "HEOS",
+      "initial_pa": 5230000.0,
+      "counts": {
+        "paired": 42,
+        "both_censored": 9,
+        "observation_censored": 4
+      },
+      "clipped_mae_us": 5014.9710499542825,
+      "paired_mae_us": 2558.3442097692646,
+      "paired_bias_us": -2558.3442097692646,
+      "before_lower": 15,
+      "after_upper": 0
+    }
+  ],
+  "observations": {
+    "PT201": {
+      "baseline_bar": 51.2591380820494,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 270.2767013327573,
+          "bracket_us": [
+            261,
+            271
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            251,
+            281
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 294.1807312939759,
+          "bracket_us": [
+            291,
+            301
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            281,
+            311
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": 340.6028794566064,
+          "bracket_us": [
+            331,
+            341
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            321,
+            361
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": 395.92297999488994,
+          "bracket_us": [
+            391,
+            401
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            381,
+            421
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": 467.65576632387325,
+          "bracket_us": [
+            461,
+            471
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            441,
+            491
+          ]
+        }
+      ]
+    },
+    "PT206": {
+      "baseline_bar": 51.31410720095349,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 4726.6395219757505,
+          "bracket_us": [
+            4721,
+            4731
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            4611,
+            4841
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 5011.007925734003,
+          "bracket_us": [
+            5011,
+            5021
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            4891,
+            5141
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": 5617.494154533438,
+          "bracket_us": [
+            5611,
+            5621
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            5451,
+            5801
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": 6484.814068047345,
+          "bracket_us": [
+            6481,
+            6491
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            6241,
+            6761
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": 7847.475086118763,
+          "bracket_us": [
+            7841,
+            7851
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            7451,
+            8331
+          ]
+        }
+      ]
+    },
+    "PT207": {
+      "baseline_bar": 51.24410018939678,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 9429.146582540723,
+          "bracket_us": [
+            9421,
+            9431
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            9211,
+            9651
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 9980.58142650055,
+          "bracket_us": [
+            9971,
+            9981
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            9751,
+            10241
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": 11188.700235187487,
+          "bracket_us": [
+            11181,
+            11191
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            10871,
+            11551
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": 12976.200429748487,
+          "bracket_us": [
+            12971,
+            12981
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            12461,
+            13561
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": 15976.595104959271,
+          "bracket_us": [
+            15971,
+            15981
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            15091,
+            17111
+          ]
+        }
+      ]
+    },
+    "PT208": {
+      "baseline_bar": 51.33935554448141,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 14121.063273187785,
+          "bracket_us": [
+            14121,
+            14131
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            13801,
+            14451
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 14969.345967826397,
+          "bracket_us": [
+            14961,
+            14971
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            14611,
+            15361
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": 16896.092527801753,
+          "bracket_us": [
+            16891,
+            16901
+          ],
+          "returns": 1,
+          "sensitivity_us": [
+            16361,
+            17481
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": 19858.34911923141,
+          "bracket_us": [
+            19851,
+            19861
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            18981,
+            20871
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": 25537.119807090272,
+          "bracket_us": [
+            25531,
+            25541
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            23701,
+            27781
+          ]
+        }
+      ]
+    },
+    "PT209": {
+      "baseline_bar": 51.28939632665443,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 18827.521774025772,
+          "bracket_us": [
+            18821,
+            18831
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            18411,
+            19271
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 19942.787799003443,
+          "bracket_us": [
+            19941,
+            19951
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            19481,
+            20441
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": 22606.586097188716,
+          "bracket_us": [
+            22601,
+            22611
+          ],
+          "returns": 1,
+          "sensitivity_us": [
+            21881,
+            23431
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": 26794.239883310987,
+          "bracket_us": [
+            26791,
+            26801
+          ],
+          "returns": 1,
+          "sensitivity_us": [
+            25541,
+            28241
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": 35338.95009727605,
+          "bracket_us": [
+            35331,
+            35341
+          ],
+          "returns": 2,
+          "sensitivity_us": [
+            32441,
+            39521
+          ]
+        }
+      ]
+    },
+    "PT210": {
+      "baseline_bar": 51.31547217160566,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 23490.743161553695,
+          "bracket_us": [
+            23481,
+            23491
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            22991,
+            24031
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 24868.697115873325,
+          "bracket_us": [
+            24861,
+            24871
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            24281,
+            25541
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": 28186.741743081868,
+          "bracket_us": [
+            28181,
+            28191
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            27281,
+            29211
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": 33312.63211947114,
+          "bracket_us": [
+            33311,
+            33321
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            31921,
+            35301
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": 44596.598721362614,
+          "bracket_us": [
+            44591,
+            44601
+          ],
+          "returns": 1,
+          "sensitivity_us": [
+            40891,
+            50311
+          ]
+        }
+      ]
+    },
+    "PT211": {
+      "baseline_bar": 51.25348047135478,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 28201.763483921204,
+          "bracket_us": [
+            28201,
+            28211
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            27591,
+            28861
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 29918.28484860144,
+          "bracket_us": [
+            29911,
+            29921
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            29191,
+            30771
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": 34137.68850116621,
+          "bracket_us": [
+            34131,
+            34141
+          ],
+          "returns": 2,
+          "sensitivity_us": [
+            32951,
+            35461
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": 41174.27236985973,
+          "bracket_us": [
+            41171,
+            41181
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            39111,
+            43781
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": 59606.484954433334,
+          "bracket_us": [
+            59601,
+            59611
+          ],
+          "returns": 10,
+          "sensitivity_us": [
+            52291,
+            78051
+          ]
+        }
+      ]
+    },
+    "PT212": {
+      "baseline_bar": 51.29151067072799,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 58773.41639404471,
+          "bracket_us": [
+            58771,
+            58781
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            57471,
+            60171
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 62766.34285449909,
+          "bracket_us": [
+            62761,
+            62771
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            60921,
+            64831
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": 72966.49085631098,
+          "bracket_us": [
+            72961,
+            72971
+          ],
+          "returns": 2,
+          "sensitivity_us": [
+            70071,
+            76531
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": 95945.45883319211,
+          "bracket_us": [
+            95941,
+            95951
+          ],
+          "returns": 2,
+          "sensitivity_us": [
+            87731,
+            111719
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        }
+      ]
+    },
+    "PT213": {
+      "baseline_bar": 51.10852551785402,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 88170.42749232272,
+          "bracket_us": [
+            88161,
+            88171
+          ],
+          "returns": 2,
+          "sensitivity_us": [
+            86251,
+            90291
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 94487.78314627349,
+          "bracket_us": [
+            94481,
+            94491
+          ],
+          "returns": 3,
+          "sensitivity_us": [
+            91531,
+            97781
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": 112637.71768933098,
+          "bracket_us": [
+            112629,
+            112639
+          ],
+          "returns": 13,
+          "sensitivity_us": [
+            106839,
+            119929
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            165489,
+            null
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        }
+      ]
+    },
+    "PT214": {
+      "baseline_bar": 51.21715449414349,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 118875.52412070509,
+          "bracket_us": [
+            118869,
+            118879
+          ],
+          "returns": 0,
+          "sensitivity_us": [
+            116309,
+            121789
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 128183.48935713558,
+          "bracket_us": [
+            128179,
+            128189
+          ],
+          "returns": 2,
+          "sensitivity_us": [
+            123419,
+            133349
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": 160576.1210492407,
+          "bracket_us": [
+            160569,
+            160579
+          ],
+          "returns": 10,
+          "sensitivity_us": [
+            148659,
+            null
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        }
+      ]
+    },
+    "PT215": {
+      "baseline_bar": 51.39721244618738,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": 147116.9141182779,
+          "bracket_us": [
+            147109,
+            147119
+          ],
+          "returns": 1,
+          "sensitivity_us": [
+            143759,
+            151049
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": 159905.34006148315,
+          "bracket_us": [
+            159899,
+            159909
+          ],
+          "returns": 2,
+          "sensitivity_us": [
+            153749,
+            166809
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        }
+      ]
+    },
+    "PT216": {
+      "baseline_bar": 51.38721848764554,
+      "levels": [
+        {
+          "drop_bar": 2,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        },
+        {
+          "drop_bar": 5,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        },
+        {
+          "drop_bar": 10,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        },
+        {
+          "drop_bar": 15,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        },
+        {
+          "drop_bar": 20,
+          "time_us": null,
+          "bracket_us": null,
+          "returns": null,
+          "sensitivity_us": [
+            169999,
+            null
+          ]
+        }
+      ]
+    }
+  }
+}

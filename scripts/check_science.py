@@ -2,6 +2,8 @@
 
 import argparse
 import json
+from math import isfinite
+from statistics import median
 import re
 import subprocess
 import sys
@@ -150,15 +152,284 @@ def update_block(text, key, table):
     )
 
 
+LAWS = {"ideal": "Gaz parfait", "PR": "Peng-Robinson", "HEOS": "HEOS"}
+
+
+def eng2s_table():
+    report = read(VALIDATION / "series/eng2s-d02/resultats.json")
+    lines = [
+        "| Modèle | Erreur absolue moyenne | 95e centile | Erreur maximale | Couverture | Largeur |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for key, label in [
+        ("persistence", "Maintien de la dernière lecture"),
+        ("static", "Débits au même rang"),
+        ("dynamic", "Débits et leurs variations"),
+    ]:
+        model = report["persistence"] if key == "persistence" else report["models"][key]
+        row = model["all"]
+        if row["count"] != 867 or model["peak"] is not None:
+            raise ValueError("Changement de la réserve EnG2S")
+        metrics = " | ".join(number(row[field], 5) for field in ("mae", "p95", "max"))
+        end = " | |" if key == "persistence" else (
+            f" {row['covered']}/{row['count']} | {number(row['width'], 5)} |"
+        )
+        lines.append(f"| {label} | {metrics} |{end}")
+    return "\n".join(lines)
+
+
+def missing_passages():
+    report = read(NITROGEN / "trajet/delais.json")
+    speeds, = (
+        case["rows"] for case in read(NITROGEN / "gaz_reel.json")["results"]
+        if case["law"] == "HEOS" and case["initial_pa"] == 5130000
+    )
+    lines = [
+        "| Capteur | Position (m) | Baisse (bar) | Délai HEOS à 5,13 MPa (ms) | Avance minimale du calcul (ms) |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    positions = report["positions_m"]
+    origin = report["observations"]["PT201"]["levels"]
+    for name, pos in positions.items():
+        levels = report["observations"][name]["levels"]
+        for ref, obs, model in zip(origin, levels, speeds, strict=True):
+            drop = obs["drop_bar"]
+            if ref["drop_bar"] != drop or model["drop_bar"] != drop:
+                raise ValueError("Seuil de pression incohérent")
+            window = (report["source"]["window_us"][1] - ref["time_us"]) / 1000
+            delay = 1000 * (pos - positions["PT201"]) / model["speed_m_s"]
+            if obs["time_us"] is None and delay <= window:
+                lines.append(
+                    f"| {name} | {number(pos, 3)} | {drop} | {number(delay, 3)} | {number(window - delay, 3)} |"
+                )
+    return "\n".join(lines)
+
+
+def delay_table():
+    lines = [
+        "| Pression absolue supposée (MPa) | Loi | EAM plafonnée sur 55 (ms) | EAM sur 42 (ms) | Biais sur 42 (ms) | Avant la borne basse | Après la borne haute |",
+        "|---:|---|---:|---:|---:|---:|---:|",
+    ]
+    for row in read(NITROGEN / "trajet/delais.json")["summary"]:
+        if row["counts"] != {"paired": 42, "both_censored": 9, "observation_censored": 4}:
+            raise ValueError("Nombre de passages observables modifié")
+        metrics = " | ".join(
+            number(row[key] / 1000, 3)
+            for key in ("clipped_mae_us", "paired_mae_us", "paired_bias_us")
+        )
+        lines.append(
+            f"| {number(row['initial_pa'] / 1e6, 2)} | {LAWS[row['law']]} | {metrics} | {row['before_lower']} | {row['after_upper']} |"
+        )
+    return "\n".join(lines)
+
+
+def sonic_table():
+    lines = [
+        "| Loi à 5,13 MPa | Pression sonique (MPa) | Premier contact (ms) | Débit (kg/s) | Masse sortie (kg) | Travail de pression sortant (kJ) |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for model in read(NITROGEN / "trajet/bilans.json"):
+        if model["initial_pa"] != 5130000:
+            continue
+        row, = (g for g in model["grids"] if g["panels"] == 1024)
+        lines.append(
+            f"| {LAWS[model['law']]} | {number(model['critical_pa'] / 1e6, 5)} | "
+            f"{number(1000 * row['duration_s'], 3)} | {number(row['discharge_kg_s'], 3)} | "
+            f"{number(row['released_kg'], 5)} | {number(row['pressure_work_j'] / 1000, 3)} |"
+        )
+    return "\n".join(lines)
+
+
+def wall_table():
+    report = read(NITROGEN / "paroi/resultats.json")
+    cases = report["cases"]
+    if [(r["darcy"], r["cells"]) for r in cases] != [
+        (f, n) for f in (0., 0.01) for n in (512, 1024, 2048)
+    ]:
+        raise ValueError("Grilles de frottement incomplètes")
+    lines = [
+        "| MPa absolus | Darcy | EAM sur 55 plafonnée | EAM sur 42 | Biais sur 42 | Prédits seuls | Doubles censures | Avant / après les bornes |",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for pressure in (5130000, 5230000):
+        for case in (cases[2], cases[5]):
+            row, = (r for r in case["results"] if r["initial_pa"] == pressure)
+            counts = row["counts"]
+            missing = counts.get("observation_censored", 0)
+            if (counts["paired"] != 42 or sum(counts.values()) != 55
+                    or missing + counts["both_censored"] != 13
+                    or sum(r["counts"]["paired"] for r in row["levels"]) != 42):
+                raise ValueError("Passages de la détente avec frottement incohérents")
+            factor = number(case["darcy"], 3) if case["darcy"] else "0"
+            lines.append(
+                f"| {number(pressure / 1e6, 2)} | {factor} | {number(row['clipped_mae_us'] / 1000, 3)} | "
+                f"{number(row['paired_mae_us'] / 1000, 3)} | {number(row['paired_bias_us'] / 1000, 3, True)} | "
+                f"{missing} | {counts['both_censored']} | {row['before_lower']} / {row['after_upper']} |"
+            )
+    return "\n".join(lines)
+
+
+def dew_table():
+    report = read(VALIDATION / "hydrates-e08/rosee/confrontation.json")
+    lines = [
+        "| Série | Paires | Biais (K) | Erreur absolue moyenne (K) | Maximum absolu (K) | Températures dans la plage de sensibilité |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for key, label in [
+        ("frost", "Frost, ensemble"),
+        ("frost_up_to_284_01_k", "dont à 283,89 K"),
+        ("frost_above_284_01_k", "dont au-dessus de 284,01 K"),
+        ("fonseca", "Fonseca et von Solms"),
+    ]:
+        row = report[key]
+        if row["incomplete"] or not 0 <= row["in_sensitivity"] <= row["count"]:
+            raise ValueError(f"Sensibilité de rosée à revoir pour {label}")
+        metrics = " | ".join(
+            number(row[key], 3) for key in ("bias_k", "mae_k", "maximum_abs_k")
+        )
+        lines.append(f"| {label} | {row['count']} | {metrics} | {row['in_sensitivity']} |")
+    return "\n".join(lines)
+
+
+def scaling_table():
+    root = VALIDATION / "benchmarks/d14-full-networks"
+    report = read(root / "parallele.json")
+    rows = report["rows"]
+    order = [(pair, n) for pair in range(21) for n in ((2, 1) if pair % 2 else (1, 2))]
+    if ([(r["pair"], r["threads"]) for r in rows] != order
+            or report["cpu_quota"] != 2 or report["max_step_s"] != 300):
+        raise ValueError("Ordre ou réglages de la campagne parallèle incorrects")
+    gaps = read(root / "ecarts-288.json")
+    previous = read(root / "mesures-600bb6e.json")
+    if (gaps["steps"] != 288 or gaps["input_hashes"] != report["input_sha256"]
+            or gaps["candidate"]["binary"] != report["binary_sha256"]
+            or gaps["base"]["binary"] != previous["build_sha256"]["base"]):
+        raise ValueError("Rattachement incorrect des deux campagnes à 288 pas")
+    for n in (300, 3600):
+        timing = read(root / f"horaire-{n}.json")
+        if (timing["binary"] != report["binary_sha256"] or timing["adaptive_max_s"] != n
+                or timing["input_hashes"] != report["input_sha256"]
+                or not timing["passed"] or not timing["reference_adequate"]):
+            raise ValueError("Changement des résultats du contrôle horaire")
+    for row in rows:
+        if (not all(type(row[k]) in (int, float) and isfinite(row[k]) and row[k] > 0
+                    for k in ("simulate_ms", "elapsed_s", "cpu_s", "rss_kib"))
+                or row["simulate_ms"] > row["elapsed_s"] * 1000):
+            raise ValueError("Mesure de durée ou mémoire incorrecte")
+    lines = [
+        "| Fils | Simulation médiane (s) | 95e centile (s) | Processus médian (s) | CPU médian (s) | Pic résident médian (Mio) | Sous 2 s |",
+        "|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for n in (1, 2):
+        group = [r for r in rows if r["pair"] and r["threads"] == n]
+        times = sorted(r["simulate_ms"] / 1000 for r in group)
+        metrics = (median(times), times[18], median(r["elapsed_s"] for r in group),
+                   median(r["cpu_s"] for r in group), median(r["rss_kib"] for r in group) / 1024)
+        values = " | ".join(number(v, 3) for v in metrics)
+        lines.append(f"| {n} | {values} | {sum(t < 2 for t in times)}/20 |")
+    return "\n".join(lines)
+
+
+def gerg_table():
+    report = read(VALIDATION / "cases/gerg-nist-grid/precision.json")
+    lines = [
+        "| Gaz | Densité avant | Après | Incréments avant | Après | Variations de signe opposé avant et après |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for key, name in [("methane_pur", "Méthane pur"), ("gaz_h", "Gaz H")]:
+        gas = report["results"][key]
+        for field, count in (("centers", 50), ("increments", 100)):
+            row = gas[field]
+            if row["count"] != count or row["improved"] + row["worse"] + row["unchanged"] != count:
+                raise ValueError(f"Grille de précision incomplète pour {name}")
+        values = " | ".join(
+            number(gas[metric][arm + "_mean_ulp"], 3)
+            for metric in ("centers", "increments") for arm in ("before", "after")
+        )
+        lines.append(
+            f"| {name} | {values} | {gas['negative_steps_before']} puis {gas['negative_steps_after']} |"
+        )
+    return "\n".join(lines)
+
+
+def energy_table():
+    directory = VALIDATION / "nominations/c12-day582"
+    data = read(directory / "cost.json")
+    days = read(directory / "bilans.json")[-2:]
+    arms = [data["hold"], data["redistribute"]]
+    if (data["pricing"] != {"gas_eur_per_kg": 0.5, "hypothetical": True, "electrical_input_mwh": 0}
+            or (data["steps"], data["step_s"]) != (288, 300)):
+        raise ValueError("Hypothèses économiques du 582 modifiées")
+    for day, arm in zip(days, arms, strict=True):
+        if (not day["accepted"] or day["journal_sha256"] != arm["journal_sha256"]
+                or day["protocol_sha256"] != data["protocol_sha256"]
+                or day["source_sha256"] != data["source_sha256"]
+                or abs(day["delivery_kg"] - arm["delivery_kg"]) > 1e-4
+                or arm["gas_purchase_eur"] != arm["supply_kg"] * 0.5
+                or arm["fuel_part_eur"] != arm["fuel_kg"] * 0.5
+                or arm["gas_net_of_stock_eur"] != (arm["supply_kg"] - arm["change_kg"]) * 0.5):
+            raise ValueError("Valorisation incompatible avec les bilans du 582")
+    lines = ["| Mesure sur 24 h | Maintien | Redistribution |", "|---|---:|---:|"]
+    for field, label in [
+        ("delivery_kg", "Livraison (kg)"), ("fuel_kg", "Combustible (kg)"),
+        ("shaft_mwh", "Énergie à l’arbre (MWh)"), ("drive_input_mwh", "Énergie d’entrée sur PCI (MWh)"),
+    ]:
+        if data["redistribute_minus_hold"][field] != arms[1][field] - arms[0][field]:
+            raise ValueError(f"Écart du 582 incorrect pour {field}")
+        values = " | ".join(f"{r[field]:,.3f}".replace(",", " ").replace(".", ",") for r in arms)
+        lines.append(f"| {label} | {values} |")
+    return "\n".join(lines)
+
+
+def mass_table():
+    directory = VALIDATION / "nominations/c12-day582"
+    data = read(directory / "bilans.json")
+    lines = [
+        "| Journée | Défaut cumulé du solveur (kg) | Bilan externe (kg) | Somme des écarts absolus locaux (kg) | Verdict |",
+        "|---|---:|---:|---:|---|",
+    ]
+    expected = [(old, trial) for old in (True, False) for trial in ("hold", "redistribute")]
+    if [(r["historical"], r["trial"]) for r in data] != expected:
+        raise ValueError("Ordre des campagnes de bilan incorrect")
+    for row in data:
+        if (row["count"] != 278 * 288 or row["steps"] != 288
+                or row["protocol_sha256"] != data[0]["protocol_sha256"]
+                or row["source_sha256"] != data[0]["source_sha256"]
+                or row["delivery_kg"] != row["target_kg"]
+                or row["absolute_cells_kg"] < abs(row["signed_cells_kg"])
+                or row["min_nomination_margin_pa"] < 0
+                or abs(row["balance_kg"]) > 1e-4 or abs(row["change_kg"]) > 1
+                or row["accepted"] != (abs(row["solver_balance_kg"]) <= 1e-7)):
+            raise ValueError("Bilan du 582 incohérent")
+        trial = "Maintien" if row["trial"] == "hold" else "Redistribution"
+        arm = "historique" if row["historical"] else "après correction"
+        verdict = "Conforme" if row["accepted"] else "Refus"
+        metrics = " | ".join(
+            f"{row[key]:.4e}".replace(".", ",").replace("-", "−")
+            for key in ("solver_balance_kg", "balance_kg", "absolute_cells_kg")
+        )
+        lines.append(f"| {trial}, {arm} | {metrics} | {verdict} |")
+    return "\n".join(lines)
+
+
 def check_tables(write):
+    count = 0
     for path, blocks in [
-        (
-            HYDROGEN / "README.md",
-            [("pression", pressure_table), ("stock", stock_table)],
-        ),
+        (VALIDATION / "benchmarks/d14-full-networks/parallele.md", [("fils", scaling_table)]),
+        (VALIDATION / "cases/gerg-nist-grid/README.md", [("precision", gerg_table)]),
+        (VALIDATION / "nominations/c12-day582/cout.md", [("energie582", energy_table)]),
+        (VALIDATION / "nominations/c12-day582/README.md", [("masse582", mass_table)]),
+        (HYDROGEN / "README.md", [("pression", pressure_table), ("stock", stock_table)]),
         (NITROGEN / "gaz_reel.md", [("azote", nitrogen_table)]),
         (TRIANGLE / "simone.md", [("triangle", triangle_table)]),
+        (VALIDATION / "series/eng2s-d02/README.md", [("eng2s", eng2s_table)]),
+        (VALIDATION / "hydrates-e08/rosee/README.md", [("rosee", dew_table)]),
+        (NITROGEN / "paroi/README.md", [("paroi", wall_table)]),
+        (NITROGEN / "trajet/README.md", [
+            ("passages", missing_passages), ("retards", delay_table), ("sonique", sonic_table)
+        ]),
     ]:
+        count += len(blocks)
         old = path.read_text(encoding="utf-8")
         new = old
         for key, renderer in blocks:
@@ -172,6 +443,7 @@ def check_tables(write):
                     f"Tableau différent du rapport dans {path.relative_to(ROOT)}\n{diff}"
                 )
             path.write_text(new, encoding="utf-8")
+    return count
 
 
 @lru_cache(maxsize=None)
@@ -233,19 +505,21 @@ def main():
     parser.add_argument(
         "--write-tables",
         action="store_true",
-        help="Actualiser les quatre tableaux depuis les rapports déjà vérifiés.",
+        help="Actualiser les tableaux depuis les rapports déjà vérifiés.",
     )
     args = parser.parse_args()
-    check_tables(args.write_tables)
+    tables = check_tables(args.write_tables)
     files = [
         ROOT / "README.md",
         ROOT / "docs/testing/README.md",
+        ROOT / "docs/testing/transport-plan-c10.md",
+        *sorted((ROOT / "scripts/r08-4197").glob("*.md")),
         *sorted(SCIENCE.rglob("*.md")),
         ROOT / "docs/plans/plan-implementation-simone.md",
     ]
     count = check_links(ROOT, files)
     print(
-        f"{count} liens locaux vérifiés dans {len(files)} documents, quatre tableaux conformes."
+        f"{count} liens locaux vérifiés dans {len(files)} documents, {tables} tableaux conformes."
     )
     subprocess.run(
         [

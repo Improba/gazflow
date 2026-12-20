@@ -41,13 +41,20 @@ python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test f
   noyau. Il vérifie également l’estimateur omis à sa valeur par défaut.
 * Le [contrôle Python](../../../scripts/check_science.py) vérifie les
   liens Markdown locaux en ligne et les ancres de titres dans les fiches
-  scientifiques, les deux pages d’accueil du projet et des tests, et le [plan des usages](../../plans/plan-implementation-simone.md).
+  scientifiques, les deux pages d’accueil du projet et des tests, le [plan de transport](../../testing/transport-plan-c10.md),
+  les [audits du 4 197](../../../scripts/r08-4197/structural.md) et le [plan des usages](../../plans/plan-implementation-simone.md).
   Il compare les tableaux délimités du [triangle](transient/osiadacz_triangle/simone.md),
-  de [TransHyDE](transhyde/README.md) et de [l’azote](transient/e06/detente/gaz_reel.md)
+  de [TransHyDE](transhyde/README.md), de [l’azote](transient/e06/detente/gaz_reel.md),
+  des [passages et bilans](transient/e06/detente/trajet/README.md), de
+  l’[effet de paroi](transient/e06/detente/paroi/README.md), du
+  [débit masqué EnG2S](series/eng2s-d02/README.md), de la
+  [rosée](hydrates-e08/rosee/README.md), de la [précision GERG](cases/gerg-nist-grid/README.md),
+  des [bilans du 582](nominations/c12-day582/README.md) et de la
+  [valorisation des journées](nominations/c12-day582/cout.md)
   à leurs rapports versionnés. Le [contrôle des mesures](benchmarks/d14-full-networks/verifier_mesures.py)
   recalcule les statistiques du 135 et du 582 à partir des relevés.
 * Après examen d’un nouveau rapport, `python3 -B scripts/check_science.py --write-tables`
-  actualise uniquement les quatre blocs entre marqueurs. Relire le diff et
+  actualise uniquement les blocs entre marqueurs. Relire le diff et
   les conclusions en prose, puis relancer le contrôle sans option.
 * La [matrice des cas neutres](README.md#comparaisons-des-cas-neutres)
   dispose de son propre [profil de validation](../../../scripts/validation.sh).

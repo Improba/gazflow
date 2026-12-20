@@ -1,0 +1,138 @@
+[
+  {
+    "historical": true,
+    "protocol_sha256": "99689b3e6a4432773c1e8bba62822629ca3cc74f29a50a4b33780e2a8e8a71ee",
+    "source_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+    "samples_sha256": "47db416ece600580b8cb764eedcb8ea3d7f821834dfe0d5fa84e603d328cb98b",
+    "accepted": true,
+    "steps": 288,
+    "delivery_kg": 32953709.327999994,
+    "target_kg": 32953709.327999994,
+    "min_nomination_margin_pa": 31325.0,
+    "balance_kg": -5.462788976728916e-08,
+    "change_kg": 7.450580596923828e-08,
+    "trial": "hold",
+    "journal_sha256": "a833a52befaee538eb7c88dbe3a8d5a97da81e094bdd24177c5bcc2a506c2a7c",
+    "solver_balance_kg": 5.651902930667575e-08,
+    "count": 80064,
+    "signed_cells_kg": 5.68143579526798e-08,
+    "absolute_cells_kg": 1.8073053039023737e-06,
+    "max_abs_cell_kg": 7.572688287676596e-09,
+    "largest_signed_pipe_kg": [
+      [
+        "pipe_276",
+        -9.361723388406483e-08
+      ],
+      [
+        "pipe_277",
+        9.02642374078545e-08
+      ],
+      [
+        "pipe_1",
+        6.413588502245547e-08
+      ]
+    ]
+  },
+  {
+    "historical": true,
+    "protocol_sha256": "99689b3e6a4432773c1e8bba62822629ca3cc74f29a50a4b33780e2a8e8a71ee",
+    "source_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+    "samples_sha256": "946c828001a5187cc1805a6040895b9bbe6ff16c3f635a7448644872ad1e4b8a",
+    "accepted": false,
+    "steps": 288,
+    "delivery_kg": 32953709.327999994,
+    "target_kg": 32953709.327999994,
+    "min_nomination_margin_pa": 31325.0,
+    "balance_kg": -1.759472070261836e-07,
+    "change_kg": -1.5594065189361572e-05,
+    "trial": "redistribute",
+    "journal_sha256": "551e1c9a33c24ffdc4c108575be5dbc2304d74bd28396c29e21e170cf5a8027a",
+    "solver_balance_kg": 1.7494583353370396e-07,
+    "count": 80064,
+    "signed_cells_kg": 1.7347859250848724e-07,
+    "absolute_cells_kg": 2.860953517551831e-06,
+    "max_abs_cell_kg": 8.374643645225888e-09,
+    "largest_signed_pipe_kg": [
+      [
+        "pipe_1",
+        1.0180340572113006e-07
+      ],
+      [
+        "pipe_275",
+        -3.157367700623581e-08
+      ],
+      [
+        "pipe_276",
+        2.87166669922161e-08
+      ]
+    ]
+  },
+  {
+    "historical": false,
+    "protocol_sha256": "99689b3e6a4432773c1e8bba62822629ca3cc74f29a50a4b33780e2a8e8a71ee",
+    "source_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+    "samples_sha256": "bc4bfcf0d048a5e7e4ce33111cce4c23e3a6dc540477e76ff3248a27429166a2",
+    "accepted": true,
+    "steps": 288,
+    "delivery_kg": 32953709.327999994,
+    "target_kg": 32953709.327999994,
+    "min_nomination_margin_pa": 31325.0,
+    "balance_kg": -3.3272954169660807e-08,
+    "change_kg": 3.725290298461914e-08,
+    "trial": "hold",
+    "journal_sha256": "83e0e9ca12bdb51233d266962489b2fa942486547006b2fc27f553cf0e580b93",
+    "solver_balance_kg": 3.811943600881897e-08,
+    "count": 80064,
+    "signed_cells_kg": 3.6765674965725995e-08,
+    "absolute_cells_kg": 5.101474319322805e-07,
+    "max_abs_cell_kg": 1.41539073807862e-09,
+    "largest_signed_pipe_kg": [
+      [
+        "pipe_277",
+        7.147421704675189e-08
+      ],
+      [
+        "pipe_1",
+        -5.599755049888809e-08
+      ],
+      [
+        "pipe_275",
+        -3.206821475032484e-08
+      ]
+    ]
+  },
+  {
+    "historical": false,
+    "protocol_sha256": "99689b3e6a4432773c1e8bba62822629ca3cc74f29a50a4b33780e2a8e8a71ee",
+    "source_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+    "samples_sha256": "3c50d5710dd2d60099aad934e2fd42616eca121cb05b0264f6b7bfa0cdb0e7fc",
+    "accepted": true,
+    "steps": 288,
+    "delivery_kg": 32953709.327999994,
+    "target_kg": 32953709.327999994,
+    "min_nomination_margin_pa": 31325.0,
+    "balance_kg": -4.5547494664788246e-08,
+    "change_kg": -1.5638768672943115e-05,
+    "trial": "redistribute",
+    "journal_sha256": "f615abcb772eee87899dbfa58f88e80eb9b44a2f2cc8323639b302ef3fbf2290",
+    "solver_balance_kg": 4.722082090846897e-08,
+    "count": 80064,
+    "signed_cells_kg": 4.600981170077451e-08,
+    "absolute_cells_kg": 6.640672576859567e-07,
+    "max_abs_cell_kg": 2.438778720637025e-09,
+    "largest_signed_pipe_kg": [
+      [
+        "pipe_275",
+        -3.2089531032397645e-08
+      ],
+      [
+        "pipe_257",
+        2.77790672862196e-08
+      ],
+      [
+        "pipe_274",
+        1.3768823452084705e-08
+      ]
+    ]
+  }
+]

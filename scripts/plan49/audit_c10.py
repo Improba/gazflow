@@ -11,8 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "comptage-e04"))
 import comptage
 
 NODE = "aval-c10"
+SUPPLY = "amont-c10"
 START = datetime.fromisoformat("2025-10-25T04:00:00+00:00")
 HOUR = 3600000
+CUT = 90000
+END = 176400
 BASIS = dict(metering_pressure_pa_abs=101325, metering_temperature="c15",
              combustion_temperature="c0")
 HALF = D("0.5")
@@ -40,20 +43,50 @@ def executions(data):
     histories = data["histories"]
     require(plan["day"] == dict(date="2025-10-25", cutoff="06:00", zone="Europe/Paris"),
             "journée gazière")
+    require(plan["cut_s"] == CUT and plan["initial"]["time_utc"] == utc(0)
+            and plan["initial"]["network_sha256"] == plan["network_sha256"],
+            "coupure ou état initial")
     require(len(runs) == len(histories) == 3 and len(plan["variants"]) == 2, "trois parcours")
     require(len({r["id"] for r in runs}) == 3, "identifiants distincts")
+    model = plan["initial"]["model"]
+    output_times = list(range(3600, END, 3600))
     for j, (run, history) in enumerate(zip(runs, histories)):
-        request, outcome = run["request"], run["outcome"]
-        require(run["state"] == "completed" and run["id"] == run["report"]["run_id"]
+        request, outcome, report = run["request"], run["outcome"], run["report"]
+        require(run["state"] == "completed" and run["id"] == report["run_id"]
                 and outcome["status"] == "converged" and outcome["complete"] is True
-                and outcome["coveredSeconds"] == 176400, "calcul incomplet")
+                and outcome["coveredSeconds"] == END and report["status"] == "converged"
+                and report["last_accepted_time_s"] == END, "calcul incomplet")
         require(run.get("variantId") == (plan["variants"][j-1]["id"] if j else None),
                 "ordre des variantes")
-        require(request["calendar_origin"]["start_utc"] == utc(0), "origine UTC")
-        require([s["time_s"] for s in history] == list(range(3600, 176401, 3600)),
-                "chronologie de sortie")
+        require(request["calendar_origin"]["start_utc"] == utc(0)
+                and request["calendar_origin"] == report["calendar_origin"], "origine UTC")
+        require(request["network_id"] == plan["network_id"]
+                and request["initial"] == plan["initial"]["initial"]
+                and all(request[name] == model[name]
+                        for name in ("model_options", "solver_options", "closure")), "état ou modèle modifié")
+        require(request["duration_s"] == END and request["output_times_s"] == output_times
+                and [s["time_s"] for s in history] == output_times + [END], "chronologie de sortie")
+        common = CUT // 3600
+        require(history[:common] == histories[0][:common], "passé modifié")
         near(history[-1]["linepack_kg"], outcome["finalStock"], "stock final")
-        yield request, run["report"], history
+        yield request, report, history
+
+
+def check_outages(plan, request, variant_index):
+    variant = plan["variants"][variant_index - 1] if variant_index else None
+    expected = [dict(element="vanne-c10", from_s=91000, until_s=92000)] if variant_index == 2 else []
+    require(plan["commands"] == plan["outages"] == [] and
+            (variant is None or (variant["commands"] == [] and variant["outages"] == expected)),
+            "indisponibilité déclarée")
+    events = [dict(time_s=outage[bound], element_id=outage["element"], action=action)
+              for outage in expected for bound, action in (("from_s", "close"), ("until_s", "open"))]
+    require(request["events"] == events, "événements d’indisponibilité")
+
+
+def check_profiles(request, expected):
+    profiles = {node: dict(interpolation="step", points=points) for node, points in expected.items()}
+    require(request["boundary_profiles"] == dict(mass_injection_kg_s=profiles),
+            "profil de soutirage")
 
 
 def check_plan(data):
@@ -82,16 +115,20 @@ def check_plan(data):
         if i < 25:
             flow = mwh * node["allocation_fraction"] / node["pcs_0c_mj_per_kg"]
             baseline.append(dict(time_s=i * 3600, value=-flow))
-    for j, (request, _, history) in enumerate(executions(data)):
+    for j, (request, report, history) in enumerate(executions(data)):
         after = HIGH if j == 1 else HALF
-        points = request["boundary_profiles"]["mass_injection_kg_s"][NODE]["points"]
-        require(points == baseline + [dict(time_s=90000, value=-after)], "priorité des nominations")
-        require(history[:25] == data["histories"][0][:25], "passé modifié")
+        check_profiles(request, {
+            NODE: baseline + [dict(time_s=CUT, value=-after)],
+            "branche-c10": [dict(time_s=t, value=0) for t in (0, CUT)],
+        })
+        check_outages(plan, request, j)
+        require(request.get("transport_cost") is None and report.get("transport_cost") is None,
+                "coût sans hypothèses")
         for i, state in enumerate(history):
             expected = 0 if i == 0 else HALF if i < 25 else after
             near(state["outlet_mass_flow_kg_s"]["tube-c10"] * 3600,
                  expected * 3600, f"débit de fin de pas {i+1}", "1e-5")
-    return dict(common_states=25, hours=[25, 24], checked_flow_samples=147)
+    return dict(common_states=25, hours=[25, 24], checked_flow_samples=147, checked_outage_events=2)
 
 
 def measure(value, source):
@@ -147,9 +184,77 @@ def deliveries(history):
                 gap=gap["reasons"][0])
 
 
+def origin_masses(row):
+    require(set(row["source_kg"]) == {SUPPLY}, "source d’achat inconnue")
+    masses = (row["initial_stock_kg"], row["source_kg"][SUPPLY])
+    require(all(type(mass) in (D, int) and mass >= 0 for mass in masses), "masse par origine")
+    return masses
+
+
+def check_allocation(cost, rule, audit, stock, energy):
+    """Reconstitue la valeur de chaque poste à partir du bilan physique C04."""
+    require(cost["basis"] == audit["basis"] and cost["duration_s"] == audit["duration_s"]
+            and cost["inputs"] == rule, "hypothèses du coût publié")
+    require(set(audit["deliveries"]) == set(cost["deliveries"]) == {NODE}
+            and cost["losses"] == {}, "périmètre du coût")
+    delivered = audit["deliveries"][NODE]
+    mass = delivered["mass_kg"]
+    balance = audit["source_mass_balance"]
+    opening = origin_masses(balance["initial"])
+    purchases = origin_masses(balance["injected"])
+    fuel = origin_masses(balance["fuel"])
+    closing = origin_masses(balance["final_stock"])
+    customer = origin_masses(delivered["origin_mass_kg"])
+    require(fuel == (0, 0), "combustible inattendu")
+    for i, withdrawn in enumerate(origin_masses(balance["withdrawn"])):
+        near(withdrawn, customer[i], "retrait par origine")
+        near(opening[i] + purchases[i], closing[i] + customer[i], "bilan par origine", "1e-5")
+    for origins, expected, label in ((opening, stock, "stock initial"), (closing, stock, "stock final"),
+                                     (purchases, 88200, "achats"), (customer, mass, "masse du client")):
+        near(sum(origins), expected, label, "1e-5")
+    near(purchases[0], 0, "achat depuis le stock initial", "1e-5")
+    near(opening[1], 0, "achat déjà présent à l’origine", "1e-5")
+
+    def direct(origins):
+        stored, bought = origins
+        return stored * rule["opening_stock_eur_per_kg"] + bought * rule["purchase_eur_per_kg"][SUPPLY]
+
+    electricity = rule["electricity_energy_j"] / D("3600000000") * rule["electricity_eur_per_mwh"]
+    shared = electricity + rule["operating_cost_eur"]
+    allocation_base = stock + mass
+    near(cost["allocation_mass_kg"], allocation_base, "base massique")
+    near(cost["electricity_eur"], electricity, "électricité", "1e-6")
+    near(cost["shared_cost_eur"], shared, "charges communes", "1e-6")
+    for key, origins in (("opening_stock", opening), ("purchases", purchases), ("fuel", fuel)):
+        near(cost[key]["mass_kg"], sum(origins), key)
+        near(cost[key]["gas_eur"], direct(origins), key, "1e-6")
+    client = cost["deliveries"][NODE]
+    for row, origins, allocated_mass in ((client, customer, mass),
+                                         (cost["closing_stock"], closing, stock)):
+        prorated = shared * allocated_mass / allocation_base
+        near(row["mass_kg"], allocated_mass, "masse valorisée", "1e-5")
+        near(row["gas_eur"], direct(origins), "valeur directe", "1e-6")
+        near(row["shared_eur"], prorated, "charges au prorata", "1e-6")
+        near(row["total_eur"], direct(origins) + prorated, "allocation par poste", "1e-6")
+    near(client["gross_energy_j"], energy, "énergie valorisée")
+    near(client["total_eur_per_mwh_gross"], client["total_eur"] * D("3600000000") / energy,
+         "coût unitaire client", "1e-6")
+    expected = direct(opening) + direct(purchases) + shared
+    near(cost["total_input_eur"], expected, "total engagé", "1e-6")
+    near(cost["total_allocated_eur"], expected, "total alloué", "1e-6")
+    near(client["total_eur"] + cost["closing_stock"]["total_eur"], expected, "somme des postes", "1e-6")
+    near(cost["signed_residual_eur"], 0, "défaut monétaire", "1e-6")
+    return dict(status="allocated", total_eur=client["total_eur"],
+                eur_per_mwh_gross=client["total_eur_per_mwh_gross"])
+
+
 def check_charges(data):
-    results, totals = [], []
+    plan = data["dossier"]["plan"]
+    results, totals, clients = [], [], []
     for j, (request, report, history) in enumerate(executions(data)):
+        check_profiles(request, {NODE: [dict(time_s=t, value=-HALF) for t in (0, CUT)]})
+        require(request["events"] == [] and request["delivery_audit"] == plan["cost"]["delivery_audit"],
+                "audit physique commun")
         results.append(deliveries(history))
         stock = report["summary"]["initial"]["linepack_kg"]["min"]["value"]
         near(stock, data["histories"][0][-1]["linepack_kg"], "stock comparable")
@@ -159,27 +264,32 @@ def check_charges(data):
                 def value(s):
                     return s["quality"]["delivery_audit_cumulative"]["deliveries"][NODE][key]
                 near(value(step), value(base), f"comparabilité {key}")
+        audit = history[-1]["quality"]["delivery_audit_cumulative"]
+        require(report["delivery_audit"] == audit, "cumul terminal différent du dernier relevé")
         if j == 2:
+            require(plan["variants"][1].get("charges") is None, "charges présentes dans le plan")
             require(request.get("transport_cost") is None and report.get("transport_cost") is None,
                     "charges manquantes chiffrées")
+            clients.append(dict(status="unavailable", reason="missing_variant_charges"))
             continue
         charge = D("1.1") if not j else D("4.1")
         rule = request["transport_cost"]
-        require(rule["operating_cost_eur"] == charge and rule["electricity_energy_j"] == 0
+        base_rule = plan["cost"]["transport_cost"]
+        charges = plan["variants"][0]["charges"] if j else base_rule
+        require(charges["operating_cost_eur"] == charge and charges["electricity_energy_j"] == 0,
+                "charges déclarées du témoin")
+        require(rule == dict(base_rule, operating_cost_eur=charge)
+                and rule["rule"] == "source_mass_v1" and rule["loss_nodes"] == []
+                and rule["electricity_energy_j"] == 0 and rule["electricity_eur_per_mwh"] == 75
                 and rule["opening_stock_eur_per_kg"] == D("0.4")
-                and rule["purchase_eur_per_kg"] == {"amont-c10": HALF}, "tarifs du témoin")
-        cost = report["transport_cost"]["report"]
-        for key in ("opening_stock", "closing_stock"):
-            near(cost[key]["mass_kg"], stock, key)
-        near(cost["deliveries"][NODE]["mass_kg"], 88200, "masse valorisée", "1e-5")
-        near(cost["deliveries"][NODE]["gross_energy_j"], D(results[j]["energy_kwh"]) * 3600000,
-             "énergie valorisée")
-        expected = stock * D("0.4") + 88200 * HALF + charge
-        for key in ("total_input_eur", "total_allocated_eur"):
-            near(cost[key], expected, key, "1e-6")
+                and rule["purchase_eur_per_kg"] == {SUPPLY: HALF}, "tarifs du témoin")
+        allocation = report["transport_cost"]
+        require(allocation["status"] == "allocated", "coût client indisponible")
+        cost = allocation["report"]
+        clients.append(check_allocation(cost, rule, audit, stock, D(results[j]["energy_kwh"]) * 3600000))
         totals.append(cost["total_input_eur"])
     near(totals[1] - totals[0], 3, "différence de charges", "1e-6")
-    return dict(counting=results, totals_eur=totals + [None], delivered_kg=88200)
+    return dict(counting=results, totals_eur=totals + [None], delivered_kg=88200, clients={NODE: clients})
 
 
 def main():
