@@ -54,7 +54,12 @@ Les [campagnes transitoires](docs/testing/campaigns-b11.md) peuvent être lancé
 
 ## Positionnement
 
-GazFlow vise les études hors ligne et l’analyse comparative. Son périmètre couvre les conduites intactes, le gaz monophasique, les commandes algébriques des organes et les cas de validation documentés. Les décisions d’exploitation, la conduite en temps réel et les certifications demandent des outils et des éléments de vérification adaptés. En validation de nominations, les démonstrations GasLib-11 (jour et pointe avec G20 dans l’interface) et la nomination publiée de GasLib-40 obtiennent un point vérifié. Les nominations publiées de GasLib-135 et de GasLib-582 (`mild_618`) restent sans point vérifié, et GasLib-4197 n’a qu’un stationnaire complet, obtenu sous des hypothèses d’étude « tout ouvert » ; sa journée de 24 h n’est pas obtenue. [Limites du modèle](docs/science/limitations.md)
+GazFlow vise les études hors ligne et l’analyse comparative. Son périmètre couvre les conduites intactes, le gaz monophasique, les commandes algébriques des organes et les cas de validation documentés. Les décisions d’exploitation, la conduite en temps réel et les certifications demandent des outils et des éléments de vérification adaptés. En validation de nominations, les démonstrations GasLib-11 (jour et pointe avec G20 dans l’interface) et la nomination publiée de GasLib-40 obtiennent un point vérifié. Les nominations publiées de GasLib-135 et de GasLib-582 (`mild_618`) restent sans point vérifié.
+
+Sur GasLib-4197, la [journée de transport sans réduction](docs/science/validation/transient/c05/README.md#journée-sans-réduction-du-17-décembre-2026)
+atteint 24 h sous des commandes d’étude. À la fin, 701 pressions nodales
+restent hors limites. La variante plafonnée à 256 parcelles par conduite
+s’arrête avant 24 h. Le service reste à démontrer. [Limites du modèle](docs/science/limitations.md)
 
 | Périmètre | GazFlow | SIMONE, capacités annoncées par l’éditeur |
 |---|---|---|
@@ -63,6 +68,11 @@ GazFlow vise les études hors ligne et l’analyse comparative. Son périmètre 
 | Planification et conduite | Validation de nominations, capacités et indisponibilités par étude, avec rejeu indépendant du chercheur. | Planification et optimisation, conduite et estimation d’état en ligne, interfaces SCADA. |
 
 [SIMONE Research Group, simulation](https://www.simone.eu/simone-simonesoftware-simulation.asp) · [SIMONE Research Group, simulation en ligne](https://www.simone.eu/simone-simonesoftware-onlinesimulation.asp) · [Validation de GazFlow et portée des comparaisons](docs/science/validation/README.md)
+
+Les [comparaisons publiques avec SIMONE](docs/science/validation/benchmarks/reperes-publics.md)
+distinguent les courbes sur 24 h et les essais sur conduites d’hydrogène.
+La [documentation scientifique](docs/science/README.md) relie les hypothèses,
+le code et les contrôles de chaque modèle.
 
 ## Installation et vérification
 

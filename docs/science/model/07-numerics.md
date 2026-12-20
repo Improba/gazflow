@@ -1,4 +1,12 @@
-# Résolution numérique stationnaire
+# Résolution numérique stationnaire et transitoire
+
+Le [noyau](../../../back/crates/gazflow-core/src/options.rs) et les
+[préréglages d’étude](../../../back/crates/gazflow-study/src/config.rs)
+sélectionnent par défaut Euler implicite avec doublement du pas en
+transitoire. Les essais TR-BDF2 sélectionnent `integrator = "tr_bdf2"`.
+Les deux intégrateurs partagent les mêmes [équations de conduite](02-pipe.md).
+Les [conventions](00-conventions.md#options-sérialisées) donnent les
+réglages et les tolérances par défaut.
 
 Le résultat stationnaire publie l’équation d’état réellement employée, sa composition et les paramètres des gaz parfaits ou pseudo-critiques. Le solveur compare l’identité déclarée dans l’estampille à celle de l’évaluateur. Avec une table, ses données doivent provenir de la même équation et des mêmes paramètres que la référence directe. Le test `steady_eos_stamp` exerce une étiquette GERG erronée et deux gaz parfaits de constantes massiques différentes.
 
@@ -79,8 +87,9 @@ ordre pour tous les nombres de fils. L'analyse symbolique COLAMD de la LU
 creuse est réutilisée par l'initialiseur, Newton et la continuation. Une
 nouvelle résolution reconstruit actuellement la structure et son analyse.
 
-Le terme temporel de l'assemblage est stationnaire en L4. L'interface réserve
-l'état précédent et le pas pour le futur assemblage physique implicite.
+En stationnaire, `TimeTerm::Steady` laisse les équations sans terme temporel.
+En transitoire, `TimeTerm::Implicit` fournit à chaque maille les contributions
+de l’historique pour l’étage courant.
 [Assemblage](../../../back/crates/gazflow-core/src/assembly/system.rs)
 [Conduites et frottement](02-pipe.md)
 
@@ -149,7 +158,7 @@ la table utilisée.
   `1e-3` de la référence de débit. Son maximum respecte `1e-12` par défaut.
 - La norme maximale du pas, rapportée à la plus grande valeur entre 1 et le
   module de la variable normalisée, respecte `1e-8` par défaut. Ce critère
-  porte sur une direction de Newton réellement calculée : l'état initial d'une
+  porte sur une direction de Newton réellement calculée. L'état initial d'une
   étape n'est jamais déclaré convergé avant qu'une direction ait été résolue et
   que la norme de son pas complet respecte le critère, même si ses résidus
   passent déjà. Un démarrage à chaud déjà convergé coûte donc une résolution
@@ -271,7 +280,11 @@ banc et conserve tous les éléments passifs.
 
 ## Budget D14 sur les réseaux complets
 
-Les mesures réseau utilisent un Intel Core Ultra 7 155H (x86-64),
+Le tableau rassemble les relevés historiques. Chaque résultat dépend du
+scénario, de la version et du poste. Les [chronométrages les plus récents](../validation/benchmarks/d14-full-networks/README.md)
+documentent séparément les comparaisons à scénario et pas inchangés.
+
+La campagne initiale utilise un Intel Core Ultra 7 155H (x86-64),
 six cœurs Performance et deux cœurs Efficient épinglés, Rust 1.88
 dans Docker et IPOPT 3.11.9 pour NoVa. Le banc contrôle les inventaires
 des fichiers GasLib complets avant et après conversion. Les durées
@@ -287,27 +300,57 @@ dans la section précédente. [Protocole, commandes, inventaires et relevés D14
 | Stationnaire isotherme GasLib-582 | 582 / 609 | < 50 ms | Nomination publiée, cinq stations en service. Échec, rang structurel 574/575 après 178 ms. Synthétique complet à commandes distinctes, 29,417 ms au premier passage et 107,773 ms lors de la reprise sous charge. |
 | Stationnaire isotherme GasLib-4197 | 4 197 / 4 466 | < 300 ms | Relevé antérieur à la prise en compte des pertes fixes de détendeur sans débit de référence. Nomination publiée, commandes CDF imposées. Échec de préparation faute de débit de référence pour les pertes terminales des détendeurs (donnée absente du format GasLib, densité commune déclarée par le banc et non publiée), 151 ms au rejet. Synthétique avec données de pertes déclarées, échec de convergence après 4,118 s. |
 | Stationnaire thermique et qualité GasLib-582 | 582 / 609 | < 500 ms | Deux recettes, échange avec le sol, stations en service. Échec du calcul hydraulique à froid, 552 ms jusqu'au rejet. Synthétique complet après correction de la récupération des débits, cinq résolutions convergées, médiane 28,619 s. Budget dépassé. |
-| Transitoire contrôlé 24 h GasLib-135 | 135 / 170 | < 2 s | 81,077 s au premier passage, avec 3 533 cellules, 288 pas acceptés, zéro rejet et 5 184 factorisations. Reprise sous forte charge, 567,421 s avec les mêmes résultats. Le réemploi LU seul descend à 1 730 factorisations en 645,972 s sous charge. La contraction des by-pass descend à 2 factorisations en 518,265 s sous charge. Ces valeurs d'environ 80 s avaient été mesurées sur un poste chargé par d'autres simulations. Le 6 décembre 2026, sur poste calme et 8 fils, le même banc (nomination publiée, 288 pas, 3 533 cellules, 2 factorisations) donne 20,8 s avant optimisation, 14,9 s avec le réemploi de la structure du système entre étages et 11,3 à 11,8 s en y ajoutant l'évaluation parallèle ordonnée des diagnostics, du forçage et du plancher CFL, avec une empreinte d'état terminal identique au bit près. Reste environ 6 s de Newton (assemblage, recherche linéique) et le post-traitement des demi-pas de l'estimation d'erreur. Budget dépassé (< 2 s). Mesures du 6 décembre 2026 sur poste partagé avec d'autres simulations, 8 fils, pas maximal de 300 s : le post-traitement complet limité au dernier étage de l'état publié (1 728 étages dont 288 complets) ramène 12,6 à 13,3 s à 11,2 à 11,7 s, empreinte d'état terminal identique (profil : Newton 7,0 s, résultats 1,5 s, bilans 0,5 s sur 12,6 s). Avec l'estimateur embarqué en option : 3,5 s, 288 pas, zéro rejet, 580 étages, écart maximal aux trajectoires du doublement de pas de 0,7 % de la tolérance sur les débits (6·10⁻⁶ sur les pressions, 4·10⁻⁸ sur le stock). Avec un pas maximal de 1 800 s : doublement de pas 1,77 s (48 pas, 288 étages), embarqué 0,62 s (100 étages), écart 6,6 % de la tolérance. Le mode par défaut reste le doublement de pas ; au pas maximal de 300 s, ni le doublement de pas ni l'option embarquée n'atteignent l'objectif de 2 s, qui n'est tenu qu'avec un pas maximal de 1 800 s. Après réemploi du résidu dans Newton, la médiane de trois passages au pas maximal de 300 s est de 11,492 s (voir plus bas). |
+| Transitoire contrôlé 24 h GasLib-135 | 135 / 170 | < 2 s | Nomination publiée, 3 533 cellules, 288 pas acceptés sans rejet. Premier passage à 81,077 s avec 5 184 factorisations. La contraction des dérivations ramène ce nombre à deux. Budget dépassé lors de cette campagne. |
 | Transitoire contrôlé 24 h GasLib-582 | 582 / 609 | < 10 s | Nomination publiée, échec de l'initialisation stationnaire après 663 ms, rang structurel 1 810/1 811. Le synthétique complet achève les 24 h en 189,532 s avec 896 cellules. Budget dépassé. |
 | Transitoire contrôlé 24 h GasLib-4197 | 4 197 / 4 466 | < 120 s | Relevé antérieur à la prise en compte des pertes fixes de détendeur sans débit de référence. Nomination publiée, mêmes commandes CDF. Initialisation rejetée faute de débit de référence pour les pertes de détendeur, après 126 ms. Variante synthétique, échec de convergence de l'initialiseur après 10,042 s. |
 | N−1 complet, GasLib-582 | 582 / 609 | < 20 s à chaud | Nomination publiée. Le nominal échoue et prive la campagne du démarrage à chaud. Tous les 641 cas ont un résultat, dont 96 isolements, 8 impossibilités prouvées et 537 non résolus. Campagne diagnostique à froid de 42,450 s sur huit fils sous charge, 59,761 s sur quatre fils. Synthétique à chaud, 22,803 s avec 259 isolements et 382 cas non résolus. |
 | NoVa, GasLib-135 | 135 / 170 | < 5 s | Nomination publiée, conditions physiques du banc D14, une configuration examinée, point faisable rejoué. L'étude de nomination de référence, au gaz parfait et avec l'ancre couvrant le combustible, reste `not_found` ([nominations complètes](../validation/nominations/README.md)). 3,892 s sur quatre fils, puis 6,564 s sur huit fils sous forte charge. Cible non confirmée. |
 | État du gaz tabulé, Z et dérivées | Objet EOS | < 0,2 µs | 0,111 µs en pression, 0,088 µs en pression-température monosource, 0,058 à 0,130 µs pour les splines isothermes locales. Binaire thermique 0,151 puis 0,304 µs, cible non confirmée. Ternaire thermique public 0,874 et 0,898 µs aux dernières reprises, hors budget. GERG direct complet 1,585 / 5,364 / 14,302 µs pour 1, 5 et 21 constituants. Mesures sur un cœur du même poste. |
 
-Les transitoires utilisent TR-BDF2 avec un contrôle adaptatif de 60 à
-300 s et des mailles d'au plus 2 km. Le profil du GasLib-135 complet
+Les transitoires de ce tableau utilisent TR-BDF2 avec un contrôle adaptatif de 60 à
+300 s et des mailles d'au plus 2 km. Le profil initial du GasLib-135 complet
 repère un coût inclusif de 48,1 % pour la fermeture locale à
 l'assemblage et de 11,9 % pour la factorisation numérique LU.
 Les reprises sous forte charge rendent visible la dispersion du poste
 local. [Profil 135](../validation/benchmarks/d14-full-networks/README.md#profil-du-transitoire-intégral-135) · [Mesures EOS](01-gas.md#coût-dévaluation) · [Détail des tables thermiques](01-gas.md#tables-thermiques-locales-à-plusieurs-sources)
 
+Les essais suivants sur le 135 répondent à deux questions différentes.
+
+* À pas maximal de 300 s avec doublement, la [comparaison directe D14](../validation/benchmarks/d14-full-networks/README.md)
+  mesure l’effet conjoint de la table préparée et de la réutilisation des
+  tableaux de travail entre `16bf133` et `fe2a512` sur deux fils. Les 42
+  exécutions conservent les 288 pas, les 1 728 étages et les empreintes des
+  résultats. Le budget de 2 s reste dépassé. Les deux campagnes précédentes
+  isolent chaque modification sur le même poste partagé. Leurs gains ne
+  s’additionnent pas.
+* Les [essais temporels B13](../validation/transient/b13/README.md) changent
+  le contrôleur ou son pas maximal. Le plafond de 3 600 s sur la journée
+  calme ramène le calcul à 24 pas. La comparaison aux pas imposés de 150
+  et 75 s porte sur 24 dates communes. Elle ne contrôle pas les extrema
+  intermédiaires et ne qualifie pas le budget de la campagne à 300 s.
+
 ## Premier pas transitoire Euler
 
 Le pas Euler implicite utilise le même maillage que l'état stationnaire. Il associe un débit à chaque point de conduite et réutilise les lois algébriques des organes. Les équations de continuité aux points internes appartiennent aux mailles. Celles aux ports réseau décomptent les débits signés d'entrée et de sortie. Une pression de frontière est imposée au pas courant. Les anciennes masses volumiques restent celles de l'état accepté. Après fermeture d'une vanne, le volume d'une conduite isolée fournit la référence de pression par son bilan de masse.
 
-Une zone sans stockage (nœuds reliés seulement par des tuyaux courts, résistances ou organes passants, sans conduite) dont tous les organes de frontière sont fermés par la branche active et qui ne porte ni soutirage ni pression imposée n'a pas de niveau de pression dans les équations du pas. C'est le cas d'une antenne morte derrière des régulateurs fermés. Sa pression suit la limite à volume nul de son bilan de masse : la zone garde sa pression du début de pas `pⁿ`, relevée jusqu'à la pression d'ouverture d'un organe d'entrée ou abaissée jusqu'à celle d'un organe de sortie. Un ancrage remplace la ligne de bilan d'un seul nœud de la zone par `p = pⁿ + δ`, où `δ` ramène chaque loi active de frontière, évaluée en `pⁿ`, sur son côté admissible. Les branches à débit nul sont affines en pression, donc une estimation linéaire par loi donne sa frontière. L'ancrage est recalculé à chaque itéré avec les pressions de frontière courantes : la limite ne dépend pas du chemin de Newton. Le bilan physique de la ligne ancrée reste contrôlé avant publication, et l'ancrage n'ajoute aucune masse : la zone n'a pas de stock. Une zone sans stockage qui porte un soutirage derrière un régulateur fermé n'a pas de solution dans l'ensemble actif courant. Le pas lance alors la continuation pseudo-transitoire décrite plus haut, seulement sur cette erreur « zero Jacobian column ». L'état accepté vérifie les équations implicites sans stockage fictif. [Contrat de régulation](../../../back/crates/gazflow-core/tests/regulation_contract.rs) · [Newton](../../../back/crates/gazflow-core/src/steady/newton.rs)
+Une zone sans conduite et sans pression imposée peut se retrouver isolée
+par des organes fermés. Si elle ne porte aucun soutirage, ses bilans
+ne fixent plus son niveau de pression. Le solveur conserve la pression
+de début de pas `pⁿ` dans les limites imposées par l’ouverture des organes
+d’entrée et de sortie. Il remplace la ligne de bilan d’un seul nœud par
+`p = pⁿ + δ`. Les lois à débit nul étant affines en pression, le solveur
+déduit la correction `δ` de leurs limites d’ouverture à chaque itéré.
+Avant publication, il vérifie encore le bilan physique du nœud ancré.
+L’ancrage ne crée aucune masse.
 
-Le bilan initial évalue le stock à l’instant zéro avec les densités du profil de départ. Sur chaque conduite de section A et de longueur L divisée en N mailles uniformes, la contribution d’une maille vaut A (L/N) (ρ gauche + ρ droite) / 2. La densité d’un même point peut différer selon le côté de la maille lors du transport de mélanges ou de chaleur. La somme couvre uniquement les conduites. Le calcul du bilan ne réévalue pas le gaz et ne modifie ni les équations ni les critères d’acceptation.
+En présence d’un soutirage derrière un régulateur fermé, l’ensemble actif
+courant n’admet pas de solution. Sur le diagnostic « zero Jacobian column »,
+le pas tente la continuation pseudo-transitoire. L’état accepté vérifie
+les équations implicites sans stockage fictif. [Contrat de régulation](../../../back/crates/gazflow-core/tests/regulation_contract.rs) · [Newton](../../../back/crates/gazflow-core/src/steady/newton.rs)
+
+Le [calcul de `TransientState::linepack_kg`](../../../back/crates/gazflow-core/src/transient/study.rs) évalue le stock à l’instant zéro avec les densités du profil de départ. Sur chaque conduite de section A et de longueur L divisée en N mailles uniformes, la contribution d’une maille vaut A (L/N) (ρ gauche + ρ droite) / 2. La densité d’un même point peut différer selon le côté de la maille lors du transport de mélanges ou de chaleur. La somme couvre toutes les conduites, y compris les conduites isolées.
+Un profil manquant rend le total indisponible. Le [test du stock initial](../../../back/crates/gazflow-core/src/transient/balance.rs)
+contrôle les interfaces à densités distinctes. Le calcul du bilan ne réévalue pas le gaz et ne modifie ni les équations ni les critères d’acceptation.
 
 Le pas fournit la variation du stock, la masse traversant les frontières après déduction du combustible et le défaut de leur identité discrète. Le rapport contrôle aussi le résidu de continuité par maille avec la tolérance de bilan. Son échelle relative utilise les deux stocks divisés par le pas et les modules des débits de port. Le défaut dimensionnel reste disponible en kg/s. L'assemblage conserve les colonnes creuses d'origine et ajoute un débit de sortie par conduite. Les deux résidus de la maille s'obtiennent avec quatre voies de dérivation automatique.
 
@@ -315,12 +358,27 @@ Pour une maille inertielle, le pas doit dépasser `Δx/(2 Λ)`, où `Λ` est le 
 
 ## TR-BDF2 et diagnostic de continuité
 
-Le premier étage trapézoïdal et l'étage final BDF2 prennent chacun leurs
-conditions aux limites. Le bilan TR-BDF2 intègre les flux de frontière
-aux trois dates selon les poids de l'intégrateur. La masse de frontière
-et le défaut sont cumulés à chaque état accepté. Le rapport donne aussi
-le défaut maximal de continuité en kg/s et son rapport aux variations de
-stock et aux flux. [ADR de l'intégrateur et identité du bilan](../../architecture/adr/l6-tr-bdf2.md)
+Pour un pas de durée `h`, TR-BDF2 évalue les frontières aux dates
+`t`, `t + γh` et `t + h`. Les [coefficients du noyau](../../../back/crates/gazflow-core/src/transient/integrator.rs)
+sont `γ = 2 − √2`, `d = γ/2` et `w = 1/(2√2)`. Les deux étages
+implicites utilisent le même coefficient `dh`. Pour le stock `M` d’une
+maille et le flux net entrant `Q = ṁ₁ − ṁ₂`, la forme discrète est
+
+```text
+M_γ   − M_n = d h (Q_n + Q_γ)
+M_fin − M_γ = β (M_n − M_γ) + d h Q_fin
+β = −(1 − γ)² / [γ (2 − γ)]
+M_fin − M_n = h [w (Q_n + Q_γ) + d Q_fin]
+```
+
+Le [calcul de l’historique](../../../back/crates/gazflow-core/src/transient/pipe.rs)
+forme la correction BDF par différence des valeurs au départ et à l’étage
+intermédiaire, multipliée par `INITIAL_BDF_WEIGHT = β`. Le premier étage
+emploie le flux initial et le taux initial de quantité de mouvement.
+La masse de frontière et le défaut sont cumulés à chaque état accepté.
+Le rapport donne aussi le défaut maximal de continuité en kg/s et son
+rapport aux variations de stock et aux flux.
+[ADR de l’intégrateur et identité du bilan](../../architecture/adr/l6-tr-bdf2.md)
 
 Le [contrôle massique du service C11](../validation/planning/c11-service.md)
 utilise les mêmes poids pour chaque sortie. En notant `q` le soutirage
@@ -343,20 +401,21 @@ additionnées en kg par client et créneau sur les seuls pas retenus,
 y compris les deux demi-pas du contrôle adaptatif si retenus ensemble.
 Ce relevé est désactivé dans les études transitoires ordinaires.
 
-Le plancher `Δt_étage > Δx/(2Λ)` du pas Euler implicite garantit une
-solution sans oscillation de maille à maille derrière un front. Il ne vaut
-que pour Euler implicite. Pour TR-BDF2, le premier étage trapézoïdal n'est
+Sur l’équation scalaire à vitesse gelée, le plancher
+`Δt_étage > Δx/(2Λ)` assure un coefficient amont positif pour Euler
+implicite. Ce critère local ne démontre pas la monotonie du système
+non linéaire complet. Pour TR-BDF2, le premier étage trapézoïdal n'est
 pas monotone et la solution peut dépasser le niveau de Joukowsky derrière
 un front raide, au-dessus du plancher. Le test
 `tr_bdf2_closure_front_overshoot_is_measured_and_bounded` caractérise ce
 comportement sans l'exclure. Il ferme instantanément l'extrémité aval d'une
 conduite de 1 000 m qui débite 2 kg/s (sans frottement, EOS idéale) et relève
 la variation totale de `p` le long de la conduite avant le retour de
-l'onde, rapportée au saut de Joukowsky exact `ρ c Δv`. Le saut atteint à la
-paroi reste exact à 0,01. Dépassement maximal de `p` au-dessus du plateau et
-variation totale, selon le nombre de Courant `c Δt/Δx` du pas complet :
+l'onde, rapportée au saut de Joukowsky exact `ρ c Δv`. À la paroi, le dernier saut mesuré
+s’écarte de moins de 1 % de cette référence. Le dépassement maximal de `p` au-dessus du plateau et la
+variation totale, selon le nombre de Courant `c Δt/Δx` du pas complet, figurent ci-dessous.
 
-| Maillage | Courant | Euler : variation / saut | TR-BDF2 : dépassement | TR-BDF2 : variation / saut |
+| Maillage | Courant | Euler, variation / saut | TR-BDF2, dépassement | TR-BDF2, variation / saut |
 |---|---|---|---|---|
 | 120 mailles | 1,77 | 1,0000 | 14 % | 1,40 |
 | 60 mailles | 2,4 | 1,0000 | 15 % | 1,48 |
@@ -366,14 +425,13 @@ Le test Euler `implicit_euler_closure_front_has_no_cell_to_cell_overshoot`
 exige une variation totale d'au plus 1,001 fois le saut, soit la valeur
 monotone au résidu de Newton près. Un rejeu linéaire indépendant a donné un
 dépassement persistant de 16 à 21 % et une variation totale de 1,46 à 1,78
-fois le saut pour des nombres de Courant de 1,8 à 3 ; les valeurs du
+fois le saut pour des nombres de Courant de 1,8 à 3. Les valeurs du
 réseau ci-dessus sont dans cet ordre de grandeur, un peu plus faibles. Ce tableau mesure TR-BDF2 seul, au pas imposé, avec un unique pas d'Euler
-au saut : il reste valable pour l'intégrateur nu. L'étude transitoire
+au saut. L'étude transitoire
 (`simulate`) ajoute la reprise lissante décrite dans
-[Reprise après discontinuité](#reprise-après-discontinuité). Pour une
-primitive pas à pas sans étude, ou pour une conduite de moins de 22 points,
-lire les pressions derrière un front raide avec une marge d'au moins 20 %
-du saut de pression de l'onde.
+[Reprise après discontinuité](#reprise-après-discontinuité). Le seuil de dépassement de 20 % du saut et le rapport de variation totale
+de 1,6 encadrent ces trois essais TR-BDF2. Ils ne donnent pas de garantie
+sur une autre grille ou une autre vitesse de fermeture.
 [Essais acoustiques](../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
 
 La décision de convergence d'une maille vérifie la norme rapportée aux
@@ -386,8 +444,8 @@ mémorisée. Les rapports dimensionnels et relatifs bruts restent disponibles.
 
 Un `TransientStepper` réutilise l'analyse symbolique d'un motif CSC identique.
 Sur les branches passives, il conserve une factorisation numérique tant que
-le rapport des pas reste dans `[1/1,5 ; 1,5]`, les rapports des échelles
-dans `[1/1,25 ; 1,25]` et que la norme du résidu décroît au moins de moitié.
+le rapport des pas reste entre `1/1,5` et `1,5`, les rapports des échelles
+entre `1/1,25` et `1,25` et que la norme du résidu décroît au moins de moitié.
 Le contrôle applique ces rapports à la dernière factorisation réelle. Une
 recherche linéaire en échec déclenche une refactorisation. Les bypass GasLib
 explicitement ouverts ont une ligne affine et bénéficient du même réemploi,
@@ -457,27 +515,34 @@ précédent divisé par le rapport maximal autorisé. Un changement de mode
 détecté entre les états résolus d'un essai déclenche la même reprise sur un
 intervalle réduit. Un changement est compté lorsque aucun des deux ensembles de
 contraintes actives (par organe, y compris les limites actives d'une station)
-ne contient l'autre, ou lorsqu'une station change de classe : le glissement par
+ne contient l'autre, ou lorsqu'une station change de classe. Le glissement par
 la frontière n'est pas compté, le saut direct l'est (fiche
 [organes pilotés](10-organes-pilotes.md), section 4.1). Un by-pass qui sort des
 bornes de débit de son lien (`OutsideEnvelope` sur l'équation du by-pass) ne
-change pas de classe : sa loi et sa jacobienne sont celles du by-pass des deux
+change pas de classe. Sa loi et sa jacobienne sont celles du by-pass des deux
 côtés de la borne. L'état sauvegardé
 indique les dernières équations des organes et les limites actives des stations
 (champ facultatif), ce qui permet cette comparaison dès la première reprise.
 
-Le contrôleur compare un pas entier à deux demi-pas, sur les masses
-volumiques moyennes et les débits moyens des mailles avec inertie. Le
-débit d'une maille à quantité de mouvement algébrique est exclu. Il
-divise l'écart par `2^ordre − 1` et le normalise par la somme de la
-tolérance absolue et de la tolérance relative multipliée par la plus
-grande des deux amplitudes. L'estimation est le maximum sur ces
-composantes. Si elle dépasse un, les solutions d'essai sont rejetées.
-Sinon, les deux demi-pas fournissent l'état retenu et leurs bilans
-s'additionnent. Les pas de calcul, y compris les demi-pas et les étapes
-implicites de TR-BDF2, doivent dépasser le plancher inverse de Courant.
-Le calcul signale un échec si le pas minimal, le rapport maximal ou une
-rupture datée empêchent de réduire le pas en restant admissible.
+Avec `step_doubling`, le [contrôleur](../../../back/crates/gazflow-core/src/transient/step_control.rs)
+compare un pas entier à deux demi-pas. Il utilise la moyenne des densités
+des **deux ports** de chaque maille et, avec inertie, la moyenne de leurs
+débits signés. La thermique ajoute les températures de gaz et, le cas échéant,
+de paroi et de sol. Les fractions des constituants n’entrent pas directement
+dans la norme. Pour chaque composante, `a` est la valeur du pas entier,
+`b` celle des deux demi-pas et `atol` son échelle absolue.
+
+```text
+E = max |a − b| / [(2^r − 1) (atol + rtol max(|a|, |b|))]
+```
+
+L’ordre `r` vaut deux pour TR-BDF2 sans transport retardé et un pour Euler,
+la thermique ou le transport d’une composition non uniforme. Si `E > 1`,
+le contrôleur rejette les solutions d’essai. Sinon, il retient les deux
+demi-pas et additionne leurs bilans. Chaque étage implicite, y compris
+celui d’un demi-pas, doit dépasser le plancher inverse de Courant.
+Le calcul signale un échec si le pas minimal, le plancher ou une rupture
+datée empêchent de réduire le pas en restant admissible.
 
 Après un rejet pour erreur, le pas peut être réduit à nouveau sans borne de
 rapport vers le bas, jusqu'au pas minimal de l'étude et au plancher inverse de
@@ -512,44 +577,40 @@ Seul le dernier étage de l'état publié construit le résultat complet
 (diagnostics de mailles, avertissements, débits normaux). Les autres
 étages et les essais exécutent les mêmes calculs susceptibles d'échouer,
 dans le même ordre, et ne remplissent que les champs dont le contrôle du
-pas, les bilans et les vérifications ont besoin ; avec suivi de parcelles,
+pas, les bilans et les vérifications ont besoin. Avec suivi de parcelles,
 tous les étages gardent le résultat complet. Le résultat publié est
 inchangé au bit près (test `transient_reference`).
 [Sentinelles réseau](../../../back/crates/gazflow-core/tests/transient_network.rs)
 
 ### Reprise après discontinuité
 
-Une discontinuité déclarée (saut de conditions à une date de rupture,
-`jumps_at`) relance l'étude par un pas d'Euler implicite, seul schéma
-monotone derrière un front, au pas précédent divisé par le rapport maximal.
-Ce pas seul ne suffisait pas : le front restait à une ou deux mailles et
-TR-BDF2 le dépassait de 15 à 20 % (mesures ci-dessous). La reprise enchaîne
-désormais des pas d'Euler implicite, chacun du rapport maximal fois le
-précédent dans la limite du pas maximal, tant que le front est raide, puis
-reprend TR-BDF2. Le critère est évalué sur l'état accepté après chaque pas
-d'Euler, par conduite d'au moins 22 points (au moins 21 mailles ; une conduite
-plus courte ne peut pas étaler un front et ne déclenche rien) :
-la variation `Δ = p(t) − p(avant la rupture)` le long de la conduite a une
-variation totale `V = Σ|Δ_{i+1} − Δ_i|` supérieure à `10⁻⁵ p̄`
-(`p̄` pression moyenne de la conduite), et la plus grande différence d'une maille en
-porte plus de `max(5 %, 3/(N−1))` (`N` nombre de points de la conduite : le seuil de
-5 % seul vaut presque la part moyenne `1/(N−1)` pour 22 à 40 points et jugerait
-raide un profil lisse non uniforme ; front étalé sur moins de 20 mailles pour les
-conduites longues). Le nombre de pas
-d'Euler sort de ce critère (4 à 23 sur les cas ci-dessous) et est publié par
-`TransientSeries::restart_euler_steps` (pas d'Euler acceptés des reprises, sur
-toute la série). Une garde de 64
-pas borne la reprise. Un échec de Newton pendant la reprise en pas imposé est
-traité comme hors reprise : pas divisé par deux jusqu'au pas minimal et au plancher de
-Courant, tracé dans `step_reductions`. Le même critère sert aux deux modes (doublement et pas
-imposé) : les pas d'Euler sont sans estimation d'erreur, leur taille suit
-`min(pas maximal, rapport × pas précédent)` et les bornes physiques habituelles
-(plancher inverse de Courant d'Euler, ratio) ; un pas d'Euler de la taille du pas
-remplace un pas TR-BDF2, de sorte que le nombre de pas acceptés ne change pas.
+À un saut déclaré du calendrier, le contrôleur réinitialise les facteurs
+et vise un premier pas d’Euler implicite égal au pas précédent divisé par
+le rapport maximal. Après ce seul pas, TR-BDF2 dépassait encore le plateau
+de 15 à 20 % sur les essais ci-dessous. Le contrôleur prolonge donc la
+reprise tant qu’au moins une conduite présente un front raide.
 
-Mesures (test `transient_restart`, fermeture instantanée du banc ci-dessus par `simulate`,
-jusqu'à 97 % du temps de transit ; dépassement de `p` au-dessus du plateau, variation
-totale / saut, pas acceptés ; avant → après) :
+Pour une conduite d’au moins 21 mailles, `N` est le nombre de points,
+`Δᵢ = pᵢ(t) − pᵢ(avant la rupture)` et `p̄` la moyenne des pressions
+actuelles. La fonction `front_is_steep` exige simultanément
+
+```text
+V = Σ |Δᵢ₊₁ − Δᵢ| > 10⁻⁵ p̄
+max |Δᵢ₊₁ − Δᵢ| > max(0,05, 3/(N−1)) V
+```
+
+Le terme `3/(N−1)` évite de considérer comme raide une variation lisse
+sur une conduite peu maillée. Le compteur `TransientSeries::restart_euler_steps`
+recense les pas de reprise acceptés. Chaque reprise est limitée à 64 pas.
+Les pas d’Euler qui lissent un saut déclaré restent sans estimation locale.
+Ils croissent au plus selon le rapport maximal et le plafond demandés,
+sous réserve du calendrier et du plancher de Courant. Une bascule interne
+de mode seule ne déclenche pas ce suivi du front.
+
+Les [essais de reprise](../../../back/crates/gazflow-core/tests/transient_restart.rs)
+suivent la fermeture instantanée jusqu’à 97 % du temps de transit.
+Le tableau compare les résultats avant et après prolongement de la reprise,
+avec 4 à 23 pas d’Euler dans les essais concernés.
 
 | Cas | Dépassement | Variation / saut | Pas acceptés |
 |---|---|---|---|
@@ -559,27 +620,25 @@ totale / saut, pas acceptés ; avant → après) :
 | doublement, 120 mailles, pas max. transit/20 | 17,5 % → 1,8 % | 1,66 → 1,047 | 30 → 30 |
 | doublement, 60 mailles, pas max. transit/10 | 14,7 % → 0,5 % | 1,49 → 1,013 | 20 → 20 |
 
-Le doublement tourne avec une tolérance relative de 10 : un front non résolu y
-dépasse toute tolérance fine, seul le plancher de pas décide. Le coût est
-un front étalé : pendant la reprise la solution est du premier ordre en temps
-et diffuse le front d'environ la largeur de 20 mailles. Le saut à la paroi reste exact.
-Sans discontinuité déclarée (rampes, `transient_reference`), aucun pas d'Euler
-n'est pris et les résultats sont inchangés au bit près.
+Ces essais avec doublement emploient une tolérance relative de 10 pour
+observer l’effet du plancher sur un front non résolu. Pendant la reprise,
+l’intégration est du premier ordre en temps et diffuse le front sur environ
+20 mailles. Le saut à la paroi est conservé dans ce cas. Le test de rampe
+`transient_reference` reste inchangé à l’octet près.
 
 ### Mode d'exploitation à pas imposé
 
-Le doublement de pas reste le défaut et la référence. Avec
-`step_control.adaptive = false`, le transitoire impose le pas maximal :
-chaque pas fait exactement deux résolutions d'étage TR-BDF2, sans
-estimation d'erreur (`normalized_error` absent). Si Newton échoue sur un
-pas, hors reprise d'Euler, le pas est divisé par deux, sans limite de
-rapport vers le bas mais borné par le pas minimal et le plancher inverse
-de Courant ; il regrandit ensuite du rapport maximal à chaque pas
-accepté jusqu'au pas imposé. Chaque réduction est tracée (`step_reductions`
-de la série, `time_s`, `failed_seconds`, `retried_seconds`, et dans le
-rapport de l'étude de l'API v2) et comptée dans `rejected_steps`. Un échec
-au pas minimal arrête l'étude. Ce mode ne contrôle pas l'erreur de
-discrétisation : la borne ci-dessous mesure l'écart qu'il laisse.
+Avec `step_control.adaptive = false`, le transitoire vise le pas maximal.
+Hors reprises et essais supplémentaires, un pas d’Euler implicite coûte
+une résolution d’étage et un pas TR-BDF2 en coûte deux. Le champ
+`normalized_error` reste absent. Les ruptures du calendrier peuvent
+raccourcir le pas. Si Newton échoue, y compris pendant une reprise Euler,
+le contrôleur divise le pas par deux dans les limites du pas minimal et
+du plancher inverse de Courant. Il augmente ensuite le pas selon le rapport
+maximal jusqu’au pas demandé. Les réductions sont comptées dans
+`rejected_steps` et consignées dans `step_reductions` avec `time_s`,
+`failed_seconds` et `retried_seconds`. Un échec au pas minimal arrête l’étude.
+Le mode imposé laisse l’erreur de discrétisation à contrôler par raffinement.
 
 Sur le réseau maillé de `transient_reference` (rampe de demande,
 1 200 s, maille de 1 km), avec un pas imposé de 40 s contre le doublement
@@ -593,7 +652,7 @@ huit itérations pour provoquer des échecs et vérifie la réduction puis le re
 
 ### Événements conditionnels (étape 4B)
 
-Un événement lit une grandeur calculée à la fin de chaque pas accepté : pression d'un nœud (Pa) ou débit à l'entrée d'un élément (kg/s, positif de `from` vers `to`), relue dans `TransientState`. Il porte un seuil, un sens (`above` ou `below`), un seuil de réarmement optionnel du côté sûr du seuil (hystérésis), une tolérance en temps `time_tolerance_s`, un délai optionnel `delay_s` et une action. Les actions sont les commandes programmées existantes (`open`, `close`, `regulate`, et la commande de station, y compris l'arrêt) ; leur effet est celui de `Event::apply` de l'API v2.
+Un événement lit une grandeur calculée à la fin de chaque pas accepté, pression d'un nœud (Pa) ou débit à l'entrée d'un élément (kg/s, positif de `from` vers `to`), relue dans `TransientState`. Il porte un seuil, un sens (`above` ou `below`), un seuil de réarmement optionnel du côté sûr du seuil (hystérésis), une tolérance en temps `time_tolerance_s`, un délai optionnel `delay_s` et une action. Les actions sont les commandes programmées existantes (`open`, `close`, `regulate`, et la commande de station, y compris l'arrêt). Leur effet est celui de `Event::apply` de l'API v2.
 
 **Armement.** La condition de déclenchement est stricte. Une valeur égale au seuil ne déclenche pas. Au premier état, l'événement est armé si cette condition est fausse. Il se désarme après un déclenchement. À la fin d'un pas accepté, il se réarme en atteignant ou en dépassant le seuil de réarmement du côté sûr. L'égalité suffit pour le réarmement. Une observation manquante laisse l'événement désarmé jusqu'au retour constaté du côté sûr. En l'absence de seuil distinct, le seuil de déclenchement sert aussi au réarmement.
 
@@ -605,17 +664,45 @@ Le contrôleur examine aussi l'étage intermédiaire de TR-BDF2 et, lorsqu'il ac
 
 **Intervalles non résolus.** Le pas reste au-dessus du minimum de l'étude et du plancher inverse de Courant de la méthode. Si un franchissement entre extrémités ne peut pas être encadré dans la tolérance, le moteur publie l'événement avec `tolerance_met: false`, applique la commande à partir du constat accepté et signale l'intervalle `time_tolerance`. Si un témoin intérieur subsiste sur un pas que le contrôleur ne peut plus écourter, l'intervalle est `interior_witness` et aucune action n'est appliquée pour ce seul témoin. Une valeur d'extrémité absente donne la raison `missing_observation`. Chacune de ces raisons rend `conditional_monitoring.status` égal à `unresolved`. Le statut `sampled` indique l'absence d'intervalle signalé sur les observations disponibles. Un franchissement entièrement entre les états examinés peut passer inaperçu. Aucun statut n'établit le respect continu des limites.
 
-**Modes.** Le pas imposé (mode qualifié pour les manœuvres) est le mode de référence. L'adaptatif détecte et encadre de la même façon (`the_adaptive_controller_brackets_the_crossing_too`, avec une action sans effet), mais une action qui change effectivement le débit y subit la limite de reprise après une manœuvre programmée décrite dans `limitations.md` : l'étude peut s'arrêter en `IllPosed` par erreur locale au plancher. [Banc de validation B04](../validation/transient/b04-conditional-events.md)
+**Modes.** Les [essais B04](../validation/transient/b04-conditional-events.md)
+prennent le pas imposé comme référence. En adaptatif, le test
+`the_adaptive_controller_brackets_the_crossing_too` encadre le
+franchissement avec une action sans effet. Une manœuvre qui modifie
+le débit peut encore conduire à un arrêt `IllPosed` si l’erreur locale
+excède la tolérance au plancher. [Limites](../limitations.md)
 
-**Preuve.** `back/crates/gazflow-core/tests/transient_events.rs` : (a) une journée de 24 h à trois manœuvres (fermeture de `w` à 2 h, réouverture à 6 h, fermeture de `v` quand la pression de `c` passe sous la moitié de sa chute matinale, seuil lu sur la même journée calculée sans événement) rejouée aux pas imposés de 300 s et de 150 s : un seul déclenchement, intervalle d'encadrement ≤ 10 s, pression au-dessus du seuil au début et en dessous à la fin de l'intervalle, instants des deux pas distants d'au plus la tolérance de 10 s, débit de `v` nul après l'action, bilan de masse (par pas ≤ `1e-12` de la masse stockée, cumulé ≤ `1e-11` ; mesuré `5e-14` et `5e-12`, masse stockée 1,8e5 kg) ; (b) franchissement exact : la pression imposée en `a` est linéaire par morceaux, l'instant vrai est connu et l'intervalle publié le contient pour deux pas imposés ; (c) hystérésis : trois franchissements descendants donnent un seul déclenchement avec seuil de réarmement, trois sans ; (d) délai : `action_time_s = trigger_time_s + delay_s`, le débit du clapet est encore non nul à l'instant d'action et nul ensuite ; (e) événement sur un débit ; (f) refus des identifiants inconnus et des déclarations incohérentes. Hypothèses nommées dans le fichier : réseau d'étude, profils de demande, pression en `a` et seuils, choisis pour le test.
+Les [essais du contrôleur](../../../back/crates/gazflow-core/tests/transient_events.rs)
+rejouent une journée de 24 h à trois manœuvres, aux pas imposés de 300
+et 150 s. Ils exigent un seul déclenchement dans un intervalle d’au plus
+10 s et un écart d’au plus 10 s entre les deux dates de déclenchement.
+Le débit de la vanne fermée doit s’annuler. Les seuils de bilan sont
+de `1e-12` de la masse stockée par pas et `1e-11` en cumulé. D’autres cas
+couvrent une rampe à franchissement connu, l’hystérésis, le délai,
+les seuils sur débit, les commandes simultanées, une excursion intérieure
+et une observation initiale absente.
 
 ### Journée complète sur GasLib-582 (lot 2C)
 
-Test `back/crates/gazflow-io/tests/transient_day_582.rs` (assistant `tests/support/day_profile.rs`). Hypothèses d'étude, aucune n'est une donnée publiée : commandes, ancre de pression et soutirages du scénario « faible débit synthétique » du banc D14 (chaque sortie soutire 0,02 kg/s, une seconde entrée injecte 0,02 kg/s, méthane pur ; la nomination publiée `nomination_mild_618` n'a pas de stationnaire) ; profil de soutirage `1 + 0,1·sin(2πt/86 400)` appliqué à tous les soutirages des sorties, nœuds horaires, bilan absorbé par l'ancre ; TR-BDF2 à pas imposé de 300 s, mailles d'au plus 2 km, résultats détaillés aux heures rondes. Résultat du 6 décembre 2026 : 24 h intégrées sans arrêt, 313 pas acceptés (24 détaillés), 0 réduction de pas, 18 rejets comptés par `rejected_steps`, 896 cellules, bilan de masse cumulé `4,65e-8 kg` (tolérance de `transient_network.rs` : `1e-7 kg`, inchangée), bilan maximal d'un pas `1,28e-8 kg` (publié sans assertion : la tolérance de `1e-8 kg` des petits réseaux de `transient_network.rs` n'est pas assertée ici, et n'a pas été relâchée ailleurs), 62 s en debug (4 s en release). Les débits sont faibles : ce cas éprouve la tenue numérique et le bilan, pas un soutirage réaliste.
+L’[essai de 24 h](../../../back/crates/gazflow-io/tests/transient_day_582.rs)
+utilise le scénario synthétique à faible débit du banc D14. Chaque sortie
+soutire 0,02 kg/s avant modulation et une seconde entrée injecte 0,02 kg/s
+de méthane pur. L’ancre de pression absorbe le bilan. Le [profil horaire](../../../back/crates/gazflow-io/tests/support/day_profile.rs)
+module les soutirages suivant `1 + 0,1·sin(2πt/86 400)` avec interpolation
+linéaire. TR-BDF2 utilise un pas imposé de 300 s, des mailles d’au plus
+2 km et des sorties détaillées aux heures rondes.
+
+Le relevé du 6 décembre 2026 compte 896 cellules, 313 pas acceptés dont
+24 détaillés, 18 rejets et aucune réduction consignée. Le défaut de masse
+cumulé vaut `4,65e-8 kg` pour une tolérance de `1e-7 kg`. Le maximum par
+pas, `1,28e-8 kg`, est publié à titre descriptif. Le seuil de `1e-8 kg`
+des petits réseaux reste propre à ces derniers. Cette journée se distingue
+du [témoin en charge de 12 h](../validation/benchmarks/temoin-582/README.md)
+et de la nomination publiée `nomination_mild_618` dont l’initialisation
+échouait dans la campagne historique.
 
 ### Résultats à la demande
 
-Avec `TransientConfig::retain_outputs_only`, la série ne garde que les échantillons de la grille et le dernier (qui porte les bilans cumulés) ; `TransientSeries::accepted_steps` compte tous les pas. Par défaut, tous les pas sont gardés.
+Avec `TransientConfig::retain_outputs_only`, la série ne garde que les échantillons de la grille et le dernier (qui porte les bilans cumulés). `TransientSeries::accepted_steps` compte tous les pas. Par défaut, tous les pas sont gardés.
 
 `TransientConfig::output_times_s` fixe la grille de sortie (des ruptures du
 calendrier, que l'API v2 ajoute déjà pour `output_times_s`). Hors de la grille et de
@@ -636,59 +723,65 @@ entre pressions de connexion et pressions mémorisées, et entre les
 masses volumiques mémorisées et celles de l'EOS. Une histoire physique
 hors équilibre peut servir de condition initiale, avec son diagnostic. Au départ d’un stationnaire, le [contrôle des machines](../validation/transient/b14/equilibre-initial.md) réévalue leurs inconnues locales en SI avec les commandes de l’instant zéro.
 
-#### Estimateur embarqué (option `error_estimator: "embedded"`)
+### Estimateur embarqué (option `error_estimator: "embedded"`)
 
-Le doublement de pas coûte six étages implicites par pas accepté. L'option
+Pour TR-BDF2 sans reprise ni rejet, le doublement de pas coûte six
+étages implicites par pas accepté. L'option
 `solver_options.step_control.error_estimator = "embedded"` le remplace par
 l'estimateur embarqué de TR-BDF2 (Hosea et Shampine, *Appl. Numer. Math.* 20,
-1996 ; Bank et al., 1985), qui n'en coûte que deux. Le mode par défaut reste
+1996 et Bank et al., 1985), qui n'en coûte que deux. Le mode par défaut reste
 `step_doubling` (valeur omise de l'estampille).
 
 La formulation du dépôt (étage trapézoïdal de poids `d·h`, puis BDF2 de poids
 `d·h` avec `INITIAL_BDF_WEIGHT`) équivaut à `y_{n+γ} = y_n + d·z₁ + d·z₂` et
 `y_{n+1} = y_n + w·z₁ + w·z₂ + d·z₃`, avec `γ = 2 − √2`, `d = γ/2`,
-`w = √2/4` et `z_i = h·f(Y_i)` (test `derivative_history_…` : `z₃` reconstitué
-égale `h·f(y_{n+1})` sur un problème linéaire). Les poids d'ordre trois
+`w = √2/4` et `z_i = h·f(Y_i)` dans la formulation différentielle. Le test `derivative_history_does_not_need_the_previous_derivative` vérifie que `z₃` reconstitué
+égale `h·f(y_{n+1})` sur un problème linéaire. Les poids d'ordre trois
 `b̂ = ((1−w)/3, (3w+1)/3, d/3)` vérifient `Σb̂ = 1`, `Σb̂c = 1/2`,
-`Σb̂c² = 1/3` pour `c = (0, γ, 1)` (test `embedded_weights_…`). L'estimation
-`(b − b̂)·z = ((4w−1)/3)·z₁ − z₂/3 + (2d/3)·z₃` majore l'erreur locale de
-`y_{n+1}`.
+`Σb̂c² = 1/3` pour `c = (0, γ, 1)` (test `embedded_weights_satisfy_the_order_conditions`). L'estimation
+`(b − b̂)·z = ((4w−1)/3)·z₁ − z₂/3 + (2d/3)·z₃` estime l’erreur locale
+de `y_{n+1}` sans garantie de majoration.
 
-Le système est algébrique-différentiel : les `z` ne sont pas des `h·f`
-lisibles. Ils sont reconstitués à partir des états d'étage,
+Dans le système algébro-différentiel, le contrôleur reconstitue les
+incréments à partir des états d’étage,
 `z₂ = (y_{n+γ} − y_n)/d − z₁` et `z₃ = (y_{n+1} − y_n − w·z₁ − w·z₂)/d`.
 Ce dernier ne dépend pas de `z₁` (`z₃ = (y_{n+1} − y_n − (w/d)(y_{n+γ} − y_n))/d`),
-ce qui donne la propriété FSAL sans dériver le système : `z₁` du pas suivant
+ce qui donne la propriété FSAL sans dériver le système. Le terme `z₁` du pas suivant
 est le `z₃` du pas précédent, multiplié par le rapport des pas (les `z` valent
 `h·f`). L'estimation ne porte que sur les composantes différentielles de la
 norme du doublement de pas (masses volumiques moyennes de maille et débits
 moyens des mailles à inertie), avec les mêmes tolérances absolues, la
-tolérance relative s'appliquant à `|y_{n+1}|`. Le pas suivant un pas d'Euler,
-une reprise, un changement de mode, un échec de Newton ou le premier pas n'a
-pas de `z₁` : il retombe sur le doublement de pas, dont le dernier demi-pas
+tolérance relative s'appliquant à `|y_{n+1}|`. Au premier pas, après Euler, une reprise,
+un changement de mode ou un échec de Newton, `z₁` manque. Le contrôleur retombe sur le doublement de pas, dont le dernier demi-pas
 fournit le `z₃` du suivant. Le transport de parcelles à composition non
 uniforme ou thermique (couplage retardé, ordre un) garde le doublement de pas.
-Un pas rejeté conserve le `z₃` de l'état de départ.
+Un rejet pour erreur locale de l’embarqué conserve le `z₃` de l’état de départ.
 
-L'ordre pour `resize_factor` reste deux, soit l'exposant `−1/3` : l'estimation
+L'ordre pour `resize_factor` reste deux, soit l'exposant `−1/3`. L'estimation
 est un `O(h³)` (erreur locale de la solution d'ordre deux), comme l'écart
 du doublement de pas divisé par `2² − 1`. Le test d'ordre
 (`embedded_estimate_follows_the_true_local_error`, `y' = −y + sin t`) donne un
 rapport estimation/erreur vraie entre 0,7 et 1,5 pour `h` de 0,4 à 0,05 et
 une division par 6 à 10 à chaque demi-pas.
 
-Deux différences avec le doublement de pas. (1) Le résultat publié est celui
-du pas entier : l'extrapolation locale des deux demi-pas disparaît, et
-l'estimation majore l'erreur de la solution publiée, environ quatre fois
-l'erreur des demi-pas pour le même `h`. À tolérance égale le pas se réduit
-donc d'un facteur voisin de `4^(1/3) ≈ 1,6` quand le contrôle agit. (2) Le
-filtre de raideur de Hosea et Shampine (résoudre `(M − d·h·J)·est' = M·est`)
-n'est pas appliqué : la factorisation de Newton n'est ni conservée à chaque
-étage ni de la forme requise (elle n'est réemployée que dans le cas des
-by-pass fixes). L'estimation est brute et peut surestimer l'erreur des modes
-raides.
+Avec l’embarqué, le contrôleur publie le pas entier. Le doublement conserve
+la solution des deux demi-pas sans extrapolation. En régime asymptotique
+d’ordre deux, l’erreur locale du pas entier peut atteindre environ quatre
+fois celle des deux demi-pas sur le même intervalle. Le facteur de réduction
+théorique du pas est alors proche de `4^(1/3) ≈ 1,6` à tolérance égale.
+L’estimation embarquée reste brute, sans le filtre de raideur de Hosea
+et Shampine, et peut surestimer l’erreur des modes raides.
 
-L'essai de décembre 2026 est un prototype qui a été retiré : son code n'est pas dans le dépôt et les chiffres qui suivent (41 pas, 11 rejets, 4,413 s, 20 factorisations) ne sont pas reproductibles depuis le dépôt. Il a projeté l'erreur brute des moyennes de
+Le [banc B13](../validation/transient/b13/README.md) montre la limite pratique
+de ce choix. Sur le tube à 200 mailles, le doublement intègre 120 s et
+respecte les seuils de comparaison au pas fin. L’embarqué s’arrête à 30 s
+lors du changement de pente du soutirage. Les deux estimateurs terminent
+la journée calme du 135. Ces résultats justifient de distinguer le choix
+de l’estimateur des comparaisons de coût à méthode identique.
+
+#### Essais antérieurs de filtrage et de réutilisation
+
+L'essai de décembre 2026 est un prototype qui a été retiré. Son code n'est pas dans le dépôt et les chiffres qui suivent (41 pas, 11 rejets, 4,413 s, 20 factorisations) ne sont pas reproductibles depuis le dépôt. Il a projeté l'erreur brute des moyennes de
 maille dans les lignes dynamiques normalisées de Newton et résolu le
 système avec le facteur LU du dernier étage, à durée implicite et
 échelles identiques. Les lignes algébriques avaient un second membre
@@ -721,8 +814,10 @@ rejet. Les rejets supplémentaires du prototype sur le réseau maillé,
 et des temps qui restent au-dessus de la cible D14 de 2 s, ont conduit
 à conserver le doublement de pas par défaut et l'embarqué brut en option.
 
+### Plancher inverse de Courant et réemploi des facteurs
+
 Le plancher inverse de Courant garde la borne du doublement de pas (étage
-d'un demi-pas), plus prudente que celle de l'estimateur embarqué : le
+d'un demi-pas), plus prudente que celle de l'estimateur embarqué. Le
 premier pas et les reprises exigent les demi-pas.
 
 Le contrôleur utilise le plancher inverse de Courant du dernier état
@@ -730,28 +825,23 @@ accepté pour choisir le prochain pas. Il tient compte de la plus
 petite durée implicite utilisée par l'estimateur. Au sein de chaque
 étape, la borne est aussi réévaluée avant Newton et après convergence.
 
-Recours au plancher (6 décembre 2026). Le plancher est lu sur l'état de
-début de pas mais contrôlé aussi sur l'état candidat, où il peut être un peu
-plus grand. La formule du contrôle n'est pas modifiée ; le contrôleur applique
-quatre règles. (i) Un pas posé au plancher est posé à
-`plancher·(1 + 10⁻⁶)` plus quelques ulps du temps absolu : la marge de 10⁻⁶
-domine la variation relative du plancher entre l'état de début de pas et l'état
-candidat, mesurée sur la journée de GasLib-4197 (219 pas acceptés ; au plus
-1,4·10⁻⁸ par seconde de pas, soit 1,05·10⁻⁷ pour les pas de moins de 15 s qui
-frôlent le plancher, 4·10⁻⁶ à 300 s où le plancher n'est pas atteint). Le refus
-observé valait 8·10⁻⁹. (ii) Si le plancher du candidat (ou de l'état d'un étage
-intermédiaire) dépasse quand même l'étage reçu, le pas est refait une fois
-avec `pas·(plancher/étage reçu)·(1 + 10⁻⁶)`, avant d'échouer. (iii) La borne de
-croissance (rapport maximal de pas) cède au plancher : après un pas d'Euler de
-reprise posé à la moitié du plancher de TR-BDF2, le plancher de l'état suivant
-peut dépasser de quelques 10⁻⁸ le double du dernier pas, ce qui refusait tout
-pas. (iv) La place gardée avant une rupture du calendrier pour le pas suivant
-est calculée avec le plancher du schéma de l'étude (TR-BDF2) quand le pas
-courant est un pas d'Euler de reprise, dont le plancher est trois fois plus
-petit (sinon un reste de 9,5 s avant un instant imposé ne laissait aucun pas
-admissible). Tests : `a_step_set_on_the_floor_clears_a_floor_that_grew_by_8e_9`
+La borne peut augmenter entre le début et la fin d’un pas.
+Le [contrôleur](../../../back/crates/gazflow-core/src/transient/step_control.rs)
+applique quatre règles.
+
+1. Il place un pas au plancher avec une marge relative de `10⁻⁶` et une
+   marge d’arrondi liée au temps absolu.
+2. Si un étage refuse le pas à cause de sa nouvelle borne, il tente une
+   fois `pas × (plancher / durée de l’étage reçu)` avec la même marge.
+3. Le plancher physique prime sur la limite de croissance au retour d’une
+   reprise Euler.
+4. Avant une rupture, il réserve la place du pas suivant avec le plancher
+   de l’intégrateur de l’étude. Le plancher d’un pas Euler de reprise
+   peut être trop faible pour garantir le retour à TR-BDF2.
+
+Les tests `a_step_set_on_the_floor_clears_a_floor_that_grew_by_8e_9`
 et `a_refusal_on_the_candidate_state_redoes_the_step_above_the_candidate_floor`
-(`step_control.rs`).
+contrôlent la marge et la reprise sur une borne augmentée.
 
 Les essais au pas entier et au demi-pas conservent leurs facteurs
 séparément. Chaque série reste ainsi dans le voisinage du pas qui a
@@ -768,7 +858,7 @@ pour vérifier la convergence et pour établir les diagnostics de
 rang. Les lois actives conservent l'assemblage différentié à chaque
 itération.
 
-Sur D14 GasLib-135, un passage instrumenté du doublement de pas a
+Avant les campagnes avec table préparée sur D14 GasLib-135, un passage instrumenté du doublement de pas a
 compté 4 943 assemblages différentiés (4,643 s), 3 215 recherches
 linéaires (2,107 s), 3 456 résolutions triangulaires (0,589 s) et
 2 factorisations (0,007 s). Après réutilisation du résidu, la
@@ -777,12 +867,22 @@ médiane de trois passages est passée de 12,217 à 11,492 s
 Sur un pas de test avec un facteur disponible, le solveur
 n'assemble qu'une jacobienne et ne refactorise pas.
 
-Les [mesures de 24 h sur les trois réseaux GasLib](../validation/transient/l6-gaslib-performance.md) donnent les paramètres de l’estimateur, les temps, la dérive de masse et le nombre de factorisations.
+Les [premières mesures de 24 h sur les trois réseaux GasLib](../validation/transient/l6-gaslib-performance.md) donnent les paramètres de l’estimateur, les temps, la dérive de masse et le nombre de factorisations.
 
 ### Maillage transitoire par défaut de l'API
 
-Quand la requête ne fournit pas `max_cell_length_m`, l'API v2 déduit une longueur maximale de maille avant de calculer l'état initial. La valeur fournie par l'appelant reste prioritaire et inchangée. La primitive du noyau `PipeMesh::new` garde une maille par conduite sans limite ; seule l'étude transitoire de l'API applique le défaut, par `default_max_cell_length_m`.
+Quand la requête ne fournit pas `max_cell_length_m`,
+[l’étude transitoire](../../../back/crates/gazflow-study/src/transient.rs)
+déduit une longueur maximale avant le calcul de l’état initial. La valeur
+explicite de l’appelant reste prioritaire. La primitive `PipeMesh::new`
+garde une maille par conduite sans limite. L’étude appelle
+[`default_max_cell_length_m`](../../../back/crates/gazflow-core/src/transient/mesh.rs)
+avec les pressions imposées de base et, pour un état fourni, ses pressions
+nodales. Le calcul de célérité utilise directement l’EOS, la température
+et la composition de référence de la configuration hydraulique.
 
-La longueur suit la règle `Δx = 2·c·f·Δt` qui rend le plancher `Δx/(2Λ)/f` inférieur au pas disponible. `f` est la plus petite fraction implicite d'un étage (1 pour Euler, 0,293 pour TR-BDF2, divisée par deux en mode adaptatif). `Δt` vaut la moitié du pas maximal, ce qui laisse de la marge au rapport maximal de pas et aux pas raccourcis par les ruptures. `c` est la plus petite célérité isotherme `√(dp/dρ)` calculée par l'EOS aux pressions déclarées pour l'état initial, multipliée par 0,8 : la marge couvre la variation de gaz réel et le terme convectif `c − |v|` pour des vitesses de conduite usuelles. Pour TR-BDF2 adaptatif, un pas maximal de 300 s et `c` voisin de 380 m/s, `Δx` vaut environ 13 km.
+La règle `Δx = 2·c·f·Δt` vise un plancher `Δx/(2Λ)/f` inférieur au pas maximal. `f` est la plus petite fraction implicite d'un étage (1 pour Euler, 0,293 pour TR-BDF2, divisée par deux en mode adaptatif). `Δt` vaut la moitié du pas maximal, ce qui laisse de la marge au rapport maximal de pas et aux pas raccourcis par les ruptures. `c` est la plus petite célérité isotherme `√(dp/dρ)` calculée par l'EOS aux pressions déclarées pour l'état initial, multipliée par 0,8. Cette marge vise à couvrir la variation de gaz réel et le terme convectif `c − |v|` pour des vitesses de conduite usuelles. Pour une célérité minimale avant marge de 380 m/s, `c = 304 m/s`.
+Au pas maximal de 300 s en mode adaptatif, la cible vaut 45,6 km pour Euler
+et environ 13,36 km pour TR-BDF2.
 
-Le nombre de mailles par conduite est borné à 1 000 : au-delà, la longueur est relevée à `L/1000` et l'étude peut alors échouer explicitement (« cannot fit a step ») plutôt que de construire un système démesuré. Les conduites plus courtes que `Δx` gardent une seule maille. La longueur retenue et son origine (`declared` ou `default`) sont publiées dans le champ `mesh` de la réponse, et la longueur entre dans l'empreinte des frontières de l'estampille. Un profil de conduite fourni avec l'état initial doit donc couvrir les points du maillage ainsi déduit.
+La longueur maximale par défaut est relevée si nécessaire à `L_max/1000`, où `L_max` est la longueur de la plus longue conduite. Ce choix limite le découpage à 1 000 mailles par conduite et l'étude peut alors échouer explicitement (« cannot fit a step ») plutôt que de construire un système démesuré. Les conduites plus courtes que `Δx` gardent une seule maille. La longueur retenue et son origine (`declared` ou `default`) sont publiées dans le champ `mesh` de la réponse, et la longueur entre dans l'empreinte des frontières de l'estampille. Un profil de conduite fourni avec l'état initial doit donc couvrir les points du maillage ainsi déduit.

@@ -44,4 +44,6 @@ docker compose run --rm --no-deps front npm run typecheck
 ./scripts/ci.sh
 ```
 
+La CI vérifie aussi la [cohérence de la documentation scientifique](../science/validation/coherence.md), les réglages Rust et les exemples TransHyDE. Les rejeux sur classeurs externes sont séparés.
+
 La CI contrôle les types générés depuis OpenAPI puis vérifie les fichiers TypeScript et les composants Vue avec `vue-tsc`. Elle s’exécute pour chaque mise à jour de `main`. Sur cette branche, le banc Criterion compare les médianes au commit qui précédait le push. Si ce commit ne contient pas encore le banc, la CI enregistre les premières mesures. Les [archives du noyau 0.2.x](../archive/v1/README.md) conservent le protocole et les résultats antérieurs à la bascule.

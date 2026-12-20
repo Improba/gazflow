@@ -9,14 +9,14 @@ Les constructeurs et accesseurs de `gazflow_core::units` nomment l’unité. La 
 | Débit massique | kg/s | Positif de l’origine vers l’extrémité de l’élément. |
 | Injection nodale | kg/s | Positive à l’entrée dans le réseau. |
 | Distance | m | Valeur finie et positive ou nulle. L’élément impose ses bornes géométriques. |
-| Composition | fraction molaire | La vérification de la somme des fractions relève de L2. |
+| Composition | fraction molaire | Les [21 fractions molaires](01-gas.md) doivent avoir une somme égale à 1 à 10⁻¹² près. |
 | Débit volumique de référence | m³/s | La valeur signée voyage avec la température et la pression de référence. |
 
 Les conversions d’unités utilisent la [Brochure sur le SI, BIPM](https://www.bipm.org/en/publications/si-brochure). Le débit normal par défaut se rapporte à 273,15 K et 101 325 Pa (plan §3.2). Un débit à 15 °C porte sa propre référence et se note Sm³/s.
 
 ## Débits normaux et données GasLib
 
-La référence de la formulation GasLib publiée pour les nominations est de **273,15 K et 101 325 Pa**, avec `Q₀ = ṁ/ρ₀`. Schmidt et al. précise que les débits des fichiers `.net` et `.scn` sont des volumes normaux et que la conservation peut s’écrire en volume lorsque la masse volumique normale est uniforme. [Pfetsch et al., §2, p. 4](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf#page=4) · [Schmidt et al., §2.2.4](https://doi.org/10.3390/data2040040)
+La référence de la formulation GasLib publiée pour les nominations est de **273,15 K et 101 325 Pa**, avec `Q₀ = ṁ/ρ₀`. Schmidt et al. précisent que les débits des fichiers `.net` et `.scn` sont des volumes normaux et que la conservation peut s’écrire en volume lorsque la masse volumique normale est uniforme. [Pfetsch et al., §2, p. 4](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf#page=4) · [Schmidt et al., §2.2.4](https://doi.org/10.3390/data2040040)
 
 Les valeurs `normDensity = 0,785 kg/m³` et `molarMass = 18,5674 kg/kmol` de GasLib-11 donnent environ 288 K si on déduit une température au moyen de l’équation du gaz parfait à 101 325 Pa. Cette inférence dépend du choix de l’équation d’état. La conversion du fichier utilise la valeur de `normDensity` effectivement déclarée. Pour un réseau à densités multiples, la conversion des enveloppes volumiques en bornes massiques demande une densité explicite. Une consigne fixe de soutirage peut rester en volume normal et utiliser la densité du mélange calculée par la qualité stationnaire. [Modèle de données](../../architecture/data-model.md#conversion-des-débits-de-référence) · [Calcul de qualité](06-quality-energy.md#pcs-wobbe-et-nominations)
 
@@ -24,29 +24,71 @@ La référence atmosphérique de conversion de `barg` est un paramètre distinct
 
 ## Options sérialisées
 
-| Champ | Défaut L1 | Sens |
+Les valeurs suivantes sont celles du [noyau Rust](../../../back/crates/gazflow-core/src/options.rs).
+Dans une structure d’options, un champ omis prend sa valeur par défaut.
+Les champs inconnus sont refusés. Les [unités et conditions de référence](../../../back/crates/gazflow-core/src/units.rs)
+s’appliquent aussi aux valeurs explicites.
+
+| Champ de `model_options` | Défaut | Sens |
 |---|---|---|
-| `eos` | `gerg2008` | Équation d’état demandée. Les propriétés arrivent en L2. |
+| `eos` | `gerg2008` | [Équation d’état](01-gas.md) du gaz. |
 | `friction` | `colebrook_white` | Loi de frottement demandée. |
 | `convective_term` | `false` | Terme convectif de quantité de mouvement. |
 | `thermal` | `false` | Couplage hydraulique et thermique. |
 | `quality` | `false` | Transport de la composition. |
 | `reference_conditions` | 273,15 K, 101 325 Pa | Température et pression absolue pour le volume de référence. |
+
+| Champ de `solver_options` | Défaut | Sens |
+|---|---|---|
 | `relative_tolerance` | 10⁻⁸ | Seuil sur les équations d’élément et la norme du pas après mise à l’échelle (§5.1). |
 | `continuity_tolerance` | 10⁻¹² | Seuil relatif propre à la continuité (§4.3). |
+| `ncp_switch_residual` | 10⁻⁴ | Seuil de passage de Fischer-Burmeister à la forme par minimum ou projection. |
 | `max_iterations` | 80 | Budget numérique par résolution non linéaire. |
-| `integrator` | `implicit_euler` | Intégrateur initial du plan. L’implémentation et l’arbitrage d’ordre 2 relèvent de L6. |
+| `integrator` | `implicit_euler` | Euler implicite. L’option `tr_bdf2` sélectionne deux étages implicites. |
 | `step_control.adaptive` | `true` | Autorise l’adaptation du pas au bilan d’erreur. |
-| `step_control.min_seconds` | 0,1 s | Borne numérique inférieure demandée. Le maillage apporte une contrainte distincte en L6. |
+| `step_control.min_seconds` | 0,1 s | Borne numérique inférieure demandée. Le [plancher inverse de Courant](07-numerics.md#premier-pas-transitoire-euler) dépend du maillage. |
 | `step_control.max_seconds` | 300 s | Borne numérique supérieure demandée. |
-| `step_control.max_step_ratio` | 2 | Rapport maximal de deux pas successifs. |
+| `step_control.max_step_ratio` | 2 | Limite du rapport de pas au premier essai, sous réserve du plancher physique. Une réduction après rejet peut aller au-delà. |
 | `step_control.relative_tolerance` | 10⁻⁴ | Erreur relative locale autorisée. |
 | `step_control.absolute_density_kg_m3` | 10⁻⁶ kg/m³ | Échelle absolue d’erreur locale sur la densité. |
 | `step_control.absolute_flow_kg_s` | 10⁻⁶ kg/s | Échelle absolue d’erreur locale sur le débit. |
+| `step_control.absolute_temperature_k` | 10⁻³ K | Échelle absolue d’erreur locale sur les températures du gaz, de la paroi et du sol suivies par la thermique. |
+| `step_control.error_estimator` | `step_doubling` | Doublement du pas. L’option `embedded` exige les conditions du [contrôle adaptatif TR-BDF2](07-numerics.md#calendrier-et-contrôle-du-pas) pour être utilisée. |
 
-Les valeurs du contrôleur sont des paramètres numériques initiaux. Leur validation pour un régime physique donné appartient à L6. Les options utilisées sont présentes en entier dans l’estampille de chaque calcul. L’estampille porte aussi la version de la caisse de calcul, le mode d’évaluation de l’EOS et deux empreintes SHA-256 distinctes. L’appelant fournit les octets canoniques du réseau et des conditions aux limites.
+Les tolérances et les durées sont finies et strictement positives.
+Le maximum de durée doit atteindre au moins le minimum. Le rapport maximal
+est fini et supérieur ou égal à 1. Le nombre maximal d’itérations est non nul.
 
-Un résultat `Solution` porte les trois normes de convergence, le nombre d’itérations et l’équation la plus éloignée de sa cible. Une norme non finie, négative ou supérieure à son seuil produit `NotConverged`. Une topologie ou une condition aux limites mal posée produit `IllPosed` avec les objets concernés. Les tests de ces contrats se trouvent dans `back/crates/gazflow-core/tests/foundations.rs`.
+L’[estampille `ModelStamp`](../../../back/crates/gazflow-core/src/result.rs)
+conserve les options du modèle et du solveur, la version de `gazflow-core`,
+le mode d’évaluation de l’EOS et deux empreintes SHA-256 distinctes du réseau
+et des conditions aux limites. À la sérialisation, l’absence du champ
+`step_control.error_estimator` signifie `step_doubling`.
+
+Voici la représentation JSON de `SolverOptions::default()`.
+
+<!-- solver-defaults -->
+```json
+{
+  "relative_tolerance": 1e-8,
+  "continuity_tolerance": 1e-12,
+  "ncp_switch_residual": 1e-4,
+  "max_iterations": 80,
+  "integrator": "implicit_euler",
+  "step_control": {
+    "adaptive": true,
+    "min_seconds": 0.1,
+    "max_seconds": 300.0,
+    "max_step_ratio": 2.0,
+    "relative_tolerance": 1e-4,
+    "absolute_density_kg_m3": 1e-6,
+    "absolute_flow_kg_s": 1e-6,
+    "absolute_temperature_k": 1e-3
+  }
+}
+```
+
+Un résultat `Solution` porte les trois normes de convergence, le nombre d’itérations et l’équation la plus éloignée de sa cible. Une norme non finie, négative ou supérieure à son seuil produit `NotConverged`. Une topologie ou une condition aux limites mal posée produit `IllPosed` avec les objets concernés. Les tests de ces contrats se trouvent dans [les essais de fondation](../../../back/crates/gazflow-core/tests/foundations.rs).
 
 ### Consigne locale de régulateur GasLib
 

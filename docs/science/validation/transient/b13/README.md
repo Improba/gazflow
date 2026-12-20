@@ -280,24 +280,52 @@ banc produit chaque état accepté. Le lecteur ne compare que les 24 dates
 horaires communes. Les références à pas imposés de 150 et 75 s sont
 identiques d’une campagne à l’autre, et vérifient le quart des seuils.
 
-| Pas maximal en s | Estimateur | Pas | Étages | Simulation en s, premier passage | Écart en Pa | Écart en kg/s | Écart de stock en kg |
+### Calculs de contrôle avec `fe2a512`
+
+| Pas maximal en s | Estimateur | Pas | Étages | Simulation en s | Écart en Pa | Écart en kg/s | Écart de stock en kg |
 |---:|---|---:|---:|---:|---:|---:|---:|
-| 300 | Doublement | 288 | 1728 | 23,131 | 0,000289 | 0,0000000696 | 0,0002008 |
-| 300 | Embarqué | 288 | 580 | 8,352 | 0,001455 | 0,0000001008 | 0,0010303 |
-| 3600 | Doublement | 24 | 144 | 1,989 | 0,061526 | 0,0000025152 | 0,0402524 |
-| 3600 | Embarqué | 24 | 52 | 0,663 | 0,319122 | 0,0000142311 | 0,1513949 |
+| 300 | Doublement | 288 | 1728 | 17,894 | 0,000289 | 0,0000000696 | 0,0002008 |
+| 300 | Embarqué | 288 | 580 | 6,107 | 0,001455 | 0,0000001008 | 0,0010303 |
+| 3600 | Doublement | 24 | 144 | 1,471 | 0,061526 | 0,0000025152 | 0,0402524 |
+| 3600 | Embarqué | 24 | 52 | 0,565 | 0,319122 | 0,0000142311 | 0,1513949 |
 
 Aucun pas rejeté. Les écarts sont les maxima face au pas de 75 s. Les
-bilans à 24 h respectent le seuil de 1 g. Les [temps à pas inchangé sur deux fils](../../benchmarks/d14-full-networks/README.md)
-mesurent séparément l’effet des tables préparées.
+bilans à 24 h respectent le seuil de 1 g. Le contrôle utilise un seul
+fil et un passage par estimateur et par plafond. La
+[comparaison directe des moteurs à 300 s](../../benchmarks/d14-full-networks/README.md#comparaison-directe-sur-le-135-20-décembre-2026)
+utilise deux fils et vingt paires.
 
-### Répétitions au plafond de 3 600 s
+### Répétitions au plafond de 3 600 s avec `fe2a512`
 
 Même binaire release, un fil Rayon, deux CPU partagés sans affinité,
 Core Ultra 7 155H. Une paire de chauffe est exclue. Les deux estimateurs
-alternent ensuite en ordre AB puis BA. Le 95e centile est la dix-neuvième
-valeur ordonnée sur vingt. Toutes les trajectoires exportées sont
-identiques à celle du premier passage de leur propre méthode.
+alternent ensuite en ordre doublement puis embarqué et ordre inverse.
+Le 95e centile est la dix-neuvième valeur ordonnée sur vingt.
+Toutes les trajectoires exportées sont identiques à celle du premier
+passage de leur propre méthode.
+
+| Estimateur | Temps mesuré | Médiane en s | 95e centile en s | Maximum en s | Sous 2 s |
+|---|---|---:|---:|---:|---:|
+| Doublement | simulation | 1,492 | 1,547 | 1,585 | 20/20 |
+| Doublement | processus complet | 1,637 | 1,693 | 1,732 | 20/20 |
+| Embarqué | simulation | 0,547 | 0,588 | 0,589 | 20/20 |
+| Embarqué | processus complet | 0,693 | 0,729 | 0,745 | 20/20 |
+
+Le processus complet inclut la production des sorties et l’écriture
+du fichier d’échantillons. Le [relevé compact](../../benchmarks/d14-full-networks/mesures-fe2a512.json)
+permet de recalculer ces statistiques sans solveur. Les mesures sur
+poste partagé restent exploratoires et le protocole D14 à 300 s reste
+hors budget. L’estimateur embarqué conserve les échecs du tube et des
+bascules. Le calendrier horaire peut masquer des extrema entre deux
+sorties. Le doublement reste le réglage de référence.
+
+### Historique du 20 décembre 2026 avant la reprise finale
+
+Avec le binaire à table préparée, le premier calcul de contrôle donnait
+23,131 s pour le doublement et 8,352 s pour l’embarqué au plafond de
+300 s, puis 1,989 s et 0,663 s au plafond horaire. Les compteurs et
+les écarts au pas de 75 s coïncident avec ceux de la reprise finale.
+Ses vingt paires à plafond horaire donnaient les valeurs suivantes.
 
 | Estimateur | Temps mesuré | Médiane en s | 95e centile en s | Maximum en s | Sous 2 s |
 |---|---|---:|---:|---:|---:|
@@ -305,12 +333,6 @@ identiques à celle du premier passage de leur propre méthode.
 | Doublement | processus complet | 1,935 | 1,979 | 2,019 | 19/20 |
 | Embarqué | simulation | 0,653 | 0,684 | 0,700 | 20/20 |
 | Embarqué | processus complet | 0,806 | 0,855 | 0,869 | 20/20 |
-
-Le processus complet inclut la production des sorties et l’écriture
-du fichier d’échantillons. Ces durées indicatives sur poste partagé ne
-qualifient pas le budget D14. L’estimateur embarqué conserve les échecs
-du tube et des bascules. Une sortie à l’heure ne contrôle pas les extrema
-intermédiaires. Conserver le réglage de référence en exploitation.
 
 ### Rejeu partagé
 

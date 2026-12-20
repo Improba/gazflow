@@ -14,6 +14,14 @@ deux sorties et de 0,787 Sm³/s à l’entrée. Le stock diffère jusqu’à 1,1
 La version, les fermetures exactes et le temps de calcul de SIMONE restent
 inconnus.
 
+Les [annexes de Kuzyaka et al.](https://doi.org/10.1016/j.nxener.2026.100629)
+fournissent aussi des sorties numériques identifiées par logiciel. Sur
+[l’hydrogène](../transhyde/README.md), la pression d’une extrémité est masquée
+après étalonnage individuel de la résistance. Le calcul du stock reçoit
+les deux pressions et températures. Les deux exercices dépendent de
+grandeurs de SIMONE. L’écart entre les années du scénario Papay est
+conservé. Ces essais ne mesurent pas la vitesse de SIMONE.
+
 ## Ce que les sources permettent de vérifier
 
 | Fonction documentée | Confrontation possible aujourd’hui | Limite de la démonstration |

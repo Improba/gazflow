@@ -4,14 +4,22 @@ Les inconnues locales sont les pressions absolues aux deux extrémités, en Pa, 
 
 ## Quantité de mouvement dans une maille
 
-La densité est évaluée à la pression moyenne
+Pour le frottement et la gravité, la [maille hydraulique](../../../back/crates/gazflow-core/src/elements/pipe.rs)
+évalue la masse volumique à la pression `p_m` donnée par `PipeCell::property_pressure`.
 
 ```text
 p_m = (2/3) · [p₁ + p₂ − p₁p₂ / (p₁ + p₂)].
-χ = p_m / ρ(p_m, T, composition) = Z_m R_s T.
+χ = p_m / ρ(p_m, T, composition).
 ```
 
-La formule reste définie pour deux pressions égales et positives. Le terme gravitaire est intégré sur la pente de la maille avec `χ` constant. En notant `A = πD²/4`, le résidu en Pa² est
+Pour deux pressions égales, `p_m` reprend leur valeur commune. En général,
+`p_m − (p₁ + p₂)/2 = (p₁ − p₂)² / [6(p₁ + p₂)]`. L’écart est positif
+dès qu’il existe une différence de pression. Le code forme toujours `χ`
+à partir de la densité, y compris lorsque la [table](01-gas.md) interpole
+séparément la compressibilité et la densité.
+
+Le terme gravitaire est intégré sur la pente de la maille avec `χ` constant et
+`g_0 = 9,80665 m/s²`. En notant `A = πD²/4`, le résidu en Pa² est
 
 ```text
 F = p₁² − exp(s)p₂² − χ L_e g(ṁ) ṁ / (D A² η²),
@@ -36,15 +44,36 @@ Sur la conduite horizontale de référence (1 km, diamètre 0,8 m, gaz idéal à
 
 ## Frottement, viscosité et sorties
 
-Le frottement de Darcy est évalué sous la forme `g(ṁ) = λ|ṁ|`. Jusqu’à `Re = 2000`, `g = 16πDμ` découle de Hagen-Poiseuille. Le produit `gṁ` est donc exactement linéaire et dérivable au voisinage du débit nul. Entre `Re = 2000` et 4000, le raccord quintique `6t⁵ − 15t⁴ + 10t³` mélange les valeurs laminaire et turbulente de `g`. Le poids, sa pente et sa courbure se raccordent aux deux extrémités. L’efficacité `η` divise le coefficient par `η²`. [Plan noyau v2, §4.2](../../plans/plan-noyau-v2.md#42-conduite-régime-permanent)
+Pour les [lois dynamiques](../../../back/crates/gazflow-core/src/elements/friction.rs),
+`Re = 4|ṁ|/(πDμ)`. La loi turbulente par défaut est Colebrook-White.
+
+Le frottement de Darcy est évalué sous la forme `g(ṁ) = λ|ṁ|`. Jusqu’à `Re = 2000`, `g = 16πDμ` découle de Hagen-Poiseuille. Le produit `gṁ` est donc exactement linéaire et dérivable au voisinage du débit nul. Entre `Re = 2000` et 4000, le raccord quintique `6t⁵ − 15t⁴ + 10t³`, avec `t = (Re − 2000)/2000`, mélange les valeurs laminaire et turbulente de `g`. Le poids, sa pente et sa courbure se raccordent aux deux extrémités. L’efficacité `η` divise le coefficient par `η²`. [Plan noyau v2, §4.2](../../plans/plan-noyau-v2.md#42-conduite-régime-permanent)
 
 Dans la branche turbulente, Colebrook-White utilise cinq itérations de Newton en `1/√λ` initialisées par Hofer. Hofer peut aussi servir de fermeture explicite. Nikuradse utilise la limite pleinement rugueuse de Colebrook, qui demande une rugosité positive. La variante de recoupement pandapipes 0.12.0 ajoute à `64/Re` le terme gaz `[2 log₁₀(D/k) + 1,14]⁻²`. Le facteur de Darcy constant est disponible pour les références analytiques. [Colebrook](https://doi.org/10.1680/ijoti.1939.13150) · [Pambour et al., équations 8 et 9](https://pure.rug.nl/ws/portalfiles/portal/38988366/An_integrated_transient_model_for_simulating_the_operation_of_natural_gas_transport_systems.pdf#page=6) · [Source de pandapipes 0.12.0](https://github.com/e2nIEE/pandapipes/blob/v0.12.0/src/pandapipes/pf/derivative_toolbox.py#L75-L81)
+
+Les branches `Constant`, `Frictionless` et `PandapipesNikuradse` s’appliquent
+sur toute la plage de débits sans raccord quintique. La première donne
+`g = λ|ṁ|` avec `λ` prescrit, la deuxième `g = 0`. La troisième additionne
+les contributions laminaire et rugueuse à tout Reynolds.
 
 Les tests comparent la solution au résidu implicite de Colebrook et aux deux lectures graphiques publiées par Moody. Ils vérifient séparément les dérivées aux deux raccords. [Moody, exemples 1 et 2](https://ocw.camins.upc.edu/materials_guia/250336/2020/MoodyLFpaper1944.pdf#page=4)
 
 L’évaluation dérivable de la viscosité utilise la densité de l’EOS. En évaluation directe, Newton utilise la dérivée de densité renvoyée par l’EOS. L’évaluation d’ordre deux d’une EOS externe approxime la courbure à partir de cette dérivée, par différences centrées sur `p_m ± p_m·ε_machine^(1/3)`. Elle demande deux états supplémentaires dans le domaine. Une table configurée fournit la pente et la courbure de son interpolant avec la composition correspondante. [Modèles gaz et transport](01-gas.md)
 
-Les diagnostics de maille donnent la densité, la viscosité, le Reynolds, le facteur de Darcy effectif, la vitesse signée et le Mach absolu. La densité, la viscosité, la vitesse et le Mach publiés pour la maille sont ceux de sa pression moyenne `p_m`. Les avertissements (vitesse au-delà du seuil déclaré, Mach au-delà de 0,2) sont évalués à l'extrémité basse pression, à `min(p₁, p₂)`, où la masse volumique est la plus faible et la vitesse la plus grande : une maille peut donc avertir alors que son Mach publié reste sous le seuil. Le facteur singulier des modèles dynamiques est absent à débit nul et lorsque sa divergence près de zéro dépasse la capacité de représentation numérique. Le produit de frottement et le résidu restent finis.
+Les [diagnostics de maille](../../../back/crates/gazflow-core/src/assembly/system.rs)
+utilisent le débit stationnaire ou, en transitoire, la moyenne signée
+`(ṁ₁ + ṁ₂)/2`. La densité, la viscosité, le Reynolds, le facteur de Darcy
+effectif, la vitesse signée et le Mach absolu sont évalués à `p_m`.
+Le Mach emploie la vitesse du son fournie par l’EOS. Le facteur singulier
+est absent à débit nul ou lorsque `g/|ṁ|` dépasse la plage numérique.
+Le produit de frottement reste fini.
+
+Les avertissements sur le seuil de vitesse déclaré et sur un Mach supérieur
+à 0,2 utilisent le même débit de diagnostic, avec les propriétés recalculées
+à `min(p₁, p₂)`. Une alerte peut donc accompagner un Mach publié inférieur
+à 0,2. Quand les débits de port diffèrent, ces contrôles ne bornent pas
+les deux vitesses de port. Le contrôle de Courant emploie, lui, chaque débit
+de port et la célérité isotherme.
 
 ## Organes à état fixé
 
@@ -52,15 +81,61 @@ Une vanne ouverte et un shortPipe imposent la même pression aux deux extrémit�
 
 Pour un coefficient de traînée sans dimension `ζ`, la chute locale est `ζṁ√(ṁ²+ε²)/(2ρ_amont A²)`. L’amont suit le signe du débit. Le lissage utilise `ε = 10⁻¹⁰ ṁ_ref`. À `|ṁ| ≥ 10⁻⁶ ṁ_ref`, la variation relative du module est au plus `5 × 10⁻⁹`. La perte vaut exactement zéro quand `ṁ = 0`.
 
-La perte fixe GasLib a pour module la pression déclarée `ξ`, en Pa. Elle suit le sens de l’écoulement. Le noyau régularise le signe : le résidu est `Δp − ξ·ṁ/√(ṁ²+ε²)`, avec le même `ε = 1e-10·ṁ_ref` que la résistance en `ζ`. À débit nul, `Δp = 0` : une antenne sans demande prend la pression de la source quel que soit le sens de l’arc, et aucune pression ne dépend de l’orientation. Dès `|ṁ| ≥ 1e-6·ṁ_ref`, la perte vaut `ξ` à `5e-9` près en relatif. La dérivée en débit est non nulle près de zéro (`−ξ/ε` à l’origine) et nulle en pratique au-delà. Le rang structurel, lui, ignore cette dérivée : une perte fixe entre deux frontières de pression laisse le débit indéterminé et reste signalée comme mal posée. [Description GasLib des résistances](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=10) · [Tasseff et al., équations 10a et 10b](https://doi.org/10.1016/j.compchemeng.2022.108032)
+La [résistance à perte fixe](../../../back/crates/gazflow-core/src/elements/passive.rs) de GasLib a pour module la pression déclarée `ξ`, en Pa. Elle suit le sens de l’écoulement. Le noyau régularise le signe dans le résidu `Δp − ξ·ṁ/√(ṁ²+ε²)`, avec le même `ε = 1e-10·ṁ_ref` que la résistance en `ζ`. À débit nul, `Δp = 0`. Une antenne sans demande prend la pression de la source quel que soit le sens de l’arc, et aucune pression ne dépend de l’orientation. Dès `|ṁ| ≥ 1e-6·ṁ_ref`, la perte vaut `ξ` à `5e-9` près en relatif. La dérivée en débit est non nulle près de zéro (`−ξ/ε` à l’origine) et nulle en pratique au-delà. Le rang structurel ignore cette dérivée. Une perte fixe entre deux frontières de pression laisse le débit indéterminé et reste signalée comme mal posée. [Description GasLib des résistances](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=10) · [Tasseff et al., équations 10a et 10b](https://doi.org/10.1016/j.compchemeng.2022.108032)
+
+Les [pertes terminales des régulateurs](03-elements.md#régulateur-en-service)
+suivent leur propre loi de fermeture.
 
 ## Maille transitoire isotherme
 
-La maille boîte conserve une pression absolue et un débit massique orienté à chacun de ses deux ports. Euler implicite impose la variation du stock trapézoïdal `A Δx (ρ₁ + ρ₂) / 2` divisée par le pas et l'égale au débit d'entrée moins le débit de sortie. Les masses volumiques du pas accepté précédent sont mémorisées. [Forme boîte et conditions de ports, Fokken et al., §3.2](https://www.cambridge.org/core/journals/european-journal-of-applied-mathematics/article/efficient-simulation-of-coupled-gas-and-power-networks-under-uncertain-demands/ED11027369F0BD1F57CC41D2BA680CF0)
+La [maille boîte](../../../back/crates/gazflow-core/src/transient/pipe.rs)
+porte une pression absolue et un débit massique orienté à chacun des
+deux ports. Pour une maille de longueur `Δx`, le stock en kg et le résidu
+d’Euler implicite en kg/s valent
 
-La loi de quantité de mouvement partage la fermeture au centre de la maille, le frottement et l'ajustement exponentiel avec le solveur stationnaire. Le frottement est la moyenne des deux contributions de débit calculées avec la même viscosité de maille. L'inertie retranche au résidu stationnaire `p̄ Δx_e [Δm₁ + Δm₂] / (A Δt)`. En option, on retranche aussi le gradient centré de `m²/ρ` multiplié par `2 p̄ Δx_e /(A² Δx)`. La pression moyenne de ces deux termes inertiels est arithmétique. Le maillage est commun aux deux régimes. [Équations du plan §4.3](../../plans/plan-noyau-v2.md#43-conduite-régime-transitoire-euler-isotherme)
+```text
+ρ₁ = ρ(p₁, T, composition)       ρ₂ = ρ(p₂, T, composition)
+M = A Δx (ρ₁ + ρ₂) / 2
+F_masse = (Mⁿ⁺¹ − Mⁿ)/Δt + ṁ₂ⁿ⁺¹ − ṁ₁ⁿ⁺¹ = 0
+```
 
-Une maille courte quasi stationnaire conserve son volume et emploie la perte de charge algébrique. Le modèle sans frottement est une fermeture distincte pour les références acoustiques. Les essais locaux vérifient l'inertie, le stockage, l'orientation avec ou sans transport convectif et la limite stationnaire sur une conduite inclinée. [ADR du stockage](../../architecture/adr/l6-stockage-conduites-courtes.md) · [Oracles locaux](../../../back/crates/gazflow-core/tests/transient_box.rs)
+`PipeHistory::linepack_kg` additionne deux demi-volumes. Le bilan conserve
+les densités acceptées à l’étape précédente. Si les mailles adjacentes
+transportent des gaz différents, le même point de pression peut porter
+deux densités historiques, une pour chaque côté de l’interface. [Forme boîte et conditions de ports, Fokken et al., §3.2](https://www.cambridge.org/core/journals/european-journal-of-applied-mathematics/article/efficient-simulation-of-coupled-gas-and-power-networks-under-uncertain-demands/ED11027369F0BD1F57CC41D2BA680CF0)
+
+La [comparaison TransHyDE](../validation/transhyde/README.md) distingue
+la sensibilité de `ρ(p_m)`, le [stock à deux ports](../../../back/crates/gazflow-core/examples/transhyde_stock.rs)
+et la [pression d’extrémité](../../../back/crates/gazflow-core/examples/transhyde_pressure.rs).
+Le calcul de stock impose les états terminaux et normalise par un scénario
+de référence. Le calcul de pression résout `PipeCell::residual = 0` sur
+une conduite horizontale équivalente, en H₂ pur à 283,15 K avec GERG et
+`λ = 0,01`. La longueur équivalente est ajustée par conduite sur le cas 3.
+Le cas 2 sert à comparer la seconde pression. Ces comparaisons locales laissent hors de leur périmètre le couplage
+du réseau et l’intégration en temps.
+
+Pour Euler implicite, `Δṁᵢ = ṁᵢⁿ⁺¹ − ṁᵢⁿ` est une variation de débit
+en kg/s. Dans le résidu stationnaire `F`, on remplace `L` par `Δx` et
+`g(ṁ) ṁ` par `[g(ṁ₁) ṁ₁ + g(ṁ₂) ṁ₂]/2`. Les deux contributions utilisent
+la viscosité à `p_m`. En appelant `F_ports` le résultat, la boîte inertielle
+s’écrit
+
+```text
+p̄ = (p₁ + p₂)/2            Δx_e = Δx expm1(s)/s
+I = p̄ Δx_e / A
+F_mouvement = F_ports − I (Δṁ₁ + Δṁ₂)/Δt
+              − C 2 I (ṁ₂²/ρ₂ − ṁ₁²/ρ₁)/(A Δx) = 0
+```
+
+Le coefficient `C` vaut un avec convection et zéro sinon. Hors valeurs
+historiques des débits, tous les termes sont évalués au nouvel instant.
+À débit uniforme et constant, le résidu rejoint la loi stationnaire
+avec la même option de convection. [Équations du plan §4.3](../../plans/plan-noyau-v2.md#43-conduite-régime-transitoire-euler-isotherme)
+
+Par défaut, toutes les conduites conservent l’inertie.
+L’option du noyau [`TransientConfig::quasi_steady_below_m`](../../../back/crates/gazflow-core/src/transient/study.rs)
+réserve la perte de charge algébrique aux conduites d’une seule maille de
+longueur inférieure ou égale au seuil. Ces conduites conservent leur stock. Le modèle sans frottement est une fermeture distincte pour les références acoustiques. Les essais locaux vérifient l'inertie, le stockage, l'orientation avec ou sans transport convectif et la limite stationnaire sur une conduite inclinée. [ADR du stockage](../../architecture/adr/l6-stockage-conduites-courtes.md) · [Oracles locaux](../../../back/crates/gazflow-core/tests/transient_box.rs)
 
 La célérité isotherme de la boîte est
 `c_T = [(∂ρ/∂p)_(T,x)]^(-1/2)`. La continuité et la quantité de mouvement
@@ -68,26 +143,31 @@ donnent les caractéristiques `±c_T` sans transport convectif et
 `u ± c_T` avec transport convectif. Pour le pas implicite, le calcul
 requiert à chaque maille une durée strictement supérieure à
 `Δx / (2 min|λ|)`, où le minimum porte sur les deux vitesses
-caractéristiques aux deux ports. Une maille à quantité de mouvement
+caractéristiques aux deux ports. Le contrôle exige `|u| < c_T` à chaque port,
+même lorsque la convection est désactivée. Une maille à quantité de mouvement
 algébrique suit le bilan de stockage, sans caractéristique d'onde propre.
 [Kolb, Lang et Bales](https://link.springer.com/article/10.1007/s11075-009-9287-y) · [Qualification acoustique](../validation/transient/l6-synthetic.md)
 
 ## Volumes finis caractéristiques sur une conduite isolée
 
-Le module expérimental `gazflow_core::transient::characteristic_pipe` étudie
+Le [module expérimental `characteristic_pipe`](../../../back/crates/gazflow-core/src/transient/characteristic_pipe.rs) étudie
 la propagation et une fermeture amont dans une conduite horizontale de
 section constante, initialement au repos à la pression absolue `p₀`.
 L'aval est une paroi imperméable. L'amont impose une pression affine par
 morceaux puis, si l'appelant le demande, devient une paroi imperméable.
 Le module ne prend en charge ni le couplage aux nœuds du réseau, ni la
-détection des événements, ni le choix du pas. Les essais ne qualifient
-pas le solveur implicite TR-BDF2 ni le parcours web R03.
+détection des événements, ni le choix du pas. La [commande `gazflow-pipe`](../validation/transient/ondes/suivi/commande.md)
+organise les pas et la fermeture. Le [suivi du front](../validation/transient/ondes/suivi/README.md)
+documente séparément les contrôles numériques des six cas R03 et le
+dépassement de la limite physique aval. Ces essais ne qualifient pas
+le solveur implicite de réseau.
 
 ### Modèle et unités
 
 Pour un gaz parfait isotherme, on pose `c² = Rₛ T`, `ρ = p/c²`,
 `A = πD²/4`, `Z = c/A` et `p′ = p − p₀`. Le débit massique `q` est positif
-vers l'aval. En l'absence de convection et de gravité, les équations sont
+vers l'aval. Ici `Z` est une impédance en Pa·s/kg, distincte du facteur
+de compressibilité du gaz. En l'absence de convection et de gravité, les équations sont
 
 ```text
 ∂ₜp′ + (c²/A) ∂ₓq = 0
@@ -193,7 +273,7 @@ l'erreur par au moins deux à chaque doublement de 16 à 128 étapes.
 
 ## Historique des cellules et tableaux de Newton en transitoire
 
-Le germe de Newton tient compte des nouvelles pressions fixées et de la
+Dans le [solveur du réseau](../../../back/crates/gazflow-core/src/assembly/system/transient.rs), le point de départ de Newton tient compte des nouvelles pressions fixées et de la
 mise à l’échelle. Le terme historique utilise les pressions absolues en
 Pa de l’état précédent, recueillies lors de la validation des points de
 conduite avec les masses volumiques et les débits. L’étage BDF valide
@@ -206,4 +286,4 @@ objet de disposition partagé. À dimension égale, une reconstruction
 invalide les tableaux. Les sauvegardes de branche C12 ne les recopient
 pas. Les [tests de réutilisation](../../../back/crates/gazflow-core/src/assembly/system/reuse_tests.rs)
 confrontent les résidus, les dérivées et le bilan aux calculs avec
-tableaux neufs. Voir aussi la [seconde campagne D14](../validation/benchmarks/d14-full-networks/README.md).
+tableaux neufs. Les relevés successifs figurent dans les [campagnes D14](../validation/benchmarks/d14-full-networks/README.md).

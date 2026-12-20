@@ -1,0 +1,59 @@
+# Maintenir les preuves scientifiques
+
+La [fiche du modèle](../README.md) décrit les équations et renvoie à leur
+implantation. La [matrice](README.md) indique ce qui a été vérifié et dans
+quelles limites. Pour retrouver un résultat, partir du rapport et du
+protocole de sa ligne. Les plans conservent aussi des campagnes historiques.
+
+## Lors d’une modification
+
+1. Identifier la formule, sa convention de signe, ses unités, sa plage et
+   ses options. Vérifier les valeurs du noyau et les surcharges du scénario.
+   Corriger la fiche correspondante et les [limites](../limitations.md)
+   si le domaine change.
+2. Relier la preuve au code testé, aux entrées, à la révision, aux seuils
+   et à la commande de rejeu. Distinguer les données imposées au calcul,
+   celles utilisées pour l’étalonnage et les valeurs réservées à la notation.
+   Conserver les échecs et les exclusions.
+3. Rejouer le test ciblé. Si la sortie change, expliquer l’écart avant de
+   publier un rapport. Ne pas remplacer un résultat ancien par une mesure
+   issue d’un autre scénario. Distinguer temps de simulation et durée du
+   processus, nombre de fils, pas, maillage et sorties.
+4. Mettre à jour la matrice et les liens vers la preuve. Pour une nouvelle
+   donnée externe, documenter son origine et ses droits, puis vérifier
+   l’empreinte au rejeu. Conserver les classeurs et données GasLib hors Git.
+
+## Contrôles de chaque intégration
+
+Depuis la racine du dépôt, avec Python 3.11 ou plus récent et l’image backend
+du projet, les commandes suivantes contrôlent les documents sans télécharger
+les jeux de données.
+
+```bash
+python3 -B scripts/check_science.py
+python3 -B scripts/test_check_science.py
+python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test foundations
+```
+
+* Le [test Rust](../../../back/crates/gazflow-core/tests/foundations.rs)
+  désérialise l’exemple des [conventions](../model/00-conventions.md),
+  valide ses valeurs et compare toutes les clés au JSON produit par le
+  noyau. Il vérifie également l’estimateur omis à sa valeur par défaut.
+* Le [contrôle Python](../../../scripts/check_science.py) vérifie les
+  liens Markdown locaux en ligne et les ancres de titres dans les fiches
+  scientifiques, les deux pages d’accueil du projet et des tests, et le [plan des usages](../../plans/plan-implementation-simone.md).
+  Il compare les tableaux délimités du [triangle](transient/osiadacz_triangle/simone.md),
+  de [TransHyDE](transhyde/README.md) et de [l’azote](transient/e06/detente/gaz_reel.md)
+  à leurs rapports versionnés. Le [contrôle des mesures](benchmarks/d14-full-networks/verifier_mesures.py)
+  recalcule les statistiques du 135 et du 582 à partir des relevés.
+* Après examen d’un nouveau rapport, `python3 -B scripts/check_science.py --write-tables`
+  actualise uniquement les quatre blocs entre marqueurs. Relire le diff et
+  les conclusions en prose, puis relancer le contrôle sans option.
+* La [matrice des cas neutres](README.md#comparaisons-des-cas-neutres)
+  dispose de son propre [profil de validation](../../../scripts/validation.sh).
+  Les tableaux produits par ce profil restent sous son contrôle.
+
+Ces vérifications ne relisent pas les pages web et ne prouvent pas la
+justesse de toutes les équations. Les rejeux sur données externes et
+l’examen du domaine physique restent distincts. Un test de cohérence
+réussi ne change aucun verdict de qualification.

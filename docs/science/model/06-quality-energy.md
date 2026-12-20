@@ -38,6 +38,38 @@ Sur un intervalle de débits constants, un front atteint un port sortant au temp
 
 Le mélange nodal est parfait et partage le système de concentrations molaires du régime stationnaire. Une recette explicite ou la composition complète importée prime sur le gaz de référence, qui sert pour les autres injections. Les concentrations des tranches alimentent les nœuds par leurs débits de sortie. Chaque nœud peut répartir sa composition entre plusieurs conduites, une livraison et des prélèvements de combustible. Le bilan enregistre les échanges extérieurs et l’inventaire initial et final en kg et en moles de chaque constituant. Le résidu d’intégration de chaque constituant est borné à 10⁻¹⁰ de l’échelle de son inventaire ou de ses échanges, en sus du défaut imputable aux résidus de continuité aux nœuds et aux ports, calculé avec les compositions effectivement transportées.
 
-Deux tranches adjacentes sont fusionnées lorsque l’écart maximal entre leurs fractions molaires vaut au plus 10⁻¹². La nouvelle tranche reçoit la somme des masses et la composition des quantités de matière cumulées, `nᵢ = m₁ xᵢ₁/M₁ + m₂ xᵢ₂/M₂`. Cette approximation efface uniquement une différence de composition sous le seuil de fusion et conserve la quantité de matière de chaque constituant à l’arrondi près. Le modèle néglige la diffusion axiale et ne dilue pas un front à la traversée des mailles hydrauliques. Mesure sur GasLib-4197 en gaz global (2 h 30, pas de 300 s) : le nombre de parcelles passe de 3 736 à 15 533 (environ 5 000 par heure) et, sur les paires voisines, aucune n'est identique au bit près, une seule diffère de moins de 10⁻¹² ; 639 diffèrent de moins de 10⁻⁹, 2 916 de moins de 10⁻⁶, 7 534 de moins de 10⁻³, 906 davantage. La règle de fusion à l'entrée ne joue donc pas parce que les mélanges aux nœuds varient continûment, non par arrondi. Fusionner des parcelles différentes serait une diffusion numérique : elle n'est pas introduite. L'option `retain_outputs_only` borne la mémoire de la série, non le nombre de parcelles. [Transport événementiel et bilan](../../../back/crates/gazflow-core/src/quality/transport.rs) · [Inventaire et fusion](../../../back/crates/gazflow-core/src/quality/batches.rs)
+### Fusion des tranches à l’entrée
+
+Par défaut, le [transport](../../../back/crates/gazflow-core/src/quality/transport.rs)
+compare la tranche entrante à sa voisine immédiate. Toutes les fractions
+molaires doivent être égales à 10⁻¹² près. La masse de la tranche fusionnée
+vaut `m₁ + m₂`. Les quantités de matière s’additionnent selon
+`nᵢ = m₁ xᵢ₁/M₁ + m₂ xᵢ₂/M₂`. Le mélange conserve la masse et la quantité
+de chaque constituant à l’arrondi près.
+
+La politique optionnelle `ParcelReduction` remplace le critère de proximité
+par une classe par constituant, `floor(xᵢ / largeur)`. Les deux tranches
+doivent appartenir aux mêmes classes et rester du même côté de chaque
+seuil protégé, égalité comprise du côté supérieur. Le code revérifie la
+classe de la moyenne après arrondi. Dans les deux modes, les origines
+doivent être compatibles et les tranches thermiques doivent aussi
+satisfaire leur règle de fusion. Lorsqu’une fusion est impossible et que
+la capacité est atteinte, [l’insertion](../../../back/crates/gazflow-core/src/quality/batches.rs)
+échoue. La réduction peut lisser un front à l’intérieur d’une classe.
+L’option `retain_outputs_only` limite les états conservés dans la série,
+sans plafonner le nombre de tranches dans un état.
+
+[Essais du noyau](../../../back/crates/gazflow-core/tests/transient_transport.rs) ·
+[Seuils de livraison](../../../back/crates/gazflow-core/tests/transient_delivery_audit.rs) ·
+[Comparaison C02](../validation/transient/c02-quality-memory/README.md) ·
+[Journée C05](../validation/transient/c05/README.md)
+
+**Observation historique sans réduction.** Sur 2 h 30 de transport de gaz
+global à pas de 300 s sur GasLib-4197, l’inventaire passe de 3 736 à
+15 533 parcelles. Parmi les paires voisines, aucune composition n’est
+identique au bit près et une seule diffère de moins de 10⁻¹². La variation
+continue des mélanges aux nœuds limite les possibilités de fusion.
+
+### Composition hydraulique de la maille
 
 Pour l’EOS, la composition de chaque maille est obtenue en intégrant les concentrations molaires sur son intervalle de masse dans l’inventaire du pas accepté précédent. Elle reste figée pendant le calcul hydraulique du pas. Euler utilise les flux de fin de pas. TR-BDF2 répartit le transport entre trois contributions positives des flux de début, intermédiaires et de fin. Les masses intégrées utilisent la même quadrature que les équations de continuité. Le décalage d’un pas de la composition par rapport à l’hydraulique limite le couplage des deux modèles à l’ordre un. Les livraisons restent exprimées en débit massique en régime transitoire. [Couplage au schéma boîte et reprise](06a-transient-quality-coupling.md)

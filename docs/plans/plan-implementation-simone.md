@@ -1,8 +1,26 @@
 # GazFlow et SIMONE, plan d’implémentation par agents
 
-**Revue du 17 décembre 2026 · État initial [bf4d662](https://github.com/Improba/gazflow/tree/bf4d662d3e7eeb42fc6d8cf88527ce307e227700) · Implémentation commencée.** Cette révision remplace les projections initiales de 8 et 14 cycles. Les identifiants A01 à E08 désignent de nouveaux lots. Le tableau ci-dessous distingue les lots intégrés localement des objectifs restants.
+**État du 20 décembre 2026.** Les 54 lots ont une première réalisation,
+dont six partielles (B13, B14, C10, C12, D02, E08). Les 20 témoins
+reproductibles sur 23 ne suffisent à aucune des quatre décisions de
+remplacement. R08, R12 et R21 restent à compléter. Le [registre des usages](#registre-des-23-usages)
+définit le périmètre. La [matrice scientifique](../science/validation/README.md)
+distingue les comparaisons, les hypothèses et les limites.
 
-## Triangle de référence et réutilisation des tableaux, 20 décembre 2026
+Les [scénarios TransHyDE](../science/validation/transhyde/README.md)
+testent une pression par conduite étalonnée et un stock sous conditions
+imposées. Les [temps de passage sur azote](../science/validation/transient/e06/detente/gaz_reel.md)
+comparent trois lois d’état en dehors du solveur de réseau. Le [bilan final sur le 135](../science/validation/benchmarks/d14-full-networks/README.md)
+compare directement `16bf133` et `fe2a512` sur la même journée. Le
+[calcul horaire](../science/validation/transient/b13/README.md) mesure une autre charge.
+Les campagnes intermédiaires ci-dessous ne s’additionnent pas.
+
+## Historique des campagnes
+
+La [base du 17 décembre](https://github.com/Improba/gazflow/tree/bf4d662d3e7eeb42fc6d8cf88527ce307e227700)
+et les étapes suivantes conservent leurs résultats à la date des essais.
+
+### Triangle de référence et réutilisation des tableaux, 20 décembre 2026
 
 Le [triangle publié](../science/validation/transient/osiadacz_triangle/simone.md)
 fournit 343 points par configuration face aux courbes de SIMONE. Les
@@ -12,7 +30,7 @@ donne 14,173 puis 12,545 s par journée du 135 sur vingt paires. La cible
 de 2 s à pas de 300 s reste ouverte. Ces deux résultats n’ajoutent aucun
 usage aux vingt témoins reproductibles et ne ferment aucun jalon.
 
-## Comparaisons publiques et temps de calcul, 20 décembre 2026
+### Comparaisons publiques et temps de calcul, 20 décembre 2026
 
 **20 des 23 témoins restent reproductibles.** F1 en compte 6 sur 6,
 F2 4 sur 5, F3 3 sur 4 et F4 7 sur 8. Aucune décision de remplacement
@@ -228,7 +246,7 @@ La [matrice scientifique](../science/validation/README.md) conserve ses 24 compa
 
 **Viser d’abord le remplacement d’une étude de transport de 24 h.** Un ingénieur importe un réseau, part d’un état initial explicite, prépare le jour nominal, une pointe et une indisponibilité, règle ses ouvrages, explique la première limite atteinte et compare deux plans à service et stock final comparables. Un collègue rejoue le dossier après redémarrage sans assistance du développeur.
 
-**Règle générale de validation.** SIMONE est une référence de fonctions décrites publiquement. GazFlow n’utilise aucun fichier de résultats SIMONE ni aucune donnée privée. Pour chaque lot, chercher d’abord des données publiques qui contiennent la grandeur à prédire. Si elles manquent ou ne sont pas comparables, construire dans le même lot un essai à résultat déterminé avant exécution. La section 7 relie les 54 lots à 23 usages, à leurs sources et aux cas de repli.
+**Règle générale de validation.** SIMONE est une référence de fonctions décrites publiquement. Les courbes et sorties de SIMONE publiées par les chercheurs servent aux comparaisons documentées. Indiquer quelles données servent au réglage, lesquelles sont imposées au calcul et lesquelles restent réservées à la notation. Pour chaque lot, chercher d’abord des données publiques qui contiennent la grandeur à prédire. Si elles manquent ou ne sont pas comparables, construire dans le même lot un essai à résultat déterminé avant exécution. La section 7 relie les 54 lots à 23 usages, à leurs sources et aux cas de repli.
 
 ### Ce que la revue change
 
@@ -517,7 +535,7 @@ B02 part de l’erreur locale normalisée 1,086 au pas minimal de 4,408 s à 3 6
 
 ## 7. Recette sur données publiques et cas prédictibles
 
-**Aucun fichier, calcul, historique ou accès à SIMONE n’est attendu.** La documentation publique du produit sert à inventorier les usages. Les contrôles de calcul s’appuient sur les données publiquement accessibles et sur des résultats établis indépendamment avant de lancer GazFlow. Aucun jalon ne dépend d’un exploitant.
+**Aucun accès privé à SIMONE n’est requis pour ces essais.** Le [registre des comparaisons](../science/validation/benchmarks/reperes-publics.md) distingue les documents du fournisseur, les résultats publics, les mesures physiques et les cas construits. Distinguer une analyse rétrospective d’une prédiction définie avant lecture de la cible. Un essai public ne remplace pas une validation métier ou un chronométrage commun.
 
 ### F0. Recherche obligatoire au début de chaque lot
 

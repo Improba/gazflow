@@ -41,11 +41,13 @@ les régulateurs 1 et 2, dont les ports sont reliés par des chemins
 externes sans pertes. Pour GasLib-4197, la décision `dG_11_d_1`
 de `GasLib-4197-v1-20211129.cdf` ferme `valve_425` et `valve_427`,
 fixe le sens avant du by-pass de `compressorStation_10` et place
-`controlValve_8` en service. Les pertes terminales positives importées
-nécessitent un débit de référence. Le scénario publié conserve
-l'absence de cette donnée. Le scénario synthétique attribue
-explicitement chaque perte au débit maximal de l'organe dans le fichier
-GasLib et inscrit l'hypothèse comme source de la référence.
+`controlValve_8` en service. Le moteur applique les pertes terminales
+fixes importées dans la branche à débit positif des régulateurs en
+service. Le scénario publié les conserve sous cette forme. Pour les
+organes en service, le scénario synthétique déclare au débit maximal
+de l'organe les références manquantes de ses pertes positives. Cette
+hypothèse est inscrite dans la provenance et sélectionne la loi
+quadratique pour les pertes concernées.
 La fermeture d'un organe est
 une commande et conserve son arc dans le réseau. Les cartes de
 commandes et les empreintes des fichiers et des conditions sont
@@ -67,6 +69,59 @@ peut fournir jusqu'à la demande cumulée et chaque sortie conserve
 son débit imposé. La publication distingue l'achèvement de la campagne,
 ses diagnostics et le respect du budget.
 NoVa conserve son verdict et les diagnostics d'IPOPT.
+
+## Comparaison directe sur le 135, 20 décembre 2026
+
+La campagne compare `16bf133` à `fe2a512` sur la journée publiée,
+avec la table isotherme préparée et la réutilisation des tableaux de
+travail dans le second binaire. Les deux exécutables instrumentés
+emploient deux fils Rayon sur un poste partagé, avec un quota de deux
+CPU et sans affinité imposée. Une paire de chauffe précède vingt paires
+en ordre alterné. Le pas maximal reste de 300 s avec l'estimateur par
+doublement.
+
+| Mesure sur 24 h | Base `16bf133` | Candidat `fe2a512` |
+|---|---:|---:|
+| Médiane de simulation en s | 17,530 | 12,450 |
+| 95e centile de simulation en s | 18,023 | 12,778 |
+| Maximum de simulation en s | 18,457 | 12,810 |
+| Médiane du processus en s | 18,369 | 13,302 |
+| Temps CPU médian en s | 28,982 | 20,777 |
+| Pic résident médian en Kio | 585698 | 586378 |
+| Assemblage médian en s | 7,256 | 6,092 |
+| Historique médian en s | 2,470 | 1,238 |
+| Newton médian en s | 10,252 | 8,279 |
+| Préparation médiane en s | 0,882 | 0,620 |
+| Résultats médians en s | 2,873 | 1,574 |
+
+Le candidat est plus rapide dans 20/20 paires. La médiane de simulation
+baisse de 29,0 %. Le rapport des deux médianes vaut 1,408 fois. Le pic
+résident médian augmente de 680 Kio. Les deux bras donnent 0/20 et 0/20
+passages de simulation sous la cible de 2 s. Les phases de calcul
+s'imbriquent et le temps du processus couvre aussi l'import,
+l'initialisation et la sérialisation.
+
+Les 42 exécutions, chauffe comprise, atteignent 86 400 s avec
+3 533 cellules, 288 pas acceptés, zéro rejet, 1 728 étages et deux
+factorisations numériques. Les empreintes des échantillons sérialisés
+et de l'état terminal concordent. Les compteurs de phases sont
+identiques. Le réducteur du banc retrouve le rapport original sur le
+journal. Les observations sur ce poste partagé restent exploratoires.
+L'[essai à plafond horaire](../../transient/b13/README.md#journée-calme-sur-le-135-20-décembre-2026)
+mesure deux estimateurs avec un seul fil et un autre calendrier.
+
+Le [relevé compact](mesures-fe2a512.json) conserve l'ordre, les durées
+mesurées et les compteurs. Il inclut les deux campagnes appariées du
+135 et les six passages du 582. Il reprend les résultats des réducteurs
+pour les écarts de trajectoire et les contrôles de limites. Les
+empreintes identifient les journaux, les exécutables et les trajectoires
+contrôlées lors du calcul initial. Depuis la racine du dépôt, la commande
+suivante recalcule les statistiques et les confronte aux trois README
+avec la bibliothèque standard de Python 3.10 ou plus récent.
+
+```bash
+python3 -B docs/science/validation/benchmarks/d14-full-networks/verifier_mesures.py
+```
 
 ## Reproduction
 
@@ -217,14 +272,15 @@ plus haut. Le banc imprime un enregistrement JSON par étude et
 renvoie un code non nul si une cible est dépassée ou si une étude
 échoue ou reste non résolue.
 
-## Relevés sur le poste de référence
+## Relevés historiques sur le poste de référence
 
 Les [relevés JSONL](measurements.jsonl) conservent les inventaires, les
 empreintes, les commandes, les tours de Newton, les verdicts, la taille
 du pool Rayon et la liste des CPU épinglés par exécution. Le
 [tableau D14](../../../model/07-numerics.md#budget-d14-sur-les-réseaux-complets)
 reprend les dix cibles. Le laboratoire de mesure est un seul poste
-Core Ultra 7 155H (Linux x86-64, Rust 1.88 dans Docker). Des simulations
+Core Ultra 7 155H (Linux x86-64, Rust 1.88 dans Docker). Ces relevés
+précèdent les campagnes appariées du 20 décembre 2026. Des simulations
 et compilations concurrentes ont chargé le poste pendant plusieurs
 reprises. Les mesures sous forte charge sont signalées.
 
@@ -248,8 +304,9 @@ reprises. Les mesures sous forte charge sont signalées.
 - **GasLib-4197, nomination publiée.** Avec toutes les vannes ouvertes
   le solveur rejette la circulation indéterminée au by-pass de la
   station 10. Les commandes CDF suppriment ce premier obstacle. Les
-  deux essais à froid qui suivent sont arrêtés par l'absence de débit
-  de référence des pertes terminales fixes de détendeur. Le contrôle
+  deux essais à froid qui suivent ont été arrêtés par l'ancienne loi,
+  qui exigeait un débit de référence pour les pertes terminales fixes
+  de détendeur. Le contrôle
   à deux fils a pris 42,364 ms en stationnaire et 59,549 ms à
   l'initialisation du transitoire. Les mêmes rejets sont confirmés
   sur huit fils avec 150,823 et 125,821 ms au rejet.
@@ -297,7 +354,21 @@ reprises. Les mesures sous forte charge sont signalées.
 
 ## Journée à pas imposé sur 582 (lot 2C)
 
-Le test `gazflow-io/tests/transient_day_582.rs` reprend le scénario synthétique 582 de ce banc avec un profil de soutirage déclaré (±10 % sinusoïdal sur les sorties), un pas imposé de 300 s et des sorties horaires : 313 pas, aucune réduction de pas, bilan cumulé `4,65e-8 kg`, 62 s en debug. Détails et hypothèses : [07-numerics](../../../model/07-numerics.md). GasLib-4197 n'est pas couvert : le gaz par grandeurs globales n'est pas câblé en transitoire ([limites](../../../limitations.md)).
+Le test `gazflow-io/tests/transient_day_582.rs` reprend le scénario
+synthétique 582 de ce banc avec un profil de soutirage sinusoïdal de
+±10 %, un pas imposé de 300 s et des sorties horaires. Le relevé
+historique donne 313 pas sans réduction, un bilan cumulé de
+`4,65e-8 kg` et 62 s en debug. [Détails et hypothèses](../../../model/07-numerics.md)
+
+Le noyau transporte le gaz décrit par grandeurs globales en
+transitoire. Le test `transient_global_gas.rs` le vérifie sur un Y à
+deux sources. Sur GasLib-4197, l'essai C05 du 17 décembre 2026 sans
+réduction des parcelles a atteint 24 h en 808 pas acceptés, avec
+701 pressions nodales hors limites à la fin. Le témoin à 256 parcelles
+par conduite s'est arrêté à 81 225 s. La comparaison C05 reste
+incomplète et le scénario « tout ouvert » viole les plages publiées.
+Les chronos du 582 portent sur son propre scénario.
+[Gaz global et journée C05](../../transient/c05/README.md)
 
 ## Reprises du transitoire 135
 
@@ -351,7 +422,7 @@ réduction du coût local des évaluations de table et de Colebrook.
 La condensation locale des conduites peut aussi réduire la taille
 du système. [Profil détaillé](profile-135.txt)
 
-## Transitoire 135 : doublement et pas imposé
+## Transitoire 135, doublement et pas imposé
 
 `GAZFLOW_D14_ADAPTIVE=0` fait passer le banc au mode à pas imposé (pas
 maximal de 300 s, deux étages par pas, [fiche](../../../model/07-numerics.md#mode-dexploitation-à-pas-imposé)).
@@ -374,7 +445,7 @@ passes entrelacées sous charge (6 à 7), les trois variantes donnent
 étage seul construisait déjà le résultat détaillé, et les bilans, l'état
 et les diagnostics de cellules restent calculés à chaque pas.
 
-## Table de gaz préparée, mesure du 20 décembre 2026
+## Historique du 20 décembre 2026, table de gaz préparée
 
 Le moteur prépare une vue de la ligne isotherme lorsque la table contient
 une recette unique. Le calcul du résidu et de sa première dérivée ne
@@ -422,7 +493,7 @@ Le réducteur a été relancé sur le journal et les deux rapports sont
 identiques. La comparaison porte sur deux versions de GazFlow et reste
 exploratoire sur ce poste partagé. Voir les [repères externes](../reperes-publics.md).
 
-## Réutilisation des tableaux de travail, seconde campagne du 20 décembre
+## Historique du 20 décembre 2026, réutilisation des tableaux de travail
 
 Comparer le binaire avec table préparée de la campagne précédente et le
 binaire qui réutilise également les tableaux de Newton et l’historique
@@ -448,8 +519,9 @@ réutilisation. Les 20 paires alternées après chauffe la favorisent toutes,
 avec une réduction de 11,5 % des médianes de simulation. Le pic mémoire
 reste voisin de 572 Mio et le coût de l’assemblage ne diminue pas. Les
 temps des phases sont imbriqués. Aucun passage ne tient le budget de 2 s.
-Le [test temporel à pas horaire](../../transient/b13/README.md) est une
-expérience distincte conduite avec le binaire à table préparée.
+Le [premier essai à pas horaire](../../transient/b13/README.md#historique-du-20-décembre-2026-avant-la-reprise-finale)
+utilisait le binaire à table préparée. La reprise finale de cet essai
+utilise `fe2a512`.
 
 La trajectoire physique des 288 pas est identique à l’octet près à celle
 de la version de départ. Le réducteur retrouve les mêmes empreintes des

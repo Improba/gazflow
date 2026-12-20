@@ -1,6 +1,6 @@
 # E06 · Transitoires rapides et refus hors domaine (R21)
 
-**Le domaine des accidents reste non validé.** La recette R21 vérifie le refus de déclarations incompatibles et le diagnostic du solveur. Aucune expertise indépendante du modèle GazFlow pour ces phénomènes ni comparaison de trajectoires expérimentales n’a été réalisée. La lacune doit rester ouverte.
+**Le domaine des accidents reste non validé.** La recette R21 vérifie le refus de déclarations incompatibles et le diagnostic du solveur. Les comparaisons des premiers passages sur azote portent sur des témoins autonomes. Le moteur de réseau reste sans validation expérimentale de trajectoire de rupture.
 
 ## Périmètre scientifique
 
@@ -15,7 +15,7 @@ Chaque étage implicite doit aussi pouvoir tenir dans l’intervalle disponible 
 Le [témoin analytique de détente](detente/README.md) fournit une première
 comparaison aux temps de passage mesurés sur cinq capteurs d’azote.
 L’hypothèse sonique à la sortie dépasse le domaine du solveur de réseau.
-Le témoin est autonome et ne donne aucun droit à étendre ce domaine.
+La [variante en gaz réel](detente/gaz_reel.md) mesure la sensibilité à la loi d’état. Les deux études sont autonomes et le domaine reste inchangé.
 
 ## Références expérimentales examinées
 

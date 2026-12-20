@@ -95,3 +95,24 @@ fn invalid_options_cannot_be_stamped_or_replayed() {
     assert!(serde_json::from_value::<ModelStamp>(json).is_err());
     assert!(serde_json::from_str::<ModelOptions>(r#"{"unknown_flag":true}"#).is_err());
 }
+
+#[test]
+fn documented_solver_defaults_match_the_wire_format() {
+    let doc = include_str!("../../../../docs/science/model/00-conventions.md").replace("\r\n", "\n");
+    let (_, block) = doc
+        .split_once("<!-- solver-defaults -->\n```json\n")
+        .expect("missing solver-defaults JSON in 00-conventions.md");
+    let (json, _) = block.split_once("\n```").expect("unclosed solver-defaults block");
+    let documented: SolverOptions = serde_json::from_str(json).unwrap();
+    documented.validate().unwrap();
+    assert_eq!(documented, SolverOptions::default());
+    // Deserialization fills missing defaults. Also check every field actually emitted.
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(json).unwrap(),
+        serde_json::to_value(SolverOptions::default()).unwrap()
+    );
+    assert_eq!(
+        documented.step_control.error_estimator,
+        gazflow_core::options::ErrorEstimator::StepDoubling
+    );
+}

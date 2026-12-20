@@ -3,7 +3,7 @@
 ## Composition et choix d'EOS
 
 `Composition` contient les 21 fractions molaires GERG. Le constructeur exige des fractions
-finies dans [0 ; 1] et une somme à 1 à `1e-12` près. La tolérance couvre les arrondis en
+finies entre 0 et 1 inclus et une somme égale à 1 à `1e-12` près. La tolérance couvre les arrondis en
 arithmétique flottante. Les fractions fournies restent inchangées. La masse molaire est
 `M = Σ xᵢ Mᵢ`, en kg/mol, avec les masses utilisées par le NIST pour GERG.
 [Composition et masses](../../../back/crates/gazflow-core/src/gas/composition.rs)
@@ -49,9 +49,27 @@ Le [recoupement HEOS](../validation/cases/gerg-nist-grid/recoupement-heos.md) co
 écarts de modèle et les échecs de flash HEOS. La qualification de la grille concerne la
 branche homogène calculée par GERG. [Adaptateur GERG](../../../back/crates/gazflow-core/src/gas/eos/gerg.rs)
 
-`IdealGas` utilise `Z = 1`, `ρ = p/(RₛT)` et une capacité thermique massique fournie par
-l'appelant. `PseudoCritical` reproduit les corrélations Papay ou AGA linéaire du plan avec
-`p_c`, `T_c`, `M` et une capacité idéale fournis. Leurs grandeurs thermiques sont calculées
+Le [banc CH₄/H₂](../validation/h2-binary-thermophysics/README.md) distingue
+le recoupement entre implémentations de GERG et la comparaison aux mesures.
+Les écarts de GERG dépassent l’incertitude publiée pour 62 des 391
+masses volumiques et sept des neuf célérités adiabatiques.
+La [vérification de H₂ normal et du CO₂ gazeux](../validation/special-gas/e03/README.md)
+concerne des corps purs. Elle ne couvre pas les compositions intermédiaires
+entre le dernier mélange mesuré, proche de 50 % molaires de H₂, et H₂ pur.
+
+`IdealGas` utilise `Z = 1`, `ρ = p/(RₛT)`, `h = cₚT` et `cᵥ = cₚ − Rₛ`.
+L’appelant fournit `cₚ`. La constante `Rₛ` vaut `R/M` à moins de la prescrire
+pour le fluide de référence avec `with_specific_gas_constant`.
+`PseudoCritical` prend en entrée `p_c`, `T_c`, `M` et une capacité idéale.
+La masse molaire fournie détermine `Rₛ = R/M` indépendamment des fractions
+passées à l’évaluation. En posant `π = p/p_c` et `θ = T/T_c`, les deux corrélations s’écrivent
+
+```text
+Papay          Z = 1 − 3,52 π 10^(−0,9813 θ) + 0,274 π² 10^(−0,8157 θ)
+AGA linéaire   Z = 1 + (0,257 − 0,533/θ) π
+```
+
+Le modèle pseudo-critique obtient la correction d’enthalpie
 par intégration de `(∂h/∂p)ₜ = v - T (∂v/∂T)ₚ` à partir de la pression nulle. Ce choix
 fournit une approximation calorique cohérente avec `Z(p,T)` pour les comparaisons de
 littérature. [EOS et contrôles différentiels](../../../back/crates/gazflow-core/src/gas/eos/reduced.rs)
@@ -65,18 +83,27 @@ est le produit tensoriel de splines cubiques en pression et température. Les pe
 extrémités suivent la formule de différentiation unilatérale à cinq points. Les raccords
 intérieurs sont C². Hors plage, chaque axe prolonge sa tangente avec des raccords C¹. Les
 dérivées de la table isotherme portent sur la pression. Une solution stationnaire ou transitoire
-calculée avec une table n'est pas refusée hors de la plage de pression de la spécification : le
-résultat publie un avertissement nommé par nœud, et par conduite pour ses frontières et pressions
+peut utiliser ce prolongement si les propriétés restent valides. Quand les pressions
+sortent de la plage de la table, le résultat détaillé publie un avertissement nommé par nœud, et par conduite pour ses frontières et pressions
 moyennes de maille, indiquant que la continuation tangente a été utilisée (la plage de la table
 n'est alors plus garantie par son étalonnage). [Fornberg, 1988](https://doi.org/10.1090/S0025-5718-1988-0935077-0)
 
-Avec deux ou trois sources, des polynômes de Bernstein exprimés sur le simplexe des
+Dans le régime `CompositionTable` à deux ou trois sources, des polynômes de Bernstein exprimés sur le simplexe des
 fractions interpolent les coefficients de spline. Les compositions aux nœuds sont les
 mélanges réels des sources. La dérivation utilise les fractions des sources 1 et 2, la source
-0 portant le solde. Une demande à plus de trois sources choisit l'évaluation directe avant
+0 portant le solde dans le cas ternaire. Dans le cas binaire,
+seule la fraction de la source 1 est indépendante. Une demande à plus de trois sources choisit l'évaluation directe avant
 de résoudre. `GasTable::evaluation` donne la valeur `EosEvaluation` transmise à
 `ModelStamp`. Les dérivées et Hessiens de `Z` et `ρ` calculent exactement les dérivées de
 l'interpolant, y compris les termes mixtes. [Implémentation](../../../back/crates/gazflow-core/src/gas/table.rs)
+
+La table interpole séparément `ρ` et `Z`. Dans le [résidu de conduite](02-pipe.md),
+le coefficient de quantité de mouvement vaut `χ = p_m/ρ(p_m)`. Le remplacer
+par `Z(p_m) Rₛ T` introduirait l’écart entre ces deux interpolants. Pour
+le stock, chaque demi-volume reçoit la densité à la pression de son port.
+La [comparaison TransHyDE](../validation/transhyde/README.md) applique
+GERG et Papay à ces états terminaux sur H₂ pur. Le [calcul du stock](../../../back/crates/gazflow-core/examples/transhyde_stock.rs)
+distingue les températures fournies aux deux ports du cas uniforme à 283,15 K.
 
 Les contrôles sur des grilles fines indépendantes atteignent `1e-6` relatif sur `Z`. Pour le
 simplexe CH₄-H₂-N₂, le degré 10 a échoué à 72,5 bar avec `1,96e-6` d'écart relatif. Le
@@ -105,11 +132,13 @@ Les [tests de comparaison](../../../back/crates/gazflow-core/src/elements/pipe/p
 confrontent les deux chemins sur la grille du 135, entre ses nœuds, au-delà de ses bornes et
 dans les deux sens de débit. Ils contrôlent aussi les refus, le changement de table, la borne
 de Courant et les quatre dérivées des deux résidus de maille. L'effet sur une journée complète
-se mesure séparément avec le [banc B13](../validation/benchmarks/d14-full-networks/README.md).
+se mesure séparément dans les [campagnes appariées D14](../validation/benchmarks/d14-full-networks/README.md).
+Le [banc temporel B13](../validation/transient/b13/README.md) compare les
+estimateurs et les pas de temps à maillage donné.
 
 ## Coût d'évaluation
 
-Le banc Criterion utilise Rust 1.88 dans Docker sur un Intel Core Ultra 7 155H (x86-64).
+Les chronométrages de cette section isolent les appels à l’EOS. Le banc Criterion utilise Rust 1.88 dans Docker sur un Intel Core Ultra 7 155H (x86-64).
 GERG direct est mesuré à 70 bar absolus et 288,15 K. Les tables sont construites avant la
 mesure. Les appels tabulés parcourent 64 points entre 2 et 238,25 bar, et entre 261,25 et 340 K
 en thermique, avec des fractions de CH₄, H₂ et N₂ variables pour le simplexe.
@@ -124,12 +153,12 @@ Les comparaisons avec le calcul Dual2 d’origine couvrent les deux et trois sou
 
 | Régime tabulé | Z seul | Z, gradient et Hessien | État complet, gradient et Hessien de Z et ρ |
 |---|---:|---:|---:|
-| Pression, source unique | 0,029 µs | 0,111 µs [0,109 ; 0,112] | 0,152 µs |
-| Pression-température, source unique | 0,056 µs | 0,088 µs [0,086 ; 0,091] | 0,234 µs |
-| Bernstein ternaire isotherme, fractions variables | 0,536 µs | 1,236 µs [1,178 ; 1,307] | 4,137 µs |
-| Spline locale ternaire isotherme CH₄/H₂/N₂, fractions variables | 0,049 µs | 0,130 µs [0,122 ; 0,137] | 0,300 µs |
-| Spline locale binaire isotherme gaz H/H₂, fractions variables | 0,031 µs | 0,058 µs [0,058 ; 0,058] | 0,109 µs |
-| Spline locale ternaire isotherme gaz H/H₂/gaz B, fractions variables | 0,054 µs | 0,123 µs [0,122 ; 0,124] | 0,312 µs |
+| Pression, source unique | 0,029 µs | 0,111 µs [0,109 à 0,112] | 0,152 µs |
+| Pression-température, source unique | 0,056 µs | 0,088 µs [0,086 à 0,091] | 0,234 µs |
+| Bernstein ternaire isotherme, fractions variables | 0,536 µs | 1,236 µs [1,178 à 1,307] | 4,137 µs |
+| Spline locale ternaire isotherme CH₄/H₂/N₂, fractions variables | 0,049 µs | 0,130 µs [0,122 à 0,137] | 0,300 µs |
+| Spline locale binaire isotherme gaz H/H₂, fractions variables | 0,031 µs | 0,058 µs [0,058 à 0,058] | 0,109 µs |
+| Spline locale ternaire isotherme gaz H/H₂/gaz B, fractions variables | 0,054 µs | 0,123 µs [0,122 à 0,124] | 0,312 µs |
 
 À 1, 5 et 21 constituants non nuls, l'appel direct complet coûte respectivement 1,585,
 5,364 et 14,302 µs. Les durées sont les estimations centrales Criterion, avec l'intervalle de
@@ -152,8 +181,8 @@ utilise la tangente aux deux bornes (C¹).
 
 Sur les mêmes 64 points variables à 288,15 K, avec la vérification des fractions,
 l’indexation et le calcul du gradient et du Hessien, Criterion mesure **0,135 µs**
-[0,127 ; 0,143] pour 64 × 64 cellules de composition et 120 cellules de pression
-sur [1 ; 250] bar. À ce maillage, la construction coûte 0,705 à 0,824 s sur les
+[0,127 à 0,143] pour 64 × 64 cellules de composition et 120 cellules de pression
+de 1 à 250 bar. À ce maillage, la construction coûte 0,705 à 0,824 s sur les
 quatre températures essayées, et utilise 259 545 appels GERG physiques. Les
 coefficients de Z occupent 4 417 176 octets.
 
@@ -196,7 +225,13 @@ calcul. Une source utilise une table en pression ou une bicubique si la
 thermique est active. Deux ou trois sources utilisent par défaut la spline
 locale en isotherme et le simplexe de Bernstein en thermique. À partir de
 quatre sources, le choix par défaut est GERG direct. Le régime est transmis
-à `ModelStamp`. L’appel accepte aussi un régime demandé compatible, dont
+à `ModelStamp` par l’appelant qui prépare l’étude. Ces choix par défaut
+s’appliquent à ce sélecteur. Les études [stationnaire](../../../back/crates/gazflow-study/src/steady.rs)
+et [transitoire](../../../back/crates/gazflow-study/src/transient.rs) de
+`gazflow-study` demandent `EosEvaluation::Direct`. Un [préréglage](../../../back/crates/gazflow-study/src/config.rs)
+y fixe GERG-2008 et 288,15 K.
+
+Le sélecteur accepte aussi un régime demandé compatible, dont
 GERG direct ou Bernstein pour deux ou trois sources. Une calibration locale
 en échec remonte à l’appelant et ne crée aucune entrée de cache. Le choix
 d’un régime différent se fait alors explicitement avant de résoudre.
@@ -242,9 +277,10 @@ La construction et la calibration prennent ensemble environ 0,16 à 0,17 s
 pour gaz H/H₂ et 7,24 à 8,00 s pour gaz H/H₂/gaz B dans les essais ci-dessus.
 Lors du banc épinglé à 288,15 K, la construction avec calibration prend
 0,654 s pour CH₄/H₂/N₂, 0,091 s pour gaz H/H₂ et 4,204 s pour gaz H/H₂/gaz B.
-Un hit de cache avec reprise d’un `Arc` prend respectivement 28,45 ns,
-20,62 ns et 34,40 ns dans ce banc. Les huit champs occupent respectivement 779 328 et 77 153 472 octets de
-coefficients résidents. Les buffers principaux du ternaire général
+La récupération d’un `Arc` en cache prend respectivement 28,45 ns,
+20,62 ns et 34,40 ns dans ce banc. Les huit champs occupent 779 328 octets pour gaz H/H₂ et
+77 153 472 octets pour gaz H/H₂/gaz B sous forme de
+coefficients résidents. Les tableaux de travail principaux du ternaire général
 occupent jusqu’à 152 748 288 octets simultanément pendant l’ajustement.
 Le ternaire de référence garde 35 337 408 octets de coefficients.
 Chaque cache conserve une table par jeu de recettes ordonnées et
@@ -268,17 +304,17 @@ sonde le ternaire de référence sur 27 541 états par isotherme. Son pire
 
 La voie thermique historique de Bernstein a été mesurée à nouveau avec
 64 points faisant varier simultanément la pression, la température et
-les fractions. Le binaire CH₄/H₂ prend 1,659 µs [1,567 ; 1,736] pour Z,
+les fractions. Le binaire CH₄/H₂ prend 1,659 µs [1,567 à 1,736] pour Z,
 son gradient et son Hessien. Le ternaire CH₄/H₂/N₂ prend 4,883 µs
-[4,768 ; 5,003]. La mesure précédente de 1,236 µs concernait le
+[4,768 à 5,003]. La mesure précédente de 1,236 µs concernait le
 simplexe ternaire isotherme.
 
 | Régime thermique, 64 points variables | Z seul | Z, gradient et Hessien | État complet et dérivées de Z et ρ |
 |---|---:|---:|---:|
-| Bernstein binaire de degré 14 | 0,787 µs | 1,659 µs [1,567 ; 1,736] | 3,817 µs |
-| Bernstein ternaire de degré 14 | 1,035 µs | 4,883 µs [4,768 ; 5,003] | 21,708 µs |
-| Spline locale thermique binaire | 0,191 µs | 0,304 µs [0,280 ; 0,333] | 0,820 µs |
-| Spline locale thermique ternaire | 0,237 µs | 0,836 µs [0,817 ; 0,860] | 2,858 µs |
+| Bernstein binaire de degré 14 | 0,787 µs | 1,659 µs [1,567 à 1,736] | 3,817 µs |
+| Bernstein ternaire de degré 14 | 1,035 µs | 4,883 µs [4,768 à 5,003] | 21,708 µs |
+| Spline locale thermique binaire | 0,191 µs | 0,304 µs [0,280 à 0,333] | 0,820 µs |
+| Spline locale thermique ternaire | 0,237 µs | 0,836 µs [0,817 à 0,860] | 2,858 µs |
 
 Les deux captures publiques locales, épinglées sur un cœur rapide du
 Core Ultra 7 155H, ont donné 0,151 puis 0,304 µs en binaire et
@@ -407,8 +443,11 @@ mesures distinctes. [Banc des appels publics](../../../back/crates/gazflow-core/
 Pour le gaz naturel sans H₂, la viscosité suit Lee, Gonzalez et Eakin avec la masse volumique
 calculée à l'état courant. Une fraction H₂ positive sélectionne le modèle dense à un fluide
 Lennard–Jones avec les règles de Lorentz–Berthelot. Le seuil nul reflète l'absence de domaine
-LGE démontré pour l'enrichissement. Une étude à composition variable choisit la corrélation
-avant de résoudre, y compris à ses états limites. Les paramètres Lennard–Jones couvrent les
+LGE démontré pour l'enrichissement. Pour une composition variable,
+[chaque gaz local](../../../back/crates/gazflow-core/src/transient/quality.rs)
+utilise sa propre composition au moment où `IsothermalGas::new` le construit.
+La [loi de transport](../../../back/crates/gazflow-core/src/gas/transport.rs)
+peut donc varier d’une maille à l’autre. Les paramètres Lennard–Jones couvrent les
 espèces du tableau 6 d'Owuna et al. (2025). Le modèle retourne une erreur pour les autres
 espèces présentes dans le gaz.
 [Lee, Gonzalez et Eakin, 1966](https://doi.org/10.2118/1340-PA)

@@ -6,8 +6,9 @@ sont conservés. Les cinq stations ont leurs raccordements d’origine. La
 question est de savoir si les cinq peuvent comprimer pendant douze heures,
 à quel coût de calcul et avec quel écart entre les maillages.
 
-[La variante `directed`](directed.json) intègre les douze heures en
-**2,741 s de médiane** sur deux fils. Elle satisfait les contrôles de
+[La variante `directed`](#rejeu-sur-fe2a512-le-20-décembre-2026) intègre
+les douze heures en **2,358 s de médiane** sur deux fils au rejeu
+du 20 décembre 2026 avec `fe2a512`. Elle satisfait les contrôles de
 raffinement, les limites nodales et les contrôles de ports décrits plus bas.
 La circulation interne à travers la station 5 est importante. Ce témoin
 mesure le travail numérique d’une simulation en charge. Toute conclusion
@@ -223,9 +224,10 @@ la vanne 9 et le réducteur 6. Le réducteur 3 en dérivation dépasse aussi
 sa borne de pression aval de 20,12 bar. Ces résultats expliquent pourquoi
 ce témoin ne suffit pas pour examiner l’admissibilité du réseau.
 
-### Témoin avec contrôle des sens de débit
+### Relevé historique avec contrôle des sens de débit
 
-[Le relevé `directed`](directed.json) porte sur la version optimisée des
+[Le relevé historique `directed`](directed.json), disponible avant
+le rejeu du 20 décembre 2026, porte sur la version optimisée des
 tables de gaz et de la viscosité, en release, avec deux fils Rayon et
 un quota de deux processeurs. Les trois passages à 300 s et 2 km ont
 pris 2,613 s, 2,983 s et 2,741 s. Les trajectoires exportées sont
@@ -255,6 +257,22 @@ représente 2 467,22 kWh et comprime de 101,55 à 106,46 kg/s, davantage
 que le soutirage total. Le maillage du réseau permet cette circulation
 interne. Cette configuration imposée n’établit aucune efficacité
 énergétique ni faisabilité du catalogue de machines.
+
+### Rejeu sur `fe2a512` le 20 décembre 2026
+
+| Pas et maillage | Simulation 1 en s | Simulation 2 en s | Simulation 3 en s | Médiane en s |
+|---|---:|---:|---:|---:|
+| 300 s, 2 km | 2,322 | 2,358 | 2,437 | 2,358 |
+
+Les trois passages sur deux fils Rayon forment une série sans
+appariement avec le relevé historique. Chaque passage nominal atteint
+43 200 s en 144 pas et 288 étages implicites, sans rejet, avec
+896 cellules. Les six passages de la campagne reproduisent les
+trajectoires et les raffinements du relevé historique. Les contrôles
+numériques, les plages de pression nodales, les contrôles des
+609 branches et des 160 terminaux passent. Le budget exploratoire
+de 5 s est satisfait au maillage et au pas de référence.
+[Relevé compact et contrôle des mesures](../d14-full-networks/README.md#comparaison-directe-sur-le-135-20-décembre-2026)
 
 ## Rejeu
 

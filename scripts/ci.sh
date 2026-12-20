@@ -25,6 +25,12 @@ echo "--- [1/8] Build des images ---"
 docker compose build
 
 echo ""
+echo "--- Cohérence de la documentation scientifique ---"
+docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
+  python3 -B /repo/scripts/test_check_science.py
+  python3 -B /repo/scripts/check_science.py
+'
+
 echo "--- [2/8] Rust : cargo check ---"
 docker compose run --rm back cargo check --workspace --locked
 
@@ -35,6 +41,7 @@ docker compose run --rm back cargo clippy --workspace --locked --features gazflo
 echo ""
 echo "--- [4/8] Rust : cargo test ---"
 docker compose run --rm back cargo test --workspace --locked
+docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure
 
 echo ""
 echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"

@@ -2,6 +2,19 @@
 
 La [matrice de validation](validation/README.md) relie chaque comparaison à son cas d’entrée, à son oracle et à son seuil. Les [limites du modèle](limitations.md) précisent la portée des résultats. L’[audit de décembre 2026](audit-2026-12.md) conserve les constats sur le moteur 0.2 et les essais qui contrôlent leur remplacement.
 
+## Lire les preuves
+
+| Question | Où vérifier | Limite principale |
+|---|---|---|
+| Quelles options le noyau applique-t-il par défaut ? | [Conventions et réglages sérialisés](model/00-conventions.md) et [test Rust](../../back/crates/gazflow-core/tests/foundations.rs) | Un scénario peut remplacer ces valeurs. |
+| Quelles sorties sont confrontées à SIMONE ? | [Triangle sur 24 h](validation/transient/osiadacz_triangle/simone.md) et [hydrogène TransHyDE](validation/transhyde/README.md) | Tracés numérisés ou calculs par conduite avec des données imposées. |
+| Le moteur tient-il les délais ? | [Campagnes sur 135 nœuds](validation/benchmarks/d14-full-networks/README.md), [sensibilité au pas](validation/transient/b13/README.md) et [cas sur 582 nœuds](validation/benchmarks/temoin-582/README.md) | Pas de chronométrage commun avec SIMONE. |
+| Quels cas restent hors domaine ? | [Détente d’azote](validation/transient/e06/detente/gaz_reel.md), [limites du réseau](limitations.md) et [contraintes GasLib-4197](../../scripts/r08-4197/structural.md) | Une expérience autonome ne modifie pas les refus du moteur. |
+
+La [procédure de mise à jour](validation/coherence.md) décrit les contrôles
+automatisés et les vérifications scientifiques qui restent à faire lors
+d’une modification.
+
 ## Des équations au code
 
 | Phénomène ou méthode | Équations et conventions | Implantation |

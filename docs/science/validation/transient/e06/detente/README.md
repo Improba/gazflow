@@ -8,6 +8,9 @@ La sensibilité aux mesures empêche de conclure sur l’origine de ces écarts.
 La comparaison concerne le [calcul analytique autonome](detente.py).
 Le [refus E06](../README.md) et les limites de GazFlow restent en vigueur.
 
+La [sensibilité aux lois de gaz réel](gaz_reel.md) reprend les mêmes passages
+avec Peng-Robinson et HEOS. Elle reste extérieure au solveur de réseau.
+
 ## Observations recevables
 
 Le [classeur original](https://zenodo.org/records/3928227) provient de

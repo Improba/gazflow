@@ -15,6 +15,7 @@ le départ stationnaire. Les quatre débits sont orientés suivant la
 [fiche des données](README.md). Les maxima sont absolus. Le biais est la
 moyenne de GazFlow moins la lecture de SIMONE.
 
+<!-- chiffres:triangle -->
 | Mesure | Erreur absolue moyenne | Maximum | Biais | Dans la précision de lecture |
 |---|---:|---:|---:|---:|
 | Pression 2 en bar | 0,03121 | 0,05605 | −0,01034 | 5/49 |
@@ -24,6 +25,7 @@ moyenne de GazFlow moins la lecture de SIMONE.
 | Conduite 2 en Sm³/s | 0,38396 | 0,56632 | +0,00911 | 12/49 |
 | Conduite 3 en Sm³/s | 0,03191 | 0,08374 | −0,00798 | 49/49 |
 | Stock en millions de Sm³ | 0,04382 | 0,04648 | −0,04382 | 0/49 |
+<!-- fin:triangle -->
 
 Le [rapport de départ](comparison.json) inclut les dix configurations.
 Avec 20 tronçons par conduite à 180 s, les maxima sont de 0,0452 bar,
@@ -37,8 +39,9 @@ grand écart des variations de stock depuis cet instant est d’environ
 changeant uniquement les paramètres pseudo-critiques. Sur la grille
 principale, l’écart maximal de stock tombe à 0,24 % et le biais change
 de signe. On ne peut donc pas attribuer l’écart au seul schéma temporel.
-Les vingt configurations ont été répétées deux fois sur le moteur de
-`c13a0a3` avec des sorties identiques. Le défaut de masse maximal reste
+Les vingt configurations ont été exécutées deux fois sur le moteur de
+`c13a0a3` avec des sorties identiques. Les dix sorties de la série principale
+ont aussi été reproduites à l’octet près sur `fe2a512`. Le défaut de masse maximal reste
 inférieur à 0,002 g. Il mesure la conservation interne, indépendamment
 de l’exactitude du stock initial.
 
