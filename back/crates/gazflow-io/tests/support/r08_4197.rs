@@ -299,7 +299,22 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
         begin["previous_controls"] = json!(previous);
         begin["added_targets_pa"] = json!(group);
     }
-    let guess = if case == "D" {
+    let guess = if case == "S" {
+        let bytes = std::fs::read("/evidence/sector.json").unwrap();
+        let mut item: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(item["targets"], begin["added_targets_pa"]);
+        let warm = WarmStart {
+            pressure_pa_abs: serde_json::from_value(item["p"].take()).unwrap(),
+            mass_flow_kg_s: serde_json::from_value(item["flow"].take()).unwrap(),
+            pipe_internal_pressure_pa_abs: serde_json::from_value(item["internal"].take()).unwrap(),
+        };
+        assert_eq!(warm.pressure_pa_abs.len(), 4197);
+        assert_eq!(warm.mass_flow_kg_s.len(), 4466);
+        assert_eq!(warm.pipe_internal_pressure_pa_abs.len(), 3537);
+        begin["sector_input_sha256"] = json!(Fingerprint::from_bytes(&bytes));
+        begin["seed_sha256"] = json!(seed_digest(&warm));
+        Some(warm)
+    } else if case == "D" {
         let (warm, digest) = archived_b();
         begin["warm_start_B_log_sha256"] = json!(digest);
         assert_eq!(

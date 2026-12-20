@@ -80,3 +80,6 @@ Après 26 itérations de qualité, le défaut nodal maximal vaut 5,56 × 10⁻¹
 - Journal G de SHA-256 `fba547a10c9aaf6aaeb2dc453c5398e7b1fabff60c744b48f3513efcb92e3c7b`.
 - Commandes G de SHA-256 `d1533a520681eaf3dbd145e8fa710af1799d5f105a52ff8b11d4356d0272a81e`.
 - Lecteur `radial.py` de SHA-256 `49eab4d7ef54efb598f66fdcc4ff175463741fce9ba767b2b1784407ab3bf584`.
+
+Le [rejeu des secteurs bouclés et des huit zones suivantes](sectors.md)
+reprend le journal G sans modifier les douze commandes initiales.
