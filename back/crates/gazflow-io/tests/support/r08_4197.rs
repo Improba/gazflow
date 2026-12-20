@@ -253,6 +253,60 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
         }
     }
 
+    if case == "J" {
+        // Recreate I exactly by removing just the three extra setpoints.
+        let mut previous = conditions.clone();
+        for id in ["controlValve_72", "controlValve_73", "controlValve_74"] {
+            assert!(group.contains_key(id));
+            previous.regulation.insert(
+                id.to_owned(),
+                RegulationControl::InService(ServiceControl::default()),
+            );
+        }
+        let parent = fingerprint(&previous);
+        assert_eq!(
+            parent.as_str(),
+            "d679090a2346964640703d7615db87eae9e6f3de1d6414b2a3ad6ed07b4ceefb"
+        );
+        predecessor = Some(parent);
+        assert!(conditions.closed_elements.is_empty());
+        for id in ["valve_382", "valve_412"] {
+            assert!(conditions.closed_elements.insert(id.to_owned()));
+        }
+    }
+
+    if case == "K" {
+        // The independent XML reader derives the cut and rebuilds this file from its parent.
+        let bytes = std::fs::read("/evidence/sector.json").unwrap();
+        let item: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let mut previous = conditions.clone();
+        previous.closed_elements = serde_json::from_value(item["previous_closed"].clone()).unwrap();
+        let ids: BTreeSet<String> = serde_json::from_value(item["new_ports"].clone()).unwrap();
+        assert!(!ids.is_empty());
+        for id in ids {
+            assert!(group.contains_key(id.as_str()));
+            previous
+                .regulation
+                .insert(id, RegulationControl::InService(ServiceControl::default()));
+        }
+        let parent = fingerprint(&previous);
+        assert_eq!(json!(parent), item["previous_controls"]);
+        predecessor = Some(parent);
+        conditions.closed_elements =
+            serde_json::from_value(item["closed_elements"].clone()).unwrap();
+        assert!(
+            conditions
+                .closed_elements
+                .is_superset(&previous.closed_elements)
+        );
+        assert!(
+            conditions
+                .closed_elements
+                .iter()
+                .all(|id| id.starts_with("valve_"))
+        );
+    }
+
     // Same gas, discretization, linearization and solver as the C05 steady initializer.
     let nominal = PseudoCritical::new(
         Pressure::from_bar_abs(46.8).unwrap(),
@@ -299,7 +353,10 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
         begin["previous_controls"] = json!(previous);
         begin["added_targets_pa"] = json!(group);
     }
-    let guess = if case == "S" {
+    if matches!(case, "J" | "K") {
+        begin["closed_elements"] = json!(conditions.closed_elements);
+    }
+    let guess = if matches!(case, "S" | "J" | "K") {
         let bytes = std::fs::read("/evidence/sector.json").unwrap();
         let mut item: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(item["targets"], begin["added_targets_pa"]);
@@ -352,6 +409,17 @@ pub(super) fn measure(case: &str, target: Option<f64>, additional: &[(&str, f64)
             emit(case, "flow", &state.mass_flow_kg_s);
             emit(case, "injection", &state.net_injection_kg_s);
             emit(case, "density", &state.normal_density_kg_m3);
+            if matches!(case, "J" | "K") {
+                let rho: BTreeMap<_, _> = quality
+                    .global_gas
+                    .as_ref()
+                    .unwrap()
+                    .node_mixtures
+                    .iter()
+                    .map(|(id, mix)| (id.clone(), mix.normal_density_kg_m3))
+                    .collect();
+                emit(case, "node_density", &rho);
+            }
             eprintln!(
                 "R08-END {}",
                 json!({

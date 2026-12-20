@@ -91,7 +91,7 @@ def terminal_losses(e):
     return sum(float(v.attrib["value"])*1e5 for v in terms)
 
 
-def verify_islands(nodes, links, nominal, p, flow, inj, modes, gauges, continuity):
+def verify_islands(nodes, links, nominal, p, flow, inj, modes, gauges, continuity, *, targets=None):
     zones = candidates(nodes,links,nominal)
     scale = reference_scale(nodes,links,inj)
     tol = continuity*scale
@@ -111,7 +111,12 @@ def verify_islands(nodes, links, nominal, p, flow, inj, modes, gauges, continuit
             mode = modes[k]
             require(mode["element"] == "regulator", k)
             gap = p[e.get("to")] - (p[e.get("from")] - terminal_losses(e))
-            if transit:
+            if transit and targets is not None and k in targets:
+                # A pressure-controlled outlet can supply a terminal sector from a formerly
+                # floating island. The caller still rejects every change of the gauge set.
+                require(abs(p[e.get("to")] - targets[k]) <= 1 and gap < 0
+                        and mode["mode"] == {"pressure": "regulating"}, k)
+            elif transit:
                 require(abs(gap) <= 1 and mode["mode"] in (
                     {"pressure":"wide_open"}, "outside_technical_limits"), k)
             else:

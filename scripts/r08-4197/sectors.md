@@ -87,3 +87,6 @@ Pour vérifier les refus, exécuter ensuite
 `python3 -B scripts/r08-4197/test_sectors.py "$DAT" "$G_LOG" "$OUT"`.
 Les tests modifient des copies en mémoire des amorces, des références de
 pression, des limites, d'une nomination et d'un mode d'appareil.
+
+La [coupure de deux vannes](cut.md) applique ensuite des décisions
+publiées du fichier CDF et mène aux [reprises cumulées](chain.md).
