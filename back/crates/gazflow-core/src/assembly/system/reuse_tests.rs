@@ -74,6 +74,17 @@ fn same_layout_recycles_only_work_arrays_and_uses_absolute_history() {
     let first = prepare(&mut layout);
     let next = prepare(&mut layout);
     let fresh = prepare(&mut LayoutCache::default());
+    // One interior pressure row and one extra outlet row, even on a cache hit.
+    for system in [&first, &next, &fresh] {
+        let mask = &system.transient.as_ref().unwrap().continuity_rows;
+        assert_eq!(mask.len(), system.dimension());
+        let rows: Vec<_> = mask
+            .iter()
+            .zip(system.labels.iter())
+            .filter_map(|(&balance, label)| balance.then_some(label.as_str()))
+            .collect();
+        assert_eq!(rows, ["continuity in p[1]", "continuity in p[2]"]);
+    }
     let mut pool = EvaluationBuffers::default();
     let mut dirty = first.evaluation();
     dirty.box_evaluations.fill(Err("stale box error".into()));

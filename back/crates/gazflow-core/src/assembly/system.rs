@@ -1712,7 +1712,7 @@ impl<'a> System<'a> {
             let box_balance = self
                 .transient
                 .as_ref()
-                .is_some_and(|layout| layout.continuity_rows.contains(&index));
+                .is_some_and(|layout| layout.continuity_rows[index]);
             let (diagnostic, is_anchor) = if index < self.pressure_count || box_balance {
                 let anchored = evaluation.anchored.get(index).copied().unwrap_or(false);
                 let mass = if anchored {
@@ -2576,7 +2576,7 @@ mod tests {
             )
             .unwrap();
         let layout = system.transient.as_ref().unwrap();
-        let row = *layout.continuity_rows.first().unwrap();
+        let row = layout.continuity_rows.iter().position(|&flag| flag).unwrap();
         let stock_only = evaluation.residual[row].abs() / evaluation.throughflow[row];
         assert!(stock_only < solver_options.continuity_tolerance);
         let report = system.report(&evaluation, 1, 0.0);

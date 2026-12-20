@@ -34,7 +34,8 @@ pub(super) struct TransientPreparation<'a> {
 pub(super) struct BoxLayout {
     pub cells: Vec<Option<BoxCell>>,
     pub count: usize,
-    pub continuity_rows: BTreeSet<usize>,
+    /// Indexed by equation, including the outlet rows appended after station controls.
+    pub continuity_rows: Vec<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -62,13 +63,14 @@ impl BoxLayout {
         let (labels, unknowns) = columns;
         let mut storage: Vec<_> = (0..cells.len()).map(|_| None).collect();
         let mut count = 0;
-        let mut continuity_rows = BTreeSet::new();
+        let mut continuity_rows = vec![false; labels.len()];
         for (element, range) in ranges {
             let Law::Pipe(pipe) = &cells[range.start].law else {
                 continue;
             };
             let name = &network.elements[*element].link().id;
             let outlet = labels.len();
+            continuity_rows.push(false);
             unknowns.push(format!("outlet flow in {name}"));
             labels.push(format!("continuity in {name}[{}]", range.len()));
             let model = if range.len() == 1
@@ -95,7 +97,7 @@ impl BoxLayout {
                     labels[interior] = format!("continuity in {name}[{}]", cell.local_index + 1);
                     (interior, momentum + 1)
                 };
-                continuity_rows.insert(continuity);
+                continuity_rows[continuity] = true;
                 storage[index] = Some(BoxCell {
                     outlet: right_flow,
                     old_index: count,
@@ -377,7 +379,10 @@ impl System<'_> {
     pub fn transient_cell_balance(&self, evaluation: &Evaluation) -> CellBalance {
         let layout = self.transient.as_ref().expect("transient system");
         let mut report = CellBalance::default();
-        for &row in &layout.continuity_rows {
+        for (row, &continuity) in layout.continuity_rows.iter().enumerate() {
+            if !continuity {
+                continue;
+            }
             let error = evaluation.residual[row].abs();
             let dynamic_scale = evaluation.dynamic_throughflow[row].max(super::MASS_NORM_FLOOR);
             report.max_error_kg_s = report.max_error_kg_s.max(error * self.flow_ref);

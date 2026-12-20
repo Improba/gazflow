@@ -132,14 +132,19 @@ pub(super) fn darcy_mass_weight_with_roughness<R: Real>(
 
 fn colebrook<R: Real>(re: R, roughness: R) -> R {
     // Colebrook (1939), DOI 10.1680/ijoti.1939.13150, equation in x = 1/√λ.
-    // Fixed Newton steps from the Hofer approximation, with no derivative-dependent stop.
+    // A bitwise fixed point repeats exactly for scalar arithmetic. Equal primal
+    // values do not imply equal derivatives, so always propagate all five dual steps.
     let a = roughness / R::from_f64(3.7);
     let b = R::from_f64(2.51) / re;
     let c = R::from_f64(2.0 / LN_10);
     let mut x = hofer_inverse_sqrt(re, roughness);
     for _ in 0..5 {
         let argument = a + b * x;
-        x = x - (x + c * argument.ln()) / (R::from_f64(1.0) + c * b / argument);
+        let next = x - (x + c * argument.ln()) / (R::from_f64(1.0) + c * b / argument);
+        if R::DERIVATIVE_ORDER == 0 && next.value().to_bits() == x.value().to_bits() {
+            break;
+        }
+        x = next;
     }
     x.powi(-2)
 }
@@ -163,4 +168,22 @@ fn fully_rough<R: Real>(relative_roughness: R) -> Result<R, FrictionError> {
     }
     // Fully rough limit of Colebrook.
     Ok((R::from_f64(-2.0) * (relative_roughness / R::from_f64(3.7)).log10()).powi(-2))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::real::Dual;
+
+    #[test]
+    fn scalar_colebrook_matches_five_unconditional_steps_bit_for_bit() {
+        for roughness in [0., 1e-10, 1e-6, 0.00015, 0.01, 0.1, 0.9] {
+            for i in 0..=512 {
+                let re = 2000.0 * 10_f64.powf(f64::from(i) / 64.0);
+                let full = colebrook(Dual::<2>::variable(re, 0), Dual::variable(roughness, 1));
+                assert_eq!(colebrook(re, roughness).to_bits(), full.value().to_bits());
+                assert!(full.gradient().iter().all(|v| v.is_finite()));
+            }
+        }
+    }
 }

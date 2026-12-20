@@ -49,7 +49,7 @@ Pour les [lois dynamiques](../../../back/crates/gazflow-core/src/elements/fricti
 
 Le frottement de Darcy est évalué sous la forme `g(ṁ) = λ|ṁ|`. Jusqu’à `Re = 2000`, `g = 16πDμ` découle de Hagen-Poiseuille. Le produit `gṁ` est donc exactement linéaire et dérivable au voisinage du débit nul. Entre `Re = 2000` et 4000, le raccord quintique `6t⁵ − 15t⁴ + 10t³`, avec `t = (Re − 2000)/2000`, mélange les valeurs laminaire et turbulente de `g`. Le poids, sa pente et sa courbure se raccordent aux deux extrémités. L’efficacité `η` divise le coefficient par `η²`. [Plan noyau v2, §4.2](../../plans/plan-noyau-v2.md#42-conduite-régime-permanent)
 
-Dans la branche turbulente, Colebrook-White utilise cinq itérations de Newton en `1/√λ` initialisées par Hofer. Hofer peut aussi servir de fermeture explicite. Nikuradse utilise la limite pleinement rugueuse de Colebrook, qui demande une rugosité positive. La variante de recoupement pandapipes 0.12.0 ajoute à `64/Re` le terme gaz `[2 log₁₀(D/k) + 1,14]⁻²`. Le facteur de Darcy constant est disponible pour les références analytiques. [Colebrook](https://doi.org/10.1680/ijoti.1939.13150) · [Pambour et al., équations 8 et 9](https://pure.rug.nl/ws/portalfiles/portal/38988366/An_integrated_transient_model_for_simulating_the_operation_of_natural_gas_transport_systems.pdf#page=6) · [Source de pandapipes 0.12.0](https://github.com/e2nIEE/pandapipes/blob/v0.12.0/src/pandapipes/pf/derivative_toolbox.py#L75-L81)
+Dans la branche turbulente, [Colebrook-White](../../../back/crates/gazflow-core/src/elements/friction.rs) utilise cinq itérations de Newton en `1/√λ` initialisées par Hofer. En scalaire, si deux itérés successifs sont identiques bit pour bit, appliquer de nouveau la même fonction reproduirait la même valeur. Le calcul s’arrête alors sans tolérance supplémentaire. La différentiation automatique conserve toujours les cinq itérations, car l’égalité des valeurs ne suffit pas pour les dérivées. Hofer peut aussi servir de fermeture explicite. Nikuradse utilise la limite pleinement rugueuse de Colebrook, qui demande une rugosité positive. La variante de recoupement pandapipes 0.12.0 ajoute à `64/Re` le terme gaz `[2 log₁₀(D/k) + 1,14]⁻²`. Le facteur de Darcy constant est disponible pour les références analytiques. [Colebrook](https://doi.org/10.1680/ijoti.1939.13150) · [Pambour et al., équations 8 et 9](https://pure.rug.nl/ws/portalfiles/portal/38988366/An_integrated_transient_model_for_simulating_the_operation_of_natural_gas_transport_systems.pdf#page=6) · [Source de pandapipes 0.12.0](https://github.com/e2nIEE/pandapipes/blob/v0.12.0/src/pandapipes/pf/derivative_toolbox.py#L75-L81)
 
 Les branches `Constant`, `Frictionless` et `PandapipesNikuradse` s’appliquent
 sur toute la plage de débits sans raccord quintique. La première donne
@@ -279,6 +279,12 @@ Pa de l’état précédent, recueillies lors de la validation des points de
 conduite avec les masses volumiques et les débits. L’étage BDF valide
 aussi l’état antérieur sur la grille et les groupes de pression de
 l’étage courant. Les termes trapézoïdaux gardent l’ordre des cellules.
+
+Le [plan des équations transitoires](../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
+repère directement les lignes de continuité par un indicateur par équation.
+Cela inclut les pressions intérieures et les lignes de sortie ajoutées après
+les commandes des stations. Le rapport parcourt les lignes dans le même ordre
+et conserve les normalisations, les seuils et le choix de la pire équation.
 
 Les deux tableaux d’évaluation de Newton ne sont réutilisés que pour un
 assemblage entièrement constitué de cellules actives en boîte et le même
