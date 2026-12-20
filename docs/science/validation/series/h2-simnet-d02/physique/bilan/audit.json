@@ -1,0 +1,154 @@
+{
+  "model_member": "H2-SimNet-Dataset/MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets/Normal_HNetwork_gest_down.slx",
+  "model_sha256": "2fcf47dfe91adf54b758b3f2562a727755e4f0ecd8bbc8e6783aaceced14f496",
+  "csv_flows": {
+    "MFS1": "311",
+    "MFS2": "210",
+    "MFS3": "218",
+    "MFS4": "196"
+  },
+  "source_pressure_modes": {
+    "239": "foundation.enum.constant_controlled.controlled",
+    "55": "foundation.enum.constant_controlled.controlled",
+    "111": "foundation.enum.constant_controlled.constant"
+  },
+  "no_temperature_exports": true,
+  "volume_chamber_m3": 1.0,
+  "pipes": {
+    "47": {
+      "name": "Pipe (G)1",
+      "length_m": 16000.0,
+      "section_m2": 1.1304,
+      "volume_m3": 18086.4
+    },
+    "48": {
+      "name": "Pipe (G)2",
+      "length_m": 30000.0,
+      "section_m2": 1.1304,
+      "volume_m3": 33912.0
+    },
+    "49": {
+      "name": "Pipe (G)3",
+      "length_m": 11000.0,
+      "section_m2": 1.1304,
+      "volume_m3": 12434.400000000001
+    },
+    "106": {
+      "name": "Pipe (G)4",
+      "length_m": 8000.0,
+      "section_m2": 0.7853,
+      "volume_m3": 6282.4
+    },
+    "108": {
+      "name": "Pipe (G)6",
+      "length_m": 3000.0,
+      "section_m2": 0.1256,
+      "volume_m3": 376.79999999999995
+    },
+    "221": {
+      "name": "Pipe (G)7",
+      "length_m": 4000.0,
+      "section_m2": 0.7853,
+      "volume_m3": 3141.2
+    },
+    "309": {
+      "name": "Pipe (G)8",
+      "length_m": 11000.0,
+      "section_m2": 1.1304,
+      "volume_m3": 12434.400000000001
+    }
+  },
+  "volume_upstream_mfs4_excluding_chamber_m3": 86290.8,
+  "unmetered_branches": {
+    "G4": [
+      "222",
+      "224"
+    ],
+    "G6": [
+      "215",
+      "217"
+    ]
+  },
+  "upstream_reservoir": "1",
+  "downstream_reservoir_after_p6": "195",
+  "gas_parameters": {
+    "gas_spec": "1",
+    "R": "0.287",
+    "R_unit": "kJ/kg/K",
+    "Z": "0.998386"
+  },
+  "null_direction": {
+    "path": [
+      "55",
+      "47",
+      "48",
+      "239",
+      "49",
+      "309",
+      "106",
+      "221",
+      "172",
+      "111",
+      "196"
+    ],
+    "connections": [
+      [
+        "1#lconn:1",
+        "55#lconn:1"
+      ],
+      [
+        "55#rconn:1",
+        "47#lconn:1"
+      ],
+      [
+        "47#rconn:1",
+        "48#lconn:1"
+      ],
+      [
+        "48#rconn:1",
+        "239#lconn:1"
+      ],
+      [
+        "239#rconn:1",
+        "49#lconn:1"
+      ],
+      [
+        "49#rconn:1",
+        "309#lconn:1"
+      ],
+      [
+        "309#rconn:1",
+        "106#lconn:1"
+      ],
+      [
+        "106#rconn:1",
+        "221#lconn:1"
+      ],
+      [
+        "221#rconn:1",
+        "172#lconn:1"
+      ],
+      [
+        "172#rconn:1",
+        "111#lconn:1"
+      ],
+      [
+        "111#rconn:1",
+        "196#lconn:1"
+      ],
+      [
+        "196#rconn:1",
+        "108#lconn:1"
+      ]
+    ],
+    "end_outside_upstream_volume": "108#lconn:1",
+    "delta_mfs4_kg_s": 1,
+    "delta_mfs1_mfs2_mfs3_kg_s": [
+      0,
+      0,
+      0
+    ],
+    "delta_stock_derivative_kg_s": 0,
+    "max_node_equation_error_kg_s": 0
+  }
+}

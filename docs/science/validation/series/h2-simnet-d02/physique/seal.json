@@ -1,0 +1,19 @@
+{
+  "inputs": {
+    "calibration.json": "17ae5c238507d2e0cfb9ec97b32c2c7509a9782c4ff21ae359d63c0ae271c075",
+    "observations.json": "0c0f271fd1f3c0dc733555b0c789c06dcdaa62facf3496b9d99f4f1000c04fdf"
+  },
+  "model": "3baefe842100753f241d3b77a6ba797cd1f7de96094e0b61dc520f2a238a6919",
+  "predictions": {
+    "MFS4.csv": "220373e287e6be2acb43b01387936e1428fea823b2331d471212a319fa150bd7",
+    "PS2.csv": "2aaa1765949b919f5e4afb904d6addc6fcc755ea2666fe9e039f1f2644353029"
+  },
+  "recipe": {
+    "evaluate.py": "c650d500ea366d0ca82a861e0b0161782531a6f44920df833ed28e174c03df1e",
+    "predict.py": "76283f8c151c3a4689bb364bdfc9ad25fb274c25fd8b471a89a6c4d0faca8f26",
+    "protocole.md": "ec7f8db2d6ea33a4b81a23e719668988b05f1e72ec2bd8b7b32d270e890bab57",
+    "test_predict.py": "26944ac7d064a5b85c82cd81dcc75579eae93082bae691b84a558bee5696692f"
+  },
+  "reference_loader": "47c7dab66cbb6b284c04bc2a46d44cb1e0a81333593558d19c28158b1d7fdf0e",
+  "reference_scoring": "c7d10bf63baa2ab864a149d1e08edab41d85cd1245c99803a9ff05425fcf4669"
+}

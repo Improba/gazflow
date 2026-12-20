@@ -1,0 +1,72 @@
+{
+  "PS2": {
+    "all": {
+      "samples": 15000,
+      "bias": 2.539072298051479,
+      "mae": 401.5682489646268,
+      "rmse": 502.1959104309078,
+      "p95_absolute": 984.2990286070853,
+      "coverage": 0.994,
+      "persistence_mae": 39736.07202939294
+    },
+    "extrapolation_rate": 1.0,
+    "by_status": {
+      "in_range": {
+        "samples": 0
+      },
+      "extrapolation": {
+        "samples": 15000,
+        "bias": 2.539072298051479,
+        "mae": 401.5682489646268,
+        "rmse": 502.1959104309078,
+        "p95_absolute": 984.2990286070853,
+        "coverage": 0.994,
+        "persistence_mae": 39736.07202939294
+      }
+    },
+    "mae_below_persistence": true,
+    "coverage_at_least_90_percent": true,
+    "verdict": "pass",
+    "half_width": {
+      "mean": 1354.9436817886308,
+      "median": 1354.9436817886308,
+      "p95": 1354.9436817886308
+    },
+    "interval_score_90": 2728.57607254826
+  },
+  "MFS4": {
+    "all": {
+      "samples": 15000,
+      "bias": -0.34321627564079066,
+      "mae": 0.40120618267823166,
+      "rmse": 0.7860079352350879,
+      "p95_absolute": 2.2026026781013996,
+      "coverage": 0.8980666666666667,
+      "persistence_mae": 0.824083569128978
+    },
+    "extrapolation_rate": 1.0,
+    "by_status": {
+      "in_range": {
+        "samples": 0
+      },
+      "extrapolation": {
+        "samples": 15000,
+        "bias": -0.34321627564079066,
+        "mae": 0.40120618267823166,
+        "rmse": 0.7860079352350879,
+        "p95_absolute": 2.2026026781013996,
+        "coverage": 0.8980666666666667,
+        "persistence_mae": 0.824083569128978
+      }
+    },
+    "mae_below_persistence": true,
+    "coverage_at_least_90_percent": false,
+    "verdict": "fail",
+    "half_width": {
+      "mean": 0.9024253926175282,
+      "median": 0.791643858869076,
+      "p95": 2.0143063700664516
+    },
+    "interval_score_90": 2.190266285407923
+  }
+}
