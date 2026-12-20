@@ -1,0 +1,172 @@
+{
+  "source": "3b638762e4b43992e4df5ce744aaa87f14221080",
+  "runs": [
+    {
+      "accepted_steps": 4248,
+      "dt_s": 20.0,
+      "duration_s": 4.086211862,
+      "max_balance_kg": 0.0002910927638835048,
+      "rejected_steps": 0,
+      "restart_sha256": "8aa91c38e167fc2061744f6e2e334b5a07b8720eefc3c7ac939c908c2bd7fb93",
+      "stride": 1,
+      "vs_gastransim": {
+        "pressure_pa_abs": {
+          "n": 7198,
+          "mae": 665.6573106339299,
+          "maximum": 4398.79065998178,
+          "time_s": 57600.0,
+          "point": 121,
+          "distance_m": 122000.0,
+          "within": true
+        },
+        "mass_flow_kg_s": {
+          "n": 7198,
+          "mae": 0.1241763767825588,
+          "maximum": 0.8480837210427126,
+          "time_s": 57600.0,
+          "point": 120,
+          "distance_m": 120991.73553719008,
+          "within": true
+        },
+        "within": true
+      },
+      "passed": true
+    },
+    {
+      "accepted_steps": 8496,
+      "dt_s": 10.0,
+      "duration_s": 10.058312818,
+      "max_balance_kg": 0.0004889281390854094,
+      "rejected_steps": 0,
+      "restart_sha256": "8aa91c38e167fc2061744f6e2e334b5a07b8720eefc3c7ac939c908c2bd7fb93",
+      "stride": 1,
+      "vs_gastransim": {
+        "pressure_pa_abs": {
+          "n": 7198,
+          "mae": 665.6603592832113,
+          "maximum": 4399.253070032224,
+          "time_s": 57600.0,
+          "point": 121,
+          "distance_m": 122000.0,
+          "within": true
+        },
+        "mass_flow_kg_s": {
+          "n": 7198,
+          "mae": 0.1241775206557192,
+          "maximum": 0.8480859256212057,
+          "time_s": 57600.0,
+          "point": 120,
+          "distance_m": 120991.73553719008,
+          "within": true
+        },
+        "within": true
+      },
+      "passed": true
+    },
+    {
+      "accepted_steps": 16992,
+      "dt_s": 5.0,
+      "duration_s": 18.077010034,
+      "max_balance_kg": 0.0006032518632725359,
+      "rejected_steps": 0,
+      "restart_sha256": "8aa91c38e167fc2061744f6e2e334b5a07b8720eefc3c7ac939c908c2bd7fb93",
+      "stride": 1,
+      "vs_gastransim": {
+        "pressure_pa_abs": {
+          "n": 7198,
+          "mae": 665.6628513443779,
+          "maximum": 4399.36862092372,
+          "time_s": 57600.0,
+          "point": 121,
+          "distance_m": 122000.0,
+          "within": true
+        },
+        "mass_flow_kg_s": {
+          "n": 7198,
+          "mae": 0.12417778315695478,
+          "maximum": 0.8480864716095198,
+          "time_s": 57600.0,
+          "point": 120,
+          "distance_m": 120991.73553719008,
+          "within": true
+        },
+        "within": true
+      },
+      "passed": true
+    },
+    {
+      "accepted_steps": 16992,
+      "dt_s": 5.0,
+      "duration_s": 28.438844441,
+      "max_balance_kg": 0.0009589573719597788,
+      "rejected_steps": 0,
+      "restart_sha256": "8aa91c38e167fc2061744f6e2e334b5a07b8720eefc3c7ac939c908c2bd7fb93",
+      "stride": 2,
+      "vs_gastransim": {
+        "pressure_pa_abs": {
+          "n": 7198,
+          "mae": 665.5181047521228,
+          "maximum": 4410.946703789756,
+          "time_s": 57600.0,
+          "point": 121,
+          "distance_m": 122000.0,
+          "within": true
+        },
+        "mass_flow_kg_s": {
+          "n": 7198,
+          "mae": 0.12438055007147075,
+          "maximum": 0.8480750409186157,
+          "time_s": 57600.0,
+          "point": 120,
+          "distance_m": 120991.73553719008,
+          "within": true
+        },
+        "within": true
+      },
+      "passed": true
+    }
+  ],
+  "time": {
+    "pressure_pa_abs": {
+      "n": 7198,
+      "mae": 0.01204764342106823,
+      "maximum": 0.21235178224742413,
+      "time_s": 54720.0,
+      "point": 121,
+      "distance_m": 122000.0,
+      "within": true
+    },
+    "mass_flow_kg_s": {
+      "n": 7198,
+      "mae": 3.0011988811347e-06,
+      "maximum": 6.575743611847429e-05,
+      "time_s": 54720.0,
+      "point": 99,
+      "distance_m": 99818.18181818182,
+      "within": true
+    },
+    "within": true
+  },
+  "space": {
+    "pressure_pa_abs": {
+      "n": 7198,
+      "mae": 1.6139829605204503,
+      "maximum": 15.762266615405679,
+      "time_s": 57600.0,
+      "point": 81,
+      "distance_m": 81669.42148760331,
+      "within": true
+    },
+    "mass_flow_kg_s": {
+      "n": 7198,
+      "mae": 0.0003496060558209873,
+      "maximum": 0.0038450008705694927,
+      "time_s": 57600.0,
+      "point": 0,
+      "distance_m": 0.0,
+      "within": true
+    },
+    "within": true
+  },
+  "passed": true
+}
