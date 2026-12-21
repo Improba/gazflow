@@ -9,6 +9,11 @@ Le [générateur](../../scripts/forecast-d03/prevoir45/bilan.py) contrôle les n
 
 ## Captures de GazFlow
 
+La [disponibilité des bilans](disponibilite-bilans.png) montre les clôtures
+sans bilan après amorçage dans `0-late-registers.result.json`. Le parcours
+[Chromium](../../scripts/test-passation40-browser.cjs) vérifie séparément les
+quatre fenêtres du [banc d’index](../testing/surveillance46/README.md).
+
 [Contrôle des index](index-compteurs.png) · Fichier `0-multiple-registers.result.json`
 après reprise du [journal de comptage](../testing/surveillance45/README.md).
 La capture du scénario fictif provient du test Chromium du parcours de relève.

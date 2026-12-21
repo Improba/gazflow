@@ -203,6 +203,25 @@ regarder les minutes 4 et 5. Une lecture arrivée trop tard rend les deux
 contrôles intermédiaires impossibles. Un index compatible ne garantit
 pas que les mesures soient indépendantes.
 
+#### Combien de temps manque-t-il un bilan ?
+
+Dans `0-late-registers.result.json`, ouvrir **Voir les interruptions par tronçon**.
+À 00 h 06 le contrôle d’index peut reprendre. Pour calculer la variation de
+stock, il faut aussi disposer de l’état précédent. Le bilan reste donc
+indisponible jusqu’à la clôture de 00 h 06 incluse. La deuxième interruption
+va de 00 h 10 à 00 h 12. Chaque tronçon totalise six minutes sans bilan sur les
+19 après amorçage. Les mêmes minutes coïncident en amont et en aval.
+
+Pour obtenir les dates en JSON, lancer depuis la racine du dépôt la commande
+suivante en remplaçant le chemin du fichier.
+
+```sh
+python3 -B docs/testing/surveillance46/auditer.py rapport essais/0-late-registers.result.json
+```
+
+Le [diagnostic de disponibilité](testing/surveillance46/README.md) indique la
+borne de fin exclue. La vue affiche la dernière clôture incluse.
+
 ## Accélérer un calcul GERG isotherme
 
 Commencer en **mode direct**. À température et composition fixes, le moteur
@@ -352,6 +371,13 @@ Dans **Analyse des résultats**, ouvrir une contrainte. Les onglets conservent l
 **Réseau → Importer un réseau** accepte les fichiers GasLib, des couches cartographiques avec leur correspondance typée ou des tables CSV. Pour essayer **Tables CSV**, sélectionner ensemble les onze fichiers de [l’exemple GasLib-11](testing/corpus/synthetic/tables-gaslib-11). Examiner les hypothèses signalées et cliquer sur **Exporter les tables CSV** pour récupérer le réseau et ses conditions stationnaires. Après l’import, **Carte et révisions → Éditer** enregistre une topologie typée révisée. La révision est contrôlée par rapport à l’empreinte de la version ouverte.
 
 Si **Minima d’entrée à vérifier** s’affiche pour une topologie GasLib, contrôler la source des bornes avec le fournisseur. Confirmer l’interprétation 0 barg ou saisir un minimum absolu confirmé pour chaque ouvrage. L’export de la revue permet de reprendre ces décisions avec la même topologie et la même pression atmosphérique. Le reçu indique les valeurs d’origine et les minima appliqués. [Recette GasLib-39](testing/corpus/README.md#gaslib-39-diagnostic-des-bornes-à-zéro)
+
+Pour transmettre le réseau converti, décompresser le ZIP et joindre
+`inlet_pressure_review.json`, si présent, aux fichiers CSV dans **Tables CSV**.
+Contrôler la ligne de chaque ouvrage sous **Déclaration externe**.
+Les pressions sont déjà en Pa absolus. La [déclaration](architecture/import-tables.md#transmettre-les-minima-de-pression-revus)
+ne contient pas le texte de justification initial. Conserver les nominations
+`.scn` et la revue GasLib initiale séparément.
 
 En mode protégé, les rôles Lecture et Validation retrouvent l’historique et les diagnostics dans **Carte et révisions → Révisions**. Ils peuvent exporter les tables et examiner les résultats. Pour lancer NoVa ou approuver une version des Archives, utiliser le rôle Validation ou Administration. [Droits de l’interface](testing/access-and-restore-d06.md)
 

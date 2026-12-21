@@ -1,5 +1,9 @@
 # C05 · Une journée sur GasLib-4197
 
+[Durée totale et reproductibilité à deux et quatre threads](stabilite46/README.md)
+
+[Temps par étape du solveur sur 4 197 nœuds](profil46/README.md) · Étude modifiée, 325 fins de pas.
+
 [Rejeu sur les 4 197 nœuds avec commandes et limites modifiées](echelle40/README.md). Le changement du point de départ sépare ce cas de la comparaison des deux politiques ci-dessous.
 
 [Chemins minimaux pour réalimenter le secteur 110](repair/README.md), variantes conditionnelles sur 17 nominations.

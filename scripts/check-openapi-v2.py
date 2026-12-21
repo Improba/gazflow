@@ -254,6 +254,8 @@ def main():
     check("ReservoirStudy", "missing capacity curve", reservoir | {"envelope": []}, False)
     tables = {"format": "tables", "manifest.csv": "csv", "nodes.csv": "csv", "drive_power.csv": "csv"}
     check("TablesImport", "station data", tables, True)
+    check("TablesImport", "pressure origin", tables | {"inlet_pressure_review.json": "json"}, True)
+    check("TablesImport", "GasLib decision is not a Tables field", tables | {"inlet_pressure_review": "json"}, False)
     check("TablesImport", "unknown filename", tables | {"../nodes.csv": "csv"}, False)
     check("TablesImport", "missing nodes", {"format": "tables", "manifest.csv": "csv"}, False)
     check("GasLibImport", "missing explicit atmosphere", {"format": "gaslib", "net": "xml"}, False)

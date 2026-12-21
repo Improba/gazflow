@@ -1,0 +1,154 @@
+diff --git a/back/crates/gazflow-core/src/timings.rs b/back/crates/gazflow-core/src/timings.rs
+index c61dd4c..3f3e772 100644
+--- a/back/crates/gazflow-core/src/timings.rs
++++ b/back/crates/gazflow-core/src/timings.rs
+@@ -1,8 +1,9 @@
+ //! Optional wall-clock scopes, aggregated on the calling thread only.
+ //! A parallel assembly measures the whole join once, without summing worker times.
+-use std::{cell::RefCell, collections::BTreeMap, time::Instant};
++use std::{cell::{Cell, RefCell}, collections::BTreeMap, time::Instant};
+
+ thread_local! {
++    static CONTEXT: Cell<&'static str> = const { Cell::new("") };
+     static COST: RefCell<BTreeMap<&'static str, (u64, u64)>> = const { RefCell::new(BTreeMap::new()) };
+ }
+
+@@ -11,15 +12,30 @@ pub fn take() -> BTreeMap<&'static str, (u64, u64)> {
+     COST.with(|data| data.take())
+ }
+
+-pub(crate) struct Scope(&'static str, Instant);
++pub(crate) struct Scope(&'static str, Instant, &'static str);
+
+ pub(crate) fn scope(name: &'static str) -> Scope {
+-    Scope(name, Instant::now())
++    let parent = CONTEXT.get();
++    if matches!(name, "newton_total" | "transport") {
++        CONTEXT.set(name);
++    }
++    let key = match (parent, name) {
++        ("newton_total", "factorization") => "newton_factorization",
++        ("newton_total", "symbolic") => "newton_symbolic",
++        ("newton_total", "linear_solve") => "newton_linear_solve",
++        ("newton_total", "assembly") => "newton_assembly",
++        ("transport", "factorization") => "transport_factorization",
++        ("transport", "symbolic") => "transport_symbolic",
++        ("transport", "linear_solve") => "transport_linear_solve",
++        _ => name,
++    };
++    Scope(key, Instant::now(), parent)
+ }
+
+ impl Drop for Scope {
+     fn drop(&mut self) {
+         let ns = self.1.elapsed().as_nanos() as u64;
++        CONTEXT.set(self.2);
+         COST.with_borrow_mut(|d| {
+             let (count, total) = d.entry(self.0).or_default();
+             *count += 1;
+diff --git a/back/crates/gazflow-core/src/transient/step_control.rs b/back/crates/gazflow-core/src/transient/step_control.rs
+index 34a39a1..7386730 100644
+--- a/back/crates/gazflow-core/src/transient/step_control.rs
++++ b/back/crates/gazflow-core/src/transient/step_control.rs
+@@ -517,7 +517,32 @@ fn integrate_observed(
+                 || output_times
+                     .binary_search_by(|time| time.total_cmp(&end))
+                     .is_ok();
++            #[cfg(feature = "d14-timings")]
++            let (trial_start, stages_before) = {
++                drop(crate::timings::take());
++                (std::time::Instant::now(), study.stages)
++            };
+             let trial = study.trial(time, end, origin, method, restart, detail, &stopped);
++            #[cfg(feature = "d14-timings")]
++            {
++                let elapsed = trial_start.elapsed().as_nanos() as u64;
++                let costs = crate::timings::take();
++                let outcome = match &trial {
++                    Ok(Trial::Accepted(..)) => "accepted",
++                    Ok(Trial::ModeChange) => "mode_change",
++                    Ok(Trial::StationSwitch(_)) => "station_switch",
++                    Ok(Trial::Rejected(_)) => "error_estimate",
++                    Err(SolveError::NotConverged { .. }) => "not_converged",
++                    Err(SolveError::IllPosed { .. }) => "ill_posed",
++                };
++                eprintln!("PROFIL46 {}", serde_json::json!({
++                    "start_s": time, "end_s": end, "method": method,
++                    "trial_ns": elapsed, "outcome": outcome,
++                    "reason": trial.as_ref().err().map(|error| error.to_string()),
++                    "scheduled_stages": study.stages - stages_before,
++                    "costs": costs,
++                }));
++            }
+             let refusal = study.take_cfl_refusal();
+             if let (Err(_), Some(ratio), false) = (&trial, refusal, floor_redone) {
+                 // Inverse-CFL refusal on a state of this step: redo once with the step that
+diff --git a/back/crates/gazflow-core/src/quality/transport.rs b/back/crates/gazflow-core/src/quality/transport.rs
+index 115d71a..10a4aed 100644
+--- a/back/crates/gazflow-core/src/quality/transport.rs
++++ b/back/crates/gazflow-core/src/quality/transport.rs
+@@ -609,6 +609,8 @@ impl TransportState {
+         if !duration_s.is_finite() || duration_s <= 0.0 {
+             return Err("transport interval must be finite and positive".into());
+         }
++        #[cfg(feature = "d14-timings")]
++        let _advance = crate::timings::scope("advance");
+         self.validate_storage()?;
+         if matches!(constituents, Constituents::Sources(_))
+             && self.parcel_reduction.as_ref().is_some_and(|policy| !policy.protected_mole_fractions.is_empty())
+@@ -668,6 +670,8 @@ impl TransportState {
+         let mut clock_correction = 0.0;
+         let mut defect = HydraulicDefect::default();
+         while remaining > 0.0 {
++            #[cfg(feature = "d14-timings")]
++            let _front = crate::timings::scope("front");
+             let interval = plan
+                 .pipes
+                 .iter()
+@@ -687,8 +691,14 @@ impl TransportState {
+                 audit.mix(&plan, &columns)?;
+                 audit.observe(&plan, &nodes, interval);
+             }
++            #[cfg(feature = "d14-timings")]
++            let _exchange = crate::timings::scope("exchange");
+             plan.exchange(&nodes, interval, &mut balance);
+             plan.measure_hydraulic_defect(&nodes, interval, &mut defect);
++            #[cfg(feature = "d14-timings")]
++            drop(_exchange);
++            #[cfg(feature = "d14-timings")]
++            let _move_parcels = crate::timings::scope("move_parcels");
+             for (pipe, column) in plan.pipes.iter().zip(columns.values_mut()) {
+                 column
+                     .withdraw_ports(pipe.out_of_pipe.map(|flow| flow * interval))
+@@ -948,6 +958,8 @@ impl<'a> FluxPlan<'a> {
+         previous: &[Composition],
+     ) -> Result<Vec<Composition>, String> {
+         let constituents = self.constituents;
++        #[cfg(feature = "d14-timings")]
++        let _mix_total = crate::timings::scope("mix_total");
+         let mut known = vec![[0.0; COMPONENT_COUNT]; self.node_ids.len()];
+         let mut first = None;
+         let mut homogeneous = true;
+@@ -972,7 +984,13 @@ impl<'a> FluxPlan<'a> {
+             }
+         }
+
++        #[cfg(feature = "d14-timings")]
++        let _mix_fields = crate::timings::scope("mix_fields");
+         let mixed = mixer.mix(&known, previous)?;
++        #[cfg(feature = "d14-timings")]
++        drop(_mix_fields);
++        #[cfg(feature = "d14-timings")]
++        let _mix_check = crate::timings::scope("mix_check");
+         let nodes = mixed
+             .values
+             .into_iter()
+@@ -1133,6 +1151,8 @@ fn inventory(
+     constituents: &Constituents,
+ ) -> Result<(f64, Moles), String> {
+     let mut mass = 0.0;
++    #[cfg(feature = "d14-timings")]
++    let _inventory = crate::timings::scope("inventory");
+     let mut moles = [0.0; COMPONENT_COUNT];
+     for column in columns.values() {
+         mass += column.mass_kg();

@@ -1,5 +1,11 @@
 # E06 · Transitoires rapides et refus hors domaine (R21)
 
+[Calcul acoustique indépendant des pertes visqueuses et thermiques](ondes46/README.md) · Faibles perturbations dans deux réseaux ramifiés en air.
+
+[Premier saut et retour sur un té et deux croix](te46/README.md) · Le sens du retour dépend de la terminaison du bras court. Les courbes superposées ne départagent pas les deux modèles.
+
+[Mesures publiques sur les réseaux ramifiés et conditions manquantes](sources46.md)
+
 Le [tube en acier](detente/thermique40/README.md) sert à comparer 42 délais
 et 13 absences de franchissement sur azote. Le [calcul de deux lèvres](rupture40/README.md)
 examine séparément la réflexion et les masses rejetées en gaz parfait.

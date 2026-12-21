@@ -1,0 +1,112 @@
+{
+  "melange": {
+    "fronts": {
+      "0": {
+        "reference_us": 153462.5,
+        "candidate_us": 115402.5,
+        "reduction_percent": 24.800847112486768,
+        "median_paired_reduction_percent": 20.973178476274867,
+        "worst_paired_reduction_percent": -42.96625699030046,
+        "faster": 8,
+        "faster_reference_first": 4,
+        "faster_candidate_first": 4
+      },
+      "24": {
+        "reference_us": 174136.0,
+        "candidate_us": 138616.5,
+        "reduction_percent": 20.397562824459047,
+        "median_paired_reduction_percent": 15.366025467633454,
+        "worst_paired_reduction_percent": -17.686581865255803,
+        "faster": 6,
+        "faster_reference_first": 3,
+        "faster_candidate_first": 3
+      }
+    },
+    "journees": {
+      "order": [
+        "apres",
+        "avant",
+        "avant",
+        "apres"
+      ],
+      "runs": [
+        {
+          "elapsed_s": 185.275043013,
+          "peak_rss_kib": 350028
+        },
+        {
+          "elapsed_s": 182.119236987,
+          "peak_rss_kib": 350032
+        },
+        {
+          "elapsed_s": 160.039552762,
+          "peak_rss_kib": 349924
+        },
+        {
+          "elapsed_s": 166.921512181,
+          "peak_rss_kib": 350064
+        }
+      ],
+      "reduction_percent": [
+        -1.7328240982171783,
+        -4.300161616443887
+      ],
+      "normalized_sha256": "84aeb9c91a37f62fafc7b578f14f5df71ebf712028fee2f4c3ac026ba27d5e34"
+    }
+  },
+  "transport": {
+    "fronts": {
+      "0": {
+        "reference_us": 161655.0,
+        "candidate_us": 105926.5,
+        "reduction_percent": 34.47372490798305,
+        "median_paired_reduction_percent": 37.99767087411193,
+        "worst_paired_reduction_percent": 20.85062240663901,
+        "faster": 10,
+        "faster_reference_first": 5,
+        "faster_candidate_first": 5
+      },
+      "24": {
+        "reference_us": 201819.0,
+        "candidate_us": 133676.5,
+        "reduction_percent": 33.76416492005213,
+        "median_paired_reduction_percent": 25.337607053156514,
+        "worst_paired_reduction_percent": -28.345532975694397,
+        "faster": 8,
+        "faster_reference_first": 4,
+        "faster_candidate_first": 4
+      }
+    },
+    "journees": {
+      "order": [
+        "avant",
+        "apres",
+        "apres",
+        "avant"
+      ],
+      "runs": [
+        {
+          "elapsed_s": 150.642856245,
+          "peak_rss_kib": 350068
+        },
+        {
+          "elapsed_s": 163.22071704,
+          "peak_rss_kib": 350072
+        },
+        {
+          "elapsed_s": 147.582235736,
+          "peak_rss_kib": 350068
+        },
+        {
+          "elapsed_s": 146.031455603,
+          "peak_rss_kib": 350076
+        }
+      ],
+      "reduction_percent": [
+        -8.349457192011723,
+        -1.0619493769999266
+      ],
+      "normalized_sha256": "84aeb9c91a37f62fafc7b578f14f5df71ebf712028fee2f4c3ac026ba27d5e34"
+    }
+  }
+}

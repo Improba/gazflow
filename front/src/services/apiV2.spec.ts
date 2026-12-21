@@ -72,6 +72,18 @@ describe('the typed v2 GazFlow client', () => {
     expect(calls.put).toHaveBeenCalledWith('/networks/test%20station', revision);
   });
 
+  it('transmet la déclaration des minima avec les tables sans la rejouer comme décision GasLib', async () => {
+    const name = 'inlet_pressure_review.json';
+    const annex = new File(['{}'], name);
+    const nodes = new File(['id,role'], 'nodes.csv');
+    calls.post.mockResolvedValue({ data: {} });
+    await apiV2.importNetwork({ format: 'tables', files: [nodes, annex] });
+    const [, form] = calls.post.mock.calls[0] as [string, FormData];
+    expect(form.get(name)).toBe(annex);
+    expect(form.has('inlet_pressure_review')).toBe(false);
+    await expect(apiV2.importNetwork({ format: 'tables', files: [annex, annex] })).rejects.toThrow('en double');
+  });
+
   it('preserves CSV filenames, rejects duplicates, and pins the exported revision', async () => {
     const file = new File(['key,value'], 'manifest.csv');
     const nodes = new File(['id,role'], 'nodes.csv');

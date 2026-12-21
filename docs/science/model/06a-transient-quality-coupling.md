@@ -29,17 +29,41 @@ amont provoque toujours un refus.
 
 Le [transport](../../../back/crates/gazflow-core/src/quality/transport.rs)
 limite le réemploi de la [factorisation LU](../../../back/crates/gazflow-core/src/quality/mixing.rs)
-à un plan de flux immuable. Chaque mélange recalcule les nœuds accessibles
+à un plan de flux immuable. Chaque nouvelle résolution recalcule les nœuds accessibles
 depuis les apports, prépare les seconds membres et résout les systèmes.
 Un changement de cet ensemble impose une nouvelle factorisation. Le plan
-est détruit à la fin de l’intervalle. Les références des nœuds inactifs,
-les données d’audit et les compositions calculées ne sont jamais reprises
-comme des solutions du nouveau mélange.
+est détruit à la fin de l’intervalle. Aucune solution de mélange
+n’est reprise comme solution du plan suivant.
 
 Le [banc de transport sur 4 197 nœuds](../validation/transient/c05/lu42/README.md)
 mesure séparément ce travail sur des instantanés de 150 s. Son gain ne
 s’applique pas au temps de la résolution hydraulique ni au calcul de la
 journée entière.
+
+### Conditions de réemploi du mélange
+
+Dans le cas isotherme sans audit de livraison, le plan fixe les débits,
+les injections, les constituants et la topologie. La seule entrée variable
+du mélange est la composition à chaque port par lequel de la matière
+quitte une conduite. Le premier calcul reste obligatoire. À chaque front,
+le moteur compare les fractions molaires à ces ports avant et après le
+déplacement des parcelles, y compris les deux extrémités d’une conduite
+en déstockage. La comparaison porte sur les bits des nombres flottants,
+y compris le signe des zéros.
+
+Avec des entrées identiques, les apports et les nœuds accessibles sont
+identiques. Les nœuds sans apport gardent leur composition. Les équations
+et le contrôle local par constituant ont donc déjà été évalués sur les
+mêmes valeurs. La solution reste utilisable au front suivant ou au dernier
+échantillon. Dès qu’une fraction change, tout le mélange est recalculé.
+La fusion de deux parcelles peut changer une fraction sans changer le nombre
+de parcelles. Les tests exercent cette situation dans les deux sens.
+
+Le bilan des échanges, les défauts de débit, les masses et les contrôles
+de fin d’intervalle restent calculés. Le réemploi s’arrête à chaque
+nouvelle avance hydraulique. Les modes thermiques et de suivi de provenance
+recalculent le mélange à chaque front. Le [banc et les journées pilotées](../validation/transient/c05/stabilite46/README.md)
+distinguent le gain à débits imposés et le temps du scénario entier.
 
 ## Composition et stocks hydrauliques
 

@@ -2683,7 +2683,7 @@ export interface components {
             base_sha256: components["schemas"]["Fingerprint"];
             conditions?: components["schemas"]["BoundaryData"];
         };
-        /** @description Une partie par table. Les noms des champs désignent les fichiers de gazflow-tables/1. */
+        /** @description Une partie par table. Les champs désignent les CSV de gazflow-tables/1 et, le cas échéant, la déclaration externe des minima déjà convertis. */
         TablesImport: {
             /** @constant */
             format: "tables";
@@ -2711,6 +2711,8 @@ export interface components {
             "gas_compositions.csv"?: string;
             /** Format: binary */
             "gas_sources.csv"?: string;
+            /** Format: binary */
+            "inlet_pressure_review.json"?: string;
             /** Format: binary */
             "manifest.csv": string;
             /** Format: binary */

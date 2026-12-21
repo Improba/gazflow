@@ -452,3 +452,66 @@ fn bounded_global_source_transport_conserves_each_pseudo_constituent() {
     assert!(refusal.contains("species thresholds"), "{refusal}");
     close(protected.columns()["p"].mass_kg(), 8.0);
 }
+
+#[test]
+fn unchanged_front_count_does_not_hide_a_new_outlet_recipe() {
+    // Merging two close compositions changes the outflow at the final
+    // sample even though neither the number of parcels nor the flux changes.
+    let net = network(&["a", "b"], vec![pipe("p", "a", "b")]);
+    let first = Composition::methane_hydrogen(0.2061).unwrap();
+    let other = Composition::methane_hydrogen(0.2063).unwrap();
+    for (source, sink, rate) in [("a", "b", 1.0), ("b", "a", -1.0)] {
+        let mut transport = TransportState::new(
+            &net,
+            [("p".into(), BatchColumn::uniform(8.0, first).unwrap())].into(),
+            [("a".into(), first), ("b".into(), first)].into(),
+        )
+        .unwrap();
+        transport.enable_parcel_reduction(parcel_limit(1)).unwrap();
+        let flows = snapshot(&[("p", [rate; 2])], &[(source, 1.0), (sink, -1.0)]);
+        // Several complete renewals leave the composition unchanged.
+        let balance = transport
+            .advance(&flows, &feed(source, first), 24.0)
+            .unwrap();
+        check_balance(&balance);
+        assert_eq!(transport.nodes()[sink], first);
+        let balance = transport
+            .advance(&flows, &feed(source, other), 1.0)
+            .unwrap();
+        check_balance(&balance);
+        let mut parcels = transport.columns()["p"].parcels();
+        let merged = parcels.next().unwrap().composition;
+        assert!(parcels.next().is_none());
+        let x = merged.fraction(Component::Hydrogen);
+        assert!(x > 0.2061 && x < 0.2063);
+        close(transport.nodes()[sink].fraction(Component::Hydrogen), x);
+    }
+}
+
+#[test]
+fn draining_both_ports_updates_the_first_outlet_to_change() {
+    let net = network(&["a", "b"], vec![pipe("p", "a", "b")]);
+    for (left, right, changed, stable) in [(1.0, 3.0, "a", "b"), (3.0, 1.0, "b", "a")] {
+        let column = BatchColumn::from_batches([
+            Batch::isothermal(left, methane()),
+            Batch::isothermal(2.0, hydrogen()),
+            Batch::isothermal(right, methane()),
+        ])
+        .unwrap();
+        let mut transport = TransportState::new(
+            &net,
+            [("p".into(), column)].into(),
+            [("a".into(), methane()), ("b".into(), methane())].into(),
+        )
+        .unwrap();
+        let flows = snapshot(&[("p", [-1.0, 1.0])], &[("a", -1.0), ("b", -1.0)]);
+        let balance = transport.advance(&flows, &BTreeMap::new(), 1.5).unwrap();
+        check_balance(&balance);
+        assert_eq!(transport.nodes()[changed], hydrogen());
+        assert_eq!(transport.nodes()[stable], methane());
+        close(
+            balance.withdrawn_moles[Component::Hydrogen as usize],
+            0.5 / M_HYDROGEN,
+        );
+    }
+}

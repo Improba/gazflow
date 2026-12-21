@@ -136,6 +136,7 @@
             <template v-if="serverView.import_metadata.nomination_ids.length">
               · Nominations {{ serverView.import_metadata.nomination_ids.join(', ') }}</template>
           </div>
+          <PressureDeclaration :applied="serverView.import_metadata.applied" />
           <pre class="import-metadata">{{ JSON.stringify(serverView.import_metadata, null, 2) }}</pre>
         </q-expansion-item>
       </q-card-section>
@@ -153,6 +154,7 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue';
 import { canEditStudies, identity, studyStorage } from 'src/services/access';
 import { apiV2, type NetworkDocument, type NetworkRevisionHistory, type NetworkRevisionView } from 'src/services/apiV2';
+import PressureDeclaration from './PressureDeclaration.vue';
 import NetworkDraftGraph from './NetworkDraftGraph.vue';
 import NetworkObjectInspector from './NetworkObjectInspector.vue';
 import {

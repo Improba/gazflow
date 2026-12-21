@@ -1,0 +1,54 @@
+{
+  "extraction": [
+    "2021-01-01",
+    "2023-01-01"
+  ],
+  "amorce": "2021-09-01",
+  "selection_de_la_reference": "2022-01-01",
+  "reserve": [
+    "2022-03-01",
+    "2022-05-01"
+  ],
+  "annee_du_seuil_de_pointe": 2021,
+  "pertes_utc": [
+    [
+      "2022-03-16T04:00:00+00:00",
+      "2022-03-16T16:00:00+00:00"
+    ],
+    [
+      "2022-04-20T04:00:00+00:00",
+      "2022-04-23T04:00:00+00:00"
+    ]
+  ],
+  "jours_atypiques": [
+    "2022-04-17",
+    "2022-04-18"
+  ],
+  "coupure_temoins": "2022-04-11",
+  "sources_sha256": {
+    "distribution.csv": "a3fa1afa038b21ef94f10375c1b776e3a172dd24187a8058fc78b5bf9daa587d",
+    "regional.csv": "ab4681f11825529fe9157eabdbf873a1be0bae87b8fac5610916d45399bcb7f1",
+    "centrales.csv": "a8636097975c06e230ce06c9c00fc5ae8127f078c7c510631d2f3180dd4e5323"
+  },
+  "cadences_reception_heures": {
+    "horaire": 1,
+    "differee": 24
+  },
+  "ages_exercices_heures": [
+    12,
+    36,
+    60,
+    84,
+    120,
+    156
+  ],
+  "age_minimum_strict_interruption_heures": 4,
+  "fenetre_exercices_jours": 28,
+  "minimum_erreurs_communes": 48,
+  "donneurs_maximum": 12,
+  "erreur_puissance_ponderation": 2,
+  "recalage_paires_minimum": 4,
+  "recalage_paires_maximum": 8,
+  "recalage_demi_vie_heures": 48,
+  "politique": "Regles D03-42 inchangées. Propositions persistance, semaine, profil, profil recale. Un âge simulé par heure UTC, index du jour ordinal plus heure UTC modulo six. En cas de manque de support, garder secours 45. Rayon maximal entre le calage simulé et secours 45 en interruption."
+}

@@ -1,0 +1,274 @@
+{
+  "normalized_sha256": "84aeb9c91a37f62fafc7b578f14f5df71ebf712028fee2f4c3ac026ba27d5e34",
+  "elapsed_s": 183.301307717,
+  "total": {
+    "trials": 345,
+    "seconds": 181.108392285,
+    "phases": {
+      "advance": {
+        "calls": 995,
+        "seconds": 136.042997085
+      },
+      "exchange": {
+        "calls": 57147,
+        "seconds": 3.690385149
+      },
+      "front": {
+        "calls": 57147,
+        "seconds": 126.753506458
+      },
+      "history": {
+        "calls": 670,
+        "seconds": 2.87811324
+      },
+      "inventory": {
+        "calls": 1990,
+        "seconds": 0.293971434
+      },
+      "mix_check": {
+        "calls": 58142,
+        "seconds": 35.715259242
+      },
+      "mix_fields": {
+        "calls": 58142,
+        "seconds": 34.087611663
+      },
+      "mix_total": {
+        "calls": 58142,
+        "seconds": 79.277929462
+      },
+      "move_parcels": {
+        "calls": 57147,
+        "seconds": 43.275894594
+      },
+      "newton_assembly": {
+        "calls": 4867,
+        "seconds": 8.817065624
+      },
+      "newton_factorization": {
+        "calls": 2695,
+        "seconds": 8.495314654
+      },
+      "newton_linear_solve": {
+        "calls": 2695,
+        "seconds": 0.651476941
+      },
+      "newton_symbolic": {
+        "calls": 21,
+        "seconds": 0.074926841
+      },
+      "newton_total": {
+        "calls": 670,
+        "seconds": 20.412764323
+      },
+      "preparation": {
+        "calls": 670,
+        "seconds": 5.294837228
+      },
+      "results": {
+        "calls": 670,
+        "seconds": 5.413735167
+      },
+      "state": {
+        "calls": 670,
+        "seconds": 2.235909197
+      },
+      "transport": {
+        "calls": 345,
+        "seconds": 138.176631507
+      },
+      "transport_factorization": {
+        "calls": 995,
+        "seconds": 0.212781129
+      },
+      "transport_linear_solve": {
+        "calls": 639562,
+        "seconds": 12.154934612
+      },
+      "transport_symbolic": {
+        "calls": 995,
+        "seconds": 0.293786562
+      }
+    }
+  },
+  "accepted": {
+    "trials": 325,
+    "seconds": 172.483534365,
+    "phases": {
+      "advance": {
+        "calls": 935,
+        "seconds": 130.193241197
+      },
+      "exchange": {
+        "calls": 54968,
+        "seconds": 3.536513348
+      },
+      "front": {
+        "calls": 54968,
+        "seconds": 121.492396221
+      },
+      "history": {
+        "calls": 630,
+        "seconds": 2.685259104
+      },
+      "inventory": {
+        "calls": 1870,
+        "seconds": 0.276554538
+      },
+      "mix_check": {
+        "calls": 55903,
+        "seconds": 34.210895243
+      },
+      "mix_fields": {
+        "calls": 55903,
+        "seconds": 32.639299434
+      },
+      "mix_total": {
+        "calls": 55903,
+        "seconds": 75.926910763
+      },
+      "move_parcels": {
+        "calls": 54968,
+        "seconds": 41.502915462
+      },
+      "newton_assembly": {
+        "calls": 4563,
+        "seconds": 8.279903787
+      },
+      "newton_factorization": {
+        "calls": 2533,
+        "seconds": 8.053163306
+      },
+      "newton_linear_solve": {
+        "calls": 2533,
+        "seconds": 0.617726607
+      },
+      "newton_symbolic": {
+        "calls": 20,
+        "seconds": 0.070051551
+      },
+      "newton_total": {
+        "calls": 630,
+        "seconds": 19.258844466
+      },
+      "preparation": {
+        "calls": 630,
+        "seconds": 4.918348032
+      },
+      "results": {
+        "calls": 630,
+        "seconds": 5.112406256
+      },
+      "state": {
+        "calls": 630,
+        "seconds": 2.106872297
+      },
+      "transport": {
+        "calls": 325,
+        "seconds": 132.196879432
+      },
+      "transport_factorization": {
+        "calls": 935,
+        "seconds": 0.199196021
+      },
+      "transport_linear_solve": {
+        "calls": 614933,
+        "seconds": 11.644715657
+      },
+      "transport_symbolic": {
+        "calls": 935,
+        "seconds": 0.275226922
+      }
+    }
+  },
+  "mode_change": {
+    "trials": 20,
+    "seconds": 8.62485792,
+    "phases": {
+      "advance": {
+        "calls": 60,
+        "seconds": 5.849755888
+      },
+      "exchange": {
+        "calls": 2179,
+        "seconds": 0.153871801
+      },
+      "front": {
+        "calls": 2179,
+        "seconds": 5.261110237
+      },
+      "history": {
+        "calls": 40,
+        "seconds": 0.192854136
+      },
+      "inventory": {
+        "calls": 120,
+        "seconds": 0.017416896
+      },
+      "mix_check": {
+        "calls": 2239,
+        "seconds": 1.504363999
+      },
+      "mix_fields": {
+        "calls": 2239,
+        "seconds": 1.448312229
+      },
+      "mix_total": {
+        "calls": 2239,
+        "seconds": 3.351018699
+      },
+      "move_parcels": {
+        "calls": 2179,
+        "seconds": 1.772979132
+      },
+      "newton_assembly": {
+        "calls": 304,
+        "seconds": 0.537161837
+      },
+      "newton_factorization": {
+        "calls": 162,
+        "seconds": 0.442151348
+      },
+      "newton_linear_solve": {
+        "calls": 162,
+        "seconds": 0.033750334
+      },
+      "newton_symbolic": {
+        "calls": 1,
+        "seconds": 0.00487529
+      },
+      "newton_total": {
+        "calls": 40,
+        "seconds": 1.153919857
+      },
+      "preparation": {
+        "calls": 40,
+        "seconds": 0.376489196
+      },
+      "results": {
+        "calls": 40,
+        "seconds": 0.301328911
+      },
+      "state": {
+        "calls": 40,
+        "seconds": 0.1290369
+      },
+      "transport": {
+        "calls": 20,
+        "seconds": 5.979752075
+      },
+      "transport_factorization": {
+        "calls": 60,
+        "seconds": 0.013585108
+      },
+      "transport_linear_solve": {
+        "calls": 24629,
+        "seconds": 0.510218955
+      },
+      "transport_symbolic": {
+        "calls": 60,
+        "seconds": 0.01855964
+      }
+    }
+  }
+}

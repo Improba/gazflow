@@ -1,5 +1,9 @@
 # R03 et R05, commande par la pression de cuve
 
+Le [contrôle continu du premier contact](../regulation46/README.md)
+encadre désormais les retards de la grille et de la référence historique
+ci-dessous pour chaque pointe maintenue. Il conserve les deux refus.
+
 **La réduction à 3 kg/s permet de livrer les 68 kg demandés dans
 l'essai A et les 66 kg dans l'essai réservé B. Maintenir la pointe
 est refusé dans les deux cas.** L'ouverture de la vanne ne compense

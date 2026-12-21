@@ -112,3 +112,63 @@ describe('Relecture des messages de surveillance', () => {
     }
   });
 });
+
+describe('Disponibilité des bilans de masse', () => {
+  const valid = { residual_kg_s: 0.1, half_width_kg_s: 0.01 };
+  function series(pattern: string[][]) {
+    const row = fixture().receipts[0];
+    const receipts = pattern.map((missing, i) => ({
+      ...row,
+      issued_utc_ms: i * 60000,
+      received_utc_ms: i * 60000 + 7000,
+      assessment: {
+        ...row.assessment,
+        utc_ms: i * 60000,
+        unobservable_sections: missing,
+        balances: Object.fromEntries(['up', 'down'].filter(id => !missing.includes(id)).map(id => [id, valid])),
+      },
+    }));
+    return { ...fixture(), cycles: receipts.length, receipts, committed_actions: receipts.length * 2 };
+  }
+  it('exclut l’amorçage, sépare les tronçons et fusionne les clôtures consécutives', () => {
+    const report = readShift(JSON.stringify(series([['up', 'down'], ['down'], ['down', 'up'], [], ['down']])))!;
+    expect(report.coverage).toMatchObject({ minutes: 3, total: 4, gaps: [
+      { label: 'Amont', minutes: 1, longest: 1 },
+      { label: 'Aval', minutes: 3, longest: 2, windows: [
+        { start: 60000, end: 120000, minutes: 2 },
+        { start: 240000, end: 240000, minutes: 1 },
+      ] },
+    ] });
+    expect(report.abstentions).toBe(5);
+    expect(report.alerts).toBe(0);
+    expect(readShift(JSON.stringify(fixture()))!.coverage).toBeUndefined();
+  });
+  it('distingue la réception après 60 s du défaut de bilan et des acquittements', () => {
+    const f = series([['up', 'down'], [], []]);
+    f.cycles++;
+    f.committed_actions++;
+    for (const [i, extra] of [[1, 0], [2, 1]]) {
+      f.receipts[i].received_utc_ms = f.receipts[i].issued_utc_ms + 60000 + extra;
+      f.receipts[i].plan_at_reception = 'expired';
+    }
+    const report = readShift(JSON.stringify(f))!;
+    expect(report).toMatchObject({ unseen: 1, late: 1, coverage: { minutes: 0, total: 2 } });
+    expect(readShift(JSON.stringify(fixture()))!.unseen).toBe(0);
+  });
+  it('refuse les trous, sections étrangères, doubles comptes et bornes invalides', () => {
+    const f = series([['up', 'down'], ['up']]);
+    for (const patch of [
+      { unobservable_sections: ['up', 'up'] }, { unobservable_sections: ['other'] },
+      { unobservable_sections: [] }, { balances: { up: valid } }, { balances: { x: valid } },
+      { balances: { down: { ...valid, half_width_kg_s: -1 } } },
+      { balances: undefined }, { balances: undefined, unobservable_sections: undefined },
+    ]) {
+      const bad = structuredClone(f);
+      Object.assign(bad.receipts[1].assessment, patch);
+      expect(() => readShift(JSON.stringify(bad))).toThrow();
+    }
+    expect(() => readShift(JSON.stringify(series([[], ['up']])))).toThrow();
+    f.receipts[1].verdict = 'clear';
+    expect(() => readShift(JSON.stringify(f))).toThrow();
+  });
+});

@@ -4552,7 +4552,7 @@ components:
         conditions: {$ref: '#/components/schemas/BoundaryData'}
     TablesImport:
       type: object
-      description: Une partie par table. Les noms des champs désignent les fichiers de gazflow-tables/1.
+      description: Une partie par table. Les champs désignent les CSV de gazflow-tables/1 et, le cas échéant, la déclaration externe des minima déjà convertis.
       required: [format, manifest.csv, nodes.csv]
       additionalProperties: false
       properties:
@@ -4569,6 +4569,7 @@ components:
         drives.csv: {type: string, format: binary}
         gas_compositions.csv: {type: string, format: binary}
         gas_sources.csv: {type: string, format: binary}
+        inlet_pressure_review.json: {type: string, format: binary}
         manifest.csv: {type: string, format: binary}
         nodes.csv: {type: string, format: binary}
         pipes.csv: {type: string, format: binary}

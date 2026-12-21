@@ -1,11 +1,5 @@
 # Modèle scientifique de GazFlow v2
 
-[Délais et retours d’onde mesurés](validation/transient/e06/ondes45/README.md) · [Index de masse](model/12-offline-estimation.md#index-de-masse) · [Prévisions en cas de panne](../testing/prevoir45.md) · [Transport des mélanges](validation/transient/c05/colonnes45/README.md)
-
-[Vérifier le bilan de masse publié](validation/transient/c05/pilotage42/README.md#stock-publié) · [Derniers essais et limites](../plans/essais-reprise.md) · [Reconstituer l’état de minuit](validation/planning/replan42/README.md) · [Vérifier une livraison](model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon) · [Confronter les échanges thermiques à des mesures](validation/transient/e06/detente/experience42/README.md)
-
-[Six décisions à éprouver](../plans/six-chantiers.md) · [Coûts et stock sur 48 h](validation/planning/actif40/README.md) · [Régulation en butée](validation/transient/manoeuvres40/README.md) · [Réseau de 4 197 nœuds](validation/transient/c05/echelle40/README.md) · [Alarmes et observations](../testing/surveillance40.md)
-
 [Accueil](../../README.md) · [Première étude](../quickstart.md) · [Matrice de validation](validation/README.md) · [Limites du modèle](limitations.md)
 
 **À quelle question le calcul répond-il ?** Une étude stationnaire recherche
@@ -20,7 +14,8 @@ banc conserve sa révision, ses données et son protocole. Les chiffres
 ci-dessous proviennent de plusieurs campagnes. Le
 [registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
 suit les décisions de remplacement de SIMONE séparément. Sur 23 usages, 22 ont
-un témoin reproductible. La [montée en charge sur motifs indépendants](validation/transient/replication/README.md)
+un témoin. Ce total regroupe 12 parcours reproductibles et 10 démonstrations
+sur banc. La [montée en charge sur motifs indépendants](validation/transient/replication/README.md)
 et [la prévision sur série périodique](../testing/observation-prevision-r12.md)
 sont comprises dans ce total. La [physique des accidents](validation/transient/e06/README.md)
 reste sans témoin complet. Voir les [écarts par usage](../plans/ecarts-simone.md).
@@ -34,6 +29,18 @@ les essais déjà réalisés et les preuves encore nécessaires pour chaque usag
 | Vérifier une étude | [Résolution numérique](#vérifier-la-résolution-numérique), [critères et contre-exemples](#lire-les-preuves) |
 | Situer GazFlow face à SIMONE | [Triangle et hydrogène](#comparaisons-avec-simone), [durée des calculs](#mesurer-les-performances) |
 | Auditer un résultat | [Équations et fichiers sources](#des-équations-au-code), [reproduction](#reproduire-un-résultat) |
+
+## Choisir une vérification
+
+| Objet du contrôle | Essais et résultats |
+|---|---|
+| Que peut-on conclure sur les usages publics ? | [Derniers essais et limites](../plans/essais-reprise.md) · [Six décisions à éprouver](../plans/six-chantiers.md) |
+| Les limites et les consignes sont-elles justifiées ? | [Pressions minimales et traçabilité](validation/nominations/gaslib39/README.md) · [Régulation en butée](validation/transient/manoeuvres40/README.md) · [Autonomie avant le premier retour](validation/transient/regulation46/README.md) |
+| Le stock permet-il de poursuivre demain ? | [Vérifier le bilan de masse publié](validation/transient/c05/pilotage42/README.md#stock-publié) · [Reconstituer l’état de minuit](validation/planning/replan42/README.md) · [Coûts et stock sur 48 h](validation/planning/actif40/README.md) |
+| Que coûte une journée sur le grand réseau ? | [Réseau de 4 197 nœuds](validation/transient/c05/echelle40/README.md) · [Transport des mélanges](validation/transient/c05/colonnes45/README.md) · [Coût du transport sur 4 197 nœuds](validation/transient/c05/profil46/README.md) · [Reproductibilité à deux et quatre threads](validation/transient/c05/stabilite46/README.md) |
+| Les débits livrés sont-ils observables ? | [Vérifier une livraison](model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon) · [Index de masse](model/12-offline-estimation.md#index-de-masse) · [Disponibilité des bilans](model/12-offline-estimation.md#disponibilité-des-bilans-par-tronçon) · [Alarmes et observations](../testing/surveillance40.md) |
+| Peut-on prévoir la demande si les relevés arrivent en retard ? | [Prévisions en cas de panne](../testing/prevoir45.md) · [Prévision en cas de retard](../testing/prevoir46.md) |
+| Les ondes réfléchies ont-elles la bonne amplitude ? | [Première onde au raccord](validation/transient/e06/te46/README.md) · [Délais et retours d’onde mesurés](validation/transient/e06/ondes45/README.md) · [Amortissement acoustique et pertes thermiques](validation/transient/e06/ondes46/README.md) · [Confronter les échanges thermiques à des mesures](validation/transient/e06/detente/experience42/README.md) |
 
 ## Préparer les entrées
 
@@ -331,6 +338,15 @@ les mêmes heures pour les deux méthodes. La disponibilité des observations
 reste une hypothèse. La variante reste expérimentale.
 
 ## Mesurer les performances
+
+**Reproductibilité sur grand réseau.** Pour une [journée pilotée](validation/transient/c05/stabilite46/README.md)
+de 4 197 nœuds avec 39 limites modifiées, les quatre commandes sur
+amorce préparée durent au plus 144,97 s. Les pressions, débits et bilans
+exportés concordent aux 325 fins de pas avec deux et quatre threads.
+Le défaut de masse maximal recomposé vaut 8,500 × 10⁻⁸ kg. La comparaison
+sur poste partagé ne permet pas de choisir le nombre de threads pour
+les autres réseaux. Les mesures d’intégration de l’optimisation du
+transport sont défavorables sur deux paires malgré des gains sur banc.
 
 **Réutilisation des états identiques.** Le [cache du mode direct](model/01-gas.md#réutiliser-une-évaluation-directe)
 conserve les valeurs et dérivées de GERG, sans arrondir les pressions. Le

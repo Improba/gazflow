@@ -4,6 +4,16 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 [Dossier scientifique](README.md) · [Matrice de validation](validation/README.md) · [Registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
 
+## Que prouve un rejeu identique ?
+
+La [comparaison sur 4 197 nœuds](validation/transient/c05/stabilite46/README.md)
+porte sur les champs exportés à 325 fins de pas, avec les mêmes commandes,
+conditions et limites modifiées. L’égalité des sorties hors chronométrage
+et mémoire ne mesure ni l’erreur par rapport à une conduite réelle, ni les
+extrema entre les pas. Les 38 plafonds de pression et le minimum de débit
+d’origine restent incompatibles avec ce scénario. Un bilan de masse
+satisfaisant ne rend donc pas cette conduite du réseau admissible.
+
 ## Portée des comparaisons publiques
 
 Sur le [triangle](validation/transient/osiadacz_triangle/simone.md), les
@@ -119,6 +129,16 @@ obligatoire sur le point concerné. Sur les essais qui ciblent ses pannes,
 les douze pertes simulées passent inaperçues. Un index issu du même
 signal que le débit ne fournit aucune protection contre leur biais commun.
 
+La [disponibilité des bilans](../testing/surveillance46/README.md) se lit
+sur les clôtures reçues après amorçage. Une même interruption peut toucher
+les deux tronçons. Son décompte ne mesure ni la durée d’une fuite ni
+la disponibilité en temps réel du système de transmission.
+
+Le [calcul acoustique avec diffusion radiale](validation/transient/e06/ondes46/README.md)
+traite de faibles perturbations dans des tubes d’air rigides au repos. Les
+conditions d’ouverture et la réponse des capteurs restent incertaines.
+Le refus des ruptures en réseau est maintenu.
+
 ## Calcul, données et résultats
 
 Sur la [journée pilotée de 4 197 nœuds](validation/transient/c05/pilotage42/README.md),
@@ -155,6 +175,7 @@ pas exactement l’écart de stock du rejeu continu. Les pas de calcul diffèren
 - Sur le témoin B14 v1 de GasLib-11, la précision renforcée change la tolérance relative du solveur de 1e-8 à 1e-10. Le fichier d’origine, les autres consignes, le modèle et les seuils du banc servent aussi à cet essai. La convergence, les marges, le bilan et la couverture restent à examiner pour chaque variante. [Guide B14](../testing/etude-b14.md)
 - B14-SERVICE couvre trois journées synthétiques de GasLib-11 avec les tolérances du fichier approuvé. La consigne horaire de CS02 à la pointe est interpolée entre les points du fichier. Le suivi se contrôle à partir de la marge de consigne publiée par machine sur les pas acceptés. Un diagnostic de suivi incomplet laisse ce contrôle indéterminé. L’identification d’un rejeu porte sur les entrées archivées, y compris les valeurs de vitesse en tours/s. [Guide B14](../testing/etude-b14.md)
 
+- Dans **Tables CSV**, l’[annexe des minima](../architecture/import-tables.md#transmettre-les-minima-de-pression-revus) peut accompagner les valeurs converties. Son absence laisse les minima absolus utilisables, sans leur interprétation d’origine. Un contrôle d’empreinte ne prouve ni l’identité du déclarant ni la convention retenue par le fournisseur. Les nominations GasLib doivent être conservées à part.
 - L’aller-retour CSV préserve les points de mesure des machines et des entraînements. Cette vérification du transfert des données ne qualifie ni l’interpolation, ni les domaines de fonctionnement de ces machines. L’import strict de GasLib-39 refuse six minima ambigus. Le parcours de revue préserve les valeurs d’origine et exige une décision sourcée par ouvrage avant de créer une révision. L’import après revue ne qualifie pas la faisabilité des nominations. [Recette GasLib-39](../testing/corpus/README.md#gaslib-39-diagnostic-des-bornes-à-zéro)
 
 - Les états non convergés et les intégrations interrompues ont un statut explicite. Par défaut, le transitoire arrêté conserve tous les pas acceptés. Avec des sorties à la demande, seuls les résultats demandés et atteints sont consultables. La courbe peut masquer un pic entre deux sorties. Le bilan des nouvelles études indique les extrema globaux observés sur les pas acceptés et leur couverture. Il ne garantit pas la capture du maximum entre deux pas de calcul. L’état initial est compté séparément. Les [minima des stations](model/04-station-control.md#observation-des-stations-en-transitoire) couvrent les contraintes évaluées aux pas acceptés. Une station arrêtée ou en dérivation peut n’avoir aucune contrainte machine évaluée. Les bornes nodales restent contrôlées seulement aux états publiés. Les marges nodales supposent une révision du réseau vérifiée. Elles concernent les bornes de ce réseau. Le ZIP hydraulique ne contient pas les bornes supplémentaires de la nomination. Leur vérification nécessite le témoin séparé de la recette GasLib-11. La comparaison point par point requiert une révision commune et des instants publiés identiques, sans interpolation des écarts. Le rejeu d’un dossier utilise le moteur du serveur destinataire. Ajouter des instants de sortie impose des fins de pas supplémentaires et peut modifier la trajectoire numérique. En thermique et en qualité, la fermeture hydraulique utilise le champ du dernier pas accepté, ce qui ramène l’ordre nominal du couplage à un. Le maillage, la taille du pas et les conditions aux limites affectent l’erreur de discrétisation. [Numérique et performances](model/07-numerics.md)

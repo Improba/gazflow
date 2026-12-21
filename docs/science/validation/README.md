@@ -1,16 +1,22 @@
 # Matrice de validation du noyau v2
 
-[Mesures aux deux fonds après réflexion](transient/e06/ondes45/moteur/README.md) · [Vérifier les fronts de mélange](transient/c05/colonnes45/README.md) · [Fausses alertes et pertes masquées](../../testing/surveillance45/README.md)
-
-[Résultats et contre-exemples](../../plans/essais-reprise.md) · [Reprise à minuit](planning/replan42/README.md) · [Commande de vanne](transient/regulation42/README.md) · [Convection en régime pulsé](transient/e06/detente/experience42/README.md) · [Bilan aval](../../testing/surveillance42/README.md)
-
-[Bilan des six chantiers](../../plans/six-chantiers.md) · [Conduite et réservoir](transient/manoeuvres40/README.md) · [Compression active](planning/actif40/README.md) · [GasLib-4197 modifié](transient/c05/echelle40/README.md) · [Dissociation et rosée](hydrates-e08/validation40/README.md) · [Décharge ramifiée](transient/e06/rupture40/README.md) · [Paroi en acier](transient/e06/detente/thermique40/README.md)
-
 [Dossier scientifique](../README.md) · [Limites du modèle](../limitations.md) · [Comparaison graphique avec SIMONE](../README.md#comparaisons-avec-simone)
 
 Voir le [protocole des séries publiques et des cas prédéterminés](series/README.md) pour comparer les pressions, les débits, les stocks et les décisions sur une grille figée.
 
 [Contrôler la cohérence des résultats et du code](coherence.md) · [Portée des comparaisons avec SIMONE](benchmarks/reperes-publics.md)
+
+## Choisir une vérification
+
+| Objet du contrôle | Essais et résultats |
+|---|---|
+| Décisions de remplacement | [Résultats et contre-exemples](../../plans/essais-reprise.md) · [Bilan des six chantiers](../../plans/six-chantiers.md) |
+| Import, régulation et autonomie | [Pressions minimales et traçabilité](nominations/gaslib39/README.md) · [Conduite et réservoir](transient/manoeuvres40/README.md) · [Commande de vanne](transient/regulation42/README.md) · [Autonomie avant le premier retour](transient/regulation46/README.md) |
+| Reprise et coût de compression | [Reprise à minuit](planning/replan42/README.md) · [Compression active](planning/actif40/README.md) |
+| Temps de calcul et reproductibilité | [GasLib-4197 modifié](transient/c05/echelle40/README.md) · [Vérifier les fronts de mélange](transient/c05/colonnes45/README.md) · [Coût par étape du solveur](transient/c05/profil46/README.md) · [Reproductibilité à deux et quatre threads](transient/c05/stabilite46/README.md) |
+| Prévision, mesures et pertes de gaz | [Réserve de mars et avril 2022](../../testing/prevoir46.md) · [Bilan aval](../../testing/surveillance42/README.md) · [Fausses alertes et pertes masquées](../../testing/surveillance45/README.md) · [Interruptions de bilan](../../testing/surveillance46/README.md) |
+| Premières ondes et amortissement | [Première onde au raccord](transient/e06/te46/README.md) · [Mesures aux deux fonds après réflexion](transient/e06/ondes45/moteur/README.md) · [Pertes visqueuses et thermiques sur deux réseaux d’air](transient/e06/ondes46/README.md) |
+| Décharge, échanges de chaleur et changement de phase | [Décharge ramifiée](transient/e06/rupture40/README.md) · [Convection en régime pulsé](transient/e06/detente/experience42/README.md) · [Paroi en acier](transient/e06/detente/thermique40/README.md) · [Dissociation et rosée](hydrates-e08/validation40/README.md) |
 
 ## Nature des preuves et portée des recettes
 

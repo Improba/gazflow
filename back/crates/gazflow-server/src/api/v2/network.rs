@@ -28,6 +28,8 @@ use serde_json::json;
 use super::{Problem, Result, Runtime, State, blocking};
 use crate::store::{NetworkRevision, NetworkRevisionData, NetworkSnapshot};
 
+mod pressure_provenance;
+
 #[derive(Clone, Serialize)]
 pub(super) struct NetworkDocument {
     pub network_id: String,
@@ -133,6 +135,10 @@ impl Runtime {
         if let Some(data) = self.repository.network_head(id).map_err(Problem::internal)? {
             return Ok(Arc::new(NetworkDocument::stored(id.to_owned(), &data)?));
         }
+        self.unversioned_network(id)
+    }
+
+    fn unversioned_network(&self, id: &str) -> Result<Arc<NetworkDocument>> {
         if let Some(network) = self
             .catalog
             .read()
@@ -628,7 +634,7 @@ fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
         "tables" => {
             let directory = tempfile::tempdir().map_err(Problem::internal)?;
             for (name, data) in &parts {
-                if name == "format" {
+                if name == "format" || name == pressure_provenance::FILE {
                     continue;
                 }
                 // Never use client filenames. Accept only exact field names from the importer.
@@ -640,9 +646,10 @@ fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
             let imported = tables::import_dir(directory.path()).map_err(|error| {
                 Problem::input(format!("{}:{}", error.file, error.line), error.to_string())
             })?;
+            let applied = pressure_provenance::read(&parts, &imported.network)?;
             Ok(ParsedUpload {
                 network: imported.network,
-                applied: vec![],
+                applied,
                 nomination: None,
                 conditions: imported.has_case.then_some(imported.conditions),
                 table_report: Some(imported.report),
@@ -696,7 +703,13 @@ pub(super) async fn export_tables(
 ) -> Result<impl IntoResponse> {
     let Json(request) = request?;
     let archive = blocking(move || {
-        let document = state.network(&id)?;
+        // The same network hash can have several imports with different reviews.
+        // Read the document and its metadata from one SQLite snapshot.
+        let head = state.repository.network_head(&id).map_err(Problem::internal)?;
+        let document = match &head {
+            Some(data) => Arc::new(NetworkDocument::stored(id.clone(), data)?),
+            None => state.unversioned_network(&id)?,
+        };
         if document.network_sha256 != request.base_sha256 {
             return Err(Problem::new(
                 StatusCode::CONFLICT,
@@ -723,6 +736,9 @@ pub(super) async fn export_tables(
             .collect::<std::io::Result<Vec<_>>>()
             .map_err(Problem::internal)?;
         files.sort_by_key(|file| file.file_name());
+        let metadata = head.as_ref().and_then(|data| data.import_metadata.as_deref());
+        let review = pressure_provenance::stored(metadata)?;
+        let mut hashes = BTreeMap::new();
         let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
         for file in files {
             let name = file.file_name();
@@ -733,6 +749,16 @@ pub(super) async fn export_tables(
                 )
                 .map_err(Problem::internal)?;
             let bytes = fs::read(file.path()).map_err(Problem::internal)?;
+            if review.is_some() {
+                hashes.insert(name.to_string_lossy().into_owned(), Fingerprint::from_bytes(&bytes));
+            }
+            archive.write_all(&bytes).map_err(Problem::internal)?;
+        }
+        if let Some(review) = review {
+            let bytes = review.encode(&document.network, fingerprint(&hashes)?)?;
+            archive
+                .start_file(pressure_provenance::FILE, zip::write::SimpleFileOptions::default())
+                .map_err(Problem::internal)?;
             archive.write_all(&bytes).map_err(Problem::internal)?;
         }
         Ok(archive.finish().map_err(Problem::internal)?.into_inner())

@@ -91,3 +91,21 @@ une contradiction, `unavailable` une variation inexploitable et
 `missing_meter` l’absence de débit local malgré deux index utilisables.
 Une compatibilité ne prouve ni l’indépendance des instruments ni l’absence
 de perte. Les lectures qui partagent une même erreur peuvent s’accorder.
+
+## Disponibilité des bilans par tronçon
+
+Chaque reçu de `replay-shift` sépare les tronçons pour lesquels le moteur
+a calculé un bilan (`balances`) de ceux sans bilan (`unobservable_sections`).
+Les deux groupes sont disjoints et couvrent exactement l’amont et l’aval.
+La première clôture est l’amorçage. Pour les autres, la durée sans bilan
+sur un tronçon est la somme des intervalles de 60 s dont le bilan manque.
+Le total du réseau compte une seule fois les minutes communes. Un verdict
+indéterminé peut aussi provenir d’un bilan disponible dont l’incertitude
+ne permet pas de trancher. Les stocks indépendants peuvent rester utilisables
+lorsqu’il manque une prévision de pression.
+
+Le [lecteur de disponibilité](../../testing/surveillance46/README.md)
+regroupe les clôtures consécutives du même tronçon. Pour une série k à j
+inclus, la durée est (j − k + 1) × 60 s. Une réception plus de 60 s après
+la clôture ne modifie pas cette durée. Les cycles engagés sans reçu sont
+comptés séparément. Un reçu déjà livré peut rester sans acquittement.

@@ -68,6 +68,13 @@ Camille **valide les nominations** des expéditeurs (shippers) contre la capacit
 
 La [fiche publique de NaTran](https://www.natrangroupe.com/sites/default/files/no/nominations-programmations-natran.pdf) définit une quantité en kWh à 25 °C par point et par sens, sur la journée gazière de 6 h à 6 h le lendemain. Dans GazFlow, Camille examine un **état hydraulique**. Avant de passer d’une quantité journalière à un débit, elle vérifie le profil temporel, le pouvoir calorifique, les conditions de référence et le sens des échanges. L’application ne programme pas les quantités commerciales.
 
+Quand un collègue transmet les [tables de GasLib-39](../architecture/import-tables.md#transmettre-les-minima-de-pression-revus),
+Camille charge les CSV avec leur annexe JSON. Elle relit les six minima,
+leur unité et la pression atmosphérique de référence dans le reçu puis dans
+les révisions. Pour justifier une hypothèse, elle demande la décision initiale
+et la topologie dont l’empreinte est affichée. Les nominations sont transmises
+séparément.
+
 Camille compare les débits demandés et calculés point par point. En pointe sur GasLib-11, elle relève **0,27679 bar** de marge sur la nomination à `exit01`. Elle distingue cette exigence des limites du réseau et vérifie les points sans borne. Elle exporte le tableau CSV, avec la révision du réseau et l’identifiant du calcul. Sur un grand réseau, elle peut rechercher un point par son nom.
 
 Pour une étude à commandes fixées, elle passe dans **Stationnaire**, choisit la pression, ajoute les débits et choisit les commandes de station. Sur le catalogue local, elle transmet les paramètres grâce à [Calcul en ligne de commande](../quickstart.md#calculer-en-ligne-de-commande). Une étude protégée reste dans le circuit d’archivage et de validation du serveur.
@@ -173,6 +180,12 @@ vérifie quel point contredit les débits et quelles minutes n’ont pas pu
 être contrôlées. Elle distingue une erreur d’index de la perte de données
 sur le tronçon. Elle recherche l’origine des mesures avant d’interpréter
 deux signaux concordants comme des confirmations indépendantes.
+
+Camille déplie **Voir les interruptions par tronçon**. Elle repère la plus
+longue période sans bilan, puis compare ses clôtures UTC à celles de la relève.
+Elle distingue un bilan inexploitable, un reçu tardif et un cycle encore sans
+reçu. Pour la remise de poste, elle peut joindre le [diagnostic des deux
+tronçons](../testing/surveillance46/README.md) au fichier d’origine.
 
 ## 9. Critère de succès (le test Camille)
 

@@ -1,5 +1,9 @@
 # Plan noyau v2 — lots de travail
 
+[Contact de cuve B07](../science/validation/transient/regulation46/README.md) · [Contrôle de la commande complète C05](../science/validation/transient/c05/stabilite46/README.md) · [Traçabilité des minima de pression](../architecture/import-tables.md#transmettre-les-minima-de-pression-revus). Le premier contact est encadré sur deux cas synthétiques avant retour d’onde. Aucun lot supplémentaire n’est qualifié.
+
+[Mesure des temps du transport C05](../science/validation/transient/c05/profil46/README.md) · [D03, prévision sous interruption](../testing/prevoir46.md) · [D05, fenêtres sans bilan](../testing/surveillance46/README.md) · [E06, diffusion radiale](../science/validation/transient/e06/ondes46/README.md). Les six lots partiels et les décisions F1 à F4 restent ouverts.
+
 [Suite des essais publics](essais-reprise.md#mesures-complémentaires) · C05 et C09, parcours ordonné du transport. D03, prévision en cas de pertes. D05, contrôles d’index facultatifs. E06, oscillations mesurées sur deux réseaux d’air. Le domaine de qualification reste inchangé.
 
 [Essais complémentaires du 21 décembre](essais-reprise.md) · Les contrôles de reprise, de prévision, de pression et de transmission ont été étendus. Les six lots partiels et les quatre recettes de remplacement restent ouverts.

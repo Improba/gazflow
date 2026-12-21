@@ -316,8 +316,19 @@ async function checkFailures(page, zip, listRuns, ids) {
         for (const point of ['Entrée', 'Point intermédiaire', 'Sortie']) {
           assert.ok((await row.innerText()).includes(point));
         }
-        assert.ok((await view.locator('summary').first().innerText())
+        assert.ok((await view.getByTestId('shift-registers').locator('summary').innerText())
           .includes((minute === 4 ? 4 : 3) + ' min à examiner sur 20'));
+        const coverage = view.getByTestId('shift-coverage');
+        assert.ok(display(await coverage.innerText()).includes((minute === 4 ? 6 : 4) + ' min sur 19'));
+        if (minute === 4) {
+          await coverage.locator('summary').click();
+          assert.equal(await coverage.locator('.window').count(), 4);
+          assert.ok(display(await coverage.innerText()).includes('00:04:00 à 1970-01-02 00:06:00'));
+          assert.ok(display(await coverage.innerText()).includes('00:10:00 à 1970-01-02 00:12:00'));
+          assert.ok(display(await row.innerText()).includes('Bilan indisponible'));
+          await coverage.screenshot({path:join(proofDir,'disponibilite-bilans.png')});
+          await coverage.locator('summary').click();
+        }
         await unchanged();
       }
       await view.getByRole('checkbox').click();

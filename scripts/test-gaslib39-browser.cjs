@@ -2,6 +2,7 @@
 /* Recette d’import GasLib-39 sur une base jetable, après installation du corpus externe. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
+const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
 const front = new URL(process.env.GAZFLOW_FRONT_URL || 'http://127.0.0.1:9000');
@@ -39,6 +40,55 @@ async function installSource(page) {
   await load(page, 'Catalogue de machines .cs', path.join(corpus, `${stem}.cs`));
   await page.getByLabel('Densité normale commune facultative', { exact: true }).fill('0.8');
   await page.getByRole('heading', { name: 'Minima d’entrée à vérifier' }).waitFor();
+}
+
+function canonical(network) {
+  const byId = (a, b) => a.id.localeCompare(b.id);
+  return { ...network, nodes: [...network.nodes].sort(byId), edges: [...network.edges].sort(byId) };
+}
+
+async function checkTables(page, review, network) {
+  await page.getByText(/Conservez les fichiers .scn séparément/).waitFor();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'), button(page, 'Exporter les tables CSV').click(),
+  ]);
+  const files = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-B', '-c', [
+    'import base64, json, re, sys, zipfile',
+    'with zipfile.ZipFile(sys.argv[1]) as archive:',
+    '    names = archive.namelist()',
+    '    assert len(set(names)) == len(names) and "inlet_pressure_review.json" in names',
+    '    assert all(re.fullmatch(r"[a-z0-9_]+[.]csv", n) or n == "inlet_pressure_review.json" for n in names)',
+    '    assert sum(item.file_size for item in archive.infolist()) < 4 * 1024 * 1024',
+    '    print(json.dumps({n: base64.b64encode(archive.read(n)).decode() for n in names}))',
+  ].join('\n'), await download.path()], { encoding: 'utf8', maxBuffer: 6 * 1024 * 1024 }));
+  const annex = JSON.parse(Buffer.from(files['inlet_pressure_review.json'], 'base64'));
+  assert.equal(annex.review.net_sha256, review.net_sha256);
+  assert.deepEqual(annex.review.decisions.map(row => row.object).sort(), ids);
+  assert.ok(!JSON.stringify(annex).includes('Hypothèse de recette'));
+  await page.getByRole('tab', { name: 'Tables CSV', exact: true }).click();
+  await load(page, 'Fichiers CSV du réseau et de son cas', Object.entries(files).map(([name, data]) => ({
+    name, mimeType: name.endsWith('.csv') ? 'text/csv' : 'application/json', buffer: Buffer.from(data, 'base64'),
+  })));
+  const [response] = await Promise.all([
+    page.waitForResponse(item => new URL(item.url()).pathname === '/api/v2/networks/import'),
+    button(page, 'Importer').click(),
+  ]);
+  const receipt = await response.json();
+  assert.equal(response.status(), 201, JSON.stringify(receipt));
+  assert.deepEqual(receipt.applied, [{
+    object: 'network', field: 'inlet_pressure_review', source: 'external_declaration', value: annex,
+  }]);
+  assert.deepEqual(receipt.nomination_ids, []);
+  assert.deepEqual(canonical(receipt.document.network), canonical(network));
+  const section = page.locator('section').filter({ hasText: 'Pressions minimales d’entrée · Déclaration externe' });
+  await section.locator('li').nth(ids.length - 1).waitFor();
+  assert.equal(await section.locator('li').count(), ids.length);
+  for (const id of ids) {
+    const edge = receipt.document.network.edges.find(item => item.id === id);
+    assert.equal(edge.limits.inlet_min_pressure_pa_abs, 101325);
+    const line = section.locator('li').filter({ has: page.getByText(id, { exact: true }) });
+    assert.match(await line.innerText(), /101325 Pa abs.*zéro relatif/);
+  }
 }
 
 async function main() {
@@ -93,9 +143,10 @@ async function main() {
       assert.equal(result.document.network_sha256, network.network_sha256);
       assert.deepEqual(result.applied, first.applied);
     }
+    await checkTables(page, review, network.network);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ réseau_sha256: network.network_sha256, bornes_retenues_pa_abs: 101325,
-      nomenclature: ids, scénarios_importés: 10, mauvaise_empreinte_refusée: true }, null, 2));
+      nomenclature: ids, scénarios_importés: 10, minima_relus_dans_les_tables: 6, mauvaise_empreinte_refusée: true }, null, 2));
   } catch (failure) {
     console.error(failure);
     console.error((await page.locator('body').innerText()).slice(-4300));

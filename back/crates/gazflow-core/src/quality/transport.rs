@@ -208,6 +208,22 @@ struct PipeFlux<'a> {
     out_of_pipe: [f64; 2],
 }
 
+impl PipeFlux<'_> {
+    // These are the only time-varying inputs that this column supplies to
+    // FluxPlan::mix. Include both ports on a draining pipe and preserve -0.
+    fn outlet_bits(&self, column: &BatchColumn) -> [Option<[u64; COMPONENT_COUNT]>; 2] {
+        std::array::from_fn(|i| {
+            if self.out_of_pipe[i] > 0.0 {
+                column
+                    .at([End::Left, End::Right][i])
+                    .map(|batch| batch.composition.fractions().map(f64::to_bits))
+            } else {
+                None
+            }
+        })
+    }
+}
+
 struct FluxPlan<'a> {
     node_ids: Vec<&'a str>,
     external: Vec<f64>,
@@ -667,6 +683,10 @@ impl TransportState {
         let mut remaining = duration_s;
         let mut clock_correction = 0.0;
         let mut defect = HydraulicDefect::default();
+        // Within one fixed plan, unchanged outlets give the same mixing
+        // system, including reachability. Idle nodes retain their old values.
+        // Never reuse across advances or skip thermal or delivery accounting.
+        let mut mix_required = true;
         while remaining > 0.0 {
             let interval = plan
                 .pipes
@@ -677,7 +697,9 @@ impl TransportState {
             if !(interval > 0.0 && interval.is_finite()) {
                 return Err("transport front time is outside floating-point range".into());
             }
-            nodes = plan.mix(&mut mixer, &columns, &nodes)?;
+            if mix_required {
+                nodes = plan.mix(&mut mixer, &columns, &nodes)?;
+            }
             if let Some(thermal) = thermal.as_mut() {
                 thermal.relax(&mut columns, 0.5 * interval)?;
                 thermal.mix(&plan, &columns, &nodes)?;
@@ -689,12 +711,17 @@ impl TransportState {
             }
             plan.exchange(&nodes, interval, &mut balance);
             plan.measure_hydraulic_defect(&nodes, interval, &mut defect);
+            mix_required = thermal.is_some() || audit.is_some();
             for (pipe, column) in plan.pipes.iter().zip(columns.values_mut()) {
+                let previous = (!mix_required).then(|| pipe.outlet_bits(column));
                 column
                     .withdraw_ports(pipe.out_of_pipe.map(|flow| flow * interval))
                     .map_err(|why| format!("{}: {why}", pipe.id))?;
                 for (port, end) in [End::Left, End::Right].into_iter().enumerate() {
                     let mass_kg = pipe.into_pipe[port] * interval;
+                    if mass_kg == 0.0 {
+                        continue;
+                    }
                     let node = pipe.nodes[port];
                     let mut parcel = thermal.as_ref().map_or_else(
                         || Batch::isothermal(mass_kg, nodes[node]),
@@ -715,6 +742,9 @@ impl TransportState {
                         )
                         .map_err(|why| format!("{}: {why}", pipe.id))?;
                 }
+                if previous.is_some_and(|bits| bits != pipe.outlet_bits(column)) {
+                    mix_required = true;
+                }
                 if column.at(End::Left).is_none() {
                     return Err(format!("{}: transport would empty the pipe", pipe.id));
                 }
@@ -732,7 +762,9 @@ impl TransportState {
             clock_correction = (next - remaining) - increment;
             remaining = next;
         }
-        nodes = plan.mix(&mut mixer, &columns, &nodes)?;
+        if mix_required {
+            nodes = plan.mix(&mut mixer, &columns, &nodes)?;
+        }
         (balance.final_mass_kg, balance.final_moles) = inventory(&columns, constituents)?;
         balance.check(&defect)?;
         let finished_audit = audit

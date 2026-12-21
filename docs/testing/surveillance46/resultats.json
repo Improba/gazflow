@@ -1,0 +1,745 @@
+{
+  "campagne": {
+    "delais_depuis_debut_ms": [
+      67000,
+      67000,
+      67000,
+      67000,
+      67000,
+      67000,
+      127000,
+      127000,
+      127000,
+      127000,
+      127000,
+      127000
+    ],
+    "delais_depuis_premiere_cloture_ms": [
+      7000,
+      7000,
+      7000,
+      7000,
+      7000,
+      7000,
+      67000,
+      67000,
+      67000,
+      67000,
+      67000,
+      67000
+    ],
+    "episodes": 70,
+    "essais": 35,
+    "minutes_sans_perte_hors_amorcage": 455,
+    "minutes_sans_perte_signalees": 62,
+    "par_troncon": {
+      "down": {
+        "delais_depuis_debut_ms": [
+          67000,
+          67000,
+          67000,
+          127000,
+          127000,
+          127000
+        ],
+        "delais_depuis_premiere_cloture_ms": [
+          7000,
+          7000,
+          7000,
+          67000,
+          67000,
+          67000
+        ],
+        "episodes": 38,
+        "minutes_sans_perte_hors_amorcage": 455,
+        "minutes_sans_perte_signalees": 54,
+        "pertes_manquees": 6,
+        "pertes_manquees_couvertes": 6,
+        "signaux_recus_avant_ou_a_la_fin_physique": 6
+      },
+      "up": {
+        "delais_depuis_debut_ms": [
+          67000,
+          67000,
+          67000,
+          127000,
+          127000,
+          127000
+        ],
+        "delais_depuis_premiere_cloture_ms": [
+          7000,
+          7000,
+          7000,
+          67000,
+          67000,
+          67000
+        ],
+        "episodes": 32,
+        "minutes_sans_perte_hors_amorcage": 455,
+        "minutes_sans_perte_signalees": 30,
+        "pertes_manquees": 6,
+        "pertes_manquees_couvertes": 6,
+        "signaux_recus_avant_ou_a_la_fin_physique": 6
+      }
+    },
+    "pertes_manquees": 12,
+    "pertes_manquees_couvertes": 12,
+    "signaux_recus_avant_ou_a_la_fin_physique": 12
+  },
+  "campagne_disponibilite": {
+    "cycles_commis": 700,
+    "cycles_recus": 700,
+    "cycles_recus_apres_60s": 70,
+    "cycles_sans_recu": 0,
+    "troncons": {
+      "down": {
+        "minutes_amorcage": 35,
+        "minutes_non_observables_hors_amorcage": 82
+      },
+      "up": {
+        "minutes_amorcage": 35,
+        "minutes_non_observables_hors_amorcage": 58
+      }
+    }
+  },
+  "cibles_avec_index": {
+    "delais_depuis_debut_ms": [
+      67000,
+      67000,
+      67000,
+      67000,
+      67000,
+      67000,
+      127000,
+      127000,
+      127000,
+      127000,
+      127000,
+      127000
+    ],
+    "delais_depuis_premiere_cloture_ms": [
+      7000,
+      7000,
+      7000,
+      7000,
+      7000,
+      7000,
+      67000,
+      67000,
+      67000,
+      67000,
+      67000,
+      67000
+    ],
+    "episodes": 12,
+    "essais": 6,
+    "minutes_sans_perte_hors_amorcage": 78,
+    "minutes_sans_perte_signalees": 6,
+    "par_troncon": {
+      "down": {
+        "delais_depuis_debut_ms": [
+          67000,
+          67000,
+          67000,
+          127000,
+          127000,
+          127000
+        ],
+        "delais_depuis_premiere_cloture_ms": [
+          7000,
+          7000,
+          7000,
+          67000,
+          67000,
+          67000
+        ],
+        "episodes": 6,
+        "minutes_sans_perte_hors_amorcage": 78,
+        "minutes_sans_perte_signalees": 6,
+        "pertes_manquees": 6,
+        "pertes_manquees_couvertes": 6,
+        "signaux_recus_avant_ou_a_la_fin_physique": 6
+      },
+      "up": {
+        "delais_depuis_debut_ms": [
+          67000,
+          67000,
+          67000,
+          127000,
+          127000,
+          127000
+        ],
+        "delais_depuis_premiere_cloture_ms": [
+          7000,
+          7000,
+          7000,
+          67000,
+          67000,
+          67000
+        ],
+        "episodes": 6,
+        "minutes_sans_perte_hors_amorcage": 78,
+        "minutes_sans_perte_signalees": 6,
+        "pertes_manquees": 6,
+        "pertes_manquees_couvertes": 6,
+        "signaux_recus_avant_ou_a_la_fin_physique": 6
+      }
+    },
+    "pertes_manquees": 12,
+    "pertes_manquees_couvertes": 12,
+    "signaux_recus_avant_ou_a_la_fin_physique": 12
+  },
+  "cibles_avec_index_par_defaut": {
+    "late": {
+      "delais_depuis_debut_ms": [
+        67000,
+        67000,
+        127000,
+        127000
+      ],
+      "delais_depuis_premiere_cloture_ms": [
+        7000,
+        7000,
+        67000,
+        67000
+      ],
+      "episodes": 4,
+      "essais": 2,
+      "minutes_sans_perte_hors_amorcage": 26,
+      "minutes_sans_perte_signalees": 2,
+      "par_troncon": {
+        "down": {
+          "delais_depuis_debut_ms": [
+            67000,
+            127000
+          ],
+          "delais_depuis_premiere_cloture_ms": [
+            7000,
+            67000
+          ],
+          "episodes": 2,
+          "minutes_sans_perte_hors_amorcage": 26,
+          "minutes_sans_perte_signalees": 2,
+          "pertes_manquees": 2,
+          "pertes_manquees_couvertes": 2,
+          "signaux_recus_avant_ou_a_la_fin_physique": 2
+        },
+        "up": {
+          "delais_depuis_debut_ms": [
+            67000,
+            127000
+          ],
+          "delais_depuis_premiere_cloture_ms": [
+            7000,
+            67000
+          ],
+          "episodes": 2,
+          "minutes_sans_perte_hors_amorcage": 26,
+          "minutes_sans_perte_signalees": 2,
+          "pertes_manquees": 2,
+          "pertes_manquees_couvertes": 2,
+          "signaux_recus_avant_ou_a_la_fin_physique": 2
+        }
+      },
+      "pertes_manquees": 4,
+      "pertes_manquees_couvertes": 4,
+      "signaux_recus_avant_ou_a_la_fin_physique": 4
+    },
+    "outage": {
+      "delais_depuis_debut_ms": [
+        67000,
+        67000,
+        127000,
+        127000
+      ],
+      "delais_depuis_premiere_cloture_ms": [
+        7000,
+        7000,
+        67000,
+        67000
+      ],
+      "episodes": 4,
+      "essais": 2,
+      "minutes_sans_perte_hors_amorcage": 26,
+      "minutes_sans_perte_signalees": 4,
+      "par_troncon": {
+        "down": {
+          "delais_depuis_debut_ms": [
+            67000,
+            127000
+          ],
+          "delais_depuis_premiere_cloture_ms": [
+            7000,
+            67000
+          ],
+          "episodes": 2,
+          "minutes_sans_perte_hors_amorcage": 26,
+          "minutes_sans_perte_signalees": 4,
+          "pertes_manquees": 2,
+          "pertes_manquees_couvertes": 2,
+          "signaux_recus_avant_ou_a_la_fin_physique": 2
+        },
+        "up": {
+          "delais_depuis_debut_ms": [
+            67000,
+            127000
+          ],
+          "delais_depuis_premiere_cloture_ms": [
+            7000,
+            67000
+          ],
+          "episodes": 2,
+          "minutes_sans_perte_hors_amorcage": 26,
+          "minutes_sans_perte_signalees": 4,
+          "pertes_manquees": 2,
+          "pertes_manquees_couvertes": 2,
+          "signaux_recus_avant_ou_a_la_fin_physique": 2
+        }
+      },
+      "pertes_manquees": 4,
+      "pertes_manquees_couvertes": 4,
+      "signaux_recus_avant_ou_a_la_fin_physique": 4
+    },
+    "reset": {
+      "delais_depuis_debut_ms": [
+        67000,
+        67000,
+        127000,
+        127000
+      ],
+      "delais_depuis_premiere_cloture_ms": [
+        7000,
+        7000,
+        67000,
+        67000
+      ],
+      "episodes": 4,
+      "essais": 2,
+      "minutes_sans_perte_hors_amorcage": 26,
+      "minutes_sans_perte_signalees": 0,
+      "par_troncon": {
+        "down": {
+          "delais_depuis_debut_ms": [
+            67000,
+            127000
+          ],
+          "delais_depuis_premiere_cloture_ms": [
+            7000,
+            67000
+          ],
+          "episodes": 2,
+          "minutes_sans_perte_hors_amorcage": 26,
+          "minutes_sans_perte_signalees": 0,
+          "pertes_manquees": 2,
+          "pertes_manquees_couvertes": 2,
+          "signaux_recus_avant_ou_a_la_fin_physique": 2
+        },
+        "up": {
+          "delais_depuis_debut_ms": [
+            67000,
+            127000
+          ],
+          "delais_depuis_premiere_cloture_ms": [
+            7000,
+            67000
+          ],
+          "episodes": 2,
+          "minutes_sans_perte_hors_amorcage": 26,
+          "minutes_sans_perte_signalees": 0,
+          "pertes_manquees": 2,
+          "pertes_manquees_couvertes": 2,
+          "signaux_recus_avant_ou_a_la_fin_physique": 2
+        }
+      },
+      "pertes_manquees": 4,
+      "pertes_manquees_couvertes": 4,
+      "signaux_recus_avant_ou_a_la_fin_physique": 4
+    }
+  },
+  "cibles_sans_index": {
+    "delais_depuis_debut_ms": [],
+    "delais_depuis_premiere_cloture_ms": [],
+    "episodes": 12,
+    "essais": 6,
+    "minutes_sans_perte_hors_amorcage": 78,
+    "minutes_sans_perte_signalees": 0,
+    "par_troncon": {
+      "down": {
+        "delais_depuis_debut_ms": [],
+        "delais_depuis_premiere_cloture_ms": [],
+        "episodes": 6,
+        "minutes_sans_perte_hors_amorcage": 78,
+        "minutes_sans_perte_signalees": 0,
+        "pertes_manquees": 0,
+        "pertes_manquees_couvertes": 0,
+        "signaux_recus_avant_ou_a_la_fin_physique": 0
+      },
+      "up": {
+        "delais_depuis_debut_ms": [],
+        "delais_depuis_premiere_cloture_ms": [],
+        "episodes": 6,
+        "minutes_sans_perte_hors_amorcage": 78,
+        "minutes_sans_perte_signalees": 0,
+        "pertes_manquees": 0,
+        "pertes_manquees_couvertes": 0,
+        "signaux_recus_avant_ou_a_la_fin_physique": 0
+      }
+    },
+    "pertes_manquees": 0,
+    "pertes_manquees_couvertes": 0,
+    "signaux_recus_avant_ou_a_la_fin_physique": 0
+  },
+  "essais_cibles": {
+    "0-late-registers": {
+      "episodes": [
+        {
+          "debut_physique_utc": "1970-01-02T00:02:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:05:00.000Z",
+          "minutes_non_observables": 2,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:04:00.000Z",
+            "controles_index": {
+              "entry": "consistent",
+              "exit": "consistent",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 127000,
+            "delai_depuis_premiere_cloture_ms": 67000,
+            "premier_recu_utc": "1970-01-02T00:04:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:03:00.000Z",
+          "troncon": "up"
+        },
+        {
+          "debut_physique_utc": "1970-01-02T00:08:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:11:00.000Z",
+          "minutes_non_observables": 2,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:10:00.000Z",
+            "controles_index": {
+              "entry": "consistent",
+              "exit": "consistent",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 127000,
+            "delai_depuis_premiere_cloture_ms": 67000,
+            "premier_recu_utc": "1970-01-02T00:10:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:09:00.000Z",
+          "troncon": "down"
+        }
+      ],
+      "minutes_sans_perte_hors_amorcage": 13,
+      "minutes_sans_perte_signalees": [
+        {
+          "cloture_utc": "1970-01-02T00:06:00.000Z",
+          "controles_index": {
+            "entry": "consistent",
+            "exit": "consistent",
+            "middle": "consistent"
+          },
+          "troncons": [
+            "up",
+            "down"
+          ]
+        },
+        {
+          "cloture_utc": "1970-01-02T00:12:00.000Z",
+          "controles_index": {
+            "entry": "consistent",
+            "exit": "consistent",
+            "middle": "consistent"
+          },
+          "troncons": [
+            "up",
+            "down"
+          ]
+        }
+      ]
+    },
+    "0-outage-registers": {
+      "episodes": [
+        {
+          "debut_physique_utc": "1970-01-02T00:02:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:05:00.000Z",
+          "minutes_non_observables": 2,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:04:00.000Z",
+            "controles_index": {
+              "entry": "unavailable",
+              "exit": "unavailable",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 127000,
+            "delai_depuis_premiere_cloture_ms": 67000,
+            "premier_recu_utc": "1970-01-02T00:04:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:03:00.000Z",
+          "troncon": "up"
+        },
+        {
+          "debut_physique_utc": "1970-01-02T00:08:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:11:00.000Z",
+          "minutes_non_observables": 2,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:10:00.000Z",
+            "controles_index": {
+              "entry": "unavailable",
+              "exit": "unavailable",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 127000,
+            "delai_depuis_premiere_cloture_ms": 67000,
+            "premier_recu_utc": "1970-01-02T00:10:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:09:00.000Z",
+          "troncon": "down"
+        }
+      ],
+      "minutes_sans_perte_hors_amorcage": 13,
+      "minutes_sans_perte_signalees": [
+        {
+          "cloture_utc": "1970-01-02T00:06:00.000Z",
+          "controles_index": {
+            "entry": "consistent",
+            "exit": "consistent",
+            "middle": "consistent"
+          },
+          "troncons": [
+            "up",
+            "down"
+          ]
+        },
+        {
+          "cloture_utc": "1970-01-02T00:12:00.000Z",
+          "controles_index": {
+            "entry": "unavailable",
+            "exit": "unavailable",
+            "middle": "unavailable"
+          },
+          "troncons": [
+            "up",
+            "down"
+          ]
+        },
+        {
+          "cloture_utc": "1970-01-02T00:13:00.000Z",
+          "controles_index": {
+            "entry": "consistent",
+            "exit": "consistent",
+            "middle": "consistent"
+          },
+          "troncons": [
+            "up",
+            "down"
+          ]
+        }
+      ]
+    },
+    "0-reset-registers": {
+      "episodes": [
+        {
+          "debut_physique_utc": "1970-01-02T00:02:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:05:00.000Z",
+          "minutes_non_observables": 2,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:04:00.000Z",
+            "controles_index": {
+              "entry": "consistent",
+              "exit": "consistent",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 127000,
+            "delai_depuis_premiere_cloture_ms": 67000,
+            "premier_recu_utc": "1970-01-02T00:04:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:03:00.000Z",
+          "troncon": "up"
+        },
+        {
+          "debut_physique_utc": "1970-01-02T00:08:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:11:00.000Z",
+          "minutes_non_observables": 2,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:10:00.000Z",
+            "controles_index": {
+              "entry": "consistent",
+              "exit": "consistent",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 127000,
+            "delai_depuis_premiere_cloture_ms": 67000,
+            "premier_recu_utc": "1970-01-02T00:10:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:09:00.000Z",
+          "troncon": "down"
+        }
+      ],
+      "minutes_sans_perte_hors_amorcage": 13,
+      "minutes_sans_perte_signalees": []
+    },
+    "1-late-registers": {
+      "episodes": [
+        {
+          "debut_physique_utc": "1970-01-02T00:03:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:06:00.000Z",
+          "minutes_non_observables": 3,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:04:00.000Z",
+            "controles_index": {
+              "entry": "consistent",
+              "exit": "consistent",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 67000,
+            "delai_depuis_premiere_cloture_ms": 7000,
+            "premier_recu_utc": "1970-01-02T00:04:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:04:00.000Z",
+          "troncon": "up"
+        },
+        {
+          "debut_physique_utc": "1970-01-02T00:09:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:12:00.000Z",
+          "minutes_non_observables": 3,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:10:00.000Z",
+            "controles_index": {
+              "entry": "consistent",
+              "exit": "consistent",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 67000,
+            "delai_depuis_premiere_cloture_ms": 7000,
+            "premier_recu_utc": "1970-01-02T00:10:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:10:00.000Z",
+          "troncon": "down"
+        }
+      ],
+      "minutes_sans_perte_hors_amorcage": 13,
+      "minutes_sans_perte_signalees": []
+    },
+    "1-outage-registers": {
+      "episodes": [
+        {
+          "debut_physique_utc": "1970-01-02T00:03:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:06:00.000Z",
+          "minutes_non_observables": 3,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:04:00.000Z",
+            "controles_index": {
+              "entry": "unavailable",
+              "exit": "unavailable",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 67000,
+            "delai_depuis_premiere_cloture_ms": 7000,
+            "premier_recu_utc": "1970-01-02T00:04:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:04:00.000Z",
+          "troncon": "up"
+        },
+        {
+          "debut_physique_utc": "1970-01-02T00:09:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:12:00.000Z",
+          "minutes_non_observables": 3,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:10:00.000Z",
+            "controles_index": {
+              "entry": "unavailable",
+              "exit": "unavailable",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 67000,
+            "delai_depuis_premiere_cloture_ms": 7000,
+            "premier_recu_utc": "1970-01-02T00:10:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:10:00.000Z",
+          "troncon": "down"
+        }
+      ],
+      "minutes_sans_perte_hors_amorcage": 13,
+      "minutes_sans_perte_signalees": [
+        {
+          "cloture_utc": "1970-01-02T00:13:00.000Z",
+          "controles_index": {
+            "entry": "consistent",
+            "exit": "consistent",
+            "middle": "consistent"
+          },
+          "troncons": [
+            "up",
+            "down"
+          ]
+        }
+      ]
+    },
+    "1-reset-registers": {
+      "episodes": [
+        {
+          "debut_physique_utc": "1970-01-02T00:03:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:06:00.000Z",
+          "minutes_non_observables": 2,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:04:00.000Z",
+            "controles_index": {
+              "entry": "consistent",
+              "exit": "consistent",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 67000,
+            "delai_depuis_premiere_cloture_ms": 7000,
+            "premier_recu_utc": "1970-01-02T00:04:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:04:00.000Z",
+          "troncon": "up"
+        },
+        {
+          "debut_physique_utc": "1970-01-02T00:09:00.000Z",
+          "derniere_cloture_utc": "1970-01-02T00:12:00.000Z",
+          "minutes_non_observables": 2,
+          "perte_manquee": true,
+          "premier_signal": {
+            "cloture_utc": "1970-01-02T00:10:00.000Z",
+            "controles_index": {
+              "entry": "consistent",
+              "exit": "consistent",
+              "middle": "unavailable"
+            },
+            "delai_depuis_debut_ms": 67000,
+            "delai_depuis_premiere_cloture_ms": 7000,
+            "premier_recu_utc": "1970-01-02T00:10:07.000Z",
+            "recu_avant_ou_a_la_fin_physique": true
+          },
+          "premiere_cloture_utc": "1970-01-02T00:10:00.000Z",
+          "troncon": "down"
+        }
+      ],
+      "minutes_sans_perte_hors_amorcage": 13,
+      "minutes_sans_perte_signalees": []
+    }
+  }
+}

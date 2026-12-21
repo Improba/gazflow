@@ -1,5 +1,7 @@
 # Vérifier GazFlow
 
+[Repérer une interruption de bilan par tronçon](surveillance46/README.md) · [Secours pendant une coupure de mesures](prevoir46.md)
+
 [Interpréter les index de masse](surveillance45/README.md) · [Comparer les prévisions en cas de panne](prevoir45.md)
 
 [Reprendre une surveillance après interruption](surveillance42/README.md) · [Tester une prévision horaire sur ODRÉ](prevoir42.md)

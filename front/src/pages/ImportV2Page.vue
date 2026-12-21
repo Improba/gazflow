@@ -50,9 +50,11 @@
           </div>
         </q-card-section>
         <q-card-section v-else-if="format === 'tables'">
-          <q-file v-model="files" multiple accept=".csv" label="Fichiers CSV du réseau et de son cas" dark outlined
+          <q-file v-model="files" multiple accept=".csv,.json" label="Fichiers CSV du réseau et de son cas" dark outlined
             use-chips clearable :disable="busy" />
-          <p class="text-caption q-mt-sm q-mb-none">Sélectionnez ensemble manifest.csv, nodes.csv et les tables associées. Les unités figurent dans les en-têtes.</p>
+          <p class="text-caption q-mt-sm q-mb-none">Décompressez le ZIP et sélectionnez ensemble manifest.csv, nodes.csv et les tables associées.
+            Les unités figurent dans les en-têtes. Joignez aussi inlet_pressure_review.json, si présent,
+            pour conserver l’origine des pressions minimales.</p>
         </q-card-section>
         <q-card-section v-else class="row q-col-gutter-md">
           <q-file v-model="nodes" accept=".geojson,.json,.csv,.zip" label="Couche nœuds" dark outlined
@@ -75,7 +77,10 @@
       <q-card-section>
         <div class="text-h6">{{ receipt.document.network_id }}</div>
         <div>{{ receipt.document.network.nodes.length }} nœuds · {{ receipt.document.network.edges.length }} ouvrages</div>
-        <div v-if="receipt.nomination_ids.length">Nominations {{ receipt.nomination_ids.join(', ') }}</div>
+        <div v-if="receipt.nomination_ids.length">
+          Nominations {{ receipt.nomination_ids.join(', ') }}
+          <p class="text-caption">Le ZIP Tables décrit le réseau. Conservez les fichiers .scn séparément pour les nominations.</p>
+        </div>
         <div class="text-caption">Révision {{ receipt.document.network_sha256 }}</div>
         <details v-if="receipt.table_report">
           <summary>{{ receipt.table_report.files.length }} tables · {{ receipt.table_report.assumptions.length }} hypothèses à vérifier</summary>
@@ -84,9 +89,10 @@
             {{ item.file }} · {{ item.column }} · lignes {{ item.lines.join(', ') }} · {{ item.meaning }}
           </li></ul>
         </details>
-        <details v-if="receipt.applied.length">
+        <PressureDeclaration :applied="receipt.applied" />
+        <details v-if="appliedValues.length">
           <summary>Valeurs appliquées</summary>
-          <ul><li v-for="(item, index) in receipt.applied" :key="index">
+          <ul><li v-for="(item, index) in appliedValues" :key="index">
             {{ item.object }} · {{ item.field }} · {{ item.source }} · {{ item.value }}
           </li></ul>
         </details>
@@ -105,6 +111,7 @@ import { useStudyNetwork } from 'src/composables/studyNetwork';
 import { computed, ref } from 'vue';
 import { canEditStudies } from 'src/services/access';
 import { apiV2, type ImportReceipt, type NetworkImport } from 'src/services/apiV2';
+import PressureDeclaration from 'src/components/workspace/PressureDeclaration.vue';
 import { downloadBlob } from 'src/utils/downloadBlob';
 import { formatApiError } from 'src/utils/importError';
 import { inspectGasLibNet, makePressureReview, restorePressureReview, type PressureReviewPreview } from 'src/utils/gasLibInletReview';
@@ -129,6 +136,7 @@ const edges = ref<File>();
 const mapping = ref<File>();
 const { remember } = useStudyNetwork();
 const receipt = ref<ImportReceipt>();
+const appliedValues = computed(() => receipt.value?.applied.filter(item => item.source !== 'external_declaration') ?? []);
 const error = ref('');
 const busy = ref(false);
 const canImport = computed(() => canEditStudies.value && (format.value === 'gaslib'

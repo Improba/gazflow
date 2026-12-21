@@ -10,7 +10,7 @@
       </p>
       <div v-if="!report.complete || report.pending" role="status" class="text-amber-3 q-mb-md">
         {{ report.complete ? 'Fin du scénario.' : 'Rejeu partiel.' }}
-        {{ report.pending }} message(s) en attente d’acquittement.
+        {{ report.pending }} {{ report.pending > 1 ? 'messages' : 'message' }} en attente d’acquittement.
       </div>
       <div class="stats">
         <div><strong>{{ report.rows.length }} / {{ report.cycles }}</strong>Messages reçus</div>
@@ -18,7 +18,37 @@
         <div><strong>{{ report.ambiguous }}</strong>Dont zone incertaine</div>
         <div><strong>{{ report.abstentions }}</strong>Minutes indéterminées</div>
       </div>
-      <details :open="hasRegisterChecks" class="q-mt-md text-body2">
+      <section class="coverage q-mt-md text-body2" data-testid="shift-coverage" aria-label="Disponibilité des bilans">
+        <h3 class="text-subtitle2 q-ma-none">Disponibilité des bilans de masse</h3>
+        <template v-if="report.coverage?.total">
+          <p class="q-mb-sm" :class="report.coverage.minutes ? 'text-amber-3' : 'text-grey-3'">
+            {{ report.coverage.minutes }} min sur {{ report.coverage.total }} sans bilan sur au moins un tronçon.
+          </p>
+          <div class="stats">
+            <div v-for="gap in report.coverage.gaps" :key="gap.label">
+              <b>{{ gap.label }} · {{ gap.minutes }} min sans bilan</b>
+              <div v-if="gap.minutes" class="text-caption">Plus longue interruption · {{ gap.longest }} min</div>
+            </div>
+          </div>
+          <details v-if="report.coverage.minutes" class="q-mt-sm">
+            <summary>Voir les interruptions par tronçon</summary>
+            <p class="text-caption q-mb-xs">Première et dernière clôtures UTC incluses.</p>
+            <template v-for="gap in report.coverage.gaps" :key="gap.label">
+              <div v-for="window in gap.windows" :key="window.start" class="window">
+                {{ gap.label }} · {{ utc(window.start) }}<span v-if="window.end !== window.start"> à {{ utc(window.end) }}</span>
+                · {{ window.minutes }} min
+              </div>
+            </template>
+          </details>
+        </template>
+        <p v-else class="q-mb-xs">Durée sans bilan inconnue pour ce relevé.</p>
+        <p class="text-caption q-ma-none q-mt-xs text-grey-4">
+          Première clôture exclue pour amorçage. Un bilan manquant peut masquer une perte.
+          {{ report.unseen }} {{ report.unseen > 1 ? 'cycles' : 'cycle' }} sans reçu ·
+          {{ report.late }} {{ report.late > 1 ? 'réceptions' : 'réception' }} après 60 s.
+        </p>
+      </section>
+      <details data-testid="shift-registers" :open="hasRegisterChecks" class="q-mt-md text-body2">
         <summary>
           Contrôle des index de compteur
           <span v-if="hasRegisterChecks" class="text-cyan-3">
@@ -35,7 +65,7 @@
       </details>
       <div class="row items-center justify-between q-mt-md">
         <q-checkbox v-model="review" label="Points à examiner uniquement" dark dense color="cyan-7" />
-        <span class="text-caption text-grey-4">{{ rows.length }} ligne(s)</span>
+        <span class="text-caption text-grey-4">{{ rows.length }} {{ rows.length > 1 ? 'lignes' : 'ligne' }}</span>
       </div>
       <p class="text-caption text-grey-4 q-mt-sm">Délai entre la clôture de la minute et la première réception.
         Chaque ligne correspond à une minute, plusieurs alertes peuvent concerner le même événement.</p>
@@ -52,6 +82,9 @@
             <tr v-for="r in rows" :key="r.issued">
               <td>{{ utc(r.issued) }}</td>
               <td :class="r.alert ? 'text-amber-3' : ''">{{ r.label }}
+                <div v-if="r.unavailable?.length" class="text-caption text-amber-3">
+                  {{ r.issued === report.rows[0].issued ? 'Amorçage' : 'Bilan indisponible · ' + unavailableLabel(r.unavailable) }}
+                </div>
                 <div v-for="note in r.other" :key="note" class="text-caption text-amber-3">{{ note }}</div>
               </td>
               <td>{{ r.section ?? 'Non désigné' }}</td>
@@ -67,7 +100,7 @@
                   </li>
                 </ul>
               </td>
-              <td :title="utc(r.received)">{{ r.delay.toLocaleString('fr-FR') }} s</td>
+              <td :title="utc(r.received)" :class="r.delay > 60 ? 'text-amber-3' : ''">{{ r.delay.toLocaleString('fr-FR') }} s</td>
               <td>{{ r.plan }}</td>
             </tr>
           </tbody>
@@ -114,6 +147,9 @@ const registerExplanations = {
   conflict: 'La masse déduite de l’index contredit au moins une mesure disponible.',
   missing_meter: 'La comparaison nécessite une mesure de débit au même point.',
 };
+function unavailableLabel(ids: ('up' | 'down')[]) {
+  return ids.map(id => id === 'up' ? 'amont' : 'aval').join(' et ');
+}
 function utc(ms: number) {
   return new Date(ms).toISOString().replace('T', ' ').replace(/(\.000)?Z$/, '');
 }
@@ -123,11 +159,15 @@ function utc(ms: number) {
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: .75rem; }
 .stats > div { background: #193444; padding: 10px 12px; border-radius: 6px; font-size: .85rem; }
 .stats strong { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.coverage { border-left: 3px solid #53cdc2; padding-left: .85rem; }
+.window { font-variant-numeric: tabular-nums; margin-top: .25rem; }
 .scroller { overflow: auto; max-height: 28rem; }
 table { border-collapse: collapse; width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
 th, td { padding: .6rem .8rem; border-bottom: 1px solid #40505b; white-space: nowrap; }
 th { position: sticky; top: 0; background: #183240; }
-.register-cell { white-space: normal; min-width: 16rem; }
+th:last-child { white-space: normal; min-width: 6rem; }
+td:nth-child(2) { white-space: normal; min-width: 10rem; }
+.register-cell { white-space: normal; min-width: 14rem; }
 .register-checks { list-style: none; }
 .register-checks li + li { margin-top: .35rem; }
 code { overflow-wrap: anywhere; }

@@ -1,5 +1,11 @@
 # R01 · Les six minima d’entrée de GasLib-39
 
+Le [rejeu navigateur](../../../../../scripts/test-gaslib39-browser.cjs)
+importe les dix nominations puis réimporte le dernier dossier exporté.
+Les six minima gardent leur valeur en Pa absolus et leur interprétation
+dans l’[annexe Tables](../../../../architecture/import-tables.md#transmettre-les-minima-de-pression-revus).
+Cette vérification de traçabilité ne confirme pas l’intention du fournisseur.
+
 Une revue explicite à **0 barg** préserve la borne effective de pression
 aux six entrées d’ouvrage, pour les **dix nominations** du jeu
 `GasLib-39-v1-20231119`. Les nœuds amont imposent tous **25 bar absolus**.

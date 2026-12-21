@@ -50,6 +50,52 @@ function readRegisterChecks(raw: Record<string, unknown>) {
   return points;
 }
 
+type Section = keyof typeof sections;
+const sectionIds = ['up', 'down'] as const;
+
+function readUnavailable(assessment: Record<string, unknown>) {
+  // Older extracts may omit both fields. We cannot infer coverage from verdicts.
+  if (!Object.hasOwn(assessment, 'unobservable_sections') && !Object.hasOwn(assessment, 'balances')) return;
+  const { balances, unobservable_sections: missing } = assessment;
+  record(balances);
+  requireField(Array.isArray(missing) && missing.length <= 2 && missing.every(id => key(sections, id))
+    && new Set(missing).size === missing.length);
+  requireField(Object.keys(balances).length + missing.length === 2);
+  for (const id of sectionIds) {
+    requireField(Object.hasOwn(balances, id) !== missing.includes(id));
+    if (missing.includes(id)) continue;
+    const balance = balances[id];
+    record(balance);
+    const { residual_kg_s: gap, half_width_kg_s: bound } = balance;
+    requireField(typeof gap === 'number' && Number.isFinite(gap)
+      && typeof bound === 'number' && bound >= 0 && Number.isFinite(bound + Math.abs(gap)));
+  }
+  return sectionIds.filter(id => missing.includes(id));
+}
+
+function coverage(rows: ReturnType<typeof receipt>[]) {
+  if (!rows[0]?.unavailable) return;
+  // The initial receipt has no previous inventory for the first difference.
+  requireField(rows[0].unavailable.length === 2);
+  const gaps = sectionIds.map((id: Section) => {
+    const windows: { start: number; end: number; minutes: number }[] = [];
+    let minutes = 0;
+    for (const row of rows.slice(1)) {
+      if (!row.unavailable?.includes(id)) continue;
+      minutes++;
+      const last = windows.at(-1);
+      if (last && row.issued === last.end + 60000) {
+        last.end = row.issued;
+        last.minutes++;
+      } else {
+        windows.push({ start: row.issued, end: row.issued, minutes: 1 });
+      }
+    }
+    return { label: sections[id], minutes, windows, longest: Math.max(0, ...windows.map(w => w.minutes)) };
+  });
+  return { gaps, minutes: rows.slice(1).filter(row => row.unavailable?.length).length, total: rows.length - 1 };
+}
+
 function receipt(raw: unknown) {
   record(raw);
   const { issued_utc_ms: issued, received_utc_ms: received, verdict, assessment, plan_at_reception: plan } = raw;
@@ -84,9 +130,11 @@ function receipt(raw: unknown) {
   const alert = verdict === 'alarm' || verdict === 'ambiguous';
   requireField(alert === Boolean(section));
   const registerChecks = readRegisterChecks(raw);
-  return { issued, received, verdict, alert, section, label: labels[verdict], plan: plans[plan], other, registerChecks,
+  const unavailable = readUnavailable(assessment);
+  requireField(!unavailable?.length || verdict !== 'clear');
+  return { issued, received, unavailable, verdict, alert, section, label: labels[verdict], plan: plans[plan], other, registerChecks,
     delay: (received - issued) / 1000,
-    review: verdict !== 'clear' || other.length > 0 || plan !== 'nominal'
+    review: received - issued > 60000 || verdict !== 'clear' || other.length > 0 || plan !== 'nominal'
       || (registerChecks?.some(check => check.status !== 'consistent') ?? false) };
 }
 
@@ -111,10 +159,12 @@ export function readShift(content: string) {
   const checkedPoints = rows[0]?.registerChecks?.map(check => check.point) ?? [];
   rows.forEach((row, i) => {
     if (i) requireField(row.issued === rows[i - 1].issued + 60000 && row.received >= rows[i - 1].received);
+    requireField(Boolean(row.unavailable) === Boolean(rows[0].unavailable));
     const checks = row.registerChecks ?? [];
     requireField(checks.length === checkedPoints.length && checks.every((check, j) => check.point === checkedPoints[j]));
   });
   return { rows, cycles, pending, restored, committed, complete, checkedPoints,
+    coverage: coverage(rows), late: rows.filter(row => row.delay > 60).length, unseen: cycles - rows.length,
     alerts: rows.filter(r => r.alert).length, ambiguous: rows.filter(r => r.verdict === 'ambiguous').length,
     abstentions: rows.filter(r => r.verdict === 'abstain').length, input: report.input_sha256, head: report.head_sha256 };
 }

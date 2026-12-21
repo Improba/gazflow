@@ -64,8 +64,9 @@ restent enfreints. Deux paires mesurées sur le même poste sous Docker
 avec un quota de deux CPU partagés ne suffisent pas à prédire la durée
 sur un autre scénario. La charge du poste a varié. Le terminal de suivi
 s’est fermé pendant le dernier passage, qui s’est poursuivi dans le
-même conteneur jusqu’à son terme. Les deux passages dépassent la cible
-de 10 s.
+même conteneur jusqu’à son terme. La [campagne suivante](../stabilite46/README.md)
+mesure la commande complète avec un objectif de moins de cinq minutes
+pour les grands réseaux.
 
 Suivre la [reproduction du calcul](../pilotage42/README.md#reproduction-du-calcul)
 avec les mêmes entrées et les exécutables `echelle40` en profil

@@ -34,9 +34,13 @@ docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir42
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir45
+  python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir46
+  python3 -B -m unittest discover -s /repo/docs/testing/surveillance46
+  python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes46
+  python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/te46
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45/moteur
-  for suite in planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
+  for suite in planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 transient/c05/stabilite46 transient/regulation46 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
   do
     python3 -B -m unittest discover -s "/repo/docs/science/validation/$suite"
   done
@@ -54,7 +58,12 @@ echo "--- [4/8] Rust : cargo test ---"
 docker compose run --rm back cargo test --workspace --locked
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure --example rupture40 --example ondes45
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-study --example surveillance42
-docker compose run --rm --no-deps -T back sh ../docs/testing/surveillance45/rejouer.sh /tmp/surveillance
+docker compose run --rm --no-deps -T back sh -ec '
+  sh ../docs/testing/surveillance45/rejouer.sh /tmp/surveillance
+  d=../docs/testing/surveillance46
+  python3 -B "$d/auditer.py" campagne /tmp/surveillance/essais > /tmp/disponibilite.json
+  diff -u "$d/resultats.json" /tmp/disponibilite.json
+'
 
 echo ""
 echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="602" viewBox="0 0 1040 602" role="img" aria-labelledby="titre info">
+<title id="titre">Amplitude conservée après deux périodes</title>
+<desc id="info">Sur les quatre voies, les rapports thermovisqueux sont dans les plages de lecture et les rapports du moteur avec Darcy sont au-dessus. Deux extrema en bord de fenêtre affectent la dernière voie.</desc>
+<rect width="1040" height="602" fill="white"/><g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="44" text-anchor="start" font-size="28" font-weight="700" fill="#112c42">Amplitude conservée après deux périodes</text>
+<text x="32" y="76" text-anchor="start" font-size="18" font-weight="400" fill="#112c42">Troisième excursion crête-creux divisée par la première, en %  ·  Échelon négatif</text>
+<rect x="32" y="106" width="30" height="19" fill="#d9e3ea"/>
+<text x="72" y="121" text-anchor="start" font-size="16" font-weight="400" fill="#112c42">Plage de lecture</text>
+<circle cx="288" cy="115" r="6" fill="#00665a"/>
+<text x="304" y="121" text-anchor="start" font-size="16" font-weight="400" fill="#112c42">Viscosité et thermique</text>
+<path d="M545 108l7 13h-14Z" fill="#b7470b"/>
+<text x="561" y="121" text-anchor="start" font-size="16" font-weight="400" fill="#112c42">Viscosité seule</text>
+<rect x="745" y="110" width="10" height="10" fill="white" stroke="#4355ac" stroke-width="3"/>
+<text x="766" y="121" text-anchor="start" font-size="16" font-weight="400" fill="#112c42">Moteur avec Darcy</text>
+<text x="32" y="168" text-anchor="start" font-size="15" font-weight="700" fill="#4b6477">Voie</text>
+<text x="742" y="168" text-anchor="middle" font-size="15" font-weight="700" fill="#4b6477">Lue</text>
+<circle cx="814" cy="162" r="6" fill="#00665a"/>
+<path d="M894 155l7 13h-14Z" fill="#b7470b"/>
+<rect x="969" y="157" width="10" height="10" fill="white" stroke="#4355ac" stroke-width="3"/>
+<text x="170" y="168" text-anchor="middle" font-size="15" font-weight="400" fill="#4b6477">40</text>
+<path d="M170 180V503" stroke="#d7dfe6" stroke-dasharray="4 3"/>
+<text x="244" y="168" text-anchor="middle" font-size="15" font-weight="400" fill="#4b6477">50</text>
+<path d="M244 180V503" stroke="#d7dfe6" stroke-dasharray="4 3"/>
+<text x="320" y="168" text-anchor="middle" font-size="15" font-weight="400" fill="#4b6477">60</text>
+<path d="M320 180V503" stroke="#d7dfe6" stroke-dasharray="4 3"/>
+<text x="394" y="168" text-anchor="middle" font-size="15" font-weight="400" fill="#4b6477">70</text>
+<path d="M394 180V503" stroke="#d7dfe6" stroke-dasharray="4 3"/>
+<text x="470" y="168" text-anchor="middle" font-size="15" font-weight="400" fill="#4b6477">80</text>
+<path d="M470 180V503" stroke="#d7dfe6" stroke-dasharray="4 3"/>
+<text x="544" y="168" text-anchor="middle" font-size="15" font-weight="400" fill="#4b6477">90</text>
+<path d="M544 180V503" stroke="#d7dfe6" stroke-dasharray="4 3"/>
+<text x="620" y="168" text-anchor="middle" font-size="15" font-weight="400" fill="#4b6477">100</text>
+<path d="M620 180V503" stroke="#4b6477" stroke-dasharray="4 3"/>
+<text x="695" y="168" text-anchor="middle" font-size="15" font-weight="400" fill="#4b6477">110</text>
+<path d="M695 180V503" stroke="#d7dfe6" stroke-dasharray="4 3"/>
+<text x="32" y="226" text-anchor="start" font-size="17" font-weight="700" fill="#112c42">I  P2</text>
+<rect x="199" y="187" width="179" height="66" rx="3" fill="#d9e3ea"/>
+<path d="M282 187v66" stroke="#4b6477" stroke-width="2"/>
+<text x="742" y="226" text-anchor="middle" font-size="17" font-weight="400" fill="#4b6477">55,0</text>
+<circle cx="302" cy="200" r="6" fill="#00665a"/>
+<text x="814" y="226" text-anchor="middle" font-size="17" font-weight="700" fill="#00665a">57,6</text>
+<path d="M393 213l7 13h-14Z" fill="#b7470b"/>
+<text x="894" y="226" text-anchor="middle" font-size="17" font-weight="700" fill="#b7470b">69,8</text>
+<rect x="574" y="235" width="10" height="10" fill="white" stroke="#4355ac" stroke-width="3"/>
+<text x="974" y="226" text-anchor="middle" font-size="17" font-weight="700" fill="#4355ac">94,6</text>
+<path d="M32 260h976" stroke="#d7dfe6"/>
+<text x="32" y="307" text-anchor="start" font-size="17" font-weight="700" fill="#112c42">I  P3</text>
+<rect x="208" y="268" width="176" height="66" rx="3" fill="#d9e3ea"/>
+<path d="M289 268v66" stroke="#4b6477" stroke-width="2"/>
+<text x="742" y="307" text-anchor="middle" font-size="17" font-weight="400" fill="#4b6477">56,0</text>
+<circle cx="302" cy="281" r="6" fill="#00665a"/>
+<text x="814" y="307" text-anchor="middle" font-size="17" font-weight="700" fill="#00665a">57,6</text>
+<path d="M393 294l7 13h-14Z" fill="#b7470b"/>
+<text x="894" y="307" text-anchor="middle" font-size="17" font-weight="700" fill="#b7470b">69,8</text>
+<rect x="574" y="316" width="10" height="10" fill="white" stroke="#4355ac" stroke-width="3"/>
+<text x="974" y="307" text-anchor="middle" font-size="17" font-weight="700" fill="#4355ac">94,6</text>
+<path d="M32 341h976" stroke="#d7dfe6"/>
+<text x="32" y="388" text-anchor="start" font-size="17" font-weight="700" fill="#112c42">II  P2</text>
+<rect x="205" y="349" width="110" height="66" rx="3" fill="#d9e3ea"/>
+<path d="M257 349v66" stroke="#4b6477" stroke-width="2"/>
+<text x="742" y="388" text-anchor="middle" font-size="17" font-weight="400" fill="#4b6477">51,7</text>
+<circle cx="235" cy="362" r="6" fill="#00665a"/>
+<text x="814" y="388" text-anchor="middle" font-size="17" font-weight="700" fill="#00665a">48,7</text>
+<path d="M343 375l7 13h-14Z" fill="#b7470b"/>
+<text x="894" y="388" text-anchor="middle" font-size="17" font-weight="700" fill="#b7470b">63,2</text>
+<rect x="624" y="397" width="10" height="10" fill="white" stroke="#4355ac" stroke-width="3"/>
+<text x="974" y="388" text-anchor="middle" font-size="17" font-weight="700" fill="#4355ac">101,3</text>
+<path d="M32 422h976" stroke="#d7dfe6"/>
+<text x="32" y="469" text-anchor="start" font-size="17" font-weight="700" fill="#112c42">II  P3 *</text>
+<rect x="179" y="430" width="157" height="66" rx="3" fill="#d9e3ea"/>
+<path d="M252 430v66" stroke="#4b6477" stroke-width="2"/>
+<text x="742" y="469" text-anchor="middle" font-size="17" font-weight="400" fill="#4b6477">51,0</text>
+<circle cx="253" cy="443" r="6" fill="#00665a"/>
+<text x="814" y="469" text-anchor="middle" font-size="17" font-weight="700" fill="#00665a">51,1</text>
+<path d="M332 456l7 13h-14Z" fill="#b7470b"/>
+<text x="894" y="469" text-anchor="middle" font-size="17" font-weight="700" fill="#b7470b">61,7</text>
+<rect x="383" y="478" width="10" height="10" fill="white" stroke="#4355ac" stroke-width="3"/>
+<text x="974" y="469" text-anchor="middle" font-size="17" font-weight="700" fill="#4355ac">69,1</text>
+<path d="M32 503h976" stroke="#d7dfe6"/>
+<text x="32" y="536" text-anchor="start" font-size="16" font-weight="400" fill="#112c42">* Deux extrema en bord de fenêtre sur II P3. Sur II P2, avancer la sélection d’un cycle fait passer</text>
+<text x="32" y="559" text-anchor="start" font-size="16" font-weight="400" fill="#112c42">le rapport avec les deux pertes de 48,7 à 64,3 %. Les bandes illustrent la sensibilité de lecture.</text>
+<text x="32" y="585" text-anchor="start" font-size="15" font-weight="400" fill="#4b6477">Yoshioka et Morikawa (1976), fig. 9  ·  Calculs E06 sur air, hors domaine de rupture.</text>
+</g></svg>

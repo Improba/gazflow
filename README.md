@@ -9,6 +9,16 @@ journée ou comparer deux stratégies de compression.
 
 ## Études et interface
 
+### Quelle pression a été saisie ?
+
+Un minimum de **0 bar relatif** correspond à **101 325 Pa absolus** si
+l’atmosphère de référence vaut 101 325 Pa. Sur [GasLib-39](docs/science/validation/nominations/gaslib39/README.md),
+l’ingénieur doit trancher le sens du zéro à six entrées. Pour transmettre
+sa décision, joindre le fichier `inlet_pressure_review.json` aux CSV du
+ZIP dans [Tables CSV](docs/architecture/import-tables.md#transmettre-les-minima-de-pression-revus).
+À la réouverture, l’interface indique pour chaque ouvrage la valeur
+d’origine et la limite en Pa absolus.
+
 ### Peut-on livrer les débits prévus ?
 
 Une **nomination** précise les quantités de gaz à injecter et à retirer,
@@ -105,13 +115,19 @@ avec **Lire les résultats**. Le tableau distingue le tronçon à examiner,
 le retard du message et la validité du plan au moment de la réception.
 Un transport fiable ne garantit ni la détection ni la justesse du diagnostic.
 
-![Lire les minutes en alerte après reprise du calcul](docs/assets/surveillance.png)
-
 Avec les [nouveaux relevés de comptage](docs/testing/surveillance45/README.md),
 le tableau précise si les index confirment les débits ou si un contrôle
 est impossible. Un écart peut provenir de la chaîne de mesure.
 
-![Trois minutes de contradiction entre débit et index](docs/assets/index-compteurs.png)
+[Voir les trois minutes de contradiction entre débit et index](docs/assets/index-compteurs.png)
+
+**Quand manque-t-il un bilan ?** Dans la même vue, ouvrir **Voir les
+interruptions par tronçon**. Sur les [six pannes de comptage](docs/testing/surveillance46/README.md),
+les interruptions recouvrent les douze pertes manquées. Elles couvrent
+aussi six minutes sans perte sur 78. Une interruption invite à contrôler les
+mesures. Elle ne localise aucune fuite.
+
+![Durée et chronologie des interruptions sur chaque tronçon](docs/assets/disponibilite-bilans.png)
 
 [Rejouer les sept scénarios initiaux](docs/testing/surveillance42/README.md) · [Comprendre le bilan de masse](docs/science/model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon)
 
@@ -124,6 +140,12 @@ précédent. Parmi les 14 cas avec interruptions, il ne les remplit
 que deux fois, contre quatre. La commande de prévision habituelle reste inchangée.
 
 ![Écart de prévision pendant 84 heures de mesures manquantes](docs/assets/prevision-index.svg)
+
+**Que donne le secours sur une autre période ?** Sur la [réserve de mars et avril 2022](docs/testing/prevoir46.md),
+chacune des trois méthodes ne passe qu’un seul des 28 cas. Pendant les pannes,
+la nouvelle méthode réduit l’erreur absolue moyenne dans huit cas sur quatorze
+par rapport à la précédente. Elle élargit ses intervalles dans treize cas.
+Cette réserve confirme le besoin de vérifier les pointes séparément.
 
 ### Quelle étude choisir ?
 
@@ -155,16 +177,25 @@ GazFlow sert aux **études hors ligne** sur des conduites intactes, en gaz
 monophasique et en régime subsonique. La simulation ne qualifie ni la
 conduite en temps réel ni une décision de sécurité.
 
+**Jusqu’à quand le réservoir peut-il fournir 7,5 kg/s ?** Sur un
+[essai de cuve simulé](docs/science/validation/transient/regulation46/README.md),
+la réserve atteint son minimum entre 4,308989 et 4,309231 s. Le dernier
+instant servi sur la grille, 4,3125 s, dépasse déjà ce seuil. On peut
+étudier le repli prévu à 4 s. La marge calculée suppose une baisse
+instantanée du soutirage, sans retard de mesure.
+
 **Où en est la comparaison avec SIMONE ?** Au 21 décembre 2026, le
 [registre des 23 usages](docs/plans/plan-implementation-simone.md#registre-des-23-usages)
-recense **22 cas témoins reproductibles sur 23**. Les 54 lots ont une
+recense **22 cas témoins sur 23**. On peut reproduire 12 parcours.
+Dix autres usages ont une démonstration sur banc. R21 reste ouvert
+pour les accidents sur réseau ramifié. Les 54 lots ont une
 première réalisation, dont six partielles. Ce décompte mesure la couverture
 des cas de référence.
 **Aucune des quatre familles d’usages n’a passé la recette de remplacement.**
 Par exemple, la fermeture d’une vanne est bien détectée, mais la pression
 en aval peut devenir insuffisante.
 
-| Famille d’usages | Témoins reproductibles | Exemple de limite |
+| Famille d’usages | Parcours et témoins sur banc | Exemple de limite |
 |---|---:|---|
 | F1 · Étudier le transport sur 24 h | 6 sur 6 | [Pression aval insuffisante après fermeture](docs/science/validation/transient/r03-web/reproduction.md) |
 | F2 · Planifier et dimensionner | 5 sur 5 | [Montée en charge sur 4 197 nœuds](docs/science/validation/transient/c05/README.md) |
@@ -235,6 +266,13 @@ Le modèle isotherme simplifié avec frottement en conserve 69 à 101 % sur
 la grille la plus fine. Ces essais de faible amplitude laissent ouverte la
 question de la rupture à haute pression.
 
+Un [calcul acoustique indépendant](docs/science/validation/transient/e06/ondes46/README.md)
+qui tient compte de la viscosité et des échanges thermiques donne **49 à 58 %**.
+Une période reste trop courte et le choix des cycles influence le résultat.
+Ce calcul exploratoire concerne deux petits réseaux d’air à faibles perturbations.
+
+![Amplitude conservée après deux périodes, mesures et modèles](docs/science/validation/transient/e06/ondes46/amortissement.svg)
+
 Sur les [nominations publiées](docs/science/validation/nominations/README.md),
 GasLib-40 donne une solution vérifiée. La recherche reste sans point vérifié
 sur GasLib-135 et GasLib-582 `mild_618`. Cela laisse leur faisabilité ouverte.
@@ -279,7 +317,17 @@ est inférieur à 3 × 10⁻⁸ kg.
 le [parcours ordonné des colonnes de gaz](docs/science/validation/transient/c05/colonnes45/README.md#journée-pilotée)
 ramène le temps de calcul de **252,09 à 186,34 s** et de **267,78 à 153,08 s**
 en inversant l’ordre des essais. Les quatre sorties concordent hors temps
-et mémoire. Ce cas dépasse encore la cible de 5 à 10 s.
+et mémoire. Ces chronos historiques couvrent l’intégration.
+
+**La commande tient-elle en cinq minutes sur grand réseau ?** Oui sur
+cette [journée de 4 197 nœuds](docs/science/validation/transient/c05/stabilite46/README.md).
+La commande de banc dure en médiane **144,51 s à deux threads** et
+**140,95 s à quatre threads**, avec un maximum de 144,97 s sur quatre essais.
+Ces durées comprennent la lecture, l’initialisation depuis une amorce
+préparée et l’écriture. Les 325 observations restent identiques. Il faut
+toujours modifier 39 limites du réseau d’origine. La dernière optimisation
+du transport raccourcit les essais à débits fixés, mais allonge les deux
+intégrations comparées sur la journée de 1,06 et 8,35 %.
 
 ![Temps mesurés sur trois répétitions des deux programmes du 582](docs/science/validation/planning/cache42/temps.svg)
 
@@ -298,8 +346,8 @@ des consignes et ne mesurent aucun rapport de vitesse avec SIMONE.
 
 Sur [GasLib-582 avec compression](docs/science/validation/planning/actif40/README.md),
 les trois calculs de 48 h demandent chacun entre 176 et 187 s pour
-l’intégration et l’écriture, hors initialisation et audit. L’objectif
-interactif de 5 à 10 s reste hors de portée sur ce cas.
+l’intégration et l’écriture, hors initialisation et audit. Cette mesure
+partielle ne suffit pas à vérifier le délai de la commande complète.
 
 ![La recharge réduit le déficit de stock mais aussi la marge disponible sous la pression maximale](docs/assets/stock-semaine.svg)
 

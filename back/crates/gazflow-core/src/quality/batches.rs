@@ -308,7 +308,12 @@ impl BatchColumn {
             return Err("incoming parcel mass must be finite and positive".into());
         }
         if let Some(b) = self.at_mut(end) {
-            let compatible = if let Some(policy) = reduction {
+            // Equal fractions pass every class boundary and protected threshold.
+            // Keep the stored composition, including the sign of any zero.
+            let identical = b.composition == incoming.composition;
+            let compatible = if identical {
+                true
+            } else if let Some(policy) = reduction {
                 policy.same_class(&b.composition, &incoming.composition)
             } else {
                 b.composition
@@ -331,7 +336,7 @@ impl BatchColumn {
                     return Err("nonfinite merged parcel mass".into());
                 }
                 let w = incoming.mass_kg / mass;
-                let composition = if b.composition == incoming.composition {
+                let composition = if identical {
                     b.composition
                 } else {
                     let old = constituents.concentrations_mol_kg(&b.composition);
@@ -342,7 +347,10 @@ impl BatchColumn {
                     .map_err(|why| why.to_string())?
                 };
                 // Recheck because rounding can place the mean on an adjacent class boundary.
-                if reduction.is_none_or(|policy| policy.same_class(&b.composition, &composition)) {
+                if identical
+                    || reduction
+                        .is_none_or(|policy| policy.same_class(&b.composition, &composition))
+                {
                     let thermal = match (b.thermal, incoming.thermal) {
                         (None, None) => Some(None),
                         (Some(a), Some(c)) => thermal_merge

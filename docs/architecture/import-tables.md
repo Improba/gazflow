@@ -4,7 +4,7 @@ Un exploitant décrit son réseau, et au besoin un cas d'étude, par un dossier 
 
 ## Interface et API
 
-Dans **Outils → Importer un réseau → Tables CSV**, sélectionner les fichiers ensemble. L’interface montre la révision, le nombre de tables de données hors manifeste et les hypothèses associées aux champs vides. **Exporter les tables CSV** produit un ZIP de la révision importée, avec ses conditions stationnaires quand elles sont fournies. Décompresser les tables avant réimport.
+Dans **Outils → Importer un réseau → Tables CSV**, sélectionner les fichiers ensemble. L’interface montre la révision, le nombre de tables de données hors manifeste et les hypothèses associées aux champs vides. **Exporter les tables CSV** produit un ZIP de la révision importée, avec ses conditions stationnaires quand elles sont fournies. Décompresser les tables avant réimport. Les nominations GasLib restent dans leurs fichiers `.scn`. Le ZIP ne les transporte pas. Les conditions stationnaires des tables et les nominations sont deux objets distincts.
 
 L’API accepte `POST /api/v2/networks/import` en multipart avec `format=tables`. Chaque nom de partie est le nom complet de la table, par exemple `nodes.csv`. Les fichiers autorisés sont énumérés dans `TablesImport` du [contrat v2](../contracts/openapi-v2.yaml). Le reçu contient `document`, un rapport `table_report` et, si un cas a été donné, `conditions`. Exemple depuis la racine du dépôt, API démarrée.
 
@@ -20,6 +20,41 @@ jq '{base_sha256: .document.network_sha256, conditions}' /tmp/gazflow-recu.json 
 ```
 
 L’export vérifie l’empreinte de révision et renvoie HTTP 409 si le réseau a changé. Il conserve les grandeurs physiques en unités explicites, la latitude et la longitude en degrés, les coefficients, les points et leur ordre par courbe. L’ordre des fichiers, le séparateur et l’écriture initiale des unités peuvent changer. Le cas stationnaire est facultatif. Le ZIP des tables est distinct du [dossier de rejeu transitoire](../contracts/study-v1/README.md).
+
+## Transmettre les minima de pression revus
+
+Un zéro dans le fichier GasLib peut demander une interprétation explicite.
+Dans le [cas des six ouvrages de GasLib-39](../science/validation/nominations/gaslib39/README.md),
+une décision « zéro relatif » avec une atmosphère de 101 325 Pa
+donne un minimum absolu de 101 325 Pa. Le CSV contient déjà ce minimum.
+
+Quand la révision courante porte une telle revue, le ZIP de l’API inclut
+`inlet_pressure_review.json`. Après décompression, sélectionner cette annexe
+avec tous les CSV dans **Tables CSV**. En multipart, utiliser son nom de
+fichier comme nom de partie. Le reçu et le détail de la révision présentent
+alors une **déclaration externe**. Les pressions restent celles des tables.
+Sans annexe, les anciens dossiers restent valides et la décision d’origine
+ne peut pas être reconstituée. L’import de dossier par la bibliothèque
+Tables et la CLI traite les CSV seuls.
+
+L’annexe `gazflow-tables-inlet-pressure-declaration/v1` conserve l’empreinte
+du .net, l’atmosphère et, par ouvrage, la valeur et l’unité d’origine,
+l’interprétation et le minimum en Pa absolus. La justification libre
+reste dans le dossier GasLib initial. Transmettre séparément la revue
+initiale pour refaire l’import depuis le .net. Une édition du réseau
+ne propage pas l’annexe depuis une révision antérieure.
+
+Le [serveur](../../back/crates/gazflow-server/src/api/v2/network/pressure_provenance.rs)
+contrôle les minima et les empreintes des CSV, manifeste et conditions
+compris. Une simple réécriture des fins de ligne change l’empreinte.
+En cas de refus, repartir du ZIP initial. Un dossier modifié doit faire
+l’objet d’une nouvelle revue. Ces contrôles détectent des incohérences
+sans authentifier l’émetteur. Dans le reçu, `applied` identifie l’annexe
+par `field = inlet_pressure_review` et `source = external_declaration`.
+Elle ne déclenche aucune conversion supplémentaire.
+
+[Tests de refus et de nouvelle révision](../../back/crates/gazflow-server/tests/api_v2/pressure_review.rs) ·
+[Parcours navigateur sur dix nominations](../../scripts/test-gaslib39-browser.cjs)
 
 ## Règles générales
 

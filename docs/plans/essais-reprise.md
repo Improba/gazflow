@@ -1,14 +1,14 @@
 # Quelles décisions tiennent après une panne ou un changement de consigne ?
 
-Le 21 décembre 2026, GazFlow dispose de **22 témoins reproductibles pour
-23 usages publics**. L’usage R21, la rupture d’une conduite sur un réseau,
+Le 21 décembre 2026, GazFlow dispose de **12 parcours reproductibles et
+10 démonstrations sur banc pour 23 usages publics**. L’usage R21, la rupture d’une conduite sur un réseau,
 reste ouvert. Sur les 54 lots ayant une première implémentation, **B13, B14,
 C10, C12, D02 et E08** restent partiels. Aucune des quatre familles
 n’a passé sa recette de remplacement de SIMONE.
 
 [Registre des 23 usages](parite-donnees-publiques.md) · [Première campagne](six-chantiers.md) · [Modèle scientifique](../science/README.md) · [Limites](../science/limitations.md)
 
-[Derniers résultats sur le transport, le comptage et les ondes](#mesures-complémentaires)
+[Derniers contrôles de fiabilité](#mesures-pour-la-prochaine-décision) · [Essais précédents](#mesures-complémentaires)
 
 ## 1. Que vaut le plan du lendemain quand la nuit a changé ?
 
@@ -137,4 +137,38 @@ réseau ramifié. Le moteur continue à refuser la rupture.
 - **Accélérer la journée de 4 197 nœuds.** Le [parcours ordonné des colonnes](../science/validation/transient/c05/colonnes45/README.md#journée-pilotée)
   ramène les durées de 252,09 à 186,34 s et de 267,78 à 153,08 s sur deux paires.
   Les 325 fins de pas sont identiques. Les 39 limites d’origine restent
-  enfreintes et la cible interactive reste hors de portée sur ce cas.
+  enfreintes. Ces durées historiques ne couvrent que l’intégration.
+
+## Mesures pour la prochaine décision
+
+- **Relire une décision de pression.** L’[annexe Tables](../architecture/import-tables.md#transmettre-les-minima-de-pression-revus)
+  conserve les six interprétations de GasLib-39 après échange du dossier.
+  La vérification ne confirme ni l’auteur ni le sens voulu par le fournisseur.
+- **Avant quel instant réduire le débit de la cuve ?** Sur le [cas B à 7,5 kg/s](../science/validation/transient/regulation46/README.md),
+  le dernier instant servi excède le contact continu d’au moins 3,269 ms.
+  Le repli à 4 s précède ce contact d’au moins 308,989 ms. Ce résultat suppose
+  un repli instantané et s’arrête avant l’influence de la vanne sur la cuve.
+- **Identifier une période sans bilan.** Sur [35 scénarios](../testing/surveillance46/README.md),
+  les 700 messages arrivent, dont 70 après 60 s. Les douze pertes manquées sur
+  panne ciblée coïncident avec un bilan indisponible. Le premier signal de cette
+  indisponibilité arrive 67 ou 127 s après le début physique de la perte.
+  La nouvelle vue sépare ces lacunes de la détection des pertes.
+- **Anticiper une coupure de mesures.** Sur [mars et avril 2022](../testing/prevoir46.md),
+  le secours entraîné sur des retards simulés ne satisfait les critères que
+  pour un cas sur 28. Pendant les pertes de données, la couverture progresse
+  au prix d’intervalles souvent plus larges.
+- **Expliquer l’amortissement.** La [diffusion visqueuse et thermique](../science/validation/transient/e06/ondes46/README.md)
+  donne des rapports compatibles avec les quatre plages de lecture des
+  oscillogrammes. Le choix du cycle et les conditions d’entrée restent incertains.
+  Les calculs portent sur deux réseaux d’air et de faibles perturbations.
+- **Tester le raccord.** Les [onze fenêtres de pression](../science/validation/transient/e06/te46/README.md)
+  ne permettent pas de choisir entre les deux lois de premier saut.
+  Au retour sur le bras court, le signe distingue les terminaisons ouverte et fermée.
+- **Vérifier le calcul parallèle.** Sur [quatre commandes](../science/validation/transient/c05/stabilite46/README.md),
+  les 325 observations concordent hors durées et mémoire. La commande avec
+  amorce préparée prend en médiane 144,51 s à deux threads et 140,95 s à quatre.
+  Le maximum vaut 144,97 s. Les deux paires de comparaison du transport complet
+  ralentissent de 8,35 % et 1,06 % pendant l’intégration.
+- **Trouver le coût dominant.** Sur le [4 197 instrumenté](../science/validation/transient/c05/profil46/README.md),
+  le transport consomme 138,18 s sur 183,30 s. Les 20 rejets coûtent 8,62 s,
+  transport compris. Les économies possibles sur les rejets seuls sont limitées.

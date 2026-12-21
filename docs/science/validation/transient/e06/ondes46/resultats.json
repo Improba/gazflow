@@ -1,0 +1,1729 @@
+{
+  "bilans": [
+    {
+      "m": 1,
+      "loi": "visqueux",
+      "hz": 223.994,
+      "entree_pa2": 13.9016,
+      "visqueux_pa2": 13.9016,
+      "thermique_pa2": 0.0,
+      "defaut_relatif": 4.6001e-15
+    },
+    {
+      "m": 1,
+      "loi": "visqueux",
+      "hz": 1000,
+      "entree_pa2": 0.334725,
+      "visqueux_pa2": 0.334725,
+      "thermique_pa2": 0.0,
+      "defaut_relatif": 4.821e-12
+    },
+    {
+      "m": 1,
+      "loi": "visqueux",
+      "hz": 5000,
+      "entree_pa2": 0.167172,
+      "visqueux_pa2": 0.167172,
+      "thermique_pa2": 0.0,
+      "defaut_relatif": 8.7517e-10
+    },
+    {
+      "m": 1,
+      "loi": "complet",
+      "hz": 223.994,
+      "entree_pa2": 9.46402,
+      "visqueux_pa2": 6.76837,
+      "thermique_pa2": 2.69564,
+      "defaut_relatif": 4.27008e-15
+    },
+    {
+      "m": 1,
+      "loi": "complet",
+      "hz": 1000,
+      "entree_pa2": 0.415323,
+      "visqueux_pa2": 0.29708,
+      "thermique_pa2": 0.118243,
+      "defaut_relatif": 1.93911e-12
+    },
+    {
+      "m": 1,
+      "loi": "complet",
+      "hz": 5000,
+      "entree_pa2": 0.225759,
+      "visqueux_pa2": 0.155681,
+      "thermique_pa2": 0.0700784,
+      "defaut_relatif": 2.9234e-10
+    },
+    {
+      "m": 2,
+      "loi": "visqueux",
+      "hz": 173.836,
+      "entree_pa2": 12.4447,
+      "visqueux_pa2": 12.4447,
+      "thermique_pa2": 0.0,
+      "defaut_relatif": 2.58503e-13
+    },
+    {
+      "m": 2,
+      "loi": "visqueux",
+      "hz": 1000,
+      "entree_pa2": 1.01098,
+      "visqueux_pa2": 1.01098,
+      "thermique_pa2": 0.0,
+      "defaut_relatif": 5.1078e-11
+    },
+    {
+      "m": 2,
+      "loi": "visqueux",
+      "hz": 5000,
+      "entree_pa2": 0.390134,
+      "visqueux_pa2": 0.390134,
+      "thermique_pa2": 0.0,
+      "defaut_relatif": 2.30865e-09
+    },
+    {
+      "m": 2,
+      "loi": "complet",
+      "hz": 173.836,
+      "entree_pa2": 8.48453,
+      "visqueux_pa2": 6.10685,
+      "thermique_pa2": 2.37768,
+      "defaut_relatif": 1.06776e-13
+    },
+    {
+      "m": 2,
+      "loi": "complet",
+      "hz": 1000,
+      "entree_pa2": 1.06528,
+      "visqueux_pa2": 0.750866,
+      "thermique_pa2": 0.314419,
+      "defaut_relatif": 1.95749e-11
+    },
+    {
+      "m": 2,
+      "loi": "complet",
+      "hz": 5000,
+      "entree_pa2": 0.40722,
+      "visqueux_pa2": 0.279957,
+      "thermique_pa2": 0.127263,
+      "defaut_relatif": 6.40059e-10
+    }
+  ],
+  "voies": {
+    "visqueux": [
+      {
+        "m": 1,
+        "fond": 2,
+        "lecture": {
+          "periode_ms": [
+            4.44349,
+            4.76562,
+            5.09683
+          ],
+          "rapport": [
+            0.439716,
+            0.549618,
+            0.677686
+          ],
+          "excursions_mmce": [
+            113.913,
+            87.8261,
+            62.6087
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 4.82812,
+            "creux_ms": [
+              11.375,
+              16.6406,
+              21.0312
+            ],
+            "excursions_mmce": [
+              159.816,
+              130.015,
+              111.365
+            ],
+            "rapport": 0.696832,
+            "bords": []
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 4.82812,
+            "creux_ms": [
+              11.3828,
+              16.6406,
+              21.0391
+            ],
+            "excursions_mmce": [
+              159.785,
+              130.062,
+              111.412
+            ],
+            "rapport": 0.697261,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 4.82422,
+            "creux_ms": [
+              11.3867,
+              16.6406,
+              21.0352
+            ],
+            "excursions_mmce": [
+              159.727,
+              130.078,
+              111.427
+            ],
+            "rapport": 0.697611,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 4.82422,
+            "creux_ms": [
+              11.3867,
+              16.6406,
+              21.0352
+            ],
+            "excursions_mmce": [
+              159.727,
+              130.078,
+              111.427
+            ],
+            "rapport": 0.697611,
+            "bords": []
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.957619,
+            "periode_ms": 0.0,
+            "rapport": 0.000428673
+          },
+          {
+            "moyenne_pa": 0.328091,
+            "periode_ms": 0.00390625,
+            "rapport": 0.000350028
+          },
+          {
+            "moyenne_pa": 0.000102516,
+            "periode_ms": 0.0,
+            "rapport": 5.99612e-08
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": false
+        },
+        "avance": {
+          "periode_ms": 4.82031,
+          "creux_ms": [
+            7.0,
+            11.3867,
+            16.6406
+          ],
+          "excursions_mmce": [
+            190.01,
+            159.727,
+            130.078
+          ],
+          "rapport": 0.684586,
+          "bords": []
+        }
+      },
+      {
+        "m": 1,
+        "fond": 3,
+        "lecture": {
+          "periode_ms": [
+            4.44349,
+            4.76562,
+            5.09683
+          ],
+          "rapport": [
+            0.451389,
+            0.559701,
+            0.685484
+          ],
+          "excursions_mmce": [
+            117.544,
+            86.8421,
+            65.7895
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 4.82812,
+            "creux_ms": [
+              11.375,
+              16.6406,
+              21.0312
+            ],
+            "excursions_mmce": [
+              159.816,
+              130.015,
+              111.365
+            ],
+            "rapport": 0.696832,
+            "bords": []
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 4.82812,
+            "creux_ms": [
+              11.3828,
+              16.6406,
+              21.0391
+            ],
+            "excursions_mmce": [
+              159.785,
+              130.062,
+              111.412
+            ],
+            "rapport": 0.697261,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 4.82422,
+            "creux_ms": [
+              11.3867,
+              16.6406,
+              21.0352
+            ],
+            "excursions_mmce": [
+              159.727,
+              130.078,
+              111.427
+            ],
+            "rapport": 0.697611,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 4.82422,
+            "creux_ms": [
+              11.3867,
+              16.6406,
+              21.0352
+            ],
+            "excursions_mmce": [
+              159.727,
+              130.078,
+              111.427
+            ],
+            "rapport": 0.697611,
+            "bords": []
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.957619,
+            "periode_ms": 0.0,
+            "rapport": 0.000428673
+          },
+          {
+            "moyenne_pa": 0.328091,
+            "periode_ms": 0.00390625,
+            "rapport": 0.000350028
+          },
+          {
+            "moyenne_pa": 0.000102516,
+            "periode_ms": 0.0,
+            "rapport": 5.99612e-08
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": false
+        },
+        "avance": {
+          "periode_ms": 4.82031,
+          "creux_ms": [
+            7.0,
+            11.3867,
+            16.6406
+          ],
+          "excursions_mmce": [
+            190.01,
+            159.727,
+            130.078
+          ],
+          "rapport": 0.684586,
+          "bords": []
+        }
+      },
+      {
+        "m": 2,
+        "fond": 2,
+        "lecture": {
+          "periode_ms": [
+            5.79661,
+            6.13402,
+            6.48084
+          ],
+          "rapport": [
+            0.447005,
+            0.516908,
+            0.593909
+          ],
+          "excursions_mmce": [
+            175.424,
+            130.508,
+            90.678
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 6.15625,
+            "creux_ms": [
+              8.3125,
+              15.3281,
+              20.625
+            ],
+            "excursions_mmce": [
+              216.163,
+              204.874,
+              136.151
+            ],
+            "rapport": 0.629852,
+            "bords": []
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 6.15234,
+            "creux_ms": [
+              8.3125,
+              15.3281,
+              20.6172
+            ],
+            "excursions_mmce": [
+              215.908,
+              204.962,
+              136.217
+            ],
+            "rapport": 0.630904,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 6.15039,
+            "creux_ms": [
+              8.31641,
+              15.3281,
+              20.6172
+            ],
+            "excursions_mmce": [
+              215.613,
+              204.975,
+              136.22
+            ],
+            "rapport": 0.631778,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 6.15039,
+            "creux_ms": [
+              8.31641,
+              15.3281,
+              20.6172
+            ],
+            "excursions_mmce": [
+              215.613,
+              204.975,
+              136.22
+            ],
+            "rapport": 0.631778,
+            "bords": []
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.893892,
+            "periode_ms": 0.00390625,
+            "rapport": 0.00105134
+          },
+          {
+            "moyenne_pa": 0.295053,
+            "periode_ms": 0.00195312,
+            "rapport": 0.000874226
+          },
+          {
+            "moyenne_pa": 9.86743e-05,
+            "periode_ms": 0.0,
+            "rapport": 1.97373e-07
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": false
+        },
+        "avance": {
+          "periode_ms": 6.13672,
+          "creux_ms": [
+            3.05469,
+            8.31641,
+            15.3281
+          ],
+          "excursions_mmce": [
+            257.269,
+            215.613,
+            204.975
+          ],
+          "rapport": 0.796734,
+          "bords": []
+        }
+      },
+      {
+        "m": 2,
+        "fond": 3,
+        "lecture": {
+          "periode_ms": [
+            5.54237,
+            5.87629,
+            6.21951
+          ],
+          "rapport": [
+            0.412903,
+            0.510345,
+            0.622222
+          ],
+          "excursions_mmce": [
+            115.079,
+            95.2381,
+            58.7302
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 5.97656,
+            "creux_ms": [
+              9.60938,
+              14.8906,
+              21.5625
+            ],
+            "excursions_mmce": [
+              151.556,
+              109.182,
+              93.0254
+            ],
+            "rapport": 0.613801,
+            "bords": [
+              2,
+              3.5
+            ]
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 5.97266,
+            "creux_ms": [
+              9.625,
+              14.8906,
+              21.5703
+            ],
+            "excursions_mmce": [
+              151.131,
+              109.218,
+              93.0581
+            ],
+            "rapport": 0.615743,
+            "bords": [
+              2,
+              3.5
+            ]
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 5.97266,
+            "creux_ms": [
+              9.625,
+              14.8906,
+              21.5703
+            ],
+            "excursions_mmce": [
+              150.858,
+              109.237,
+              93.0592
+            ],
+            "rapport": 0.616868,
+            "bords": [
+              2,
+              3.5
+            ]
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 5.97266,
+            "creux_ms": [
+              9.625,
+              14.8906,
+              21.5703
+            ],
+            "excursions_mmce": [
+              150.857,
+              109.237,
+              93.0592
+            ],
+            "rapport": 0.616868,
+            "bords": [
+              2,
+              3.5
+            ]
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.585417,
+            "periode_ms": 0.00390625,
+            "rapport": 0.00194269
+          },
+          {
+            "moyenne_pa": 0.209063,
+            "periode_ms": 0.0,
+            "rapport": 0.00112468
+          },
+          {
+            "moyenne_pa": 9.32724e-05,
+            "periode_ms": 0.0,
+            "rapport": 2.24159e-07
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": true
+        },
+        "avance": {
+          "periode_ms": 5.28906,
+          "creux_ms": [
+            4.3125,
+            9.625,
+            14.8906
+          ],
+          "excursions_mmce": [
+            177.181,
+            150.858,
+            109.237
+          ],
+          "rapport": 0.616529,
+          "bords": [
+            0.5,
+            2
+          ]
+        }
+      }
+    ],
+    "complet": [
+      {
+        "m": 1,
+        "fond": 2,
+        "lecture": {
+          "periode_ms": [
+            4.44349,
+            4.76562,
+            5.09683
+          ],
+          "rapport": [
+            0.439716,
+            0.549618,
+            0.677686
+          ],
+          "excursions_mmce": [
+            113.913,
+            87.8261,
+            62.6087
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 4.85156,
+            "creux_ms": [
+              11.4219,
+              16.6719,
+              21.125
+            ],
+            "excursions_mmce": [
+              131.275,
+              100.922,
+              75.6833
+            ],
+            "rapport": 0.576526,
+            "bords": []
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 4.84766,
+            "creux_ms": [
+              11.4219,
+              16.6797,
+              21.1172
+            ],
+            "excursions_mmce": [
+              131.349,
+              100.958,
+              75.6851
+            ],
+            "rapport": 0.576215,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 4.85156,
+            "creux_ms": [
+              11.418,
+              16.6797,
+              21.1211
+            ],
+            "excursions_mmce": [
+              131.359,
+              100.965,
+              75.6903
+            ],
+            "rapport": 0.576208,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 4.85156,
+            "creux_ms": [
+              11.418,
+              16.6797,
+              21.1211
+            ],
+            "excursions_mmce": [
+              131.359,
+              100.965,
+              75.6903
+            ],
+            "rapport": 0.576208,
+            "bords": []
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.621354,
+            "periode_ms": 0.00390625,
+            "rapport": 0.0003114
+          },
+          {
+            "moyenne_pa": 0.213156,
+            "periode_ms": 0.00390625,
+            "rapport": 6.59569e-06
+          },
+          {
+            "moyenne_pa": 9.19964e-05,
+            "periode_ms": 0.0,
+            "rapport": 1.20226e-08
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": true
+        },
+        "avance": {
+          "periode_ms": 4.83594,
+          "creux_ms": [
+            7.00781,
+            11.418,
+            16.6797
+          ],
+          "excursions_mmce": [
+            173.089,
+            131.359,
+            100.965
+          ],
+          "rapport": 0.583314,
+          "bords": []
+        }
+      },
+      {
+        "m": 1,
+        "fond": 3,
+        "lecture": {
+          "periode_ms": [
+            4.44349,
+            4.76562,
+            5.09683
+          ],
+          "rapport": [
+            0.451389,
+            0.559701,
+            0.685484
+          ],
+          "excursions_mmce": [
+            117.544,
+            86.8421,
+            65.7895
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 4.85156,
+            "creux_ms": [
+              11.4219,
+              16.6719,
+              21.125
+            ],
+            "excursions_mmce": [
+              131.275,
+              100.922,
+              75.6833
+            ],
+            "rapport": 0.576526,
+            "bords": []
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 4.84766,
+            "creux_ms": [
+              11.4219,
+              16.6797,
+              21.1172
+            ],
+            "excursions_mmce": [
+              131.349,
+              100.958,
+              75.6851
+            ],
+            "rapport": 0.576215,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 4.85156,
+            "creux_ms": [
+              11.418,
+              16.6797,
+              21.1211
+            ],
+            "excursions_mmce": [
+              131.359,
+              100.965,
+              75.6903
+            ],
+            "rapport": 0.576208,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 4.85156,
+            "creux_ms": [
+              11.418,
+              16.6797,
+              21.1211
+            ],
+            "excursions_mmce": [
+              131.359,
+              100.965,
+              75.6903
+            ],
+            "rapport": 0.576208,
+            "bords": []
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.621354,
+            "periode_ms": 0.00390625,
+            "rapport": 0.0003114
+          },
+          {
+            "moyenne_pa": 0.213156,
+            "periode_ms": 0.00390625,
+            "rapport": 6.59569e-06
+          },
+          {
+            "moyenne_pa": 9.19964e-05,
+            "periode_ms": 0.0,
+            "rapport": 1.20226e-08
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": true
+        },
+        "avance": {
+          "periode_ms": 4.83594,
+          "creux_ms": [
+            7.00781,
+            11.418,
+            16.6797
+          ],
+          "excursions_mmce": [
+            173.089,
+            131.359,
+            100.965
+          ],
+          "rapport": 0.583314,
+          "bords": []
+        }
+      },
+      {
+        "m": 2,
+        "fond": 2,
+        "lecture": {
+          "periode_ms": [
+            5.79661,
+            6.13402,
+            6.48084
+          ],
+          "rapport": [
+            0.447005,
+            0.516908,
+            0.593909
+          ],
+          "excursions_mmce": [
+            175.424,
+            130.508,
+            90.678
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 5.78125,
+            "creux_ms": [
+              9.20312,
+              15.375,
+              20.7656
+            ],
+            "excursions_mmce": [
+              192.376,
+              160.744,
+              93.6319
+            ],
+            "rapport": 0.486714,
+            "bords": []
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 5.78516,
+            "creux_ms": [
+              9.20312,
+              15.375,
+              20.7734
+            ],
+            "excursions_mmce": [
+              192.317,
+              160.824,
+              93.6382
+            ],
+            "rapport": 0.486896,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 5.7832,
+            "creux_ms": [
+              9.20703,
+              15.3711,
+              20.7734
+            ],
+            "excursions_mmce": [
+              192.241,
+              160.845,
+              93.6388
+            ],
+            "rapport": 0.487091,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 5.7832,
+            "creux_ms": [
+              9.20703,
+              15.3711,
+              20.7734
+            ],
+            "excursions_mmce": [
+              192.241,
+              160.845,
+              93.6388
+            ],
+            "rapport": 0.487091,
+            "bords": []
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.557095,
+            "periode_ms": 0.00390625,
+            "rapport": 0.000182328
+          },
+          {
+            "moyenne_pa": 0.169079,
+            "periode_ms": 0.00195312,
+            "rapport": 0.000194802
+          },
+          {
+            "moyenne_pa": 8.73464e-05,
+            "periode_ms": 0.0,
+            "rapport": 5.36891e-08
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": false,
+          "rapport": true
+        },
+        "avance": {
+          "periode_ms": 6.15625,
+          "creux_ms": [
+            3.05859,
+            9.20703,
+            15.3711
+          ],
+          "excursions_mmce": [
+            250.001,
+            192.241,
+            160.845
+          ],
+          "rapport": 0.643375,
+          "bords": []
+        }
+      },
+      {
+        "m": 2,
+        "fond": 3,
+        "lecture": {
+          "periode_ms": [
+            5.54237,
+            5.87629,
+            6.21951
+          ],
+          "rapport": [
+            0.412903,
+            0.510345,
+            0.622222
+          ],
+          "excursions_mmce": [
+            115.079,
+            95.2381,
+            58.7302
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 5.96875,
+            "creux_ms": [
+              9.625,
+              14.9219,
+              21.5625
+            ],
+            "excursions_mmce": [
+              136.759,
+              89.1299,
+              69.7242
+            ],
+            "rapport": 0.509833,
+            "bords": [
+              2,
+              3.5
+            ]
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 5.96875,
+            "creux_ms": [
+              9.63281,
+              14.9297,
+              21.5703
+            ],
+            "excursions_mmce": [
+              136.604,
+              89.1512,
+              69.7731
+            ],
+            "rapport": 0.510769,
+            "bords": [
+              2,
+              3.5
+            ]
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 5.9668,
+            "creux_ms": [
+              9.63672,
+              14.9297,
+              21.5703
+            ],
+            "excursions_mmce": [
+              136.538,
+              89.1723,
+              69.7734
+            ],
+            "rapport": 0.511018,
+            "bords": [
+              2,
+              3.5
+            ]
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 5.9668,
+            "creux_ms": [
+              9.63672,
+              14.9297,
+              21.5703
+            ],
+            "excursions_mmce": [
+              136.538,
+              89.1723,
+              69.7734
+            ],
+            "rapport": 0.511018,
+            "bords": [
+              2,
+              3.5
+            ]
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.405954,
+            "periode_ms": 0.0,
+            "rapport": 0.000935761
+          },
+          {
+            "moyenne_pa": 0.148283,
+            "periode_ms": 0.00195312,
+            "rapport": 0.000248781
+          },
+          {
+            "moyenne_pa": 8.69032e-05,
+            "periode_ms": 0.0,
+            "rapport": 6.3104e-08
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": true
+        },
+        "avance": {
+          "periode_ms": 5.30859,
+          "creux_ms": [
+            4.3125,
+            9.63672,
+            14.9297
+          ],
+          "excursions_mmce": [
+            174.31,
+            136.538,
+            89.1723
+          ],
+          "rapport": 0.511573,
+          "bords": [
+            0.5,
+            2
+          ]
+        }
+      }
+    ],
+    "rampe": [
+      {
+        "m": 1,
+        "fond": 2,
+        "lecture": {
+          "periode_ms": [
+            4.44349,
+            4.76562,
+            5.09683
+          ],
+          "rapport": [
+            0.439716,
+            0.549618,
+            0.677686
+          ],
+          "excursions_mmce": [
+            113.913,
+            87.8261,
+            62.6087
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 4.76562,
+            "creux_ms": [
+              11.6719,
+              16.7344,
+              21.2031
+            ],
+            "excursions_mmce": [
+              125.421,
+              96.0994,
+              71.8234
+            ],
+            "rapport": 0.572657,
+            "bords": [
+              3.5,
+              4.5
+            ]
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 4.76562,
+            "creux_ms": [
+              11.6719,
+              16.7344,
+              21.2031
+            ],
+            "excursions_mmce": [
+              125.437,
+              96.0997,
+              71.8234
+            ],
+            "rapport": 0.572587,
+            "bords": [
+              3.5,
+              4.5
+            ]
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 4.76367,
+            "creux_ms": [
+              11.6758,
+              16.7383,
+              21.2031
+            ],
+            "excursions_mmce": [
+              125.437,
+              96.1209,
+              71.8241
+            ],
+            "rapport": 0.57259,
+            "bords": [
+              3.5,
+              4.5
+            ]
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 4.76367,
+            "creux_ms": [
+              11.6758,
+              16.7383,
+              21.2031
+            ],
+            "excursions_mmce": [
+              125.437,
+              96.1209,
+              71.8241
+            ],
+            "rapport": 0.57259,
+            "bords": [
+              3.5,
+              4.5
+            ]
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.0306046,
+            "periode_ms": 0.0,
+            "rapport": 7.04212e-05
+          },
+          {
+            "moyenne_pa": 0.00522734,
+            "periode_ms": 0.00195312,
+            "rapport": 2.9062e-06
+          },
+          {
+            "moyenne_pa": 7.39748e-05,
+            "periode_ms": 0.0,
+            "rapport": 7.40619e-12
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": true
+        },
+        "avance": {
+          "periode_ms": 4.83398,
+          "creux_ms": [
+            7.07031,
+            11.6758,
+            16.7383
+          ],
+          "excursions_mmce": [
+            167.252,
+            125.437,
+            96.1209
+          ],
+          "rapport": 0.574708,
+          "bords": [
+            3.5
+          ]
+        }
+      },
+      {
+        "m": 1,
+        "fond": 3,
+        "lecture": {
+          "periode_ms": [
+            4.44349,
+            4.76562,
+            5.09683
+          ],
+          "rapport": [
+            0.451389,
+            0.559701,
+            0.685484
+          ],
+          "excursions_mmce": [
+            117.544,
+            86.8421,
+            65.7895
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 4.76562,
+            "creux_ms": [
+              11.6719,
+              16.7344,
+              21.2031
+            ],
+            "excursions_mmce": [
+              125.421,
+              96.0994,
+              71.8234
+            ],
+            "rapport": 0.572657,
+            "bords": [
+              3.5,
+              4.5
+            ]
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 4.76562,
+            "creux_ms": [
+              11.6719,
+              16.7344,
+              21.2031
+            ],
+            "excursions_mmce": [
+              125.437,
+              96.0997,
+              71.8234
+            ],
+            "rapport": 0.572587,
+            "bords": [
+              3.5,
+              4.5
+            ]
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 4.76367,
+            "creux_ms": [
+              11.6758,
+              16.7383,
+              21.2031
+            ],
+            "excursions_mmce": [
+              125.437,
+              96.1209,
+              71.8241
+            ],
+            "rapport": 0.57259,
+            "bords": [
+              3.5,
+              4.5
+            ]
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 4.76367,
+            "creux_ms": [
+              11.6758,
+              16.7383,
+              21.2031
+            ],
+            "excursions_mmce": [
+              125.437,
+              96.1209,
+              71.8241
+            ],
+            "rapport": 0.57259,
+            "bords": [
+              3.5,
+              4.5
+            ]
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.0306046,
+            "periode_ms": 0.0,
+            "rapport": 7.04212e-05
+          },
+          {
+            "moyenne_pa": 0.00522734,
+            "periode_ms": 0.00195312,
+            "rapport": 2.9062e-06
+          },
+          {
+            "moyenne_pa": 7.39748e-05,
+            "periode_ms": 0.0,
+            "rapport": 7.40652e-12
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": true
+        },
+        "avance": {
+          "periode_ms": 4.83398,
+          "creux_ms": [
+            7.07031,
+            11.6758,
+            16.7383
+          ],
+          "excursions_mmce": [
+            167.252,
+            125.437,
+            96.1209
+          ],
+          "rapport": 0.574708,
+          "bords": [
+            3.5
+          ]
+        }
+      },
+      {
+        "m": 2,
+        "fond": 2,
+        "lecture": {
+          "periode_ms": [
+            5.79661,
+            6.13402,
+            6.48084
+          ],
+          "rapport": [
+            0.447005,
+            0.516908,
+            0.593909
+          ],
+          "excursions_mmce": [
+            175.424,
+            130.508,
+            90.678
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 5.875,
+            "creux_ms": [
+              9.29688,
+              15.5156,
+              21.0469
+            ],
+            "excursions_mmce": [
+              187.41,
+              152.077,
+              91.6372
+            ],
+            "rapport": 0.488966,
+            "bords": []
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 5.875,
+            "creux_ms": [
+              9.30469,
+              15.5078,
+              21.0547
+            ],
+            "excursions_mmce": [
+              187.434,
+              152.079,
+              91.6408
+            ],
+            "rapport": 0.488922,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 5.875,
+            "creux_ms": [
+              9.30469,
+              15.5117,
+              21.0547
+            ],
+            "excursions_mmce": [
+              187.436,
+              152.081,
+              91.641
+            ],
+            "rapport": 0.488918,
+            "bords": []
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 5.875,
+            "creux_ms": [
+              9.30469,
+              15.5117,
+              21.0547
+            ],
+            "excursions_mmce": [
+              187.436,
+              152.081,
+              91.641
+            ],
+            "rapport": 0.488918,
+            "bords": []
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.0276406,
+            "periode_ms": 0.0,
+            "rapport": 4.43696e-05
+          },
+          {
+            "moyenne_pa": 0.00431622,
+            "periode_ms": 0.0,
+            "rapport": 3.65698e-06
+          },
+          {
+            "moyenne_pa": 7.39425e-05,
+            "periode_ms": 0.0,
+            "rapport": 6.93184e-11
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": true
+        },
+        "avance": {
+          "periode_ms": 6.2207,
+          "creux_ms": [
+            3.07031,
+            9.30469,
+            15.5117
+          ],
+          "excursions_mmce": [
+            244.983,
+            187.436,
+            152.081
+          ],
+          "rapport": 0.62078,
+          "bords": []
+        }
+      },
+      {
+        "m": 2,
+        "fond": 3,
+        "lecture": {
+          "periode_ms": [
+            5.54237,
+            5.87629,
+            6.21951
+          ],
+          "rapport": [
+            0.412903,
+            0.510345,
+            0.622222
+          ],
+          "excursions_mmce": [
+            115.079,
+            95.2381,
+            58.7302
+          ]
+        },
+        "grilles": [
+          {
+            "n": 8192,
+            "sigma": 128,
+            "periode_ms": 5.94531,
+            "creux_ms": [
+              9.67188,
+              15.0469,
+              21.5625
+            ],
+            "excursions_mmce": [
+              133.473,
+              85.9092,
+              66.6162
+            ],
+            "rapport": 0.499098,
+            "bords": [
+              2,
+              3.5
+            ]
+          },
+          {
+            "n": 16384,
+            "sigma": 128,
+            "periode_ms": 5.94922,
+            "creux_ms": [
+              9.67188,
+              15.0547,
+              21.5703
+            ],
+            "excursions_mmce": [
+              133.495,
+              85.9135,
+              66.6668
+            ],
+            "rapport": 0.499395,
+            "bords": [
+              2,
+              3.5
+            ]
+          },
+          {
+            "n": 32768,
+            "sigma": 128,
+            "periode_ms": 5.94922,
+            "creux_ms": [
+              9.67188,
+              15.0547,
+              21.5703
+            ],
+            "excursions_mmce": [
+              133.497,
+              85.9376,
+              66.6681
+            ],
+            "rapport": 0.499396,
+            "bords": [
+              2,
+              3.5
+            ]
+          },
+          {
+            "n": 32768,
+            "sigma": 160,
+            "periode_ms": 5.94922,
+            "creux_ms": [
+              9.67188,
+              15.0547,
+              21.5703
+            ],
+            "excursions_mmce": [
+              133.497,
+              85.9376,
+              66.6681
+            ],
+            "rapport": 0.499396,
+            "bords": [
+              2,
+              3.5
+            ]
+          }
+        ],
+        "ecarts": [
+          {
+            "moyenne_pa": 0.0196849,
+            "periode_ms": 0.00390625,
+            "rapport": 0.000296672
+          },
+          {
+            "moyenne_pa": 0.00356833,
+            "periode_ms": 0.0,
+            "rapport": 1.12079e-06
+          },
+          {
+            "moyenne_pa": 7.3975e-05,
+            "periode_ms": 0.0,
+            "rapport": 3.94529e-10
+          }
+        ],
+        "stable": true,
+        "dans_plage": {
+          "periode_ms": true,
+          "rapport": true
+        },
+        "avance": {
+          "periode_ms": 5.37109,
+          "creux_ms": [
+            4.3125,
+            9.67188,
+            15.0547
+          ],
+          "excursions_mmce": [
+            170.623,
+            133.497,
+            85.9376
+          ],
+          "rapport": 0.503669,
+          "bords": [
+            0.5,
+            2
+          ]
+        }
+      }
+    ]
+  }
+}
