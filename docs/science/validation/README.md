@@ -12,6 +12,19 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 
 | Recette | Nature de la preuve | Résultat et domaine | Ce qui reste à établir |
 |---|---|---|---|
+| R01 · [GasLib-39](nominations/gaslib39/README.md) | Lecture des bornes et dix nominations | Plancher nodal de 25 bar abs dominant pour six ouvrages | Convention du producteur |
+| R02, R06 · [Migration](../../testing/passation40/rejeu.md) | Rejeu authentifié avant et après ajout des marges | 864 états publiés conservés, deux refus contrôlés | Passation avec un autre ingénieur |
+| R03 · [Fermeture](transient/r03-web/raffinement/README.md) | Solution linéarisée et CLI | L’essai à 64 mailles reste refusé, les trois nouveaux maillages passent les seuils numériques | Pression insuffisante et retour du front |
+| R08 · [Secteur 110](transient/c05/repair/README.md) | Graphe et hydraulique locale | Trois corrections de joignabilité, 51 cas locaux | Réseau entier à décisions modifiées |
+| R09, R11 · [GasLib-582](planning/decision38/README.md) | Horaire de prix fictif, compression active, contrôle de masse externe | Deux décisions opposées confirmées avec Newton resserré à 150 s | Optimum et coûts réels |
+| R11 · [Sept injections](transient/b13/pointes/campagne/stock/pilotage/README.md) | Rejeu continu, contrôle des bornes et [raffinement local](transient/b13/pointes/campagne/stock/grilles.md) | Sept minuits à moins de 350 kg du départ | État non périodique, 29 stations en dérivation |
+| R12 · [Stock daté](series/h2-simnet-transfert/stock-horodate/README.md) | Profil synthétique et vérité masquée | 140 intervalles sur 144 en mode dégradé | Débit instantané et transfert à d’autres séries |
+| R14 · [Inventaires](../../testing/r14-inventaires.md) | Douze trajectoires de contrôle | 6/9, une fausse alerte, délai maximal 240 s | Seuil de 120 s et précision globale |
+| R17 · [Delft](racleur-e02/README.md) | Lecture graphique de passages sur air | Retard de 1,48 s avec densité amont | Frottement et vitesse variable |
+| R19 · [Foothills](comptage-e04/foothills/README.md) | Rapport opérateur public | 16 jours compatibles avec les arrondis | Indépendance des appareils |
+| R20 · [Détendeurs en cascade](distribution/e05/cascade/README.md) | Maille stationnaire et solution indépendante | Saturation, renforcement et inversion du débit vérifiés | Dynamique d’équipement |
+| R21 · [Groves](transient/e06/detente/groves/README.md) | Forme analytique réduite et lecture graphique | 53 points sur méthane et argon | Pressions brutes, chronologie et rupture |
+| R23 · [Semenov](hydrates-e08/semenov/README.md) | Comparaison externe sur méthane et eau | Six points encadrés sur douze, maximum de 0,139 K | Rosée indépendante, pression et mélange |
 | R01, R02 · [dossiers d’étude](demo/README.md) | Rejeu et comparaison de chemins logiciels | Entrées, commandes, synthèses et livrables à froid | Une réouverture ne renseigne pas sur l’erreur physique |
 | R03 · [C5](transient/b02-c5-pressure-slope.md), [C4](transient/b03-c4-station-restart.md), [seuils](transient/b04-conditional-events.md) | Convergence entre discrétisations, cas construits | Dates de bascule, débits et pressions, diagnostics des intervalles non résolus | Les grilles partagent les mêmes lois et le même code |
 | R03 · [Conduite isolée](transient/ondes/suivi/commande.md) | Six études sur seuil et seize trajectoires décalées | Écart maximal de pression 5,86 Pa pour une tolérance de 12,5 Pa. Rapports maximaux 0,507 et 0,420 sur les deux bancs. | Un seul front suivi. La recette historique TR-BDF2 reste refusée. |

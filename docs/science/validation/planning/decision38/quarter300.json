@@ -1,0 +1,230 @@
+{
+  "schema": "gazflow-decision582/v1",
+  "variant": "quarter",
+  "step_s": 300,
+  "protocols": [
+    "4e48f29697fa075cf620e4f630f168cbdff98da5ace57ab7cabb2d99a09e3c90",
+    "1277fc1bb2feaf2f8f584bf223135426c1e8da65a0e211823149c9af29828650"
+  ],
+  "tariff_sha256": "754014230cf4b424053cd32ebc3f704a6d01c11ca7eee4f0ca70ac0437525862",
+  "gross_j_kg": 54280064.90182892,
+  "net_j_kg": 48854025.61417161,
+  "service": {
+    "exit_count": 129,
+    "active_exits": 24,
+    "max_flow_delta_kg_s": 0.0,
+    "max_hourly_delta_kg": 0.0,
+    "max_hourly_delta_mwh_pcs": 0.0
+  },
+  "runs": {
+    "hold": {
+      "accepted": true,
+      "failures": [],
+      "journal_sha256": "4bc5fa127437eb647ac1bb3b9f880f8d5e09c535258eebd8424dd978869bd571",
+      "samples_sha256": "bc4bfcf0d048a5e7e4ce33111cce4c23e3a6dc540477e76ff3248a27429166a2",
+      "source_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+      "steps": 288,
+      "supply_kg": 32989882.409017794,
+      "delivery_kg": 32953709.327999994,
+      "fuel_kg": 36173.081017795696,
+      "shaft_mwh": 131.55820627285584,
+      "drive_input_mwh": 490.8890629960171,
+      "balance_kg": -3.3272954169660807e-08,
+      "solver_balance_kg": 3.811943600881897e-08,
+      "max_delivery_error_per_sink_kg": 1.1641532182693481e-10,
+      "min_nomination_margin_pa": 31325.0,
+      "node": "source_28",
+      "extrema": {
+        "stock_kg": {
+          "min": 34407707.09600288,
+          "min_t_s": 300.0,
+          "max": 34407707.09600296,
+          "max_t_s": 61200.0
+        },
+        "sink_109_pa": {
+          "min": 6099999.999999999,
+          "min_t_s": 300.0,
+          "max": 6100000.000000001,
+          "max_t_s": 1800.0
+        },
+        "sink_122_pa": {
+          "min": 7893717.398028677,
+          "min_t_s": 1500.0,
+          "max": 7893717.398028679,
+          "max_t_s": 1200.0
+        },
+        "suction_pa": {
+          "min": 4794529.203607945,
+          "min_t_s": 48000.0,
+          "max": 4794529.203614776,
+          "max_t_s": 900.0
+        },
+        "discharge_pa": {
+          "min": 8103398.291954956,
+          "min_t_s": 900.0,
+          "max": 8103398.291962359,
+          "max_t_s": 3600.0
+        },
+        "shaft_w": {
+          "min": 5481591.928012025,
+          "min_t_s": 4500.0,
+          "max": 5481591.928060969,
+          "max_t_s": 45300.0
+        },
+        "fuel_kg_s": {
+          "min": 0.4186699191384757,
+          "min_t_s": 900.0,
+          "max": 0.4186699192331379,
+          "max_t_s": 48000.0
+        }
+      },
+      "warnings": [
+        "shortPipe_61: indeterminate lossless circulation set to zero",
+        "shortPipe_71: indeterminate lossless circulation set to zero",
+        "shortPipe_73: indeterminate lossless circulation set to zero"
+      ],
+      "runtime_s": 44.54799123,
+      "peak_kib": 14752,
+      "prefix_sha256": "42ebb0c66bdf4c3cf43c4c58ea1aa95950566ace5f49c31ac9cc9fbbd0892509",
+      "opening_kg": 34407707.09600288,
+      "closing_kg": 34407707.096002914,
+      "change_kg": 3.725290298461914e-08,
+      "anchor_supply_kg": 20660813.08101779,
+      "opening_mwh_pcs": 518792.3817483766,
+      "closing_mwh_pcs": 518792.38174837717,
+      "supply_mwh_pcs": 497414.71062921954,
+      "delivery_mwh_pcs": 496869.30029995687,
+      "fuel_mwh_pcs": 545.4103292625184,
+      "premium_window_supply_kg": 8247470.602254341
+    },
+    "quarter": {
+      "accepted": true,
+      "failures": [],
+      "journal_sha256": "9bc8124209af1bf44089672576e16307648f42025b0e9ec97d718ac19580d31c",
+      "samples_sha256": "c00c0a27e5d3f9e967f917b1d74a470ac6629f1bd545ea990534ae98d4914249",
+      "source_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+      "steps": 288,
+      "supply_kg": 32989806.925512575,
+      "delivery_kg": 32953709.327999994,
+      "fuel_kg": 36097.59751263302,
+      "shaft_mwh": 131.20323910901365,
+      "drive_input_mwh": 489.86470940361625,
+      "balance_kg": -8.982169674709439e-08,
+      "solver_balance_kg": 9.01370320182317e-08,
+      "max_delivery_error_per_sink_kg": 1.1641532182693481e-10,
+      "min_nomination_margin_pa": 31325.0,
+      "node": "source_28",
+      "extrema": {
+        "stock_kg": {
+          "min": 34407707.09600288,
+          "min_t_s": 300.0,
+          "max": 34409791.63125593,
+          "max_t_s": 32400.0
+        },
+        "sink_109_pa": {
+          "min": 6099999.999999999,
+          "min_t_s": 300.0,
+          "max": 6100000.000000001,
+          "max_t_s": 1800.0
+        },
+        "sink_122_pa": {
+          "min": 7893717.398028677,
+          "min_t_s": 1500.0,
+          "max": 7893717.398028679,
+          "max_t_s": 1200.0
+        },
+        "suction_pa": {
+          "min": 4794528.168783213,
+          "min_t_s": 43500.0,
+          "max": 4819552.876191076,
+          "max_t_s": 21900.0
+        },
+        "discharge_pa": {
+          "min": 8103398.287524962,
+          "min_t_s": 43200.0,
+          "max": 8103398.850564168,
+          "max_t_s": 21600.0
+        },
+        "shaft_w": {
+          "min": 5422466.710725237,
+          "min_t_s": 21900.0,
+          "max": 5481594.382439578,
+          "max_t_s": 43500.0
+        },
+        "fuel_kg_s": {
+          "min": 0.41517743747721814,
+          "min_t_s": 21900.0,
+          "max": 0.4186700641167756,
+          "max_t_s": 43500.0
+        }
+      },
+      "warnings": [
+        "shortPipe_61: indeterminate lossless circulation set to zero",
+        "shortPipe_71: indeterminate lossless circulation set to zero",
+        "shortPipe_73: indeterminate lossless circulation set to zero"
+      ],
+      "runtime_s": 40.098165371,
+      "peak_kib": 14892,
+      "prefix_sha256": "42ebb0c66bdf4c3cf43c4c58ea1aa95950566ace5f49c31ac9cc9fbbd0892509",
+      "opening_kg": 34407707.09600288,
+      "closing_kg": 34407707.096002914,
+      "change_kg": 3.725290298461914e-08,
+      "anchor_supply_kg": 20660737.597512577,
+      "opening_mwh_pcs": 518792.3817483766,
+      "closing_mwh_pcs": 518792.38174837717,
+      "supply_mwh_pcs": 497413.572504341,
+      "delivery_mwh_pcs": 496869.30029995687,
+      "fuel_mwh_pcs": 544.2722043849496,
+      "premium_window_supply_kg": 8249498.022817543
+    }
+  },
+  "max_pipe_closing_delta_kg": 0.0,
+  "failures": [],
+  "economics": {
+    "hypothesis": {
+      "scenario": "synthetic",
+      "purchase_eur_kg": 0.5,
+      "terminal_eur_kg": 0.5,
+      "electricity_eur_mwh": 75.0,
+      "operating_eur": {
+        "hold": 0.0,
+        "raise": 0.0
+      }
+    },
+    "accounts": {
+      "hold": {
+        "purchase_eur": 16494941.204508897,
+        "included_fuel_eur": 18086.540508897848,
+        "electricity_eur": 0.0,
+        "operating_eur": 0.0,
+        "inventory_change_eur": 1.862645149230957e-08,
+        "net_eur": 16494941.204508878
+      },
+      "quarter": {
+        "purchase_eur": 16494903.462756287,
+        "included_fuel_eur": 18048.79875631651,
+        "electricity_eur": 0.0,
+        "operating_eur": 0.0,
+        "inventory_change_eur": 1.862645149230957e-08,
+        "net_eur": 16494903.462756269
+      }
+    },
+    "hold_minus_variant_eur": 37.74175260961056,
+    "decision": "quarter",
+    "numerical_floor_eur": 0.0001
+  },
+  "sensitivity": {
+    "hypothesis": {
+      "scenario": "synthetic",
+      "from_s": 10800,
+      "to_s": 32400,
+      "premium_eur_kg": 0.02
+    },
+    "extra_supply_kg": 2027.42056320142,
+    "hold_minus_variant_eur": -2.806658654417845,
+    "decision": "hold",
+    "numerical_floor_eur": 0.00010400000000000001,
+    "break_even_premium_eur_kg": 0.01861565049434738,
+    "sha256": "cbc53bc126dd482a72d621332f188ed71e4ab77b292940bae93f156a18202ca2"
+  }
+}

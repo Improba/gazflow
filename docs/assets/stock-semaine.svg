@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 495" width="960" height="495" role="img" aria-labelledby="title desc">
+<title id="title">GasLib-135 · Sept jours sans réinitialisation</title>
+<desc id="desc">Même demande et 29 stations en dérivation. Pas adaptatif plafonné à 1 800 s.</desc>
+<rect width="100%" height="100%" rx="14" fill="#101e2d"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="45" text-anchor="start" font-size="26" font-weight="700" fill="#f4f8fc">GasLib-135 · Sept jours sans réinitialisation</text>
+<text x="32" y="79" text-anchor="start" font-size="18" font-weight="400" fill="#bdcfe2">Même demande et 29 stations en dérivation. Pas adaptatif plafonné à 1 800 s.</text>
+<text x="32" y="121" text-anchor="start" font-size="20" font-weight="700" fill="#f4f8fc">Déficit cumulé de stock (t)</text>
+<text x="492" y="121" text-anchor="start" font-size="20" font-weight="700" fill="#f4f8fc">Marge minimale de pression (bar)</text>
+<text x="86" y="159" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">1800</text>
+<path d="M96 154h342" stroke="#435870"/>
+<text x="86" y="211" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">1350</text>
+<path d="M96 206h342" stroke="#435870"/>
+<text x="86" y="263" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">900</text>
+<path d="M96 258h342" stroke="#435870"/>
+<text x="86" y="315" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">450</text>
+<path d="M96 310h342" stroke="#435870"/>
+<text x="86" y="367" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0</text>
+<path d="M96 362h342" stroke="#435870"/>
+<text x="96" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J1</text>
+<text x="153" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J2</text>
+<text x="210" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J3</text>
+<text x="267" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J4</text>
+<text x="324" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J5</text>
+<text x="381" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J6</text>
+<text x="438" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J7</text>
+<circle cx="96" cy="362.00" r="4" fill="#ffca76"/>
+<circle cx="153" cy="322.07" r="4" fill="#ffca76"/>
+<circle cx="210" cy="278.61" r="4" fill="#ffca76"/>
+<circle cx="267" cy="240.51" r="4" fill="#ffca76"/>
+<circle cx="324" cy="209.11" r="4" fill="#ffca76"/>
+<circle cx="381" cy="183.73" r="4" fill="#ffca76"/>
+<circle cx="438" cy="163.36" r="4" fill="#ffca76"/>
+<polyline points="96,362.00 153,322.07 210,278.61 267,240.51 324,209.11 381,183.73 438,163.36" fill="none" stroke="#ffca76" stroke-width="3"/>
+<circle cx="96" cy="362.00" r="4" fill="#57e0c3"/>
+<circle cx="153" cy="362.00" r="4" fill="#57e0c3"/>
+<circle cx="210" cy="362.00" r="4" fill="#57e0c3"/>
+<circle cx="267" cy="361.99" r="4" fill="#57e0c3"/>
+<circle cx="324" cy="361.98" r="4" fill="#57e0c3"/>
+<circle cx="381" cy="361.97" r="4" fill="#57e0c3"/>
+<circle cx="438" cy="361.96" r="4" fill="#57e0c3"/>
+<polyline points="96,362.00 153,362.00 210,362.00 267,361.99 324,361.98 381,361.97 438,361.96" fill="none" stroke="#57e0c3" stroke-width="3"/>
+<text x="551" y="159" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0,4</text>
+<path d="M561 154h342" stroke="#435870"/>
+<text x="551" y="211" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0,3</text>
+<path d="M561 206h342" stroke="#435870"/>
+<text x="551" y="263" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0,2</text>
+<path d="M561 258h342" stroke="#435870"/>
+<text x="551" y="315" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0,1</text>
+<path d="M561 310h342" stroke="#435870"/>
+<text x="551" y="367" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0,0</text>
+<path d="M561 362h342" stroke="#435870"/>
+<text x="561" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J1</text>
+<text x="618" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J2</text>
+<text x="675" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J3</text>
+<text x="732" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J4</text>
+<text x="789" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J5</text>
+<text x="846" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J6</text>
+<text x="903" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J7</text>
+<circle cx="561" cy="232.81" r="4" fill="#ffca76"/>
+<circle cx="618" cy="257.52" r="4" fill="#ffca76"/>
+<circle cx="675" cy="251.49" r="4" fill="#ffca76"/>
+<circle cx="732" cy="231.25" r="4" fill="#ffca76"/>
+<circle cx="789" cy="210.57" r="4" fill="#ffca76"/>
+<circle cx="846" cy="192.87" r="4" fill="#ffca76"/>
+<circle cx="903" cy="178.44" r="4" fill="#ffca76"/>
+<polyline points="561,232.81 618,257.52 675,251.49 732,231.25 789,210.57 846,192.87 903,178.44" fill="none" stroke="#ffca76" stroke-width="3"/>
+<circle cx="561" cy="232.81" r="4" fill="#57e0c3"/>
+<circle cx="618" cy="264.39" r="4" fill="#57e0c3"/>
+<circle cx="675" cy="290.71" r="4" fill="#57e0c3"/>
+<circle cx="732" cy="308.83" r="4" fill="#57e0c3"/>
+<circle cx="789" cy="318.67" r="4" fill="#57e0c3"/>
+<circle cx="846" cy="324.02" r="4" fill="#57e0c3"/>
+<circle cx="903" cy="326.93" r="4" fill="#57e0c3"/>
+<polyline points="561,232.81 618,264.39 675,290.71 732,308.83 789,318.67 846,324.02 903,326.93" fill="none" stroke="#57e0c3" stroke-width="3"/>
+<text x="32" y="430" text-anchor="start" font-size="18" font-weight="700" fill="#ffca76">Même injection chaque jour</text>
+<text x="370" y="430" text-anchor="start" font-size="18" font-weight="700" fill="#57e0c3">Injections ajustées chaque jour</text>
+<text x="32" y="468" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">Le déficit ajusté reste sous 0,35 tonne. La marge tombe à 0,067 bar le septième jour.</text>
+</g>
+</svg>

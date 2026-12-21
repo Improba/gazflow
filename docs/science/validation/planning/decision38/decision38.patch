@@ -1,0 +1,133 @@
+--- c12_day_582.rs
++++ decision38.rs
+@@ -1,5 +1,5 @@
+ //! Detailed 24 h replay of the C12 public-demand compression witness.
+-//! Pass the stationary transcript and either "hold" or "redistribute".
++//! Decision on regulator 21, given the C12 stationary transcript.
+ use std::{
+     collections::BTreeSet,
+     env, fs,
+@@ -10,7 +10,7 @@
+ use anyhow::{Context, Result, ensure};
+ use gazflow_core::{
+     gas::{composition::Preset, eos::Gerg2008},
+-    network::{Network, SimulationConditions},
++    network::{Network, RegulationControl, SimulationConditions},
+     nova::verify::{FuelAllowance, Tolerance, verify_with_fuel},
+     options::{Integrator, ModelOptions, SolverOptions, StepControl},
+     result::{EosEvaluation, Fingerprint, ModelStamp},
+@@ -19,15 +19,15 @@
+         BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state,
+         simulate_observed_with_diagnostics,
+     },
+-    units::{MassFlow, Temperature},
++    units::{Pressure, Temperature},
+ };
+ use gazflow_io::{v2::gaslib, workspace};
+ use serde::Serialize;
+ use serde_json::{Value, json};
+
+ const PROTOCOL: &[u8] =
+-    include_bytes!("../../../../docs/science/validation/nominations/c12-day582/protocol.json");
+-const SHA: &str = "99689b3e6a4432773c1e8bba62822629ca3cc74f29a50a4b33780e2a8e8a71ee";
++    include_bytes!("../../../../docs/science/validation/planning/decision38/protocole.json");
++const SHA: &str = "4e48f29697fa075cf620e4f630f168cbdff98da5ace57ab7cabb2d99a09e3c90";
+ const STATION: &str = "compressorStation_5";
+
+ fn stamp(
+@@ -44,17 +44,17 @@
+     )?)
+ }
+
+-fn schedule(base: &SimulationConditions, redistribute: bool) -> Result<BoundarySchedule> {
++fn schedule(base: &SimulationConditions, peak: f64) -> Result<BoundarySchedule> {
+     let mut knots = Vec::new();
+-    for (hour, shift) in [(0, 0.), (3, 1.), (6, 0.), (9, -1.), (12, 0.), (24, 0.)] {
++    for hour in [0, 3, 6, 9, 12, 24] {
+         let mut conditions = base.clone();
+-        if redistribute {
+-            for (id, delta) in [("sink_122", -shift), ("sink_109", shift)] {
+-                let base = base.mass_injection_kg_s[id].kg_per_second();
+-                conditions
+-                    .mass_injection_kg_s
+-                    .insert(id.into(), MassFlow::from_kg_per_second(base + delta)?);
+-            }
++        if matches!(hour, 6 | 9) {
++            let Some(RegulationControl::InService(valve)) =
++                conditions.regulation.get_mut("controlValve_21")
++            else {
++                anyhow::bail!("missing regulator");
++            };
++            valve.pressure_setpoint_pa_abs = Some(Pressure::from_pascals(peak)?);
+         }
+         knots.push(BoundaryKnot {
+             time_s: f64::from(hour) * 3600.0,
+@@ -74,9 +74,25 @@
+     let mut args = env::args().skip(1);
+     let input = fs::read_to_string(args.next().context("missing C12 JSONL")?)?;
+     let name = args.next().context("missing trial")?;
++    let peak = match name.as_str() {
++        "hold" => 4_800_000.,
++        "raise" => 4_900_000.,
++        "half" => 4_850_000.,
++        "quarter" => 4_825_000.,
++        _ => anyhow::bail!("unexpected trial"),
++    };
++    let step = match args.next().as_deref() {
++        None => 300.,
++        Some("150") => 150.,
++        _ => anyhow::bail!("unexpected step"),
++    };
++    ensure!(args.next().is_none());
++    let extension = include_bytes!(
++        "../../../../docs/science/validation/planning/decision38/variantes.json"
++    );
++    let extension_sha = Fingerprint::from_bytes(extension);
+     ensure!(
+-        matches!(name.as_str(), "hold" | "redistribute") && args.next().is_none(),
+-        "unexpected trial"
++        extension_sha.as_str() == "1277fc1bb2feaf2f8f584bf223135426c1e8da65a0e211823149c9af29828650"
+     );
+     ensure!(
+         Fingerprint::from_bytes(PROTOCOL).as_str() == SHA,
+@@ -110,6 +126,8 @@
+         ..Default::default()
+     };
+     let mixture = Preset::GazH.composition();
++    use gazflow_core::gas::calorific::{CombustionTemperature, MeteringTemperature, calculate};
++    let heat = calculate(&mixture, CombustionTemperature::C0, MeteringTemperature::C0);
+     let hydraulic = SteadyConfig::new(&Gerg2008, &mixture, Temperature::from_kelvin(288.15)?);
+     let tol = Tolerance {
+         mass_kg_s: 1e-6,
+@@ -165,22 +183,28 @@
+     config.retain_outputs_only = true;
+     let initial = initial_state(&active, &config, checked.replay())?;
+     ensure!(initial.pipes.len() == 278 && initial.pipes.values().all(|pts| pts.len() == 2));
+-    let schedule = schedule(&operating, name == "redistribute")?;
++    let schedule = schedule(&operating, peak)?;
+     let options = SolverOptions {
+         integrator: Integrator::ImplicitEuler,
+         step_control: StepControl {
+             adaptive: false,
+-            max_seconds: 300.0,
++            max_seconds: step,
+             ..Default::default()
+         },
+         ..Default::default()
+     };
+     let stamp = stamp(&active, &schedule, options)?;
+     let mut out = BufWriter::new(io::stdout().lock());
++    let protocol_sha = if matches!(name.as_str(), "half" | "quarter") || step < 300. {
++        extension_sha.as_str()
++    } else {
++        SHA
++    };
+     writeln!(
+         out,
+         "{}",
+-        json!({"event":"initial","protocol_sha256":SHA,"trial":name,
++        json!({"event":"initial","protocol_sha256":protocol_sha,"trial":name,
++        "gross_j_kg":heat.gross_j_kg,"net_j_kg":heat.net_j_kg,
+         "steady_transcript_sha256":Fingerprint::from_bytes(input.as_bytes()),
+         "stamp":stamp,"steady_stamp":actual,"schedule":schedule,"pipes":initial.pipes,
+         "verification":checked.replay().report(),"station":checked.replay().values().compressor_stations[STATION],

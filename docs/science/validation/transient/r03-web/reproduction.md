@@ -1,5 +1,7 @@
 # R03, rejouer la comparaison hydraulique B09 et B10
 
+[Analyse de la reprise Euler et nouveau maillage](raffinement/README.md). Le refus de la série initiale est conservé.
+
 Lire d'abord le [protocole figé](README.md). Le réseau est synthétique. La seule décision d'exploitation de ce témoin est le **refus pour pression aval insuffisante**. Une réussite informatique du banc signifie que la décision négative et les valeurs ont été correctement reproduites.
 
 ## Exécution

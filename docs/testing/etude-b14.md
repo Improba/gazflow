@@ -1,5 +1,7 @@
 # Reprendre et contrôler une journée B14 dans GazFlow
 
+[Contrôle de migration des trois ZIP et essais de refus](passation40/rejeu.md)
+
 Ce parcours permet de préparer, comparer et rejouer les cas B14 à l’interface, sans ouvrir de JSON. Il utilise trois variantes synthétiques par réseau sur GasLib-11, 40 et 135. Avant la correction du diagnostic initial, le banc avait refusé les neuf cas. Cinq avaient atteint 24 h avec un diagnostic d’équilibre initial négatif et quatre n’avaient pas obtenu leur état stationnaire. Lire le verdict du banc qui correspond à l’exécution remise. [Conditions et critères B14](../science/validation/transient/b14/journee.md)
 
 ## Préparer l’étude

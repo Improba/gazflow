@@ -1,0 +1,30 @@
+{
+  "schema_version": "gazflow-r14-independent-protocol/v1",
+  "origin": "synthetic_only",
+  "base": "docs/testing/incidents-d05-protocole.json",
+  "clock_sha256": "cb3f4dfcef8f1a7c188021c0956745131f603c84b43587efd84f0d3a0d508a37",
+  "score_sha256": "6a79ba371e8c5f17e366bdb82871c48e229c7fe9b878697f01604a635026bdf3",
+  "criteria": [
+    "Garder seuils, bornes par défaut, grille, appariement et délai D05 de 120 s. Compter toutes les pertes, même masquées. Séparer témoins de conception et nouvelle série entière.",
+    "Comparer les deux détecteurs sur les mêmes observations. Panne de pression seule avec perte supérieure à 0,5 kg/s sur au moins deux pas et stocks disponibles (01, 02, 03) : exiger trois alarmes à 120 s au plus et trois ensembles couvrant la bonne section.",
+    "Sur l'ensemble des douze simulations, rapporter toutes les pertes, les retards au-delà de 120 s, les faux positifs, les intervalles non observables et les localisations à l'émission. Un retard supérieur à 120 s invalide le délai global. Aucune fausse alerte de perte admise pour conclure à l'absence de régression.",
+    "Inclure une erreur de débit hors borne sans perte sous panne (10). Ne pas l'exclure des faux positifs. Pas de modification du suivi des pressions ou des indisponibilités. Les indices sont inclusifs. Un créneau en retard est absent à la décision, sans recalcul rétroactif.",
+    "Conserver aussi le délai depuis le bord gauche du premier intervalle de débit perturbé, un pas avant la première annotation. C'est un indicateur supplémentaire distinct du délai D05."
+  ],
+  "scenarios": {
+    "holdout": [
+      {"id":"i38-01","seed":38101,"samples":39,"regime":"stable","cycle_gap":[7,12],"loss":["aval",8,15,0.65]},
+      {"id":"i38-02","seed":38102,"samples":42,"regime":"transition","cycle_gap":[14,26],"loss":["amont",18,23,0.88]},
+      {"id":"i38-03","seed":38103,"samples":40,"regime":"pointe","cycle_gap":[20,22],"loss":["milieu",20,29,1.10]},
+      {"id":"i38-04","seed":38104,"samples":44,"regime":"stable","cycle_gap":[16,24],"loss":["aval",19,25,0.72],"section_gap":["amont",17,21]},
+      {"id":"i38-05","seed":38105,"samples":36,"regime":"transition","cycle_gap":[10,19],"loss":["milieu",12,16,0.95],"section_gap":["milieu",11,17]},
+      {"id":"i38-06","seed":38106,"samples":48,"regime":"pointe","cycle_gap":[12,15],"loss":["aval",12,28,0.84],"section_gap":["aval",12,13]},
+      {"id":"i38-07","seed":38107,"samples":41,"regime":"stable","cycle_gap":[9,12],"loss":["aval",9,18,0.13]},
+      {"id":"i38-08","seed":38108,"samples":40,"regime":"transition","cycle_gap":[12,21],"loss":["amont",14,20,0.70],"stock_bound_kg":25},
+      {"id":"i38-09","seed":38109,"samples":45,"regime":"pointe","cycle_gap":[11,17],"loss":["milieu",10,16,0.60]},
+      {"id":"i38-10","seed":38110,"samples":38,"regime":"stable","cycle_gap":[14,22],"bias":["aval",15,17,-1.0]},
+      {"id":"i38-11","seed":38111,"samples":35,"regime":"transition","cycle_gap":[13,20]},
+      {"id":"i38-12","seed":38112,"samples":43,"regime":"pointe"}
+    ]
+  }
+}

@@ -5,6 +5,7 @@ mod config;
 pub mod conflict_window;
 pub mod cost;
 pub mod incidents;
+pub mod incidents_r14;
 pub mod measurement_replay;
 pub mod nova;
 pub mod pig_tracking;

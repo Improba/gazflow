@@ -231,6 +231,23 @@ Dans les conditions initiales du transitoire, l’objet suivant est la commande 
 
 Pour un essai libre, remplacer le modèle par `{"kind": "free"}` et nommer la nouvelle configuration. Le résultat affiche le rapport et la puissance de préétude. Pour l’énergie consommée ou la vérification d’une nomination, utiliser le catalogue détaillé.
 
+### Vérifier le stock du lendemain
+
+Ouvrir un résultat transitoire avec **Lire les résultats**. Le tableau
+**Quel stock reste-t-il le lendemain ?** compare les tranches entières de
+24 h déjà calculées, à compter de l’état initial. Sur une étude de 48 h,
+conserver au moins les échéances 24 h et 48 h. Le tableau présente les
+sept dernières tranches complètes. Un jour civil de 23 h ou de 25 h
+nécessite de relire les heures du calendrier séparément.
+
+Une variation négative correspond à du gaz prélevé sur le stock. La dernière
+colonne donne le plus grand écart en valeur absolue entre pressions des mêmes
+nœuds, en gardant son signe. Elle exige deux sorties publiées. La synthèse
+initiale peut fournir la masse de départ sans contenir chaque pression.
+Dans ce cas, la première comparaison de pression est indisponible.
+
+[Exemple sur 48 h](assets/stock-48h.png) · [Générer la journée ou la semaine pour la CLI](science/validation/transient/b13/pointes/campagne/stock/grilles.md)
+
 ### Comparer deux journées
 
 1. Dans **Réseau → Importer un réseau → GasLib**, charger la [conduite fictive](testing/corpus/synthetic/odre/conduite.net) en conservant la pression atmosphérique de 101 325 Pa. Dans **Étude transitoire**, choisir le réseau importé puis **Charger la journée ODRÉ**.

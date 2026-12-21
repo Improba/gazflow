@@ -19,6 +19,8 @@ et [la prévision sur série périodique](../testing/observation-prevision-r12.m
 sont comprises dans ce total. La [physique des accidents](validation/transient/e06/README.md)
 reste sans témoin complet. Voir les [écarts par usage](../plans/ecarts-simone.md).
 Aucune des quatre familles ne satisfait tous les critères de remplacement.
+Le [plan sur données publiques](../plans/parite-donnees-publiques.md) précise
+les essais déjà réalisés et les preuves encore nécessaires pour chaque usage.
 
 | Pour… | Commencer par… |
 |---|---|
@@ -216,6 +218,11 @@ passage augmente de 21,33 à 34,95 µs. Ces erreurs sont mesurées contre
 une solution mathématique. L’essai exclut le frottement, le temps réel
 d’ouverture et les changements de phase. Le domaine du réseau reste inchangé.
 
+Sur [deux essais au méthane et à l’argon](validation/transient/e06/detente/groves/README.md),
+la forme réduite d’une détente idéale est confrontée à 53 lectures graphiques.
+La normalisation utilise les sommets observés. Elle n’évalue ni les dates
+de passage ni la condition à la rupture.
+
 ### Que change la vitesse d’une décharge ?
 
 ![Deux cuves d’air. Le modèle sans échange de chaleur suit mieux la décharge rapide. Pour la décharge lente, le calcul à température constante est plus proche des mesures.](../assets/decharge-cuves.svg)
@@ -262,6 +269,37 @@ Elle récupère deux instants de mesure perdus, au prix d’une erreur
 légèrement supérieure en pression sur les dates communes. Ce résultat
 dépend de la trajectoire simulée et des capteurs disponibles.
 
+### Que montrent les essais de livraison et d’exploitation ?
+
+* Sur le [rapport énergétique de Foothills](validation/comptage-e04/foothills/README.md), un décalage d’un jour des PCS améliore le cumul, mais fait échouer 15 des 16 rapprochements journaliers.
+* Sur la [cascade à deux détendeurs](validation/distribution/e05/cascade/README.md), passer de 63 à 90 mm fait passer la marge de −185 à +50 Pa au même soutirage. La solution indépendante vérifie aussi le sens du débit dans la maille.
+* En cas de perte de prévision, les [bilans indépendants](../testing/r14-inventaires.md) retrouvent trois pertes supplémentaires sur le banc. Une fausse alerte et un pire délai de 240 s subsistent.
+* La vitesse constante du [racleur à air](validation/racleur-e02/README.md) prédit une arrivée tardive de 1,48 s. La [série sur les hydrates](validation/hydrates-e08/semenov/README.md) apporte six comparaisons supplémentaires dans le domaine. Les limites de chaque modèle restent distinctes.
+
+### Le stock retrouvé à minuit suffit-il ?
+
+La variation de masse sur une tranche est la masse finale moins la masse
+initiale. Le défaut de conservation retranche encore le bilan intégré des
+entrées et des sorties. Un défaut proche de zéro est donc compatible avec
+un déstockage important. Le [tableau dans l’interface](../quickstart.md#vérifier-le-stock-du-lendemain)
+joint aux variations de masse la différence de pression signée au nœud
+où son amplitude est maximale, sur deux champs publiés.
+
+Sur [GasLib-135](validation/transient/b13/pointes/campagne/stock/README.md),
+le même profil répété sept fois perd 1 719 t. Le [pilotage journalier](validation/transient/b13/pointes/campagne/stock/pilotage/README.md)
+estime la réponse à une impulsion, propage l’effet différé par un système
+triangulaire et corrige les écarts après rejeu non linéaire. Les sept stocks
+nocturnes restent à moins de 350 kg du départ sur le contrôle adaptatif à
+900 s. À la fin, la pression à `sink_95` a pourtant baissé de 5,117 bar.
+Le programme préserve la masse à cette tolérance pendant sept jours.
+Il ne démontre pas un cycle périodique ni une gestion optimale de l’énergie.
+
+Sur [GasLib-582](validation/planning/decision38/README.md), les quantités
+livrées à chaque client sont identiques aux dates contrôlées. Modifier
+la pression d’aspiration change le combustible et décale une partie des
+achats. Le classement économique dépend donc du tarif et de sa chronologie.
+La fiche publie les refus de bilan, y compris au raffinement.
+
 ### Une meilleure moyenne protège-t-elle des pointes ?
 
 Sur les [séries publiques ODRÉ](../testing/forecast-d03/variation-odre.md),
@@ -277,6 +315,15 @@ distingue GERG direct et table isotherme, à débits prescrits identiques.
 Les médianes du processus avec table vont de 4,88 à 13,60 s. Une journée
 convergée à 60 bar abs peut dépasser une borne. Les [variantes à 52 et 53 bar](validation/transient/b13/pointes/campagne/consigne.md)
 vérifient les injections, la couverture et le stock avant toute décision.
+
+Sur la [journée avec recharge](validation/transient/b13/pointes/campagne/stock/grilles.md),
+le processus CLI avec table et pas fixe de 600 s prend 6,178 s en médiane.
+Les maxima horaires face à 75 s sont de 14,37 Pa aux nœuds, 0,00263 kg/s
+aux extrémités et 5,23 kg en stock. Le maximum de débit atteint cependant
+0,0272 kg/s aux dates intermédiaires. Le [resserrement à chaque changement de pente](validation/transient/b13/pointes/campagne/stock/grilles.md#contrôler-aussi-les-intervalles)
+le ramène à 0,00353 kg/s sur les 156 dates pour une médiane de 6,478 s.
+Le contrôle sur sept jours utilise une référence à 150 s et couvre
+1 092 dates communes, sans interpolation.
 
 **Repère d’usage du 21 décembre.** Sur la journée calme GasLib-135 à 300 s,
 la plage de 5 à 10 s vise la simulation. Une durée plus courte convient.

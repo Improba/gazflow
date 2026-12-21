@@ -1,5 +1,7 @@
 # Vérifier GazFlow
 
+[Relire trois dossiers sur un serveur vierge](passation40/rejeu.md) · [Tester les alarmes sans prévision de pression](r14-inventaires.md) · [Suivre les 23 usages](../plans/parite-donnees-publiques.md)
+
 Les tests s’exécutent dans Docker. La [matrice scientifique](../science/validation/README.md) indique la donnée d’entrée, la référence indépendante et la tolérance de chaque cas.
 
 Pour rejouer une tâche précise, partir des [écarts par usage](../plans/ecarts-simone.md).

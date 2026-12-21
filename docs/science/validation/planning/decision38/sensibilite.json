@@ -1,0 +1,6 @@
+{
+  "scenario": "synthetic",
+  "from_s": 10800,
+  "to_s": 32400,
+  "premium_eur_kg": 0.02
+}

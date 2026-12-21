@@ -1,0 +1,1804 @@
+{
+  "provenance": {
+    "engine_sha256": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+    "network_file_sha256": "edbdceb7d6e48aa089c2fd5d7373b63c4f61bd327cb3538a6a06f7fefcc86efa",
+    "network_sha256": "8ad00a5844050f5a129b01439edeba835d613c2f136888bf4afab5a3fa87d4b5",
+    "base_file_sha256": "e06fb5e581993c3725ac7f8169ff04b9b4ff21a53b597f1011a7b2764ea314c6",
+    "base_output_sha256": "6eeb6a876038d856391e949e0eb72b97296e224c5caa62afcdd945101aeddd3f"
+  },
+  "baseline": {
+    "status": "converged",
+    "reason": null,
+    "complete": true,
+    "admissible": true,
+    "last_s": 86400.0,
+    "steps": 95,
+    "initial_stock_kg": 157584923.79551283,
+    "final_stock_kg": 154965877.7079656,
+    "delta_stock_kg": -2619046.087547213,
+    "min_stock": {
+      "location": "network",
+      "time_s": 79200.0,
+      "value": 154918269.7205181
+    },
+    "final_balance_kg": 1.1044031637652552e-05,
+    "sum_abs_balance_kg": 2.0567757530898234e-05,
+    "limits": {
+      "bounded_nodes": 135,
+      "coverage": {
+        "complete": 95,
+        "missing": 0,
+        "partial": 0
+      },
+      "first_violation": null,
+      "minimum": {
+        "bound": "max",
+        "boundary_pa_abs": 8101325.0,
+        "margin_pa": 24844.169599176385,
+        "node": "source_3",
+        "pressure_pa_abs": 8076480.830400824,
+        "time_s": 217.02843194178075
+      },
+      "node_count": 135,
+      "violated_steps": 0
+    },
+    "nodal_flow_limit": {
+      "node": "source_1",
+      "time_s": 64800.0,
+      "margin_kg_s": 2034.266401953886,
+      "flow_kg_s": 146.28915360166957
+    },
+    "max_nodal_continuity_gap_kg_s": 7.460698725481052e-14,
+    "max_delivery_gap_kg_s": 7.460698725481052e-14,
+    "max_reference_pressure_gap_pa": 0,
+    "all_steps_bypass": true,
+    "source_exchanges_kg_s": {
+      "source_1": {
+        "min": 131.53285080692737,
+        "min_s": 217.02843194178075,
+        "max": 146.28915360166957,
+        "max_s": 64800.0
+      },
+      "source_2": {
+        "min": 131.53144071557048,
+        "min_s": 42477.151162531525,
+        "max": 131.53144071557054,
+        "max_s": 8968.556647804402
+      },
+      "source_4": {
+        "min": 131.5314407155705,
+        "min_s": 217.02843194178075,
+        "max": 131.5314407155705,
+        "max_s": 217.02843194178075
+      },
+      "source_5": {
+        "min": 131.53144071557048,
+        "min_s": 1354.688269647887,
+        "max": 131.53144071557057,
+        "max_s": 51936.298247084516
+      },
+      "source_6": {
+        "min": 131.53144071557048,
+        "min_s": 44627.04704270104,
+        "max": 131.53144071557054,
+        "max_s": 26596.73328094757
+      },
+      "source_3": {
+        "min": 131.5314407155705,
+        "min_s": 217.02843194178075,
+        "max": 131.5314407155705,
+        "max_s": 217.02843194178075
+      }
+    },
+    "mesh": {
+      "max_cell_length_m": 2000.0,
+      "source": "declared"
+    }
+  },
+  "trials": [
+    {
+      "name": "essai-01",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 30,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 94,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 158347212.17707103,
+      "delta_stock_kg": 762288.3815582097,
+      "min_stock": {
+        "location": "network",
+        "time_s": 45631.167363398825,
+        "value": 157446282.78188628
+      },
+      "final_balance_kg": -1.2485953011009965e-05,
+      "sum_abs_balance_kg": 2.036549267842025e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 94,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 9010.822825578041,
+          "node": "source_3",
+          "pressure_pa_abs": 8092314.177174422,
+          "time_s": 86400.0
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2019.024114839985,
+        "flow_kg_s": 161.5314407155705
+      },
+      "max_nodal_continuity_gap_kg_s": 9.414691248821327e-14,
+      "max_delivery_gap_kg_s": 9.414691248821327e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 104.39858672005082,
+          "min_s": 72000.0,
+          "max": 131.58033903210026,
+          "max_s": 2179.254230667694
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 161.5314407155705,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 161.5314407155705,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 161.53144071557054,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 161.5314407155705,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.02849853164065,
+          "max": 131.5314407155705,
+          "max_s": 217.02849853164065
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 13.494457134016557,
+      "code": 0,
+      "input_sha256": "1f1944b550c41d6e620463b1c4e9784b67a89eeeed33f5b88f0ce7530d686efe",
+      "output_sha256": "d4623f0d11015add7fc9845aa48c14e4e28cad81893c3ad0e48515bb10b73098"
+    },
+    {
+      "name": "essai-02",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 23.23679699370394,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 94,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157590299.43785682,
+      "delta_stock_kg": 5375.642343997955,
+      "min_stock": {
+        "location": "network",
+        "time_s": 50400.0,
+        "value": 157068076.20375562
+      },
+      "final_balance_kg": -1.2878733026688849e-06,
+      "sum_abs_balance_kg": 1.8205392667614007e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 94,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.16959918104,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.830400819,
+          "time_s": 217.0284984878952
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2025.7873178462812,
+        "flow_kg_s": 154.76823770927444
+      },
+      "max_nodal_continuity_gap_kg_s": 7.283063041541027e-14,
+      "max_delivery_gap_kg_s": 7.283063041541027e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 114.00422214002597,
+          "min_s": 72000.0,
+          "max": 131.60026251530692,
+          "max_s": 3126.4180750448913
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.76823770927444,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.76823770927444,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.76823770927444,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.76823770927447,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.0284984878952,
+          "max": 131.5314407155705,
+          "max_s": 217.0284984878952
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 14.09634251499665,
+      "code": 0,
+      "input_sha256": "d4e6290757686c5d24ee8e2534c335ea1c1fadb5497d14b68ffb1bec935d582e",
+      "output_sha256": "7a1a7d2105b328879d83d66234ec73885133eb1a5e9808ad4919883fee3ff20b"
+    },
+    {
+      "name": "essai-03",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 23.18920071432722,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 94,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157584955.71191302,
+      "delta_stock_kg": 31.91640019416809,
+      "min_stock": {
+        "location": "network",
+        "time_s": 50400.0,
+        "value": 157065153.47363868
+      },
+      "final_balance_kg": -1.8071783269846264e-07,
+      "sum_abs_balance_kg": 1.895735210855065e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 94,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.169599183835,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.830400816,
+          "time_s": 217.02849868697777
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2025.8349141256579,
+        "flow_kg_s": 154.72064142989774
+      },
+      "max_nodal_continuity_gap_kg_s": 6.572520305780927e-14,
+      "max_delivery_gap_kg_s": 6.572520305780927e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 114.07116541299115,
+          "min_s": 72000.0,
+          "max": 131.60046546469133,
+          "max_s": 3126.418083018945
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72064142989774,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72064142989774,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72064142989774,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72064142989774,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.02849868697777,
+          "max": 131.5314407155705,
+          "max_s": 217.02849868697777
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 18.25239613399026,
+      "code": 0,
+      "input_sha256": "663fa662c4f68e4518cd888741cacec2d5c52c90bc651ffdae1412a1a1918f6b",
+      "output_sha256": "a5ef10f3dc1fc2382e396d7800718ec9b66830d51413261c8b3df5f6c4d83e52"
+    },
+    {
+      "name": "essai-04",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 11.59460035716361,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 92,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 156278143.74560428,
+      "delta_stock_kg": -1306780.0499085486,
+      "min_stock": {
+        "location": "network",
+        "time_s": 61200.0,
+        "value": 156208071.45166856
+      },
+      "final_balance_kg": 8.124447870905271e-06,
+      "sum_abs_balance_kg": 1.7091817572811863e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 92,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.169599183835,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.830400816,
+          "time_s": 217.02849859057054
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2037.4295144828216,
+        "flow_kg_s": 143.12604107273413
+      },
+      "max_nodal_continuity_gap_kg_s": 6.394884621840902e-14,
+      "max_delivery_gap_kg_s": 6.394884621840902e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 130.17612357328858,
+          "min_s": 72000.0,
+          "max": 135.2975211691777,
+          "max_s": 45746.507561775186
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 143.12604107273413,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 143.12604107273413,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.53144071557048,
+          "min_s": 86400.0,
+          "max": 143.12604107273413,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 143.12604107273413,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.02849859057054,
+          "max": 131.5314407155705,
+          "max_s": 217.02849859057054
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 11.639727968984516,
+      "code": 0,
+      "input_sha256": "6d74f3b26787d94477670f0630a96e453e4a83a603291a3087838d4263466b88",
+      "output_sha256": "ec3347bbeaade1473e0e52640cd7d42a62afc4e4b946843ffeabef3daf993785"
+    },
+    {
+      "name": "essai-05",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 17.391900535745414,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 97,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 156932663.22479883,
+      "delta_stock_kg": -652260.5707139969,
+      "min_stock": {
+        "location": "network",
+        "time_s": 55593.75399885324,
+        "value": 156675987.467616
+      },
+      "final_balance_kg": 5.117705893731284e-06,
+      "sum_abs_balance_kg": 1.575074741833049e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 97,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.169599183835,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.830400816,
+          "time_s": 217.0284990392297
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2031.6322143042398,
+        "flow_kg_s": 148.92334125131592
+      },
+      "max_nodal_continuity_gap_kg_s": 8.526512829121202e-14,
+      "max_delivery_gap_kg_s": 7.105427357601002e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 122.1688076527413,
+          "min_s": 72000.0,
+          "max": 131.64480302863723,
+          "max_s": 4547.163831032182
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 148.92334125131592,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 148.92334125131592,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 148.92334125131592,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 148.92334125131592,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.0284990392297,
+          "max": 131.5314407155705,
+          "max_s": 217.0284990392297
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 11.9897129710007,
+      "code": 0,
+      "input_sha256": "9799c8e110df4fcd8dc39e2d9a15b42304b835cad0b3840e8dc3c4d057343eb3",
+      "output_sha256": "fc79e716be4ed00efb8b9f9d44e9b3b67bc1eb66873115420091ef4815ca7507"
+    },
+    {
+      "name": "essai-06",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 20.290550625036317,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 97,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157259139.06135154,
+      "delta_stock_kg": -325784.73416128755,
+      "min_stock": {
+        "location": "network",
+        "time_s": 53230.50835664471,
+        "value": 156879334.46772543
+      },
+      "final_balance_kg": -1.1083100166509041e-06,
+      "sum_abs_balance_kg": 1.7622765731584167e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 97,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.169599181972,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.830400818,
+          "time_s": 217.0284990106049
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2028.7335642149487,
+        "flow_kg_s": 151.82199134060681
+      },
+      "max_nodal_continuity_gap_kg_s": 9.059419880941277e-14,
+      "max_delivery_gap_kg_s": 9.059419880941277e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 118.13307213363159,
+          "min_s": 72000.0,
+          "max": 131.61629511483264,
+          "max_s": 3600.0
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 151.82199134060681,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 151.82199134060681,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 151.82199134060684,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 151.82199134060681,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.0284990106049,
+          "max": 131.5314407155705,
+          "max_s": 217.0284990106049
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 11.938879741996061,
+      "code": 0,
+      "input_sha256": "7589266fb5214a8b9882a2d1e33acda7f69e820c05aee3a6ced6514a50569e9e",
+      "output_sha256": "90baf4685e15379f6fc6476dde92b6fab38a5fdd2e80292de8a1ba9f2d24bd82"
+    },
+    {
+      "name": "essai-07",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 21.73987566968177,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 97,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157422134.93786335,
+      "delta_stock_kg": -162788.85764947534,
+      "min_stock": {
+        "location": "network",
+        "time_s": 51748.31619768641,
+        "value": 156974167.3606929
+      },
+      "final_balance_kg": -3.2273254779724425e-06,
+      "sum_abs_balance_kg": 2.1171896077198937e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 97,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.16959918011,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.83040082,
+          "time_s": 217.02849849684407
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2027.2842391703034,
+        "flow_kg_s": 153.27131638525228
+      },
+      "max_nodal_continuity_gap_kg_s": 6.750155989720952e-14,
+      "max_delivery_gap_kg_s": 6.750155989720952e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 116.1055355338769,
+          "min_s": 72000.0,
+          "max": 131.60733431149703,
+          "max_s": 3600.0
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 153.27131638525228,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 153.27131638525228,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 153.2713163852523,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 153.27131638525228,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.02849849684407,
+          "max": 131.5314407155705,
+          "max_s": 217.02849849684407
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 16.903334659989923,
+      "code": 0,
+      "input_sha256": "56c80329ab8ba67c0cda4aefcb5e6edb0b0ae8e75267a7a4a7e6ec8836c236a1",
+      "output_sha256": "952a99be16203588370adedfb82297186b80a725714a29d9eff95884d6c4da9b"
+    },
+    {
+      "name": "essai-08",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 22.464538192004497,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 94,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157503570.90405908,
+      "delta_stock_kg": -81352.89145374298,
+      "min_stock": {
+        "location": "network",
+        "time_s": 50400.0,
+        "value": 157020652.23764995
+      },
+      "final_balance_kg": -5.073321882598236e-06,
+      "sum_abs_balance_kg": 2.215513597381147e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 94,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.16959917918,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.830400821,
+          "time_s": 217.02849858197519
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2026.5595766479805,
+        "flow_kg_s": 153.99597890757502
+      },
+      "max_nodal_continuity_gap_kg_s": 6.750155989720952e-14,
+      "max_delivery_gap_kg_s": 6.750155989720952e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 115.08937899925,
+          "min_s": 72000.0,
+          "max": 131.60355556393054,
+          "max_s": 3126.4180948832345
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 153.99597890757502,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 153.99597890757502,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.53144071557048,
+          "min_s": 86400.0,
+          "max": 153.99597890757502,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 153.99597890757502,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.02849858197519,
+          "max": 131.5314407155705,
+          "max_s": 217.02849858197519
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 18.50211956500425,
+      "code": 0,
+      "input_sha256": "f17f87e53b6885f832d8ebbc989cc22964e084215d4653b9f3996bfcfcff6cce",
+      "output_sha256": "bfc25986f4ed497127d7dd1043f8d318b521153a52b4297b5ef6b1302d231995"
+    },
+    {
+      "name": "essai-09",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 22.82686945316586,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 94,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157544269.2588045,
+      "delta_stock_kg": -40654.53670832515,
+      "min_stock": {
+        "location": "network",
+        "time_s": 50400.0,
+        "value": 157042903.34377134
+      },
+      "final_balance_kg": -4.373173498883887e-06,
+      "sum_abs_balance_kg": 1.941665895532907e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 94,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.16959917918,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.830400821,
+          "time_s": 217.028498553279
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2026.1972453868193,
+        "flow_kg_s": 154.35831016873638
+      },
+      "max_nodal_continuity_gap_kg_s": 6.217248937900877e-14,
+      "max_delivery_gap_kg_s": 6.217248937900877e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 114.5805079032904,
+          "min_s": 72000.0,
+          "max": 131.60201047775624,
+          "max_s": 3126.418078045555
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.35831016873638,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.35831016873638,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.35831016873638,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.35831016873638,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.028498553279,
+          "max": 131.5314407155705,
+          "max_s": 217.028498553279
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 17.706300663994625,
+      "code": 0,
+      "input_sha256": "e0726d2ab1ccf61ba0ecf0bfbc19ed098847b1710c94f8000f94646f1def8fca",
+      "output_sha256": "1a5c4a0d3299e5cfa49c32ff441bc70afc623fed3a67b45784ea408973820873"
+    },
+    {
+      "name": "essai-10",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 23.00803508374654,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 94,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157564613.98737475,
+      "delta_stock_kg": -20309.80813807249,
+      "min_stock": {
+        "location": "network",
+        "time_s": 50400.0,
+        "value": 157054028.53276768
+      },
+      "final_balance_kg": -4.465935883768424e-06,
+      "sum_abs_balance_kg": 1.9544350703615265e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 94,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.169599183835,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.830400816,
+          "time_s": 217.0284985060457
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2026.0160797562385,
+        "flow_kg_s": 154.53947579931707
+      },
+      "max_nodal_continuity_gap_kg_s": 7.460698725481052e-14,
+      "max_delivery_gap_kg_s": 7.460698725481052e-14,
+      "max_reference_pressure_gap_pa": 0,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 114.32589603791503,
+          "min_s": 72000.0,
+          "max": 131.601237962087,
+          "max_s": 3126.4180760264967
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.53947579931707,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.53947579931705,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.53144071557054,
+          "min_s": 86400.0,
+          "max": 154.53947579931705,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.53947579931705,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.0284985060457,
+          "max": 131.5314407155705,
+          "max_s": 217.0284985060457
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 14.79830698898877,
+      "code": 0,
+      "input_sha256": "4348fae3ee7dd3820bc4cba5ac4947feea5e29fb8e559346a2e416ae44f0b51a",
+      "output_sha256": "b90f178897704799800934fb685e55b5330b0867ae14fff823e482c8fa328c63"
+    },
+    {
+      "name": "essai-11",
+      "family": "triangle",
+      "nodes": [
+        "source_2",
+        "source_4",
+        "source_5",
+        "source_6"
+      ],
+      "amplitude_kg_s": 23.188916463365306,
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 94,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157584923.79788116,
+      "delta_stock_kg": 0.002368330955505371,
+      "min_stock": {
+        "location": "network",
+        "time_s": 50400.0,
+        "value": 157065136.01867387
+      },
+      "final_balance_kg": -7.312323901942364e-08,
+      "sum_abs_balance_kg": 1.9062470375530438e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 94,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.16959918011,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.83040082,
+          "time_s": 217.028498538289
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2025.83519837662,
+        "flow_kg_s": 154.72035717893579
+      },
+      "max_nodal_continuity_gap_kg_s": 6.217248937900877e-14,
+      "max_delivery_gap_kg_s": 6.217248937900877e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 114.07156518180196,
+          "min_s": 72000.0,
+          "max": 131.60046667673734,
+          "max_s": 3126.4180786567904
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72035717893579,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72035717893579,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72035717893579,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.028498538289,
+          "max": 131.5314407155705,
+          "max_s": 217.028498538289
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 14.447523238981375,
+      "code": 0,
+      "input_sha256": "689e0805fb2753e725babf36bee409e46baf1ea7330e56d95c7ab5ccedaef57a",
+      "output_sha256": "e8756b2adc5440ba4c84e98d244e2a6fe30e5a3ff4cfbc38cb256131e169f63d"
+    }
+  ],
+  "search_seconds": 164.50581209899974,
+  "selected": {
+    "amplitude_kg_s": 23.188916463365306,
+    "sources": [
+      "source_2",
+      "source_4",
+      "source_5",
+      "source_6"
+    ],
+    "shape": [
+      [
+        0,
+        0
+      ],
+      [
+        64800,
+        1
+      ],
+      [
+        86400,
+        0
+      ]
+    ],
+    "extra_prescribed_injection_kg": 4007044.764869525
+  },
+  "runs": {
+    "adaptive": {
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 94,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157584923.79788116,
+      "delta_stock_kg": 0.002368330955505371,
+      "min_stock": {
+        "location": "network",
+        "time_s": 50400.0,
+        "value": 157065136.01867387
+      },
+      "final_balance_kg": -7.312323901942364e-08,
+      "sum_abs_balance_kg": 1.9062470375530438e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 94,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.16959918011,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.83040082,
+          "time_s": 217.028498538289
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2025.83519837662,
+        "flow_kg_s": 154.72035717893579
+      },
+      "max_nodal_continuity_gap_kg_s": 6.217248937900877e-14,
+      "max_delivery_gap_kg_s": 6.217248937900877e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 114.07156518180196,
+          "min_s": 72000.0,
+          "max": 131.60046667673734,
+          "max_s": 3126.4180786567904
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72035717893579,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72035717893579,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72035717893579,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.028498538289,
+          "max": 131.5314407155705,
+          "max_s": 217.028498538289
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 15.845678531972226,
+      "code": 0,
+      "input_sha256": "689e0805fb2753e725babf36bee409e46baf1ea7330e56d95c7ab5ccedaef57a",
+      "output_sha256": "4e2ceaa184f1fd83b7da4c899855db83a164433d2ae7709865cc5c45af43538a"
+    },
+    "fixed150": {
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 576,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157584913.62897825,
+      "delta_stock_kg": -10.166534572839737,
+      "min_stock": {
+        "location": "network",
+        "time_s": 50400.0,
+        "value": 157065136.69613227
+      },
+      "final_balance_kg": 9.14263223883438e-06,
+      "sum_abs_balance_kg": 9.376749535050521e-06,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 576,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.168277046643,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.831722953,
+          "time_s": 150.0
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2025.83519837662,
+        "flow_kg_s": 154.7203571789358
+      },
+      "max_nodal_continuity_gap_kg_s": 9.947598300641403e-14,
+      "max_delivery_gap_kg_s": 9.947598300641403e-14,
+      "max_reference_pressure_gap_pa": 0,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 114.0713594595043,
+          "min_s": 71850.0,
+          "max": 131.60046487321898,
+          "max_s": 3150.0
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 150.0,
+          "max": 131.5314407155705,
+          "max_s": 150.0
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 27.37206669000443,
+      "code": 0,
+      "input_sha256": "204add8252f2d662020f7ae5202443c34e2bf9ad237393a5019957521a7fe69a",
+      "output_sha256": "22cbb269f92a9a2a7634d5a86965ea66b6e4dd0a4de74ad314283629afe164ff"
+    },
+    "fixed75": {
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 86400.0,
+      "steps": 1152,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157584913.4290495,
+      "delta_stock_kg": -10.366463333368301,
+      "min_stock": {
+        "location": "network",
+        "time_s": 50400.0,
+        "value": 157065136.80467108
+      },
+      "final_balance_kg": 2.6928216049437737e-05,
+      "sum_abs_balance_kg": 2.8465605478533718e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 1152,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.167607439682,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.83239256,
+          "time_s": 75.0
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_5",
+        "time_s": 64800.0,
+        "margin_kg_s": 2025.8351983766197,
+        "flow_kg_s": 154.72035717893584
+      },
+      "max_nodal_continuity_gap_kg_s": 8.704148513061227e-14,
+      "max_delivery_gap_kg_s": 8.704148513061227e-14,
+      "max_reference_pressure_gap_pa": 0,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 114.07140847911423,
+          "min_s": 71850.0,
+          "max": 131.60046339976142,
+          "max_s": 3150.0
+        },
+        "source_2": {
+          "min": 131.53144071557054,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 64800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.72035717893584,
+          "max_s": 64800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 64800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 75.0,
+          "max": 131.5314407155705,
+          "max_s": 75.0
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 46.96862649000832,
+      "code": 0,
+      "input_sha256": "bd2e9ea89428106ac20daacab2951ad6e142dc2e57dcc8ad0e1118c56c2f511f",
+      "output_sha256": "3b867b5a737ba1168036c0fa01a23985b8ff2762c06ddea9ca80f75b59e705cf"
+    },
+    "replay": {
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 172800.0,
+      "steps": 174,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157239395.92317316,
+      "delta_stock_kg": -345527.8723396659,
+      "min_stock": {
+        "location": "network",
+        "time_s": 138288.21372838772,
+        "value": 156796041.9875713
+      },
+      "final_balance_kg": 2.7434678635529508e-05,
+      "sum_abs_balance_kg": 7.733991751379676e-05,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 174,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 20093.083952309564,
+          "node": "source_3",
+          "pressure_pa_abs": 8081231.91604769,
+          "time_s": 95400.0
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_2",
+        "time_s": 64800.0,
+        "margin_kg_s": 2025.83519837662,
+        "flow_kg_s": 154.72035717893579
+      },
+      "max_nodal_continuity_gap_kg_s": 7.105427357601002e-14,
+      "max_delivery_gap_kg_s": 7.105427357601002e-14,
+      "max_reference_pressure_gap_pa": 9.313225746154785e-10,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 112.0719045523262,
+          "min_s": 157465.20779049437,
+          "max": 131.60046667673734,
+          "max_s": 3126.4180786567904
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 151200.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 64800.0
+        },
+        "source_5": {
+          "min": 131.53144071557048,
+          "min_s": 172800.0,
+          "max": 154.7203571789358,
+          "max_s": 151200.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 86400.0,
+          "max": 154.7203571789358,
+          "max_s": 151200.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 217.028498538289,
+          "max": 131.5314407155705,
+          "max_s": 217.028498538289
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 29.1253446440096,
+      "code": 0,
+      "input_sha256": "07092211da663e2b16e4d5a4526b8c17b8bd163a9a75bf02d8b3e1c5a27afe95",
+      "output_sha256": "40002ab8ab92125014b06bfd9f7ecfb0a8d8c72e4c92d6117fe36e59a674b64b",
+      "day_two_stock_change_kg": -345527.87470799685
+    },
+    "probe": {
+      "status": "converged",
+      "reason": null,
+      "complete": true,
+      "admissible": true,
+      "last_s": 3600.0,
+      "steps": 2,
+      "initial_stock_kg": 157584923.79551283,
+      "final_stock_kg": 157584923.7955128,
+      "delta_stock_kg": -2.9802322387695312e-08,
+      "min_stock": {
+        "location": "network",
+        "time_s": 1800.0,
+        "value": 157584923.7955128
+      },
+      "final_balance_kg": -1.8790994799274563e-09,
+      "sum_abs_balance_kg": 1.8790994799274563e-09,
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 2,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.167604971677,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.832395028,
+          "time_s": 1800.0
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "nodal_flow_limit": {
+        "node": "source_1",
+        "time_s": 1800.0,
+        "margin_kg_s": 2049.024114839985,
+        "flow_kg_s": 131.5314407155705
+      },
+      "max_nodal_continuity_gap_kg_s": 2.842170943040401e-14,
+      "max_delivery_gap_kg_s": 1.865174681370263e-14,
+      "max_reference_pressure_gap_pa": 0,
+      "all_steps_bypass": true,
+      "source_exchanges_kg_s": {
+        "source_1": {
+          "min": 131.5314407155705,
+          "min_s": 1800.0,
+          "max": 131.5314407155705,
+          "max_s": 1800.0
+        },
+        "source_2": {
+          "min": 131.5314407155705,
+          "min_s": 1800.0,
+          "max": 131.5314407155705,
+          "max_s": 1800.0
+        },
+        "source_4": {
+          "min": 131.5314407155705,
+          "min_s": 1800.0,
+          "max": 131.5314407155705,
+          "max_s": 1800.0
+        },
+        "source_5": {
+          "min": 131.53144071557054,
+          "min_s": 1800.0,
+          "max": 131.53144071557054,
+          "max_s": 1800.0
+        },
+        "source_6": {
+          "min": 131.5314407155705,
+          "min_s": 1800.0,
+          "max": 131.5314407155705,
+          "max_s": 1800.0
+        },
+        "source_3": {
+          "min": 131.5314407155705,
+          "min_s": 1800.0,
+          "max": 131.5314407155705,
+          "max_s": 1800.0
+        }
+      },
+      "mesh": {
+        "max_cell_length_m": 2000.0,
+        "source": "declared"
+      },
+      "cli_seconds": 0.16411907802103087,
+      "code": 0,
+      "input_sha256": "f79e6225a6176df59c4d27a1b53203e67606bf3b94e7f1123e749cdb416c9a48",
+      "output_sha256": "fa4db8205fbd9b36af8c9506824bff9315d89334085dc2800987b472c9cc6293"
+    }
+  },
+  "b13": {
+    "fixed150_vs75": {
+      "passed": true,
+      "gaps": {
+        "pressure_pa_abs": {
+          "time_s": 68400.0,
+          "absolute": 0.6751331146806479,
+          "point": "sink_71",
+          "signed": 0.6751331146806479,
+          "threshold": 25.0
+        },
+        "inlet_mass_flow_kg_s": {
+          "time_s": 68400.0,
+          "absolute": 0.00012331110212926433,
+          "point": "pipe_124",
+          "signed": -0.00012331110212926433,
+          "threshold": 0.0025
+        },
+        "outlet_mass_flow_kg_s": {
+          "time_s": 68400.0,
+          "absolute": 9.93152501393979e-05,
+          "point": "pipe_131",
+          "signed": 9.93152501393979e-05,
+          "threshold": 0.0025
+        },
+        "linepack_kg": {
+          "time_s": 75600.0,
+          "absolute": 0.24706178903579712,
+          "signed": 0.24706178903579712,
+          "threshold": 2.5
+        }
+      }
+    },
+    "adaptive_vs75": {
+      "passed": false,
+      "gaps": {
+        "pressure_pa_abs": {
+          "time_s": 75600.0,
+          "absolute": 8.345581946894526,
+          "point": "sink_71",
+          "signed": 8.345581946894526,
+          "threshold": 100
+        },
+        "inlet_mass_flow_kg_s": {
+          "time_s": 72000.0,
+          "absolute": 0.0014059970567359414,
+          "point": "pipe_124",
+          "signed": -0.0014059970567359414,
+          "threshold": 0.01
+        },
+        "outlet_mass_flow_kg_s": {
+          "time_s": 75600.0,
+          "absolute": 0.001265499613140264,
+          "point": "pipe_140",
+          "signed": 0.001265499613140264,
+          "threshold": 0.01
+        },
+        "linepack_kg": {
+          "time_s": 86400.0,
+          "absolute": 10.368831664323807,
+          "signed": 10.368831664323807,
+          "threshold": 10
+        }
+      }
+    }
+  },
+  "terminal_vs_equilibrium": {
+    "pressure_pa_abs": {
+      "absolute": 250887.24232758186,
+      "point": "sink_95",
+      "signed": -250887.24232758186
+    },
+    "inlet_mass_flow_kg_s": {
+      "absolute": 11.386201381979816,
+      "point": "pipe_140",
+      "signed": 11.386201381979816
+    },
+    "outlet_mass_flow_kg_s": {
+      "absolute": 11.41585949070108,
+      "point": "pipe_140",
+      "signed": 11.41585949070108
+    },
+    "linepack_kg": {
+      "absolute": 10.366463303565979,
+      "signed": -10.366463303565979
+    }
+  },
+  "restoration_met": true,
+  "campaign_seconds": 285.5615816670179
+}

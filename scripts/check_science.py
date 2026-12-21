@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from science_figures import check_figures, coupled_chart, duration_chart, refinement_chart, sonic_chart, stock_chart, triangle_chart, vessel_chart
+from science_figures import weekly_chart, check_figures, coupled_chart, duration_chart, refinement_chart, sonic_chart, stock_chart, triangle_chart, vessel_chart
 
 ROOT = Path(__file__).resolve().parents[1]
 SCIENCE = ROOT / "docs/science"
@@ -763,9 +763,50 @@ def sonic_arrivals_table():
     return "\n".join(lines)
 
 
+INVENTORY = VALIDATION / "transient/b13/pointes/campagne/stock"
+
+
+def inventory_table():
+    report = read(INVENTORY / "grilles.json")
+    records = report["records"]
+    trials, repeats = records[:4], records[4:]
+    if [r["step_s"] for r in trials] != [300, 360, 450, 600] or len(repeats) != 3:
+        raise ValueError("Grilles de stock incomplètes")
+    if report["engine_sha256"] != read(INVENTORY / "resultats.json")["provenance"]["engine_sha256"]:
+        raise ValueError("Moteur de recharge différent")
+    lines = [
+        "| Pas (s) | Durée CLI (s) | Pression (Pa) | Débit amont (kg/s) | Débit aval (kg/s) | Stock (kg) |",
+        "|---:|---:|---:|---:|---:|---:|",
+    ]
+    limits = {"pressure_pa_abs": (100, 3), "inlet_mass_flow_kg_s": (.01, 6),
+              "outlet_mass_flow_kg_s": (.01, 6), "linepack_kg": (10, 3)}
+    for row in records:
+        check = row["controls"]
+        if not (row["ok"] and not row["code"] and row["b13"]["passed"]
+                and check["admissible"] and check["complete"] and check["steps"] * row["step_s"] == 86400
+                and abs(check["delta_stock_kg"]) <= 2619 and isfinite(row["cli_seconds"]) and row["cli_seconds"] > 0):
+            raise ValueError("Contrôle de recharge refusé")
+        values = [str(row["step_s"]), number(row["cli_seconds"], 3)]
+        for field, (threshold, precision) in limits.items():
+            gap = row["b13"]["gaps"][field]
+            if gap["threshold"] != threshold or not 0 <= gap["absolute"] <= threshold:
+                raise ValueError("Seuil horaire de recharge dépassé")
+            values.append(number(gap["absolute"], precision))
+        if row in trials:
+            lines.append("| " + " | ".join(values) + " |")
+    typical = median(r["cli_seconds"] for r in repeats)
+    if (report["selected_s"] != 600 or typical != report["median_cli_s"]
+            or any(r[k] != trials[-1][k] for r in repeats
+                   for k in ("input_sha256", "controls", "step_s", "b13"))):
+        raise ValueError("Confirmation de la recharge incohérente")
+    lines.extend(["", f"Sur trois confirmations à 600 s, la médiane CLI vaut **{number(typical, 3)} s**."])
+    return "\n".join(lines)
+
+
 def check_tables(write):
     count = 0
     for path, blocks in [
+        (INVENTORY / "grilles.md", [("recharge", inventory_table)]),
         (VESSEL / "README.md", [("cuves", vessel_table)]),
         (NITROGEN / "amorcage/raffinement-ideal.md", [("ideal", lambda: sonic_refinement_table(False))]),
         (NITROGEN / "amorcage/raffinement-heos.md", [
@@ -886,8 +927,14 @@ def main():
          str(VALIDATION / "transient/b13/pointes")],
         check=True,
     )
+    for suite in (NITROGEN / "groves", INVENTORY, INVENTORY / "pilotage",
+                  VALIDATION / "racleur-e02", VALIDATION / "planning/decision38",
+                  VALIDATION / "transient/r03-web/raffinement",
+                  VALIDATION / "series/h2-simnet-transfert/stock-horodate"):
+        subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", str(suite)], check=True)
     tables = check_tables(args.write_tables)
     figures = {
+        "stock-semaine.svg": weekly_chart(read(INVENTORY / "cycle7.json"), read(INVENTORY / "pilotage/pilotage.json")),
         "raffinement-debit.svg": refinement_chart(read(VALIDATION / "transient/b13/pointes/raffinement.json")),
         "stock-horaire.svg": stock_chart(read(VALIDATION / "transient/b13/pointes/mesures.json")),
         "detente-sonique.svg": sonic_chart(read(NITROGEN / "amorcage/raffinement-heos.json")),
@@ -910,10 +957,16 @@ def main():
         ROOT / "docs/testing/observation-prevision-r12.md",
         *sorted((ROOT / "docs/testing/forecast-d03").rglob("*.md")),
         ROOT / "docs/plans/ecarts-simone.md",
+        ROOT / "docs/plans/parite-donnees-publiques.md",
+        ROOT / "docs/testing/passation40/rejeu.md",
+        ROOT / "docs/testing/r14-inventaires.md",
         *sorted((ROOT / "scripts/r08-4197").glob("*.md")),
         *sorted(SCIENCE.rglob("*.md")),
         ROOT / "docs/plans/plan-implementation-simone.md",
     ]
+    plan = (ROOT / "docs/plans/parite-donnees-publiques.md").read_text(encoding="utf-8")
+    if re.findall(r"^\| (R[0-9]{2}) ", plan, re.MULTILINE) != [f"R{i:02}" for i in range(1, 24)]:
+        raise ValueError("Le plan public doit couvrir une fois chacun des 23 usages")
     count = check_links(ROOT, files)
     print(
         f"{count} liens locaux vérifiés dans {len(files)} documents, {tables} tableaux et {len(figures)} figures conformes."

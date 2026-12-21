@@ -1,5 +1,7 @@
 # E04 · Énergie livrée pour un décompte de validation
 
+[Contrôle de seize journées publiées par Foothills](../science/validation/comptage-e04/foothills/README.md)
+
 La recette R19 reconstitue par intervalle le volume corrigé et le produit par le PCS déclaré à la même référence. Elle conserve les provenances, la qualité, les substitutions, les bornes d’incertitude et les périodes sans mesure exploitable. L’outil lit des fichiers locaux. Le décompte sert à la validation. Toute habilitation de comptage réglementaire ou de facturation reste hors programme. [Équations et conventions](../science/model/comptage-energie-e04.md)
 
 ## Rejouer R19

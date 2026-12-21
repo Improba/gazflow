@@ -1,0 +1,48 @@
+{
+  "migration": {
+    "binary_sha256": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+    "revision": null
+  },
+  "scope": "rapport comparatif exporté sur le service de reprise GasLib-40",
+  "network_sha256": "21bbca5c4da58dc920ce2e00a051ce7deef2d1fd1bafa348f884652a6674ad66",
+  "profile_sha256": "f15912a3e934b39454fb33df8ed84be3dd886866efdc91c87a4572e4c20ca512",
+  "revision": "fb7224f746c7a8897af318920b8d4b5046235a4c",
+  "comparison_sha256": "05596ed09058b7020bb165d6916f88e67738fcd866482a06980f59ea0b7b3a06",
+  "pressure_comparison": {
+    "node_id": "sink_12",
+    "common_instant_count": 288,
+    "maximum_difference": {
+      "time_s": 27600,
+      "reference_pa_abs": 5140219.049600461,
+      "variant_pa_abs": 5102738.101211116,
+      "variant_minus_reference_pa": -37480.94838934485,
+      "absolute_difference_pa": 37480.94838934485
+    }
+  },
+  "studies": {
+    "nominal": {
+      "source": "transient-d18320539de22145a8edd6b8d85e4396",
+      "replay": "transient-098ee67f75995df07e5c086ef35c5cbe",
+      "published_steps": 288,
+      "status": "converged",
+      "last_accepted_time_s": 86400.0,
+      "linepack_kg": 22406479.619691804
+    },
+    "pointe": {
+      "source": "transient-d3a87141b028247ddaaccea240437ad7",
+      "replay": "transient-e835f6608e1e162c4c77dd4d8d1f1b19",
+      "published_steps": 288,
+      "status": "converged",
+      "last_accepted_time_s": 86400.0,
+      "linepack_kg": 22404595.242236614
+    },
+    "indisponibilite": {
+      "source": "transient-3cc416dfe411abf00f2fd40029e26fca",
+      "replay": "transient-beefe3e540924812509d75ce2161784b",
+      "published_steps": 288,
+      "status": "converged",
+      "last_accepted_time_s": 86400.0,
+      "linepack_kg": 21122320.810120124
+    }
+  }
+}

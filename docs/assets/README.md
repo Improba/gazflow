@@ -1,8 +1,16 @@
 # Origine des illustrations
 
+Le [suivi sur sept jours](stock-semaine.svg) est généré par [science_figures.py](../../scripts/science_figures.py) à partir des journées de la [répétition](../science/validation/transient/b13/pointes/campagne/stock/cycle7.json) et du [pilotage](../science/validation/transient/b13/pointes/campagne/stock/pilotage/pilotage.json). La grille adaptative est plafonnée à 1 800 s pour les deux courbes.
+
 [Accueil](../../README.md) · [Démarrage](../quickstart.md) · [Dossier scientifique](../science/README.md)
 
 ## Captures de GazFlow
+
+[La semaine ajustée](stock-168h.png) montre les sept tranches lues dans Chromium à partir du fichier complet de 1 092 pas.
+
+[Stock sur 48 h](stock-48h.png) est une capture Chromium du [contrôle de reprise](../testing/passation40/rejeu.md),
+sur la sortie CLI du rejeu continu de GasLib-135. Le premier écart de pression
+est indisponible faute de champ nodal publié à l’instant initial.
 
 Les captures GasLib-11 proviennent de la [recette Chromium en français](../../scripts/test-calculation-browser.cjs) du 21 décembre 2026 à 1 440 × 960 pixels. La seconde isole le panneau du verdict, sur toute sa hauteur. La capture GasLib-40 date du 20 décembre 2026, sur la [révision fb7224f](https://github.com/Improba/gazflow/commit/fb7224f746c7a8897af318920b8d4b5046235a4c).
 L’interface utilise le serveur local et les résultats de ses calculs.

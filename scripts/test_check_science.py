@@ -9,6 +9,21 @@ import check_science as science
 
 
 class TestScience(unittest.TestCase):
+    def test_recharge_report(self):
+        self.assertIn("6,178 s", science.inventory_table())
+        original = science.read
+        for defect in ("input", "time", "tolerance"):
+            data = original(science.INVENTORY / "grilles.json")
+            if defect == "input":
+                data["records"][-1]["input_sha256"] = "0"*64
+            elif defect == "time":
+                data["median_cli_s"] = 0.
+            else:
+                data["records"][0]["b13"]["gaps"]["linepack_kg"]["threshold"] = 100
+            with patch.object(science, "read", side_effect=lambda p: data if p.name == "grilles.json" else original(p)):
+                with self.assertRaises(ValueError):
+                    science.inventory_table()
+
     def test_inventory_sampling(self):
         data = science.read(science.VALIDATION / "transient/b13/pointes/mesures.json")
         self.assertIn("139,64 kg", science.stock_chart(data))

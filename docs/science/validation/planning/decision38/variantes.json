@@ -1,0 +1,11 @@
+{
+  "schema": "gazflow-582-regulation/v2",
+  "base_sha256": "4e48f29697fa075cf620e4f630f168cbdff98da5ace57ab7cabb2d99a09e3c90",
+  "trial_after_refusal": ["half", "quarter"],
+  "hours": [0, 3, 6, 9, 12, 24],
+  "half_pa_abs": [4800000, 4800000, 4850000, 4850000, 4800000, 4800000],
+  "quarter_pa_abs": [4800000, 4800000, 4825000, 4825000, 4800000, 4800000],
+  "same_criteria_and_hypotheses_as_raise": true,
+  "sensitivity_step_s": 150,
+  "sensitivity_policy": "Replay hold and first accepted lower amplitude. Keep the 300 s gate and report refinement separately."
+}

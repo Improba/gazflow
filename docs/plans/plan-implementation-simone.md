@@ -1,5 +1,7 @@
 # GazFlow et SIMONE, plan d’implémentation par agents
 
+[Contre-revue du plan et résultats avec données publiques](parite-donnees-publiques.md) · [Écarts par usage](ecarts-simone.md)
+
 **État du 21 décembre 2026.** Les 54 lots ont une première réalisation,
 dont six partielles (B13, B14, C10, C12, D02, E08). Les 22 témoins
 reproductibles sur 23 ne suffisent à aucune des quatre décisions de

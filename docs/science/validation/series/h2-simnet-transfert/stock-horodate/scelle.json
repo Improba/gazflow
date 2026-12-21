@@ -1,0 +1,9 @@
+{
+  "estimer.py": "31b63674ab60b26225bd62db684b051da07b2311b135135ff44384d0d05258cd",
+  "nominal.jsonl": "abe8b84d49eda56f6e595e0f25453f96d9b6e4ba7d8e53058d574869279b10fa",
+  "nominal.predictions.jsonl": "f8604ce41940a3c0a1c7fc8f9cf731e6502c860f87c19855c47cbbee3911349d",
+  "protocole.md": "4791a5aee6fb623b96e902719135b83599c4b14c4039535a5260bd08b091e0c3",
+  "retards.jsonl": "82da9812e4ca77e15823e7d615c2dbc4d4e0a9910323762a678b4e4ee57c0061",
+  "retards.predictions.jsonl": "811aa86c08e55bec3c3f88193dae051096c7e194fedb8819e3557b987f97fdfe",
+  "trajectoire.py": "7d01320151a3b9ef3e6e1cb7ecfa5f7410b9e68723a80b3ce439937a6ffe4dc4"
+}

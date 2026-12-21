@@ -1,5 +1,7 @@
 # R12 et D02, transfert du débit masqué MFS3 sur H₂-SimNet
 
+[Témoin distinct de débit moyen sur une horloge synthétique](stock-horodate/README.md)
+
 **Le transfert échoue au plafond d’erreur de 0,5 kg/s.** L’erreur maximale atteint 1,173 kg/s à 14,4 s. Sur les 22 223 dates de `up`, la moyenne est de 0,04043 kg/s et l’intervalle couvre 97,35 % des références. Les 2 223 valeurs de pointe sont toutes couvertes.
 
 Le banc réserve la réalisation nominale `up` au complet. Il estime le débit de la branche G3 à partir de la seule pression amont PS1. Les paramètres et l’intervalle sont obtenus sur la réalisation `center`. Les deux trajectoires simulent une décharge à des endroits différents du réseau ramifié. Le débit masqué reste le même port de mesure sur les deux schémas. La [fiche d’essai](protocole.md) fixe le calcul, les seuils et la séparation des données. [Écoulement isentropique et débit critique, NASA Glenn](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/mass-flow-rate-equations/)

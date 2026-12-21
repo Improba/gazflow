@@ -1,0 +1,26 @@
+{
+  "hold": {
+    "journal_sha256": "9b20e40a31ff99b35fd7339bffe534c136e1888494add00372c328fe53b20682",
+    "solver_kg": -1.9696528801887487e-08,
+    "sum_step_errors_kg": -1.969652880188746e-08,
+    "inventory_change_kg": -7.978711630657583e-10,
+    "net_kg": 2.0471083161943682e-08,
+    "reported_minus_external_net_kg": -1.5724255231219786e-09,
+    "cell_defect_kg": -2.0039769932485276e-08,
+    "node_defect_kg": -1.2291843925241658e-09,
+    "independent_defect_kg": -2.126895432500944e-08,
+    "limit_kg": 1e-07
+  },
+  "quarter": {
+    "journal_sha256": "8c0967ab106fa3615b11e6e60d905f8ef335aa3526a385b6cb2fb2d52890d0b3",
+    "solver_kg": -2.5304750629610274e-08,
+    "sum_step_errors_kg": -2.5304750629610274e-08,
+    "inventory_change_kg": -1.7739367307706514e-09,
+    "net_kg": 2.5103236156454045e-08,
+    "reported_minus_external_net_kg": -1.5724119784010782e-09,
+    "cell_defect_kg": -2.409795070679997e-08,
+    "node_defect_kg": -2.7792221804247263e-09,
+    "independent_defect_kg": -2.6877172887224695e-08,
+    "limit_kg": 1e-07
+  }
+}

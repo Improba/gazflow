@@ -1,0 +1,631 @@
+{
+  "contract_sha256": "72c850d1e328918086f38453936b688a30879f4d6b931dac914468ecb8a034a4",
+  "network_sha256": "61b90bc368f95af011ddaa16482dfd502ee71052f722e3d23393f38ce6076157",
+  "binary_sha256": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+  "reference": {
+    "max_difference_two_grids": {
+      "pressure_pa": 1.526903361082077e-06,
+      "flow_kg_s": 1.4596131414634783e-08,
+      "stock_kg": 3.120294422842562e-08
+    },
+    "friction_minus_acoustic_abs_max": {
+      "pressure_pa": 0.14866391476243734,
+      "flow_kg_s": 0.0007238085051519683,
+      "stock_kg": 0.0009841133887675824
+    },
+    "trigger_estimate_s": [
+      6.640823894352414,
+      6.640823892745633
+    ],
+    "acoustic_crossing_s": 6.640625,
+    "analytic_front_s": 4.0,
+    "signal_100pa_s": 5.600106222626595
+  },
+  "folded_acoustics": {
+    "11": {
+      "error_at_8_pa": -18.922539501450956,
+      "error_at_6_pa": -4.8295682314783335,
+      "max_difference_to_engine_pa": 0.16479855263605714
+    },
+    "1": {
+      "error_at_8_pa": -5.385515393689275,
+      "error_at_6_pa": -4.8295682314783335,
+      "max_difference_to_engine_pa": 13.372225555125624
+    }
+  },
+  "cases": {
+    "original": {
+      "64-close": {
+        "failures": [
+          "acoustique pressure_pa",
+          "caractéristiques pressure_pa"
+        ],
+        "action_s": 6.75,
+        "accepted_steps": 65,
+        "restart_euler_steps": 11,
+        "pressure_margin_pa": -318.7577409488149,
+        "worst_step_relative": 1.8520657991783675e-15,
+        "signed_kg": 1.3946775331841188e-10,
+        "retained_drift_kg": 7.275957614183426e-12,
+        "max_closed_kg_s": 0.0,
+        "retained_error_kg": 0.09785505373474734,
+        "delay_s": 0.109375,
+        "signal_100pa_s": 5.599434328823048,
+        "common": {
+          "pressure_pa": 4.828674908261746,
+          "flow_kg_s": 2.977637314494075e-08,
+          "stock_kg": 1.7101956473197788e-07
+        },
+        "characteristics": {
+          "pressure_pa": 18.906404863577336,
+          "flow_kg_s": 3.4135673732116345e-08,
+          "stock_kg": 1.9966319086961448e-07
+        },
+        "acoustic": {
+          "pressure_pa": 18.7577409488149,
+          "flow_kg_s": 0.0003134779455764569,
+          "stock_kg": 0.00036285990790929645
+        }
+      },
+      "64-open": {
+        "failures": [],
+        "action_s": null,
+        "accepted_steps": 64,
+        "restart_euler_steps": 0,
+        "pressure_margin_pa": -304.67745301965624,
+        "worst_step_relative": 1.8520657991783675e-15,
+        "signed_kg": 1.7945285188392113e-10,
+        "retained_drift_kg": 0.0,
+        "max_closed_kg_s": 0.0,
+        "signal_100pa_s": 5.599434328823048,
+        "common": {
+          "pressure_pa": 4.828674908261746,
+          "flow_kg_s": 2.977637314494075e-08,
+          "stock_kg": 1.7101956473197788e-07
+        },
+        "characteristics": {
+          "pressure_pa": 4.828674908261746,
+          "flow_kg_s": 0.0038677329282770234,
+          "stock_kg": 0.0004962811581208371
+        },
+        "acoustic": {
+          "pressure_pa": 4.818564686458558,
+          "flow_kg_s": 0.004591541433428992,
+          "stock_kg": 0.0014803945468884194
+        }
+      },
+      "128-close": {
+        "failures": [],
+        "action_s": 6.6875,
+        "accepted_steps": 129,
+        "restart_euler_steps": 14,
+        "pressure_margin_pa": -311.1682498496957,
+        "worst_step_relative": 2.56118805603192e-15,
+        "signed_kg": 4.574868601488072e-10,
+        "retained_drift_kg": 1.8189894035458565e-11,
+        "max_closed_kg_s": 0.0,
+        "retained_error_kg": 0.04134716147564177,
+        "delay_s": 0.046875,
+        "signal_100pa_s": 5.600093688661182,
+        "common": {
+          "pressure_pa": 3.080715405754745,
+          "flow_kg_s": 6.395515339541191e-09,
+          "stock_kg": 4.0372469811700284e-08
+        },
+        "characteristics": {
+          "pressure_pa": 11.31691376445815,
+          "flow_kg_s": 7.002145196999265e-09,
+          "stock_kg": 4.528737918008119e-08
+        },
+        "acoustic": {
+          "pressure_pa": 11.168249849695712,
+          "flow_kg_s": 0.00029930282784540463,
+          "stock_kg": 0.0003435601265664445
+        },
+        "refinement_failures": [
+          "raffinement pressure_pa"
+        ],
+        "ratios": {
+          "pressure_pa": 0.6380043105581027,
+          "flow_kg_s": 0.21478490037756132,
+          "stock_kg": 0.23606930514045033
+        }
+      },
+      "128-open": {
+        "failures": [],
+        "action_s": null,
+        "accepted_steps": 128,
+        "restart_euler_steps": 0,
+        "pressure_margin_pa": -302.9306726437062,
+        "worst_step_relative": 2.56118805603192e-15,
+        "signed_kg": 4.933984643784193e-10,
+        "retained_drift_kg": 0.0,
+        "max_closed_kg_s": 0.0,
+        "signal_100pa_s": 5.600093688661182,
+        "common": {
+          "pressure_pa": 3.080715405754745,
+          "flow_kg_s": 6.395515339541191e-09,
+          "stock_kg": 4.0372469811700284e-08
+        },
+        "characteristics": {
+          "pressure_pa": 3.080715405754745,
+          "flow_kg_s": 0.002455587058457054,
+          "stock_kg": 0.00019938884543080349
+        },
+        "acoustic": {
+          "pressure_pa": 3.0706051839515567,
+          "flow_kg_s": 0.003179395563609022,
+          "stock_kg": 0.0011835022341983858
+        },
+        "refinement_failures": [
+          "raffinement pressure_pa"
+        ],
+        "ratios": {
+          "pressure_pa": 0.6380043105581027,
+          "flow_kg_s": 0.21478490037756132,
+          "stock_kg": 0.23606930514045033
+        }
+      },
+      "256-close": {
+        "failures": [],
+        "action_s": 6.65625,
+        "accepted_steps": 257,
+        "restart_euler_steps": 14,
+        "pressure_margin_pa": -305.5564997335896,
+        "worst_step_relative": 3.3850272795341443e-15,
+        "signed_kg": 1.2918401129538928e-09,
+        "retained_drift_kg": 2.000888343900442e-11,
+        "max_closed_kg_s": 0.0,
+        "retained_error_kg": 0.013495516090188175,
+        "delay_s": 0.015625,
+        "signal_100pa_s": 5.600106236441024,
+        "common": {
+          "pressure_pa": 1.9558816165663302,
+          "flow_kg_s": 7.890166298096801e-10,
+          "stock_kg": 9.198629413731396e-09
+        },
+        "characteristics": {
+          "pressure_pa": 5.705163648352027,
+          "flow_kg_s": 7.894872533498187e-10,
+          "stock_kg": 9.915311238728464e-09
+        },
+        "acoustic": {
+          "pressure_pa": 5.55649973358959,
+          "flow_kg_s": 0.00029242270534812764,
+          "stock_kg": 0.0003342794625496026
+        },
+        "refinement_failures": [
+          "raffinement pressure_pa"
+        ],
+        "ratios": {
+          "pressure_pa": 0.6348790326145555,
+          "flow_kg_s": 0.1233702974538223,
+          "stock_kg": 0.2278441090335661
+        }
+      },
+      "256-open": {
+        "failures": [],
+        "action_s": null,
+        "accepted_steps": 256,
+        "restart_euler_steps": 0,
+        "pressure_margin_pa": -301.80637084087357,
+        "worst_step_relative": 3.3850272795341443e-15,
+        "signed_kg": 1.3325079677730084e-09,
+        "retained_drift_kg": 0.0,
+        "max_closed_kg_s": 0.0,
+        "signal_100pa_s": 5.600106236441024,
+        "common": {
+          "pressure_pa": 1.9558816165663302,
+          "flow_kg_s": 7.890166298096801e-10,
+          "stock_kg": 9.198629413731396e-09
+        },
+        "characteristics": {
+          "pressure_pa": 1.9558816165663302,
+          "flow_kg_s": 0.0015544253019013077,
+          "stock_kg": 7.98994951765053e-05
+        },
+        "acoustic": {
+          "pressure_pa": 1.9457713947631419,
+          "flow_kg_s": 0.002278233807053276,
+          "stock_kg": 0.0010640128839440877
+        },
+        "refinement_failures": [
+          "raffinement pressure_pa"
+        ],
+        "ratios": {
+          "pressure_pa": 0.6348790326145555,
+          "flow_kg_s": 0.1233702974538223,
+          "stock_kg": 0.2278441090335661
+        }
+      }
+    },
+    "alternative": {
+      "160-close": {
+        "failures": [],
+        "action_s": 6.75,
+        "accepted_steps": 65,
+        "restart_euler_steps": 4,
+        "pressure_margin_pa": -311.62379441270605,
+        "worst_step_relative": 1.3394322955056698e-15,
+        "signed_kg": 1.2020558658697167e-10,
+        "retained_drift_kg": 2.000888343900442e-11,
+        "max_closed_kg_s": 0.0,
+        "retained_error_kg": 0.09785508110326191,
+        "delay_s": 0.109375,
+        "signal_100pa_s": 5.597239039555418,
+        "common": {
+          "pressure_pa": 6.04286298668012,
+          "flow_kg_s": 1.533386295715644e-08,
+          "stock_kg": 1.4120087143965065e-07
+        },
+        "characteristics": {
+          "pressure_pa": 11.772458327468485,
+          "flow_kg_s": 9.950628621080426e-08,
+          "stock_kg": 1.7230740922968835e-07
+        },
+        "acoustic": {
+          "pressure_pa": 11.623794412706047,
+          "flow_kg_s": 0.0003135433161889356,
+          "stock_kg": 0.0003628325521276565
+        }
+      },
+      "160-open": {
+        "failures": [],
+        "action_s": null,
+        "accepted_steps": 64,
+        "restart_euler_steps": 0,
+        "pressure_margin_pa": -305.8548849229701,
+        "worst_step_relative": 1.3394322955056698e-15,
+        "signed_kg": 1.5884302629731034e-10,
+        "retained_drift_kg": 0.0,
+        "max_closed_kg_s": 0.0,
+        "signal_100pa_s": 5.597239039555418,
+        "common": {
+          "pressure_pa": 6.04286298668012,
+          "flow_kg_s": 1.533386295715644e-08,
+          "stock_kg": 1.4120087143965065e-07
+        },
+        "characteristics": {
+          "pressure_pa": 6.04286298668012,
+          "flow_kg_s": 0.004836020657199347,
+          "stock_kg": 0.0007861867034080205
+        },
+        "acoustic": {
+          "pressure_pa": 6.032752764876932,
+          "flow_kg_s": 0.005559829162351315,
+          "stock_kg": 0.001770300092175603
+        }
+      },
+      "176-close": {
+        "failures": [],
+        "action_s": 6.6875,
+        "accepted_steps": 129,
+        "restart_euler_steps": 9,
+        "pressure_margin_pa": -308.910274351947,
+        "worst_step_relative": 2.267752438063075e-15,
+        "signed_kg": 4.3612620745446095e-10,
+        "retained_drift_kg": 1.6370904631912708e-11,
+        "max_closed_kg_s": 0.0,
+        "retained_error_kg": 0.041347165511979256,
+        "delay_s": 0.046875,
+        "signal_100pa_s": 5.600042262979726,
+        "common": {
+          "pressure_pa": 3.5519183594733477,
+          "flow_kg_s": 4.212718285323547e-09,
+          "stock_kg": 3.677450877148658e-08
+        },
+        "characteristics": {
+          "pressure_pa": 9.058938266709447,
+          "flow_kg_s": 4.6120806063143505e-09,
+          "stock_kg": 4.125286068301648e-08
+        },
+        "acoustic": {
+          "pressure_pa": 8.91027435194701,
+          "flow_kg_s": 0.00029930043778081394,
+          "stock_kg": 0.00034355609204794746
+        },
+        "refinement_failures": [],
+        "ratios": {
+          "pressure_pa": 0.5877873397597471,
+          "flow_kg_s": 0.2747330074029021,
+          "stock_kg": 0.2604410893257414
+        }
+      },
+      "176-open": {
+        "failures": [],
+        "action_s": null,
+        "accepted_steps": 128,
+        "restart_euler_steps": 0,
+        "pressure_margin_pa": -303.40163635648787,
+        "worst_step_relative": 2.267752438063075e-15,
+        "signed_kg": 4.766790777610509e-10,
+        "retained_drift_kg": 0.0,
+        "max_closed_kg_s": 0.0,
+        "signal_100pa_s": 5.600042262979726,
+        "common": {
+          "pressure_pa": 3.5519183594733477,
+          "flow_kg_s": 4.212718285323547e-09,
+          "stock_kg": 3.677450877148658e-08
+        },
+        "characteristics": {
+          "pressure_pa": 3.5519183594733477,
+          "flow_kg_s": 0.0028234911148903308,
+          "stock_kg": 0.0002666400214366149
+        },
+        "acoustic": {
+          "pressure_pa": 3.5418081376701593,
+          "flow_kg_s": 0.003547299620042299,
+          "stock_kg": 0.0012507534102041973
+        },
+        "refinement_failures": [],
+        "ratios": {
+          "pressure_pa": 0.5877873397597471,
+          "flow_kg_s": 0.2747330074029021,
+          "stock_kg": 0.2604410893257414
+        }
+      },
+      "256-close": {
+        "failures": [],
+        "action_s": 6.65625,
+        "accepted_steps": 257,
+        "restart_euler_steps": 14,
+        "pressure_margin_pa": -305.5564997335896,
+        "worst_step_relative": 3.3850272795341443e-15,
+        "signed_kg": 1.2918401129538928e-09,
+        "retained_drift_kg": 2.000888343900442e-11,
+        "max_closed_kg_s": 0.0,
+        "retained_error_kg": 0.013495516090188175,
+        "delay_s": 0.015625,
+        "signal_100pa_s": 5.600106236441024,
+        "common": {
+          "pressure_pa": 1.9558816165663302,
+          "flow_kg_s": 7.890166298096801e-10,
+          "stock_kg": 9.198629413731396e-09
+        },
+        "characteristics": {
+          "pressure_pa": 5.705163648352027,
+          "flow_kg_s": 7.894872533498187e-10,
+          "stock_kg": 9.915311238728464e-09
+        },
+        "acoustic": {
+          "pressure_pa": 5.55649973358959,
+          "flow_kg_s": 0.00029242270534812764,
+          "stock_kg": 0.0003342794625496026
+        },
+        "refinement_failures": [],
+        "ratios": {
+          "pressure_pa": 0.5506550034715139,
+          "flow_kg_s": 0.18729394570685892,
+          "stock_kg": 0.2501360241381016
+        }
+      },
+      "256-open": {
+        "failures": [],
+        "action_s": null,
+        "accepted_steps": 256,
+        "restart_euler_steps": 0,
+        "pressure_margin_pa": -301.80637084087357,
+        "worst_step_relative": 3.3850272795341443e-15,
+        "signed_kg": 1.3325079677730084e-09,
+        "retained_drift_kg": 0.0,
+        "max_closed_kg_s": 0.0,
+        "signal_100pa_s": 5.600106236441024,
+        "common": {
+          "pressure_pa": 1.9558816165663302,
+          "flow_kg_s": 7.890166298096801e-10,
+          "stock_kg": 9.198629413731396e-09
+        },
+        "characteristics": {
+          "pressure_pa": 1.9558816165663302,
+          "flow_kg_s": 0.0015544253019013077,
+          "stock_kg": 7.98994951765053e-05
+        },
+        "acoustic": {
+          "pressure_pa": 1.9457713947631419,
+          "flow_kg_s": 0.002278233807053276,
+          "stock_kg": 0.0010640128839440877
+        },
+        "refinement_failures": [],
+        "ratios": {
+          "pressure_pa": 0.5506550034715139,
+          "flow_kg_s": 0.18729394570685892,
+          "stock_kg": 0.2501360241381016
+        }
+      }
+    },
+    "control": {
+      "160-close": {
+        "failures": [],
+        "action_s": 6.75,
+        "accepted_steps": 65,
+        "restart_euler_steps": 4,
+        "pressure_margin_pa": -311.62379441270605,
+        "worst_step_relative": 1.3394322955056698e-15,
+        "signed_kg": 1.2020558658697167e-10,
+        "retained_drift_kg": 2.000888343900442e-11,
+        "max_closed_kg_s": 0.0,
+        "retained_error_kg": 0.09785508110326191,
+        "delay_s": 0.109375,
+        "signal_100pa_s": 5.597239039555418,
+        "common": {
+          "pressure_pa": 6.04286298668012,
+          "flow_kg_s": 1.533386295715644e-08,
+          "stock_kg": 1.4120087143965065e-07
+        },
+        "characteristics": {
+          "pressure_pa": 11.772458327468485,
+          "flow_kg_s": 9.950628621080426e-08,
+          "stock_kg": 1.7230740922968835e-07
+        },
+        "acoustic": {
+          "pressure_pa": 11.623794412706047,
+          "flow_kg_s": 0.0003135433161889356,
+          "stock_kg": 0.0003628325521276565
+        }
+      },
+      "160-open": {
+        "failures": [],
+        "action_s": null,
+        "accepted_steps": 64,
+        "restart_euler_steps": 0,
+        "pressure_margin_pa": -305.8548849229701,
+        "worst_step_relative": 1.3394322955056698e-15,
+        "signed_kg": 1.5884302629731034e-10,
+        "retained_drift_kg": 0.0,
+        "max_closed_kg_s": 0.0,
+        "signal_100pa_s": 5.597239039555418,
+        "common": {
+          "pressure_pa": 6.04286298668012,
+          "flow_kg_s": 1.533386295715644e-08,
+          "stock_kg": 1.4120087143965065e-07
+        },
+        "characteristics": {
+          "pressure_pa": 6.04286298668012,
+          "flow_kg_s": 0.004836020657199347,
+          "stock_kg": 0.0007861867034080205
+        },
+        "acoustic": {
+          "pressure_pa": 6.032752764876932,
+          "flow_kg_s": 0.005559829162351315,
+          "stock_kg": 0.001770300092175603
+        }
+      },
+      "192-close": {
+        "failures": [],
+        "action_s": 6.6875,
+        "accepted_steps": 129,
+        "restart_euler_steps": 8,
+        "pressure_margin_pa": -308.40321079362184,
+        "worst_step_relative": 2.5540525216569228e-15,
+        "signed_kg": 4.557125282738045e-10,
+        "retained_drift_kg": 1.2732925824820995e-11,
+        "max_closed_kg_s": 0.0,
+        "retained_error_kg": 0.041347166150444536,
+        "delay_s": 0.046875,
+        "signal_100pa_s": 5.60004706453734,
+        "common": {
+          "pressure_pa": 3.624636208638549,
+          "flow_kg_s": 3.844942142450236e-09,
+          "stock_kg": 3.6210622056387365e-08
+        },
+        "characteristics": {
+          "pressure_pa": 8.551874708384275,
+          "flow_kg_s": 4.201142989046502e-09,
+          "stock_kg": 4.062530933879316e-08
+        },
+        "acoustic": {
+          "pressure_pa": 8.403210793621838,
+          "flow_kg_s": 0.0002993000268431967,
+          "stock_kg": 0.00034355546449660324
+        },
+        "refinement_failures": [],
+        "ratios": {
+          "pressure_pa": 0.5998210147455093,
+          "flow_kg_s": 0.25074843522426093,
+          "stock_kg": 0.2564475819957231
+        }
+      },
+      "192-open": {
+        "failures": [],
+        "action_s": null,
+        "accepted_steps": 128,
+        "restart_euler_steps": 0,
+        "pressure_margin_pa": -303.47410208545625,
+        "worst_step_relative": 2.5540525216569228e-15,
+        "signed_kg": 4.943030593672869e-10,
+        "retained_drift_kg": 0.0,
+        "max_closed_kg_s": 0.0,
+        "signal_100pa_s": 5.60004706453734,
+        "common": {
+          "pressure_pa": 3.624636208638549,
+          "flow_kg_s": 3.844942142450236e-09,
+          "stock_kg": 3.6210622056387365e-08
+        },
+        "characteristics": {
+          "pressure_pa": 3.624636208638549,
+          "flow_kg_s": 0.0028804209289243765,
+          "stock_kg": 0.00027774117734225
+        },
+        "acoustic": {
+          "pressure_pa": 3.6145259868353605,
+          "flow_kg_s": 0.0036042294340763448,
+          "stock_kg": 0.0012618545661098324
+        },
+        "refinement_failures": [],
+        "ratios": {
+          "pressure_pa": 0.5998210147455093,
+          "flow_kg_s": 0.25074843522426093,
+          "stock_kg": 0.2564475819957231
+        }
+      },
+      "256-close": {
+        "failures": [],
+        "action_s": 6.65625,
+        "accepted_steps": 257,
+        "restart_euler_steps": 14,
+        "pressure_margin_pa": -305.5564997335896,
+        "worst_step_relative": 3.3850272795341443e-15,
+        "signed_kg": 1.2918401129538928e-09,
+        "retained_drift_kg": 2.000888343900442e-11,
+        "max_closed_kg_s": 0.0,
+        "retained_error_kg": 0.013495516090188175,
+        "delay_s": 0.015625,
+        "signal_100pa_s": 5.600106236441024,
+        "common": {
+          "pressure_pa": 1.9558816165663302,
+          "flow_kg_s": 7.890166298096801e-10,
+          "stock_kg": 9.198629413731396e-09
+        },
+        "characteristics": {
+          "pressure_pa": 5.705163648352027,
+          "flow_kg_s": 7.894872533498187e-10,
+          "stock_kg": 9.915311238728464e-09
+        },
+        "acoustic": {
+          "pressure_pa": 5.55649973358959,
+          "flow_kg_s": 0.00029242270534812764,
+          "stock_kg": 0.0003342794625496026
+        },
+        "refinement_failures": [],
+        "ratios": {
+          "pressure_pa": 0.5396077023964233,
+          "flow_kg_s": 0.20520897339351632,
+          "stock_kg": 0.2540312452906013
+        }
+      },
+      "256-open": {
+        "failures": [],
+        "action_s": null,
+        "accepted_steps": 256,
+        "restart_euler_steps": 0,
+        "pressure_margin_pa": -301.80637084087357,
+        "worst_step_relative": 3.3850272795341443e-15,
+        "signed_kg": 1.3325079677730084e-09,
+        "retained_drift_kg": 0.0,
+        "max_closed_kg_s": 0.0,
+        "signal_100pa_s": 5.600106236441024,
+        "common": {
+          "pressure_pa": 1.9558816165663302,
+          "flow_kg_s": 7.890166298096801e-10,
+          "stock_kg": 9.198629413731396e-09
+        },
+        "characteristics": {
+          "pressure_pa": 1.9558816165663302,
+          "flow_kg_s": 0.0015544253019013077,
+          "stock_kg": 7.98994951765053e-05
+        },
+        "acoustic": {
+          "pressure_pa": 1.9457713947631419,
+          "flow_kg_s": 0.002278233807053276,
+          "stock_kg": 0.0010640128839440877
+        },
+        "refinement_failures": [],
+        "ratios": {
+          "pressure_pa": 0.5396077023964233,
+          "flow_kg_s": 0.20520897339351632,
+          "stock_kg": 0.2540312452906013
+        }
+      }
+    }
+  }
+}

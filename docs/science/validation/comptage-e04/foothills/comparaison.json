@@ -1,0 +1,100 @@
+{
+  "pdf_sha256": "f075e10b40ecc23739600aea4aebb487a0abdd752dd533e25be97aaf7e415942",
+  "csv_sha256": "5d0bf930e62fa1bc0131422a2570109f03877e58b35bc4b23350b744179eae41",
+  "basis": {
+    "metering_pressure_pa_abs": 101325,
+    "metering_temperature": "c15",
+    "gas_basis": "dry",
+    "calorific": "gross",
+    "combustion_temperature": "c15"
+  },
+  "grid": {
+    "start_utc_ms": 1711980000000,
+    "step_ms": 86400000,
+    "end_utc_ms": 1713362400000
+  },
+  "published_gj": 2571867,
+  "published_m3": 65404200,
+  "scenarios": {
+    "dated": {
+      "volume_days": 16,
+      "energy_days": 16,
+      "substituted_days": [],
+      "unbounded_energy_days": [],
+      "outside_rounding_days": [],
+      "known_gj": "2571987.47000",
+      "total_gj": "2571987.47000",
+      "total_delta_gj": "120.47000",
+      "lower_gj": "2571628.99750",
+      "upper_gj": "2572345.95050",
+      "daily_mae_gj": "9.404375",
+      "max_abs_gj": "22.25000",
+      "paired_pcs_mj_m3": "39.324500"
+    },
+    "rotate": {
+      "volume_days": 16,
+      "energy_days": 16,
+      "substituted_days": [],
+      "unbounded_energy_days": [],
+      "outside_rounding_days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "known_gj": "2571921.32000",
+      "total_gj": "2571921.32000",
+      "total_delta_gj": "54.32000",
+      "lower_gj": "2571562.84750",
+      "upper_gj": "2572279.80050",
+      "daily_mae_gj": "435.493125",
+      "max_abs_gj": "2912.94400",
+      "paired_pcs_mj_m3": "39.323489"
+    },
+    "gap": {
+      "volume_days": 16,
+      "energy_days": 15,
+      "substituted_days": [],
+      "unbounded_energy_days": [],
+      "outside_rounding_days": [],
+      "known_gj": "2411136.22000",
+      "total_gj": null,
+      "total_delta_gj": null,
+      "lower_gj": null,
+      "upper_gj": null,
+      "daily_mae_gj": "8.54800",
+      "max_abs_gj": "17.45500",
+      "paired_pcs_mj_m3": "39.363433"
+    },
+    "carry": {
+      "volume_days": 16,
+      "energy_days": 16,
+      "substituted_days": [
+        15
+      ],
+      "unbounded_energy_days": [
+        15
+      ],
+      "outside_rounding_days": [],
+      "known_gj": "2574851.66000",
+      "total_gj": "2574851.66000",
+      "total_delta_gj": "2984.66000",
+      "lower_gj": null,
+      "upper_gj": null,
+      "daily_mae_gj": "188.41625",
+      "max_abs_gj": "2886.44000",
+      "paired_pcs_mj_m3": "39.368292"
+    }
+  }
+}

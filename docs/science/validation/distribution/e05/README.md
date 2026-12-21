@@ -1,5 +1,7 @@
 # E05 et R20. Distribution à basse pression
 
+[Maille basse pression entre deux détendeurs](cascade/README.md), inversion et comparaison de deux diamètres.
+
 **Portée.** Cinq essais stationnaires vérifient les débits de branches, les profils
 de pression en Pa absolus, les états de deux détendeurs et la sélection dans un
 catalogue discret sous trois demandes. La référence est analytique. Les relevés

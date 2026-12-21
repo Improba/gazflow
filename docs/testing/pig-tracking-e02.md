@@ -1,5 +1,7 @@
 # Recette E02 · Temps de passage et bifurcations
 
+[Comparaison aux deux passages instrumentés de Delft](../science/validation/racleur-e02/README.md)
+
 [Hypothèses et équations](../science/model/pig-tracking-e02.md) · [Tests](../../back/crates/gazflow-study/tests/pig_tracking.rs) · [Pilote](../../back/crates/gazflow-study/examples/track_pig_e02.rs)
 
 ## Rejeu du cas de repli R17

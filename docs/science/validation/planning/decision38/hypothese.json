@@ -1,0 +1,7 @@
+{
+  "scenario": "synthetic",
+  "purchase_eur_kg": 0.50,
+  "terminal_eur_kg": 0.50,
+  "electricity_eur_mwh": 75.0,
+  "operating_eur": {"hold": 0.0, "raise": 0.0}
+}

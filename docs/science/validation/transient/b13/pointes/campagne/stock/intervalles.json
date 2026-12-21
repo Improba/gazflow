@@ -1,0 +1,113 @@
+{
+  "300": {
+    "count": 288,
+    "passed": false,
+    "errors": {
+      "pressure_pa_abs": {
+        "time_s": 65100.0,
+        "absolute": 11.41865252610296,
+        "point": "sink_71",
+        "signed": 11.41865252610296
+      },
+      "inlet_mass_flow_kg_s": {
+        "time_s": 65100.0,
+        "absolute": 0.00966216326243341,
+        "point": "pipe_76",
+        "signed": 0.00966216326243341
+      },
+      "outlet_mass_flow_kg_s": {
+        "time_s": 65100.0,
+        "absolute": 0.011232676245100492,
+        "point": "pipe_98",
+        "signed": 0.011232676245100492
+      },
+      "linepack_kg": {
+        "time_s": 73800.0,
+        "absolute": 1.2693049907684326,
+        "signed": 1.2693049907684326
+      }
+    },
+    "fine_min": {
+      "kg": 157065136.80467108,
+      "time_s": 50400.0
+    },
+    "candidate_min": {
+      "kg": 157065136.26161,
+      "time_s": 50400.0
+    }
+  },
+  "450": {
+    "count": 192,
+    "passed": false,
+    "errors": {
+      "pressure_pa_abs": {
+        "time_s": 65250.0,
+        "absolute": 22.358992277644575,
+        "point": "sink_71",
+        "signed": 22.358992277644575
+      },
+      "inlet_mass_flow_kg_s": {
+        "time_s": 65250.0,
+        "absolute": 0.017742165082268002,
+        "point": "pipe_98",
+        "signed": 0.017742165082268002
+      },
+      "outlet_mass_flow_kg_s": {
+        "time_s": 65250.0,
+        "absolute": 0.019872143981046975,
+        "point": "pipe_98",
+        "signed": 0.019872143981046975
+      },
+      "linepack_kg": {
+        "time_s": 73800.0,
+        "absolute": 2.9700303077697754,
+        "signed": 2.9700303077697754
+      }
+    },
+    "fine_min": {
+      "kg": 157065136.80467108,
+      "time_s": 50400.0
+    },
+    "candidate_min": {
+      "kg": 157065135.53650543,
+      "time_s": 50400.0
+    }
+  },
+  "600": {
+    "count": 144,
+    "passed": false,
+    "errors": {
+      "pressure_pa_abs": {
+        "time_s": 65400.0,
+        "absolute": 35.336209383793175,
+        "point": "source_4",
+        "signed": 35.336209383793175
+      },
+      "inlet_mass_flow_kg_s": {
+        "time_s": 65400.0,
+        "absolute": 0.02399438678042287,
+        "point": "pipe_7",
+        "signed": -0.02399438678042287
+      },
+      "outlet_mass_flow_kg_s": {
+        "time_s": 65400.0,
+        "absolute": 0.027214844929346782,
+        "point": "pipe_98",
+        "signed": 0.027214844929346782
+      },
+      "linepack_kg": {
+        "time_s": 73800.0,
+        "absolute": 5.3617004454135895,
+        "signed": 5.3617004454135895
+      }
+    },
+    "fine_min": {
+      "kg": 157065136.80467108,
+      "time_s": 50400.0
+    },
+    "candidate_min": {
+      "kg": 157065134.52004075,
+      "time_s": 50400.0
+    }
+  }
+}

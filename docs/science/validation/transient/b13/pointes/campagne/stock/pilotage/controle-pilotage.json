@@ -1,0 +1,2029 @@
+{
+  "tours": {
+    "impulsion": [
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61174227.15399599,
+        "source_1_inferred_injection_kg": 10645319.748383477,
+        "source_1_observed_flow_kg_s": {
+          "min": 111.25125713926026,
+          "max": 131.59193981013,
+          "final": 118.03043728575737
+        },
+        "stock_change_kg": 224353.09207093716,
+        "signed_balance_kg": -9.191152020138205e-06,
+        "steps": 97,
+        "minimum_nodal_pressure": {
+          "margin_pa": 20784.490222231485,
+          "node": "source_3",
+          "time_s": 86400.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1988.8335336824475,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 64800.0
+        },
+        "minimum_stock": {
+          "value_kg": 157185146.48274222,
+          "time_s": 48302.127655329976
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2032.2923340737702,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 247947.2587825295,
+            "point": "sink_95",
+            "signed": -247947.2587825295
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 13.468497245808294,
+            "point": "pipe_140",
+            "signed": 13.468497245808294
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 13.501003429813139,
+            "point": "pipe_140",
+            "signed": 13.501003429813139
+          },
+          "linepack_kg": {
+            "absolute": 224353.09207096696,
+            "signed": 224353.09207096696
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 247947.2587825295,
+            "point": "sink_95",
+            "signed": -247947.2587825295
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 13.468497245808294,
+            "point": "pipe_140",
+            "signed": 13.468497245808294
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 13.501003429813139,
+            "point": "pipe_140",
+            "signed": 13.501003429813139
+          },
+          "linepack_kg": {
+            "absolute": 224353.09207096696,
+            "signed": 224353.09207096696
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 60828627.15399599,
+        "source_1_inferred_injection_kg": 10324258.355470434,
+        "source_1_observed_flow_kg_s": {
+          "min": 111.26259002003695,
+          "max": 123.49499077067195,
+          "final": 118.01787422012946
+        },
+        "stock_change_kg": -442308.30079838634,
+        "signed_balance_kg": 3.452291639405303e-05,
+        "steps": 80,
+        "minimum_nodal_pressure": {
+          "margin_pa": 15229.971141609363,
+          "node": "source_3",
+          "time_s": 95400.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1990.8350173935257,
+          "edge": "pipe_46",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 157467.53943657025
+        },
+        "minimum_stock": {
+          "value_kg": 156952005.5316671,
+          "time_s": 138263.34750325157
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2034.2828581389333,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 116364.11475900514,
+            "point": "sink_95",
+            "signed": -116364.11475900514
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 1.3967245830795143,
+            "point": "pipe_56",
+            "signed": 1.3967245830795143
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 1.4025838558539974,
+            "point": "pipe_35",
+            "signed": -1.4025838558539974
+          },
+          "linepack_kg": {
+            "absolute": 442308.30079838634,
+            "signed": -442308.30079838634
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 364311.37354153465,
+            "point": "sink_95",
+            "signed": -364311.37354153465
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 13.48259846593335,
+            "point": "pipe_140",
+            "signed": 13.48259846593335
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 13.513566495441054,
+            "point": "pipe_140",
+            "signed": 13.513566495441054
+          },
+          "linepack_kg": {
+            "absolute": 217955.20872741938,
+            "signed": -217955.20872741938
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 60828627.15399599,
+        "source_1_inferred_injection_kg": 10348576.913666084,
+        "source_1_observed_flow_kg_s": {
+          "min": 111.83470737647112,
+          "max": 123.5174071050475,
+          "final": 118.67163399590038
+        },
+        "stock_change_kg": -417989.74260771275,
+        "signed_balance_kg": 2.9551830095897458e-05,
+        "steps": 78,
+        "minimum_nodal_pressure": {
+          "margin_pa": 19017.124317369424,
+          "node": "source_3",
+          "time_s": 180000.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1990.072112210523,
+          "edge": "pipe_46",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 243897.8891524478
+        },
+        "minimum_stock": {
+          "value_kg": 156515133.73063233,
+          "time_s": 224792.29437224113
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2034.2826280658223,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 83875.7573655746,
+            "point": "sink_95",
+            "signed": -83875.7573655746
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.7349942526669793,
+            "point": "pipe_13",
+            "signed": 0.7349942526669793
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.7300447778877697,
+            "point": "pipe_13",
+            "signed": 0.7300447778877697
+          },
+          "linepack_kg": {
+            "absolute": 417989.74260771275,
+            "signed": -417989.74260771275
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 448187.13090710924,
+            "point": "sink_95",
+            "signed": -448187.13090710924
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 12.828454841570036,
+            "point": "pipe_140",
+            "signed": 12.828454841570036
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 12.859806719670132,
+            "point": "pipe_140",
+            "signed": 12.859806719670132
+          },
+          "linepack_kg": {
+            "absolute": 635944.9513351321,
+            "signed": -635944.9513351321
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 60828627.15399599,
+        "source_1_inferred_injection_kg": 10414342.438959643,
+        "source_1_observed_flow_kg_s": {
+          "min": 112.64122531507888,
+          "max": 124.2585019688487,
+          "final": 119.47229549790352
+        },
+        "stock_change_kg": -352224.2173050046,
+        "signed_balance_kg": 3.869374114628954e-05,
+        "steps": 78,
+        "minimum_nodal_pressure": {
+          "margin_pa": 23844.730058861896,
+          "node": "source_3",
+          "time_s": 266400.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1989.5815146366865,
+          "edge": "pipe_46",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 328794.3671256084
+        },
+        "minimum_stock": {
+          "value_kg": 156135815.9221618,
+          "time_s": 311400.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2034.282649879644,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 65801.47415981162,
+            "point": "sink_95",
+            "signed": -65801.47415981162
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.8008659428150366,
+            "point": "pipe_140",
+            "signed": -0.8008659428150366
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.8006615020031376,
+            "point": "pipe_140",
+            "signed": -0.8006615020031376
+          },
+          "linepack_kg": {
+            "absolute": 352224.2173050046,
+            "signed": -352224.2173050046
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 513988.60506692086,
+            "point": "sink_95",
+            "signed": -513988.60506692086
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 12.027588898754999,
+            "point": "pipe_140",
+            "signed": 12.027588898754999
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 12.059145217666995,
+            "point": "pipe_140",
+            "signed": 12.059145217666995
+          },
+          "linepack_kg": {
+            "absolute": 988169.1686401367,
+            "signed": -988169.1686401367
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 60828627.15399599,
+        "source_1_inferred_injection_kg": 10480338.71938534,
+        "source_1_observed_flow_kg_s": {
+          "min": 113.38351798260005,
+          "max": 125.04594873134155,
+          "final": 120.18824408957597
+        },
+        "stock_change_kg": -286227.9368893802,
+        "signed_balance_kg": 2.863246061224345e-05,
+        "steps": 82,
+        "minimum_nodal_pressure": {
+          "margin_pa": 28243.32283361815,
+          "node": "source_3",
+          "time_s": 352800.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1989.2305621539583,
+          "edge": "pipe_46",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 415059.91667912237
+        },
+        "minimum_stock": {
+          "value_kg": 155823470.43057764,
+          "time_s": 396000.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2034.2827259198925,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 53219.55331654404,
+            "point": "sink_95",
+            "signed": -53219.55331654404
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.7160826253830521,
+            "point": "pipe_140",
+            "signed": -0.7160826253830521
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.7159485916724577,
+            "point": "pipe_140",
+            "signed": -0.7159485916724577
+          },
+          "linepack_kg": {
+            "absolute": 286227.9368893802,
+            "signed": -286227.9368893802
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 567208.1583834649,
+            "point": "sink_95",
+            "signed": -567208.1583834649
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 11.311506273371947,
+            "point": "pipe_140",
+            "signed": 11.311506273371947
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 11.343196625994537,
+            "point": "pipe_140",
+            "signed": 11.343196625994537
+          },
+          "linepack_kg": {
+            "absolute": 1274397.105529517,
+            "signed": -1274397.105529517
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 60828627.15399599,
+        "source_1_inferred_injection_kg": 10536623.32302101,
+        "source_1_observed_flow_kg_s": {
+          "min": 114.00032664800472,
+          "max": 125.72758912344992,
+          "final": 120.7791479511065
+        },
+        "stock_change_kg": -229943.33324882388,
+        "signed_balance_kg": 3.3511028135535526e-05,
+        "steps": 82,
+        "minimum_nodal_pressure": {
+          "margin_pa": 31882.15494127851,
+          "node": "source_3",
+          "time_s": 441000.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1988.9608261106969,
+          "edge": "pipe_46",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 501469.11710693943
+        },
+        "minimum_stock": {
+          "value_kg": 155571329.89157,
+          "time_s": 482400.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2034.2828034181164,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 43546.39198664366,
+            "point": "sink_95",
+            "signed": -43546.39198664366
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.5910016440086565,
+            "point": "pipe_140",
+            "signed": -0.5910016440086565
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.5909038615305207,
+            "point": "pipe_140",
+            "signed": -0.5909038615305207
+          },
+          "linepack_kg": {
+            "absolute": 229943.33324882388,
+            "signed": -229943.33324882388
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 610754.5503701086,
+            "point": "sink_95",
+            "signed": -610754.5503701086
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 10.72050462936329,
+            "point": "pipe_140",
+            "signed": 10.72050462936329
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 10.752292764464016,
+            "point": "pipe_140",
+            "signed": 10.752292764464016
+          },
+          "linepack_kg": {
+            "absolute": 1504340.4387783408,
+            "signed": -1504340.4387783408
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 60828627.15399599,
+        "source_1_inferred_injection_kg": 10582389.936967805,
+        "source_1_observed_flow_kg_s": {
+          "min": 114.49795551462087,
+          "max": 126.28446388200405,
+          "final": 121.25463748529046
+        },
+        "stock_change_kg": -184176.71930766106,
+        "signed_balance_kg": 2.788746570558942e-05,
+        "steps": 82,
+        "minimum_nodal_pressure": {
+          "margin_pa": 34804.88930426445,
+          "node": "source_3",
+          "time_s": 527400.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1988.7498507614087,
+          "edge": "pipe_46",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 587873.9290501231
+        },
+        "minimum_stock": {
+          "value_kg": 155369236.82485053,
+          "time_s": 568800.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2034.2828695724781,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 35754.752606467344,
+            "point": "sink_95",
+            "signed": -35754.752606467344
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.47556496476380516,
+            "point": "pipe_140",
+            "signed": -0.47556496476380516
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.4754895341839642,
+            "point": "pipe_140",
+            "signed": -0.4754895341839642
+          },
+          "linepack_kg": {
+            "absolute": 184176.71930766106,
+            "signed": -184176.71930766106
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 646509.3029765759,
+            "point": "sink_95",
+            "signed": -646509.3029765759
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 10.244939664599485,
+            "point": "pipe_140",
+            "signed": 10.244939664599485
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 10.276803230280052,
+            "point": "pipe_140",
+            "signed": 10.276803230280052
+          },
+          "linepack_kg": {
+            "absolute": 1688517.1580860019,
+            "signed": -1688517.1580860019
+          }
+        }
+      }
+    ],
+    "tir-1": [
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 60828627.15034774,
+        "source_1_inferred_injection_kg": 10766566.659949154,
+        "source_1_observed_flow_kg_s": {
+          "min": 114.07156521150962,
+          "max": 131.60046667682764,
+          "final": 120.11498639112236
+        },
+        "stock_change_kg": -3.039836883544922e-06,
+        "signed_balance_kg": -5.922999748442237e-07,
+        "steps": 94,
+        "minimum_nodal_pressure": {
+          "margin_pa": 24844.16959918011,
+          "node": "source_3",
+          "time_s": 217.02849855094252
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1991.2174545388305,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 64800.0
+        },
+        "minimum_stock": {
+          "value_kg": 157065136.01737776,
+          "time_s": 50400.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2034.2849602345525,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 250888.84072569082,
+            "point": "sink_95",
+            "signed": -250888.84072569082
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 11.38679244329822,
+            "point": "pipe_140",
+            "signed": 11.38679244329822
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 11.416454324448154,
+            "point": "pipe_140",
+            "signed": 11.416454324448154
+          },
+          "linepack_kg": {
+            "absolute": 3.0100345611572266e-06,
+            "signed": -3.0100345611572266e-06
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 250888.84072569082,
+            "point": "sink_95",
+            "signed": -250888.84072569082
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 11.38679244329822,
+            "point": "pipe_140",
+            "signed": 11.38679244329822
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 11.416454324448154,
+            "point": "pipe_140",
+            "signed": 11.416454324448154
+          },
+          "linepack_kg": {
+            "absolute": 3.0100345611572266e-06,
+            "signed": -3.0100345611572266e-06
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61360888.30227924,
+        "source_1_inferred_injection_kg": 10233054.797843508,
+        "source_1_observed_flow_kg_s": {
+          "min": 107.69464553359897,
+          "max": 124.4676473739179,
+          "final": 115.4930217573613
+        },
+        "stock_change_kg": -1250.7101584076881,
+        "signed_balance_kg": 1.8182592384619056e-05,
+        "steps": 80,
+        "minimum_nodal_pressure": {
+          "margin_pa": 18798.65842244588,
+          "node": "source_3",
+          "time_s": 172800.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1987.59128998156,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 151200.0
+        },
+        "minimum_stock": {
+          "value_kg": 156984190.87573352,
+          "time_s": 136062.56958752722
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2031.2143374492919,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 118880.62091186992,
+            "point": "sink_95",
+            "signed": -118880.62091186992
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 4.616496598358253,
+            "point": "pipe_140",
+            "signed": 4.616496598358253
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 4.621964633761053,
+            "point": "pipe_140",
+            "signed": 4.621964633761053
+          },
+          "linepack_kg": {
+            "absolute": 1250.7101584076881,
+            "signed": -1250.7101584076881
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 369769.46163756074,
+            "point": "sink_95",
+            "signed": -369769.46163756074
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 16.003289041656473,
+            "point": "pipe_140",
+            "signed": 16.003289041656473
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 16.038418958209206,
+            "point": "pipe_140",
+            "signed": 16.038418958209206
+          },
+          "linepack_kg": {
+            "absolute": 1250.7101614177227,
+            "signed": -1250.7101614177227
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61637589.702623285,
+        "source_1_inferred_injection_kg": 9954495.672561757,
+        "source_1_observed_flow_kg_s": {
+          "min": 104.28901343094446,
+          "max": 121.12334113543814,
+          "final": 113.05385636920101
+        },
+        "stock_change_kg": -3108.435127943754,
+        "signed_balance_kg": -1.3648905593299787e-05,
+        "steps": 88,
+        "minimum_nodal_pressure": {
+          "margin_pa": 13736.12281063851,
+          "node": "source_3",
+          "time_s": 180000.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1985.7065828433135,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 237600.0
+        },
+        "minimum_stock": {
+          "value_kg": 156939906.39903453,
+          "time_s": 221566.51235030632
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2029.6180667513777,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 66717.0628046547,
+            "point": "sink_95",
+            "signed": -66717.0628046547
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 2.4364824449723557,
+            "point": "pipe_140",
+            "signed": 2.4364824449723557
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 2.4391653881602906,
+            "point": "pipe_140",
+            "signed": 2.4391653881602906
+          },
+          "linepack_kg": {
+            "absolute": 3108.435127943754,
+            "signed": -3108.435127943754
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 436486.52444221545,
+            "point": "sink_95",
+            "signed": -436486.52444221545
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 18.43977148662883,
+            "point": "pipe_140",
+            "signed": 18.43977148662883
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 18.477584346369497,
+            "point": "pipe_140",
+            "signed": 18.477584346369497
+          },
+          "linepack_kg": {
+            "absolute": 4359.145289361477,
+            "signed": -4359.145289361477
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61784842.12634955,
+        "source_1_inferred_injection_kg": 9806557.09508726,
+        "source_1_observed_flow_kg_s": {
+          "min": 102.46918883029345,
+          "max": 119.37528550774074,
+          "final": 111.75894455044964
+        },
+        "stock_change_kg": -3794.5888451635838,
+        "signed_balance_kg": 1.7357459974221e-05,
+        "steps": 82,
+        "minimum_nodal_pressure": {
+          "margin_pa": 10318.011934864335,
+          "node": "source_3",
+          "time_s": 266400.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1984.7033963557506,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 324000.0
+        },
+        "minimum_stock": {
+          "value_kg": 156914152.03852957,
+          "time_s": 307119.70536607644
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2028.7685936602115,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 37453.61170582776,
+            "point": "sink_95",
+            "signed": -37453.61170582776
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 1.2935325626216496,
+            "point": "pipe_140",
+            "signed": 1.2935325626216496
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 1.2949118187513733,
+            "point": "pipe_140",
+            "signed": 1.2949118187513733
+          },
+          "linepack_kg": {
+            "absolute": 3794.5888451635838,
+            "signed": -3794.5888451635838
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 473940.1361480432,
+            "point": "sink_95",
+            "signed": -473940.1361480432
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 19.733304049250478,
+            "point": "pipe_140",
+            "signed": 19.733304049250478
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 19.77249616512087,
+            "point": "pipe_140",
+            "signed": 19.77249616512087
+          },
+          "linepack_kg": {
+            "absolute": 8153.734134525061,
+            "signed": -8153.734134525061
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61864259.01405071,
+        "source_1_inferred_injection_kg": 9727589.900364876,
+        "source_1_observed_flow_kg_s": {
+          "min": 101.49129173651633,
+          "max": 118.4606788658837,
+          "final": 111.06632709596813
+        },
+        "stock_change_kg": -3344.89585891366,
+        "signed_balance_kg": 2.483636774286424e-05,
+        "steps": 82,
+        "minimum_nodal_pressure": {
+          "margin_pa": 8497.499941885471,
+          "node": "source_3",
+          "time_s": 352800.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1984.1622968217055,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 410400.0
+        },
+        "minimum_stock": {
+          "value_kg": 156898410.1980557,
+          "time_s": 393598.4804077742
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2028.3104591137892,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 20883.45979466103,
+            "point": "sink_95",
+            "signed": -20883.45979466103
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.6918883350914911,
+            "point": "pipe_140",
+            "signed": 0.6918883350914911
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.6926174544815069,
+            "point": "pipe_140",
+            "signed": 0.6926174544815069
+          },
+          "linepack_kg": {
+            "absolute": 3344.89585891366,
+            "signed": -3344.89585891366
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 494823.59594270424,
+            "point": "sink_95",
+            "signed": -494823.59594270424
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 20.42519238434197,
+            "point": "pipe_140",
+            "signed": 20.42519238434197
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 20.465113619602377,
+            "point": "pipe_140",
+            "signed": 20.465113619602377
+          },
+          "linepack_kg": {
+            "absolute": 11498.62999343872,
+            "signed": -11498.62999343872
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61907674.55373723,
+        "source_1_inferred_injection_kg": 9685100.407175697,
+        "source_1_observed_flow_kg_s": {
+          "min": 100.96105349390224,
+          "max": 117.97153608579914,
+          "final": 110.69202179052364
+        },
+        "stock_change_kg": -2418.849391967058,
+        "signed_balance_kg": -5.5572726012087514e-06,
+        "steps": 94,
+        "minimum_nodal_pressure": {
+          "margin_pa": 7527.441129490733,
+          "node": "source_3",
+          "time_s": 439200.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1983.8664696147478,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 496800.0
+        },
+        "minimum_stock": {
+          "value_kg": 156889066.72131962,
+          "time_s": 480072.70521970314
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2028.060010525145,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 11606.939958511619,
+            "point": "sink_95",
+            "signed": -11606.939958511619
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.37391157719592627,
+            "point": "pipe_140",
+            "signed": 0.37391157719592627
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.37430530544449425,
+            "point": "pipe_140",
+            "signed": 0.37430530544449425
+          },
+          "linepack_kg": {
+            "absolute": 2418.849391967058,
+            "signed": -2418.849391967058
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 506430.53590121586,
+            "point": "sink_95",
+            "signed": -506430.53590121586
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 20.799103961537895,
+            "point": "pipe_140",
+            "signed": 20.799103961537895
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 20.83941892504687,
+            "point": "pipe_140",
+            "signed": 20.83941892504687
+          },
+          "linepack_kg": {
+            "absolute": 13917.479385405779,
+            "signed": -13917.479385405779
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61931745.98424087,
+        "source_1_inferred_injection_kg": 9661974.52642452,
+        "source_1_observed_flow_kg_s": {
+          "min": 100.67003576541737,
+          "max": 117.70773980563501,
+          "final": 110.4870374646356
+        },
+        "stock_change_kg": -1473.2996048927307,
+        "signed_balance_kg": 2.9062528312806535e-05,
+        "steps": 83,
+        "minimum_nodal_pressure": {
+          "margin_pa": 7005.682543686591,
+          "node": "source_3",
+          "time_s": 525600.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1983.7024329525148,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 583200.0
+        },
+        "minimum_stock": {
+          "value_kg": 156883725.82450226,
+          "time_s": 566622.121509644
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2027.921153383139,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 6442.095792035805,
+            "point": "sink_95",
+            "signed": -6442.095792035805
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.2047679396746105,
+            "point": "pipe_140",
+            "signed": 0.2047679396746105
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.2049843258880344,
+            "point": "pipe_140",
+            "signed": 0.2049843258880344
+          },
+          "linepack_kg": {
+            "absolute": 1473.2996048927307,
+            "signed": -1473.2996048927307
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 512872.63169325166,
+            "point": "sink_95",
+            "signed": -512872.63169325166
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 21.003871901212506,
+            "point": "pipe_140",
+            "signed": 21.003871901212506
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 21.044403250934906,
+            "point": "pipe_140",
+            "signed": 21.044403250934906
+          },
+          "linepack_kg": {
+            "absolute": 15390.77899029851,
+            "signed": -15390.77899029851
+          }
+        }
+      }
+    ],
+    "tir-2": [
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 60828627.15035242,
+        "source_1_inferred_injection_kg": 10766566.659947276,
+        "source_1_observed_flow_kg_s": {
+          "min": 114.0715652114706,
+          "max": 131.60046667682744,
+          "final": 120.11498639109206
+        },
+        "stock_change_kg": 2.682209014892578e-07,
+        "signed_balance_kg": -8.682101615420379e-08,
+        "steps": 94,
+        "minimum_nodal_pressure": {
+          "margin_pa": 24844.16959918011,
+          "node": "source_3",
+          "time_s": 217.02849850680872
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1991.2174545387966,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 64800.0
+        },
+        "minimum_stock": {
+          "value_kg": 157065136.01737902,
+          "time_s": 50400.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2034.2849602345257,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 250888.84072569385,
+            "point": "sink_95",
+            "signed": -250888.84072569385
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 11.386792443327991,
+            "point": "pipe_140",
+            "signed": 11.386792443327991
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 11.416454324478451,
+            "point": "pipe_140",
+            "signed": 11.416454324478451
+          },
+          "linepack_kg": {
+            "absolute": 2.980232238769531e-07,
+            "signed": 2.980232238769531e-07
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 250888.84072569385,
+            "point": "sink_95",
+            "signed": -250888.84072569385
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 11.386792443327991,
+            "point": "pipe_140",
+            "signed": 11.386792443327991
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 11.416454324478451,
+            "point": "pipe_140",
+            "signed": 11.416454324478451
+          },
+          "linepack_kg": {
+            "absolute": 2.980232238769531e-07,
+            "signed": 2.980232238769531e-07
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61362814.93244854,
+        "source_1_inferred_injection_kg": 10232372.446006201,
+        "source_1_observed_flow_kg_s": {
+          "min": 107.67877531250967,
+          "max": 124.46633071646252,
+          "final": 115.48136717744565
+        },
+        "stock_change_kg": -6.4318253099918365,
+        "signed_balance_kg": 1.9288894975488802e-05,
+        "steps": 80,
+        "minimum_nodal_pressure": {
+          "margin_pa": 18771.66366562713,
+          "node": "source_3",
+          "time_s": 172800.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1987.5780043073473,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 151200.0
+        },
+        "minimum_stock": {
+          "value_kg": 156984855.48727652,
+          "time_s": 136062.5945815679
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2031.203229370167,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 118864.2348040326,
+            "point": "sink_95",
+            "signed": -118864.2348040326
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 4.628136156873325,
+            "point": "pipe_140",
+            "signed": 4.628136156873325
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 4.633619213646412,
+            "point": "pipe_140",
+            "signed": 4.633619213646412
+          },
+          "linepack_kg": {
+            "absolute": 6.4318253099918365,
+            "signed": -6.4318253099918365
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 369753.07552972645,
+            "point": "sink_95",
+            "signed": -369753.07552972645
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 16.014928600201316,
+            "point": "pipe_140",
+            "signed": 16.014928600201316
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 16.050073538124863,
+            "point": "pipe_140",
+            "signed": 16.050073538124863
+          },
+          "linepack_kg": {
+            "absolute": 6.431825011968613,
+            "signed": -6.431825011968613
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61643209.127213284,
+        "source_1_inferred_injection_kg": 9951949.960958585,
+        "source_1_observed_flow_kg_s": {
+          "min": 104.23769686080607,
+          "max": 121.11080170547318,
+          "final": 113.01596504553837
+        },
+        "stock_change_kg": -34.722142815589905,
+        "signed_balance_kg": -1.5342528683959245e-05,
+        "steps": 88,
+        "minimum_nodal_pressure": {
+          "margin_pa": 13708.77985425666,
+          "node": "source_3",
+          "time_s": 180000.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1985.6678068477304,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 237600.0
+        },
+        "minimum_stock": {
+          "value_kg": 156942656.33115256,
+          "time_s": 221566.51854438905
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2029.5856664035207,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 66628.47873250116,
+            "point": "sink_95",
+            "signed": -66628.47873250116
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 2.4626918017635973,
+            "point": "pipe_140",
+            "signed": 2.4626918017635973
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 2.4654021319072825,
+            "point": "pipe_140",
+            "signed": 2.4654021319072825
+          },
+          "linepack_kg": {
+            "absolute": 34.722142815589905,
+            "signed": -34.722142815589905
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 436381.5542622276,
+            "point": "sink_95",
+            "signed": -436381.5542622276
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 18.477620401964913,
+            "point": "pipe_140",
+            "signed": 18.477620401964913
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 18.515475670032146,
+            "point": "pipe_140",
+            "signed": 18.515475670032146
+          },
+          "linepack_kg": {
+            "absolute": 41.15396782755852,
+            "signed": -41.15396782755852
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61793471.21526533,
+        "source_1_inferred_injection_kg": 9801653.985346273,
+        "source_1_observed_flow_kg_s": {
+          "min": 102.38152790005981,
+          "max": 119.34151571336095,
+          "final": 111.69358777304387
+        },
+        "stock_change_kg": -68.60966843366623,
+        "signed_balance_kg": 1.9296719244721316e-05,
+        "steps": 82,
+        "minimum_nodal_pressure": {
+          "margin_pa": 10225.847770040855,
+          "node": "source_3",
+          "time_s": 266400.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1984.643784563702,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 324000.0
+        },
+        "minimum_stock": {
+          "value_kg": 156920045.5849449,
+          "time_s": 307121.0867999897
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2028.7188373418687,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 37253.6770590567,
+            "point": "sink_95",
+            "signed": -37253.6770590567
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 1.3209765253564,
+            "point": "pipe_140",
+            "signed": 1.3209765253564
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 1.3223772724944922,
+            "point": "pipe_140",
+            "signed": 1.3223772724944922
+          },
+          "linepack_kg": {
+            "absolute": 68.60966843366623,
+            "signed": -68.60966843366623
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 473635.2313212843,
+            "point": "sink_95",
+            "signed": -473635.2313212843
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 19.798596927321313,
+            "point": "pipe_140",
+            "signed": 19.798596927321313
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 19.837852942526638,
+            "point": "pipe_140",
+            "signed": 19.837852942526638
+          },
+          "linepack_kg": {
+            "absolute": 109.76363626122475,
+            "signed": -109.76363626122475
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61874376.60902826,
+        "source_1_inferred_injection_kg": 9720732.449505933,
+        "source_1_observed_flow_kg_s": {
+          "min": 101.37846941077416,
+          "max": 118.40453679956333,
+          "final": 110.98133647481339
+        },
+        "stock_change_kg": -84.75177201628685,
+        "signed_balance_kg": -6.871472578495741e-06,
+        "steps": 82,
+        "minimum_nodal_pressure": {
+          "margin_pa": 8331.936447010376,
+          "node": "source_3",
+          "time_s": 352800.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1984.092300065144,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 410400.0
+        },
+        "minimum_stock": {
+          "value_kg": 156907591.53772593,
+          "time_s": 393599.9478249294
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2028.2521165590576,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 20601.21549510141,
+            "point": "sink_95",
+            "signed": -20601.21549510141
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.7115122318010947,
+            "point": "pipe_140",
+            "signed": 0.7115122318010947
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.712251298230484,
+            "point": "pipe_140",
+            "signed": 0.712251298230484
+          },
+          "linepack_kg": {
+            "absolute": 84.75177201628685,
+            "signed": -84.75177201628685
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 494236.4468163857,
+            "point": "sink_95",
+            "signed": -494236.4468163857
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 20.510109159122408,
+            "point": "pipe_140",
+            "signed": 20.510109159122408
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 20.550104240757122,
+            "point": "pipe_140",
+            "signed": 20.550104240757122
+          },
+          "linepack_kg": {
+            "absolute": 194.5154082775116,
+            "signed": -194.5154082775116
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61918064.55178598,
+        "source_1_inferred_injection_kg": 9677049.274093814,
+        "source_1_observed_flow_kg_s": {
+          "min": 100.83579968189578,
+          "max": 117.89993162745522,
+          "final": 110.59672525866382
+        },
+        "stock_change_kg": -79.9844269156456,
+        "signed_balance_kg": -7.379321090184021e-06,
+        "steps": 94,
+        "minimum_nodal_pressure": {
+          "margin_pa": 7303.348596018739,
+          "node": "source_3",
+          "time_s": 439200.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1983.794468627797,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 496800.0
+        },
+        "minimum_stock": {
+          "value_kg": 156900900.6224383,
+          "time_s": 480073.68053765246
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2028.0000942385784,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 11304.669750016881,
+            "point": "sink_95",
+            "signed": -11304.669750016881
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.38421653497313457,
+            "point": "pipe_140",
+            "signed": 0.38421653497313457
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.3846112161495654,
+            "point": "pipe_140",
+            "signed": 0.3846112161495654
+          },
+          "linepack_kg": {
+            "absolute": 79.9844269156456,
+            "signed": -79.9844269156456
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 505541.1165664026,
+            "point": "sink_95",
+            "signed": -505541.1165664026
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 20.894325694095542,
+            "point": "pipe_140",
+            "signed": 20.894325694095542
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 20.934715456906687,
+            "point": "pipe_140",
+            "signed": 20.934715456906687
+          },
+          "linepack_kg": {
+            "absolute": 274.4998351931572,
+            "signed": -274.4998351931572
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61941703.78820365,
+        "source_1_inferred_injection_kg": 9653426.32357023,
+        "source_1_observed_flow_kg_s": {
+          "min": 100.54201859466106,
+          "max": 117.62782389758229,
+          "final": 110.38872555084542
+        },
+        "stock_change_kg": -63.69848811626434,
+        "signed_balance_kg": 3.7343238389553335e-05,
+        "steps": 83,
+        "minimum_nodal_pressure": {
+          "margin_pa": 6744.761721290648,
+          "node": "source_3",
+          "time_s": 525600.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1983.633304593217,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 583200.0
+        },
+        "minimum_stock": {
+          "value_kg": 156897368.99907678,
+          "time_s": 566627.8661015292
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2027.8637271779367,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 6172.72014344926,
+            "point": "sink_95",
+            "signed": -6172.72014344926
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.20778746612107568,
+            "point": "pipe_140",
+            "signed": 0.20778746612107568
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.20799970781840216,
+            "point": "pipe_140",
+            "signed": 0.20799970781840216
+          },
+          "linepack_kg": {
+            "absolute": 63.69848811626434,
+            "signed": -63.69848811626434
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 511713.83670985186,
+            "point": "sink_95",
+            "signed": -511713.83670985186
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 21.102113160216618,
+            "point": "pipe_140",
+            "signed": 21.102113160216618
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 21.14271516472509,
+            "point": "pipe_140",
+            "signed": 21.14271516472509
+          },
+          "linepack_kg": {
+            "absolute": 338.19832330942154,
+            "signed": -338.19832330942154
+          }
+        }
+      }
+    ],
+    "confirmation900": [
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 60828627.15035242,
+        "source_1_inferred_injection_kg": 10766559.081662431,
+        "source_1_observed_flow_kg_s": {
+          "min": 114.07186561191834,
+          "max": 131.60041912414914,
+          "final": 120.11541040624606
+        },
+        "stock_change_kg": -7.578290820121765,
+        "signed_balance_kg": -6.332091938787698e-06,
+        "steps": 123,
+        "minimum_nodal_pressure": {
+          "margin_pa": 24844.16959918011,
+          "node": "source_3",
+          "time_s": 217.02849850680872
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1991.2174543047288,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 64800.0
+        },
+        "minimum_stock": {
+          "value_kg": 157065136.29563984,
+          "time_s": 50400.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2034.2849600150146,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 250887.68602579506,
+            "point": "sink_95",
+            "signed": -250887.68602579506
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 11.386371072251364,
+            "point": "pipe_140",
+            "signed": 11.386371072251364
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 11.416030309324455,
+            "point": "pipe_140",
+            "signed": 11.416030309324455
+          },
+          "linepack_kg": {
+            "absolute": 7.578290790319443,
+            "signed": -7.578290790319443
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 250887.68602579506,
+            "point": "sink_95",
+            "signed": -250887.68602579506
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 11.386371072251364,
+            "point": "pipe_140",
+            "signed": 11.386371072251364
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 11.416030309324455,
+            "point": "pipe_140",
+            "signed": 11.416030309324455
+          },
+          "linepack_kg": {
+            "absolute": 7.578290790319443,
+            "signed": -7.578290790319443
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61362814.93244854,
+        "source_1_inferred_injection_kg": 10232368.372250117,
+        "source_1_observed_flow_kg_s": {
+          "min": 107.67928871796155,
+          "max": 124.46878114692869,
+          "final": 115.48190131467928
+        },
+        "stock_change_kg": -10.50558266043663,
+        "signed_balance_kg": 1.8008504994782015e-05,
+        "steps": 132,
+        "minimum_nodal_pressure": {
+          "margin_pa": 18770.74660393223,
+          "node": "source_3",
+          "time_s": 172800.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1987.5780033920498,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 151200.0
+        },
+        "minimum_stock": {
+          "value_kg": 156984635.01350543,
+          "time_s": 135900.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2031.203229172988,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 118864.52313951892,
+            "point": "sink_95",
+            "signed": -118864.52313951892
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 4.628026447793999,
+            "point": "pipe_140",
+            "signed": 4.628026447793999
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 4.633509091566779,
+            "point": "pipe_140",
+            "signed": 4.633509091566779
+          },
+          "linepack_kg": {
+            "absolute": 10.50558266043663,
+            "signed": -10.50558266043663
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 369752.209165314,
+            "point": "sink_95",
+            "signed": -369752.209165314
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 16.014397520045364,
+            "point": "pipe_140",
+            "signed": 16.014397520045364
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 16.049539400891234,
+            "point": "pipe_140",
+            "signed": 16.049539400891234
+          },
+          "linepack_kg": {
+            "absolute": 18.083873450756073,
+            "signed": -18.083873450756073
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61643209.127213284,
+        "source_1_inferred_injection_kg": 9951955.011531428,
+        "source_1_observed_flow_kg_s": {
+          "min": 104.23626884794075,
+          "max": 121.109768426022,
+          "final": 113.01631975668343
+        },
+        "stock_change_kg": -29.671545386314392,
+        "signed_balance_kg": 9.241390068304156e-06,
+        "steps": 119,
+        "minimum_nodal_pressure": {
+          "margin_pa": 13684.638489907607,
+          "node": "source_3",
+          "time_s": 180900.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1985.6678059338556,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 237600.0
+        },
+        "minimum_stock": {
+          "value_kg": 156942575.8214886,
+          "time_s": 221400.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2029.5856659310132,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 66628.4618096673,
+            "point": "sink_95",
+            "signed": -66628.4618096673
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 2.462870417447945,
+            "point": "pipe_140",
+            "signed": 2.462870417447945
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 2.465581557995847,
+            "point": "pipe_140",
+            "signed": 2.465581557995847
+          },
+          "linepack_kg": {
+            "absolute": 29.671545386314392,
+            "signed": -29.671545386314392
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 436380.6709749813,
+            "point": "sink_95",
+            "signed": -436380.6709749813
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 18.47726793749331,
+            "point": "pipe_140",
+            "signed": 18.47726793749331
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 18.51512095888708,
+            "point": "pipe_140",
+            "signed": 18.51512095888708
+          },
+          "linepack_kg": {
+            "absolute": 47.755418837070465,
+            "signed": -47.755418837070465
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61793471.21526533,
+        "source_1_inferred_injection_kg": 9801653.720329314,
+        "source_1_observed_flow_kg_s": {
+          "min": 102.38059747064356,
+          "max": 119.34560666452778,
+          "final": 111.69394061905369
+        },
+        "stock_change_kg": -68.87469777464867,
+        "signed_balance_kg": 6.916707617321549e-06,
+        "steps": 131,
+        "minimum_nodal_pressure": {
+          "margin_pa": 10226.301270091906,
+          "node": "source_3",
+          "time_s": 266400.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1984.643783482214,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 324000.0
+        },
+        "minimum_stock": {
+          "value_kg": 156920102.30095106,
+          "time_s": 307800.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2028.7188371199406,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 37254.48304722505,
+            "point": "sink_95",
+            "signed": -37254.48304722505
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 1.3209783953821415,
+            "point": "pipe_140",
+            "signed": 1.3209783953821415
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 1.3223791376297385,
+            "point": "pipe_140",
+            "signed": 1.3223791376297385
+          },
+          "linepack_kg": {
+            "absolute": 68.87469777464867,
+            "signed": -68.87469777464867
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 473635.1540222063,
+            "point": "sink_95",
+            "signed": -473635.1540222063
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 19.79824633287545,
+            "point": "pipe_140",
+            "signed": 19.79824633287545
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 19.83750009651682,
+            "point": "pipe_140",
+            "signed": 19.83750009651682
+          },
+          "linepack_kg": {
+            "absolute": 116.63011661171913,
+            "signed": -116.63011661171913
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61874376.60902826,
+        "source_1_inferred_injection_kg": 9720731.92963352,
+        "source_1_observed_flow_kg_s": {
+          "min": 101.37854342474078,
+          "max": 118.40493662350747,
+          "final": 110.98168906101901
+        },
+        "stock_change_kg": -85.2716478407383,
+        "signed_balance_kg": -1.0285979993085448e-05,
+        "steps": 131,
+        "minimum_nodal_pressure": {
+          "margin_pa": 8332.283905561082,
+          "node": "source_3",
+          "time_s": 352800.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1984.0922990124677,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 410400.0
+        },
+        "minimum_stock": {
+          "value_kg": 156907808.55342376,
+          "time_s": 393300.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2028.2521163380716,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 20601.457089207368,
+            "point": "sink_95",
+            "signed": -20601.457089207368
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.7115124854014425,
+            "point": "pipe_140",
+            "signed": 0.7115124854014425
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.71225155803468,
+            "point": "pipe_140",
+            "signed": 0.71225155803468
+          },
+          "linepack_kg": {
+            "absolute": 85.2716478407383,
+            "signed": -85.2716478407383
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 494236.6111114137,
+            "point": "sink_95",
+            "signed": -494236.6111114137
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 20.509758818276893,
+            "point": "pipe_140",
+            "signed": 20.509758818276893
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 20.5497516545515,
+            "point": "pipe_140",
+            "signed": 20.5497516545515
+          },
+          "linepack_kg": {
+            "absolute": 201.90176445245743,
+            "signed": -201.90176445245743
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61918064.55178598,
+        "source_1_inferred_injection_kg": 9677047.885643937,
+        "source_1_observed_flow_kg_s": {
+          "min": 100.83665173769698,
+          "max": 117.89970081496917,
+          "final": 110.59709814553399
+        },
+        "stock_change_kg": -81.37286812067032,
+        "signed_balance_kg": 1.28995874604243e-06,
+        "steps": 132,
+        "minimum_nodal_pressure": {
+          "margin_pa": 7303.458020746708,
+          "node": "source_3",
+          "time_s": 439200.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1983.7944681135125,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 496800.0
+        },
+        "minimum_stock": {
+          "value_kg": 156901022.20542067,
+          "time_s": 479700.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2028.0000940258851,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 11304.253319453448,
+            "point": "sink_95",
+            "signed": -11304.253319453448
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.38419623447501294,
+            "point": "pipe_140",
+            "signed": 0.38419623447501294
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.38459091548502045,
+            "point": "pipe_140",
+            "signed": 0.38459091548502045
+          },
+          "linepack_kg": {
+            "absolute": 81.37286812067032,
+            "signed": -81.37286812067032
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 505540.86443086714,
+            "point": "sink_95",
+            "signed": -505540.86443086714
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 20.893955052751906,
+            "point": "pipe_140",
+            "signed": 20.893955052751906
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 20.93434257003652,
+            "point": "pipe_140",
+            "signed": 20.93434257003652
+          },
+          "linepack_kg": {
+            "absolute": 283.27463257312775,
+            "signed": -283.27463257312775
+          }
+        }
+      },
+      {
+        "delivered_kg": 71595193.81029934,
+        "imposed_injection_kg": 61941703.78820365,
+        "source_1_inferred_injection_kg": 9653426.881185822,
+        "source_1_observed_flow_kg_s": {
+          "min": 100.54329630968883,
+          "max": 117.627237656575,
+          "final": 110.38908297978641
+        },
+        "stock_change_kg": -63.140920013189316,
+        "signed_balance_kg": -1.0145371128089664e-05,
+        "steps": 132,
+        "minimum_nodal_pressure": {
+          "margin_pa": 6745.415012683719,
+          "node": "source_3",
+          "time_s": 525600.0
+        },
+        "minimum_edge_end_flow": {
+          "margin_kg_s": 1983.63330354632,
+          "edge": "pipe_98",
+          "field": "inlet_mass_flow_kg_s",
+          "time_s": 583200.0
+        },
+        "minimum_stock": {
+          "value_kg": 156897332.72474644,
+          "time_s": 566100.0
+        },
+        "station_samples_with_limit_violations": 0,
+        "minimum_station_margin": 2027.8637269634837,
+        "terminal_vs_previous": {
+          "pressure_pa_abs": {
+            "absolute": 6173.216259123525,
+            "point": "sink_95",
+            "signed": -6173.216259123525
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 0.20780290924690803,
+            "point": "pipe_140",
+            "signed": 0.20780290924690803
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 0.2080151657475824,
+            "point": "pipe_140",
+            "signed": 0.2080151657475824
+          },
+          "linepack_kg": {
+            "absolute": 63.140920013189316,
+            "signed": -63.140920013189316
+          }
+        },
+        "terminal_vs_equilibrium": {
+          "pressure_pa_abs": {
+            "absolute": 511714.08068999066,
+            "point": "sink_95",
+            "signed": -511714.08068999066
+          },
+          "inlet_mass_flow_kg_s": {
+            "absolute": 21.101757961998814,
+            "point": "pipe_140",
+            "signed": 21.101757961998814
+          },
+          "outlet_mass_flow_kg_s": {
+            "absolute": 21.142357735784103,
+            "point": "pipe_140",
+            "signed": 21.142357735784103
+          },
+          "linepack_kg": {
+            "absolute": 346.41555258631706,
+            "signed": -346.41555258631706
+          }
+        }
+      }
+    ]
+  },
+  "elapsed_seconds": 1.7732694179867394
+}

@@ -298,3 +298,41 @@ def check_figures(folder, figures, write=False):
             path.write_text(svg, encoding="utf-8")
         elif path.read_text(encoding="utf-8") != svg:
             raise ValueError(f"Figure à actualiser depuis le rapport vérifié : {name}")
+
+
+def weekly_chart(cycle, tuning):
+    """Deux stratégies sur la même grille adaptative, sous les mêmes bornes."""
+    chosen, = [r for r in tuning["attempts"] if r["label"] == "tir-2"]
+    days = list(range(1, 8))
+    if (not chosen["target_met"] or chosen["ceiling_s"] != 1800
+            or any([row["day"] for row in rows] != days for rows in (cycle["days"], chosen["days"]))
+            or [r["cumulative_stock_change_kg"] for r in cycle["days"]] != tuning["reference_daily_stock_kg"]):
+        raise ValueError("Campagnes hebdomadaires incompatibles")
+    same = [(-r["cumulative_stock_change_kg"] / 1000, r["minimum_nodal_pressure"]["margin_pa"]/1e5)
+            for r in cycle["days"]]
+    adjusted = [(-r["stock_vs_initial_kg"]/1000, r["pressure_margin_pa"]/1e5) for r in chosen["days"]]
+    marks = [label(32, 121, "Déficit cumulé de stock (t)", 20, bold=True),
+             label(492, 121, "Marge minimale de pression (bar)", 20, bold=True)]
+    for j, (top, digits) in enumerate([(1800, 0), (.4, 1)]):
+        x0 = 96 + j*465
+        for line in range(5):
+            y = 154 + 52*line
+            value = format(top * (4-line) / 4, f".{digits}f").replace(".", ",")
+            marks += [label(x0-10, y+5, value, 15, MUTED, "end"),
+                      f'<path d="M{x0} {y}h342" stroke="#435870"/>']
+        marks.extend(label(x0+i*57, 387, f"J{i+1}", 15, MUTED, "middle") for i in range(7))
+        for values, color in [(same, AMBER), (adjusted, MINT)]:
+            points = []
+            for i, pair in enumerate(values):
+                if not -.001 <= pair[j] <= top:
+                    raise ValueError("Échelle du graphique hebdomadaire")
+                x = x0+i*57
+                y = 362 - 208*pair[j]/top
+                points.append(f"{x},{y:.2f}")
+                marks.append(f'<circle cx="{x}" cy="{y:.2f}" r="4" fill="{color}"/>')
+            marks.append(f'<polyline points="{" ".join(points)}" fill="none" stroke="{color}" stroke-width="3"/>')
+    marks += [label(32, 430, "Même injection chaque jour", 18, AMBER, bold=True),
+              label(370, 430, "Injections ajustées chaque jour", 18, MINT, bold=True),
+              label(32, 468, "Le déficit ajusté reste sous 0,35 tonne. La marge tombe à 0,067 bar le septième jour.", 17)]
+    return figure("GasLib-135 · Sept jours sans réinitialisation",
+                  "Même demande et 29 stations en dérivation. Pas adaptatif plafonné à 1 800 s.", 495, marks)

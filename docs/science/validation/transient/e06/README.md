@@ -1,5 +1,7 @@
 # E06 · Transitoires rapides et refus hors domaine (R21)
 
+[Comparaison graphique sur méthane et argon](detente/groves/README.md) · [Refus et limites du moteur](../../../limitations.md)
+
 **Le domaine des accidents reste non validé.** La recette R21 vérifie le refus de déclarations incompatibles et le diagnostic du solveur. Les comparaisons des premiers passages sur azote portent sur des témoins autonomes. Le moteur de réseau reste sans validation expérimentale de trajectoire de rupture.
 
 Un [banc autonome de décharge de cuve](cuve/README.md) calcule la

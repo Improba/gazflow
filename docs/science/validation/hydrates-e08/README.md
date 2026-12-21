@@ -1,5 +1,7 @@
 # R23 · Confrontation des frontières d’hydrates
 
+[Comparaison à la série de Semenov](semenov/README.md), avec contrôle des mesures communes entre publications.
+
 [Modèle E08](../../model/hydrates-e08.md) · [Mesures agrégées](comparison.json) · [États synthétiques](cases.json) · [Tests](../../../../scripts/hydrates-e08/test_equilibrium.py)
 
 **Verdict borné.** La comparaison à deux séries indépendantes du jeu d’interpolation couvre 18 points sur 23. Deux points de Yang et al. contredisent l’encadrement monotone même en tenant compte des incertitudes archivées. Les intervalles concernés donnent désormais une réponse indéterminée. Le point de rosée est fourni en entrée. La prédiction d’une frontière de condensation à partir d’une teneur massique en eau reste non validée.

@@ -68,6 +68,21 @@ Une marge négative signifie que le calcul est sorti des bornes au nœud indiqu�
 [Reproduire le contrôle sur GasLib-11](docs/quickstart.md#calculer-en-ligne-de-commande)
 · [Comprendre ce qui peut échapper aux relevés](docs/science/model/07-numerics.md#pression-et-stock-en-fin-de-pas)
 
+### Peut-on reconduire les consignes demain ?
+
+Dans **Étude transitoire**, lire le stock et la variation de pression
+sur chaque tranche de 24 h. Sur cet exemple, la première journée rend
+presque exactement la masse de départ. Avec les mêmes injections,
+la deuxième journée prélève **345,5 tonnes** sur le réseau.
+
+![Le stock du deuxième jour baisse de 345,5 tonnes et la pression baisse de 123 400 Pa à sink_95](docs/assets/stock-48h.png)
+
+Pour éprouver la suite, les [sept jours de GasLib-135](docs/science/validation/transient/b13/pointes/campagne/stock/pilotage/README.md)
+sont simulés sans réinitialiser les pressions. En ajustant les injections
+chaque jour, le déficit final passe de **1 719 tonnes à moins de 350 kg**.
+La répartition du gaz a pourtant changé. Il faut encore contrôler la
+pression disponible à chaque livraison.
+
 ### Quelle étude choisir ?
 
 | Votre question | Parcours | Résultat à examiner |
@@ -114,6 +129,14 @@ en aval peut devenir insuffisante.
 | F3 · Observer et prévoir | 4 sur 4 | [Erreur maximale sur un débit masqué](docs/science/validation/series/h2-simnet-transfert/README.md) |
 | F4 · Étudier des phénomènes particuliers | 7 sur 8 | [Écart aux mesures lors d’une détente rapide](docs/science/validation/transient/e06/detente/paroi_reelle/README.md) |
 
+Le [plan de travail sur données publiques](docs/plans/parite-donnees-publiques.md)
+relie les 23 usages à leurs preuves et aux contrôles manquants.
+Sur [GasLib-582](docs/science/validation/planning/decision38/README.md),
+le tarif horaire peut inverser le choix entre deux réglages de compression.
+Sur le [banc d’alarme](docs/testing/r14-inventaires.md), le calcul avec
+stocks indépendants détecte six pertes sur neuf, avec une fausse alerte.
+Cette option de recherche reste désactivée par défaut.
+
 Le [test de montée en charge](docs/science/validation/transient/replication/README.md)
 passe désormais 48 fois sur 48. Il reproduit jusqu’à 2 112 fois le même
 petit réseau indépendant. Sur un grand réseau interconnecté, une commande
@@ -152,7 +175,17 @@ et de 0,16 kg sur le stock. [Méthode et relevés CLI](docs/science/validation/t
 **Peut-on retenir ces journées ?** À la pression de référence de 60 bar abs,
 le réseau dépasse la borne de `source_3`. À 53 bar abs, les [quatre variantes](docs/science/validation/transient/b13/pointes/campagne/consigne.md)
 vont jusqu’à 24 h sans dépassement nodal observé. La plus forte pointe
-prélève 2 619 tonnes sur le stock initial. Il reste à démontrer sa reconstitution.
+prélève 2 619 tonnes sur le stock initial. Les [quatre grilles avec recharge](docs/science/validation/transient/b13/pointes/campagne/stock/grilles.md)
+vérifient la restitution sur cette journée. Le pas uniforme de 600 s
+respecte les seuils horaires mais manque une variation de débit à 18 h 10.
+Avec des pas plus courts après chaque changement de pente, le calcul complet
+prend **6,48 s en médiane** et passe les contrôles aux 156 dates calculées.
+Le [rejeu sur sept jours](docs/science/validation/transient/b13/pointes/campagne/stock/grilles.md#une-semaine-continue)
+prend **37,25 s** sur un passage. Ces résultats supposent la table GERG
+isotherme et les 29 stations en dérivation. Ils excluent la recherche
+des consignes et ne mesurent aucun rapport de vitesse avec SIMONE.
+
+![La recharge réduit le déficit de stock mais aussi la marge disponible sous la pression maximale](docs/assets/stock-semaine.svg)
 
 **Sur le banc de calcul**, les mesures isolent la simulation du reste du processus.
 

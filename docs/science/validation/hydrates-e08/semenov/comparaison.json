@@ -1,0 +1,116 @@
+{
+  "xml_sha256": {
+    "PMC10877679.1": "72796dc9ee09dff84769aaaf239c97ead611fe93f4603ee82009ad53d2c2caf9",
+    "PMC9876827.1": "33aa2b3ce6357dfe7d15e3fb466e59d5813b9f8d736a5fed782178d3425c5715"
+  },
+  "model": "gazflow-e08-srd156-v1",
+  "table_2024_rows_matching_2023_dw": [
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "table_2024_water_rows": 12,
+  "comparison_before_exclusions": {
+    "compared": 6,
+    "outside_rows": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "incompatible_rows": [],
+    "bias_k": -0.0842811297992796,
+    "mae_k": 0.0842811297992796,
+    "max_abs_k": 0.13857142857142435
+  },
+  "details": [
+    {
+      "row": 1,
+      "baseline_rows": [
+        1,
+        2
+      ],
+      "touches_exclusion": false,
+      "liquid_dew_separation_impossible": false,
+      "residual_k": -0.138571,
+      "sensitivity_k": [
+        -0.350898,
+        0.073755
+      ]
+    },
+    {
+      "row": 2,
+      "baseline_rows": [
+        4,
+        5
+      ],
+      "touches_exclusion": false,
+      "liquid_dew_separation_impossible": false,
+      "residual_k": -0.074217,
+      "sensitivity_k": [
+        -0.264309,
+        0.115876
+      ]
+    },
+    {
+      "row": 3,
+      "baseline_rows": [
+        8,
+        9
+      ],
+      "touches_exclusion": false,
+      "liquid_dew_separation_impossible": false,
+      "residual_k": -0.089457,
+      "sensitivity_k": [
+        -0.257723,
+        0.078809
+      ]
+    },
+    {
+      "row": 4,
+      "baseline_rows": [
+        9,
+        10
+      ],
+      "touches_exclusion": false,
+      "liquid_dew_separation_impossible": false,
+      "residual_k": -0.073398,
+      "sensitivity_k": [
+        -0.241583,
+        0.094788
+      ]
+    },
+    {
+      "row": 5,
+      "baseline_rows": [
+        12,
+        13
+      ],
+      "touches_exclusion": false,
+      "liquid_dew_separation_impossible": false,
+      "residual_k": -0.083418,
+      "sensitivity_k": [
+        -0.238889,
+        0.072053
+      ]
+    },
+    {
+      "row": 6,
+      "baseline_rows": [
+        14,
+        15
+      ],
+      "touches_exclusion": false,
+      "liquid_dew_separation_impossible": true,
+      "residual_k": -0.046626,
+      "sensitivity_k": [
+        -0.199192,
+        0.105939
+      ]
+    }
+  ]
+}

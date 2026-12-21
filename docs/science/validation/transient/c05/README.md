@@ -1,5 +1,7 @@
 # C05 · Une journée sur GasLib-4197
 
+[Chemins minimaux pour réalimenter le secteur 110](repair/README.md), variantes conditionnelles sur 17 nominations.
+
 **Critère de couverture.** Les deux politiques doivent atteindre 86 400 s depuis le même état initial, produire les 24 sorties horaires détaillées et satisfaire chacune le bilan de masse final en valeur absolue à 10⁻⁷ kg. L’audit exige le succès des processus, les mesures mémoire et la concordance entre les pas observés et le rapport final. Les dépassements de pression restent visibles même si l’intégration réussit.
 
 ## R08 · Réplication de conduites indépendantes

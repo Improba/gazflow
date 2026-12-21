@@ -78,6 +78,17 @@ Pour explorer plusieurs variantes à température et composition fixes, Camille 
 
 Si la recherche reste indéterminée, Camille relève les commandes testées et les causes de rejet avant de modifier une hypothèse. Si le bilan est impossible, elle vérifie le déficit et les points concernés. Elle peut retrouver le diagnostic original dans les détails de l’étude. Les archives conservent la distinction entre les deux verdicts.
 
+### Préparer le lendemain
+
+Conserver les états horaires, ouvrir le résultat et comparer les tranches
+de 24 h dans **Quel stock reste-t-il le lendemain ?**. Une perte de stock
+sur le deuxième jour peut apparaître malgré le retour à la masse initiale
+le premier soir. Repérer le nœud où la pression a le plus varié, vérifier
+sa borne, les débits et les commandes de station. Rejouer sans réinitialiser
+le réseau. Pour une journée gazière décalée, utiliser les dates de l’étude
+et vérifier les heures de changement de consigne.
+[Cas pratique](../quickstart.md#vérifier-le-stock-du-lendemain)
+
 ### Étudier une fermeture et partager les résultats
 
 Camille vérifie d’abord une fermeture sur une conduite isolée horizontale.

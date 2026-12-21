@@ -1,0 +1,71 @@
+{
+  "cases_sha256": "6bd97b75d1b962203597a47a2c1a71360a8656874ac1847864d16bf04730bb3b",
+  "model": "prescribed_speed_only",
+  "runs": [
+    {
+      "case": "reference",
+      "track": {
+        "outcome": {
+          "status": "received"
+        },
+        "positions": [
+          {
+            "distance_m": 0.0,
+            "node": "upstream",
+            "offset_m": 0.0,
+            "pipe": "first",
+            "time_s": 0.0
+          },
+          {
+            "distance_m": 41.5,
+            "node": "downstream",
+            "offset_m": 41.5,
+            "pipe": "first",
+            "time_s": 11.883268355569626
+          },
+          {
+            "distance_m": 62.0,
+            "node": "outlet",
+            "offset_m": 20.5,
+            "pipe": "second",
+            "time_s": 17.753316579405222
+          }
+        ],
+        "used_observations": []
+      }
+    },
+    {
+      "case": "upstream",
+      "track": {
+        "outcome": {
+          "status": "received"
+        },
+        "positions": [
+          {
+            "distance_m": 0.0,
+            "node": "upstream",
+            "offset_m": 0.0,
+            "pipe": "first",
+            "time_s": 0.0
+          },
+          {
+            "distance_m": 41.5,
+            "node": "downstream",
+            "offset_m": 41.5,
+            "pipe": "first",
+            "time_s": 14.236390802217079
+          },
+          {
+            "distance_m": 62.0,
+            "node": "outlet",
+            "offset_m": 20.5,
+            "pipe": "second",
+            "time_s": 21.268824812950818
+          }
+        ],
+        "used_observations": []
+      }
+    }
+  ],
+  "schema": "gazflow-r17-report/v1"
+}

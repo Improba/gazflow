@@ -1,0 +1,11 @@
+{
+  "test": "Hendrix-4.7a",
+  "bypass_fraction": 0,
+  "mass_inlet_kg_s": 0.0089,
+  "diameter_m": 0.052,
+  "downstream_m": 41.5,
+  "outlet_m": 62,
+  "air_reference_kg_m3": 1.2,
+  "air_reference_pa": 101000,
+  "upstream_excess_pa_approx": 20000
+}

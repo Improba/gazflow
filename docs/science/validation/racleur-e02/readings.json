@@ -1,0 +1,9 @@
+{
+  "test": "Hendrix-4.7a",
+  "axis_x_px": [217, 1339],
+  "axis_time_s": [0, 25],
+  "upstream_x_px": 339,
+  "downstream_x_px": 945,
+  "outlet_x_px": 1227,
+  "reading_sensitivity_px": 5
+}

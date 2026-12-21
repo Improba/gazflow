@@ -82,6 +82,25 @@
           <strong>{{ number(stockGap.gap) }} kg</strong> au minimum des sorties publiées.</div>
         <div class="text-grey-4">État initial exclu. Entre deux fins de pas, un dépassement peut passer inaperçu.</div>
       </section>
+      <section v-if="inventory" class="summary-note q-mt-sm" data-testid="daily-inventory">
+        <h4 class="text-subtitle2 q-ma-none">Quel stock reste-t-il le lendemain ?</h4>
+        <div>Tranches de 24 h écoulées depuis {{ elapsed(inventory.origin) }}, jusqu’à {{ elapsed(inventory.end) }}.
+          <span v-if="inventory.first > 1">Sept dernières tranches complètes.</span>
+        </div>
+        <q-markup-table flat bordered dense dark class="summary-table q-my-xs">
+          <thead><tr><th>Fin</th><th>Stock (kg)</th><th>Variation sur 24 h (kg)</th><th>Plus grand écart de pression (Pa)</th></tr></thead>
+          <tbody>
+            <tr v-for="row in inventory.rows" :key="row.index">
+              <th scope="row">{{ row.index * 24 }} h</th>
+              <td>{{ row.stock != null ? number(row.stock) : 'Non publié' }}</td>
+              <td>{{ row.change != null ? number(row.change) : 'Indisponible' }}</td>
+              <td>{{ row.pressure ? number(row.pressure.difference) + ' · ' + row.pressure.node : 'Indisponible' }}</td>
+            </tr>
+          </tbody>
+        </q-markup-table>
+        <div>Fin moins début de chaque tranche. La pression compare les mêmes nœuds à deux dates publiées.
+          Un stock identique peut masquer une répartition différente. Vérifier les pressions et les débits avant de reconduire les consignes.</div>
+      </section>
       <h4 class="text-subtitle2 q-mb-xs q-mt-md">Extrema avant réduction</h4>
       <q-markup-table flat bordered dense dark class="summary-table">
         <thead><tr><th>Sur les pas acceptés</th><th>Minimum</th><th>Maximum</th></tr></thead>
@@ -199,6 +218,7 @@
 
 <script setup lang="ts">
 import { bar } from '../utils/nominationReview';
+import { dailyInventory } from '../utils/dailyInventory';
 import { computed } from 'vue';
 import type { TransientStep } from '../services/apiV2';
 import {
@@ -219,6 +239,7 @@ const outsideTable = computed(() => {
       (pressures?.min && pressures.min.value < 1e5) || (pressures?.max && pressures.max.value > 25e6)));
 });
 const limits = computed(() => checkedPressureLimits(props.run.summary));
+const inventory = computed(() => dailyInventory(props.run));
 const stockGap = computed(() => missedStockMinimum(props.run));
 const margin = computed(() => publishedPressureMargin(props.run));
 const stationMargins = computed(() => publishedStationMargins(props.run));

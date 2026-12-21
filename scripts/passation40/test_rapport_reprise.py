@@ -109,3 +109,43 @@ class RapportReprise(TestCase):
         self.write_proof()
         with self.assertRaisesRegex(ValueError, "accepted_steps"):
             self.audit()
+
+
+class Migration(TestCase):
+    def test_only_announced_binary_and_revision_can_change(self):
+        from rapport_reprise import check_upgrade
+        base = {'engine.json': encoded(dict(revision='a'*40, binary_sha256='1'*64, profile='release')),
+                'calendar.json': b'1', 'scenario.json': b'2', 'network.json': b'3', 'publication.json': b'4'}
+        target = dict(base)
+        target['engine.json'] = encoded(dict(revision=None, binary_sha256='2'*64, profile='release'))
+        check_upgrade(base, target, '2'*64, None)
+        for key in ('calendar.json', 'scenario.json', 'network.json', 'publication.json'):
+            with self.assertRaises(ValueError):
+                check_upgrade(base, {**target, key: b'5'}, '2'*64, None)
+        for binary, rev in [('1'*64, None), ('2'*64, 'a'*40), ('', None)]:
+            with self.assertRaises(ValueError):
+                check_upgrade(base, target, binary, rev)
+        target['engine.json'] = encoded(dict(revision=None, binary_sha256='2'*64, profile='debug'))
+        with self.assertRaises(ValueError):
+            check_upgrade(base, target, '2'*64, None)
+
+    def test_new_pressure_diagnostic_is_recalculated(self):
+        from rapport_reprise import added_limits
+        nodes = [dict(id=str(n), pressure_bounds_pa_abs=dict(min=1, max=20)) for n in range(40)]
+        values = {n['id']: 4 for n in nodes}
+        steps = [dict(time_s=t, pressure_pa_abs=dict(values)) for t in range(300, 86401, 300)]
+        steps[0]['pressure_pa_abs']['2'] = 2
+        minimum = dict(node='2', bound='min', boundary_pa_abs=1, pressure_pa_abs=2, margin_pa=1, time_s=300)
+        limits = dict(node_count=40, bounded_nodes=40, minimum=minimum, violated_steps=0,
+                      coverage=dict(complete=288, missing=0, partial=0))
+        origin = dict(summary=dict(accepted_steps=288))
+        run = dict(summary=dict(node_pressure_limits=limits), accepted_steps=steps)
+        updated = added_limits(origin, run, dict(nodes=nodes))
+        self.assertEqual(updated['summary']['accepted_steps'], 288)
+        self.assertNotIn('node_pressure_limits', origin['summary'])
+        with self.assertRaises(ValueError):
+            added_limits(updated, run, dict(nodes=nodes))
+        for bad in (0, 3, 21, float('nan')):
+            steps[0]['pressure_pa_abs']['2'] = bad
+            with self.assertRaises(ValueError):
+                added_limits(origin, run, dict(nodes=nodes))

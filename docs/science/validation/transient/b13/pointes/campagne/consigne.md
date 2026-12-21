@@ -1,5 +1,7 @@
 # Une autre pression de référence suffit-elle à tenir les bornes du 135 ?
 
+[Étape suivante, rétablir le stock à 24 h puis sur sept jours](stock/README.md)
+
 Sur **GasLib-135**, les quatre rampes à 53 bar absolus sur `source_1`
 atteignent 24 h sans dépassement de pression nodale observé aux fins de pas.
 La plus petite marge reste voisine de **0,248 bar**. La pointe de 10 %

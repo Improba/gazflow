@@ -1,0 +1,20 @@
+{
+  "schema": "gazflow-582-regulation/v1",
+  "reference": "hold",
+  "base_sha256": "99689b3e6a4432773c1e8bba62822629ca3cc74f29a50a4b33780e2a8e8a71ee",
+  "steady_protocol_sha256": "184e4b4b8d2a22c09217c03c8e3d37059722add9d69deb60a1eccd3e0c12898f",
+  "network_sha256": "6693c4a69199310b5017e7614c23d9bc2766b9a9d1099d9d057b058dbaa1e16c",
+  "steady_controls_sha256": "8835f4e4fc76b1132073566a7c804fc8235db98b482f7d947a9a352a878281cd",
+  "valve": "controlValve_21",
+  "hours": [0, 3, 6, 9, 12, 24],
+  "pressure_pa_abs": [4800000, 4800000, 4900000, 4900000, 4800000, 4800000],
+  "interpolation": "linear",
+  "common_prefix_s": 10800,
+  "stock_relative_limit": 1e-8,
+  "service_step_limit_kg_s": 1e-8,
+  "service_hour_limit_kg": 1e-6,
+  "gas": "GazH",
+  "combustion_celsius": 0,
+  "stock_rule": "Each closing mass and gross energy at least opening, equivalent closing inventories",
+  "decision_rule": "Smaller purchases net of change in inventory, above two mass balance tolerances"
+}

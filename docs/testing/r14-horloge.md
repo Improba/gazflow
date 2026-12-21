@@ -4,6 +4,8 @@
 
 Le [protocole](r14-horloge.json) a été figé avant le passage. Il traite deux trajectoires de conception distinctes des 627 créneaux réservés de [D05](incidents-d05.md). Le détecteur Rust reçoit les observations et les seuils D05 uniquement. Le lecteur applique ensuite l’appariement un à un de D05 aux annotations. Il contrôle indépendamment les bilans, les candidats, les heures et les absences. Les seuils de confirmation et les verdicts historiques restent inchangés.
 
+Une [variante expérimentale à inventaires indépendants](r14-inventaires.md) ramène le délai du second témoin à 60 s. Sur douze trajectoires supplémentaires, son maximum reste de 240 s et une fausse alerte supplémentaire apparaît. Les résultats des deux témoins historiques ci-dessous restent ceux de D05.
+
 ## Deux trajectoires à la minute
 
 La minute 0 correspond à l’origine Unix synthétique. Les intervalles indiqués incluent leurs deux bornes. Deux volumes de contrôle en série conservent chacun 100 000 kg et un débit nominal de 10 kg/s. Les pressions sont fixes à 6 MPa absolus. La perte prescrite de 1 kg/s réduit le débit aval d’autant. Ces signaux isolent le calcul du diagnostic. Ils ne simulent ni la dynamique d’une fuite ni la fiabilité des capteurs.

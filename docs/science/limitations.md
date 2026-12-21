@@ -85,6 +85,9 @@ publiques déjà notées ni sur l’estimation des réseaux maillés.
 
 ## Calcul, données et résultats
 
+- Le [tableau à 24 h](../quickstart.md#vérifier-le-stock-du-lendemain) compare les sept dernières tranches entières écoulées. Il exclut les échéances futures, ne reconstitue aucune sortie manquante et ne corrige pas les changements d’heure. L’écart de pression porte sur les mêmes identifiants publiés aux deux dates. Un stock retrouvé ne prouve ni le retour à l’état initial ni la capacité de livraison ultérieure. Le [pilotage sur sept jours](validation/transient/b13/pointes/campagne/stock/pilotage/README.md) reste isotherme, à composition constante et sans compression active.
+- Le [détecteur expérimental à stocks indépendants](../testing/r14-inventaires.md) suppose des mesures qui ne dépendent pas de la prévision indisponible. Sur le banc, il manque trois pertes et produit une fausse alerte. Il n’est pas qualifié pour la surveillance d’exploitation.
+
 - La [table GERG isotherme](validation/transient/b13/pointes/campagne/cli.md) est une approximation à composition fixe. Hors de 1 à 250 bar abs, le noyau prolonge la courbe par sa tangente. L’avertissement de l’interface se fonde sur les extrema disponibles. Il ne couvre pas toutes les évaluations internes du solveur. Garder la formulation directe comme contrôle lorsque l’écart peut changer la décision.
 
 - Le [bilan de pression](model/07-numerics.md#pression-et-stock-en-fin-de-pas) ne couvre que les bornes nodales déclarées et les fins de pas acceptées. Un dépassement pendant le pas, en un point intérieur de conduite ou avant le premier pas peut lui échapper. Pour un calcul interrompu, séparer couverture des observations et durée simulée. La réduction des sorties masque des détails. La relecture d’un résultat local ne les reconstruit pas.

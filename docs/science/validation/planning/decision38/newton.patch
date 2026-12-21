@@ -1,0 +1,47 @@
+--- decision38.rs
++++ decision38_strict.rs
+@@ -74,6 +74,7 @@
+     let mut args = env::args().skip(1);
+     let input = fs::read_to_string(args.next().context("missing C12 JSONL")?)?;
+     let name = args.next().context("missing trial")?;
++    ensure!(matches!(name.as_str(), "hold" | "quarter"));
+     let peak = match name.as_str() {
+         "hold" => 4_800_000.,
+         "raise" => 4_900_000.,
+@@ -86,7 +87,14 @@
+         Some("150") => 150.,
+         _ => anyhow::bail!("unexpected step"),
+     };
+-    ensure!(args.next().is_none());
++    ensure!(step == 150. && args.next().is_none());
++    let strict = include_bytes!(
++        "../../../../docs/science/validation/planning/decision38/newton.json"
++    );
++    let strict_sha = Fingerprint::from_bytes(strict);
++    ensure!(
++        strict_sha.as_str() == "c6d720d9d8a84a113aa68186d9c3fef6808ebbd5a3ae3231f561aa82e1af37d9"
++    );
+     let extension = include_bytes!(
+         "../../../../docs/science/validation/planning/decision38/variantes.json"
+     );
+@@ -185,6 +193,7 @@
+     ensure!(initial.pipes.len() == 278 && initial.pipes.values().all(|pts| pts.len() == 2));
+     let schedule = schedule(&operating, peak)?;
+     let options = SolverOptions {
++        relative_tolerance: 1e-12,
+         integrator: Integrator::ImplicitEuler,
+         step_control: StepControl {
+             adaptive: false,
+@@ -195,11 +204,7 @@
+     };
+     let stamp = stamp(&active, &schedule, options)?;
+     let mut out = BufWriter::new(io::stdout().lock());
+-    let protocol_sha = if matches!(name.as_str(), "half" | "quarter") || step < 300. {
+-        extension_sha.as_str()
+-    } else {
+-        SHA
+-    };
++    let protocol_sha = strict_sha.as_str();
+     writeln!(
+         out,
+         "{}",

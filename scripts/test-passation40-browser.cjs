@@ -130,6 +130,128 @@ async function saveEvidence(page, studies, initial, final, reopened, profile, re
     comparison_sha256: digest(report), studies: entries }, null, 2));
 }
 
+// The pinned network has the same absolute bounds at its 40 nodes.
+// Recompute the extrema from all published values, independently of the summary.
+async function checkLimits(page, run, title = 'Résultat du calcul') {
+  const limits = run.summary.node_pressure_limits;
+  const steps = run.accepted_steps;
+  assert.equal(steps.length, 288);
+  assert.equal(run.summary.accepted_steps, steps.length);
+  assert.equal(limits.node_count, 40);
+  assert.equal(limits.bounded_nodes, 40);
+  assert.deepEqual(limits.coverage, { complete: 288, partial: 0, missing: 0 });
+  let worst = Infinity;
+  let violations = 0;
+  let first;
+  for (const [index, step] of steps.entries()) {
+    assert.equal(step.time_s, 300 * (index + 1));
+    const pressures = Object.values(step.pressure_pa_abs);
+    assert.equal(pressures.length, 40);
+    assert.ok(pressures.every(Number.isFinite));
+    const margin = Math.min(Math.min(...pressures) - 101325, 8101325 - Math.max(...pressures));
+    if (margin < 0) {
+      violations++;
+      first ??= step.time_s;
+    }
+    worst = Math.min(margin, worst);
+  }
+  assert.equal(limits.violated_steps, violations);
+  assert.equal(limits.first_violation?.time_s, first);
+  const m = limits.minimum;
+  assert.equal(m.pressure_pa_abs, steps[m.time_s / 300 - 1].pressure_pa_abs[m.node]);
+  assert.ok(Math.abs(m.margin_pa - worst) < 1e-6);
+  assert.ok(Math.abs(Math.min(m.pressure_pa_abs - 101325, 8101325 - m.pressure_pa_abs) - worst) < 1e-6);
+  const block = panel(page, title).getByTestId('accepted-limits');
+  const content = display(await block.innerText());
+  assert.ok(content.includes('Complète · 288/288') && content.includes('40 sur 40'), content);
+  assert.ok(content.includes('au nœud ' + m.node + ' à ' + elapsed(m.time_s)), content);
+  assert.equal(content.includes('Premier dépassement'), violations > 0);
+  const daily = panel(page, title).getByTestId('daily-inventory');
+  const end = steps.at(-1).linepack_kg;
+  const start = run.summary.initial.linepack_kg.min.value;
+  assert.equal(display(await daily.locator('tbody tr').innerText()),
+    ['24 h', number(end), number(end - start), 'Indisponible'].join(' '));
+}
+
+async function checkFailures(page, zip, listRuns, ids) {
+  const tampered = process.env.GAZFLOW_PASSATION40_TAMPERED;
+  const partial = process.env.GAZFLOW_PASSATION40_PARTIAL;
+  if (!tampered && !partial) return;
+  assert.ok(tampered && partial && proofDir, 'Fournir le contrôle ZIP, le résultat partiel et le dossier de preuve.');
+  const unchanged = async () => {
+    assert.ok(!new URL(page.url()).searchParams.has('run'));
+    assert.deepEqual((await listRuns()).map(run => run.run_id).sort(), ids);
+  };
+  await zip.setInputFiles(tampered);
+  const [response] = await Promise.all([
+    page.waitForResponse(item => item.url() === new URL('/api/v2/studies/replay', front).href
+      && item.request().method() === 'POST'),
+    button(page, 'Rejouer le ZIP').click(),
+  ]);
+  assert.equal(response.status(), 400);
+  await page.getByRole('alert').filter({ hasText: /intégrité|invalide|empreinte|archive|manifest|hash|sha256/i }).first().waitFor();
+  assert.equal(await panel(page, 'Résultat du calcul').count(), 0);
+  await unchanged();
+  const run = JSON.parse(await readFile(partial)).result;
+  assert.equal(run.status, 'ill_posed');
+  assert.equal(run.last_accepted_time_s, 60);
+  assert.equal(run.summary.requested_end_s, 60.001);
+  await zip.setInputFiles(partial);
+  await button(page, 'Lire les résultats').click();
+  const result = panel(page, 'Résultat du calcul');
+  await result.getByText('Interrompue · problème mal posé', { exact: true }).waitFor();
+  const content = display(await result.innerText());
+  assert.ok(content.includes('Dernier pas accepté à 60 s sur 60,001 s demandées'), content);
+  assert.ok(content.includes('Premier dépassement observé à 30 s au nœud entry01'), content);
+  await unchanged();
+  const cycle = process.env.GAZFLOW_PASSATION40_CYCLE;
+  if (cycle) {
+    const data = JSON.parse(await readFile(cycle)).result;
+    const ends = [86400, 172800].map(t => data.accepted_steps.find(s => s.time_s === t));
+    assert.equal(data.last_accepted_time_s, 172800);
+    assert.ok(ends.every(Boolean));
+    const [day1, day2] = ends;
+    const start = data.summary.initial.linepack_kg.min.value;
+    const drift = day2.linepack_kg - day1.linepack_kg;
+    const drop = day2.pressure_pa_abs.sink_95 - day1.pressure_pa_abs.sink_95;
+    assert.ok(Math.abs(day1.linepack_kg - start) < 1 && drift < -345000 && drop < -123000);
+    await zip.setInputFiles(cycle);
+    await button(page, 'Lire les résultats').click();
+    const table = result.getByTestId('daily-inventory');
+    await table.getByText('48 h', { exact: true }).waitFor();
+    assert.deepEqual((await table.locator('tbody tr').allInnerTexts()).map(display), [
+      ['24 h', number(day1.linepack_kg), number(day1.linepack_kg - start), 'Indisponible'].join(' '),
+      ['48 h', number(day2.linepack_kg), number(drift), number(drop), '· sink_95'].join(' '),
+    ]);
+    await unchanged();
+    await table.screenshot({ path: join(proofDir, 'stock-48h.png') });
+  }
+  const week = process.env.GAZFLOW_PASSATION40_WEEK;
+  if (week) {
+    const data = JSON.parse(await readFile(week)).result;
+    assert.equal(data.last_accepted_time_s, 604800);
+    assert.equal(data.accepted_steps.length, 1092);
+    await zip.setInputFiles(week);
+    await button(page, 'Lire les résultats').click();
+    const table = result.getByTestId('daily-inventory');
+    await table.getByText('168 h', { exact: true }).waitFor();
+    assert.equal(await table.locator('tbody tr').count(), 7);
+    let previous = data.summary.initial.linepack_kg.min.value;
+    for (let i = 1; i <= 7; i++) {
+      const row = table.locator('tbody tr').nth(i - 1);
+      const current = data.accepted_steps.find(s => s.time_s === i * 86400).linepack_kg;
+      const cells = (await row.locator('td').allInnerTexts()).map(display);
+      assert.deepEqual(cells.slice(0, 2), [number(current), number(current - previous)]);
+      assert.equal(cells[2] === 'Indisponible', i === 1);
+      previous = current;
+    }
+    await unchanged();
+    await table.screenshot({ path: join(proofDir, 'stock-168h.png') });
+  }
+  return { week_checked: Boolean(week), cycle_checked: Boolean(cycle), tampered_http: response.status(), partial_status: run.status, last_s: 60, requested_s: 60.001,
+    tampered_sha256: digest(await readFile(tampered)), partial_sha256: digest(await readFile(partial)) };
+}
+
 async function main() {
   assert.ok(
     ['http:', 'https:'].includes(front.protocol) && ['127.0.0.1', 'localhost', '[::1]'].includes(front.hostname),
@@ -173,8 +295,10 @@ async function main() {
       has: page.getByText('Fichier de consignes .b14 du dossier', { exact: true }),
     }).locator('input[type=file]:enabled');
 
+    const measurements = {};
     async function replay(bytes, label, first) {
       await zip.setInputFiles({ name: label + '.zip', mimeType: 'application/zip', buffer: bytes });
+      const start = performance.now();
       const [response] = await Promise.all([
         page.waitForResponse(item => item.url() === new URL('/api/v2/studies/replay', front).href
           && item.request().method() === 'POST'),
@@ -182,7 +306,9 @@ async function main() {
       ]);
       assert.ok(response.ok(), 'Rejeu refusé pour ' + label + ' · HTTP ' + response.status());
       const run = await response.json();
+      const replayMs = Math.round(performance.now() - start);
       checkReplayed(run);
+      measurements[label] = { replay_ms: replayMs, bounds: run.summary.node_pressure_limits };
       await page.waitForURL(url => url.searchParams.get('run') === run.run_id);
       if (first) {
         await attachment.setInputFiles({ name: 'journees.b14', mimeType: 'application/octet-stream', buffer: profile });
@@ -193,6 +319,7 @@ async function main() {
       const stock = await banner.getByText(/Stock final de/).innerText();
       assert.equal(display(stock), 'Stock final de ' + number(run.accepted_steps.at(-1).linepack_kg) + ' kg.');
       assert.equal(new URL(page.url()).searchParams.get('run'), run.run_id);
+      await checkLimits(page, run, first ? 'Résultat du calcul' : 'Variante');
       return run;
     }
 
@@ -245,13 +372,17 @@ async function main() {
     await page.reload();
     await authenticate();
     await panel(page, 'Résultat du calcul').getByText(lastRun, { exact: false }).waitFor();
+    await checkLimits(page, studies.at(-1)[1]);
     const finalRuns = await listRuns();
     const ids = studies.map(([, run]) => run.run_id);
     assert.equal(new Set(ids).size, ids.length);
     assert.deepEqual(finalRuns.map(run => run.run_id).sort(), ids.sort());
     assert.deepEqual(errors, []);
     if (proofDir) await saveEvidence(page, studies, initialRuns, finalRuns, lastRun, profile, bytes);
+    const failures = await checkFailures(page, zip, listRuns, ids);
+    assert.deepEqual(errors, []);
     console.log(JSON.stringify({
+      measurements, failures,
       reference: reference.run_id, variant: variant.run_id, network_sha256: revision,
       zip_sha256: { nominal: digest(nominalZip), pointe: digest(peakZip) },
       profile_sha256: digest(profile), pressure_comparison: comparison, peak_nodal_minimum: minimum,

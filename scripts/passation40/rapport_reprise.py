@@ -54,7 +54,48 @@ def check_comparative(report, left, right):
     return report["pressure_comparison"]
 
 
-def verify(consignes, report_path, control_path, archives, cold, revision):
+def check_upgrade(original, replay, binary, target_revision):
+    """Allow only an explicitly identified change of executable and its revision."""
+    require(re.fullmatch(r"[a-f0-9]{64}", binary), "SHA-256 cible invalide")
+    require(target_revision is None or re.fullmatch(r"[a-f0-9]{40}", target_revision),
+            "Révision cible invalide")
+    for name in ("network.json", "scenario.json", "calendar.json", "publication.json"):
+        require(original[name] == replay[name], f"Migration non comparable pour {name}")
+    old = json.loads(original["engine.json"])
+    new = json.loads(replay["engine.json"])
+    require(new == dict(old, binary_sha256=binary, revision=target_revision),
+            "Moteur cible différent du moteur annoncé")
+
+
+def added_limits(origin, run, network):
+    """Reconstruct the only permitted extension of the legacy 40-node summary."""
+    require("node_pressure_limits" not in origin["summary"], "La source contient déjà les limites")
+    nodes = {n["id"]: n["pressure_bounds_pa_abs"] for n in network["nodes"]}
+    require(len(nodes) == 40 and len(run["accepted_steps"]) == 288, "Périmètre du 40 inattendu")
+    worst = None
+    for step in run["accepted_steps"]:
+        values = step["pressure_pa_abs"]
+        require(values.keys() == nodes.keys(), "Pressions incomplètes")
+        for node, pressure in values.items():
+            for side, sign in (("min", 1), ("max", -1)):
+                limit = nodes[node][side]
+                margin = (pressure - limit) * sign
+                require(0 <= margin < float("inf"), "Dépassement ou pression invalide")
+                if worst is None or margin < worst["margin_pa"]:
+                    worst = dict(bound=side, boundary_pa_abs=limit, margin_pa=margin, node=node,
+                                 pressure_pa_abs=pressure, time_s=step["time_s"])
+    limits = dict(node_count=40, bounded_nodes=40, minimum=worst,
+                  coverage=dict(complete=288, missing=0, partial=0), violated_steps=0)
+    # Optional nulls may be omitted by the archive serializer.
+    actual = run["summary"]["node_pressure_limits"]
+    if "first_violation" in actual:
+        limits["first_violation"] = None
+    require(actual == limits, "Bilan de pression différent de la relecture des 288 pas")
+    return dict(origin, summary=dict(origin["summary"], node_pressure_limits=limits))
+
+
+def verify(consignes, report_path, control_path, archives, cold, revision, *, binary=None, target_revision=None):
+    require(binary is not None or target_revision is None, "Empreinte du moteur cible requise")
     origins, network, pack, previous_ids, same_grid = reference(consignes, report_path, control_path, archives, revision)
     require(same_grid, "Calendriers nominal et pointe différents sur ce témoin")
     proof = json.loads((cold / "reprise.json").read_bytes())
@@ -71,7 +112,10 @@ def verify(consignes, report_path, control_path, archives, cold, revision):
         require(evidence["source_zip_sha256"] == source_zip, f"{name} : mauvais ZIP transmis")
         original = read_archive(sealed_file(archives, source_zip, ".zip"))
         replay = read_archive(bound_file(cold / (name + ".zip"), evidence["replay_zip_sha256"]))
-        require(replay == original, f"{name} : réseau, demande, moteur, calendrier ou publication différents dans le ZIP")
+        if binary is not None:
+            check_upgrade(original, replay, binary, target_revision)
+        else:
+            require(replay == original, f"{name} : réseau, demande, moteur, calendrier ou publication différents dans le ZIP")
         scenario = json.loads(replay["scenario.json"])
         calendar = json.loads(replay["calendar.json"])
         publication = json.loads(replay["publication.json"])
@@ -80,7 +124,10 @@ def verify(consignes, report_path, control_path, archives, cold, revision):
         require(run_id == evidence["run_id"] and re.fullmatch(RUN, run_id) and run_id not in ids | previous_ids,
                 f"{name} : identifiant de rejeu incohérent ou réutilisé")
         ids.add(run_id)
-        differences = replay_differences(origins[name], run)
+        origin = origins[name]
+        if binary is not None:
+            origin = added_limits(origin, run, json.loads(replay["network.json"]))
+        differences = replay_differences(origin, run)
         require(not differences, f"{name} : champs rejoués différents ({', '.join(differences)})")
         require(run.get("calendar_origin") == {key: scenario[key] for key in ("start_utc", "source")}
                 and run["accepted_step_count"] == len(calendar["accepted_times_s"])
@@ -91,7 +138,8 @@ def verify(consignes, report_path, control_path, archives, cold, revision):
             "Catalogue final ou résultat rouvert incohérents")
     comparative = bound_file(cold / "comparatif.json", proof["comparison_sha256"])
     pressure = check_comparative(json.loads(comparative), replays["nominal"], replays["pointe"])
-    return {"scope": "rapport comparatif exporté sur le service de reprise GasLib-40",
+    return {**({"migration": {"binary_sha256": binary, "revision": target_revision}} if binary else {}),
+            "scope": "rapport comparatif exporté sur le service de reprise GasLib-40",
             "network_sha256": network, "profile_sha256": pack, "revision": revision,
             "comparison_sha256": proof["comparison_sha256"], "pressure_comparison": pressure,
             "studies": {name: {"source": origins[name]["run_id"], "replay": run["run_id"],
@@ -106,10 +154,13 @@ def main(argv=None):
     for flag in ("consignes", "rapport", "controle", "archives", "rejeux"):
         parser.add_argument(f"--{flag}", type=Path, required=True)
     parser.add_argument("--revision", help="SHA Git complet du moteur, à omettre uniquement sur le pilote sans SHA")
+    parser.add_argument("--moteur-cible-sha256", help="Migration du 40 avec ajout des marges de pression")
+    parser.add_argument("--revision-cible", help="SHA Git du moteur cible si embarqué dans le binaire")
     args = parser.parse_args(argv)
     try:
         require(args.revision is None or re.fullmatch(r"[a-f0-9]{40}", args.revision), "Révision de livraison invalide")
-        finding = verify(args.consignes, args.rapport, args.controle, args.archives, args.rejeux, args.revision)
+        finding = verify(args.consignes, args.rapport, args.controle, args.archives, args.rejeux, args.revision,
+                         binary=args.moteur_cible_sha256, target_revision=args.revision_cible)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, BadZipFile) as exc:
         parser.exit(2, f"Preuve de reprise refusée ({exc})\n")
     print(json.dumps(finding, ensure_ascii=False, indent=2, allow_nan=False))
