@@ -44,13 +44,13 @@ pub(crate) fn near_roundoff(options: &crate::options::SolverOptions) -> bool {
 
 // Neumaier summation. Keep the low parts separate when subtracting two prefixes.
 #[derive(Clone, Copy, Default)]
-struct CompensatedSum {
+pub(crate) struct CompensatedSum {
     main: f64,
     correction: f64,
 }
 
 impl CompensatedSum {
-    fn add(&mut self, value: f64) {
+    pub(crate) fn add(&mut self, value: f64) {
         let next = self.main + value;
         self.correction += if self.main.abs() >= value.abs() {
             (self.main - next) + value
@@ -60,7 +60,7 @@ impl CompensatedSum {
         self.main = next;
     }
 
-    fn value(self) -> f64 {
+    pub(crate) fn value(self) -> f64 {
         self.main + self.correction
     }
 }

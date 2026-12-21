@@ -1,5 +1,8 @@
 # GERG direct sur la reprise du réseau 582
 
+Les empreintes historiques de cette campagne précèdent la correction du stock.
+Utiliser la révision `0f47d54` pour retrouver les sorties du moteur à l’identique.
+
 **Sur trois répétitions, les 3 672 lignes de calcul avec cache et les
 trois archives de minuit sont identiques à l'octet près aux références
 sans cache.** La somme des temps d'intégration pour le rejeu de 21 h
@@ -116,3 +119,25 @@ Le lecteur exige aussi une archive de minuit identique à l'octet près.
 [Graphique des six intégrations de J2](temps.svg) · Le [générateur](figure.py)
 lit le rapport et vérifie l’échelle et les médianes. La commande
 `python3 -B figure.py --check` contrôle la figure depuis ce répertoire.
+
+## Effet de la sommation des stocks
+
+Après [correction du stock](../../transient/c05/pilotage42/README.md#stock-publié),
+un nouveau passage reprend les mêmes fichiers de 21 h et les mêmes mesures.
+Sur les 72 pas de reprise avec et sans cache, puis les deux séries de 576 pas
+avec cache, les 1 296 stocks changent d’au plus 2,981 × 10⁻⁸ kg. La comparaison
+des lignes brutes retrouve les mêmes valeurs pour tous les autres champs
+des pas. Les archives de minuit restent identiques à la référence. Les
+intégrations de J2 ont pris 5,60 et 6,87 s sur ce passage isolé.
+
+Conserver le premier passage historique sous `/avant`. Sur la version actuelle,
+reconstruire l’exemple avec les mêmes correctifs, compiler et reprendre
+uniquement le premier passage sous `/apres/pass1` avec les mêmes entrées.
+Le [comparateur](stocks582.py) exige la présence d’un stock par échantillon,
+limite l’écart à 10⁻⁶ kg et vérifie que le cache reste neutre sur la reprise.
+Comparer aussi les empreintes des pas corrigés au [résultat](stocks582.json).
+
+```sh
+python3 -B "$lot/stocks582.py" /avant /apres/pass1 > /tmp/stocks582.json
+cmp "$lot/stocks582.json" /tmp/stocks582.json
+```

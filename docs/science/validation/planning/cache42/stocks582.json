@@ -1,0 +1,26 @@
+{
+  "estimate": {
+    "steps": 72,
+    "changed": 72,
+    "max_abs_kg": 2.9802322387695312e-08,
+    "samples_sha256": "72bfac0de57844bdf5fd704e4c16e7f233016a2ce5f01aa0abc7b60d06b0f91b"
+  },
+  "direct": {
+    "steps": 72,
+    "changed": 72,
+    "max_abs_kg": 2.9802322387695312e-08,
+    "samples_sha256": "72bfac0de57844bdf5fd704e4c16e7f233016a2ce5f01aa0abc7b60d06b0f91b"
+  },
+  "hold": {
+    "steps": 576,
+    "changed": 576,
+    "max_abs_kg": 2.9802322387695312e-08,
+    "samples_sha256": "d6f1d977d41d30b9340ac711ccb744728847edf38ed0d083f0c71b1836c28e86"
+  },
+  "quarter": {
+    "steps": 576,
+    "changed": 576,
+    "max_abs_kg": 2.9802322387695312e-08,
+    "samples_sha256": "23cedf794909b6ee4cdf159d0fd1cf83ba47bc6d184f9d95c2eb1dd2860d85fa"
+  }
+}

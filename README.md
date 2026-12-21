@@ -242,6 +242,15 @@ emploie une autre loi de gaz. Le même scénario piloté demande 409,59 s puis
 356,91 s après réutilisation de la factorisation des mélanges, sur deux
 passages isolés.
 
+**Peut-on vérifier le stock à partir des résultats exportés ?** Sur ces
+4 197 nœuds, le défaut de masse recalculé dépasse 10⁻⁷ kg à 77 fins de
+pas avec l’ancienne somme. La [somme compensée](docs/science/validation/transient/c05/pilotage42/README.md#stock-publié)
+ramène ce nombre à **zéro sur 325**. Les pressions et débits enregistrés
+restent identiques. Ce dernier calcul a pris 252,94 s sur un passage isolé.
+Le réseau conserve 39 limites modifiées. Sur le [582](docs/science/validation/planning/cache42/README.md#effet-de-la-sommation-des-stocks),
+les archives de minuit restent identiques et l’écart de stock maximal
+est inférieur à 3 × 10⁻⁸ kg.
+
 ![Temps mesurés sur trois répétitions des deux programmes du 582](docs/science/validation/planning/cache42/temps.svg)
 
 **Peut-on retenir ces journées ?** À la pression de référence de 60 bar abs,

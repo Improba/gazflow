@@ -1,5 +1,8 @@
 # GasLib-135, combien de temps prend le moteur local ?
 
+Les empreintes historiques de cette campagne précèdent la correction du stock.
+Utiliser la révision `0f47d54` pour retrouver les sorties du moteur à l’identique.
+
 La comparaison initiale ci-dessous décrit le premier binaire. Le moteur réutilise
 désormais les [états directs identiques](../../../../../model/01-gas.md#réutiliser-une-évaluation-directe).
 

@@ -19,7 +19,7 @@ def extrema(values):
     return [min(values), max(values)]
 
 
-def compare(day, expected_actions):
+def compare(day, expected_actions, *, compensated=False):
     """Réutiliser le verdict historique, séparer le stock et les limites publiées."""
     if "initializer_refusal" in day:
         return day_summary(day)
@@ -27,7 +27,9 @@ def compare(day, expected_actions):
           "commandes différentes de la fiche")
     report = day_summary(day)
     reference = read(BASE / "resultats.json")["day"]
-    check(day["initial_mass_kg"] == reference["initial_mass_kg"], "stock initial différent")
+    initial = (read(HERE / "stocks.json")["stocks_kg"][0] if compensated
+               else reference["initial_mass_kg"])
+    check(day["initial_mass_kg"] == initial, "stock initial différent")
     steps = day["steps"]
     if not steps:
         return report
@@ -71,7 +73,7 @@ def compare(day, expected_actions):
     return report
 
 
-def analyse(folder, doc, expected_actions):
+def analyse(folder, doc, expected_actions, *, compensated=False):
     baseline = read(BASE / "resultats.json")["stationary"]
     check(doc["adjustments"] == read(BASE / "bornes.json"), "modification des limites d'étude")
     check(doc["stamp"]["network_sha256"] == baseline["network_sha256_edited"]
@@ -80,7 +82,7 @@ def analyse(folder, doc, expected_actions):
     checked = evaluate(folder, doc)
     check(checked["accepted"] and checked["original_counts"] == baseline["original_limit_violations"],
           "état de départ inadmissible ou écarts d'origine différents")
-    return compare(doc["day"], expected_actions)
+    return compare(doc["day"], expected_actions, compensated=compensated)
 
 
 def main():
@@ -89,8 +91,11 @@ def main():
     parser.add_argument("resultat", type=Path)
     parser.add_argument("commandes", type=Path)
     parser.add_argument("--verdict", action="store_true")
+    parser.add_argument("--stock-compense", action="store_true",
+                        help="Contrôler le stock initial du moteur avec somme compensée")
     args = parser.parse_args()
-    report = analyse(args.corpus, read(args.resultat), read(args.commandes))
+    report = analyse(args.corpus, read(args.resultat), read(args.commandes),
+                     compensated=args.stock_compense)
     print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
     if args.verdict and not report["pressure_mass_and_coverage"]:
         return 2

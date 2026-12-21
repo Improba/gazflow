@@ -1,5 +1,8 @@
 # Reproduction sur une copie de travail jetable
 
+Les empreintes historiques de cette campagne précèdent la correction du stock.
+Utiliser la révision `0f47d54` pour retrouver les sorties du moteur à l’identique.
+
 Reprendre la [procédure actif40](../actif40/reproduction.md) jusqu’à la création du fichier `actif40.rs`, y compris la préparation du point stationnaire C12. Depuis la racine de la copie, appliquer le [correctif du banc](replan42.patch) vers un nouveau fichier. Aucun changement de la bibliothèque de calcul n’est nécessaire.
 
 ```sh

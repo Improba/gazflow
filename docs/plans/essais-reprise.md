@@ -73,10 +73,13 @@ Retenir le rejeu continu pour la décision.
 
 Ce stock supplémentaire correspond à la différence entre les entrées et les
 sorties. Le défaut de conservation interne vaut 8,12 × 10⁻⁸ kg. La distinction
-est importante pour juger de la recharge. Le contrôle distinct par les totaux
-publiés donne −1,36 × 10⁻⁷ kg à 24 h. Sa valeur absolue dépasse 10⁻⁷ kg à
-77 fins de pas, dont la dernière. Seul le cumul interne final est comparé
-au seuil de recette C05. Aucun résultat n’établit que les
+est importante pour juger de la recharge. La première vérification par les totaux
+publiés dépasse 10⁻⁷ kg à 77 fins de pas, dont la dernière. Après
+[correction de la somme des stocks](../science/validation/transient/c05/pilotage42/README.md#stock-publié),
+il n’y a plus de dépassement sur les 325 fins de pas. Le défaut final
+recomposé vaut +8,01 × 10⁻⁸ kg. La variation de stock reste de +2,10 kg.
+Les pressions, débits et bilans internes enregistrés restent identiques.
+Le rejeu corrigé a pris 252,94 s lors d’une mesure isolée. Aucun résultat n’établit que les
 deux sources sont disponibles sur site, que les limites d’origine sont
 satisfaites ou que la pression reste admissible entre les instants observés.
 

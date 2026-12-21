@@ -920,3 +920,29 @@ fn parallel_box_evaluation_keeps_the_assembled_transient_bit_reproducible() {
         );
     }
 }
+
+#[test]
+fn uniform_inventory_survives_binary_mesh_refinement_at_rest() {
+    let (mut n, mut c) = fixture(false);
+    for node in &mut n.nodes {
+        node.elevation_m = 0.0;
+    }
+    c.mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(0.0).unwrap());
+    let mixture = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    // With no slope or flow, all cells have the same mass. Multiplying
+    // by a power of two does not round the single-cell reference.
+    let inventory = |cells: usize| {
+        let mut cfg = config(&eos, &mixture);
+        cfg.hydraulic.max_cell_length_m = Some(1000.0 / cells as f64);
+        let stationary = solve(&n, &c, &cfg.hydraulic, None, stamp(&n, &c)).unwrap();
+        let start = initial_state(&n, &cfg, &stationary).unwrap();
+        assert_eq!(start.pipes["p"].len(), cells + 1);
+        let step = step_euler(&n, &c, &cfg, &start, 300.0, stamp(&n, &c)).unwrap();
+        [start.linepack_kg(&n).unwrap(), step.values().linepack_kg]
+    };
+    let reference = inventory(1);
+    assert_eq!(reference[0], reference[1]);
+    assert_eq!(inventory(128), reference);
+}

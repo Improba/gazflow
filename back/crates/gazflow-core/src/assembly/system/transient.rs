@@ -827,7 +827,8 @@ impl System<'_> {
         let layout = self.transient.as_ref().expect("transient system");
         let mut pipes: BTreeMap<String, Vec<PipePointState>> = BTreeMap::new();
         let mut pipe_cell_density_kg_m3 = BTreeMap::new();
-        let mut total = 0.0;
+        // Match TransientState::linepack_kg when comparing large inventories.
+        let mut total = crate::transient::CompensatedSum::default();
         let mut change = 0.0;
         for (element, range) in &self.cell_ranges {
             if layout.cells[range.start].is_none() {
@@ -875,7 +876,7 @@ impl System<'_> {
                     cell_densities.push(current.density_kg_m3);
                 }
                 let past = old[layout.old_index].state;
-                total += linepack(pipe, current)?;
+                total.add(linepack(pipe, current)?);
                 // Sum each density difference before applying the half-volume.
                 change += 0.5
                     * crate::elements::pipe::cross_section(pipe.diameter_m)
@@ -888,6 +889,7 @@ impl System<'_> {
                 pipe_cell_density_kg_m3.insert(id.clone(), cell_densities);
             }
         }
+        let total = total.value();
         if !total.is_finite() || !change.is_finite() {
             return Err("nonfinite network linepack".into());
         }

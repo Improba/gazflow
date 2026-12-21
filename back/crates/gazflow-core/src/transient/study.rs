@@ -151,7 +151,7 @@ impl TransientState {
     /// can have different densities. Missing profiles never give a partial sum.
     pub fn linepack_kg(&self, network: &Network) -> Option<f64> {
         let sided = self.quality.is_some() || !self.pipe_cell_density_kg_m3.is_empty();
-        let mut total = 0.0;
+        let mut total = super::CompensatedSum::default();
         for element in &network.elements {
             let Element::Pipe {
                 link,
@@ -176,9 +176,10 @@ impl TransientState {
                 if !(left > 0.0 && right > 0.0 && mass > 0.0 && mass.is_finite()) {
                     return None;
                 }
-                total += mass;
+                total.add(mass);
             }
         }
+        let total = total.value();
         total.is_finite().then_some(total)
     }
 

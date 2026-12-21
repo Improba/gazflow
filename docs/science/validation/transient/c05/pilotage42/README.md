@@ -13,6 +13,11 @@ Sur le réseau **modifié**, le pilotage passe les 24 h avec **0 fin de pas hors
 
 [Résultats des quatre calculs](resultats.json) · [Observations du rejeu continu](journee.json)
 
+Ces quatre mesures et le rejeu de performance précèdent la correction de la
+sommation du stock. Pour retrouver les anciennes valeurs exactes du pilotage
+final, utiliser la révision `0f47d54`. La section [Stock publié](#stock-publié)
+donne les contrôles à exécuter sur la version actuelle.
+
 ## Périmètre du calcul
 
 On reprend le [point de départ d’échelle 40](../echelle40/README.md) sur les 4 197 nœuds, 4 466 liaisons et 4 292 cellules, avec la nomination `hot_2476`. Le profil C05 des soutirages reste identique, modulé à ±10 % avec interpolation linéaire entre les valeurs horaires. Les 32 sorties injectantes gardent leurs débits. Le gaz, les conditions initiales, les régulateurs et les stations sont inchangés. Le solveur utilise toujours TR-BDF2 avec des pas de 300 s au plus et une réduction à 256 parcelles par conduite.
@@ -81,10 +86,10 @@ La commande sans argument après `jour` reste celle de la référence. L’optio
 ```sh
 p=docs/science/validation/transient/c05/pilotage42
 for variant in "-a" "-b" ""; do
-  python3 -B "$p/bilan.py" "$DAT" "$OUT/pilotage$variant.json" \
+  python3 -B "$p/bilan.py" --stock-compense "$DAT" "$OUT/pilotage$variant.json" \
     "$p/commandes$variant.json" > "$OUT/bilan$variant.json"
 done
-python3 -B "$p/bilan.py" "$DAT" "$OUT/pilotage.json" "$p/commandes.json" --verdict
+python3 -B "$p/bilan.py" --stock-compense "$DAT" "$OUT/pilotage.json" "$p/commandes.json" --verdict
 python3 -B -m unittest discover -s "$p" -v
 python3 -B "$p/figure.py" > "$OUT/comparaison.svg"
 cmp "$p/comparaison.svg" "$OUT/comparaison.svg"
@@ -115,9 +120,55 @@ des limites. La comparaison couvre toutes les sorties de l’exemple. Elle
 ne donne pas accès à chaque état intermédiaire de Newton. Le
 [comparateur](comparer_jour.py) trie les clés, neutralise les deux durées
 et le pic mémoire, compare les résultats, puis vérifie l’empreinte du
-[rejeu de contrôle](rejeu-lu.json). Pour contrôler la sortie du calcul
-complet ci-dessus sur le même environnement, lancer depuis la racine
+[rejeu de contrôle](rejeu-lu.json). Pour contrôler la sortie de la révision
+`0f47d54` sur le même environnement, lancer depuis la racine
 
 ```sh
 python3 -B "$p/comparer_jour.py" "$OUT/pilotage.json"
+```
+
+## Stock publié
+
+Un lecteur peut-il vérifier la conservation à partir des seules valeurs
+exportées ? Sur le pilotage final, il retrouve désormais un défaut inférieur
+à 10⁻⁷ kg à chacune des **325 fins de pas**. On conserve les 39 dérogations
+aux limites du réseau d’origine. Ce résultat porte sur la comptabilité de
+masse dans une simulation.
+
+![Écarts avant et après correction de la somme des stocks](stocks.svg)
+
+| Bilan en kg | Ancienne somme | Somme compensée |
+| --- | ---: | ---: |
+| Défaut externe à 24 h | −1,360 × 10⁻⁷ | +8,011 × 10⁻⁸ |
+| Maximum absolu sur les fins de pas | 2,199 × 10⁻⁷ | 8,500 × 10⁻⁸ |
+| Fins de pas au-dessus de 10⁻⁷ kg | 77 | 0 |
+| Défaut interne à 24 h | +8,118 × 10⁻⁸ | +8,118 × 10⁻⁸ |
+
+Les petites erreurs d’addition s’accumulaient dans les deux sommes de
+4 292 masses. Le moteur applique maintenant la [sommation compensée](../../../../model/07-numerics.md)
+au départ et à chaque pas. Le [contrôle](stocks.py) convertit les nombres
+binaires lus du JSON en fractions exactes. Il soustrait au stock instantané
+le stock de départ puis la masse nette entrée cumulée. Le contrôle porte
+sur l’arithmétique des valeurs livrées. Les flux proviennent du même moteur.
+Il n’y a ni mesure physique indépendante ni changement du seuil C05.
+
+Le [fichier de contrôle](stocks.json) donne les 326 stocks, départ compris.
+Le comparateur remplace ces seuls stocks par leurs anciennes valeurs et
+exige de retrouver l’empreinte historique de toutes les autres sorties,
+après neutralisation des deux durées et de la mémoire. Il vérifie ensuite
+l’empreinte du rejeu corrigé. Les pressions, débits et bilans internes
+enregistrés concordent. Les 24 h ont pris 252,94 s lors de ce passage
+isolé à deux CPU sur poste partagé. La variation par rapport aux précédents
+chronométrages ne permet pas de mesurer le coût de la sommation.
+
+Sur la version actuelle, exécuter les commandes de reproduction avec
+`--stock-compense` comme indiqué plus haut. Sans cette option, le lecteur
+exige la valeur de départ historique. Une différence d’une seule unité
+du dernier bit invalide le contrôle de départ dans la version choisie.
+Compléter le contrôle de la journée par les commandes suivantes.
+
+```sh
+python3 -B "$p/stocks.py" "$OUT/pilotage.json"
+python3 -B "$p/figure_stocks.py" > "$OUT/stocks.svg"
+cmp "$p/stocks.svg" "$OUT/stocks.svg"
 ```

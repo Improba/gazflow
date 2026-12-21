@@ -367,6 +367,17 @@ Le [calcul de `TransientState::linepack_kg`](../../../back/crates/gazflow-core/s
 Un profil manquant rend le total indisponible. Le [test du stock initial](../../../back/crates/gazflow-core/src/transient/balance.rs)
 contrôle les interfaces à densités distinctes. Le calcul du bilan ne réévalue pas le gaz et ne modifie ni les équations ni les critères d’acceptation.
 
+Le stock publié au départ et [à chaque pas](../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
+utilise la même somme compensée de Neumaier. À chaque addition, un second
+accumulateur conserve la partie perdue par arrondi. On l’ajoute une fois
+au total en fin de parcours. Ainsi, dans le [test au repos](../../../back/crates/gazflow-core/tests/transient_network.rs),
+subdiviser la conduite uniforme en 128 mailles conserve le stock de la
+maille unique au bit près. La division par 128 est exacte dans ce test.
+Le [contrôle sur 4 197 nœuds](../validation/transient/c05/pilotage42/README.md#stock-publié)
+recompose le bilan par différence de deux stocks et du cumul des échanges.
+Il vérifie le résultat exporté avec une arithmétique distincte. Il reste
+tributaire des densités et des échanges calculés par le moteur.
+
 Le pas fournit la variation du stock, la masse traversant les frontières après déduction du combustible et le défaut de leur identité discrète. Le rapport contrôle aussi le résidu de continuité par maille avec la tolérance de bilan. Son échelle relative utilise les deux stocks divisés par le pas et les modules des débits de port. Le défaut dimensionnel reste disponible en kg/s. L'assemblage conserve les colonnes creuses d'origine et ajoute un débit de sortie par conduite. Les deux résidus de la maille s'obtiennent avec quatre voies de dérivation automatique.
 
 Pour une maille inertielle, le pas doit dépasser `Δx/(2 Λ)`, où `Λ` est le plus petit module des vitesses caractéristiques aux deux ports. Pour l'Euler isotherme avec transport convectif, `Λ = c − |v|` au port, avec `c² = (∂p/∂ρ)_T`. Sans transport convectif, les caractéristiques du modèle sont `±c`. La comparaison est faite avant la résolution et sur l'état candidat. La limite scalaire correspond au coefficient amont `(C − 1/2)/(C + 1/2)` du schéma boîte à vitesse gelée, avec `C = Λ Δt / Δx`. Pour le système non linéaire, ce contrôle de maillage s'applique dans le domaine subsonique. [Fokken et al., §3.2](https://www.cambridge.org/core/journals/european-journal-of-applied-mathematics/article/efficient-simulation-of-coupled-gas-and-power-networks-under-uncertain-demands/ED11027369F0BD1F57CC41D2BA680CF0) · [Kolb, Lang et Bales, analyse scalaire](https://link.springer.com/article/10.1007/s11075-009-9287-y) · [Essais du réseau transitoire](../../../back/crates/gazflow-core/tests/transient_network.rs)
