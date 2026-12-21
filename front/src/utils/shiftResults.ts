@@ -53,6 +53,14 @@ function readRegisterChecks(raw: Record<string, unknown>) {
 type Section = keyof typeof sections;
 const sectionIds = ['up', 'down'] as const;
 
+function readBalance(value: unknown) {
+  record(value);
+  const { residual_kg_s: residual, half_width_kg_s: halfWidth } = value;
+  requireField(typeof residual === 'number' && Number.isFinite(residual)
+    && typeof halfWidth === 'number' && halfWidth >= 0 && Number.isFinite(halfWidth + Math.abs(residual)));
+  return { residual, halfWidth };
+}
+
 function readUnavailable(assessment: Record<string, unknown>) {
   // Older extracts may omit both fields. We cannot infer coverage from verdicts.
   if (!Object.hasOwn(assessment, 'unobservable_sections') && !Object.hasOwn(assessment, 'balances')) return;
@@ -63,14 +71,24 @@ function readUnavailable(assessment: Record<string, unknown>) {
   requireField(Object.keys(balances).length + missing.length === 2);
   for (const id of sectionIds) {
     requireField(Object.hasOwn(balances, id) !== missing.includes(id));
-    if (missing.includes(id)) continue;
-    const balance = balances[id];
-    record(balance);
-    const { residual_kg_s: gap, half_width_kg_s: bound } = balance;
-    requireField(typeof gap === 'number' && Number.isFinite(gap)
-      && typeof bound === 'number' && bound >= 0 && Number.isFinite(bound + Math.abs(gap)));
+    if (!missing.includes(id)) readBalance(balances[id]);
   }
   return sectionIds.filter(id => missing.includes(id));
+}
+
+function readMeterDiscrepancies(raw: Record<string, unknown>, unavailable: Section[] | undefined) {
+  if (!Object.hasOwn(raw, 'meter_discrepancies')) return;
+  const discrepancies = raw.meter_discrepancies;
+  record(discrepancies);
+  const entries = sectionIds.flatMap(id => {
+    if (!Object.hasOwn(discrepancies, id)) return [];
+    requireField(unavailable?.includes(id));
+    const balance = readBalance(discrepancies[id]);
+    requireField(balance.residual - balance.halfWidth > 0.30);
+    return [{ label: sections[id], ...balance }];
+  });
+  requireField(entries.length > 0 && entries.length === Object.keys(discrepancies).length);
+  return entries;
 }
 
 function coverage(rows: ReturnType<typeof receipt>[]) {
@@ -132,7 +150,9 @@ function receipt(raw: unknown) {
   const registerChecks = readRegisterChecks(raw);
   const unavailable = readUnavailable(assessment);
   requireField(!unavailable?.length || verdict !== 'clear');
-  return { issued, received, unavailable, verdict, alert, section, label: labels[verdict], plan: plans[plan], other, registerChecks,
+  const meterDiscrepancies = readMeterDiscrepancies(raw, unavailable);
+  return { issued, received, unavailable, verdict, alert, section, label: labels[verdict], plan: plans[plan],
+    other, registerChecks, meterDiscrepancies,
     delay: (received - issued) / 1000,
     review: received - issued > 60000 || verdict !== 'clear' || other.length > 0 || plan !== 'nominal'
       || (registerChecks?.some(check => check.status !== 'consistent') ?? false) };
@@ -161,6 +181,13 @@ export function readShift(content: string) {
     if (i) requireField(row.issued === rows[i - 1].issued + 60000 && row.received >= rows[i - 1].received);
     requireField(Boolean(row.unavailable) === Boolean(rows[0].unavailable));
     const checks = row.registerChecks ?? [];
+    for (const signal of row.meterDiscrepancies ?? []) {
+      requireField(i >= 2);
+      const end = signal.label === sections.up ? 'entry' : 'exit';
+      const pair = [...(rows[i - 1].registerChecks ?? []), ...checks];
+      requireField(pair.some(c => c.status === 'unavailable' && (c.point === 'middle' || c.point === end)));
+      requireField(!pair.some(c => c.status === 'conflict'));
+    }
     requireField(checks.length === checkedPoints.length && checks.every((check, j) => check.point === checkedPoints[j]));
   });
   return { rows, cycles, pending, restored, committed, complete, checkedPoints,

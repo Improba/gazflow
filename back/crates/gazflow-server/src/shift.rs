@@ -16,7 +16,8 @@ use gazflow_study::{
 use rusqlite::{Connection, OpenFlags, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 
-const APPLICATION: i32 = 0x47465331; // GFS1
+const LEGACY: i32 = 0x47465331; // GFS1
+const APPLICATION: i32 = 0x47465332; // GFS2
 const MAX_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_ACTIONS: usize = 6_000;
 
@@ -89,6 +90,16 @@ impl Shift {
     }
 }
 
+// Bind the journal format to the head from the very first action. Never
+// retry a failed integrity check by dropping fields from newer receipts.
+fn initial_head(application: i32, identity: &str) -> Result<String> {
+    match application {
+        LEGACY => Ok(identity.to_owned()),
+        APPLICATION => hash(&(APPLICATION, identity)),
+        _ => anyhow::bail!("format de journal de surveillance inconnu"),
+    }
+}
+
 fn open(path: &Path, identity: &str) -> Result<Connection> {
     // Never initialize an existing unrecognized file or a service database.
     ensure!(
@@ -123,24 +134,24 @@ fn open(path: &Path, identity: &str) -> Result<Connection> {
         tx.pragma_update(None, "application_id", APPLICATION)?;
         tx.execute_batch("CREATE TABLE shift(id INTEGER PRIMARY KEY CHECK(id=1), input TEXT NOT NULL, n INTEGER NOT NULL, head TEXT NOT NULL) STRICT;
                           CREATE TABLE events(seq INTEGER PRIMARY KEY, report BLOB NOT NULL) STRICT;")?;
-        tx.execute("INSERT INTO shift VALUES(1,?1,0,?1)", [identity])?;
+        tx.execute(
+            "INSERT INTO shift VALUES(1,?1,0,?2)",
+            params![identity, initial_head(APPLICATION, identity)?],
+        )?;
         tx.commit()?;
     }
-    let app: i32 = db.pragma_query_value(None, "application_id", |r| r.get(0))?;
-    ensure!(
-        app == APPLICATION,
-        "le fichier n’est pas un journal de surveillance"
-    );
     Ok(db)
 }
 
 fn recover(
     db: &mut Connection,
-    shift: &mut Shift,
+    producer: Surveillance,
     input: &str,
     actions: &[Action],
-) -> Result<(usize, String)> {
+) -> Result<(Shift, usize, String)> {
     let tx = db.transaction()?;
+    let app: i32 = tx.pragma_query_value(None, "application_id", |r| r.get(0))?;
+    let mut chain = initial_head(app, input)?;
     let (source, n, head): (String, usize, String) =
         tx.query_row("SELECT input,n,head FROM shift WHERE id=1", [], |r| {
             Ok((r.get(0)?, r.get(1)?, r.get(2)?))
@@ -149,7 +160,14 @@ fn recover(
         source == input && n <= actions.len(),
         "archive ou chronologie différente"
     );
-    let mut chain = source;
+    let mut shift = Shift {
+        producer: if app == LEGACY {
+            producer.into_legacy()?
+        } else {
+            producer
+        },
+        collector: Collector::default(),
+    };
     {
         let mut stmt = tx.prepare("SELECT seq, report FROM events ORDER BY seq")?;
         let mut rows = stmt.query([])?;
@@ -162,11 +180,16 @@ fn recover(
         }
         ensure!(
             rows.next()?.is_none() && chain == head,
-            "journal incohérent"
+            "journal incohérent avec sa version ou ses actions"
         );
     }
     tx.commit()?;
-    Ok((n, head))
+    if app == LEGACY {
+        eprintln!(
+            "Journal GFS1 repris sans diagnostic secondaire des débits. Utiliser un journal neuf pour ce diagnostic."
+        );
+    }
+    Ok((shift, n, head))
 }
 
 pub(super) fn run(input: &Path, journal: &Path, until: Option<usize>) -> Result<()> {
@@ -190,12 +213,9 @@ pub(super) fn run(input: &Path, journal: &Path, until: Option<usize>) -> Result<
         "version, nombre ou chronologie des actions invalide"
     );
     let identity = Fingerprint::from_bytes(&bytes);
-    let mut shift = Shift {
-        producer: Surveillance::new(request.archive, request.first_utc_ms)?,
-        collector: Collector::default(),
-    };
+    let producer = Surveillance::new(request.archive, request.first_utc_ms)?;
     let mut db = open(journal, identity.as_str())?;
-    let (restored, mut head) = recover(&mut db, &mut shift, identity.as_str(), actions)?;
+    let (mut shift, restored, mut head) = recover(&mut db, producer, identity.as_str(), actions)?;
     ensure!(restored <= end, "le journal dépasse la coupure demandée");
     for (i, action) in actions.iter().enumerate().take(end).skip(restored) {
         let digest = shift

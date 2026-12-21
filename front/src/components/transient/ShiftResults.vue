@@ -47,6 +47,10 @@
           {{ report.unseen }} {{ report.unseen > 1 ? 'cycles' : 'cycle' }} sans reçu ·
           {{ report.late }} {{ report.late > 1 ? 'réceptions' : 'réception' }} après 60 s.
         </p>
+        <p v-if="hasMeterDiscrepancies" class="text-caption q-ma-none q-mt-xs text-grey-4">
+          L’écart affiché tient compte de la variation de stock. Vérifier les mesures de débit,
+          les stocks et les index sur la minute signalée et la précédente.
+        </p>
       </section>
       <details data-testid="shift-registers" :open="hasRegisterChecks" class="q-mt-md text-body2">
         <summary>
@@ -86,6 +90,12 @@
                   {{ r.issued === report.rows[0].issued ? 'Amorçage' : 'Bilan indisponible · ' + unavailableLabel(r.unavailable) }}
                 </div>
                 <div v-for="note in r.other" :key="note" class="text-caption text-amber-3">{{ note }}</div>
+                <div v-if="r.meterDiscrepancies" class="text-caption q-mt-xs" data-testid="shift-meter-discrepancies">
+                  <span class="text-cyan-3 text-weight-medium">Écart persistant des débits, à vérifier</span>
+                  <div v-for="entry in r.meterDiscrepancies" :key="entry.label" class="text-grey-4">
+                    {{ entry.label }} · {{ signedFlow.format(entry.residual) }} ± {{ flow.format(entry.halfWidth) }} kg/s
+                  </div>
+                </div>
               </td>
               <td>{{ r.section ?? 'Non désigné' }}</td>
               <td v-if="hasRegisterChecks" class="register-cell">
@@ -124,6 +134,9 @@ const props = defineProps<{ report: ShiftResult }>();
 const review = ref(false);
 const rows = computed(() => props.report.rows.filter(row => !review.value || row.review));
 const hasRegisterChecks = computed(() => props.report.checkedPoints.length > 0);
+const hasMeterDiscrepancies = computed(() => props.report.rows.some(row => row.meterDiscrepancies));
+const flow = new Intl.NumberFormat('fr-FR', { maximumSignificantDigits: 5 });
+const signedFlow = new Intl.NumberFormat('fr-FR', { maximumSignificantDigits: 5, signDisplay: 'exceptZero' });
 type CheckList = ShiftResult['rows'][number]['registerChecks'];
 const indexIssues = computed(() => props.report.rows.filter(row =>
   row.registerChecks?.some(check => check.status !== 'consistent')).length);

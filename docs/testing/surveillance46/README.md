@@ -1,5 +1,7 @@
 # R14 · Périodes sans bilan observable
 
+[Complément sur les écarts persistants des débits](../surveillance47/README.md) · Le signal est distinct de la disponibilité du bilan et des alarmes.
+
 Sur les six essais où un défaut d’index masque les pertes, les douze
 épisodes manqués coïncident avec une indisponibilité du bilan de leur
 tronçon. Le premier signal applicable est reçu avant la fin physique de

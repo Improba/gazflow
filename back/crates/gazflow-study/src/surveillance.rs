@@ -2,6 +2,8 @@
 //! One immutable D01 archive drives both the D04 issue time and the R14 cutoff.
 //! All UTC times except the D04 compute budget are simulated.
 
+mod meters;
+
 use std::collections::BTreeMap;
 
 use gazflow_core::result::Fingerprint;
@@ -13,7 +15,9 @@ use crate::{
         PipeForecast, WindowStatus,
     },
     fingerprint,
-    incidents::{AlarmKind, Assessment, CycleEvidence, Frame, Reading, SectionSample, Thresholds},
+    incidents::{
+        AlarmKind, Assessment, Balance, CycleEvidence, Frame, Reading, SectionSample, Thresholds,
+    },
     incidents_r14::{IndependentInventoryDetector, InventoryError},
     measurement_replay::{
         Archive, Arrival, Checkpoint, Provenance, Quality, Replay, ReplayError, Unit,
@@ -25,7 +29,8 @@ const MINUTE: i64 = 60_000;
 const GRACE: i64 = 5_000;
 const CAPACITY: usize = 3;
 const REDUCED: f64 = 0.75;
-const VERSION: &str = "gazflow-surveillance-pipe/v1";
+const LEGACY: &str = "gazflow-surveillance-pipe/v1";
+const VERSION: &str = "gazflow-surveillance-pipe/v2";
 
 /// A full publication queue rejects the tick before any observation is consumed.
 #[derive(Debug, thiserror::Error)]
@@ -227,7 +232,7 @@ fn frame(
     at: i64,
     previous: Option<&CycleReport>,
     expired: bool,
-) -> (Frame, bool, Checks) {
+) -> (Frame, bool, Checks, Option<meters::Sample>) {
     // Absolute worst-case bounds supplied by the bench, distinct from D01 standard deviations.
     let read = |id, window, bound| {
         let r = replay.reading(id, at)?;
@@ -296,10 +301,17 @@ fn frame(
         checks.insert(port.into(), status);
         local.filter(|_| status == RegisterCheck::Consistent)
     };
-    let entry = flow("entry");
-    let middle = flow("middle");
-    let entry = checked("entry", "total_entry", entry, &[entry]);
-    let middle = checked("middle", "total_middle", middle, &[middle]);
+    let raw_entry = flow("entry");
+    let raw_middle = flow("middle");
+    let entry = checked("entry", "total_entry", raw_entry, &[raw_entry]);
+    let middle = checked("middle", "total_middle", raw_middle, &[raw_middle]);
+    let witnessed = if replay.sensor("buffer_mass").is_some() {
+        local.filter(|_| buffer.is_some())
+    } else if replay.sensor("custody").is_some() {
+        local.filter(|_| custody.is_some())
+    } else {
+        primary.filter(|_| secondary.is_some())
+    };
     let terminal = if replay.sensor("total_exit").is_some() {
         checked(
             "exit",
@@ -307,32 +319,47 @@ fn frame(
             local,
             &[primary, secondary, custody, buffer],
         )
-    } else if replay.sensor("buffer_mass").is_some() {
-        local.filter(|_| buffer.is_some())
-    } else if replay.sensor("custody").is_some() {
-        local.filter(|_| custody.is_some())
     } else {
-        primary.filter(|_| secondary.is_some())
+        witnessed
     };
     let terminal = terminal.filter(|_| !conflict);
     conflict |= checks
         .values()
         .any(|status| *status == RegisterCheck::Conflict);
-    let mut section = |inflow_kg_s, outflow_kg_s, stock, backup| {
-        let first = read(stock, None, 0.5);
+    let mut stock = |id, backup| {
+        let first = read(id, None, 0.5);
         let other = read(backup, None, 0.5);
         if first.zip(other).is_some_and(|(a, b)| mismatch(a, b)) {
             conflict = true;
             return None;
         }
+        first.or(other)
+    };
+    let up = stock("stock_up", "backup_up");
+    let down = stock("stock_down", "backup_down");
+    let section = |inflow_kg_s, outflow_kg_s, stock| {
         Some(SectionSample {
             inflow_kg_s: inflow_kg_s?,
             outflow_kg_s: outflow_kg_s?,
-            linepack_kg: first.or(other)?,
+            linepack_kg: stock?,
         })
     };
-    let upstream = section(entry, middle, "stock_up", "backup_up");
-    let downstream = section(middle, terminal, "stock_down", "backup_down");
+    let upstream = section(entry, middle, up);
+    let downstream = section(middle, terminal, down);
+    // Keep an independent sequence of the same observations admitted by
+    // the bench without registers. A register disagreement vetoes it too.
+    let meters = (|| {
+        if conflict || checks.is_empty() {
+            return None;
+        }
+        let flows = [raw_entry?, raw_middle?, witnessed?];
+        let stocks = [up?, down?];
+        flows
+            .iter()
+            .chain(&stocks)
+            .all(|r| r.value >= 0. && r.value.is_finite())
+            .then_some(meters::Sample { flows, stocks })
+    })();
     (
         Frame {
             utc_ms: at,
@@ -345,6 +372,7 @@ fn frame(
         },
         conflict,
         checks,
+        meters,
     )
 }
 
@@ -357,6 +385,9 @@ pub struct Record {
     pub meter_conflict: bool,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub register_checks: Checks,
+    /// Persistent meter deficits for review only. Not a loss alarm or a clearance.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub meter_discrepancies: BTreeMap<String, Balance>,
     pub assessment: Assessment,
     pub verdict: Verdict,
 }
@@ -372,6 +403,9 @@ pub struct Receipt {
     pub withdrawals_kg_s: Vec<(i64, f64)>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub register_checks: Checks,
+    /// Persistent meter deficits for review only. Not a loss alarm or a clearance.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub meter_discrepancies: BTreeMap<String, Balance>,
     pub assessment: Assessment,
     pub verdict: Verdict,
 }
@@ -398,6 +432,8 @@ struct Journal {
     clock: i64,
     acknowledged: usize,
     records: Vec<Record>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    meters: Option<meters::History>,
 }
 
 /// Single-writer laboratory service. Use a fresh collector per trajectory.
@@ -452,11 +488,22 @@ impl Surveillance {
                 clock: first_utc_ms,
                 acknowledged: 0,
                 records: vec![],
+                meters: Some(meters::History::default()),
             },
             replay,
             anticipation: forecaster()?,
             detector: IndependentInventoryDetector::new(thresholds())?,
         })
+    }
+
+    /// Preserve the original decision and receipt format for existing v1 journals.
+    pub fn into_legacy(mut self) -> Result<Self> {
+        if !self.journal.records.is_empty() {
+            return Err(Error::Conflict);
+        }
+        self.journal.version = LEGACY.into();
+        self.journal.meters = None;
+        Ok(self)
     }
 
     /// The immutable prefix, including messages still waiting in the FIFO.
@@ -508,19 +555,28 @@ impl Surveillance {
         let at = j.next;
         let now = cycle.processed_at_utc_ms;
         self.replay.advance_to(at + GRACE)?;
-        let (frame, meter_conflict, register_checks) = frame(
+        let (frame, meter_conflict, register_checks, meters) = frame(
             &self.replay,
             at,
             j.records.last().map(|r| &r.cycle),
             now > at + MINUTE,
         );
         let assessment = self.detector.observe(&frame)?;
+        let meter_discrepancies = j.meters.as_mut().map_or_else(BTreeMap::new, |history| {
+            history.observe(
+                meters,
+                &assessment,
+                &register_checks,
+                j.records.last().map(|r| &r.register_checks),
+            )
+        });
         j.records.push(Record {
             plan: select(&cycle),
             cycle,
             frame,
             meter_conflict,
             register_checks,
+            meter_discrepancies,
             verdict: verdict(&assessment),
             assessment,
         });
@@ -612,6 +668,7 @@ impl Surveillance {
             recipient.receipts.push(Receipt {
                 withdrawals_kg_s,
                 register_checks: record.register_checks.clone(),
+                meter_discrepancies: record.meter_discrepancies.clone(),
                 assessment: record.assessment.clone(),
                 issued_utc_ms: record.frame.utc_ms,
                 received_utc_ms: now,
@@ -636,8 +693,10 @@ impl Surveillance {
     /// Rebuild confirmation streaks without solving or changing any prior plan.
     pub fn resume(archive: Archive, bytes: &[u8]) -> Result<Self> {
         let (digest, journal): (Fingerprint, Journal) = serde_json::from_slice(bytes)?;
-        if journal.version != VERSION
-            || fingerprint(&journal)? != digest
+        if !matches!(
+            (journal.version.as_str(), &journal.meters),
+            (VERSION, Some(_)) | (LEGACY, None)
+        ) || fingerprint(&journal)? != digest
             || journal.acknowledged > journal.records.len()
             || journal.records.len() - journal.acknowledged > CAPACITY
         {

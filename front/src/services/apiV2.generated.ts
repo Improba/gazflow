@@ -257,6 +257,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/studies/vessel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comparer deux hypothèses thermiques de décharge de cuve
+         * @description Cuve isolée du réseau, gaz parfait, section effective constante.
+         *     Pressions absolues en Pa. Contre-pression < cible < pression initiale.
+         *     Durée au plus égale à 64 V/(A a₀) avec a₀ la célérité initiale.
+         *     Aucun archivage ni simulation de rupture en conduite.
+         */
+        post: operations["simulateVessel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/studies/characteristic-pipe": {
         parameters: {
             query?: never;
@@ -2550,6 +2573,44 @@ export interface components {
             /** Format: binary */
             edges: string;
         };
+        VesselStudy: {
+            volume_m3: components["schemas"]["Positive"];
+            /** @description Section effective de la tuyère. */
+            area_m2: components["schemas"]["Positive"];
+            gas_constant_j_kg_k: components["schemas"]["Positive"];
+            gamma: number;
+            pressure_pa_abs: components["schemas"]["Positive"];
+            temperature_k: components["schemas"]["Positive"];
+            back_pressure_pa_abs: components["schemas"]["Positive"];
+            target_pa_abs: components["schemas"]["Positive"];
+            duration_s: components["schemas"]["Positive"];
+        };
+        VesselSample: {
+            time_s: number;
+            pressure_pa_abs: components["schemas"]["Positive"];
+            temperature_k: components["schemas"]["Positive"];
+            /** @description Masse cumulée depuis le début. */
+            discharged_mass_kg: number;
+            mass_flow_kg_s: number;
+            /** @description Chaleur cumulée reçue depuis le début. */
+            wall_heat_j: number;
+        };
+        VesselSeries: {
+            /** @description Première atteinte de la cible dans la durée demandée. */
+            target_s: number | null;
+            /** @description Fin du régime sonique si présente dans la fenêtre. */
+            sonic_end_s: number | null;
+            /** @description Premier équilibre avec la contre-pression dans la fenêtre. */
+            equalization_s: number | null;
+            samples: components["schemas"]["VesselSample"][];
+        };
+        VesselRun: {
+            /** @constant */
+            method: "isolated_vessel_comparison/v1";
+            initial_mass_kg: components["schemas"]["Positive"];
+            adiabatic: components["schemas"]["VesselSeries"];
+            isothermal: components["schemas"]["VesselSeries"];
+        };
         CharacteristicPipeConfig: {
             length_m: components["schemas"]["Positive"];
             diameter_m: components["schemas"]["Positive"];
@@ -3583,6 +3644,59 @@ export interface operations {
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
             503: components["responses"]["AccessAuditUnavailable"];
+        };
+    };
+    simulateVessel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VesselStudy"];
+            };
+        };
+        responses: {
+            /** @description Chroniques adiabatique et isotherme avec temps de franchissement. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VesselRun"];
+                };
+            };
+            /** @description Entrée, calendrier ou état invalide, ou budget de calcul dépassé. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Corps supérieur à 16 Kio. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Réservation CPU ou journal d’accès indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
         };
     };
     simulateCharacteristicPipe: {

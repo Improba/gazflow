@@ -66,6 +66,10 @@ Les [campagnes transitoires](testing/campaigns-b11.md) peuvent être lancées en
 
 ## Examiner une fermeture ou un risque d’hydrates
 
+Pour comparer la dépressurisation d’une cuve avec et sans apport de chaleur,
+ouvrir **Étude transitoire → Décharge de cuve**. [Exporter la demande et relire le résultat](quickstart.md#comparer-deux-décharges-de-cuve).
+Le temps de passage dépend des hypothèses thermiques de la cuve seule.
+
 Pour examiner la propagation d’une fermeture, ouvrir **Étude transitoire**,
 puis **Fermeture sur une conduite isolée**. Charger l’exemple de fermeture, modifier
 le seuil si nécessaire et calculer. Vérifier séparément la limite basse,

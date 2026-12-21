@@ -417,6 +417,41 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/InputError'}
+  /studies/vessel:
+    post:
+      x-gazflow-roles: [editor, admin]
+      operationId: simulateVessel
+      summary: Comparer deux hypothèses thermiques de décharge de cuve
+      description: |
+        Cuve isolée du réseau, gaz parfait, section effective constante.
+        Pressions absolues en Pa. Contre-pression < cible < pression initiale.
+        Durée au plus égale à 64 V/(A a₀) avec a₀ la célérité initiale.
+        Aucun archivage ni simulation de rupture en conduite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VesselStudy'}
+      responses:
+        '200':
+          description: Chroniques adiabatique et isotherme avec temps de franchissement.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VesselRun'}
+        '400':
+          description: Entrée, calendrier ou état invalide, ou budget de calcul dépassé.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '413':
+          description: Corps supérieur à 16 Kio.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '503':
+          description: Réservation CPU ou journal d’accès indisponible.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /studies/characteristic-pipe:
     post:
       x-gazflow-roles: [editor, admin]
@@ -4344,6 +4379,53 @@ components:
       - nodes
       - edges
       additionalProperties: false
+    VesselStudy:
+      type: object
+      additionalProperties: false
+      required: [volume_m3, area_m2, gas_constant_j_kg_k, gamma, pressure_pa_abs, temperature_k, back_pressure_pa_abs, target_pa_abs, duration_s]
+      properties:
+        volume_m3: {$ref: '#/components/schemas/Positive'}
+        area_m2: {$ref: '#/components/schemas/Positive', description: Section effective de la tuyère.}
+        gas_constant_j_kg_k: {$ref: '#/components/schemas/Positive'}
+        gamma: {type: number, minimum: 1.1, maximum: 1.6666666666666667}
+        pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        temperature_k: {$ref: '#/components/schemas/Positive'}
+        back_pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        target_pa_abs: {$ref: '#/components/schemas/Positive'}
+        duration_s: {$ref: '#/components/schemas/Positive'}
+    VesselSample:
+      type: object
+      additionalProperties: false
+      required: [time_s, pressure_pa_abs, temperature_k, discharged_mass_kg, mass_flow_kg_s, wall_heat_j]
+      properties:
+        time_s: {type: number, minimum: 0}
+        pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        temperature_k: {$ref: '#/components/schemas/Positive'}
+        discharged_mass_kg: {type: number, minimum: 0, description: Masse cumulée depuis le début.}
+        mass_flow_kg_s: {type: number, minimum: 0}
+        wall_heat_j: {type: number, minimum: 0, description: Chaleur cumulée reçue depuis le début.}
+    VesselSeries:
+      type: object
+      additionalProperties: false
+      required: [target_s, sonic_end_s, equalization_s, samples]
+      properties:
+        target_s: {type: [number, 'null'], minimum: 0, description: Première atteinte de la cible dans la durée demandée.}
+        sonic_end_s: {type: [number, 'null'], minimum: 0, description: Fin du régime sonique si présente dans la fenêtre.}
+        equalization_s: {type: [number, 'null'], minimum: 0, description: Premier équilibre avec la contre-pression dans la fenêtre.}
+        samples:
+          type: array
+          minItems: 121
+          maxItems: 121
+          items: {$ref: '#/components/schemas/VesselSample'}
+    VesselRun:
+      type: object
+      additionalProperties: false
+      required: [method, initial_mass_kg, adiabatic, isothermal]
+      properties:
+        method: {const: isolated_vessel_comparison/v1}
+        initial_mass_kg: {$ref: '#/components/schemas/Positive'}
+        adiabatic: {$ref: '#/components/schemas/VesselSeries'}
+        isothermal: {$ref: '#/components/schemas/VesselSeries'}
     CharacteristicPipeConfig:
       type: object
       additionalProperties: false

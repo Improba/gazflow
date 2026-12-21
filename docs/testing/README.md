@@ -1,5 +1,7 @@
 # Vérifier GazFlow
 
+[Écart persistant en l’absence d’index](surveillance47/README.md) · [Recalage horaire](prevoir47.md) · [Repli sur retard observé](prevoir47b.md) · [Cuve en CLI et dans l’interface](../science/validation/transient/e06/cuve/etude/README.md)
+
 [Repérer une interruption de bilan par tronçon](surveillance46/README.md) · [Secours pendant une coupure de mesures](prevoir46.md)
 
 [Interpréter les index de masse](surveillance45/README.md) · [Comparer les prévisions en cas de panne](prevoir45.md)

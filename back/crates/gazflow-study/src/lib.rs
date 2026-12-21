@@ -19,6 +19,7 @@ pub mod state_estimation;
 mod steady;
 pub mod surveillance;
 mod transient;
+pub mod vessel;
 
 pub use config::{Study, StudyInput};
 use gazflow_core::{network::NetworkError, result::Fingerprint};

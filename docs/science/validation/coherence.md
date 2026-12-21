@@ -16,6 +16,13 @@ couverture des quatre familles et le total publié dans les synthèses.
 Les bilans datés restent historiques. Ce contrôle de cohérence ne juge
 ni la validité physique des résultats ni l’aptitude au remplacement.
 
+Dans [la suite Docker](../../../scripts/ci.sh), le contrôle de cuve relit les temps
+de passage de la CLI et compare les verdicts de lecture graphique. La campagne
+de surveillance vérifie les reçus de la version courante sur les 35 entrées
+publiées. La reprise des archives GFS1 utilise des copies hors dépôt.
+Les expériences ODRÉ complètes utilisent les exports publics séparés.
+La CI exécute leurs tests unitaires hors ligne.
+
 ## Lors d’une modification
 
 1. Identifier la formule, sa convention de signe, ses unités, sa plage et

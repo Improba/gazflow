@@ -1,0 +1,11 @@
+{
+  "volume_m3": 0.05,
+  "area_m2": 0.000019634954084936207,
+  "gas_constant_j_kg_k": 287.053,
+  "gamma": 1.4,
+  "pressure_pa_abs": 1000000,
+  "temperature_k": 298.15,
+  "back_pressure_pa_abs": 101325,
+  "target_pa_abs": 150000,
+  "duration_s": 45
+}

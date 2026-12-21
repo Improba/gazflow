@@ -126,3 +126,50 @@ fn never_adopt_an_existing_unrelated_database() {
     assert!(!submit(root, None).status.success());
     assert_eq!(before, fs::read(path).unwrap());
 }
+
+#[test]
+fn older_journal_retains_original_receipts_and_newer_one_cannot_be_downgraded() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut archive = scenario::counter_archive();
+    let mut index = archive
+        .sensors
+        .iter()
+        .find(|s| s.id == "stock_up")
+        .unwrap()
+        .clone();
+    index.id = "total_middle".into();
+    index.location = index.id.clone();
+    archive.sensors.push(index);
+    let mut actions = vec![];
+    for m in 0..4 {
+        actions.push(json!({"kind":"tick","utc_ms":at(m)+5000}));
+        actions.push(json!({"kind":"publish","utc_ms":at(m)+7000}));
+    }
+    let input = json!({"schema":"gazflow-shift/v1","first_utc_ms":at(0),"archive":archive,"actions":actions});
+    fs::write(root.join("input.json"), serde_json::to_vec(&input).unwrap()).unwrap();
+    let current = result(root, None);
+    assert!(current["receipts"][2]["meter_discrepancies"]["down"].is_object());
+    assert_eq!(current["receipts"], result(root, None)["receipts"]);
+    let path = root.join("shift.db");
+    let db = Connection::open(&path).unwrap();
+    db.pragma_update(None, "application_id", 0x47465331)
+        .unwrap();
+    assert!(!submit(root, None).status.success());
+    // Start from the exact initial state of the earlier SQLite writer.
+    db.execute_batch("DELETE FROM events; UPDATE shift SET n=0, head=input;")
+        .unwrap();
+    drop(db);
+    let prefix = result(root, Some(6));
+    let legacy = result(root, None);
+    assert_eq!(legacy["restored_actions"], 6);
+    assert_eq!(legacy["receipts"][2], prefix["receipts"][2]);
+    for m in 0..4 {
+        let r = &legacy["receipts"][m];
+        assert!(r.get("meter_discrepancies").is_none());
+        for field in ["assessment", "verdict", "register_checks"] {
+            assert_eq!(r[field], current["receipts"][m][field]);
+        }
+    }
+    assert_eq!(legacy["head_sha256"], result(root, None)["head_sha256"]);
+}

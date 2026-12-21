@@ -652,6 +652,33 @@ def vessel_table():
     return "\n".join(lines)
 
 
+def vessel_passage_table():
+    report = read(VESSEL / "etude/mesures.json")
+    checks = report["numerique"]
+    if not (checks["passages"] == 36 and 0 <= checks["ecart_max"] < 1e-7
+            and 0 <= checks["variation_simpson"] < 1e-9):
+        raise ValueError("Échec du contrôle des temps de passage")
+    lines = [
+        "| p/p₀ | Plage rapide | Adiabatique | Isotherme | Plage lente | Adiabatique | Isotherme |",
+        "|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    targets = [0.8, 0.6, 0.4, 0.25, 0.15]
+    for target, fast, slow in zip(targets, report["rapide"], report["lente"], strict=True):
+        cells = [number(target, 2)]
+        for row in (fast, slow):
+            lo, hi = row["debut"], row["fin"]
+            if not (row["exploitable"] is True and row["cible"] == target and 0 <= lo <= hi <= 6):
+                raise ValueError("Lecture de pression incohérente")
+            cells.append(f"{number(lo, 3)} à {number(hi, 3)}")
+            for key in ("adiabatic", "isothermal"):
+                t = row[key]["tau"]
+                if not 0 < t <= 6 or row[key]["compatible"] is not (lo <= t <= hi):
+                    raise ValueError("Passage et verdict incompatibles")
+                cells.append(number(t, 3))
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
 def reserve_table():
     report = read(ROOT / "docs/testing/observation-prevision-r12-reserves.json")
     rows = report["runs"]
@@ -808,6 +835,7 @@ def check_tables(write):
     for path, blocks in [
         (INVENTORY / "grilles.md", [("recharge", inventory_table)]),
         (VESSEL / "README.md", [("cuves", vessel_table)]),
+        (VESSEL / "etude/README.md", [("cuvepassages", vessel_passage_table)]),
         (NITROGEN / "amorcage/raffinement-ideal.md", [("ideal", lambda: sonic_refinement_table(False))]),
         (NITROGEN / "amorcage/raffinement-heos.md", [
             ("heos", lambda: sonic_refinement_table(True)), ("passagesheos", sonic_arrivals_table),
@@ -992,6 +1020,9 @@ def main():
         ROOT / "docs/testing/prevoir42.md",
         ROOT / "docs/testing/prevoir45.md",
         ROOT / "docs/testing/prevoir46.md",
+        ROOT / "docs/testing/prevoir47.md",
+        ROOT / "docs/testing/prevoir47b.md",
+        *sorted((ROOT / "docs/testing/surveillance47").glob("*.md")),
         ROOT / "docs/testing/connecteurs-d07.md",
         *sorted((ROOT / "docs/testing/surveillance46").glob("*.md")),
         *sorted((ROOT / "docs/testing/surveillance45").glob("*.md")),

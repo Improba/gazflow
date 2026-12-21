@@ -8,8 +8,9 @@ vide par une tuyère convergente. Il date la fin du régime sonique et le
 premier équilibre de pression. Deux hypothèses thermiques distinctes sont
 disponibles, une cuve isolée et une cuve maintenue à sa température
 initiale. **Ce banc n’est pas qualifié pour les
-accidents.** Il n’a aucun raccordement au solveur de réseau, à l’API ou
-aux études. Le [refus E06](../validation/transient/e06/README.md) reste
+accidents.** L’[étude de cuve](../validation/transient/e06/cuve/etude/README.md)
+expose les deux hypothèses à section constante dans l’interface, la CLI et
+l’API. Le module reste indépendant du solveur de réseau. Le [refus E06](../validation/transient/e06/README.md) reste
 en vigueur.
 
 ## Cuve adiabatique et loi commune de tuyère

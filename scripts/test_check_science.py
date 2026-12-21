@@ -9,6 +9,19 @@ import check_science as science
 
 
 class TestScience(unittest.TestCase):
+    def test_vessel_times_and_reading_consistency(self):
+        self.assertIn("3,280", science.vessel_passage_table())
+        for defect in ("time", "tolerance", "verdict"):
+            data = science.read(science.VESSEL / "etude/mesures.json")
+            if defect == "time":
+                data["rapide"][0]["adiabatic"]["tau"] = float("nan")
+            elif defect == "tolerance":
+                data["numerique"]["ecart_max"] = 1e-7
+            else:
+                data["lente"][-1]["isothermal"]["compatible"] = False
+            with patch.object(science, "read", return_value=data), self.assertRaises(ValueError):
+                science.vessel_passage_table()
+
     def test_public_coverage(self):
         science.check_coverage(science.ROOT)
         for file, before, after in (

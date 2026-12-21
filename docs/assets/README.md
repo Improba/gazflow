@@ -9,6 +9,14 @@ Le [générateur](../../scripts/forecast-d03/prevoir45/bilan.py) contrôle les n
 
 ## Captures de GazFlow
 
+La [comparaison de cuve](decharge-comparaison.png) montre les deux
+hypothèses thermiques de [l’exemple air](../science/validation/transient/e06/cuve/etude/air.json)
+à 21 s. La [ligne de surveillance](ecart-comptage.png) provient de la
+cinquième clôture de [0-late-registers](../testing/surveillance47/README.md).
+La [fiche locale](exercice-rupture.png) illustre la géométrie seule sur GasLib-11.
+Le [parcours Chromium](../../scripts/test-vessel-browser.cjs) lit la fiche
+d’exercice, contrôle les deux exports de cuve et affiche le reçu local.
+
 La [disponibilité des bilans](disponibilite-bilans.png) montre les clôtures
 sans bilan après amorçage dans `0-late-registers.result.json`. Le parcours
 [Chromium](../../scripts/test-passation40-browser.cjs) vérifie séparément les

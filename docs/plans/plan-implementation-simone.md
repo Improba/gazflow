@@ -1,12 +1,14 @@
 # GazFlow et SIMONE, plan d’implémentation par agents
 
+[Décisions du 22 décembre](essais-reprise.md#décisions-du-22-décembre) · B07, service après réduction. D03, prévision pendant un retard de mesure. D05, écarts persistants de comptage. E06, exercice de rupture et étude thermique de cuve. Les six lots partiels et les quatre recettes de remplacement restent ouverts.
+
 [Essais complémentaires du 21 décembre](essais-reprise.md) · Les contrôles de reprise, de prévision, de pression et de transmission ont été étendus. Les six lots partiels et les quatre recettes de remplacement restent ouverts.
 
 [Bilan des six chantiers du 21 décembre](six-chantiers.md) · Les essais de compression, surveillance, manœuvre, grande échelle, hydrates et rupture précisent les limites des recettes F1 à F4. Les six lots partiels restent ouverts.
 
 [Contre-revue du plan et résultats avec données publiques](parite-donnees-publiques.md) · [Écarts par usage](ecarts-simone.md)
 
-**État du 21 décembre 2026.** Les 54 lots ont une première réalisation,
+**État du 22 décembre 2026.** Les 54 lots ont une première réalisation,
 dont six partielles (B13, B14, C10, C12, D02, E08). On compte
 **22 parcours reproductibles sur 23 usages**. Aucun des quatre jalons de
 remplacement n’est acquis. R21 reste sans témoin physique complet. Le [registre des usages](#registre-des-23-usages)

@@ -221,6 +221,7 @@ fn permission(method: &Method, route: &str) -> Permission {
             | "/runs/{run_id}/study/match"
             | "/studies/reservoir"
             | "/studies/characteristic-pipe"
+            | "/studies/vessel"
             | "/studies/n-1"
             | "/nova/capacity"
             | "/nova/compare"

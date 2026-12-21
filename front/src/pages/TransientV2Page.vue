@@ -25,6 +25,12 @@
     </q-card>
 
     <q-card flat bordered class="bg-dark text-grey-2">
+      <q-expansion-item label="Décharge de cuve" caption="Comparer le temps de dépressurisation selon les échanges de chaleur" icon="thermostat" dark>
+        <VesselStudy />
+      </q-expansion-item>
+    </q-card>
+
+    <q-card flat bordered class="bg-dark text-grey-2">
       <q-form @submit="run">
         <q-card-section class="row q-col-gutter-md">
           <div class="col-12">
@@ -124,6 +130,10 @@
           </div>
         </q-expansion-item>
       </q-form>
+      <template v-if="network && network.network_id === draft.networkId && canEditStudies">
+        <q-separator dark />
+        <RuptureExercise :key="network.network_id + ':' + network.network_sha256" :document="network" />
+      </template>
     </q-card>
 
     <q-card v-if="reference" flat bordered class="bg-dark text-grey-2">
@@ -282,6 +292,8 @@ import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import StudyModelEditor from 'src/components/transient/StudyModelEditor.vue';
 import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
 import ReservoirStudy from 'src/components/transient/ReservoirStudy.vue';
+import RuptureExercise from 'src/components/transient/RuptureExercise.vue';
+import VesselStudy from 'src/components/transient/VesselStudy.vue';
 import CharacteristicPipeStudy from 'src/components/transient/CharacteristicPipeStudy.vue';
 import {
   apiV2, connectTransient, type NetworkCatalog, type NetworkDocument, type StreamTerminal, type StreamTicket,

@@ -222,6 +222,12 @@ python3 -B docs/testing/surveillance46/auditer.py rapport essais/0-late-register
 Le [diagnostic de disponibilité](testing/surveillance46/README.md) indique la
 borne de fin exclue. La vue affiche la dernière clôture incluse.
 
+Avec un [journal neuf](testing/surveillance47/README.md), consulter
+**Écart persistant des débits, à vérifier** sur la ligne d’un bilan
+indisponible. Contrôler les débits et les stocks sur deux intervalles,
+puis la provenance des compteurs. Le verdict peut rester **Indéterminé**.
+Un ancien journal conserve les décisions de sa version.
+
 ## Accélérer un calcul GERG isotherme
 
 Commencer en **mode direct**. À température et composition fixes, le moteur
@@ -394,6 +400,40 @@ Pour relire un **profil eau libre et hydrates R23**, sélectionner le JSON du di
 ```bash
 ./scripts/stop.sh
 ```
+
+## Préparer un exercice de rupture
+
+Dans **Étude transitoire**, choisir le réseau du formulaire, puis ouvrir
+**Préparer un exercice de rupture** sous les actions de la journée.
+Choisir la première conduite dans le sens souhaité, puis ajouter les tronçons
+contigus. Le point kilométrique initial est au milieu de la première conduite.
+Saisir le nouveau point depuis le départ du tracé. Vérifier le tronçon obtenu
+et la distance dans le sens de référence du réseau. Préciser le temps de
+l’exercice, le diamètre du trou en mm ou en pourcentage du diamètre local
+et la contre-pression en bar absolus.
+
+Choisir **Exporter la fiche**, puis **Relire une fiche** avec la même révision.
+Ces opérations restent locales. La fiche du formateur est indépendante des
+commandes de la journée. [Contrôles de géométrie et limites](science/validation/transient/e06/README.md#préparer-le-tracé-dun-exercice).
+Le calcul hydraulique de rupture reste refusé.
+
+## Comparer deux décharges de cuve
+
+Dans **Étude transitoire → Décharge de cuve**, choisir **Comparer les décharges**.
+Déplacer le curseur à 21 s. La pression de la cuve isolée thermiquement est
+déjà passée sous 1,5 bar absolu. La cuve à température constante est encore
+au-dessus. **Entrée CLI** enregistre `cuve.json`. **Rapport de cuve** conserve
+aussi les deux séries. Modifier une entrée efface le résultat affiché.
+
+Pour rejouer le fichier téléchargé, depuis le dépôt sur un poste de calcul local,
+placer `cuve.json` dans le dossier courant et lancer la commande suivante.
+
+```sh
+docker compose run --rm --no-deps -T back cargo run --quiet --locked -p gazflow-server --bin gazflow-back -- vessel - < cuve.json > resultat-cuve.json
+```
+
+[Exemple air et vérification](science/validation/transient/e06/cuve/etude/README.md) ·
+Cette étude autonome ne simule pas la rupture d’un ouvrage.
 
 ## Vérifier une fermeture automatique
 

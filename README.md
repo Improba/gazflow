@@ -129,6 +129,14 @@ mesures. Elle ne localise aucune fuite.
 
 ![Durée et chronologie des interruptions sur chaque tronçon](docs/assets/disponibilite-bilans.png)
 
+**Que vérifier pendant une interruption ?** Sur les [35 rejeux](docs/testing/surveillance47/README.md),
+l’alarme localise 58 pertes simulées sur 70. Les 12 autres déclenchent
+désormais un écart de comptage à examiner, reçu après 127 s. Le verdict
+reste indéterminé sur le tronçon sans bilan. Un biais commun aux instruments
+a aussi produit deux faux écarts sur un essai complémentaire.
+
+![Écart de comptage et index indisponible sur un tronçon sans alarme](docs/assets/ecart-comptage.png)
+
 [Rejouer les sept scénarios initiaux](docs/testing/surveillance42/README.md) · [Comprendre le bilan de masse](docs/science/model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon)
 
 ### Que faire si les mesures arrivent en retard ?
@@ -147,6 +155,16 @@ la nouvelle méthode réduit l’erreur absolue moyenne dans huit cas sur quator
 par rapport à la précédente. Elle élargit ses intervalles dans treize cas.
 Cette réserve confirme le besoin de vérifier les pointes séparément.
 
+Sur [janvier à mars 2023](docs/testing/prevoir47.md), le recalage sur
+24 h de mesures reçues réduit l’erreur pendant les interruptions dans 13
+cas sur 14. Sur l’ensemble des critères, il réussit 11 cas sur 28, contre
+14 pour son prédécesseur évalué sur les mêmes données. Le [second essai](docs/testing/prevoir47b.md)
+déclenche le recalage à partir du retard de réception observé. D’octobre
+à décembre 2023, seuls quatre cas sur 28 passent tous les contrôles avec
+cette règle. Pendant les interruptions, elle améliore l’erreur dans 1 cas sur 14
+face à Prévoir 46. Dans 16 cas, les données de pointe sont trop peu nombreuses
+pour conclure. La commande de référence reste inchangée.
+
 ### Quelle étude choisir ?
 
 | Votre question | Parcours | Résultat à examiner |
@@ -154,6 +172,8 @@ Cette réserve confirme le besoin de vérifier les pointes séparément.
 | Que se passe-t-il si un ouvrage manque ? | [Indisponibilités N-1 et capacité](docs/parcours.md#vérifier-une-livraison) | Sorties desservies, limites actives et cas sans solution vérifiée |
 | À quelle heure la pression descend-elle le plus bas ? | [Journée avec compression](docs/quickstart.md#contrôler-une-journée-avec-compression) | Courbe du nœud, instant du minimum et pas de temps |
 | Quel plan retenir pour demain ? | [Plan de transport J/J+1](docs/quickstart.md#préparer-et-comparer-deux-jours-de-transport) | Demande servie, état de départ, stock final et écart de coût à service et stock comparables |
+| Quand la cuve atteint-elle une pression donnée ? | [Décharge de cuve](docs/quickstart.md#comparer-deux-décharges-de-cuve) | Sensibilité au refroidissement et masse évacuée |
+| Où placer un incident dans un exercice ? | [Préparation du tracé](docs/quickstart.md#préparer-un-exercice-de-rupture) | Sens, point kilométrique, diamètre et révision du réseau, sans simulation d’accident |
 | Comment conserver une étude reproductible ? | [Import, révisions et archives](docs/quickstart.md#6-importer-modifier-et-archiver) | Révision du réseau, hypothèses, commandes et identifiant du calcul |
 
 ## Installation et vérification
@@ -184,7 +204,20 @@ instant servi sur la grille, 4,3125 s, dépasse déjà ce seuil. On peut
 étudier le repli prévu à 4 s. La marge calculée suppose une baisse
 instantanée du soutirage, sans retard de mesure.
 
-**Où en est la comparaison avec SIMONE ?** Au 21 décembre 2026, le
+Sur les [deux essais après réduction du débit](docs/science/validation/transient/regulation47/README.md),
+le service tient pendant les 16 secondes simulées. La seconde ouverture de
+vanne est datée jusqu’à 42,3 ms trop tard par le moteur à 256 mailles.
+
+### Quelle différence fait la température pendant une décharge ?
+
+Dans **Étude transitoire → Décharge de cuve**, lancer l’exemple de 50 L
+d’air. La pression de 1,5 bar absolu est atteinte en **19,83 s** sans
+apport de chaleur et en **24,17 s** à température constante. À 21 s,
+le curseur montre la différence. [Rejouer le fichier avec la CLI](docs/quickstart.md#comparer-deux-décharges-de-cuve) · [Équations et mesures](docs/science/validation/transient/e06/cuve/etude/README.md).
+
+![Temps de passage de la pression cible et valeurs des deux modèles à 21 secondes](docs/assets/decharge-comparaison.png)
+
+**Où en est la comparaison avec SIMONE ?** Au 22 décembre 2026, le
 [registre des 23 usages](docs/plans/plan-implementation-simone.md#registre-des-23-usages)
 recense **22 parcours reproductibles sur 23 usages**. Un parcours
 peut se limiter à un banc et conclure à un refus. R21 reste ouvert
@@ -253,6 +286,12 @@ sur données publiques. Les [écarts par usage](docs/plans/ecarts-simone.md)
 précisent les conséquences métier de ces résultats.
 
 **Le dernier usage sans témoin physique complet est la simulation d’accidents.**
+
+La [fiche d’exercice](docs/quickstart.md#préparer-un-exercice-de-rupture)
+situe l’incident sur un tracé orienté. Elle conserve l’ouverture et la
+contre-pression sans créer de scénario hydraulique. Les [retours d’onde
+sur cinq bancs d’air](docs/science/validation/transient/e06/retours47/README.md)
+montrent encore des désaccords de période et d’amplitude.
 GazFlow calcule la décharge d’une cuve isolée. Les [deux expériences sur air](docs/science/validation/transient/e06/cuve/README.md)
 illustrent le rôle des échanges de chaleur. Sur un [tube sans frottement](docs/science/validation/transient/e06/detente/amorcage/raffinement-heos.md),
 améliorer la pression initiale dégrade certains temps de passage.

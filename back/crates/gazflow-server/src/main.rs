@@ -15,6 +15,8 @@ const HELP: &str = "GazFlow | Études de réseau gazier
   gazflow-back                       Démarrer le service HTTP
   gazflow-back run fichier.json      Calculer une étude locale
   gazflow-back run -                 Lire la même étude sur l’entrée standard
+  gazflow-back vessel fichier.json    Comparer deux décharges de cuve isolée
+                                     ou vessel - sur stdin, 16 Kio maximum
   gazflow-back replay-shift étude.json journal.sqlite [actions]
                                      Rejouer une surveillance synthétique
                                      ou reprendre après la coupure indiquée
@@ -43,12 +45,12 @@ fn main() -> anyhow::Result<ExitCode> {
                 println!("{HELP}");
                 return Ok(ExitCode::SUCCESS);
             }
-            Some("run") => {
+            Some(mode @ ("run" | "vessel")) => {
                 let Some(path) = args.next().filter(|_| args.next().is_none()) else {
-                    eprintln!("Usage : gazflow-back run fichier.json | gazflow-back run -");
+                    eprintln!("Usage : gazflow-back {mode} fichier.json | gazflow-back {mode} -");
                     return Ok(ExitCode::from(2));
                 };
-                return run(Path::new(&path));
+                return run(Path::new(&path), mode == "vessel");
             }
             Some("replay-shift") => {
                 let input = args.next().context("étude de surveillance manquante")?;
@@ -95,8 +97,12 @@ fn main() -> anyhow::Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-fn run(path: &Path) -> anyhow::Result<ExitCode> {
-    const LIMIT: usize = 2 * 1024 * 1024;
+fn run(path: &Path, vessel: bool) -> anyhow::Result<ExitCode> {
+    let (limit, label) = if vessel {
+        (16 * 1024, "16 Kio")
+    } else {
+        (2 * 1024 * 1024, "2 Mio")
+    };
     ensure!(
         std::env::var_os("GAZFLOW_ACCESS_FILE").is_none(),
         "mode protégé, utiliser le service authentifié"
@@ -118,13 +124,28 @@ fn run(path: &Path) -> anyhow::Result<ExitCode> {
         }
     };
     let mut bytes = Vec::new();
-    if let Err(error) = input.take((LIMIT + 1) as u64).read_to_end(&mut bytes) {
+    if let Err(error) = input.take((limit + 1) as u64).read_to_end(&mut bytes) {
         eprintln!("Lecture du calcul impossible ({error})");
         return Ok(ExitCode::from(2));
     }
-    if bytes.len() > LIMIT {
-        eprintln!("Le fichier de calcul dépasse 2 Mio");
+    if bytes.len() > limit {
+        eprintln!("Le fichier de calcul dépasse {label}");
         return Ok(ExitCode::from(2));
+    }
+    if vessel {
+        let result = serde_json::from_slice::<gazflow_study::vessel::Study>(&bytes)
+            .map_err(|error| error.to_string())
+            .and_then(|study| study.compare().map_err(|error| error.to_string()));
+        match result {
+            Ok(report) => {
+                writeln!(io::stdout().lock(), "{}", serde_json::to_string(&report)?)?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            Err(reason) => {
+                eprintln!("{reason}");
+                return Ok(ExitCode::from(2));
+            }
+        }
     }
     let dir = Path::new("dat");
     let (code, body) = api::run_offline(&bytes, dir.to_owned(), discover_available_datasets(dir)?);

@@ -1,5 +1,7 @@
 # E06 · Transitoires rapides et refus hors domaine (R21)
 
+[Comparer les temps de décharge d’une cuve](cuve/etude/README.md) · [Retours d’onde sur cinq réseaux d’air](retours47/README.md)
+
 [Calcul acoustique indépendant des pertes visqueuses et thermiques](ondes46/README.md) · Faibles perturbations dans deux réseaux ramifiés en air.
 
 [Premier saut et retour sur un té et deux croix](te46/README.md) · Le sens du retour dépend de la terminaison du bras court. Les courbes superposées ne départagent pas les deux modèles.
@@ -26,6 +28,47 @@ Le [banc de démarrage](detente/amorcage/README.md) explique un écart de
 pression à la sortie en l’absence de frottement. L’onde analytique
 améliore le calcul du minimum mais peut dégrader les délais. Elle ne
 représente pas l’ouverture réelle du disque.
+
+## Préparer le tracé d’un exercice
+
+Le [retour d’expérience de GAZ-SYSTEM, congrès SIMONE 2024, page 5](https://www.liwacom.com/fileadmin/Congress2024/Paper_08_2024_Vienna_A_training_system_for_gas_dispatchers_based_on_SIMONE_in_the_online_version_Maciej_Szeniawski_Gaz-System.pdf#page=5)
+décrit le choix du tracé, de l’abscisse, du diamètre de l’ouverture et de la
+pression aval. Il distingue le travail du formateur et les symptômes
+présentés à l’élève.
+
+La [fiche locale](../../../../quickstart.md#préparer-un-exercice-de-rupture)
+couvre la préparation géométrique. Elle ne contient aucune évolution de
+pression. Elle n’est pas un fichier d’échange SIMONE. Le chargement d’une
+archive de résultats ne change pas le réseau choisi pour cette fiche.
+
+- Le [lecteur](../../../../../front/src/utils/ruptureExercise.ts) accepte
+  jusqu’à 128 conduites régulières contiguës, sans cycle. Il exclut les
+  organes ponctuels et laisse une marge de saisie de 1 mm autour des
+  extrémités pour ne pas attribuer une rupture de nœud à un tronçon.
+- L’abscisse s’exprime en km depuis l’origine du tracé, cumulée sur les
+  longueurs des conduites. Pour une conduite parcourue à rebours, le
+  lecteur retranche l’abscisse locale de sa longueur pour revenir au
+  sens enregistré. Le sens hydraulique du débit n’est pas supposé.
+- Le diamètre du trou, strictement positif, ne dépasse pas celui de la
+  conduite. Un diamètre égal à 10 % du diamètre intérieur représente
+  1 % de la section géométrique. Ce rapport ne fournit ni coefficient
+  de décharge, ni surface effective d’une tuyère, ni débit.
+- La fiche JSON `gazflow-rupture-exercise/v1` est limitée à 64 Kio.
+  L’identifiant et l’empreinte du réseau chargé doivent correspondre.
+  Le format et la géométrie sont vérifiés de nouveau à la lecture.
+  La fiche n’est pas signée. Protéger les identifiants du réseau et les
+  paramètres de l’exercice lors d’un partage.
+- Le [test Chromium](../../../../../scripts/test-vessel-browser.cjs) choisit
+  une conduite, exporte, efface et recharge la fiche puis refuse une
+  révision différente sans soumettre de simulation. Les [tests du tracé](../../../../../front/src/utils/ruptureExercise.spec.ts)
+  incluent le sens inversé, les cycles, les jonctions et les unités.
+
+![Exercice sur GasLib-11 à mi-longueur d’une conduite de 55 km](../../../../assets/exercice-rupture.png)
+
+Pour aller plus loin il faudrait prédire les pressions aux capteurs du
+réseau après l’ouverture et les confronter à des mesures réservées. Les
+[essais de retour](retours47/README.md) précisent pourquoi les comparaisons
+sur le premier front ne suffisent pas.
 
 ## Périmètre scientifique
 

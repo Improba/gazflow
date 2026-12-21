@@ -1,0 +1,151 @@
+{
+  "numerique": {
+    "passages": 36,
+    "ecart_max": 2.0694557179012918e-13,
+    "variation_simpson": 7.37188088351104e-14
+  },
+  "rapide": [
+    {
+      "cible": 0.8,
+      "debut": 0.04200595738180707,
+      "fin": 0.5632334835408234,
+      "exploitable": true,
+      "adiabatic": {
+        "tau": 0.2798598358944145,
+        "compatible": true
+      },
+      "isothermal": {
+        "tau": 0.3855920566709542,
+        "compatible": true
+      }
+    },
+    {
+      "cible": 0.6,
+      "debut": 0.4608251737569693,
+      "fin": 0.964516611930039,
+      "exploitable": true,
+      "adiabatic": {
+        "tau": 0.6540803122416492,
+        "compatible": true
+      },
+      "isothermal": {
+        "tau": 0.8827066778676311,
+        "compatible": true
+      }
+    },
+    {
+      "cible": 0.4,
+      "debut": 1.0653084854502406,
+      "fin": 1.4974120522416559,
+      "exploitable": true,
+      "adiabatic": {
+        "tau": 1.2083237082512357,
+        "compatible": true
+      },
+      "isothermal": {
+        "tau": 1.5833503846785395,
+        "compatible": false
+      }
+    },
+    {
+      "cible": 0.25,
+      "debut": 1.7715942870236006,
+      "fin": 2.29472359275949,
+      "exploitable": true,
+      "adiabatic": {
+        "tau": 1.8922779723266678,
+        "compatible": true
+      },
+      "isothermal": {
+        "tau": 2.39551665601517,
+        "compatible": false
+      }
+    },
+    {
+      "cible": 0.15,
+      "debut": 2.5011749789964104,
+      "fin": 3.2267712518139464,
+      "exploitable": true,
+      "adiabatic": {
+        "tau": 2.689731335731778,
+        "compatible": true
+      },
+      "isothermal": {
+        "tau": 3.2783523377215786,
+        "compatible": false
+      }
+    }
+  ],
+  "lente": [
+    {
+      "cible": 0.8,
+      "debut": 0.04656209230068484,
+      "fin": 0.5827817863126902,
+      "exploitable": true,
+      "adiabatic": {
+        "tau": 0.27985983589441443,
+        "compatible": true
+      },
+      "isothermal": {
+        "tau": 0.3855920566709542,
+        "compatible": true
+      }
+    },
+    {
+      "cible": 0.6,
+      "debut": 0.5661474183788004,
+      "fin": 1.101655417825712,
+      "exploitable": true,
+      "adiabatic": {
+        "tau": 0.6540803122416488,
+        "compatible": true
+      },
+      "isothermal": {
+        "tau": 0.8827066778676315,
+        "compatible": true
+      }
+    },
+    {
+      "cible": 0.4,
+      "debut": 1.2955123428171718,
+      "fin": 1.826447704683357,
+      "exploitable": true,
+      "adiabatic": {
+        "tau": 1.2083237082512353,
+        "compatible": false
+      },
+      "isothermal": {
+        "tau": 1.5833503846785393,
+        "compatible": true
+      }
+    },
+    {
+      "cible": 0.25,
+      "debut": 2.2221793348299252,
+      "fin": 2.8562468644770873,
+      "exploitable": true,
+      "adiabatic": {
+        "tau": 1.8922779723266676,
+        "compatible": false
+      },
+      "isothermal": {
+        "tau": 2.39551665601517,
+        "compatible": true
+      }
+    },
+    {
+      "cible": 0.15,
+      "debut": 3.147910956842842,
+      "fin": 3.988202153791095,
+      "exploitable": true,
+      "adiabatic": {
+        "tau": 2.6911674937251187,
+        "compatible": false
+      },
+      "isothermal": {
+        "tau": 3.2798945454797535,
+        "compatible": true
+      }
+    }
+  ]
+}

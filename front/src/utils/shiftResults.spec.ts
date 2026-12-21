@@ -44,6 +44,7 @@ describe('Relecture des messages de surveillance', () => {
     expect(report.rows[1]).toMatchObject({ delay: 7, section: 'Amont ou Aval' });
     expect(report.checkedPoints).toEqual([]);
     expect(report.rows[1].registerChecks).toBeUndefined();
+    expect(report.rows[1].meterDiscrepancies).toBeUndefined();
   });
   it('conserve le filtrage des anciens résultats sans contrôle d’index', () => {
     const report = readShift(JSON.stringify(withRegisterChecks(undefined, undefined)))!;
@@ -154,6 +155,57 @@ describe('Disponibilité des bilans de masse', () => {
     const report = readShift(JSON.stringify(f))!;
     expect(report).toMatchObject({ unseen: 1, late: 1, coverage: { minutes: 0, total: 2 } });
     expect(readShift(JSON.stringify(fixture()))!.unseen).toBe(0);
+  });
+  it('conserve les écarts à vérifier par tronçon et le verdict des minutes sans bilan', () => {
+    const f = series([['up', 'down'], ['down', 'up'], ['down', 'up'], []]);
+    for (const row of f.receipts) Object.assign(row, { register_checks: { middle: 'unavailable' } });
+    const before = readShift(JSON.stringify(f))!;
+    const discrepancies = {
+      down: { residual_kg_s: 0.41, half_width_kg_s: 0.06666666666666667 },
+      up: { residual_kg_s: 0.52, half_width_kg_s: 0.06666666666666667 },
+    };
+    Object.assign(f.receipts[2], { meter_discrepancies: discrepancies });
+    const report = readShift(JSON.stringify(f))!;
+    expect(report.rows[2]).toMatchObject({ verdict: 'abstain', alert: false, review: true });
+    expect(report.rows[2].section).toBeUndefined();
+    expect(report.rows.map(row => row.meterDiscrepancies)).toEqual([
+      undefined, undefined, [
+        { label: 'Amont', residual: discrepancies.up.residual_kg_s, halfWidth: discrepancies.up.half_width_kg_s },
+        { label: 'Aval', residual: discrepancies.down.residual_kg_s, halfWidth: discrepancies.down.half_width_kg_s },
+      ], undefined,
+    ]);
+    expect(report.coverage).toEqual(before.coverage);
+    expect(report.alerts).toBe(0);
+    expect(report.ambiguous).toBe(0);
+    expect(report.abstentions).toBe(before.abstentions);
+  });
+  it('valide un écart sur un seul tronçon sans bilan', () => {
+    const f = series([['up', 'down'], ['up'], ['up']]);
+    Object.assign(f.receipts[2], { meter_discrepancies: { up: { ...valid, residual_kg_s: 0.42 } } });
+    expect(() => readShift(JSON.stringify(f))).toThrow();
+    for (const [i, row] of f.receipts.entries()) {
+      Object.assign(row, { register_checks: { entry: i === 1 ? 'unavailable' : 'consistent' } });
+    }
+    expect(readShift(JSON.stringify(f))!.rows[2].meterDiscrepancies)
+      .toEqual([{ label: 'Amont', residual: 0.42, halfWidth: valid.half_width_kg_s }]);
+  });
+  it('refuse les écarts mal formés ou associés à un tronçon doté d’un bilan', () => {
+    for (const invalid of [
+      null, [], {}, 0, 'up', { down: valid }, { up: valid, other: valid }, { ['__proto__']: valid },
+      { up: { ...valid, residual_kg_s: 0.31 } }, { up: { ...valid, residual_kg_s: -2 } },
+      { up: null }, { up: 0.42 }, { up: {} }, { up: { residual_kg_s: 0.42 } },
+      { up: { ...valid, residual_kg_s: '0.42' } }, { up: { ...valid, residual_kg_s: Infinity } },
+      { up: { ...valid, half_width_kg_s: -1 } },
+      { up: { residual_kg_s: 1e308, half_width_kg_s: 1e308 } },
+    ]) {
+      const f = series([['up', 'down'], ['up'], ['up']]);
+      for (const row of f.receipts) Object.assign(row, { register_checks: { middle: 'unavailable' } });
+      Object.assign(f.receipts[2], { meter_discrepancies: invalid });
+      expect(() => readShift(JSON.stringify(f))).toThrow();
+    }
+    const f = fixture();
+    Object.assign(f.receipts[1], { meter_discrepancies: { up: valid } });
+    expect(() => readShift(JSON.stringify(f))).toThrow();
   });
   it('refuse les trous, sections étrangères, doubles comptes et bornes invalides', () => {
     const f = series([['up', 'down'], ['up']]);

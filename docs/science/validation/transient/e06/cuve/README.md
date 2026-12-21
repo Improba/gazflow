@@ -1,5 +1,7 @@
 # Cuves d’air, que change le temps de décharge ?
 
+[Étude dans GazFlow](etude/README.md) · Comparer le premier passage d’une pression en mode graphique ou depuis la CLI, puis le vérifier par quadrature indépendante.
+
 [Modèle physique](../../../../model/blowdown-e06.md) · [Domaine des accidents](../README.md) · [Protocole](protocole.md) · [Résultats](comparaison.json)
 
 **Une décharge rapide laisse peu de temps à la chaleur pour entrer dans

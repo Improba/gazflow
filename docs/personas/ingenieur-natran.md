@@ -101,6 +101,23 @@ mesure. Un retour dans la bande n’efface aucune journée déficitaire.
 
 [Cas pratique](../quickstart.md#vérifier-le-stock-du-lendemain)
 
+### Préparer une consigne de formation
+
+Camille choisit le réseau du formulaire, puis le sens de parcours. Un
+[exercice de rupture](../quickstart.md#préparer-un-exercice-de-rupture)
+peut traverser plusieurs conduites contiguës. Elle vérifie le repère du
+tronçon et l’unité du diamètre du trou avec le formateur. La fiche locale
+ne crée aucun ordre réseau. Les courbes de décharge de cuve et les alertes
+de comptage ne prédisent pas les conséquences de cet exercice.
+
+### Distinguer une cuve d’une conduite
+
+Camille ouvre [Décharge de cuve](../quickstart.md#comparer-deux-décharges-de-cuve).
+Elle confirme les pressions absolues et la section effective, compare les temps
+de passage, puis transmet le JSON d’entrée et le rapport. Si l’étude dépend de
+la propagation d’une onde dans plusieurs branches ou d’une rupture de conduite,
+elle écarte ce résultat.
+
 ### Étudier une fermeture et partager les résultats
 
 Camille vérifie d’abord une fermeture sur une conduite isolée horizontale.
@@ -186,6 +203,11 @@ longue période sans bilan, puis compare ses clôtures UTC à celles de la relè
 Elle distingue un bilan inexploitable, un reçu tardif et un cycle encore sans
 reçu. Pour la remise de poste, elle peut joindre le [diagnostic des deux
 tronçons](../testing/surveillance46/README.md) au fichier d’origine.
+
+En cas d’[écart persistant des débits](../testing/surveillance47/README.md),
+elle rapproche les deux minutes de mesure et les stocks aux trois clôtures.
+Elle vérifie si les compteurs partagent une source avant d’ouvrir une enquête.
+La mention du tronçon oriente la vérification des instruments.
 
 ## 9. Critère de succès (le test Camille)
 

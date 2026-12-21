@@ -47,6 +47,9 @@ export type ComparisonRequest = Schema['ComparisonRequest'];
 export type ComparisonResponse = Schema['ComparisonResponse'];
 export type ContingencyRequest = Schema['ContingencyRequest'];
 export type ContingencyResponse = Schema['ContingencyResponse'];
+export type VesselStudy = Schema['VesselStudy'];
+export type VesselRun = Schema['VesselRun'];
+export type VesselSeries = Schema['VesselSeries'];
 export type ReservoirStudy = Schema['ReservoirStudy'];
 export type ReservoirRun = Schema['ReservoirRun'];
 export type CharacteristicPipeStudy = Schema['CharacteristicPipeStudy'];
@@ -115,6 +118,10 @@ export const apiV2 = {
   },
   async simulateTransient(request: Omit<TransientRequest, 'delivery'>, signal?: AbortSignal): Promise<TransientResponse> {
     const { data } = await client.post<TransientResponse>('/simulate/transient', { ...request, delivery: 'batch' }, { signal });
+    return data;
+  },
+  async simulateVessel(request: VesselStudy, signal?: AbortSignal): Promise<VesselRun> {
+    const { data } = await client.post<VesselRun>('/studies/vessel', request, { signal });
     return data;
   },
   async simulateReservoir(request: ReservoirStudy, signal?: AbortSignal): Promise<ReservoirRun> {

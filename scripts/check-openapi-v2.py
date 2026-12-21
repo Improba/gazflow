@@ -293,6 +293,8 @@ def main():
             "review-pending": "ReviewedRun",
             "review-approved": "ReviewedRun",
             "reservoir": "ReservoirRun",
+            "vessel-request": "VesselStudy",
+            "vessel": "VesselRun",
             "characteristic-pipe-request": "CharacteristicPipeStudy",
             "characteristic-pipe": "CharacteristicPipeRun",
             "tables-import": "ImportReceipt",

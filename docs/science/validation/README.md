@@ -6,6 +6,14 @@ Voir le [protocole des séries publiques et des cas prédéterminés](series/REA
 
 [Contrôler la cohérence des résultats et du code](coherence.md) · [Portée des comparaisons avec SIMONE](benchmarks/reperes-publics.md)
 
+**Essais du 22 décembre.** La [cuve autonome](transient/e06/cuve/etude/README.md)
+ajoute un contrôle des temps de passage à 10⁻⁷ en temps réduit sur 36
+comparaisons numériques. Les [retours acoustiques](transient/e06/retours47/README.md)
+restent exploratoires. Le [service après repli](transient/regulation47/README.md)
+porte sur deux situations synthétiques. Les [bilans secondaires](../../testing/surveillance47/README.md)
+et les [essais de prévision](../../testing/prevoir47.md) conservent les
+critères antérieurs des alarmes et de la prévision.
+
 ## Choisir une vérification
 
 | Objet du contrôle | Essais et résultats |

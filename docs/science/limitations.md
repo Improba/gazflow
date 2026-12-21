@@ -81,6 +81,18 @@ cuve. La section effective est une entrée. Les [essais sur air](validation/tran
 ne valident ni la rupture d’une conduite ni les changements de phase.
 Le débit de tuyère peut être sonique sans étendre le domaine du réseau.
 
+Le volet [Décharge de cuve](validation/transient/e06/cuve/etude/README.md)
+suppose une ouverture instantanée, une contre-pression constante et un gaz
+parfait de propriétés fixes. Un écart de temps entre les deux hypothèses
+ne borne pas l’erreur d’une installation réelle. Les [réflexions sur air](validation/transient/e06/retours47/README.md)
+laissent des désaccords de période et de phase. Pour la [cuve reliée à une conduite](validation/transient/regulation47/README.md),
+le service démontré après réduction s’arrête à 16 s, avec ordre sans retard.
+
+Le [tracé d’exercice](validation/transient/e06/README.md#préparer-le-tracé-dun-exercice)
+repère une section géométrique sur la révision du formulaire. Aucune
+simulation d’accident n’est créée. Le diamètre relatif n’est ni une
+fraction du débit ni un coefficient d’ouverture de vanne.
+
 Le [traitement des capteurs en désaccord](model/d02-fenetre-conflit.md)
 est une option de l’estimateur de conduite. Il n’agit pas sur les données
 publiques déjà notées ni sur l’estimation des réseaux maillés.
@@ -126,13 +138,21 @@ commandé.
 Un [index cumulé indépendant](../testing/surveillance45/README.md) peut
 révéler une incohérence entre mesures. Déclarer ce contrôle le rend
 obligatoire sur le point concerné. Sur les essais qui ciblent ses pannes,
-les douze pertes simulées passent inaperçues. Un index issu du même
+les douze pertes simulées restent sans alarme. Un index issu du même
 signal que le débit ne fournit aucune protection contre leur biais commun.
 
 La [disponibilité des bilans](../testing/surveillance46/README.md) se lit
 sur les clôtures reçues après amorçage. Une même interruption peut toucher
 les deux tronçons. Son décompte ne mesure ni la durée d’une fuite ni
 la disponibilité en temps réel du système de transmission.
+
+Le [signal secondaire](../testing/surveillance47/README.md) décrit un
+écart entre les débits locaux et la variation des stocks. Il peut aussi
+apparaître sans perte en cas de biais partagé. Le signal ne rétablit pas
+le bilan primaire et n’autorise aucune localisation de fuite.
+Les [prévisions recalées](../testing/prevoir47.md) utilisent des délais simulés
+et des données définitives. Les résultats pendant les coupures ne suffisent
+pas à choisir une méthode générale.
 
 Le [calcul acoustique avec diffusion radiale](validation/transient/e06/ondes46/README.md)
 traite de faibles perturbations dans des tubes d’air rigides au repos. Les

@@ -1,6 +1,6 @@
 # Quelles décisions tiennent après une panne ou un changement de consigne ?
 
-Au 21 décembre 2026, GazFlow compte **22 parcours reproductibles sur 23 usages**.
+Au 22 décembre 2026, GazFlow compte **22 parcours reproductibles sur 23 usages**.
 On peut refaire ces essais sur leurs témoins, y compris les refus. Certains
 restent limités à un banc. R21, la rupture d’une conduite sur un réseau,
 reste ouvert. Sur les 54 lots ayant une première implémentation, **B13, B14,
@@ -10,6 +10,16 @@ n’a passé sa recette de remplacement de SIMONE.
 [Registre des 23 usages](parite-donnees-publiques.md) · [Première campagne](six-chantiers.md) · [Modèle scientifique](../science/README.md) · [Limites](../science/limitations.md)
 
 [Derniers contrôles de fiabilité](#mesures-pour-la-prochaine-décision) · [Essais précédents](#mesures-complémentaires)
+
+## Décisions du 22 décembre
+
+| Question | Ce que l’on peut conclure |
+|---|---|
+| Le stockage suffit-il après repli ? | [Deux cas synthétiques de 16 s](../science/validation/transient/regulation47/README.md) permettent le service après réduction. L’instant de la seconde ouverture reste trop tardif sur la grille. |
+| Peut-on exploiter les débits sans index ? | Sur [35 scénarios](../testing/surveillance47/README.md), les 12 pertes sans alarme produisent un écart à examiner. Un défaut partagé des instruments donne deux faux écarts. |
+| Faut-il corriger les prévisions ? | Distinguer les [interruptions simulées](../testing/prevoir47.md) du [retard connu à l’émission](../testing/prevoir47b.md). Le recalage de janvier à mars 2023 satisfait les critères dans 11 cas sur 28. Le déclenchement sur retard d’octobre à décembre 2023 en satisfait 4 sur 28. Aucun remplacement retenu. |
+| Quand une cuve atteint-elle la cible ? | Dans l’[exemple de 50 L](../science/validation/transient/e06/cuve/etude/README.md), l’écart entre les deux hypothèses thermiques dépasse 4 s. |
+| Peut-on déjà simuler une rupture ? | On peut [préparer le tracé et l’orifice](../science/validation/transient/e06/README.md#préparer-le-tracé-dun-exercice). Les [réflexions](../science/validation/transient/e06/retours47/README.md) restent imparfaitement reproduites même en air à petite amplitude. |
 
 ## 1. Que vaut le plan du lendemain quand la nuit a changé ?
 

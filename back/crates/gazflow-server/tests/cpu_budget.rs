@@ -54,25 +54,28 @@ async fn no_cpu_permit_keeps_reads_audits_and_expired_job_prefixes_intact() {
         send("POST", "/api/v2/jobs", false).await.0,
         StatusCode::UNAUTHORIZED
     );
-    for path in [
+    let routes = [
         "/api/v2/jobs",
         "/api/v2/simulate/steady",
         "/api/v2/simulate/transient",
         "/api/v2/studies/replay",
         "/api/v2/studies/reservoir",
         "/api/v2/studies/characteristic-pipe",
+        "/api/v2/studies/vessel",
         "/api/v2/calibrate",
-    ] {
+    ];
+    for path in routes {
         let (status, body) = send("POST", path, true).await;
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{path}");
         assert_eq!(body["field"], "cpu_budget");
     }
-    for path in [
+    let optional = [
         "/api/v2/nova/capacity",
         "/api/v2/nova/validate",
         "/api/v2/nova/compare",
         "/api/v2/studies/n-1",
-    ] {
+    ];
+    for path in optional {
         let expected = if cfg!(feature = "nlp-ipopt") {
             StatusCode::SERVICE_UNAVAILABLE
         } else {
@@ -96,5 +99,6 @@ async fn no_cpu_permit_keeps_reads_audits_and_expired_job_prefixes_intact() {
         .iter()
         .filter(|event| event["http_status"] == 503 && event["actor"] == "budget-admin")
         .count();
-    assert_eq!(refusals, if cfg!(feature = "nlp-ipopt") { 11 } else { 7 });
+    let extra = if cfg!(feature = "nlp-ipopt") { optional.len() } else { 0 };
+    assert_eq!(refusals, routes.len() + extra);
 }

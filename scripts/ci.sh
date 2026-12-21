@@ -35,12 +35,15 @@ docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir42
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir45
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir46
+
+  python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir47
+  python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir47b
   python3 -B -m unittest discover -s /repo/docs/testing/surveillance46
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes46
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/te46
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45/moteur
-  for suite in planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 transient/c05/stabilite46 transient/regulation46 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
+  for suite in planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 transient/c05/stabilite46 transient/regulation46 transient/regulation47 transient/e06/retours47 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
   do
     python3 -B -m unittest discover -s "/repo/docs/science/validation/$suite"
   done
@@ -63,6 +66,10 @@ docker compose run --rm --no-deps -T back sh -ec '
   d=../docs/testing/surveillance46
   python3 -B "$d/auditer.py" campagne /tmp/surveillance/essais > /tmp/disponibilite.json
   diff -u "$d/resultats.json" /tmp/disponibilite.json
+
+  python3 -B ../scripts/surveillance47/evaluer.py /tmp/surveillance/essais /tmp/surveillance47 target/debug/gazflow-back > /tmp/ecarts.json
+  diff -u ../docs/testing/surveillance47/resultats.json /tmp/ecarts.json
+  python3 -B ../docs/science/validation/transient/e06/cuve/etude/verifier.py target/debug/gazflow-back --check > /tmp/cuve.json
 '
 
 echo ""

@@ -9,7 +9,7 @@ la pression de départ convient, le gaz disponible dans les conduites peut
 diminuer au cours de la journée. Il faut donc vérifier la trajectoire et
 le stock final pour savoir si l’on pourrait recommencer le lendemain.
 
-Ce dossier décrit le moteur v2 documenté au **21 décembre 2026**. Chaque
+Ce dossier décrit le moteur v2 documenté au **22 décembre 2026**. Chaque
 banc conserve sa révision, ses données et son protocole. Les chiffres
 ci-dessous proviennent de plusieurs campagnes. Le
 [registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
@@ -22,6 +22,14 @@ reste sans témoin complet. Voir les [écarts par usage](../plans/ecarts-simone.
 Aucune des quatre familles ne satisfait tous les critères de remplacement.
 Le [plan sur données publiques](../plans/parite-donnees-publiques.md) précise
 les essais déjà réalisés et les preuves encore nécessaires pour chaque usage.
+
+## Comment vérifier la décision entre deux relevés ?
+
+- **Pression de cuve.** Comparer le [temps de passage de la cible](validation/transient/e06/cuve/etude/README.md) en adiabatique et en isotherme. La CLI et le navigateur interrogent les mêmes équations. Une quadrature distincte vérifie 36 franchissements.
+- **Stock et régulation.** Le [calcul continu après réduction de débit](validation/transient/regulation47/README.md) encadre la seconde ouverture de la vanne et le minimum de stock sur deux cas de 16 s.
+- **Réflexion.** Sur [cinq réseaux d’air](validation/transient/e06/retours47/README.md), l’amplitude peut s’améliorer tandis que les délais restent en désaccord. Le refus des accidents en conduite est maintenu.
+- **Bilan indisponible.** Les [débits et stocks locaux](../testing/surveillance47/methode.md) peuvent signaler un déficit persistant à vérifier. Les biais partagés limitent son interprétation.
+- **Prévision en retard.** Distinguer une [mesure ancienne](../testing/prevoir47.md) et [l’absence de livraison à l’échéance](../testing/prevoir47b.md). Les cibles des périodes de coupure sont utilisées pour la notation après émission.
 
 | Pour… | Commencer par… |
 |---|---|

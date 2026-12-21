@@ -1,5 +1,7 @@
 # R05, à quel instant faut-il réduire la pointe ?
 
+[Suite du contrôle après réduction du soutirage](../regulation47/README.md) · Deuxième ordre, inversions et service sur 16 s.
+
 **Dans l’essai B, la cuve atteint son minimum entre 4,308989 et
 4,309231 s si la pointe est maintenue.** À 4,3125 s, dernier instant
 servi sur les trois grilles du [banc historique](../regulation42/README.md),
