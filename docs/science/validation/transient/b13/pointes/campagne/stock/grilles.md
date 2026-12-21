@@ -128,8 +128,8 @@ banc. Le défaut de masse signé cumulé est de +0,0188 g. La plus petite
 marge nodale vaut **0,06745 bar** sous la borne haute de `source_3` le
 septième jour à 2 h. Le [tableau dans Chromium](../../../../../../../assets/stock-168h.png)
 affiche les sept variations quotidiennes. L’écart cumulé de stock reste dans
-la bande de ±2 619 kg à chaque minuit. Il ne valide ni une semaine suivante
-ni une marge d’exploitation suffisante.
+la bande de ±2 619 kg à chaque minuit. La [semaine suivante](quinzaine.md) demande de nouvelles consignes.
+Ce calcul ne démontre aucune marge d’exploitation suffisante.
 
 ## Reproduire la comparaison
 

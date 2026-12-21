@@ -4,7 +4,7 @@ Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et archi
 décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (constats
 `A-…`). Ce fichier décrit **quoi faire, dans quel ordre, et comment savoir que c'est fait**.
 
-> **21 décembre 2026, essais publics.** Le [suivi des 23 usages](parite-donnees-publiques.md) couvre la migration F1, le stock à sept jours, la décision sur réseau actif et les nouvelles confrontations sur archives et mesures. B13, B14, C10, C12, D02 et E08 restent partiels. La passation humaine et les recettes des quatre familles restent ouvertes.
+> **21 décembre 2026, essais publics.** Le [suivi des 23 usages](parite-donnees-publiques.md) couvre la migration F1, le stock sur quatorze jours avec une erreur de prévision, la décision sur réseau actif et les nouvelles confrontations sur archives et mesures. B13, B14, C10, C12, D02 et E08 restent partiels. La passation humaine et les recettes des quatre familles restent ouvertes.
 
 > **21 décembre 2026, transitoire.** [Calcul local et relecture](../quickstart.md#calculer-en-ligne-de-commande), [contrôle des marges avant réduction](../science/model/07-numerics.md#pression-et-stock-en-fin-de-pas), [charge connectée](../science/validation/transient/replication/interconnexion.md) et [quatre rampes sur le 135](../science/validation/transient/b13/pointes/campagne/README.md). La convergence, les dépassements observés et le temps de calcul se lisent séparément.
 

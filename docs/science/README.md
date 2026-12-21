@@ -293,6 +293,12 @@ nocturnes restent à moins de 350 kg du départ sur le contrôle adaptatif à
 900 s. À la fin, la pression à `sink_95` a pourtant baissé de 5,117 bar.
 Le programme préserve la masse à cette tolérance pendant sept jours.
 Il ne démontre pas un cycle périodique ni une gestion optimale de l’énergie.
+La [deuxième semaine](validation/transient/b13/pointes/campagne/stock/quinzaine.md)
+compare trois suites de commandes sans réinitialisation. Seule l’extrapolation
+des trois derniers sommets tient les quatorze clôtures sur la demande prévue.
+Une erreur de 0,1 point de pourcentage sur une pointe suffit à perdre ce résultat.
+Une nouvelle projection et un ajustement des six jours restants restaurent la
+masse dans la bande visée à partir de J9. Les huit premiers jours sont inchangés.
 
 Sur [GasLib-582](validation/planning/decision38/README.md), les quantités
 livrées à chaque client sont identiques aux dates contrôlées. Modifier

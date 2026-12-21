@@ -1,6 +1,6 @@
 # Restauration du stock à 24 h, GasLib-135
 
-[Rejouer les grilles fixes en CLI](grilles.md) · [Ajuster les injections sur sept jours](pilotage/README.md)
+[Rejouer les grilles fixes en CLI](grilles.md) · [Ajuster les injections sur sept jours](pilotage/README.md) · [Prolonger à quatorze jours](quinzaine.md)
 
 La modulation triangulaire porte sur `source_2`, `source_4`, `source_5` et
 `source_6`. Elle part de zéro, atteint **+23,188916463 kg/s par source à 18 h**

@@ -83,6 +83,14 @@ chaque jour, le déficit final passe de **1 719 tonnes à moins de 350 kg**.
 La répartition du gaz a pourtant changé. Il faut encore contrôler la
 pression disponible à chaque livraison.
 
+**Peut-on répéter ce programme la semaine suivante ?** Le [calcul sur quatorze jours](docs/science/validation/transient/b13/pointes/campagne/stock/quinzaine.md)
+donne déjà 724 tonnes de déficit à la fin du huitième jour. En prolongeant
+la tendance des trois derniers réglages, on reste dans la bande de stock
+sur le profil prévu. Une pointe de 10,1 % au lieu de 10 % le huitième jour
+suffit à en sortir. En recalculant les injections à partir du lendemain,
+le déficit passe de 26,1 tonnes à 247 kg en une journée sur la grille
+principale. Le dépassement du huitième jour reste dans le bilan.
+
 ### Quelle étude choisir ?
 
 | Votre question | Parcours | Résultat à examiner |
