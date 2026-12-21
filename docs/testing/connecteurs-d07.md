@@ -26,6 +26,39 @@ docker run --rm --network none --pull never --cpus 2 \
 
 La recette crée des identités et une base jetables, lance le serveur protégé et exécute les tests d’intégration. Elle vérifie aussi le refus après l’arrêt du serveur et sur une instance locale démarrée sans protection. Les répertoires temporaires sont supprimés après la recette. `python3 -B -m unittest discover -s scripts/d07 -v` exécute les tests unitaires des sources et du client d’autorisation en l’absence des variables d’intégration.
 
+## Temps de démarrage de la recette
+
+Le banc attend dix secondes au plus l’annonce du port, puis interroge
+`/api/health`. Avant d’ouvrir le port, le serveur calcule l’empreinte de
+l’exécutable complet pour identifier les études et les tâches durables.
+La [configuration de développement](../../back/Cargo.toml) optimise la
+compilation de la bibliothèque `sha2`. La recette conserve ses délais,
+le même algorithme et la lecture intégrale du fichier. Le profil de
+production est inchangé.
+
+Sur le poste de test, deux exécutables de développement avec
+`nlp-ipopt` et leurs symboles pesaient respectivement 330 385 744 et
+330 772 904 octets. On a alterné les versions A et B dans l’ordre
+A, B, B, A, A, B, B, A, sous un quota de deux CPU, en créant une base
+et une identité de test à chaque lancement. Le temps écoulé va du
+lancement à la réponse HTTP 200, avec lecture du journal toutes les 10 ms.
+
+| Compilation de la bibliothèque | Temps écoulés (s) | Médiane (s) | Dont calcul d’empreinte, médiane (s) |
+|---|---|---:|---:|
+| A, version de développement de `63bf6b7` | 5,473 · 5,369 · 5,372 · 9,597 | 5,422 | 5,396 |
+| B, même code avec optimisation de `sha2` | 0,226 · 0,246 · 0,257 · 0,267 | 0,252 | 0,226 |
+
+Pour isoler cette étape, activer `RUST_LOG=info,gazflow_admission=debug`
+lors du démarrage dans un répertoire vierge avec le port dynamique.
+Le [journal de l’identité](../../back/crates/gazflow-server/src/api/v2/study_archive.rs)
+indique la durée en microsecondes à la ligne `engine-identity-us`.
+Pour chacun des huit passages, la valeur annoncée concorde avec
+`sha256sum` sur l’exécutable correspondant. Les 16 tests D07 et les
+deux refus après rejeu passent pour A et B. Ce contrôle local ne
+détermine pas la cause du dépassement de délai observé sur le
+[serveur d’intégration](https://github.com/Improba/gazflow/actions/runs/50893134980/job/157094234668).
+Il ne mesure ni le temps de simulation ni le démarrage en production.
+
 ## Entrées et correspondances
 
 - `historian` lit un tableau de paquets JSON. `scada-sim` lit un paquet JSON UTF-8 par ligne. `sqlite` lit une table ordinaire `measurements(sequence INTEGER PRIMARY KEY, payload TEXT NOT NULL)`. La séquence SQLite est contiguë à partir de 1. Chaque `payload` contient le même objet JSON. Fournir une copie cohérente et fermée, puis la garder figée pendant toute la lecture. Le connecteur l’ouvre en mode `ro` et immuable. Un fichier WAL, SHM ou journal adjacent, ou un changement observé du fichier pendant la lecture, provoque un refus.

@@ -992,6 +992,7 @@ def main():
         ROOT / "docs/testing/prevoir42.md",
         ROOT / "docs/testing/prevoir45.md",
         ROOT / "docs/testing/prevoir46.md",
+        ROOT / "docs/testing/connecteurs-d07.md",
         *sorted((ROOT / "docs/testing/surveillance46").glob("*.md")),
         *sorted((ROOT / "docs/testing/surveillance45").glob("*.md")),
         *sorted((ROOT / "docs/testing/surveillance42").glob("*.md")),
