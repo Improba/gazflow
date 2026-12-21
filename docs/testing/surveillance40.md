@@ -1,5 +1,7 @@
 # R12 à R15 sur une seule horloge
 
+[Suite du banc](surveillance42/README.md) · Le nouveau scénario sépare la première réception de son acquittement sur disque et ajoute des voies de contrôle. Les horloges de publication diffèrent. Les résultats ci-dessous restent ceux de l’essai en mémoire.
+
 ## Protocole avant première exécution
 
 Trente minutes D01 synthétiques. La clôture de la mesure a lieu à 5 s incluses, la période de validité à 60 s incluses et la file contient trois messages. D04 dispose de 500 ms par cycle et de cinq minutes de prévision. Il compare le débit prévu de la veille à 75 % de ce débit, sur une conduite à 5 995 000 Pa absolus de minimum aval. Aucune variante avec défaut de bilan supérieur à 0,001 kg ne doit être proposée. R14 garde 0,30 kg/s, deux confirmations, 1000 Pa de garde et les bornes du témoin sur inventaires indépendants.

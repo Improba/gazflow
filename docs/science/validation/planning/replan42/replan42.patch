@@ -1,0 +1,283 @@
+--- actif40.rs
++++ replan42.rs
+@@ -1,5 +1,4 @@
+-//! Detailed 48 h replay of the C12 public-demand compression witness.
+-//! Decision on regulator 21, given the C12 stationary transcript.
++//! Separate executions for the observed day, inverse replay and two plans.
+ use std::{
+     collections::BTreeSet,
+     env, fs,
+@@ -16,7 +15,7 @@
+     result::{EosEvaluation, Fingerprint, ModelStamp},
+     steady::{SteadyConfig, WarmStart},
+     transient::{
+-        BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state,
++        BoundaryKnot, BoundarySchedule, TransientConfig, TransientState, Transition, initial_state,
+         simulate_observed_with_diagnostics,
+     },
+     units::{Pressure, Temperature},
+@@ -44,18 +43,69 @@
+     )?)
+ }
+-
++
+-fn schedule(base: &SimulationConditions, peak: f64) -> Result<BoundarySchedule> {
++const CUT: u32 = 86400;
++const SAVE: u32 = 75600;
++const BASE: f64 = 4800000.;
++
++fn estimate(bytes: &[u8]) -> Result<f64> {
++    let rows: Vec<Reading> = serde_json::from_slice(bytes)?;
++    ensure!(rows.len() == 3, "missing or extra observation");
++    let mut slope = 0.;
++    let mut norm = 0.;
++    for (row, t) in rows.iter().zip([79200, 82800, CUT]) {
++        ensure!(
++            row.node == "innode_416" && row.at_s == t && (t..=CUT).contains(&row.received_s),
++            "sensor or time"
++        );
++        let x = f64::from(t - SAVE) / f64::from(CUT - SAVE);
++        slope += x * (row.pa_abs - BASE);
++        norm += x * x;
++    }
++    let endpoint = BASE + 1000. * (slope / norm / 1000.).round();
++    ensure!((4775000. ..=4825000.).contains(&endpoint), "outside study");
++    for row in rows {
++        let x = f64::from(row.at_s - SAVE) / f64::from(CUT - SAVE);
++        ensure!(
++            (BASE + x * (endpoint - BASE) - row.pa_abs).abs() <= 100.,
++            "bad fit"
++        );
++    }
++    Ok(endpoint)
++}
++
++#[derive(serde::Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Reading {
++    node: String,
++    at_s: u32,
++    received_s: u32,
++    pa_abs: f64,
++}
++
++#[derive(serde::Deserialize, Serialize)]
++#[serde(deny_unknown_fields)]
++struct Archive {
++    at_s: u32,
++    setpoint_pa: f64,
++    state: TransientState,
++    steady_sha256: String,
++    readings_sha256: Option<String>,
++}
++
++fn digest(bytes: &[u8]) -> String {
++    Fingerprint::from_bytes(bytes).as_str().to_owned()
++}
++
++fn schedule(base: &SimulationConditions, plan: &[(u32, f64)]) -> Result<BoundarySchedule> {
+     let mut knots = Vec::new();
+-    for hour in [0, 3, 6, 9, 12, 24, 27, 30, 33, 36, 48] {
++    for &(hour, target) in plan {
+         let mut conditions = base.clone();
+-        if matches!(hour % 24, 6 | 9) {
+-            let Some(RegulationControl::InService(valve)) =
+-                conditions.regulation.get_mut("controlValve_21")
+-            else {
+-                anyhow::bail!("missing regulator");
+-            };
+-            valve.pressure_setpoint_pa_abs = Some(Pressure::from_pascals(peak)?);
+-        }
++        let Some(RegulationControl::InService(valve)) =
++            conditions.regulation.get_mut("controlValve_21")
++        else {
++            anyhow::bail!("missing regulator");
++        };
++        valve.pressure_setpoint_pa_abs = Some(Pressure::from_pascals(target)?);
+         knots.push(BoundaryKnot {
+             time_s: f64::from(hour) * 3600.0,
+             conditions,
+@@ -74,33 +124,78 @@
+     let mut args = env::args().skip(1);
+     let input = fs::read_to_string(args.next().context("missing C12 JSONL")?)?;
+     let name = args.next().context("missing trial")?;
+-    ensure!(matches!(name.as_str(), "hold" | "quarter"));
+-    let peak = match name.as_str() {
+-        "hold" => 4_800_000.,
+-        "raise" => 4_900_000.,
+-        "half" => 4_850_000.,
+-        "quarter" => 4_825_000.,
+-        _ => anyhow::bail!("unexpected trial"),
++    let checkpoint = args.next().context("missing archive")?;
++    let steady_sha256 = digest(input.as_bytes());
++    let mut previous = None;
++    let mut source_sha = None;
++    let mut readings = None;
++    let step = 150.;
++    let (offset, plan) = if name == "day1" {
++        (
++            0,
++            vec![
++                (0, BASE),
++                (3, BASE),
++                (6, 4825000.),
++                (9, 4825000.),
++                (12, BASE),
++                (21, BASE),
++                (24, 4790000.),
++            ],
++        )
++    } else {
++        let bytes = fs::read(&checkpoint)?;
++        source_sha = Some(digest(&bytes));
++        let archive: Archive = serde_json::from_slice(&bytes)?;
++        ensure!(archive.steady_sha256 == steady_sha256, "stationary source");
++        previous = Some(archive.state);
++        let p = archive.setpoint_pa;
++        if name == "estimate" {
++            ensure!(archive.at_s == SAVE && p == BASE && archive.readings_sha256.is_none());
++            let bytes = fs::read(args.next().context("missing readings")?)?;
++            let estimate = estimate(&bytes)?;
++            readings = Some(digest(&bytes));
++            (SAVE, vec![(0, BASE), (3, estimate)])
++        } else {
++            ensure!(matches!(name.as_str(), "hold" | "quarter"));
++            ensure!(
++                archive.at_s == CUT
++                    && archive.readings_sha256.is_some()
++                    && (4775000. ..=4825000.).contains(&p)
++            );
++            readings = archive.readings_sha256;
++            let peak = if name == "hold" { BASE } else { 4825000. };
++            (
++                CUT,
++                vec![
++                    (0, p),
++                    (3, BASE),
++                    (6, peak),
++                    (9, peak),
++                    (12, BASE),
++                    (24, BASE),
++                ],
++            )
++        }
+     };
+-    let step = match args.next().as_deref() {
+-        None => 300.,
+-        Some("150") => 150.,
+-        _ => anyhow::bail!("unexpected step"),
++    let save_path = match name.as_str() {
++        "day1" => Some((checkpoint, SAVE, BASE)),
++        "estimate" => Some((args.next().context("missing output")?, CUT, plan[1].1)),
++        _ => None,
+     };
+-    ensure!(step == 150. && args.next().is_none());
+-    let strict = include_bytes!(
+-        "../../../../docs/science/validation/planning/decision38/newton.json"
+-    );
++    ensure!(args.next().is_none());
++    let strict =
++        include_bytes!("../../../../docs/science/validation/planning/decision38/newton.json");
+     let strict_sha = Fingerprint::from_bytes(strict);
+     ensure!(
+         strict_sha.as_str() == "c6d720d9d8a84a113aa68186d9c3fef6808ebbd5a3ae3231f561aa82e1af37d9"
+     );
+-    let extension = include_bytes!(
+-        "../../../../docs/science/validation/planning/decision38/variantes.json"
+-    );
++    let extension =
++        include_bytes!("../../../../docs/science/validation/planning/decision38/variantes.json");
+     let extension_sha = Fingerprint::from_bytes(extension);
+     ensure!(
+-        extension_sha.as_str() == "1277fc1bb2feaf2f8f584bf223135426c1e8da65a0e211823149c9af29828650"
++        extension_sha.as_str()
++            == "1277fc1bb2feaf2f8f584bf223135426c1e8da65a0e211823149c9af29828650"
+     );
+     ensure!(
+         Fingerprint::from_bytes(PROTOCOL).as_str() == SHA,
+@@ -189,9 +284,12 @@
+     let mut config = TransientConfig::new(hydraulic);
+     // No output grid suppresses detail. Stream every accepted step and keep only the last.
+     config.retain_outputs_only = true;
+-    let initial = initial_state(&active, &config, checked.replay())?;
++    let initial = match previous {
++        None => initial_state(&active, &config, checked.replay())?,
++        Some(state) => state,
++    };
+     ensure!(initial.pipes.len() == 278 && initial.pipes.values().all(|pts| pts.len() == 2));
+-    let schedule = schedule(&operating, peak)?;
++    let schedule = schedule(&operating, &plan)?;
+     let options = SolverOptions {
+         relative_tolerance: 1e-12,
+         integrator: Integrator::ImplicitEuler,
+@@ -204,33 +302,49 @@
+     };
+     let stamp = stamp(&active, &schedule, options)?;
+     let mut out = BufWriter::new(io::stdout().lock());
+-    let campaign = include_bytes!("../../../../docs/science/validation/planning/actif40/protocole.json");
++    let campaign =
++        include_bytes!("../../../../docs/science/validation/planning/replan42/protocole.json");
+     let hash = Fingerprint::from_bytes(campaign);
+     let protocol_sha = hash.as_str();
+-    ensure!(protocol_sha == "7a9e3b7014ee3c7ef969a4bb279aa57397025b9373256af22f042c2f89380da4");
++    ensure!(protocol_sha == "0d87db9023094779d79e4c446d080dc37d8885665c6a3920407582c0b076457a");
+     writeln!(
+         out,
+         "{}",
+         json!({"event":"initial","protocol_sha256":protocol_sha,"trial":name,
++        "offset_s":offset,"archive_sha256":source_sha,"readings_sha256":readings,
++        "initial_state_sha256":digest(&serde_json::to_vec(&initial)?),
+         "gross_j_kg":heat.gross_j_kg,"net_j_kg":heat.net_j_kg,
+         "steady_transcript_sha256":Fingerprint::from_bytes(input.as_bytes()),
+         "stamp":stamp,"steady_stamp":actual,"schedule":schedule,"pipes":initial.pipes,
+-        "verification":checked.replay().report(),"station":checked.replay().values().compressor_stations[STATION],
++        "stationary_verification":checked.replay().report(),"stationary_station":checked.replay().values().compressor_stations[STATION],
+         "elapsed_s":start.elapsed().as_secs_f64()})
+     )?;
+     let run = Instant::now();
++    let mut saved = None;
+     let mut write_error = None;
+     let result = simulate_observed_with_diagnostics(
+         &active,
+         &schedule,
+         &config,
+         &initial,
+-        172800.,
++        f64::from(plan.last().unwrap().0 * 3600),
+         stamp,
+         |s| {
+             let v = &s.values;
+             let h = &v.hydraulics;
+-            let row = json!({"event":"sample","time_s":s.time_s,"integrator":s.integrator,"detailed":s.detailed,
++            let time = s.time_s + f64::from(offset);
++            if let Some((_, at_s, setpoint_pa)) = &save_path
++                && time == f64::from(*at_s)
++            {
++                saved = Some(Archive {
++                    at_s: *at_s,
++                    setpoint_pa: *setpoint_pa,
++                    state: v.state.clone(),
++                    steady_sha256: steady_sha256.clone(),
++                    readings_sha256: readings.clone(),
++                });
++            }
++            let row = json!({"event":"sample","time_s":time,"integrator":s.integrator,"detailed":s.detailed,
+              "p":h.pressure_pa_abs,"q":h.mass_flow_kg_s,"injections":h.net_injection_kg_s,
+              "pipes":v.state.pipes,"station":h.compressor_stations.get(STATION),
+              "modes":h.element_modes,"warnings":h.warnings,
+@@ -254,6 +368,15 @@
+             json!({"event":"interrupted","error":failure.error,"diagnostics":failure.diagnostics})
+         }
+     };
++    if end["event"] == "complete"
++        && let Some((path, _, _)) = save_path
++    {
++        let archive = saved.context("missing checkpoint")?;
++        end["saved_state_sha256"] = json!(digest(&serde_json::to_vec(&archive.state)?));
++        let bytes = serde_json::to_vec(&archive)?;
++        end["saved_archive_sha256"] = json!(digest(&bytes));
++        fs::File::create_new(path)?.write_all(&bytes)?;
++    }
+     let peak = fs::read_to_string("/proc/self/status").ok().and_then(|s| {
+         s.lines()
+             .find(|l| l.starts_with("VmHWM:"))?

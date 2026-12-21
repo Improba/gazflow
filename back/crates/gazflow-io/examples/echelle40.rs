@@ -92,9 +92,11 @@ fn set_commands(conditions: &mut SimulationConditions, commands: Commands) {
 fn main() {
     let args: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
     assert!(
-        (3..=5).contains(&args.len()),
-        "echelle40 COMMANDES AMORCE|- SORTIE [BORNES|-] [jour]"
+        (3..=7).contains(&args.len()),
+        "echelle40 COMMANDES AMORCE|- SORTIE [BORNES|-] [jour [PILOTAGE [ajuster]]]"
     );
+    assert!(args.get(4).is_none_or(|p| p.as_os_str() == "jour"));
+    assert!(args.get(6).is_none_or(|p| p.as_os_str() == "ajuster"));
     let data = workspace::data_dir();
     let mut study = all_open_global_gas_case(
         &data.join("GasLib-4197.net"),
@@ -206,7 +208,15 @@ fn main() {
             });
             if args.get(4).is_some_and(|arg| arg.as_os_str() == "jour") {
                 fs::write(&args[2], serde_json::to_vec(&document).unwrap()).unwrap();
-                document["day"] = run_day(&study.network, &study.conditions, &config, &solution);
+                document["day"] = run_day(
+                    &study.network,
+                    &study.conditions,
+                    &config,
+                    &solution,
+                    args.get(5).map(|p| load_json(p)),
+                    &adjustments,
+                    args.len() == 7,
+                );
             }
         }
     }
@@ -300,11 +310,17 @@ fn apply_bound_edits(network: &mut Network, adjustments: &[BoundEdit]) {
     network.validate().unwrap();
 }
 
+#[path = "echelle40/pilotage42.rs"]
+mod pilotage42;
+
 fn run_day(
     network: &Network,
     conditions: &SimulationConditions,
     hydraulic: &SteadyConfig<'_>,
     stationary: &gazflow_core::result::Solution<gazflow_core::steady::SteadyResult>,
+    actions: Option<[pilotage42::Action; 24]>,
+    adjustments: &[BoundEdit],
+    tune: bool,
 ) -> Value {
     use gazflow_core::{
         options::{Integrator, StepControl},
@@ -328,7 +344,10 @@ fn run_day(
             protected_mole_fractions: Default::default(),
         })
         .unwrap();
-    let (schedule, times) = day_profile::day_schedule(conditions);
+    let (schedule, times) = match &actions {
+        Some(a) => pilotage42::controlled_schedule(conditions, a),
+        None => day_profile::day_schedule(conditions),
+    };
     config.output_times_s = Some(times);
     config.retain_outputs_only = true;
     let stamp = ModelStamp::new(
@@ -393,7 +412,7 @@ fn run_day(
                         .any(|point| point.pressure_pa_abs > limit.pascals() + 1.0)
                 })
                 .count();
-            let step = json!({
+            let mut step = json!({
                 "t_s": sample.time_s, "detailed": sample.detailed,
                 "linepack_kg": sample.values.linepack_kg,
                 "cumulative_balance_kg": state.cumulative_balance_error_kg,
@@ -402,6 +421,9 @@ fn run_day(
                 "net_boundary_kg": state.cumulative_boundary_mass_kg,
                 "q_110_kg_s": state.element_inlet_flow_kg_s["controlValve_110"],
             });
+            if actions.is_some() {
+                pilotage42::annotate(&mut step, network, adjustments, state, high_nodes);
+            }
             if sample.detailed {
                 eprintln!("JOUR {step}");
             }
@@ -409,13 +431,22 @@ fn run_day(
         },
     );
     let mut result = json!({"elapsed_s": started.elapsed().as_secs_f64(), "steps": steps, "initial_mass_kg": initial_mass});
+    if actions.is_some() {
+        result["peak_rss_kib"] = json!(pilotage42::peak_rss_kib());
+        result["actions"] = json!(actions);
+        result["schedule_sha256"] = json!(fingerprint(&schedule));
+    }
     match series {
         Ok(series) => {
             result["report"] = json!({
                 "accepted": series.accepted_steps, "rejected": series.rejected_steps,
                 "stages": series.implicit_stages, "reductions": series.step_reductions,
                 "last_s": series.samples.last().map(|sample| sample.time_s),
-            })
+            });
+            if tune {
+                result["shooting"] =
+                    pilotage42::tune_terminal(network, &schedule, &config, &series, initial_mass);
+            }
         }
         Err(error) => result["refusal"] = json!(error),
     }

@@ -1,0 +1,16 @@
+{
+  "extraction": ["2021-01-01", "2023-01-01"],
+  "amorce": "2022-08-01",
+  "selection_de_la_reference": "2022-10-01",
+  "reserve": ["2022-12-01", "2023-01-01"],
+  "annee_du_seuil_de_pointe": 2021,
+  "fenetre_erreurs_heures": 168,
+  "minimum_erreurs_communes": 48,
+  "exclure_persistance_apres_heures_si_alternative": 48,
+  "pertes_utc": [
+    ["2022-12-07T04:00:00+00:00", "2022-12-07T16:00:00+00:00"],
+    ["2022-12-18T04:00:00+00:00", "2022-12-21T04:00:00+00:00"]
+  ],
+  "jours_atypiques": ["2022-12-25", "2022-12-31"],
+  "coupure_temoins": "2022-12-11"
+}

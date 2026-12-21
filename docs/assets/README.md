@@ -6,6 +6,11 @@ Le [suivi sur sept jours](stock-semaine.svg) est généré par [science_figures.
 
 ## Captures de GazFlow
 
+[Relève sur deux tronçons](surveillance.png) · Vue locale de `backup-out.json`
+après reprise des [trente minutes synthétiques](../testing/surveillance42/README.md).
+La date du 2 janvier 1970 correspond au départ fictif du scénario après
+une journée d’historique. La capture est issue du [contrôle dans Chromium](../../scripts/test-passation40-browser.cjs).
+
 [La semaine ajustée](stock-168h.png) montre les sept tranches lues dans Chromium à partir du fichier complet de 1 092 pas.
 
 [Stock sur 48 h](stock-48h.png) est une capture Chromium du [contrôle de reprise](../testing/passation40/rejeu.md),

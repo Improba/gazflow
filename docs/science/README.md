@@ -1,5 +1,7 @@
 # Modèle scientifique de GazFlow v2
 
+[Derniers essais et limites](../plans/essais-reprise.md) · [Reconstituer l’état de minuit](validation/planning/replan42/README.md) · [Vérifier une livraison](model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon) · [Confronter les échanges thermiques à des mesures](validation/transient/e06/detente/experience42/README.md)
+
 [Six décisions à éprouver](../plans/six-chantiers.md) · [Coûts et stock sur 48 h](validation/planning/actif40/README.md) · [Régulation en butée](validation/transient/manoeuvres40/README.md) · [Réseau de 4 197 nœuds](validation/transient/c05/echelle40/README.md) · [Alarmes et observations](../testing/surveillance40.md)
 
 [Accueil](../../README.md) · [Première étude](../quickstart.md) · [Matrice de validation](validation/README.md) · [Limites du modèle](limitations.md)
@@ -328,7 +330,13 @@ reste une hypothèse. La variante reste expérimentale.
 
 ## Mesurer les performances
 
-**Temps utilisateur.** La [comparaison du moteur local](validation/transient/b13/pointes/campagne/cli.md)
+**Réutilisation des états identiques.** Le [cache du mode direct](model/01-gas.md#réutiliser-une-évaluation-directe)
+conserve les valeurs et dérivées de GERG, sans arrondir les pressions. Le
+[banc à compression sur 582 nœuds](validation/planning/cache42/README.md)
+compare tous les pas et l’état de redémarrage avec les mêmes commandes.
+Le gain dépend de la répétition exacte des états.
+
+**Temps utilisateur.** La [comparaison initiale du moteur local](validation/transient/b13/pointes/campagne/cli.md)
 distingue GERG direct et table isotherme, à débits prescrits identiques.
 Les médianes du processus avec table vont de 4,88 à 13,60 s. Une journée
 convergée à 60 bar abs peut dépasser une borne. Les [variantes à 52 et 53 bar](validation/transient/b13/pointes/campagne/consigne.md)

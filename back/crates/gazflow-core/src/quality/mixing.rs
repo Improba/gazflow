@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, VecDeque};
 
 use crate::{
     gas::composition::{COMPONENT_COUNT, Composition},
-    linalg::{CscPattern, FaerSparseLu, SparseError, SparseSolver},
+    linalg::{CscPattern, FaerNumericLu, FaerSparseLu, SparseError, SparseSolver},
     network::Network,
     steady::SteadyResult,
 };
@@ -181,16 +181,7 @@ pub(super) fn mix(
     previous: &[Composition],
     negligible_kg_s: f64,
 ) -> Result<MixedConcentrations, String> {
-    let (values, reached) = mix_fields(
-        node_ids,
-        flows,
-        incoming,
-        outgoing,
-        source,
-        |index| previous[index].molar_concentrations_mol_kg(),
-        negligible_kg_s,
-    )?;
-    Ok(MixedConcentrations { values, reached })
+    FixedMixing::new(node_ids, flows, incoming, outgoing, negligible_kg_s).mix(source, previous)
 }
 
 /// The same linear upwind system applies to mass fractions of injection origins.
@@ -203,53 +194,141 @@ pub(super) fn mix_fields<T: AsRef<[f64]> + AsMut<[f64]> + Clone>(
     previous: impl Fn(usize) -> T,
     negligible_kg_s: f64,
 ) -> Result<(Vec<T>, Vec<bool>), String> {
-    let n = node_ids.len();
-    let mut outgoing_arcs = vec![vec![]; n];
-    for transfer in flows {
-        outgoing_arcs[transfer.from].push(transfer.to);
-    }
-    let mut anchors: VecDeque<_> = source
-        .iter()
-        .enumerate()
-        .filter(|(_, row)| row.as_ref().iter().any(|&value| value > 0.0))
-        .map(|(index, _)| index)
-        .collect();
-    let mut reached = vec![false; n];
-    while let Some(node) = anchors.pop_front() {
-        if !reached[node] {
-            reached[node] = true;
-            anchors.extend(outgoing_arcs[node].iter().copied());
+    FixedMixing::new(node_ids, flows, incoming, outgoing, negligible_kg_s)
+        .mix_fields(source, previous)
+}
+
+/// The numerical matrix is valid only for these borrowed rates and the last
+/// reachability mask. Neither the source terms nor idle-node values are cached.
+pub(super) struct FixedMixing<'a> {
+    node_ids: &'a [&'a str],
+    flows: &'a [Transfer],
+    incoming: &'a [f64],
+    outgoing: &'a [f64],
+    negligible_kg_s: f64,
+    outgoing_arcs: Vec<Vec<usize>>,
+    last: Option<(Vec<bool>, FaerNumericLu)>,
+}
+
+impl<'a> FixedMixing<'a> {
+    pub(super) fn new(
+        node_ids: &'a [&'a str],
+        flows: &'a [Transfer],
+        incoming: &'a [f64],
+        outgoing: &'a [f64],
+        negligible_kg_s: f64,
+    ) -> Self {
+        let n = node_ids.len();
+        let mut outgoing_arcs = vec![vec![]; n];
+        for transfer in flows {
+            outgoing_arcs[transfer.from].push(transfer.to);
+        }
+        Self {
+            node_ids,
+            flows,
+            incoming,
+            outgoing,
+            negligible_kg_s,
+            outgoing_arcs,
+            last: None,
         }
     }
+
+    pub(super) fn mix(
+        &mut self,
+        source: &[[f64; COMPONENT_COUNT]],
+        previous: &[Composition],
+    ) -> Result<MixedConcentrations, String> {
+        let (values, reached) =
+            self.mix_fields(source, |i| previous[i].molar_concentrations_mol_kg())?;
+        Ok(MixedConcentrations { values, reached })
+    }
+
+    fn mix_fields<T: AsRef<[f64]> + AsMut<[f64]> + Clone>(
+        &mut self,
+        source: &[T],
+        previous: impl Fn(usize) -> T,
+    ) -> Result<(Vec<T>, Vec<bool>), String> {
+        let n = self.node_ids.len();
+        let mut anchors: VecDeque<_> = source
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.as_ref().iter().any(|&value| value > 0.0))
+            .map(|(index, _)| index)
+            .collect();
+        let mut reached = vec![false; n];
+        while let Some(node) = anchors.pop_front() {
+            if !reached[node] {
+                reached[node] = true;
+                anchors.extend(self.outgoing_arcs[node].iter().copied());
+            }
+        }
+        let mut rhs = source.to_vec();
+        for (i, node) in self.node_ids.iter().enumerate() {
+            if !reached[i] {
+                if self.incoming[i] > self.negligible_kg_s
+                    || self.outgoing[i] > self.negligible_kg_s
+                {
+                    return Err(format!(
+                        "{node}: flowing gas has no upstream composition reference (incoming {:e} kg/s, outgoing {:e} kg/s)",
+                        self.incoming[i], self.outgoing[i]
+                    ));
+                }
+                // This idle node transports no constituents. Retain the declared
+                // initial/reference composition and expose the lack of identification.
+                rhs[i] = previous(i);
+            } else {
+                for c in rhs[i].as_mut() {
+                    *c /= self.incoming[i];
+                }
+            }
+        }
+        if self.flows.is_empty() {
+            return Ok((rhs, reached));
+        }
+
+        let factor = match &mut self.last {
+            Some((mask, factor)) if *mask == reached => factor,
+            slot => {
+                &mut slot
+                    .insert((
+                        reached.clone(),
+                        factorize(self.flows, self.incoming, &reached)?,
+                    ))
+                    .1
+            }
+        };
+        let count = rhs.first().map_or(0, |row| row.as_ref().len());
+        for component in 0..count {
+            let source_column: Vec<_> = rhs.iter().map(|row| row.as_ref()[component]).collect();
+            if source_column.iter().any(|&value| value != 0.0) {
+                let values = FaerSparseLu
+                    .solve(factor, &source_column)
+                    .map_err(|why| format!("mixing column {component}: {why}"))?;
+                for (row, value) in rhs.iter_mut().zip(values) {
+                    row.as_mut()[component] = value;
+                }
+            }
+        }
+        Ok((rhs, reached))
+    }
+}
+
+fn factorize(
+    flows: &[Transfer],
+    incoming: &[f64],
+    reached: &[bool],
+) -> Result<FaerNumericLu, String> {
+    let n = reached.len();
     let mut columns = vec![BTreeMap::new(); n];
-    let mut rhs = source.to_vec();
-    for (i, node) in node_ids.iter().enumerate() {
-        columns[i].insert(i, 1.0);
-        if !reached[i] {
-            if incoming[i] > negligible_kg_s || outgoing[i] > negligible_kg_s {
-                return Err(format!(
-                    "{node}: flowing gas has no upstream composition reference (incoming {:e} kg/s, outgoing {:e} kg/s)",
-                    incoming[i], outgoing[i]
-                ));
-            }
-            // This idle node transports no constituents. Retain the declared
-            // initial/reference composition and expose the lack of identification.
-            rhs[i] = previous(i);
-        } else {
-            for c in rhs[i].as_mut() {
-                *c /= incoming[i];
-            }
-        }
+    for (i, column) in columns.iter_mut().enumerate() {
+        column.insert(i, 1.0);
     }
     for flow in flows {
         // An idle node keeps its reference composition: its rounding residues do not couple it.
         if reached[flow.to] {
             *columns[flow.from].entry(flow.to).or_insert(0.0) -= flow.received / incoming[flow.to];
         }
-    }
-
-    if flows.is_empty() {
-        return Ok((rhs, reached));
     }
 
     let mut offsets = vec![0];
@@ -262,25 +341,12 @@ pub(super) fn mix_fields<T: AsRef<[f64]> + AsMut<[f64]> + Clone>(
         }
         offsets.push(rows.len());
     }
-    let factor = (|| {
+    (|| {
         let matrix = CscPattern::try_new(n, offsets, rows)?;
         let symbolic = FaerSparseLu.analyze(&matrix)?;
         FaerSparseLu.factorize(&symbolic, &matrix, &coefficients)
     })()
-    .map_err(|why: SparseError| format!("mixing matrix: {why}"))?;
-    let count = rhs.first().map_or(0, |row| row.as_ref().len());
-    for component in 0..count {
-        let source_column: Vec<_> = rhs.iter().map(|row| row.as_ref()[component]).collect();
-        if source_column.iter().any(|&value| value != 0.0) {
-            let values = FaerSparseLu
-                .solve(&factor, &source_column)
-                .map_err(|why| format!("mixing column {component}: {why}"))?;
-            for (row, value) in rhs.iter_mut().zip(values) {
-                row.as_mut()[component] = value;
-            }
-        }
-    }
-    Ok((rhs, reached))
+    .map_err(|why: SparseError| format!("mixing matrix: {why}"))
 }
 
 #[cfg(test)]
@@ -289,6 +355,80 @@ mod tests {
 
     fn composition() -> Composition {
         Composition::pure(crate::gas::composition::Component::Methane)
+    }
+
+    #[test]
+    fn fixed_rates_refresh_feed_and_idle_reference_at_each_front() {
+        let edges = [Transfer {
+            from: 0,
+            to: 1,
+            received: 2.,
+        }];
+        let mut fixed =
+            FixedMixing::new(&["a", "b", "c"], &edges, &[2., 3., 0.], &[2., 3., 0.], 0.);
+        for i in [0., 1., 0.25] {
+            let feed = [[2. * i, 2. * (1. - i)], [1., 0.], [0., 0.]];
+            let previous = |_| [1. - i, i];
+            let cached = fixed.mix_fields(&feed, previous).unwrap();
+            let fresh = mix_fields(
+                &["a", "b", "c"],
+                &edges,
+                &[2., 3., 0.],
+                &[2., 3., 0.],
+                &feed,
+                previous,
+                0.,
+            )
+            .unwrap();
+            assert_eq!(cached.1, [true, true, false]);
+            for (a, b) in cached.0.iter().zip(fresh.0) {
+                assert_eq!(a.map(f64::to_bits), b.map(f64::to_bits));
+            }
+            assert_eq!(cached.0[2], previous(2));
+        }
+        let missing = fixed.mix_fields(&[[0., 0.]; 3], |_| [1., 0.]).unwrap_err();
+        assert!(missing.starts_with("a: flowing gas has no upstream"));
+    }
+
+    #[test]
+    fn mask_change_drops_the_old_matrix_even_at_roundoff_flows() {
+        let eps = 1e-14;
+        let edges = [Transfer {
+            from: 0,
+            to: 1,
+            received: eps,
+        }];
+        let q = [eps, eps];
+        let mut fixed = FixedMixing::new(&["a", "b"], &edges, &q, &q, 1e-12);
+        for active in [true, false, true] {
+            let feed = [[if active { eps } else { 0. }], [0.]];
+            let (mixed, reached) = fixed.mix_fields(&feed, |_| [0.25]).unwrap();
+            assert_eq!(reached, [active, active]);
+            assert_eq!(
+                mixed,
+                if active {
+                    vec![[1.]; 2]
+                } else {
+                    vec![[0.25]; 2]
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn a_new_plan_changes_coefficients_even_with_the_same_mask() {
+        for rate in [1., 3.] {
+            let edges = [Transfer {
+                from: 0,
+                to: 1,
+                received: rate,
+            }];
+            let q = [rate, 4.];
+            let mut fixed = FixedMixing::new(&["a", "b"], &edges, &q, &q, 0.);
+            let source = [[rate, 0.], [0., 4. - rate]];
+            let (mixed, _) = fixed.mix_fields(&source, |_| unreachable!()).unwrap();
+            assert_eq!(mixed[1], [rate / 4., 1. - rate / 4.]);
+        }
     }
 
     /// Source 0 feeds sink 1; node 2 only carries a rounding residue and has no reference.

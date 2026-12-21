@@ -164,6 +164,9 @@
             :disable="!archiveFile || busy || (archiveIsZip && !canEditStudies)" @click="openFile" />
         </div>
       </q-card-section>
+      <q-card-section class="q-pt-none text-caption text-grey-4">
+        Ouvrez un résultat transitoire ou le relevé de surveillance produit par <code>gazflow-back replay-shift</code>.
+      </q-card-section>
       <q-card-section v-if="opened?.archived && opened.server" class="q-pt-none">
         <template v-if="canEditStudies">
           <q-file :model-value="archiveProfileFile" accept=".b14" class="col" outlined dark dense clearable
@@ -183,6 +186,9 @@
       </q-card-section>
     </q-card>
 
+    <section v-if="shift" ref="shiftPanel" aria-label="Résultat de surveillance">
+      <ShiftResults :report="shift" />
+    </section>
     <section v-if="active" ref="results" class="results" aria-label="Résultats de l’étude">
       <q-banner v-if="resultDay && !busy" class="demo-banner"
         :data-run="active.runId" :data-status="active.status" :data-count="active.acceptedCount">
@@ -263,6 +269,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { centralRampFactors, odreModel, odreNetworkHash } from 'src/fixtures/odre/central-ramp';
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
 import TransientComparison from 'src/components/TransientComparison.vue';
+import ShiftResults from 'src/components/transient/ShiftResults.vue';
+import { readShift, type ShiftResult } from 'src/utils/shiftResults';
 import TransientSummary from 'src/components/TransientSummary.vue';
 import TransientAnalysis from 'src/components/transient/TransientAnalysis.vue';
 import ActiveDayPicker from 'src/components/transient/ActiveDayPicker.vue';
@@ -320,6 +328,11 @@ const reference = shallowRef<{ run: ComparisonRun; draft?: ActiveDayDraft; day?:
 const opened = shallowRef<{
   response: TransientResponse; run: ComparisonRun; server: boolean; archived?: boolean; document?: NetworkDocument;
 }>();
+const shift = shallowRef<ShiftResult>();
+const shiftPanel = ref<HTMLElement>();
+watch(shift, report => {
+  if (report) shiftPanel.value?.scrollIntoView({ block: 'start' });
+}, { flush: 'post' });
 const archiveFile = ref<File | null>(null);
 const pickerBundle = shallowRef<ActiveDayBundle>();
 const archiveProfileFile = shallowRef<File | null>(null);
@@ -582,6 +595,7 @@ async function duplicateReference() {
 }
 
 function clearResult() {
+  shift.value = undefined;
   recovered.value = undefined;
   opened.value = undefined;
   submitted.value = undefined;
@@ -725,6 +739,11 @@ async function openFile() {
     } else {
       const content = await selected.text();
       if (signal.aborted) return;
+      const replay = readShift(content);
+      if (replay) {
+        shift.value = replay;
+        return;
+      }
       const item = await apiV2.readSavedExport(content);
       if ('compatibility' in item) throw new Error('Cette archive historique peut être ouverte dans les Archives d’étude.');
       if (item.kind !== 'transient') throw new Error('Choisir un résultat transitoire pour la comparaison.');

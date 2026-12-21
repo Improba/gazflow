@@ -10,6 +10,30 @@ mailles précédentes. Les bornes sont ramenées à la masse totale de la
 file pour tenir compte de l'écart de résolution déclaré. Cette mise à
 l'échelle des bornes ne modifie aucun lot.
 
+## Factorisation du mélange à débits fixes
+
+Pendant un intervalle hydraulique, le passage d’un front change les apports
+connus aux nœuds. Pour chaque constituant, la matrice du bilan amont garde
+une diagonale unité avant transfert. Chaque transfert direct de i vers j
+soustrait, à la ligne j et à la colonne i, le rapport entre le débit reçu
+et le débit total entrant en j, si j est alimenté. Un nœud inactif conserve
+sa composition de référence. Un débit significatif dépourvu de référence
+amont provoque toujours un refus.
+
+Le [transport](../../../back/crates/gazflow-core/src/quality/transport.rs)
+limite le réemploi de la [factorisation LU](../../../back/crates/gazflow-core/src/quality/mixing.rs)
+à un plan de flux immuable. Chaque mélange recalcule les nœuds accessibles
+depuis les apports, prépare les seconds membres et résout les systèmes.
+Un changement de cet ensemble impose une nouvelle factorisation. Le plan
+est détruit à la fin de l’intervalle. Les références des nœuds inactifs,
+les données d’audit et les compositions calculées ne sont jamais reprises
+comme des solutions du nouveau mélange.
+
+Le [banc de transport sur 4 197 nœuds](../validation/transient/c05/lu42/README.md)
+mesure séparément ce travail sur des instantanés de 150 s. Son gain ne
+s’applique pas au temps de la résolution hydraulique ni au calcul de la
+journée entière.
+
 ## Composition et stocks hydrauliques
 
 Les deux étages d'un pas TR-BDF2 emploient la même composition de maille

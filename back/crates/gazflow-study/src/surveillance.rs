@@ -202,30 +202,59 @@ fn frame(replay: &Replay, at: i64, previous: Option<&CycleReport>, expired: bool
     let secondary = flow("check_exit");
     let mismatch = |a: Reading, b: Reading| (a.value - b.value).abs() > a.bound + b.bound;
     let mut conflict = primary.zip(secondary).is_some_and(|(a, b)| mismatch(a, b));
-    // Registration of an independent interval meter makes its agreement mandatory.
-    // It may replace a missing local cross-check but never overrule a disagreement.
-    let terminal = if replay.sensor("custody").is_some() {
-        let delivery = flow("custody");
-        for local in [primary, secondary].into_iter().flatten() {
-            conflict |= delivery.is_some_and(|meter| mismatch(local, meter));
+    let local = primary.or(secondary);
+    let custody = flow("custody");
+    for meter in [primary, secondary].into_iter().flatten() {
+        conflict |= custody.is_some_and(|other| mismatch(meter, other));
+    }
+    // A receiving volume supplies a second balance. The previous endpoint
+    // must also have arrived by its own cutoff. Never substitute demand.
+    let terminal = if replay.sensor("buffer_mass").is_some() {
+        let independent = (|| {
+            let last = replay.reading("buffer_mass", at - MINUTE)?;
+            if last.quality != Quality::Good
+                || last.window_start_utc_ms.is_some()
+                || last.received_utc_ms > at - MINUTE + GRACE
+            {
+                return None;
+            }
+            let stock = read("buffer_mass", None, 0.5)?;
+            let use_rate = flow("buffer_use")?;
+            let previous = last.value?;
+            if previous < 0. || stock.value < 0. {
+                return None;
+            }
+            let seconds = MINUTE as f64 / 1000.;
+            Some(Reading {
+                value: use_rate.value + (stock.value - previous) / seconds,
+                bound: use_rate.bound + 2. * stock.bound / seconds,
+            })
+        })();
+        for meter in [primary, secondary, custody].into_iter().flatten() {
+            conflict |= independent.is_some_and(|other| mismatch(meter, other));
         }
-        primary.or(secondary).zip(delivery)
+        local.zip(independent)
+    } else if replay.sensor("custody").is_some() {
+        local.zip(custody)
     } else {
         primary.zip(secondary)
     };
-    let section = |inflow_kg_s, outflow_kg_s, stock| {
+    let terminal = terminal.filter(|_| !conflict).map(|p| p.0);
+    let mut section = |inflow_kg_s, outflow_kg_s, stock, backup| {
+        let first = read(stock, None, 0.5);
+        let other = read(backup, None, 0.5);
+        if first.zip(other).is_some_and(|(a, b)| mismatch(a, b)) {
+            conflict = true;
+            return None;
+        }
         Some(SectionSample {
             inflow_kg_s: inflow_kg_s?,
             outflow_kg_s: outflow_kg_s?,
-            linepack_kg: read(stock, None, 0.5)?,
+            linepack_kg: first.or(other)?,
         })
     };
-    let upstream = section(flow("entry"), flow("middle"), "stock_up");
-    let downstream = section(
-        flow("middle"),
-        terminal.filter(|_| !conflict).map(|p| p.0),
-        "stock_down",
-    );
+    let upstream = section(flow("entry"), flow("middle"), "stock_up", "backup_up");
+    let downstream = section(flow("middle"), terminal, "stock_down", "backup_down");
     (
         Frame {
             utc_ms: at,
@@ -309,7 +338,18 @@ impl Surveillance {
             return Err(Error::Clock);
         }
         let replay = Replay::new(archive)?;
-        let extra = replay.sensor("custody").map(|_| ("custody", Unit::KgS));
+        if replay.sensor("buffer_use").is_some() != replay.sensor("buffer_mass").is_some() {
+            return Err(Error::Registry);
+        }
+        let extra = [
+            ("custody", Unit::KgS),
+            ("buffer_use", Unit::KgS),
+            ("buffer_mass", Unit::Kg),
+            ("backup_up", Unit::Kg),
+            ("backup_down", Unit::Kg),
+        ]
+        .into_iter()
+        .filter(|(id, _)| replay.sensor(id).is_some());
         for (id, unit) in SENSORS.into_iter().chain(extra) {
             if replay.sensor(id).is_none_or(|s| {
                 s.unit.canonical() != unit || !matches!(s.provenance, Provenance::Synthetic { .. })
@@ -345,7 +385,13 @@ impl Surveillance {
 
     /// Process the next minute. Even during catch-up the observation cutoff stays fixed.
     pub fn tick(&mut self, now: i64) -> Result<()> {
-        let j = &mut self.journal;
+        let at = self.check_time(now)?;
+        let cycle = self.anticipation.run_cycle(&mut self.replay, at, now)?;
+        self.commit_cycle(cycle)
+    }
+
+    fn check_time(&self, now: i64) -> Result<i64> {
+        let j = &self.journal;
         let at = j.next;
         if j.records.len() - j.acknowledged >= CAPACITY {
             return Err(Error::Full);
@@ -353,7 +399,28 @@ impl Surveillance {
         if at >= self.end || now < at + GRACE || now < j.clock {
             return Err(Error::Clock);
         }
-        let cycle = self.anticipation.run_cycle(&mut self.replay, at, now)?;
+        Ok(at)
+    }
+
+    /// Restore one trusted, previously sealed D04 report in order. Rebuild the
+    /// observations and detector from the bound archive without solving again.
+    /// Discard this instance on error, just as on a failed storage transaction.
+    pub fn restore_cycle(&mut self, cycle: CycleReport) -> Result<()> {
+        let at = self.check_time(cycle.processed_at_utc_ms)?;
+        if cycle.issued_utc_ms != at {
+            return Err(Error::Clock);
+        }
+        self.replay.advance_to(at)?;
+        if cycle.checkpoint != self.replay.checkpoint() {
+            return Err(Error::Conflict);
+        }
+        self.commit_cycle(cycle)
+    }
+
+    fn commit_cycle(&mut self, cycle: CycleReport) -> Result<()> {
+        let j = &mut self.journal;
+        let at = j.next;
+        let now = cycle.processed_at_utc_ms;
         self.replay.advance_to(at + GRACE)?;
         let (frame, meter_conflict) = frame(
             &self.replay,
@@ -376,9 +443,20 @@ impl Surveillance {
         Ok(())
     }
 
-    /// Submit the FIFO head. Restore an older producer snapshot to model a lost acknowledgement.
+    /// Store the FIFO head at the recipient without acknowledging it.
+    /// Retries preserve the first acceptance time and plan.
+    pub fn receive(&mut self, recipient: &mut Collector, now: i64) -> Result<bool> {
+        self.deliver(recipient, now, self.journal.acknowledged)
+    }
+
+    /// Number of accepted records whose acknowledgement has been committed.
+    pub fn acknowledged(&self) -> usize {
+        self.journal.acknowledged
+    }
+
+    /// Submit the FIFO head and acknowledge its receipt.
     pub fn publish(&mut self, recipient: &mut Collector, now: i64) -> Result<bool> {
-        let sent = self.deliver(recipient, now, self.journal.acknowledged)?;
+        let sent = self.receive(recipient, now)?;
         if sent {
             self.journal.acknowledged += 1;
         }

@@ -8,12 +8,16 @@ use gazflow_server::api;
 use tracing_subscriber::EnvFilter;
 
 mod cpu_budget;
+mod shift;
 
 const HELP: &str = "GazFlow | Études de réseau gazier
 
   gazflow-back                       Démarrer le service HTTP
   gazflow-back run fichier.json      Calculer une étude locale
   gazflow-back run -                 Lire la même étude sur l’entrée standard
+  gazflow-back replay-shift étude.json journal.sqlite [actions]
+                                     Rejouer une surveillance synthétique
+                                     ou reprendre après la coupure indiquée
   gazflow-back backup source copie   Sauvegarder la base
   gazflow-back restore copie cible   Restaurer une sauvegarde
 
@@ -45,6 +49,25 @@ fn main() -> anyhow::Result<ExitCode> {
                     return Ok(ExitCode::from(2));
                 };
                 return run(Path::new(&path));
+            }
+            Some("replay-shift") => {
+                let input = args.next().context("étude de surveillance manquante")?;
+                let journal = args.next().context("journal de surveillance manquant")?;
+                let until = args
+                    .next()
+                    .map(|n| n.to_string_lossy().parse::<usize>())
+                    .transpose()?;
+                ensure!(args.next().is_none(), "arguments surnuméraires");
+                ensure!(
+                    std::env::var_os("GAZFLOW_ACCESS_FILE").is_none(),
+                    "mode protégé, utiliser le service authentifié"
+                );
+                ensure!(
+                    cpu_budget::simulation_slots() > 0,
+                    "calcul suspendu, vérifier le budget CPU"
+                );
+                shift::run(Path::new(&input), Path::new(&journal), until)?;
+                return Ok(ExitCode::SUCCESS);
             }
             Some("backup" | "restore") => {}
             _ => {

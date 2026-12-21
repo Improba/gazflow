@@ -1,0 +1,146 @@
+[
+  {
+    "delta_kg_s": {
+      "source_10": 4.793
+    },
+    "delta_pa": -11906.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 9.586
+    },
+    "delta_pa": -15857.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 14.379
+    },
+    "delta_pa": -11854.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 19.172
+    },
+    "delta_pa": -2532.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 22.152
+    },
+    "delta_pa": 6790.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 23.318
+    },
+    "delta_pa": 16112.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 22.67
+    },
+    "delta_pa": 19796.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 20.209
+    },
+    "delta_pa": 15525.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 15.934
+    },
+    "delta_pa": 7762.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 11.659
+    },
+    "delta_pa": 0.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 7.384
+    },
+    "delta_pa": -10251.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 3.109
+    },
+    "delta_pa": -20502.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 0.648
+    },
+    "delta_pa": -30753.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": -0.0
+    },
+    "delta_pa": -41004.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 0.0
+    },
+    "delta_pa": -51255.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 0.0
+    },
+    "delta_pa": -61506.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 0.0
+    },
+    "delta_pa": -71757.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 0.0
+    },
+    "delta_pa": -81843.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 0.0
+    },
+    "delta_pa": -85868.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 0.0
+    },
+    "delta_pa": -81939.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 0.0
+    },
+    "delta_pa": -75423.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": -0.0
+    },
+    "delta_pa": -63707.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": 0.0
+    },
+    "delta_pa": -51990.0
+  },
+  {
+    "delta_kg_s": {
+      "source_10": -0.0
+    },
+    "delta_pa": -5633.412320769734
+  }
+]

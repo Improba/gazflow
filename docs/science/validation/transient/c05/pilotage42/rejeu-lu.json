@@ -1,0 +1,8 @@
+{
+  "normalized_sha256": "3fdf83d8caeacf3a08d231a2437a2678295fb91aff71d0cb49161c49ba5fe207",
+  "observations": 325,
+  "reference_s": 409.594171683,
+  "candidate_s": 356.907715674,
+  "reference_peak_kib": 349996,
+  "candidate_peak_kib": 349616
+}

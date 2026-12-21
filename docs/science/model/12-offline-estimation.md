@@ -19,3 +19,37 @@ La calibration du décalage d’un manomètre est la médiane des différences e
 Le calcul propage les échelles d’incertitude de mesure, de calibration et de débit par dérivation locale. Pour les termes partagés, les échelles s’additionnent au lieu de supposer leur indépendance. Le conflit entre sondes élargit l’intervalle au minimum à la dispersion des pressions ramenées à l’amont. La fenêtre tient compte de l’influence de chaque instant dans la régression, du résidu d’ajustement et de la durée depuis le dernier ancrage. La demi-largeur publiée vaut 1,96 fois l’échelle ainsi obtenue. Il s’agit d’un intervalle nominal, sans garantie statistique de couverture. Les motifs de faible confiance sont publiés avec les grandeurs numériques disponibles.
 
 Le modèle porte sur un tronçon de coefficient connu, avec une seule variable de débit et un degré de liberté en pression. La [reconstruction en réseau passif maillé](estimation-d02-mesh.md) possède son propre modèle d’observation. Les mesures agrégées, les commandes d’ouvrages et les régimes compressibles transitoires demandent encore une analyse d’observabilité et une covariance adaptées. L’étude reste en rejeu isolé. [Résultats et durée de calcul](../../testing/estimation-d02-results.md)
+
+## Vérifier une livraison avec un volume tampon
+
+Sur le [banc de deux tronçons](../../testing/surveillance42/README.md),
+le [contrôle de bilan](../../../back/crates/gazflow-study/src/surveillance.rs)
+porte sur une moyenne de 60 s. Une mesure de pression à l’instant final
+ne remplace pas un inventaire de masse. La difficulté d’estimer le stock
+variable et les incertitudes de comptage en conduite de gaz est discutée
+dans l’[étude de la PHMSA, pages 189 et 205](https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/docs/technical-resources/pipeline/16691/leak-detection-study.pdf#page=189).
+Les bornes ci-dessous sont celles du banc.
+
+Supposons un volume récepteur sans autre apport ni perte. Sa masse mesurée
+est M en kg. Le débit moyen livré doit être compatible avec
+
+```text
+q_livré = q_consommé + [M(t) − M(t − 60 s)] / 60 s
+```
+
+Avec une erreur absolue maximale de 0,5 kg par stock et de 0,025 kg/s
+sur la consommation, l’erreur maximale propagée sur ce bilan est
+0,025 + 2 × 0,5 / 60 = 0,04167 kg/s arrondie par excès. Pour le comparer
+à un compteur à ±0,025 kg/s, additionner encore sa borne. Aucune hypothèse
+d’indépendance statistique n’intervient. Un stock absent, négatif ou arrivé
+plus de cinq secondes après sa propre clôture empêche ce contrôle. Il faut
+une moyenne sur le bon intervalle et au moins un compteur local. Si une
+mesure disponible contredit le bilan, la section aval reste indéterminée.
+Le bilan indépendant ne corrige jamais le débit local.
+
+Séparément, une seconde mesure de stock par tronçon peut suppléer la voie
+principale manquante. Deux voies qui diffèrent de plus de 1 kg invalident
+le stock du tronçon. Une cause commune peut biaiser toutes les mesures dans
+le même sens. Seule la diversité effective des observations permet de lever
+certaines ambiguïtés. Les seuils de confirmation du détecteur restent ceux
+du [banc initial](../../testing/surveillance40.md).

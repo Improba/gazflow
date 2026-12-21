@@ -6,7 +6,7 @@ restent au même niveau de qualification. Aucune des quatre familles ne
 satisfait encore sa recette de remplacement. Le [tableau des écarts](ecarts-simone.md)
 décrit les fonctions que l’éditeur rend publiques et les critères de sortie.
 
-[Résultats des six chantiers et conditions de décision](six-chantiers.md)
+[Premiers essais](six-chantiers.md) · [Nouvelles expériences et décisions](essais-reprise.md)
 
 ## Plan après contre-revue
 
@@ -42,9 +42,9 @@ de logiciel, aux témoins synthétiques ou à la passation entre ingénieurs.
 |---|---|---|
 | R01 Import | [GasLib-39](../science/validation/nominations/gaslib39/README.md), 60 couples scénario et ouvrage. Les minima nodaux dominent les six entrées ambiguës. Garder la revue explicite. | Faire vérifier la révision, les unités et les coordonnées après export et réimport. Seul un erratum du fournisseur peut confirmer son intention. |
 | R02 Reprise | [Serveur vierge](../testing/passation40/rejeu.md), trois dossiers autonomes, un dossier incohérent et un calcul interrompu. | Confier uniquement le paquet participant à un ingénieur qui n’a pas préparé les cas. |
-| R03 Manœuvre | En [réseau avec cuve](../science/validation/transient/manoeuvres40/README.md), la pointe maintenue à 7 kg/s est refusée sur trois grilles. Une réduction à 5 s permet de servir les 68 kg révisés. | Faire varier le frottement et la dynamique de commande, puis vérifier les dates sur un autre transitoire. |
+| R03 Manœuvre | [Vanne à course finie et frottement](../science/validation/transient/regulation42/README.md), les deux pointes maintenues sont refusées sur trois grilles. Les deux demandes réduites livrent 68 et 66 kg en seize secondes. | Tester un actionneur non linéaire et des retards de mesure face à une référence instrumentée. |
 | R04 Compression | La [station 5 du 582](../science/validation/planning/actif40/README.md) économise 150,967 kg de combustible avec une hausse quotidienne de consigne. Les débits livrés restent égaux à chaque pas sur 48 h. | Comparer sur plusieurs stations actives avec limites de carte et changements de qualité du gaz. |
-| R05 Autonomie | Le [couplage conduite, régulateur, cuve](../science/validation/transient/manoeuvres40/README.md) retrouve le contact à 5,556 s. Après réduction de demande, la butée survient à 5,172 s et la régulation reprend à 13,781 s sur la grille fine. | Comparer les délais à une référence instrumentée avec une course réelle du détendeur. |
+| R05 Autonomie | Sur le [second essai réservé](../science/validation/transient/regulation42/README.md), maintenir 7,5 kg/s épuise la marge de la cuve vers 4,31 s. Le dernier pas servi dépasse déjà le contact de référence. | Borner le contact en temps continu avant d’annoncer une durée garantie. Inclure la deuxième ouverture de la vanne et le retour de l’onde. |
 | R06 Rapport | [Écart à la pointe](../testing/passation40/rejeu.md), valeur, nœud, instant et couverture contrôlés dans Chromium et dans le rapport. | Faire expliquer sans aide la décision à partir du seul dossier réouvert. |
 
 ### F2 · Planifier et dimensionner
@@ -52,19 +52,19 @@ de logiciel, aux témoins synthétiques ou à la passation entre ingénieurs.
 | Usage | Vérification et décision | Prochain contrôle |
 |---|---|---|
 | R07 Mélanges | [CH₄ et H₂](../science/validation/h2-binary-thermophysics/README.md), 62 densités sur 391 en dehors de l’incertitude publiée. | Séparer biais thermodynamique, transport et mesure en réservant des compositions entières. |
-| R08 Échelle | Le [4 197 complet modifié](../science/validation/transient/c05/echelle40/README.md) dessert les secteurs 28 et 110. La variante retenue ramène les écarts aux limites d’origine de 59 à 39. Même après modification des 39 limites, deux pressions passent sous le minimum à 4 h 25. Les 2 859 cas stricts restent exclus à l’équilibre. | Vérifier les minima sous demande variable et les sens interdits sur une autre commande. Une limite élargie après calcul ne qualifie aucun ouvrage. |
+| R08 Échelle | Sur le [4 197 modifié](../science/validation/transient/c05/pilotage42/README.md), le pilotage des sources 10 et 11 ramène les dépassements de pression de l’étude de 212 sur 302 à zéro sur 325 fins de pas. Écart de stock final +2,10 kg. Deux durées mesurées de 409,59 s et 356,91 s. Les 38 plafonds et une limite de débit d’origine restent incompatibles. | Vérifier les disponibilités réelles, les limites d’origine et la robustesse sur une autre nomination. Mesurer les temps avant de conclure sur l’usage interactif. |
 | R09 Coût | [Trois plans de 48 h](../science/validation/planning/actif40/README.md) sur le 582. À prix fixe la hausse quotidienne gagne 75,48 € face au maintien. Avec les deux matins majorés le maintien gagne 5,62 €. | Éprouver le classement sur des prix publics réservés et des trajectoires à plusieurs compresseurs. |
 | R10 Capacité | [Distribution maillée](../science/validation/distribution/e05/cascade/README.md), le diamètre change le verdict de livraison au même débit. | Ajouter défaillance de machine et profils de pointe, compter le service perdu par client. |
-| R11 J et J+1 | [Quatorze jours sur le 135](../science/validation/transient/b13/pointes/campagne/stock/quinzaine.md), sortie de bande à J8 puis retour à J9 après replanification. Sur le [582 avec compression](../science/validation/planning/actif40/README.md), la révision J2 économise 2,81 € face à deux hausses quand seul le second matin est majoré. | Reprendre depuis une estimation datée avec mesures retardées, sans connaître à l’avance la demande de J2. |
+| R11 J et J+1 | [Reprise de GasLib-582](../science/validation/planning/replan42/README.md) à minuit. Trois pressions bruitées sur un régulateur permettent de retrouver les 72 pas depuis une sauvegarde exacte à 21 h. Conserver le stock de 21 h introduit 770 kg d’erreur. | Changer le maillage et la demande de la simulation de référence. Ajouter des retards et une incertitude sur le stock initial. |
 
 ### F3 · Exploiter des observations
 
 | Usage | Vérification et décision | Prochain contrôle |
 |---|---|---|
-| R12 Estimer | [Trente cycles](../testing/surveillance40.md) sur conduite, 27 estimations disponibles. Sur 26 prévisions à une minute la veille donne 1,654 kg/s d’erreur moyenne absolue contre 0,231 par persistance. | Évaluer le choix de prévision sur des pointes inédites, avec changements de régime. |
-| R13 Replanifier | [Deux plans à cinq minutes](../testing/surveillance40.md) par cycle disponible, 18 propositions nominales, neuf réduites et trois indisponibles. | Raccorder l’estimation à une étude de plusieurs jours, avec contrôle du passé déjà livré. |
-| R14 Alerter | [Compteur indépendant et miroir](../testing/surveillance40.md), deux alertes reçues sur quatre pertes, dont une ambiguë. Un biais commun reproduit le signal de perte lors de la contre-épreuve. | Mesurer le délai depuis le début physique, traiter les pannes communes et compter les abstentions. |
-| R15 Continuité | [File bornée et reprise du producteur](../testing/surveillance40.md), 30 reçus uniques dans l’ordre malgré un accusé perdu. Le collecteur reste en mémoire. | Perdre puis restaurer aussi le collecteur. Contrôler la durabilité du journal et borner le coût de reprise. |
+| R12 Estimer | [Prévision sur ODRÉ](../testing/prevoir42.md), aucun des 28 cas de novembre ne passe. Sur la seconde réserve de décembre 2022, la sélection causale réduit l’erreur moyenne dans 21 cas sur 28 et franchit tous les seuils dans trois cas. | Évaluer sur une autre année avec heures de réception observées, pointes et pertes. Les 14 cas avec pertes de la seconde réserve échouent. |
+| R13 Replanifier | Deux [plans physiques du lendemain](../science/validation/planning/replan42/README.md) repartent du même état reconstitué, en conservant J1. Le choix dépend du tarif annoncé à minuit. | Vérifier sur une demande inconnue à la décision, avec plusieurs consignes incertaines et des mesures tardives. |
+| R14 Alerter | [Rejeu avec stocks redondants](../testing/surveillance42/README.md), trois pertes sur quatre repérées et reçues en 67 s après la première clôture. Un biais commun étendu au volume de contrôle produit deux minutes de fausse alerte sur quatorze minutes négatives. | Évaluer plusieurs origines de biais, les coupures simultanées et les délais depuis le début physique sur des trajectoires indépendantes. |
+| R15 Continuité | [Journal SQLite et lecture locale](../testing/surveillance42/README.md). Après un arrêt entre réception et acquittement, 30 reçus uniques dans l’ordre et la date initiale préservée. Le collecteur et le producteur partagent le journal. | Éprouver le basculement entre sites, la perte du support et le coût de redémarrage après une longue indisponibilité. |
 
 ### F4 · Extensions
 
@@ -75,16 +75,16 @@ de logiciel, aux témoins synthétiques ou à la passation entre ingénieurs.
 | R18 H₂ et CO₂ | [Propriétés pures](../science/validation/special-gas/e03/README.md), 14 densités H₂ sur 151 hors incertitude. | Réserver des états proches des limites, tester explicitement les refus de phase et les équipements. |
 | R19 Énergie | [Rapport Foothills](../science/validation/comptage-e04/foothills/README.md), 16 jours compatibles avec les arrondis, 15 désaccords après décalage. | Établir la traçabilité distincte du PCS, des volumes et de l’énergie avant de qualifier le comptage. |
 | R20 Distribution | [Six études de cascade](../science/validation/distribution/e05/cascade/README.md), inversion et saturation vérifiées face à la solution indépendante. | Passer du régime permanent à la fermeture puis à la reprise avec une dynamique de détendeur documentée. |
-| R21 Accident | Le [tube en acier](../science/validation/transient/e06/detente/thermique40/README.md) retrouve 42 passages sur azote et 13 absences. Le [réseau ramifié](../science/validation/transient/e06/rupture40/README.md) reste limité au gaz parfait et sans validation expérimentale après réflexion. | Conserver le refus du moteur. Éprouver séparément ouverture, régime sonique et réflexions sur des données réservées. |
+| R21 Accident | Sur [57 points en air pulsé](../science/validation/transient/e06/detente/experience42/README.md), l’échange de chaleur calculé reste inférieur à la mesure avec les hypothèses du banc. Le [réseau ramifié](../science/validation/transient/e06/rupture40/README.md) reste sans confrontation expérimentale après réflexion. | Maintenir le refus de la rupture. Vérifier les échanges, puis les réflexions et l’ouverture sur un réseau instrumenté indépendant. |
 | R22 Installation | [Linux en conteneur](../testing/deploiement-e07.md) et [API vierge protégée](../testing/passation40/rejeu.md). | Répéter installation, montée de version et retour arrière sur chaque cible retenue. |
-| R23 Hydrates | [Deux séries de dissociation](../science/validation/hydrates-e08/validation40/README.md), 22 mesures compatibles dans le domaine, six en zones exclues et neuf hors pression. La rosée est sous-estimée de plus de 4 K sur deux points. | Maintenir les exclusions et la rosée fournie. Réserver de nouvelles mesures d’eau sur mélange. |
+| R23 Hydrates | [Dissociation](../science/validation/hydrates-e08/validation40/README.md), 22 points compatibles dans le domaine. Les [deux nouvelles mesures de rosée](../science/validation/hydrates-e08/rosee42/README.md) donnent des écarts de −3,08 et −4,03 K. | Garder la rosée fournie et le refus des mélanges. Éprouver une fermeture d’équilibre multicomposant avant toute extension. |
 
 ## Ordre de poursuite avec les données ouvertes
 
-1. **R11 et R13.** Faire démarrer le second jour depuis les données reçues à la clôture du premier. Un rejeu à calendrier intégralement connu ne mesure pas l’effet d’une observation tardive.
-2. **R12 à R15.** Comparer systématiquement la prévision à la persistance. Vérifier la défaillance simultanée du producteur et du destinataire. Une file sans perte de message peut livrer une alarme trop tard.
-3. **R03, R05 et R08.** Garder les seuils d’origine visibles et distinguer l’infaisabilité d’une commande de l’échec numérique. Tester une nouvelle loi de commande sur une trajectoire réservée.
-4. **R21 et R23.** Chercher une seconde expérience instrumentée avant d’ajuster de nouveaux paramètres. Les comparaisons de maillage seules ne qualifient ni un accident ni un changement de phase.
+1. **R11 à R13.** Mettre les deux plans à l’épreuve d’une erreur de modèle, d’une demande inconnue et de mesures tardives. Garder la persistance et la veille dans chaque comparaison.
+2. **R14 et R15.** Tester la perte du journal local et la diversité effective des mesures. Mesurer la durée de redémarrage en plus du délai des alertes.
+3. **R03, R05 et R08.** Encadrer l’instant où la pression franchit sa limite. Conserver séparément les contraintes d’origine et celles de l’étude. Profiler les reprises de pas sur le grand réseau.
+4. **R21 et R23.** Isoler les erreurs de propriétés et de mesure avant de modifier les corrélations. Exiger une expérience des branches après réflexion pour conclure sur une rupture.
 
 ## Ce qui demande un tiers
 

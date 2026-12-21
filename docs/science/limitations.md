@@ -58,6 +58,13 @@ dépassements de pression subsistent après 24 h.
 
 ## Domaine physique
 
+Le [contrôle sur le méthane humide](validation/hydrates-e08/rosee42/README.md)
+montre que substituer la rosée du prototype à la rosée fournie peut inverser
+le diagnostic de condensation. Sur les [détentes d’azote](validation/transient/e06/detente/experience42/README.md),
+le choix de paroi qui améliore les temps de passage en pression laisse un
+écart moyen de 14 K sur la température de gaz avec une sonde supposée
+instantanée. Conserver les domaines et les refus actuels.
+
 Le [calcul de cuve](model/blowdown-e06.md) est une étude autonome.
 Les deux limites thermiques supposent une température uniforme dans la
 cuve. La section effective est une entrée. Les [essais sur air](validation/transient/e06/cuve/README.md)
@@ -87,7 +94,25 @@ publiques déjà notées ni sur l’estimation des réseaux maillés.
 - Les [stations libres et génériques](model/04-station-control.md#niveaux-de-modélisation) donnent des puissances de préétude. Elles ne modélisent ni le combustible ni le coût des entraînements. La vérification NoVa exige une commande détaillée pour comprimer.
 - Les machines utilisent des cartes et des lois fournies pour des états établis. Le pompage et l’étouffement bornent le domaine. Le modèle ne représente ni le démarrage mécanique, ni la réponse des contrôleurs, ni les transitoires de recyclage. En stationnaire et en transitoire, une station sous consigne d’aspiration, de débit ou de vitesse est fermée à débit nul lorsque son refoulement serait inférieur à l’aspiration (en transitoire, décision hors Newton entre essais, date connue au pas près, au plus deux changements d’ensemble par pas). Si cette fermeture isole une zone en demande, le diagnostic nomme la zone privée de référence de pression. Certaines conventions du catalogue GasLib-582 restent ouvertes : le piston en fonctionnement réduit et son couple maximal indiqué à zéro, et la configuration mixte de la station 5 (un piston et un turbo-compresseur sur deux arbres dans le même étage), dont la répartition garde un degré de liberté que seule une vitesse imposée sur l’un des arbres lève. [Commandes de station](model/04-station-control.md) · [Piston GasLib](model/piston-gaslib.md)
 
+## Lecture des relevés de surveillance
+
+La [relève simulée](../testing/surveillance42/README.md) dépend de mesures
+synthétiques bornées et du journal local des deux rôles. La vue vérifie
+la cohérence du résultat JSON, sans authentifier ses empreintes. L’heure
+affichée est celle du scénario. Une alerte désigne un écart de bilan sur
+une minute et plusieurs minutes peuvent décrire le même événement. Un biais
+qui affecte aussi le volume de contrôle peut imiter une perte. Un incident
+pendant une lacune de mesure peut passer inaperçu. Aucun équipement n’est
+commandé.
+
 ## Calcul, données et résultats
+
+Sur la [journée pilotée de 4 197 nœuds](validation/transient/c05/pilotage42/README.md),
+les 325 contrôles aux fins de pas passent sous les limites de l’étude. Les
+38 plafonds et une borne de débit d’origine restent incompatibles. Le bilan
+interne final passe le seuil C05, le bilan reconstruit avec les totaux publiés
+dépasse ce seuil en valeur absolue. Un tir sur la dernière heure ne prédit
+pas exactement l’écart de stock du rejeu continu. Les pas de calcul diffèrent.
 
 - Le [tableau à 24 h](../quickstart.md#vérifier-le-stock-du-lendemain) compare toutes les tranches entières écoulées, sept par page. La tolérance de lecture en kg porte sur la masse aux échéances par rapport à l’ouverture. Elle ne garantit aucune borne entre deux échéances. Il exclut les échéances futures, ne reconstitue aucune sortie manquante et ne corrige pas les changements d’heure. L’écart de pression porte sur les mêmes identifiants publiés aux deux dates. Un stock retrouvé ne prouve ni le retour à l’état initial ni la capacité de livraison ultérieure. Le [pilotage sur sept jours](validation/transient/b13/pointes/campagne/stock/pilotage/README.md) reste isotherme, à composition constante et sans compression active.
 - Le [détecteur expérimental à stocks indépendants](../testing/r14-inventaires.md) suppose des mesures qui ne dépendent pas de la prévision indisponible. Sur le banc, il manque trois pertes et produit une fausse alerte. Il n’est pas qualifié pour la surveillance d’exploitation.

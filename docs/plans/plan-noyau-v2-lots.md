@@ -1,5 +1,7 @@
 # Plan noyau v2 — lots de travail
 
+[Essais complémentaires du 21 décembre](essais-reprise.md) · Les contrôles de reprise, de prévision, de pression et de transmission ont été étendus. Les six lots partiels et les quatre recettes de remplacement restent ouverts.
+
 [Bilan des six chantiers du 21 décembre](six-chantiers.md) · Les essais de compression, surveillance, manœuvre, grande échelle, hydrates et rupture précisent les limites des recettes F1 à F4. Les six lots partiels restent ouverts.
 
 Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et architecturale,

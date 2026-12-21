@@ -1,0 +1,21 @@
+{
+  "schema": "gazflow-replan42/v1",
+  "base_sha256": "7a9e3b7014ee3c7ef969a4bb279aa57397025b9373256af22f042c2f89380da4",
+  "checkpoint_s": 75600,
+  "measurement_s": [79200, 82800, 86400],
+  "cut_s": 86400,
+  "end_s": 172800,
+  "dt_s": 150,
+  "node": "innode_416",
+  "actual_endpoint_pa": 4790000,
+  "base_pa": 4800000,
+  "allowed_endpoint_pa": [4775000, 4825000],
+  "setting_quantum_pa": 1000,
+  "max_measurement_residual_pa": 100,
+  "sensor_noise_pa": [20, -40, 35],
+  "max_state_error_pa": 1,
+  "max_state_error_kg_s": 0.000001,
+  "max_state_error_kg": 0.0001,
+  "closure": "At 48h recover at least the 0h inventory in mass and gross energy, with C12 terminal tolerance. At 24h carry actual imbalance and inventory, do not reset.",
+  "choice": "Between quarter and hold compare J2 accounts only, both returning to baseline linearly at 27h. Constant price versus second morning premium, with actif40 thresholds."
+}

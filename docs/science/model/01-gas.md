@@ -67,6 +67,27 @@ Le [contrôle décimal local](../validation/cases/gerg-nist-grid/README.md#préc
 porte sur la précision numérique en gaz homogène. Il ne garantit pas
 la monotonie entre deux pressions flottantes consécutives.
 
+### Réutiliser une évaluation directe
+
+Pendant l’[intégration transitoire](../../../back/crates/gazflow-study/src/transient.rs)
+avec GERG direct, isotherme et sans transport de composition, chaque calcul
+dispose d’un [cache de 4 096 états](../../../back/crates/gazflow-study/src/gerg_cache.rs).
+Les 21 fractions molaires doivent être identiques bit à bit à celles du gaz
+de l’étude. Toute autre composition appelle directement l’équation d’état.
+La clé associe les bits de la pression absolue en Pa et de la température
+en K. Deux pressions flottantes consécutives restent distinctes.
+
+Un succès restitue toutes les propriétés et leurs dérivées. Une erreur
+d’inversion n’entre jamais dans le cache. Quand le cache est plein, l’entrée
+la plus ancienne par date d’insertion sort en premier. Deux calculs simultanés
+peuvent résoudre le même état, mais ils ne l’insèrent qu’une fois. Le cache
+disparaît à la fin de l’intégration. Le régime initial, les tables interpolées,
+le couplage thermique et les mélanges transportés conservent leurs chemins
+de calcul. Le mode publié reste `direct` puisque les états proviennent tous
+de la même inversion sans interpolation. [Mesures sur le réseau 582](../validation/planning/cache42/README.md).
+
+### Comparaison au NIST
+
 La [grille V2 NIST](../validation/cases/gerg-nist-grid/README.md) couvre 294 états de 1 à
 250 bar et 250 à 350 K. Elle compare dix valeurs et dérivées au C++ NIST à `1e-6` relatif.
 Le [recoupement HEOS](../validation/cases/gerg-nist-grid/recoupement-heos.md) conserve les

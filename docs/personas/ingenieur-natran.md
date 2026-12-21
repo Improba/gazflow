@@ -159,6 +159,15 @@ Pour isoler l’effet du profil de soutirage, Camille retient la journée comme 
 
 Le résultat fournit des éléments pour l’étude comparative. La qualification des conditions contractuelles et des données d’exploitation reste du ressort du gestionnaire. [Règles de qualification des verdicts](../science/model/08-nova.md) · [Démarrage](../quickstart.md)
 
+### Reprendre une surveillance interrompue
+
+Camille ouvre les [relevés partiel et final](../testing/surveillance42/README.md)
+dans **Transitoire**. Avant de conclure à une nouvelle perte, elle rapproche
+les minutes consécutives, le tronçon désigné et les indications de dérive.
+Elle contrôle si la proposition était encore valable quand son collègue
+l’a reçue. Le nombre d’acquittements en attente renseigne sur la transmission.
+Une minute indéterminée ne renseigne pas sur l’absence de perte.
+
 ## 9. Critère de succès (le test Camille)
 
 > « Je charge une nomination transport et je lis le verdict. Si le calcul est non résolu, je le vois sur la carte et dans le panneau. Quand le calcul à pleine charge converge et indique un déficit, je peux consulter la marge du point de livraison, lancer l'étude de capacité, revalider une nomination réduite, puis lancer N-1 et exporter le dossier d'étude. »

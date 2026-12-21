@@ -27,10 +27,13 @@ docker compose build
 echo ""
 echo "--- Cohérence de la documentation scientifique ---"
 docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
+  python3 -B /repo/docs/science/validation/planning/cache42/figure.py --check
+  python3 -B /repo/docs/science/validation/transient/b13/pointes/campagne/cache_cli.py
   python3 -B /repo/scripts/test_check_science.py
   python3 -B /repo/scripts/check_science.py
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03
-  for suite in planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
+  python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir42
+  for suite in planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
   do
     python3 -B -m unittest discover -s "/repo/docs/science/validation/$suite"
   done
@@ -47,6 +50,8 @@ echo ""
 echo "--- [4/8] Rust : cargo test ---"
 docker compose run --rm back cargo test --workspace --locked
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure --example rupture40
+docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-study --example surveillance42
+docker compose run --rm --no-deps -T back sh ../docs/testing/surveillance42/rejouer.sh /tmp/surveillance
 
 echo ""
 echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"

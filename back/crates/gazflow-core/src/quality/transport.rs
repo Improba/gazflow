@@ -623,6 +623,15 @@ impl TransportState {
         }
         self.validate_radial(model, |id| phase?.pipes.get(id).map(|p| p.cells.len()))?;
         let plan = FluxPlan::new(self, flows, injections, *constituents)?;
+        // One hydraulic interval, including its final sample. A subsequent
+        // advance borrows a new plan, even when the network is unchanged.
+        let mut mixer = mixing::FixedMixing::new(
+            &plan.node_ids,
+            &plan.direct,
+            &plan.incoming,
+            &plan.outgoing,
+            plan.negligible_kg_s,
+        );
         let mut audit = self
             .delivery_audit
             .as_ref()
@@ -658,7 +667,7 @@ impl TransportState {
             if !(interval > 0.0 && interval.is_finite()) {
                 return Err("transport front time is outside floating-point range".into());
             }
-            nodes = plan.mix(&columns, &nodes)?;
+            nodes = plan.mix(&mut mixer, &columns, &nodes)?;
             if let Some(thermal) = thermal.as_mut() {
                 thermal.relax(&mut columns, 0.5 * interval)?;
                 thermal.mix(&plan, &columns, &nodes)?;
@@ -714,7 +723,7 @@ impl TransportState {
             clock_correction = (next - remaining) - increment;
             remaining = next;
         }
-        nodes = plan.mix(&columns, &nodes)?;
+        nodes = plan.mix(&mut mixer, &columns, &nodes)?;
         (balance.final_mass_kg, balance.final_moles) = inventory(&columns, constituents)?;
         balance.check(&defect)?;
         let finished_audit = audit
@@ -925,6 +934,7 @@ impl<'a> FluxPlan<'a> {
 
     fn mix(
         &self,
+        mixer: &mut mixing::FixedMixing<'_>,
         columns: &BTreeMap<String, BatchColumn>,
         previous: &[Composition],
     ) -> Result<Vec<Composition>, String> {
@@ -953,15 +963,7 @@ impl<'a> FluxPlan<'a> {
             }
         }
 
-        let mixed = mixing::mix(
-            &self.node_ids,
-            &self.direct,
-            &self.incoming,
-            &self.outgoing,
-            &known,
-            previous,
-            self.negligible_kg_s,
-        )?;
+        let mixed = mixer.mix(&known, previous)?;
         let nodes = mixed
             .values
             .into_iter()

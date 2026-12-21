@@ -1,5 +1,7 @@
 # Vérifier GazFlow
 
+[Reprendre une surveillance après interruption](surveillance42/README.md) · [Tester une prévision horaire sur ODRÉ](prevoir42.md)
+
 [Suivre estimation, prévision, pertes et publication minute par minute](surveillance40.md) · [Rejouer les six chantiers](../plans/six-chantiers.md)
 
 [Relire trois dossiers sur un serveur vierge](passation40/rejeu.md) · [Tester les alarmes sans prévision de pression](r14-inventaires.md) · [Suivre les 23 usages](../plans/parite-donnees-publiques.md)

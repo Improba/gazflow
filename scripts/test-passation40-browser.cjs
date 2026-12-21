@@ -274,7 +274,34 @@ async function checkFailures(page, zip, listRuns, ids) {
     await table.getByText('0 hors bande sur 14 clôtures vérifiables.', {exact:true}).waitFor();
     await unchanged();
   }
-  return { fortnight_checked: Boolean(fortnight), week_checked: Boolean(week), cycle_checked: Boolean(cycle), tampered_http: response.status(), partial_status: run.status, last_s: 60, requested_s: 60.001,
+  const shift = process.env.GAZFLOW_PASSATION40_SHIFT;
+  if (shift) {
+    const prefix = process.env.GAZFLOW_PASSATION40_SHIFT_PREFIX;
+    assert.ok(prefix);
+    const calls = [];
+    const capture = request => {
+      if (request.method() === 'POST' && request.url().endsWith('/exports/read')) calls.push(request.url());
+    };
+    page.on('request', capture);
+    const view = page.getByTestId('shift-review');
+    for (const [file, count] of [[prefix, 12], [shift, 30]]) {
+      await zip.setInputFiles(file);
+      await button(page, 'Lire les résultats').click();
+      await view.getByText(count + ' / ' + count, { exact: true }).waitFor();
+      assert.equal(await view.locator('tbody tr').count(), count);
+      assert.equal(await panel(page, 'Résultat du calcul').count(), 0);
+      assert.equal(await view.getByRole('status').count(), count === 12 ? 1 : 0);
+      assert.ok(display(await view.locator('tbody tr').nth(11).innerText()).includes('7 s'));
+      await unchanged();
+    }
+    await view.screenshot({path:join(proofDir,'surveillance.png')});
+    await view.getByRole('checkbox').click();
+    assert.ok(await view.locator('tbody tr').count() < 30);
+    assert.ok(await view.locator('tbody tr').count() > 0);
+    page.off('request', capture);
+    assert.deepEqual(calls, []);
+  }
+  return { shift_checked: Boolean(shift), fortnight_checked: Boolean(fortnight), week_checked: Boolean(week), cycle_checked: Boolean(cycle), tampered_http: response.status(), partial_status: run.status, last_s: 60, requested_s: 60.001,
     tampered_sha256: digest(await readFile(tampered)), partial_sha256: digest(await readFile(partial)) };
 }
 

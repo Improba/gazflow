@@ -199,7 +199,7 @@ pub fn run(checked: bool) -> Result<(Surveillance, Collector, Collector), Error>
 
 // The two injected explanations for minutes 1-3 and 16-18 yield exactly the
 // same sensor values. They differ in the unobserved, true delivered average.
-pub fn counter() -> Result<Surveillance, Error> {
+pub fn counter_archive() -> Archive {
     let mut input = checked_archive();
     input.events.retain(|e| e.measured_utc_ms < at(0));
     input.window_end_utc_ms = at(20);
@@ -234,7 +234,11 @@ pub fn counter() -> Result<Surveillance, Error> {
             });
         }
     }
-    let mut service = Surveillance::new(input, at(0))?;
+    input
+}
+
+pub fn counter() -> Result<Surveillance, Error> {
+    let mut service = Surveillance::new(counter_archive(), at(0))?;
     let mut collector = Collector::default();
     for m in 0..20 {
         service.tick(at(m) + 5000)?;

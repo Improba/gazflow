@@ -1,5 +1,8 @@
 # GasLib-135, combien de temps prend le moteur local ?
 
+La comparaison initiale ci-dessous décrit le premier binaire. Le moteur réutilise
+désormais les [états directs identiques](../../../../../model/01-gas.md#réutiliser-une-évaluation-directe).
+
 Les enveloppes `gaslib135-r001-1800-15.json`,
 `gaslib135-r1-1800-15.json`, `gaslib135-r5-1800-15.json` et
 `gaslib135-r10-1800-15.json` correspondent aux pointes de 0,01 %, 1 %,
@@ -122,3 +125,48 @@ ces dates, ni tous les champs internes, ni le coût des deux chemins.
 Depuis ce dossier, le répertoire `runs` contient les [exports du banc](reproduction.md).
 On peut vérifier la correspondance avec
 `python3 -B comparer_banc.py "$out" "$runs"`.
+
+## Vérifier le mode direct avec cache exact
+
+Le [second chronomètre](cache_cli.py) reprend les quatre requêtes directes
+du premier banc et la journée calme avec table. Il compare la totalité de
+chaque sortie JSON avec la sortie initiale du même mode, après lecture et
+sérialisation à clés triées. Seul l’identifiant d’exécution est retiré.
+Aucun arrondi ni seuil de comparaison ne s’applique. Le
+[relevé](cache-cli.json) donne les empreintes des requêtes, du moteur et
+des sorties ainsi normalisées.
+
+Le premier cas direct est exécuté trois fois, sans écarter le premier
+passage. Les autres cas font chacun l’objet d’une mesure isolée. Les
+chronomètres incluent le chargement, l’équilibre, la simulation et
+l’écriture. Les deux binaires sont mesurés à des moments distincts sur
+une machine partagée. Les variations de durée ne s’attribuent pas
+intégralement au cache. Pour reproduire la comparaison, conserver dans
+`$out` les dossiers de la première campagne et exécuter avec le nouvel
+exécutable depuis `back` dans le conteneur.
+
+```sh
+python3 -B "$support/cache_cli.py" target/release/gazflow-back "$out" /results/second > /results/cache-cli.json
+```
+
+| Hausse | Mode | Premier binaire (s) | Avec le nouveau binaire (s) |
+|---|---|---:|---:|
+| 0,01 % | Direct | 37,104 | 30,679 |
+| 1 % | Direct | 122,451 | 63,408 |
+| 5 % | Direct | 168,667 | 99,693 |
+| 10 % | Direct | 128,797 | 147,113 |
+| 0,01 % | Table | 4,875 | 3,402 |
+
+Les sept sorties du nouveau binaire correspondent à leur référence. En
+direct à 0,01 %, les durées vont de 28,991 à 33,563 s. Avec une hausse de
+10 %, le passage direct dure 14,2 % de plus. Sur le contrôle avec table,
+la durée reste dans la plage initiale. La table suit un chemin distinct du
+cache. Les médianes concernent la journée avec table du premier binaire
+et la journée calme en direct du nouveau binaire. Les autres nombres
+correspondent à un seul passage chacun.
+
+Sur ce réseau la température est fixe, mais la pression varie sur de
+nombreuses cellules pendant le calcul. Un état très proche d’un état
+précédent demande toujours une inversion si les pressions diffèrent.
+La vitesse du [banc avec compression](../../../../planning/cache42/README.md)
+ne se transpose donc pas à chaque scénario.

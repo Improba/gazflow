@@ -1,5 +1,7 @@
 # Matrice de validation du noyau v2
 
+[Résultats et contre-exemples](../../plans/essais-reprise.md) · [Reprise à minuit](planning/replan42/README.md) · [Commande de vanne](transient/regulation42/README.md) · [Convection en régime pulsé](transient/e06/detente/experience42/README.md) · [Bilan aval](../../testing/surveillance42/README.md)
+
 [Bilan des six chantiers](../../plans/six-chantiers.md) · [Conduite et réservoir](transient/manoeuvres40/README.md) · [Compression active](planning/actif40/README.md) · [GasLib-4197 modifié](transient/c05/echelle40/README.md) · [Dissociation et rosée](hydrates-e08/validation40/README.md) · [Décharge ramifiée](transient/e06/rupture40/README.md) · [Paroi en acier](transient/e06/detente/thermique40/README.md)
 
 [Dossier scientifique](../README.md) · [Limites du modèle](../limitations.md) · [Comparaison graphique avec SIMONE](../README.md#comparaisons-avec-simone)
@@ -35,7 +37,16 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | C01 · [Identités GERG](cases/gerg-nist-grid/README.md#célérité-et-détente-à-enthalpie-constante) | Dérivées et inversions sur 294 états | Écart maximal de 1,26 × 10⁻⁸ K/MPa à ±1 000 Pa | Contrôle interne de la même équation d’état |
 | C01 · [Détente de H₂](h2-binary-thermophysics/detente-h2/README.md) | Mesures indépendantes de Zhang et al. | Signe correct dans 84 cas, 19 écarts au-delà de l’incertitude type | Coefficient local sur gaz pur, sans extrapolation aux mélanges |
 | E08 · [Rosée selon Bukacek](hydrates-e08/rosee/bukacek/README.md) | Deux publications, 28 mesures | 22 teneurs dans le domaine, 21 inversions encadrées | La limite basse de 288,706 K exclut toute la plage R23 |
-| B13 · [Moteur local](transient/b13/pointes/campagne/cli.md) | 4 passages directs et 16 avec table, même binaire | Écart maximal horaire sous 0,004 Pa et 0,16 kg. [Huit variantes](transient/b13/pointes/campagne/consigne.md) dont une interrompue. |
+| B13 · [Réutilisation des états directs](transient/b13/pointes/campagne/cli.md#vérifier-le-mode-direct-avec-cache-exact) | Quatre cas directs et un contrôle avec table sur 135 nœuds | Comparer chaque sortie JSON à celle du même mode, hors identifiant d’exécution. |
+| R08 · [Réemploi de la factorisation](transient/c05/lu42/README.md) | Deux instantanés de transport, dix paires | Même état de sortie, gain médian de 16,5 % et 22,8 % sur le transport seul. |
+| R08 · [4 197 nœuds et réalimentation](transient/c05/pilotage42/README.md) | Rejeu continu d’une journée avec limites modifiées | Stock final à +2,10 kg. Les 38 plafonds et une limite de débit d’origine restent en défaut. |
+| R11 et R13 · [Reprise de J2](planning/replan42/README.md) | Trois pressions et une commande reconstituée, deux options pour J2 | [Cache GERG](planning/cache42/README.md), contrôle à l’octet des 72 pas reconstruits et des deux séries de 576 pas. |
+| R12 · [ODRÉ](../../testing/prevoir42.md) | Deux périodes, deux modèles, 40 992 émissions | Sur la seconde période, trois cas sur 28 passent tous les critères. Aucun ne passe avec perte de mesures. |
+| R14 et R15 · [Transmission et stock](../../testing/surveillance42/README.md) | Sept scénarios et trois lancements par scénario | Trois pertes sur quatre localisées avec inventaires de secours. Biais commun, perte manquée et transmission tardive restent possibles. |
+| R03 et R05 · [Régulation de cuve](transient/regulation42/README.md) | Deux essais sur trois grilles avec une référence par caractéristiques | Maintenir la pointe conduit à un refus. Le dernier pas servi ne borne pas le contact. |
+| R21 · [Températures et convection](transient/e06/detente/experience42/README.md) | Deux grilles sur azote et confrontation distincte à de l’air pulsé | 14,01 K d’écart absolu moyen sur azote avec acier et sonde instantanée à 2 048 cellules. |
+| R23 · [Point de rosée](hydrates-e08/rosee42/README.md) | Deux équilibres eau et méthane puis essais de mélanges | Une substitution peut inverser la décision. Garder la rosée fournie et les exclusions. |
+| B13 · [Moteur local avant cache direct](transient/b13/pointes/campagne/cli.md) | 4 passages directs et 16 avec table, même binaire | Écart maximal horaire sous 0,004 Pa et 0,16 kg. [Huit variantes](transient/b13/pointes/campagne/consigne.md) dont une interrompue. |
 | B13 · [Quatre rampes, 28 calculs](transient/b13/pointes/campagne/README.md) | 24 dates communes, références à 150 et 75 s | Contrôles horaires satisfaits. Le [minimum de stock](transient/b13/pointes/minima.md) dépend aussi des dates retenues. |
 | B13 · [Résidus compacts sur le 135](benchmarks/d14-full-networks/residus-compacts-mesures.md) | 20 paires à deux fils après chauffe, face à `ff83678` | Médianes de 10,666 puis 10,134 s, avantage dans 15 paires | Stations en dérivation forcée, cible de 2 s ouverte |
 | B13 · [Pointes sur 135 nœuds](transient/b13/pointes/README.md) | 3 amplitudes, 2 plafonds, 2 estimateurs | À 1 %, creux de 139,64 kg entre relevés. À 10 %, arrêt à midi au plancher de 60 s | Pas de changement de méthode par défaut |

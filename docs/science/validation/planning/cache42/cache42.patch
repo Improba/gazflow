@@ -1,0 +1,38 @@
+--- replan42.rs
++++ cache42.rs
+@@ -1,4 +1,6 @@
+ //! Separate executions for the observed day, inverse replay and two plans.
++mod gerg;
++
+ use std::{
+     collections::BTreeSet,
+     env, fs,
+@@ -231,7 +233,11 @@
+     let mixture = Preset::GazH.composition();
+     use gazflow_core::gas::calorific::{CombustionTemperature, MeteringTemperature, calculate};
+     let heat = calculate(&mixture, CombustionTemperature::C0, MeteringTemperature::C0);
+-    let hydraulic = SteadyConfig::new(&Gerg2008, &mixture, Temperature::from_kelvin(288.15)?);
++    let memo = gerg::Memo::new(&mixture);
++    let direct = env::var_os("CACHE42_DIRECT").is_some();
++    let eos: &(dyn gazflow_core::gas::eos::Eos + Sync) =
++        if direct { &Gerg2008 } else { &memo };
++    let hydraulic = SteadyConfig::new(eos, &mixture, Temperature::from_kelvin(288.15)?);
+     let tol = Tolerance {
+         mass_kg_s: 1e-6,
+         pressure_pa: 1.0,
+@@ -319,6 +325,7 @@
+         "stationary_verification":checked.replay().report(),"stationary_station":checked.replay().values().compressor_stations[STATION],
+         "elapsed_s":start.elapsed().as_secs_f64()})
+     )?;
++    memo.clear();
+     let run = Instant::now();
+     let mut saved = None;
+     let mut write_error = None;
+@@ -357,6 +364,7 @@
+         },
+     );
+     let runtime = run.elapsed().as_secs_f64();
++    eprintln!("{}", memo.report());
+     if let Some(error) = write_error {
+         return Err(error.into());
+     }

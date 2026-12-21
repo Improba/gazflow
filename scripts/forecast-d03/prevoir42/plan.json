@@ -1,0 +1,28 @@
+{
+  "historique": ["2023-01-01", "2026-01-01"],
+  "intermediaire": ["2026-01-01", "2026-11-01"],
+  "reserve": ["2026-11-01", "2026-12-01"],
+  "amorce": "2026-07-01",
+  "selection_de_la_reference": "2026-09-01",
+  "annee_du_seuil_de_pointe": 2025,
+  "pointe_centile": 0.95,
+  "trajectoires_regionales_additionnelles": {
+    "distribution-bretagne": [["NaTran", "53"]],
+    "distribution-grand-est": [["NaTran", "44"]]
+  },
+  "pertes_utc": [
+    ["2026-11-07T04:00:00+00:00", "2026-11-07T16:00:00+00:00"],
+    ["2026-11-18T04:00:00+00:00", "2026-11-21T04:00:00+00:00"]
+  ],
+  "jours_atypiques": ["2026-11-01", "2026-11-11"],
+  "criteres_par_serie_et_reception": {
+    "minimum_cibles_sur_grille": 0.95,
+    "minimum_paires_sur_cibles": 0.95,
+    "minimum_paires_en_pointe": 20,
+    "ratio_mae_totale_maximum_exclusif": 1.0,
+    "ratio_mae_pointe_maximum": 1.0,
+    "ratio_mae_atypique_maximum": 1.0,
+    "ratio_mae_perte_maximum": 1.0,
+    "couverture_intervalle_minimum": 0.85
+  }
+}

@@ -583,7 +583,19 @@ impl PreparedTransient {
             &BalanceSummary,
         ) -> bool,
     ) -> Result<Option<Execution>> {
-        let eos = self.study.engine()?;
+        // Preserve the direct GERG model and its derivatives. The table
+        // and transport paths keep their own evaluation strategies.
+        let eos: Box<dyn Eos + Sync> = if self.table.is_none()
+            && matches!(self.study.eos, EosSpecification::Gerg2008)
+            && self.study.quality.is_none()
+            && self.study.thermal.is_none()
+        {
+            Box::new(crate::gerg_cache::DirectGerg::<4096>::new(
+                &self.study.composition,
+            ))
+        } else {
+            self.study.engine()?
+        };
         let hydraulic = hydraulic_config(&self.study, eos.as_ref(), self.table.as_deref());
         let mut config = TransientConfig::new(hydraulic);
         config.measure_exit_masses = measure_exit_masses;

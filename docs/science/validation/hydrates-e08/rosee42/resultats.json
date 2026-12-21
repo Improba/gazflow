@@ -1,0 +1,753 @@
+{
+  "source_sha256": {
+    "dataset_jsons.json": "01a0bc1d2c984c9c1d9eea39b6f57b9b6fe1730c977da3d308bae6ab16407141",
+    "references_jsons.json": "660314d848805ba1a544637c5f354b80603ebd147dd3615b29c35cd615d1d734"
+  },
+  "excluded_pressure_bands_pa_abs": [
+    [
+      3992000,
+      4354000
+    ],
+    [
+      5994000,
+      6434000
+    ]
+  ],
+  "local_temperature_halfwidth_k": 0.1,
+  "prototype": "HEOS CoolProp 8.1.0",
+  "methane": [
+    {
+      "sample": {
+        "source": "10.1021/je049615s, table 5",
+        "pressure_pa_abs": 4374000,
+        "pressure_halfwidth_pa": 1500,
+        "temperature_k": 283.0,
+        "temperature_halfwidth_k": 0.07,
+        "water_ppm_mol": 313.0
+      },
+      "hydrate_bracket_k": [
+        278.23,
+        279.12
+      ],
+      "reference_clearance_k": 3.81,
+      "scenarios": [
+        {
+          "pressure_pa_abs": 4372500,
+          "water_ppm_mol": 281.7,
+          "calculated_k": 278.304612
+        },
+        {
+          "pressure_pa_abs": 4372500,
+          "water_ppm_mol": 313.0,
+          "calculated_k": 279.915404
+        },
+        {
+          "pressure_pa_abs": 4372500,
+          "water_ppm_mol": 344.3,
+          "calculated_k": 281.389716
+        },
+        {
+          "pressure_pa_abs": 4374000,
+          "water_ppm_mol": 281.7,
+          "calculated_k": 278.308016
+        },
+        {
+          "pressure_pa_abs": 4374000,
+          "water_ppm_mol": 313.0,
+          "calculated_k": 279.918886
+        },
+        {
+          "pressure_pa_abs": 4374000,
+          "water_ppm_mol": 344.3,
+          "calculated_k": 281.39327
+        },
+        {
+          "pressure_pa_abs": 4375500,
+          "water_ppm_mol": 281.7,
+          "calculated_k": 278.311418
+        },
+        {
+          "pressure_pa_abs": 4375500,
+          "water_ppm_mol": 313.0,
+          "calculated_k": 279.922367
+        },
+        {
+          "pressure_pa_abs": 4375500,
+          "water_ppm_mol": 344.3,
+          "calculated_k": 281.396823
+        }
+      ],
+      "nominal_k": 279.918886,
+      "complete": true,
+      "residual_k": -3.081114,
+      "matching_ppm_mol": 381.524571,
+      "matching_change_percent": 21.892834,
+      "nominal_clearance_k": 0.728886,
+      "same_halfwidth": {
+        "substitution_halfwidth_k": 0.07,
+        "opposite_water_width_k": 2.741114,
+        "lost_hydrate_possible_width_k": 0.0,
+        "segments": [
+          {
+            "open_interval_k": [
+              273.59,
+              278.13
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "possible"
+            },
+            "substitution": {
+              "free_water": "condensation_possible",
+              "hydrate": "possible"
+            }
+          },
+          {
+            "open_interval_k": [
+              278.13,
+              279.22
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "indeterminate",
+              "reason": "hydrate_boundary_overlap"
+            },
+            "substitution": {
+              "free_water": "condensation_possible",
+              "hydrate": "indeterminate",
+              "reason": "hydrate_boundary_overlap"
+            }
+          },
+          {
+            "open_interval_k": [
+              279.22,
+              279.748886
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "condensation_possible",
+              "hydrate": "above_boundary"
+            }
+          },
+          {
+            "open_interval_k": [
+              279.748886,
+              280.088886
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "dew_point_overlap"
+            }
+          },
+          {
+            "open_interval_k": [
+              280.088886,
+              282.83
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "above_dew_point",
+              "hydrate": "above_boundary"
+            }
+          },
+          {
+            "open_interval_k": [
+              282.83,
+              283.17
+            ],
+            "reference": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "dew_point_overlap"
+            },
+            "substitution": {
+              "free_water": "above_dew_point",
+              "hydrate": "above_boundary"
+            }
+          },
+          {
+            "open_interval_k": [
+              283.17,
+              283.91
+            ],
+            "reference": {
+              "free_water": "above_dew_point",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "above_dew_point",
+              "hydrate": "above_boundary"
+            }
+          }
+        ]
+      },
+      "scenario_span_k": [
+        278.304612,
+        281.396823
+      ],
+      "expanded_clearance_k": -0.885388,
+      "expanded": {
+        "substitution_halfwidth_k": 1.684274,
+        "opposite_water_width_k": 0.0,
+        "lost_hydrate_possible_width_k": 4.54,
+        "segments": [
+          {
+            "open_interval_k": [
+              273.59,
+              278.13
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "possible"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              278.13,
+              278.134612
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "indeterminate",
+              "reason": "hydrate_boundary_overlap"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              278.134612,
+              279.22
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "indeterminate",
+              "reason": "hydrate_boundary_overlap"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              279.22,
+              281.703161
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              281.703161,
+              282.83
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              282.83,
+              283.17
+            ],
+            "reference": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "dew_point_overlap"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              283.17,
+              283.91
+            ],
+            "reference": {
+              "free_water": "above_dew_point",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sample": {
+        "source": "Haghighi 2009, table 5.3",
+        "pressure_pa_abs": 6890000,
+        "pressure_halfwidth_pa": 30000,
+        "temperature_k": 283.65,
+        "temperature_halfwidth_k": 0.1,
+        "water_ppm_mol": 237.8
+      },
+      "hydrate_bracket_k": [
+        282.05,
+        283.06
+      ],
+      "reference_clearance_k": 0.49,
+      "scenarios": [
+        {
+          "pressure_pa_abs": 6860000,
+          "water_ppm_mol": 214.02,
+          "calculated_k": 277.91605
+        },
+        {
+          "pressure_pa_abs": 6860000,
+          "water_ppm_mol": 237.8,
+          "calculated_k": 279.588605
+        },
+        {
+          "pressure_pa_abs": 6860000,
+          "water_ppm_mol": 261.58,
+          "calculated_k": 281.118893
+        },
+        {
+          "pressure_pa_abs": 6890000,
+          "water_ppm_mol": 214.02,
+          "calculated_k": 277.946215
+        },
+        {
+          "pressure_pa_abs": 6890000,
+          "water_ppm_mol": 237.8,
+          "calculated_k": 279.620009
+        },
+        {
+          "pressure_pa_abs": 6890000,
+          "water_ppm_mol": 261.58,
+          "calculated_k": 281.151426
+        },
+        {
+          "pressure_pa_abs": 6920000,
+          "water_ppm_mol": 214.02,
+          "calculated_k": 277.976113
+        },
+        {
+          "pressure_pa_abs": 6920000,
+          "water_ppm_mol": 237.8,
+          "calculated_k": 279.651145
+        },
+        {
+          "pressure_pa_abs": 6920000,
+          "water_ppm_mol": 261.58,
+          "calculated_k": 281.183689
+        }
+      ],
+      "nominal_k": 279.620009,
+      "complete": true,
+      "residual_k": -4.029991,
+      "matching_ppm_mol": 304.91812,
+      "matching_change_percent": 28.224609,
+      "nominal_clearance_k": -3.539991,
+      "same_halfwidth": {
+        "substitution_halfwidth_k": 0.1,
+        "opposite_water_width_k": 0.0,
+        "lost_hydrate_possible_width_k": 8.36,
+        "segments": [
+          {
+            "open_interval_k": [
+              273.59,
+              279.420009
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "possible"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              279.420009,
+              279.820009
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "possible"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              279.820009,
+              281.95
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "possible"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              281.95,
+              283.16
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "indeterminate",
+              "reason": "hydrate_boundary_overlap"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              283.16,
+              283.45
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              283.45,
+              283.85
+            ],
+            "reference": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "dew_point_overlap"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              283.85,
+              283.91
+            ],
+            "reference": {
+              "free_water": "above_dew_point",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          }
+        ]
+      },
+      "scenario_span_k": [
+        277.91605,
+        281.183689
+      ],
+      "expanded_clearance_k": -5.24395,
+      "expanded": {
+        "substitution_halfwidth_k": 1.80396,
+        "opposite_water_width_k": 0.0,
+        "lost_hydrate_possible_width_k": 8.36,
+        "segments": [
+          {
+            "open_interval_k": [
+              273.59,
+              277.71605
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "possible"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              277.71605,
+              281.523969
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "possible"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              281.523969,
+              281.95
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "possible"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              281.95,
+              283.16
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "indeterminate",
+              "reason": "hydrate_boundary_overlap"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              283.16,
+              283.45
+            ],
+            "reference": {
+              "free_water": "condensation_possible",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              283.45,
+              283.85
+            ],
+            "reference": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "dew_point_overlap"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          },
+          {
+            "open_interval_k": [
+              283.85,
+              283.91
+            ],
+            "reference": {
+              "free_water": "above_dew_point",
+              "hydrate": "above_boundary"
+            },
+            "substitution": {
+              "free_water": "indeterminate",
+              "hydrate": "indeterminate",
+              "reason": "liquid_dew_point_not_separated_from_hydrate"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "natural_gas": {
+    "source": "10.1016/j.fluid.2020.112873, tables 3 and 6",
+    "dry_mole_fractions": {
+      "N2": 0.07,
+      "CH4": 0.8413,
+      "C2H6": 0.0467,
+      "C3H8": 0.0234,
+      "C4H10": 0.0093,
+      "C5H12": 0.0093
+    },
+    "temperature_k": 283.1,
+    "pressure_halfwidth_pa": 30000,
+    "synthetic_dew_point_k": 283.7,
+    "synthetic_dew_halfwidth_k": 0.1,
+    "rows": [
+      {
+        "pressure_pa_abs": 760000,
+        "water_ppmv": 1645,
+        "observed_condensed_phase": "liquid",
+        "as_reported_composition": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "unsupported_composition"
+        },
+        "forced_pure_methane": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "outside_pressure_range"
+        }
+      },
+      {
+        "pressure_pa_abs": 1350000,
+        "water_ppmv": 925,
+        "observed_condensed_phase": "liquid",
+        "as_reported_composition": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "unsupported_composition"
+        },
+        "forced_pure_methane": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "outside_pressure_range"
+        }
+      },
+      {
+        "pressure_pa_abs": 2560000,
+        "water_ppmv": 515,
+        "observed_condensed_phase": "liquid",
+        "as_reported_composition": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "unsupported_composition"
+        },
+        "forced_pure_methane": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "outside_pressure_range"
+        }
+      },
+      {
+        "pressure_pa_abs": 3560000,
+        "water_ppmv": 404,
+        "observed_condensed_phase": "hydrate",
+        "as_reported_composition": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "unsupported_composition"
+        },
+        "forced_pure_methane": {
+          "free_water": "condensation_possible",
+          "hydrate": "above_boundary"
+        },
+        "methane_bracket_k": [
+          275.09,
+          277.48
+        ],
+        "methane_hot_side_gap_k": 5.52
+      },
+      {
+        "pressure_pa_abs": 5000000,
+        "water_ppmv": 287,
+        "observed_condensed_phase": "hydrate",
+        "as_reported_composition": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "unsupported_composition"
+        },
+        "forced_pure_methane": {
+          "free_water": "condensation_possible",
+          "hydrate": "above_boundary"
+        },
+        "methane_bracket_k": [
+          279.08,
+          280.18
+        ],
+        "methane_hot_side_gap_k": 2.82
+      },
+      {
+        "pressure_pa_abs": 6930000,
+        "water_ppmv": 217,
+        "observed_condensed_phase": "hydrate",
+        "as_reported_composition": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "unsupported_composition"
+        },
+        "forced_pure_methane": {
+          "free_water": "condensation_possible",
+          "hydrate": "indeterminate",
+          "reason": "hydrate_boundary_overlap"
+        },
+        "methane_bracket_k": [
+          282.05,
+          283.06
+        ],
+        "methane_hot_side_gap_k": -0.06
+      },
+      {
+        "pressure_pa_abs": 13970000,
+        "water_ppmv": 143,
+        "observed_condensed_phase": "hydrate",
+        "as_reported_composition": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "unsupported_composition"
+        },
+        "forced_pure_methane": {
+          "free_water": "indeterminate",
+          "hydrate": "indeterminate",
+          "reason": "outside_pressure_range"
+        }
+      }
+    ]
+  }
+}

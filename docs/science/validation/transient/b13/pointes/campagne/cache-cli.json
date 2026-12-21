@@ -1,0 +1,54 @@
+{
+  "direct-r001": {
+    "seconds": [
+      33.56264696200378,
+      30.67913382599363,
+      28.991190497996286
+    ],
+    "median_s": 30.67913382599363,
+    "original_s": 37.10388477699598,
+    "input_sha256": "0d10bce570f943aaaac085d292650fa05ac7efbc7f0f0c2273a28603a10b6838",
+    "output_sha256": "480bcb9e0a59748755274bf442174e0b1da7bf1bacb74687544a03eca3eabdd7",
+    "binary": "218b4b22e65e0e0bf8c0c4f013b04dbe9637bb472f0e32d609a2ef4b14f45072"
+  },
+  "direct-r1": {
+    "seconds": [
+      63.40820573200472
+    ],
+    "median_s": 63.40820573200472,
+    "original_s": 122.45056266401662,
+    "input_sha256": "6b09758e967d295026369d22f938d4448e460f829d3e985bc08de6a4bbdd2f6d",
+    "output_sha256": "7675e1c75ceafe45b7a84dd5c9698eea48f28b4c6ad8ec307b5f697e22c29f19",
+    "binary": "218b4b22e65e0e0bf8c0c4f013b04dbe9637bb472f0e32d609a2ef4b14f45072"
+  },
+  "direct-r5": {
+    "seconds": [
+      99.69275383101194
+    ],
+    "median_s": 99.69275383101194,
+    "original_s": 168.6672818310035,
+    "input_sha256": "3432229140c7a2a9f9c3c94c247235b77aeee31a3dda02dc134f4f579511dc23",
+    "output_sha256": "e43c9e25e9f3163c824377620da1198a010cd73b0a27a07bbd8fdf62b2e10756",
+    "binary": "218b4b22e65e0e0bf8c0c4f013b04dbe9637bb472f0e32d609a2ef4b14f45072"
+  },
+  "direct-r10": {
+    "seconds": [
+      147.1133492490044
+    ],
+    "median_s": 147.1133492490044,
+    "original_s": 128.79697632501484,
+    "input_sha256": "da020e6403be816dbfe22a57d79573d85cb83b812d4b983f8f23c7f8babbbf43",
+    "output_sha256": "cdd9e1a3e7d5f412af7fcf1959f945bf41a20b69545021aa3ccd42a326ba272d",
+    "binary": "218b4b22e65e0e0bf8c0c4f013b04dbe9637bb472f0e32d609a2ef4b14f45072"
+  },
+  "pressure_table-r001": {
+    "seconds": [
+      3.4018199400161393
+    ],
+    "median_s": 3.4018199400161393,
+    "original_s": 4.875489671016112,
+    "input_sha256": "ed62ed1553ce73813c7a360f50b873862218e6da4953dae4f6b3e1ca8c8cf162",
+    "output_sha256": "deed59fa6ca3812b3ed7e1a6ace49001de6d20de1a7d6d7bdea8fba6234f7fc5",
+    "binary": "218b4b22e65e0e0bf8c0c4f013b04dbe9637bb472f0e32d609a2ef4b14f45072"
+  }
+}

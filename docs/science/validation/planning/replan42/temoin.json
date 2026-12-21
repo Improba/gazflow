@@ -1,0 +1,12 @@
+{
+  "initial_state_sha256": "fa3a9de9434eef4830941d5d968a0c3d3faad7c858ccf27a508d9c2230af0100",
+  "setpoint_pa": 4800000,
+  "steps": 72,
+  "runtime_s": 17.642513529,
+  "error": {
+    "max_hidden_pressure_pa": 10006.595261583105,
+    "max_inlet_flow_kg_s": 0.07704852653333916,
+    "max_outlet_flow_kg_s": 0.07704852653333916,
+    "linepack_kg": 770.345255985856
+  }
+}

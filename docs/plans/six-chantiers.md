@@ -1,5 +1,7 @@
 # Six décisions d’ingénierie mises à l’épreuve
 
+[Essais complémentaires du 21 décembre](essais-reprise.md) · Les contrôles de reprise, de prévision, de pression et de transmission ont été étendus. Les six lots partiels et les quatre recettes de remplacement restent ouverts.
+
 **Bilan du 21 décembre 2026.** Les six séries ont été exécutées. Les résultats
 distinguent les décisions que l’on peut reproduire sur un banc et celles qui
 restent risquées en exploitation. Les [23 usages](parite-donnees-publiques.md)

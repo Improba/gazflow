@@ -1,0 +1,105 @@
+{
+  "direct": {
+    "case": "direct",
+    "steps": 72,
+    "samples_sha256": "384498ca31bb4b74f8d1e4d88a4277afe3ca09b88fae02c85b5ea04b1ba6ef32",
+    "reference_s": 13.5545322,
+    "runtime_s": 11.310205161,
+    "reference_peak_kib": 15452,
+    "peak_kib": 15440,
+    "cache": {
+      "calls": 0,
+      "capacity": 4096,
+      "entries": 0,
+      "hits": 0
+    },
+    "hit_fraction": null
+  },
+  "estimate": {
+    "case": "estimate",
+    "steps": 72,
+    "samples_sha256": "384498ca31bb4b74f8d1e4d88a4277afe3ca09b88fae02c85b5ea04b1ba6ef32",
+    "reference_s": 13.5545322,
+    "reference_peak_kib": 15452,
+    "cache": {
+      "calls": 1330953,
+      "capacity": 4096,
+      "entries": 4096,
+      "hits": 1307486
+    },
+    "hit_fraction": 0.9823682729593006,
+    "runtime_s": [
+      0.695441681,
+      0.900513323,
+      1.13118574
+    ],
+    "peak_kib": [
+      15224,
+      15332,
+      15188
+    ],
+    "median_s": 0.900513323,
+    "maximum_s": 1.13118574
+  },
+  "hold": {
+    "case": "hold",
+    "steps": 576,
+    "samples_sha256": "389c324c287e515bc88ca9a5f1dc40fdd68db14daccbd49ef58d3beef61751c7",
+    "reference_s": 129.081418325,
+    "reference_peak_kib": 15504,
+    "cache": {
+      "calls": 11069771,
+      "capacity": 4096,
+      "entries": 4096,
+      "hits": 11031669
+    },
+    "hit_fraction": 0.9965580137113947,
+    "runtime_s": [
+      4.728047378,
+      6.659516379,
+      8.394218686
+    ],
+    "peak_kib": [
+      15216,
+      15424,
+      15296
+    ],
+    "median_s": 6.659516379,
+    "maximum_s": 8.394218686
+  },
+  "quarter": {
+    "case": "quarter",
+    "steps": 576,
+    "samples_sha256": "8e31874d850555ecc5b7ac59d4551ec82f41b804f0b3710539cad3ae53d3dad8",
+    "reference_s": 159.21863713,
+    "reference_peak_kib": 15324,
+    "cache": {
+      "calls": 10809212,
+      "capacity": 4096,
+      "entries": 4096,
+      "hits": 10712889
+    },
+    "hit_fraction": 0.9910888046233157,
+    "runtime_s": [
+      4.963688373,
+      9.055901195,
+      6.201104152
+    ],
+    "peak_kib": [
+      17060,
+      17240,
+      17272
+    ],
+    "median_s": 6.201104152,
+    "maximum_s": 9.055901195
+  },
+  "total": {
+    "runtime_s": [
+      10.387177432,
+      16.615930897000002,
+      15.726508578
+    ],
+    "median_s": 15.726508578,
+    "maximum_s": 16.615930897000002
+  }
+}

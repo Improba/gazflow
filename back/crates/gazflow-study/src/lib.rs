@@ -4,6 +4,7 @@ pub mod characteristic_pipe;
 mod config;
 pub mod conflict_window;
 pub mod cost;
+mod gerg_cache;
 pub mod incidents;
 pub mod incidents_r14;
 pub mod measurement_replay;

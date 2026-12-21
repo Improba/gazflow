@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 384" role="img" aria-labelledby="titre info">
+<title id="titre">GasLib-582 avec compression, temps des deux programmes de J2</title>
+<desc id="info">Chaque point représente une intégration de 576 pas. Le tableau donne les médianes et le temps de référence sans cache.</desc>
+<rect width="910" height="384" rx="14" fill="#f6f9fa"/>
+<g font-family="system-ui, sans-serif">
+<text x="32" y="43" text-anchor="start" fill="#112e43" font-size="26" font-weight="700">Combien de temps pour simuler demain ?</text>
+<text x="32" y="75" text-anchor="start" fill="#475d6b" font-size="17" font-weight="400">GasLib-582 avec compression  ·  576 pas par jour  ·  2 CPU partagés</text>
+<text x="32" y="119" text-anchor="start" fill="#475d6b" font-size="15" font-weight="400">Consigne</text>
+<text x="190" y="119" text-anchor="start" fill="#475d6b" font-size="15" font-weight="400">Trois passages avec cache (s)</text>
+<text x="680" y="119" text-anchor="middle" fill="#475d6b" font-size="15" font-weight="400">Médiane</text>
+<text x="813" y="119" text-anchor="middle" fill="#475d6b" font-size="15" font-weight="400">Sans cache¹</text>
+<path d="M190 137 V262" stroke="#c9d6dd"/>
+<text x="190" y="286" text-anchor="middle" fill="#475d6b" font-size="15" font-weight="400">0</text>
+<path d="M270 137 V262" stroke="#c9d6dd"/>
+<text x="270" y="286" text-anchor="middle" fill="#475d6b" font-size="15" font-weight="400">2</text>
+<path d="M350 137 V262" stroke="#c9d6dd"/>
+<text x="350" y="286" text-anchor="middle" fill="#475d6b" font-size="15" font-weight="400">4</text>
+<path d="M430 137 V262" stroke="#c9d6dd"/>
+<text x="430" y="286" text-anchor="middle" fill="#475d6b" font-size="15" font-weight="400">6</text>
+<path d="M510 137 V262" stroke="#c9d6dd"/>
+<text x="510" y="286" text-anchor="middle" fill="#475d6b" font-size="15" font-weight="400">8</text>
+<path d="M590 137 V262" stroke="#c9d6dd"/>
+<text x="590" y="286" text-anchor="middle" fill="#475d6b" font-size="15" font-weight="400">10</text>
+<text x="32" y="176" text-anchor="start" fill="#112e43" font-size="18" font-weight="600">Maintien</text>
+<path d="M379.12 170 H525.77" stroke="#007368" stroke-width="3"/>
+<circle cx="379.12" cy="170" r="6" fill="white" stroke="#007368" stroke-width="3"/>
+<circle cx="456.38" cy="170" r="6" fill="#007368" stroke="#007368" stroke-width="3"/>
+<circle cx="525.77" cy="170" r="6" fill="white" stroke="#007368" stroke-width="3"/>
+<text x="680" y="176" text-anchor="middle" fill="#007368" font-size="19" font-weight="700">6,66 s</text>
+<text x="813" y="176" text-anchor="middle" fill="#112e43" font-size="18" font-weight="500">129,08 s</text>
+<text x="32" y="236" text-anchor="start" fill="#112e43" font-size="18" font-weight="600">Hausse</text>
+<path d="M388.55 230 H552.24" stroke="#007368" stroke-width="3"/>
+<circle cx="388.55" cy="230" r="6" fill="white" stroke="#007368" stroke-width="3"/>
+<circle cx="438.04" cy="230" r="6" fill="#007368" stroke="#007368" stroke-width="3"/>
+<circle cx="552.24" cy="230" r="6" fill="white" stroke="#007368" stroke-width="3"/>
+<text x="680" y="236" text-anchor="middle" fill="#007368" font-size="19" font-weight="700">6,20 s</text>
+<text x="813" y="236" text-anchor="middle" fill="#112e43" font-size="18" font-weight="500">159,22 s</text>
+<text x="32" y="326" text-anchor="start" fill="#112e43" font-size="16" font-weight="500">Chaque pas est identique à sa référence. Le point plein indique la médiane.</text>
+<text x="32" y="357" text-anchor="start" fill="#475d6b" font-size="15" font-weight="400">¹ Un seul passage antérieur par plan. Durées d’intégration hors préparation et contrôle.</text>
+</g></svg>

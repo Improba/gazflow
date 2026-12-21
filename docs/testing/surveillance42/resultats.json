@@ -1,0 +1,162 @@
+{
+  "base": {
+    "receipts": 30,
+    "expired": [
+      1,
+      2
+    ],
+    "alerts": [
+      3,
+      4,
+      11,
+      12
+    ],
+    "ambiguous": [
+      3,
+      4
+    ],
+    "abstentions": 20,
+    "negative_minutes": 17,
+    "false_minutes": [],
+    "reception_s": [
+      67,
+      67,
+      null,
+      null
+    ]
+  },
+  "backup": {
+    "receipts": 30,
+    "expired": [
+      1,
+      2
+    ],
+    "alerts": [
+      3,
+      4,
+      11,
+      12,
+      15,
+      16
+    ],
+    "ambiguous": [],
+    "abstentions": 16,
+    "negative_minutes": 17,
+    "false_minutes": [],
+    "reception_s": [
+      67,
+      67,
+      67,
+      null
+    ]
+  },
+  "counter": {
+    "receipts": 20,
+    "expired": [
+      1,
+      2
+    ],
+    "alerts": [
+      2,
+      3,
+      17,
+      18
+    ],
+    "ambiguous": [],
+    "abstentions": 11,
+    "negative_minutes": 14,
+    "false_minutes": [
+      17,
+      18
+    ],
+    "reception_s": [
+      127,
+      null
+    ]
+  },
+  "buffer": {
+    "receipts": 20,
+    "expired": [
+      1,
+      2
+    ],
+    "alerts": [
+      2,
+      3,
+      7,
+      8
+    ],
+    "ambiguous": [],
+    "abstentions": 11,
+    "negative_minutes": 14,
+    "false_minutes": [],
+    "reception_s": [
+      127,
+      67
+    ]
+  },
+  "late": {
+    "receipts": 20,
+    "expired": [
+      1,
+      2
+    ],
+    "alerts": [
+      2,
+      3
+    ],
+    "ambiguous": [],
+    "abstentions": 13,
+    "negative_minutes": 14,
+    "false_minutes": [],
+    "reception_s": [
+      127,
+      null
+    ]
+  },
+  "missing": {
+    "receipts": 20,
+    "expired": [
+      1,
+      2
+    ],
+    "alerts": [
+      2,
+      3
+    ],
+    "ambiguous": [],
+    "abstentions": 13,
+    "negative_minutes": 14,
+    "false_minutes": [],
+    "reception_s": [
+      127,
+      null
+    ]
+  },
+  "common": {
+    "receipts": 20,
+    "expired": [
+      1,
+      2
+    ],
+    "alerts": [
+      2,
+      3,
+      7,
+      8,
+      17,
+      18
+    ],
+    "ambiguous": [],
+    "abstentions": 8,
+    "negative_minutes": 14,
+    "false_minutes": [
+      17,
+      18
+    ],
+    "reception_s": [
+      127,
+      67
+    ]
+  }
+}

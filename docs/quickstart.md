@@ -180,9 +180,26 @@ la révision et préparer un nouvel export. Le moteur ne consulte pas la
 base du serveur et n’y crée aucune archive. En mode protégé, utiliser
 le service authentifié. [Format et traçabilité](architecture/api-v2.md#calcul-local)
 
+### Vérifier une relève après interruption
+
+Le [banc de surveillance](testing/surveillance42/README.md) crée les fichiers
+de sept scénarios avec Docker. Pour une requête locale, la commande
+`gazflow-back replay-shift requete.json journal.sqlite 24` s’arrête après
+la 24e action. Pour reprendre, retirer le nombre et conserver les deux
+fichiers. Rediriger chaque sortie vers un JSON distinct.
+
+Ouvrir **Transitoire**, choisir le JSON de résultat puis **Lire les résultats**.
+Vérifier la première réception, les acquittements en attente et les minutes
+indéterminées. Le navigateur lit ce relevé localement. Un plan périmé n’a
+plus de consigne. Aucune action sur le réseau n’est possible depuis cette vue.
+
 ### Accélérer un calcul GERG isotherme
 
-Dans **Étude transitoire**, ouvrir **Options avancées**, puis **Paramètres physiques et numériques**.
+Commencer en **mode direct**. À température et composition fixes, le moteur
+réutilise automatiquement les [états GERG strictement identiques](science/model/01-gas.md#réutiliser-une-évaluation-directe)
+pendant l’intégration. Il n’y a aucun réglage à ajouter dans le JSON.
+
+Pour comparer avec une table, dans **Étude transitoire**, ouvrir **Options avancées**, puis **Paramètres physiques et numériques**.
 Avec GERG-2008 à température et composition fixes, activer **Table GERG isotherme**
 et **Appliquer les paramètres**. En ligne de commande, ajouter
 `"gerg_isothermal_table": true` dans `request`. Ce réglage est facultatif.

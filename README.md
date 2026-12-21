@@ -98,6 +98,17 @@ observé, même si les deux semaines sont sur des pages différentes.
 
 ![Suivi de stock sur quatorze jours, écart à J8 et retour à J9](docs/assets/stock-336h.png)
 
+### Une alerte a-t-elle été reçue à temps ?
+
+Dans **Transitoire**, ouvrir le relevé JSON de `gazflow-back replay-shift`
+avec **Lire les résultats**. Le tableau distingue le tronçon à examiner,
+le retard du message et la validité du plan au moment de la réception.
+Un transport fiable ne garantit ni la détection ni la justesse du diagnostic.
+
+![Lire les minutes en alerte après reprise du calcul](docs/assets/surveillance.png)
+
+[Rejouer les sept scénarios](docs/testing/surveillance42/README.md) · [Comprendre le bilan de masse](docs/science/model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon)
+
 ### Quelle étude choisir ?
 
 | Votre question | Parcours | Résultat à examiner |
@@ -146,15 +157,18 @@ en aval peut devenir insuffisante.
 
 Le [plan de travail sur données publiques](docs/plans/parite-donnees-publiques.md)
 relie les 23 usages à leurs preuves et aux contrôles manquants.
-Le [bilan des six chantiers](docs/plans/six-chantiers.md) précise ce que
-l’on peut décider à partir des derniers essais.
+Les [essais complémentaires](docs/plans/essais-reprise.md) reprennent
+les [six décisions d’ingénierie](docs/plans/six-chantiers.md) avec de
+nouvelles pannes, commandes et mesures.
 
 - **Choisir une consigne.** Sur [GasLib-582 pendant 48 h](docs/science/validation/planning/actif40/README.md),
   la hausse temporaire de pression économise 151 kg de combustible à service
   égal. Payer 0,02 €/kg de plus les deux matins suffit à la rendre plus chère.
 - **Interpréter une alerte.** Sur [quatre pertes simulées](docs/testing/surveillance40.md),
   le destinataire de secours reçoit deux alertes dans le délai visé.
-  Un biais commun aux compteurs peut imiter une fuite.
+  Avec des [stocks de secours](docs/testing/surveillance42/README.md),
+  trois pertes sur quatre sont localisées. Un biais commun aux instruments
+  peut toujours imiter une fuite.
 - **Réduire une pointe.** Sur le [banc de régulation](docs/science/validation/transient/manoeuvres40/README.md),
   une réduction à 5 s permet de servir la demande révisée. Le régulateur
   atteint sa butée après la réduction, le temps que l’onde lui parvienne.
@@ -164,8 +178,13 @@ passe désormais 48 fois sur 48. Il reproduit jusqu’à 2 112 fois le même
 petit réseau indépendant. Sur un grand réseau interconnecté, une commande
 locale peut modifier les pressions à distance. Sur le
 [réseau public de 4 197 nœuds](docs/science/validation/transient/c05/echelle40/README.md),
-le point de départ retenu dépasse 39 limites d’origine. Même en les modifiant
-pour l’étude, deux nœuds passent sous la pression minimale à 4 h 25.
+le point de départ retenu dépasse 39 limites d’origine. Dans la première journée
+à limites modifiées, deux nœuds passent sous la pression minimale à 4 h 25.
+Le [réglage des sources 10 et 11](docs/science/validation/transient/c05/pilotage42/README.md)
+maintient les pressions dans ces limites aux 325 fins de pas et ramène
+l’écart final de stock de +316 tonnes à +2,10 kg. Les 39 écarts aux limites
+d’origine subsistent. Le [bilan reconstruit à partir des totaux](docs/science/validation/transient/c05/pilotage42/README.md)
+dépasse en valeur absolue le seuil de 10⁻⁷ kg appliqué au cumul interne.
 
 Le scénario modifié atteint 24 h en **263 s** d’intégration sur deux CPU.
 Sur 302 fins de pas, 114 présentent des sous-pressions, puis 98 des
@@ -200,13 +219,30 @@ les comparaisons aux mesures et les [écarts aux courbes publiées de SIMONE](do
 
 ### Combien de temps prend une journée de calcul ?
 
-**Avec le moteur installé**, la journée calme de 135 nœuds prend **4,88 s en
-médiane** avec la [table GERG isotherme](docs/quickstart.md#accélérer-un-calcul-gerg-isotherme)
-contre 37,10 s sur un passage en mode direct. À 1 %, 5 % et 10 % de hausse
-de demande, les médianes avec table atteignent **8,18 s, 10,34 s et 13,60 s**.
-Ces temps incluent l’initialisation et l’écriture du résultat. Aux 24 heures
+Sur **GasLib-135**, le dernier passage calme avec table prend **3,40 s**.
+La [campagne initiale avec table](docs/science/validation/transient/b13/pointes/campagne/cli.md)
+donne des médianes de **4,88 s, 8,18 s, 10,34 s et 13,60 s** pour des hausses
+de 0,01 %, 1 %, 5 % et 10 %. La cible de 5 à 10 s dépend donc du scénario.
+Ces durées incluent l’initialisation et l’écriture du résultat. Aux 24 heures
 communes, les deux modes diffèrent de moins de 0,004 Pa sur les pressions
-et de 0,16 kg sur le stock. [Méthode et relevés CLI](docs/science/validation/transient/b13/pointes/campagne/cli.md)
+et de 0,16 kg sur le stock.
+
+Le **mode direct** réutilise automatiquement les états GERG strictement
+identiques. Les [sept résultats de contrôle](docs/science/validation/transient/b13/pointes/campagne/cli.md#vérifier-le-mode-direct-avec-cache-exact)
+restent identiques à leur référence du même mode, hors identifiant de calcul.
+La journée calme en mode direct prend 30,68 s en médiane. Le passage à +10 %
+a pris 147 s contre 129 auparavant. Ces deux derniers temps sont isolés.
+
+Sur le [banc de 582 nœuds avec compression](docs/science/validation/planning/cache42/README.md),
+les deux programmes du lendemain demandent 6,66 s et 6,20 s d’intégration
+en médiane avec le cache. Le maximum observé est de 9,06 s. Le chronomètre exclut la
+préparation. La répétition des mêmes pressions y est particulièrement forte.
+Le [réseau de 4 197 nœuds](docs/science/validation/transient/c05/pilotage42/README.md)
+emploie une autre loi de gaz. Le même scénario piloté demande 409,59 s puis
+356,91 s après réutilisation de la factorisation des mélanges, sur deux
+passages isolés.
+
+![Temps mesurés sur trois répétitions des deux programmes du 582](docs/science/validation/planning/cache42/temps.svg)
 
 **Peut-on retenir ces journées ?** À la pression de référence de 60 bar abs,
 le réseau dépasse la borne de `source_3`. À 53 bar abs, les [quatre variantes](docs/science/validation/transient/b13/pointes/campagne/consigne.md)
