@@ -15,19 +15,41 @@ Une **nomination** précise les quantités de gaz à injecter et à retirer,
 avec des contraintes aux points du réseau. Dans **Étude de réseau**, choisir
 **GasLib-11**, puis **Charger le jour** et **Vérifier la nomination**.
 
-![GazFlow vérifie la nomination du jour en méthane pur sur le réseau de 11 nœuds. La plus petite marge se trouve à la sortie exit02.](docs/assets/nomination-gaslib11.png)
+[Voir le formulaire et le réseau](docs/assets/nomination-gaslib11.png)
 
-[Agrandir la capture](docs/assets/nomination-gaslib11.png)
+**Quelle contrainte est la plus proche ?** Le jour, il reste **8,00709 bar**
+à `exit02` au-dessus du minimum réseau de 40 bar absolus. Choisir ensuite
+**Charger la pointe** et relancer la vérification. Les deux stations
+passent de la dérivation au service.
 
-**Lire le résultat.** Les trois sorties ont une pression calculée et une
-borne basse connue. À `exit02`, la pression absolue atteint 48,00709 bar
-pour une limite de 40 bar. Il reste donc **8,00709 bar de marge** à la
-sortie la plus contrainte par cette borne. Les exigences propres à la
-nomination sont vérifiées séparément.
+![En pointe sur GasLib-11, les débits calculés respectent la demande. La plus faible marge de la nomination concerne exit01.](docs/assets/marges-nomination.png)
 
-Essayer ensuite **Charger la pointe**. Avec le même gaz G20, les deux
-stations passent de la dérivation au service dans les solutions vérifiées.
-[Reproduire les deux calculs et examiner les configurations](docs/quickstart.md#4-valider-une-nomination).
+En pointe, **0,27679 bar** sépare la pression à `exit01` du minimum
+demandé par la nomination. Le minimum du réseau aux sorties laisse
+**2,46157 bar** à `exit02` et à `exit03`. Ces deux marges répondent à
+des questions différentes. Le tableau donne pour chaque point le débit
+signé, la pression absolue et les deux types de limites. Le CSV reprend
+tous les points avec les unités et la révision du réseau.
+
+[Reproduire les deux calculs et lire les marges](docs/quickstart.md#4-valider-une-nomination) · [Hypothèses scientifiques](docs/science/validation/nominations/README.md#démonstrations-gaslib-11-dans-linterface)
+
+### Comment calculer sans navigateur ?
+
+Pour un régime **Stationnaire**, saisir la pression de référence, les
+débits et les commandes des stations. Pour une **Nomination**, choisir
+la demande à vérifier. Sur un catalogue local compatible, ouvrir
+**Calcul en ligne de commande** et télécharger `calcul.json`.
+
+Depuis `back/`, avec le binaire installé et les données du même réseau,
+lancer une étude sans démarrer le serveur.
+
+```bash
+gazflow-back run calcul.json > resultat.json
+```
+
+[Essayer directement les exemples Docker, compiler le moteur et lire les codes de sortie](docs/quickstart.md#calculer-en-ligne-de-commande).
+Le mode local couvre le stationnaire et les nominations avec IPOPT.
+Les études protégées, les révisions en base et le transitoire passent par le serveur.
 
 ### Quelle étude choisir ?
 

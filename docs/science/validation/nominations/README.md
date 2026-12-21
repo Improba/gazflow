@@ -20,9 +20,9 @@ L’étude à 582 nœuds emploie Gaz H à 288,15 K et la référence atmosphéri
 
 ## Démonstrations GasLib-11 dans l’interface
 
-Le [parcours de démarrage](../../../quickstart.md#4-valider-une-nomination) et le banc en ligne de commande partagent les deux fichiers de nomination et les [commandes initiales d’étude](../stations/gaslib11-service.json). Ces commandes ont été choisies pour l’étude. La pression de 60 bar absolus sert de point de départ à la recherche. Le rejeu impose la pression obtenue par l’optimisation et vérifie le débit à cette frontière.
+Le [parcours de démarrage](../../../quickstart.md#4-valider-une-nomination) et le banc de recherche `nominated_study` partagent les deux fichiers de nomination et les [commandes initiales d’étude](../stations/gaslib11-service.json). Ces commandes ont été choisies pour l’étude. La pression de 60 bar absolus sert de point de départ à la recherche. Le rejeu impose la pression obtenue par l’optimisation et vérifie le débit à cette frontière.
 
-| Paramètre | Interface et API v2 | Exemple `nominated_study` |
+| Paramètre | Interface, API v2 et `gazflow-back run` sur l’export | Exemple `nominated_study` |
 |---|---|---|
 | Modèle de gaz à 288,15 K | G20 sélectionné, méthane pur, GERG-2008 et frottement de Colebrook-White | Gaz parfait, γ = 1,3, masse volumique normale de 0,785 kg/m³ et frottement de Nikuradse |
 | Référence et configurations | `entry01`, deux choix par station, quatre combinaisons | `entry01` ou `entry02`, arrêt également proposé, neuf combinaisons |
@@ -31,6 +31,14 @@ Le [parcours de démarrage](../../../quickstart.md#4-valider-une-nomination) et 
 À l’import, les volumes normaux du fichier sont convertis en débits massiques selon la [densité déclarée par GasLib-11](../../model/00-conventions.md#débits-normaux-et-données-gaslib). En pointe, la différence de 2 000 m³/h correspond à `2 000 × 0,785 / 3 600 ≈ 0,436111 kg/s` de combustible. Le jour, cet écart est nul. Les débits volumiques restitués par le rejeu dépendent ensuite de la masse volumique normale du gaz choisi. Comparer les bilans en kg/s.
 
 Le [test HTTP des démonstrations](../../../../back/crates/gazflow-server/tests/api_v2.rs) vérifie le combustible à 10⁻⁶ kg/s près, les marges selon les tolérances du modèle et la pression de sortie du rejeu GERG direct. Il utilise le coefficient 1, les débits fixés, la graine 421 et deux départs au maximum. Une recherche sans point vérifié laisse la faisabilité ouverte.
+
+### Lire les pressions et reproduire le calcul
+
+La marge de pression est la différence `p − p_min` pour une borne basse et `p_max − p` pour une borne haute. À chaque point, le tableau conserve la plus petite marge signée dans chaque famille de contraintes (`nominated_pressure` et `node_pressure`). Le contrôle de tolérance reste celui du [vérificateur](../../model/08-nova.md). Le tableau utilise les valeurs non arrondies du résultat avant conversion en bar pour l’affichage.
+
+Dans la [pointe de démonstration](../../../testing/calcul-pointe.json), la borne basse demandée à `exit01` vaut 4 701 325 Pa après conversion de 46 barg. La pression de 4 729 003,95 Pa laisse environ 27 679 Pa. La marge de 246 157 Pa à `exit02` et `exit03` concerne le minimum réseau de 4 000 000 Pa. La [capture du résultat](../../../assets/marges-nomination.png) permet de retrouver les deux lectures.
+
+Le [test Rust HTTP et CLI](../../../../back/crates/gazflow-server/tests/stationary_service.rs) compare les résultats, y compris le rejeu hydraulique, après normalisation des identifiants aléatoires. Le [parcours navigateur](../../../../scripts/test-calculation-browser.cjs) compare le contenu de la requête HTTP à l’export préparé avant le calcul. Ces contrôles s’appuient sur le même moteur. [Commande et limites](../../../quickstart.md#calculer-en-ligne-de-commande)
 
 ## Choix d’ouvrage à partir des fichiers GasLib
 

@@ -64,6 +64,16 @@ Camille **valide les nominations** des expéditeurs (shippers) contre la capacit
 
 ## 8. Parcours d’étude v2
 
+### Contrôler une demande de transport
+
+La [fiche publique de NaTran](https://www.natrangroupe.com/sites/default/files/no/nominations-programmations-natran.pdf) définit une quantité en kWh à 25 °C par point et par sens, sur la journée gazière de 6 h à 6 h le lendemain. Dans GazFlow, Camille examine un **état hydraulique**. Avant de passer d’une quantité journalière à un débit, elle vérifie le profil temporel, le pouvoir calorifique, les conditions de référence et le sens des échanges. L’application ne programme pas les quantités commerciales.
+
+Camille compare les débits demandés et calculés point par point. En pointe sur GasLib-11, elle relève **0,27679 bar** de marge sur la nomination à `exit01`. Elle distingue cette exigence des limites du réseau et vérifie les points sans borne. Elle exporte le tableau CSV, avec la révision du réseau et l’identifiant du calcul. Sur un grand réseau, elle peut rechercher un point par son nom.
+
+Pour une étude à commandes fixées, elle passe dans **Stationnaire**, choisit la pression, ajoute les débits et choisit les commandes de station. Sur le catalogue local, elle transmet les paramètres grâce à [Calcul en ligne de commande](../quickstart.md#calculer-en-ligne-de-commande). Une étude protégée reste dans le circuit d’archivage et de validation du serveur.
+
+### Étudier une fermeture et partager les résultats
+
 Camille vérifie d’abord une fermeture sur une conduite isolée horizontale.
 Elle charge l’exemple de fermeture et repère sur la courbe le premier
 relevé sous la limite. Elle le compare à l’instant de fermeture de la vanne. Elle exporte l’étude, abaisse le seuil

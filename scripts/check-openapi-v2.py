@@ -197,6 +197,15 @@ def main():
     study = {"network_id": request["network_id"], "preset": "gaz_h",
              "nomination": nomination, "search": {"seed": 1, "max_starts": 3,
              "max_configurations": 10, "mass_tolerance_kg_s": 1e-8}}
+    for case, kind, schema in (("steady", "steady", "SteadyRequest"), ("pointe", "nova", "NovaRequest")):
+        sample = json.loads((CONTRACTS.parent / "testing" / f"calcul-{case}.json").read_text())
+        if sample["schema_version"] != "gazflow-calculation/v1" or sample["kind"] != kind:
+            raise ValueError(f"Unknown calculation format for {case}")
+        check("Fingerprint", f"{case} network", sample["network_sha256"], True)
+        check(schema, f"CLI guide {case}", sample["request"], True)
+        if kind == "nova":
+            check("Fingerprint", "CLI nomination", sample["request"]["nomination_sha256"], True)
+            check(schema, "null nomination hash", sample["request"] | {"nomination_sha256": None}, False)
     check("NovaRequest", "fixed and bounded nomination", study, True)
     check("NovaRequest", "installed nomination", study | {
         "nomination": {"nomination_id": "nomination_jour"}}, True)

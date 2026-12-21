@@ -465,6 +465,62 @@ async fn gaslib_service_reports_survive_the_http_contract() {
 
 #[cfg(feature = "nlp-ipopt")]
 #[tokio::test]
+async fn catalogue_pins_the_scn_consumed_and_marks_durable_network_revisions() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = gazflow_io::workspace::data_dir();
+    for file in ["GasLib-11.net", "GasLib-11.cs"] {
+        fs::copy(data.join(file), dir.path().join(file)).unwrap();
+    }
+    let scn = dir.path().join("GasLib-11.scn");
+    let day = include_str!("../../../../front/src/fixtures/gaslib11/nomination-jour.scn");
+    let named = day.replace("nomination_jour", "GasLib_11_scenario");
+    fs::write(&scn, &named).unwrap();
+    let app = app(dir.path().into(), &["GasLib-11"]);
+    let catalog = json_request(&app, "/networks", "GET", Value::Null, StatusCode::OK).await;
+    let hashes = &catalog["networks"][0]["local_nomination_sha256"];
+    assert_eq!(catalog["networks"][0]["local_catalog"], true);
+    assert!(hashes["GasLib_11_scenario"].is_string());
+    let payload = json!({
+        "network_id": "GasLib-11",
+        "preset": "gaz_h",
+        "nomination": {"nomination_id": "GasLib_11_scenario"},
+        "nomination_sha256": hashes["GasLib_11_scenario"],
+        "search": {"seed":421, "max_starts":1, "max_configurations":1, "mass_tolerance_kg_s":1e-6},
+    });
+    fs::write(&scn, named.replace("160.00", "159.00")).unwrap();
+    let rejected = json_request(
+        &app, "/nova/validate", "POST", payload, StatusCode::BAD_REQUEST,
+    ).await;
+    assert_eq!(rejected["field"], "nomination_sha256");
+    let changed = json_request(&app, "/networks", "GET", Value::Null, StatusCode::OK).await;
+    assert_ne!(
+        changed["networks"][0]["local_nomination_sha256"]["GasLib_11_scenario"],
+        hashes["GasLib_11_scenario"]
+    );
+    // An on-disk ID collision must not shadow the embedded demo.
+    fs::write(&scn, day.replace("160.00", "159.00")).unwrap();
+    let collision = json_request(&app, "/networks", "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(
+        collision["networks"][0]["local_nomination_sha256"]["nomination_jour"],
+        hashes["nomination_jour"]
+    );
+
+    let path = "/networks/GasLib-11";
+    let document = json_request(&app, path, "GET", Value::Null, StatusCode::OK).await;
+    let mut network = document["network"].clone();
+    network["nodes"][0]["elevation_m"] = json!(17.5);
+    json_request(
+        &app, path, "PUT",
+        json!({"base_sha256":document["network_sha256"], "network":network}),
+        StatusCode::OK,
+    ).await;
+    let edited = json_request(&app, "/networks", "GET", Value::Null, StatusCode::OK).await;
+    assert_eq!(edited["networks"][0]["local_catalog"], false);
+    assert_eq!(edited["networks"][0]["local_nomination_sha256"], json!({}));
+}
+
+#[cfg(feature = "nlp-ipopt")]
+#[tokio::test]
 async fn v2_catalogue_resolves_the_internal_gaslib_nomination_id() {
     let dir = gazflow_io::workspace::data_dir();
     let app = app(dir, &["GasLib-11"]);
@@ -480,6 +536,7 @@ async fn v2_catalogue_resolves_the_internal_gaslib_nomination_id() {
         "network_id": "GasLib-11",
         "preset": "gaz_h",
         "nomination": {"nomination_id": "GasLib_11_scenario", "outlet_flow_multiplier": 0.9},
+        "nomination_sha256": catalog["networks"][0]["local_nomination_sha256"]["GasLib_11_scenario"],
         "search": {"seed": 421, "max_starts": 1, "max_configurations": 1, "mass_tolerance_kg_s": 1e-6},
     });
     let outcome = json_request(&app, "/nova/validate", "POST", payload, StatusCode::OK).await;
@@ -1121,6 +1178,8 @@ async fn network_revision_history_survives_restart_and_rejects_stale_updates() {
     let reopened = open();
     let catalogue = json_request(&reopened, "/networks", "GET", Value::Null, StatusCode::OK).await;
     assert_eq!(catalogue["networks"][0]["id"], original["network_id"]);
+    assert_eq!(catalogue["networks"][0]["local_catalog"], false);
+    assert_eq!(catalogue["networks"][0]["local_nomination_sha256"], json!({}));
     assert_eq!(
         catalogue["networks"][0]["nomination_ids"],
         json!(["morning"])

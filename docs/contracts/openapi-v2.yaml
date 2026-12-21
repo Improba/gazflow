@@ -2926,6 +2926,7 @@ components:
       - $ref: '#/components/schemas/StudySetup'
       - type: object
         properties:
+          nomination_sha256: {$ref: '#/components/schemas/Fingerprint'}
           nomination:
             $ref: '#/components/schemas/Nomination'
           search:
@@ -3061,6 +3062,10 @@ components:
           $ref: '#/components/schemas/Id'
         margin:
           type: number
+        tolerance_si:
+          type: number
+          minimum: 0
+          description: Tolérance de vérification dans la même unité que la marge. Une marge inférieure à son opposé enfreint la borne.
         unit:
           $ref: '#/components/schemas/Id'
         bound:
@@ -4089,6 +4094,10 @@ components:
               tier: {enum: [demo, standard, large, x_large]}
               node_count: {type: integer, minimum: 1}
               recommended_demo: {type: boolean}
+              local_catalog: {type: boolean}
+              local_nomination_sha256:
+                type: object
+                additionalProperties: {$ref: '#/components/schemas/Fingerprint'}
               nomination_ids:
                 type: array
                 items: {$ref: '#/components/schemas/Id'}

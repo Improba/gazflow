@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     fs::{self, File},
     io::{Cursor, Read, Write},
     path::{Path, PathBuf},
@@ -33,6 +33,9 @@ pub(super) struct NetworkDocument {
     pub network_id: String,
     pub network_sha256: Fingerprint,
     pub network: Arc<Network>,
+    // Set only at catalogue load. Revisions, imports and replays never inherit it.
+    #[serde(skip)]
+    local_catalog: bool,
 }
 
 #[derive(Deserialize)]
@@ -61,6 +64,7 @@ impl NetworkDocument {
             network_id,
             network_sha256,
             network: Arc::new(network),
+            local_catalog: false,
         })
     }
 
@@ -84,7 +88,6 @@ pub(super) fn fingerprint(value: &impl Serialize) -> Result<Fingerprint> {
 #[derive(Clone, Deserialize, Serialize)]
 pub(super) struct StoredNomination {
     pub nomination: Nomination,
-    #[cfg_attr(not(feature = "nlp-ipopt"), allow(dead_code))]
     pub densities: FlowDensities,
 }
 
@@ -99,6 +102,8 @@ struct NetworkInfo {
     tier: NetworkTier,
     node_count: usize,
     recommended_demo: bool,
+    local_catalog: bool,
+    local_nomination_sha256: BTreeMap<String, Fingerprint>,
     nomination_ids: Vec<String>,
 }
 
@@ -154,13 +159,14 @@ impl Runtime {
             .map_err(Problem::internal)?
             .then_some(cs.as_path());
         let typed = gaslib::load_network(&net, cs)?;
-        let document = Arc::new(NetworkDocument::new(
+        let mut document = NetworkDocument::new(
             id.to_owned(),
             typed.to_mass_flow_network(&FlowDensities::default())?,
-        )?);
+        )?;
+        document.local_catalog = true;
         let mut catalog = self.catalog.write().map_err(Problem::internal)?;
         Ok(Arc::clone(
-            catalog.networks.entry(id.to_owned()).or_insert(document),
+            catalog.networks.entry(id.to_owned()).or_insert(Arc::new(document)),
         ))
     }
 }
@@ -175,6 +181,15 @@ const DEMO_NOMINATIONS: [(&str, &str); 2] = [
         include_str!("../../../../../../front/src/fixtures/gaslib11/nomination-pointe.scn"),
     ),
 ];
+
+fn demo_nomination(document: &NetworkDocument, xml: &str) -> Result<StoredNomination> {
+    let nomination = gaslib::parse_nomination_with_options(xml, ReadOptions::benchmark())?;
+    nomination.validate_network(&document.network)?;
+    Ok(StoredNomination {
+        nomination,
+        densities: FlowDensities::default(),
+    })
+}
 
 impl Runtime {
     fn installed_nomination(&self, document: &NetworkDocument) -> Result<Option<StoredNomination>> {
@@ -210,12 +225,7 @@ impl Runtime {
         if document.network_id == "GasLib-11"
             && let Some((_, xml)) = DEMO_NOMINATIONS.iter().find(|(name, _)| *name == id)
         {
-            let nomination = gaslib::parse_nomination_with_options(xml, ReadOptions::benchmark())?;
-            nomination.validate_network(&document.network)?;
-            return Ok(StoredNomination {
-                nomination,
-                densities: FlowDensities::default(),
-            });
+            return demo_nomination(document, xml);
         }
         self.installed_nomination(document)?
             .filter(|record| record.nomination.id == id)
@@ -251,12 +261,25 @@ pub(super) async fn list(RouteState(state): RouteState<State>) -> Result<Json<Ne
                 .map_err(Problem::internal)?
                 .into_iter()
                 .collect();
+            // Preserve the resolver's priority: database, embedded demo, disk.
+            // Parse the installed SCN just once, regardless of the catalogue size.
+            let mut local_nomination_sha256 = BTreeMap::new();
             if id == "GasLib-11" {
-                nomination_ids.extend(DEMO_NOMINATIONS.iter().map(|(id, _)| (*id).to_owned()));
+                for (name, xml) in DEMO_NOMINATIONS {
+                    if nomination_ids.insert(name.to_owned())
+                        && document.local_catalog
+                        && let Ok(record) = demo_nomination(&document, xml)
+                    {
+                        local_nomination_sha256.insert(name.to_owned(), fingerprint(&record)?);
+                    }
+                }
             }
             match state.installed_nomination(&document) {
                 Ok(Some(record)) => {
-                    nomination_ids.insert(record.nomination.id);
+                    let name = &record.nomination.id;
+                    if nomination_ids.insert(name.clone()) && document.local_catalog {
+                        local_nomination_sha256.insert(name.clone(), fingerprint(&record)?);
+                    }
                 }
                 Ok(None) => {}
                 Err(error) => tracing::debug!(
@@ -271,6 +294,8 @@ pub(super) async fn list(RouteState(state): RouteState<State>) -> Result<Json<Ne
                 recommended_demo: matches!(id.as_str(), "GasLib-11" | "GasLib-135"),
                 node_count,
                 id,
+                local_catalog: document.local_catalog,
+                local_nomination_sha256,
                 nomination_ids: nomination_ids.into_iter().collect(),
             });
         }

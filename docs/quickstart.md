@@ -4,6 +4,8 @@ Ce parcours lance GazFlow en local et conduit une première étude.
 Pour aller plus loin, [choisir une autre étude](parcours.md) ou
 [examiner les hypothèses du calcul](science/README.md).
 
+[Aller directement au moteur de calcul](#calculer-en-ligne-de-commande)
+
 ## Prérequis
 
 - Docker
@@ -47,6 +49,8 @@ Dans le rôle Lecture, choisissez **Reprendre une étude** ou utilisez le dossie
 
 ## 4. Valider une nomination
 
+La [fiche publique de NaTran](https://www.natrangroupe.com/sites/default/files/no/nominations-programmations-natran.pdf) décrit des quantités journalières en kWh à 25 °C par point et par sens. Ici, on étudie un état du réseau en kg/s. Pour passer de l’énergie au débit, il faut préciser le profil dans le temps, le pouvoir calorifique et les conditions de référence.
+
 1. Ouvrir **Étude de réseau** et choisir **GasLib-11**.
 2. Dans **Composition du gaz**, sélectionner **G20, méthane pur**. Garder le coefficient des soutirages à **1** et l’option **Respecter les débits nominés**. Choisir **Nomination du jour** ou **Nomination de pointe**, puis **Vérifier la nomination**. Les boutons **Charger le jour** et **Charger la pointe** préparent ces valeurs sans lancer le calcul.
 3. Lire le verdict puis la marge de pression aux sorties lorsque les bornes du réseau sont disponibles. Relever le nom de la sortie et le nombre de points couverts. Examiner ensuite le tableau **Configurations examinées**. Il donne les choix retenus, le premier diagnostic de chaque configuration écartée et l’existence éventuelle d’un point vérifié. L’option **Gaz combustible des stations** indique si l’entrée de référence peut fournir aussi le combustible calculé au rejeu. Un résultat faisable comprend un rejeu hydraulique distinct ; les champs de preuve expliquent une infaisabilité certifiée.
@@ -59,20 +63,28 @@ Pour étudier le même réseau sur 24 h, choisir **Simuler une journée** sous l
 | Jour | 300 000 m³/h en entrée et en sortie | 20 barg | Deux stations en by-pass forcé |
 | Pointe | 589 000 m³/h en entrée, 587 000 m³/h en sortie | 46 barg | Deux stations en service |
 
-La recherche démarre à 60 bar absolus sur `entry01`. Pour chaque station, elle peut conserver la commande d’étude ou forcer le by-pass, soit quatre combinaisons au total. Avec le gaz H par défaut, la recherche de pointe peut se terminer sans point vérifié. La faisabilité reste alors ouverte. Les [hypothèses des deux démonstrations](science/validation/nominations/README.md#démonstrations-gaslib-11-dans-linterface) précisent le bilan de combustible et les différences avec la ligne de commande.
+La recherche démarre à 60 bar absolus sur `entry01`. Pour chaque station, elle peut conserver la commande d’étude ou forcer le by-pass, soit quatre combinaisons au total. Avec le gaz H par défaut, la recherche de pointe peut se terminer sans point vérifié. La faisabilité reste alors ouverte. Les [hypothèses des deux démonstrations](science/validation/nominations/README.md#démonstrations-gaslib-11-dans-linterface) précisent le bilan de combustible et les différences avec le banc scientifique `nominated_study`. Le moteur `gazflow-back run` reprend les hypothèses du formulaire.
 
 ### Interpréter le verdict
 
-Sur la [capture du jour](assets/nomination-gaslib11.png), la plus petite
-marge vaut 48,00709 − 40 = **8,00709 bar** à `exit02`. Elle porte sur les
-trois sorties renseignées. La colonne du tableau ci-dessus concerne une
-autre sortie, `exit01`, et une exigence de la nomination exprimée en
-pression relative. Pour la comparer à une pression absolue, ajouter la
-[pression atmosphérique retenue](science/model/00-conventions.md).
+Pour le jour, à `exit02`, la marge au minimum du réseau vaut
+48,00709 − 40 = **8,00709 bar**. Les trois sorties sont couvertes.
+
+[En pointe](assets/marges-nomination.png), lire deux contrôles distincts.
+
+- **Réseau aux sorties**. À `exit02` et `exit03`, 42,46157 bar absolus moins 40 donnent **2,46157 bar**. Les entrées restent visibles dans le tableau. La marge de 0,39833 bar à `entry02` concerne le plafond réseau à une entrée.
+- **Nomination**. À `exit01`, le minimum demandé de 46 barg correspond à 47,01325 bar absolus avec la [référence atmosphérique du modèle](science/model/00-conventions.md). La pression atteint 47,29004 bar absolus. L’écart est donc **0,27679 bar**.
+
+**Points nominés** classe les points par marge de pression de la nomination.
+La mention **Non fournie** indique une limite absente. Une marge négative
+reste affichée avec la tolérance disponible. **Tous les points en CSV**
+exporte aussi les points masqués par le filtre. Les débits sont signés en
+kg/s, les pressions absolues, marges et tolérances en Pa. Le séparateur
+est le point-virgule et la virgule marque les décimales.
 
 - **Nomination vérifiée** indique qu’une configuration a passé le rejeu hydraulique.
-- **Infaisabilité prouvée** exige une preuve dont il faut lire les hypothèses.
-- **Sans point vérifié** laisse la question ouverte. Examiner les diagnostics
+- **Infaisabilité démontrée** exige une preuve dont il faut lire les hypothèses.
+- **Aucun point vérifié trouvé** laisse la question ouverte. Examiner les diagnostics
   avant de changer le gaz ou la demande, car ces changements définissent une autre étude.
 
 [Critères de vérification et portée des preuves](science/model/08-nova.md)
@@ -85,7 +97,65 @@ pression relative. Pour la comparer à une pression absolue, ajouter la
 
 Les formulaires de ces trois études utilisent des pressions absolues en bar. **Configuration JSON** conserve les pressions en Pa et donne accès aux paramètres détaillés. Pour modifier la méthode d’un calcul, vérifiez les paramètres incompatibles dans la configuration. Les choix propres au calcul ne suivent pas le réseau vers une autre page.
 
-Le lien `/?run=<run_id>` ouvre directement une exécution v2 NoVa ou stationnaire. Dans l’onglet **Stationnaire**, choisir un nœud de référence et saisir sa pression absolue avant le calcul. [OpenAPI v2](contracts/openapi-v2.yaml)
+Le lien `/?run=<run_id>` ouvre une exécution v2 NoVa ou stationnaire. Si vous modifiez les paramètres, relancez le calcul avant de lire les nouvelles marges.
+
+### Calculer un régime stationnaire
+
+1. Sur GasLib-11, choisir **Stationnaire** puis **G20, méthane pur**. Sélectionner `entry01` à **60 bar abs**.
+2. Choisir **Ajouter un débit**, sélectionner `exit01` et saisir **−2,5 kg/s**. Un soutirage est négatif dans ce formulaire. Le débit de la référence de pression équilibre le réseau.
+3. Choisir **Toutes en dérivation**, puis **Calculer le régime**. Cette commande explicite convient à cet exemple. Pour les autres études, choisir chaque commande selon l’état réel de la station. Les réglages de compression en service passent par **Injections et commandes des organes**.
+4. Vérifier la convergence et les pressions. Un équilibre convergé ne garantit pas la satisfaction d’une nomination. [Exemple stationnaire](testing/calcul-steady.json)
+
+### Calculer en ligne de commande
+
+Depuis la racine du dépôt avec Docker, le réseau de l’étape 1 et Docker Compose,
+lancer directement la [pointe](testing/calcul-pointe.json). L’option `-T`
+préserve le flux JSON. Cette commande compile le moteur si nécessaire.
+Le service web et le navigateur peuvent rester fermés.
+
+```bash
+docker compose build back
+docker compose run --rm --no-deps -T back cargo run --quiet --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back -- run - < docs/testing/calcul-pointe.json > resultat.json
+```
+
+Pour enchaîner des études, compiler une fois en mode optimisé. Réutiliser
+ensuite le binaire du volume de compilation, ici sur le stationnaire.
+
+```bash
+docker compose run --rm --no-deps -T back cargo build --release --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back
+docker compose run --rm --no-deps -T back target/release/gazflow-back run - < docs/testing/calcul-steady.json > resultat.json
+```
+
+**Depuis l’interface**, ouvrir [Calcul en ligne de commande](assets/nomination-gaslib11.png)
+et choisir **Télécharger calcul.json**. Ce fichier décrit le formulaire
+actuel, y compris les changements intervenus après le dernier verdict.
+Remplacer le fichier d’entrée dans les commandes ci-dessus. Avec un
+binaire déjà installé dans le chemin de recherche, se placer dans `back/`
+et utiliser `gazflow-back run calcul.json` ou `gazflow-back run - < calcul.json`.
+La commande `gazflow-back --help` rappelle les options. Sans argument, le
+binaire démarre le serveur.
+
+| Code du moteur | Lecture |
+|---|---|
+| 0 | Convergence stationnaire ou nomination vérifiée. Examiner les marges. |
+| 3 | Calcul mal posé, non convergé ou recherche sans point vérifié. Lire le diagnostic dans le résultat. |
+| 4 | Infaisabilité démontrée. Lire les hypothèses de la preuve. |
+| 2 | Entrée refusée, par exemple si une empreinte diffère. Vérifier le fichier et le catalogue. |
+| 1 | Environnement indisponible ou erreur interne. Vérifier les messages du moteur et la présence d’IPOPT pour NoVa. |
+
+Les codes **0, 3 et 4** produisent un résultat JSON sur la sortie standard.
+Conserver ce fichier même si le code vaut 3 ou 4. Lire `result.status`
+en stationnaire ou `result.outcome.verdict` pour une nomination.
+Le champ `replay` contient le rejeu hydraulique d’une nomination vérifiée.
+Les codes **1 et 2** signalent l’erreur sur la sortie d’erreur.
+
+Le mode local traite un calcul par fichier de 2 Mio maximum et utilise le
+catalogue GasLib installé sous `back/dat/`. Les deux nominations de
+démonstration sont intégrées au binaire. Les empreintes identifient le
+réseau et la nomination référencée. Si les données ont changé, vérifier
+la révision et préparer un nouvel export. Le moteur ne consulte pas la
+base du serveur et n’y crée aucune archive. En mode protégé, utiliser
+le service authentifié. [Format et traçabilité](architecture/api-v2.md#calcul-local)
 
 ## 5. Suivre un calcul transitoire
 

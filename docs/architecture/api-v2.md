@@ -13,6 +13,14 @@ docker run --rm -v "$PWD:/repo:ro" python:3.12-slim sh -ec \
   'pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2 && python /repo/scripts/check-openapi-v2.py'
 ```
 
+## Calcul local
+
+Le [moteur en ligne de commande](../quickstart.md#calculer-en-ligne-de-commande) lit une enveloppe JSON `gazflow-calculation/v1`. Les quatre champs obligatoires sont `schema_version`, `network_sha256`, `kind` et `request`. Le dernier reprend le corps HTTP de `POST /api/v2/simulate/steady` pour `steady`, ou de `POST /api/v2/nova/validate` pour `nova`. L’exécution appelle les mêmes traitements dans un catalogue isolé, sans écoute HTTP. Le réseau doit avoir la même empreinte que celle de l’enveloppe.
+
+Dans le catalogue des réseaux, `local_catalog` indique si le réseau installé peut servir au calcul local. `local_nomination_sha256` associe les nominations locales disponibles à l’empreinte de leurs données interprétées, densités comprises. Pour une nomination référencée par identifiant, recopier la valeur correspondante dans `request.nomination_sha256`. Le champ est facultatif sur HTTP et obligatoire pour cette référence en CLI. Le moteur le vérifie avant la recherche. Pour une nomination directement incluse dans la requête, omettre ce champ.
+
+Une exécution admise retourne `gazflow-calculation-result/v1` avec `kind`, `network_id`, `network_sha256`, `result` et `replay`. Le corps `result` suit le contrat HTTP. Le rejeu hydraulique est présent pour une nomination vérifiée et vaut `null` sinon. Les identifiants locaux sont propres à cette exécution. Aucun dossier n’est enregistré sur le serveur.
+
 ## Transitoire HTTP et WebSocket
 
 Une étude transitoire déclare la durée, les profils temporels aux frontières et l'origine de l'état initial. Pour un état fourni, le profil spatial d'une conduite contient la position, la pression absolue et le débit massique aux points du maillage. Une consigne de régulation est un événement daté. Les profils temporels déclarent leur interpolation et leurs instants en secondes. Le noyau vérifie les bornes, l'ordre des instants et leur compatibilité avec le réseau.

@@ -1,4 +1,4 @@
-//! The same fixed-command and NoVa study inputs run through Rust and HTTP.
+//! The same fixed-command and NoVa study inputs run through Rust, HTTP and the CLI.
 use axum::{
     body::{Body, to_bytes},
     http::{Request, StatusCode},
@@ -338,4 +338,209 @@ async fn missing_catalogue_nomination_matches_the_http_error() {
         response,
         json!({"field":field, "reason":format!("identifiant inconnu {id}")})
     );
+}
+
+fn envelope(kind: &str, request: Value) -> Value {
+    let capture: Value = serde_json::from_str(DEMOS[0].2).unwrap();
+    json!({
+        "schema_version": "gazflow-calculation/v1",
+        "kind": kind,
+        "network_sha256": capture["network_sha256"],
+        "request": request,
+    })
+}
+
+fn local(study: &Value, expected: u8) -> Value {
+    let (code, response) = api::run_offline(
+        &serde_json::to_vec(study).unwrap(),
+        workspace::data_dir(),
+        vec!["GasLib-11".into()],
+    );
+    assert_eq!(code, expected, "{response}");
+    if !matches!(code, 1 | 2) {
+        assert_eq!(response["schema_version"], "gazflow-calculation-result/v1");
+        assert_eq!(response["kind"], study["kind"]);
+        assert_eq!(response["network_id"], study["request"]["network_id"]);
+        assert_eq!(response["network_sha256"], study["network_sha256"]);
+    }
+    response
+}
+
+fn catalogue_hashes() -> Value {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let catalog = call(&app(), "GET", "/networks", Value::Null, StatusCode::OK).await;
+            let info = &catalog["networks"][0];
+            assert_eq!(info["local_catalog"], true);
+            info["local_nomination_sha256"].clone()
+        })
+}
+
+#[test]
+fn catalogue_hashes_repeat_across_cold_starts() {
+    let hashes = catalogue_hashes();
+    assert_eq!(hashes, catalogue_hashes());
+    assert_eq!(hashes.as_object().unwrap().len(), 3);
+    for id in ["nomination_jour", "nomination_pointe", "GasLib_11_scenario"] {
+        from_value::<Fingerprint>(hashes[id].clone()).unwrap();
+    }
+    assert_ne!(hashes["nomination_jour"], hashes["nomination_pointe"]);
+}
+
+#[test]
+fn offline_and_http_agree_on_day_and_peak_including_the_hydraulic_replay() {
+    let hashes = catalogue_hashes();
+    let executor = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap();
+    for (id, _, captured) in DEMOS {
+        let captured: Value = serde_json::from_str(captured).unwrap();
+        let fixed = json!({
+            "network_id":"GasLib-11", "preset":"g20_nominal", "conditions":captured["controls"],
+        });
+        let nova = json!({
+            "network_id":"GasLib-11", "preset":"g20_nominal",
+            "nomination":{"nomination_id":id}, "search":search_options(),
+            "nomination_sha256":hashes[id],
+        });
+        for (kind, path, request) in [
+            ("steady", "/simulate/steady", fixed),
+            ("nova", "/nova/validate", nova),
+        ] {
+            let study = envelope(kind, request.clone());
+            let unavailable = kind == "nova" && !cfg!(feature = "nlp-ipopt");
+            let status = if unavailable {
+                StatusCode::NOT_IMPLEMENTED
+            } else {
+                StatusCode::OK
+            };
+            let app = executor.block_on(async { app() });
+            let mut http = executor.block_on(call(&app, "POST", path, request, status));
+            if unavailable {
+                assert_eq!(local(&study, 1), http);
+                continue;
+            }
+            let response = local(&study, 0);
+            let result = &response["result"];
+            // Run identifiers are random and only meaningful within each process.
+            http["run_id"] = result["run_id"].clone();
+            if kind == "nova" {
+                assert_eq!(result["outcome"]["verdict"], "feasible");
+                let run = http["outcome"]["replay_run_id"].as_str().unwrap();
+                let mut archived = executor.block_on(call(
+                    &app,
+                    "GET",
+                    &format!("/runs/{run}/export"),
+                    Value::Null,
+                    StatusCode::OK,
+                ));
+                let replay = &response["replay"];
+                assert_eq!(replay["status"], "converged");
+                assert_eq!(replay["run_id"], result["outcome"]["replay_run_id"]);
+                archived["result"]["run_id"] = replay["run_id"].clone();
+                http["outcome"]["replay_run_id"] = replay["run_id"].clone();
+                assert_eq!(replay, &archived["result"]);
+            } else {
+                assert_eq!(result["status"], "converged");
+                assert!(response["replay"].is_null());
+            }
+            assert_eq!(result, &http, "{kind} {id}");
+        }
+    }
+}
+
+#[test]
+fn offline_retains_the_diagnostic_for_an_isolated_outlet() {
+    let captured: Value = serde_json::from_str(DEMOS[0].2).unwrap();
+    let mut study = envelope(
+        "steady",
+        json!({
+            "network_id":"GasLib-11", "preset":"g20_nominal", "conditions":captured["controls"],
+        }),
+    );
+    study["request"]["conditions"]["closed_elements"] = json!(["pipe04_N02_exit01"]);
+    let diagnostic = local(&study, 3);
+    assert_eq!(diagnostic["result"]["status"], "ill_posed");
+    assert!(diagnostic["result"].get("values").is_none());
+    assert!(diagnostic["replay"].is_null());
+}
+
+#[cfg(feature = "nlp-ipopt")]
+#[test]
+fn offline_distinguishes_unsuccessful_search_from_a_proof() {
+    let mut study = envelope("nova", json!({
+        "network_id":"GasLib-11", "preset":"g20_nominal",
+        "nomination":{"nomination_id":"nomination_jour"},
+        "search":{"seed":421, "max_starts":1, "max_configurations":4, "mass_tolerance_kg_s":1e-6},
+    }));
+    assert_eq!(local(&study, 2)["field"], "nomination_sha256");
+    study["request"]["nomination_sha256"] = Value::Null;
+    assert_eq!(local(&study, 2)["field"], "request");
+    let hashes = catalogue_hashes();
+    study["request"]["nomination_sha256"] = hashes["nomination_pointe"].clone();
+    assert_eq!(local(&study, 2)["field"], "nomination_sha256");
+    study["request"]["nomination_sha256"] = hashes["nomination_jour"].clone();
+    let search = local(&study, 3);
+    assert_eq!(search["result"]["outcome"]["verdict"], "not_found");
+    assert!(search["replay"].is_null());
+    study["request"]["nomination"]["outlet_flow_multiplier"] = json!(2.0);
+    let proof = local(&study, 4);
+    assert_eq!(proof["result"]["outcome"]["verdict"], "infeasible");
+    assert!(proof["replay"].is_null());
+
+    // An embedded nomination has no catalogue dependency.
+    study["request"]["nomination"] = json!({
+        "gaslib_scn":{"xml":DEMOS[0].1, "atmosphere_pa_abs":101325.0},
+        "verification_pressure_node":"entry01",
+        "verification_initial_pressure_pa_abs":6e6,
+        "outlet_flow_multiplier":2.0,
+    });
+    assert_eq!(local(&study, 2)["field"], "nomination_sha256");
+    study["request"].as_object_mut().unwrap().remove("nomination_sha256");
+    assert_eq!(local(&study, 4)["result"]["outcome"]["verdict"], "infeasible");
+}
+
+#[test]
+fn offline_rejects_mismatches_before_solving_and_obeys_the_request_schema() {
+    let mut study = envelope("steady", json!({"network_id":"GasLib-11"}));
+    assert_eq!(local(&study, 2)["field"], "request");
+    study["network_sha256"] = json!("f".repeat(64));
+    assert_eq!(local(&study, 2)["field"], "network_sha256");
+    study["request"]["network_id"] = json!("../GasLib-11");
+    assert_eq!(local(&study, 2)["field"], "network_id");
+    study["schema_version"] = json!("gazflow-calculation/v2");
+    assert_eq!(local(&study, 2)["field"], "schema_version");
+    study["extra"] = json!(true);
+    assert_eq!(local(&study, 2)["field"], "calculation");
+}
+
+#[test]
+fn cli_refuses_protected_contexts_and_unavailable_cpu_without_starting_a_server() {
+    use std::process::Command;
+    let binary = env!("CARGO_BIN_EXE_gazflow-back");
+    let temp = tempfile::tempdir().unwrap();
+    for (key, value, reason) in [
+        ("GAZFLOW_ACCESS_FILE", "private-file", "protégé"),
+        ("GAZFLOW_CPU_HOST_CAPACITY", "0", "budget CPU"),
+    ] {
+        let output = Command::new(binary)
+            .current_dir(temp.path())
+            .env_remove("GAZFLOW_ACCESS_FILE")
+            .env_remove("MKL_NUM_THREADS")
+            .env("GAZFLOW_PORT", "disabled")
+            .env(key, value)
+            .args(["run", "-"])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1));
+        assert!(output.stdout.is_empty());
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(error.contains(reason), "{error}");
+        assert!(!error.contains("private-file"));
+        assert!(!temp.path().join("dat").exists());
+    }
 }

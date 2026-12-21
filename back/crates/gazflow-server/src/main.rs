@@ -1,5 +1,7 @@
 use std::fs;
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 
 use anyhow::{Context, ensure};
 use gazflow_server::api;
@@ -7,30 +9,107 @@ use tracing_subscriber::EnvFilter;
 
 mod cpu_budget;
 
-fn main() -> anyhow::Result<()> {
+const HELP: &str = "GazFlow | Études de réseau gazier
+
+  gazflow-back                       Démarrer le service HTTP
+  gazflow-back run fichier.json      Calculer une étude locale
+  gazflow-back run -                 Lire la même étude sur l’entrée standard
+  gazflow-back backup source copie   Sauvegarder la base
+  gazflow-back restore copie cible   Restaurer une sauvegarde
+
+Calcul hors ligne (depuis back/, avec le catalogue dat/)
+  Entrée JSON gazflow-calculation/v1, 2 Mio maximum. Utiliser l’export
+  de l’interface avec la même révision du réseau et la même nomination.
+  steady calcule le régime stationnaire. nova exige nlp-ipopt.
+  Aucune lecture des études du serveur. Mode protégé exclu.
+
+  Résultat JSON sur stdout, avec rejeu hydraulique si nomination vérifiée.
+  0  Stationnaire convergé ou nomination vérifiée
+  3  Diagnostic stationnaire ou aucun point trouvé (impossibilité non établie)
+  4  Impossibilité démontrée
+  2  Entrée refusée, voir stderr
+  1  Calcul indisponible ou erreur interne, voir stderr";
+
+fn main() -> anyhow::Result<ExitCode> {
     let mut args = std::env::args_os().skip(1);
     if let Some(command) = args.next() {
+        match command.to_str() {
+            Some("--help" | "-h") => {
+                println!("{HELP}");
+                return Ok(ExitCode::SUCCESS);
+            }
+            Some("run") => {
+                let Some(path) = args.next().filter(|_| args.next().is_none()) else {
+                    eprintln!("Usage : gazflow-back run fichier.json | gazflow-back run -");
+                    return Ok(ExitCode::from(2));
+                };
+                return run(Path::new(&path));
+            }
+            Some("backup" | "restore") => {}
+            _ => {
+                eprintln!("Commande inconnue. Utiliser gazflow-back --help");
+                return Ok(ExitCode::from(2));
+            }
+        }
         let first = args.next().context("chemin source manquant")?;
         let second = args.next().context("chemin de destination manquant")?;
         ensure!(args.next().is_none(), "arguments surnuméraires");
-        let manifest = match command.to_str() {
-            Some("backup") => {
-                gazflow_server::store::backup_database(Path::new(&first), Path::new(&second))
-            }
-            Some("restore") => {
-                gazflow_server::store::restore_database(Path::new(&first), Path::new(&second))
-            }
-            _ => anyhow::bail!("commande inconnue, utiliser backup ou restore"),
+        let manifest = if command == "backup" {
+            gazflow_server::store::backup_database(Path::new(&first), Path::new(&second))
+        } else {
+            gazflow_server::store::restore_database(Path::new(&first), Path::new(&second))
         }?;
         println!("{}", serde_json::to_string_pretty(&manifest)?);
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
     }
 
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
         .init();
     // Reserve before Tokio creates its I/O and blocking workers.
-    serve(cpu_budget::simulation_slots())
+    serve(cpu_budget::simulation_slots())?;
+    Ok(ExitCode::SUCCESS)
+}
+
+fn run(path: &Path) -> anyhow::Result<ExitCode> {
+    const LIMIT: usize = 2 * 1024 * 1024;
+    ensure!(
+        std::env::var_os("GAZFLOW_ACCESS_FILE").is_none(),
+        "mode protégé, utiliser le service authentifié"
+    );
+    // The CPU guard can re-exec the process. Do not consume stdin before it.
+    ensure!(
+        cpu_budget::simulation_slots() > 0,
+        "calcul suspendu, vérifier le budget CPU"
+    );
+    let input: Box<dyn Read> = if path == Path::new("-") {
+        Box::new(io::stdin().lock())
+    } else {
+        match fs::File::open(path) {
+            Ok(file) => Box::new(file),
+            Err(error) => {
+                eprintln!("Ouverture du fichier de calcul impossible ({error})");
+                return Ok(ExitCode::from(2));
+            }
+        }
+    };
+    let mut bytes = Vec::new();
+    if let Err(error) = input.take((LIMIT + 1) as u64).read_to_end(&mut bytes) {
+        eprintln!("Lecture du calcul impossible ({error})");
+        return Ok(ExitCode::from(2));
+    }
+    if bytes.len() > LIMIT {
+        eprintln!("Le fichier de calcul dépasse 2 Mio");
+        return Ok(ExitCode::from(2));
+    }
+    let dir = Path::new("dat");
+    let (code, body) = api::run_offline(&bytes, dir.to_owned(), discover_available_datasets(dir)?);
+    if matches!(code, 1 | 2) {
+        eprintln!("{body}");
+    } else {
+        writeln!(io::stdout().lock(), "{body}")?;
+    }
+    Ok(ExitCode::from(code))
 }
 
 #[tokio::main]

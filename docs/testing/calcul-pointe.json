@@ -1,0 +1,61 @@
+{
+  "schema_version": "gazflow-calculation/v1",
+  "network_sha256": "623edf83c276a9aa04fa30afc0c5e5d9ff8516fa5665d49e41a039f1d940ddb7",
+  "kind": "nova",
+  "request": {
+    "network_id": "GasLib-11",
+    "preset": "g20_nominal",
+    "nomination_sha256": "53b4637467d94144837fba09489107320ae1a8e3c30353315c154736a1532113",
+    "nomination": {
+      "nomination_id": "nomination_pointe",
+      "outlet_flow_multiplier": 1
+    },
+    "search": {
+      "seed": 421,
+      "max_starts": 2,
+      "max_configurations": 4,
+      "mass_tolerance_kg_s": 0.000001,
+      "fuel": "fixed",
+      "alternatives": {
+        "CS01_entry03_N01": [
+          {
+            "id": "default",
+            "switches": {}
+          },
+          {
+            "id": "forced_bypass",
+            "switches": {
+              "CS01_entry03_N01": {
+                "equipment": "station",
+                "settings": {
+                  "command": {
+                    "command": "forced_bypass"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "CS02_N04_N05": [
+          {
+            "id": "default",
+            "switches": {}
+          },
+          {
+            "id": "forced_bypass",
+            "switches": {
+              "CS02_N04_N05": {
+                "equipment": "station",
+                "settings": {
+                  "command": {
+                    "command": "forced_bypass"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

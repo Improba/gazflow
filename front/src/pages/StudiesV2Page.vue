@@ -8,7 +8,7 @@
       <div v-else>
         <h1>{{ studyKind === 'nomination' ? 'Vérifier une nomination' : 'Calculer un régime stationnaire' }}</h1>
         <p>{{ studyKind === 'nomination'
-          ? 'Vérifiez si le réseau peut assurer les débits demandés dans les limites de pression.'
+          ? 'Contrôlez les débits et les pressions à chaque point pour un état du réseau.'
           : 'Fixez une pression de référence pour calculer les pressions et les débits à l’équilibre.' }}</p>
       </div>
       <q-btn :class="{ resume: !readOnly }" no-caps :outline="!readOnly" :color="readOnly ? 'primary' : 'cyan-3'" icon="folder_open" label="Reprendre une étude" :to="{ name: 'exports' }" />
@@ -66,6 +66,30 @@
             class="col-12 col-sm-6" min="0" step="any" type="number" dark outlined :disable="busy" />
         </q-card-section>
         <q-card-section v-if="studyKind === 'steady'">
+          <div class="row items-center justify-between q-gutter-y-sm">
+            <strong>Débits aux points du réseau</strong>
+            <q-btn dense no-caps flat color="cyan-3" icon="add" label="Ajouter un débit" :disable="busy || !flowNodes.length"
+              @click="flows.push({ node: '', flow: null })" />
+          </div>
+          <p class="text-caption text-grey-4">En kg/s, positif pour une injection et négatif pour un soutirage. Le nœud de pression équilibre le réseau.</p>
+          <div v-for="(row, i) of flows" :key="i" class="flow-line">
+            <q-select v-model="row.node" dark dense outlined :options="flowNodes" :label="'Point ' + (i + 1)" :disable="busy" />
+            <q-input v-model.number="row.flow" dark dense outlined type="number" step="any" :label="'Débit ' + (i + 1)" suffix="kg/s" :disable="busy" />
+            <q-btn flat round dense icon="delete_outline" :aria-label="'Supprimer le débit ' + (i + 1)" :disable="busy" @click="flows.splice(i, 1)" />
+          </div>
+          <section v-if="stationIds.length" class="station-commands" aria-label="Commandes des stations">
+            <div class="row items-center justify-between q-gutter-y-sm">
+              <strong>Commandes des stations · {{ stationIds.length }}</strong>
+              <q-btn dense flat no-caps color="cyan-3" label="Toutes en dérivation" :disable="busy"
+                @click="stationChoices = new Map(stationIds.map(id => [id, 'forced_bypass'] as const))" />
+            </div>
+            <p class="text-caption text-grey-4">Choisissez une commande par station. Pour la compression en service, utilisez les conditions supplémentaires.</p>
+            <div class="station-list">
+              <q-select v-for="id in stationIds" :key="id" :model-value="stationChoices.get(id)" :options="stationOptions"
+                :label="id" dark outlined dense emit-value map-options :disable="busy"
+                @update:model-value="value => stationChoices.set(id, value)" />
+            </div>
+          </section>
           <q-expansion-item label="Injections et commandes des organes" icon="tune">
             <q-input v-model="conditionsText" type="textarea" label="Conditions supplémentaires (JSON)"
               dark outlined :disable="busy" hint="Débits en kg/s et pressions absolues en Pa." />
@@ -92,6 +116,17 @@
       <router-link v-else class="follow-up" :to="{ name: 'import' }">
         <q-icon name="upload_file" />Importer un réseau
       </router-link>
+      <details v-if="network && canLaunchStudy && identity?.protected === false" class="engine">
+        <summary><q-icon name="terminal" aria-hidden="true" />Calcul en ligne de commande</summary>
+        <template v-if="localCatalog">
+          <p>Téléchargez les paramètres du formulaire. Avec le moteur installé, lancez le calcul depuis <code>back/</code> sur le même catalogue GasLib.</p>
+          <code class="command">gazflow-back run calcul.json</code>
+          <q-btn dense no-caps flat color="cyan-3" icon="download" label="Télécharger calcul.json"
+            :disable="!canRun" @click="downloadInput" />
+          <p>Le moteur contrôle la version du réseau<template v-if="studyKind === 'nomination'"> et de la nomination</template>. Les données du serveur restent sur place.</p>
+        </template>
+        <p v-else>Seules les études du catalogue GasLib local peuvent être exportées. Utilisez le service web pour les autres données.</p>
+      </details>
       <section v-if="network && !result && canEditStudies" aria-label="Autres études sur ce réseau">
         <h2>Sur ce réseau</h2>
         <router-link v-for="action in nextSteps" :key="action.name" class="follow-up"
@@ -104,10 +139,17 @@
 
     <q-card v-if="result" flat bordered class="bg-dark text-grey-2 verdict" aria-live="polite">
       <q-card-section>
-        <h2 ref="verdict" tabindex="-1" class="text-h6 q-my-none" :class="steady ? 'text-teal-3' : 'text-amber-3'">{{ resultLabel }}</h2>
+        <div class="verdict-heading">
+          <h2 ref="verdict" tabindex="-1" class="text-h6 q-my-none"
+            :class="outdated ? 'text-grey-4' : nova?.verdict === 'infeasible' ? 'text-red-3' : steady ? 'text-teal-3' : 'text-amber-3'">{{ resultLabel }}</h2>
+          <span class="case-label">{{ networkId }}<template v-if="submittedLabel"> · {{ submittedLabel }}</template></span>
+        </div>
         <p v-if="nova?.verdict === 'not_found'" class="q-my-xs">La recherche n’a pas abouti. La faisabilité reste indéterminée.</p>
         <p v-if="archived" class="text-grey-4">Résultat archivé.<template v-if="!readOnly"> Le formulaire prépare un nouveau calcul.</template></p>
         <p v-else-if="outdated" class="text-amber-3">Les paramètres ont changé. Le résultat ci-dessous correspond au calcul précédent.</p>
+        <p v-if="!archived && network && result.model_stamp.network_sha256 !== network.network_sha256" role="alert" class="text-amber-3">
+          L’empreinte du calcul diffère du réseau affiché. Vérifiez la révision et les limites propres à la nomination avant de poursuivre.
+        </p>
         <div v-if="message" class="text-body2">{{ message }}</div>
         <div v-if="pressure?.smallest" class="pressure-summary">
           <div>
@@ -135,11 +177,15 @@
           {{ pressure ? 'Aucune sortie ne possède à la fois une borne connue et une pression calculée.'
             : 'La révision du réseau ne permet pas de vérifier les marges de cette exécution.' }}
         </p>
+        <NominationReview v-if="'outcome' in result" :result="result" />
         <div class="text-caption text-grey-4">Calcul <code>{{ compactStudyId(result.run_id) }}</code></div>
-        <div v-if="canEditStudies && network && !outdated && result.model_stamp.network_sha256 === network.network_sha256" class="row q-gutter-sm q-mt-sm">
+        <template v-if="canEditStudies && network && !outdated && result.model_stamp.network_sha256 === network.network_sha256">
+          <p class="q-mt-md q-mb-xs text-grey-4">Poursuivre sur ce réseau · Les paramètres de la nouvelle étude restent à renseigner.</p>
+          <div class="row q-gutter-sm">
           <q-btn v-for="action in nextSteps" :key="action.name" outline no-caps color="cyan-3"
             :label="action.label" :to="{ name: action.name, query: { network: network.network_id } }" />
-        </div>
+          </div>
+        </template>
       </q-card-section>
       <q-card-section v-if="steady">
         <q-expansion-item label="Pressions, débits et stations" icon="table_chart">
@@ -157,6 +203,7 @@
         </ul>
       </q-card-section>
       <q-card-section v-if="attempts.length">
+        <q-expansion-item icon="manage_search" :label="'Configurations examinées (' + attempts.length + ')'" :default-opened="nova?.verdict !== 'feasible'">
         <q-markup-table dark flat wrap-cells>
           <caption class="text-left text-weight-medium q-pa-sm">Configurations examinées</caption>
           <thead>
@@ -179,13 +226,14 @@
             </tr>
           </tbody>
         </q-markup-table>
+        </q-expansion-item>
       </q-card-section>
       <q-card-actions>
         <q-btn flat icon="download" label="Résultat JSON" @click="download(result.run_id, 'json')" />
         <q-btn flat icon="archive" label="Archive ZIP" @click="download(result.run_id, 'zip')" />
         <q-btn flat icon="folder_open" label="Ouvrir dans les archives"
           :to="{ name: 'exports', query: { run: result.run_id } }" />
-        <q-btn flat icon="map" label="Voir sur la carte" :to="{ name: 'map', query: { run: result.run_id } }" />
+        <q-btn v-if="steady" flat icon="map" label="Voir sur la carte" :to="{ name: 'map', query: { run: result.run_id } }" />
         <q-btn v-if="replayId" flat icon="download" label="Rejeu hydraulique ZIP" @click="download(replayId, 'zip')" />
       </q-card-actions>
     </q-card>
@@ -198,12 +246,16 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { presets, nominationLabel } from 'src/utils/studyLabels';
 import { compactStudyId } from 'src/utils/archiveSearch';
 import NetworkOverview from 'src/components/NetworkOverview.vue';
+import NominationReview from 'src/components/NominationReview.vue';
+import { bar } from 'src/utils/nominationReview';
+import { downloadBlob } from 'src/utils/downloadBlob';
+import { steadyRequest, applyStationChoices, type StationChoice } from 'src/utils/steadyForm';
 import { exitPressure } from 'src/utils/exitPressure';
 import { useRoute } from 'vue-router';
 import HydraulicResultsV2 from 'src/components/HydraulicResultsV2.vue';
-import { canEditStudies, canValidateNominations } from 'src/services/access';
+import { canEditStudies, canValidateNominations, identity } from 'src/services/access';
 import {
-  apiV2, type ExportFormat, type NetworkCatalog, type NetworkDocument, type NovaResponse, type SteadyRequest, type SteadyResponse,
+  apiV2, type ExportFormat, type NetworkCatalog, type NetworkDocument, type NovaRequest, type NovaResponse, type SteadyRequest, type SteadyResponse,
 } from 'src/services/apiV2';
 import { formatApiError } from 'src/utils/importError';
 import { demoSearchOptions, demoStationIds } from 'src/utils/demoNominations';
@@ -234,6 +286,23 @@ const pressureNode = ref<string>();
 const pressureBar = ref<number>(60);
 const conditionsText = ref('{}');
 const modelText = ref('');
+const flows = ref<{ node: string; flow: number | null }[]>([]);
+const stationIds = computed(() => network.value ? demoStationIds(network.value.network) : []);
+const stationChoices = ref(new Map<string, StationChoice>());
+const stationOptions = [
+  { value: 'forced_bypass', label: 'Dérivation forcée' },
+  { value: 'stopped', label: 'Arrêt' },
+  { value: 'advanced', label: 'Conditions supplémentaires' },
+];
+const submittedLabel = ref('');
+const selectedNetwork = computed(() => catalog.value?.networks.find(item => item.id === networkId.value));
+const nominationHash = computed(() => {
+  const hashes = selectedNetwork.value?.local_nomination_sha256;
+  const id = nominationId.value;
+  return hashes && id && Object.hasOwn(hashes, id) ? hashes[id] : undefined;
+});
+const localCatalog = computed(() => selectedNetwork.value?.local_catalog === true &&
+  (studyKind.value === 'steady' || !!nominationHash.value));
 const preset = ref('gaz_h');
 const multiplier = ref<number>(1);
 const result = ref<NovaResponse | SteadyResponse>();
@@ -252,10 +321,7 @@ const nextSteps = [
 ];
 
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
-const nominationIds = computed(() => {
-  const entry = catalog.value?.networks.find(item => item.id === networkId.value);
-  return entry?.nomination_ids ?? [];
-});
+const nominationIds = computed(() => selectedNetwork.value?.nomination_ids ?? []);
 const usingDemoProfile = computed(() => (
   studyKind.value === 'nomination' && networkId.value === 'GasLib-11' &&
   ['GasLib_11_scenario', 'nomination_jour', 'nomination_pointe'].includes(nominationId.value ?? '')
@@ -271,21 +337,24 @@ function loadExample(id: string) {
   fuel.value = 'fixed';
   nominationId.value = id;
 }
-watch([studyKind, preset, pressureBar, nominationId, pressureNode, multiplier, fuel, conditionsText, modelText], () => {
+watch([studyKind, preset, pressureBar, nominationId, pressureNode, multiplier, fuel, conditionsText, modelText, flows, stationChoices], () => {
   if (result.value) outdated.value = true;
-}, { flush: 'sync' });
+}, { flush: 'sync', deep: true });
 const showPressureInputs = computed(() => !usingDemoProfile.value);
 const pressureLabel = computed(() => studyKind.value === 'steady' ? 'Pression imposée' : 'Pression initiale de recherche');
 const pressureNodes = computed(() => network.value?.network.nodes
   .filter(node => studyKind.value === 'steady' || node.kind !== 'interior').map(node => node.id) ?? []);
+const flowNodes = computed(() => pressureNodes.value.filter(id => id !== pressureNode.value));
 const canLaunchStudy = computed(() => studyKind.value === 'steady' ? canEditStudies.value : canValidateNominations.value);
 const canRun = computed(() => {
   if (
     busy.value || !canLaunchStudy.value || !network.value || (showPressureInputs.value &&
-    (!pressureNode.value || !Number.isFinite(pressureBar.value) || pressureBar.value <= 0))
+    (!pressureNode.value || !pressureNodes.value.includes(pressureNode.value) || !Number.isFinite(pressureBar.value) || pressureBar.value <= 0))
   ) return false;
-  return studyKind.value === 'steady' ||
-    (!!nominationId.value && Number.isFinite(multiplier.value) && multiplier.value >= 0);
+  if (studyKind.value === 'steady') return flows.value.every(row =>
+    flowNodes.value.includes(row.node) && Number.isFinite(row.flow));
+  return !!nominationId.value && nominationIds.value.includes(nominationId.value) &&
+    Number.isFinite(multiplier.value) && multiplier.value >= 0 && (usingDemoProfile.value || Number.isFinite(pressureBar.value * 1e5));
 });
 
 const nova = computed(() => result.value && 'outcome' in result.value ? result.value.outcome : undefined);
@@ -304,11 +373,6 @@ async function loadReplay(id: string) {
 const pressure = computed(() => steady.value?.values && network.value
   ? exitPressure(network.value, steady.value.model_stamp.network_sha256, steady.value.values.pressure_pa_abs)
   : undefined);
-function bar(pa: number) {
-  const magnitude = Math.abs(pa);
-  if (magnitude > 0 && magnitude < 1) return (pa / 1e5).toExponential(2).replace('.', ',');
-  return (pa / 1e5).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 5 });
-}
 const replayId = computed(() => nova.value?.verdict === 'feasible' ? nova.value.replay_run_id : undefined);
 const diagnostics = computed(() => nova.value?.verdict === 'not_found' ? nova.value.search_diagnostics : []);
 const attempts = computed(() => result.value && 'outcome' in result.value ? result.value.search?.attempts ?? [] : []);
@@ -335,11 +399,20 @@ async function selectNetwork(id: string) {
   result.value = undefined;
   replay.value = undefined;
   pressureNode.value = undefined;
+  submittedLabel.value = '';
+  conditionsText.value = '{}';
+  modelText.value = '';
+  flows.value = [];
+  stationChoices.value.clear();
+  pressureBar.value = 60;
+  multiplier.value = 1;
+  fuel.value = 'fixed';
   error.value = '';
   nominationId.value = nominationIds.value.find(item => item === 'nomination_pointe') ?? nominationIds.value[0];
   try {
     const document = await apiV2.readNetwork(id, lifetime.signal);
     if (selection === selectionRequest) {
+      if (document.network_id !== id) throw new Error('La topologie reçue ne correspond pas au réseau sélectionné.');
       network.value = document;
       if (networkIds.value.includes(id)) remember(id);
     }
@@ -348,41 +421,66 @@ async function selectNetwork(id: string) {
   }
 }
 
-async function runStudy() {
-  if (!canRun.value || !networkId.value || !network.value || busy.value) return;
-  submitting.value = true;
-  archived.value = false;
-  outdated.value = false;
-  error.value = '';
-  result.value = undefined;
-  replay.value = undefined;
-  try {
-    if (studyKind.value === 'steady' && pressureNode.value) {
-      const additional = JSON.parse(conditionsText.value) as Partial<SteadyRequest['conditions']>;
-      const model = modelText.value.trim()
-        ? JSON.parse(modelText.value) as Required<Pick<SteadyRequest, 'model_options' | 'solver_options' | 'closure'>>
-        : { preset: preset.value };
-      result.value = await apiV2.simulateSteady({
-        ...model,
-        network_id: networkId.value,
-        conditions: { ...additional, pressure_pa_abs: { ...additional.pressure_pa_abs, [pressureNode.value]: pressureBar.value * 1e5 } },
-      }, lifetime.signal);
-    } else if (nominationId.value) {
-      const settings = { ...search, fuel: fuel.value };
-      const explicitReference = usingDemoProfile.value ? {} : {
+type Calculation = { kind: 'steady'; request: SteadyRequest } | { kind: 'nova'; request: NovaRequest };
+
+function calculation(): Calculation {
+  const id = networkId.value;
+  const document = network.value;
+  if (!id || !document || document.network_id !== id) throw new Error('Sélectionnez le réseau à étudier.');
+  if (studyKind.value === 'steady') {
+    if (!pressureNode.value) throw new Error('Sélectionnez le nœud de pression.');
+    const request = steadyRequest(id, pressureNode.value, pressureBar.value, preset.value,
+      conditionsText.value, modelText.value, flows.value);
+    return { kind: 'steady', request: applyStationChoices(request, stationIds.value, stationChoices.value) };
+  }
+  if (!nominationId.value) throw new Error('Sélectionnez la nomination à étudier.');
+  const settings = { ...search, fuel: fuel.value };
+  return { kind: 'nova', request: {
+    network_id: id,
+    preset: preset.value,
+    ...(nominationHash.value ? { nomination_sha256: nominationHash.value } : {}),
+    nomination: {
+      nomination_id: nominationId.value, outlet_flow_multiplier: multiplier.value,
+      ...(usingDemoProfile.value ? {} : {
         verification_pressure_node: pressureNode.value,
         verification_initial_pressure_pa_abs: pressureBar.value * 1e5,
-      };
-      result.value = await apiV2.validateNomination({
-        network_id: networkId.value,
-        preset: preset.value,
-        nomination: {
-          nomination_id: nominationId.value,
-          outlet_flow_multiplier: multiplier.value,
-          ...explicitReference,
-        },
-        search: usingDemoProfile.value ? demoSearchOptions(settings, demoStationIds(network.value.network)) : settings,
-      }, lifetime.signal);
+      }),
+    },
+    search: usingDemoProfile.value ? demoSearchOptions(settings, demoStationIds(document.network)) : settings,
+  } };
+}
+
+function downloadInput() {
+  if (!canRun.value || !localCatalog.value || identity.value?.protected !== false || !network.value) return;
+  error.value = '';
+  try {
+    const input = { schema_version: 'gazflow-calculation/v1', network_sha256: network.value.network_sha256, ...calculation() };
+    const blob = new Blob([JSON.stringify(input, null, 2)], { type: 'application/json' });
+    if (blob.size > 2 * 1024 * 1024) throw new Error('Le fichier dépasse la limite de 2 Mio du moteur hors ligne.');
+    downloadBlob(blob, 'calcul.json');
+  } catch (failure) {
+    error.value = formatApiError(failure);
+  }
+}
+
+async function runStudy() {
+  if (!canRun.value || busy.value) return;
+  error.value = '';
+  try {
+    const input = calculation();
+    submitting.value = true;
+    archived.value = false;
+    outdated.value = false;
+    result.value = undefined;
+    replay.value = undefined;
+    const gas = presets.find(item => item.value === input.request.preset)?.label ?? 'Modèle personnalisé';
+    submittedLabel.value = input.kind === 'nova'
+      ? [nominationLabel(nominationId.value!), gas, 'Soutirages × ' + multiplier.value.toLocaleString('fr-FR')].join(' · ')
+      : gas;
+    if (input.kind === 'steady') {
+      result.value = await apiV2.simulateSteady(input.request, lifetime.signal);
+    } else {
+      result.value = await apiV2.validateNomination(input.request, lifetime.signal);
       if (result.value.outcome.verdict === 'feasible') {
         await loadReplay(result.value.outcome.replay_run_id);
       }
@@ -399,12 +497,7 @@ async function download(id: string, format: ExportFormat) {
   try {
     const blob = await apiV2.downloadRun(id, format);
     if (lifetime.signal.aborted) return;
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${id}.${format}`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, `${id}.${format}`);
   } catch (failure) {
     error.value = formatApiError(failure);
   }
@@ -447,6 +540,16 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.station-commands { margin-block: 16px; }
+.station-list { max-height: 240px; overflow: auto; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); padding: 2px; }
+.flow-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 12px; }
+.engine { border: 1px solid var(--gf-rule); border-radius: 9px; margin-top: 12px; padding: 12px 16px; color: #b7c9dc; }
+.engine summary { cursor: pointer; color: #dce8f4; font-weight: 500; }
+.engine summary i { margin: 0 6px; color: var(--gf-accent); font-size: 19px; }
+.engine p { margin: 10px 0 2px; font-size: 13px; }
+.command { display: block; padding: 9px; margin-block: 10px 4px; background: #0b1825; overflow-wrap: anywhere; color: #8de7d7; }
+.verdict-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.case-label { color: #b6ccde; overflow-wrap: anywhere; }
 .read-network { display: grid; max-width: 32rem; gap: 16px; }
 .verdict h2 { scroll-margin-top: 85px; }
 .verdict h2:focus { outline: none; }
@@ -470,7 +573,7 @@ onMounted(async () => {
 .pressure-summary strong { font-size: 18px; font-weight: 500; overflow-wrap: anywhere; }
 @media (max-width: 860px) {
   .study-grid { grid-template-columns: 1fr; gap: 16px; }
-  .study-grid:has(+ .verdict) .study-context { display: none; }
+  .study-grid:has(+ .verdict) .study-context :deep(.overview) { display: none; }
   .setup { padding: 0; }
 }
 @media (max-width: 599px) {

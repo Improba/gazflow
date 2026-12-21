@@ -230,7 +230,7 @@ emportée par le gaz. Ce banc autonome ne simule pas de rupture de conduite.
 
 | Question | Résultat et portée |
 |---|---|
-| La demande est-elle réalisable ? | [NoVa](model/08-nova.md) distingue un point rejoué, une infaisabilité prouvée et une recherche sans point vérifié. Les [nominations](validation/nominations/README.md) documentent le gaz et les commandes autorisées. |
+| La demande est-elle réalisable ? | [NoVa](model/08-nova.md) distingue un point rejoué, une infaisabilité prouvée et une recherche sans point vérifié. Les [nominations](validation/nominations/README.md) documentent le gaz, les commandes autorisées et la [lecture des marges dans le navigateur et la CLI](validation/nominations/README.md#lire-les-pressions-et-reproduire-le-calcul). |
 | Une journée avec compression passe-t-elle sur GasLib-582 ? | Les [deux journées sur `cold_3104`](validation/nominations/c12-day582/README.md) passent avec un défaut cumulé du solveur maximal de 4,7221 × 10⁻⁸ kg. La source 28 équilibre le réseau. Le calcul transitoire porte sur 568 nœuds, les îlots sans stock sont vérifiés séparément. Ces résultats ne tranchent pas `mild_618`. |
 | Que se passe-t-il sur GasLib-4197 ? | La [journée C05](validation/transient/c05/README.md) sans réduction atteint 24 h avec 701 pressions nodales hors limites à la fin. Le plafonnement à 256 parcelles par conduite interrompt le calcul avant 24 h. |
 | Une autre nomination du 4 197 suffirait-elle ? | Sous la lecture stricte des dérivations publiées, [2 859 départs stationnaires](../../scripts/r08-4197/nominations.md) sont exclus. En autorisant une baisse du stock local sur 24 h, le [bilan du secteur 110](../../scripts/r08-4197/inventory.md) en exclut 2 843 et en laisse 16 indécis. |

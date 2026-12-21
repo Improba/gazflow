@@ -7,6 +7,12 @@ La [recette R12](observation-prevision-r12.md) suit une pression cachée et
 une prévision horaire. La [recette C10](transport-plan-c10.md) vérifie que
 deux plans rendent le même service avant de comparer leurs coûts.
 
+## Vérifier le formulaire et le calcul local
+
+Les [deux exemples](../quickstart.md#calculer-en-ligne-de-commande) utilisent GasLib-11. La suite `cargo test --locked -p gazflow-server --features nlp-ipopt --test stationary_service` dans le conteneur `back` vérifie notamment que le rejeu d’une nomination correspond à l’archive HTTP après normalisation des identifiants d’exécution.
+
+Sur un serveur jetable local sans authentification avec IPOPT, GasLib-11, le front relié à cette API et Chromium installé pour Playwright, exécuter `node scripts/test-calculation-browser.cjs DOSSIER_NEUF` depuis la racine. Créer le dossier au préalable. `GAZFLOW_FRONT_URL` désigne l’adresse locale sur `127.0.0.1` et `PLAYWRIGHT_MODULE` permet de préciser le chemin de Playwright. Le test écrit les entrées, les réponses, les CSV et les captures. Il contrôle les six points, le changement de demande, l’absence de commande implicite, le formulaire stationnaire et la concordance des entrées avec les requêtes HTTP. Relancer chaque fichier `jour.json`, `pointe.json`, `steady.json` avec `gazflow-back run` et enregistrer respectivement `jour.cli.json`, `pointe.cli.json`, `steady.cli.json` dans le même dossier. Lancer `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --compare` pour comparer chaque résultat à sa réponse HTTP, hors `run_id` et `outcome.replay_run_id`.
+
 ## Préparer les données
 
 ```bash

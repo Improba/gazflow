@@ -24,6 +24,7 @@ mod characteristic_pipe;
 mod network;
 #[cfg(feature = "nlp-ipopt")]
 mod nova;
+mod offline;
 mod reservoir;
 mod steady;
 mod study_archive;
@@ -32,6 +33,7 @@ mod transient;
 use crate::store::{ScenarioRepo, V2RunRecord};
 use archive::Run;
 use network::NetworkDocument;
+pub use offline::run_offline;
 
 type Result<T> = std::result::Result<T, Problem>;
 const MAX_UPLOAD_BYTES: usize = 64 * 1024 * 1024;
@@ -61,14 +63,13 @@ pub fn prepare_job_identity() -> bool {
     study_archive::binary_digest().is_some()
 }
 
-pub(super) fn router(
+fn runtime(
     data_dir: Arc<PathBuf>,
     datasets: Vec<String>,
     simulation_slots: Arc<Semaphore>,
     repository: ScenarioRepo,
-    protected: bool,
-) -> Router {
-    let runtime = Arc::new(Runtime {
+) -> State {
+    Arc::new(Runtime {
         data_dir,
         datasets: datasets.into_iter().collect(),
         simulation_slots,
@@ -78,7 +79,17 @@ pub(super) fn router(
         transient_streams: RwLock::default(),
         #[cfg(feature = "nlp-ipopt")]
         nova_engine: gazflow_study::nova::NovaEngine::default(),
-    });
+    })
+}
+
+pub(super) fn router(
+    data_dir: Arc<PathBuf>,
+    datasets: Vec<String>,
+    simulation_slots: Arc<Semaphore>,
+    repository: ScenarioRepo,
+    protected: bool,
+) -> Router {
+    let runtime = runtime(data_dir, datasets, simulation_slots, repository);
     let router = Router::new()
         .route("/jobs", post(transient::queue::submit))
         .route(

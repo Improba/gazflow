@@ -114,6 +114,7 @@ fn reserve() -> Result<Plan> {
         .any(|key| env::var(*key).as_deref() != Ok("1"))
     {
         return Err(Command::new("/proc/self/exe")
+            .args(env::args_os().skip(1))
             .envs(native.map(|key| (key, "1")))
             .exec()
             .into());

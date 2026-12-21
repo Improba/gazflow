@@ -48,7 +48,7 @@
       </div>
     </q-drawer>
     <q-page-container id="study-content" tabindex="-1">
-      <router-view :key="$route.path" />
+      <router-view :key="$route.name === 'dashboard' ? $route.fullPath : $route.path" />
     </q-page-container>
   </q-layout>
 </template>

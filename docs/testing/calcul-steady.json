@@ -1,0 +1,25 @@
+{
+  "schema_version": "gazflow-calculation/v1",
+  "network_sha256": "623edf83c276a9aa04fa30afc0c5e5d9ff8516fa5665d49e41a039f1d940ddb7",
+  "kind": "steady",
+  "request": {
+    "preset": "g20_nominal",
+    "network_id": "GasLib-11",
+    "conditions": {
+      "pressure_pa_abs": {
+        "entry01": 6000000
+      },
+      "mass_injection_kg_s": {
+        "exit01": -2.5
+      },
+      "stations": {
+        "CS01_entry03_N01": {
+          "command": "forced_bypass"
+        },
+        "CS02_N04_N05": {
+          "command": "forced_bypass"
+        }
+      }
+    }
+  }
+}

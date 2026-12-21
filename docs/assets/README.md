@@ -4,18 +4,18 @@
 
 ## Captures de GazFlow
 
-Les deux captures ont été réalisées le 20 décembre 2026 dans Chromium
-en français, sur la [révision fb7224f](https://github.com/Improba/gazflow/commit/fb7224f746c7a8897af318920b8d4b5046235a4c).
+Les captures GasLib-11 proviennent de la [recette Chromium en français](../../scripts/test-calculation-browser.cjs) du 21 décembre 2026 à 1 440 × 960 pixels. La seconde isole le panneau du verdict, sur toute sa hauteur. La capture GasLib-40 date du 20 décembre 2026, sur la [révision fb7224f](https://github.com/Improba/gazflow/commit/fb7224f746c7a8897af318920b8d4b5046235a4c).
 L’interface utilise le serveur local et les résultats de ses calculs.
 Les scénarios sont des études de démonstration. Les valeurs affichées
 ne sont pas des mesures d’exploitation.
 
 | Capture | Comment la retrouver | Ce qu’il faut lire |
 |---|---|---|
-| [Nomination sur GasLib-11](nomination-gaslib11.png) | [Étude de réseau](../quickstart.md#4-valider-une-nomination), **Charger le jour**, G20, coefficient 1, débits nominés respectés, **Vérifier la nomination** | La borne basse du réseau à `exit02` et les trois sorties couvertes |
+| [Formulaire GasLib-11](nomination-gaslib11.png) | [Étude de réseau](../quickstart.md#4-valider-une-nomination), **Charger le jour**, déplier **Calcul en ligne de commande** | Gaz G20, coefficient 1 et paramètres à télécharger |
+| [Marges en pointe](marges-nomination.png) | **Charger la pointe** et **Vérifier la nomination** | La contrainte de nomination à `exit01`, les limites réseau et les six débits |
 | [Pression sur GasLib-40](pression-gaslib40.png) | [Journées avec compression](../science/validation/transient/b14/interface.md), fichier B14 de la première campagne, **Nominal**, calcul, puis panneau **Analyse des résultats** sur `sink_12` | Le creux de la pression absolue et les 288 pas acceptés |
 
-La deuxième capture nécessite les équipements et le fichier de campagne
+La capture GasLib-40 nécessite les équipements et le fichier de campagne
 correspondant à la révision du réseau. L’empreinte est publiée dans
 [le protocole de rejeu](../science/validation/transient/b14/interface.md).
 Le calcul utilise la [correction du contrôle initial](../science/validation/transient/b14/equilibre-initial.md#contrôle-des-journées-originales-après-correction).

@@ -5,6 +5,7 @@ use axum::{
     extract::{State as RouteState, rejection::JsonRejection},
 };
 use gazflow_core::nova::{capacity::Verdict, search::SearchReport, verify::Margin};
+use gazflow_core::result::Fingerprint;
 use gazflow_study::nova::{NominatedStudy, NominationInput, PreparedSearch, SearchInput};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -26,7 +27,16 @@ pub(super) struct NovaRequest {
     #[serde(flatten)]
     study: StudyInput,
     nomination: NominationInput,
+    #[serde(default, deserialize_with = "present_hash")]
+    nomination_sha256: Option<Fingerprint>,
     search: SearchInput,
+}
+
+// Only omission opts a legacy HTTP request out of the catalogue check.
+fn present_hash<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Option<Fingerprint>, D::Error> {
+    Fingerprint::deserialize(deserializer).map(Some)
 }
 
 #[derive(Deserialize)]
@@ -59,6 +69,14 @@ pub(super) async fn validate(
     request: std::result::Result<Json<NovaRequest>, JsonRejection>,
 ) -> Result<Json<Value>> {
     let Json(request) = request?;
+    validate_request(state, request, false).await
+}
+
+pub(super) async fn validate_request(
+    state: State,
+    request: NovaRequest,
+    require_catalogue_hash: bool,
+) -> Result<Json<Value>> {
     let study = Study::new(request.study)?;
     let permit = Arc::clone(&state.simulation_slots)
         .acquire_owned()
@@ -67,7 +85,13 @@ pub(super) async fn validate(
     blocking(move || {
         let _permit = permit;
         let document = state.network(&request.network_id)?;
-        let nominated = prepare_nomination(request.nomination, &state, &document)?;
+        let nominated = prepare_checked_nomination(
+            request.nomination,
+            &state,
+            &document,
+            request.nomination_sha256,
+            require_catalogue_hash,
+        )?;
         let search = state.nova_engine.prepare(&study, &request.search)?;
         let report = search.report(
             &nominated.network,
@@ -188,10 +212,43 @@ fn prepare_nomination(
     state: &Runtime,
     document: &NetworkDocument,
 ) -> Result<NominatedStudy> {
-    input.prepare(&document.network, &document.network_id, |id| {
+    prepare_checked_nomination(input, state, document, None, false)
+}
+
+fn prepare_checked_nomination(
+    input: NominationInput,
+    state: &Runtime,
+    document: &NetworkDocument,
+    mut expected: Option<Fingerprint>,
+    required: bool,
+) -> Result<NominatedStudy> {
+    // Check exactly what will be consumed, without reopening the SCN or
+    // resolving the catalogue ID a second time after validation.
+    let study = input.prepare(&document.network, &document.network_id, |id| {
+        if required && expected.is_none() {
+            return Err(Problem::input(
+                "nomination_sha256",
+                "empreinte requise pour une nomination du catalogue hors ligne",
+            ));
+        }
         let record = state.nomination(document, id)?;
+        if let Some(hash) = expected.take()
+            && fingerprint(&record)? != hash
+        {
+            return Err(Problem::input(
+                "nomination_sha256",
+                "la nomination du catalogue a changé, vérifier ses données",
+            ));
+        }
         Ok((record.nomination, record.densities))
-    })
+    })?;
+    if expected.is_some() {
+        return Err(Problem::input(
+            "nomination_sha256",
+            "empreinte réservée aux nominations identifiées par nomination_id",
+        ));
+    }
+    Ok(study)
 }
 
 fn margin(margin: &Margin) -> Value {

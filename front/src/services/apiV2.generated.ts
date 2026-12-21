@@ -1932,6 +1932,7 @@ export interface components {
             table_temperature_k?: components["schemas"]["Positive"][];
         };
         NovaRequest: components["schemas"]["StudySetup"] & {
+            nomination_sha256?: components["schemas"]["Fingerprint"];
             nomination: components["schemas"]["Nomination"];
             search: components["schemas"]["SearchOptions"];
         };
@@ -1975,6 +1976,8 @@ export interface components {
             object: components["schemas"]["Id"];
             quantity: components["schemas"]["Id"];
             margin: number;
+            /** @description Tolérance de vérification dans la même unité que la marge. Une marge inférieure à son opposé enfreint la borne. */
+            tolerance_si?: number;
             unit: components["schemas"]["Id"];
             /** @enum {unknown} */
             bound: "min" | "max";
@@ -2401,6 +2404,10 @@ export interface components {
                 tier: "demo" | "standard" | "large" | "x_large";
                 node_count: number;
                 recommended_demo: boolean;
+                local_catalog?: boolean;
+                local_nomination_sha256?: {
+                    [key: string]: components["schemas"]["Fingerprint"];
+                };
                 nomination_ids: components["schemas"]["Id"][];
             }[];
         };
