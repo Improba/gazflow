@@ -373,6 +373,16 @@ accumulateur conserve la partie perdue par arrondi. On l’ajoute une fois
 au total en fin de parcours. Ainsi, dans le [test au repos](../../../back/crates/gazflow-core/tests/transient_network.rs),
 subdiviser la conduite uniforme en 128 mailles conserve le stock de la
 maille unique au bit près. La division par 128 est exacte dans ce test.
+Sur la [trajectoire maillée de référence](../../../back/crates/gazflow-core/tests/transient_reference.rs),
+le test conserve les trois relevés historiques en additionnant les masses
+dans l’ordre initial des conduites. Pour vérifier le stock publié aux 33
+instants, il multiplie chaque masse de cellule déjà arrondie par 2⁵².
+Sur cet exemple, les 31 valeurs sont comprises entre 1 kg inclus et 2²⁰ kg
+exclus. Après multiplication, chacune est donc un entier. Leur somme exacte
+tient sur 77 bits. Le test arrondit une seule fois ce total en double
+précision puis rétablit l’unité en divisant par 2⁵². Il exige l’égalité
+exacte avec le stock publié, en assemblage séquentiel et parallèle.
+
 Le [contrôle sur 4 197 nœuds](../validation/transient/c05/pilotage42/README.md#stock-publié)
 recompose le bilan par différence de deux stocks et du cumul des échanges.
 Il vérifie le résultat exporté avec une arithmétique distincte. Il reste

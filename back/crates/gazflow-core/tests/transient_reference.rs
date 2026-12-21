@@ -9,12 +9,13 @@ use gazflow_core::{
         composition::{Component, Composition},
         eos::IdealGas,
     },
-    network::{Network, SimulationConditions},
+    network::{Element, Network, SimulationConditions},
     options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{AssemblyMode, SteadyConfig, solve},
     transient::{
-        BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state, simulate,
+        BoundaryKnot, BoundarySchedule, TransientConfig, TransientState, Transition, initial_state,
+        simulate,
     },
     units::{MassFlow, Temperature},
 };
@@ -47,13 +48,49 @@ fn conditions(demand_c: f64, demand_d: f64) -> SimulationConditions {
 
 type Probe = (f64, f64, f64, f64, f64, f64);
 
+// Keep the original probes (including the old summation order). Independently
+// check the published total by summing the same rounded cell masses exactly.
+// Each mass here is in [1, 2^20) kg, hence a multiple of 2^-52 kg. With 31
+// cells the integer sum fits in 77 bits. Only its conversion back to f64 rounds.
+fn inventories(network: &Network, state: &TransientState) -> (f64, f64) {
+    const SCALE: f64 = (1_u64 << 52) as f64;
+    let mut historical = 0.0;
+    let mut exact = 0_u128;
+    let mut cells = 0;
+    // Assembly retains pipes in link identifier order.
+    let mut elements: Vec<_> = network.elements.iter().collect();
+    elements.sort_by_key(|element| &element.link().id);
+    for element in elements {
+        let Element::Pipe {
+            link,
+            length_m,
+            diameter_m,
+            ..
+        } = element
+        else {
+            continue;
+        };
+        let points = &state.pipes[&link.id];
+        let area = std::f64::consts::PI * diameter_m.metres().powi(2) / 4.0;
+        let volume = area * (length_m.metres() / (points.len() - 1) as f64);
+        for pair in points.windows(2) {
+            let mass = volume * (0.5 * pair[0].density_kg_m3 + 0.5 * pair[1].density_kg_m3);
+            assert!((1.0..1_048_576.0).contains(&mass));
+            historical += mass;
+            exact += (mass * SCALE) as u128;
+            cells += 1;
+        }
+    }
+    assert_eq!(cells, 31);
+    (historical, exact as f64 / SCALE)
+}
+
 fn trajectory(assembly: AssemblyMode) -> (usize, u32, Vec<Probe>) {
     let n = network();
     let start = conditions(-6.0, -4.0);
     let mixture = Composition::pure(Component::Methane);
     let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
-    let mut hydraulic =
-        SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
+    let mut hydraulic = SteadyConfig::new(&eos, &mixture, Temperature::from_kelvin(300.0).unwrap());
     hydraulic.max_cell_length_m = Some(1_000.0);
     hydraulic.assembly = assembly;
     let config = TransientConfig::new(hydraulic);
@@ -103,13 +140,16 @@ fn trajectory(assembly: AssemblyMode) -> (usize, u32, Vec<Probe>) {
     let mut seen = Vec::new();
     for sample in &series.samples {
         let state = &sample.values.state;
+        let (historical, exact) = inventories(&n, state);
+        assert_eq!(sample.values.linepack_kg, exact);
+        assert_eq!(state.linepack_kg(&n), Some(exact));
         seen.push((
             sample.time_s,
             state.pressure_pa_abs["c"],
             state.pressure_pa_abs["d"],
             state.pipes["ab"].last().unwrap().mass_flow_kg_s,
             state.pipes["bd"][1].mass_flow_kg_s,
-            sample.values.linepack_kg,
+            historical,
         ));
     }
     let probes = [seen.len() / 5, seen.len() / 2, seen.len() - 1];
