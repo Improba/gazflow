@@ -56,6 +56,11 @@
     </template>
     <template v-else-if="outcome.verdict === 'infeasible'">
       <h3>{{ outcome.proof_kind === 'disconnected_exit' ? 'Sortie isolée' : 'Bilan de masse incompatible' }}</h3>
+      <p>{{ explainProof(outcome) }}</p>
+      <details class="proof">
+        <summary>Justification du moteur</summary>
+        <p>{{ outcome.reason }}</p>
+      </details>
       <p v-if="outcome.objects.length">Points ou ouvrages concernés · {{ outcome.objects.join(', ') }}</p>
     </template>
     <template v-else-if="outcome.violations?.length">
@@ -72,7 +77,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { NovaResponse } from 'src/services/apiV2';
-import { bar, flow, flowRange, pointCsv, reviewPoints } from 'src/utils/nominationReview';
+import { bar, flow, flowRange, pointCsv, reviewPoints, explainProof } from 'src/utils/nominationReview';
 import { downloadBlob } from 'src/utils/downloadBlob';
 
 const props = defineProps<{ result: NovaResponse }>();
@@ -97,6 +102,8 @@ function save() {
 </script>
 
 <style scoped>
+.proof { overflow-wrap: anywhere; margin-bottom: 10px; }
+.proof summary { color: #83d8ea; cursor: pointer; }
 .review { margin-top: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .topline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 h3 { font-size: 17px; line-height: 1.4; font-weight: 500; letter-spacing: 0; margin: 0; }

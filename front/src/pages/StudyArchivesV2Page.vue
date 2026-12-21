@@ -143,6 +143,7 @@
 </template>
 
 <script setup lang="ts">
+import { explainProof } from 'src/utils/nominationReview';
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { compactStudyId, filterArchiveStudies } from 'src/utils/archiveSearch';
 import { statusLabel, studyLabel } from 'src/utils/studyLabels';
@@ -200,8 +201,8 @@ const stateDetail = computed(() => {
     const outcome = item.result.outcome;
     switch (outcome.verdict) {
       case 'feasible': return 'Nomination vérifiée par un rejeu hydraulique.';
-      case 'infeasible': return `Infaisabilité démontrée. ${outcome.reason}`;
-      case 'not_found': return 'Aucun point vérifié trouvé.';
+      case 'infeasible': return `Infaisabilité démontrée. ${explainProof(outcome)}`;
+      case 'not_found': return 'Faisabilité indéterminée. Aucun point vérifié pendant cette recherche.';
     }
   }
   return '';

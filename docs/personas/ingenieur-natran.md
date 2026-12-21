@@ -72,6 +72,8 @@ Camille compare les débits demandés et calculés point par point. En pointe su
 
 Pour une étude à commandes fixées, elle passe dans **Stationnaire**, choisit la pression, ajoute les débits et choisit les commandes de station. Sur le catalogue local, elle transmet les paramètres grâce à [Calcul en ligne de commande](../quickstart.md#calculer-en-ligne-de-commande). Une étude protégée reste dans le circuit d’archivage et de validation du serveur.
 
+Si la recherche reste indéterminée, Camille relève les commandes testées et les causes de rejet avant de modifier une hypothèse. Si le bilan est impossible, elle vérifie le déficit et les points concernés. Elle peut retrouver le diagnostic original dans les détails de l’étude. Les archives conservent la distinction entre les deux verdicts.
+
 ### Étudier une fermeture et partager les résultats
 
 Camille vérifie d’abord une fermeture sur une conduite isolée horizontale.

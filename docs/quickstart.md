@@ -84,8 +84,15 @@ est le point-virgule et la virgule marque les décimales.
 
 - **Nomination vérifiée** indique qu’une configuration a passé le rejeu hydraulique.
 - **Infaisabilité démontrée** exige une preuve dont il faut lire les hypothèses.
-- **Aucun point vérifié trouvé** laisse la question ouverte. Examiner les diagnostics
-  avant de changer le gaz ou la demande, car ces changements définissent une autre étude.
+- **Faisabilité indéterminée** laisse la question ouverte. Lire les essais dans **Configurations examinées**. Les commandes de chaque station apparaissent avec le motif de rejet. **Décisions et diagnostic** et **Journal technique de la recherche** conservent les termes d’origine du moteur.
+
+Pour voir la différence, lancer la pointe avec **Gaz H** à coefficient 1.
+Dans le budget de la démonstration, la recherche ne trouve aucun point
+vérifié. Ensuite, choisir **Charger le jour** et porter le coefficient à **2**.
+Cette fois, les injections maximales sont insuffisantes avant même de
+couvrir le combustible. Le déficit atteint environ **65,41667 kg/s**.
+Déplier **Justification du moteur** pour retrouver la valeur et la tolérance.
+Ces deux essais ont des hypothèses différentes.
 
 [Critères de vérification et portée des preuves](science/model/08-nova.md)
 

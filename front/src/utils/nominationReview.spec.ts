@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NovaResponse } from 'src/services/apiV2';
-import { bar, flowRange, pointCsv, reviewPoints } from './nominationReview';
+import { bar, flowRange, pointCsv, reviewPoints, explainProof, describeStations, attemptSummary } from './nominationReview';
 
 type Verified = Extract<NovaResponse['outcome'], { verdict: 'feasible' }>;
 const boundary = {
@@ -42,5 +42,22 @@ describe('contrôle des livraisons', () => {
     const csv = pointCsv({ run_id: 'id', model_stamp: { network_sha256: 'sha' } } as NovaResponse, rows);
     expect(csv).toContain('"id";"sha";"\' =1;""test""";-3;-1;-2;5000000;"basse";-0,25;1');
     expect(csv.trim().split('\r\n')).toHaveLength(4);
+  });
+});
+
+describe('lecture des diagnostics', () => {
+  it('explique la preuve tout en gardant la valeur du déficit avant combustible', () => {
+    const proof = { verdict: 'infeasible', proof_kind: 'mass_balance', objects: [],
+      reason: 'total maximum net injection -65.41666666666669 kg/s below zero beyond 0.000006 kg/s' } as const;
+    expect(explainProof({ ...proof, objects: [] })).toContain('65,41667 kg/s');
+    expect(explainProof({ ...proof, objects: [], reason: 'unknown' })).not.toContain('kg/s');
+    expect(explainProof({ ...proof, objects: [], proof_kind: 'disconnected_exit' })).toContain('aucune entrée');
+  });
+  it('ne donne pas à un échec local la portée d’une preuve et conserve les commandes inconnues', () => {
+    expect(attemptSummary(false, 'local search did not produce a verified point')).toContain('avec ces commandes');
+    expect(attemptSummary(false, null)).not.toContain('respecte');
+    expect(describeStations('a=in_service, b=forced_bypass')).toEqual(['a · en service', 'b · dérivation forcée']);
+    expect(describeStations('a=in_service, b=other')).toEqual(['a=in_service, b=other']);
+    expect(describeStations('a=constructor')).toEqual(['a=constructor']);
   });
 });

@@ -31,6 +31,11 @@ des questions différentes. Le tableau donne pour chaque point le débit
 signé, la pression absolue et les deux types de limites. Le CSV reprend
 tous les points avec les unités et la révision du réseau.
 
+Si la recherche ne donne aucun point vérifié, **Faisabilité indéterminée**
+signale que la question reste ouverte. **Infaisabilité démontrée** précise
+le bilan incompatible ou la sortie isolée. On peut déplier la justification
+pour contrôler les chiffres utilisés par le moteur.
+
 [Reproduire les deux calculs et lire les marges](docs/quickstart.md#4-valider-une-nomination) · [Hypothèses scientifiques](docs/science/validation/nominations/README.md#démonstrations-gaslib-11-dans-linterface)
 
 ### Comment calculer sans navigateur ?

@@ -144,7 +144,7 @@
             :class="outdated ? 'text-grey-4' : nova?.verdict === 'infeasible' ? 'text-red-3' : steady ? 'text-teal-3' : 'text-amber-3'">{{ resultLabel }}</h2>
           <span class="case-label">{{ networkId }}<template v-if="submittedLabel"> · {{ submittedLabel }}</template></span>
         </div>
-        <p v-if="nova?.verdict === 'not_found'" class="q-my-xs">La recherche n’a pas abouti. La faisabilité reste indéterminée.</p>
+        <p v-if="nova?.verdict === 'not_found'" class="q-my-xs">Aucune configuration n’a été vérifiée dans les essais réalisés. Cela ne prouve pas que la livraison est impossible.</p>
         <p v-if="archived" class="text-grey-4">Résultat archivé.<template v-if="!readOnly"> Le formulaire prépare un nouveau calcul.</template></p>
         <p v-else-if="outdated" class="text-amber-3">Les paramètres ont changé. Le résultat ci-dessous correspond au calcul précédent.</p>
         <p v-if="!archived && network && result.model_stamp.network_sha256 !== network.network_sha256" role="alert" class="text-amber-3">
@@ -198,34 +198,36 @@
         </q-expansion-item>
       </q-card-section>
       <q-card-section v-if="diagnostics.length">
-        <ul class="q-my-none">
-          <li v-for="(diagnostic, index) in diagnostics" :key="index">{{ diagnostic }}</li>
-        </ul>
+        <details class="engine-detail">
+          <summary>Journal technique de la recherche</summary>
+          <ul class="q-my-none">
+            <li v-for="(diagnostic, index) in diagnostics" :key="index">{{ diagnostic }}</li>
+          </ul>
+        </details>
       </q-card-section>
       <q-card-section v-if="attempts.length">
         <q-expansion-item icon="manage_search" :label="'Configurations examinées (' + attempts.length + ')'" :default-opened="nova?.verdict !== 'feasible'">
-        <q-markup-table dark flat wrap-cells>
-          <caption class="text-left text-weight-medium q-pa-sm">Configurations examinées</caption>
-          <thead>
-            <tr>
-              <th scope="col" class="text-left">Configuration et décisions</th>
-              <th scope="col" class="text-left">Résultat</th>
-              <th scope="col" class="text-left">Diagnostic</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(attempt, index) in attempts" :key="index">
-              <td>
-                {{ attempt.label }}
-                <ul v-if="Object.keys(attempt.choices ?? {}).length" class="q-my-xs q-pl-md">
-                  <li v-for="(choice, group) in attempt.choices" :key="group">{{ group }} · {{ choice }}</li>
-                </ul>
-              </td>
-              <td>{{ attempt.verified ? 'Vérifiée' : 'Écartée' }}</td>
-              <td>{{ attempt.reason ?? 'Aucun écart relevé' }}</td>
-            </tr>
-          </tbody>
-        </q-markup-table>
+          <ol class="attempts">
+            <li v-for="(attempt, index) in attempts" :key="index">
+              <strong :class="attempt.verified ? 'text-teal-3' : 'text-grey-4'">
+                Essai {{ index + 1 }} · {{ attempt.verified ? 'Vérifié' : 'Écarté' }}
+              </strong>
+              <div>
+                <div v-for="(command, i) of describeStations(attempt.label)" :key="i">{{ command }}</div>
+              </div>
+              <div>
+                {{ attemptSummary(attempt.verified, attempt.reason) }}
+                <details class="engine-detail">
+                  <summary>Décisions et diagnostic</summary>
+                  <div>{{ attempt.label }}</div>
+                  <ul v-if="Object.keys(attempt.choices ?? {}).length" class="q-my-xs q-pl-md">
+                    <li v-for="(choice, group) in attempt.choices" :key="group">{{ group }} · {{ choice }}</li>
+                  </ul>
+                  <div v-if="attempt.reason">{{ attempt.reason }}</div>
+                </details>
+              </div>
+            </li>
+          </ol>
         </q-expansion-item>
       </q-card-section>
       <q-card-actions>
@@ -247,7 +249,7 @@ import { presets, nominationLabel } from 'src/utils/studyLabels';
 import { compactStudyId } from 'src/utils/archiveSearch';
 import NetworkOverview from 'src/components/NetworkOverview.vue';
 import NominationReview from 'src/components/NominationReview.vue';
-import { bar } from 'src/utils/nominationReview';
+import { bar, describeStations, attemptSummary } from 'src/utils/nominationReview';
 import { downloadBlob } from 'src/utils/downloadBlob';
 import { steadyRequest, applyStationChoices, type StationChoice } from 'src/utils/steadyForm';
 import { exitPressure } from 'src/utils/exitPressure';
@@ -380,7 +382,7 @@ const resultLabel = computed(() => {
   switch (nova.value?.verdict) {
     case 'feasible': return 'Nomination vérifiée';
     case 'infeasible': return 'Infaisabilité démontrée';
-    case 'not_found': return 'Aucun point vérifié trouvé';
+    case 'not_found': return 'Faisabilité indéterminée';
   }
   switch (result.value?.status) {
     case 'converged': return 'Calcul stationnaire convergé';
@@ -389,7 +391,6 @@ const resultLabel = computed(() => {
   }
 });
 const message = computed(() => {
-  if (nova.value?.verdict === 'infeasible') return nova.value.reason;
   if (result.value && 'reason' in result.value) return result.value.reason;
   return undefined;
 });
@@ -548,6 +549,10 @@ onMounted(async () => {
 .engine summary i { margin: 0 6px; color: var(--gf-accent); font-size: 19px; }
 .engine p { margin: 10px 0 2px; font-size: 13px; }
 .command { display: block; padding: 9px; margin-block: 10px 4px; background: #0b1825; overflow-wrap: anywhere; color: #8de7d7; }
+.engine-detail { overflow-wrap: anywhere; color: #b6ccde; }
+.engine-detail summary { color: #83d8ea; cursor: pointer; margin-block: 4px; }
+.attempts { padding: 0; margin: 0; }
+.attempts > li { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 8px; overflow-wrap: anywhere; padding: 14px; border-top: 1px solid var(--gf-rule); }
 .verdict-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .case-label { color: #b6ccde; overflow-wrap: anywhere; }
 .read-network { display: grid; max-width: 32rem; gap: 16px; }

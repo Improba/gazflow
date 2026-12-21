@@ -10,7 +10,7 @@ assert.ok(folder, 'Indiquer un dossier de mesures');
 // Second pass after each saved input has been run through gazflow-back.
 async function compare() {
   const read = async file => JSON.parse(await fs.readFile(join(folder, file), 'utf8'));
-  for (const key of ['jour', 'pointe', 'steady']) {
+  for (const key of ['jour', 'pointe', 'steady', 'not_found', 'infeasible']) {
     const input = await read(key + '.json');
     const web = await read(key + '.web.json');
     const cli = await read(key + '.cli.json');
@@ -21,7 +21,7 @@ async function compare() {
     // Only the two random identifiers are specific to each execution.
     assert.ok(web.run_id && cli.result.run_id);
     web.run_id = cli.result.run_id;
-    if (cli.kind === 'nova') {
+    if (cli.kind === 'nova' && web.outcome.verdict === 'feasible') {
       assert.equal(cli.replay.status, 'converged');
       assert.ok(web.outcome.replay_run_id && cli.replay.run_id);
       assert.equal(cli.result.outcome.replay_run_id, cli.replay.run_id);
@@ -124,6 +124,27 @@ async function run() {
     assert.equal(result.status, 'converged');
     const input = JSON.parse(await fs.readFile(join(folder, 'steady.json')));
     assert.equal(input.request.conditions.mass_injection_kg_s.exit01, -2.5);
+    await page.reload();
+    await button('Charger la pointe').waitFor();
+    await page.locator('summary').filter({ hasText: 'Calcul en ligne de commande' }).click();
+    for (const [key, label] of [['not_found', 'Faisabilité indéterminée'], ['infeasible', 'Infaisabilité démontrée']]) {
+      if (key === 'infeasible') {
+        await button('Charger le jour').click();
+        await page.getByLabel('Coefficient des soutirages', { exact: true }).fill('2');
+      }
+      const diagnostic = await calculate(key, 'Vérifier la nomination', 'nova/validate');
+      assert.equal(diagnostic.outcome.verdict, key);
+      await role('heading', label).waitFor();
+      const card = page.locator('.verdict');
+      assert.equal(await button('Tous les points en CSV').count(), 0);
+      assert.equal(await page.getByText('Marge minimale aux sorties').count(), 0);
+      const summary = await card.innerText();
+      assert.match(summary, key === 'not_found' ? /dérivation forcée/ : /65,41667 kg\/s/);
+      assert.doesNotMatch(summary, /local search|total maximum net injection|forced_bypass/);
+      await card.screenshot({ path: join(folder, key + '.png'), animations: 'disabled' });
+      await card.getByText(key === 'not_found' ? 'Journal technique de la recherche' : 'Justification du moteur').click();
+      assert.match(await card.innerText(), key === 'not_found' ? /local search/ : /total maximum net injection/);
+    }
     assert.deepEqual(errors, []);
   } catch (error) {
     await page.screenshot({ path: join(folder, 'incident.png') });

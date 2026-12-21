@@ -11,7 +11,22 @@ deux plans rendent le même service avant de comparer leurs coûts.
 
 Les [deux exemples](../quickstart.md#calculer-en-ligne-de-commande) utilisent GasLib-11. La suite `cargo test --locked -p gazflow-server --features nlp-ipopt --test stationary_service` dans le conteneur `back` vérifie notamment que le rejeu d’une nomination correspond à l’archive HTTP après normalisation des identifiants d’exécution.
 
-Sur un serveur jetable local sans authentification avec IPOPT, GasLib-11, le front relié à cette API et Chromium installé pour Playwright, exécuter `node scripts/test-calculation-browser.cjs DOSSIER_NEUF` depuis la racine. Créer le dossier au préalable. `GAZFLOW_FRONT_URL` désigne l’adresse locale sur `127.0.0.1` et `PLAYWRIGHT_MODULE` permet de préciser le chemin de Playwright. Le test écrit les entrées, les réponses, les CSV et les captures. Il contrôle les six points, le changement de demande, l’absence de commande implicite, le formulaire stationnaire et la concordance des entrées avec les requêtes HTTP. Relancer chaque fichier `jour.json`, `pointe.json`, `steady.json` avec `gazflow-back run` et enregistrer respectivement `jour.cli.json`, `pointe.cli.json`, `steady.cli.json` dans le même dossier. Lancer `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --compare` pour comparer chaque résultat à sa réponse HTTP, hors `run_id` et `outcome.replay_run_id`.
+Sur un serveur jetable local sans authentification avec IPOPT, GasLib-11, le front relié à cette API et Chromium installé pour Playwright, exécuter `node scripts/test-calculation-browser.cjs DOSSIER_NEUF` depuis la racine. Créer le dossier au préalable. `GAZFLOW_FRONT_URL` désigne l’adresse locale sur `127.0.0.1` et `PLAYWRIGHT_MODULE` permet de préciser le chemin de Playwright. Le test écrit les entrées, les réponses, les CSV et les captures. Il contrôle les six points, le changement de demande, l’absence de commande implicite, le formulaire stationnaire et la concordance des entrées avec les requêtes HTTP. Deux contre-exemples vérifient aussi la présence des diagnostics bruts derrière l’explication en français. Depuis `back/`, avec le moteur installé et `DOSSIER` désignant le chemin absolu du dossier de mesures, exécuter les cinq études.
+
+```bash
+for nom in jour pointe steady not_found infeasible; do
+  code=0
+  gazflow-back run "$DOSSIER/$nom.json" > "$DOSSIER/$nom.cli.json" || code=$?
+  case "$nom" in
+    not_found) attendu=3 ;;
+    infeasible) attendu=4 ;;
+    *) attendu=0 ;;
+  esac
+  test "$code" = "$attendu" || exit 1
+done
+```
+
+Revenir à la racine du dépôt. Lancer `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --compare` pour comparer chaque résultat à sa réponse HTTP, hors `run_id` et `outcome.replay_run_id`.
 
 ## Préparer les données
 
