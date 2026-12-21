@@ -1,0 +1,1621 @@
+{
+  "schema": "gazflow-actif40/v1",
+  "protocol_sha256": "7a9e3b7014ee3c7ef969a4bb279aa57397025b9373256af22f042c2f89380da4",
+  "step_s": 150,
+  "newton_tolerance": 1e-12,
+  "gross_j_kg": 54280064.90182892,
+  "net_j_kg": 48854025.61417161,
+  "service_by_day": [
+    {
+      "exit_count": 129,
+      "active_exits": 24,
+      "max_flow_delta_kg_s": 0.0,
+      "max_hourly_delta_kg": 0.0,
+      "max_hourly_delta_mwh_pcs": 0.0
+    },
+    {
+      "exit_count": 129,
+      "active_exits": 24,
+      "max_flow_delta_kg_s": 0.0,
+      "max_hourly_delta_kg": 0.0,
+      "max_hourly_delta_mwh_pcs": 0.0
+    }
+  ],
+  "tariff_sha256": {
+    "hypothese.json": "754014230cf4b424053cd32ebc3f704a6d01c11ca7eee4f0ca70ac0437525862",
+    "sensibilite.json": "cbc53bc126dd482a72d621332f188ed71e4ab77b292940bae93f156a18202ca2"
+  },
+  "delivered_active_sinks": {
+    "sink_102": {
+      "hold": {
+        "kg": 484836.4799999999,
+        "mwh_pcs": 7310.265444770633
+      },
+      "quarter": {
+        "kg": 484836.4799999999,
+        "mwh_pcs": 7310.265444770633
+      }
+    },
+    "sink_104": {
+      "hold": {
+        "kg": 53285.56799999999,
+        "mwh_pcs": 803.4289137141161
+      },
+      "quarter": {
+        "kg": 53285.56799999999,
+        "mwh_pcs": 803.4289137141161
+      }
+    },
+    "sink_107": {
+      "hold": {
+        "kg": 72977.37599999999,
+        "mwh_pcs": 1100.3379737903256
+      },
+      "quarter": {
+        "kg": 72977.37599999999,
+        "mwh_pcs": 1100.3379737903256
+      }
+    },
+    "sink_109": {
+      "hold": {
+        "kg": 21049192.703999996,
+        "mwh_pcs": 317375.4294733954
+      },
+      "quarter": {
+        "kg": 21049192.703999996,
+        "mwh_pcs": 317375.4294733954
+      }
+    },
+    "sink_122": {
+      "hold": {
+        "kg": 20584492.799999997,
+        "mwh_pcs": 310368.7792097861
+      },
+      "quarter": {
+        "kg": 20584492.799999997,
+        "mwh_pcs": 310368.7792097861
+      }
+    },
+    "sink_123": {
+      "hold": {
+        "kg": 243787.96800000002,
+        "mwh_pcs": 3675.785201479165
+      },
+      "quarter": {
+        "kg": 243787.96800000002,
+        "mwh_pcs": 3675.785201479165
+      }
+    },
+    "sink_125": {
+      "hold": {
+        "kg": 1127624.64,
+        "mwh_pcs": 17002.094067805963
+      },
+      "quarter": {
+        "kg": 1127624.64,
+        "mwh_pcs": 17002.094067805963
+      }
+    },
+    "sink_126": {
+      "hold": {
+        "kg": 682423.68,
+        "mwh_pcs": 10289.444900262482
+      },
+      "quarter": {
+        "kg": 682423.68,
+        "mwh_pcs": 10289.444900262482
+      }
+    },
+    "sink_127": {
+      "hold": {
+        "kg": 2884261.44,
+        "mwh_pcs": 43488.305043622924
+      },
+      "quarter": {
+        "kg": 2884261.44,
+        "mwh_pcs": 43488.305043622924
+      }
+    },
+    "sink_129": {
+      "hold": {
+        "kg": 7690550.3999999985,
+        "mwh_pcs": 115956.54856744064
+      },
+      "quarter": {
+        "kg": 7690550.3999999985,
+        "mwh_pcs": 115956.54856744064
+      }
+    },
+    "sink_23": {
+      "hold": {
+        "kg": 394347.83999999997,
+        "mwh_pcs": 5945.896208082235
+      },
+      "quarter": {
+        "kg": 394347.83999999997,
+        "mwh_pcs": 5945.896208082235
+      }
+    },
+    "sink_24": {
+      "hold": {
+        "kg": 2504752.32,
+        "mwh_pcs": 37766.14402572405
+      },
+      "quarter": {
+        "kg": 2504752.32,
+        "mwh_pcs": 37766.14402572405
+      }
+    },
+    "sink_26": {
+      "hold": {
+        "kg": 4199318.399999999,
+        "mwh_pcs": 63316.46535984565
+      },
+      "quarter": {
+        "kg": 4199318.399999999,
+        "mwh_pcs": 63316.46535984565
+      }
+    },
+    "sink_34": {
+      "hold": {
+        "kg": 127711.39199999998,
+        "mwh_pcs": 1925.6062906841428
+      },
+      "quarter": {
+        "kg": 127711.39199999998,
+        "mwh_pcs": 1925.6062906841428
+      }
+    },
+    "sink_42": {
+      "hold": {
+        "kg": 120158.208,
+        "mwh_pcs": 1811.7209246465163
+      },
+      "quarter": {
+        "kg": 120158.208,
+        "mwh_pcs": 1811.7209246465163
+      }
+    },
+    "sink_55": {
+      "hold": {
+        "kg": 305716.992,
+        "mwh_pcs": 4609.538379819976
+      },
+      "quarter": {
+        "kg": 305716.992,
+        "mwh_pcs": 4609.538379819976
+      }
+    },
+    "sink_62": {
+      "hold": {
+        "kg": 89414.112,
+        "mwh_pcs": 1348.1677229165
+      },
+      "quarter": {
+        "kg": 89414.112,
+        "mwh_pcs": 1348.1677229165
+      }
+    },
+    "sink_70": {
+      "hold": {
+        "kg": 118237.44,
+        "mwh_pcs": 1782.7599769516953
+      },
+      "quarter": {
+        "kg": 118237.44,
+        "mwh_pcs": 1782.7599769516953
+      }
+    },
+    "sink_76": {
+      "hold": {
+        "kg": 168484.41599999997,
+        "mwh_pcs": 2540.373620951873
+      },
+      "quarter": {
+        "kg": 168484.41599999997,
+        "mwh_pcs": 2540.373620951873
+      }
+    },
+    "sink_82": {
+      "hold": {
+        "kg": 1613484.4799999997,
+        "mwh_pcs": 24327.789525692686
+      },
+      "quarter": {
+        "kg": 1613484.4799999997,
+        "mwh_pcs": 24327.789525692686
+      }
+    },
+    "sink_83": {
+      "hold": {
+        "kg": 256001.376,
+        "mwh_pcs": 3859.936473399308
+      },
+      "quarter": {
+        "kg": 256001.376,
+        "mwh_pcs": 3859.936473399308
+      }
+    },
+    "sink_88": {
+      "hold": {
+        "kg": 954912.9599999998,
+        "mwh_pcs": 14397.982623443766
+      },
+      "quarter": {
+        "kg": 954912.9599999998,
+        "mwh_pcs": 14397.982623443766
+      }
+    },
+    "sink_90": {
+      "hold": {
+        "kg": 107755.87199999999,
+        "mwh_pcs": 1624.7210349203247
+      },
+      "quarter": {
+        "kg": 107755.87199999999,
+        "mwh_pcs": 1624.7210349203247
+      }
+    },
+    "sink_98": {
+      "hold": {
+        "kg": 73689.792,
+        "mwh_pcs": 1111.0796367672983
+      },
+      "quarter": {
+        "kg": 73689.792,
+        "mwh_pcs": 1111.0796367672983
+      }
+    }
+  },
+  "max_pipe_delta_kg": [
+    0.0,
+    2.3283064365386963e-10,
+    2.3283064365386963e-10
+  ],
+  "runs": {
+    "hold": {
+      "journal_sha256": "325241b46deaef9aafb5f5faa3917a71a3f068afecf281f98f218ba722aec0fa",
+      "samples_sha256": "af744e88b9c5907cdab13b2429ab69f4a4e2a3fbb4aac6ad79d7abd01f836615",
+      "source_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+      "steps": 1152,
+      "min_nomination_margin_pa": 31325.0,
+      "node": "source_28",
+      "warnings": [
+        "shortPipe_61: indeterminate lossless circulation set to zero",
+        "shortPipe_71: indeterminate lossless circulation set to zero",
+        "shortPipe_73: indeterminate lossless circulation set to zero"
+      ],
+      "extrema": {
+        "stock_kg": {
+          "min": 34407707.09600288,
+          "min_t_s": 150.0,
+          "max": 34407707.096002884,
+          "max_t_s": 11250.0
+        },
+        "sink_109_pa": {
+          "min": 6099999.999999999,
+          "min_t_s": 300.0,
+          "max": 6100000.000000001,
+          "max_t_s": 450.0
+        },
+        "sink_122_pa": {
+          "min": 7893717.398028676,
+          "min_t_s": 86550.0,
+          "max": 7893717.398028679,
+          "max_t_s": 11700.0
+        },
+        "suction_pa": {
+          "min": 4794529.2036079485,
+          "min_t_s": 12000.0,
+          "max": 4794529.203607952,
+          "max_t_s": 150.0
+        },
+        "discharge_pa": {
+          "min": 8103398.291962328,
+          "min_t_s": 54450.0,
+          "max": 8103398.291962333,
+          "max_t_s": 3750.0
+        },
+        "shaft_w": {
+          "min": 5481591.928012351,
+          "min_t_s": 54600.0,
+          "max": 5481591.928012372,
+          "max_t_s": 48000.0
+        },
+        "fuel_kg_s": {
+          "min": 0.41866991923313457,
+          "min_t_s": 150.0,
+          "max": 0.4186699192331636,
+          "max_t_s": 43950.0
+        }
+      },
+      "runtime_s": 178.83493634,
+      "peak_kib": 14820,
+      "rejected_mutations": [
+        "hidden fuel",
+        "drive speed",
+        "pressure",
+        "delivery",
+        "pipe outlet",
+        "density",
+        "reported inventory"
+      ],
+      "failures": [],
+      "prefix_sha256": "8bc5c2f17dc9191ef1581e8ffcfddf4e6c4f10f556b78104beaa896006e08c89",
+      "first_day_sha256": "537d246f9db62bb0ff39390b78250ead9f90eb2bad2c1637c2fa1acb3f5a15c8",
+      "hourly": [
+        {
+          "start_s": 0,
+          "premium": false,
+          "supply_kg": 1374578.4337092391,
+          "fuel_kg": 1507.2117092393323,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 3600,
+          "premium": false,
+          "supply_kg": 1374578.4337092398,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100135,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 7200,
+          "premium": false,
+          "supply_kg": 1374578.4337092424,
+          "fuel_kg": 1507.2117092393842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100128,
+          "shaft_mwh": 5.481591928012354,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 10800,
+          "premium": true,
+          "supply_kg": 1374578.4337092396,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 14400,
+          "premium": true,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 18000,
+          "premium": true,
+          "supply_kg": 1374578.4337092424,
+          "fuel_kg": 1507.2117092393842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100128,
+          "shaft_mwh": 5.481591928012354,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 21600,
+          "premium": true,
+          "supply_kg": 1374578.4337092396,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 25200,
+          "premium": true,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 28800,
+          "premium": true,
+          "supply_kg": 1374578.4337092424,
+          "fuel_kg": 1507.2117092393842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100128,
+          "shaft_mwh": 5.481591928012354,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 32400,
+          "premium": false,
+          "supply_kg": 1374578.4337092396,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 36000,
+          "premium": false,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 39600,
+          "premium": false,
+          "supply_kg": 1374578.4337092424,
+          "fuel_kg": 1507.2117092393842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100128,
+          "shaft_mwh": 5.481591928012354,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 43200,
+          "premium": false,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.2117092393498,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 46800,
+          "premium": false,
+          "supply_kg": 1374578.433709239,
+          "fuel_kg": 1507.2117092393455,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100146,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 50400,
+          "premium": false,
+          "supply_kg": 1374578.4337092398,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 54000,
+          "premium": false,
+          "supply_kg": 1374578.4337092387,
+          "fuel_kg": 1507.2117092393453,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 57600,
+          "premium": false,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100135,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 61200,
+          "premium": false,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.211709239354,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100135,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 64800,
+          "premium": false,
+          "supply_kg": 1374578.4337092391,
+          "fuel_kg": 1507.2117092393323,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 68400,
+          "premium": false,
+          "supply_kg": 1374578.4337092382,
+          "fuel_kg": 1507.2117092393237,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012363,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 72000,
+          "premium": false,
+          "supply_kg": 1374578.4337092396,
+          "fuel_kg": 1507.2117092393366,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 75600,
+          "premium": false,
+          "supply_kg": 1374578.433709241,
+          "fuel_kg": 1507.2117092393494,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 79200,
+          "premium": false,
+          "supply_kg": 1374578.4337092405,
+          "fuel_kg": 1507.2117092393407,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100146,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 82800,
+          "premium": false,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393366,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 86400,
+          "premium": false,
+          "supply_kg": 1374578.4337092391,
+          "fuel_kg": 1507.2117092393323,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 90000,
+          "premium": false,
+          "supply_kg": 1374578.4337092398,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100135,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 93600,
+          "premium": false,
+          "supply_kg": 1374578.4337092424,
+          "fuel_kg": 1507.2117092393842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100128,
+          "shaft_mwh": 5.481591928012354,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 97200,
+          "premium": true,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 100800,
+          "premium": true,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 104400,
+          "premium": true,
+          "supply_kg": 1374578.4337092424,
+          "fuel_kg": 1507.2117092393842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100128,
+          "shaft_mwh": 5.481591928012354,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 108000,
+          "premium": true,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 111600,
+          "premium": true,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 115200,
+          "premium": true,
+          "supply_kg": 1374578.4337092424,
+          "fuel_kg": 1507.2117092393842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100128,
+          "shaft_mwh": 5.481591928012354,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 118800,
+          "premium": false,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 122400,
+          "premium": false,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.2117092393541,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 126000,
+          "premium": false,
+          "supply_kg": 1374578.4337092424,
+          "fuel_kg": 1507.2117092393842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100128,
+          "shaft_mwh": 5.481591928012354,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 129600,
+          "premium": false,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.2117092393498,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 133200,
+          "premium": false,
+          "supply_kg": 1374578.4337092387,
+          "fuel_kg": 1507.2117092393455,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100146,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 136800,
+          "premium": false,
+          "supply_kg": 1374578.4337092396,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 140400,
+          "premium": false,
+          "supply_kg": 1374578.4337092387,
+          "fuel_kg": 1507.2117092393453,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 144000,
+          "premium": false,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.2117092393496,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 147600,
+          "premium": false,
+          "supply_kg": 1374578.433709239,
+          "fuel_kg": 1507.2117092393496,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 151200,
+          "premium": false,
+          "supply_kg": 1374578.4337092396,
+          "fuel_kg": 1507.2117092393407,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100146,
+          "shaft_mwh": 5.48159192801236,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 154800,
+          "premium": false,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.211709239345,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 158400,
+          "premium": false,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393494,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 162000,
+          "premium": false,
+          "supply_kg": 1374578.433709241,
+          "fuel_kg": 1507.2117092393494,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 165600,
+          "premium": false,
+          "supply_kg": 1374578.4337092405,
+          "fuel_kg": 1507.2117092393407,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100146,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 169200,
+          "premium": false,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393366,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        }
+      ],
+      "day1": {
+        "opening_kg": 34407707.09600288,
+        "closing_kg": 34407707.09600288,
+        "change_kg": 0.0,
+        "supply_kg": 32989882.40902176,
+        "delivery_kg": 32953709.327999994,
+        "fuel_kg": 36173.08102174448,
+        "balance_kg": 2.2628228180110455e-08,
+        "solver_balance_kg": -1.9696528801887487e-08,
+        "summed_errors_kg": -1.969652880188746e-08,
+        "differential_change_kg": -7.978711630657583e-10,
+        "independent_defect_kg": -2.126895432500944e-08,
+        "shaft_mwh": 131.5582062722966,
+        "drive_mwh_pci": 490.88906299440333,
+        "opening_mwh_pcs": 518792.3817483766,
+        "closing_mwh_pcs": 518792.3817483766,
+        "supply_mwh_pcs": 497414.7106292793,
+        "delivery_mwh_pcs": 496869.30029995687,
+        "fuel_mwh_pcs": 545.4103293220574,
+        "balance_mwh_pcs": 3.4118380395271934e-10,
+        "max_delivery_error_per_sink_kg": 2.3283064365386963e-10
+      },
+      "day2": {
+        "opening_kg": 34407707.09600288,
+        "closing_kg": 34407707.09600288,
+        "change_kg": 0.0,
+        "supply_kg": 32989882.409021765,
+        "delivery_kg": 32953709.327999994,
+        "fuel_kg": 36173.08102174451,
+        "balance_kg": 2.6324414648115635e-08,
+        "solver_balance_kg": -2.194223603413487e-08,
+        "summed_errors_kg": -2.1942236034134794e-08,
+        "differential_change_kg": -9.76065567704893e-10,
+        "independent_defect_kg": -2.3514661557256772e-08,
+        "shaft_mwh": 131.5582062722966,
+        "drive_mwh_pci": 490.88906299440333,
+        "opening_mwh_pcs": 518792.3817483766,
+        "closing_mwh_pcs": 518792.3817483766,
+        "supply_mwh_pcs": 497414.7106292794,
+        "delivery_mwh_pcs": 496869.30029995687,
+        "fuel_mwh_pcs": 545.4103293220578,
+        "balance_mwh_pcs": 3.9691414877843684e-10,
+        "max_delivery_error_per_sink_kg": 2.3283064365386963e-10
+      },
+      "full": {
+        "opening_kg": 34407707.09600288,
+        "closing_kg": 34407707.09600288,
+        "change_kg": 0.0,
+        "supply_kg": 65979764.81804352,
+        "delivery_kg": 65907418.65599999,
+        "fuel_kg": 72346.16204348899,
+        "balance_kg": 4.5227352529764175e-08,
+        "solver_balance_kg": -4.163876483602236e-08,
+        "summed_errors_kg": -4.163876483602225e-08,
+        "differential_change_kg": -1.7739367307706514e-09,
+        "independent_defect_kg": -4.4783615882266215e-08,
+        "shaft_mwh": 263.1164125445932,
+        "drive_mwh_pci": 981.7781259888067,
+        "opening_mwh_pcs": 518792.3817483766,
+        "closing_mwh_pcs": 518792.3817483766,
+        "supply_mwh_pcs": 994829.4212585586,
+        "delivery_mwh_pcs": 993738.6005999137,
+        "fuel_mwh_pcs": 1090.8206586441152,
+        "balance_mwh_pcs": 6.819287862926377e-10,
+        "max_delivery_error_per_sink_kg": 4.656612873077393e-10
+      }
+    },
+    "quarter": {
+      "journal_sha256": "e49d3a1c0bdd50623fbea9b6a5dd67866249e90aef0696ab5a9282101d6c27c7",
+      "samples_sha256": "cf4f3d9f4632a16b5fa250a7eb70496d1b4120ed1b4f266723fd42d6a8135bf0",
+      "source_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+      "steps": 1152,
+      "min_nomination_margin_pa": 31325.0,
+      "node": "source_28",
+      "warnings": [
+        "shortPipe_61: indeterminate lossless circulation set to zero",
+        "shortPipe_71: indeterminate lossless circulation set to zero",
+        "shortPipe_73: indeterminate lossless circulation set to zero"
+      ],
+      "extrema": {
+        "stock_kg": {
+          "min": 34407707.09600288,
+          "min_t_s": 150.0,
+          "max": 34409791.631258406,
+          "max_t_s": 32400.0
+        },
+        "sink_109_pa": {
+          "min": 6099999.999999999,
+          "min_t_s": 300.0,
+          "max": 6100000.000000001,
+          "max_t_s": 450.0
+        },
+        "sink_122_pa": {
+          "min": 7893717.398028676,
+          "min_t_s": 86550.0,
+          "max": 7893717.398028679,
+          "max_t_s": 11700.0
+        },
+        "suction_pa": {
+          "min": 4794527.169145022,
+          "min_t_s": 43350.0,
+          "max": 4819553.877364229,
+          "max_t_s": 21750.0
+        },
+        "discharge_pa": {
+          "min": 8103398.28752471,
+          "min_t_s": 43200.0,
+          "max": 8103398.850564454,
+          "max_t_s": 21600.0
+        },
+        "shaft_w": {
+          "min": 5422464.354460394,
+          "min_t_s": 21750.0,
+          "max": 5481596.753226177,
+          "max_t_s": 43350.0
+        },
+        "fuel_kg_s": {
+          "min": 0.4151772985986404,
+          "min_t_s": 21750.0,
+          "max": 0.41867020425486073,
+          "max_t_s": 43350.0
+        }
+      },
+      "runtime_s": 186.356791899,
+      "peak_kib": 14788,
+      "rejected_mutations": [
+        "hidden fuel",
+        "drive speed",
+        "pressure",
+        "delivery",
+        "pipe outlet",
+        "density",
+        "reported inventory"
+      ],
+      "failures": [],
+      "prefix_sha256": "8bc5c2f17dc9191ef1581e8ffcfddf4e6c4f10f556b78104beaa896006e08c89",
+      "first_day_sha256": "bcd12f7ab178ed17285740c7c75b91c85c40c14609d26fb58427b000be84780d",
+      "hourly": [
+        {
+          "start_s": 0,
+          "premium": false,
+          "supply_kg": 1374578.4337092391,
+          "fuel_kg": 1507.2117092393323,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 3600,
+          "premium": false,
+          "supply_kg": 1374578.4337092398,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100135,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 7200,
+          "premium": false,
+          "supply_kg": 1374578.4337092424,
+          "fuel_kg": 1507.2117092393842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100128,
+          "shaft_mwh": 5.481591928012354,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 10800,
+          "premium": true,
+          "supply_kg": 1375113.6934361935,
+          "fuel_kg": 1505.0256353011273,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.424044704719186,
+          "shaft_mwh": 5.471311741656221,
+          "closing_kg": 34408244.54180377
+        },
+        {
+          "start_s": 14400,
+          "premium": true,
+          "supply_kg": 1375266.6196509835,
+          "fuel_kg": 1500.8295653119128,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.367101673961695,
+          "shaft_mwh": 5.451579389196567,
+          "closing_kg": 34408939.10988943
+        },
+        {
+          "start_s": 18000,
+          "premium": true,
+          "supply_kg": 1375262.893538425,
+          "fuel_kg": 1496.644439414968,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.31030716069432,
+          "shaft_mwh": 5.431898502200247,
+          "closing_kg": 34409634.13698845
+        },
+        {
+          "start_s": 21600,
+          "premium": true,
+          "supply_kg": 1374723.1315349822,
+          "fuel_kg": 1494.6392507243097,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.28309562190251,
+          "shaft_mwh": 5.422468943090613,
+          "closing_kg": 34409791.407272704
+        },
+        {
+          "start_s": 25200,
+          "premium": true,
+          "supply_kg": 1374566.0850083954,
+          "fuel_kg": 1494.6392945871842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.28309621714771,
+          "shaft_mwh": 5.422469149359719,
+          "closing_kg": 34409791.63098652
+        },
+        {
+          "start_s": 28800,
+          "premium": true,
+          "supply_kg": 1374565.8615664877,
+          "fuel_kg": 1494.6392945872783,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.283096217147676,
+          "shaft_mwh": 5.4224691493597055,
+          "closing_kg": 34409791.631258406
+        },
+        {
+          "start_s": 32400,
+          "premium": false,
+          "supply_kg": 1374030.05873919,
+          "fuel_kg": 1496.812227836291,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.31258414398063,
+          "shaft_mwh": 5.432687540580404,
+          "closing_kg": 34409253.655769765
+        },
+        {
+          "start_s": 36000,
+          "premium": false,
+          "supply_kg": 1373877.5446473348,
+          "fuel_kg": 1500.9978236325544,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.369385034047255,
+          "shaft_mwh": 5.4523706373159815,
+          "closing_kg": 34408558.980593465
+        },
+        {
+          "start_s": 39600,
+          "premium": false,
+          "supply_kg": 1373881.7538418607,
+          "fuel_kg": 1505.1942790706642,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.426333295562934,
+          "shaft_mwh": 5.472104802379614,
+          "closing_kg": 34407864.31815625
+        },
+        {
+          "start_s": 43200,
+          "premium": false,
+          "supply_kg": 1374421.434966533,
+          "fuel_kg": 1507.2117533846474,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453711557176785,
+          "shaft_mwh": 5.481592135609169,
+          "closing_kg": 34407707.3193694
+        },
+        {
+          "start_s": 46800,
+          "premium": false,
+          "supply_kg": 1374578.2106142275,
+          "fuel_kg": 1507.2117092393455,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100146,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.096274376
+        },
+        {
+          "start_s": 50400,
+          "premium": false,
+          "supply_kg": 1374578.433438063,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.096003205
+        },
+        {
+          "start_s": 54000,
+          "premium": false,
+          "supply_kg": 1374578.433708907,
+          "fuel_kg": 1507.2117092393453,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 57600,
+          "premium": false,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.2117092393496,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 61200,
+          "premium": false,
+          "supply_kg": 1374578.433709239,
+          "fuel_kg": 1507.2117092393496,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 64800,
+          "premium": false,
+          "supply_kg": 1374578.4337092396,
+          "fuel_kg": 1507.2117092393407,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100146,
+          "shaft_mwh": 5.48159192801236,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 68400,
+          "premium": false,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.211709239345,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 72000,
+          "premium": false,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393494,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 75600,
+          "premium": false,
+          "supply_kg": 1374578.433709241,
+          "fuel_kg": 1507.2117092393494,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 79200,
+          "premium": false,
+          "supply_kg": 1374578.4337092405,
+          "fuel_kg": 1507.2117092393407,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100146,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 82800,
+          "premium": false,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393366,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 86400,
+          "premium": false,
+          "supply_kg": 1374578.4337092377,
+          "fuel_kg": 1507.2117092393323,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 90000,
+          "premium": false,
+          "supply_kg": 1374578.4337092396,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100135,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 93600,
+          "premium": false,
+          "supply_kg": 1374578.4337092391,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 97200,
+          "premium": true,
+          "supply_kg": 1375113.6934361919,
+          "fuel_kg": 1505.0256353011182,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.42404470471919,
+          "shaft_mwh": 5.471311741656222,
+          "closing_kg": 34408244.54180376
+        },
+        {
+          "start_s": 100800,
+          "premium": true,
+          "supply_kg": 1375266.619650984,
+          "fuel_kg": 1500.8295653119128,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.367101673961695,
+          "shaft_mwh": 5.451579389196567,
+          "closing_kg": 34408939.10988943
+        },
+        {
+          "start_s": 104400,
+          "premium": true,
+          "supply_kg": 1375262.893538425,
+          "fuel_kg": 1496.644439414968,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.31030716069432,
+          "shaft_mwh": 5.431898502200247,
+          "closing_kg": 34409634.13698845
+        },
+        {
+          "start_s": 108000,
+          "premium": true,
+          "supply_kg": 1374723.1315349843,
+          "fuel_kg": 1494.6392507243097,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.28309562190251,
+          "shaft_mwh": 5.422468943090613,
+          "closing_kg": 34409791.407272704
+        },
+        {
+          "start_s": 111600,
+          "premium": true,
+          "supply_kg": 1374566.0850084082,
+          "fuel_kg": 1494.6392945871842,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.28309621714771,
+          "shaft_mwh": 5.422469149359719,
+          "closing_kg": 34409791.63098651
+        },
+        {
+          "start_s": 115200,
+          "premium": true,
+          "supply_kg": 1374565.8615664917,
+          "fuel_kg": 1494.6392945872783,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.283096217147676,
+          "shaft_mwh": 5.4224691493597055,
+          "closing_kg": 34409791.631258406
+        },
+        {
+          "start_s": 118800,
+          "premium": false,
+          "supply_kg": 1374030.0587391974,
+          "fuel_kg": 1496.812227836291,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.31258414398063,
+          "shaft_mwh": 5.432687540580404,
+          "closing_kg": 34409253.655769765
+        },
+        {
+          "start_s": 122400,
+          "premium": false,
+          "supply_kg": 1373877.5446473379,
+          "fuel_kg": 1500.9978236325544,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.369385034047255,
+          "shaft_mwh": 5.4523706373159815,
+          "closing_kg": 34408558.98059346
+        },
+        {
+          "start_s": 126000,
+          "premium": false,
+          "supply_kg": 1373881.7538418612,
+          "fuel_kg": 1505.1942790706642,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.426333295562934,
+          "shaft_mwh": 5.472104802379614,
+          "closing_kg": 34407864.31815625
+        },
+        {
+          "start_s": 129600,
+          "premium": false,
+          "supply_kg": 1374421.4349665334,
+          "fuel_kg": 1507.211753384656,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453711557176785,
+          "shaft_mwh": 5.481592135609168,
+          "closing_kg": 34407707.31936939
+        },
+        {
+          "start_s": 133200,
+          "premium": false,
+          "supply_kg": 1374578.2106142275,
+          "fuel_kg": 1507.2117092393455,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100146,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.096274376
+        },
+        {
+          "start_s": 136800,
+          "premium": false,
+          "supply_kg": 1374578.433438063,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.096003205
+        },
+        {
+          "start_s": 140400,
+          "premium": false,
+          "supply_kg": 1374578.4337089064,
+          "fuel_kg": 1507.2117092393453,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 144000,
+          "premium": false,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393585,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100135,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 147600,
+          "premium": false,
+          "supply_kg": 1374578.4337092394,
+          "fuel_kg": 1507.211709239354,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100135,
+          "shaft_mwh": 5.481591928012358,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 151200,
+          "premium": false,
+          "supply_kg": 1374578.4337092391,
+          "fuel_kg": 1507.2117092393323,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 154800,
+          "premium": false,
+          "supply_kg": 1374578.4337092382,
+          "fuel_kg": 1507.2117092393237,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012363,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 158400,
+          "premium": false,
+          "supply_kg": 1374578.4337092396,
+          "fuel_kg": 1507.2117092393366,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 162000,
+          "premium": false,
+          "supply_kg": 1374578.433709241,
+          "fuel_kg": 1507.2117092393494,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100142,
+          "shaft_mwh": 5.481591928012359,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 165600,
+          "premium": false,
+          "supply_kg": 1374578.4337092405,
+          "fuel_kg": 1507.2117092393407,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.453710958100146,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        },
+        {
+          "start_s": 169200,
+          "premium": false,
+          "supply_kg": 1374578.4337092403,
+          "fuel_kg": 1507.2117092393366,
+          "delivery_kg": 1373071.2219999998,
+          "drive_mwh_pci": 20.45371095810015,
+          "shaft_mwh": 5.481591928012362,
+          "closing_kg": 34407707.09600288
+        }
+      ],
+      "day1": {
+        "opening_kg": 34407707.09600288,
+        "closing_kg": 34407707.09600288,
+        "change_kg": 0.0,
+        "supply_kg": 32989806.92549322,
+        "delivery_kg": 32953709.327999994,
+        "fuel_kg": 36097.59749320182,
+        "balance_kg": 2.5749613996595144e-08,
+        "solver_balance_kg": -2.5304750629610274e-08,
+        "summed_errors_kg": -2.5304750629610274e-08,
+        "differential_change_kg": -1.7739367307706514e-09,
+        "independent_defect_kg": -2.6877172887224695e-08,
+        "shaft_mwh": 131.20323898292128,
+        "drive_mwh_pci": 489.8647090397427,
+        "opening_mwh_pcs": 518792.3817483766,
+        "closing_mwh_pcs": 518792.3817483766,
+        "supply_mwh_pcs": 497413.5725040492,
+        "delivery_mwh_pcs": 496869.30029995687,
+        "fuel_mwh_pcs": 544.2722040919699,
+        "balance_mwh_pcs": 3.882474219256186e-10,
+        "max_delivery_error_per_sink_kg": 2.3283064365386963e-10
+      },
+      "day2": {
+        "opening_kg": 34407707.09600288,
+        "closing_kg": 34407707.09600288,
+        "change_kg": 0.0,
+        "supply_kg": 32989806.925493244,
+        "delivery_kg": 32953709.327999994,
+        "fuel_kg": 36097.59749320176,
+        "balance_kg": 4.8159563448280096e-08,
+        "solver_balance_kg": -4.5182182129767194e-08,
+        "summed_errors_kg": -4.518218212976738e-08,
+        "differential_change_kg": 9.74557709550488e-10,
+        "independent_defect_kg": -4.675460457957245e-08,
+        "shaft_mwh": 131.20323898292128,
+        "drive_mwh_pci": 489.8647090397427,
+        "opening_mwh_pcs": 518792.3817483766,
+        "closing_mwh_pcs": 518792.3817483766,
+        "supply_mwh_pcs": 497413.5725040496,
+        "delivery_mwh_pcs": 496869.30029995687,
+        "fuel_mwh_pcs": 544.2722040919691,
+        "balance_mwh_pcs": 7.261400637823309e-10,
+        "max_delivery_error_per_sink_kg": 2.3283064365386963e-10
+      },
+      "full": {
+        "opening_kg": 34407707.09600288,
+        "closing_kg": 34407707.09600288,
+        "change_kg": 0.0,
+        "supply_kg": 65979613.85098647,
+        "delivery_kg": 65907418.65599999,
+        "fuel_kg": 72195.1949864036,
+        "balance_kg": 8.13452061265707e-08,
+        "solver_balance_kg": -7.048693275937747e-08,
+        "summed_errors_kg": -7.048693275937766e-08,
+        "differential_change_kg": -7.993790212201632e-10,
+        "independent_defect_kg": -7.363177746679715e-08,
+        "shaft_mwh": 262.40647796584256,
+        "drive_mwh_pci": 979.7294180794854,
+        "opening_mwh_pcs": 518792.3817483766,
+        "closing_mwh_pcs": 518792.3817483766,
+        "supply_mwh_pcs": 994827.145008099,
+        "delivery_mwh_pcs": 993738.6005999137,
+        "fuel_mwh_pcs": 1088.5444081839394,
+        "balance_mwh_pcs": 1.226506407778586e-09,
+        "max_delivery_error_per_sink_kg": 4.656612873077393e-10
+      }
+    }
+  },
+  "failures": [],
+  "economics": {
+    "constant": {
+      "hypothesis": {
+        "scenario": "synthetic",
+        "purchase_eur_kg": 0.5,
+        "terminal_eur_kg": 0.5,
+        "electricity_eur_mwh": 75.0,
+        "operating_eur": {
+          "hold": 0.0,
+          "raise": 0.0
+        }
+      },
+      "accounts": {
+        "hold": {
+          "purchase_eur": 32989882.40902176,
+          "included_fuel_eur": 36173.081021744496,
+          "electricity_eur": 0.0,
+          "operating_eur": 0.0,
+          "inventory_change_eur": 0.0,
+          "net_eur": 32989882.40902176
+        },
+        "quarter": {
+          "purchase_eur": 32989806.925493237,
+          "included_fuel_eur": 36097.5974932018,
+          "electricity_eur": 0.0,
+          "operating_eur": 0.0,
+          "inventory_change_eur": 0.0,
+          "net_eur": 32989806.925493237
+        }
+      },
+      "hold_minus_variant_eur": 75.48352852463722,
+      "decision": "quarter",
+      "numerical_floor_eur": 0.0001
+    },
+    "daily": {
+      "accounts": {
+        "hold": {
+          "purchase_eur": 33319781.233111978,
+          "electricity_eur": 0.0,
+          "operating_eur": 0.0,
+          "inventory_change_eur": 0.0,
+          "net_eur": 33319781.233111978,
+          "fuel_at_base_price_eur": 36173.081021744496,
+          "premium_supply_kg": 16494941.204510886,
+          "premium_eur": 329898.8240902177
+        },
+        "quarter": {
+          "purchase_eur": 33319786.856882654,
+          "electricity_eur": 0.0,
+          "operating_eur": 0.0,
+          "inventory_change_eur": 0.0,
+          "net_eur": 33319786.856882654,
+          "fuel_at_base_price_eur": 36097.5974932018,
+          "premium_supply_kg": 16498996.569470953,
+          "premium_eur": 329979.9313894191
+        }
+      },
+      "premium": {
+        "scenario": "synthetic",
+        "from_s": 10800,
+        "to_s": 32400,
+        "premium_eur_kg": 0.02
+      },
+      "first_day": 1,
+      "extra_supply_kg": 4055.364960066974,
+      "hold_minus_variant_eur": -5.623770676553249,
+      "numerical_floor_eur": 0.00010400000000000001,
+      "decision": "hold"
+    },
+    "second_day_only": {
+      "accounts": {
+        "hold": {
+          "purchase_eur": 33154831.82106687,
+          "electricity_eur": 0.0,
+          "operating_eur": 0.0,
+          "inventory_change_eur": 0.0,
+          "net_eur": 33154831.82106687,
+          "fuel_at_base_price_eur": 36173.081021744496,
+          "premium_supply_kg": 8247470.602255444,
+          "premium_eur": 164949.41204510888
+        },
+        "quarter": {
+          "purchase_eur": 33154796.891187947,
+          "electricity_eur": 0.0,
+          "operating_eur": 0.0,
+          "inventory_change_eur": 0.0,
+          "net_eur": 33154796.891187947,
+          "fuel_at_base_price_eur": 36097.5974932018,
+          "premium_supply_kg": 8249498.284735485,
+          "premium_eur": 164989.9656947097
+        }
+      },
+      "premium": {
+        "scenario": "synthetic",
+        "from_s": 10800,
+        "to_s": 32400,
+        "premium_eur_kg": 0.02
+      },
+      "first_day": 2,
+      "extra_supply_kg": 2027.6824800409377,
+      "hold_minus_variant_eur": 34.92987892404199,
+      "numerical_floor_eur": 0.00010400000000000001,
+      "decision": "quarter"
+    }
+  }
+}

@@ -2,6 +2,11 @@
 
 [Calcul hors ligne](../../../scripts/hydrates-e08/equilibrium.py) · [Sources, contre-exemples et reproduction](../validation/hydrates-e08/README.md)
 
+Les [mesures de dissociation et de rosée](../validation/hydrates-e08/validation40/README.md)
+confirment l’intérêt de séparer les deux calculs. Les 22 nouveaux points
+dans le domaine sont compatibles avec l’encadrement de dissociation.
+Les deux mesures de rosée restent à plus de 4 K des valeurs du prototype.
+
 Ce diagnostic situe des états locaux par rapport à deux températures distinctes. Le point de rosée sur eau liquide est une donnée d’entrée. La frontière gaz, eau liquide et hydrate vient des mesures archivées par le [NIST, SRD 156](https://www.nist.gov/mml/acmd/trc/clathrate-hydrate-database). Le calcul reste indépendant du solveur de réseau. Il ne modifie ni le bilan de masse ni le bilan d’énergie.
 
 L’[essai de calcul de rosée à partir de la teneur en eau](../validation/hydrates-e08/rosee/README.md)

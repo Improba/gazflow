@@ -119,7 +119,7 @@ pub enum AlarmKind {
 }
 
 /// A candidate set. Its singleton, if any, is the resolved bench location.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Location {
     pub candidates: Vec<String>,
     pub resolved: Option<String>,
@@ -136,21 +136,21 @@ impl Location {
 }
 
 /// An alarm remains present in each slot where the confirmation rule holds.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Alarm {
     pub kind: AlarmKind,
     pub location: Option<Location>,
 }
 
 /// Mass accounting residual and worst-case half width for a section.
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Balance {
     pub residual_kg_s: f64,
     pub half_width_kg_s: f64,
 }
 
 /// All observability and diagnostic results at one slot.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Assessment {
     pub utc_ms: i64,
     pub pressure_observable: bool,

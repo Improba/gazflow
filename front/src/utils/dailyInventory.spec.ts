@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyInventory } from './dailyInventory';
+import { dailyInventory, inventoryReview, inventoryTolerance } from './dailyInventory';
 import type { ComparisonRun } from './transientComparison';
 
 function example(days: number[], end = 2 * 86400) {
@@ -50,5 +50,37 @@ describe('stock sur les tranches écoulées de 24 h', () => {
     expect(result?.rows).toHaveLength(7);
     expect(result?.rows[0]?.change).toBe(-10);
     expect(result?.first).toBe(2);
+  });
+});
+
+describe('tolérance de stock aux clôtures publiées', () => {
+  it('conserve le premier dépassement et le retour, quelle que soit la page', () => {
+    const run = example(Array.from({ length: 14 }, (_, i) => 14 - i), 14 * 86400);
+    for (const step of run.steps) step.linepack_kg = step.time_s === 8 * 86400 ? 105 : 99;
+    for (const page of [0, 1]) {
+      const inventory = dailyInventory(run, page)!;
+      expect(inventory.rows[0]!.index).toBe(page ? 1 : 8);
+      expect(inventoryReview(inventory, 1)).toEqual({ firstOutside: 8, firstBack: 9, outside: 1, missing: 0, observed: 14 });
+      expect(inventoryReview(inventory, 5)?.outside).toBe(0);
+    }
+    expect(dailyInventory(run, 2)).toBeUndefined();
+  });
+  it('garde les trous et les doublons en dehors du verdict, sans déduire une date de retour', () => {
+    const inventory = dailyInventory(example([2, 3, 3, 4], 4 * 86400))!;
+    expect(inventoryReview(inventory, 0)).toEqual({ outside: 2, firstOutside: 2, firstBack: undefined, observed: 2, missing: 2 });
+  });
+  it('reste borné sur un horizon immense et sans masse initiale vérifiable', () => {
+    const run = example([2], 86400 * 1e9);
+    run.summary!.initial.linepack_kg.max!.value++;
+    const inventory = dailyInventory(run)!;
+    expect(inventory.rows).toHaveLength(7);
+    expect(inventoryReview(inventory, 1000)).toMatchObject({ missing: 1e9, observed: 0 });
+  });
+  it('accepte les décimales françaises sans convertir une saisie vide ou négative', () => {
+    expect(inventoryTolerance(' 26,25 ')).toBe(26.25);
+    expect(inventoryTolerance('0.00')).toBe(0);
+    for (const bad of ['', ' ', '-1', '+2', 'NaN', '2,5.4', '3e4', '9'.repeat(310)]) {
+      expect(inventoryTolerance(bad)).toBeUndefined();
+    }
   });
 });

@@ -1,0 +1,40 @@
+--- decision38_strict.rs
++++ actif40.rs
+@@ -1,4 +1,4 @@
+-//! Detailed 24 h replay of the C12 public-demand compression witness.
++//! Detailed 48 h replay of the C12 public-demand compression witness.
+ //! Decision on regulator 21, given the C12 stationary transcript.
+ use std::{
+     collections::BTreeSet,
+@@ -47,8 +47,8 @@
+ fn schedule(base: &SimulationConditions, peak: f64) -> Result<BoundarySchedule> {
+     let mut knots = Vec::new();
+-    for hour in [0, 3, 6, 9, 12, 24] {
++    for hour in [0, 3, 6, 9, 12, 24, 27, 30, 33, 36, 48] {
+         let mut conditions = base.clone();
+-        if matches!(hour, 6 | 9) {
++        if matches!(hour % 24, 6 | 9) {
+             let Some(RegulationControl::InService(valve)) =
+                 conditions.regulation.get_mut("controlValve_21")
+             else {
+@@ -204,7 +204,10 @@
+     };
+     let stamp = stamp(&active, &schedule, options)?;
+     let mut out = BufWriter::new(io::stdout().lock());
+-    let protocol_sha = strict_sha.as_str();
++    let campaign = include_bytes!("../../../../docs/science/validation/planning/actif40/protocole.json");
++    let hash = Fingerprint::from_bytes(campaign);
++    let protocol_sha = hash.as_str();
++    ensure!(protocol_sha == "7a9e3b7014ee3c7ef969a4bb279aa57397025b9373256af22f042c2f89380da4");
+     writeln!(
+         out,
+         "{}",
+@@ -222,7 +225,7 @@
+         &schedule,
+         &config,
+         &initial,
+-        86400.,
++        172800.,
+         stamp,
+         |s| {
+             let v = &s.values;

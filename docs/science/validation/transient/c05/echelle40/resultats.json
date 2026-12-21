@@ -1,0 +1,165 @@
+{
+  "day": {
+    "c05_mass_and_coverage": true,
+    "completed": true,
+    "cumulative_boundary_kg": 316224.42901537055,
+    "elapsed_s": 263.059019677,
+    "final_balance_kg": 7.514008693032537e-08,
+    "first_pressure_violation_s": 15900.0,
+    "hours": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "initial_mass_kg": 34323546.344569206,
+    "last_s": 86400.0,
+    "maximum_step_balance_kg": 2.68664734903723e-09,
+    "observed_steps": 302,
+    "pressure_mass_and_coverage": false,
+    "range_110_kg_s": [
+      0.2098512858960869,
+      0.2565737576602258
+    ],
+    "recomputed_final_balance_kg": 4.98257577419281e-08,
+    "recomputed_max_balance_kg": 3.407476469874382e-07,
+    "recomputed_over_1e_7": 82,
+    "recomputed_worst_balance_s": 5381.25,
+    "reductions": 0,
+    "rejected": 10,
+    "stages": 614,
+    "steps_outside_pressure": 212,
+    "stock_change_kg": 316224.4290154204,
+    "worst_pressure_counts": {
+      "high_nodes": 17,
+      "high_pipes": 0,
+      "low_nodes": 6
+    }
+  },
+  "evidence_sha256": {
+    "amorce-n12.json.gz": "5efe07df74dd493e01e1eb97aeabdc60807fcea7d95fb5182cafbff0fc67ada5",
+    "bornes.json": "283ff9867484a6090c4475abc723615016eb98545c908de75e1f1579ee787e32",
+    "commandes.json": "4fae1410f105f45b3d0e0c473060aa87acdd36d9002b9041960623c747365d03",
+    "ecarts-cdf.json": "cadd2027edccada839bab43a233ff4872c8e889502b426496cda1679c489990c",
+    "pas-journee.json": "487de996a6f871d2f5b604742f6089422f10bbcc0c0ae83eeb25c4ee09d1784e"
+  },
+  "stationary": {
+    "accepted_under_study_limits": true,
+    "cdf_changed_groups": 85,
+    "cdf_choices": 413,
+    "cdf_departures": 106,
+    "conditions_sha256": "3c958f36d4e90e2fc9fb6dda0132cb7dec93ab5bd793721563ff6d8065954bde",
+    "maximum_replay_change": {
+      "flow": 0.0,
+      "injection": 0.0,
+      "p": 0.0
+    },
+    "network_sha256_edited": "43bf06e9a35b6ab39b81bf054b8c82ab995c6d5242a4d58b569095d970ee2041",
+    "network_sha256_original": "36f8a93e900f3fe76266296f1733921eefb5b258d61e1cf510bd2502d5662683",
+    "original_limit_violations": {
+      "/mass_flow_bounds_kg_s/min": 1,
+      "/pressure_bounds_pa_abs/max": 38
+    },
+    "service": {
+      "floating": {
+        "innode_1256": 10101325.0,
+        "innode_1492": 1317252.1981678216,
+        "innode_3204": 10101325.0,
+        "innode_978": 9646302.472189298
+      },
+      "maximum_exit_error_normal_m3_h": 6.394884621840902e-12,
+      "net_kg_s": -3.1815496375601246e-12,
+      "pipe_momentum": {
+        "cells": 4292,
+        "location": "pipe_1059",
+        "maximum_error_pa": 8.684342099029275e-08
+      },
+      "pressure_range_pa": [
+        141766.695069232,
+        10101325.0
+      ],
+      "references": {
+        "innode_2274": [
+          3550662.5,
+          3550662.5,
+          0.0
+        ],
+        "innode_2823": [
+          6900000.0,
+          6900000.0,
+          0.0
+        ],
+        "source_11": [
+          5601325.0,
+          5601325.0,
+          1.1652900866465643e-12
+        ]
+      },
+      "required_regulators": {
+        "controlValve_100": {
+          "mass_kg_s": 0.23318699344747018,
+          "pressure_pa": [
+            2700000.0,
+            1156325.0
+          ]
+        },
+        "controlValve_110": {
+          "mass_kg_s": 0.23318699344747018,
+          "pressure_pa": [
+            4849088.989879703,
+            2700000.0
+          ]
+        },
+        "controlValve_28": {
+          "mass_kg_s": 0.1975878281633655,
+          "pressure_pa": [
+            3747596.93705427,
+            1201325.0
+          ]
+        }
+      },
+      "service_gap_kg_s": 1.1652900866465643e-12,
+      "station_limits": [],
+      "throughput_kg_s": 415.4576492674353,
+      "worst_nodal_kg_s": 1.2775558388966601e-11
+    },
+    "study_limit_violations": [],
+    "worst_original_pressure_violation": {
+      "before": 1301325.0,
+      "direction": 1,
+      "object": "sink_670",
+      "observed": 4947850.201109635,
+      "path": "/pressure_bounds_pa_abs/max"
+    }
+  },
+  "stock_extrema": [
+    {
+      "change_kg": -556248.81741485,
+      "t_s": 33300.0
+    },
+    {
+      "change_kg": 432796.2673320025,
+      "t_s": 76200.0
+    }
+  ]
+}

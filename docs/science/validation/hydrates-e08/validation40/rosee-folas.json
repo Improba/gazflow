@@ -1,0 +1,186 @@
+{
+  "source": "10.1016/j.fluid.2006.12.018",
+  "equation": "CoolProp 8.1.0 HEOS",
+  "rows": [
+    {
+      "pressure_pa_abs": 1500000,
+      "water_ppm_mol": 853.0,
+      "condenser_temperature_k": 283.15,
+      "pressure_halfwidth_pa": 15000,
+      "temperature_sensitivity_halfwidth_k": 0.5,
+      "screen": "outside_pressure_range"
+    },
+    {
+      "pressure_pa_abs": 4000000,
+      "water_ppm_mol": 313.9,
+      "condenser_temperature_k": 283.15,
+      "pressure_halfwidth_pa": 15000,
+      "temperature_sensitivity_halfwidth_k": 0.5,
+      "product_screen": "conflicting_reference",
+      "pre_exclusion_hydrate_bracket_k": [
+        276.27000000000004,
+        278.02
+      ],
+      "nominal_residual_k": -4.10798338341624,
+      "complete_sensitivity": false,
+      "evaluated_temperature_span_k": [
+        278.26484081845234,
+        279.8250471704502
+      ],
+      "scenarios": [
+        {
+          "pressure_pa_abs": 3985000,
+          "water_mole_fraction": 0.000298205,
+          "status": "outside_dew_pressure",
+          "temperature_k": null
+        },
+        {
+          "pressure_pa_abs": 3985000,
+          "water_mole_fraction": 0.0003139,
+          "status": "outside_dew_pressure",
+          "temperature_k": null
+        },
+        {
+          "pressure_pa_abs": 3985000,
+          "water_mole_fraction": 0.00032959499999999996,
+          "status": "outside_dew_pressure",
+          "temperature_k": null
+        },
+        {
+          "pressure_pa_abs": 4000000,
+          "water_mole_fraction": 0.000298205,
+          "status": "calculated",
+          "temperature_k": 278.26484081845234
+        },
+        {
+          "pressure_pa_abs": 4000000,
+          "water_mole_fraction": 0.0003139,
+          "status": "calculated",
+          "temperature_k": 279.04201661658374
+        },
+        {
+          "pressure_pa_abs": 4000000,
+          "water_mole_fraction": 0.00032959499999999996,
+          "status": "calculated",
+          "temperature_k": 279.7855900409168
+        },
+        {
+          "pressure_pa_abs": 4015000,
+          "water_mole_fraction": 0.000298205,
+          "status": "calculated",
+          "temperature_k": 278.30350981009855
+        },
+        {
+          "pressure_pa_abs": 4015000,
+          "water_mole_fraction": 0.0003139,
+          "status": "calculated",
+          "temperature_k": 279.08108812842124
+        },
+        {
+          "pressure_pa_abs": 4015000,
+          "water_mole_fraction": 0.00032959499999999996,
+          "status": "calculated",
+          "temperature_k": 279.8250471704502
+        }
+      ]
+    },
+    {
+      "pressure_pa_abs": 6000000,
+      "water_ppm_mol": 240.2,
+      "condenser_temperature_k": 283.15,
+      "pressure_halfwidth_pa": 15000,
+      "temperature_sensitivity_halfwidth_k": 0.5,
+      "product_screen": "conflicting_reference",
+      "pre_exclusion_hydrate_bracket_k": [
+        281.1,
+        282.09
+      ],
+      "nominal_residual_k": -4.429595715456173,
+      "complete_sensitivity": true,
+      "evaluated_temperature_span_k": [
+        277.90052986785275,
+        279.50613504108713
+      ],
+      "scenarios": [
+        {
+          "pressure_pa_abs": 5985000,
+          "water_mole_fraction": 0.00022818999999999997,
+          "status": "calculated",
+          "temperature_k": 277.90052986785275
+        },
+        {
+          "pressure_pa_abs": 5985000,
+          "water_mole_fraction": 0.00024019999999999998,
+          "status": "calculated",
+          "temperature_k": 278.700122745697
+        },
+        {
+          "pressure_pa_abs": 5985000,
+          "water_mole_fraction": 0.00025221,
+          "status": "calculated",
+          "temperature_k": 279.46505196969764
+        },
+        {
+          "pressure_pa_abs": 6000000,
+          "water_mole_fraction": 0.00022818999999999997,
+          "status": "calculated",
+          "temperature_k": 277.92049353061276
+        },
+        {
+          "pressure_pa_abs": 6000000,
+          "water_mole_fraction": 0.00024019999999999998,
+          "status": "calculated",
+          "temperature_k": 278.7204042845438
+        },
+        {
+          "pressure_pa_abs": 6000000,
+          "water_mole_fraction": 0.00025221,
+          "status": "calculated",
+          "temperature_k": 279.48563722695263
+        },
+        {
+          "pressure_pa_abs": 6015000,
+          "water_mole_fraction": 0.00022818999999999997,
+          "status": "calculated",
+          "temperature_k": 277.9403703735463
+        },
+        {
+          "pressure_pa_abs": 6015000,
+          "water_mole_fraction": 0.00024019999999999998,
+          "status": "calculated",
+          "temperature_k": 278.7405986899817
+        },
+        {
+          "pressure_pa_abs": 6015000,
+          "water_mole_fraction": 0.00025221,
+          "status": "calculated",
+          "temperature_k": 279.50613504108713
+        }
+      ]
+    },
+    {
+      "pressure_pa_abs": 10000000,
+      "water_ppm_mol": 173.8,
+      "condenser_temperature_k": 283.15,
+      "pressure_halfwidth_pa": 15000,
+      "temperature_sensitivity_halfwidth_k": 0.5,
+      "screen": "outside_pressure_range"
+    },
+    {
+      "pressure_pa_abs": 14000000,
+      "water_ppm_mol": 137.3,
+      "condenser_temperature_k": 283.15,
+      "pressure_halfwidth_pa": 15000,
+      "temperature_sensitivity_halfwidth_k": 0.5,
+      "screen": "outside_pressure_range"
+    },
+    {
+      "pressure_pa_abs": 18000000,
+      "water_ppm_mol": 150.4,
+      "condenser_temperature_k": 283.15,
+      "pressure_halfwidth_pa": 15000,
+      "temperature_sensitivity_halfwidth_k": 0.5,
+      "screen": "outside_pressure_range"
+    }
+  ]
+}

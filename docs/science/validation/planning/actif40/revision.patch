@@ -1,0 +1,39 @@
+--- actif40.rs
++++ revision40.rs
+@@ -48,7 +48,7 @@
+     let mut knots = Vec::new();
+     for hour in [0, 3, 6, 9, 12, 24, 27, 30, 33, 36, 48] {
+         let mut conditions = base.clone();
+-        if matches!(hour % 24, 6 | 9) {
++        if matches!(hour, 6 | 9) {
+             let Some(RegulationControl::InService(valve)) =
+                 conditions.regulation.get_mut("controlValve_21")
+             else {
+@@ -74,12 +74,12 @@
+     let mut args = env::args().skip(1);
+     let input = fs::read_to_string(args.next().context("missing C12 JSONL")?)?;
+     let name = args.next().context("missing trial")?;
+-    ensure!(matches!(name.as_str(), "hold" | "quarter"));
++    ensure!(matches!(name.as_str(), "switch"));
+     let peak = match name.as_str() {
+         "hold" => 4_800_000.,
+         "raise" => 4_900_000.,
+         "half" => 4_850_000.,
+-        "quarter" => 4_825_000.,
++        "switch" => 4_825_000.,
+         _ => anyhow::bail!("unexpected trial"),
+     };
+     let step = match args.next().as_deref() {
+@@ -204,10 +204,10 @@
+     };
+     let stamp = stamp(&active, &schedule, options)?;
+     let mut out = BufWriter::new(io::stdout().lock());
+-    let campaign = include_bytes!("../../../../docs/science/validation/planning/actif40/protocole.json");
++    let campaign = include_bytes!("../../../../docs/science/validation/planning/actif40/revision.json");
+     let hash = Fingerprint::from_bytes(campaign);
+     let protocol_sha = hash.as_str();
+-    ensure!(protocol_sha == "7a9e3b7014ee3c7ef969a4bb279aa57397025b9373256af22f042c2f89380da4");
++    ensure!(protocol_sha == "b487ee291a0b29ea653356eca3c300523948517cf32ffb27c64b026fe16829d2");
+     writeln!(
+         out,
+         "{}",

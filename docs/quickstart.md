@@ -236,8 +236,8 @@ Pour un essai libre, remplacer le modèle par `{"kind": "free"}` et nommer la no
 Ouvrir un résultat transitoire avec **Lire les résultats**. Le tableau
 **Quel stock reste-t-il le lendemain ?** compare les tranches entières de
 24 h déjà calculées, à compter de l’état initial. Sur une étude de 48 h,
-conserver au moins les échéances 24 h et 48 h. Le tableau présente les
-sept dernières tranches complètes. Un jour civil de 23 h ou de 25 h
+conserver au moins les échéances 24 h et 48 h. Le tableau s’ouvre sur les tranches les plus récentes.
+Feuilleter les jours par groupes de sept. Un jour civil de 23 h ou de 25 h
 nécessite de relire les heures du calendrier séparément.
 
 Une variation négative correspond à du gaz prélevé sur le stock. La dernière
@@ -246,7 +246,16 @@ nœuds, en gardant son signe. Elle exige deux sorties publiées. La synthèse
 initiale peut fournir la masse de départ sans contenir chaque pression.
 Dans ce cas, la première comparaison de pression est indisponible.
 
-[Exemple sur 48 h](assets/stock-48h.png) · [Générer la journée ou la semaine pour la CLI](science/validation/transient/b13/pointes/campagne/stock/grilles.md)
+Pour la [quinzaine avec reprise](science/validation/transient/b13/pointes/campagne/stock/quinzaine.md#ouvrir-les-quatorze-jours-dans-le-navigateur),
+ouvrir `lecture-out.json` et entrer **2 619** kg sans séparateur de milliers
+dans le champ de tolérance. La bande est centrée sur la masse initiale.
+Le premier écart apparaît à J8 puis le stock revient dans la bande à J9.
+Le constat porte sur toutes les échéances disponibles, même en consultant
+la première semaine. Essayer ensuite 30000 kg pour voir l’effet du seuil.
+Ce choix sert à relire le résultat. Il ne modifie aucune consigne.
+Une échéance absente empêche de conclure sur ce jour.
+
+[Exemple sur 14 jours](assets/stock-336h.png) · [Exemple sur 48 h](assets/stock-48h.png) · [Générer la journée ou la semaine pour la CLI](science/validation/transient/b13/pointes/campagne/stock/grilles.md)
 
 ### Comparer deux journées
 

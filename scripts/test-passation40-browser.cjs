@@ -248,7 +248,33 @@ async function checkFailures(page, zip, listRuns, ids) {
     await unchanged();
     await table.screenshot({ path: join(proofDir, 'stock-168h.png') });
   }
-  return { week_checked: Boolean(week), cycle_checked: Boolean(cycle), tampered_http: response.status(), partial_status: run.status, last_s: 60, requested_s: 60.001,
+  const fortnight = process.env.GAZFLOW_PASSATION40_FORTNIGHT;
+  if (fortnight) {
+    await zip.setInputFiles(fortnight);
+    await button(page, 'Lire les résultats').click();
+    const table = result.getByTestId('daily-inventory');
+    await table.getByText('336 h', { exact: true }).waitFor();
+    const field = table.getByLabel('Tolérance de stock (± kg)');
+    await field.fill('2619');
+    await table.getByText('1 hors bande sur 14 clôtures vérifiables.', { exact: true }).waitFor();
+    await table.getByText('Premier écart observé à J8.', { exact: true }).waitFor();
+    await table.getByText('De nouveau dans la bande à J9.', { exact: true }).waitFor();
+    const rows = table.locator('tbody tr');
+    assert.equal(await rows.count(),7);
+    assert.ok(display(await rows.first().innerText()).includes('Hors bande'));
+    assert.equal(await table.getByText('Hors bande', { exact: true }).count(),1);
+    await table.screenshot({path:join(proofDir,'stock-336h.png')});
+    await button(table,'Jours précédents').click();
+    await table.getByText('24 h', {exact:true}).waitFor();
+    assert.equal(await table.getByText('Hors bande',{exact:true}).count(),0);
+    await table.getByText('Premier écart observé à J8.', {exact:true}).waitFor();
+    await button(table,'Jours suivants').click();
+    await table.getByText('336 h', {exact:true}).waitFor();
+    await field.fill('30000,0');
+    await table.getByText('0 hors bande sur 14 clôtures vérifiables.', {exact:true}).waitFor();
+    await unchanged();
+  }
+  return { fortnight_checked: Boolean(fortnight), week_checked: Boolean(week), cycle_checked: Boolean(cycle), tampered_http: response.status(), partial_status: run.status, last_s: 60, requested_s: 60.001,
     tampered_sha256: digest(await readFile(tampered)), partial_sha256: digest(await readFile(partial)) };
 }
 

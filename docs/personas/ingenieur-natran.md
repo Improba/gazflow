@@ -87,6 +87,11 @@ le premier soir. Repérer le nœud où la pression a le plus varié, vérifier
 sa borne, les débits et les commandes de station. Rejouer sans réinitialiser
 le réseau. Pour une journée gazière décalée, utiliser les dates de l’étude
 et vérifier les heures de changement de consigne.
+Pour une relève sur plusieurs jours, saisir la tolérance de stock de
+l’étude en kg. Noter le premier écart et le premier retour observés aux
+échéances de 24 h. Feuilleter les semaines pour identifier les jours sans
+mesure. Un retour dans la bande n’efface aucune journée déficitaire.
+
 [Cas pratique](../quickstart.md#vérifier-le-stock-du-lendemain)
 
 ### Étudier une fermeture et partager les résultats

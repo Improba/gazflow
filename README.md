@@ -91,6 +91,13 @@ suffit à en sortir. En recalculant les injections à partir du lendemain,
 le déficit passe de 26,1 tonnes à 247 kg en une journée sur la grille
 principale. Le dépassement du huitième jour reste dans le bilan.
 
+Dans **Lire les résultats**, saisir une tolérance de stock de 2 619 kg
+pour cette étude. Le tableau situe la première sortie de bande et le retour
+observé, même si les deux semaines sont sur des pages différentes.
+[Reproduire la lecture avec la CLI](docs/quickstart.md#vérifier-le-stock-du-lendemain)
+
+![Suivi de stock sur quatorze jours, écart à J8 et retour à J9](docs/assets/stock-336h.png)
+
 ### Quelle étude choisir ?
 
 | Votre question | Parcours | Résultat à examiner |
@@ -139,16 +146,34 @@ en aval peut devenir insuffisante.
 
 Le [plan de travail sur données publiques](docs/plans/parite-donnees-publiques.md)
 relie les 23 usages à leurs preuves et aux contrôles manquants.
-Sur [GasLib-582](docs/science/validation/planning/decision38/README.md),
-le tarif horaire peut inverser le choix entre deux réglages de compression.
-Sur le [banc d’alarme](docs/testing/r14-inventaires.md), le calcul avec
-stocks indépendants détecte six pertes sur neuf, avec une fausse alerte.
-Cette option de recherche reste désactivée par défaut.
+Le [bilan des six chantiers](docs/plans/six-chantiers.md) précise ce que
+l’on peut décider à partir des derniers essais.
+
+- **Choisir une consigne.** Sur [GasLib-582 pendant 48 h](docs/science/validation/planning/actif40/README.md),
+  la hausse temporaire de pression économise 151 kg de combustible à service
+  égal. Payer 0,02 €/kg de plus les deux matins suffit à la rendre plus chère.
+- **Interpréter une alerte.** Sur [quatre pertes simulées](docs/testing/surveillance40.md),
+  le destinataire de secours reçoit deux alertes dans le délai visé.
+  Un biais commun aux compteurs peut imiter une fuite.
+- **Réduire une pointe.** Sur le [banc de régulation](docs/science/validation/transient/manoeuvres40/README.md),
+  une réduction à 5 s permet de servir la demande révisée. Le régulateur
+  atteint sa butée après la réduction, le temps que l’onde lui parvienne.
 
 Le [test de montée en charge](docs/science/validation/transient/replication/README.md)
 passe désormais 48 fois sur 48. Il reproduit jusqu’à 2 112 fois le même
 petit réseau indépendant. Sur un grand réseau interconnecté, une commande
-locale peut modifier les pressions à distance. Cette difficulté reste ouverte.
+locale peut modifier les pressions à distance. Sur le
+[réseau public de 4 197 nœuds](docs/science/validation/transient/c05/echelle40/README.md),
+le point de départ retenu dépasse 39 limites d’origine. Même en les modifiant
+pour l’étude, deux nœuds passent sous la pression minimale à 4 h 25.
+
+Le scénario modifié atteint 24 h en **263 s** d’intégration sur deux CPU.
+Sur 302 fins de pas, 114 présentent des sous-pressions, puis 98 des
+surpressions. Le stock termine 316 t au-dessus de l’ouverture. Des
+pressions conformes au départ et un bon bilan de masse ne suffisent donc
+pas à garantir le service sur toute la journée.
+
+![Évolution du stock et nombre de nœuds hors pression sur le 4 197 modifié](docs/science/validation/transient/c05/echelle40/journee.svg)
 
 Sur [cinq nouvelles séries synthétiques](docs/testing/observation-prevision-r12.md),
 la protection contre les conflits de capteurs ramène l’erreur maximale
@@ -162,7 +187,10 @@ précisent les conséquences métier de ces résultats.
 GazFlow calcule la décharge d’une cuve isolée. Les [deux expériences sur air](docs/science/validation/transient/e06/cuve/README.md)
 illustrent le rôle des échanges de chaleur. Sur un [tube sans frottement](docs/science/validation/transient/e06/detente/amorcage/raffinement-heos.md),
 améliorer la pression initiale dégrade certains temps de passage.
-Le réseau refuse les scénarios de rupture de conduite.
+Sur un [tube d’azote avec paroi d’acier](docs/science/validation/transient/e06/detente/thermique40/README.md),
+l’erreur absolue moyenne sur 42 délais passe de 0,994 à 0,352 ms.
+Le [prototype de rupture à deux lèvres](docs/science/validation/transient/e06/rupture40/README.md)
+reste sans mesures sur le réseau ramifié. Le moteur refuse ces scénarios.
 
 Sur les [nominations publiées](docs/science/validation/nominations/README.md),
 GasLib-40 donne une solution vérifiée. La recherche reste sans point vérifié
@@ -192,6 +220,11 @@ Le [rejeu sur sept jours](docs/science/validation/transient/b13/pointes/campagne
 prend **37,25 s** sur un passage. Ces résultats supposent la table GERG
 isotherme et les 29 stations en dérivation. Ils excluent la recherche
 des consignes et ne mesurent aucun rapport de vitesse avec SIMONE.
+
+Sur [GasLib-582 avec compression](docs/science/validation/planning/actif40/README.md),
+les trois calculs de 48 h demandent chacun entre 176 et 187 s pour
+l’intégration et l’écriture, hors initialisation et audit. L’objectif
+interactif de 5 à 10 s reste hors de portée sur ce cas.
 
 ![La recharge réduit le déficit de stock mais aussi la marge disponible sous la pression maximale](docs/assets/stock-semaine.svg)
 

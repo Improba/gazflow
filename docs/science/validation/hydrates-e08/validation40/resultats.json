@@ -1,0 +1,4624 @@
+{
+  "schema": "gazflow-e08-external-validation/v1",
+  "model_reference": {
+    "model": "gazflow-e08-srd156-v1",
+    "source_sha256": {
+      "dataset_jsons.json": "01a0bc1d2c984c9c1d9eea39b6f57b9b6fe1730c977da3d308bae6ab16407141",
+      "references_jsons.json": "660314d848805ba1a544637c5f354b80603ebd147dd3615b29c35cd615d1d734"
+    },
+    "baseline_dataset": 569,
+    "baseline_rows": 15,
+    "omitted_tail": 15,
+    "comparisons": {
+      "446": {
+        "compared": 7,
+        "outside_rows": [
+          8,
+          9,
+          10
+        ],
+        "incompatible_rows": [
+          2,
+          4
+        ],
+        "bias_k": -0.08328985495460627,
+        "mae_k": 0.18607057260923707,
+        "max_abs_k": 0.6185365853658595
+      },
+      "1006": {
+        "compared": 11,
+        "outside_rows": [
+          12,
+          13
+        ],
+        "incompatible_rows": [],
+        "bias_k": -0.0696077291010769,
+        "mae_k": 0.07153121102456597,
+        "max_abs_k": 0.15474903474898838
+      }
+    },
+    "excluded_pressure_bands_pa_abs": [
+      [
+        3992000,
+        4354000
+      ],
+      [
+        5994000,
+        6434000
+      ]
+    ]
+  },
+  "witnesses": {
+    "dickens_quinby_hunt_1994": {
+      "published": {
+        "summary": {
+          "covered_pressure": {
+            "rows": [
+              1,
+              3,
+              5
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 3,
+              "bias": -0.20113298811092856,
+              "mae": 0.20113298811092856,
+              "max_abs": 0.28875656742556916,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 3
+            },
+            "pressure_residual_pa": {
+              "count": 3,
+              "bias": 111912.23194216633,
+              "mae": 111912.23194216633,
+              "max_abs": 155583.33333333334,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 3
+            }
+          },
+          "excluded_pressure": {
+            "rows": [
+              2,
+              4
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 2,
+              "bias": -0.07804137223615226,
+              "mae": 0.10340722589468886,
+              "max_abs": 0.18144859813084113,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 2
+            },
+            "pressure_residual_pa": {
+              "count": 2,
+              "bias": 50497.5845410628,
+              "mae": 62053.14009661836,
+              "max_abs": 112550.72463768115,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 2
+            }
+          },
+          "outside_nominal_pressure": {
+            "rows": [
+              6,
+              7
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          },
+          "pressure_interval_not_bracketed": {
+            "rows": [],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          }
+        },
+        "rows": [
+          {
+            "row": 1,
+            "pressure_pa_abs": 3450000.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 276.1,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                3,
+                4
+              ],
+              "bracket_k": [
+                275.09000000000003,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 275.9396875,
+              "nominal": -0.1603125,
+              "interval": [
+                -0.6138541666666667,
+                0.29322916666666665
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3502169.4915254237,
+              "nominal": 52169.49152542373,
+              "interval": [
+                -95423.72881355933,
+                201128.20512820513
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 2,
+            "pressure_pa_abs": 4210000.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 277.9,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                5,
+                7
+              ],
+              "bracket_k": [
+                277.44,
+                278.27
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 277.92536585365855,
+              "nominal": 0.025365853658536587,
+              "interval": [
+                -0.36146341463414633,
+                0.42096153846153844
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4198444.444444444,
+              "nominal": -11555.555555555555,
+              "interval": [
+                -187777.77777777778,
+                159920.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 3,
+            "pressure_pa_abs": 5170000.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 280.2,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                9
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.91124343257445,
+              "nominal": -0.28875656742556916,
+              "interval": [
+                -0.6498423817863398,
+                0.0723292469352014
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5325583.333333333,
+              "nominal": 155583.33333333334,
+              "interval": [
+                -38962.264150943396,
+                350291.6666666667
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 4,
+            "pressure_pa_abs": 6210000.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 281.9,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              2
+            ],
+            "e08_enclosure": {
+              "rows": [
+                11,
+                12
+              ],
+              "bracket_k": [
+                281.36,
+                282.09
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 281.71855140186915,
+              "nominal": -0.18144859813084113,
+              "interval": [
+                -0.5239719626168224,
+                0.16107476635514018
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 6322550.724637682,
+              "nominal": 112550.72463768115,
+              "interval": [
+                -99913.04347826086,
+                330649.4845360825
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 5,
+            "pressure_pa_abs": 7310000.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 283.4,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                13,
+                14
+              ],
+              "bracket_k": [
+                283.02000000000004,
+                283.40999999999997
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 283.2456701030928,
+              "nominal": -0.1543298969072165,
+              "interval": [
+                -0.46573883161512025,
+                0.1570790378006873
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 7437983.870967742,
+              "nominal": 127983.87096774194,
+              "interval": [
+                -130600.0,
+                379629.03225806454
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 6,
+            "pressure_pa_abs": 8340000.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 284.5,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 7,
+            "pressure_pa_abs": 9580000.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 285.4,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          }
+        ]
+      },
+      "with_extra_rounding": {
+        "summary": {
+          "covered_pressure": {
+            "rows": [
+              1,
+              3,
+              5
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 3,
+              "bias": -0.20113298811092856,
+              "mae": 0.20113298811092856,
+              "max_abs": 0.28875656742556916,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 3
+            },
+            "pressure_residual_pa": {
+              "count": 3,
+              "bias": 111912.23194216633,
+              "mae": 111912.23194216633,
+              "max_abs": 155583.33333333334,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 3
+            }
+          },
+          "excluded_pressure": {
+            "rows": [
+              2,
+              4
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 2,
+              "bias": -0.07804137223615226,
+              "mae": 0.10340722589468886,
+              "max_abs": 0.18144859813084113,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 2
+            },
+            "pressure_residual_pa": {
+              "count": 2,
+              "bias": 50497.5845410628,
+              "mae": 62053.14009661836,
+              "max_abs": 112550.72463768115,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 2
+            }
+          },
+          "outside_nominal_pressure": {
+            "rows": [
+              6,
+              7
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          },
+          "pressure_interval_not_bracketed": {
+            "rows": [],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          }
+        },
+        "rows": [
+          {
+            "row": 1,
+            "pressure_pa_abs": 3450000.0,
+            "pressure_halfwidth_pa": 75000.0,
+            "temperature_k": 276.1,
+            "temperature_halfwidth_k": 0.25,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                3,
+                4
+              ],
+              "bracket_k": [
+                275.09000000000003,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 275.9396875,
+              "nominal": -0.1603125,
+              "interval": [
+                -0.67921875,
+                0.35859375
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3502169.4915254237,
+              "nominal": 52169.49152542373,
+              "interval": [
+                -116694.91525423729,
+                224675.2136752137
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 2,
+            "pressure_pa_abs": 4210000.0,
+            "pressure_halfwidth_pa": 75000.0,
+            "temperature_k": 277.9,
+            "temperature_halfwidth_k": 0.25,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                5,
+                7
+              ],
+              "bracket_k": [
+                277.44,
+                278.27
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 277.92536585365855,
+              "nominal": 0.025365853658536587,
+              "interval": [
+                -0.4224390243902439,
+                0.4829807692307692
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4198444.444444444,
+              "nominal": -11555.555555555555,
+              "interval": [
+                -215555.55555555556,
+                185720.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 3,
+            "pressure_pa_abs": 5170000.0,
+            "pressure_halfwidth_pa": 75000.0,
+            "temperature_k": 280.2,
+            "temperature_halfwidth_k": 0.25,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                9
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.91124343257445,
+              "nominal": -0.28875656742556916,
+              "interval": [
+                -0.7091243432574431,
+                0.13161120840630472
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5325583.333333333,
+              "nominal": 155583.33333333334,
+              "interval": [
+                -70896.22641509434,
+                382270.8333333333
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 4,
+            "pressure_pa_abs": 6210000.0,
+            "pressure_halfwidth_pa": 75000.0,
+            "temperature_k": 281.9,
+            "temperature_halfwidth_k": 0.25,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              2
+            ],
+            "e08_enclosure": {
+              "rows": [
+                11,
+                12
+              ],
+              "bracket_k": [
+                281.36,
+                282.09
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 281.71855140186915,
+              "nominal": -0.18144859813084113,
+              "interval": [
+                -0.5820327102803738,
+                0.21913551401869158
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 6322550.724637682,
+              "nominal": 112550.72463768115,
+              "interval": [
+                -135927.53623188406,
+                372298.96907216497
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 5,
+            "pressure_pa_abs": 7310000.0,
+            "pressure_halfwidth_pa": 75000.0,
+            "temperature_k": 283.4,
+            "temperature_halfwidth_k": 0.25,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                13,
+                14
+              ],
+              "bracket_k": [
+                283.02000000000004,
+                283.40999999999997
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 283.2456701030928,
+              "nominal": -0.1543298969072165,
+              "interval": [
+                -0.5217525773195876,
+                0.21309278350515465
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 7437983.870967742,
+              "nominal": 127983.87096774194,
+              "interval": [
+                -177171.42857142858,
+                424548.3870967742
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 6,
+            "pressure_pa_abs": 8340000.0,
+            "pressure_halfwidth_pa": 75000.0,
+            "temperature_k": 284.5,
+            "temperature_halfwidth_k": 0.25,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 7,
+            "pressure_pa_abs": 9580000.0,
+            "pressure_halfwidth_pa": 75000.0,
+            "temperature_k": 285.4,
+            "temperature_halfwidth_k": 0.25,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          }
+        ]
+      },
+      "pressure_plus_one_atmosphere": {
+        "summary": {
+          "covered_pressure": {
+            "rows": [
+              1,
+              3,
+              5
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 3,
+              "bias": 0.005977274276718063,
+              "mae": 0.09472324655661526,
+              "max_abs": 0.15105078125,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 3
+            },
+            "pressure_residual_pa": {
+              "count": 3,
+              "bias": 10587.231942166332,
+              "mae": 43357.57092521718,
+              "max_abs": 54258.333333333336,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 3
+            }
+          },
+          "excluded_pressure": {
+            "rows": [
+              2,
+              4
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 2,
+              "bias": 0.12187069778936017,
+              "mae": 0.13996824451833215,
+              "max_abs": 0.26183894230769234,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 2
+            },
+            "pressure_residual_pa": {
+              "count": 2,
+              "bias": -50827.4154589372,
+              "mae": 62053.14009661836,
+              "max_abs": 112880.55555555556,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 2
+            }
+          },
+          "outside_nominal_pressure": {
+            "rows": [
+              6,
+              7
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          },
+          "pressure_interval_not_bracketed": {
+            "rows": [],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          }
+        },
+        "rows": [
+          {
+            "row": 1,
+            "pressure_pa_abs": 3551325.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 276.1,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                3,
+                5
+              ],
+              "bracket_k": [
+                275.09000000000003,
+                277.47999999999996
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 276.25105078125,
+              "nominal": 0.15105078125,
+              "interval": [
+                -0.3024908854166667,
+                0.5807148617511521
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3502169.4915254237,
+              "nominal": -49155.50847457627,
+              "interval": [
+                -196748.7288135593,
+                99803.20512820513
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 2,
+            "pressure_pa_abs": 4311325.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 277.9,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                5,
+                8
+              ],
+              "bracket_k": [
+                277.44,
+                279.12
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 278.16183894230767,
+              "nominal": 0.26183894230769234,
+              "interval": [
+                -0.13904268292682928,
+                0.6568214285714286
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4198444.444444444,
+              "nominal": -112880.55555555556,
+              "interval": [
+                -289102.77777777775,
+                58595.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 3,
+            "pressure_pa_abs": 5271325.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 280.2,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                10
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                281.14
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 280.09934238178636,
+              "nominal": -0.10065761821366025,
+              "interval": [
+                -0.46174343257443085,
+                0.2602934362934363
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5325583.333333333,
+              "nominal": 54258.333333333336,
+              "interval": [
+                -140287.2641509434,
+                248966.66666666666
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 4,
+            "pressure_pa_abs": 6311325.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 281.9,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              2
+            ],
+            "e08_enclosure": {
+              "rows": [
+                11,
+                12
+              ],
+              "bracket_k": [
+                281.36,
+                282.09
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 281.88190245327104,
+              "nominal": -0.01809754672897196,
+              "interval": [
+                -0.36062091121495327,
+                0.32442581775700935
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 6322550.724637682,
+              "nominal": 11225.72463768116,
+              "interval": [
+                -201238.04347826086,
+                229324.48453608248
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 5,
+            "pressure_pa_abs": 7411325.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 283.4,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                13,
+                15
+              ],
+              "bracket_k": [
+                283.02000000000004,
+                284.03
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 283.3675386597938,
+              "nominal": -0.03246134020618557,
+              "interval": [
+                -0.34387027491408934,
+                0.2818010101010101
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 7437983.870967742,
+              "nominal": 26658.870967741936,
+              "interval": [
+                -231925.0,
+                278304.03225806454
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 6,
+            "pressure_pa_abs": 8441325.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 284.5,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 7,
+            "pressure_pa_abs": 9681325.0,
+            "pressure_halfwidth_pa": 70000.0,
+            "temperature_k": 285.4,
+            "temperature_halfwidth_k": 0.2,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          }
+        ]
+      }
+    },
+    "maekawa_2001": {
+      "published": {
+        "summary": {
+          "covered_pressure": {
+            "rows": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              21,
+              22,
+              23
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 19,
+              "bias": 0.006135599205796352,
+              "mae": 0.13303352755589648,
+              "max_abs": 0.24742556917688266,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 19
+            },
+            "pressure_residual_pa": {
+              "count": 19,
+              "bias": 8546.699875497336,
+              "mae": 64850.449009072574,
+              "max_abs": 137177.4193548387,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 18
+            }
+          },
+          "excluded_pressure": {
+            "rows": [
+              9,
+              10,
+              11,
+              20
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 4,
+              "bias": 0.03936747148452186,
+              "mae": 0.05696487408192446,
+              "max_abs": 0.12485981308411215,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 4
+            },
+            "pressure_residual_pa": {
+              "count": 4,
+              "bias": -21830.016175924105,
+              "mae": 29800.60441121822,
+              "max_abs": 77449.27536231885,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 4
+            }
+          },
+          "outside_nominal_pressure": {
+            "rows": [
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          },
+          "pressure_interval_not_bracketed": {
+            "rows": [],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          }
+        },
+        "rows": [
+          {
+            "row": 1,
+            "pressure_pa_abs": 2900000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 274.2,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                1,
+                3
+              ],
+              "bracket_k": [
+                273.47,
+                275.13
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 274.143387755102,
+              "nominal": -0.056612244897959185,
+              "interval": [
+                -0.5530204081632653,
+                0.43410958904109587
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 2915942.528735632,
+              "nominal": 15942.528735632184,
+              "interval": [
+                -123850.57471264368,
+                155735.63218390805
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 2,
+            "pressure_pa_abs": 3000000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 274.3,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                1,
+                3
+              ],
+              "bracket_k": [
+                273.47,
+                275.13
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 274.4935616438356,
+              "nominal": 0.19356164383561644,
+              "interval": [
+                -0.2979183673469388,
+                0.6765753424657535
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 2944103.4482758623,
+              "nominal": -55896.55172413793,
+              "interval": [
+                -195689.6551724138,
+                84520.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 3,
+            "pressure_pa_abs": 3100000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 274.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                2,
+                4
+              ],
+              "bracket_k": [
+                274.34000000000003,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 274.8360273972603,
+              "nominal": 0.13602739726027396,
+              "interval": [
+                -0.346986301369863,
+                0.6098958333333333
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3060280.0,
+              "nominal": -39720.0,
+              "interval": [
+                -180760.0,
+                101320.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 4,
+            "pressure_pa_abs": 3200000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 275.1,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                2,
+                4
+              ],
+              "bracket_k": [
+                274.34000000000003,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 275.1714583333333,
+              "nominal": 0.07145833333333333,
+              "interval": [
+                -0.4045205479452055,
+                0.5171875
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3177080.0,
+              "nominal": -22920.0,
+              "interval": [
+                -163960.0,
+                121796.61016949153
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 5,
+            "pressure_pa_abs": 3400000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 275.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                3,
+                4
+              ],
+              "bracket_k": [
+                275.09000000000003,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 275.7860416666667,
+              "nominal": -0.11395833333333333,
+              "interval": [
+                -0.5596875,
+                0.33177083333333335
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3437084.745762712,
+              "nominal": 37084.745762711864,
+              "interval": [
+                -107966.10169491525,
+                182135.59322033898
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 6,
+            "pressure_pa_abs": 3600000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 276.2,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                3,
+                5
+              ],
+              "bracket_k": [
+                275.09000000000003,
+                277.47999999999996
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 276.3870506912442,
+              "nominal": 0.18705069124423962,
+              "interval": [
+                -0.24510416666666668,
+                0.5928110599078341
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3534711.86440678,
+              "nominal": -65288.13559322034,
+              "interval": [
+                -210338.98305084746,
+                81128.20512820513
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 7,
+            "pressure_pa_abs": 3800000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 276.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                4,
+                5
+              ],
+              "bracket_k": [
+                276.27000000000004,
+                277.47999999999996
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 276.92622119815667,
+              "nominal": 0.22622119815668204,
+              "interval": [
+                -0.17953917050691245,
+                0.6319815668202765
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3716085.47008547,
+              "nominal": -83914.52991452992,
+              "interval": [
+                -234427.35042735044,
+                66598.2905982906
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 8,
+            "pressure_pa_abs": 3800000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 276.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                4,
+                5
+              ],
+              "bracket_k": [
+                276.27000000000004,
+                277.47999999999996
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 276.92622119815667,
+              "nominal": 0.026221198156682026,
+              "interval": [
+                -0.37953917050691244,
+                0.4319815668202765
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3790273.5042735045,
+              "nominal": -9726.495726495727,
+              "interval": [
+                -160239.31623931625,
+                140786.32478632478
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 9,
+            "pressure_pa_abs": 4000000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 277.4,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                4,
+                6
+              ],
+              "bracket_k": [
+                276.27000000000004,
+                278.02
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 277.4643902439024,
+              "nominal": 0.06439024390243903,
+              "interval": [
+                -0.34036866359447004,
+                0.4170731707317073
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3975743.5897435895,
+              "nominal": -24256.410256410258,
+              "interval": [
+                -174769.23076923078,
+                131333.33333333334
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 10,
+            "pressure_pa_abs": 4200000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 277.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                5,
+                7
+              ],
+              "bracket_k": [
+                277.44,
+                278.27
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 277.9034146341463,
+              "nominal": 0.0034146341463414634,
+              "interval": [
+                -0.3492682926829268,
+                0.36903846153846154
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4198444.444444444,
+              "nominal": -1555.5555555555557,
+              "interval": [
+                -162222.22222222222,
+                158320.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 11,
+            "pressure_pa_abs": 4400000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 278.4,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                6,
+                8
+              ],
+              "bracket_k": [
+                277.98,
+                279.12
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 278.3648051948052,
+              "nominal": -0.035194805194805195,
+              "interval": [
+                -0.3998076923076923,
+                0.31883116883116885
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4415941.176470588,
+              "nominal": 15941.176470588236,
+              "interval": [
+                -144411.76470588235,
+                176294.11764705883
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 12,
+            "pressure_pa_abs": 4500000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 278.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                7,
+                8
+              ],
+              "bracket_k": [
+                278.23,
+                279.12
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 278.58558441558444,
+              "nominal": -0.11441558441558441,
+              "interval": [
+                -0.46844155844155844,
+                0.2396103896103896
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4551823.529411765,
+              "nominal": 51823.529411764706,
+              "interval": [
+                -108529.41176470589,
+                212176.4705882353
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 13,
+            "pressure_pa_abs": 4700000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 279.0,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                7,
+                9
+              ],
+              "bracket_k": [
+                278.23,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.02714285714285,
+              "nominal": 0.027142857142857142,
+              "interval": [
+                -0.3268831168831169,
+                0.3555166374781086
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4687705.882352941,
+              "nominal": -12294.117647058823,
+              "interval": [
+                -172647.0588235294,
+                149773.5849056604
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 14,
+            "pressure_pa_abs": 4800000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 279.4,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                7,
+                9
+              ],
+              "bracket_k": [
+                278.23,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.2243782837128,
+              "nominal": -0.1756217162872154,
+              "interval": [
+                -0.5061038961038961,
+                0.14115586690017512
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4894603.773584906,
+              "nominal": 94603.77358490566,
+              "interval": [
+                -76037.7358490566,
+                265245.28301886795
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 15,
+            "pressure_pa_abs": 4900000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 279.5,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                9
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.41001751313485,
+              "nominal": -0.08998248686514886,
+              "interval": [
+                -0.4067600700525394,
+                0.22679509632224168
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4948471.698113208,
+              "nominal": 48471.698113207545,
+              "interval": [
+                -122169.81132075471,
+                219113.20754716982
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 16,
+            "pressure_pa_abs": 5100000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 279.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                9
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.781295971979,
+              "nominal": 0.08129597197898424,
+              "interval": [
+                -0.2354816112084063,
+                0.39807355516637477
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5056207.547169811,
+              "nominal": -43792.45283018868,
+              "interval": [
+                -214433.96226415093,
+                126849.05660377358
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 17,
+            "pressure_pa_abs": 5300000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 280.4,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                10
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                281.14
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 280.1525744308231,
+              "nominal": -0.24742556917688266,
+              "interval": [
+                -0.5642031523642732,
+                0.06903474903474903
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5433500.0,
+              "nominal": 133500.0,
+              "interval": [
+                -37250.0,
+                304250.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 18,
+            "pressure_pa_abs": 5700000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 280.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                9,
+                10
+              ],
+              "bracket_k": [
+                280.14000000000004,
+                281.14
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 280.89389961389963,
+              "nominal": 0.1938996138996139,
+              "interval": [
+                -0.12254826254826255,
+                0.5103474903474904
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5595375.0,
+              "nominal": -104625.0,
+              "interval": [
+                -275375.0,
+                66125.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 19,
+            "pressure_pa_abs": 5800000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 280.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                9,
+                11
+              ],
+              "bracket_k": [
+                280.14000000000004,
+                281.4
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 281.0792277992278,
+              "nominal": 0.17922779922779922,
+              "interval": [
+                -0.13722007722007723,
+                0.46269662921348315
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5703291.666666667,
+              "nominal": -96708.33333333333,
+              "interval": [
+                -267458.3333333333,
+                74041.66666666667
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 20,
+            "pressure_pa_abs": 6400000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 281.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              2
+            ],
+            "e08_enclosure": {
+              "rows": [
+                11,
+                13
+              ],
+              "bracket_k": [
+                281.36,
+                283.06
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 282.0248598130841,
+              "nominal": 0.12485981308411215,
+              "interval": [
+                -0.16602803738317756,
+                0.39641350210970466
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 6322550.724637682,
+              "nominal": -77449.27536231885,
+              "interval": [
+                -257884.0579710145,
+                102985.50724637682
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 21,
+            "pressure_pa_abs": 6800000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 282.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                12,
+                13
+              ],
+              "bracket_k": [
+                282.05,
+                283.06
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 282.5775105485232,
+              "nominal": -0.12248945147679324,
+              "interval": [
+                -0.3871026722925457,
+                0.1421237693389592
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 6889783.5051546395,
+              "nominal": 89783.50515463918,
+              "interval": [
+                -104175.25773195876,
+                283742.26804123714
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 22,
+            "pressure_pa_abs": 7100000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 283.1,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                12,
+                14
+              ],
+              "bracket_k": [
+                282.05,
+                283.40999999999997
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 282.98679324894516,
+              "nominal": -0.11320675105485233,
+              "interval": [
+                -0.3778199718706048,
+                0.14058419243986253
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 7188885.714285715,
+              "nominal": 88885.71428571429,
+              "interval": [
+                -110979.38144329897,
+                294657.14285714284
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 23,
+            "pressure_pa_abs": 7700000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 283.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                14,
+                15
+              ],
+              "bracket_k": [
+                283.37,
+                284.03
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 283.72818181818184,
+              "nominal": -0.17181818181818181,
+              "interval": [
+                -0.42458585858585857,
+                0.08094949494949495
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 7837177.419354838,
+              "nominal": 137177.4193548387,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 24,
+            "pressure_pa_abs": 8300000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 284.6,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 25,
+            "pressure_pa_abs": 8900000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 285.2,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 26,
+            "pressure_pa_abs": 9600000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 285.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 27,
+            "pressure_pa_abs": 10200000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 286.5,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 28,
+            "pressure_pa_abs": 11200000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 287.2,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 29,
+            "pressure_pa_abs": 11800000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 287.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 30,
+            "pressure_pa_abs": 12600000.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 288.2,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          }
+        ]
+      },
+      "with_extra_rounding": {
+        "summary": {
+          "covered_pressure": {
+            "rows": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              21,
+              22,
+              23
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 18,
+              "bias": 0.01283288718476195,
+              "mae": 0.13406785773035826,
+              "max_abs": 0.24742556917688266,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 18
+            },
+            "pressure_residual_pa": {
+              "count": 18,
+              "bias": 6142.431567926927,
+              "mae": 65574.16676447856,
+              "max_abs": 137177.4193548387,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 17
+            }
+          },
+          "excluded_pressure": {
+            "rows": [
+              9,
+              10,
+              11,
+              12,
+              20
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 5,
+              "bias": 0.008610860304500605,
+              "mae": 0.06845501614865646,
+              "max_abs": 0.12485981308411215,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 5
+            },
+            "pressure_residual_pa": {
+              "count": 5,
+              "bias": -7099.307058386342,
+              "mae": 34205.18941132752,
+              "max_abs": 77449.27536231885,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 5
+            }
+          },
+          "outside_nominal_pressure": {
+            "rows": [
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          },
+          "pressure_interval_not_bracketed": {
+            "rows": [],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          }
+        },
+        "rows": [
+          {
+            "row": 1,
+            "pressure_pa_abs": 2900000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 274.2,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                1,
+                3
+              ],
+              "bracket_k": [
+                273.47,
+                275.13
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 274.143387755102,
+              "nominal": -0.056612244897959185,
+              "interval": [
+                -0.7805714285714286,
+                0.6553424657534247
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 2915942.528735632,
+              "nominal": 15942.528735632184,
+              "interval": [
+                -187931.03448275864,
+                219920.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 2,
+            "pressure_pa_abs": 3000000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 274.3,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                1,
+                3
+              ],
+              "bracket_k": [
+                273.47,
+                275.13
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 274.4935616438356,
+              "nominal": 0.19356164383561644,
+              "interval": [
+                -0.5254693877551021,
+                0.8978082191780822
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 2944103.4482758623,
+              "nominal": -55896.55172413793,
+              "interval": [
+                -259770.11494252874,
+                149120.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 3,
+            "pressure_pa_abs": 3100000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 274.7,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                1,
+                4
+              ],
+              "bracket_k": [
+                273.47,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 274.8360273972603,
+              "nominal": 0.13602739726027396,
+              "interval": [
+                -0.5703673469387756,
+                0.8135416666666667
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3060280.0,
+              "nominal": -39720.0,
+              "interval": [
+                -245360.0,
+                165920.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 4,
+            "pressure_pa_abs": 3200000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 275.1,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                2,
+                4
+              ],
+              "bracket_k": [
+                274.34000000000003,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 275.1714583333333,
+              "nominal": 0.07145833333333333,
+              "interval": [
+                -0.6257534246575343,
+                0.7208333333333333
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3177080.0,
+              "nominal": -22920.0,
+              "interval": [
+                -228560.0,
+                188067.7966101695
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 5,
+            "pressure_pa_abs": 3400000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 275.9,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                3,
+                4
+              ],
+              "bracket_k": [
+                275.09000000000003,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 275.7860416666667,
+              "nominal": -0.11395833333333333,
+              "interval": [
+                -0.7633333333333333,
+                0.5354166666666667
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3437084.745762712,
+              "nominal": 37084.745762711864,
+              "interval": [
+                -174237.28813559323,
+                248406.77966101695
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 6,
+            "pressure_pa_abs": 3600000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 276.2,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                3,
+                5
+              ],
+              "bracket_k": [
+                275.09000000000003,
+                277.47999999999996
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 276.3870506912442,
+              "nominal": 0.18705069124423962,
+              "interval": [
+                -0.44875000000000004,
+                0.7776036866359447
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3534711.86440678,
+              "nominal": -65288.13559322034,
+              "interval": [
+                -276610.16949152545,
+                149675.2136752137
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 7,
+            "pressure_pa_abs": 3800000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 276.7,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                4,
+                5
+              ],
+              "bracket_k": [
+                276.27000000000004,
+                277.47999999999996
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 276.92622119815667,
+              "nominal": 0.22622119815668204,
+              "interval": [
+                -0.36433179723502307,
+                0.8167741935483871
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3716085.47008547,
+              "nominal": -83914.52991452992,
+              "interval": [
+                -302974.358974359,
+                135145.29914529916
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 8,
+            "pressure_pa_abs": 3800000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 276.9,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                4,
+                5
+              ],
+              "bracket_k": [
+                276.27000000000004,
+                277.47999999999996
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 276.92622119815667,
+              "nominal": 0.026221198156682026,
+              "interval": [
+                -0.564331797235023,
+                0.6167741935483871
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3790273.5042735045,
+              "nominal": -9726.495726495727,
+              "interval": [
+                -228786.32478632478,
+                209333.33333333334
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 9,
+            "pressure_pa_abs": 4000000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 277.4,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                4,
+                6
+              ],
+              "bracket_k": [
+                276.27000000000004,
+                278.02
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 277.4643902439024,
+              "nominal": 0.06439024390243903,
+              "interval": [
+                -0.5251612903225806,
+                0.576829268292683
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3975743.5897435895,
+              "nominal": -24256.410256410258,
+              "interval": [
+                -243316.2393162393,
+                204111.11111111112
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 10,
+            "pressure_pa_abs": 4200000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 277.9,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                5,
+                8
+              ],
+              "bracket_k": [
+                277.44,
+                279.12
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 277.9034146341463,
+              "nominal": 0.0034146341463414634,
+              "interval": [
+                -0.5090243902439024,
+                0.5376623376623377
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4198444.444444444,
+              "nominal": -1555.5555555555557,
+              "interval": [
+                -235000.0,
+                229120.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 11,
+            "pressure_pa_abs": 4400000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 278.4,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                6,
+                8
+              ],
+              "bracket_k": [
+                277.98,
+                279.12
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 278.3648051948052,
+              "nominal": -0.035194805194805195,
+              "interval": [
+                -0.5700000000000001,
+                0.4792207792207792
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4415941.176470588,
+              "nominal": 15941.176470588236,
+              "interval": [
+                -216320.0,
+                248941.17647058825
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 12,
+            "pressure_pa_abs": 4500000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 278.7,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                6,
+                8
+              ],
+              "bracket_k": [
+                277.98,
+                279.12
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 278.58558441558444,
+              "nominal": -0.11441558441558441,
+              "interval": [
+                -0.6296153846153847,
+                0.4
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4551823.529411765,
+              "nominal": 51823.529411764706,
+              "interval": [
+                -181176.4705882353,
+                284823.5294117647
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 13,
+            "pressure_pa_abs": 4700000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 279.0,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                7,
+                9
+              ],
+              "bracket_k": [
+                278.23,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.02714285714285,
+              "nominal": 0.027142857142857142,
+              "interval": [
+                -0.4872727272727273,
+                0.4983362521891419
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4687705.882352941,
+              "nominal": -12294.117647058823,
+              "interval": [
+                -245294.11764705883,
+                226707.54716981133
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 14,
+            "pressure_pa_abs": 4800000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 279.4,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                7,
+                9
+              ],
+              "bracket_k": [
+                278.23,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.2243782837128,
+              "nominal": -0.1756217162872154,
+              "interval": [
+                -0.6664935064935065,
+                0.28397548161120845
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4894603.773584906,
+              "nominal": 94603.77358490566,
+              "interval": [
+                -152971.69811320756,
+                342179.24528301886
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 15,
+            "pressure_pa_abs": 4900000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 279.5,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                9
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.41001751313485,
+              "nominal": -0.08998248686514886,
+              "interval": [
+                -0.5495796847635727,
+                0.369614711033275
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4948471.698113208,
+              "nominal": 48471.698113207545,
+              "interval": [
+                -199103.77358490566,
+                296047.1698113208
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 16,
+            "pressure_pa_abs": 5100000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 279.7,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                9
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.781295971979,
+              "nominal": 0.08129597197898424,
+              "interval": [
+                -0.3783012259194396,
+                0.5408931698774081
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5056207.547169811,
+              "nominal": -43792.45283018868,
+              "interval": [
+                -291367.9245283019,
+                203783.01886792455
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 17,
+            "pressure_pa_abs": 5300000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 280.4,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                10
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                281.14
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 280.1525744308231,
+              "nominal": -0.24742556917688266,
+              "interval": [
+                -0.7070227670753065,
+                0.2116988416988417
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5433500.0,
+              "nominal": 133500.0,
+              "interval": [
+                -114229.16666666667,
+                381229.1666666667
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 18,
+            "pressure_pa_abs": 5700000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 280.7,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                9,
+                11
+              ],
+              "bracket_k": [
+                280.14000000000004,
+                281.4
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 280.89389961389963,
+              "nominal": 0.1938996138996139,
+              "interval": [
+                -0.26521235521235526,
+                0.6396629213483146
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5595375.0,
+              "nominal": -104625.0,
+              "interval": [
+                -352354.1666666667,
+                143104.1666666667
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 19,
+            "pressure_pa_abs": 5800000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 280.9,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                9,
+                11
+              ],
+              "bracket_k": [
+                280.14000000000004,
+                281.4
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 281.0792277992278,
+              "nominal": 0.17922779922779922,
+              "interval": [
+                -0.2798841698841699,
+                0.5857303370786517
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5703291.666666667,
+              "nominal": -96708.33333333333,
+              "interval": [
+                -344437.5,
+                151020.83333333334
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 20,
+            "pressure_pa_abs": 6400000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 281.9,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              2
+            ],
+            "e08_enclosure": {
+              "rows": [
+                11,
+                13
+              ],
+              "bracket_k": [
+                281.36,
+                283.06
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 282.0248598130841,
+              "nominal": 0.12485981308411215,
+              "interval": [
+                -0.2966355140186916,
+                0.5146272855133615
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 6322550.724637682,
+              "nominal": -77449.27536231885,
+              "interval": [
+                -338898.5507246377,
+                184000.00000000003
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 21,
+            "pressure_pa_abs": 6800000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 282.7,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                12,
+                13
+              ],
+              "bracket_k": [
+                282.05,
+                283.06
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 282.5775105485232,
+              "nominal": -0.12248945147679324,
+              "interval": [
+                -0.5053164556962025,
+                0.26033755274261605
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 6889783.5051546395,
+              "nominal": 89783.50515463918,
+              "interval": [
+                -190824.74226804124,
+                370391.7525773196
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 22,
+            "pressure_pa_abs": 7100000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 283.1,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                12,
+                14
+              ],
+              "bracket_k": [
+                282.05,
+                283.40999999999997
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 282.98679324894516,
+              "nominal": -0.11320675105485233,
+              "interval": [
+                -0.49603375527426163,
+                0.2507216494845361
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 7188885.714285715,
+              "nominal": 88885.71428571429,
+              "interval": [
+                -197628.86597938146,
+                386228.5714285714
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 23,
+            "pressure_pa_abs": 7700000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 283.9,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                14,
+                15
+              ],
+              "bracket_k": [
+                283.37,
+                284.03
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 283.72818181818184,
+              "nominal": -0.17181818181818181,
+              "interval": [
+                -0.5372121212121213,
+                0.1935757575757576
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 7837177.419354838,
+              "nominal": 137177.4193548387,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 24,
+            "pressure_pa_abs": 8300000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 284.6,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 25,
+            "pressure_pa_abs": 8900000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 285.2,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 26,
+            "pressure_pa_abs": 9600000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 285.9,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 27,
+            "pressure_pa_abs": 10200000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 286.5,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 28,
+            "pressure_pa_abs": 11200000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 287.2,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 29,
+            "pressure_pa_abs": 11800000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 287.7,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 30,
+            "pressure_pa_abs": 12600000.0,
+            "pressure_halfwidth_pa": 150000.0,
+            "temperature_k": 288.2,
+            "temperature_halfwidth_k": 0.15000000000000002,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          }
+        ]
+      },
+      "pressure_plus_one_atmosphere": {
+        "summary": {
+          "covered_pressure": {
+            "rows": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              21,
+              22,
+              23
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 17,
+              "bias": 0.20982995757621398,
+              "mae": 0.222128240427438,
+              "max_abs": 0.5405650684931507,
+              "sensitivity_outliers": [
+                2,
+                3,
+                6,
+                18
+              ],
+              "sensitivity_count": 17
+            },
+            "pressure_residual_pa": {
+              "count": 17,
+              "bias": -79638.06864238843,
+              "mae": 87641.29444884005,
+              "max_abs": 205950.0,
+              "sensitivity_outliers": [
+                2,
+                3,
+                6,
+                18
+              ],
+              "sensitivity_count": 16
+            }
+          },
+          "excluded_pressure": {
+            "rows": [
+              7,
+              8,
+              9,
+              10,
+              19,
+              20
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 6,
+              "bias": 0.3215453099518226,
+              "mae": 0.3215453099518226,
+              "max_abs": 0.49937845622119814,
+              "sensitivity_outliers": [
+                7,
+                19
+              ],
+              "sensitivity_count": 6
+            },
+            "pressure_residual_pa": {
+              "count": 6,
+              "bias": -150260.10002477394,
+              "mae": 150260.10002477394,
+              "max_abs": 198033.33333333334,
+              "sensitivity_outliers": [
+                7,
+                19
+              ],
+              "sensitivity_count": 6
+            }
+          },
+          "outside_nominal_pressure": {
+            "rows": [
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30
+            ],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          },
+          "pressure_interval_not_bracketed": {
+            "rows": [],
+            "monotone_outliers": [],
+            "inversion_rows": [],
+            "inversion_pairs": 0,
+            "temperature_residual_k": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            },
+            "pressure_residual_pa": {
+              "count": 0,
+              "sensitivity_outliers": [],
+              "sensitivity_count": 0
+            }
+          }
+        },
+        "rows": [
+          {
+            "row": 1,
+            "pressure_pa_abs": 3001325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 274.2,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                1,
+                3
+              ],
+              "bracket_k": [
+                273.47,
+                275.13
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 274.4980993150685,
+              "nominal": 0.29809931506849313,
+              "interval": [
+                -0.19321326530612246,
+                0.7811130136986302
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 2915942.528735632,
+              "nominal": -85382.47126436782,
+              "interval": [
+                -225175.5747126437,
+                54410.63218390805
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 2,
+            "pressure_pa_abs": 3101325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 274.3,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                2,
+                4
+              ],
+              "bracket_k": [
+                274.34000000000003,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 274.84056506849316,
+              "nominal": 0.5405650684931507,
+              "interval": [
+                0.0575513698630137,
+                1.0139674479166667
+              ],
+              "compatible": false
+            },
+            "pressure_residual_pa": {
+              "estimate": 2944103.4482758623,
+              "nominal": -157221.55172413794,
+              "interval": [
+                -297014.6551724138,
+                -16805.0
+              ],
+              "compatible": false
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 3,
+            "pressure_pa_abs": 3201325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 274.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                2,
+                4
+              ],
+              "bracket_k": [
+                274.34000000000003,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 275.1755299479167,
+              "nominal": 0.47552994791666664,
+              "interval": [
+                1.7123287671232875e-05,
+                0.9212591145833333
+              ],
+              "compatible": false
+            },
+            "pressure_residual_pa": {
+              "estimate": 3060280.0,
+              "nominal": -141045.0,
+              "interval": [
+                -282085.0,
+                -5.0
+              ],
+              "compatible": false
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 4,
+            "pressure_pa_abs": 3301325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 275.1,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                3,
+                4
+              ],
+              "bracket_k": [
+                275.09000000000003,
+                276.31
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 275.4828216145833,
+              "nominal": 0.38282161458333336,
+              "interval": [
+                -0.06290755208333333,
+                0.82855078125
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3177080.0,
+              "nominal": -124245.0,
+              "interval": [
+                -265285.0,
+                20471.610169491527
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 5,
+            "pressure_pa_abs": 3501325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 275.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                3,
+                5
+              ],
+              "bracket_k": [
+                275.09000000000003,
+                277.47999999999996
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 276.0974049479167,
+              "nominal": 0.19740494791666666,
+              "interval": [
+                -0.24832421875,
+                0.6267978110599078
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3437084.745762712,
+              "nominal": -64240.254237288136,
+              "interval": [
+                -209291.10169491524,
+                80810.59322033898
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 6,
+            "pressure_pa_abs": 3701325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 276.2,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                4,
+                5
+              ],
+              "bracket_k": [
+                276.27000000000004,
+                277.47999999999996
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 276.66020794930876,
+              "nominal": 0.46020794930875575,
+              "interval": [
+                0.05444758064516129,
+                0.8659683179723502
+              ],
+              "compatible": false
+            },
+            "pressure_residual_pa": {
+              "estimate": 3534711.86440678,
+              "nominal": -166613.13559322033,
+              "interval": [
+                -311663.9830508475,
+                -20196.79487179487
+              ],
+              "compatible": false
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 7,
+            "pressure_pa_abs": 3901325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 276.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                4,
+                6
+              ],
+              "bracket_k": [
+                276.27000000000004,
+                278.02
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 277.1993784562212,
+              "nominal": 0.49937845622119814,
+              "interval": [
+                0.09361808755760369,
+                0.900469512195122
+              ],
+              "compatible": false
+            },
+            "pressure_residual_pa": {
+              "estimate": 3716085.47008547,
+              "nominal": -185239.5299145299,
+              "interval": [
+                -335752.35042735044,
+                -34726.7094017094
+              ],
+              "compatible": false
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 8,
+            "pressure_pa_abs": 3901325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 276.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                4,
+                6
+              ],
+              "bracket_k": [
+                276.27000000000004,
+                278.02
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 277.1993784562212,
+              "nominal": 0.29937845622119813,
+              "interval": [
+                -0.10638191244239631,
+                0.700469512195122
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3790273.5042735045,
+              "nominal": -111051.49572649572,
+              "interval": [
+                -261564.31623931625,
+                39461.32478632479
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 9,
+            "pressure_pa_abs": 4101325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 277.4,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                4,
+                6
+              ],
+              "bracket_k": [
+                276.27000000000004,
+                278.02
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 277.6868109756098,
+              "nominal": 0.2868109756097561,
+              "interval": [
+                -0.06721140552995392,
+                0.6394939024390244
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 3975743.5897435895,
+              "nominal": -125581.41025641025,
+              "interval": [
+                -276094.23076923075,
+                30008.333333333332
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 10,
+            "pressure_pa_abs": 4301325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 277.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              1
+            ],
+            "e08_enclosure": {
+              "rows": [
+                5,
+                8
+              ],
+              "bracket_k": [
+                277.44,
+                279.12
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 278.1378004807692,
+              "nominal": 0.23780048076923077,
+              "interval": [
+                -0.12684756097560976,
+                0.6009772727272727
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4198444.444444444,
+              "nominal": -102880.55555555556,
+              "interval": [
+                -263547.22222222225,
+                56995.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 11,
+            "pressure_pa_abs": 4501325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 278.4,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                7,
+                8
+              ],
+              "bracket_k": [
+                278.23,
+                279.12
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 278.5885097402597,
+              "nominal": 0.18850974025974027,
+              "interval": [
+                -0.16551623376623376,
+                0.5425357142857142
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4415941.176470588,
+              "nominal": -85383.82352941176,
+              "interval": [
+                -245736.76470588235,
+                74969.11764705883
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 12,
+            "pressure_pa_abs": 4601325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 278.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                7,
+                8
+              ],
+              "bracket_k": [
+                278.23,
+                279.12
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 278.809288961039,
+              "nominal": 0.10928896103896103,
+              "interval": [
+                -0.24473701298701298,
+                0.46331493506493504
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4551823.529411765,
+              "nominal": -49501.470588235294,
+              "interval": [
+                -209854.41176470587,
+                110851.4705882353
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 13,
+            "pressure_pa_abs": 4801325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 279.0,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                7,
+                9
+              ],
+              "bracket_k": [
+                278.23,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.2268380035026,
+              "nominal": 0.22683800350262698,
+              "interval": [
+                -0.10317857142857143,
+                0.5436155866900175
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4687705.882352941,
+              "nominal": -113619.11764705883,
+              "interval": [
+                -273972.0588235294,
+                48448.58490566038
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 14,
+            "pressure_pa_abs": 4901325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 279.4,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                9
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.4124772329247,
+              "nominal": 0.012477232924693521,
+              "interval": [
+                -0.30430035026269703,
+                0.32925481611208407
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4894603.773584906,
+              "nominal": -6721.226415094339,
+              "interval": [
+                -177362.7358490566,
+                163920.28301886792
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 15,
+            "pressure_pa_abs": 5001325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 279.5,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                9
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                280.18
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.59811646234675,
+              "nominal": 0.09811646234676007,
+              "interval": [
+                -0.21866112084063047,
+                0.4148940455341506
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 4948471.698113208,
+              "nominal": -52853.301886792455,
+              "interval": [
+                -223494.81132075473,
+                117788.2075471698
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 16,
+            "pressure_pa_abs": 5201325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 279.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                10
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                281.14
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 279.9693949211909,
+              "nominal": 0.26939492119089314,
+              "interval": [
+                -0.04738266199649737,
+                0.5861621621621622
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5056207.547169811,
+              "nominal": -145117.45283018867,
+              "interval": [
+                -315758.96226415096,
+                25524.056603773584
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 17,
+            "pressure_pa_abs": 5401325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 280.4,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                8,
+                10
+              ],
+              "bracket_k": [
+                279.08000000000004,
+                281.14
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 280.3403706563707,
+              "nominal": -0.05962934362934363,
+              "interval": [
+                -0.37610420315236426,
+                0.25681853281853284
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 5433500.0,
+              "nominal": 32175.0,
+              "interval": [
+                -138575.0,
+                202925.0
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 18,
+            "pressure_pa_abs": 5801325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 280.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                9,
+                11
+              ],
+              "bracket_k": [
+                280.14000000000004,
+                281.4
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 281.0816833976834,
+              "nominal": 0.3816833976833977,
+              "interval": [
+                0.06523552123552123,
+                0.6646320224719101
+              ],
+              "compatible": false
+            },
+            "pressure_residual_pa": {
+              "estimate": 5595375.0,
+              "nominal": -205950.0,
+              "interval": [
+                -376700.0,
+                -35200.0
+              ],
+              "compatible": false
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 19,
+            "pressure_pa_abs": 5901325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 280.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              2
+            ],
+            "e08_enclosure": {
+              "rows": [
+                9,
+                12
+              ],
+              "bracket_k": [
+                280.14000000000004,
+                282.09
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 281.2358679775281,
+              "nominal": 0.3358679775280899,
+              "interval": [
+                0.05056370656370656,
+                0.6118089953271028
+              ],
+              "compatible": false
+            },
+            "pressure_residual_pa": {
+              "estimate": 5703291.666666667,
+              "nominal": -198033.33333333334,
+              "interval": [
+                -368783.3333333333,
+                -27283.333333333332
+              ],
+              "compatible": false
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 20,
+            "pressure_pa_abs": 6501325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 281.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "excluded_pressure",
+            "intersected_exclusions": [
+              2
+            ],
+            "e08_enclosure": {
+              "rows": [
+                11,
+                13
+              ],
+              "bracket_k": [
+                281.36,
+                283.06
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 282.1700355133615,
+              "nominal": 0.27003551336146275,
+              "interval": [
+                -0.002676985981308411,
+                0.5346487341772151
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 6322550.724637682,
+              "nominal": -178774.27536231885,
+              "interval": [
+                -359209.05797101447,
+                1660.5072463768115
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 21,
+            "pressure_pa_abs": 6901325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 282.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                12,
+                13
+              ],
+              "bracket_k": [
+                282.05,
+                283.06
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 282.71574578059074,
+              "nominal": 0.0157457805907173,
+              "interval": [
+                -0.24886744022503515,
+                0.28035900140646974
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 6889783.5051546395,
+              "nominal": -11541.494845360825,
+              "interval": [
+                -205500.25773195876,
+                182417.2680412371
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 22,
+            "pressure_pa_abs": 7201325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 283.1,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                12,
+                14
+              ],
+              "bracket_k": [
+                282.05,
+                283.40999999999997
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 283.1149613402062,
+              "nominal": 0.014961340206185567,
+              "interval": [
+                -0.23958473980309422,
+                0.26245274914089345
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 7188885.714285715,
+              "nominal": -12439.285714285714,
+              "interval": [
+                -212304.38144329897,
+                193332.14285714287
+              ],
+              "compatible": true
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 23,
+            "pressure_pa_abs": 7801325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 283.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "covered_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": {
+              "rows": [
+                14,
+                15
+              ],
+              "bracket_k": [
+                283.37,
+                284.03
+              ],
+              "compatible": true
+            },
+            "temperature_residual_k": {
+              "estimate": 283.85509393939395,
+              "nominal": -0.04490606060606061,
+              "interval": [
+                -0.29767373737373737,
+                0.20786161616161616
+              ],
+              "compatible": true
+            },
+            "pressure_residual_pa": {
+              "estimate": 7837177.419354838,
+              "nominal": 35852.41935483871,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 24,
+            "pressure_pa_abs": 8401325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 284.6,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 25,
+            "pressure_pa_abs": 9001325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 285.2,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 26,
+            "pressure_pa_abs": 9701325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 285.9,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 27,
+            "pressure_pa_abs": 10301325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 286.5,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 28,
+            "pressure_pa_abs": 11301325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 287.2,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 29,
+            "pressure_pa_abs": 11901325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 287.7,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          },
+          {
+            "row": 30,
+            "pressure_pa_abs": 12701325.0,
+            "pressure_halfwidth_pa": 100000.0,
+            "temperature_k": 288.2,
+            "temperature_halfwidth_k": 0.1,
+            "scope": "outside_nominal_pressure",
+            "intersected_exclusions": [],
+            "e08_enclosure": null,
+            "temperature_residual_k": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "pressure_residual_pa": {
+              "estimate": null,
+              "nominal": null,
+              "interval": null,
+              "compatible": null
+            },
+            "resolved_inversions": []
+          }
+        ]
+      }
+    }
+  }
+}

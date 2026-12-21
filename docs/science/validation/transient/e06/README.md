@@ -1,5 +1,10 @@
 # E06 · Transitoires rapides et refus hors domaine (R21)
 
+Le [tube en acier](detente/thermique40/README.md) sert à comparer 42 délais
+et 13 absences de franchissement sur azote. Le [calcul de deux lèvres](rupture40/README.md)
+examine séparément la réflexion et les masses rejetées en gaz parfait.
+La comparaison sur le tube ne mesure pas la qualité du calcul sur les branches.
+
 [Comparaison graphique sur méthane et argon](detente/groves/README.md) · [Refus et limites du moteur](../../../limitations.md)
 
 **Le domaine des accidents reste non validé.** La recette R21 vérifie le refus de déclarations incompatibles et le diagnostic du solveur. Les comparaisons des premiers passages sur azote portent sur des témoins autonomes. Le moteur de réseau reste sans validation expérimentale de trajectoire de rupture.

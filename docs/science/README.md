@@ -1,5 +1,7 @@
 # Modèle scientifique de GazFlow v2
 
+[Six décisions à éprouver](../plans/six-chantiers.md) · [Coûts et stock sur 48 h](validation/planning/actif40/README.md) · [Régulation en butée](validation/transient/manoeuvres40/README.md) · [Réseau de 4 197 nœuds](validation/transient/c05/echelle40/README.md) · [Alarmes et observations](../testing/surveillance40.md)
+
 [Accueil](../../README.md) · [Première étude](../quickstart.md) · [Matrice de validation](validation/README.md) · [Limites du modèle](limitations.md)
 
 **À quelle question le calcul répond-il ?** Une étude stationnaire recherche
@@ -194,7 +196,15 @@ ne mesure pas l’écart au gaz réel.
 - Sur la [détente d’azote à 5,13 MPa](validation/transient/e06/detente/paroi_reelle/README.md),
   le frottement ramène l’erreur absolue moyenne de 2,339 à 0,994 ms sur
   42 délais avec HEOS. La baisse de 15 bar prévue à PT213 manque dans
-  les mesures. L’essai autonome laisse ouverte la physique des accidents.
+  les mesures. Avec [transfert thermique et paroi d’acier](validation/transient/e06/detente/thermique40/README.md),
+  cette prévision erronée disparaît. L’erreur tombe à 0,352 ms sur le même
+  tube. Le [prototype de rupture](validation/transient/e06/rupture40/README.md)
+  étudie les réflexions sur un réseau différent en gaz parfait. Il ne
+  bénéficie pas de cette comparaison expérimentale.
+- Deux [séries de dissociation](validation/hydrates-e08/validation40/README.md)
+  ajoutent 22 mesures compatibles dans le domaine, six dans des bandes
+  exclues et neuf hors pression. Sur deux mesures de rosée distinctes,
+  le prototype sous-estime la température de plus de 4 K.
 - Pour les [hydrates de méthane](model/hydrates-e08.md), le diagnostic
   requiert le point de rosée local et son incertitude. La plage publiée de
   [Bukacek](validation/hydrates-e08/rosee/bukacek/README.md) commence à
@@ -240,6 +250,8 @@ emportée par le gaz. Ce banc autonome ne simule pas de rupture de conduite.
 | La demande est-elle réalisable ? | [NoVa](model/08-nova.md) distingue un point rejoué, une infaisabilité prouvée et une recherche sans point vérifié. Les [nominations](validation/nominations/README.md) documentent le gaz, les commandes autorisées et la [lecture des marges dans le navigateur et la CLI](validation/nominations/README.md#lire-les-pressions-et-reproduire-le-calcul). |
 | Une journée avec compression passe-t-elle sur GasLib-582 ? | Les [deux journées sur `cold_3104`](validation/nominations/c12-day582/README.md) passent avec un défaut cumulé du solveur maximal de 4,7221 × 10⁻⁸ kg. La source 28 équilibre le réseau. Le calcul transitoire porte sur 568 nœuds, les îlots sans stock sont vérifiés séparément. Ces résultats ne tranchent pas `mild_618`. |
 | Que se passe-t-il sur GasLib-4197 ? | La [journée C05](validation/transient/c05/README.md) sans réduction atteint 24 h avec 701 pressions nodales hors limites à la fin. Le plafonnement à 256 parcelles par conduite interrompt le calcul avant 24 h. |
+| Que change le réglage des commandes ? | Sur le [réseau modifié](validation/transient/c05/echelle40/README.md), 38 pressions et un débit restent incompatibles avec les limites d’origine. Même en élargissant ces limites au départ, deux pressions sont trop basses à 4 h 25. |
+| Le stock est-il reconduit sur la variante ? | La [journée modifiée](validation/transient/c05/echelle40/journee.svg) finit à +316 t et présente des pressions hors limites à 212 des 302 fins de pas. |
 | Une autre nomination du 4 197 suffirait-elle ? | Sous la lecture stricte des dérivations publiées, [2 859 départs stationnaires](../../scripts/r08-4197/nominations.md) sont exclus. En autorisant une baisse du stock local sur 24 h, le [bilan du secteur 110](../../scripts/r08-4197/inventory.md) en exclut 2 843 et en laisse 16 indécis. |
 | La conservation tient-elle à grande échelle ? | Le [banc synthétique de 4 224 nœuds](validation/transient/replication/README.md) assemble 2 112 paires indépendantes. Après [correction numérique](model/07-numerics.md#précision-proche-de-larrondi), les 48 cas passent. Le défaut maximal par pas vaut 6,7812 × 10⁻⁹ kg pour une limite de 10⁻⁸ kg. Les [essais antérieurs](validation/transient/replication/echelles.md) sont conservés. |
 | Un débit masqué est-il reconstructible ailleurs ? | Sur le [transfert H₂-SimNet](validation/series/h2-simnet-transfert/README.md), l’erreur absolue moyenne vaut 0,04043 kg/s sur 22 223 dates simulées. Le maximum de 1,173 kg/s dépasse le plafond de 0,5 kg/s malgré une couverture de 97,35 %. |

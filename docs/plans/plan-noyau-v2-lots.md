@@ -1,5 +1,7 @@
 # Plan noyau v2 — lots de travail
 
+[Bilan des six chantiers du 21 décembre](six-chantiers.md) · Les essais de compression, surveillance, manœuvre, grande échelle, hydrates et rupture précisent les limites des recettes F1 à F4. Les six lots partiels restent ouverts.
+
 Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et architecturale,
 décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (constats
 `A-…`). Ce fichier décrit **quoi faire, dans quel ordre, et comment savoir que c'est fait**.

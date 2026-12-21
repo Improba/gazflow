@@ -1,0 +1,13 @@
+{
+  "base_sha256": "7a9e3b7014ee3c7ef969a4bb279aa57397025b9373256af22f042c2f89380da4",
+  "trial": "switch",
+  "seconds": 172800,
+  "step_s": 150,
+  "continuous": true,
+  "schedule": "quarter day 1, hold day 2",
+  "decision_s": 86400,
+  "common_prefix_s": 97200,
+  "price_signal": "second_day_only",
+  "prediction": "switch costs less than quarter if premium is applied on day 2 only. quarter costs less at constant price.",
+  "checks": "same thresholds at each closure and full horizon. All samples identical to quarter through hour 27. No ranking after failure."
+}

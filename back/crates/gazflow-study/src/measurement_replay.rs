@@ -64,6 +64,7 @@ impl Provenance {
 pub enum Unit {
     PaAbs,
     BarAbs,
+    Kg,
     KgS,
     KgH,
     Kelvin,

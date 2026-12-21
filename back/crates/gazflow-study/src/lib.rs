@@ -16,6 +16,7 @@ mod schedule;
 pub mod special_gas;
 pub mod state_estimation;
 mod steady;
+pub mod surveillance;
 mod transient;
 
 pub use config::{Study, StudyInput};

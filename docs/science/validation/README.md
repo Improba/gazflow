@@ -1,5 +1,7 @@
 # Matrice de validation du noyau v2
 
+[Bilan des six chantiers](../../plans/six-chantiers.md) · [Conduite et réservoir](transient/manoeuvres40/README.md) · [Compression active](planning/actif40/README.md) · [GasLib-4197 modifié](transient/c05/echelle40/README.md) · [Dissociation et rosée](hydrates-e08/validation40/README.md) · [Décharge ramifiée](transient/e06/rupture40/README.md) · [Paroi en acier](transient/e06/detente/thermique40/README.md)
+
 [Dossier scientifique](../README.md) · [Limites du modèle](../limitations.md) · [Comparaison graphique avec SIMONE](../README.md#comparaisons-avec-simone)
 
 Voir le [protocole des séries publiques et des cas prédéterminés](series/README.md) pour comparer les pressions, les débits, les stocks et les décisions sur une grille figée.
@@ -48,6 +50,13 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | R12 · [Trois journées et cinq tirages D02](../../testing/observation-prevision-r12.md) | Pression cachée et prévision périodique | Maximum de 140,91 Pa avec protection contre 376,56 Pa à l’origine. D04 traite 188 fenêtres | Cas synthétique, couverture D03 nulle sur le jour atypique |
 | R12 · [Deux boucles dynamiques](series/d02-dynamic/README.md) | Pression et débit cachés, 282 dates communes | Erreur absolue moyenne instantanée de 246 Pa et 0,0314 kg/s contre 1 645 Pa et 0,2355 kg/s au maintien | Réseau synthétique passif, intervalles larges |
 | R12 · [Transfert H₂-SimNet](series/h2-simnet-transfert/README.md) | Débit de G3 caché sur une réalisation entière | Erreur moyenne de 0,04043 kg/s sur 22 223 dates, maximum de 1,173 kg/s | Dépasse le plafond de 0,5 kg/s, pas de validation sur réseau réel |
+| R03, R05 · [Régulation et cuve](transient/manoeuvres40/README.md) | Trois grilles et référence par caractéristiques | 68 kg servis après réduction à 5 s | Pointe maintenue refusée, composants idéalisés |
+| R04, R09, R11 · [Compression sur 48 h](planning/actif40/README.md) | 129 sorties et 1 152 pas par programme | Deux hausses économisent 150,967 kg de combustible | Tarif simulé, pouvoir calorifique fixe |
+| R08 · [Réseau modifié](transient/c05/echelle40/README.md) | 4 292 cellules, audit du bilan et des conduites | Secteurs 28 et 110 alimentés avec commandes modifiées | 39 écarts aux valeurs originales après ajustement des commandes. Deux pressions trop basses dès 4 h 25 sous limites modifiées |
+| R12 à R15 · [Cycle intégré](../../testing/surveillance40.md) | Trente minutes de conduite synthétique | Deux alertes reçues sur quatre pertes avec miroir et compteur indépendant | Biais commun indiscernable d’une perte dans la contre-épreuve |
+| R23 · [Dissociation et rosée](hydrates-e08/validation40/README.md) | 37 couples méthane pur et deux contrôles de rosée | 22 compatibles parmi les 22 dans le domaine | Écarts de rosée de 4,11 et 4,43 K |
+| R21 · [Paroi d’acier](transient/e06/detente/thermique40/README.md) | 55 couples capteur et seuil | 42 passages, erreur absolue moyenne de 0,352 ms et 13 absences retrouvées | Premier trajet, même essai |
+| R21 · [Deux lèvres](transient/e06/rupture40/README.md) | Réflexion analytique et branche de recherche | Masse rejetée à 449,36 ms sur grille fine de 7,224 kg en négligeant le frottement | Gaz parfait, sans mesure sur le réseau ramifié |
 | R21 · [Frottement en gaz réel](transient/e06/detente/paroi_reelle/README.md) | 42 délais comparables à 5,13 MPa | Avec HEOS, erreur moyenne de 2,339 à 0,994 ms | Baisse de 15 bar prévue à PT213 et absente dans la fenêtre mesurée |
 | R08 · [Chaîne connectée](transient/replication/interconnexion.md) | 16, 256 et 1 049 mailles en série, sortie finale ou horaire | 6/6 puis rejeu, réseau synthétique sans frottement. |
 | R08 · [Réplication](transient/replication/README.md) | Champ analytique sur 2 à 4 224 nœuds | 48/48 après correction, défaut maximal par pas de 6,7812 × 10⁻⁹ kg à seuils et échelles inchangés | Motifs isolés, sans réseau maillé actif |

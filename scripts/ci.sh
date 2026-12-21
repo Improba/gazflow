@@ -30,6 +30,10 @@ docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   python3 -B /repo/scripts/test_check_science.py
   python3 -B /repo/scripts/check_science.py
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03
+  for suite in planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
+  do
+    python3 -B -m unittest discover -s "/repo/docs/science/validation/$suite"
+  done
 '
 
 echo "--- [2/8] Rust : cargo check ---"
@@ -42,7 +46,7 @@ docker compose run --rm back cargo clippy --workspace --locked --features gazflo
 echo ""
 echo "--- [4/8] Rust : cargo test ---"
 docker compose run --rm back cargo test --workspace --locked
-docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure
+docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure --example rupture40
 
 echo ""
 echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"

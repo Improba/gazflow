@@ -1,0 +1,494 @@
+//! Offline R12 to R15 bench for a synthetic pipe with two metered sections.
+//! One immutable D01 archive drives both the D04 issue time and the R14 cutoff.
+//! All UTC times except the D04 compute budget are simulated.
+
+use gazflow_core::result::Fingerprint;
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    anticipation::{
+        Anticipation, Confidence, CycleError, CyclePolicy, CycleReport, DemandVariant,
+        PipeForecast, WindowStatus,
+    },
+    fingerprint,
+    incidents::{AlarmKind, Assessment, CycleEvidence, Frame, Reading, SectionSample, Thresholds},
+    incidents_r14::{IndependentInventoryDetector, InventoryError},
+    measurement_replay::{
+        Archive, Arrival, Checkpoint, Provenance, Quality, Replay, ReplayError, Unit,
+    },
+    state_estimation::{EstimationMethod, EstimationOptions, PipeModel, PressureGauge},
+};
+
+const MINUTE: i64 = 60_000;
+const GRACE: i64 = 5_000;
+const CAPACITY: usize = 3;
+const REDUCED: f64 = 0.75;
+const VERSION: &str = "gazflow-surveillance-pipe/v1";
+
+/// A full publication queue rejects the tick before any observation is consumed.
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("file de publication pleine")]
+    Full,
+    #[error("instant de rejeu ou de réception incompatible")]
+    Clock,
+    #[error("registre incompatible avec le banc synthétique")]
+    Registry,
+    #[error("journal ou destinataire incompatible")]
+    Conflict,
+    #[error(transparent)]
+    Replay(#[from] ReplayError),
+    #[error(transparent)]
+    Cycle(#[from] CycleError),
+    #[error(transparent)]
+    Inventory(#[from] InventoryError),
+    #[error(transparent)]
+    Invalid(#[from] crate::incidents::Invalid),
+    #[error(transparent)]
+    Study(#[from] crate::StudyError),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
+}
+
+type Result<T> = std::result::Result<T, Error>;
+
+/// Nominal service is preferred. A reduction is a proposal requiring review.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Plan {
+    Nominal,
+    Reduced,
+    Infeasible,
+    Unavailable,
+    Expired,
+}
+
+fn select(cycle: &CycleReport) -> Plan {
+    if !cycle.state_valid_at_processing
+        || cycle.confidence != Confidence::Eligible
+        || cycle.budget_exceeded
+        || cycle.planning_state.is_none()
+        || cycle.windows.iter().any(|w| {
+            w.status != WindowStatus::Complete
+                || w.samples.iter().any(|s| s.balance_error_kg.abs() > 0.001)
+        })
+    {
+        return Plan::Unavailable;
+    }
+    for window in &cycle.windows {
+        if window.first_limit_at_samples.is_none() {
+            return if window.variant == "nominal" {
+                Plan::Nominal
+            } else {
+                Plan::Reduced
+            };
+        }
+    }
+    Plan::Infeasible
+}
+
+/// A missing section prevents clearance. A singleton concerns the section only,
+/// never a distinction between an actual loss and a common-mode measurement bias.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Verdict {
+    Clear,
+    Abstain,
+    Ambiguous,
+    Alarm,
+}
+
+fn verdict(a: &Assessment) -> Verdict {
+    if let Some(alarm) = a.alarms.iter().find(|a| a.kind == AlarmKind::SimulatedLoss) {
+        return if alarm
+            .location
+            .as_ref()
+            .is_some_and(|l| l.resolved.is_some())
+        {
+            Verdict::Alarm
+        } else {
+            Verdict::Ambiguous
+        };
+    }
+    if !a.unobservable_sections.is_empty()
+        || a.balances.values().any(|balance| {
+            balance.residual_kg_s + balance.half_width_kg_s > thresholds().balance_guard_kg_s
+        })
+    {
+        return Verdict::Abstain;
+    }
+    Verdict::Clear
+}
+
+fn thresholds() -> Thresholds {
+    Thresholds {
+        cadence_ms: MINUTE,
+        pressure_guard_pa: 1_000.0,
+        balance_guard_kg_s: 0.30,
+        confirmation_samples: 2,
+    }
+}
+
+fn forecaster() -> Result<Anticipation> {
+    Ok(Anticipation::new(
+        PipeForecast {
+            pressure_floor_pa_abs: 5_995_000.0,
+            horizons_minutes: vec![5],
+            variants: vec![
+                DemandVariant {
+                    id: "nominal".into(),
+                    multiplier: 1.0,
+                },
+                DemandVariant {
+                    id: "reduced".into(),
+                    multiplier: REDUCED,
+                },
+            ],
+        },
+        CyclePolicy {
+            cadence_ms: MINUTE,
+            max_state_age_ms: 60_000,
+            max_catch_up_age_ms: 60_000,
+            budget: std::time::Duration::from_millis(500),
+        },
+        PipeModel {
+            pressure_drop_coefficient: 220_000_000.0,
+            flow_sensor: "demand".into(),
+            reference_pressure: "inlet".into(),
+            gauges: vec![PressureGauge {
+                sensor: "inlet".into(),
+                fraction: 0.0,
+                noise_floor_pa: 20.0,
+            }],
+        },
+        EstimationOptions {
+            max_pressure_age_ms: 60_000,
+            max_pressure_half_width_pa: 1_000.0,
+            pressure_process_stddev_pa_per_minute: 20.0,
+        },
+        None,
+        EstimationMethod::Snapshot,
+    )?)
+}
+
+/// Required D01 names and SI units. Separate flow meters cover the previous minute.
+pub const SENSORS: [(&str, Unit); 10] = [
+    ("inlet", Unit::PaAbs),
+    ("demand", Unit::KgS),
+    ("pressure_a", Unit::PaAbs),
+    ("pressure_b", Unit::PaAbs),
+    ("entry", Unit::KgS),
+    ("middle", Unit::KgS),
+    ("exit", Unit::KgS),
+    ("check_exit", Unit::KgS),
+    ("stock_up", Unit::Kg),
+    ("stock_down", Unit::Kg),
+];
+
+fn frame(replay: &Replay, at: i64, previous: Option<&CycleReport>, expired: bool) -> (Frame, bool) {
+    // Absolute worst-case bounds supplied by the bench, distinct from D01 standard deviations.
+    let read = |id, window, bound| {
+        let r = replay.reading(id, at)?;
+        if expired || r.quality != Quality::Good || r.window_start_utc_ms != window {
+            return None;
+        }
+        Some(Reading {
+            value: r.value?,
+            bound,
+        })
+    };
+    let flow = |id| read(id, Some(at - MINUTE), 0.025);
+    let primary = flow("exit");
+    let secondary = flow("check_exit");
+    let mismatch = |a: Reading, b: Reading| (a.value - b.value).abs() > a.bound + b.bound;
+    let mut conflict = primary.zip(secondary).is_some_and(|(a, b)| mismatch(a, b));
+    // Registration of an independent interval meter makes its agreement mandatory.
+    // It may replace a missing local cross-check but never overrule a disagreement.
+    let terminal = if replay.sensor("custody").is_some() {
+        let delivery = flow("custody");
+        for local in [primary, secondary].into_iter().flatten() {
+            conflict |= delivery.is_some_and(|meter| mismatch(local, meter));
+        }
+        primary.or(secondary).zip(delivery)
+    } else {
+        primary.zip(secondary)
+    };
+    let section = |inflow_kg_s, outflow_kg_s, stock| {
+        Some(SectionSample {
+            inflow_kg_s: inflow_kg_s?,
+            outflow_kg_s: outflow_kg_s?,
+            linepack_kg: read(stock, None, 0.5)?,
+        })
+    };
+    let upstream = section(flow("entry"), flow("middle"), "stock_up");
+    let downstream = section(
+        flow("middle"),
+        terminal.filter(|_| !conflict).map(|p| p.0),
+        "stock_down",
+    );
+    (
+        Frame {
+            utc_ms: at,
+            cycle: previous
+                .filter(|_| !expired)
+                .and_then(|report| CycleEvidence::from_report(report, "nominal", at)),
+            pressure_a: read("pressure_a", None, 100.0),
+            pressure_b: read("pressure_b", None, 100.0),
+            sections: [("up".into(), upstream), ("down".into(), downstream)].into(),
+        },
+        conflict,
+    )
+}
+
+/// A committed minute preserves both candidate trajectories and the exact detector inputs.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Record {
+    pub cycle: CycleReport,
+    pub plan: Plan,
+    pub frame: Frame,
+    pub meter_conflict: bool,
+    pub assessment: Assessment,
+    pub verdict: Verdict,
+}
+
+/// Collector time is the first acceptance time, including on redelivery.
+#[derive(Debug, Clone, Serialize)]
+pub struct Receipt {
+    pub issued_utc_ms: i64,
+    pub received_utc_ms: i64,
+    pub record_sha256: Fingerprint,
+    pub plan_at_reception: Plan,
+    /// Proposed outlet flow knots only for a valid plan. No command is applied.
+    pub withdrawals_kg_s: Vec<(i64, f64)>,
+    pub assessment: Assessment,
+    pub verdict: Verdict,
+}
+
+/// Simulated recipient with a durable (across producer restarts) ordered inbox.
+#[derive(Default)]
+pub struct Collector {
+    receipts: Vec<Receipt>,
+}
+
+impl Collector {
+    /// Exactly one entry per accepted message.
+    pub fn receipts(&self) -> &[Receipt] {
+        &self.receipts
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Journal {
+    version: String,
+    checkpoint: Checkpoint,
+    next: i64,
+    clock: i64,
+    acknowledged: usize,
+    records: Vec<Record>,
+}
+
+/// Single-writer laboratory service. Use a fresh collector per trajectory.
+pub struct Surveillance {
+    replay: Replay,
+    anticipation: Anticipation,
+    detector: IndependentInventoryDetector,
+    end: i64,
+    journal: Journal,
+}
+
+impl Surveillance {
+    /// Admit a complete synthetic archive. Processing never consults future arrivals.
+    pub fn new(archive: Archive, first_utc_ms: i64) -> Result<Self> {
+        let end = archive.window_end_utc_ms;
+        if first_utc_ms < archive.window_start_utc_ms
+            || first_utc_ms >= end
+            || first_utc_ms.checked_sub(MINUTE).is_none()
+            || end.checked_add(86_400_000).is_none()
+        {
+            return Err(Error::Clock);
+        }
+        let replay = Replay::new(archive)?;
+        let extra = replay.sensor("custody").map(|_| ("custody", Unit::KgS));
+        for (id, unit) in SENSORS.into_iter().chain(extra) {
+            if replay.sensor(id).is_none_or(|s| {
+                s.unit.canonical() != unit || !matches!(s.provenance, Provenance::Synthetic { .. })
+            }) {
+                return Err(Error::Registry);
+            }
+        }
+        Ok(Self {
+            end,
+            journal: Journal {
+                version: VERSION.into(),
+                checkpoint: replay.checkpoint(),
+                next: first_utc_ms,
+                clock: first_utc_ms,
+                acknowledged: 0,
+                records: vec![],
+            },
+            replay,
+            anticipation: forecaster()?,
+            detector: IndependentInventoryDetector::new(thresholds())?,
+        })
+    }
+
+    /// The immutable prefix, including messages still waiting in the FIFO.
+    pub fn records(&self) -> &[Record] {
+        &self.journal.records
+    }
+
+    /// D01 disposition journal, including retransmissions and late corrections.
+    pub fn arrivals(&self) -> &[Arrival] {
+        self.replay.journal()
+    }
+
+    /// Process the next minute. Even during catch-up the observation cutoff stays fixed.
+    pub fn tick(&mut self, now: i64) -> Result<()> {
+        let j = &mut self.journal;
+        let at = j.next;
+        if j.records.len() - j.acknowledged >= CAPACITY {
+            return Err(Error::Full);
+        }
+        if at >= self.end || now < at + GRACE || now < j.clock {
+            return Err(Error::Clock);
+        }
+        let cycle = self.anticipation.run_cycle(&mut self.replay, at, now)?;
+        self.replay.advance_to(at + GRACE)?;
+        let (frame, meter_conflict) = frame(
+            &self.replay,
+            at,
+            j.records.last().map(|r| &r.cycle),
+            now > at + MINUTE,
+        );
+        let assessment = self.detector.observe(&frame)?;
+        j.records.push(Record {
+            plan: select(&cycle),
+            cycle,
+            frame,
+            meter_conflict,
+            verdict: verdict(&assessment),
+            assessment,
+        });
+        j.checkpoint = self.replay.checkpoint();
+        j.next += MINUTE;
+        j.clock = now;
+        Ok(())
+    }
+
+    /// Submit the FIFO head. Restore an older producer snapshot to model a lost acknowledgement.
+    pub fn publish(&mut self, recipient: &mut Collector, now: i64) -> Result<bool> {
+        let sent = self.deliver(recipient, now, self.journal.acknowledged)?;
+        if sent {
+            self.journal.acknowledged += 1;
+        }
+        Ok(sent)
+    }
+
+    /// Copy the next committed message to an independent reader. The primary
+    /// queue retains its head until explicitly acknowledged by the primary.
+    pub fn mirror(&mut self, reader: &mut Collector, now: i64) -> Result<bool> {
+        let next = reader.receipts.len();
+        self.deliver(reader, now, next)
+    }
+
+    fn deliver(&mut self, recipient: &mut Collector, now: i64, i: usize) -> Result<bool> {
+        let j = &mut self.journal;
+        if now < j.clock
+            || recipient
+                .receipts
+                .last()
+                .is_some_and(|r| now < r.received_utc_ms)
+        {
+            return Err(Error::Clock);
+        }
+        let Some(record) = j.records.get(i) else {
+            return Ok(false);
+        };
+        if i > 0
+            && recipient.receipts.get(i - 1).map(|r| &r.record_sha256)
+                != Some(&fingerprint(&j.records[i - 1])?)
+        {
+            return Err(Error::Conflict);
+        }
+        let record_sha256 = fingerprint(record)?;
+        if let Some(old) = recipient.receipts.get(i) {
+            if old.record_sha256 != record_sha256 {
+                return Err(Error::Conflict);
+            }
+        } else if recipient.receipts.len() != i {
+            return Err(Error::Conflict);
+        } else {
+            let plan_at_reception = if record
+                .cycle
+                .valid_through_utc_ms
+                .is_some_and(|until| now > until)
+            {
+                Plan::Expired
+            } else {
+                record.plan
+            };
+            let withdrawals_kg_s = match plan_at_reception {
+                Plan::Nominal | Plan::Reduced => {
+                    let multiplier = if plan_at_reception == Plan::Nominal {
+                        1.0
+                    } else {
+                        REDUCED
+                    };
+                    record
+                        .cycle
+                        .forecast
+                        .iter()
+                        .map(|k| (k.utc_ms, k.withdrawal_kg_s * multiplier))
+                        .collect()
+                }
+                _ => vec![],
+            };
+            recipient.receipts.push(Receipt {
+                withdrawals_kg_s,
+                assessment: record.assessment.clone(),
+                issued_utc_ms: record.frame.utc_ms,
+                received_utc_ms: now,
+                record_sha256,
+                plan_at_reception,
+                verdict: record.verdict,
+            });
+        }
+        j.clock = now;
+        Ok(true)
+    }
+
+    /// Serialize replay cursor, frozen decisions and pending publications as one checksummed unit.
+    pub fn snapshot(&self) -> Result<Vec<u8>> {
+        Ok(serde_json::to_vec(&(
+            fingerprint(&self.journal)?,
+            &self.journal,
+        ))?)
+    }
+
+    /// Restore a trusted snapshot after verifying its checksum and the exact D01 input.
+    /// Rebuild confirmation streaks without solving or changing any prior plan.
+    pub fn resume(archive: Archive, bytes: &[u8]) -> Result<Self> {
+        let (digest, journal): (Fingerprint, Journal) = serde_json::from_slice(bytes)?;
+        if journal.version != VERSION
+            || fingerprint(&journal)? != digest
+            || journal.acknowledged > journal.records.len()
+            || journal.records.len() - journal.acknowledged > CAPACITY
+        {
+            return Err(Error::Conflict);
+        }
+        let end = archive.window_end_utc_ms;
+        let replay = Replay::resume(archive, journal.checkpoint.clone())?;
+        let mut detector = IndependentInventoryDetector::new(thresholds())?;
+        for record in &journal.records {
+            detector.observe(&record.frame)?;
+        }
+        Ok(Self {
+            replay,
+            anticipation: forecaster()?,
+            detector,
+            end,
+            journal,
+        })
+    }
+}

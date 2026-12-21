@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 568" role="img" aria-labelledby="titre description">
+<title id="titre">Erreur absolue moyenne sur la baisse de pression après arrivée à 2 bar</title>
+<desc id="description">La moyenne baisse sur neuf des dix capteurs. Elle augmente légèrement à PT207.</desc>
+<rect width="910" height="568" fill="#f8fafb" rx="14"/>
+<g font-family="system-ui, sans-serif">
+<text x="30" y="40" font-size="25" fill="#193747" font-weight="700" text-anchor="start">Décompression de l’azote sur le tube du SINTEF</text>
+<text x="30" y="69" font-size="17" fill="#193747" font-weight="400" text-anchor="start">Erreur absolue moyenne de la baisse de pression après le passage de 2 bar, en bar</text>
+<text x="30" y="106" font-size="15" fill="#193747" font-weight="700" text-anchor="start">Capteur</text>
+<text x="728" y="106" font-size="15" fill="#a0441e" font-weight="700" text-anchor="end">Darcy fixe</text>
+<text x="878" y="106" font-size="15" fill="#007264" font-weight="700" text-anchor="end">Paroi d’acier</text>
+<path d="M126,122 v350" stroke="#d4dfe3"/>
+<text x="126" y="108" font-size="13" fill="#193747" font-weight="400" text-anchor="middle">0,0</text>
+<path d="M221,122 v350" stroke="#d4dfe3"/>
+<text x="221" y="108" font-size="13" fill="#193747" font-weight="400" text-anchor="middle">0,25</text>
+<path d="M316,122 v350" stroke="#d4dfe3"/>
+<text x="316" y="108" font-size="13" fill="#193747" font-weight="400" text-anchor="middle">0,5</text>
+<path d="M411,122 v350" stroke="#d4dfe3"/>
+<text x="411" y="108" font-size="13" fill="#193747" font-weight="400" text-anchor="middle">0,75</text>
+<path d="M506,122 v350" stroke="#d4dfe3"/>
+<text x="506" y="108" font-size="13" fill="#193747" font-weight="400" text-anchor="middle">1,0</text>
+<path d="M601,122 v350" stroke="#d4dfe3"/>
+<text x="601" y="108" font-size="13" fill="#193747" font-weight="400" text-anchor="middle">1,25</text>
+<text x="30" y="147" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT206</text>
+<rect x="126" y="132" width="276.861" height="8" fill="#a0441e"/>
+<text x="728" y="147" font-size="16" fill="#a0441e" font-weight="600" text-anchor="end">0,729</text>
+<rect x="126" y="142" width="46.283" height="8" fill="#007264"/>
+<text x="878" y="147" font-size="16" fill="#007264" font-weight="600" text-anchor="end">0,122</text>
+<text x="30" y="181" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT207</text>
+<rect x="126" y="166" width="169.655" height="8" fill="#a0441e"/>
+<text x="728" y="181" font-size="16" fill="#a0441e" font-weight="600" text-anchor="end">0,446</text>
+<rect x="126" y="176" width="171.375" height="8" fill="#007264"/>
+<text x="878" y="181" font-size="16" fill="#007264" font-weight="600" text-anchor="end">0,451</text>
+<text x="30" y="215" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT208</text>
+<rect x="126" y="200" width="406.499" height="8" fill="#a0441e"/>
+<text x="728" y="215" font-size="16" fill="#a0441e" font-weight="600" text-anchor="end">1,070</text>
+<rect x="126" y="210" width="60.626" height="8" fill="#007264"/>
+<text x="878" y="215" font-size="16" fill="#007264" font-weight="600" text-anchor="end">0,160</text>
+<text x="30" y="249" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT209</text>
+<rect x="126" y="234" width="476.964" height="8" fill="#a0441e"/>
+<text x="728" y="249" font-size="16" fill="#a0441e" font-weight="600" text-anchor="end">1,255</text>
+<rect x="126" y="244" width="121.410" height="8" fill="#007264"/>
+<text x="878" y="249" font-size="16" fill="#007264" font-weight="600" text-anchor="end">0,320</text>
+<text x="30" y="283" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT210</text>
+<rect x="126" y="268" width="339.096" height="8" fill="#a0441e"/>
+<text x="728" y="283" font-size="16" fill="#a0441e" font-weight="600" text-anchor="end">0,892</text>
+<rect x="126" y="278" width="31.151" height="8" fill="#007264"/>
+<text x="878" y="283" font-size="16" fill="#007264" font-weight="600" text-anchor="end">0,082</text>
+<text x="30" y="317" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT211</text>
+<rect x="126" y="302" width="446.719" height="8" fill="#a0441e"/>
+<text x="728" y="317" font-size="16" fill="#a0441e" font-weight="600" text-anchor="end">1,176</text>
+<rect x="126" y="312" width="79.436" height="8" fill="#007264"/>
+<text x="878" y="317" font-size="16" fill="#007264" font-weight="600" text-anchor="end">0,209</text>
+<text x="30" y="351" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT212</text>
+<rect x="126" y="336" width="393.750" height="8" fill="#a0441e"/>
+<text x="728" y="351" font-size="16" fill="#a0441e" font-weight="600" text-anchor="end">1,036</text>
+<rect x="126" y="346" width="43.281" height="8" fill="#007264"/>
+<text x="878" y="351" font-size="16" fill="#007264" font-weight="600" text-anchor="end">0,114</text>
+<text x="30" y="385" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT213</text>
+<rect x="126" y="370" width="352.001" height="8" fill="#a0441e"/>
+<text x="728" y="385" font-size="16" fill="#a0441e" font-weight="600" text-anchor="end">0,926</text>
+<rect x="126" y="380" width="35.648" height="8" fill="#007264"/>
+<text x="878" y="385" font-size="16" fill="#007264" font-weight="600" text-anchor="end">0,094</text>
+<text x="30" y="419" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT214</text>
+<rect x="126" y="404" width="383.964" height="8" fill="#a0441e"/>
+<text x="728" y="419" font-size="16" fill="#a0441e" font-weight="600" text-anchor="end">1,010</text>
+<rect x="126" y="414" width="142.170" height="8" fill="#007264"/>
+<text x="878" y="419" font-size="16" fill="#007264" font-weight="600" text-anchor="end">0,374</text>
+<text x="30" y="453" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT215</text>
+<rect x="126" y="438" width="175.935" height="8" fill="#a0441e"/>
+<text x="728" y="453" font-size="16" fill="#a0441e" font-weight="600" text-anchor="end">0,463</text>
+<rect x="126" y="448" width="59.460" height="8" fill="#007264"/>
+<text x="878" y="453" font-size="16" fill="#007264" font-weight="600" text-anchor="end">0,156</text>
+<text x="30" y="501" font-size="16" fill="#193747" font-weight="600" text-anchor="start">PT207 est la seule voie où l’erreur augmente. PT216 ne franchit pas le seuil dans la fenêtre.</text>
+<text x="30" y="534" font-size="15" fill="#193747" font-weight="400" text-anchor="start">Essai 11 · 2 048 cellules · HEOS · Darcy fixe adiabatique ou frottement variable avec convection</text>
+<text x="30" y="554" font-size="13" fill="#193747" font-weight="400" text-anchor="start">Source des pressions mesurées · Munkejord et al., SINTEF, 2020 · doi.org/10.5281/zenodo.3928227</text>
+</g></svg>

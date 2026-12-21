@@ -123,3 +123,32 @@ python3 -B -m unittest discover -s "$d"
 Les tests unitaires relisent les preuves du dépôt. Les deux commandes
 `--audit` contrôlent les trajectoires locales. Les identifiants de calcul
 peuvent modifier les empreintes des fichiers de sortie.
+
+## Ouvrir les quatorze jours dans le navigateur
+
+Le résultat complet `reprise600-out.json` occupe 100 589 943 octets,
+au-delà de la limite de lecture de 64 Mio. Avec les fichiers du même
+répertoire de reproduction, demander une seconde simulation. Elle publie
+les heures et les six instants de raffinement suivant les changements de
+pente à 0, 12 et 18 h de chaque jour.
+
+```sh
+python3 -B "$d/lecture.py" "$out"
+target/release/gazflow-back run "$out/lecture-in.json" > "$out/lecture-out.json"
+python3 -B "$d/lecture.py" "$out" --check
+```
+
+Le [contrôle](lecture.py) compare les 588 états publiés aux mêmes dates
+sur les 2 184 pas de la référence. Les deux simulations acceptent 2 184 pas.
+Le résultat de lecture occupe 27 109 429 octets sur ce passage. Le bilan
+des limites de pression reste identique et les deux défauts cumulés de
+masse restent sous 0,001 kg. Les maxima absolus des différences sont
+1,12 × 10⁻⁷ Pa, 2,02 × 10⁻¹¹ kg/s et 1,11 × 10⁻⁶ kg, arrondis par excès.
+Le calendrier change l’empreinte des conditions aux limites. Conserver
+la référence complète pour tout audit pas à pas.
+
+Dans **Lire les résultats**, ouvrir `lecture-out.json` et entrer `2619` kg
+comme tolérance au stock d’ouverture. Vérifier la sortie de bande à J8 puis
+le retour à J9. Le résultat porte sur les quatorze échéances de 24 h.
+
+![Lecture du bilan de stock dans GazFlow](../../../../../../../assets/stock-336h.png)

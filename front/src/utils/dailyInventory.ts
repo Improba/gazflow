@@ -29,7 +29,7 @@ function peakChange(a: TransientStep, b: TransientStep) {
 
 // Compare exact elapsed-day boundaries. Never bridge a missing output or
 // turn a stopped calculation into a forecast at its requested horizon.
-export function dailyInventory(run: ComparisonRun) {
+export function dailyInventory(run: ComparisonRun, pagesBack = 0) {
   const summary = run.summary;
   if (!summary || run.status === 'running') return;
   const origin = summary.initial_time_s;
@@ -37,7 +37,9 @@ export function dailyInventory(run: ComparisonRun) {
   if (!Number.isSafeInteger(origin) || origin < 0 || end == null || !Number.isFinite(end)
     || end > Number.MAX_SAFE_INTEGER || end - origin < day) return;
   const count = Math.floor((end - origin) / day);
-  const first = Math.max(1, count - 6);
+  if (!Number.isSafeInteger(pagesBack) || pagesBack < 0 || pagesBack > Math.floor((count - 1) / 7)) return;
+  const last = count - 7 * pagesBack;
+  const first = Math.max(1, last - 6);
   const initial = summary.initial?.linepack_kg;
   const min = initial?.min;
   const max = initial?.max;
@@ -48,7 +50,7 @@ export function dailyInventory(run: ComparisonRun) {
   const points = new Map<number, TransientStep | null>();
   for (const step of run.steps) {
     const i = (step.time_s - origin) / day;
-    if (!Number.isInteger(i) || i < Math.max(1, first - 1) || i > count) continue;
+    if (!Number.isInteger(i) || i < 1 || i > count) continue;
     points.set(i, points.has(i) ? null : step);
   }
   const mass = (i: number) => {
@@ -57,7 +59,7 @@ export function dailyInventory(run: ComparisonRun) {
     return value != null && Number.isFinite(value) && value >= 0 ? value : undefined;
   };
   const rows: InventoryRow[] = [];
-  for (let i = first; i <= count; i++) {
+  for (let i = first; i <= last; i++) {
     const a = points.get(i - 1);
     const b = points.get(i);
     const previous = mass(i - 1);
@@ -71,5 +73,42 @@ export function dailyInventory(run: ComparisonRun) {
     if (peak) row.pressure = peak;
     rows.push(row);
   }
-  return { rows, first, origin, end: origin + count * day };
+  // Iterate over actual outputs only, even for a sparse archive with a very long horizon.
+  const deviations = new Map<number, number>();
+  if (start != null) {
+    for (const index of points.keys()) {
+      const current = mass(index);
+      if (current != null) deviations.set(index, current - start);
+    }
+  }
+  return { rows, first, last, count, origin, end: origin + count * day, deviations };
+}
+
+export function inventoryTolerance(text: string) {
+  const clean = text.trim().replace(',', '.');
+  if (!/^\d+(?:\.\d+)?$/.test(clean)) return;
+  const value = Number(clean);
+  if (Number.isFinite(value) && (value > 0 || /^0+(?:\.0+)?$/.test(clean))) return value;
+}
+
+export function inventoryReview(inventory: NonNullable<ReturnType<typeof dailyInventory>>, tolerance: number) {
+  if (!Number.isFinite(tolerance) || tolerance < 0) return;
+  const { count, deviations } = inventory;
+  let firstOutside: number | undefined;
+  let outside = 0;
+  for (const [index, drift] of deviations) {
+    if (Math.abs(drift) > tolerance) {
+      outside++;
+      firstOutside = Math.min(firstOutside ?? index, index);
+    }
+  }
+  let firstBack: number | undefined;
+  if (firstOutside != null) {
+    for (const [index, drift] of deviations) {
+      if (index > firstOutside && Math.abs(drift) <= tolerance) {
+        firstBack = Math.min(firstBack ?? index, index);
+      }
+    }
+  }
+  return { outside, firstOutside, firstBack, missing: count - deviations.size, observed: deviations.size };
 }

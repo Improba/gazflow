@@ -85,15 +85,47 @@
       <section v-if="inventory" class="summary-note q-mt-sm" data-testid="daily-inventory">
         <h4 class="text-subtitle2 q-ma-none">Quel stock reste-t-il le lendemain ?</h4>
         <div>Tranches de 24 h écoulées depuis {{ elapsed(inventory.origin) }}, jusqu’à {{ elapsed(inventory.end) }}.
-          <span v-if="inventory.first > 1">Sept dernières tranches complètes.</span>
+        </div>
+        <div class="row items-center q-col-gutter-sm q-mt-xs">
+          <div class="col-12 col-sm-auto">
+            <q-input v-model="toleranceText" dense outlined dark inputmode="decimal" label="Tolérance de stock (± kg)"
+              placeholder="Facultatif" hide-bottom-space :error="!!toleranceText.trim() && tolerance == null"
+              error-message="Saisir une masse positive ou nulle." />
+          </div>
+          <div class="col-12 col-sm" aria-live="polite">
+            <template v-if="review">
+              <strong :class="{ 'text-amber-3': review.outside || review.missing }">
+                {{ review.outside }} hors bande sur {{ review.observed }} clôtures vérifiables.
+              </strong>
+              <span v-if="review.firstOutside"> Premier écart observé à J{{ review.firstOutside }}.</span>
+              <span v-if="review.firstBack"> De nouveau dans la bande à J{{ review.firstBack }}.</span>
+              <span v-if="review.missing"> {{ review.missing }} clôtures non vérifiables.</span>
+            </template>
+            <template v-else>Pour vérifier toutes les clôtures disponibles, saisir la tolérance autour du stock initial.</template>
+          </div>
+        </div>
+        <div v-if="inventory.count > 7" class="row items-center justify-between q-mt-sm">
+          <q-btn dense flat no-caps color="cyan-3" icon="chevron_left" label="Jours précédents"
+            :disable="inventory.first === 1" @click="pagesBack++" />
+          <span>J{{ inventory.first }} à J{{ inventory.last }} sur {{ inventory.count }} jours</span>
+          <q-btn dense flat no-caps color="cyan-3" icon-right="chevron_right" label="Jours suivants"
+            :disable="!pagesBack" @click="pagesBack--" />
         </div>
         <q-markup-table flat bordered dense dark class="summary-table q-my-xs">
-          <thead><tr><th>Fin</th><th>Stock (kg)</th><th>Variation sur 24 h (kg)</th><th>Plus grand écart de pression (Pa)</th></tr></thead>
+          <thead><tr><th>Fin</th><th>Stock (kg)</th><th>Variation sur 24 h (kg)</th>
+            <th v-if="review">Écart au stock initial (kg)</th><th>Plus grand écart de pression (Pa)</th></tr></thead>
           <tbody>
             <tr v-for="row in inventory.rows" :key="row.index">
               <th scope="row">{{ row.index * 24 }} h</th>
               <td>{{ row.stock != null ? number(row.stock) : 'Non publié' }}</td>
               <td>{{ row.change != null ? number(row.change) : 'Indisponible' }}</td>
+              <td v-if="review">
+                <template v-if="inventory.deviations.has(row.index)">
+                  {{ number(inventory.deviations.get(row.index)!) }}
+                  <strong v-if="Math.abs(inventory.deviations.get(row.index)!) > tolerance!" class="text-amber-3"> Hors bande</strong>
+                </template>
+                <template v-else>Indisponible</template>
+              </td>
               <td>{{ row.pressure ? number(row.pressure.difference) + ' · ' + row.pressure.node : 'Indisponible' }}</td>
             </tr>
           </tbody>
@@ -218,8 +250,8 @@
 
 <script setup lang="ts">
 import { bar } from '../utils/nominationReview';
-import { dailyInventory } from '../utils/dailyInventory';
-import { computed } from 'vue';
+import { dailyInventory, inventoryReview, inventoryTolerance } from '../utils/dailyInventory';
+import { computed, ref, watch } from 'vue';
 import type { TransientStep } from '../services/apiV2';
 import {
   checkedPressureLimits, missedStockMinimum, coverageLabel, elapsed, locationLabel, number, publishedPressureMargin, publishedStationMargins, runStatus,
@@ -239,7 +271,16 @@ const outsideTable = computed(() => {
       (pressures?.min && pressures.min.value < 1e5) || (pressures?.max && pressures.max.value > 25e6)));
 });
 const limits = computed(() => checkedPressureLimits(props.run.summary));
-const inventory = computed(() => dailyInventory(props.run));
+const pagesBack = ref(0);
+const toleranceText = ref('');
+watch(() => [props.run.runId, props.run.summary], () => {
+  pagesBack.value = 0;
+  toleranceText.value = '';
+});
+const inventory = computed(() => dailyInventory(props.run, pagesBack.value));
+const tolerance = computed(() => inventoryTolerance(toleranceText.value));
+const review = computed(() => inventory.value && tolerance.value != null
+  ? inventoryReview(inventory.value, tolerance.value) : undefined);
 const stockGap = computed(() => missedStockMinimum(props.run));
 const margin = computed(() => publishedPressureMargin(props.run));
 const stationMargins = computed(() => publishedStationMargins(props.run));

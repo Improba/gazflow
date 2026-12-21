@@ -1,0 +1,2036 @@
+{
+  "absent": [
+    "valve_22"
+  ],
+  "changed_groups": 85,
+  "choices": {
+    "dG_1": "dG_1_d_1",
+    "dG_10": "dG_10_d_1",
+    "dG_100": "dG_100_d_1",
+    "dG_101": "dG_101_d_1",
+    "dG_102": "dG_102_d_1",
+    "dG_103": "dG_103_d_1",
+    "dG_104": "dG_104_d_1",
+    "dG_105": "dG_105_d_1",
+    "dG_106": "dG_106_d_1",
+    "dG_107": "dG_107_d_1",
+    "dG_108": "dG_108_d_1",
+    "dG_109": "dG_109_d_1",
+    "dG_11": "dG_11_d_1",
+    "dG_110": "dG_110_d_1",
+    "dG_111": "dG_111_d_1",
+    "dG_112": "dG_112_d_1",
+    "dG_113": "dG_113_d_1",
+    "dG_114": "dG_114_d_1",
+    "dG_115": "dG_115_d_1",
+    "dG_116": "dG_116_d_1",
+    "dG_117": "dG_117_d_1",
+    "dG_118": "dG_118_d_1",
+    "dG_119": "dG_119_d_1",
+    "dG_12": "dG_12_d_1",
+    "dG_120": "dG_120_d_1",
+    "dG_121": "dG_121_d_1",
+    "dG_122": "dG_122_d_1",
+    "dG_123": "dG_123_d_1",
+    "dG_124": "dG_124_d_1",
+    "dG_125": "dG_125_d_1",
+    "dG_126": "dG_126_d_1",
+    "dG_127": "dG_127_d_1",
+    "dG_128": "dG_128_d_1",
+    "dG_129": "dG_129_d_1",
+    "dG_13": "dG_13_d_1",
+    "dG_130": "dG_130_d_1",
+    "dG_131": "dG_131_d_1",
+    "dG_132": "dG_132_d_1",
+    "dG_133": "dG_133_d_1",
+    "dG_134": "dG_134_d_1",
+    "dG_135": "dG_135_d_1",
+    "dG_136": "dG_136_d_1",
+    "dG_137": "dG_137_d_1",
+    "dG_138": "dG_138_d_1",
+    "dG_139": "dG_139_d_1",
+    "dG_14": "dG_14_d_1",
+    "dG_140": "dG_140_d_1",
+    "dG_141": "dG_141_d_1",
+    "dG_142": "dG_142_d_1",
+    "dG_143": "dG_143_d_1",
+    "dG_144": "dG_144_d_1",
+    "dG_145": "dG_145_d_1",
+    "dG_146": "dG_146_d_1",
+    "dG_147": "dG_147_d_1",
+    "dG_148": "dG_148_d_1",
+    "dG_149": "dG_149_d_1",
+    "dG_15": "dG_15_d_1",
+    "dG_150": "dG_150_d_1",
+    "dG_151": "dG_151_d_1",
+    "dG_152": "dG_152_d_1",
+    "dG_153": "dG_153_d_1",
+    "dG_154": "dG_154_d_1",
+    "dG_155": "dG_155_d_1",
+    "dG_156": "dG_156_d_1",
+    "dG_157": "dG_157_d_1",
+    "dG_158": "dG_158_d_1",
+    "dG_159": "dG_159_d_1",
+    "dG_16": "dG_16_d_1",
+    "dG_160": "dG_160_d_1",
+    "dG_161": "dG_161_d_1",
+    "dG_162": "dG_162_d_1",
+    "dG_163": "dG_163_d_1",
+    "dG_164": "dG_164_d_1",
+    "dG_165": "dG_165_d_1",
+    "dG_166": "dG_166_d_1",
+    "dG_167": "dG_167_d_1",
+    "dG_168": "dG_168_d_1",
+    "dG_169": "dG_169_d_1",
+    "dG_17": "dG_17_d_1",
+    "dG_170": "dG_170_d_1",
+    "dG_171": "dG_171_d_1",
+    "dG_172": "dG_172_d_1",
+    "dG_173": "dG_173_d_1",
+    "dG_174": "dG_174_d_1",
+    "dG_175": "dG_175_d_1",
+    "dG_176": "dG_176_d_1",
+    "dG_177": "dG_177_d_1",
+    "dG_178": "dG_178_d_1",
+    "dG_179": "dG_179_d_1",
+    "dG_18": "dG_18_d_1",
+    "dG_180": "dG_180_d_1",
+    "dG_181": "dG_181_d_1",
+    "dG_182": "dG_182_d_1",
+    "dG_183": "dG_183_d_1",
+    "dG_184": "dG_184_d_1",
+    "dG_185": "dG_185_d_1",
+    "dG_186": "dG_186_d_1",
+    "dG_187": "dG_187_d_1",
+    "dG_188": "dG_188_d_1",
+    "dG_189": "dG_189_d_1",
+    "dG_19": "dG_19_d_1",
+    "dG_190": "dG_190_d_1",
+    "dG_191": "dG_191_d_1",
+    "dG_192": "dG_192_d_1",
+    "dG_193": "dG_193_d_1",
+    "dG_194": "dG_194_d_1",
+    "dG_195": "dG_195_d_1",
+    "dG_196": "dG_196_d_1",
+    "dG_197": "dG_197_d_1",
+    "dG_198": "dG_198_d_1",
+    "dG_199": "dG_199_d_1",
+    "dG_2": "dG_2_d_1",
+    "dG_20": "dG_20_d_1",
+    "dG_200": "dG_200_d_1",
+    "dG_201": "dG_201_d_1",
+    "dG_202": "dG_202_d_1",
+    "dG_203": "dG_203_d_1",
+    "dG_204": "dG_204_d_1",
+    "dG_205": "dG_205_d_1",
+    "dG_206": "dG_206_d_1",
+    "dG_207": "dG_207_d_1",
+    "dG_208": "dG_208_d_1",
+    "dG_209": "dG_209_d_1",
+    "dG_21": "dG_21_d_1",
+    "dG_210": "dG_210_d_1",
+    "dG_211": "dG_211_d_1",
+    "dG_212": "dG_212_d_1",
+    "dG_213": "dG_213_d_1",
+    "dG_214": "dG_214_d_1",
+    "dG_215": "dG_215_d_1",
+    "dG_216": "dG_216_d_1",
+    "dG_217": "dG_217_d_1",
+    "dG_218": "dG_218_d_1",
+    "dG_219": "dG_219_d_1",
+    "dG_22": "dG_22_d_1",
+    "dG_220": "dG_220_d_1",
+    "dG_221": "dG_221_d_1",
+    "dG_222": "dG_222_d_1",
+    "dG_223": "dG_223_d_1",
+    "dG_224": "dG_224_d_1",
+    "dG_225": "dG_225_d_1",
+    "dG_226": "dG_226_d_1",
+    "dG_227": "dG_227_d_1",
+    "dG_228": "dG_228_d_1",
+    "dG_229": "dG_229_d_1",
+    "dG_23": "dG_23_d_1",
+    "dG_230": "dG_230_d_1",
+    "dG_231": "dG_231_d_1",
+    "dG_232": "dG_232_d_1",
+    "dG_233": "dG_233_d_1",
+    "dG_234": "dG_234_d_1",
+    "dG_235": "dG_235_d_1",
+    "dG_236": "dG_236_d_1",
+    "dG_237": "dG_237_d_1",
+    "dG_238": "dG_238_d_1",
+    "dG_239": "dG_239_d_1",
+    "dG_24": "dG_24_d_1",
+    "dG_240": "dG_240_d_1",
+    "dG_241": "dG_241_d_1",
+    "dG_242": "dG_242_d_1",
+    "dG_243": "dG_243_d_1",
+    "dG_244": "dG_244_d_1",
+    "dG_245": "dG_245_d_1",
+    "dG_246": "dG_246_d_1",
+    "dG_247": "dG_247_d_1",
+    "dG_248": "dG_248_d_1",
+    "dG_249": "dG_249_d_1",
+    "dG_25": "dG_25_d_1",
+    "dG_250": "dG_250_d_1",
+    "dG_251": "dG_251_d_1",
+    "dG_252": "dG_252_d_1",
+    "dG_253": "dG_253_d_1",
+    "dG_254": "dG_254_d_1",
+    "dG_255": "dG_255_d_1",
+    "dG_256": "dG_256_d_1",
+    "dG_257": "dG_257_d_1",
+    "dG_258": "dG_258_d_1",
+    "dG_259": "dG_259_d_1",
+    "dG_26": "dG_26_d_1",
+    "dG_260": "dG_260_d_1",
+    "dG_261": "dG_261_d_1",
+    "dG_262": "dG_262_d_1",
+    "dG_263": "dG_263_d_1",
+    "dG_264": "dG_264_d_1",
+    "dG_265": "dG_265_d_1",
+    "dG_266": "dG_266_d_1",
+    "dG_267": "dG_267_d_1",
+    "dG_268": "dG_268_d_1",
+    "dG_269": "dG_269_d_1",
+    "dG_27": "dG_27_d_1",
+    "dG_270": "dG_270_d_1",
+    "dG_271": "dG_271_d_1",
+    "dG_272": "dG_272_d_1",
+    "dG_273": "dG_273_d_1",
+    "dG_274": "dG_274_d_1",
+    "dG_275": "dG_275_d_1",
+    "dG_276": "dG_276_d_1",
+    "dG_277": "dG_277_d_1",
+    "dG_278": "dG_278_d_1",
+    "dG_279": "dG_279_d_1",
+    "dG_28": "dG_28_d_1",
+    "dG_280": "dG_280_d_1",
+    "dG_281": "dG_281_d_1",
+    "dG_282": "dG_282_d_1",
+    "dG_283": "dG_283_d_1",
+    "dG_284": "dG_284_d_1",
+    "dG_285": "dG_285_d_1",
+    "dG_286": "dG_286_d_1",
+    "dG_287": "dG_287_d_1",
+    "dG_288": "dG_288_d_1",
+    "dG_289": "dG_289_d_1",
+    "dG_29": "dG_29_d_1",
+    "dG_290": "dG_290_d_1",
+    "dG_291": "dG_291_d_1",
+    "dG_292": "dG_292_d_1",
+    "dG_293": "dG_293_d_1",
+    "dG_294": "dG_294_d_1",
+    "dG_295": "dG_295_d_1",
+    "dG_296": "dG_296_d_1",
+    "dG_297": "dG_297_d_1",
+    "dG_298": "dG_298_d_1",
+    "dG_299": "dG_299_d_1",
+    "dG_3": "dG_3_d_1",
+    "dG_30": "dG_30_d_1",
+    "dG_300": "dG_300_d_1",
+    "dG_301": "dG_301_d_1",
+    "dG_302": "dG_302_d_1",
+    "dG_303": "dG_303_d_1",
+    "dG_304": "dG_304_d_1",
+    "dG_305": "dG_305_d_1",
+    "dG_306": "dG_306_d_1",
+    "dG_307": "dG_307_d_1",
+    "dG_308": "dG_308_d_1",
+    "dG_309": "dG_309_d_1",
+    "dG_31": "dG_31_d_1",
+    "dG_310": "dG_310_d_1",
+    "dG_311": "dG_311_d_1",
+    "dG_312": "dG_312_d_1",
+    "dG_313": "dG_313_d_1",
+    "dG_314": "dG_314_d_1",
+    "dG_315": "dG_315_d_1",
+    "dG_316": "dG_316_d_1",
+    "dG_317": "dG_317_d_1",
+    "dG_318": "dG_318_d_1",
+    "dG_319": "dG_319_d_1",
+    "dG_32": "dG_32_d_1",
+    "dG_320": "dG_320_d_1",
+    "dG_321": "dG_321_d_1",
+    "dG_322": "dG_322_d_1",
+    "dG_323": "dG_323_d_1",
+    "dG_324": "dG_324_d_1",
+    "dG_325": "dG_325_d_1",
+    "dG_326": "dG_326_d_1",
+    "dG_327": "dG_327_d_1",
+    "dG_328": "dG_328_d_1",
+    "dG_329": "dG_329_d_1",
+    "dG_33": "dG_33_d_1",
+    "dG_330": "dG_330_d_1",
+    "dG_331": "dG_331_d_1",
+    "dG_332": "dG_332_d_1",
+    "dG_333": "dG_333_d_1",
+    "dG_334": "dG_334_d_1",
+    "dG_335": "dG_335_d_1",
+    "dG_336": "dG_336_d_1",
+    "dG_337": "dG_337_d_1",
+    "dG_338": "dG_338_d_1",
+    "dG_339": "dG_339_d_1",
+    "dG_34": "dG_34_d_1",
+    "dG_340": "dG_340_d_1",
+    "dG_341": "dG_341_d_1",
+    "dG_342": "dG_342_d_1",
+    "dG_343": "dG_343_d_1",
+    "dG_344": "dG_344_d_1",
+    "dG_345": "dG_345_d_1",
+    "dG_346": "dG_346_d_1",
+    "dG_347": "dG_347_d_1",
+    "dG_348": "dG_348_d_1",
+    "dG_349": "dG_349_d_1",
+    "dG_35": "dG_35_d_1",
+    "dG_350": "dG_350_d_1",
+    "dG_351": "dG_351_d_1",
+    "dG_352": "dG_352_d_1",
+    "dG_353": "dG_353_d_1",
+    "dG_354": "dG_354_d_1",
+    "dG_355": "dG_355_d_1",
+    "dG_356": "dG_356_d_1",
+    "dG_357": "dG_357_d_1",
+    "dG_358": "dG_358_d_1",
+    "dG_359": "dG_359_d_1",
+    "dG_36": "dG_36_d_1",
+    "dG_360": "dG_360_d_1",
+    "dG_361": "dG_361_d_1",
+    "dG_362": "dG_362_d_1",
+    "dG_363": "dG_363_d_1",
+    "dG_364": "dG_364_d_1",
+    "dG_365": "dG_365_d_1",
+    "dG_366": "dG_366_d_1",
+    "dG_367": "dG_367_d_1",
+    "dG_368": "dG_368_d_1",
+    "dG_369": "dG_369_d_1",
+    "dG_37": "dG_37_d_1",
+    "dG_370": "dG_370_d_1",
+    "dG_371": "dG_371_d_1",
+    "dG_372": "dG_372_d_1",
+    "dG_373": "dG_373_d_1",
+    "dG_374": "dG_374_d_1",
+    "dG_375": "dG_375_d_1",
+    "dG_376": "dG_376_d_1",
+    "dG_377": "dG_377_d_1",
+    "dG_378": "dG_378_d_1",
+    "dG_379": "dG_379_d_1",
+    "dG_38": "dG_38_d_1",
+    "dG_380": "dG_380_d_1",
+    "dG_381": "dG_381_d_1",
+    "dG_382": "dG_382_d_1",
+    "dG_383": "dG_383_d_1",
+    "dG_384": "dG_384_d_1",
+    "dG_385": "dG_385_d_1",
+    "dG_386": "dG_386_d_1",
+    "dG_387": "dG_387_d_1",
+    "dG_388": "dG_388_d_1",
+    "dG_389": "dG_389_d_1",
+    "dG_39": "dG_39_d_1",
+    "dG_390": "dG_390_d_1",
+    "dG_391": "dG_391_d_1",
+    "dG_392": "dG_392_d_1",
+    "dG_393": "dG_393_d_1",
+    "dG_394": "dG_394_d_1",
+    "dG_395": "dG_395_d_1",
+    "dG_396": "dG_396_d_1",
+    "dG_397": "dG_397_d_1",
+    "dG_398": "dG_398_d_1",
+    "dG_399": "dG_399_d_1",
+    "dG_4": "dG_4_d_1",
+    "dG_40": "dG_40_d_1",
+    "dG_400": "dG_400_d_1",
+    "dG_401": "dG_401_d_1",
+    "dG_402": "dG_402_d_1",
+    "dG_403": "dG_403_d_1",
+    "dG_404": "dG_404_d_1",
+    "dG_405": "dG_405_d_1",
+    "dG_406": "dG_406_d_1",
+    "dG_407": "dG_407_d_1",
+    "dG_408": "dG_408_d_1",
+    "dG_409": "dG_409_d_1",
+    "dG_41": "dG_41_d_1",
+    "dG_410": "dG_410_d_1",
+    "dG_411": "dG_411_d_1",
+    "dG_412": "dG_412_d_1",
+    "dG_413": "dG_413_d_1",
+    "dG_42": "dG_42_d_1",
+    "dG_43": "dG_43_d_1",
+    "dG_44": "dG_44_d_1",
+    "dG_45": "dG_45_d_1",
+    "dG_46": "dG_46_d_1",
+    "dG_47": "dG_47_d_1",
+    "dG_48": "dG_48_d_1",
+    "dG_49": "dG_49_d_1",
+    "dG_5": "dG_5_d_1",
+    "dG_50": "dG_50_d_1",
+    "dG_51": "dG_51_d_1",
+    "dG_52": "dG_52_d_1",
+    "dG_53": "dG_53_d_1",
+    "dG_54": "dG_54_d_1",
+    "dG_55": "dG_55_d_1",
+    "dG_56": "dG_56_d_1",
+    "dG_57": "dG_57_d_1",
+    "dG_58": "dG_58_d_1",
+    "dG_59": "dG_59_d_1",
+    "dG_6": "dG_6_d_1",
+    "dG_60": "dG_60_d_1",
+    "dG_61": "dG_61_d_1",
+    "dG_62": "dG_62_d_1",
+    "dG_63": "dG_63_d_1",
+    "dG_64": "dG_64_d_1",
+    "dG_65": "dG_65_d_1",
+    "dG_66": "dG_66_d_1",
+    "dG_67": "dG_67_d_1",
+    "dG_68": "dG_68_d_1",
+    "dG_69": "dG_69_d_1",
+    "dG_7": "dG_7_d_1",
+    "dG_70": "dG_70_d_1",
+    "dG_71": "dG_71_d_1",
+    "dG_72": "dG_72_d_1",
+    "dG_73": "dG_73_d_1",
+    "dG_74": "dG_74_d_1",
+    "dG_75": "dG_75_d_1",
+    "dG_76": "dG_76_d_1",
+    "dG_77": "dG_77_d_1",
+    "dG_78": "dG_78_d_1",
+    "dG_79": "dG_79_d_1",
+    "dG_8": "dG_8_d_1",
+    "dG_80": "dG_80_d_1",
+    "dG_81": "dG_81_d_1",
+    "dG_82": "dG_82_d_1",
+    "dG_83": "dG_83_d_1",
+    "dG_84": "dG_84_d_1",
+    "dG_85": "dG_85_d_1",
+    "dG_86": "dG_86_d_1",
+    "dG_87": "dG_87_d_1",
+    "dG_88": "dG_88_d_1",
+    "dG_89": "dG_89_d_1",
+    "dG_9": "dG_9_d_1",
+    "dG_90": "dG_90_d_1",
+    "dG_91": "dG_91_d_1",
+    "dG_92": "dG_92_d_1",
+    "dG_93": "dG_93_d_1",
+    "dG_94": "dG_94_d_1",
+    "dG_95": "dG_95_d_1",
+    "dG_96": "dG_96_d_1",
+    "dG_97": "dG_97_d_1",
+    "dG_98": "dG_98_d_1",
+    "dG_99": "dG_99_d_1"
+  },
+  "departures": [
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_8",
+      "object": "controlValve_50",
+      "published": {
+        "id": "controlValve_50",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 7.488256225690087,
+      "group": "dG_9",
+      "object": "valve_415",
+      "published": {
+        "id": "valve_415",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "forced_bypass"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_10",
+      "object": "controlValve_13",
+      "published": {
+        "id": "controlValve_13",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 74.59902414475269,
+      "group": "dG_11",
+      "object": "valve_427",
+      "published": {
+        "id": "valve_427",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -5.150142749745921,
+      "group": "dG_11",
+      "object": "valve_425",
+      "published": {
+        "id": "valve_425",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "stopped"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_11",
+      "object": "compressorStation_10",
+      "published": {
+        "flowDirection": "0",
+        "id": "compressorStation_10",
+        "value": "1"
+      }
+    },
+    {
+      "differences": [
+        "open",
+        "active_service"
+      ],
+      "effective": {
+        "command": "forced_closed"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_11",
+      "object": "controlValve_8",
+      "published": {
+        "flowDirection": "0",
+        "id": "controlValve_8",
+        "mode": "active",
+        "value": "1"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 34.48049953995747,
+      "group": "dG_12",
+      "object": "valve_387",
+      "published": {
+        "id": "valve_387",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 45.24498293989705,
+      "group": "dG_13",
+      "object": "valve_392",
+      "published": {
+        "id": "valve_392",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -32.32238359084707,
+      "group": "dG_13",
+      "object": "valve_371",
+      "published": {
+        "id": "valve_371",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 4.176045620490344,
+      "group": "dG_13",
+      "object": "valve_205",
+      "published": {
+        "id": "valve_205",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "observed_direction"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -17.098644969540334,
+      "group": "dG_13",
+      "object": "valve_351",
+      "published": {
+        "flowDirection": "0",
+        "id": "valve_351",
+        "value": "1"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 9.040032500341255,
+      "group": "dG_14",
+      "object": "valve_395",
+      "published": {
+        "id": "valve_395",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -21.233445913747733,
+      "group": "dG_15",
+      "object": "valve_354",
+      "published": {
+        "id": "valve_354",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 21.233445913747733,
+      "group": "dG_15",
+      "object": "valve_353",
+      "published": {
+        "id": "valve_353",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_16",
+      "object": "controlValve_78",
+      "published": {
+        "id": "controlValve_78",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_16",
+      "object": "controlValve_40",
+      "published": {
+        "id": "controlValve_40",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -2.0458709929348533,
+      "group": "dG_16",
+      "object": "valve_394",
+      "published": {
+        "id": "valve_394",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 2.0458709929348533,
+      "group": "dG_16",
+      "object": "valve_393",
+      "published": {
+        "id": "valve_393",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "observed_direction"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -16.66536062351334,
+      "group": "dG_17",
+      "object": "valve_352",
+      "published": {
+        "flowDirection": "0",
+        "id": "valve_352",
+        "value": "1"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 16.66536062351334,
+      "group": "dG_17",
+      "object": "valve_204",
+      "published": {
+        "id": "valve_204",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -9.078912102839928e-37,
+      "group": "dG_17",
+      "object": "valve_359",
+      "published": {
+        "id": "valve_359",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_17",
+      "object": "valve_35",
+      "published": {
+        "id": "valve_35",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 4.218898340478531,
+      "group": "dG_18",
+      "object": "valve_180",
+      "published": {
+        "id": "valve_180",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 9.71782347370778,
+      "group": "dG_19",
+      "object": "valve_397",
+      "published": {
+        "id": "valve_397",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 6.9903495755703275,
+      "group": "dG_19",
+      "object": "valve_399",
+      "published": {
+        "id": "valve_399",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "forced_bypass"
+      },
+      "flow_kg_s": 72.51594172171023,
+      "group": "dG_19",
+      "object": "controlValve_42",
+      "published": {
+        "id": "controlValve_42",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -6.576258773067093,
+      "group": "dG_19",
+      "object": "valve_357",
+      "published": {
+        "id": "valve_357",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -6.576258773067093,
+      "group": "dG_19",
+      "object": "valve_356",
+      "published": {
+        "id": "valve_356",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 4.234526484739138,
+      "group": "dG_19",
+      "object": "valve_358",
+      "published": {
+        "id": "valve_358",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -4.234526484739138,
+      "group": "dG_19",
+      "object": "valve_355",
+      "published": {
+        "id": "valve_355",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_20",
+      "object": "controlValve_89",
+      "published": {
+        "id": "controlValve_89",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_21",
+      "object": "controlValve_69",
+      "published": {
+        "id": "controlValve_69",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 23.999777138157185,
+      "group": "dG_22",
+      "object": "valve_348",
+      "published": {
+        "id": "valve_348",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -5.9178087722962094e-21,
+      "group": "dG_22",
+      "object": "valve_349",
+      "published": {
+        "id": "valve_349",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "forced_bypass"
+      },
+      "flow_kg_s": -0.023697484510077277,
+      "group": "dG_23",
+      "object": "controlValve_1",
+      "published": {
+        "id": "controlValve_1",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "forced_bypass"
+      },
+      "flow_kg_s": 0.023697484510077277,
+      "group": "dG_24",
+      "object": "controlValve_2",
+      "published": {
+        "id": "controlValve_2",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_25",
+      "object": "valve_2",
+      "published": {
+        "id": "valve_2",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.02000877445606781,
+      "group": "dG_28",
+      "object": "valve_6",
+      "published": {
+        "id": "valve_6",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0079299658140762,
+      "group": "dG_29",
+      "object": "valve_5",
+      "published": {
+        "id": "valve_5",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.012078808641991606,
+      "group": "dG_30",
+      "object": "valve_4",
+      "published": {
+        "id": "valve_4",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.22916385308251397,
+      "group": "dG_34",
+      "object": "valve_198",
+      "published": {
+        "id": "valve_198",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 10.397316630395846,
+      "group": "dG_34",
+      "object": "valve_182",
+      "published": {
+        "id": "valve_182",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_38",
+      "object": "controlValve_38",
+      "published": {
+        "id": "controlValve_38",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0
+      },
+      "flow_kg_s": 2.893701521976244e-31,
+      "group": "dG_39",
+      "object": "controlValve_37",
+      "published": {
+        "id": "controlValve_37",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_40",
+      "object": "controlValve_36",
+      "published": {
+        "id": "controlValve_36",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_41",
+      "object": "controlValve_23",
+      "published": {
+        "id": "controlValve_23",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "internal_bypass"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0,
+        "pressure_setpoint_pa_abs": 1201325.0
+      },
+      "flow_kg_s": 0.1975878281633655,
+      "group": "dG_42",
+      "object": "controlValve_28",
+      "published": {
+        "id": "controlValve_28",
+        "mode": "bypass",
+        "value": "1"
+      }
+    },
+    {
+      "differences": [
+        "internal_bypass"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0,
+        "pressure_setpoint_pa_abs": 2700000.0
+      },
+      "flow_kg_s": 0.23318699344747018,
+      "group": "dG_43",
+      "object": "controlValve_110",
+      "published": {
+        "id": "controlValve_110",
+        "mode": "bypass",
+        "value": "1"
+      }
+    },
+    {
+      "differences": [
+        "internal_bypass"
+      ],
+      "effective": {
+        "command": "in_service",
+        "droop_pa_per_kg_s": 0.0
+      },
+      "flow_kg_s": 98.88480536215724,
+      "group": "dG_44",
+      "object": "controlValve_46",
+      "published": {
+        "id": "controlValve_46",
+        "mode": "bypass",
+        "value": "1"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.5790422965453625,
+      "group": "dG_49",
+      "object": "valve_9",
+      "published": {
+        "id": "valve_9",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 19.82097311047978,
+      "group": "dG_59",
+      "object": "valve_39",
+      "published": {
+        "id": "valve_39",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_60",
+      "object": "valve_40",
+      "published": {
+        "id": "valve_40",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.20013882660898313,
+      "group": "dG_63",
+      "object": "valve_44",
+      "published": {
+        "id": "valve_44",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_65",
+      "object": "valve_46",
+      "published": {
+        "id": "valve_46",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_93",
+      "object": "valve_80",
+      "published": {
+        "id": "valve_80",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -3.015731256750214,
+      "group": "dG_94",
+      "object": "valve_81",
+      "published": {
+        "id": "valve_81",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_118",
+      "object": "valve_105",
+      "published": {
+        "id": "valve_105",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.00018185650471441744,
+      "group": "dG_128",
+      "object": "valve_116",
+      "published": {
+        "id": "valve_116",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.01171337182055041,
+      "group": "dG_132",
+      "object": "valve_120",
+      "published": {
+        "id": "valve_120",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_135",
+      "object": "valve_123",
+      "published": {
+        "id": "valve_123",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_152",
+      "object": "valve_140",
+      "published": {
+        "id": "valve_140",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_156",
+      "object": "valve_144",
+      "published": {
+        "id": "valve_144",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_157",
+      "object": "valve_145",
+      "published": {
+        "id": "valve_145",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_158",
+      "object": "valve_146",
+      "published": {
+        "id": "valve_146",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_163",
+      "object": "valve_151",
+      "published": {
+        "id": "valve_151",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.21098195892974062,
+      "group": "dG_174",
+      "object": "valve_162",
+      "published": {
+        "id": "valve_162",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_178",
+      "object": "valve_166",
+      "published": {
+        "id": "valve_166",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 13.857758217261718,
+      "group": "dG_189",
+      "object": "valve_177",
+      "published": {
+        "id": "valve_177",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 3.0948625518193893,
+      "group": "dG_193",
+      "object": "valve_183",
+      "published": {
+        "id": "valve_183",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -2.102610650659709,
+      "group": "dG_194",
+      "object": "valve_185",
+      "published": {
+        "id": "valve_185",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.17506306252891224,
+      "group": "dG_196",
+      "object": "valve_187",
+      "published": {
+        "id": "valve_187",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.12466962303940453,
+      "group": "dG_197",
+      "object": "valve_188",
+      "published": {
+        "id": "valve_188",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.8137107605906507,
+      "group": "dG_198",
+      "object": "valve_189",
+      "published": {
+        "id": "valve_189",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 1.1704928774873709,
+      "group": "dG_199",
+      "object": "valve_190",
+      "published": {
+        "id": "valve_190",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.6993661568949429,
+      "group": "dG_200",
+      "object": "valve_191",
+      "published": {
+        "id": "valve_191",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.06710042583955196,
+      "group": "dG_201",
+      "object": "valve_192",
+      "published": {
+        "id": "valve_192",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.13174409095919906,
+      "group": "dG_202",
+      "object": "valve_195",
+      "published": {
+        "id": "valve_195",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.012893544805495547,
+      "group": "dG_203",
+      "object": "valve_196",
+      "published": {
+        "id": "valve_196",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.1793658407687695,
+      "group": "dG_204",
+      "object": "valve_197",
+      "published": {
+        "id": "valve_197",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.07555852264959378,
+      "group": "dG_205",
+      "object": "valve_199",
+      "published": {
+        "id": "valve_199",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.046964404140732004,
+      "group": "dG_206",
+      "object": "valve_200",
+      "published": {
+        "id": "valve_200",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.012480778460394915,
+      "group": "dG_207",
+      "object": "valve_201",
+      "published": {
+        "id": "valve_201",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.2692455506292865,
+      "group": "dG_209",
+      "object": "valve_203",
+      "published": {
+        "id": "valve_203",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.8275413569005704,
+      "group": "dG_211",
+      "object": "valve_207",
+      "published": {
+        "id": "valve_207",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.030041192976035077,
+      "group": "dG_212",
+      "object": "valve_208",
+      "published": {
+        "id": "valve_208",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_215",
+      "object": "valve_212",
+      "published": {
+        "id": "valve_212",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_250",
+      "object": "valve_247",
+      "published": {
+        "id": "valve_247",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_253",
+      "object": "valve_250",
+      "published": {
+        "id": "valve_250",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_297",
+      "object": "valve_294",
+      "published": {
+        "id": "valve_294",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_300",
+      "object": "valve_297",
+      "published": {
+        "id": "valve_297",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_331",
+      "object": "valve_328",
+      "published": {
+        "id": "valve_328",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 3.4753486731892527,
+      "group": "dG_351",
+      "object": "valve_360",
+      "published": {
+        "id": "valve_360",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 2.6783181930783493,
+      "group": "dG_353",
+      "object": "valve_362",
+      "published": {
+        "id": "valve_362",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 11.743105513529924,
+      "group": "dG_354",
+      "object": "valve_363",
+      "published": {
+        "id": "valve_363",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -25.729509118564852,
+      "group": "dG_361",
+      "object": "valve_370",
+      "published": {
+        "id": "valve_370",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_368",
+      "object": "valve_379",
+      "published": {
+        "id": "valve_379",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 5.447722713431906,
+      "group": "dG_377",
+      "object": "valve_401",
+      "published": {
+        "id": "valve_401",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -2.034814586123848,
+      "group": "dG_379",
+      "object": "valve_403",
+      "published": {
+        "id": "valve_403",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.1468427898816567,
+      "group": "dG_380",
+      "object": "valve_404",
+      "published": {
+        "id": "valve_404",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.0,
+      "group": "dG_384",
+      "object": "valve_408",
+      "published": {
+        "id": "valve_408",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.0,
+      "group": "dG_391",
+      "object": "valve_417",
+      "published": {
+        "id": "valve_417",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -0.8018586772382437,
+      "group": "dG_392",
+      "object": "valve_418",
+      "published": {
+        "id": "valve_418",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.08293508861981796,
+      "group": "dG_407",
+      "object": "valve_24",
+      "published": {
+        "id": "valve_24",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": 0.08293508861981796,
+      "group": "dG_408",
+      "object": "valve_23",
+      "published": {
+        "id": "valve_23",
+        "value": "0"
+      }
+    },
+    {
+      "differences": [
+        "open"
+      ],
+      "effective": {
+        "command": "open"
+      },
+      "flow_kg_s": -3.00098585720254,
+      "group": "dG_412",
+      "object": "valve_28",
+      "published": {
+        "id": "valve_28",
+        "value": "0"
+      }
+    }
+  ]
+}

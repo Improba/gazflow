@@ -1,0 +1,11 @@
+{
+  "base": "decision38/newton.json",
+  "base_sha256": "c6d720d9d8a84a113aa68186d9c3fef6808ebbd5a3ae3231f561aa82e1af37d9",
+  "seconds": 172800,
+  "step_s": 150,
+  "continuous": true,
+  "schedule": "repeat each day, 0 3 6 9 12 24 h, hold or quarter",
+  "service": "decision38, per sink per step, hour and day",
+  "closures": "decision38 checks on each day and on full horizon, no ranking if any fails",
+  "cost": "same prices as decision38, constant or 03-09 premium daily, also premium on day 2 only"
+}

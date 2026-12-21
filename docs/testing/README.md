@@ -1,8 +1,14 @@
 # Vérifier GazFlow
 
+[Suivre estimation, prévision, pertes et publication minute par minute](surveillance40.md) · [Rejouer les six chantiers](../plans/six-chantiers.md)
+
 [Relire trois dossiers sur un serveur vierge](passation40/rejeu.md) · [Tester les alarmes sans prévision de pression](r14-inventaires.md) · [Suivre les 23 usages](../plans/parite-donnees-publiques.md)
 
-Les tests s’exécutent dans Docker. La [matrice scientifique](../science/validation/README.md) indique la donnée d’entrée, la référence indépendante et la tolérance de chaque cas.
+Les tests s’exécutent dans Docker. La [suite automatique](../../scripts/ci.sh)
+contrôle aussi les bilans de compression, les calendriers de stock, les tests
+d’hydrates sans archives et le prototype ramifié. Les essais exigeant des
+mesures ou un corpus local se rejouent selon chaque fiche scientifique.
+La [matrice scientifique](../science/validation/README.md) indique la donnée d’entrée, la référence indépendante et la tolérance de chaque cas.
 
 Pour rejouer une tâche précise, partir des [écarts par usage](../plans/ecarts-simone.md).
 La [recette R12](observation-prevision-r12.md) suit une pression cachée et
