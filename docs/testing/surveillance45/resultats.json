@@ -1,0 +1,881 @@
+{
+  "common": {
+    "episodes": [
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 127000,
+        "from_start_ms": 187000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      1,
+      6,
+      11,
+      12,
+      13,
+      14,
+      16,
+      17,
+      18,
+      19
+    ],
+    "ambiguous": []
+  },
+  "late": {
+    "episodes": [
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 127000,
+        "from_start_ms": 187000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      1,
+      6,
+      11,
+      12,
+      13,
+      14,
+      16,
+      17,
+      18,
+      19
+    ],
+    "ambiguous": []
+  },
+  "missing": {
+    "episodes": [
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 127000,
+        "from_start_ms": 187000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      1,
+      6,
+      11,
+      12,
+      13,
+      14,
+      16,
+      17,
+      18,
+      19
+    ],
+    "ambiguous": []
+  },
+  "0-entry-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      3,
+      9,
+      15
+    ],
+    "ambiguous": []
+  },
+  "0-entry-registers": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      3,
+      9,
+      15,
+      16,
+      17,
+      18
+    ],
+    "ambiguous": []
+  },
+  "0-middle-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      3,
+      9,
+      15
+    ],
+    "ambiguous": []
+  },
+  "0-middle-registers": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      3,
+      9,
+      15,
+      16,
+      17,
+      18
+    ],
+    "ambiguous": []
+  },
+  "0-exit-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      3,
+      9,
+      15
+    ],
+    "ambiguous": []
+  },
+  "0-exit-registers": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      3,
+      9,
+      15,
+      16,
+      17,
+      18
+    ],
+    "ambiguous": []
+  },
+  "0-multiple-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      3,
+      9,
+      15
+    ],
+    "ambiguous": []
+  },
+  "0-multiple-registers": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      3,
+      9,
+      15,
+      16,
+      17,
+      18
+    ],
+    "ambiguous": []
+  },
+  "0-shared-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      3,
+      9,
+      15
+    ],
+    "ambiguous": []
+  },
+  "0-shared-registers": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      3,
+      9,
+      15
+    ],
+    "ambiguous": []
+  },
+  "0-late-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      3,
+      9
+    ],
+    "ambiguous": []
+  },
+  "0-late-registers": {
+    "episodes": [
+      null,
+      null
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      3,
+      4,
+      5,
+      6,
+      9,
+      10,
+      11,
+      12
+    ],
+    "ambiguous": []
+  },
+  "0-reset-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      3,
+      9
+    ],
+    "ambiguous": []
+  },
+  "0-reset-registers": {
+    "episodes": [
+      null,
+      null
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      3,
+      4,
+      5,
+      9,
+      10,
+      11
+    ],
+    "ambiguous": []
+  },
+  "0-outage-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      3,
+      9
+    ],
+    "ambiguous": []
+  },
+  "0-outage-registers": {
+    "episodes": [
+      null,
+      null
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      3,
+      4,
+      5,
+      6,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "ambiguous": []
+  },
+  "1-entry-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      4,
+      10,
+      15
+    ],
+    "ambiguous": []
+  },
+  "1-entry-registers": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      4,
+      10,
+      15,
+      16,
+      17,
+      18
+    ],
+    "ambiguous": []
+  },
+  "1-middle-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      4,
+      10,
+      15
+    ],
+    "ambiguous": []
+  },
+  "1-middle-registers": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      4,
+      10,
+      15,
+      16,
+      17,
+      18
+    ],
+    "ambiguous": []
+  },
+  "1-exit-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      4,
+      10,
+      15
+    ],
+    "ambiguous": []
+  },
+  "1-exit-registers": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      4,
+      10,
+      15,
+      16,
+      17,
+      18
+    ],
+    "ambiguous": []
+  },
+  "1-multiple-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      4,
+      10,
+      15
+    ],
+    "ambiguous": []
+  },
+  "1-multiple-registers": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      4,
+      10,
+      15,
+      16,
+      17,
+      18
+    ],
+    "ambiguous": []
+  },
+  "1-shared-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      4,
+      10,
+      15
+    ],
+    "ambiguous": []
+  },
+  "1-shared-registers": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [
+      16,
+      17
+    ],
+    "abstentions": [
+      0,
+      4,
+      10,
+      15
+    ],
+    "ambiguous": []
+  },
+  "1-late-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      4,
+      10
+    ],
+    "ambiguous": []
+  },
+  "1-late-registers": {
+    "episodes": [
+      null,
+      null
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      4,
+      5,
+      6,
+      10,
+      11,
+      12
+    ],
+    "ambiguous": []
+  },
+  "1-reset-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      4,
+      10
+    ],
+    "ambiguous": []
+  },
+  "1-reset-registers": {
+    "episodes": [
+      null,
+      null
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      4,
+      5,
+      6,
+      10,
+      11,
+      12
+    ],
+    "ambiguous": []
+  },
+  "1-outage-meters": {
+    "episodes": [
+      {
+        "expected": "up",
+        "resolved": "up",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      },
+      {
+        "expected": "down",
+        "resolved": "down",
+        "from_close_ms": 67000,
+        "from_start_ms": 127000
+      }
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      4,
+      10
+    ],
+    "ambiguous": []
+  },
+  "1-outage-registers": {
+    "episodes": [
+      null,
+      null
+    ],
+    "false_minutes": [],
+    "abstentions": [
+      0,
+      4,
+      5,
+      6,
+      10,
+      11,
+      12,
+      13
+    ],
+    "ambiguous": []
+  }
+}

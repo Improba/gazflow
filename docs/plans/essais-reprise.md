@@ -8,6 +8,8 @@ n’a passé sa recette de remplacement de SIMONE.
 
 [Registre des 23 usages](parite-donnees-publiques.md) · [Première campagne](six-chantiers.md) · [Modèle scientifique](../science/README.md) · [Limites](../science/limitations.md)
 
+[Derniers résultats sur le transport, le comptage et les ondes](#mesures-complémentaires)
+
 ## 1. Que vaut le plan du lendemain quand la nuit a changé ?
 
 Sur [GasLib-582](../science/validation/planning/replan42/README.md),
@@ -111,3 +113,28 @@ ne garantit donc pas le meilleur accord thermique. Sur une expérience distincte
 en air pulsé, l’échange de chaleur calculé est trop faible sous les hypothèses
 de lecture. Cette confrontation ne valide pas les réflexions d’onde dans un
 réseau ramifié. Le moteur continue à refuser la rupture.
+
+## Mesures complémentaires
+
+- **Prévoir pendant une panne.** Sur [39 648 prévisions ODRÉ](../testing/prevoir45.md)
+  en janvier et février 2022, la méthode de secours passe 12 cas sur 28,
+  contre 7 pour le repli précédent. Elle améliore l’erreur absolue moyenne
+  pendant les interruptions dans dix comparaisons sur quatorze, mais
+  seulement deux des quatorze cas avec interruptions passent tous les
+  critères. Conserver cette variante en expérimentation.
+- **Comprendre une alerte.** Quand ils sont réellement indépendants,
+  les [index de masse](../testing/surveillance45/README.md) écartent
+  seize minutes de fausse alerte dans huit scénarios. Ils laissent
+  davantage de minutes indéterminées. Sur les six pannes ciblant les
+  index, les douze pertes échappent au contrôle.
+- **Interpréter une onde réfléchie.** Deux [bancs pneumatiques](../science/validation/transient/e06/ondes45/README.md)
+  et un [essai du moteur](../science/validation/transient/e06/ondes45/moteur/README.md)
+  permettent de confronter la réponse après plusieurs réflexions.
+  Après deux périodes, les excursions mesurées gardent 51 à 56 % de leur
+  amplitude initiale. La grille la plus fine avec frottement quasi
+  stationnaire en conserve environ 69 à 101 %. Les capteurs, le régime
+  et la géométrie diffèrent du réseau de rupture.
+- **Accélérer la journée de 4 197 nœuds.** Le [parcours ordonné des colonnes](../science/validation/transient/c05/colonnes45/README.md#journée-pilotée)
+  ramène les durées de 252,09 à 186,34 s et de 267,78 à 153,08 s sur deux paires.
+  Les 325 fins de pas sont identiques. Les 39 limites d’origine restent
+  enfreintes et la cible interactive reste hors de portée sur ce cas.

@@ -4,7 +4,14 @@ Le [suivi sur sept jours](stock-semaine.svg) est généré par [science_figures.
 
 [Accueil](../../README.md) · [Démarrage](../quickstart.md) · [Dossier scientifique](../science/README.md)
 
+Le [graphique de prévision](prevision-index.svg) utilise les [84 heures de pannes simulées](../testing/prevoir45.md).
+Le [générateur](../../scripts/forecast-d03/prevoir45/bilan.py) contrôle les nombres de cibles.
+
 ## Captures de GazFlow
+
+[Contrôle des index](index-compteurs.png) · Fichier `0-multiple-registers.result.json`
+après reprise du [journal de comptage](../testing/surveillance45/README.md).
+La capture du scénario fictif provient du test Chromium du parcours de relève.
 
 [Relève sur deux tronçons](surveillance.png) · Vue locale de `backup-out.json`
 après reprise des [trente minutes synthétiques](../testing/surveillance42/README.md).

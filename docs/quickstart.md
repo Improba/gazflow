@@ -193,7 +193,17 @@ Vérifier la première réception, les acquittements en attente et les minutes
 indéterminées. Le navigateur lit ce relevé localement. Un plan périmé n’a
 plus de consigne. Aucune action sur le réseau n’est possible depuis cette vue.
 
-### Accélérer un calcul GERG isotherme
+#### Distinguer une perte d’une incohérence de mesure
+
+Ouvrir les [relevés avec et sans index](testing/surveillance45/README.md)
+dans **Transitoire**. Comparer les deux fichiers de la série `0-multiple`
+aux minutes 15 à 17. Dans le fichier avec index, trois contradictions
+empêchent de conclure à une perte. Dans `0-late-registers.result.json`,
+regarder les minutes 4 et 5. Une lecture arrivée trop tard rend les deux
+contrôles intermédiaires impossibles. Un index compatible ne garantit
+pas que les mesures soient indépendantes.
+
+## Accélérer un calcul GERG isotherme
 
 Commencer en **mode direct**. À température et composition fixes, le moteur
 réutilise automatiquement les [états GERG strictement identiques](science/model/01-gas.md#réutiliser-une-évaluation-directe)

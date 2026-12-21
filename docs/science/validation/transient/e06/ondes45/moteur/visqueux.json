@@ -1,0 +1,472 @@
+[
+  {
+    "m": 1,
+    "fond": 2,
+    "N": 8,
+    "mach_max": 0.0180123,
+    "bilan_max_sur_stock": 6.14048e-16,
+    "ecart_moyen_absolu_vers_2N_pa": 133.68,
+    "periode_ms": 4.42784,
+    "creux_ms": [
+      10.9329,
+      15.4155,
+      19.7886
+    ],
+    "excursions_mmce": [
+      232.402,
+      231.172,
+      228.52
+    ],
+    "rapport": 0.983298,
+    "bords": [],
+    "ecart_periode_ms": -0.337782,
+    "ecart_rapport": 0.43368,
+    "avance": {
+      "periode_ms": 4.42784,
+      "creux_ms": [
+        6.55977,
+        10.9329,
+        15.4155
+      ],
+      "excursions_mmce": [
+        244.871,
+        232.402,
+        231.172
+      ],
+      "rapport": 0.944058,
+      "bords": []
+    }
+  },
+  {
+    "m": 1,
+    "fond": 2,
+    "N": 16,
+    "mach_max": 0.0179703,
+    "bilan_max_sur_stock": 4.3141e-16,
+    "ecart_moyen_absolu_vers_2N_pa": 97.2088,
+    "periode_ms": 4.40051,
+    "creux_ms": [
+      10.8236,
+      15.1968,
+      19.6246
+    ],
+    "excursions_mmce": [
+      240.12,
+      234.022,
+      229.745
+    ],
+    "rapport": 0.956792,
+    "bords": [],
+    "ecart_periode_ms": -0.365115,
+    "ecart_rapport": 0.407174,
+    "avance": {
+      "periode_ms": 4.40051,
+      "creux_ms": [
+        6.39577,
+        10.8236,
+        15.1968
+      ],
+      "excursions_mmce": [
+        247.704,
+        240.12,
+        234.022
+      ],
+      "rapport": 0.944765,
+      "bords": []
+    }
+  },
+  {
+    "m": 1,
+    "fond": 2,
+    "N": 32,
+    "mach_max": 0.0182863,
+    "bilan_max_sur_stock": 4.08779e-16,
+    "ecart_moyen_absolu_vers_2N_pa": null,
+    "periode_ms": 4.38684,
+    "creux_ms": [
+      10.687,
+      15.0875,
+      19.4606
+    ],
+    "excursions_mmce": [
+      241.859,
+      236.228,
+      228.791
+    ],
+    "rapport": 0.945971,
+    "bords": [],
+    "ecart_periode_ms": -0.378781,
+    "ecart_rapport": 0.396352,
+    "avance": {
+      "periode_ms": 4.40051,
+      "creux_ms": [
+        6.28644,
+        10.687,
+        15.0875
+      ],
+      "excursions_mmce": [
+        251.025,
+        241.859,
+        236.228
+      ],
+      "rapport": 0.941054,
+      "bords": []
+    }
+  },
+  {
+    "m": 1,
+    "fond": 3,
+    "N": 8,
+    "mach_max": 0.0180123,
+    "bilan_max_sur_stock": 6.14048e-16,
+    "ecart_moyen_absolu_vers_2N_pa": 133.68,
+    "periode_ms": 4.42784,
+    "creux_ms": [
+      10.9329,
+      15.4155,
+      19.7886
+    ],
+    "excursions_mmce": [
+      232.402,
+      231.172,
+      228.52
+    ],
+    "rapport": 0.983298,
+    "bords": [],
+    "ecart_periode_ms": -0.337782,
+    "ecart_rapport": 0.423597,
+    "avance": {
+      "periode_ms": 4.42784,
+      "creux_ms": [
+        6.55977,
+        10.9329,
+        15.4155
+      ],
+      "excursions_mmce": [
+        244.871,
+        232.402,
+        231.172
+      ],
+      "rapport": 0.944058,
+      "bords": []
+    }
+  },
+  {
+    "m": 1,
+    "fond": 3,
+    "N": 16,
+    "mach_max": 0.0179703,
+    "bilan_max_sur_stock": 4.3141e-16,
+    "ecart_moyen_absolu_vers_2N_pa": 97.2088,
+    "periode_ms": 4.40051,
+    "creux_ms": [
+      10.8236,
+      15.1968,
+      19.6246
+    ],
+    "excursions_mmce": [
+      240.12,
+      234.022,
+      229.745
+    ],
+    "rapport": 0.956792,
+    "bords": [],
+    "ecart_periode_ms": -0.365115,
+    "ecart_rapport": 0.397091,
+    "avance": {
+      "periode_ms": 4.40051,
+      "creux_ms": [
+        6.39577,
+        10.8236,
+        15.1968
+      ],
+      "excursions_mmce": [
+        247.704,
+        240.12,
+        234.022
+      ],
+      "rapport": 0.944765,
+      "bords": []
+    }
+  },
+  {
+    "m": 1,
+    "fond": 3,
+    "N": 32,
+    "mach_max": 0.0182863,
+    "bilan_max_sur_stock": 4.08779e-16,
+    "ecart_moyen_absolu_vers_2N_pa": null,
+    "periode_ms": 4.38684,
+    "creux_ms": [
+      10.687,
+      15.0875,
+      19.4606
+    ],
+    "excursions_mmce": [
+      241.859,
+      236.228,
+      228.791
+    ],
+    "rapport": 0.945971,
+    "bords": [],
+    "ecart_periode_ms": -0.378781,
+    "ecart_rapport": 0.386269,
+    "avance": {
+      "periode_ms": 4.40051,
+      "creux_ms": [
+        6.28644,
+        10.687,
+        15.0875
+      ],
+      "excursions_mmce": [
+        251.025,
+        241.859,
+        236.228
+      ],
+      "rapport": 0.941054,
+      "bords": []
+    }
+  },
+  {
+    "m": 2,
+    "fond": 2,
+    "N": 8,
+    "mach_max": 0.0183594,
+    "bilan_max_sur_stock": 4.2461e-16,
+    "ecart_moyen_absolu_vers_2N_pa": 128.406,
+    "periode_ms": 6.17711,
+    "creux_ms": [
+      7.87172,
+      14.8688,
+      20.2259
+    ],
+    "excursions_mmce": [
+      299.368,
+      312.003,
+      304.09
+    ],
+    "rapport": 1.01577,
+    "bords": [],
+    "ecart_periode_ms": 0.0430931,
+    "ecart_rapport": 0.498867,
+    "avance": {
+      "periode_ms": 6.17711,
+      "creux_ms": [
+        2.51458,
+        7.87172,
+        14.8688
+      ],
+      "excursions_mmce": [
+        284.865,
+        299.368,
+        312.003
+      ],
+      "rapport": 1.09527,
+      "bords": [
+        0
+      ]
+    }
+  },
+  {
+    "m": 2,
+    "fond": 2,
+    "N": 16,
+    "mach_max": 0.0186445,
+    "bilan_max_sur_stock": 2.61469e-16,
+    "ecart_moyen_absolu_vers_2N_pa": 96.8213,
+    "periode_ms": 6.17711,
+    "creux_ms": [
+      7.70773,
+      14.7595,
+      20.062
+    ],
+    "excursions_mmce": [
+      302.099,
+      319.915,
+      308.819
+    ],
+    "rapport": 1.02224,
+    "bords": [],
+    "ecart_periode_ms": 0.0430931,
+    "ecart_rapport": 0.505336,
+    "avance": {
+      "periode_ms": 6.20445,
+      "creux_ms": [
+        2.35058,
+        7.70773,
+        14.7595
+      ],
+      "excursions_mmce": [
+        285.788,
+        302.099,
+        319.915
+      ],
+      "rapport": 1.11941,
+      "bords": [
+        0
+      ]
+    }
+  },
+  {
+    "m": 2,
+    "fond": 2,
+    "N": 32,
+    "mach_max": 0.0188211,
+    "bilan_max_sur_stock": 2.73834e-16,
+    "ecart_moyen_absolu_vers_2N_pa": null,
+    "periode_ms": 6.16345,
+    "creux_ms": [
+      7.5984,
+      14.6501,
+      19.9253
+    ],
+    "excursions_mmce": [
+      304.519,
+      322.609,
+      308.377
+    ],
+    "rapport": 1.01267,
+    "bords": [],
+    "ecart_periode_ms": 0.0294269,
+    "ecart_rapport": 0.495759,
+    "avance": {
+      "periode_ms": 6.17711,
+      "creux_ms": [
+        2.29592,
+        7.5984,
+        14.6501
+      ],
+      "excursions_mmce": [
+        290.056,
+        304.519,
+        322.609
+      ],
+      "rapport": 1.11223,
+      "bords": [
+        0
+      ]
+    }
+  },
+  {
+    "m": 2,
+    "fond": 3,
+    "N": 8,
+    "mach_max": 0.0183594,
+    "bilan_max_sur_stock": 4.2461e-16,
+    "ecart_moyen_absolu_vers_2N_pa": 87.5201,
+    "periode_ms": 5.30248,
+    "creux_ms": [
+      8.30904,
+      13.6662,
+      18.914
+    ],
+    "excursions_mmce": [
+      224.143,
+      176.733,
+      177.491
+    ],
+    "rapport": 0.791864,
+    "bords": [],
+    "ecart_periode_ms": -0.573811,
+    "ecart_rapport": 0.281519,
+    "avance": {
+      "periode_ms": 5.35714,
+      "creux_ms": [
+        2.9519,
+        8.30904,
+        13.6662
+      ],
+      "excursions_mmce": [
+        183.729,
+        224.143,
+        176.733
+      ],
+      "rapport": 0.961925,
+      "bords": [
+        0
+      ]
+    }
+  },
+  {
+    "m": 2,
+    "fond": 3,
+    "N": 16,
+    "mach_max": 0.0186445,
+    "bilan_max_sur_stock": 2.61469e-16,
+    "ecart_moyen_absolu_vers_2N_pa": 60.3772,
+    "periode_ms": 5.30248,
+    "creux_ms": [
+      8.14504,
+      13.4475,
+      18.75
+    ],
+    "excursions_mmce": [
+      230.539,
+      179.2,
+      178.478
+    ],
+    "rapport": 0.774179,
+    "bords": [
+      3.5
+    ],
+    "ecart_periode_ms": -0.573811,
+    "ecart_rapport": 0.263834,
+    "avance": {
+      "periode_ms": 5.30248,
+      "creux_ms": [
+        2.84257,
+        8.14504,
+        13.4475
+      ],
+      "excursions_mmce": [
+        183.576,
+        230.539,
+        179.2
+      ],
+      "rapport": 0.976163,
+      "bords": [
+        0
+      ]
+    }
+  },
+  {
+    "m": 2,
+    "fond": 3,
+    "N": 32,
+    "mach_max": 0.0188211,
+    "bilan_max_sur_stock": 2.73834e-16,
+    "ecart_moyen_absolu_vers_2N_pa": null,
+    "periode_ms": 5.42547,
+    "creux_ms": [
+      8.03571,
+      13.3109,
+      18.8867
+    ],
+    "excursions_mmce": [
+      233.153,
+      180.051,
+      161.185
+    ],
+    "rapport": 0.691324,
+    "bords": [],
+    "ecart_periode_ms": -0.450815,
+    "ecart_rapport": 0.18098,
+    "avance": {
+      "periode_ms": 5.28881,
+      "creux_ms": [
+        2.73324,
+        8.03571,
+        13.3109
+      ],
+      "excursions_mmce": [
+        184.387,
+        233.153,
+        180.051
+      ],
+      "rapport": 0.976487,
+      "bords": [
+        0
+      ]
+    }
+  }
+]

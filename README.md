@@ -107,7 +107,23 @@ Un transport fiable ne garantit ni la détection ni la justesse du diagnostic.
 
 ![Lire les minutes en alerte après reprise du calcul](docs/assets/surveillance.png)
 
-[Rejouer les sept scénarios](docs/testing/surveillance42/README.md) · [Comprendre le bilan de masse](docs/science/model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon)
+Avec les [nouveaux relevés de comptage](docs/testing/surveillance45/README.md),
+le tableau précise si les index confirment les débits ou si un contrôle
+est impossible. Un écart peut provenir de la chaîne de mesure.
+
+![Trois minutes de contradiction entre débit et index](docs/assets/index-compteurs.png)
+
+[Rejouer les sept scénarios initiaux](docs/testing/surveillance42/README.md) · [Comprendre le bilan de masse](docs/science/model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon)
+
+### Que faire si les mesures arrivent en retard ?
+
+Le [secours expérimental en ligne de commande](docs/testing/prevoir45.md)
+prévoit la demande de l’heure à venir. Sur janvier et février 2022,
+il remplit les critères dans 12 cas sur 28, contre 7 pour le repli
+précédent. Parmi les 14 cas avec interruptions, il ne les remplit
+que deux fois, contre quatre. La commande de prévision habituelle reste inchangée.
+
+![Écart de prévision pendant 84 heures de mesures manquantes](docs/assets/prevision-index.svg)
 
 ### Quelle étude choisir ?
 
@@ -168,7 +184,10 @@ nouvelles pannes, commandes et mesures.
   le destinataire de secours reçoit deux alertes dans le délai visé.
   Avec des [stocks de secours](docs/testing/surveillance42/README.md),
   trois pertes sur quatre sont localisées. Un biais commun aux instruments
-  peut toujours imiter une fuite.
+  peut toujours imiter une fuite. Les [index indépendants](docs/testing/surveillance45/README.md)
+  éliminent 16 minutes de fausse alerte dans huit essais complémentaires.
+  Quand les index sont eux-mêmes défaillants, les douze pertes des six
+  scénarios de panne passent inaperçues.
 - **Réduire une pointe.** Sur le [banc de régulation](docs/science/validation/transient/manoeuvres40/README.md),
   une réduction à 5 s permet de servir la demande révisée. Le régulateur
   atteint sa butée après la réduction, le temps que l’onde lui parvienne.
@@ -184,9 +203,9 @@ Le [réglage des sources 10 et 11](docs/science/validation/transient/c05/pilotag
 maintient les pressions dans ces limites aux 325 fins de pas et ramène
 l’écart final de stock de +316 tonnes à +2,10 kg. Les 39 écarts aux limites
 d’origine subsistent. Le [bilan reconstruit à partir des totaux](docs/science/validation/transient/c05/pilotage42/README.md)
-dépasse en valeur absolue le seuil de 10⁻⁷ kg appliqué au cumul interne.
+respecte désormais le seuil de 10⁻⁷ kg à chacune des 325 fins de pas.
 
-Le scénario modifié atteint 24 h en **263 s** d’intégration sur deux CPU.
+Avant ce pilotage, le scénario modifié atteint 24 h en **263 s** d’intégration sur deux CPU.
 Sur 302 fins de pas, 114 présentent des sous-pressions, puis 98 des
 surpressions. Le stock termine 316 t au-dessus de l’ouverture. Des
 pressions conformes au départ et un bon bilan de masse ne suffisent donc
@@ -210,6 +229,11 @@ Sur un [tube d’azote avec paroi d’acier](docs/science/validation/transient/e
 l’erreur absolue moyenne sur 42 délais passe de 0,994 à 0,352 ms.
 Le [prototype de rupture à deux lèvres](docs/science/validation/transient/e06/rupture40/README.md)
 reste sans mesures sur le réseau ramifié. Le moteur refuse ces scénarios.
+Sur [deux bancs pneumatiques](docs/science/validation/transient/e06/ondes45/moteur/README.md),
+l’amplitude mesurée après deux périodes vaut 51 à 56 % de sa valeur initiale.
+Le modèle isotherme simplifié avec frottement en conserve 69 à 101 % sur
+la grille la plus fine. Ces essais de faible amplitude laissent ouverte la
+question de la rupture à haute pression.
 
 Sur les [nominations publiées](docs/science/validation/nominations/README.md),
 GasLib-40 donne une solution vérifiée. La recherche reste sans point vérifié
@@ -246,10 +270,16 @@ passages isolés.
 4 197 nœuds, le défaut de masse recalculé dépasse 10⁻⁷ kg à 77 fins de
 pas avec l’ancienne somme. La [somme compensée](docs/science/validation/transient/c05/pilotage42/README.md#stock-publié)
 ramène ce nombre à **zéro sur 325**. Les pressions et débits enregistrés
-restent identiques. Ce dernier calcul a pris 252,94 s sur un passage isolé.
+restent identiques. Un passage isolé a alors pris 252,94 s.
 Le réseau conserve 39 limites modifiées. Sur le [582](docs/science/validation/planning/cache42/README.md#effet-de-la-sommation-des-stocks),
 les archives de minuit restent identiques et l’écart de stock maximal
 est inférieur à 3 × 10⁻⁸ kg.
+
+**Quel gain sur une journée complète ?** Sur les 4 197 nœuds modifiés,
+le [parcours ordonné des colonnes de gaz](docs/science/validation/transient/c05/colonnes45/README.md#journée-pilotée)
+ramène le temps de calcul de **252,09 à 186,34 s** et de **267,78 à 153,08 s**
+en inversant l’ordre des essais. Les quatre sorties concordent hors temps
+et mémoire. Ce cas dépasse encore la cible de 5 à 10 s.
 
 ![Temps mesurés sur trois répétitions des deux programmes du 582](docs/science/validation/planning/cache42/temps.svg)
 

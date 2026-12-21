@@ -1,5 +1,7 @@
 # Vérifier GazFlow
 
+[Interpréter les index de masse](surveillance45/README.md) · [Comparer les prévisions en cas de panne](prevoir45.md)
+
 [Reprendre une surveillance après interruption](surveillance42/README.md) · [Tester une prévision horaire sur ODRÉ](prevoir42.md)
 
 [Suivre estimation, prévision, pertes et publication minute par minute](surveillance40.md) · [Rejouer les six chantiers](../plans/six-chantiers.md)

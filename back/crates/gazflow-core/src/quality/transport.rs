@@ -648,6 +648,15 @@ impl TransportState {
             .map(|phase| ThermalRun::new(self, &plan, phase, model))
             .transpose()?;
         let mut columns = self.columns.clone();
+        // validate_storage checks exactly the storage keys. FluxPlan keeps all
+        // of them in BTreeMap order, even at zero flow. Only column contents
+        // change during this advance, so each front can use paired iterators.
+        debug_assert!(
+            plan.pipes
+                .iter()
+                .map(|pipe| pipe.id)
+                .eq(columns.keys().map(String::as_str))
+        );
         let mut nodes: Vec<_> = self.nodes.values().copied().collect();
         let (initial_mass_kg, initial_moles) = inventory(&columns, constituents)?;
         let mut balance = TransportBalance {
@@ -662,7 +671,8 @@ impl TransportState {
             let interval = plan
                 .pipes
                 .iter()
-                .map(|pipe| columns[pipe.id].next_front_s(pipe.out_of_pipe))
+                .zip(columns.values())
+                .map(|(pipe, column)| column.next_front_s(pipe.out_of_pipe))
                 .fold(remaining, f64::min);
             if !(interval > 0.0 && interval.is_finite()) {
                 return Err("transport front time is outside floating-point range".into());
@@ -679,8 +689,7 @@ impl TransportState {
             }
             plan.exchange(&nodes, interval, &mut balance);
             plan.measure_hydraulic_defect(&nodes, interval, &mut defect);
-            for pipe in &plan.pipes {
-                let column = columns.get_mut(pipe.id).ok_or("missing pipe column")?;
+            for (pipe, column) in plan.pipes.iter().zip(columns.values_mut()) {
                 column
                     .withdraw_ports(pipe.out_of_pipe.map(|flow| flow * interval))
                     .map_err(|why| format!("{}: {why}", pipe.id))?;
@@ -951,11 +960,11 @@ impl<'a> FluxPlan<'a> {
                 include(node, self.external[node], recipe);
             }
         }
-        for pipe in &self.pipes {
+        for (pipe, column) in self.pipes.iter().zip(columns.values()) {
             for (i, end) in [End::Left, End::Right].into_iter().enumerate() {
                 let rate = pipe.out_of_pipe[i];
                 if rate > 0.0 {
-                    let parcel = columns[pipe.id]
+                    let parcel = column
                         .at(end)
                         .ok_or_else(|| format!("{}: no material at outflow port", pipe.id))?;
                     include(pipe.nodes[i], rate, parcel.composition);

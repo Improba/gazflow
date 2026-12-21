@@ -1,0 +1,18 @@
+{
+  "extraction": ["2021-01-01", "2023-01-01"],
+  "amorce": "2021-09-01",
+  "selection_de_la_reference": "2021-11-01",
+  "reserve": ["2022-01-01", "2022-03-01"],
+  "annee_du_seuil_de_pointe": 2021,
+  "pertes_utc": [
+    ["2022-01-12T04:00:00+00:00", "2022-01-12T16:00:00+00:00"],
+    ["2022-02-09T04:00:00+00:00", "2022-02-12T04:00:00+00:00"]
+  ],
+  "jours_atypiques": ["2022-01-01", "2022-01-02"],
+  "coupure_temoins": "2022-01-25",
+  "sources_sha256": {
+    "distribution.csv": "a3fa1afa038b21ef94f10375c1b776e3a172dd24187a8058fc78b5bf9daa587d",
+    "regional.csv": "ab4681f11825529fe9157eabdbf873a1be0bae87b8fac5610916d45399bcb7f1",
+    "centrales.csv": "a8636097975c06e230ce06c9c00fc5ae8127f078c7c510631d2f3180dd4e5323"
+  }
+}

@@ -2,6 +2,8 @@
 //! One immutable D01 archive drives both the D04 issue time and the R14 cutoff.
 //! All UTC times except the D04 compute budget are simulated.
 
+use std::collections::BTreeMap;
+
 use gazflow_core::result::Fingerprint;
 use serde::{Deserialize, Serialize};
 
@@ -185,7 +187,47 @@ pub const SENSORS: [(&str, Unit); 10] = [
     ("stock_down", Unit::Kg),
 ];
 
-fn frame(replay: &Replay, at: i64, previous: Option<&CycleReport>, expired: bool) -> (Frame, bool) {
+/// Independent forward register check at this minute's cutoff.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RegisterCheck {
+    Consistent,
+    Unavailable,
+    Conflict,
+    MissingMeter,
+}
+
+type Checks = BTreeMap<String, RegisterCheck>;
+
+// A reset or a missing endpoint cannot corroborate even a unanimous set
+// of meters. A register never replaces a measured flow.
+fn register_rate(replay: &Replay, at: i64, id: &str) -> Option<Reading> {
+    let endpoint = |time| {
+        let r = replay.reading(id, time)?;
+        let value = r.value?;
+        (r.quality == Quality::Good
+            && r.window_start_utc_ms.is_none()
+            && r.received_utc_ms <= time + GRACE
+            && (0.0..=(1_u64 << 50) as f64).contains(&value))
+        .then_some(value)
+    };
+    let mass = endpoint(at)? - endpoint(at - MINUTE)?;
+    if mass < 0.0 {
+        return None;
+    }
+    let seconds = MINUTE as f64 / 1000.;
+    Some(Reading {
+        value: mass / seconds,
+        bound: 1.0 / seconds,
+    })
+}
+
+fn frame(
+    replay: &Replay,
+    at: i64,
+    previous: Option<&CycleReport>,
+    expired: bool,
+) -> (Frame, bool, Checks) {
     // Absolute worst-case bounds supplied by the bench, distinct from D01 standard deviations.
     let read = |id, window, bound| {
         let r = replay.reading(id, at)?;
@@ -209,7 +251,7 @@ fn frame(replay: &Replay, at: i64, previous: Option<&CycleReport>, expired: bool
     }
     // A receiving volume supplies a second balance. The previous endpoint
     // must also have arrived by its own cutoff. Never substitute demand.
-    let terminal = if replay.sensor("buffer_mass").is_some() {
+    let buffer = if replay.sensor("buffer_mass").is_some() {
         let independent = (|| {
             let last = replay.reading("buffer_mass", at - MINUTE)?;
             if last.quality != Quality::Good
@@ -233,13 +275,49 @@ fn frame(replay: &Replay, at: i64, previous: Option<&CycleReport>, expired: bool
         for meter in [primary, secondary, custody].into_iter().flatten() {
             conflict |= independent.is_some_and(|other| mismatch(meter, other));
         }
-        local.zip(independent)
-    } else if replay.sensor("custody").is_some() {
-        local.zip(custody)
+        independent
     } else {
-        primary.zip(secondary)
+        None
     };
-    let terminal = terminal.filter(|_| !conflict).map(|p| p.0);
+    let mut checks = Checks::new();
+    let mut checked = |port: &str, id, local: Option<Reading>, witnesses: &[Option<Reading>]| {
+        if replay.sensor(id).is_none() {
+            return local;
+        }
+        let status = match register_rate(replay, at, id) {
+            _ if expired => RegisterCheck::Unavailable,
+            None => RegisterCheck::Unavailable,
+            Some(r) if witnesses.iter().flatten().any(|&v| mismatch(r, v)) => {
+                RegisterCheck::Conflict
+            }
+            Some(_) if local.is_none() => RegisterCheck::MissingMeter,
+            Some(_) => RegisterCheck::Consistent,
+        };
+        checks.insert(port.into(), status);
+        local.filter(|_| status == RegisterCheck::Consistent)
+    };
+    let entry = flow("entry");
+    let middle = flow("middle");
+    let entry = checked("entry", "total_entry", entry, &[entry]);
+    let middle = checked("middle", "total_middle", middle, &[middle]);
+    let terminal = if replay.sensor("total_exit").is_some() {
+        checked(
+            "exit",
+            "total_exit",
+            local,
+            &[primary, secondary, custody, buffer],
+        )
+    } else if replay.sensor("buffer_mass").is_some() {
+        local.filter(|_| buffer.is_some())
+    } else if replay.sensor("custody").is_some() {
+        local.filter(|_| custody.is_some())
+    } else {
+        primary.filter(|_| secondary.is_some())
+    };
+    let terminal = terminal.filter(|_| !conflict);
+    conflict |= checks
+        .values()
+        .any(|status| *status == RegisterCheck::Conflict);
     let mut section = |inflow_kg_s, outflow_kg_s, stock, backup| {
         let first = read(stock, None, 0.5);
         let other = read(backup, None, 0.5);
@@ -253,8 +331,8 @@ fn frame(replay: &Replay, at: i64, previous: Option<&CycleReport>, expired: bool
             linepack_kg: first.or(other)?,
         })
     };
-    let upstream = section(flow("entry"), flow("middle"), "stock_up", "backup_up");
-    let downstream = section(flow("middle"), terminal, "stock_down", "backup_down");
+    let upstream = section(entry, middle, "stock_up", "backup_up");
+    let downstream = section(middle, terminal, "stock_down", "backup_down");
     (
         Frame {
             utc_ms: at,
@@ -266,6 +344,7 @@ fn frame(replay: &Replay, at: i64, previous: Option<&CycleReport>, expired: bool
             sections: [("up".into(), upstream), ("down".into(), downstream)].into(),
         },
         conflict,
+        checks,
     )
 }
 
@@ -276,6 +355,8 @@ pub struct Record {
     pub plan: Plan,
     pub frame: Frame,
     pub meter_conflict: bool,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub register_checks: Checks,
     pub assessment: Assessment,
     pub verdict: Verdict,
 }
@@ -289,6 +370,8 @@ pub struct Receipt {
     pub plan_at_reception: Plan,
     /// Proposed outlet flow knots only for a valid plan. No command is applied.
     pub withdrawals_kg_s: Vec<(i64, f64)>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub register_checks: Checks,
     pub assessment: Assessment,
     pub verdict: Verdict,
 }
@@ -347,6 +430,9 @@ impl Surveillance {
             ("buffer_mass", Unit::Kg),
             ("backup_up", Unit::Kg),
             ("backup_down", Unit::Kg),
+            ("total_entry", Unit::Kg),
+            ("total_middle", Unit::Kg),
+            ("total_exit", Unit::Kg),
         ]
         .into_iter()
         .filter(|(id, _)| replay.sensor(id).is_some());
@@ -422,7 +508,7 @@ impl Surveillance {
         let at = j.next;
         let now = cycle.processed_at_utc_ms;
         self.replay.advance_to(at + GRACE)?;
-        let (frame, meter_conflict) = frame(
+        let (frame, meter_conflict, register_checks) = frame(
             &self.replay,
             at,
             j.records.last().map(|r| &r.cycle),
@@ -434,6 +520,7 @@ impl Surveillance {
             cycle,
             frame,
             meter_conflict,
+            register_checks,
             verdict: verdict(&assessment),
             assessment,
         });
@@ -524,6 +611,7 @@ impl Surveillance {
             };
             recipient.receipts.push(Receipt {
                 withdrawals_kg_s,
+                register_checks: record.register_checks.clone(),
                 assessment: record.assessment.clone(),
                 issued_utc_ms: record.frame.utc_ms,
                 received_utc_ms: now,

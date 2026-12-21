@@ -168,6 +168,12 @@ Elle contrôle si la proposition était encore valable quand son collègue
 l’a reçue. Le nombre d’acquittements en attente renseigne sur la transmission.
 Une minute indéterminée ne renseigne pas sur l’absence de perte.
 
+Sur une [relève avec index](../testing/surveillance45/README.md), Camille
+vérifie quel point contredit les débits et quelles minutes n’ont pas pu
+être contrôlées. Elle distingue une erreur d’index de la perte de données
+sur le tronçon. Elle recherche l’origine des mesures avant d’interpréter
+deux signaux concordants comme des confirmations indépendantes.
+
 ## 9. Critère de succès (le test Camille)
 
 > « Je charge une nomination transport et je lis le verdict. Si le calcul est non résolu, je le vois sur la carte et dans le panneau. Quand le calcul à pleine charge converge et indique un déficit, je peux consulter la marge du point de livraison, lancer l'étude de capacité, revalider une nomination réduite, puis lancer N-1 et exporter le dossier d'étude. »

@@ -6,6 +6,14 @@ const labels = {
   alarm: 'Écart confirmé', ambiguous: 'Zone incertaine', abstain: 'Indéterminé', clear: 'Sans écart confirmé',
 };
 const sections = { up: 'Amont', down: 'Aval' };
+const registerPoints = ['entry', 'middle', 'exit'] as const;
+export const registerPointLabels = { entry: 'Entrée', middle: 'Point intermédiaire', exit: 'Sortie' };
+export const registerCheckLabels = {
+  consistent: 'Compatible avec le débit',
+  unavailable: 'Index inexploitable',
+  conflict: 'Contradiction avec le débit',
+  missing_meter: 'Débit local indisponible',
+};
 const hash = /^[a-f0-9]{64}$/;
 
 function requireField(condition: unknown): asserts condition {
@@ -26,6 +34,20 @@ function instant(value: unknown): value is number {
 
 function key<T extends object>(table: T, id: unknown): id is keyof T {
   return typeof id === 'string' && Object.hasOwn(table, id);
+}
+
+function readRegisterChecks(raw: Record<string, unknown>) {
+  if (!Object.hasOwn(raw, 'register_checks')) return;
+  const checks = raw.register_checks;
+  record(checks);
+  const points = registerPoints.flatMap(point => {
+    if (!Object.hasOwn(checks, point)) return [];
+    const status = checks[point];
+    requireField(key(registerCheckLabels, status));
+    return [{ point, status }];
+  });
+  requireField(points.length > 0 && points.length === Object.keys(checks).length);
+  return points;
 }
 
 function receipt(raw: unknown) {
@@ -61,8 +83,11 @@ function receipt(raw: unknown) {
   }
   const alert = verdict === 'alarm' || verdict === 'ambiguous';
   requireField(alert === Boolean(section));
-  return { issued, received, verdict, alert, section, label: labels[verdict], plan: plans[plan], other,
-    delay: (received - issued) / 1000, review: verdict !== 'clear' || other.length > 0 || plan !== 'nominal' };
+  const registerChecks = readRegisterChecks(raw);
+  return { issued, received, verdict, alert, section, label: labels[verdict], plan: plans[plan], other, registerChecks,
+    delay: (received - issued) / 1000,
+    review: verdict !== 'clear' || other.length > 0 || plan !== 'nominal'
+      || (registerChecks?.some(check => check.status !== 'consistent') ?? false) };
 }
 
 export function readShift(content: string) {
@@ -83,10 +108,13 @@ export function readShift(content: string) {
   requireField(typeof report.input_sha256 === 'string' && hash.test(report.input_sha256)
     && typeof report.head_sha256 === 'string' && hash.test(report.head_sha256));
   const rows = (receipts as unknown[]).map(receipt);
+  const checkedPoints = rows[0]?.registerChecks?.map(check => check.point) ?? [];
   rows.forEach((row, i) => {
     if (i) requireField(row.issued === rows[i - 1].issued + 60000 && row.received >= rows[i - 1].received);
+    const checks = row.registerChecks ?? [];
+    requireField(checks.length === checkedPoints.length && checks.every((check, j) => check.point === checkedPoints[j]));
   });
-  return { rows, cycles, pending, restored, committed, complete,
+  return { rows, cycles, pending, restored, committed, complete, checkedPoints,
     alerts: rows.filter(r => r.alert).length, ambiguous: rows.filter(r => r.verdict === 'ambiguous').length,
     abstentions: rows.filter(r => r.verdict === 'abstain').length, input: report.input_sha256, head: report.head_sha256 };
 }

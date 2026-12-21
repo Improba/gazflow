@@ -1,5 +1,7 @@
 # Modèle scientifique de GazFlow v2
 
+[Délais et retours d’onde mesurés](validation/transient/e06/ondes45/README.md) · [Index de masse](model/12-offline-estimation.md#index-de-masse) · [Prévisions en cas de panne](../testing/prevoir45.md) · [Transport des mélanges](validation/transient/c05/colonnes45/README.md)
+
 [Vérifier le bilan de masse publié](validation/transient/c05/pilotage42/README.md#stock-publié) · [Derniers essais et limites](../plans/essais-reprise.md) · [Reconstituer l’état de minuit](validation/planning/replan42/README.md) · [Vérifier une livraison](model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon) · [Confronter les échanges thermiques à des mesures](validation/transient/e06/detente/experience42/README.md)
 
 [Six décisions à éprouver](../plans/six-chantiers.md) · [Coûts et stock sur 48 h](validation/planning/actif40/README.md) · [Régulation en butée](validation/transient/manoeuvres40/README.md) · [Réseau de 4 197 nœuds](validation/transient/c05/echelle40/README.md) · [Alarmes et observations](../testing/surveillance40.md)

@@ -298,10 +298,41 @@ async function checkFailures(page, zip, listRuns, ids) {
     await view.getByRole('checkbox').click();
     assert.ok(await view.locator('tbody tr').count() < 30);
     assert.ok(await view.locator('tbody tr').count() > 0);
+    const registers = process.env.GAZFLOW_PASSATION40_REGISTERS;
+    if (registers) {
+      await view.getByRole('checkbox').click();
+      for (const [file, minute, message] of [
+        ['0-late-registers', 4, 'Index inexploitable'],
+        ['0-multiple-registers', 15, 'Contradiction avec le débit'],
+      ]) {
+        await zip.setInputFiles(join(registers, file + '.result.json'));
+        await button(page, 'Lire les résultats').click();
+        await view.getByText('20 / 20', { exact: true }).waitFor();
+        const row = view.locator('tbody tr').nth(minute);
+        await row.getByText(message, { exact: false }).first().waitFor();
+        assert.equal(await view.locator('tbody tr').count(), 20);
+        assert.ok((await row.innerText()).includes('Indéterminé'));
+        assert.equal(await row.locator('li').count(), minute === 4 ? 2 : 1);
+        for (const point of ['Entrée', 'Point intermédiaire', 'Sortie']) {
+          assert.ok((await row.innerText()).includes(point));
+        }
+        assert.ok((await view.locator('summary').first().innerText())
+          .includes((minute === 4 ? 4 : 3) + ' min à examiner sur 20'));
+        await unchanged();
+      }
+      await view.getByRole('checkbox').click();
+      const incidents = view.locator('tbody tr').filter({ hasText: 'Contradiction avec le débit' });
+      assert.equal(await incidents.count(), 3);
+      await incidents.first().evaluate(row => {
+        const container = row.closest('.scroller');
+        container.scrollTop = row.offsetTop - container.querySelector('thead').offsetHeight;
+      });
+      await view.screenshot({path:join(proofDir,'index-compteurs.png')});
+    }
     page.off('request', capture);
     assert.deepEqual(calls, []);
   }
-  return { shift_checked: Boolean(shift), fortnight_checked: Boolean(fortnight), week_checked: Boolean(week), cycle_checked: Boolean(cycle), tampered_http: response.status(), partial_status: run.status, last_s: 60, requested_s: 60.001,
+  return { registers_checked: Boolean(process.env.GAZFLOW_PASSATION40_REGISTERS && shift), shift_checked: Boolean(shift), fortnight_checked: Boolean(fortnight), week_checked: Boolean(week), cycle_checked: Boolean(cycle), tampered_http: response.status(), partial_status: run.status, last_s: 60, requested_s: 60.001,
     tampered_sha256: digest(await readFile(tampered)), partial_sha256: digest(await readFile(partial)) };
 }
 

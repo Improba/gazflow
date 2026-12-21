@@ -53,3 +53,41 @@ le stock du tronçon. Une cause commune peut biaiser toutes les mesures dans
 le même sens. Seule la diversité effective des observations permet de lever
 certaines ambiguïtés. Les seuils de confirmation du détecteur restent ceux
 du [banc initial](../../testing/surveillance40.md).
+
+## Index de masse
+
+Le [banc de deux tronçons](../../testing/surveillance45/README.md) accepte
+les voies facultatives `total_entry`, `total_middle` et `total_exit`.
+Chaque voie est un index de masse cumulé croissant, exprimé en kg,
+indépendant du débit mesuré. Les intervalles d’écoulement inverse sortent
+du domaine de cette hypothèse. Pour une minute de 60 s, on calcule
+
+```text
+q_index = [I(t) − I(t − 60 s)] / 60 s
+borne_index = (0,5 kg + 0,5 kg) / 60 s
+```
+
+La compatibilité de deux débits exige que l’écart absolu ne dépasse pas
+la somme de leurs bornes. Le débit local reste la grandeur retenue pour
+le bilan. Une voie déclarée exige deux index ponctuels de bonne qualité,
+disponibles chacun au plus tard 5 s après sa propre date, positifs ou
+nuls et inférieurs ou égaux à 2⁵⁰ kg. Cette limite numérique garde un
+espacement binaire d’au plus 0,25 kg. La borne indiquée suppose que la
+quantification est déjà incluse dans l’erreur de lecture. Une baisse
+rend l’intervalle inexploitable. Une remise à zéro entre deux relevés qui
+laisserait néanmoins un index croissant pourrait échapper à ce contrôle.
+
+Au point intermédiaire, le même contrôle vaut pour les deux tronçons.
+À la sortie, l’index peut corroborer un compteur local même si la mesure
+du volume tampon manque. Tout témoin disponible doit rester compatible
+avec l’index et avec les autres mesures. Une contradiction bloque le
+bilan du tronçon concerné. Sans index déclaré, les critères précédents
+s’appliquent. L’index ne remplace jamais le débit local.
+
+Le [moteur](../../../back/crates/gazflow-study/src/surveillance.rs) inclut
+`register_checks` dans le reçu uniquement en présence d’index. Pour chaque
+point déclaré, `consistent` indique l’accord avec l’index, `conflict`
+une contradiction, `unavailable` une variation inexploitable et
+`missing_meter` l’absence de débit local malgré deux index utilisables.
+Une compatibilité ne prouve ni l’indépendance des instruments ni l’absence
+de perte. Les lectures qui partagent une même erreur peuvent s’accorder.

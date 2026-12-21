@@ -1,5 +1,12 @@
 # Couplage hydraulique de la qualité transitoire
 
+Le [parcours des fronts](../validation/transient/c05/colonnes45/README.md)
+associe chaque conduite de stockage à sa colonne par ordre d’identifiant.
+Le moteur vérifie l’égalité des ensembles de clés avant de former le plan.
+Les conduites à débit nul gardent leur place et les transferts directs ne
+créent pas de colonne. Les trois parcours par front deviennent linéaires
+en nombre de conduites. Le coût du calcul des mélanges reste distinct.
+
 Le maillage hydraulique décrit une conduite par les pressions et débits de
 ses points. La file de lots suit la matière le long de la conduite, dans
 son orientation déclarée et en coordonnée de masse. Sur chaque maille,

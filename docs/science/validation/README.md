@@ -1,5 +1,7 @@
 # Matrice de validation du noyau v2
 
+[Mesures aux deux fonds après réflexion](transient/e06/ondes45/moteur/README.md) · [Vérifier les fronts de mélange](transient/c05/colonnes45/README.md) · [Fausses alertes et pertes masquées](../../testing/surveillance45/README.md)
+
 [Résultats et contre-exemples](../../plans/essais-reprise.md) · [Reprise à minuit](planning/replan42/README.md) · [Commande de vanne](transient/regulation42/README.md) · [Convection en régime pulsé](transient/e06/detente/experience42/README.md) · [Bilan aval](../../testing/surveillance42/README.md)
 
 [Bilan des six chantiers](../../plans/six-chantiers.md) · [Conduite et réservoir](transient/manoeuvres40/README.md) · [Compression active](planning/actif40/README.md) · [GasLib-4197 modifié](transient/c05/echelle40/README.md) · [Dissociation et rosée](hydrates-e08/validation40/README.md) · [Décharge ramifiée](transient/e06/rupture40/README.md) · [Paroi en acier](transient/e06/detente/thermique40/README.md)

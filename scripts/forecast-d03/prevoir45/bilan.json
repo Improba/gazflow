@@ -1,0 +1,487 @@
+{
+  "horaire": {
+    "distribution-natran": {
+      "reference": "veille",
+      "refus_avant": [
+        "mae_reserve",
+        "mae_pointes"
+      ],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 4114.469632768361,
+        "apres": 1241.3889568844909
+      }
+    },
+    "distribution-terega": {
+      "reference": "veille",
+      "refus_avant": [
+        "mae_reserve",
+        "mae_pointes"
+      ],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 452.02330508474574,
+        "apres": 178.68297653351058
+      }
+    },
+    "distribution-idf": {
+      "reference": "persistance",
+      "refus_avant": [],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 1122.9756895451944,
+        "apres": 555.1130092340194
+      }
+    },
+    "distribution-occitanie": {
+      "reference": "persistance",
+      "refus_avant": [],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 232.7586895882769,
+        "apres": 96.66604608735254
+      }
+    },
+    "distribution-bretagne": {
+      "reference": "persistance",
+      "refus_avant": [
+        "mae_reserve",
+        "mae_atypiques"
+      ],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 251.74161547598843,
+        "apres": 108.08640472533348
+      }
+    },
+    "distribution-grand-est": {
+      "reference": "veille",
+      "refus_avant": [
+        "mae_reserve",
+        "mae_pointes",
+        "mae_atypiques"
+      ],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 564.0140077648297,
+        "apres": 260.7101133581199
+      }
+    },
+    "centrales-natran": {
+      "reference": "persistance",
+      "refus_avant": [
+        "mae_reserve",
+        "mae_pointes"
+      ],
+      "refus_apres": [
+        "mae_atypiques"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 941.6668212789548,
+        "apres": 870.6661220707289
+      }
+    }
+  },
+  "differee": {
+    "distribution-natran": {
+      "reference": "semaine",
+      "refus_avant": [],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 7956.549435028249,
+        "apres": 5644.363763140916
+      }
+    },
+    "distribution-terega": {
+      "reference": "semaine",
+      "refus_avant": [
+        "mae_reserve",
+        "mae_pointes",
+        "mae_atypiques"
+      ],
+      "refus_apres": [
+        "mae_atypiques"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 957.9985875706215,
+        "apres": 751.9522985106757
+      }
+    },
+    "distribution-idf": {
+      "reference": "semaine",
+      "refus_avant": [
+        "mae_reserve",
+        "mae_pointes",
+        "mae_atypiques"
+      ],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 2583.4375280331847,
+        "apres": 1650.7132366351505
+      }
+    },
+    "distribution-occitanie": {
+      "reference": "persistance",
+      "refus_avant": [
+        "mae_reserve"
+      ],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 535.3999978848866,
+        "apres": 431.52436008194684
+      }
+    },
+    "distribution-bretagne": {
+      "reference": "semaine",
+      "refus_avant": [
+        "mae_reserve",
+        "mae_pointes",
+        "mae_atypiques"
+      ],
+      "refus_apres": [
+        "mae_atypiques"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 469.02707483050847,
+        "apres": 313.8138453031067
+      }
+    },
+    "distribution-grand-est": {
+      "reference": "semaine",
+      "refus_avant": [
+        "mae_reserve",
+        "mae_pointes",
+        "mae_atypiques"
+      ],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 1235.3505835720314,
+        "apres": 843.7939876193403
+      }
+    },
+    "centrales-natran": {
+      "reference": "persistance",
+      "refus_avant": [
+        "couverture"
+      ],
+      "refus_apres": [
+        "mae_pointes",
+        "mae_atypiques"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 2608.362482632062,
+        "apres": 2506.5380639808686
+      }
+    }
+  },
+  "horaire_pertes": {
+    "distribution-natran": {
+      "reference": "veille",
+      "refus_avant": [
+        "support_apparie",
+        "mae_reserve",
+        "mae_pointes",
+        "mae_pertes"
+      ],
+      "refus_apres": [
+        "support_apparie",
+        "mae_pertes"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 4376.177966101695,
+        "apres": 1410.5570850541778
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 5424.738095238095,
+        "apres": 4125.95049308575
+      }
+    },
+    "distribution-terega": {
+      "reference": "veille",
+      "refus_avant": [
+        "support_apparie",
+        "mae_reserve",
+        "mae_pointes",
+        "mae_pertes"
+      ],
+      "refus_apres": [
+        "support_apparie",
+        "mae_pertes"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 483.7867231638418,
+        "apres": 214.92183976459057
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 725.4642857142857,
+        "apres": 750.3893461665236
+      }
+    },
+    "distribution-idf": {
+      "reference": "persistance",
+      "refus_avant": [],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 1192.7679481271152,
+        "apres": 587.8825336246076
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 1585.1341828214265,
+        "apres": 1112.6163360216226
+      }
+    },
+    "distribution-occitanie": {
+      "reference": "persistance",
+      "refus_avant": [],
+      "refus_apres": [
+        "mae_pertes"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 243.01365375776842,
+        "apres": 124.39092421627771
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 452.9599600238089,
+        "apres": 532.1007309219767
+      }
+    },
+    "distribution-bretagne": {
+      "reference": "persistance",
+      "refus_avant": [
+        "mae_atypiques"
+      ],
+      "refus_apres": [],
+      "reserve": {
+        "n": 1416,
+        "avant": 254.3315903036722,
+        "apres": 111.9598128284885
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 324.12878727381025,
+        "apres": 164.46428734947784
+      }
+    },
+    "distribution-grand-est": {
+      "reference": "veille",
+      "refus_avant": [
+        "support_apparie",
+        "mae_reserve",
+        "mae_pointes",
+        "mae_atypiques",
+        "mae_pertes"
+      ],
+      "refus_apres": [
+        "support_apparie",
+        "mae_pertes"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 598.5182214731627,
+        "apres": 280.8621128868891
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 909.7799425595205,
+        "apres": 577.3841375282792
+      }
+    },
+    "centrales-natran": {
+      "reference": "persistance",
+      "refus_avant": [],
+      "refus_apres": [
+        "mae_atypiques"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 1009.6874036850282,
+        "apres": 879.5776536617595
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 1991.7661494523813,
+        "apres": 897.2130853003932
+      }
+    }
+  },
+  "differee_pertes": {
+    "distribution-natran": {
+      "reference": "semaine",
+      "refus_avant": [
+        "support_apparie",
+        "mae_pointes",
+        "mae_pertes"
+      ],
+      "refus_apres": [
+        "support_apparie",
+        "mae_pertes"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 7674.468926553673,
+        "apres": 5754.111154690606
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 7011.238095238095,
+        "apres": 5452.357332773049
+      }
+    },
+    "distribution-terega": {
+      "reference": "semaine",
+      "refus_avant": [
+        "support_apparie",
+        "mae_reserve",
+        "mae_pointes",
+        "mae_atypiques",
+        "mae_pertes"
+      ],
+      "refus_apres": [
+        "support_apparie",
+        "mae_atypiques",
+        "mae_pertes"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 967.2867231638418,
+        "apres": 792.1391463709475
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 1066.642857142857,
+        "apres": 924.3452406300307
+      }
+    },
+    "distribution-idf": {
+      "reference": "semaine",
+      "refus_avant": [
+        "support_apparie",
+        "mae_reserve",
+        "mae_pointes",
+        "mae_atypiques",
+        "mae_pertes"
+      ],
+      "refus_apres": [
+        "support_apparie",
+        "mae_pertes"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 2492.8988600247108,
+        "apres": 1653.5911074519738
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 1434.0767677857095,
+        "apres": 1388.240962708566
+      }
+    },
+    "distribution-occitanie": {
+      "reference": "persistance",
+      "refus_avant": [
+        "mae_reserve"
+      ],
+      "refus_apres": [
+        "mae_pertes"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 540.4037529653949,
+        "apres": 458.9632884779509
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 497.6892340357138,
+        "apres": 600.4242217230983
+      }
+    },
+    "distribution-bretagne": {
+      "reference": "semaine",
+      "refus_avant": [
+        "support_apparie",
+        "mae_reserve",
+        "mae_pointes",
+        "mae_atypiques",
+        "mae_pertes"
+      ],
+      "refus_apres": [
+        "support_apparie",
+        "mae_atypiques"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 471.35171879166666,
+        "apres": 317.1737867575877
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 220.90608807142763,
+        "apres": 170.83055739733172
+      }
+    },
+    "distribution-grand-est": {
+      "reference": "semaine",
+      "refus_avant": [
+        "support_apparie",
+        "mae_reserve",
+        "mae_pointes",
+        "mae_atypiques",
+        "mae_pertes"
+      ],
+      "refus_apres": [
+        "support_apparie",
+        "mae_pertes"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 1227.733368891947,
+        "apres": 833.0263104327028
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 701.7056178690457,
+        "apres": 853.1098442756152
+      }
+    },
+    "centrales-natran": {
+      "reference": "persistance",
+      "refus_avant": [],
+      "refus_apres": [
+        "mae_pointes",
+        "mae_atypiques"
+      ],
+      "reserve": {
+        "n": 1416,
+        "avant": 2399.3993124300846,
+        "apres": 2436.561503388431
+      },
+      "pertes": {
+        "n": 84,
+        "avant": 1387.1679557023808,
+        "apres": 1341.3447688762494
+      }
+    }
+  }
+}

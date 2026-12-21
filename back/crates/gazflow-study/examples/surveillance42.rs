@@ -175,6 +175,81 @@ mod tests {
         ));
     }
 
+    fn registered() -> Archive {
+        let mut input = buffer("late");
+        let mut mass = 1000.;
+        for m in -1..20 {
+            if m >= 0 {
+                mass += if matches!(m, 1..=3 | 6..=8) {
+                    606.
+                } else {
+                    660.
+                };
+            }
+            add(&mut input, "total_exit", Unit::Kg, m, mass, 5000);
+        }
+        input
+    }
+
+    #[test]
+    fn register_requires_two_valid_endpoints_and_the_local_meter() {
+        let input = registered();
+        assert_eq!(replay(input.clone())[7], Verdict::Alarm);
+        for fault in ["late", "reset", "window", "quality", "overflow", "no_meter"] {
+            let mut archive = input.clone();
+            for e in &mut archive.events {
+                if e.id == "total_exit/6" {
+                    match fault {
+                        "late" => e.received_utc_ms += 1,
+                        "reset" => e.value = Some(0.),
+                        "window" => e.window_start_utc_ms = Some(at(5)),
+                        "quality" => e.quality = Quality::Missing,
+                        "overflow" => e.value = Some(1e20),
+                        _ => {}
+                    }
+                }
+                if fault == "no_meter"
+                    && e.measured_utc_ms == at(7)
+                    && matches!(e.sensor.as_str(), "exit" | "check_exit")
+                {
+                    e.quality = Quality::Missing;
+                }
+                if e.quality == Quality::Missing {
+                    e.value = None;
+                }
+            }
+            let verdicts = replay(archive);
+            for minute in [7, 8] {
+                assert_eq!(verdicts[minute], Verdict::Abstain, "{fault} at {minute}");
+            }
+        }
+        let mut invalid = input;
+        invalid
+            .sensors
+            .iter_mut()
+            .find(|s| s.id == "total_exit")
+            .unwrap()
+            .unit = Unit::KgS;
+        assert!(matches!(
+            Surveillance::new(invalid, at(0)),
+            Err(Error::Registry)
+        ));
+    }
+
+    #[test]
+    fn register_never_overrules_a_conflicting_available_witness() {
+        for sensor in ["exit", "check_exit", "custody", "buffer_use", "total_exit"] {
+            let mut input = registered();
+            let e = input
+                .events
+                .iter_mut()
+                .find(|e| e.sensor == sensor && e.measured_utc_ms == at(2))
+                .unwrap();
+            e.value = Some(e.value.unwrap() + 10.);
+            assert_eq!(replay(input)[2], Verdict::Abstain, "{sensor}");
+        }
+    }
+
     #[test]
     fn conflicting_backup_blocks_the_section_and_an_unknown_unit_is_refused() {
         let mut input = backup();

@@ -15,6 +15,19 @@ function fixture() {
   };
 }
 
+function withRegisterChecks(first: unknown, second: unknown) {
+  const file = fixture();
+  return {
+    ...file,
+    receipts: file.receipts.map((row, i) => ({
+      ...row,
+      verdict: 'clear',
+      assessment: { ...row.assessment, alarms: [] },
+      register_checks: i === 0 ? first : second,
+    })),
+  };
+}
+
 describe('Relecture des messages de surveillance', () => {
   it('conserve les autres dossiers dans leur parcours', () => {
     expect(readShift('{"kind":"transient"}')).toBeUndefined();
@@ -29,6 +42,57 @@ describe('Relecture des messages de surveillance', () => {
     expect(report.alerts).toBe(1);
     expect(report.ambiguous).toBe(1);
     expect(report.rows[1]).toMatchObject({ delay: 7, section: 'Amont ou Aval' });
+    expect(report.checkedPoints).toEqual([]);
+    expect(report.rows[1].registerChecks).toBeUndefined();
+  });
+  it('conserve le filtrage des anciens résultats sans contrôle d’index', () => {
+    const report = readShift(JSON.stringify(withRegisterChecks(undefined, undefined)))!;
+    expect(report.rows.map(row => row.review)).toEqual([false, false]);
+  });
+  it('affiche les contrôles d’index dans l’ordre des points, quel que soit l’ordre des clés JSON', () => {
+    const file = withRegisterChecks(
+      { entry: 'consistent', middle: 'consistent', exit: 'consistent' },
+      { exit: 'conflict', middle: 'missing_meter', entry: 'unavailable' },
+    );
+    const report = readShift(JSON.stringify(file))!;
+    expect(report.checkedPoints).toEqual(['entry', 'middle', 'exit']);
+    expect(report.rows[1].registerChecks).toEqual([
+      { point: 'entry', status: 'unavailable' },
+      { point: 'middle', status: 'missing_meter' },
+      { point: 'exit', status: 'conflict' },
+    ]);
+    expect(report.rows.map(row => row.review)).toEqual([false, true]);
+    expect(report.alerts).toBe(0);
+    expect(report.abstentions).toBe(0);
+  });
+  it.each(['unavailable', 'missing_meter', 'conflict'])(
+    'inclut une minute au bilan sans écart confirmé dans les points à examiner si le contrôle indique %s',
+    status => {
+      const file = withRegisterChecks({ middle: status }, { middle: 'consistent' });
+      const report = readShift(JSON.stringify(file))!;
+      expect(report.checkedPoints).toEqual(['middle']);
+      expect(report.rows.map(row => row.review)).toEqual([true, false]);
+    },
+  );
+  it('refuse les contrôles d’index mal formés, incomplets ou associés à d’autres points', () => {
+    const valid = { entry: 'consistent' };
+    for (const invalid of [
+      undefined, null, [], {}, 'consistent', 3, true,
+      { entry: 'consistent', up: 'conflict' },
+      { ['__proto__']: 'consistent' },
+      { constructor: 'consistent' },
+      { entry: 'constructor' },
+      { entry: 'unknown' },
+      { entry: true },
+      { entry: null },
+      { entry: ['consistent'] },
+      { entry: { status: 'consistent' } },
+      { middle: 'consistent' },
+      { entry: 'consistent', exit: 'consistent' },
+    ]) {
+      expect(() => readShift(JSON.stringify(withRegisterChecks(valid, invalid)))).toThrow();
+    }
+    expect(() => readShift(JSON.stringify(withRegisterChecks(undefined, valid)))).toThrow();
   });
   it('refuse une chronologie incohérente, une alerte masquée ou un plan inconnu', () => {
     for (const edit of [

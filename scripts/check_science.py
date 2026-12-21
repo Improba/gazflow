@@ -953,6 +953,8 @@ def main():
         ROOT / "docs/assets/README.md",
         ROOT / "docs/plans/essais-reprise.md",
         ROOT / "docs/testing/prevoir42.md",
+        ROOT / "docs/testing/prevoir45.md",
+        *sorted((ROOT / "docs/testing/surveillance45").glob("*.md")),
         *sorted((ROOT / "docs/testing/surveillance42").glob("*.md")),
         ROOT / "docs/testing/README.md",
         ROOT / "docs/testing/transport-plan-c10.md",

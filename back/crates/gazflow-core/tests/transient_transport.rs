@@ -114,6 +114,50 @@ fn front_events_cross_multiple_pipes_in_one_step_with_sharp_mass_coordinates() {
 }
 
 #[test]
+fn ordered_columns_keep_idle_pipes_and_skip_direct_links_across_fronts() {
+    // Flow goes z -> p_link -> p, against the stored orientation of p.
+    // In key order the idle column q separates the two active columns.
+    let net = network(
+        &["a", "b", "c", "d", "e"],
+        vec![
+            pipe("z", "a", "b"),
+            json!({"id":"p_link","kind":"short_pipe","from":"b","to":"c"}),
+            pipe("p", "d", "c"),
+            pipe("q", "d", "e"),
+        ],
+    );
+    let mut transport = state(&net, &[("z", 4.0), ("q", 8.0), ("p", 6.0)]);
+    let flows = snapshot(
+        &[
+            ("z", [2.0; 2]),
+            ("p", [-2.0; 2]),
+            ("q", [0.0; 2]),
+            ("p_link", [2.0; 2]),
+        ],
+        &[("a", 2.0), ("d", -2.0)],
+    );
+    let injection = feed("a", hydrogen());
+    let balance = transport.advance(&flows, &injection, 4.5).unwrap();
+    check_balance(&balance);
+    let columns = transport.columns();
+    assert_eq!(columns["z"].mean_between(0.0, 4.0).unwrap(), hydrogen());
+    assert_eq!(columns["q"].mean_between(0.0, 8.0).unwrap(), methane());
+    assert_eq!(columns["p"].mean_between(0.0, 1.0).unwrap(), methane());
+    assert_eq!(columns["p"].mean_between(1.0, 6.0).unwrap(), hydrogen());
+
+    // A restart with the right number of columns but a wrong key must fail.
+    let mut json = serde_json::to_value(&transport).unwrap();
+    let columns = json["columns"].as_object_mut().unwrap();
+    let idle = columns.remove("q").unwrap();
+    columns.insert("r".into(), idle);
+    let mut corrupt: TransportState = serde_json::from_value(json).unwrap();
+    let before = serde_json::to_value(&corrupt).unwrap();
+    let refusal = corrupt.advance(&flows, &injection, 1.0).unwrap_err();
+    assert!(refusal.contains("exactly one column per pipe"), "{refusal}");
+    assert_eq!(serde_json::to_value(&corrupt).unwrap(), before);
+}
+
+#[test]
 fn reversal_restitutes_the_unmixed_front() {
     let net = network(&["a", "b"], vec![pipe("p", "a", "b")]);
     let mut transport = state(&net, &[("p", 5.0)]);

@@ -33,6 +33,9 @@ docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   python3 -B /repo/scripts/check_science.py
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir42
+  python3 -B -m unittest discover -s /repo/scripts/forecast-d03/prevoir45
+  python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45
+  python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45/moteur
   for suite in planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
   do
     python3 -B -m unittest discover -s "/repo/docs/science/validation/$suite"
@@ -49,9 +52,9 @@ docker compose run --rm back cargo clippy --workspace --locked --features gazflo
 echo ""
 echo "--- [4/8] Rust : cargo test ---"
 docker compose run --rm back cargo test --workspace --locked
-docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure --example rupture40
+docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure --example rupture40 --example ondes45
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-study --example surveillance42
-docker compose run --rm --no-deps -T back sh ../docs/testing/surveillance42/rejouer.sh /tmp/surveillance
+docker compose run --rm --no-deps -T back sh ../docs/testing/surveillance45/rejouer.sh /tmp/surveillance
 
 echo ""
 echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"

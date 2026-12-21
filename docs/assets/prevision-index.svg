@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 478" role="img" aria-labelledby="titre explication">
+<title id="titre">Évolution de l’erreur moyenne absolue pendant les pannes</title>
+<desc id="explication">Comparaison des deux modèles sur les mêmes 84 heures de mesures manquantes.</desc>
+<rect width="980" height="478" rx="14" fill="#f3f7fa"/>
+<g font-family="DejaVu Sans,sans-serif" fill="#143047">
+<text x="35" y="41" font-weight="bold" font-size="24">Prévoir la demande quand les mesures manquent</text>
+<text x="35" y="75" font-size="17">Variation de l’erreur absolue moyenne par rapport au repli précédent sur les 84 h de panne</text>
+<text x="395" y="119" font-size="18" font-weight="bold" text-anchor="middle">Réception horaire</text>
+<path d="M450 130v264" stroke="#90a6b0"/>
+<text x="35" y="159" font-size="16">Distribution NaTran</text>
+<rect x="381.77" y="145" width="68.23" height="18" rx="3" fill="#007069"/>
+<text x="373.77" y="159" font-size="15" text-anchor="end" fill="#007069">−23,9 %</text>
+<text x="35" y="196" font-size="16">Distribution Teréga</text>
+<rect x="450.00" y="182" width="9.79" height="18" rx="3" fill="#b04223"/>
+<text x="467.79" y="196" font-size="15" text-anchor="start" fill="#b04223">+3,4 %</text>
+<text x="35" y="233" font-size="16">Île-de-France</text>
+<rect x="365.04" y="219" width="84.96" height="18" rx="3" fill="#007069"/>
+<text x="357.04" y="233" font-size="15" text-anchor="end" fill="#007069">−29,8 %</text>
+<text x="35" y="270" font-size="16">Occitanie</text>
+<rect x="450.00" y="256" width="49.79" height="18" rx="3" fill="#b04223"/>
+<text x="507.79" y="270" font-size="15" text-anchor="start" fill="#b04223">+17,5 %</text>
+<text x="35" y="307" font-size="16">Bretagne</text>
+<rect x="309.61" y="293" width="140.39" height="18" rx="3" fill="#007069"/>
+<text x="301.61" y="307" font-size="15" text-anchor="end" fill="#007069">−49,3 %</text>
+<text x="35" y="344" font-size="16">Grand Est</text>
+<rect x="345.87" y="330" width="104.13" height="18" rx="3" fill="#007069"/>
+<text x="337.87" y="344" font-size="15" text-anchor="end" fill="#007069">−36,5 %</text>
+<text x="35" y="381" font-size="16">Centrales NaTran</text>
+<rect x="293.38" y="367" width="156.62" height="18" rx="3" fill="#007069"/>
+<text x="285.38" y="381" font-size="15" text-anchor="end" fill="#007069">−55,0 %</text>
+<text x="761" y="119" font-size="18" font-weight="bold" text-anchor="middle">Réception différée</text>
+<path d="M816 130v264" stroke="#90a6b0"/>
+<rect x="752.63" y="145" width="63.37" height="18" rx="3" fill="#007069"/>
+<text x="744.63" y="159" font-size="15" text-anchor="end" fill="#007069">−22,2 %</text>
+<rect x="777.98" y="182" width="38.02" height="18" rx="3" fill="#007069"/>
+<text x="769.98" y="196" font-size="15" text-anchor="end" fill="#007069">−13,3 %</text>
+<rect x="806.89" y="219" width="9.11" height="18" rx="3" fill="#007069"/>
+<text x="798.89" y="233" font-size="15" text-anchor="end" fill="#007069">−3,2 %</text>
+<rect x="816.00" y="256" width="58.83" height="18" rx="3" fill="#b04223"/>
+<text x="882.83" y="270" font-size="15" text-anchor="start" fill="#b04223">+20,6 %</text>
+<rect x="751.40" y="293" width="64.60" height="18" rx="3" fill="#007069"/>
+<text x="743.40" y="307" font-size="15" text-anchor="end" fill="#007069">−22,7 %</text>
+<rect x="816.00" y="330" width="61.49" height="18" rx="3" fill="#b04223"/>
+<text x="885.49" y="344" font-size="15" text-anchor="start" fill="#b04223">+21,6 %</text>
+<rect x="806.59" y="367" width="9.41" height="18" rx="3" fill="#007069"/>
+<text x="798.59" y="381" font-size="15" text-anchor="end" fill="#007069">−3,3 %</text>
+<text x="35" y="427" font-size="16">Une valeur négative indique une amélioration. Quatre comparaisons sur quatorze se dégradent.</text>
+<text x="35" y="454" font-size="15">ODRÉ · janvier et février 2022 · horizon d’une heure · deux interruptions simulées de 12 h et 72 h</text>
+</g>
+</svg>

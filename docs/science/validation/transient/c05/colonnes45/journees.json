@@ -1,0 +1,31 @@
+{
+  "order": [
+    "apres",
+    "avant",
+    "avant",
+    "apres"
+  ],
+  "runs": [
+    {
+      "elapsed_s": 186.341864931,
+      "peak_rss_kib": 349796
+    },
+    {
+      "elapsed_s": 252.086901538,
+      "peak_rss_kib": 350060
+    },
+    {
+      "elapsed_s": 267.776519907,
+      "peak_rss_kib": 350152
+    },
+    {
+      "elapsed_s": 153.075256688,
+      "peak_rss_kib": 349856
+    }
+  ],
+  "reduction_percent": [
+    26.08030651568364,
+    42.83469785134122
+  ],
+  "normalized_sha256": "84aeb9c91a37f62fafc7b578f14f5df71ebf712028fee2f4c3ac026ba27d5e34"
+}
