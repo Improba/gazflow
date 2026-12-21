@@ -156,6 +156,26 @@ une discordance, les pertes de couverture et les refus restent visibles.
 Les intervalles de D02 ne modélisent pas l’erreur due à l’inertie ni au
 stock. Leur taux observé ne suffit pas à démontrer leur calibration.
 
+## Relecture après ajout de l’unité de masse
+
+La [surveillance intégrée](../../../../testing/surveillance40.md) ajoute
+`Kg` à l’énumération des unités de D01. Pour un nouveau passage, le
+[contrôle des sources](frozen.py) vérifie l’empreinte exacte du fichier
+actuel puis reconstitue en mémoire la source précédente en supprimant
+cette seule entrée. L’empreinte de cette reconstruction doit correspondre
+à celle du protocole initial. Le nouveau manifeste identifie les fichiers
+effectivement utilisés. Le [rapport historique](coupled-result.json) conserve
+son propre manifeste, y compris les versions de D01 et du vérificateur.
+Les [tests](test_dynamic.py) vérifient les deux versions et refusent les
+modifications supplémentaires.
+
+Le rejeu du 21 décembre utilise uniquement les observations du tirage à
+deux boucles. L’empreinte du fichier de prédictions original concorde
+avec le rapport publié. Les 289 dossiers instantanés et les 289 dossiers
+sur fenêtre, y compris les refus, restent identiques après décodage JSON.
+Seul `elapsed_ns` change. C’est une vérification de non-régression sur
+le même tirage.
+
 ## Reproduire sans donner les cibles à l’estimateur
 
 Employer des conteneurs temporaires bornés, un fil de calcul, sans

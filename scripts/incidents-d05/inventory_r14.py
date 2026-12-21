@@ -6,7 +6,7 @@ import random
 import subprocess
 
 from audit_losses import ARITHMETIC_TOLERANCE, balance, loss_decision
-from clock_r14 import (HERE, LOSS, UNAVAILABLE, digest, encode, freeze, inputs, load,
+from clock_r14 import (HERE, LOSS, UNAVAILABLE, WITH_DESERIALIZE, digest, encode, freeze, inputs, load,
                        require, within)
 from score import campaign
 
@@ -205,7 +205,7 @@ def main():
     require(fingerprints == [digest(file) for file in binaries], "exécutable modifié")
     (args.folder / "summary.json").write_bytes(encode(result))
     index = {"summary_sha256": digest(args.folder / "summary.json"),
-             "protocol_sha256": FROZEN, "binaries_sha256": fingerprints,
+             "incidents_sha256": WITH_DESERIALIZE, "protocol_sha256": FROZEN, "binaries_sha256": fingerprints,
              "files": {str(file.relative_to(args.folder)): digest(file)
                        for file in args.folder.glob("*/*")}}
     (args.folder / "index.json").write_bytes(encode(index))

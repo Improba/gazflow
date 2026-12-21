@@ -25,7 +25,25 @@ class TestDynamic(unittest.TestCase):
         sources = frozen.sources()
         sources.pop(frozen.PROTOCOL_FILE)
         sources["coupled.json"] = frozen.CASES["coupled"][1]
-        self.assertEqual(record["manifest"]["sources"], sources)
+        # The archived result names the original validator and D01. Check both
+        # exact versions without assigning the new sources to the old run.
+        archived = record["manifest"]["sources"].copy()
+        self.assertEqual(archived.pop("frozen.py"),
+                         "0b701dda01f307b41772871feb69d1ae60913c8c84bfc159fc96022531b2f325")
+        self.assertEqual(archived.pop("measurement_replay.rs"),
+                         frozen.spec()["estimator"]["d01_sha256"])
+        self.assertEqual(sources.pop("frozen.py"),
+                         "0c92ad1cab3f93a0ac41dd9a12536546e77c84a5b2c912c3a6eb71e487374755")
+        self.assertEqual(sources.pop("measurement_replay.rs"), frozen.D01_WITH_MASS)
+        self.assertEqual(archived, sources)
+
+    def test_only_the_mass_unit_was_added(self):
+        data = (frozen.STUDY / "src/measurement_replay.rs").read_bytes()
+        original = frozen.spec()["estimator"]["d01_sha256"]
+        with self.assertRaisesRegex(ValueError, "Source mismatch"):
+            frozen.verify_replay(data + b" ", original)
+        with self.assertRaisesRegex(ValueError, "Changed D01"):
+            frozen.verify_replay(data, "0" * 64)
 
     def test_coupled_case_is_faster_and_keeps_the_same_gates(self):
         single, coupled = [frozen.read(frozen.HERE / path) for path, _ in frozen.CASES.values()]

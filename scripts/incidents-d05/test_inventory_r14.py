@@ -3,10 +3,19 @@ from copy import deepcopy
 from hashlib import sha256
 import unittest
 
+from clock_r14 import HERE, INCIDENTS, verify_incidents, freeze
 from inventory_r14 import check_mass, datasets, encode
 
 
 class IndependentInventory(unittest.TestCase):
+    def test_both_versions_of_the_diagnostic_are_checked(self):
+        data = (HERE / INCIDENTS).read_bytes()
+        original = freeze(HERE)[0]["sources_sha256"][INCIDENTS]
+        with self.assertRaisesRegex(ValueError, "source différente"):
+            verify_incidents(data + b" ", original)
+        with self.assertRaisesRegex(ValueError, "source initiale différente"):
+            verify_incidents(data, "0" * 64)
+
     def test_reserved_trajectories_and_separate_labels(self):
         clock, holdout = datasets()
         self.assertEqual(clock[0], "clock")

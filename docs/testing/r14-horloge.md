@@ -62,3 +62,15 @@ Le passage de référence a reproduit le score octet par octet. Seize contre-ép
 | Score des deux témoins | `27113fea91fb8807aab075bce4bbdef371bacd23302fd73c7e811631271b1285` |
 | D10 ce23221 | `30ca4dbca6ca6e403dce539e65a9e358df182ac6443677387ff76d4dadbb4ca4` |
 | Rapprochement | `3bc9ddc5d9bf0bf8e52747ccdd7801ad3bc4bb269c5758d55305be2e41f30262` |
+
+## Relecture du 21 décembre avec reprise du journal
+
+Le [journal de surveillance](surveillance40.md) a besoin de relire les types
+`Location`, `Alarm`, `Balance` et `Assessment`. Le [contrôle R14](../../scripts/incidents-d05/clock_r14.py)
+vérifie l’empreinte de la source Rust courante puis, en mémoire, celle du
+protocole initial après retrait de ces quatre ajouts de `Deserialize`.
+Le protocole, les scénarios, les règles de détection et le scoreur sont
+inchangés. Les nouveaux index indiquent aussi l’empreinte de la source
+courante. L’index historique ci-dessus garde sa valeur d’origine.
+Les deux fichiers de scores sur les douze trajectoires de
+[contrôle indépendant](r14-inventaires.md) reproduisent leurs empreintes.

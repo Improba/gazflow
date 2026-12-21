@@ -50,6 +50,19 @@ def spec():
     return read(path)
 
 
+# Only the version with the additional mass unit can be replayed here.
+# Reconstruct the frozen D01 source as well, without rewriting the protocol.
+D01_WITH_MASS = "bfd585edc93c269bbb0dba9110332bcac75e00ee1d63e5d5c941f226bfefd049"
+
+
+def verify_replay(data, original):
+    require(sha256(data).hexdigest() == D01_WITH_MASS, "Source mismatch: measurement_replay.rs")
+    marker = b"    BarAbs,\n    Kg,\n    KgS,"
+    require(data.count(marker) == 1, "Missing mass unit")
+    prior = data.replace(marker, b"    BarAbs,\n    KgS,")
+    require(sha256(prior).hexdigest() == original, "Changed D01 beyond the mass unit")
+
+
 def sources():
     protocol = spec()
     estimator = protocol["estimator"]
@@ -60,7 +73,10 @@ def sources():
         STUDY / "src/measurement_replay.rs": estimator["d01_sha256"],
     }
     for file, expected in fixed.items():
-        require(digest(file) == expected, f"Source mismatch: {file.name}")
+        if file == STUDY / "src/measurement_replay.rs":
+            verify_replay(file.read_bytes(), expected)
+        else:
+            require(digest(file) == expected, f"Source mismatch: {file.name}")
     paths = [*fixed, STUDY / "examples/estimate_d02_dynamic.rs",
              *(HERE / name for name in (PROTOCOL_FILE, "frozen.py", "prepare.py", "score.py"))]
     return {path.name: digest(path) for path in paths}

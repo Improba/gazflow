@@ -2,7 +2,7 @@
 from math import isclose
 import re
 
-from clock_r14 import FREEZE, LOSS, UNAVAILABLE, digest, encode, inputs, load, require, within
+from clock_r14 import FREEZE, WITH_DESERIALIZE, LOSS, UNAVAILABLE, digest, encode, inputs, load, require, within
 from score import campaign, summarize
 from audit_losses import ARITHMETIC_TOLERANCE, balance
 
@@ -11,6 +11,9 @@ def check_pieces(root, frozen, protocol):
     index = load(root / "index.json")
     require(index["protocol_sha256"] == FREEZE and re.fullmatch("[a-f0-9]{64}", index["binary_sha256"]),
             "identité de rejeu absente")
+    # Older indices predate source metadata and retain their original format.
+    if "incidents_sha256" in index:
+        require(index["incidents_sha256"] == WITH_DESERIALIZE, "source de rejeu différente")
     data = inputs(frozen, protocol)
     expected = {key + ".json" for key in data}
     runs = {"observations", "prefix", *frozen["reject"]}

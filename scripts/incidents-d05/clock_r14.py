@@ -36,12 +36,29 @@ def load(path):
     return json.loads(path.read_bytes(), object_pairs_hook=unique)
 
 
+INCIDENTS = "back/crates/gazflow-study/src/incidents.rs"
+WITH_DESERIALIZE = "60d856895e615dc7f04dbfa51832f53377bbb0bfc98b1ae5e09f00208c5020ed"
+
+
+def verify_incidents(data, original):
+    require(sha256(data).hexdigest() == WITH_DESERIALIZE, "source différente " + INCIDENTS)
+    for name in (b"Location", b"Alarm", b"Balance", b"Assessment"):
+        suffix = b")]\npub struct " + name + b" {"
+        marker = b"Serialize, Deserialize" + suffix
+        require(data.count(marker) == 1, "type de bilan différent")
+        data = data.replace(marker, b"Serialize" + suffix)
+    require(sha256(data).hexdigest() == original, "source initiale différente " + INCIDENTS)
+
+
 def freeze(repo):
     path = HERE / "docs/testing/r14-horloge.json"
     require(digest(path) == FREEZE, "protocole R14 différent")
     frozen = load(path)
     for name, checksum in frozen["sources_sha256"].items():
-        require(digest(repo / name) == checksum, "source différente " + name)
+        if name == INCIDENTS:
+            verify_incidents((repo / name).read_bytes(), checksum)
+        else:
+            require(digest(repo / name) == checksum, "source différente " + name)
     protocol = load(repo / "docs/testing/incidents-d05-protocole.json")
     return frozen, protocol
 
@@ -130,7 +147,7 @@ def run(binary, out, frozen, protocol):
         results[key] = result.returncode
     require(digest(binary) == executable, "exécutable modifié pendant le rejeu")
     index = {"sha256":{file.name:digest(file) for file in sorted(out.iterdir())},
-             "protocol_sha256":FREEZE, "binary_sha256":executable, "returncodes":results}
+             "incidents_sha256": WITH_DESERIALIZE, "protocol_sha256":FREEZE, "binary_sha256":executable, "returncodes":results}
     (out/"index.json").write_bytes(encode(index))
 
 
