@@ -1,5 +1,7 @@
 # B13. Comparaison temporelle de TR-BDF2
 
+La [campagne sur quatre rampes](pointes/campagne/README.md) applique les contrôles horaires ci-dessous à un plafond de 1 800 s et reprend le cas calme à 300 s. Le [contrôle des minima](pointes/minima.md) mesure séparément l’écart dû à l’échantillonnage.
+
 [Extension sur trois pointes de demande](pointes/README.md). Elle distingue la précision aux heures communes,
 les extrema entre les relevés et le refus au changement de pente à midi. Le protocole initial reste inchangé.
 Le [raffinement à 10 %](pointes/raffinement.md) isole la sensibilité aux pas,

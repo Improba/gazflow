@@ -4,7 +4,11 @@ use crate::{
     fingerprint, schedule,
 };
 use gazflow_core::{
-    gas::{composition::Composition, eos::Eos},
+    gas::{
+        composition::Composition,
+        eos::{Eos, EosSpecification},
+        table::{GasTable, GridAxis, TableSpec, TemperatureGrid},
+    },
     network::{Element, Network, SimulationConditions},
     quality::{
         delivery::{DeliveryAudit, DeliveryAuditInput, DeliveryBasis},
@@ -30,6 +34,9 @@ use std::{collections::BTreeMap, sync::Arc};
 pub struct TransientInput {
     #[serde(flatten)]
     study: StudyInput,
+    /// Opt in to the fixed-composition GERG pressure spline used by D14.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    gerg_isothermal_table: bool,
     duration_s: f64,
     initial: InitialInput,
     boundary_profiles: schedule::Profiles,
@@ -192,11 +199,53 @@ pub struct PreparedTransient {
     network: Arc<Network>,
     network_sha256: Fingerprint,
     study: Study,
+    table: Option<Box<GasTable>>,
     schedule: BoundarySchedule,
     request: TransientInput,
     stamp: ModelStamp,
     normal_density_kg_m3: f64,
     mesh_source: &'static str,
+}
+
+// D14 uses one source, at the study's fixed temperature and composition.
+const SOURCE_FRACTIONS: &[f64] = &[1.0];
+
+fn pressure_table(study: &Study, eos: &dyn Eos) -> Result<Box<GasTable>> {
+    let spec = TableSpec {
+        pressure: GridAxis::new(1e5, 25e6, 121).map_err(Problem::internal)?,
+        temperature: TemperatureGrid::Isothermal(study.temperature),
+        sources: vec![study.composition],
+        simplex_degree: 0,
+    };
+    GasTable::build(eos, &spec)
+        .map(Box::new)
+        .map_err(|why| Problem::input("gerg_isothermal_table", why.to_string()))
+}
+
+fn hydraulic_config<'a>(
+    study: &'a Study,
+    eos: &'a (dyn Eos + Sync),
+    table: Option<&'a GasTable>,
+) -> steady::SteadyConfig<'a> {
+    let mut config = study.config(eos);
+    config.table = table.map(|table| (table, SOURCE_FRACTIONS));
+    config
+}
+
+// Keep the direct EOS digest unchanged and bind both solves to the actual grid.
+fn boundary_fingerprint(
+    boundaries: &impl Serialize,
+    table: Option<&GasTable>,
+) -> Result<Fingerprint> {
+    match table {
+        None => fingerprint(boundaries),
+        Some(table) => fingerprint(&(
+            boundaries,
+            "gerg_isothermal_table",
+            table.specification(),
+            SOURCE_FRACTIONS,
+        )),
+    }
 }
 
 /// Solver outcome, independent of presentation and of the number of published steps.
@@ -225,6 +274,16 @@ impl PreparedTransient {
             ));
         }
         let mut study = Study::configured(std::mem::take(&mut request.study), true, true)?;
+        if request.gerg_isothermal_table
+            && (!matches!(study.eos, EosSpecification::Gerg2008)
+                || study.quality.is_some()
+                || study.thermal.is_some())
+        {
+            return Err(Problem::input(
+                "gerg_isothermal_table",
+                "la table exige GERG-2008 à température et composition constantes, sans transport de qualité ni couplage thermique",
+            ));
+        }
         let mesh_source = if study.max_cell_length_m.is_some() {
             "declared"
         } else {
@@ -405,10 +464,13 @@ impl PreparedTransient {
             .map_err(|why| Problem::input("max_cell_length_m", why.to_string()))?;
             study.max_cell_length_m = Some(length);
         }
+        let table = request
+            .gerg_isothermal_table
+            .then(|| pressure_table(&study, config.as_ref()))
+            .transpose()?;
         if let InitialInput::Supplied { .. } = &request.initial {
-            request
-                .initial
-                .supplied_state(&network, &study, config.as_ref())?;
+            let hydraulic = hydraulic_config(&study, config.as_ref(), table.as_deref());
+            request.initial.supplied_state(&network, &hydraulic)?;
         }
         let boundaries = (
             &request.initial,
@@ -421,8 +483,10 @@ impl PreparedTransient {
             &study.thermal,
             study.config(config.as_ref()).max_cell_length_m,
         );
+        // A table can only reach the first arm. Reduction requires material or
+        // thermal transport, and an audit requires material transport (checked above).
         let boundaries_sha256 = match (&request.parcel_reduction, &request.delivery_audit) {
-            (None, None) => fingerprint(&boundaries)?,
+            (None, None) => boundary_fingerprint(&boundaries, table.as_deref())?,
             (Some(reduction), None) => fingerprint(&(boundaries, reduction))?,
             (None, Some(audit)) => fingerprint(&(boundaries, "delivery_audit", audit))?,
             (Some(reduction), Some(audit)) => {
@@ -434,7 +498,9 @@ impl PreparedTransient {
             study.solver,
             network_sha256.clone(),
             boundaries_sha256,
-            EosEvaluation::Direct,
+            table
+                .as_deref()
+                .map_or(EosEvaluation::Direct, GasTable::evaluation),
         )
         .map_err(|error| {
             Problem::input(format!("solver_options.{}", error.0), error.to_string())
@@ -444,6 +510,7 @@ impl PreparedTransient {
             network,
             network_sha256,
             study,
+            table,
             schedule,
             request,
             stamp,
@@ -492,9 +559,7 @@ impl PreparedTransient {
     /// Returning false cancels the caller's work, distinct from a numerical failure.
     pub fn run_while(
         &self,
-        accept: impl FnMut(
-            &TimedSample, &dyn Eos, bool, &TransientDiagnostics, &BalanceSummary,
-        ) -> bool,
+        accept: impl FnMut(&TimedSample, &dyn Eos, bool, &TransientDiagnostics, &BalanceSummary) -> bool,
     ) -> Result<Option<Execution>> {
         self.run_tracked(
             false,
@@ -507,8 +572,9 @@ impl PreparedTransient {
     pub(crate) fn run_tracked(
         &self,
         measure_exit_masses: bool,
-        #[cfg(feature = "c12-prefix")]
-        prefix: Option<&std::sync::Mutex<transient::prefix::C12Prefix>>,
+        #[cfg(feature = "c12-prefix")] prefix: Option<
+            &std::sync::Mutex<transient::prefix::C12Prefix>,
+        >,
         mut accept: impl FnMut(
             &TimedSample,
             &dyn Eos,
@@ -518,7 +584,8 @@ impl PreparedTransient {
         ) -> bool,
     ) -> Result<Option<Execution>> {
         let eos = self.study.engine()?;
-        let mut config = TransientConfig::new(self.study.config(eos.as_ref()));
+        let hydraulic = hydraulic_config(&self.study, eos.as_ref(), self.table.as_deref());
+        let mut config = TransientConfig::new(hydraulic);
         config.measure_exit_masses = measure_exit_masses;
         // The caller consumes the selected samples. Drop off-grid solver states as we go.
         config.retain_outputs_only = true;
@@ -546,7 +613,7 @@ impl PreparedTransient {
             }
         };
         let mut accepted_times_s = Vec::new();
-        let initial = self.initial_state(eos.as_ref(), &config)?;
+        let initial = self.initial_state(&config)?;
         let mut balance = initial
             .as_ref()
             .ok()
@@ -649,22 +716,21 @@ impl PreparedTransient {
 
     fn initial_state(
         &self,
-        eos: &(dyn Eos + Sync),
         config: &TransientConfig<'_>,
     ) -> Result<std::result::Result<TransientState, SolveError>> {
         let InitialInput::Steady { conditions } = &self.request.initial else {
             return self
                 .request
                 .initial
-                .supplied_state(&self.network, &self.study, eos)
+                .supplied_state(&self.network, &config.hydraulic)
                 .map(Ok);
         };
         let stamp = ModelStamp::new(
             self.study.model,
             self.study.solver,
             self.network_sha256.clone(),
-            fingerprint(conditions)?,
-            EosEvaluation::Direct,
+            boundary_fingerprint(conditions, self.table.as_deref())?,
+            self.stamp.eos_evaluation(),
         )
         .map_err(Problem::internal)?;
         let steady = steady::solve(&self.network, conditions, &config.hydraulic, None, stamp);
@@ -716,8 +782,7 @@ impl InitialInput {
     fn supplied_state(
         &self,
         network: &Network,
-        study: &Study,
-        eos: &(dyn Eos + Sync),
+        config: &steady::SteadyConfig<'_>,
     ) -> Result<TransientState> {
         let Self::Supplied {
             pressure_pa_abs,
@@ -743,7 +808,7 @@ impl InitialInput {
             ));
         }
         let mut pipes = BTreeMap::new();
-        let max_cell_length = study.config(eos).max_cell_length_m;
+        let max_cell_length = config.max_cell_length_m;
         for element in &network.elements {
             let Element::Pipe { link, length_m, .. } = element else {
                 continue;
@@ -779,14 +844,25 @@ impl InitialInput {
                             "position incompatible avec le maillage uniforme en mètres",
                         ));
                     }
-                    let density = eos
-                        .evaluate(point.pressure_pa_abs, study.temperature, &study.composition)
-                        .map_err(|error| invalid(&error.to_string()))?
-                        .values
-                        .density_kg_m3;
+                    let pressure = point.pressure_pa_abs;
+                    let values = match config.table {
+                        Some((table, fractions)) => {
+                            table
+                                .evaluate(pressure, config.temperature, fractions)
+                                .map_err(|error| invalid(&error.to_string()))?
+                                .values
+                        }
+                        None => {
+                            config
+                                .eos
+                                .evaluate(pressure, config.temperature, config.composition)
+                                .map_err(|error| invalid(&error.to_string()))?
+                                .values
+                        }
+                    };
                     Ok(PipePointState {
                         pressure_pa_abs: point.pressure_pa_abs.pascals(),
-                        density_kg_m3: density,
+                        density_kg_m3: values.density_kg_m3,
                         mass_flow_kg_s: point.mass_flow_kg_s.kg_per_second(),
                     })
                 })

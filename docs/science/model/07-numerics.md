@@ -279,7 +279,21 @@ banc et conserve tous les éléments passifs.
 [Cas GasLib-135 réduit](../validation/cases/v4_pandapipes_gaslib135/README.md)
 [Procédure et cas du banc](../../../back/crates/gazflow-io/benches/steady_gaslib.rs)
 
+## Pression et stock en fin de pas
+
+Pour chaque nœud borné et chaque fin de pas acceptée, le [bilan du moteur](../../../back/crates/gazflow-core/src/transient/balance.rs) évalue les marges disponibles en pascals. La marge basse vaut $p-p_{min}$ et la marge haute $p_{max}-p$, avec des pressions absolues. La plus petite sur toutes les bornes est conservée avec le nœud, la borne, la pression et l’instant. Elle peut se trouver sur un autre nœud que la plus faible pression du réseau.
+
+Une marge strictement négative compte pour un dépassement brut. Plusieurs dépassements simultanés ne comptent qu’un pas. Le bilan conserve aussi la pire marge du premier pas en dépassement. À égalité, la première date prévaut, puis l’identifiant du nœud dans l’ordre lexical et la borne basse. Les seuils de décision propres à une recette restent distincts. La couverture dénombre les fins de pas complètes, partielles et manquantes sur les seuls nœuds avec au moins une borne. Sans borne elle est indisponible. Le nombre de nœuds bornés est fourni séparément.
+
+L’état initial, les essais rejetés et les étapes internes sont exclus. Un pas accepté non publié contribue au bilan. Aucun franchissement continu n’est localisé par ce mécanisme. Une marge positive sur un horizon interrompu ne renseigne pas sur la suite. Les anciens résultats sans ce bilan restent lisibles. Le stock est suivi indépendamment en kg. L’interface chiffre le creux sous le minimum publié seulement si la couverture de stock est complète et les sorties disponibles.
+
+Le [test comparatif](../../../back/crates/gazflow-server/tests/api_v2/extended.rs) impose une pression de 50 à 49,4 puis 50 bar abs en 120 s. Avec une borne basse à 49,7 bar abs, les cinq fins de pas de 40 à 80 s sont en dépassement, avec −0,30 bar à 60 s. Une sortie à 120 s suffit pour relire le bilan. [Contrôle de la CLI sur GasLib-11](../../quickstart.md#calculer-en-ligne-de-commande) · [Effet du calendrier sur les minima](../validation/transient/b13/pointes/minima.md).
+
 ## Budget D14 sur les réseaux complets
+
+Le [service transitoire](../../../back/crates/gazflow-study/src/transient.rs) accepte la table de pression du banc par choix explicite. La fermeture est isotherme et la composition constante. Les 121 nœuds de pression couvrent 0,1 à 25 MPa absolus. La même table sert à l’initialisation hydraulique et au transitoire. Les conditions normales et la sélection automatique du maillage gardent l’évaluation directe. L’empreinte de l’étude inclut la grille. Hors de la grille, la tangente prolonge la courbe. [Comparaison du calcul direct et de la table sur la CLI](../validation/transient/b13/pointes/campagne/cli.md).
+
+Au 21 décembre, une simulation en 5 à 10 s ou moins convient pour la journée calme du 135 à 300 s par pas. Le budget de 2 s est conservé comme repère historique d’optimisation. Sur le même maillage, la [série avec régulation temporelle](../validation/transient/b13/pointes/campagne/README.md) vérifie les écarts aux heures communes. Les [minima sur des grilles différentes](../validation/transient/b13/pointes/minima.md) exigent un contrôle distinct.
 
 Le tableau rassemble les relevés historiques. Chaque résultat dépend du
 scénario, de la version et du poste. Les [chronométrages les plus récents](../validation/benchmarks/d14-full-networks/README.md)

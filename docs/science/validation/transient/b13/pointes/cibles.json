@@ -1,0 +1,110 @@
+[
+  {
+    "ramp": "r001",
+    "predicted_s": 77898,
+    "sha256": "45e58cf9a502cd8f81b436e0da5eaa566082181dc2b341e848749548d5fc482b",
+    "simulation_ms": 1824.3574,
+    "accepted": 49,
+    "balance_kg": -2.0657782850444506e-05,
+    "minimum_s": 77898.0,
+    "full_minus_ref75": {
+      "pressure_pa": {
+        "node": "sink_95",
+        "delta": 0.04807909391820431,
+        "left_s": 70200.0,
+        "right_s": 69300.0
+      },
+      "stock_kg": {
+        "delta": -0.003880232572555542,
+        "left_s": 77898.0,
+        "right_s": 77925.0
+      }
+    },
+    "hourly_max_abs_vs_ref75": {
+      "pressure_pa_abs": 0.014344691298902035,
+      "mass_flow_kg_s": 5.182454643204437e-07,
+      "linepack_kg": 0.009991616010665894
+    }
+  },
+  {
+    "ramp": "r1",
+    "predicted_s": 77915,
+    "sha256": "8d3fb8e7770e5a925ba59f7f759c2657bf67e6bd2c72cb476c01bfadc76688f0",
+    "simulation_ms": 4484.324705999999,
+    "accepted": 62,
+    "balance_kg": 1.299480564576072e-05,
+    "minimum_s": 77915.0,
+    "full_minus_ref75": {
+      "pressure_pa": {
+        "node": "sink_95",
+        "delta": 4.545957220718265,
+        "left_s": 70200.0,
+        "right_s": 69375.0
+      },
+      "stock_kg": {
+        "delta": -0.6134845912456512,
+        "left_s": 77915.0,
+        "right_s": 77925.0
+      }
+    },
+    "hourly_max_abs_vs_ref75": {
+      "pressure_pa_abs": 0.6240607239305973,
+      "mass_flow_kg_s": 2.3137682472196275e-05,
+      "linepack_kg": 0.7696727514266968
+    }
+  },
+  {
+    "ramp": "r5",
+    "predicted_s": 77977,
+    "sha256": "9159f908b42447f240274e872241fe43eac2c9e16da8a185fb8afea2ab854733",
+    "simulation_ms": 5320.936004,
+    "accepted": 77,
+    "balance_kg": 2.4165862257063964e-05,
+    "minimum_s": 77977.0,
+    "full_minus_ref75": {
+      "pressure_pa": {
+        "node": "sink_35",
+        "delta": 15.301317020319402,
+        "left_s": 55337.80020770745,
+        "right_s": 54675.0
+      },
+      "stock_kg": {
+        "delta": -1.0042270421981812,
+        "left_s": 77977.0,
+        "right_s": 78000.0
+      }
+    },
+    "hourly_max_abs_vs_ref75": {
+      "pressure_pa_abs": 1.0056607043370605,
+      "mass_flow_kg_s": 5.086422655598e-05,
+      "linepack_kg": 2.56486377120018
+    }
+  },
+  {
+    "ramp": "r10",
+    "predicted_s": 78050,
+    "sha256": "0c462d2d4c894e89e1823b68e73dc6f27e063fd103db4c004e29d24d0307de75",
+    "simulation_ms": 7104.444354,
+    "accepted": 88,
+    "balance_kg": 1.394134227972188e-05,
+    "minimum_s": 78050.0,
+    "full_minus_ref75": {
+      "pressure_pa": {
+        "node": "sink_35",
+        "delta": 34.905035617761314,
+        "left_s": 55615.47102632836,
+        "right_s": 54900.0
+      },
+      "stock_kg": {
+        "delta": 1.187670886516571,
+        "left_s": 78050.0,
+        "right_s": 78075.0
+      }
+    },
+    "hourly_max_abs_vs_ref75": {
+      "pressure_pa_abs": 1.318769951350987,
+      "mass_flow_kg_s": 8.58439505577735e-05,
+      "linepack_kg": 8.441646248102188
+    }
+  }
+]

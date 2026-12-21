@@ -1,5 +1,5 @@
 //! Single calculation in an isolated catalogue. No HTTP listener, queue or service database.
-use super::{Problem, Result, Runtime, ScenarioRepo, runtime, steady};
+use super::{Problem, Result, Runtime, ScenarioRepo, runtime, steady, transient};
 use axum::{Json, extract::State};
 use gazflow_core::result::Fingerprint;
 use serde::{Deserialize, Serialize};
@@ -11,6 +11,7 @@ use tokio::sync::Semaphore;
 #[serde(rename_all = "lowercase")]
 enum Kind {
     Steady,
+    Transient,
     Nova,
 }
 
@@ -35,7 +36,11 @@ struct Target {
 /// (input) carry a v2 diagnostic for stderr. Only pass installed catalogue IDs.
 pub fn run_offline(bytes: &[u8], data_dir: PathBuf, datasets: Vec<String>) -> (u8, Value) {
     calculate(bytes, data_dir, datasets).unwrap_or_else(|problem| {
-        let code = if problem.status.is_client_error() { 2 } else { 1 };
+        let code = if problem.status.is_client_error() {
+            2
+        } else {
+            1
+        };
         (code, json!(problem.body))
     })
 }
@@ -73,27 +78,34 @@ fn calculate(bytes: &[u8], data_dir: PathBuf, datasets: Vec<String>) -> Result<(
             "révision du réseau local différente de celle du calcul",
         ));
     }
-    let executor = tokio::runtime::Builder::new_current_thread()
-        .build()
-        .map_err(Problem::internal)?;
+    let executor = || {
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .map_err(Problem::internal)
+    };
     let Json(result) = match study.kind {
-        Kind::Steady => executor.block_on(steady::simulate(
+        Kind::Steady => executor()?.block_on(steady::simulate(
             State(Arc::clone(&state)),
             Json::from_bytes(bytes),
         ))?,
+        Kind::Transient => {
+            let Json(request) = Json::from_bytes(bytes)?;
+            transient::simulate_offline(&state, request)?
+        }
         #[cfg(feature = "nlp-ipopt")]
         Kind::Nova => {
             let Json(request) = Json::from_bytes(bytes)?;
-            executor.block_on(super::nova::validate_request(state.clone(), request, true))?
+            executor()?.block_on(super::nova::validate_request(state.clone(), request, true))?
         }
         #[cfg(not(feature = "nlp-ipopt"))]
         Kind::Nova => return Err(gazflow_study::StudyError::IpoptUnavailable.into()),
     };
     let (code, replay) = match study.kind {
-        Kind::Steady => match result["status"].as_str() {
+        // Pressure limits describe the trajectory independently of solver convergence.
+        Kind::Steady | Kind::Transient => match result["status"].as_str() {
             Some("converged") => (0, Value::Null),
             Some("not_converged" | "ill_posed") => (3, Value::Null),
-            _ => return Err(Problem::internal("statut stationnaire absent")),
+            _ => return Err(Problem::internal("statut de calcul absent ou inconnu")),
         },
         Kind::Nova => match result["outcome"]["verdict"].as_str() {
             Some("feasible") => (0, replay(&state, &result["outcome"])?),
@@ -102,17 +114,16 @@ fn calculate(bytes: &[u8], data_dir: PathBuf, datasets: Vec<String>) -> Result<(
             _ => return Err(Problem::internal("verdict absent")),
         },
     };
-    Ok((
-        code,
-        json!({
-            "schema_version": "gazflow-calculation-result/v1",
-            "kind": study.kind,
-            "network_id": network_id,
-            "network_sha256": study.network_sha256,
-            "result": result,
-            "replay": replay,
-        }),
-    ))
+    let mut response = json!({
+        "schema_version": "gazflow-calculation-result/v1",
+        "kind": study.kind,
+        "network_id": network_id,
+        "network_sha256": study.network_sha256,
+    });
+    // Move potentially large step histories directly into the envelope.
+    response["result"] = result;
+    response["replay"] = replay;
+    Ok((code, response))
 }
 
 fn replay(state: &Runtime, outcome: &Value) -> Result<Value> {

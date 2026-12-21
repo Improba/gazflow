@@ -465,8 +465,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Lire un export JSON archivé
-         * @description Taille maximale du corps JSON de 64 Mio.
+         * Lire un export JSON ou un résultat transitoire local
+         * @description Les résultats transitoires de la CLI sont lus comme des exports v2 sans enregistrement. Taille maximale de 64 Mio.
          */
         post: operations["readSavedExport"];
         delete?: never;
@@ -1384,6 +1384,7 @@ export interface components {
             solver_options?: components["schemas"]["TransientRequest"]["solver_options"];
             closure?: components["schemas"]["TransientRequest"]["closure"];
             delivery_audit?: components["schemas"]["TransientRequest"]["delivery_audit"];
+            gerg_isothermal_table?: components["schemas"]["TransientRequest"]["gerg_isothermal_table"];
             parcel_reduction?: components["schemas"]["TransientRequest"]["parcel_reduction"];
             transport_cost?: components["schemas"]["TransientRequest"]["transport_cost"];
             boundary_profiles: components["schemas"]["TransientRequest"]["boundary_profiles"];
@@ -1400,6 +1401,8 @@ export interface components {
         };
         TransientRequest: {
             network_id: components["schemas"]["Id"];
+            /** @description Désactivée par défaut. Table GERG-2008 isotherme de 121 pressions entre 1 et 250 bar abs, à composition fixe. Incompatible avec le transport de composition ou thermique. Empreinte du modèle pressure_table. */
+            gerg_isothermal_table?: boolean;
             duration_s: components["schemas"]["Positive"];
             /** @enum {unknown} */
             delivery: "batch" | "stream";
@@ -1668,6 +1671,28 @@ export interface components {
             };
             margins: components["schemas"]["StationLimitSummary"][];
         };
+        PressureLimitObservation: {
+            node: components["schemas"]["Id"];
+            /** @enum {string} */
+            bound: "min" | "max";
+            boundary_pa_abs: number;
+            pressure_pa_abs: components["schemas"]["Positive"];
+            /** @description Marge signée à la borne. Une valeur strictement négative signale un dépassement brut. */
+            margin_pa: number;
+            time_s: number;
+        };
+        NodePressureLimits: {
+            node_count: number;
+            bounded_nodes: number;
+            /** @description Couverture des nœuds avec au moins une borne de pression. Sans borne disponible le pas est compté comme manquant. */
+            coverage: components["schemas"]["TransientBalanceCoverage"];
+            /** @description Nombre de fins de pas avec au moins une marge négative observée. */
+            violated_steps: number;
+            /** @description Pire marge signée parmi les fins de pas acceptées. Nulle au sens JSON si aucune borne observée. */
+            minimum: components["schemas"]["PressureLimitObservation"] | null;
+            /** @description Pire marge au premier pas accepté avec dépassement observé. Aucune interpolation. */
+            first_violation: components["schemas"]["PressureLimitObservation"] | null;
+        };
         /** @description Bilan des pas acceptés avant réduction des sorties. Les extrema portent sur les instants observés. L’état initial est séparé et la couverture par grandeur est indépendante de l’achèvement de l’horizon demandé. */
         BalanceSummary: {
             initial_time_s: number;
@@ -1677,6 +1702,8 @@ export interface components {
             initial: components["schemas"]["TransientHydraulicExtrema"];
             accepted: components["schemas"]["TransientHydraulicExtrema"];
             residual: components["schemas"]["TransientMassResidualSummary"];
+            /** @description Bornes du réseau à chaque fin de pas acceptée avant réduction. État initial exclu. Absent des anciennes archives. */
+            node_pressure_limits?: components["schemas"]["NodePressureLimits"];
             /** @description Débit réel à la sortie des stations, en kg/s. */
             station_outlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
             /** @description Extrema des marges divisées par leur échelle de solveur, sans dimension. Une station sans contrainte évaluée ne contribue aucune valeur. */
@@ -2738,6 +2765,16 @@ export interface components {
                 value: unknown;
             }[];
             nomination_ids: components["schemas"]["Id"][];
+        };
+        LocalTransientResult: {
+            /** @constant */
+            schema_version: "gazflow-calculation-result/v1";
+            /** @constant */
+            kind: "transient";
+            network_id: components["schemas"]["Id"];
+            network_sha256: components["schemas"]["Fingerprint"];
+            result: components["schemas"]["TransientResponse"];
+            replay: null;
         };
         ExportV2: {
             /** @constant */
@@ -4078,7 +4115,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LegacyExport"] | components["schemas"]["ExportV2"];
+                "application/json": components["schemas"]["LegacyExport"] | components["schemas"]["ExportV2"] | components["schemas"]["LocalTransientResult"];
             };
         };
         responses: {

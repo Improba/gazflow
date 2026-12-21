@@ -233,3 +233,42 @@ export function nodalExtremaDifference(reference: ComparisonRun, variant: Compar
       || !left.min || !left.max || !right.min || !right.max) return undefined;
   return { min: right.min.value - left.min.value, max: right.max.value - left.max.value };
 }
+
+// An older archive may lack this diagnostic. Never infer a clean run from missing observations.
+export function checkedPressureLimits(summary?: BalanceSummary | null) {
+  const limits = summary?.node_pressure_limits;
+  if (!summary || !limits?.coverage) return;
+  const { minimum, first_violation: first, violated_steps: violations, node_count: total, bounded_nodes: bounded } = limits;
+  const { complete, partial, missing } = limits.coverage;
+  const observed = complete + partial;
+  if (![total, bounded, complete, partial, missing, violations, summary.accepted_steps]
+    .every(value => Number.isSafeInteger(value) && value >= 0)
+    || bounded > total || observed + missing !== summary.accepted_steps || violations > observed
+    || (observed && !bounded) || (partial && bounded < 2)) return;
+  if (!observed) return minimum === null && first === null ? limits : undefined;
+  for (const point of [minimum, first]) {
+    if (!point) continue;
+    const { pressure_pa_abs: p, boundary_pa_abs: bound, margin_pa: margin, time_s: time } = point;
+    if (typeof point.node !== 'string' || !point.node.trim() || !['min', 'max'].includes(point.bound)
+      || ![p, bound, margin, time, summary.last_accepted_time_s, summary.initial_time_s].every(Number.isFinite)
+      || summary.last_accepted_time_s == null || time <= summary.initial_time_s || time > summary.last_accepted_time_s
+      || Math.abs(margin - (point.bound === 'min' ? p - bound : bound - p))
+        > 4 * Number.EPSILON * Math.max(Math.abs(p), Math.abs(bound))) return;
+  }
+  if (!minimum || (minimum.margin_pa < 0) !== (violations > 0)) return;
+  if (violations === 0) return first === null ? limits : undefined;
+  if (first && first.margin_pa < 0 && first.margin_pa >= minimum.margin_pa && first.time_s <= minimum.time_s) return limits;
+}
+
+export function missedStockMinimum(run: ComparisonRun) {
+  const stock = run.summary?.accepted.linepack_kg;
+  const min = stock?.min;
+  if (!min || !Number.isFinite(min.value) || !Number.isFinite(min.time_s)
+    || stock.coverage.partial || stock.coverage.missing || stock.coverage.complete !== run.summary?.accepted_steps) return;
+  let published = Infinity;
+  for (const step of run.steps) {
+    if (!Number.isFinite(step.linepack_kg) || step.time_s === min.time_s) return;
+    published = Math.min(published, step.linepack_kg);
+  }
+  if (Number.isFinite(published) && published > min.value) return { gap: published - min.value, time: min.time_s };
+}

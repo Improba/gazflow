@@ -1,0 +1,126 @@
+{
+  "records": {
+    "warm": {
+      "seconds": 10.234845866973046,
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "e06fb5e581993c3725ac7f8169ff04b9b4ff21a53b597f1011a7b2764ea314c6"
+    },
+    "a": {
+      "seconds": 9.685364062985172,
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "e06fb5e581993c3725ac7f8169ff04b9b4ff21a53b597f1011a7b2764ea314c6"
+    },
+    "b": {
+      "seconds": 10.188480905984761,
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "e06fb5e581993c3725ac7f8169ff04b9b4ff21a53b597f1011a7b2764ea314c6"
+    },
+    "c": {
+      "seconds": 11.39173531200504,
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "e06fb5e581993c3725ac7f8169ff04b9b4ff21a53b597f1011a7b2764ea314c6"
+    },
+    "150": {
+      "seconds": 17.300479582016123,
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "5e2af35ea094c7d292632d5d5f0c2c0cf86d6daf527ecbc94a0e8f2c20ba8a78"
+    },
+    "75": {
+      "seconds": 30.138179022003897,
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "dee7ccd24cebeb7963ab8f78ba2d326fba08c71ad902df0619bc17ff8bd88feb"
+    }
+  },
+  "comparison": {
+    "75": {
+      "hourly_max_abs_vs75": {
+        "pressure_pa_abs": 0.0,
+        "inlet_mass_flow_kg_s": 0.0,
+        "outlet_mass_flow_kg_s": 0.0,
+        "linepack_kg": 0.0
+      },
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 1152,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.167607439682,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.83239256,
+          "time_s": 75.0
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "minimum_stock_difference_kg": 0.0,
+      "balance_kg": 7.762598794869291e-07,
+      "steps": 1152
+    },
+    "150": {
+      "hourly_max_abs_vs75": {
+        "pressure_pa_abs": 0.3434642441570759,
+        "inlet_mass_flow_kg_s": 4.554653948041221e-05,
+        "outlet_mass_flow_kg_s": 4.554653948041221e-05,
+        "linepack_kg": 0.1813201606273651
+      },
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 576,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.168277046643,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.831722953,
+          "time_s": 150.0
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "minimum_stock_difference_kg": 2.059269040822983,
+      "balance_kg": 1.2910111379937916e-07,
+      "steps": 576
+    },
+    "a": {
+      "hourly_max_abs_vs75": {
+        "pressure_pa_abs": 1.7604333525523543,
+        "inlet_mass_flow_kg_s": 6.554737751685025e-05,
+        "outlet_mass_flow_kg_s": 6.590762765767977e-05,
+        "linepack_kg": 4.521039575338364
+      },
+      "limits": {
+        "bounded_nodes": 135,
+        "coverage": {
+          "complete": 95,
+          "missing": 0,
+          "partial": 0
+        },
+        "first_violation": null,
+        "minimum": {
+          "bound": "max",
+          "boundary_pa_abs": 8101325.0,
+          "margin_pa": 24844.169599176385,
+          "node": "source_3",
+          "pressure_pa_abs": 8076480.830400824,
+          "time_s": 217.02843194178075
+        },
+        "node_count": 135,
+        "violated_steps": 0
+      },
+      "minimum_stock_difference_kg": 104.52941927313805,
+      "balance_kg": 1.1044031637652552e-05,
+      "steps": 95
+    }
+  }
+}

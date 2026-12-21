@@ -53,8 +53,20 @@ gazflow-back run calcul.json > resultat.json
 ```
 
 [Essayer directement les exemples Docker, compiler le moteur et lire les codes de sortie](docs/quickstart.md#calculer-en-ligne-de-commande).
-Le mode local couvre le stationnaire et les nominations avec IPOPT.
-Les études protégées, les révisions en base et le transitoire passent par le serveur.
+Le mode local couvre le stationnaire, les nominations avec IPOPT et le
+transitoire par lot. Les études protégées et les révisions en base passent par le serveur.
+
+### La pression est revenue à la normale. Y a-t-il eu un dépassement ?
+
+Dans **Étude transitoire**, lire **Pression et stock en fin de pas**.
+Le bilan indique le premier dépassement observé, la marge la plus faible
+et les nœuds couverts, même si on conserve seulement l’état final.
+Une marge négative signifie que le calcul est sorti des bornes au nœud indiqué.
+
+![Une sortie finale dans les limites peut masquer une pression trop basse et un creux de stock en cours de calcul.](docs/assets/pression-fin-pas.png)
+
+[Reproduire le contrôle sur GasLib-11](docs/quickstart.md#calculer-en-ligne-de-commande)
+· [Comprendre ce qui peut échapper aux relevés](docs/science/model/07-numerics.md#pression-et-stock-en-fin-de-pas)
 
 ### Quelle étude choisir ?
 
@@ -128,6 +140,48 @@ Le [dossier scientifique](docs/science/README.md) détaille les équations,
 les comparaisons aux mesures et les [écarts aux courbes publiées de SIMONE](docs/science/README.md#comparaisons-avec-simone).
 
 ### Combien de temps prend une journée de calcul ?
+
+**Avec le moteur installé**, la journée calme de 135 nœuds prend **4,88 s en
+médiane** avec la [table GERG isotherme](docs/quickstart.md#accélérer-un-calcul-gerg-isotherme)
+contre 37,10 s sur un passage en mode direct. À 1 %, 5 % et 10 % de hausse
+de demande, les médianes avec table atteignent **8,18 s, 10,34 s et 13,60 s**.
+Ces temps incluent l’initialisation et l’écriture du résultat. Aux 24 heures
+communes, les deux modes diffèrent de moins de 0,004 Pa sur les pressions
+et de 0,16 kg sur le stock. [Méthode et relevés CLI](docs/science/validation/transient/b13/pointes/campagne/cli.md)
+
+**Peut-on retenir ces journées ?** À la pression de référence de 60 bar abs,
+le réseau dépasse la borne de `source_3`. À 53 bar abs, les [quatre variantes](docs/science/validation/transient/b13/pointes/campagne/consigne.md)
+vont jusqu’à 24 h sans dépassement nodal observé. La plus forte pointe
+prélève 2 619 tonnes sur le stock initial. Il reste à démontrer sa reconstitution.
+
+**Sur le banc de calcul**, les mesures isolent la simulation du reste du processus.
+
+Pour une journée calme sur **GasLib-135**, on vise une simulation en **5 à 10 s**
+ou moins. À 300 s par pas, la dernière série donne **9,60 s** en médiane,
+avec un passage sur trois à 10,065 s. Le processus du banc prend 12,01 s
+en médiane. Le repère de 2 s reste un objectif d’optimisation.
+
+En autorisant jusqu’à 1 800 s entre deux pas avec contrôle adaptatif, on obtient
+les durées suivantes sur le même réseau. Les 29 stations restent en dérivation forcée.
+Chaque ligne résume trois passages après chauffe sur deux fils partagés.
+
+| Hausse de la demande à midi | Simulation médiane | Processus du banc | Écart maximal de stock aux heures communes |
+|---|---:|---:|---:|
+| 0,01 % | 1,67 s | 1,99 s | 0,010 kg |
+| 1 % | 4,08 s | 4,52 s | 0,819 kg |
+| 5 % | 4,72 s | 5,17 s | 2,565 kg |
+| 10 % | 8,24 s | 8,88 s | 8,442 kg |
+
+**Pourquoi regarder entre les heures ?** À 10 %, l’écart entre les minima de stock
+observés sur tous les pas du calcul rapide et du calcul fin atteint 182 kg.
+Cette différence inclut les dates d’échantillonnage. Pour décider d’une marge
+de stock, contrôler le creux avec un pas plus fin ou une sortie ciblée.
+[Protocole, durées et erreurs](docs/science/validation/transient/b13/pointes/campagne/README.md) · [Contrôle des minima](docs/science/validation/transient/b13/pointes/minima.md).
+
+Le [témoin connecté de 4 197 nœuds](docs/science/validation/transient/replication/interconnexion.md) vérifie séparément
+un réseau synthétique sans frottement. Il ne prédit pas le temps de GasLib-4197.
+
+**Séries antérieures à pas inchangé.**
 
 Le 21 décembre, sur **GasLib-135**, la [comparaison du contrôle de Courant](docs/science/validation/benchmarks/d14-full-networks/courant.md)
 donne **10,369 s en médiane** pour une journée calme, contre 10,276 s

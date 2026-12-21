@@ -7,7 +7,7 @@ import { compileSchedule, type ScheduleDraft } from './transientSchedule';
 
 type InitialConditions = Extract<TransientRequest['initial'], { method: 'steady' }>['conditions'];
 type ModelOptions = Pick<TransientRequest, 'model_options' | 'solver_options' | 'closure'
-  | 'injection_composition_knots' | 'injection_temperature_knots'>;
+  | 'gerg_isothermal_table' | 'injection_composition_knots' | 'injection_temperature_knots'>;
 
 export type Draft = {
   networkId?: string;

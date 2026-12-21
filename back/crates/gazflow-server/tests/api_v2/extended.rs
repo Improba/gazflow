@@ -486,12 +486,16 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
 }
 
 async fn pressure_ramp(app: &Router, duration_s: u32, max_seconds: u32) -> Value {
+    pressure_ramp_on(app, NETWORK, duration_s, max_seconds).await
+}
+
+async fn pressure_ramp_on(app: &Router, network: &str, duration_s: u32, max_seconds: u32) -> Value {
     let imported = upload(
         app,
         &[
             ("format", b"gaslib"),
             ("atmosphere_pa_abs", b"101325"),
-            ("net", NETWORK.as_bytes()),
+            ("net", network.as_bytes()),
         ],
         StatusCode::CREATED,
     )
@@ -513,6 +517,93 @@ async fn pressure_ramp(app: &Router, duration_s: u32, max_seconds: u32) -> Value
             ]}}
         }
     })
+}
+
+#[tokio::test]
+async fn local_transient_import_preserves_off_grid_pressure_violations() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let network = NETWORK.replace(
+        "</source>",
+        r#"<pressureMin value="4970000" unit="Pa"/></source>"#,
+    );
+    let mut request = pressure_ramp_on(&app, &network, 120, 10).await;
+    request["boundary_profiles"]["pressure_pa_abs"]["source"]["points"] = json!([
+        {"time_s": 0, "value": 5e6},
+        {"time_s": 60, "value": 4.94e6},
+        {"time_s": 120, "value": 5e6}
+    ]);
+    let simulate = |body| json_request(&app, "/simulate/transient", "POST", body, StatusCode::OK);
+    request["output_mode"] = json!("all_steps");
+    let full = simulate(request.clone()).await;
+    request["output_mode"] = json!("requested");
+    let selected = simulate(request.clone()).await;
+    assert_eq!(full["status"], "converged", "{}", full["reason"]);
+    assert_eq!(selected["status"], "converged", "{}", selected["reason"]);
+    assert_eq!(full["accepted_steps"].as_array().unwrap().len(), 12);
+    assert_eq!(selected["accepted_steps"], json!([full["accepted_steps"][11]]));
+    assert_eq!(selected["accepted_steps"][0]["pressure_pa_abs"]["source"], 5e6);
+    let summary = transient_summary(&selected);
+    assert_eq!(summary, transient_summary(&full));
+    let limits = &summary["node_pressure_limits"];
+    assert_eq!(limits["node_count"], 2);
+    assert_eq!(limits["bounded_nodes"], 1);
+    assert_eq!(limits["coverage"], json!({"complete": 12, "partial": 0, "missing": 0}));
+    // At 30 and 90 s equality is admissible. Only 40 through 80 s violate the limit.
+    assert_eq!(limits["violated_steps"], 5);
+    for (field, time, pressure) in [
+        ("minimum", 60.0, 4.94e6),
+        ("first_violation", 40.0, 4.96e6),
+    ] {
+        assert_eq!(limits[field]["node"], "source");
+        assert_eq!(limits[field]["bound"], "min");
+        assert_eq!(limits[field]["boundary_pa_abs"], 4.97e6);
+        assert_eq!(limits[field]["time_s"], time);
+        assert_eq!(limits[field]["pressure_pa_abs"], pressure);
+        assert_eq!(limits[field]["margin_pa"], pressure - 4.97e6);
+    }
+
+    let local = json!({
+        "schema_version": "gazflow-calculation-result/v1",
+        "kind": "transient", "network_id": request["network_id"],
+        "network_sha256": selected["model_stamp"]["network_sha256"],
+        "result": selected, "replay": null
+    });
+    save_http_example("local-transient", &local);
+    // Use a noncanonical decimal spelling to detect reserialization through Value.
+    let body = local.to_string().replace(r#""time_s":60.0"#, r#""time_s":60.0000000000000000"#);
+    let read = |body: String| send(
+        &app, "/exports/read", "POST", "application/json", "application/json", body,
+    );
+    let (status, _, bytes) = read(body.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&bytes));
+    assert!(std::str::from_utf8(&bytes).unwrap().contains("60.0000000000000000"));
+    let reopened: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(reopened, json!({
+        "schema_version": "gazflow-export/v2", "kind": "transient",
+        "network_id": request["network_id"], "result": selected
+    }));
+    let duplicate = body.replacen('{', r#"{"replay":null,"#, 1);
+    assert_eq!(read(duplicate).await.0, StatusCode::BAD_REQUEST);
+    let mut missing = local.clone();
+    missing.as_object_mut().unwrap().remove("replay");
+    assert_eq!(read(missing.to_string()).await.0, StatusCode::BAD_REQUEST);
+    for (path, replacement) in [
+        ("/kind", json!("steady")),
+        ("/network_id", json!("")),
+        ("/network_sha256", json!("0".repeat(64))),
+        ("/result/model_stamp/network_sha256", json!("1".repeat(64))),
+        ("/replay", json!({})),
+        ("/result/units/pressure", json!("bar")),
+        ("/result/accepted_steps", Value::Null),
+    ] {
+        let mut invalid = local.clone();
+        *invalid.pointer_mut(path).unwrap() = replacement;
+        assert_eq!(read(invalid.to_string()).await.0, StatusCode::BAD_REQUEST, "{path}");
+    }
+    let mut extra = local;
+    extra["unknown"] = Value::Null;
+    assert_eq!(read(extra.to_string()).await.0, StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]

@@ -53,7 +53,7 @@ export type CharacteristicPipeStudy = Schema['CharacteristicPipeStudy'];
 export type CharacteristicPipeRun = Schema['CharacteristicPipeRun'];
 export type CharacteristicPipeStep = Schema['CharacteristicPipeStep'];
 export type ImportReceipt = Schema['ImportReceipt'];
-export type SavedExport = Schema['ExportV2'] | Schema['LegacyExport'];
+export type SavedExport = Schema['ExportV2'] | Schema['LegacyExport'] | Schema['LocalTransientResult'];
 export type SavedExportView = Schema['ExportV2'] | Schema['LegacyExportView'];
 export type NetworkRevision =
   operations['replaceNetwork']['requestBody']['content']['application/json'];

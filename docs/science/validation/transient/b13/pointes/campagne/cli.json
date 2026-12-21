@@ -1,0 +1,194 @@
+[
+  {
+    "case": "r001",
+    "direct": {
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "0d10bce570f943aaaac085d292650fa05ac7efbc7f0f0c2273a28603a10b6838",
+      "seconds": [
+        37.10388477699598
+      ],
+      "median_s": 37.10388477699598,
+      "accepted": 48,
+      "minimum": {
+        "bound": "max",
+        "boundary_pa_abs": 8101325.0,
+        "margin_pa": -428928.35851947963,
+        "node": "source_3",
+        "pressure_pa_abs": 8530253.35851948,
+        "time_s": 1800.0
+      },
+      "violations": 48
+    },
+    "pressure_table": {
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "ed62ed1553ce73813c7a360f50b873862218e6da4953dae4f6b3e1ca8c8cf162",
+      "seconds": [
+        3.4211848579871003,
+        3.1715784480038565,
+        4.875489671016112,
+        5.476244931021938
+      ],
+      "median_s": 4.875489671016112,
+      "accepted": 48,
+      "minimum": {
+        "bound": "max",
+        "boundary_pa_abs": 8101325.0,
+        "margin_pa": -428928.3572920859,
+        "node": "source_3",
+        "pressure_pa_abs": 8530253.357292086,
+        "time_s": 1800.0
+      },
+      "violations": 48
+    },
+    "hourly_max_abs": {
+      "pressure_pa_abs": 0.0021062339656054974,
+      "inlet_mass_flow_kg_s": 2.376054908381775e-10,
+      "outlet_mass_flow_kg_s": 2.3791812964191195e-10,
+      "linepack_kg": 0.15558207035064697
+    }
+  },
+  {
+    "case": "r1",
+    "direct": {
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "6b09758e967d295026369d22f938d4448e460f829d3e985bc08de6a4bbdd2f6d",
+      "seconds": [
+        122.45056266401662
+      ],
+      "median_s": 122.45056266401662,
+      "accepted": 61,
+      "minimum": {
+        "bound": "max",
+        "boundary_pa_abs": 8101325.0,
+        "margin_pa": -428926.52898984216,
+        "node": "source_3",
+        "pressure_pa_abs": 8530251.528989842,
+        "time_s": 1574.6897445039958
+      },
+      "violations": 61
+    },
+    "pressure_table": {
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "3f8998fb8258efd730142c648fe6a8d5d4350ecff40a3d327ada43234ec77b64",
+      "seconds": [
+        9.935485337016871,
+        8.184201963013038,
+        7.6825014729984105,
+        8.431754696997814
+      ],
+      "median_s": 8.184201963013038,
+      "accepted": 61,
+      "minimum": {
+        "bound": "max",
+        "boundary_pa_abs": 8101325.0,
+        "margin_pa": -428926.52776230685,
+        "node": "source_3",
+        "pressure_pa_abs": 8530251.527762307,
+        "time_s": 1574.6897657077975
+      },
+      "violations": 61
+    },
+    "hourly_max_abs": {
+      "pressure_pa_abs": 0.0022259061224758625,
+      "inlet_mass_flow_kg_s": 2.136229682037083e-08,
+      "outlet_mass_flow_kg_s": 2.1375484493546537e-08,
+      "linepack_kg": 0.15655863285064697
+    }
+  },
+  {
+    "case": "r5",
+    "direct": {
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "3432229140c7a2a9f9c3c94c247235b77aeee31a3dda02dc134f4f579511dc23",
+      "seconds": [
+        168.6672818310035
+      ],
+      "median_s": 168.6672818310035,
+      "accepted": 79,
+      "minimum": {
+        "bound": "max",
+        "boundary_pa_abs": 8101325.0,
+        "margin_pa": -428926.9277354311,
+        "node": "source_3",
+        "pressure_pa_abs": 8530251.927735431,
+        "time_s": 926.3395380217976
+      },
+      "violations": 79
+    },
+    "pressure_table": {
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "53b44be800829febf1d4d0b1e1987914fc9b9c2d4bf64d172438edf7a405da54",
+      "seconds": [
+        8.783780244993977,
+        8.781735225988086,
+        10.339301903004525,
+        12.744719158974476
+      ],
+      "median_s": 10.339301903004525,
+      "accepted": 79,
+      "minimum": {
+        "bound": "max",
+        "boundary_pa_abs": 8101325.0,
+        "margin_pa": -428926.92650792,
+        "node": "source_3",
+        "pressure_pa_abs": 8530251.92650792,
+        "time_s": 926.3395504354075
+      },
+      "violations": 79
+    },
+    "hourly_max_abs": {
+      "pressure_pa_abs": 0.0030671805143356323,
+      "inlet_mass_flow_kg_s": 6.748862801941868e-08,
+      "outlet_mass_flow_kg_s": 6.788914674871194e-08,
+      "linepack_kg": 0.15875455737113953
+    }
+  },
+  {
+    "case": "r10",
+    "direct": {
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "da020e6403be816dbfe22a57d79573d85cb83b812d4b983f8f23c7f8babbbf43",
+      "seconds": [
+        128.79697632501484
+      ],
+      "median_s": 128.79697632501484,
+      "accepted": 90,
+      "minimum": {
+        "bound": "max",
+        "boundary_pa_abs": 8101325.0,
+        "margin_pa": -428928.38586784154,
+        "node": "source_3",
+        "pressure_pa_abs": 8530253.385867842,
+        "time_s": 193.70024463548688
+      },
+      "violations": 90
+    },
+    "pressure_table": {
+      "binary": "8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5",
+      "input_sha256": "b4e3f7ca327cc373b05b14eff2d7cba7e0e354b05b9ed5a224b622f4b77e5044",
+      "seconds": [
+        19.960040789010236,
+        16.248876372002997,
+        13.60002519300906,
+        12.542262995004421
+      ],
+      "median_s": 13.60002519300906,
+      "accepted": 90,
+      "minimum": {
+        "bound": "max",
+        "boundary_pa_abs": 8101325.0,
+        "margin_pa": -428928.38464044966,
+        "node": "source_3",
+        "pressure_pa_abs": 8530253.38464045,
+        "time_s": 193.70024545912972
+      },
+      "violations": 90
+    },
+    "hourly_max_abs": {
+      "pressure_pa_abs": 0.003966197371482849,
+      "inlet_mass_flow_kg_s": 1.017704249761664e-07,
+      "outlet_mass_flow_kg_s": 1.1069948868680513e-07,
+      "linepack_kg": 0.15821194648742676
+    }
+  }
+]

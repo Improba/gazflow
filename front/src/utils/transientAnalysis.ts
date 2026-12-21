@@ -1,6 +1,6 @@
 import type { NetworkDocument, TransientStep } from '../services/apiV2';
 import type { ComparisonRun } from './transientComparison';
-import { coverageLabel } from './transientComparison';
+import { checkedPressureLimits, coverageLabel } from './transientComparison';
 
 export type AnalysisNetwork = NetworkDocument['network'];
 export type ObjectRef = { kind: 'node' | 'edge' | 'station' | 'network'; id: string };
@@ -162,14 +162,31 @@ export function constraintRows(run: ComparisonRun): ConstraintRow[] {
     }
   }
 
+  const limits = checkedPressureLimits(run.summary);
+  const publishedTimes = new Set(run.steps.map(step => step.time_s));
+  const recorded = new Set<string>();
+  for (const [label, point] of [
+    ['Premier dépassement observé', limits?.first_violation],
+    ['Marge nodale minimale', limits?.minimum],
+  ] as const) {
+    if (!point || point.margin_pa >= 0 || (publishedTimes.has(point.time_s) && publishedLimits.has(point.node))) continue;
+    const key = JSON.stringify(['pressure-limit', point.node, point.bound, point.time_s]);
+    if (recorded.has(key)) continue;
+    recorded.add(key);
+    groups.set(key, {
+      key, status: 'violation', label: label + (point.bound === 'min' ? ' · borne basse' : ' · borne haute'),
+      object: { kind: 'node', id: point.node }, time: point.time_s, margin: point.margin_pa, unit: 'Pa', source: 'accepted',
+    });
+  }
+
   const pressureExtrema = run.summary?.accepted.node_pressure_pa_abs;
   if (pressureExtrema) {
-    const publishedTimes = new Set(run.steps.map(step => step.time_s));
     for (const kind of ['min', 'max'] as const) {
       const observed = pressureExtrema[kind];
       if (!observed || observed.location === 'network' || !('node' in observed.location)
         || publishedTimes.has(observed.time_s)) continue;
       const id = observed.location.node;
+      if (recorded.has(JSON.stringify(['pressure-limit', id, kind, observed.time_s]))) continue;
       const limit = publishedLimits.get(id)?.[kind];
       if (limit == null) continue;
       const margin = kind === 'min' ? observed.value - limit : limit - observed.value;

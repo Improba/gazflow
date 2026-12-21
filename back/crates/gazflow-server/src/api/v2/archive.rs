@@ -18,6 +18,7 @@ use super::{Problem, Result, State, blocking, steady::SteadyResponse};
 
 const HISTORICAL: &str = "gazflow-export/v1";
 const CURRENT: &str = "gazflow-export/v2";
+const LOCAL: &str = "gazflow-calculation-result/v1";
 const JSON: &str = "application/json";
 const CSV: &str = "text/csv";
 const ZIP: &str = "application/zip";
@@ -456,6 +457,7 @@ pub(super) async fn read(
                 validate_v2(&export)?;
                 Ok(Json(raw).into_response())
             }
+            Some(LOCAL) => read_local_transient(&raw, export),
             _ => Err(Problem::input(
                 "schema_version",
                 "version d’export inconnue",
@@ -463,6 +465,56 @@ pub(super) async fn read(
         }
     })
     .await
+}
+
+fn read_local_transient(raw: &RawValue, mut export: Value) -> Result<Response> {
+    // Check the six envelope keys (including duplicates) on the original JSON.
+    // Only the envelope changes. Preserve all decimal tokens of the trajectory.
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Local<'a> {
+        #[serde(rename = "schema_version")]
+        _version: String,
+        kind: String,
+        network_id: String,
+        network_sha256: String,
+        #[serde(borrow)]
+        replay: &'a RawValue,
+        #[serde(borrow)]
+        result: &'a RawValue,
+    }
+    let local: Local<'_> = serde_json::from_str(raw.get())
+        .map_err(|error| Problem::input("request", error.to_string()))?;
+    if local.kind != "transient" {
+        return Err(Problem::input("kind", "résultat transitoire attendu"));
+    }
+    if local.network_id.trim().is_empty() {
+        return Err(Problem::input("network_id", "identifiant de réseau vide"));
+    }
+    if local.replay.get() != "null" {
+        return Err(Problem::input("replay", "rejeu non applicable au transitoire"));
+    }
+    let stamped = export["result"]["model_stamp"]["network_sha256"].as_str();
+    if stamped != Some(local.network_sha256.as_str())
+        || local.network_sha256.bytes().any(|b| b.is_ascii_uppercase())
+    {
+        return Err(Problem::input(
+            "network_sha256",
+            "empreinte du réseau incompatible avec le résultat",
+        ));
+    }
+    let fields = export.as_object_mut().expect("checked local envelope");
+    fields.remove("network_sha256");
+    fields.remove("replay");
+    export["schema_version"] = CURRENT.into();
+    validate_v2(&export)?;
+    Ok(Json(Export {
+        schema_version: CURRENT,
+        kind: &local.kind,
+        network_id: &local.network_id,
+        result: local.result,
+    })
+    .into_response())
 }
 
 fn require(value: &Value, field: &str, check: impl FnOnce(&Value) -> bool) -> Result<()> {
@@ -488,7 +540,7 @@ fn validate_v2(export: &Value) -> Result<()> {
     }
     let result = &export["result"];
     require(result, "run_id", is_id)?;
-    let _: ModelStamp = serde_json::from_value(result["model_stamp"].clone())
+    ModelStamp::deserialize(&result["model_stamp"])
         .map_err(|error| Problem::input("result.model_stamp", error.to_string()))?;
     for (key, expected) in [
         ("pressure", "Pa"),

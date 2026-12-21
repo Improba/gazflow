@@ -114,6 +114,15 @@
           <q-btn type="submit" icon="play_arrow" color="primary" :label="reference ? 'Calculer la variante' : 'Calculer la journée'"
             :disable="!canRun || busy" :loading="busy" />
         </q-card-actions>
+        <q-expansion-item v-if="localCatalog" dark dense icon="terminal" label="Calcul en ligne de commande">
+          <div class="q-pa-md text-body2">
+            <q-btn type="button" dense no-caps flat color="cyan-3" icon="download" label="Télécharger calcul.json"
+              :disable="!canRun || busy" @click="downloadInput" />
+            <p class="q-my-sm">Depuis le répertoire du moteur avec la même version du réseau dans dat/</p>
+            <code style="overflow-wrap: anywhere">gazflow-back run calcul.json &gt; resultat.json</code>
+            <p class="q-mt-sm q-mb-none">Ouvrez ensuite resultat.json dans « Lire les résultats ». Le calcul local ne crée pas de dossier serveur.</p>
+          </div>
+        </q-expansion-item>
       </q-form>
     </q-card>
 
@@ -271,7 +280,7 @@ import {
   type StudyAvailability, type StudyMatchReport,
   type TransientResponse, type TransientStep,
 } from 'src/services/apiV2';
-import { downloadBlob } from 'src/utils/downloadBlob';
+import { downloadBlob, downloadCalculation } from 'src/utils/downloadBlob';
 import { formatApiError } from 'src/utils/importError';
 import { maxOutputCount } from 'src/utils/transientOutputs';
 import { demandModes } from 'src/utils/transientDemand';
@@ -583,6 +592,35 @@ function clearResult() {
   ticket.value = undefined;
 }
 
+const localCatalog = computed(() => identity.value?.protected === false && canEditStudies.value
+  && network.value?.network_id === draft.value.networkId
+  && catalog.value?.networks.some(item => item.id === draft.value.networkId && item.local_catalog));
+
+function calculationRequest(input: ActiveDayDraft, document?: NetworkDocument) {
+  return input.activeDay?.request ?? buildTransientRequest(input, document?.network);
+}
+
+function verifyDay(input: ActiveDayDraft, current: NetworkDocument) {
+  requireActiveRevision(input, current);
+  if (input.activeDay?.refinedSolver && (!pickerBundle.value || !supportsActiveDayPrecision(pickerBundle.value, current))) {
+    throw new Error('Charger le fichier B14 v1 d’origine pour utiliser la précision renforcée.');
+  }
+}
+
+function downloadInput() {
+  const document = network.value;
+  if (!canRun.value || busy.value || !localCatalog.value || !document) return;
+  error.value = '';
+  try {
+    const input: ActiveDayDraft = copyDraft(draft.value);
+    if (input.activeDay) verifyDay(input, document);
+    const request = calculationRequest(input, document);
+    downloadCalculation(document.network_sha256, { kind: 'transient', request: { ...request, delivery: 'batch' } });
+  } catch (failure) {
+    error.value = formatApiError(failure);
+  }
+}
+
 async function run() {
   const input: ActiveDayDraft = copyDraft(draft.value);
   if (!canRun.value || !input.networkId || !input.pressureNode || busy.value) return;
@@ -590,7 +628,7 @@ async function run() {
   processing.value = true;
   error.value = '';
   try {
-    const request = input.activeDay?.request ?? buildTransientRequest(input, document?.network);
+    const request = calculationRequest(input, document);
     input.duration = request.duration_s;
     clearResult();
     await replaceRunQuery();
@@ -598,10 +636,7 @@ async function run() {
     if (input.activeDay) {
       const current = await apiV2.readNetwork(input.networkId, lifetime.signal);
       if (lifetime.signal.aborted) return;
-      requireActiveRevision(input, current);
-      if (input.activeDay.refinedSolver && (!pickerBundle.value || !supportsActiveDayPrecision(pickerBundle.value, current))) {
-        throw new Error('Charger le fichier B14 v1 d’origine pour utiliser la précision renforcée.');
-      }
+      verifyDay(input, current);
     }
     // A browser WebSocket cannot set Authorization. Keep the token out of the URL.
     if (identity.value?.protected) {

@@ -15,6 +15,14 @@
             class="col-12 col-sm-6" label="Constante spécifique R" :disable="disabled" hint="Vide, elle provient de la composition."
             @update:model-value="value => editNumber('gasConstant', value)" />
         </template>
+        <div v-if="fields.equation === 'gerg2008' || fields.pressureTable" class="col-12">
+          <q-toggle dark dense label="Table GERG isotherme" :disable="disabled || (hasComposition && !fields.pressureTable)"
+            :model-value="fields.pressureTable" @update:model-value="value => edit('pressureTable', value)" />
+          <div class="text-caption text-grey-4">
+            Composition et température fixes. La table interpole entre 1 et 250 bar abs et extrapole au-delà.
+            Vérifier les marges sensibles par un calcul direct, option désactivée.
+          </div>
+        </div>
         <q-select :model-value="fields.friction" :options="frictions" emit-value map-options dark outlined dense
           class="col-12 col-sm-4" label="Frottement" :disable="disabled" @update:model-value="value => edit('friction', value)" />
         <q-input :model-value="count === undefined ? shownNumber('cellLength') : meshLength" type="number" step="any" suffix="m" placeholder="Automatique" stack-label dark outlined dense

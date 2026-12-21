@@ -1,0 +1,47 @@
+{
+  "schema_version": "gazflow-calculation/v1",
+  "network_sha256": "623edf83c276a9aa04fa30afc0c5e5d9ff8516fa5665d49e41a039f1d940ddb7",
+  "kind": "transient",
+  "request": {
+    "network_id": "GasLib-11",
+    "delivery": "batch",
+    "calendar_origin": {
+      "start_utc": "2026-12-21T05:00:00Z",
+      "source": "Essai de pression GasLib-11"
+    },
+    "duration_s": 60,
+    "output_mode": "requested",
+    "output_times_s": [60],
+    "model_options": {"eos": "ideal_gas", "friction": "nikuradse"},
+    "solver_options": {"step_control": {"adaptive": false, "max_seconds": 10}},
+    "closure": {
+      "temperature_k": 288.15,
+      "max_cell_length_m": 5500,
+      "mole_fractions": {"CH4": 1.0},
+      "eos": {"model": "ideal_gas", "cp_j_kg_k": 2200.0, "specific_gas_constant_j_kg_k": 518.0}
+    },
+    "initial": {
+      "method": "steady",
+      "conditions": {
+        "pressure_pa_abs": {"entry01": 4020000},
+        "mass_injection_kg_s": {"exit01": -0.5},
+        "stations": {
+          "CS01_entry03_N01": {"command": "forced_bypass"},
+          "CS02_N04_N05": {"command": "forced_bypass"}
+        }
+      }
+    },
+    "boundary_profiles": {
+      "pressure_pa_abs": {
+        "entry01": {
+          "interpolation": "linear",
+          "points": [
+            {"time_s": 0, "value": 4020000},
+            {"time_s": 30, "value": 3990000},
+            {"time_s": 60, "value": 4020000}
+          ]
+        }
+      }
+    }
+  }
+}

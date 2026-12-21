@@ -1,0 +1,37 @@
+{
+  "predicted_s": 78846,
+  "observed": {
+    "location": "network",
+    "time_s": 78846.0,
+    "value": 154918163.59994382
+  },
+  "reference": {
+    "location": "network",
+    "time_s": 78825.0,
+    "value": 154918165.19109884
+  },
+  "delta_kg": -1.5911550223827362,
+  "hourly_kg": 4.521039575338364,
+  "seconds": 9.8853230990062,
+  "balance_kg": 3.637385361798806e-06,
+  "limits": {
+    "bounded_nodes": 135,
+    "coverage": {
+      "complete": 95,
+      "missing": 0,
+      "partial": 0
+    },
+    "first_violation": null,
+    "minimum": {
+      "bound": "max",
+      "boundary_pa_abs": 8101325.0,
+      "margin_pa": 24844.169599176385,
+      "node": "source_3",
+      "pressure_pa_abs": 8076480.830400824,
+      "time_s": 217.02843194178075
+    },
+    "node_count": 135,
+    "violated_steps": 0
+  },
+  "steps": 95
+}

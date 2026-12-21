@@ -12,7 +12,7 @@
       <dl class="provenance q-my-sm">
         <dt>Révision réseau</dt><dd><code>{{ run.networkHash }}</code></dd>
         <template v-if="run.modelStamp">
-          <dt>Modèle</dt><dd>{{ run.modelStamp.version }} · {{ run.modelStamp.eos_evaluation }}</dd>
+          <dt>Modèle</dt><dd>{{ run.modelStamp.version }} · {{ run.modelStamp.eos_evaluation === 'pressure_table' ? 'Table de pression' : run.modelStamp.eos_evaluation }}</dd>
           <dt>Empreinte des frontières</dt><dd><code>{{ run.modelStamp.boundaries_sha256 }}</code></dd>
         </template>
         <template v-if="run.calendarOrigin">
@@ -24,6 +24,13 @@
         </template>
       </dl>
     </q-expansion-item>
+
+    <div v-if="run.modelStamp?.eos_evaluation === 'pressure_table'" class="summary-note q-mt-sm">
+      Table GERG isotherme · interpolation de 1 à 250 bar abs.
+      <strong v-if="outsideTable" class="text-amber-3">Pression observée hors de la grille.
+        L’extrapolation peut modifier les résultats. Refaire le calcul en mode direct.</strong>
+      <span v-else>Pour une marge sensible, comparer avec le calcul direct.</span>
+    </div>
 
     <p class="text-body2 q-mt-sm q-mb-xs">
       {{ run.steps.length }} sorties publiées<span v-if="acceptedCount != null"> · {{ acceptedCount }} pas acceptés</span>.
@@ -50,6 +57,31 @@
     <p v-else-if="run.status !== 'running'" class="text-caption text-grey-4">Équilibre initial indisponible.</p>
 
     <template v-if="run.summary">
+      <section class="summary-note q-mt-md" :class="{ 'limit-alert': limits?.violated_steps }"
+        aria-label="Pression et stock en fin de pas" data-testid="accepted-limits">
+        <h4 class="text-subtitle2 q-ma-none">Pression et stock en fin de pas</h4>
+        <template v-if="limits">
+          <div v-if="limits.minimum">
+            Marge minimale
+            <strong :class="{ 'text-amber-3': limits.violated_steps }">{{ bar(limits.minimum.margin_pa) }} bar</strong>
+            au nœud <strong>{{ limits.minimum.node }}</strong> à {{ elapsed(limits.minimum.time_s) }}
+            <span v-if="!run.steps.some(step => step.time_s === limits?.minimum?.time_s)">(instant non publié)</span>.
+            Pression {{ bar(limits.minimum.pressure_pa_abs) }} bar abs,
+            borne {{ limits.minimum.bound === 'min' ? 'basse' : 'haute' }} de {{ bar(limits.minimum.boundary_pa_abs) }} bar abs.
+          </div>
+          <div v-if="limits.first_violation" class="text-amber-3">
+            Premier dépassement observé à {{ elapsed(limits.first_violation.time_s) }} au nœud {{ limits.first_violation.node }}.
+            Fins de pas avec dépassement observé · {{ limits.violated_steps }} sur {{ run.summary.accepted_steps }}.
+          </div>
+          <div v-else-if="!limits.minimum">Aucune marge de pression disponible.</div>
+          <div>Nœuds avec borne · {{ limits.bounded_nodes }} sur {{ limits.node_count }}.
+            Couverture des fins de pas sur ces nœuds · {{ coverageLabel(limits.coverage) }}.</div>
+        </template>
+        <div v-else>Bilan des bornes de pression absent ou incohérent.</div>
+        <div v-if="stockGap" class="q-mt-xs">À {{ elapsed(stockGap.time) }}, le stock est inférieur de
+          <strong>{{ number(stockGap.gap) }} kg</strong> au minimum des sorties publiées.</div>
+        <div class="text-grey-4">État initial exclu. Entre deux fins de pas, un dépassement peut passer inaperçu.</div>
+      </section>
       <h4 class="text-subtitle2 q-mb-xs q-mt-md">Extrema avant réduction</h4>
       <q-markup-table flat bordered dense dark class="summary-table">
         <thead><tr><th>Sur les pas acceptés</th><th>Minimum</th><th>Maximum</th></tr></thead>
@@ -166,10 +198,11 @@
 </template>
 
 <script setup lang="ts">
+import { bar } from '../utils/nominationReview';
 import { computed } from 'vue';
 import type { TransientStep } from '../services/apiV2';
 import {
-  coverageLabel, elapsed, locationLabel, number, publishedPressureMargin, publishedStationMargins, runStatus,
+  checkedPressureLimits, missedStockMinimum, coverageLabel, elapsed, locationLabel, number, publishedPressureMargin, publishedStationMargins, runStatus,
   type ComparisonRun, type HydraulicExtrema, type PublishedStationMargin,
 } from '../utils/transientComparison';
 
@@ -179,6 +212,14 @@ const publishedTimes = computed(() => new Set(props.run.steps.map((step: Transie
 const acceptedCount = computed(() => props.run.summary?.accepted_steps ?? props.run.acceptedCount);
 const lastAccepted = computed(() => props.run.summary ? props.run.summary.last_accepted_time_s : props.run.lastAcceptedTime);
 const requestedEnd = computed(() => props.run.summary?.requested_end_s ?? props.run.requestedEnd);
+const outsideTable = computed(() => {
+  const summary = props.run.summary;
+  return summary && [summary.initial, summary.accepted].some(state =>
+    [state.node_pressure_pa_abs, state.pipe_pressure_pa_abs].some(pressures =>
+      (pressures?.min && pressures.min.value < 1e5) || (pressures?.max && pressures.max.value > 25e6)));
+});
+const limits = computed(() => checkedPressureLimits(props.run.summary));
+const stockGap = computed(() => missedStockMinimum(props.run));
 const margin = computed(() => publishedPressureMargin(props.run));
 const stationMargins = computed(() => publishedStationMargins(props.run));
 const units: Record<PublishedStationMargin['unit'], string> = {
@@ -214,5 +255,6 @@ function mass(value: number | null | undefined): string {
 .provenance dd { margin: 0; overflow-wrap: anywhere; }
 .summary-table th, .summary-table td { text-align: left; vertical-align: top; white-space: normal; }
 .summary-table small { display: block; color: #b0bec5; margin-top: .12rem; }
-.summary-note { font-size: .82rem; padding: .65rem .8rem; border-inline-start: 2px solid #546e7a; background: #243137; }
+.summary-note.limit-alert { border-color: #ffca28; }
+.summary-note { overflow-wrap: anywhere; font-size: .82rem; padding: .65rem .8rem; border-inline-start: 2px solid #546e7a; background: #243137; }
 </style>

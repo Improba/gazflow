@@ -10,7 +10,7 @@ assert.ok(folder, 'Indiquer un dossier de mesures');
 // Second pass after each saved input has been run through gazflow-back.
 async function compare() {
   const read = async file => JSON.parse(await fs.readFile(join(folder, file), 'utf8'));
-  for (const key of ['jour', 'pointe', 'steady', 'not_found', 'infeasible']) {
+  for (const key of ['jour', 'pointe', 'steady', 'not_found', 'infeasible', 'transient', 'table']) {
     const input = await read(key + '.json');
     const web = await read(key + '.web.json');
     const cli = await read(key + '.cli.json');
@@ -76,6 +76,23 @@ async function run() {
     await role('option', value).click();
   }
   try {
+    if (process.argv[3] === '--reopen') {
+      await page.goto(origin + '/transient');
+      await page.locator('.q-file').filter({ hasText: 'Fichier de résultats JSON ou dossier d’étude ZIP' })
+        .locator('input[type=file]:enabled').setInputFiles(join(folder, 'transient.cli.json'));
+      const [response] = await Promise.all([
+        page.waitForResponse(item => item.url().endsWith('/api/v2/exports/read')),
+        button('Lire les résultats').click(),
+      ]);
+      assert.ok(response.ok(), await response.text());
+      const saved = await response.json();
+      const cli = JSON.parse(await fs.readFile(join(folder, 'transient.cli.json'), 'utf8'));
+      assert.deepEqual(saved.result, cli.result);
+      await page.getByTestId('accepted-limits').getByText(/Premier dépassement observé/).waitFor();
+      assert.deepEqual(errors, []);
+      console.log('Relecture CLI transitoire OK');
+      return;
+    }
     await page.goto(origin + '/?network=GasLib-11');
     await button('Charger le jour').click();
     await page.locator('summary').filter({ hasText: 'Calcul en ligne de commande' }).click();
@@ -145,6 +162,48 @@ async function run() {
       await card.getByText(key === 'not_found' ? 'Journal technique de la recherche' : 'Justification du moteur').click();
       assert.match(await card.innerText(), key === 'not_found' ? /local search/ : /total maximum net injection/);
     }
+    const example = require('../docs/testing/calcul-transient.json').request;
+    await page.goto(origin + '/transient');
+    await page.getByText('Chronologie des manœuvres', { exact: true }).waitFor();
+    await select('Réseau', example.network_id);
+    await select('Nœud à pression imposée', 'entry01');
+    const fill = (name, value) => page.getByLabel(name, { exact: true }).fill(String(value));
+    await fill('Pression initiale', 40.2);
+    await fill('Durée', 60);
+    await fill('Résultats à conserver', 1);
+    await page.getByText('Options avancées', { exact: true }).click();
+    await fill('Autres conditions initiales (JSON)', JSON.stringify(example.initial.conditions));
+    await fill('Autres profils aux frontières (JSON)', JSON.stringify(example.boundary_profiles));
+    const { solver_options, model_options, closure } = example;
+    await fill('Modèle et recettes d’injection (JSON)', JSON.stringify({ solver_options, model_options, closure }));
+    await page.getByText('Calcul en ligne de commande', { exact: true }).click();
+    const file = JSON.parse(await download('Télécharger calcul.json', 'transient.json'));
+    assert.equal(file.kind, 'transient');
+    assert.equal(file.request.delivery, 'batch');
+    const response = await page.request.post(origin + '/api/v2/simulate/transient', { data: file.request });
+    assert.ok(response.ok(), await response.text());
+    const body = await response.body();
+    await fs.writeFile(join(folder, 'transient.web.json'), body);
+    const transient = JSON.parse(body);
+    assert.equal(transient.status, 'converged');
+    assert.equal(transient.accepted_steps.length, 1);
+    assert.ok(transient.summary.node_pressure_limits.violated_steps > 0);
+    await fill('Modèle et recettes d’injection (JSON)', JSON.stringify({
+      solver_options, model_options: { ...model_options, eos: 'gerg2008' },
+      closure: { ...closure, eos: { model: 'gerg2008' }, max_cell_length_m: 2000 },
+    }));
+    await page.getByText('Paramètres physiques et numériques', { exact: true }).click();
+    await page.getByText('Table GERG isotherme', { exact: true }).click();
+    await button('Appliquer les paramètres').click();
+    const tabulated = JSON.parse(await download('Télécharger calcul.json', 'table.json'));
+    assert.equal(tabulated.request.gerg_isothermal_table, true);
+    const tableResponse = await page.request.post(origin + '/api/v2/simulate/transient', { data: tabulated.request });
+    assert.ok(tableResponse.ok(), await tableResponse.text());
+    const tableBody = await tableResponse.body();
+    const calculated = JSON.parse(tableBody);
+    assert.equal(calculated.status, 'converged');
+    assert.equal(calculated.model_stamp.eos_evaluation, 'pressure_table');
+    await fs.writeFile(join(folder, 'table.web.json'), tableBody);
     assert.deepEqual(errors, []);
   } catch (error) {
     await page.screenshot({ path: join(folder, 'incident.png') });

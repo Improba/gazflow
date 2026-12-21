@@ -11,7 +11,8 @@ use super::{TimedSample, TransientState};
 use crate::elements::station::law::{
     StationEquation, StationMargin, StationMarginUnit, StationMode, StationReport,
 };
-use crate::network::{Element, Network};
+use crate::network::{Bounds, Element, Network};
+use crate::units::Pressure;
 
 /// Whether a quantity was available across the observations made so far.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -190,7 +191,7 @@ pub struct HydraulicExtrema {
 /// Expected state structure for a run on a fixed network and pipe mesh.
 #[derive(Clone, Debug)]
 struct StateLayout {
-    nodes: BTreeSet<String>,
+    nodes: BTreeMap<String, Bounds<Pressure>>,
     inlets: BTreeSet<String>,
     pipe_points: BTreeMap<String, usize>,
 }
@@ -200,7 +201,11 @@ impl StateLayout {
         // Supplied initial states can have no element inlet map. Use the actual
         // topology as the expected set even when an initial value is missing.
         Self {
-            nodes: network.nodes.iter().map(|n| n.id.clone()).collect(),
+            nodes: network
+                .nodes
+                .iter()
+                .map(|n| (n.id.clone(), n.pressure_bounds_pa_abs))
+                .collect(),
             inlets: network
                 .elements
                 .iter()
@@ -228,14 +233,28 @@ impl HydraulicExtrema {
         state: &TransientState,
         linepack_kg: Option<f64>,
         layout: &StateLayout,
+        limits: Option<&mut NodePressureLimits>,
     ) {
+        let pressures = &state.pressure_pa_abs;
+        let nodes_complete = layout.nodes.keys().eq(pressures.keys());
+        if let Some(limits) = limits {
+            // The common case uses the verified key order, without a tree lookup per node.
+            if limits.bounded_nodes == 0 {
+                limits.coverage.record(false, false);
+            } else if nodes_complete {
+                limits.observe(time_s, layout.nodes.iter().zip(pressures.values()));
+            } else {
+                let available = layout
+                    .nodes
+                    .iter()
+                    .filter_map(|entry| pressures.get(entry.0).map(|p| (entry, p)));
+                limits.observe(time_s, available);
+            }
+        }
         self.node_pressure_pa_abs.observe(
             time_s,
-            state
-                .pressure_pa_abs
-                .iter()
-                .map(|(id, &p)| (LocationRef::Node(id), p)),
-            layout.nodes.iter().eq(state.pressure_pa_abs.keys()),
+            pressures.iter().map(|(id, &p)| (LocationRef::Node(id), p)),
+            nodes_complete,
         );
         self.element_inlet_flow_kg_s.observe(
             time_s,
@@ -297,6 +316,95 @@ impl HydraulicExtrema {
             linepack_kg.map(|linepack| (LocationRef::Network, linepack)),
             true,
         );
+    }
+}
+
+/// Side of a node's declared absolute pressure range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PressureBound {
+    Min,
+    Max,
+}
+
+/// Signed distance to a nodal pressure limit at an accepted endpoint.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct PressureLimitObservation {
+    pub node: String,
+    pub bound: PressureBound,
+    pub boundary_pa_abs: f64,
+    pub pressure_pa_abs: f64,
+    /// Pressure minus the lower limit, or upper limit minus pressure.
+    pub margin_pa: f64,
+    pub time_s: f64,
+}
+
+/// Pressure limits of the network nodes, excluding the separate initial state.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub struct NodePressureLimits {
+    pub node_count: usize,
+    pub bounded_nodes: usize,
+    /// Per accepted step, considering only nodes with at least one declared limit.
+    pub coverage: Coverage,
+    /// Steps with a strictly negative observed margin, even if coverage was partial.
+    pub violated_steps: usize,
+    pub minimum: Option<PressureLimitObservation>,
+    /// Lowest observed margin on the first step with a violation.
+    pub first_violation: Option<PressureLimitObservation>,
+}
+
+impl NodePressureLimits {
+    fn observe<'a>(
+        &mut self,
+        time_s: f64,
+        nodes: impl Iterator<Item = ((&'a String, &'a Bounds<Pressure>), &'a f64)>,
+    ) {
+        let mut observed = 0;
+        let mut margin_pa = f64::INFINITY;
+        let mut worst = None;
+        // Strict comparisons preserve the earliest time, then lexical node ID, then Min.
+        for ((id, limits), &p) in nodes {
+            if limits.is_empty() || !p.is_finite() || p <= 0.0 {
+                continue;
+            }
+            observed += 1;
+            if let Some(lo) = limits.min
+                && p - lo.pascals() < margin_pa
+            {
+                margin_pa = p - lo.pascals();
+                worst = Some((id, PressureBound::Min, lo, p));
+            }
+            if let Some(hi) = limits.max
+                && hi.pascals() - p < margin_pa
+            {
+                margin_pa = hi.pascals() - p;
+                worst = Some((id, PressureBound::Max, hi, p));
+            }
+        }
+        self.coverage
+            .record(observed > 0, observed == self.bounded_nodes);
+        let Some((id, bound, boundary, pressure_pa_abs)) = worst else {
+            return;
+        };
+        let observation = || PressureLimitObservation {
+            node: id.clone(),
+            bound,
+            boundary_pa_abs: boundary.pascals(),
+            pressure_pa_abs,
+            margin_pa,
+            time_s,
+        };
+        if margin_pa < 0.0 {
+            self.violated_steps += 1;
+            self.first_violation.get_or_insert_with(observation);
+        }
+        if self
+            .minimum
+            .as_ref()
+            .is_none_or(|old| margin_pa < old.margin_pa)
+        {
+            self.minimum = Some(observation());
+        }
     }
 }
 
@@ -436,6 +544,7 @@ pub struct BalanceSummary {
     pub accepted_steps: usize,
     pub initial: HydraulicExtrema,
     pub accepted: HydraulicExtrema,
+    pub node_pressure_limits: NodePressureLimits,
     pub residual: MassResidualSummary,
     /// Actual discharge, including the station's fuel withdrawal convention.
     pub station_outlet_flow_kg_s: ObservedExtrema,
@@ -544,7 +653,7 @@ impl TransientBalance {
         }
         let layout = StateLayout::new(network, initial);
         let mut initial_extrema = HydraulicExtrema::default();
-        initial_extrema.observe(initial_time_s, initial, initial_linepack_kg, &layout);
+        initial_extrema.observe(initial_time_s, initial, initial_linepack_kg, &layout, None);
         Ok(Self {
             summary: BalanceSummary {
                 initial_time_s,
@@ -553,6 +662,11 @@ impl TransientBalance {
                 accepted_steps: 0,
                 initial: initial_extrema,
                 accepted: HydraulicExtrema::default(),
+                node_pressure_limits: NodePressureLimits {
+                    node_count: layout.nodes.len(),
+                    bounded_nodes: layout.nodes.values().filter(|b| !b.is_empty()).count(),
+                    ..Default::default()
+                },
                 residual: MassResidualSummary::default(),
                 station_outlet_flow_kg_s: ObservedExtrema::default(),
                 station_margin: ObservedExtrema::default(),
@@ -621,6 +735,7 @@ impl TransientBalance {
             &values.state,
             Some(values.linepack_kg),
             &self.layout,
+            Some(&mut self.summary.node_pressure_limits),
         );
         self.summary
             .observe_stations(time_s, &values.hydraulics.compressor_stations);
@@ -775,7 +890,11 @@ mod tests {
         let sides = initial.pipe_cell_density_kg_m3.get_mut("pipe").unwrap();
         sides[1][0] = f64::NAN;
         assert_eq!(initial.linepack_kg(&n), None);
-        initial.pipe_cell_density_kg_m3.get_mut("pipe").unwrap().pop();
+        initial
+            .pipe_cell_density_kg_m3
+            .get_mut("pipe")
+            .unwrap()
+            .pop();
         assert_eq!(initial.linepack_kg(&n), None);
         initial.pipe_cell_density_kg_m3.clear();
         initial.pipes.clear();
@@ -822,6 +941,97 @@ mod tests {
         series.max.as_ref().unwrap()
     }
 
+    fn bounded_balance() -> TransientBalance {
+        let mut n = network();
+        n.nodes[0].pressure_bounds_pa_abs = Bounds {
+            min: Some(Pressure::from_pascals(90.0).unwrap()),
+            max: Some(Pressure::from_pascals(110.0).unwrap()),
+        };
+        n.nodes[1].pressure_bounds_pa_abs.max = Some(Pressure::from_pascals(100.0).unwrap());
+        n.nodes.reverse();
+        TransientBalance::new(&n, 0.0, 6.0, &state(200.0, 9.0, 0.0), None).unwrap()
+    }
+
+    #[test]
+    fn nodal_margins_distinguish_first_and_worst_violations_across_a_restart() {
+        let mut balance = bounded_balance();
+        assert_eq!(balance.summary().node_pressure_limits.minimum, None);
+        // Equality is admissible. A non-published step then violates both nodes.
+        balance
+            .observe_accepted(&sample(1., 100., 0., true))
+            .unwrap();
+        let limits = &balance.summary().node_pressure_limits;
+        assert_eq!(limits.minimum.as_ref().unwrap().margin_pa, 0.);
+        assert_eq!(limits.first_violation, None);
+        let mut first = sample(2., 105., 0., false);
+        first.values.state.pressure_pa_abs.insert("a".into(), 89.);
+        balance.observe_accepted(&first).unwrap();
+        let mut balance = balance.resume();
+        balance
+            .observe_accepted_at(2., &sample(0., 999., 0., true))
+            .unwrap();
+        let mut worst = sample(1., 100., 0., false);
+        worst.values.state.pressure_pa_abs.insert("a".into(), 80.);
+        balance.observe_accepted_at(3., &worst).unwrap();
+        balance.observe_accepted_at(4., &worst).unwrap();
+        assert!(
+            balance
+                .observe_accepted(&sample(3., 999., 0., true))
+                .is_err()
+        );
+        let limits = &balance.summary().node_pressure_limits;
+        assert_eq!(limits.node_count, 2);
+        assert_eq!(limits.bounded_nodes, 2);
+        assert_eq!(limits.coverage.complete, 4);
+        assert_eq!(limits.violated_steps, 3);
+        assert_eq!(
+            limits.first_violation,
+            Some(PressureLimitObservation {
+                node: "b".into(),
+                bound: PressureBound::Max,
+                boundary_pa_abs: 100.,
+                pressure_pa_abs: 105.,
+                margin_pa: -5.,
+                time_s: 2.,
+            })
+        );
+        assert_eq!(
+            limits.minimum,
+            Some(PressureLimitObservation {
+                node: "a".into(),
+                bound: PressureBound::Min,
+                boundary_pa_abs: 90.,
+                pressure_pa_abs: 80.,
+                margin_pa: -10.,
+                time_s: 3.,
+            })
+        );
+    }
+
+    #[test]
+    fn nodal_limit_coverage_matches_ids_and_counts_partial_violations() {
+        let mut balance = bounded_balance();
+        let mut partial = sample(1., 102., 0., false);
+        let values = &mut partial.values.state.pressure_pa_abs;
+        values.remove("a");
+        values.insert("unknown".into(), 999.);
+        balance.observe_accepted(&partial).unwrap();
+        let mut missing = sample(2., f64::NAN, 0., false);
+        missing.values.state.pressure_pa_abs.insert("a".into(), 0.);
+        balance.observe_accepted(&missing).unwrap();
+        let mut tied = sample(3., 104., 0., true);
+        tied.values.state.pressure_pa_abs.insert("a".into(), 86.);
+        balance.observe_accepted(&tied).unwrap();
+        let limits = &balance.summary().node_pressure_limits;
+        assert_eq!(limits.coverage.complete, 1);
+        assert_eq!(limits.coverage.partial, 1);
+        assert_eq!(limits.coverage.missing, 1);
+        assert_eq!(limits.violated_steps, 2);
+        assert_eq!(limits.first_violation.as_ref().unwrap().node, "b");
+        assert_eq!(limits.minimum.as_ref().unwrap().node, "a");
+        assert_eq!(limits.minimum.as_ref().unwrap().margin_pa, -4.);
+    }
+
     #[test]
     fn accepted_extrema_and_residuals_agree_in_detailed_and_reduced_runs() {
         let mut complete = new_balance();
@@ -857,6 +1067,9 @@ mod tests {
         assert_eq!(report.last_accepted_time_s, Some(4.0));
         assert!(!report.reached_requested_end());
         assert_eq!(report.accepted_steps, 3);
+        assert_eq!(report.node_pressure_limits.bounded_nodes, 0);
+        assert_eq!(report.node_pressure_limits.coverage.missing, 3);
+        assert_eq!(report.node_pressure_limits.minimum, None);
         assert_eq!(maximum(&report.initial.node_pressure_pa_abs).value, 110.0);
         assert_eq!(maximum(&report.initial.linepack_kg).value, 40.0);
         assert_eq!(

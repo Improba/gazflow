@@ -142,9 +142,25 @@ et utiliser `gazflow-back run calcul.json` ou `gazflow-back run - < calcul.json`
 La commande `gazflow-back --help` rappelle les options. Sans argument, le
 binaire démarre le serveur.
 
+**Pour le transitoire**, dans **Étude transitoire**, préparer la journée puis
+télécharger le calcul comme ci-dessus. Pour un premier essai, reprendre
+[l’exemple de 60 s](testing/calcul-transient.json) avec le binaire optimisé.
+
+```bash
+docker compose run --rm --no-deps -T back target/release/gazflow-back run - < docs/testing/calcul-transient.json > resultat.json
+```
+
+Dans **Étude transitoire**, sélectionner `resultat.json` puis **Lire les résultats**.
+Vérifier la révision du réseau et la couverture. À 60 s, la pression imposée
+à `entry01` est revenue à 40,2 bar abs. À 30 s, elle était de 39,9 bar abs
+pour une borne basse de 40 bar abs. La marge de **−0,10 bar** subsiste dans
+le bilan des six pas malgré l’unique sortie finale. Le code de sortie est 0.
+Pour inspecter le détail, conserver tous les pas lors d’un nouveau calcul.
+Une modification du calendrier peut aussi changer les pas du solveur.
+
 | Code du moteur | Lecture |
 |---|---|
-| 0 | Convergence stationnaire ou nomination vérifiée. Examiner les marges. |
+| 0 | Convergence stationnaire ou transitoire, ou nomination vérifiée. Examiner les marges. |
 | 3 | Calcul mal posé, non convergé ou recherche sans point vérifié. Lire le diagnostic dans le résultat. |
 | 4 | Infaisabilité démontrée. Lire les hypothèses de la preuve. |
 | 2 | Entrée refusée, par exemple si une empreinte diffère. Vérifier le fichier et le catalogue. |
@@ -152,7 +168,7 @@ binaire démarre le serveur.
 
 Les codes **0, 3 et 4** produisent un résultat JSON sur la sortie standard.
 Conserver ce fichier même si le code vaut 3 ou 4. Lire `result.status`
-en stationnaire ou `result.outcome.verdict` pour une nomination.
+en stationnaire et en transitoire ou `result.outcome.verdict` pour une nomination.
 Le champ `replay` contient le rejeu hydraulique d’une nomination vérifiée.
 Les codes **1 et 2** signalent l’erreur sur la sortie d’erreur.
 
@@ -163,6 +179,22 @@ réseau et la nomination référencée. Si les données ont changé, vérifier
 la révision et préparer un nouvel export. Le moteur ne consulte pas la
 base du serveur et n’y crée aucune archive. En mode protégé, utiliser
 le service authentifié. [Format et traçabilité](architecture/api-v2.md#calcul-local)
+
+### Accélérer un calcul GERG isotherme
+
+Dans **Étude transitoire**, ouvrir **Options avancées**, puis **Paramètres physiques et numériques**.
+Avec GERG-2008 à température et composition fixes, activer **Table GERG isotherme**
+et **Appliquer les paramètres**. En ligne de commande, ajouter
+`"gerg_isothermal_table": true` dans `request`. Ce réglage est facultatif.
+L’exemple de 60 s ci-dessus utilise le gaz parfait et doit garder l’option désactivée.
+
+La table interpole les propriétés du gaz entre 1 et 250 bar absolus.
+Au-delà de cet intervalle elle extrapole. Vérifier la mention de la table
+dans le bilan et conserver le calendrier, le maillage et les commandes
+pour refaire le calcul en mode direct. Comparer les marges, le stock et les
+instants critiques. Pour [approfondir un creux de stock](science/validation/transient/b13/pointes/minima.md#repérer-une-date-à-examiner-dans-son-propre-fichier),
+conserver toutes les fins de pas.
+[Protocole de comparaison du moteur local](science/validation/transient/b13/pointes/campagne/cli.md)
 
 ## 5. Suivre un calcul transitoire
 

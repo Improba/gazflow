@@ -17,7 +17,7 @@ use gazflow_core::{
         TransientSeries, TransientState, Transition, balance::TransientBalance, initial_state,
         simulate_observed_with_diagnostics,
     },
-    units::{MassFlow, Temperature},
+    units::{MassFlow, Pressure, Temperature},
 };
 use serde_json::json;
 
@@ -441,6 +441,13 @@ fn an_interruption_keeps_prior_newton_reductions_and_accepted_restarts() {
 fn balance_observes_every_accepted_state_before_the_output_filter() {
     for control in [imposed(40.0), adaptive()] {
         let full = run(control, None, None).unwrap();
+        // A diagnostic threshold 1 Pa above the first pressure at c guarantees a
+        // violation before publication, without changing the hydraulic problem.
+        let pressure_c = |s: &TimedSample| s.values.state.pressure_pa_abs["c"];
+        let lower = pressure_c(&full.samples[0]) + 1.0;
+        let mut monitored = network();
+        let node = monitored.nodes.iter_mut().find(|n| n.id == "c").unwrap();
+        node.pressure_bounds_pa_abs.min = Some(Pressure::from_pascals(lower).unwrap());
         let mut observed = None;
         let reduced = observe_schedule(
             control,
@@ -450,7 +457,7 @@ fn balance_observes_every_accepted_state_before_the_output_filter() {
             true,
             |initial, sample| {
                 let balance = observed.get_or_insert_with(|| {
-                    TransientBalance::new(&network(), 0.0, DURATION_S, initial, None).unwrap()
+                    TransientBalance::new(&monitored, 0.0, DURATION_S, initial, None).unwrap()
                 });
                 balance.observe_accepted(sample).unwrap();
             },
@@ -462,6 +469,27 @@ fn balance_observes_every_accepted_state_before_the_output_filter() {
         assert_eq!(report.accepted_steps, reduced.accepted_steps);
         assert!(report.accepted_steps > reduced.samples.len());
         assert!(report.reached_requested_end());
+
+        let limits = &report.node_pressure_limits;
+        assert_eq!(limits.node_count, 4);
+        assert_eq!(limits.bounded_nodes, 1);
+        assert_eq!(limits.coverage.complete, full.samples.len());
+        assert_eq!(
+            limits.violated_steps,
+            full.samples.iter().filter(|s| pressure_c(s) < lower).count()
+        );
+        let first = limits.first_violation.as_ref().unwrap();
+        assert_eq!(first.time_s, full.samples[0].time_s);
+        assert!(!GRID_S.contains(&first.time_s));
+        let lowest = full
+            .samples
+            .iter()
+            .min_by(|a, b| pressure_c(a).total_cmp(&pressure_c(b)))
+            .unwrap();
+        let worst = limits.minimum.as_ref().unwrap();
+        assert_eq!(worst.node, "c");
+        assert_eq!(worst.time_s, lowest.time_s);
+        assert_eq!(worst.margin_pa, pressure_c(lowest) - lower);
 
         let data = &report.accepted;
         for series in [

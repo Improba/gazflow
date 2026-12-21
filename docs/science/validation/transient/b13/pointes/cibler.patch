@@ -1,0 +1,42 @@
+--- a/campagne.py
++++ b/campagne.py
+@@ -56,14 +56,7 @@
+
+ def sequence():
+     for ramp, factor in PLAN["ramp_order"].items():
+-        yield ramp, factor, "ref150", "coarse", 150, 60
+-        yield ramp, factor, "ref75", "fine", 75, 60
+-        main = [("a1800", 1800, 15)]
+-        arms = main + [("a300", 300, 60)] if ramp == "r001" else main
+-        for index in range(PLAN["adaptive_warmups"] + PLAN["adaptive_timed_attempts"]):
+-            cycle = "warmup" if index == 0 else f"run{index}"
+-            for label, top, floor in reversed(arms) if index % 2 else arms:
+-                yield ramp, factor, f"{label}-{cycle}", "default", top, floor
++        yield ramp, factor, "target", "default", 1800, 15
+
+
+ def settings_for(factor, arm, top, floor):
+@@ -87,6 +80,7 @@
+     output = folder / "record.json"
+     config = settings_for(factor, arm, top, floor)
+     env = {k: v for k, v in os.environ.items() if not k.startswith("GAZFLOW_D14_")}
++    config["GAZFLOW_D14_TARGET"] = str(read(ROOT / "cibles.json")[ramp])
+     env.update(config, GAZFLOW_D14_DUMP=str(dump))
+     with output.open("xb") as stream, stderr.open("xb") as error_stream:
+         start = time.monotonic()
+--- a/d14-proof.rs
++++ b/d14-proof.rs
+@@ -471,9 +471,12 @@
+         .and_then(|value| value.parse::<f64>().ok())
+     {
+         Some(every) if every > 0.0 => {
+-            let times: Vec<f64> = (1..=(DAY_SECONDS / every).floor() as u32)
++            let mut times: Vec<f64> = (1..=(DAY_SECONDS / every).floor() as u32)
+                 .map(|k| f64::from(k) * every)
+                 .collect();
++            let target = std::env::var("GAZFLOW_D14_TARGET")?.parse::<f64>()?;
++            times.push(target);
++            times.sort_by(f64::total_cmp);
+             let mut knots = vec![BoundaryKnot {
+                 time_s: 0.0,
+                 conditions: case.conditions.clone(),

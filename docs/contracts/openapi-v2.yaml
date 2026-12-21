@@ -778,8 +778,8 @@ paths:
     post:
       x-gazflow-roles: [reader, editor, validator, admin]
       operationId: readSavedExport
-      summary: Lire un export JSON archivé
-      description: Taille maximale du corps JSON de 64 Mio.
+      summary: Lire un export JSON ou un résultat transitoire local
+      description: Les résultats transitoires de la CLI sont lus comme des exports v2 sans enregistrement. Taille maximale de 64 Mio.
       requestBody:
         required: true
         content:
@@ -788,6 +788,7 @@ paths:
               oneOf:
               - {$ref: '#/components/schemas/LegacyExport'}
               - {$ref: '#/components/schemas/ExportV2'}
+              - {$ref: '#/components/schemas/LocalTransientResult'}
       responses:
         '401': {$ref: '#/components/responses/AccessUnauthorized'}
         '403': {$ref: '#/components/responses/AccessForbidden'}
@@ -2074,6 +2075,7 @@ components:
         solver_options: {$ref: '#/components/schemas/TransientRequest/properties/solver_options'}
         closure: {$ref: '#/components/schemas/TransientRequest/properties/closure'}
         delivery_audit: {$ref: '#/components/schemas/TransientRequest/properties/delivery_audit'}
+        gerg_isothermal_table: {$ref: '#/components/schemas/TransientRequest/properties/gerg_isothermal_table'}
         parcel_reduction: {$ref: '#/components/schemas/TransientRequest/properties/parcel_reduction'}
         transport_cost: {$ref: '#/components/schemas/TransientRequest/properties/transport_cost'}
         boundary_profiles: {$ref: '#/components/schemas/TransientRequest/properties/boundary_profiles'}
@@ -2108,6 +2110,9 @@ components:
         closure: [model_options, solver_options]
       properties:
         network_id: {$ref: '#/components/schemas/Id'}
+        gerg_isothermal_table:
+          type: boolean
+          description: Désactivée par défaut. Table GERG-2008 isotherme de 121 pressions entre 1 et 250 bar abs, à composition fixe. Incompatible avec le transport de composition ou thermique. Empreinte du modèle pressure_table.
         duration_s: {$ref: '#/components/schemas/Positive'}
         delivery: {enum: [batch, stream]}
         calendar_origin: {$ref: '#/components/schemas/CalendarOrigin'}
@@ -2494,6 +2499,38 @@ components:
           propertyNames: {enum: [stopped, bypass, bypass_closed, bypass_coincident, compression, recycling, outside_envelope]}
           additionalProperties: {type: integer, minimum: 1}
         margins: {type: array, items: {$ref: '#/components/schemas/StationLimitSummary'}}
+    PressureLimitObservation:
+      type: object
+      additionalProperties: false
+      required: [node, bound, boundary_pa_abs, pressure_pa_abs, margin_pa, time_s]
+      properties:
+        node: {$ref: '#/components/schemas/Id'}
+        bound: {type: string, enum: [min, max]}
+        boundary_pa_abs: {type: number}
+        pressure_pa_abs: {$ref: '#/components/schemas/Positive'}
+        margin_pa: {type: number, description: Marge signée à la borne. Une valeur strictement négative signale un dépassement brut.}
+        time_s: {type: number, minimum: 0}
+    NodePressureLimits:
+      type: object
+      additionalProperties: false
+      required: [node_count, bounded_nodes, coverage, violated_steps, minimum, first_violation]
+      properties:
+        node_count: {type: integer, minimum: 0}
+        bounded_nodes: {type: integer, minimum: 0}
+        coverage:
+          description: Couverture des nœuds avec au moins une borne de pression. Sans borne disponible le pas est compté comme manquant.
+          $ref: '#/components/schemas/TransientBalanceCoverage'
+        violated_steps: {type: integer, minimum: 0, description: Nombre de fins de pas avec au moins une marge négative observée.}
+        minimum:
+          description: Pire marge signée parmi les fins de pas acceptées. Nulle au sens JSON si aucune borne observée.
+          anyOf:
+          - {$ref: '#/components/schemas/PressureLimitObservation'}
+          - {type: 'null'}
+        first_violation:
+          description: Pire marge au premier pas accepté avec dépassement observé. Aucune interpolation.
+          anyOf:
+          - {$ref: '#/components/schemas/PressureLimitObservation'}
+          - {type: 'null'}
     BalanceSummary:
       type: object
       description: Bilan des pas acceptés avant réduction des sorties. Les extrema portent sur les instants observés. L’état initial est séparé et la couverture par grandeur est indépendante de l’achèvement de l’horizon demandé.
@@ -2507,6 +2544,9 @@ components:
         initial: {$ref: '#/components/schemas/TransientHydraulicExtrema'}
         accepted: {$ref: '#/components/schemas/TransientHydraulicExtrema'}
         residual: {$ref: '#/components/schemas/TransientMassResidualSummary'}
+        node_pressure_limits:
+          description: Bornes du réseau à chaque fin de pas acceptée avant réduction. État initial exclu. Absent des anciennes archives.
+          $ref: '#/components/schemas/NodePressureLimits'
         station_outlet_flow_kg_s:
           description: Débit réel à la sortie des stations, en kg/s.
           $ref: '#/components/schemas/TransientBalanceExtrema'
@@ -4598,6 +4638,17 @@ components:
       - applied
       - nomination_ids
       additionalProperties: false
+    LocalTransientResult:
+      type: object
+      additionalProperties: false
+      required: [schema_version, kind, network_id, network_sha256, result, replay]
+      properties:
+        schema_version: {const: gazflow-calculation-result/v1}
+        kind: {const: transient}
+        network_id: {$ref: '#/components/schemas/Id'}
+        network_sha256: {$ref: '#/components/schemas/Fingerprint'}
+        result: {$ref: '#/components/schemas/TransientResponse'}
+        replay: {type: 'null'}
     ExportV2:
       oneOf:
       - type: object

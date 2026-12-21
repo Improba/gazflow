@@ -86,3 +86,19 @@ describe('paramètres guidés du transitoire', () => {
     expect(() => lengthForCellCount(1600, 1.5)).toThrow('nombre entier');
   });
 });
+
+describe('table de pression optionnelle', () => {
+  it('reste désactivée par défaut et peut être retirée sans toucher aux autres réglages', () => {
+    const direct = applyStudyParameters('', { gas: 'methane_pur' });
+    expect(readStudyParameters(direct).pressureTable).toBe(false);
+    const table = applyStudyParameters(direct, { pressureTable: true });
+    expect(JSON.parse(table)).toEqual({ ...JSON.parse(direct), gerg_isothermal_table: true });
+    expect(readStudyParameters(table).pressureTable).toBe(true);
+    expect(JSON.parse(applyStudyParameters(table, { pressureTable: false }))).toEqual(JSON.parse(direct));
+    expect(() => applyStudyParameters(table, { equation: 'ideal_gas' })).toThrow(/table GERG/);
+  });
+  it('refuse la table avec le transport ou une autre loi d’état', () => {
+    expect(() => applyStudyParameters('', { pressureTable: true }, true)).toThrow(/table GERG/);
+    expect(() => applyStudyParameters(JSON.stringify(study()), { pressureTable: true })).toThrow(/table GERG/);
+  });
+});

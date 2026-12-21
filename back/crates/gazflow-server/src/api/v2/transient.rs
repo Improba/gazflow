@@ -123,6 +123,22 @@ pub(super) async fn simulate(
     }
 }
 
+/// Run the batch solver synchronously without building or publishing a server archive.
+pub(super) fn simulate_offline(state: &State, request: TransientRequest) -> Result<Json<Value>> {
+    if matches!(request.delivery, Delivery::Stream) {
+        return Err(Problem::input(
+            "delivery",
+            "le calcul local exige le mode batch",
+        ));
+    }
+    let job = Job::prepare(state, request)?;
+    let (mut result, _) = job.compute(|_| {})?;
+    if let Some(origin) = job.calendar_origin {
+        result["calendar_origin"] = json!(origin);
+    }
+    Ok(Json(result))
+}
+
 impl Job {
     fn prepare(state: &State, request: TransientRequest) -> Result<Self> {
         if let Some(origin) = &request.calendar_origin {
@@ -220,7 +236,10 @@ impl Job {
         result
     }
 
-    fn integrate(&self, mut publish_step: impl FnMut(&Value)) -> Result<(Run, StudySnapshot)> {
+    fn compute(
+        &self,
+        mut publish_step: impl FnMut(&Value),
+    ) -> Result<(Value, gazflow_study::Execution)> {
         let study = self.prepared.study();
         let mut steps = Vec::new();
         let mut publication_error = None;
@@ -245,6 +264,11 @@ impl Job {
         })?;
         let mut result = self.terminal(&execution, publication_error);
         result["accepted_steps"] = Value::Array(steps);
+        Ok((result, execution))
+    }
+
+    fn integrate(&self, publish_step: impl FnMut(&Value)) -> Result<(Run, StudySnapshot)> {
+        let (result, execution) = self.compute(publish_step)?;
         let snapshot = StudySnapshot {
             network: serde_json::to_value(self.document.network.as_ref())
                 .map_err(Problem::internal)?,

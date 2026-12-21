@@ -243,6 +243,32 @@ async function main() {
     assert.deepEqual(report.variant.summary, sampled.summary);
     assert.deepEqual(report.reference.conditional_monitoring, baseline.conditional_monitoring);
     assert.deepEqual(report.variant.conditional_monitoring, sampled.conditional_monitoring);
+    const dip = draft(network.network_id, 10);
+    delete dip.conditional_events;
+    dip.output_times_s = [400];
+    dip.boundary_profiles.pressure_pa_abs['amont-b10'].points = [
+      { time_s: 0, value: 5e6 }, { time_s: 200, value: 4.9e6 }, { time_s: 400, value: 5e6 },
+    ];
+    const reduced = await json(await page.request.post(new URL('simulate/transient', api).href,
+      { data: dip }), 'Retour dans les limites');
+    assert.equal(reduced.status, 'converged');
+    assert.equal(reduced.accepted_steps.length, 1);
+    assert.ok(reduced.accepted_steps[0].pressure_pa_abs['aval-b10'] > 4.97e6);
+    const limits = reduced.summary.node_pressure_limits;
+    assert.ok(limits.violated_steps > 0 && limits.first_violation.time_s < limits.minimum.time_s);
+    assert.equal(limits.minimum.node, 'aval-b10');
+    await page.goto(new URL(`/transient?run=${reduced.run_id}`, front).href);
+    const panel = page.getByTestId('accepted-limits');
+    await panel.getByText(/Premier dépassement observé/).waitFor();
+    assert.match(await panel.innerText(), /instant non publié/);
+    assert.match(await panel.innerText(), /le stock est inférieur/);
+    if (process.env.GAZFLOW_UX_CAPTURES) {
+      await page.evaluate(() => document.fonts.ready);
+      await panel.screenshot({ path: process.env.GAZFLOW_UX_CAPTURES + '/pression.png', animations: 'disabled' });
+    }
+    await page.getByRole('row').filter({ hasText: 'Marge nodale minimale' }).getByRole('button').click();
+    await page.getByText(/Détail indisponible à cet instant/).waitFor();
+    console.log('Creux observé', limits);
     const station = await checkMachine(page);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ monitoring: baseline.conditional_monitoring, observed: baseline.events, station,

@@ -9,6 +9,7 @@ type Integrator = 'implicit_euler' | 'tr_bdf2';
 export type StudyParameters = {
   gas: Gas;
   equation: Equation;
+  pressureTable: boolean;
   temperature: number;
   cp: number | null;
   gasConstant: number | null;
@@ -96,7 +97,11 @@ function gasLabel(fractions: JsonObject): Gas {
 }
 
 export function readStudyParameters(text: string, hasComposition = false): StudyParameters {
-  const { model, solver, closure, eos, steps } = scopes(resolve(text, hasComposition));
+  const root = resolve(text, hasComposition);
+  const { model, solver, closure, eos, steps } = scopes(root);
+  if (root.gerg_isothermal_table !== undefined && typeof root.gerg_isothermal_table !== 'boolean') {
+    throw new Error('Choix de la table GERG invalide dans le JSON.');
+  }
   const equation: Equation = eos.model === 'ideal_gas' || eos.model === 'gerg2008' ? eos.model : 'custom';
   if (equation !== 'custom' && (model.eos ?? 'gerg2008') !== equation) {
     throw new Error('Les deux déclarations de l’équation d’état diffèrent dans le JSON.');
@@ -104,7 +109,7 @@ export function readStudyParameters(text: string, hasComposition = false): Study
   if (steps.adaptive !== undefined && typeof steps.adaptive !== 'boolean') throw new Error('Régime du pas invalide dans le JSON.');
   return {
     gas: gasLabel(object(closure.mole_fractions, 'La composition')),
-    equation, temperature: number(closure.temperature_k, 'La température'),
+    equation, pressureTable: root.gerg_isothermal_table === true, temperature: number(closure.temperature_k, 'La température'),
     cp: optionalNumber(eos.cp_j_kg_k, 'La capacité thermique cp'),
     gasConstant: optionalNumber(eos.specific_gas_constant_j_kg_k, 'La constante spécifique R'),
     cellLength: optionalNumber(closure.max_cell_length_m, 'La longueur maximale de maille'),
@@ -130,6 +135,12 @@ export function applyStudyParameters(text: string, edits: ParameterEdits, hasCom
   const next = { ...current, ...edits };
   const root = resolve(text, hasComposition);
   const { model, solver, closure, eos, steps } = scopes(root);
+  if (next.pressureTable && (next.equation !== 'gerg2008' || hasComposition || model.quality || model.thermal
+    || closure.quality || closure.thermal)) {
+    throw new Error('Désactiver la table GERG ou choisir GERG-2008 à température et composition fixes.');
+  }
+  if (edits.pressureTable === true) root.gerg_isothermal_table = true;
+  if (edits.pressureTable === false) delete root.gerg_isothermal_table;
   const gasChanged = edits.gas !== undefined && edits.gas !== current.gas;
   if (current.equation === 'custom' && (gasChanged || edits.equation !== undefined)) {
     throw new Error('Modifier le gaz et l’équation spécialisée dans le JSON.');

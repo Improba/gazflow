@@ -9,12 +9,12 @@ deux plans rendent le même service avant de comparer leurs coûts.
 
 ## Vérifier le formulaire et le calcul local
 
-Les [deux exemples](../quickstart.md#calculer-en-ligne-de-commande) utilisent GasLib-11. La suite `cargo test --locked -p gazflow-server --features nlp-ipopt --test stationary_service` dans le conteneur `back` vérifie notamment que le rejeu d’une nomination correspond à l’archive HTTP après normalisation des identifiants d’exécution.
+Les [trois exemples](../quickstart.md#calculer-en-ligne-de-commande) utilisent GasLib-11. La suite `cargo test --locked -p gazflow-server --features nlp-ipopt --test stationary_service --test offline_transient` dans le conteneur `back` vérifie notamment que le rejeu d’une nomination correspond à l’archive HTTP après normalisation des identifiants d’exécution.
 
-Sur un serveur jetable local sans authentification avec IPOPT, GasLib-11, le front relié à cette API et Chromium installé pour Playwright, exécuter `node scripts/test-calculation-browser.cjs DOSSIER_NEUF` depuis la racine. Créer le dossier au préalable. `GAZFLOW_FRONT_URL` désigne l’adresse locale sur `127.0.0.1` et `PLAYWRIGHT_MODULE` permet de préciser le chemin de Playwright. Le test écrit les entrées, les réponses, les CSV et les captures. Il contrôle les six points, le changement de demande, l’absence de commande implicite, le formulaire stationnaire et la concordance des entrées avec les requêtes HTTP. Deux contre-exemples vérifient aussi la présence des diagnostics bruts derrière l’explication en français. Depuis `back/`, avec le moteur installé et `DOSSIER` désignant le chemin absolu du dossier de mesures, exécuter les cinq études.
+Sur un serveur jetable local sans authentification avec IPOPT, GasLib-11, le front relié à cette API et Chromium installé pour Playwright, exécuter `node scripts/test-calculation-browser.cjs DOSSIER_NEUF` depuis la racine. Créer le dossier au préalable. `GAZFLOW_FRONT_URL` désigne l’adresse locale sur `127.0.0.1` et `PLAYWRIGHT_MODULE` permet de préciser le chemin de Playwright. Le test écrit les entrées, les réponses, les CSV et les captures. Il contrôle les six points, le changement de demande, l’absence de commande implicite, le formulaire stationnaire et la concordance des entrées avec les requêtes HTTP. Deux contre-exemples vérifient aussi la présence des diagnostics bruts derrière l’explication en français. Depuis `back/`, avec le moteur installé et `DOSSIER` désignant le chemin absolu du dossier de mesures, exécuter les sept études, dont le creux de pression transitoire et la variante avec table GERG.
 
 ```bash
-for nom in jour pointe steady not_found infeasible; do
+for nom in jour pointe steady not_found infeasible transient table; do
   code=0
   gazflow-back run "$DOSSIER/$nom.json" > "$DOSSIER/$nom.cli.json" || code=$?
   case "$nom" in
@@ -27,6 +27,8 @@ done
 ```
 
 Revenir à la racine du dépôt. Lancer `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --compare` pour comparer chaque résultat à sa réponse HTTP, hors `run_id` et `outcome.replay_run_id`.
+
+Puis lancer `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --reopen`. La relecture du transitoire local vérifie le résultat complet et affiche le premier dépassement. La recette `node scripts/test-b10-browser.cjs` ajoute un retour en pression dans les limites à 400 s. Elle vérifie la navigation vers un instant non publié et le creux de stock. Pour enregistrer la capture, définir `GAZFLOW_UX_CAPTURES` vers un répertoire existant.
 
 ## Préparer les données
 

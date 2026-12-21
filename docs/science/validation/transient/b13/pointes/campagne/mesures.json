@@ -1,0 +1,1981 @@
+{
+  "build": {
+    "revision": "13c25531a37abe0ff63b438ac04811d2e6180b25",
+    "back_tree": "452ff0fc4ad0030e1ce967f25a3538782e4ad654",
+    "binary_sha256": "c1d001a7832db6b9522e661b9451fea5deede15bcbdb1da07c3a73891a0405fd",
+    "overlay_sha256": "44e5852b1d6fa89daf750fdd6b52d165ddb3e7a50a808342286e172fbcd832bc",
+    "bench_fresh": false,
+    "engine_fresh": {
+      "gazflow_io": false,
+      "gazflow_core": false
+    },
+    "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-unknown-linux-gnu\nrelease: 1.88.0\nLLVM version: 20.1.5"
+  },
+  "sources": {
+    "revision": "13c25531a37abe0ff63b438ac04811d2e6180b25",
+    "back_tree": "452ff0fc4ad0030e1ce967f25a3538782e4ad654",
+    "tracked_backend_files": 415
+  },
+  "host": {
+    "cpu": "Intel(R) Core(TM) Ultra 7 155H",
+    "cores": [
+      [
+        0,
+        0,
+        16
+      ],
+      [
+        1,
+        0,
+        8
+      ],
+      [
+        2,
+        0,
+        8
+      ],
+      [
+        3,
+        0,
+        12
+      ],
+      [
+        4,
+        0,
+        12
+      ],
+      [
+        5,
+        0,
+        16
+      ],
+      [
+        6,
+        0,
+        20
+      ],
+      [
+        7,
+        0,
+        20
+      ],
+      [
+        8,
+        0,
+        24
+      ],
+      [
+        9,
+        0,
+        24
+      ],
+      [
+        10,
+        0,
+        28
+      ],
+      [
+        11,
+        0,
+        28
+      ],
+      [
+        12,
+        0,
+        0
+      ],
+      [
+        13,
+        0,
+        1
+      ],
+      [
+        14,
+        0,
+        2
+      ],
+      [
+        15,
+        0,
+        3
+      ],
+      [
+        16,
+        0,
+        4
+      ],
+      [
+        17,
+        0,
+        5
+      ],
+      [
+        18,
+        0,
+        6
+      ],
+      [
+        19,
+        0,
+        7
+      ],
+      [
+        20,
+        0,
+        32
+      ],
+      [
+        21,
+        0,
+        33
+      ]
+    ],
+    "quotas": [],
+    "mode": "shared"
+  },
+  "inputs": {
+    "after": {
+      "compressor_stations": 29,
+      "elements": 170,
+      "nodes": 135,
+      "pipes": 141,
+      "regulators": 0,
+      "resistors": 0,
+      "short_pipes": 0,
+      "valves": 0
+    },
+    "before": {
+      "compressor_stations": 29,
+      "elements": 170,
+      "nodes": 135,
+      "pipes": 141,
+      "regulators": 0,
+      "resistors": 0,
+      "short_pipes": 0,
+      "valves": 0
+    },
+    "budget_ms": 2000.0,
+    "bypass_directions": {},
+    "closed_elements": [],
+    "conditions_hash": "b3dcfda7d31c61c6d772ab049a0ac9cc1fc9a006c674fa91c0c21e0c26f0da76",
+    "dataset": "GasLib-135",
+    "input_hashes": {
+      "GasLib-135.cs": "712063f5800dfd26a801d41c4a969aaca6fe97791a9e46b961a35c3df46ceb71",
+      "GasLib-135.net": "bdc83a37183a2bb737b5799951f74ce429d0d1fb64ddaff88ca28546c6f058e7",
+      "GasLib-135.scn": "e8055a42be241aa2eae469d290ff920060049ee4a6d96722831079190a78f057"
+    },
+    "mass_boundaries": 104,
+    "network_hash": "98f7516faf926dbc2215f75359abdd66303f7c2de45a116b6a53f15c4f8b0b78",
+    "nomination": "nomination_1",
+    "pressure_boundaries": {
+      "source_1": 6000000.0
+    },
+    "rayon_threads": 2,
+    "reference_density_kg_m3": 0.7174442220849301,
+    "regulation_commands": {},
+    "scenario": "published_flows",
+    "station_commands": {
+      "compressorStation_1": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_10": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_11": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_12": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_13": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_14": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_15": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_16": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_17": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_18": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_19": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_2": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_20": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_21": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_22": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_23": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_24": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_25": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_26": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_27": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_28": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_29": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_3": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_4": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_5": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_6": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_7": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_8": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_9": {
+        "command": "forced_bypass"
+      }
+    },
+    "study": "transient",
+    "worker_budget": 2
+  },
+  "docker_image": "sha256:5cfd5abaa32c979c477f09db19d3c5bd6a6376c5f19c3c0b631ec1e2078130e8",
+  "passed_b13": true,
+  "ramps": {
+    "r001": {
+      "ramp_factor": "1.0001",
+      "reference": {
+        "complete": true,
+        "within": true,
+        "maxima": {
+          "pressure_pa_abs": {
+            "absolute": 0.00028902292251586914,
+            "point": "sink_63",
+            "time_s": 46800.0,
+            "left_value": 5486932.226178997,
+            "right_value": 5486932.22646802
+          },
+          "mass_flow_kg_s": {
+            "absolute": 6.962747889360799e-08,
+            "point": "pipe_74",
+            "time_s": 46800.0,
+            "left_value": -4.031612082169875,
+            "right_value": -4.031612012542396
+          },
+          "linepack_kg": {
+            "absolute": 0.00020074844360351562,
+            "point": null,
+            "time_s": 43200.0,
+            "left_value": 190027727.55614284,
+            "right_value": 190027727.5559421
+          }
+        },
+        "thresholds": {
+          "pressure_pa_abs": 25.0,
+          "mass_flow_kg_s": 0.0025,
+          "linepack_kg": 2.5
+        },
+        "adequate": true
+      },
+      "fixed": {
+        "ref150": {
+          "code": 1,
+          "outcome": "over_budget",
+          "elapsed_s": 9.978003160998924,
+          "cpu_s": 14.974122000000001,
+          "peak_rss_kib": 389204,
+          "record_sha256": "6bea6a3bd63771425ef78d6589a55f65fc6e3ce945f7d3737c84a82a9ed8504b",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "dump_sha256": "17d765fc211a382c6ac1cecf34960a352098ad46dc445c5ef22a0bfcea4bea5f",
+          "balance_ok": true,
+          "complete": true,
+          "duration_ms": 5698.933572999999,
+          "accepted_steps": 576,
+          "rejected_steps": 0,
+          "implicit_stages": 1152,
+          "absolute_balance_kg": 1.1422801816152184e-05,
+          "signed_balance_kg": 1.1422801816152184e-05,
+          "full_sample_proof": {
+            "sample_bytes": 790052337,
+            "samples_sha256": "b2c90fc5fb2999e4b38ed175db6a32d235f22060eaa6a26c888b5ce847068180"
+          },
+          "terminal_state_hash": "e8469c402cf59de9629e777dd76f4d61f773d2ed1c0098ec8f24a42f7daf0a3a",
+          "min_step_s": 150.0,
+          "max_step_s": 150.0,
+          "hourly_samples": 24
+        },
+        "ref75": {
+          "code": 1,
+          "outcome": "over_budget",
+          "elapsed_s": 21.689290965994587,
+          "cpu_s": 31.856830000000002,
+          "peak_rss_kib": 765832,
+          "record_sha256": "55547dfcbb47d72fde9e7516f54b3b6b5b5cdbdf60ee64ee129403002277445a",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "dump_sha256": "2cd9008e5efc7edcd5f0e9ae55031fd8e65b04acf879bdd97b197d2526b67847",
+          "balance_ok": true,
+          "complete": true,
+          "duration_ms": 12542.025716,
+          "accepted_steps": 1152,
+          "rejected_steps": 0,
+          "implicit_stages": 2304,
+          "absolute_balance_kg": 2.2297392556181904e-05,
+          "signed_balance_kg": 2.2297392556181904e-05,
+          "full_sample_proof": {
+            "sample_bytes": 1580114038,
+            "samples_sha256": "54dc17951b28c82e07d7f2c0a988457938f54a7de1709c19f32a45efd57ae4fe"
+          },
+          "terminal_state_hash": "32704bd5d8bd87cdb227ecb49192da831c6bf2117fa3352c8b449c82b8df339b",
+          "min_step_s": 75.0,
+          "max_step_s": 75.0,
+          "hourly_samples": 24
+        }
+      },
+      "adaptive": {
+        "a1800": {
+          "passed_b13": true,
+          "runs": {
+            "warmup": {
+              "code": 0,
+              "outcome": "within_budget",
+              "elapsed_s": 1.901870219007833,
+              "cpu_s": 3.032784,
+              "peak_rss_kib": 58352,
+              "record_sha256": "6ad72c69674d753e39bd129cf986bad33cf5f70e941801a6f61d3adc5164d90a",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "d7b10fdc630f144e3b237cb03507684f1fe6534cddf5da73de3bdca4a309c43b",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 1620.1405869999999,
+              "accepted_steps": 48,
+              "rejected_steps": 0,
+              "implicit_stages": 288,
+              "absolute_balance_kg": 3.970703156316868e-06,
+              "signed_balance_kg": 3.970703156316868e-06,
+              "full_sample_proof": {
+                "sample_bytes": 65837617,
+                "samples_sha256": "41e6b9c9732f6ad2be71a386b67da8bbb5086d57ea9ec4749ab104b2af55092b"
+              },
+              "terminal_state_hash": "7cf3212d80977f2b36ec490604fb149f0924eaeb96aa9e80ad90d1e5f8b6fd10",
+              "min_step_s": 1800.0,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.014344691298902035,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5486932.212123329,
+                    "right_value": 5486932.22646802
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 5.182454643204437e-07,
+                    "point": "pipe_113",
+                    "time_s": 46800.0,
+                    "left_value": -21.005048340988107,
+                    "right_value": -21.005048859233572
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.009991616010665894,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 190027727.5659337,
+                    "right_value": 190027727.5559421
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run1": {
+              "code": 0,
+              "outcome": "within_budget",
+              "elapsed_s": 2.0447361230035312,
+              "cpu_s": 3.162999,
+              "peak_rss_kib": 58500,
+              "record_sha256": "b104544300340fd1290f5a941024222a8b26502f2801921ca72f8f2cc0550efb",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "d7b10fdc630f144e3b237cb03507684f1fe6534cddf5da73de3bdca4a309c43b",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 1626.613127,
+              "accepted_steps": 48,
+              "rejected_steps": 0,
+              "implicit_stages": 288,
+              "absolute_balance_kg": 3.970703156316868e-06,
+              "signed_balance_kg": 3.970703156316868e-06,
+              "full_sample_proof": {
+                "sample_bytes": 65837617,
+                "samples_sha256": "41e6b9c9732f6ad2be71a386b67da8bbb5086d57ea9ec4749ab104b2af55092b"
+              },
+              "terminal_state_hash": "7cf3212d80977f2b36ec490604fb149f0924eaeb96aa9e80ad90d1e5f8b6fd10",
+              "min_step_s": 1800.0,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.014344691298902035,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5486932.212123329,
+                    "right_value": 5486932.22646802
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 5.182454643204437e-07,
+                    "point": "pipe_113",
+                    "time_s": 46800.0,
+                    "left_value": -21.005048340988107,
+                    "right_value": -21.005048859233572
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.009991616010665894,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 190027727.5659337,
+                    "right_value": 190027727.5559421
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run2": {
+              "code": 0,
+              "outcome": "within_budget",
+              "elapsed_s": 1.9872563319804613,
+              "cpu_s": 3.133428,
+              "peak_rss_kib": 58836,
+              "record_sha256": "7ee5af0ef77082c6065fd3a9428ff057c32fec13954cf97b4870c9248f7097fd",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "d7b10fdc630f144e3b237cb03507684f1fe6534cddf5da73de3bdca4a309c43b",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 1665.322673,
+              "accepted_steps": 48,
+              "rejected_steps": 0,
+              "implicit_stages": 288,
+              "absolute_balance_kg": 3.970703156316868e-06,
+              "signed_balance_kg": 3.970703156316868e-06,
+              "full_sample_proof": {
+                "sample_bytes": 65837617,
+                "samples_sha256": "41e6b9c9732f6ad2be71a386b67da8bbb5086d57ea9ec4749ab104b2af55092b"
+              },
+              "terminal_state_hash": "7cf3212d80977f2b36ec490604fb149f0924eaeb96aa9e80ad90d1e5f8b6fd10",
+              "min_step_s": 1800.0,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.014344691298902035,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5486932.212123329,
+                    "right_value": 5486932.22646802
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 5.182454643204437e-07,
+                    "point": "pipe_113",
+                    "time_s": 46800.0,
+                    "left_value": -21.005048340988107,
+                    "right_value": -21.005048859233572
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.009991616010665894,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 190027727.5659337,
+                    "right_value": 190027727.5559421
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run3": {
+              "code": 0,
+              "outcome": "within_budget",
+              "elapsed_s": 1.9754478739923798,
+              "cpu_s": 3.0888199999999997,
+              "peak_rss_kib": 58092,
+              "record_sha256": "2475c43ce5037e94481cbf1a80924883a4b787a96b874e34f9a591c296fa8c68",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "d7b10fdc630f144e3b237cb03507684f1fe6534cddf5da73de3bdca4a309c43b",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 1665.136386,
+              "accepted_steps": 48,
+              "rejected_steps": 0,
+              "implicit_stages": 288,
+              "absolute_balance_kg": 3.970703156316868e-06,
+              "signed_balance_kg": 3.970703156316868e-06,
+              "full_sample_proof": {
+                "sample_bytes": 65837617,
+                "samples_sha256": "41e6b9c9732f6ad2be71a386b67da8bbb5086d57ea9ec4749ab104b2af55092b"
+              },
+              "terminal_state_hash": "7cf3212d80977f2b36ec490604fb149f0924eaeb96aa9e80ad90d1e5f8b6fd10",
+              "min_step_s": 1800.0,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.014344691298902035,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5486932.212123329,
+                    "right_value": 5486932.22646802
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 5.182454643204437e-07,
+                    "point": "pipe_113",
+                    "time_s": 46800.0,
+                    "left_value": -21.005048340988107,
+                    "right_value": -21.005048859233572
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.009991616010665894,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 190027727.5659337,
+                    "right_value": 190027727.5559421
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            }
+          },
+          "same_trajectory": true,
+          "simulation": {
+            "n": 3,
+            "observations_s": [
+              1.6266131270000002,
+              1.665322673,
+              1.665136386
+            ],
+            "median_s": 1.665136386,
+            "min_s": 1.6266131270000002,
+            "max_s": 1.665322673,
+            "under_2_s": 3,
+            "at_most_10_s": 3
+          },
+          "process": {
+            "n": 3,
+            "observations_s": [
+              2.0447361230035312,
+              1.9872563319804613,
+              1.9754478739923798
+            ],
+            "median_s": 1.9872563319804613,
+            "min_s": 1.9754478739923798,
+            "max_s": 2.0447361230035312,
+            "under_2_s": 2,
+            "at_most_10_s": 3
+          }
+        },
+        "a300": {
+          "passed_b13": true,
+          "runs": {
+            "warmup": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 11.712633627001196,
+              "cpu_s": 18.153861,
+              "peak_rss_kib": 204148,
+              "record_sha256": "d9562c84a78511d95d5b1f5bb1f08836eef39e8efd7f2dd92e2855b915b83b80",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "2f6d6ffc1b8bedfb41148ee56816789d7687868919a9cc60c3f0b45d1c4275ef",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 9340.911611,
+              "accepted_steps": 288,
+              "rejected_steps": 0,
+              "implicit_stages": 1728,
+              "absolute_balance_kg": 1.1422801816152184e-05,
+              "signed_balance_kg": 1.1422801816152184e-05,
+              "full_sample_proof": {
+                "sample_bytes": 395030622,
+                "samples_sha256": "e0289f0803665f507109f665ed51ceffead06c1d2b92326cfcc7b2748648a863"
+              },
+              "terminal_state_hash": "e8469c402cf59de9629e777dd76f4d61f773d2ed1c0098ec8f24a42f7daf0a3a",
+              "min_step_s": 300.0,
+              "max_step_s": 300.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.00028902292251586914,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5486932.226178997,
+                    "right_value": 5486932.22646802
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 6.962747889360799e-08,
+                    "point": "pipe_74",
+                    "time_s": 46800.0,
+                    "left_value": -4.031612082169875,
+                    "right_value": -4.031612012542396
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.00020074844360351562,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 190027727.55614284,
+                    "right_value": 190027727.5559421
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run1": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 12.013257557991892,
+              "cpu_s": 18.54021,
+              "peak_rss_kib": 204528,
+              "record_sha256": "ade41048b0b7593569747613929e08ff8a568a79733834942b0725dd7143850e",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "2f6d6ffc1b8bedfb41148ee56816789d7687868919a9cc60c3f0b45d1c4275ef",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 9599.015870000001,
+              "accepted_steps": 288,
+              "rejected_steps": 0,
+              "implicit_stages": 1728,
+              "absolute_balance_kg": 1.1422801816152184e-05,
+              "signed_balance_kg": 1.1422801816152184e-05,
+              "full_sample_proof": {
+                "sample_bytes": 395030622,
+                "samples_sha256": "e0289f0803665f507109f665ed51ceffead06c1d2b92326cfcc7b2748648a863"
+              },
+              "terminal_state_hash": "e8469c402cf59de9629e777dd76f4d61f773d2ed1c0098ec8f24a42f7daf0a3a",
+              "min_step_s": 300.0,
+              "max_step_s": 300.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.00028902292251586914,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5486932.226178997,
+                    "right_value": 5486932.22646802
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 6.962747889360799e-08,
+                    "point": "pipe_74",
+                    "time_s": 46800.0,
+                    "left_value": -4.031612082169875,
+                    "right_value": -4.031612012542396
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.00020074844360351562,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 190027727.55614284,
+                    "right_value": 190027727.5559421
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run2": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 11.04394180001691,
+              "cpu_s": 17.809811,
+              "peak_rss_kib": 204412,
+              "record_sha256": "8f629cf0dca64b0e89be92aee03f649fb612b795448102159ed6e2167441bbe4",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "2f6d6ffc1b8bedfb41148ee56816789d7687868919a9cc60c3f0b45d1c4275ef",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 9593.363706,
+              "accepted_steps": 288,
+              "rejected_steps": 0,
+              "implicit_stages": 1728,
+              "absolute_balance_kg": 1.1422801816152184e-05,
+              "signed_balance_kg": 1.1422801816152184e-05,
+              "full_sample_proof": {
+                "sample_bytes": 395030622,
+                "samples_sha256": "e0289f0803665f507109f665ed51ceffead06c1d2b92326cfcc7b2748648a863"
+              },
+              "terminal_state_hash": "e8469c402cf59de9629e777dd76f4d61f773d2ed1c0098ec8f24a42f7daf0a3a",
+              "min_step_s": 300.0,
+              "max_step_s": 300.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.00028902292251586914,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5486932.226178997,
+                    "right_value": 5486932.22646802
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 6.962747889360799e-08,
+                    "point": "pipe_74",
+                    "time_s": 46800.0,
+                    "left_value": -4.031612082169875,
+                    "right_value": -4.031612012542396
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.00020074844360351562,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 190027727.55614284,
+                    "right_value": 190027727.5559421
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run3": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 12.485190862993477,
+              "cpu_s": 19.262468000000002,
+              "peak_rss_kib": 204316,
+              "record_sha256": "8624aa5293b2cf27509bbfda8747e9b828afe021277933706473377ff0d110ad",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "2f6d6ffc1b8bedfb41148ee56816789d7687868919a9cc60c3f0b45d1c4275ef",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 10064.670431,
+              "accepted_steps": 288,
+              "rejected_steps": 0,
+              "implicit_stages": 1728,
+              "absolute_balance_kg": 1.1422801816152184e-05,
+              "signed_balance_kg": 1.1422801816152184e-05,
+              "full_sample_proof": {
+                "sample_bytes": 395030622,
+                "samples_sha256": "e0289f0803665f507109f665ed51ceffead06c1d2b92326cfcc7b2748648a863"
+              },
+              "terminal_state_hash": "e8469c402cf59de9629e777dd76f4d61f773d2ed1c0098ec8f24a42f7daf0a3a",
+              "min_step_s": 300.0,
+              "max_step_s": 300.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.00028902292251586914,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5486932.226178997,
+                    "right_value": 5486932.22646802
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 6.962747889360799e-08,
+                    "point": "pipe_74",
+                    "time_s": 46800.0,
+                    "left_value": -4.031612082169875,
+                    "right_value": -4.031612012542396
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.00020074844360351562,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 190027727.55614284,
+                    "right_value": 190027727.5559421
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            }
+          },
+          "same_trajectory": true,
+          "simulation": {
+            "n": 3,
+            "observations_s": [
+              9.59901587,
+              9.593363706,
+              10.064670431000001
+            ],
+            "median_s": 9.59901587,
+            "min_s": 9.593363706,
+            "max_s": 10.064670431000001,
+            "under_2_s": 0,
+            "at_most_10_s": 2
+          },
+          "process": {
+            "n": 3,
+            "observations_s": [
+              12.013257557991892,
+              11.04394180001691,
+              12.485190862993477
+            ],
+            "median_s": 12.013257557991892,
+            "min_s": 11.04394180001691,
+            "max_s": 12.485190862993477,
+            "under_2_s": 0,
+            "at_most_10_s": 0
+          }
+        }
+      }
+    },
+    "r1": {
+      "ramp_factor": "1.01",
+      "reference": {
+        "complete": true,
+        "within": true,
+        "maxima": {
+          "pressure_pa_abs": {
+            "absolute": 0.0291225453838706,
+            "point": "sink_63",
+            "time_s": 46800.0,
+            "left_value": 5478045.369984947,
+            "right_value": 5478045.3991074925
+          },
+          "mass_flow_kg_s": {
+            "absolute": 6.833419856633327e-06,
+            "point": "pipe_74",
+            "time_s": 46800.0,
+            "left_value": -4.188493372251336,
+            "right_value": -4.188486538831479
+          },
+          "linepack_kg": {
+            "absolute": 0.020883113145828247,
+            "point": null,
+            "time_s": 43200.0,
+            "left_value": 189879662.46835747,
+            "right_value": 189879662.44747436
+          }
+        },
+        "thresholds": {
+          "pressure_pa_abs": 25.0,
+          "mass_flow_kg_s": 0.0025,
+          "linepack_kg": 2.5
+        },
+        "adequate": true
+      },
+      "fixed": {
+        "ref150": {
+          "code": 1,
+          "outcome": "over_budget",
+          "elapsed_s": 9.93282935602474,
+          "cpu_s": 15.505723999999999,
+          "peak_rss_kib": 388240,
+          "record_sha256": "546ea16d2324e10b51d8e9f0e68488d5fd39a82b7361f7e22b8602a5129e8d14",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "dump_sha256": "4f5e04c86b460501517681ab31551d0ac834927d31da1f60d054468e41431a80",
+          "balance_ok": true,
+          "complete": true,
+          "duration_ms": 6795.824348,
+          "accepted_steps": 576,
+          "rejected_steps": 0,
+          "implicit_stages": 1152,
+          "absolute_balance_kg": 9.731773253141007e-06,
+          "signed_balance_kg": 9.731773253141007e-06,
+          "full_sample_proof": {
+            "sample_bytes": 790004583,
+            "samples_sha256": "a133a5ecc6b947ecba3b4e933849b27c3b8a1e6943e16feebcd03c3d306ea68e"
+          },
+          "terminal_state_hash": "6fbe3be8ca17f1885d45e4f2bdb77ac1cd490b54ef6b0fbdde4c8e9062a5b03e",
+          "min_step_s": 150.0,
+          "max_step_s": 150.0,
+          "hourly_samples": 24
+        },
+        "ref75": {
+          "code": 1,
+          "outcome": "over_budget",
+          "elapsed_s": 24.09763246399234,
+          "cpu_s": 35.981992,
+          "peak_rss_kib": 765732,
+          "record_sha256": "18a0487fc890c24e553a802d5cd0898ac89d39c1d74eba12c924d181a67e1727",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "dump_sha256": "1f19634ffb4d1b5a372c913eac45b01b65fe488e7313c4bf77673722340852b5",
+          "balance_ok": true,
+          "complete": true,
+          "duration_ms": 15140.188624,
+          "accepted_steps": 1152,
+          "rejected_steps": 0,
+          "implicit_stages": 2304,
+          "absolute_balance_kg": 1.2008540694830039e-05,
+          "signed_balance_kg": 1.2008540694830039e-05,
+          "full_sample_proof": {
+            "sample_bytes": 1580035061,
+            "samples_sha256": "6daa2c458f9563181ffad4fef46564c440f81972d0ccf694a29e034e1da0acb7"
+          },
+          "terminal_state_hash": "a6b8f601ddb0d0a129f41607f0382c5867fd11ae40c944cf90c2fbe40f86410e",
+          "min_step_s": 75.0,
+          "max_step_s": 75.0,
+          "hourly_samples": 24
+        }
+      },
+      "adaptive": {
+        "a1800": {
+          "passed_b13": true,
+          "runs": {
+            "warmup": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 5.168032932007918,
+              "cpu_s": 8.429181,
+              "peak_rss_kib": 66108,
+              "record_sha256": "654c43fb491267f491309215950c309deb41fb88f0ab1d941bbca1bb771d062d",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "51c4434b958d6f03691af131b743fd87b171d8c08a5e9f199c5f0fe8ccd04e3b",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 4764.877990000001,
+              "accepted_steps": 61,
+              "rejected_steps": 2,
+              "implicit_stages": 378,
+              "absolute_balance_kg": 1.7742258844322123e-05,
+              "signed_balance_kg": 1.7742258844322123e-05,
+              "full_sample_proof": {
+                "sample_bytes": 83666569,
+                "samples_sha256": "16fc1a1566b4e602d2966c09e2320a3ecf02ac39b74ec49817a52c27cb13a7a2"
+              },
+              "terminal_state_hash": "4154fefea6284844c3b455c7ac38633edaf0419e8e3f4ac68c348032afdde45c",
+              "min_step_s": 675.1034114307345,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.6240607239305973,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5478044.775046769,
+                    "right_value": 5478045.3991074925
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 2.3137682472196275e-05,
+                    "point": "pipe_113",
+                    "time_s": 46800.0,
+                    "left_value": -20.98451204463048,
+                    "right_value": -20.984535182312953
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.8191226422786713,
+                    "point": null,
+                    "time_s": 86400.0,
+                    "left_value": 189775932.4116996,
+                    "right_value": 189775933.23082224
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run1": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 4.519164854980772,
+              "cpu_s": 7.371632,
+              "peak_rss_kib": 66736,
+              "record_sha256": "34bd27bea0b301ad18f36985075d521efb4d207418cda6f6fd13fe94c84b7ebf",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "51c4434b958d6f03691af131b743fd87b171d8c08a5e9f199c5f0fe8ccd04e3b",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 4075.8636380000003,
+              "accepted_steps": 61,
+              "rejected_steps": 2,
+              "implicit_stages": 378,
+              "absolute_balance_kg": 1.7742258844322123e-05,
+              "signed_balance_kg": 1.7742258844322123e-05,
+              "full_sample_proof": {
+                "sample_bytes": 83666569,
+                "samples_sha256": "16fc1a1566b4e602d2966c09e2320a3ecf02ac39b74ec49817a52c27cb13a7a2"
+              },
+              "terminal_state_hash": "4154fefea6284844c3b455c7ac38633edaf0419e8e3f4ac68c348032afdde45c",
+              "min_step_s": 675.1034114307345,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.6240607239305973,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5478044.775046769,
+                    "right_value": 5478045.3991074925
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 2.3137682472196275e-05,
+                    "point": "pipe_113",
+                    "time_s": 46800.0,
+                    "left_value": -20.98451204463048,
+                    "right_value": -20.984535182312953
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.8191226422786713,
+                    "point": null,
+                    "time_s": 86400.0,
+                    "left_value": 189775932.4116996,
+                    "right_value": 189775933.23082224
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run2": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 5.858089419984026,
+              "cpu_s": 9.511953,
+              "peak_rss_kib": 66268,
+              "record_sha256": "1481ee82cefd9f2b9e4835e8f6fcfcf019f14a5c6f7873ec6d0214923ec361d8",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "51c4434b958d6f03691af131b743fd87b171d8c08a5e9f199c5f0fe8ccd04e3b",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 5402.41586,
+              "accepted_steps": 61,
+              "rejected_steps": 2,
+              "implicit_stages": 378,
+              "absolute_balance_kg": 1.7742258844322123e-05,
+              "signed_balance_kg": 1.7742258844322123e-05,
+              "full_sample_proof": {
+                "sample_bytes": 83666569,
+                "samples_sha256": "16fc1a1566b4e602d2966c09e2320a3ecf02ac39b74ec49817a52c27cb13a7a2"
+              },
+              "terminal_state_hash": "4154fefea6284844c3b455c7ac38633edaf0419e8e3f4ac68c348032afdde45c",
+              "min_step_s": 675.1034114307345,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.6240607239305973,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5478044.775046769,
+                    "right_value": 5478045.3991074925
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 2.3137682472196275e-05,
+                    "point": "pipe_113",
+                    "time_s": 46800.0,
+                    "left_value": -20.98451204463048,
+                    "right_value": -20.984535182312953
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.8191226422786713,
+                    "point": null,
+                    "time_s": 86400.0,
+                    "left_value": 189775932.4116996,
+                    "right_value": 189775933.23082224
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run3": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 4.395175985002425,
+              "cpu_s": 7.162798,
+              "peak_rss_kib": 66628,
+              "record_sha256": "63897467e6acafc64d39ab29825055d0bb3aceb6f80ef41ae1ac58b345e1fa68",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "51c4434b958d6f03691af131b743fd87b171d8c08a5e9f199c5f0fe8ccd04e3b",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 4023.2646259999997,
+              "accepted_steps": 61,
+              "rejected_steps": 2,
+              "implicit_stages": 378,
+              "absolute_balance_kg": 1.7742258844322123e-05,
+              "signed_balance_kg": 1.7742258844322123e-05,
+              "full_sample_proof": {
+                "sample_bytes": 83666569,
+                "samples_sha256": "16fc1a1566b4e602d2966c09e2320a3ecf02ac39b74ec49817a52c27cb13a7a2"
+              },
+              "terminal_state_hash": "4154fefea6284844c3b455c7ac38633edaf0419e8e3f4ac68c348032afdde45c",
+              "min_step_s": 675.1034114307345,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 0.6240607239305973,
+                    "point": "sink_63",
+                    "time_s": 46800.0,
+                    "left_value": 5478044.775046769,
+                    "right_value": 5478045.3991074925
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 2.3137682472196275e-05,
+                    "point": "pipe_113",
+                    "time_s": 46800.0,
+                    "left_value": -20.98451204463048,
+                    "right_value": -20.984535182312953
+                  },
+                  "linepack_kg": {
+                    "absolute": 0.8191226422786713,
+                    "point": null,
+                    "time_s": 86400.0,
+                    "left_value": 189775932.4116996,
+                    "right_value": 189775933.23082224
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            }
+          },
+          "same_trajectory": true,
+          "simulation": {
+            "n": 3,
+            "observations_s": [
+              4.075863638,
+              5.4024158600000005,
+              4.023264626
+            ],
+            "median_s": 4.075863638,
+            "min_s": 4.023264626,
+            "max_s": 5.4024158600000005,
+            "under_2_s": 0,
+            "at_most_10_s": 3
+          },
+          "process": {
+            "n": 3,
+            "observations_s": [
+              4.519164854980772,
+              5.858089419984026,
+              4.395175985002425
+            ],
+            "median_s": 4.519164854980772,
+            "min_s": 4.395175985002425,
+            "max_s": 5.858089419984026,
+            "under_2_s": 0,
+            "at_most_10_s": 3
+          }
+        }
+      }
+    },
+    "r5": {
+      "ramp_factor": "1.05",
+      "reference": {
+        "complete": true,
+        "within": true,
+        "maxima": {
+          "pressure_pa_abs": {
+            "absolute": 0.1500124903395772,
+            "point": "sink_63",
+            "time_s": 46800.0,
+            "left_value": 5441394.766706425,
+            "right_value": 5441394.916718915
+          },
+          "mass_flow_kg_s": {
+            "absolute": 3.179555858512373e-05,
+            "point": "pipe_74",
+            "time_s": 46800.0,
+            "left_value": -4.817517772499025,
+            "right_value": -4.81748597694044
+          },
+          "linepack_kg": {
+            "absolute": 0.10248509049415588,
+            "point": null,
+            "time_s": 43200.0,
+            "left_value": 189280737.4916315,
+            "right_value": 189280737.38914642
+          }
+        },
+        "thresholds": {
+          "pressure_pa_abs": 25.0,
+          "mass_flow_kg_s": 0.0025,
+          "linepack_kg": 2.5
+        },
+        "adequate": true
+      },
+      "fixed": {
+        "ref150": {
+          "code": 1,
+          "outcome": "over_budget",
+          "elapsed_s": 11.743282383016776,
+          "cpu_s": 18.651035,
+          "peak_rss_kib": 389164,
+          "record_sha256": "dbfc96251998da8a9ff272861ec3fcbe6bddac03770f04e538fff83767f1a78c",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "dump_sha256": "96aefb0c10ae3210a890599b3ba10b7c19199afb8d5ab64daa51e48a16747560",
+          "balance_ok": true,
+          "complete": true,
+          "duration_ms": 8626.335992,
+          "accepted_steps": 576,
+          "rejected_steps": 0,
+          "implicit_stages": 1152,
+          "absolute_balance_kg": 5.62766090173028e-06,
+          "signed_balance_kg": 5.62766090173028e-06,
+          "full_sample_proof": {
+            "sample_bytes": 790001945,
+            "samples_sha256": "b17e63a4f46648f472597bf81d28634025b975881bac4cf57b467265acc88d51"
+          },
+          "terminal_state_hash": "5c9677198a00990c52384f0c33b85f224133565dd0f96b0615304dc7ddfc38ad",
+          "min_step_s": 150.0,
+          "max_step_s": 150.0,
+          "hourly_samples": 24
+        },
+        "ref75": {
+          "code": 1,
+          "outcome": "over_budget",
+          "elapsed_s": 22.999225713021588,
+          "cpu_s": 35.834859,
+          "peak_rss_kib": 765920,
+          "record_sha256": "58b8ccf4608377fd2e3142de26c8cb09d44b917009b2c93af42894f8ae805422",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "dump_sha256": "f4c17a6c01c593c3c9ec88ee8ec23a3764f75c7e62cfb9a9350cfe8232d02823",
+          "balance_ok": true,
+          "complete": true,
+          "duration_ms": 15922.803847000001,
+          "accepted_steps": 1152,
+          "rejected_steps": 0,
+          "implicit_stages": 2304,
+          "absolute_balance_kg": 7.461804754527179e-06,
+          "signed_balance_kg": 7.461804754527179e-06,
+          "full_sample_proof": {
+            "sample_bytes": 1580002990,
+            "samples_sha256": "ac1ad0596104d63b3d9467a04c51262b72e62ab9ac17360e72f64571c5ddbf4a"
+          },
+          "terminal_state_hash": "f929ace2178fe4cae8ac42163a7184bcbf60b5ab1c920c53aa6ef978b78a74f1",
+          "min_step_s": 75.0,
+          "max_step_s": 75.0,
+          "hourly_samples": 24
+        }
+      },
+      "adaptive": {
+        "a1800": {
+          "passed_b13": true,
+          "runs": {
+            "warmup": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 5.214605410001241,
+              "cpu_s": 8.580161,
+              "peak_rss_kib": 78088,
+              "record_sha256": "bb969d5f1c159470a3398963db1f57e0d987bec85376fda60226284002def34e",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "6014563a4b1c7c8f5208f7814e1e238b0663e4c920e28afea0ae25b8663db7bf",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 4771.000266,
+              "accepted_steps": 79,
+              "rejected_steps": 7,
+              "implicit_stages": 516,
+              "absolute_balance_kg": 1.6088610294673344e-05,
+              "signed_balance_kg": 1.6088610294673344e-05,
+              "full_sample_proof": {
+                "sample_bytes": 108352031,
+                "samples_sha256": "18721a274e011b6b01c3dbd52d8dd400964ca1f97580fd5326e5f44216e91809"
+              },
+              "terminal_state_hash": "5cd4ea61f9198eac65e01ab012b3c602d9eb3ed918c5464a704d89c9d9f08b81",
+              "min_step_s": 139.90521407486813,
+              "max_step_s": 1642.671166754235,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 1.0056607043370605,
+                    "point": "sink_63",
+                    "time_s": 3600.0,
+                    "left_value": 5485443.3778551845,
+                    "right_value": 5485442.37219448
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 5.086422655598e-05,
+                    "point": "pipe_73",
+                    "time_s": 3600.0,
+                    "left_value": 2.147192026557013,
+                    "right_value": 2.147141162330457
+                  },
+                  "linepack_kg": {
+                    "absolute": 2.56486377120018,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 189280739.9540102,
+                    "right_value": 189280737.38914642
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run1": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 5.167145815008553,
+              "cpu_s": 8.536760999999998,
+              "peak_rss_kib": 79000,
+              "record_sha256": "e10edd896498deb80dfc45db2cdf5b4bfdf4c1b86d8732aa17f2d9373ff6b316",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "6014563a4b1c7c8f5208f7814e1e238b0663e4c920e28afea0ae25b8663db7bf",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 4738.684888,
+              "accepted_steps": 79,
+              "rejected_steps": 7,
+              "implicit_stages": 516,
+              "absolute_balance_kg": 1.6088610294673344e-05,
+              "signed_balance_kg": 1.6088610294673344e-05,
+              "full_sample_proof": {
+                "sample_bytes": 108352031,
+                "samples_sha256": "18721a274e011b6b01c3dbd52d8dd400964ca1f97580fd5326e5f44216e91809"
+              },
+              "terminal_state_hash": "5cd4ea61f9198eac65e01ab012b3c602d9eb3ed918c5464a704d89c9d9f08b81",
+              "min_step_s": 139.90521407486813,
+              "max_step_s": 1642.671166754235,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 1.0056607043370605,
+                    "point": "sink_63",
+                    "time_s": 3600.0,
+                    "left_value": 5485443.3778551845,
+                    "right_value": 5485442.37219448
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 5.086422655598e-05,
+                    "point": "pipe_73",
+                    "time_s": 3600.0,
+                    "left_value": 2.147192026557013,
+                    "right_value": 2.147141162330457
+                  },
+                  "linepack_kg": {
+                    "absolute": 2.56486377120018,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 189280739.9540102,
+                    "right_value": 189280737.38914642
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run2": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 5.1021130139997695,
+              "cpu_s": 8.383853,
+              "peak_rss_kib": 78404,
+              "record_sha256": "5eff2143099f2eba0d48ec03178ce0e5a3dab795f2ec8e8800fea21935916157",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "6014563a4b1c7c8f5208f7814e1e238b0663e4c920e28afea0ae25b8663db7bf",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 4679.049831,
+              "accepted_steps": 79,
+              "rejected_steps": 7,
+              "implicit_stages": 516,
+              "absolute_balance_kg": 1.6088610294673344e-05,
+              "signed_balance_kg": 1.6088610294673344e-05,
+              "full_sample_proof": {
+                "sample_bytes": 108352031,
+                "samples_sha256": "18721a274e011b6b01c3dbd52d8dd400964ca1f97580fd5326e5f44216e91809"
+              },
+              "terminal_state_hash": "5cd4ea61f9198eac65e01ab012b3c602d9eb3ed918c5464a704d89c9d9f08b81",
+              "min_step_s": 139.90521407486813,
+              "max_step_s": 1642.671166754235,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 1.0056607043370605,
+                    "point": "sink_63",
+                    "time_s": 3600.0,
+                    "left_value": 5485443.3778551845,
+                    "right_value": 5485442.37219448
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 5.086422655598e-05,
+                    "point": "pipe_73",
+                    "time_s": 3600.0,
+                    "left_value": 2.147192026557013,
+                    "right_value": 2.147141162330457
+                  },
+                  "linepack_kg": {
+                    "absolute": 2.56486377120018,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 189280739.9540102,
+                    "right_value": 189280737.38914642
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run3": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 5.17752797799767,
+              "cpu_s": 8.544853000000002,
+              "peak_rss_kib": 78840,
+              "record_sha256": "af3d8703b602e00e6df008094cfffefce6029d19d711c89e23ea6a0e1f283720",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "6014563a4b1c7c8f5208f7814e1e238b0663e4c920e28afea0ae25b8663db7bf",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 4715.458753,
+              "accepted_steps": 79,
+              "rejected_steps": 7,
+              "implicit_stages": 516,
+              "absolute_balance_kg": 1.6088610294673344e-05,
+              "signed_balance_kg": 1.6088610294673344e-05,
+              "full_sample_proof": {
+                "sample_bytes": 108352031,
+                "samples_sha256": "18721a274e011b6b01c3dbd52d8dd400964ca1f97580fd5326e5f44216e91809"
+              },
+              "terminal_state_hash": "5cd4ea61f9198eac65e01ab012b3c602d9eb3ed918c5464a704d89c9d9f08b81",
+              "min_step_s": 139.90521407486813,
+              "max_step_s": 1642.671166754235,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 1.0056607043370605,
+                    "point": "sink_63",
+                    "time_s": 3600.0,
+                    "left_value": 5485443.3778551845,
+                    "right_value": 5485442.37219448
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 5.086422655598e-05,
+                    "point": "pipe_73",
+                    "time_s": 3600.0,
+                    "left_value": 2.147192026557013,
+                    "right_value": 2.147141162330457
+                  },
+                  "linepack_kg": {
+                    "absolute": 2.56486377120018,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 189280739.9540102,
+                    "right_value": 189280737.38914642
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            }
+          },
+          "same_trajectory": true,
+          "simulation": {
+            "n": 3,
+            "observations_s": [
+              4.738684888,
+              4.679049831,
+              4.715458753
+            ],
+            "median_s": 4.715458753,
+            "min_s": 4.679049831,
+            "max_s": 4.738684888,
+            "under_2_s": 0,
+            "at_most_10_s": 3
+          },
+          "process": {
+            "n": 3,
+            "observations_s": [
+              5.167145815008553,
+              5.1021130139997695,
+              5.17752797799767
+            ],
+            "median_s": 5.167145815008553,
+            "min_s": 5.1021130139997695,
+            "max_s": 5.17752797799767,
+            "under_2_s": 0,
+            "at_most_10_s": 3
+          }
+        }
+      }
+    },
+    "r10": {
+      "ramp_factor": "1.10",
+      "reference": {
+        "complete": true,
+        "within": true,
+        "maxima": {
+          "pressure_pa_abs": {
+            "absolute": 0.3100302489474416,
+            "point": "sink_63",
+            "time_s": 46800.0,
+            "left_value": 5393890.9847708875,
+            "right_value": 5393891.2948011365
+          },
+          "mass_flow_kg_s": {
+            "absolute": 5.86454712694362e-05,
+            "point": "pipe_74",
+            "time_s": 46800.0,
+            "left_value": -5.593795018609456,
+            "right_value": -5.593736373138187
+          },
+          "linepack_kg": {
+            "absolute": 0.20060476660728455,
+            "point": null,
+            "time_s": 43200.0,
+            "left_value": 188530601.40287942,
+            "right_value": 188530601.20227465
+          }
+        },
+        "thresholds": {
+          "pressure_pa_abs": 25.0,
+          "mass_flow_kg_s": 0.0025,
+          "linepack_kg": 2.5
+        },
+        "adequate": true
+      },
+      "fixed": {
+        "ref150": {
+          "code": 1,
+          "outcome": "over_budget",
+          "elapsed_s": 13.794440549012506,
+          "cpu_s": 21.554183000000002,
+          "peak_rss_kib": 388388,
+          "record_sha256": "e73162c6f44a8b8cc131cee72781b5963d5a2ad05e01a453313ac3a026eeba6a",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "dump_sha256": "2926d9394261630a591957275338f3a0f1cc214d7af262f70ebf258a0bcbdb5d",
+          "balance_ok": true,
+          "complete": true,
+          "duration_ms": 9502.957514,
+          "accepted_steps": 576,
+          "rejected_steps": 0,
+          "implicit_stages": 1152,
+          "absolute_balance_kg": 2.839263935072722e-07,
+          "signed_balance_kg": -2.839263935072722e-07,
+          "full_sample_proof": {
+            "sample_bytes": 790029044,
+            "samples_sha256": "9ce5efc943028d0d0d7df204febc35f3b3af1c8213b9bdaf99a032cf0b45494d"
+          },
+          "terminal_state_hash": "8b221f21571264a00bffd0328c2ba235bc7b581b9dd5a72c9e5b70700dce0e93",
+          "min_step_s": 150.0,
+          "max_step_s": 150.0,
+          "hourly_samples": 24
+        },
+        "ref75": {
+          "code": 1,
+          "outcome": "over_budget",
+          "elapsed_s": 24.7565773089882,
+          "cpu_s": 39.535552,
+          "peak_rss_kib": 765856,
+          "record_sha256": "49b1a40137d186726fec137627274e0e715ed1f8ef41dfee29944b8fcba9ab49",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "dump_sha256": "023a1132f0ecdd5f50b8ace88369a7d5cfd93c5f79a34709031bd70d56f5cf5e",
+          "balance_ok": true,
+          "complete": true,
+          "duration_ms": 19024.708620999998,
+          "accepted_steps": 1152,
+          "rejected_steps": 0,
+          "implicit_stages": 2304,
+          "absolute_balance_kg": 3.9038268329072423e-07,
+          "signed_balance_kg": 3.9038268329072423e-07,
+          "full_sample_proof": {
+            "sample_bytes": 1580057752,
+            "samples_sha256": "8d69016d6fe77bfdd0ce61be6d3f9153ce7513ba24000932bbd9f00e36cf9dd8"
+          },
+          "terminal_state_hash": "e81af4e79a6be197b7941de37061f201a877dc97f80e073dbc8fd23b855217f5",
+          "min_step_s": 75.0,
+          "max_step_s": 75.0,
+          "hourly_samples": 24
+        }
+      },
+      "adaptive": {
+        "a1800": {
+          "passed_b13": true,
+          "runs": {
+            "warmup": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 8.36070992401801,
+              "cpu_s": 13.554696,
+              "peak_rss_kib": 84824,
+              "record_sha256": "76a8a380d34ecadde97a69c7c02bd141e70e1d60f41f60c8cbde8998fc953a77",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "7cd896acd4595b7ca59902a305b1c63427932a40e9dee6c991f19274250627f2",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 7557.589403999999,
+              "accepted_steps": 90,
+              "rejected_steps": 18,
+              "implicit_stages": 648,
+              "absolute_balance_kg": 1.2703296283333998e-05,
+              "signed_balance_kg": 1.2703296283333998e-05,
+              "full_sample_proof": {
+                "sample_bytes": 123445094,
+                "samples_sha256": "5917fe4abb4c14bada32609ba13efd09e4bd29c6d0dc268ed7845aff5b1baf3a"
+              },
+              "terminal_state_hash": "d84eec10b813eae4105cc6decad656d128c517a3eb314073d988fbd547e7c43f",
+              "min_step_s": 38.74681739587686,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 1.318769951350987,
+                    "point": "sink_35",
+                    "time_s": 14400.0,
+                    "left_value": 5421704.021175156,
+                    "right_value": 5421702.702405205
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 8.58439505577735e-05,
+                    "point": "pipe_140",
+                    "time_s": 14400.0,
+                    "left_value": -133.66131431674603,
+                    "right_value": -133.6614001606966
+                  },
+                  "linepack_kg": {
+                    "absolute": 8.441646248102188,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 188530609.6439209,
+                    "right_value": 188530601.20227465
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run1": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 9.449522084993077,
+              "cpu_s": 15.464234999999999,
+              "peak_rss_kib": 84864,
+              "record_sha256": "51df95239a1c40f9d8c7120460d9aced505e20bbf30231275e288c1584dad141",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "7cd896acd4595b7ca59902a305b1c63427932a40e9dee6c991f19274250627f2",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 8758.902283,
+              "accepted_steps": 90,
+              "rejected_steps": 18,
+              "implicit_stages": 648,
+              "absolute_balance_kg": 1.2703296283333998e-05,
+              "signed_balance_kg": 1.2703296283333998e-05,
+              "full_sample_proof": {
+                "sample_bytes": 123445094,
+                "samples_sha256": "5917fe4abb4c14bada32609ba13efd09e4bd29c6d0dc268ed7845aff5b1baf3a"
+              },
+              "terminal_state_hash": "d84eec10b813eae4105cc6decad656d128c517a3eb314073d988fbd547e7c43f",
+              "min_step_s": 38.74681739587686,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 1.318769951350987,
+                    "point": "sink_35",
+                    "time_s": 14400.0,
+                    "left_value": 5421704.021175156,
+                    "right_value": 5421702.702405205
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 8.58439505577735e-05,
+                    "point": "pipe_140",
+                    "time_s": 14400.0,
+                    "left_value": -133.66131431674603,
+                    "right_value": -133.6614001606966
+                  },
+                  "linepack_kg": {
+                    "absolute": 8.441646248102188,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 188530609.6439209,
+                    "right_value": 188530601.20227465
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run2": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 8.87683925399324,
+              "cpu_s": 14.580513,
+              "peak_rss_kib": 84396,
+              "record_sha256": "149dbc0f0a5ed48e7a6b0082ad833def668c744cb1d87749ab4ceabf50c57d9d",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "7cd896acd4595b7ca59902a305b1c63427932a40e9dee6c991f19274250627f2",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 8242.505351,
+              "accepted_steps": 90,
+              "rejected_steps": 18,
+              "implicit_stages": 648,
+              "absolute_balance_kg": 1.2703296283333998e-05,
+              "signed_balance_kg": 1.2703296283333998e-05,
+              "full_sample_proof": {
+                "sample_bytes": 123445094,
+                "samples_sha256": "5917fe4abb4c14bada32609ba13efd09e4bd29c6d0dc268ed7845aff5b1baf3a"
+              },
+              "terminal_state_hash": "d84eec10b813eae4105cc6decad656d128c517a3eb314073d988fbd547e7c43f",
+              "min_step_s": 38.74681739587686,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 1.318769951350987,
+                    "point": "sink_35",
+                    "time_s": 14400.0,
+                    "left_value": 5421704.021175156,
+                    "right_value": 5421702.702405205
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 8.58439505577735e-05,
+                    "point": "pipe_140",
+                    "time_s": 14400.0,
+                    "left_value": -133.66131431674603,
+                    "right_value": -133.6614001606966
+                  },
+                  "linepack_kg": {
+                    "absolute": 8.441646248102188,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 188530609.6439209,
+                    "right_value": 188530601.20227465
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            },
+            "run3": {
+              "code": 1,
+              "outcome": "over_budget",
+              "elapsed_s": 7.860330680006882,
+              "cpu_s": 12.912707,
+              "peak_rss_kib": 84112,
+              "record_sha256": "ef348e95ffdedad7698023c0bd06a9f2fce4f940646f0519fec26e6cd2df897c",
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "dump_sha256": "7cd896acd4595b7ca59902a305b1c63427932a40e9dee6c991f19274250627f2",
+              "balance_ok": true,
+              "complete": true,
+              "duration_ms": 7376.066269,
+              "accepted_steps": 90,
+              "rejected_steps": 18,
+              "implicit_stages": 648,
+              "absolute_balance_kg": 1.2703296283333998e-05,
+              "signed_balance_kg": 1.2703296283333998e-05,
+              "full_sample_proof": {
+                "sample_bytes": 123445094,
+                "samples_sha256": "5917fe4abb4c14bada32609ba13efd09e4bd29c6d0dc268ed7845aff5b1baf3a"
+              },
+              "terminal_state_hash": "d84eec10b813eae4105cc6decad656d128c517a3eb314073d988fbd547e7c43f",
+              "min_step_s": 38.74681739587686,
+              "max_step_s": 1800.0,
+              "hourly_samples": 24,
+              "versus_75_s": {
+                "complete": true,
+                "within": true,
+                "maxima": {
+                  "pressure_pa_abs": {
+                    "absolute": 1.318769951350987,
+                    "point": "sink_35",
+                    "time_s": 14400.0,
+                    "left_value": 5421704.021175156,
+                    "right_value": 5421702.702405205
+                  },
+                  "mass_flow_kg_s": {
+                    "absolute": 8.58439505577735e-05,
+                    "point": "pipe_140",
+                    "time_s": 14400.0,
+                    "left_value": -133.66131431674603,
+                    "right_value": -133.6614001606966
+                  },
+                  "linepack_kg": {
+                    "absolute": 8.441646248102188,
+                    "point": null,
+                    "time_s": 43200.0,
+                    "left_value": 188530609.6439209,
+                    "right_value": 188530601.20227465
+                  }
+                },
+                "thresholds": {
+                  "pressure_pa_abs": 100,
+                  "mass_flow_kg_s": 0.01,
+                  "linepack_kg": 10
+                }
+              },
+              "passed_b13": true
+            }
+          },
+          "same_trajectory": true,
+          "simulation": {
+            "n": 3,
+            "observations_s": [
+              8.758902283,
+              8.242505351,
+              7.376066269
+            ],
+            "median_s": 8.242505351,
+            "min_s": 7.376066269,
+            "max_s": 8.758902283,
+            "under_2_s": 0,
+            "at_most_10_s": 3
+          },
+          "process": {
+            "n": 3,
+            "observations_s": [
+              9.449522084993077,
+              8.87683925399324,
+              7.860330680006882
+            ],
+            "median_s": 8.87683925399324,
+            "min_s": 7.860330680006882,
+            "max_s": 9.449522084993077,
+            "under_2_s": 0,
+            "at_most_10_s": 3
+          }
+        }
+      }
+    }
+  }
+}

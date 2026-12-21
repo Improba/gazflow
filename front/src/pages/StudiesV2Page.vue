@@ -250,7 +250,7 @@ import { compactStudyId } from 'src/utils/archiveSearch';
 import NetworkOverview from 'src/components/NetworkOverview.vue';
 import NominationReview from 'src/components/NominationReview.vue';
 import { bar, describeStations, attemptSummary } from 'src/utils/nominationReview';
-import { downloadBlob } from 'src/utils/downloadBlob';
+import { downloadBlob, downloadCalculation } from 'src/utils/downloadBlob';
 import { steadyRequest, applyStationChoices, type StationChoice } from 'src/utils/steadyForm';
 import { exitPressure } from 'src/utils/exitPressure';
 import { useRoute } from 'vue-router';
@@ -455,10 +455,7 @@ function downloadInput() {
   if (!canRun.value || !localCatalog.value || identity.value?.protected !== false || !network.value) return;
   error.value = '';
   try {
-    const input = { schema_version: 'gazflow-calculation/v1', network_sha256: network.value.network_sha256, ...calculation() };
-    const blob = new Blob([JSON.stringify(input, null, 2)], { type: 'application/json' });
-    if (blob.size > 2 * 1024 * 1024) throw new Error('Le fichier dépasse la limite de 2 Mio du moteur hors ligne.');
-    downloadBlob(blob, 'calcul.json');
+    downloadCalculation(network.value.network_sha256, calculation());
   } catch (failure) {
     error.value = formatApiError(failure);
   }

@@ -97,6 +97,7 @@ def main():
                          ("boundary_profiles", {"mass_injection_kg_s": {"sink": 42}})]:
         check("StudyMatchRequest", f"invalid portable field {field}",
               study_match | {"candidates": [portable | {field: value}]}, False)
+    check("StudyMatchRequest", "optional pressure table", study_match | {"candidates": [portable | {"gerg_isothermal_table": True}]}, True)
     candidate_schema = spec["components"]["schemas"]["StudyMatchCandidate"]
     transient_schema = spec["components"]["schemas"]["TransientRequest"]
     if candidate_schema["properties"].keys() != transient_schema["properties"].keys() - {
@@ -308,6 +309,7 @@ def main():
             "transient-station": "TransientResponse",
             "transient-generic": "TransientResponse",
             "transient-requested": "TransientResponse",
+            "local-transient": "LocalTransientResult",
             "transient-requested-terminal": "StreamMessage",
             "transient-ticket": "StreamTicket",
             "transient-frame": "StreamMessage",

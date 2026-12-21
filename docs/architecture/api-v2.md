@@ -15,13 +15,21 @@ docker run --rm -v "$PWD:/repo:ro" python:3.12-slim sh -ec \
 
 ## Calcul local
 
-Le [moteur en ligne de commande](../quickstart.md#calculer-en-ligne-de-commande) lit une enveloppe JSON `gazflow-calculation/v1`. Les quatre champs obligatoires sont `schema_version`, `network_sha256`, `kind` et `request`. Le dernier reprend le corps HTTP de `POST /api/v2/simulate/steady` pour `steady`, ou de `POST /api/v2/nova/validate` pour `nova`. L’exécution appelle les mêmes traitements dans un catalogue isolé, sans écoute HTTP. Le réseau doit avoir la même empreinte que celle de l’enveloppe.
+Le [moteur en ligne de commande](../quickstart.md#calculer-en-ligne-de-commande) lit une enveloppe JSON `gazflow-calculation/v1`. Les quatre champs obligatoires sont `schema_version`, `network_sha256`, `kind` et `request`. Le dernier reprend le corps HTTP de `POST /api/v2/simulate/steady` pour `steady`, de `POST /api/v2/simulate/transient` en mode `batch` pour `transient` ou de `POST /api/v2/nova/validate` pour `nova`. L’exécution appelle les mêmes traitements dans un catalogue isolé, sans écoute HTTP. Le réseau doit avoir la même empreinte que celle de l’enveloppe.
 
 Dans le catalogue des réseaux, `local_catalog` indique si le réseau installé peut servir au calcul local. `local_nomination_sha256` associe les nominations locales disponibles à l’empreinte de leurs données interprétées, densités comprises. Pour une nomination référencée par identifiant, recopier la valeur correspondante dans `request.nomination_sha256`. Le champ est facultatif sur HTTP et obligatoire pour cette référence en CLI. Le moteur le vérifie avant la recherche. Pour une nomination directement incluse dans la requête, omettre ce champ.
 
 Une exécution admise retourne `gazflow-calculation-result/v1` avec `kind`, `network_id`, `network_sha256`, `result` et `replay`. Le corps `result` suit le contrat HTTP. Le rejeu hydraulique est présent pour une nomination vérifiée et vaut `null` sinon. Les identifiants locaux sont propres à cette exécution. Aucun dossier n’est enregistré sur le serveur.
 
 ## Transitoire HTTP et WebSocket
+
+Le champ facultatif `gerg_isothermal_table` est commun aux requêtes HTTP, au flux et au calcul local. À `true`, il sélectionne la grille de pression du banc D14 pour GERG-2008 à température et composition fixes. La préparation refuse un autre modèle, le transport de composition ou le couplage thermique. Le résultat porte `model_stamp.eos_evaluation = pressure_table`. La grille intervient dans l’empreinte des conditions. L’absence de l’option et la valeur `false` conservent le calcul direct et les empreintes antérieures. Le format des journées actives B14 reste inchangé.
+
+Pour [le transitoire local](../testing/calcul-transient.json), choisir `kind: "transient"` dans l’enveloppe de calcul. Le champ `request` reprend `POST /api/v2/simulate/transient` avec `delivery: "batch"` obligatoire. Le résultat conserve le calendrier, le statut et les pas publiés. Le code 0 indique la convergence, y compris si une borne a été franchie. Le code 3 conserve le diagnostic en cas d’arrêt.
+
+`POST /api/v2/exports/read` accepte aussi le résultat local transitoire dans la limite de 64 Mio. Les six champs de l’enveloppe sont obligatoires, `replay` vaut `null` et l’empreinte doit correspondre à `result.model_stamp.network_sha256`. La réponse reprend l’enveloppe `gazflow-export/v2` et conserve le résultat brut. La lecture ne crée aucune archive. Une concordance d’empreintes ne certifie ni la provenance ni l’exactitude du fichier.
+
+Le champ optionnel `summary.node_pressure_limits` conserve le nombre de nœuds bornés, la couverture, les pas avec dépassement, la pire marge et le premier dépassement observé. Les anciennes archives peuvent en être dépourvues. [Convention des marges et limites de l’échantillonnage](../science/model/07-numerics.md#pression-et-stock-en-fin-de-pas).
 
 Une étude transitoire déclare la durée, les profils temporels aux frontières et l'origine de l'état initial. Pour un état fourni, le profil spatial d'une conduite contient la position, la pression absolue et le débit massique aux points du maillage. Une consigne de régulation est un événement daté. Les profils temporels déclarent leur interpolation et leurs instants en secondes. Le noyau vérifie les bornes, l'ordre des instants et leur compatibilité avec le réseau.
 

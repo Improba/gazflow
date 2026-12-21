@@ -272,6 +272,22 @@ reste une hypothèse. La variante reste expérimentale.
 
 ## Mesurer les performances
 
+**Temps utilisateur.** La [comparaison du moteur local](validation/transient/b13/pointes/campagne/cli.md)
+distingue GERG direct et table isotherme, à débits prescrits identiques.
+Les médianes du processus avec table vont de 4,88 à 13,60 s. Une journée
+convergée à 60 bar abs peut dépasser une borne. Les [variantes à 52 et 53 bar](validation/transient/b13/pointes/campagne/consigne.md)
+vérifient les injections, la couverture et le stock avant toute décision.
+
+**Repère d’usage du 21 décembre.** Sur la journée calme GasLib-135 à 300 s,
+la plage de 5 à 10 s vise la simulation. Une durée plus courte convient.
+Les trois nouveaux essais donnent 9,593 à 10,065 s. Le seuil historique de 2 s
+reste affiché dans les relevés. [Comparaison de quatre rampes](validation/transient/b13/pointes/campagne/README.md)
+et [recalcul ciblé du minimum de stock](validation/transient/b13/pointes/minima.md) distinguent le temps de simulation,
+le processus du banc, l’erreur horaire et l’effet des dates internes. Les critères
+numériques restent inchangés. Le [contrôle nodal](model/07-numerics.md#pression-et-stock-en-fin-de-pas)
+intervient avant réduction des sorties du service. Le [réseau de 4 197 nœuds](validation/transient/replication/interconnexion.md)
+éprouve la conservation de masse avec échanges entre mailles sur un cas construit.
+
 **Journée de référence.** Sur la [révision mesurée le 20 décembre](validation/benchmarks/d14-full-networks/bilan-20-decembre.md),
 la simulation de GasLib-135 prend **9,858 s en médiane** sur cinq essais après chauffe,
 sans chronométrage par phase. Aucun ne tient la cible interne de 2 s. Sur le

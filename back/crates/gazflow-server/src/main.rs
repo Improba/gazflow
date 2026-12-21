@@ -21,11 +21,12 @@ Calcul hors ligne (depuis back/, avec le catalogue dat/)
   Entrée JSON gazflow-calculation/v1, 2 Mio maximum. Utiliser l’export
   de l’interface avec la même révision du réseau et la même nomination.
   steady calcule le régime stationnaire. nova exige nlp-ipopt.
+  transient simule une évolution avec request.delivery égal à batch.
   Aucune lecture des études du serveur. Mode protégé exclu.
 
   Résultat JSON sur stdout, avec rejeu hydraulique si nomination vérifiée.
-  0  Stationnaire convergé ou nomination vérifiée
-  3  Diagnostic stationnaire ou aucun point trouvé (impossibilité non établie)
+  0  Calcul convergé ou nomination vérifiée. Vérifier les limites de pression.
+  3  Calcul mal posé, interrompu, non convergé ou aucun point vérifié
   4  Impossibilité démontrée
   2  Entrée refusée, voir stderr
   1  Calcul indisponible ou erreur interne, voir stderr";
