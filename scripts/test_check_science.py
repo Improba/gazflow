@@ -9,6 +9,27 @@ import check_science as science
 
 
 class TestScience(unittest.TestCase):
+    def test_public_coverage(self):
+        science.check_coverage(science.ROOT)
+        for file, before, after in (
+            ("docs/plans/essais-reprise.md", "22 parcours reproductibles", "12 parcours reproductibles"),
+            ("docs/plans/parite-donnees-publiques.md", "R21 Accident · ouvert", "R21 Accident · témoin"),
+            ("docs/plans/parite-donnees-publiques.md", "R08 Échelle · témoin", "R08 Échelle"),
+            ("docs/plans/plan-implementation-simone.md", "**R08** · F2", "**R08** · F1"),
+            ("README.md", "| 7 sur 8 |", "| 8 sur 8 |"),
+        ):
+            with self.subTest(file=file, before=before):
+                path = science.ROOT / file
+                original = Path.read_text
+                altered = original(path).replace(before, after)
+                self.assertNotEqual(altered, original(path))
+
+                def read(p, *args, **kwargs):
+                    return altered if p == path else original(p, *args, **kwargs)
+
+                with patch.object(Path, "read_text", read), self.assertRaises(ValueError):
+                    science.check_coverage(science.ROOT)
+
     def test_recharge_report(self):
         self.assertIn("6,178 s", science.inventory_table())
         original = science.read

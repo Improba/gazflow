@@ -7,9 +7,9 @@
 [Contre-revue du plan et résultats avec données publiques](parite-donnees-publiques.md) · [Écarts par usage](ecarts-simone.md)
 
 **État du 21 décembre 2026.** Les 54 lots ont une première réalisation,
-dont six partielles (B13, B14, C10, C12, D02, E08). Les 22 témoins
-reproductibles sur 23 ne suffisent à aucune des quatre décisions de
-remplacement. R21 reste sans témoin physique complet. Le [registre des usages](#registre-des-23-usages)
+dont six partielles (B13, B14, C10, C12, D02, E08). On compte
+**22 parcours reproductibles sur 23 usages**. Aucun des quatre jalons de
+remplacement n’est acquis. R21 reste sans témoin physique complet. Le [registre des usages](#registre-des-23-usages)
 définit le périmètre. La [matrice scientifique](../science/validation/README.md)
 distingue les comparaisons, les hypothèses et les limites.
 
@@ -288,8 +288,9 @@ définies pour l’usage. Aucun des quatre jalons complets n’est accepté.
   extensions sont sur banc. R21 reste ouvert pour la physique des
   accidents. Le refus des situations hors domaine est vérifié séparément.
 
-Le total est de 12 parcours reproductibles sur 23, 10 démonstrations sur
-banc et un domaine ouvert. La [liste des usages](#registre-des-23-usages)
+Au 19 décembre, le total était de 12 parcours reproductibles sur 23,
+10 démonstrations sur banc et un domaine ouvert. Le [bilan courant](parite-donnees-publiques.md)
+tient compte des campagnes des jours suivants. La [liste des usages](#registre-des-23-usages)
 précise ce que chaque témoin permet d’établir.
 
 ## Avancement du 17 décembre 2026

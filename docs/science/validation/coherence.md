@@ -7,6 +7,15 @@ protocole de sa ligne. Les plans conservent aussi des campagnes historiques.
 
 Le [contrôle des durées](benchmarks/d14-full-networks/verifier_bilan.py) recalcule les médianes de GasLib-135 et du triangle, le 95e centile du triangle et les dépassements relevés aux deux passages GitHub. Il vérifie les chiffres affichés dans le README et le dossier scientifique, sans relancer les simulations ni les tâches distantes.
 
+Le [plan sur données publiques](../../plans/parite-donnees-publiques.md) porte
+le statut courant des 23 usages. La mention « témoin » désigne un parcours
+reproductible, même sur banc ou avec refus. La mention « ouvert » signale
+une fonction qui reste sans témoin complet. Le [contrôle](../../../scripts/check_science.py)
+compare les identifiants et les familles au registre, puis recalcule la
+couverture des quatre familles et le total publié dans les synthèses.
+Les bilans datés restent historiques. Ce contrôle de cohérence ne juge
+ni la validité physique des résultats ni l’aptitude au remplacement.
+
 ## Lors d’une modification
 
 1. Identifier la formule, sa convention de signe, ses unités, sa plage et

@@ -13,9 +13,9 @@ Ce dossier décrit le moteur v2 documenté au **21 décembre 2026**. Chaque
 banc conserve sa révision, ses données et son protocole. Les chiffres
 ci-dessous proviennent de plusieurs campagnes. Le
 [registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
-suit les décisions de remplacement de SIMONE séparément. Sur 23 usages, 22 ont
-un témoin. Ce total regroupe 12 parcours reproductibles et 10 démonstrations
-sur banc. La [montée en charge sur motifs indépendants](validation/transient/replication/README.md)
+suit les décisions de remplacement de SIMONE séparément. On compte
+**22 parcours reproductibles sur 23 usages**. Certains restent limités
+à un banc ou concluent à un refus. La [montée en charge sur motifs indépendants](validation/transient/replication/README.md)
 et [la prévision sur série périodique](../testing/observation-prevision-r12.md)
 sont comprises dans ce total. La [physique des accidents](validation/transient/e06/README.md)
 reste sans témoin complet. Voir les [écarts par usage](../plans/ecarts-simone.md).

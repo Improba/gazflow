@@ -909,6 +909,43 @@ def check_links(root, paths):
     return count
 
 
+def check_coverage(root):
+    """Compare the current public ledger to the register, family counts and summaries."""
+    plans = root / "docs/plans"
+    public = plans / "parite-donnees-publiques.md"
+    register = plans / "plan-implementation-simone.md"
+    expected = [f"R{i:02}" for i in range(1, 24)]
+    families = re.findall(r"^\| \*\*(R\d\d)\*\* · (F[1-4]) · ",
+                          register.read_text(encoding="utf-8"), re.MULTILINE)
+    if [code for code, _ in families] != expected:
+        raise ValueError("Le registre des usages doit être complet et ordonné")
+    rows = []
+    family = None
+    for line in public.read_text(encoding="utf-8").splitlines():
+        if heading := re.match(r"^### (F[1-4]) · ", line):
+            family = heading[1]
+        if re.match(r"^\| R\d\d ", line):
+            match = re.match(r"^\| (R\d\d) [^|]+ · (témoin|ouvert) \|", line)
+            if not match:
+                raise ValueError(f"Statut d’usage absent ou inconnu dans {line[:30]}")
+            rows.append((match[1], family, match[2] == "témoin"))
+    if [(code, group) for code, group, _ in rows] != families:
+        raise ValueError("Usages ou familles différents entre le plan public et le registre")
+    summary = f"**{sum(covered for _, _, covered in rows)} parcours reproductibles sur {len(rows)} usages**"
+    readme = root / "README.md"
+    for path in (readme, register, public, plans / "essais-reprise.md", root / "docs/science/README.md"):
+        if path.read_text(encoding="utf-8").count(summary) != 1:
+            raise ValueError(f"Décompte à mettre à jour dans {path} (attendu {summary})")
+    counts = re.findall(r"^\| (F[1-4]) · [^|]+ \| (\d+) sur (\d+) \|",
+                        readme.read_text(encoding="utf-8"), re.MULTILINE)
+    expected_counts = []
+    for group in ("F1", "F2", "F3", "F4"):
+        covered = [ok for _, family, ok in rows if family == group]
+        expected_counts.append((group, str(sum(covered)), str(len(covered))))
+    if counts != expected_counts:
+        raise ValueError("Décompte par famille incohérent dans le README")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -971,9 +1008,7 @@ def main():
         *sorted(SCIENCE.rglob("*.md")),
         ROOT / "docs/plans/plan-implementation-simone.md",
     ]
-    plan = (ROOT / "docs/plans/parite-donnees-publiques.md").read_text(encoding="utf-8")
-    if re.findall(r"^\| (R[0-9]{2}) ", plan, re.MULTILINE) != [f"R{i:02}" for i in range(1, 24)]:
-        raise ValueError("Le plan public doit couvrir une fois chacun des 23 usages")
+    check_coverage(ROOT)
     count = check_links(ROOT, files)
     print(
         f"{count} liens locaux vérifiés dans {len(files)} documents, {tables} tableaux et {len(figures)} figures conformes."

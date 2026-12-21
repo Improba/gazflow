@@ -1,7 +1,8 @@
 # Quelles décisions tiennent après une panne ou un changement de consigne ?
 
-Le 21 décembre 2026, GazFlow dispose de **12 parcours reproductibles et
-10 démonstrations sur banc pour 23 usages publics**. L’usage R21, la rupture d’une conduite sur un réseau,
+Au 21 décembre 2026, GazFlow compte **22 parcours reproductibles sur 23 usages**.
+On peut refaire ces essais sur leurs témoins, y compris les refus. Certains
+restent limités à un banc. R21, la rupture d’une conduite sur un réseau,
 reste ouvert. Sur les 54 lots ayant une première implémentation, **B13, B14,
 C10, C12, D02 et E08** restent partiels. Aucune des quatre familles
 n’a passé sa recette de remplacement de SIMONE.

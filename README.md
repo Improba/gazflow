@@ -186,8 +186,8 @@ instantanée du soutirage, sans retard de mesure.
 
 **Où en est la comparaison avec SIMONE ?** Au 21 décembre 2026, le
 [registre des 23 usages](docs/plans/plan-implementation-simone.md#registre-des-23-usages)
-recense **22 cas témoins sur 23**. On peut reproduire 12 parcours.
-Dix autres usages ont une démonstration sur banc. R21 reste ouvert
+recense **22 parcours reproductibles sur 23 usages**. Un parcours
+peut se limiter à un banc et conclure à un refus. R21 reste ouvert
 pour les accidents sur réseau ramifié. Les 54 lots ont une
 première réalisation, dont six partielles. Ce décompte mesure la couverture
 des cas de référence.
@@ -195,7 +195,7 @@ des cas de référence.
 Par exemple, la fermeture d’une vanne est bien détectée, mais la pression
 en aval peut devenir insuffisante.
 
-| Famille d’usages | Parcours et témoins sur banc | Exemple de limite |
+| Famille d’usages | Parcours avec témoin reproductible | Exemple de limite |
 |---|---:|---|
 | F1 · Étudier le transport sur 24 h | 6 sur 6 | [Pression aval insuffisante après fermeture](docs/science/validation/transient/r03-web/reproduction.md) |
 | F2 · Planifier et dimensionner | 5 sur 5 | [Montée en charge sur 4 197 nœuds](docs/science/validation/transient/c05/README.md) |
