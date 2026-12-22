@@ -1,6 +1,6 @@
 # Plan noyau v2 — lots de travail
 
-[Compléments du 22 décembre](essais-reprise.md#preuves-encore-attendues) · B07, service retardé sur 24 s. C12, reprise à minuit avec soutirage incertain. D09, restauration du journal local. E06, tube d’azote autonome et comparaison thermique. C12 reste partiel et les ruptures en réseau restent hors domaine.
+[Contrôles du 22 décembre](essais-reprise.md#preuves-encore-attendues) · Tolérances sur réseau actif, changement de nomination sur le 4197, plan de J+1 à deux pas de temps, basculement du journal, décharge à vingt branches et hydrates de mélange.
 
 [Décisions du 22 décembre](essais-reprise.md#décisions-du-22-décembre) · B07, service après réduction. D03, prévision pendant un retard de mesure. D05, écarts persistants de comptage. E06, exercice de rupture et étude thermique de cuve. Les six lots partiels et les quatre recettes de remplacement restent ouverts.
 

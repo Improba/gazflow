@@ -86,6 +86,30 @@ pour contrôler les chiffres utilisés par le moteur.
 
 [Reproduire les deux calculs et lire les marges](docs/quickstart.md#4-valider-une-nomination) · [Hypothèses scientifiques](docs/science/validation/nominations/README.md#démonstrations-gaslib-11-dans-linterface)
 
+**Peut-on garder le réglage de la veille ?** Sur le [réseau modifié à 4 197 nœuds](docs/science/validation/transient/c05/nomination50/README.md),
+les trois nouvelles nominations convergent en faisant varier les débits
+par étapes. Au départ, elles enfreignent encore **6, 2 et 19 limites**
+de l’étude. Pour la plus proche, réduire la pression de 0,15 bar à la
+source 11 supprime les six dépassements initiaux. Les 39 limites
+modifiées pour construire ce banc restent distinctes des données publiées.
+
+Le [contrôle des mélanges](docs/science/validation/transient/c05/melange50/README.md)
+résout désormais 16 points de fonctionnement sur 16, contre 10 auparavant.
+Quand une boucle n’a qu’une seule alimentation et aucune injection interne,
+la composition peut être déterminée même si l’apport est trop petit pour
+être distingué de la recirculation par addition numérique. Sur ces
+16 points, 15 respectent les limites d’étude au départ. Le dernier
+présente six pressions trop faibles.
+
+Sur les 24 h de la nomination 1590, le calcul renforcé tient le seuil du
+bilan de masse en **194 s** sur deux cœurs, mais le réseau cède encore
+**2,45 tonnes**. Une correction de la consigne à minuit restitue le stock
+à moins de 1 kg près lors d’un [nouveau calcul de 185 s](docs/science/validation/transient/c05/nomination50/README.md#précision-et-reconstitution-du-stock).
+Il s’agit de temps par simulation, hors préparation et recherche de consigne.
+Le graphique montre le programme initial avant correction finale.
+
+![Pressions aux sorties et variation du stock sur le 4197 modifié](docs/science/validation/transient/c05/nomination50/pression.svg)
+
 ### Calculer sans navigateur
 
 Pour un régime **Stationnaire**, saisir la pression de référence, les
@@ -163,23 +187,22 @@ l’erreur descend à **10,5 kg**. Dans un second scénario où les perturbation
 sont inversées, elle passe de **742 à 65,3 kg**. Ces deux essais simulés
 ne suffisent pas à établir la précision sur un réseau réel.
 
-**Le choix du lendemain est-il fiable ?** Avec le moteur courant,
-la [reprise enrichie](docs/science/validation/planning/replan49/README.md)
-sous-estime la demande de 16,18 tonnes le lendemain. Le plan de maintien
-dépasse le seuil de bilan de masse. Le banc écarte donc le classement.
+**Quel programme coûte le moins cher demain ?** Le résultat dépend du
+tarif et de l’heure de la pointe. Sur la première journée simulée, la
+hausse de consigne économise **37,74 €** à prix fixe. Avec une majoration
+de 0,02 €/kg de 3 h à 9 h, le maintien économise **2,81 €**. Le calcul
+compare deux programmes, avec des tarifs fictifs.
 
-En testant une [dernière correction de Newton](docs/science/model/07-numerics.md#distinguer-une-erreur-de-somme-et-un-résidu-qui-se-répète)
-sur une copie du solveur, le bilan passe. Sur les deux plans simulés,
-la hausse de consigne économise **37,74 €** à prix fixe. Le maintien
-économise **2,81 €** avec la majoration de 0,02 €/kg de 3 h à 9 h.
-Ce faible avantage peut s’inverser quand le tarif varie. La correction
-reste expérimentale.
-
-Le [dernier rejeu](docs/science/validation/planning/replan49/rapport_f.json)
-combine cette correction et l’estimation améliorée du stock. Les deux
-calculs du lendemain ont pris **75 et 72 s** en parallèle sous un plafond
-commun de deux cœurs, hors préparation. Le classement reste le même
-malgré l’écart de demande. Ce rejeu réutilise la même journée simulée.
+Le [raffinement de Newton](docs/science/validation/planning/newton50/README.md)
+permet de vérifier les bilans de ces deux plans quand on demande une
+tolérance de continuité proche de la précision machine. Les réglages
+par défaut restent inchangés. Le [contrôle du lendemain](docs/science/validation/planning/replan50/README.md)
+sépare le calcul de prévision, par pas de 300 s, et celui des réalisations
+simulées, avec un pas visé de 150 s. Sur le premier profil, les trois
+tarifs testés à l’avance donnent le même choix qu’en prévision. En décalant
+la pointe de 6 h à 9 h sans changer la masse demandée sur la courbe
+continue, le régulateur 6 change de mode. Le calcul du maintien dépasse aussi le seuil de bilan. **Le banc
+ne recommande aucun des deux plans sur ce second profil.**
 
 ### Une alerte a-t-elle été reçue à temps ?
 
@@ -210,9 +233,12 @@ a aussi produit deux faux écarts sur un essai complémentaire.
 
 ![Écart de comptage et index indisponible sur un tronçon sans alarme](docs/assets/ecart-comptage.png)
 
-**Si le support du journal est perdu**, la [sauvegarde en cours de relève](docs/testing/reprise49/README.md)
-retrouve les 12 reçus du dernier point de reprise. Sur le banc, il faut
-rejouer les entrées suivantes pour retrouver les 30 reçus sans doublon.
+**Si le support du journal est perdu**, la [sauvegarde](docs/testing/reprise49/README.md)
+contient les 24 premières actions. En transférant aussi les 38 suivantes
+avant la panne, le [secours](docs/testing/reprise50/README.md) retrouve
+les **30 reçus** à l’identique, dans l’ordre et sans doublon. Le banc
+utilise une requête simulée complète et plusieurs conteneurs sur un même
+hôte. La quatrième alerte reste absente après la reprise.
 
 [Rejouer les sept scénarios initiaux](docs/testing/surveillance42/README.md) · [Comprendre le bilan de masse](docs/science/model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon)
 
@@ -311,6 +337,12 @@ situe l’incident sur un tracé orienté. Elle conserve l’ouverture et la
 contre-pression sans créer de scénario hydraulique. Les [retours d’onde
 sur cinq bancs d’air](docs/science/validation/transient/e06/retours47/README.md)
 montrent encore des désaccords de période et d’amplitude. Le moteur refuse la simulation de rupture en conduite.
+
+Sur un [banc d’air comprimé à vingt branches](docs/science/validation/transient/e06/branches50/README.md),
+le calcul indépendant situe **13 franchissements sur 24** dans la marge
+de lecture du graphique. Les 11 autres sont trop précoces. À la plus petite
+ouverture, la baisse de 17 % atteint la dernière branche à 8,29 s dans le
+calcul, contre environ 9,32 s sur le relevé.
 
 ![Fiche d’exercice avec tracé orienté, position de l’ouverture et diamètre local](docs/assets/exercice-rupture.png)
 

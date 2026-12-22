@@ -1,0 +1,17 @@
+--- replan50.rs
++++ replan50b.rs
+@@ -146 +146 @@
+-    ensure!(matches!(name.as_str(), "truth" | "actual_hold" | "actual_quarter"));
++    ensure!(matches!(name.as_str(), "actual_hold" | "actual_quarter"));
+@@ -203 +203 @@
+-                (0.25, 1.25, 6102000.)
++                (0.25, -3.75, 6102000.)
+@@ -213 +213 @@
+-                    (9, peak, OTHER, q),
++                    (9, peak, OTHER, 5.25),
+@@ -346 +346 @@
+-        include_bytes!("../../../../docs/science/validation/planning/replan50/protocole.json");
++        include_bytes!("../../../../docs/science/validation/planning/replan50/protocole_b.json");
+@@ -349 +349 @@
+-    ensure!(protocol_sha == "540fc3fbdc674756d4ce3cf72471f963bb572617c60f9cd3bdf4451284a17211");
++    ensure!(protocol_sha == "92736ede7fa00de32de06fc17d6f165a407db202497e5f1c96f9246e6a137628");

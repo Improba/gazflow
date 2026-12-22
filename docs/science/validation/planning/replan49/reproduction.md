@@ -2,7 +2,7 @@
 
 Préparer les données et le point initial `c12-582.jsonl` selon la [procédure C12](../../nominations/c12-582/README.md#reproduction-et-provenance). Le journal doit être contrôlé par `audit.py`. L'essai publié reprend une copie du journal stationnaire C12 historique. Les horodatages et durées d'un nouveau calcul peuvent changer l'empreinte du journal stationnaire et de toutes les archives qui le désignent.
 
-Depuis la racine d'une copie de travail jetable de la révision courante, reconstruire le banc sans modifier la bibliothèque.
+Depuis la racine d'une copie de travail jetable de la révision historique `4183e1a1f0bf73d8ec8d753b5064976f8a0cd797`, reconstruire le banc sans modifier la bibliothèque. Cette révision est celle qui précède le [raffinement intégré](../newton50/README.md). Pour tester le nouveau moteur, suivre plutôt le [protocole actuel](../replan50/README.md).
 
 ```sh
 set -eu

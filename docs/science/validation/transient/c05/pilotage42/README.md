@@ -38,7 +38,7 @@ Le [deuxième essai](commandes-b.json) cible la zone ouest en mobilisant la sour
 
 Le programme linéaire pénalise l’amplitude et les différences secondes des commandes. Il vise une marge indicative de 0,20 bar après trois heures sur onze sorties proches d’une limite et anticipe un déficit de 20 t à l’échéance sur ce modèle simplifié. On majore ensuite de 14 % l’apport proposé à l’ouest pour tenir compte des écarts entre le calcul simplifié et l’essai A autour du minimum de pression. La consigne de pression est relevée de 5 200, 10 400 et 15 600 Pa aux trois dernières échéances pour réduire le déficit prévu. Les seuils de l’audit hydraulique restent inchangés. Cette présélection ne démontre ni l’optimalité ni la faisabilité.
 
-Le débit de la source 10 atteint 23,318 kg/s à 6 h puis revient à zéro à 14 h. Son activation et les consignes horaires de la source 11 supposent des disponibilités qui ne sont pas établies pour ces ouvrages. Les résultats décrivent un scénario d’étude ajusté sur une journée connue. Les décisions de régulation, l’amorce et les limites ajustées n’ont pas été testées sur une nomination réservée.
+Le débit de la source 10 atteint 23,318 kg/s à 6 h puis revient à zéro à 14 h. Son activation et les consignes horaires de la source 11 supposent des disponibilités qui ne sont pas établies pour ces ouvrages. Les résultats décrivent un scénario d’étude ajusté sur une journée connue. Lors de cette campagne, les décisions de régulation, l’amorce et les limites ajustées n’avaient pas été testées sur une nomination réservée. Le [contrôle ultérieur sur trois nominations](../nomination50/README.md) montre que chaque transfert nécessite un nouveau contrôle de faisabilité.
 
 ## Réglage du stock à 24 h
 

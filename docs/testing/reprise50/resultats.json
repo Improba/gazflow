@@ -1,0 +1,66 @@
+{
+  "acquittements_en_attente": 0,
+  "actions_perdues_sur_la_serie_transferee": 0,
+  "alarmes": {
+    "abstentions": 16,
+    "alerts": [
+      3,
+      4,
+      11,
+      12,
+      15,
+      16
+    ],
+    "ambiguous": [],
+    "expired": [
+      1,
+      2
+    ],
+    "false_minutes": [],
+    "negative_minutes": 17,
+    "receipts": 30,
+    "reception_s": [
+      67,
+      67,
+      67,
+      null
+    ]
+  },
+  "basculement": {
+    "actions_du_repere": 24,
+    "actions_transferees": 38,
+    "refus": {
+      "entrees_differentes": "Op\u00e9ration refus\u00e9e : requ\u00eate sauvegard\u00e9e alt\u00e9r\u00e9e",
+      "fin_ancienne": "Op\u00e9ration refus\u00e9e : s\u00e9rie annonc\u00e9e incompl\u00e8te",
+      "fragment_absent": "Op\u00e9ration refus\u00e9e : [Errno 2] No such file or directory: '/secours/refus/fragment_absent/transfert/9aa5666ca6489c531329ec90ae1c983f5010d5d4192f0a6a4e23452b3d7d6c5f.sqlite'",
+      "fragment_altere": "Op\u00e9ration refus\u00e9e : fragment alt\u00e9r\u00e9",
+      "marque_absente": "Op\u00e9ration refus\u00e9e : [Errno 2] No such file or directory: '/secours/refus/marque_absente/controle/fin.json'",
+      "permutation": "Op\u00e9ration refus\u00e9e : relecture GFS2 refus\u00e9e : Error: heure du rapport incompatible",
+      "queue_manquante": "Op\u00e9ration refus\u00e9e : suite tronqu\u00e9e",
+      "tete_incoherente": "Op\u00e9ration refus\u00e9e : relecture GFS2 refus\u00e9e : Error: journal incoh\u00e9rent avec sa version ou ses actions",
+      "trou": "Op\u00e9ration refus\u00e9e : suite non contigu\u00eb ou rapport invalide"
+    },
+    "reprise_vers_une_cible_existante_refusee": true,
+    "temps_basculement_ms": [
+      88.6,
+      85.5,
+      103.3,
+      120.5,
+      98.9
+    ],
+    "temps_median_basculement_ms": 98.9,
+    "temps_premier_basculement_ms": 112.7,
+    "tete_sha256": "327ba5a7f5d36843c6d9e14147f2731aec6facf30b64924ffec55a74e0be2a75"
+  },
+  "recus_identiques_en_ordre": 30,
+  "redemarrage_ms": 54.5,
+  "source": {
+    "actions_a_la_perte": 62,
+    "actions_du_repere": 24,
+    "copie_octets": 94208,
+    "export_avant_fin_refuse": true,
+    "suffixe_octets": 147456,
+    "temps_copie_ms": 80.8,
+    "temps_export_ms": 125.6
+  }
+}

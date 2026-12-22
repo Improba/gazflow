@@ -1,0 +1,53 @@
+{
+  "schema": "gazflow-replan50-provenance/v1",
+  "engine_snapshot": {
+    "copie": "prod50",
+    "source_de_depart": "4183e1a",
+    "fichiers_rust_de_production_verifies": 200,
+    "tous_identiques": true,
+    "newton_sha256": "5d2f15e3ae5fdc5a6a2172517c0896656aabcfc6cf6ebe47669d9cd6e96b7ef8",
+    "newton_49_sans_correctif_sha256": "7039dbd65d92fecdbb4fa371aca660f24fd40c4b7aaa6a19eae19670f7947f66",
+    "newton_49e_f_avec_correctif_sha256": "f15ccb6b5d30bc1e7555dd4c3c07ba965caa80e4d39578f9d9d449410b70bd9c",
+    "scope": "Production Rust files matched the campaign snapshot at build time. The tested quality/mixing.rs was from 4183e1a."
+  },
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "docker_image": "sha256:5cfd5abaa32c979c477f09db19d3c5bd6a6376c5f19c3c0b631ec1e2078130e8 linux/amd64",
+  "gaslib_sha256": {
+    "GasLib-582-v2-20211129.net": "f76ba873f7e1ef9ece34aed6b70ca619eb7e7b5f39ea9c29236dfd99544f5bf3",
+    "GasLib-582-v2-20211129.cs": "cbeba2ec201f00839c2653e4ec8e43b2fb37793f1eabc356dd68f21f5cdf98df",
+    "GasLib-582-v2-20211129.cdf": "0f46c55da225dabf363b9faea9b481fff1b2d6deaac12672f7ea836722b3d9ca",
+    "nomination_cold_3104.scn": "73d1239cc789792e2f739667647d15a0c687c17a508977b1664b46cb45a9e1d6"
+  },
+  "source_sha256": {
+    "newton.rs": "5d2f15e3ae5fdc5a6a2172517c0896656aabcfc6cf6ebe47669d9cd6e96b7ef8",
+    "replan49e.rs": "1ff506bddd1b142c6be7e4be0475c52d6ecf9ee0e890a31ce72942520433f165",
+    "replan49f.rs": "c251bbe1f9a4889a56c5cd4dfdcd9f7da32553f219689caf090913d36f84a7ab",
+    "replan50.rs": "8f6a622c5fd10574b9e52a2b01f4be6b7ac85169c2a669abec22776c1ab334a6",
+    "replan50b.rs": "a7c26268532c68a1a124afec2d8ccf243db102014ba9a2c45c70d44127f58c34",
+    "protocole_b.json": "92736ede7fa00de32de06fc17d6f165a407db202497e5f1c96f9246e6a137628",
+    "quality/mixing.rs": "39d2cde93fd760cc52f42fb138adff1dc14936b31ae3a93ed1e37bf64c00b897",
+    "protocole.json": "540fc3fbdc674756d4ce3cf72471f963bb572617c60f9cd3bdf4451284a17211",
+    "replan50.patch": "59c239daa43801e2961227931ab1b8cd977c028177a889ea7f84147f702e4efd",
+    "replan50b.patch": "016febbc3e63177d45b797a35339abcc90316644087388f3fc9be6c08e170f7d",
+    "mesures50.py": "6c8f308a4ac51fc23387b0e4e3213889169bd353912823e42cb64e4ccf53b4eb",
+    "choix50.py": "1ebb1f98d4c77002de95a875fcce5ba6e071883d83ff1cd15a5b0cdc79c85cdd",
+    "suivi50.py": "79a01b38a1bc9d07030a48bc6b648119f28a2bb3d7445f5cbe38bcc03b351ea1",
+    "controle50.py": "70ace5c9b3f049b43c2f199d91dfa7a4d4ffa7b349e8947ed7d251edd6821004",
+    "compare50.py": "b5ddda5204db05d54b3f6bf75d9fbe34be5524412993ed3867f3467cc08769c7",
+    "grille50b.py": "01e39dbb2b3c574a0c5466bd112962f7458dc572231aa29f27aff925709f52b5",
+    "diagnostic_b.patch": "7c045f0ea44e527c7696e64cda45c081e2f69a94cf4e5d5cd0f1767fce5691cd",
+    "diagnostic_b.py": "4862d321a7202d87dbb6e0444b5a35b755d39abf44ab11b3164a54735ce3eda5"
+  },
+  "executions_sha256": {
+    "source.sha256": "b25900c326f4ba93b5a9fae77ad77c6506e0aab0da4fa4e6e458c00308350a4e",
+    "replan49e": "ffb570ebd8685ca79716c607c846ed2c11e5047e9e75db24304305ed106320ee",
+    "replan49f": "486f5c65cce4b8c77baa9f790de7630998e70ae75e5d5459bea4613fc021c0d1",
+    "replan50": "f634ce52a968bc0ea1361f178395791b5cfe245e57fe9472fa4bce3f8cba923b",
+    "c12-582.jsonl": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+    "replan50b": "e8a132f7b0e379e40a0eeaffcfa1115a49649451f3e060930644d54de9bd160c"
+  },
+  "replay_sha256": {
+    "e": "8f8bca3b9d69771ac0d20c871d677b72a18aaa5a1dade308ce29c87f9fb23df6",
+    "f": "8f6bfc0591d77c38a65974aebefbf1bdc4972622c21b8e5489dd4d5d8f2b0430"
+  }
+}

@@ -35,6 +35,7 @@ jobs:
           '
       - name: Préparer les données de test
         run: |
+          python3 -B scripts/test_fetch_test_corpus.py
           ./scripts/fetch-import-corpus.sh
           ./scripts/fetch_test_corpus.sh
       - name: Vérifier le backend et le frontend dans Docker

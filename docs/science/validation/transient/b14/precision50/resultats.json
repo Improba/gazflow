@@ -1,0 +1,288 @@
+{
+  "protocol_sha256": "e774f606ad4c99269b4ab0f93006c0ae5e7a6b77c09c6540ccbc436fb77b1f1f",
+  "network_sha256": "623edf83c276a9aa04fa30afc0c5e5d9ff8516fa5665d49e41a039f1d940ddb7",
+  "commands": {
+    "nominal": "68192eefd453d16d04460487ce49bea75012dda208f9dad33dbc43a804d6d18d",
+    "peak": "bffb3f7921eae4554b5167639e374fd2107e0325b3a1c08f7b553438911299c4",
+    "pressure": "e2569e0898ddd23ca8b54b7d32c24af75ec95a254716b2871e50a1d7246e08c7"
+  },
+  "tolerances": {
+    "service": [
+      1e-10,
+      1e-12
+    ],
+    "strict": [
+      2e-13,
+      1e-14
+    ]
+  },
+  "cases": {
+    "nominal": {
+      "service": {
+        "complete": true,
+        "steps": 288,
+        "issues": [],
+        "trace_sha256": "e7644adf23df51696bb60cf58038e478429366275c32eeb03d53b7e5b81fbf63",
+        "signed_kg": 5.340243056095595e-08,
+        "absolute_kg": 6.074800715238915e-08,
+        "failures": {},
+        "pressure_margin_pa": 13951.85949828662,
+        "exit_minima": {
+          "exit02": [
+            13951.85949828662,
+            34800.0
+          ],
+          "exit03": [
+            13951.85949828662,
+            34800.0
+          ]
+        },
+        "max_abs_cumulative_kg": 5.363250341061665e-08,
+        "max_demand_error_kg_s": 1.4210854715202004e-14,
+        "max_speed_error_per_s": 1.4210854715202004e-14,
+        "max_anchor_error_pa": 0.0
+      },
+      "strict": {
+        "complete": true,
+        "steps": 288,
+        "issues": [],
+        "trace_sha256": "194c009735cbf67f2c98cbfbcbbd10573621db1750612c6e8b0b25ffa114211f",
+        "signed_kg": -2.177471508657547e-09,
+        "absolute_kg": 8.098809373136007e-09,
+        "failures": {},
+        "pressure_margin_pa": 13951.859474535566,
+        "exit_minima": {
+          "exit02": [
+            13951.859474535566,
+            34800.0
+          ],
+          "exit03": [
+            13951.859474536031,
+            34800.0
+          ]
+        },
+        "max_abs_cumulative_kg": 2.561136941414688e-09,
+        "max_demand_error_kg_s": 1.4210854715202004e-14,
+        "max_speed_error_per_s": 0.0,
+        "max_anchor_error_pa": 0.0
+      },
+      "historical_trace_match": true,
+      "mode_differences": 0,
+      "differences": {
+        "stride_s": 300,
+        "initial_abs_kg": 0.0,
+        "maxima": {
+          "pressure_pa": {
+            "abs": 4.6290457248687744e-05,
+            "time_s": 47100,
+            "component": "N05"
+          },
+          "flow_kg_s": {
+            "abs": 5.026691951570683e-09,
+            "time_s": 29700,
+            "component": "CS02_N04_N05"
+          },
+          "fuel_kg_s": {
+            "abs": 2.462247072898549e-11,
+            "time_s": 29700,
+            "component": "CS02_N04_N05"
+          },
+          "stock_kg": {
+            "abs": 1.8193386495113373e-06,
+            "time_s": 55200,
+            "component": null
+          },
+          "change_kg": {
+            "abs": 1.8193386495113373e-06,
+            "time_s": 55200,
+            "component": null
+          }
+        }
+      }
+    },
+    "peak": {
+      "service": {
+        "complete": true,
+        "steps": 288,
+        "issues": [],
+        "trace_sha256": "a4cd0f10f2da6f3648a3db97c18b3c89b9de2d90f185b572b112a581c2610e4a",
+        "signed_kg": 6.973355226591593e-10,
+        "absolute_kg": 7.809689783755402e-09,
+        "failures": {},
+        "pressure_margin_pa": 11110.59791623475,
+        "exit_minima": {
+          "exit02": [
+            11110.59791623475,
+            25200.0
+          ],
+          "exit03": [
+            11110.59791623475,
+            25200.0
+          ]
+        },
+        "max_abs_cumulative_kg": 7.154259407116115e-10,
+        "max_demand_error_kg_s": 1.4210854715202004e-14,
+        "max_speed_error_per_s": 2.842170943040401e-14,
+        "max_anchor_error_pa": 1.862645149230957e-09
+      },
+      "strict": {
+        "complete": true,
+        "steps": 288,
+        "issues": [],
+        "trace_sha256": "f6854184f027a9602c6e60f5fb67df49d951e6349e81459273a31285c3932d85",
+        "signed_kg": -8.840896903450357e-10,
+        "absolute_kg": 7.631793419449195e-09,
+        "failures": {},
+        "pressure_margin_pa": 11110.597916234285,
+        "exit_minima": {
+          "exit02": [
+            11110.597916234285,
+            25200.0
+          ],
+          "exit03": [
+            11110.597916234285,
+            25200.0
+          ]
+        },
+        "max_abs_cumulative_kg": 9.122840260999965e-10,
+        "max_demand_error_kg_s": 1.4210854715202004e-14,
+        "max_speed_error_per_s": 2.842170943040401e-14,
+        "max_anchor_error_pa": 1.862645149230957e-09
+      },
+      "historical_trace_match": true,
+      "mode_differences": 0,
+      "differences": {
+        "stride_s": 300,
+        "initial_abs_kg": 0.0,
+        "maxima": {
+          "pressure_pa": {
+            "abs": 6.05359673500061e-09,
+            "time_s": 60300,
+            "component": "exit03"
+          },
+          "flow_kg_s": {
+            "abs": 2.5579538487363607e-13,
+            "time_s": 36900,
+            "component": "CS02_N04_N05"
+          },
+          "fuel_kg_s": {
+            "abs": 9.992007221626409e-16,
+            "time_s": 36900,
+            "component": "CS02_N04_N05"
+          },
+          "stock_kg": {
+            "abs": 4.190951585769653e-09,
+            "time_s": 80400,
+            "component": null
+          },
+          "change_kg": {
+            "abs": 4.190951585769653e-09,
+            "time_s": 80400,
+            "component": null
+          }
+        }
+      }
+    },
+    "pressure": {
+      "service": {
+        "complete": true,
+        "steps": 288,
+        "issues": [
+          "Pression hors limites ou absente",
+          "exit02/min_pa à 25500.0 s (-26544.302824670915)",
+          "exit03/min_pa à 25500.0 s (-26544.302824670915)",
+          "exit02/min_pa dès 17700.0 s",
+          "exit03/min_pa dès 17700.0 s"
+        ],
+        "trace_sha256": "e9028aff1d093068b0de16fef91806f9a820dfb06618a780c69e1711e0da6917",
+        "signed_kg": -9.07130620619867e-10,
+        "absolute_kg": 8.466005035900892e-09,
+        "failures": {
+          "exit02/min_pa": 17700.0,
+          "exit03/min_pa": 17700.0
+        },
+        "pressure_margin_pa": -26544.302824670915,
+        "exit_minima": {
+          "exit02": [
+            -26544.302824670915,
+            25500.0
+          ],
+          "exit03": [
+            -26544.302824670915,
+            25500.0
+          ]
+        },
+        "max_abs_cumulative_kg": 1.0262795058224583e-09,
+        "max_demand_error_kg_s": 1.4210854715202004e-14,
+        "max_speed_error_per_s": 0.0,
+        "max_anchor_error_pa": 1.862645149230957e-09
+      },
+      "strict": {
+        "complete": true,
+        "steps": 288,
+        "issues": [
+          "Pression hors limites ou absente",
+          "exit02/min_pa à 25500.0 s (-26544.302824670915)",
+          "exit03/min_pa à 25500.0 s (-26544.302824669983)",
+          "exit02/min_pa dès 17700.0 s",
+          "exit03/min_pa dès 17700.0 s"
+        ],
+        "trace_sha256": "bf25978c91fc18d4ef3316c50c7ea85b33391aea8eb8889770950dfcd2915ecb",
+        "signed_kg": 7.389452938433294e-11,
+        "absolute_kg": 6.713842232164424e-09,
+        "failures": {
+          "exit02/min_pa": 17700.0,
+          "exit03/min_pa": 17700.0
+        },
+        "pressure_margin_pa": -26544.302824670915,
+        "exit_minima": {
+          "exit02": [
+            -26544.302824670915,
+            25500.0
+          ],
+          "exit03": [
+            -26544.302824669983,
+            25500.0
+          ]
+        },
+        "max_abs_cumulative_kg": 4.006395215583325e-10,
+        "max_demand_error_kg_s": 1.4210854715202004e-14,
+        "max_speed_error_per_s": 0.0,
+        "max_anchor_error_pa": 1.862645149230957e-09
+      },
+      "historical_trace_match": true,
+      "mode_differences": 0,
+      "differences": {
+        "stride_s": 300,
+        "initial_abs_kg": 0.0,
+        "maxima": {
+          "pressure_pa": {
+            "abs": 2.7939677238464355e-09,
+            "time_s": 19200,
+            "component": "exit02"
+          },
+          "flow_kg_s": {
+            "abs": 2.2737367544323206e-13,
+            "time_s": 9600,
+            "component": "V01_N01_N03"
+          },
+          "fuel_kg_s": {
+            "abs": 7.771561172376096e-16,
+            "time_s": 19800,
+            "component": "CS02_N04_N05"
+          },
+          "stock_kg": {
+            "abs": 2.3283064365386963e-09,
+            "time_s": 12300,
+            "component": null
+          },
+          "change_kg": {
+            "abs": 2.3283064365386963e-09,
+            "time_s": 12300,
+            "component": null
+          }
+        }
+      }
+    }
+  }
+}

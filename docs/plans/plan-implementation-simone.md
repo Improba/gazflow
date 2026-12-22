@@ -1,6 +1,6 @@
 # GazFlow et SIMONE, plan d’implémentation par agents
 
-[Derniers essais](essais-reprise.md#preuves-encore-attendues) · R05, service à 24 s. R11 et R13, plan du lendemain. R15, copie du journal. R21, détente d’azote et échange thermique en tube isolé.
+[Contrôles du 22 décembre](essais-reprise.md#preuves-encore-attendues) · Tolérances sur réseau actif, changement de nomination sur le 4197, plan de J+1 à deux pas de temps, basculement du journal, décharge à vingt branches et hydrates de mélange.
 
 [Décisions du 22 décembre](essais-reprise.md#décisions-du-22-décembre) · B07, service après réduction. D03, prévision pendant un retard de mesure. D05, écarts persistants de comptage. E06, exercice de rupture et étude thermique de cuve. Les six lots partiels et les quatre recettes de remplacement restent ouverts.
 

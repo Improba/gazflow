@@ -1,0 +1,27 @@
+--- a/back/crates/gazflow-core/src/quality/mixing.rs
++++ b/back/crates/gazflow-core/src/quality/mixing.rs
+@@ -87,0 +88,24 @@
++    {
++        use std::collections::BTreeSet;
++        let root = indices["sink_666"];
++        let closure = |reverse: bool| {
++            let mut seen = BTreeSet::from([root]);
++            loop {
++                let old = seen.len();
++                for f in &flows {
++                    let (a,b) = if reverse {(f.to,f.from)} else {(f.from,f.to)};
++                    if seen.contains(&a) { seen.insert(b); }
++                }
++                if seen.len() == old { return seen; }
++            }
++        };
++        let component: BTreeSet<_> = closure(false).intersection(&closure(true)).copied().collect();
++        let mut table = Vec::new();
++        for f in &flows {
++            if component.contains(&f.to) || component.contains(&f.from) {
++                table.push((node_ids[f.from],node_ids[f.to],f.received,incoming[f.to],f.received/incoming[f.to]));
++            }
++        }
++        let nodes: Vec<_> = component.iter().map(|&i|(node_ids[i], incoming[i], outgoing[i],source[i].iter().sum::<f64>())).collect();
++        eprintln!("MIX50 {:?} {:?}", nodes, table);
++    }

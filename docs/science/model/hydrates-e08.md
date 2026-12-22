@@ -1,5 +1,7 @@
 # E08 · Eau libre et hydrates de méthane
 
+La [confrontation à 48 équilibres CH₄ et CO₂](../validation/hydrates-e08/melanges50/README.md) conserve le refus des mélanges. Sur l’isotherme à 280,3 K, employer les pressions pures mesurées conduit la règle étudiée à surestimer les 29 pressions des mélanges.
+
 [Calcul hors ligne](../../../scripts/hydrates-e08/equilibrium.py) · [Sources, contre-exemples et reproduction](../validation/hydrates-e08/README.md)
 
 Les [mesures de dissociation et de rosée](../validation/hydrates-e08/validation40/README.md)

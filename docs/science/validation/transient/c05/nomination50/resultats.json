@@ -1,0 +1,623 @@
+{
+  "0685": {
+    "accepted": false,
+    "adjusted": [
+      {
+        "before": 3601325.0,
+        "direction": -1,
+        "object": "sink_298",
+        "observed": 2459945.4288113434,
+        "path": "/pressure_bounds_pa_abs/min"
+      },
+      {
+        "before": 3601325.0,
+        "direction": -1,
+        "object": "sink_704",
+        "observed": 2459945.4288113434,
+        "path": "/pressure_bounds_pa_abs/min"
+      }
+    ],
+    "boundaries": "577a1c0e26f9ee0d02e1315d29ca58b6d2843236aef96170278657af4c4af03e",
+    "changed_groups": 85,
+    "continuation": [
+      [
+        128,
+        "converged"
+      ],
+      [
+        384,
+        "converged"
+      ],
+      [
+        896,
+        "converged"
+      ],
+      [
+        1024,
+        "ill_posed"
+      ],
+      [
+        960,
+        "ill_posed"
+      ],
+      [
+        928,
+        "converged"
+      ],
+      [
+        992,
+        "ill_posed"
+      ],
+      [
+        960,
+        "ill_posed"
+      ],
+      [
+        944,
+        "ill_posed"
+      ],
+      [
+        936,
+        "converged"
+      ],
+      [
+        952,
+        "ill_posed"
+      ],
+      [
+        944,
+        "ill_posed"
+      ],
+      [
+        940,
+        "converged"
+      ],
+      [
+        948,
+        "converged"
+      ],
+      [
+        964,
+        "converged"
+      ],
+      [
+        996,
+        "converged"
+      ],
+      [
+        1024,
+        "converged"
+      ]
+    ],
+    "failure": {
+      "control_valves": [
+        "controlValve_96"
+      ],
+      "status": "ill_posed"
+    },
+    "original": {
+      "/mass_flow_bounds_kg_s/min": 1,
+      "/pressure_bounds_pa_abs/max": 38,
+      "/pressure_bounds_pa_abs/min": 2
+    },
+    "report": {
+      "iterations": 0,
+      "relative_mass_imbalance": 5.859675258536688e-13,
+      "scaled_residual": 1.846605374717432e-10,
+      "scaled_step": 1.2281754583754608e-10,
+      "worst_equation": "momentum at pipe_1058[1]",
+      "worst_residual": {
+        "scaled_magnitude": 1.846605374717432e-10,
+        "unit": "Pa^2",
+        "value": -8791.688189029694
+      }
+    },
+    "service": {
+      "floating": {
+        "innode_1256": 10101325.0,
+        "innode_1492": 1306141.4877635778,
+        "innode_3133": 5386334.5069607515,
+        "innode_3204": 10101325.0,
+        "innode_978": 9646302.472189298
+      },
+      "maximum_exit_error_normal_m3_h": 3.197442310920451e-12,
+      "net_kg_s": -1.9971957098655242e-13,
+      "pipe_momentum": {
+        "cells": 4292,
+        "location": "pipe_1058",
+        "maximum_error_pa": 0.0008474925317307358
+      },
+      "pressure_range_pa": [
+        141766.70884243955,
+        10101325.0
+      ],
+      "references": {
+        "innode_2274": [
+          3550662.5,
+          3550662.5,
+          0.0
+        ],
+        "innode_2823": [
+          6900000.0,
+          6900000.0,
+          0.0
+        ],
+        "source_11": [
+          5601325.0,
+          5601325.0,
+          -1.3361045603232924e-10
+        ]
+      },
+      "required_regulators": {
+        "controlValve_100": {
+          "mass_kg_s": 0.20778693978798102,
+          "pressure_pa": [
+            2700000.0,
+            1156325.0
+          ]
+        },
+        "controlValve_110": {
+          "mass_kg_s": 0.20778693978798102,
+          "pressure_pa": [
+            4854219.2488454655,
+            2700000.0
+          ]
+        },
+        "controlValve_28": {
+          "mass_kg_s": 0.36303413162577647,
+          "pressure_pa": [
+            3760580.9209332126,
+            1201325.0
+          ]
+        }
+      },
+      "service_gap_kg_s": 1.3361045603232924e-10,
+      "station_limits": [],
+      "throughput_kg_s": 542.3697907639537,
+      "worst_nodal_kg_s": 2.984279490192421e-13
+    },
+    "source_11_error_kg_s": -1.3361045603232924e-10,
+    "source_11_kg_s": 167.85133914264682,
+    "technical": [],
+    "tolerance_kg_s": 5.423697907639537e-10
+  },
+  "1590": {
+    "accepted": false,
+    "adjusted": [
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_643",
+        "observed": 5011958.6443596715,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_647",
+        "observed": 5001809.802070328,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_648",
+        "observed": 5005460.269525174,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_653",
+        "observed": 5006547.551677581,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_654",
+        "observed": 5006491.038870161,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5300000.0,
+        "direction": 1,
+        "object": "sink_677",
+        "observed": 5312890.346978795,
+        "path": "/pressure_bounds_pa_abs/max"
+      }
+    ],
+    "boundaries": "a28c139f7338d16e1f197cb026fb2cced8b11c2d2ddadbf0af5a46a3d7b5315f",
+    "changed_groups": 85,
+    "continuation": [
+      [
+        128,
+        "converged"
+      ],
+      [
+        384,
+        "converged"
+      ],
+      [
+        896,
+        "converged"
+      ],
+      [
+        1024,
+        "converged"
+      ]
+    ],
+    "failure": {
+      "control_valves": [
+        "controlValve_72",
+        "controlValve_73",
+        "controlValve_74"
+      ],
+      "status": "ill_posed"
+    },
+    "original": {
+      "/mass_flow_bounds_kg_s/min": 1,
+      "/pressure_bounds_pa_abs/max": 38
+    },
+    "report": {
+      "iterations": 0,
+      "relative_mass_imbalance": 8.450274143506437e-13,
+      "scaled_residual": 1.415303464047024e-14,
+      "scaled_step": 3.035559727147569e-13,
+      "worst_equation": "mass balance at sink_42",
+      "worst_residual": {
+        "scaled_magnitude": 8.450274143506437e-13,
+        "unit": "kg/s",
+        "value": -3.3354833926866344e-13
+      }
+    },
+    "service": {
+      "floating": {
+        "innode_1256": 10101325.0,
+        "innode_1492": 1271794.534924668,
+        "innode_3133": 5534183.407855616,
+        "innode_3204": 10101325.0,
+        "innode_978": 9646302.472189298
+      },
+      "maximum_exit_error_normal_m3_h": 6.394884621840902e-12,
+      "net_kg_s": -2.7935384142366553e-12,
+      "pipe_momentum": {
+        "cells": 4292,
+        "location": "pipe_1195",
+        "maximum_error_pa": 1.1936246347241028e-07
+      },
+      "pressure_range_pa": [
+        141766.69452308005,
+        10101325.0
+      ],
+      "references": {
+        "innode_2274": [
+          3550662.5,
+          3550662.5,
+          0.0
+        ],
+        "innode_2823": [
+          6900000.0,
+          6900000.0,
+          0.0
+        ],
+        "source_11": [
+          5601325.0,
+          5601325.0,
+          -6.642153493885417e-11
+        ]
+      },
+      "required_regulators": {
+        "controlValve_100": {
+          "mass_kg_s": 0.3126904024873759,
+          "pressure_pa": [
+            2700000.0,
+            1156325.0
+          ]
+        },
+        "controlValve_110": {
+          "mass_kg_s": 0.3126904024873759,
+          "pressure_pa": [
+            4858669.569327597,
+            2700000.0
+          ]
+        },
+        "controlValve_28": {
+          "mass_kg_s": 0.46825124668331747,
+          "pressure_pa": [
+            3714937.874301368,
+            1201325.0
+          ]
+        }
+      },
+      "service_gap_kg_s": 6.642153493885417e-11,
+      "station_limits": [],
+      "throughput_kg_s": 417.4770619431998,
+      "worst_nodal_kg_s": 1.261923898709938e-11
+    },
+    "source_11_error_kg_s": -6.642153493885417e-11,
+    "source_11_kg_s": 82.9401246889173,
+    "technical": [],
+    "tolerance_kg_s": 4.174770619431998e-10
+  },
+  "2476": {
+    "accepted": true,
+    "adjusted": [],
+    "boundaries": "3c958f36d4e90e2fc9fb6dda0132cb7dec93ab5bd793721563ff6d8065954bde",
+    "changed_groups": 85,
+    "original": {
+      "/mass_flow_bounds_kg_s/min": 1,
+      "/pressure_bounds_pa_abs/max": 38
+    },
+    "report": {
+      "iterations": 0,
+      "relative_mass_imbalance": 3.928973241945982e-13,
+      "scaled_residual": 1.8101583832178115e-14,
+      "scaled_step": 3.0933723436382725e-13,
+      "worst_equation": "mass balance at sink_624",
+      "worst_residual": {
+        "scaled_magnitude": 3.928973241945982e-13,
+        "unit": "kg/s",
+        "value": -4.50675497410983e-13
+      }
+    },
+    "service": {
+      "floating": {
+        "innode_1256": 10101325.0,
+        "innode_1492": 1317252.1981678216,
+        "innode_3204": 10101325.0,
+        "innode_978": 9646302.472189298
+      },
+      "maximum_exit_error_normal_m3_h": 6.394884621840902e-12,
+      "net_kg_s": -3.1815496375601246e-12,
+      "pipe_momentum": {
+        "cells": 4292,
+        "location": "pipe_1059",
+        "maximum_error_pa": 8.684342099029275e-08
+      },
+      "pressure_range_pa": [
+        141766.695069232,
+        10101325.0
+      ],
+      "references": {
+        "innode_2274": [
+          3550662.5,
+          3550662.5,
+          0.0
+        ],
+        "innode_2823": [
+          6900000.0,
+          6900000.0,
+          0.0
+        ],
+        "source_11": [
+          5601325.0,
+          5601325.0,
+          1.1652900866465643e-12
+        ]
+      },
+      "required_regulators": {
+        "controlValve_100": {
+          "mass_kg_s": 0.23318699344747018,
+          "pressure_pa": [
+            2700000.0,
+            1156325.0
+          ]
+        },
+        "controlValve_110": {
+          "mass_kg_s": 0.23318699344747018,
+          "pressure_pa": [
+            4849088.989879703,
+            2700000.0
+          ]
+        },
+        "controlValve_28": {
+          "mass_kg_s": 0.1975878281633655,
+          "pressure_pa": [
+            3747596.93705427,
+            1201325.0
+          ]
+        }
+      },
+      "service_gap_kg_s": 1.1652900866465643e-12,
+      "station_limits": [],
+      "throughput_kg_s": 415.4576492674353,
+      "worst_nodal_kg_s": 1.2775558388966601e-11
+    },
+    "source_11_error_kg_s": 1.1652900866465643e-12,
+    "source_11_kg_s": 85.9512098750143,
+    "technical": [],
+    "tolerance_kg_s": 4.1545764926743526e-10
+  },
+  "2596": {
+    "accepted": false,
+    "adjusted": [
+      {
+        "before": -0.00019929006169025837,
+        "direction": -1,
+        "object": "controlValve_42",
+        "observed": -41.040670419038584,
+        "path": "/mass_flow_bounds_kg_s/min"
+      },
+      {
+        "before": -0.00019929006169025837,
+        "direction": -1,
+        "object": "controlValve_43",
+        "observed": -41.040670419038584,
+        "path": "/mass_flow_bounds_kg_s/min"
+      },
+      {
+        "before": -0.00019929006169025837,
+        "direction": -1,
+        "object": "controlValve_44",
+        "observed": -29.104886224826743,
+        "path": "/mass_flow_bounds_kg_s/min"
+      },
+      {
+        "before": -0.00019929006169025837,
+        "direction": -1,
+        "object": "controlValve_45",
+        "observed": -26.185548316221663,
+        "path": "/mass_flow_bounds_kg_s/min"
+      },
+      {
+        "before": 5300000.0,
+        "direction": 1,
+        "object": "sink_42",
+        "observed": 5304832.559376103,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_643",
+        "observed": 5025357.159785494,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_646",
+        "observed": 5007665.213760735,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_647",
+        "observed": 5015364.46855835,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_648",
+        "observed": 5019149.538790241,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_653",
+        "observed": 5020744.070401431,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5000000.0,
+        "direction": 1,
+        "object": "sink_654",
+        "observed": 5020696.510525108,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5300000.0,
+        "direction": 1,
+        "object": "sink_673",
+        "observed": 5302779.92343086,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5300000.0,
+        "direction": 1,
+        "object": "sink_674",
+        "observed": 5304832.559376103,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5300000.0,
+        "direction": 1,
+        "object": "sink_677",
+        "observed": 5300131.794977274,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5300000.0,
+        "direction": 1,
+        "object": "sink_678",
+        "observed": 5312107.910532636,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5300000.0,
+        "direction": 1,
+        "object": "sink_679",
+        "observed": 5321247.332025286,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5300000.0,
+        "direction": 1,
+        "object": "sink_680",
+        "observed": 5320744.133295786,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5300000.0,
+        "direction": 1,
+        "object": "sink_7",
+        "observed": 5311981.84956526,
+        "path": "/pressure_bounds_pa_abs/max"
+      },
+      {
+        "before": 5300000.0,
+        "direction": 1,
+        "object": "sink_8",
+        "observed": 5309780.947039782,
+        "path": "/pressure_bounds_pa_abs/max"
+      }
+    ],
+    "boundaries": "31b6890e0311666777a9cb9c8e85c9290ac7aa11dc04e221825386741ee83c82",
+    "changed_groups": 85,
+    "continuation": [
+      [
+        128,
+        "converged"
+      ],
+      [
+        384,
+        "converged"
+      ],
+      [
+        896,
+        "converged"
+      ],
+      [
+        1024,
+        "converged"
+      ]
+    ],
+    "exit_gap_normal_m3_h": 6.394884621840902e-12,
+    "failure": {
+      "control_valves": [
+        "controlValve_31"
+      ],
+      "status": "ill_posed"
+    },
+    "original": {
+      "/mass_flow_bounds_kg_s/min": 5,
+      "/pressure_bounds_pa_abs/max": 38
+    },
+    "report": {
+      "iterations": 0,
+      "relative_mass_imbalance": 3.1511146807255695e-13,
+      "scaled_residual": 4.876338491618094e-16,
+      "scaled_step": 8.480551466150468e-15,
+      "worst_equation": "mass balance at sink_216",
+      "worst_residual": {
+        "scaled_magnitude": 3.1511146807255695e-13,
+        "unit": "kg/s",
+        "value": -5.542378631696247e-13
+      }
+    },
+    "service_refusal": "bilan, service ou convergence",
+    "source_11_error_kg_s": 1.1087983864399575e-09,
+    "source_11_kg_s": 12.584254292867001,
+    "technical": [
+      "controlValve_42",
+      "controlValve_43",
+      "controlValve_44",
+      "controlValve_45"
+    ],
+    "tolerance_kg_s": 6.198494458269167e-10
+  }
+}

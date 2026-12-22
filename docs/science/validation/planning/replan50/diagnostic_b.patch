@@ -1,0 +1,108 @@
+--- controle50.py
++++ diagnostic_b.py
+@@ -3 +3 @@
+-from decimal import localcontext
++from decimal import Decimal, localcontext
+@@ -14 +14 @@
+-                      link, prior, program, ref, require, score, step)
++                      link, prior, program, ref, require, step)
+@@ -73,2 +73,2 @@
+-    ports = sum(r["dt"]*r["pipe_flux"] for r in rows)
+-    external = sum(r["dt"]*r["external"] for r in rows)
++    ports = sum(Decimal(r["dt"])*r["pipe_flux"] for r in rows)
++    external = sum(Decimal(r["dt"])*r["external"] for r in rows)
+@@ -103,0 +104,14 @@
++def hourly(records, rates):
++    """Répartition des masses d'Euler au prorata du chevauchement avec chaque heure."""
++    slots = {key: [0.]*24 for key in rates}
++    for i, row in enumerate(records):
++        start, end = row["t"]-row["dt"]-CUT, row["t"]-CUT
++        while start < end:
++            hour = int(start//3600)
++            stop = min(end, (hour+1)*3600)
++            for key, series in rates.items():
++                slots[key][hour] += (stop-start)*series[i]
++            start = stop
++    return slots
++
++
+@@ -104,0 +119,4 @@
++    require(shifted, "diagnostic réservé à B")
++    grid_log = json.loads((folder / "verification/grille.json").read_bytes())
++    forecasts = {plan: {} for plan in PLANS}
++    deviations = {plan: [] for plan in PLANS}
+@@ -142,0 +161,5 @@
++        irregular = name.startswith("actual_")
++        if irregular:
++            count = grid_log[name]["complete"]["steps"]
++            require(count == 578, "nombre de pas inattendu")
++            failures.append(name+"/grid")
+@@ -175,0 +199 @@
++            last = offset
+@@ -182,0 +207,13 @@
++                if irregular:
++                    t = row["time_s"]
++                    module.DT = dt = t-last
++                    require(0 < dt <= FINE+1e-9, "durée native")
++                    last = t
++                    if t % DT == 0:
++                        plan = name.removeprefix("actual_")
++                        other = forecasts[plan][t]
++                        differences = errors(row, other, model.sensors)
++                        differences["demand_kg_s"] = abs(row["injections"][SINK]-other["injections"][SINK])
++                        deviations[plan].append((t, differences))
++                elif name in PLANS:
++                    forecasts[name][t] = row
+@@ -193,0 +231,4 @@
++            if irregular:
++                require(t == 2*CUT and grid_log[name]["samples_sha256"] == digest.hexdigest()
++                        and grid_log[name]["complete"] == end and end["rejected"] == 2
++                        and end["stages"] == count + end["rejected"], "preuve de grille")
+@@ -195,2 +236,2 @@
+-                    and end["steps"] == end["stages"] == count
+-                    and end["rejected"] == 0 and not end["reductions"], "fin")
++                    and end["steps"] == count and not end["reductions"]
++                    and (irregular or end["stages"] == count and end["rejected"] == 0), "fin")
+@@ -216 +257 @@
+-            runs[name] = dict(steps=count, dt_s=dt, samples_sha256=digest.hexdigest(),
++            runs[name] = dict(steps=count, dt_s=None if irregular else dt, samples_sha256=digest.hexdigest(),
+@@ -256 +297 @@
+-            run["premium_supply_kg"] = dt*fsum(r["supply_kg_s"] for r in records[key]
++            run["premium_supply_kg"] = fsum(r["dt"]*r["supply_kg_s"] for r in records[key]
+@@ -262 +303,11 @@
+-        service = ref.check_service(rates[a], rates[b], dt)
++        if label == "actual":
++            first, second = [hourly(records[k], rates[k]) for k in (a, b)]
++            worst = max((abs(x-y), node, hour) for node in first for hour, (x, y) in
++                        enumerate(zip(first[node], second[node], strict=True)))
++            service = dict(exit_count=len(first), max_hourly_delta_kg=worst[0],
++                           node=worst[1], start_hour=worst[2],
++                           daily_delta_kg=runs2["hold"]["delivery_kg"]-runs2["quarter"]["delivery_kg"])
++            if worst[0] > ref.SPEC["service_hour_limit_kg"]:
++                failures.append("actual/service_hour")
++        else:
++            service = ref.check_service(rates[a], rates[b], dt)
+@@ -268,3 +319,17 @@
+-    report["validated"] = not failures
+-    report["scoring"] = None if failures else [
+-        score(*report["actual"]["day2"].values(), item) for item in frozen["rankings"]]
++    report.update(validated=False, scoring=None, diagnostic_only=True)
++    stats = report["errors_at_common_times"] = {}
++    for plan, series in deviations.items():
++        stats[plan] = dict(count=len(series))
++        for field in series[0][1]:
++            values = [r[field] for _, r in series]
++            stats[plan][field] = dict(mean=fsum(values)/len(values), maximum=max(values),
++                                      first_max_j2_s=series[values.index(max(values))][0]-CUT)
++    # La différence de service discrétisée empêche de confondre achat net et combustible.
++    hold, quarter = report["actual"]["day2"].values()
++    delta = hold["premium_supply_kg"]-quarter["premium_supply_kg"]
++    report["raw_cost_diagnostics"] = [
++        dict(premium_eur_kg=p,
++             hold_minus_quarter_eur=.5*(hold["supply_kg"]-hold["change_kg"]-
++                                        quarter["supply_kg"]+quarter["change_kg"])+p*delta,
++             fuel_plus_premium_delta_eur=.5*(hold["fuel_kg"]-quarter["fuel_kg"])+p*delta)
++        for p in SPEC["premium_eur_kg"]]
+@@ -280 +345 @@
+-    sys.exit(0 if result["validated"] else 1)
++    sys.exit(1)

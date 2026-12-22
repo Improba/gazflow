@@ -1,0 +1,12 @@
+regulator=false ImplicitEuler rel=1e-8 cont=1e-12 cumulative=9.61390824805522e-13 iterations=20 factors=26 trace=41107cdcf187caa4beb72f8643ecc2bf2b792ba013dada618b7600453ba7a382
+regulator=false ImplicitEuler rel=2e-13 cont=1e-14 cumulative=2.5661899845914427e-13 iterations=28 factors=30 trace=a7f8e252319be1f946d957bd72ac8d5a1b720f2e3dea2e96479d70cc1119b1a7
+regulator=false ImplicitEuler rel=1e-11 cont=1.4210854715202004e-14 cumulative=8.417878470945573e-13 iterations=25 factors=27 trace=3d0c7409316f9ac386fe2e914973de98149a045288f20392e8f8fa64af0f75e5
+regulator=false TrBdf2 rel=1e-8 cont=1e-12 cumulative=1.370495839210506e-12 iterations=29 factors=41 trace=f021dc8abaef21941984fd12b255040b39c8e42921eadb174da2f574600a0ca2
+regulator=false TrBdf2 rel=2e-13 cont=1e-14 cumulative=7.384796831697181e-13 iterations=46 factors=51 trace=82d85dd27cf87fa0baa22457dd3a69437a8e5c38bfb7aa2e435b02cc411ed5ba
+regulator=false TrBdf2 rel=1e-11 cont=1.4210854715202004e-14 cumulative=8.370973185456432e-13 iterations=38 factors=45 trace=788e110235ea12a3d0e114facad3edc7db9b4f345e9bb170a01fc34d9ac790de
+regulator=true ImplicitEuler rel=1e-8 cont=1e-12 cumulative=9.709978962102028e-13 iterations=10 factors=16 trace=43ee3b014ab6aef059cc384d9c3da38344741b412b773c2def4eb76bcb10c398
+regulator=true ImplicitEuler rel=2e-13 cont=1e-14 cumulative=1.1042437546759844e-12 iterations=16 factors=17 trace=b6b9ba9fe641da0d139426b35291882ee5edece37696c9b58309fb9634a423ec
+regulator=true ImplicitEuler rel=1e-11 cont=1.4210854715202004e-14 cumulative=1.1042437546759844e-12 iterations=16 factors=17 trace=ed1ed61cd6e428dd5ddce746969d8983e87c6ba0e843d711adcb08820498045a
+regulator=true TrBdf2 rel=1e-8 cont=1e-12 cumulative=1.4292435846483854e-12 iterations=21 factors=33 trace=7b59d900e233cd2f2b3f95ca5c16e8b01ab02950855406dfffa904146ca19e16
+regulator=true TrBdf2 rel=2e-13 cont=1e-14 cumulative=4.721016803941984e-13 iterations=30 factors=34 trace=e68391efd007cff02e913325cdc61c2738aa0c73e61904fb7668e174ae86cd95
+regulator=true TrBdf2 rel=1e-11 cont=1.4210854715202004e-14 cumulative=4.721016803941984e-13 iterations=30 factors=34 trace=6404897bbc65b87b626ad8871b0a0e1474f3cff515c160a86730f738abab4bf3

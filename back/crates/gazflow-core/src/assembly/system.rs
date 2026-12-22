@@ -2413,6 +2413,7 @@ mod tests {
                     pressure_ref: system.pressure_ref,
                     flow_ref: system.flow_ref,
                 },
+                &|_| panic!("default tolerances must skip refinement"),
             )
             .map_err(|error| error.reason)
             .unwrap()

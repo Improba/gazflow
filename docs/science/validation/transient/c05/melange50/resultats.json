@@ -1,0 +1,191 @@
+{
+  "rows": [
+    {
+      "audit": null,
+      "delta_pa": -15000,
+      "previous_refusal": null,
+      "quality_iterations": 26,
+      "result_sha256": "f82fc6db343acef31582a77a2635afe180ae19c9115b9efba14f4dbfb4dac199"
+    },
+    {
+      "audit": null,
+      "delta_pa": -17500,
+      "previous_refusal": null,
+      "quality_iterations": 25,
+      "result_sha256": "073423418fef9a4399f6de012e8c7d4e96e468a66e805269ce60cd482335f2af"
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "adjusted": {},
+        "code": "1590",
+        "delta_pa": -20000,
+        "original": 39,
+        "p298_pa": 4492004.78504448,
+        "p309_pa": 5057000.745082998,
+        "p677_pa": 5292622.646280588,
+        "service_gap_kg_s": 6.639311322942376e-11,
+        "stations": [],
+        "technical": []
+      },
+      "delta_pa": -20000,
+      "previous_refusal": "sink_666: invalid solved molar concentration",
+      "quality_iterations": 25,
+      "result_sha256": "111f975de7ce2846ff77a8345587a94bc9c158de72f901db1a516c804a12e1b9"
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "adjusted": {},
+        "code": "1590",
+        "delta_pa": -22500,
+        "original": 39,
+        "p298_pa": 4489013.235814156,
+        "p309_pa": 5054384.328092299,
+        "p677_pa": 5290089.0066498555,
+        "service_gap_kg_s": 6.643574579356937e-11,
+        "stations": [],
+        "technical": []
+      },
+      "delta_pa": -22500,
+      "previous_refusal": "mixing matrix: sparse numerical factorization broke down",
+      "quality_iterations": 25,
+      "result_sha256": "dea6cc0a03b36d9620e4d73caff5bf5d08014756929d97a4abcb2a228f0fa27c"
+    },
+    {
+      "audit": null,
+      "delta_pa": -25000,
+      "previous_refusal": null,
+      "quality_iterations": 25,
+      "result_sha256": "110619cae92ff609f0d2230915f5d83b224bfb8010fe17115e80f36828352e8b"
+    },
+    {
+      "audit": null,
+      "delta_pa": -27500,
+      "previous_refusal": null,
+      "quality_iterations": 24,
+      "result_sha256": "9453981ec9efc72fab354a2e5870095c6e1fd9096904d32d267924adc2f00851"
+    },
+    {
+      "audit": null,
+      "delta_pa": -30000,
+      "previous_refusal": null,
+      "quality_iterations": 26,
+      "result_sha256": "8f348cd18f3b2562cda2f60c4138a39fead431fc11b4aac4c6bed27e5dcc2bdb"
+    },
+    {
+      "audit": null,
+      "delta_pa": -32500,
+      "previous_refusal": null,
+      "quality_iterations": 22,
+      "result_sha256": "a8323af5ccab8e16b2d74cb2f569732fad4de6be42d60580ad8b025796e22744"
+    },
+    {
+      "audit": null,
+      "delta_pa": -35000,
+      "previous_refusal": null,
+      "quality_iterations": 26,
+      "result_sha256": "3e1f63634e4966fdf6215b34a2b4e6e31453173c302624b43363f6a6052c18c8"
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "adjusted": {},
+        "code": "1590",
+        "delta_pa": -37500,
+        "original": 39,
+        "p298_pa": 4471050.914908383,
+        "p309_pa": 5038683.183758809,
+        "p677_pa": 5274886.336772617,
+        "service_gap_kg_s": 6.642153493885417e-11,
+        "stations": [],
+        "technical": []
+      },
+      "delta_pa": -37500,
+      "previous_refusal": "mixing matrix: sparse numerical factorization broke down",
+      "quality_iterations": 26,
+      "result_sha256": "3b0645a079527c871e9016321793ff30fc1ba4ffbe35b89a5b3951d0a272b0b4"
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "adjusted": {},
+        "code": "1590",
+        "delta_pa": -40000,
+        "original": 39,
+        "p298_pa": 4468055.012109753,
+        "p309_pa": 5036065.88415958,
+        "p677_pa": 5272352.419249994,
+        "service_gap_kg_s": 6.643574579356937e-11,
+        "stations": [],
+        "technical": []
+      },
+      "delta_pa": -40000,
+      "previous_refusal": "mixing matrix: sparse numerical factorization broke down",
+      "quality_iterations": 26,
+      "result_sha256": "1e76fad6d5b0566ce3c78c61a2ab53a66533fb6ca92941a8e735e736bb90a99b"
+    },
+    {
+      "audit": null,
+      "delta_pa": -42500,
+      "previous_refusal": null,
+      "quality_iterations": 23,
+      "result_sha256": "ab3f07505ad3406beb7f9d7d07ba2058850284477b00170671103e0a56284a6b"
+    },
+    {
+      "audit": null,
+      "delta_pa": -45000,
+      "previous_refusal": null,
+      "quality_iterations": 25,
+      "result_sha256": "402c4e1a41493ed4ba35003a585596c6d8b50ad8626baff7327d4d7ca5395b41"
+    },
+    {
+      "audit": null,
+      "delta_pa": -47500,
+      "previous_refusal": null,
+      "quality_iterations": 26,
+      "result_sha256": "11352e21bee9897ee74bad221aed64b8b4ea852a907246f0e4a22d650bb2211d"
+    },
+    {
+      "audit": {
+        "accepted": true,
+        "adjusted": {},
+        "code": "1590",
+        "delta_pa": -50000,
+        "original": 39,
+        "p298_pa": 4456065.118305387,
+        "p309_pa": 5025595.415140589,
+        "p677_pa": 5262216.349332542,
+        "service_gap_kg_s": 6.644995664828457e-11,
+        "stations": [],
+        "technical": []
+      },
+      "delta_pa": -50000,
+      "previous_refusal": "mixing matrix: sparse numerical factorization broke down",
+      "quality_iterations": 22,
+      "result_sha256": "cc5b76672bc882590aebe1568859a82fe4737a37ff2017ff283ff8d3274be13f"
+    },
+    {
+      "audit": {
+        "accepted": false,
+        "adjusted": {
+          "/pressure_bounds_pa_abs/min": 6
+        },
+        "code": "1590",
+        "delta_pa": -100000,
+        "original": 45,
+        "p298_pa": 4395962.273481682,
+        "p309_pa": 4973212.177888658,
+        "p677_pa": 5211526.288456096,
+        "service_gap_kg_s": 6.647837835771497e-11,
+        "stations": [],
+        "technical": []
+      },
+      "delta_pa": -100000,
+      "previous_refusal": "sink_666: invalid solved molar concentration",
+      "quality_iterations": 26,
+      "result_sha256": "fd18ef28a0f5fcd87eae6cf9238d9beaef00ef02f627a0a8adcc7e2c9f8e70e5"
+    }
+  ],
+  "seed_sha256": "890cbd16a2bf363aa3c039df5771ad4d767e3258faf32e1258c0511a9131b7c9"
+}

@@ -138,22 +138,47 @@ oscillations après plusieurs retours. Les petits écarts de pression autour
 de l’ambiante, les diamètres égaux et les fonds fermés ne reproduisent pas
 la décharge à deux lèvres du cas de rupture. Le refus reste nécessaire.
 
+Le [banc d’air à vingt branches](validation/transient/e06/branches50/README.md)
+compare les instants de passage d’un seul seuil sur les graphiques publiés.
+Les temps d’ouverture et les historiques complets aux tés manquent. La
+sensibilité à la paroi ne permet pas de choisir un coefficient d’échange.
+
+Le [test CH₄ et CO₂](validation/hydrates-e08/melanges50/README.md) porte
+sur l’équilibre de dissociation, avec comparaison à des pressions de gaz
+purs. Il ne valide ni une loi de formation ni une cinétique en conduite.
+
+## Résoudre un régime ne suffit pas à valider le service
+
+Sur les [trois nominations du 4197](validation/transient/c05/nomination50/README.md),
+les 39 modifications de bornes restent en vigueur. Les pressions horaires
+et les fins de pas n’encadrent pas tous les extrema entre deux pas. Le
+[calcul de mélange à une entrée](validation/transient/c05/melange50/README.md)
+s’applique en stationnaire à une boucle sans apport interne. Un débit
+inférieur à la précision du bilan global peut suffire à déterminer une
+solution mathématique. La composition physique d’un volume stagnant reste
+inconnue.
+
 ## Lecture des relevés de surveillance
 
-Sur [GasLib-582](validation/planning/replan49/README.md), les perturbations
-sont simulées. La référence et les prévisions utilisent les mêmes lois
-de gaz, le même réseau et le même pas. L’amélioration du stock à minuit
-avec deux pressions et un débit inclut aussi un changement d’arrondi.
-Elle ne démontre ni l’observabilité du réseau ni l’optimalité du choix
-entre deux programmes. Les [bilans rétablis](validation/planning/replan49/rapport_f.json)
-avec la correction finale de Newton concernent une copie du solveur
-et un rejeu rétrospectif. La précision des mesures d’entrée et celle
-de la prévision de demande restent limitantes.
+Sur [GasLib-582](validation/planning/replan49/README.md), l’amélioration
+du stock à minuit avec deux pressions et un débit inclut un changement
+d’arrondi. Le [rejeu intégré](validation/planning/replan50/README.md)
+contrôle aussi l’effet du pas de temps sur la réalisation simulée. La
+prévision et la référence partagent le modèle physique. La demande cumulée
+est identique pour les profils continus. Les intégrales numériques de la
+demande supplémentaire diffèrent de 2,26 kg entre les deux grilles de
+réalisation. Décaler la pointe dans la journée suffit à déclencher des
+changements de mode absents de la prévision. La grille diffère et le
+bilan interne du maintien dépasse le seuil, même lorsque celui recalculé
+sur les stocks et les flux reste juste en dessous. Deux programmes
+ne permettent de démontrer ni l’optimalité ni l’observabilité du réseau.
 
-La [sauvegarde GFS2](../testing/reprise49/README.md) rétablit l’état de
-la copie désignée par un repère de confiance. La disponibilité des
-événements plus récents dépend de la conservation des entrées. Le banc
-local ne démontre ni réplication multisite ni livraison à un tiers.
+La [sauvegarde GFS2](../testing/reprise49/README.md) s’arrête au repère
+de copie. La [reprise des événements suivants](../testing/reprise50/README.md)
+dépend du fragment transféré avant la panne, de sa marque de fin et de la
+requête complète. Le test ne mesure pas ce que perdrait un site isolé en
+cours de transfert. La réplication multisite et la livraison à un tiers
+restent à éprouver.
 
 La [relève simulée](../testing/surveillance42/README.md) dépend de mesures
 synthétiques bornées et du journal local des deux rôles. La vue vérifie

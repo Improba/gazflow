@@ -38,8 +38,8 @@ pub use study::{
 pub use thermal::TransientThermalResult;
 
 // Reserve extra work for requests within 64 spacings above 1.0. This selects arithmetic only, never the convergence criteria.
-pub(crate) fn near_roundoff(options: &crate::options::SolverOptions) -> bool {
-    options.relative_tolerance <= 64.0 * f64::EPSILON
+pub(crate) fn near_roundoff(tolerance: f64) -> bool {
+    tolerance <= 64.0 * f64::EPSILON
 }
 
 // Neumaier summation. Keep the low parts separate when subtracting two prefixes.

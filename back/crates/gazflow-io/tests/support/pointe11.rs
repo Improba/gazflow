@@ -322,6 +322,80 @@ mod speed_support {
     }
 
     #[test]
+    #[ignore = "B14 solver precision, replay twice in release and audit the six rows"]
+    fn precision_days() -> Result<()> {
+        for case in ["nominal", "peak", "pressure"] {
+            let variant = if case == "nominal" { "nominal" } else { "peak" };
+            let (network, base) = inputs(11, 11, variant)?;
+            let original = schedule(&base, variant)?;
+            let plan = if case == "nominal" {
+                original
+            } else {
+                let pressure = pressure_trial(&base, variant)?;
+                check_only_anchor(&original, &pressure)?;
+                if case == "peak" {
+                    let trial = with_speed(&pressure)?;
+                    check_change(&pressure, &trial)?;
+                    trial
+                } else {
+                    pressure
+                }
+            };
+            ensure!(plan.sample(0.)? == base, "different initial conditions");
+            for (arm, relative_tolerance, continuity_tolerance) in
+                [("service", 1e-10, 1e-12), ("strict", 2e-13, 1e-14)]
+            {
+                let solver = SolverOptions {
+                    relative_tolerance,
+                    continuity_tolerance,
+                    ..day_solver()
+                };
+                let mut series = Vec::new();
+                let result = run_schedule_observing(
+                    network.clone(),
+                    base.clone(),
+                    plan.clone(),
+                    solver,
+                    |time, values, state, stock| {
+                        assert_eq!(state.pipes.len(), 8);
+                        assert!(state.pipes.values().all(|points| points.len() == 29));
+                        let mut fuel = BTreeMap::new();
+                        let mut speeds = BTreeMap::new();
+                        for (id, station) in &values.compressor_stations {
+                            fuel.insert(id, station.fuel_kg_s);
+                            speeds.insert(
+                                id,
+                                station
+                                    .machines
+                                    .iter()
+                                    .map(|m| m.speed_per_s)
+                                    .collect::<Vec<_>>(),
+                            );
+                        }
+                        series.push(json!({
+                            "time_s":time, "pressure_pa":state.pressure_pa_abs,
+                            "flow_kg_s":values.mass_flow_kg_s, "stock_kg":stock, "fuel_kg_s":fuel,
+                            "speed_per_s":speeds, "injection_kg_s":values.net_injection_kg_s,
+                            "modes":state.modes, "cumulative_kg":state.cumulative_balance_error_kg
+                        }));
+                    },
+                );
+                let mut row = result.unwrap_or_else(|e| json!({"error":format!("{e:#}")}));
+                row["size"] = json!(11);
+                row["case"] = json!(case);
+                row["variant"] = json!(variant);
+                row["arm"] = json!(arm);
+                row["plan_sha256"] = json!(Fingerprint::from_bytes(&serde_json::to_vec(&plan)?));
+                row["step_s"] = json!(IMPOSED_STEP_SECONDS as usize);
+                row["series"] = json!(series);
+                // Keep both members of every pair, including refused attempts.
+                eprintln!("B14-PRECISION11 {row}");
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn export_service_days() -> Result<()> {
         let mut studies = Vec::new();
         for (variant, description) in [

@@ -1,5 +1,7 @@
 # Vérifier GazFlow
 
+[Rétablir les 62 actions transférées](reprise50/README.md) · [Vérifier la continuité sur plusieurs réseaux](../science/validation/planning/newton50/README.md) · [Tester une autre nomination](../science/validation/transient/c05/nomination50/README.md)
+
 [Restaurer un journal GFS2](reprise49/README.md) · [Contrôler la détente d’azote depuis la CLI](../science/validation/transient/e06/tube49/mesures/README.md) · [Mesurer l’effet des retards sur le stock](../science/validation/transient/regulation49/README.md)
 
 [Écart persistant en l’absence d’index](surveillance47/README.md) · [Recalage horaire](prevoir47.md) · [Repli sur retard observé](prevoir47b.md) · [Cuve en CLI et dans l’interface](../science/validation/transient/e06/cuve/etude/README.md)
@@ -55,6 +57,12 @@ Puis lancer `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --reopen`. L
 ./scripts/fetch_test_corpus.sh
 ./scripts/verify_test_corpus.sh
 ```
+
+Le téléchargement du corpus réessaie jusqu’à trois fois les erreurs
+transitoires. Si une source obligatoire reste indisponible, la commande
+échoue avant de remplacer les fichiers existants. Un [test HTTP local](../../scripts/test_fetch_test_corpus.py)
+simule une réponse 504 suivie d’une réussite, puis une réponse 404.
+La vérification sémantique et celle des empreintes restent nécessaires.
 
 Le [corpus opérationnel](corpus/README.md) rassemble les cas synthétiques versionnés et les jeux externes vérifiés par empreinte. Les données GasLib téléchargées dans `back/dat/` restent locales. Compose monte `docs` dans les deux conteneurs et définit `OMP_NUM_THREADS=1` pour le backend.
 

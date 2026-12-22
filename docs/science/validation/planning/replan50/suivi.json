@@ -1,0 +1,188 @@
+{
+  "protocol_sha256": "540fc3fbdc674756d4ce3cf72471f963bb572617c60f9cd3bdf4451284a17211",
+  "choice_sha256": "59acb31316f6a0e424bf3a11fe4280b287615f0700ba8faa3ce7745f6fc95e2c",
+  "validated": true,
+  "common_steps": 288,
+  "plans": {
+    "hold": {
+      "forecast": {
+        "max_hidden_pressure_pa": {
+          "mean": 498.7842516488971,
+          "maximum": 3155.971785241738,
+          "first_max_j2_s": 22200
+        },
+        "max_inlet_flow_kg_s": {
+          "mean": 0.20380440306263237,
+          "maximum": 1.2252796034769204,
+          "first_max_j2_s": 21600
+        },
+        "max_outlet_flow_kg_s": {
+          "mean": 0.20216443670893366,
+          "maximum": 1.2214349837502994,
+          "first_max_j2_s": 21900
+        },
+        "linepack_kg": {
+          "mean": 245.60246367030777,
+          "maximum": 1537.5802428126335,
+          "first_max_j2_s": 22200
+        },
+        "demand_kg_s": {
+          "mean": 0.18756423611111142,
+          "maximum": 1.25,
+          "first_max_j2_s": 21600
+        }
+      },
+      "midnight": {
+        "max_hidden_pressure_pa": {
+          "mean": 9199.31750210612,
+          "maximum": 9792.482714620419,
+          "first_max_j2_s": 11100
+        },
+        "max_inlet_flow_kg_s": {
+          "mean": 0.6187684370355124,
+          "maximum": 0.9792768737675743,
+          "first_max_j2_s": 21600
+        },
+        "max_outlet_flow_kg_s": {
+          "mean": 0.6036010320903373,
+          "maximum": 0.8461835905217612,
+          "first_max_j2_s": 21600
+        },
+        "linepack_kg": {
+          "mean": 1251.410212955567,
+          "maximum": 2555.500465363264,
+          "first_max_j2_s": 22200
+        },
+        "demand_kg_s": {
+          "mean": 0.2665659722222242,
+          "maximum": 0.9989999999999952,
+          "first_max_j2_s": 21600
+        }
+      },
+      "previous_day_estimate": {
+        "max_hidden_pressure_pa": {
+          "mean": 7540.626546190567,
+          "maximum": 25023.672561859712,
+          "first_max_j2_s": 21900
+        },
+        "max_inlet_flow_kg_s": {
+          "mean": 0.3764971857757745,
+          "maximum": 1.2290289164227204,
+          "first_max_j2_s": 21600
+        },
+        "max_outlet_flow_kg_s": {
+          "mean": 0.3696799916239897,
+          "maximum": 1.2089950834511,
+          "first_max_j2_s": 21900
+        },
+        "linepack_kg": {
+          "mean": 1093.542618898235,
+          "maximum": 3543.096003755927,
+          "first_max_j2_s": 22800
+        },
+        "demand_kg_s": {
+          "mean": 0.28143923611111255,
+          "maximum": 1.25,
+          "first_max_j2_s": 21600
+        }
+      },
+      "last_received": {
+        "demand_kg_s": {
+          "mean": 0.2653090277777774,
+          "maximum": 1.0030000000000001,
+          "first_max_j2_s": 21600
+        }
+      }
+    },
+    "quarter": {
+      "forecast": {
+        "max_hidden_pressure_pa": {
+          "mean": 498.58792810684344,
+          "maximum": 3141.716366397217,
+          "first_max_j2_s": 22500
+        },
+        "max_inlet_flow_kg_s": {
+          "mean": 0.20374288495709178,
+          "maximum": 1.2252796034763236,
+          "first_max_j2_s": 21600
+        },
+        "max_outlet_flow_kg_s": {
+          "mean": 0.20208621298501528,
+          "maximum": 1.2214349837494751,
+          "first_max_j2_s": 21900
+        },
+        "linepack_kg": {
+          "mean": 245.61103276766113,
+          "maximum": 1531.3936270549893,
+          "first_max_j2_s": 22200
+        },
+        "demand_kg_s": {
+          "mean": 0.18756423611111142,
+          "maximum": 1.25,
+          "first_max_j2_s": 21600
+        }
+      },
+      "midnight": {
+        "max_hidden_pressure_pa": {
+          "mean": 15454.98184526713,
+          "maximum": 34815.164193817414,
+          "first_max_j2_s": 21900
+        },
+        "max_inlet_flow_kg_s": {
+          "mean": 0.6300210664557998,
+          "maximum": 0.9792768737670059,
+          "first_max_j2_s": 21600
+        },
+        "max_outlet_flow_kg_s": {
+          "mean": 0.6170617885367105,
+          "maximum": 0.8461835905217896,
+          "first_max_j2_s": 21600
+        },
+        "linepack_kg": {
+          "mean": 817.3367472139136,
+          "maximum": 1530.6249829605222,
+          "first_max_j2_s": 5700
+        },
+        "demand_kg_s": {
+          "mean": 0.2665659722222242,
+          "maximum": 0.9989999999999952,
+          "first_max_j2_s": 21600
+        }
+      },
+      "previous_day_estimate": {
+        "max_hidden_pressure_pa": {
+          "mean": 1801.6218607769567,
+          "maximum": 9792.453720327467,
+          "first_max_j2_s": 86400
+        },
+        "max_inlet_flow_kg_s": {
+          "mean": 0.35182275102929794,
+          "maximum": 1.229028916422152,
+          "first_max_j2_s": 21600
+        },
+        "max_outlet_flow_kg_s": {
+          "mean": 0.3446246874100043,
+          "maximum": 1.2089950834503043,
+          "first_max_j2_s": 21900
+        },
+        "linepack_kg": {
+          "mean": 589.5648080192041,
+          "maximum": 2590.1637190431356,
+          "first_max_j2_s": 5700
+        },
+        "demand_kg_s": {
+          "mean": 0.28143923611111255,
+          "maximum": 1.25,
+          "first_max_j2_s": 21600
+        }
+      },
+      "last_received": {
+        "demand_kg_s": {
+          "mean": 0.2653090277777774,
+          "maximum": 1.0030000000000001,
+          "first_max_j2_s": 21600
+        }
+      }
+    }
+  }
+}

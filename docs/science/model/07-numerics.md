@@ -394,28 +394,41 @@ Pour une maille inertielle, le pas doit dépasser `Δx/(2 Λ)`, où `Λ` est le 
 
 ### Précision proche de l’arrondi
 
-Pour une étude transitoire, `relative_tolerance ≤ 64 ε` active deux
-précautions numériques. Ici `ε = 2⁻⁵²` est l’espacement juste au-dessus
-de 1 en double précision. Le choix de 64 limite le travail supplémentaire
-aux demandes proches de la précision machine, dans les six puissances de
-deux au-dessus de cet espacement. Cette convention de calcul ne borne pas
+Deux précautions numériques utilisent le même seuil de travail
+`64 ε`, où `ε = 2⁻⁵²` est l’espacement juste au-dessus de 1 en double
+précision. Ce seuil réserve le travail supplémentaire aux demandes situées
+à six puissances de deux au plus de cet espacement. Il ne borne pas
 l’erreur du réseau. Les échelles, les équations et les critères de
-convergence restent les mêmes. À la tolérance par défaut de 10⁻⁸, les deux
-opérations restent désactivées.
+convergence restent les mêmes. Les réglages par défaut désactivent
+les deux précautions.
+
+| Opération | Condition |
+|---|---|
+| Dernière correction sans organe actif conservé | `relative_tolerance ≤ 64 ε` |
+| Dernière correction avec organe actif conservé | `continuity_tolerance ≤ 64 ε` |
+| Sommation compensée des échanges, dans les deux cas | `relative_tolerance ≤ 64 ε` |
 
 1. Quand la direction complète de [Newton](../../../back/crates/gazflow-core/src/steady/newton.rs)
-   vient de confirmer la convergence d’un étage implicite sans organe actif
-   conservé ni pseudo-temps, le solveur peut encore essayer cette direction
-   une fois. Le budget d’itérations doit le permettre. La pression garde
+   vient de confirmer la convergence en forme minimum d’un étage implicite
+   hors pseudo-temps, le solveur peut encore essayer cette direction une
+   fois. Les retours avant calcul d’une direction restent inchangés.
+   Le budget d’itérations doit le permettre. La pression garde
    sa marge au plancher. La norme maximale entre le pas proposé et le pas
    effectivement représenté doit satisfaire la tolérance. Si l’état change,
    un assemblage complet supplémentaire vérifie les résidus et la Jacobienne,
    sans nouvelle factorisation pour cet essai. Le carré de la norme du
    résidu initial doit être un nombre normal strictement positif. Celui du
    candidat doit être fini et au plus égal à `(1 − 2 × 10⁻⁴)` fois le
-   précédent. Si la convergence et cette condition d’Armijo sont vérifiées,
-   le rapport compte une itération et décrit le nouvel état. Sinon, le
-   solveur conserve l’état déjà convergé et son rapport.
+   précédent. En présence d’organes actifs, le solveur recalcule les ancrages
+   de pression du candidat et exige leur égalité exacte. Il relit aussi les
+   deux états avec le calcul des modes de publication, y compris les débits
+   reconstruits des liens contractés. Les modes, les équations de station
+   et les listes de contraintes actives de station doivent rester identiques.
+   Une erreur de lecture ou un écart, même sur une frontière de coïncidence,
+   fait refuser la correction. Si toutes les vérifications passent, le
+   rapport compte une itération et décrit le nouvel état. Sinon, le
+   solveur conserve l’état déjà convergé et son rapport. Les contrôles
+   usuels de rang, de Courant et de partage restent applicables ensuite.
 2. Pour le [bilan de masse](../../../back/crates/gazflow-core/src/transient/study.rs),
    la somme compensée de Neumaier garde les termes de faible amplitude
    lorsque les entrées et les prélèvements se compensent. Elle porte sur
@@ -454,8 +467,12 @@ La [variante expérimentale E](../validation/planning/replan49/newton.patch)
 essaie sur une copie du solveur la direction finale déjà disponible avec
 les organes actifs et les tolérances de C. Elle exige les mêmes contrôles
 de convergence et de décroissance du résidu que le premier procédé
-ci-dessus. Les modes sont ensuite comparés pas à pas. Cette expérience
-ne change pas les réglages ni les critères d’arrêt du moteur distribué.
+ci-dessus. Les modes sont ensuite comparés pas à pas. Dans le
+[moteur généralisé](../validation/planning/newton50/README.md), la tolérance
+de continuité sélectionne ce travail sur les réseaux actifs, car le défaut
+observé porte sur le bilan local. Cela permet de demander cette précision
+sans imposer la même tolérance aux autres résidus. Une baisse du mérite
+global ne garantit pas une baisse du défaut de masse cumulé.
 
 ## TR-BDF2 et diagnostic de continuité
 

@@ -1,0 +1,1305 @@
+{
+  "co2_stress": 0.01,
+  "experiments": {
+    "10": {
+      "mixture": {
+        "anchored_error_kpa": {
+          "bias": 343.22603,
+          "mae": 343.22603,
+          "max_abs": 421.777853,
+          "n": 29
+        },
+        "anchored_range_kpa": {
+          "high": 29
+        },
+        "anchored_stress_kpa": {
+          "high": 29
+        },
+        "composition": {
+          "unsupported_composition": 29
+        },
+        "error_k": {
+          "bias": -0.340869,
+          "mae": 0.360559,
+          "max_abs": 0.663197,
+          "n": 29
+        },
+        "error_kpa": {
+          "bias": 162.561808,
+          "mae": 173.281685,
+          "max_abs": 290.210035,
+          "n": 29
+        },
+        "error_pct": {
+          "bias": 4.186055,
+          "mae": 4.402709,
+          "max_abs": 8.586096,
+          "n": 29
+        },
+        "excluded": {},
+        "forced_ch4": {
+          "above_boundary": 19,
+          "conflicting_reference": 10
+        },
+        "range_kpa": {
+          "high": 27,
+          "low": 2
+        },
+        "stress_kpa": {
+          "high": 25,
+          "low": 2,
+          "overlap": 2
+        },
+        "total": 29
+      },
+      "pure": {
+        "error_k": {
+          "bias": 0.293626,
+          "mae": 0.353635,
+          "max_abs": 0.647261,
+          "n": 2
+        },
+        "error_kpa": {
+          "bias": -172.981348,
+          "mae": 196.867758,
+          "max_abs": 369.849107,
+          "n": 2
+        },
+        "error_pct": {
+          "bias": -2.994028,
+          "mae": 3.779765,
+          "max_abs": 6.773793,
+          "n": 2
+        },
+        "excluded": {},
+        "range_kpa": {
+          "high": 1,
+          "low": 1
+        },
+        "total": 2
+      },
+      "rows": [
+        {
+          "error_k": -0.060009,
+          "error_kpa": 23.88641,
+          "error_pct": 0.785737,
+          "kind": "pure",
+          "range_kpa": [
+            14.893668,
+            32.884076
+          ],
+          "row": 1
+        },
+        {
+          "anchored_error_kpa": 296.947618,
+          "anchored_range_kpa": [
+            286.659435,
+            307.235188
+          ],
+          "anchored_stress_kpa": [
+            268.521687,
+            325.576721
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.627268,
+          "error_kpa": 266.352872,
+          "error_pct": 8.220768,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            256.950065,
+            275.760872
+          ],
+          "row": 2,
+          "stress_kpa": [
+            241.062868,
+            291.82171
+          ]
+        },
+        {
+          "anchored_error_kpa": 345.205916,
+          "anchored_range_kpa": [
+            334.84744,
+            355.563589
+          ],
+          "anchored_stress_kpa": [
+            314.73072,
+            375.912882
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.663197,
+          "error_kpa": 290.210035,
+          "error_pct": 8.586096,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            280.666039,
+            299.759302
+          ],
+          "row": 3,
+          "stress_kpa": [
+            263.262358,
+            317.359451
+          ]
+        },
+        {
+          "anchored_error_kpa": 332.375573,
+          "anchored_range_kpa": [
+            321.96444,
+            342.785734
+          ],
+          "anchored_stress_kpa": [
+            299.551951,
+            365.465376
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.545456,
+          "error_kpa": 248.207556,
+          "error_pct": 6.894654,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            238.516722,
+            257.903737
+          ],
+          "row": 4,
+          "stress_kpa": [
+            219.387698,
+            277.256176
+          ]
+        },
+        {
+          "anchored_error_kpa": 379.956406,
+          "anchored_range_kpa": [
+            369.530795,
+            390.380987
+          ],
+          "anchored_stress_kpa": [
+            346.110602,
+            414.083897
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.61585,
+          "error_kpa": 282.736337,
+          "error_pct": 7.767482,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            272.986042,
+            292.492007
+          ],
+          "row": 5,
+          "stress_kpa": [
+            253.110492,
+            312.602941
+          ]
+        },
+        {
+          "anchored_error_kpa": 354.674115,
+          "anchored_range_kpa": [
+            344.247856,
+            365.099342
+          ],
+          "anchored_stress_kpa": [
+            320.772754,
+            388.858016
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.557003,
+          "error_kpa": 256.738954,
+          "error_pct": 6.995612,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            246.985499,
+            266.497784
+          ],
+          "row": 6,
+          "stress_kpa": [
+            227.069453,
+            286.649868
+          ]
+        },
+        {
+          "anchored_error_kpa": 360.050856,
+          "anchored_range_kpa": [
+            349.619045,
+            370.48161
+          ],
+          "anchored_stress_kpa": [
+            325.612538,
+            394.779994
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.549835,
+          "error_kpa": 255.175187,
+          "error_pct": 6.878037,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            245.391567,
+            264.964198
+          ],
+          "row": 7,
+          "stress_kpa": [
+            225.084565,
+            285.513584
+          ]
+        },
+        {
+          "anchored_error_kpa": 411.715576,
+          "anchored_range_kpa": [
+            401.275389,
+            422.154654
+          ],
+          "anchored_stress_kpa": [
+            375.935946,
+            447.807082
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.616103,
+          "error_kpa": 289.281083,
+          "error_pct": 7.673238,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            279.424945,
+            299.142643
+          ],
+          "row": 8,
+          "stress_kpa": [
+            258.144769,
+            320.681214
+          ]
+        },
+        {
+          "anchored_error_kpa": 391.704688,
+          "anchored_range_kpa": [
+            381.263087,
+            402.14516
+          ],
+          "anchored_stress_kpa": [
+            355.069893,
+            428.665059
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.542035,
+          "error_kpa": 257.919681,
+          "error_pct": 6.681857,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            248.019318,
+            267.825483
+          ],
+          "row": 9,
+          "stress_kpa": [
+            226.121278,
+            289.992239
+          ]
+        },
+        {
+          "anchored_error_kpa": 421.777853,
+          "anchored_range_kpa": [
+            411.34318,
+            432.211375
+          ],
+          "anchored_stress_kpa": [
+            383.271839,
+            460.640147
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.541886,
+          "error_kpa": 262.767989,
+          "error_pct": 6.602211,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            252.775927,
+            272.765525
+          ],
+          "row": 10,
+          "stress_kpa": [
+            229.533066,
+            296.299976
+          ]
+        },
+        {
+          "anchored_error_kpa": 379.293969,
+          "anchored_range_kpa": [
+            368.857392,
+            389.729395
+          ],
+          "anchored_stress_kpa": [
+            341.07156,
+            417.86794
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.461472,
+          "error_kpa": 224.139811,
+          "error_pct": 5.603495,
+          "forced_ch4": "conflicting_reference",
+          "kind": "mixture",
+          "range_kpa": [
+            214.161219,
+            234.123873
+          ],
+          "row": 11,
+          "stress_kpa": [
+            191.121546,
+            257.451645
+          ]
+        },
+        {
+          "anchored_error_kpa": 366.499623,
+          "anchored_range_kpa": [
+            356.062831,
+            376.935265
+          ],
+          "anchored_stress_kpa": [
+            328.312381,
+            405.037844
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.435648,
+          "error_kpa": 211.822784,
+          "error_pct": 5.282364,
+          "forced_ch4": "conflicting_reference",
+          "kind": "mixture",
+          "range_kpa": [
+            201.845873,
+            221.805165
+          ],
+          "row": 12,
+          "stress_kpa": [
+            178.83141,
+            245.107293
+          ]
+        },
+        {
+          "anchored_error_kpa": 381.68522,
+          "anchored_range_kpa": [
+            371.254676,
+            392.114614
+          ],
+          "anchored_stress_kpa": [
+            342.672996,
+            421.062199
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.440382,
+          "error_kpa": 215.765716,
+          "error_pct": 5.314427,
+          "forced_ch4": "conflicting_reference",
+          "kind": "mixture",
+          "range_kpa": [
+            205.749978,
+            225.786938
+          ],
+          "row": 13,
+          "stress_kpa": [
+            182.145013,
+            249.689747
+          ]
+        },
+        {
+          "anchored_error_kpa": 357.349789,
+          "anchored_range_kpa": [
+            346.917651,
+            367.780776
+          ],
+          "anchored_stress_kpa": [
+            318.519821,
+            396.541452
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.395512,
+          "error_kpa": 193.922055,
+          "error_pct": 4.76467,
+          "forced_ch4": "conflicting_reference",
+          "kind": "mixture",
+          "range_kpa": [
+            183.914788,
+            203.934802
+          ],
+          "row": 14,
+          "stress_kpa": [
+            160.440111,
+            227.705068
+          ]
+        },
+        {
+          "anchored_error_kpa": 349.967467,
+          "anchored_range_kpa": [
+            339.54468,
+            360.38911
+          ],
+          "anchored_stress_kpa": [
+            310.209453,
+            390.102852
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.350604,
+          "error_kpa": 173.805703,
+          "error_pct": 4.188089,
+          "forced_ch4": "conflicting_reference",
+          "kind": "mixture",
+          "range_kpa": [
+            163.755913,
+            183.860989
+          ],
+          "row": 15,
+          "stress_kpa": [
+            139.618795,
+            208.305211
+          ]
+        },
+        {
+          "anchored_error_kpa": 368.911889,
+          "anchored_range_kpa": [
+            358.500923,
+            379.321724
+          ],
+          "anchored_stress_kpa": [
+            328.261685,
+            409.954756
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.361262,
+          "error_kpa": 180.403687,
+          "error_pct": 4.295326,
+          "forced_ch4": "conflicting_reference",
+          "kind": "mixture",
+          "range_kpa": [
+            170.314415,
+            190.498467
+          ],
+          "row": 16,
+          "stress_kpa": [
+            145.54277,
+            215.588369
+          ]
+        },
+        {
+          "anchored_error_kpa": 361.118453,
+          "anchored_range_kpa": [
+            350.709879,
+            371.5259
+          ],
+          "anchored_stress_kpa": [
+            320.309163,
+            402.323156
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.340375,
+          "error_kpa": 170.398412,
+          "error_pct": 4.037877,
+          "forced_ch4": "conflicting_reference",
+          "kind": "mixture",
+          "range_kpa": [
+            160.30224,
+            180.500095
+          ],
+          "row": 17,
+          "stress_kpa": [
+            135.417692,
+            205.704897
+          ]
+        },
+        {
+          "anchored_error_kpa": 352.079038,
+          "anchored_range_kpa": [
+            341.688606,
+            362.468376
+          ],
+          "anchored_stress_kpa": [
+            310.206034,
+            394.366016
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.289232,
+          "error_kpa": 146.492602,
+          "error_pct": 3.3989,
+          "forced_ch4": "conflicting_reference",
+          "kind": "mixture",
+          "range_kpa": [
+            136.351337,
+            156.639393
+          ],
+          "row": 18,
+          "stress_kpa": [
+            110.71374,
+            182.610658
+          ]
+        },
+        {
+          "anchored_error_kpa": 335.749844,
+          "anchored_range_kpa": [
+            325.357851,
+            346.14074
+          ],
+          "anchored_stress_kpa": [
+            293.960534,
+            377.951657
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.25907,
+          "error_kpa": 131.337865,
+          "error_pct": 3.040228,
+          "forced_ch4": "conflicting_reference",
+          "kind": "mixture",
+          "range_kpa": [
+            121.200083,
+            141.481171
+          ],
+          "row": 19,
+          "stress_kpa": [
+            95.621618,
+            167.392244
+          ]
+        },
+        {
+          "anchored_error_kpa": 360.418547,
+          "anchored_range_kpa": [
+            350.038086,
+            370.797933
+          ],
+          "anchored_stress_kpa": [
+            318.036621,
+            403.223436
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.290386,
+          "error_kpa": 147.673492,
+          "error_pct": 3.402615,
+          "forced_ch4": "conflicting_reference",
+          "kind": "mixture",
+          "range_kpa": [
+            137.51128,
+            157.841236
+          ],
+          "row": 20,
+          "stress_kpa": [
+            111.514542,
+            184.178096
+          ]
+        },
+        {
+          "anchored_error_kpa": 330.418547,
+          "anchored_range_kpa": [
+            320.038086,
+            340.797933
+          ],
+          "anchored_stress_kpa": [
+            288.036621,
+            373.223436
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.230657,
+          "error_kpa": 117.673492,
+          "error_pct": 2.692757,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            107.51128,
+            127.841236
+          ],
+          "row": 21,
+          "stress_kpa": [
+            81.514542,
+            154.178096
+          ]
+        },
+        {
+          "anchored_error_kpa": 395.738502,
+          "anchored_range_kpa": [
+            385.377071,
+            406.098897
+          ],
+          "anchored_stress_kpa": [
+            352.481825,
+            439.433749
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.333995,
+          "error_kpa": 170.622701,
+          "error_pct": 3.90441,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            160.425396,
+            180.825548
+          ],
+          "row": 22,
+          "stress_kpa": [
+            133.813097,
+            207.789119
+          ]
+        },
+        {
+          "anchored_error_kpa": 339.020955,
+          "anchored_range_kpa": [
+            328.663708,
+            349.377174
+          ],
+          "anchored_stress_kpa": [
+            295.585217,
+            382.898482
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.21634,
+          "error_kpa": 111.362835,
+          "error_pct": 2.508172,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            101.158485,
+            121.572729
+          ],
+          "row": 23,
+          "stress_kpa": [
+            74.420452,
+            148.664324
+          ]
+        },
+        {
+          "anchored_error_kpa": 312.553277,
+          "anchored_range_kpa": [
+            302.207069,
+            322.898482
+          ],
+          "anchored_stress_kpa": [
+            268.663708,
+            356.892833
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.151335,
+          "error_kpa": 78.436777,
+          "error_pct": 1.743039,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            68.214778,
+            88.664324
+          ],
+          "row": 24,
+          "stress_kpa": [
+            41.158485,
+            116.079998
+          ]
+        },
+        {
+          "anchored_error_kpa": 328.479554,
+          "anchored_range_kpa": [
+            318.16473,
+            338.793451
+          ],
+          "anchored_stress_kpa": [
+            283.415403,
+            374.015161
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.148338,
+          "error_kpa": 77.552095,
+          "error_pct": 1.696982,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            67.285757,
+            87.823993
+          ],
+          "row": 25,
+          "stress_kpa": [
+            39.4085,
+            116.07577
+          ]
+        },
+        {
+          "anchored_error_kpa": 328.997344,
+          "anchored_range_kpa": [
+            318.686667,
+            339.307103
+          ],
+          "anchored_stress_kpa": [
+            283.788267,
+            374.680549
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.145171,
+          "error_kpa": 75.986414,
+          "error_pct": 1.659092,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            65.714736,
+            86.263655
+          ],
+          "row": 26,
+          "stress_kpa": [
+            37.736459,
+            114.618327
+          ]
+        },
+        {
+          "anchored_error_kpa": 271.980473,
+          "anchored_range_kpa": [
+            261.667022,
+            282.293
+          ],
+          "anchored_stress_kpa": [
+            226.86811,
+            317.565179
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.038706,
+          "error_kpa": 20.360138,
+          "error_pct": 0.439744,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            10.09202,
+            30.633816
+          ],
+          "row": 27,
+          "stress_kpa": [
+            -17.81885,
+            58.919829
+          ]
+        },
+        {
+          "anchored_error_kpa": 292.531473,
+          "anchored_range_kpa": [
+            282.279261,
+            302.782921
+          ],
+          "anchored_stress_kpa": [
+            245.460603,
+            340.111292
+          ],
+          "composition": "unsupported_composition",
+          "error_k": -0.023592,
+          "error_kpa": 12.584383,
+          "error_pct": 0.264934,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            2.246524,
+            22.927819
+          ],
+          "row": 28,
+          "stress_kpa": [
+            -27.024171,
+            52.599155
+          ]
+        },
+        {
+          "anchored_error_kpa": 244.972067,
+          "anchored_range_kpa": [
+            234.745758,
+            255.197683
+          ],
+          "anchored_stress_kpa": [
+            197.158987,
+            293.30822
+          ],
+          "composition": "unsupported_composition",
+          "error_k": 0.084973,
+          "error_kpa": -45.797267,
+          "error_pct": -0.944274,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            -56.160301,
+            -35.42865
+          ],
+          "row": 29,
+          "stress_kpa": [
+            -85.943466,
+            -5.235105
+          ]
+        },
+        {
+          "anchored_error_kpa": 201.380227,
+          "anchored_range_kpa": [
+            191.20587,
+            211.554039
+          ],
+          "anchored_stress_kpa": [
+            152.186383,
+            251.123785
+          ],
+          "composition": "unsupported_composition",
+          "error_k": 0.200537,
+          "error_kpa": -109.640952,
+          "error_pct": -2.197213,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            -120.04909,
+            -99.227221
+          ],
+          "row": 30,
+          "stress_kpa": [
+            -150.781464,
+            -68.066242
+          ]
+        },
+        {
+          "error_k": 0.647261,
+          "error_kpa": -369.849107,
+          "error_pct": -6.773793,
+          "kind": "pure",
+          "range_kpa": [
+            -380.375052,
+            -359.317551
+          ],
+          "row": 31
+        }
+      ]
+    },
+    "337": {
+      "mixture": {
+        "composition": {
+          "unsupported_composition": 19
+        },
+        "error_k": {
+          "bias": -0.109458,
+          "mae": 0.188626,
+          "max_abs": 0.457089,
+          "n": 14
+        },
+        "error_kpa": {
+          "bias": 49.700221,
+          "mae": 71.971788,
+          "max_abs": 245.036692,
+          "n": 14
+        },
+        "error_pct": {
+          "bias": 1.389095,
+          "mae": 2.378349,
+          "max_abs": 6.035405,
+          "n": 14
+        },
+        "excluded": {
+          "high_T": 2,
+          "low_T": 3
+        },
+        "forced_ch4": {
+          "above_boundary": 8,
+          "outside_pressure_range": 8,
+          "outside_temperature_range": 3
+        },
+        "range_kpa": {
+          "high": 7,
+          "low": 2,
+          "overlap": 5
+        },
+        "stress_kpa": {
+          "high": 6,
+          "low": 1,
+          "overlap": 7
+        },
+        "total": 19
+      },
+      "pure": {
+        "error_k": {
+          "bias": 0.182404,
+          "mae": 0.29655,
+          "max_abs": 0.73359,
+          "n": 6
+        },
+        "error_kpa": {
+          "bias": -77.691272,
+          "mae": 119.732225,
+          "max_abs": 283.41277,
+          "n": 6
+        },
+        "error_pct": {
+          "bias": -1.875136,
+          "mae": 3.384108,
+          "max_abs": 7.860777,
+          "n": 6
+        },
+        "excluded": {
+          "low_T": 1
+        },
+        "range_kpa": {
+          "high": 1,
+          "low": 3,
+          "overlap": 2
+        },
+        "total": 7
+      },
+      "rows": [
+        {
+          "composition": "unsupported_composition",
+          "excluded": "low_T",
+          "forced_ch4": "outside_temperature_range",
+          "kind": "mixture",
+          "row": 1
+        },
+        {
+          "composition": "unsupported_composition",
+          "excluded": "low_T",
+          "forced_ch4": "outside_temperature_range",
+          "kind": "mixture",
+          "row": 2
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": 0.227952,
+          "error_kpa": -45.385857,
+          "error_pct": -3.025724,
+          "forced_ch4": "outside_pressure_range",
+          "kind": "mixture",
+          "range_kpa": [
+            -74.884026,
+            -15.637657
+          ],
+          "row": 3,
+          "stress_kpa": [
+            -81.972065,
+            -8.32231
+          ]
+        },
+        {
+          "error_k": 0.167695,
+          "error_kpa": -33.73051,
+          "error_pct": -2.248701,
+          "kind": "pure",
+          "range_kpa": [
+            -63.501693,
+            -3.70377
+          ],
+          "row": 4
+        },
+        {
+          "composition": "unsupported_composition",
+          "excluded": "low_T",
+          "forced_ch4": "outside_temperature_range",
+          "kind": "mixture",
+          "row": 5
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": -0.086491,
+          "error_kpa": 21.667428,
+          "error_pct": 1.083371,
+          "forced_ch4": "outside_pressure_range",
+          "kind": "mixture",
+          "range_kpa": [
+            -13.364719,
+            56.99218
+          ],
+          "row": 6,
+          "stress_kpa": [
+            -27.058114,
+            71.120698
+          ]
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": -0.457089,
+          "error_kpa": 120.708096,
+          "error_pct": 6.035405,
+          "forced_ch4": "outside_pressure_range",
+          "kind": "mixture",
+          "range_kpa": [
+            83.730981,
+            158.01061
+          ],
+          "row": 7,
+          "stress_kpa": [
+            71.898965,
+            170.205304
+          ]
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": -0.212512,
+          "error_kpa": 56.5749,
+          "error_pct": 2.828745,
+          "forced_ch4": "outside_pressure_range",
+          "kind": "mixture",
+          "range_kpa": [
+            19.767695,
+            93.715247
+          ],
+          "row": 8,
+          "stress_kpa": [
+            9.829902,
+            103.954867
+          ]
+        },
+        {
+          "error_k": -0.093342,
+          "error_kpa": 25.061846,
+          "error_pct": 1.253092,
+          "kind": "pure",
+          "range_kpa": [
+            -11.776295,
+            62.240699
+          ],
+          "row": 9
+        },
+        {
+          "excluded": "low_T",
+          "kind": "pure",
+          "row": 10
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": 0.178904,
+          "error_kpa": -54.839656,
+          "error_pct": -2.109218,
+          "forced_ch4": "outside_pressure_range",
+          "kind": "mixture",
+          "range_kpa": [
+            -95.021406,
+            -14.320746
+          ],
+          "row": 11,
+          "stress_kpa": [
+            -113.498345,
+            4.72131
+          ]
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": -0.06125,
+          "error_kpa": 19.750498,
+          "error_pct": 0.759635,
+          "forced_ch4": "outside_pressure_range",
+          "kind": "mixture",
+          "range_kpa": [
+            -22.423454,
+            62.29754
+          ],
+          "row": 12,
+          "stress_kpa": [
+            -38.041808,
+            78.377799
+          ]
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": -0.270411,
+          "error_kpa": 90.826913,
+          "error_pct": 3.493343,
+          "forced_ch4": "outside_pressure_range",
+          "kind": "mixture",
+          "range_kpa": [
+            46.897352,
+            135.162324
+          ],
+          "row": 13,
+          "stress_kpa": [
+            33.326636,
+            149.125856
+          ]
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": 0.060136,
+          "error_kpa": -20.132707,
+          "error_pct": -0.774335,
+          "forced_ch4": "outside_pressure_range",
+          "kind": "mixture",
+          "range_kpa": [
+            -63.28701,
+            23.427422
+          ],
+          "row": 14,
+          "stress_kpa": [
+            -75.168598,
+            35.653783
+          ]
+        },
+        {
+          "error_k": -0.113397,
+          "error_kpa": 39.065912,
+          "error_pct": 1.502535,
+          "kind": "pure",
+          "range_kpa": [
+            -5.413452,
+            83.976527
+          ],
+          "row": 15
+        },
+        {
+          "error_k": 0.73359,
+          "error_kpa": -275.127211,
+          "error_pct": -7.860777,
+          "kind": "pure",
+          "range_kpa": [
+            -321.024557,
+            -228.852206
+          ],
+          "row": 16
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": 0.087178,
+          "error_kpa": -35.542745,
+          "error_pct": -1.015507,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            -85.898917,
+            15.255893
+          ],
+          "row": 17,
+          "stress_kpa": [
+            -108.045661,
+            38.017128
+          ]
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": -0.000532,
+          "error_kpa": 0.226528,
+          "error_pct": 0.006472,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            -52.122358,
+            53.058982
+          ],
+          "row": 18,
+          "stress_kpa": [
+            -70.728948,
+            72.172869
+          ]
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": -0.151234,
+          "error_kpa": 66.541723,
+          "error_pct": 1.901192,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            12.411067,
+            121.189739
+          ],
+          "row": 19,
+          "stress_kpa": [
+            -4.273962,
+            138.324829
+          ]
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": -0.196538,
+          "error_kpa": 88.175111,
+          "error_pct": 2.519289,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            33.053357,
+            143.836458
+          ],
+          "row": 20,
+          "stress_kpa": [
+            17.742023,
+            159.559297
+          ]
+        },
+        {
+          "error_k": -0.135701,
+          "error_kpa": 61.995103,
+          "error_pct": 1.771289,
+          "kind": "pure",
+          "range_kpa": [
+            6.210393,
+            118.342817
+          ],
+          "row": 21
+        },
+        {
+          "error_k": 0.535577,
+          "error_kpa": -283.41277,
+          "error_pct": -5.668255,
+          "kind": "pure",
+          "range_kpa": [
+            -344.637804,
+            -221.662525
+          ],
+          "row": 22
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": -0.246027,
+          "error_kpa": 142.196173,
+          "error_pct": 2.843923,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            73.951396,
+            211.061213
+          ],
+          "row": 23,
+          "stress_kpa": [
+            45.875452,
+            239.812405
+          ]
+        },
+        {
+          "composition": "unsupported_composition",
+          "error_k": -0.404506,
+          "error_kpa": 245.036692,
+          "error_pct": 4.900734,
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "range_kpa": [
+            173.43979,
+            317.315131
+          ],
+          "row": 24,
+          "stress_kpa": [
+            149.066215,
+            342.271057
+          ]
+        },
+        {
+          "composition": "unsupported_composition",
+          "excluded": "high_T",
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "row": 25
+        },
+        {
+          "composition": "unsupported_composition",
+          "excluded": "high_T",
+          "forced_ch4": "above_boundary",
+          "kind": "mixture",
+          "row": 26
+        }
+      ]
+    }
+  },
+  "rows_970_in_337": [
+    2,
+    4,
+    5,
+    7,
+    9,
+    10,
+    11,
+    13,
+    15,
+    16,
+    17,
+    19,
+    21,
+    22,
+    23,
+    25
+  ],
+  "source_sha256": {
+    "dataset_jsons.json": "01a0bc1d2c984c9c1d9eea39b6f57b9b6fe1730c977da3d308bae6ab16407141",
+    "references_jsons.json": "660314d848805ba1a544637c5f354b80603ebd147dd3615b29c35cd615d1d734"
+  },
+  "temperature_k_lower_inclusive": 273.49,
+  "temperature_k_upper_exclusive": 283.0
+}

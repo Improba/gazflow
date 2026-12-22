@@ -10,7 +10,7 @@ use crate::linalg::{
 };
 use crate::options::{ModelOptions, SolverOptions};
 use crate::result::ConvergenceReport;
-use crate::transient::CellBalance;
+use crate::transient::{CellBalance, ModeSnapshot, near_roundoff};
 
 use super::{WarmStart, init, ptc};
 use std::collections::BTreeMap;
@@ -40,6 +40,8 @@ pub(super) struct StationaryFailure {
     pub state: Option<Vec<f64>>,
 }
 
+type ModeReader<'a> = dyn Fn(&[f64]) -> Option<ModeSnapshot> + 'a;
+
 pub(super) struct Newton<'a, 'system> {
     pub system: &'system System<'a>,
     pub options: &'system SolverOptions,
@@ -48,6 +50,7 @@ pub(super) struct Newton<'a, 'system> {
     pub floating: FloatingState,
     symbolic: Option<FaerSymbolicLu>,
     time: TimeTerm<'system>,
+    read_modes: Option<&'system ModeReader<'system>>,
     numeric: Option<Numerical>,
     reuse_numeric: bool,
     used_cached_direction: bool,
@@ -193,6 +196,7 @@ pub(crate) fn solve_step(
     options: &SolverOptions,
     cache: &mut TransientLinearCache,
     context: LinearizationContext,
+    read_modes: &ModeReader<'_>,
 ) -> Result<SolvedStep, Failure> {
     let same_structure = match (&cache.pattern, &system.pattern) {
         (Some(old), Some(next)) => old.same_structure(next),
@@ -213,6 +217,7 @@ pub(crate) fn solve_step(
         seed,
         cache.buffers.take(system),
     );
+    solver.read_modes = Some(read_modes);
     solver.step_start = solver.state[..system.pressure_count].to_vec();
     // Branch-selecting laws need the current derivative. Explicit GasLib bypasses
     // have an affine pressure row, independent of flow and the NCP method.
@@ -284,6 +289,7 @@ impl<'a, 'system> Newton<'a, 'system> {
             symbolic,
             time,
             state,
+            read_modes: None,
             numeric: None,
             reuse_numeric: false,
             used_cached_direction: false,
@@ -319,16 +325,16 @@ impl Newton<'_, '_> {
         }
     }
 
-    fn refresh_floating(&mut self) -> Result<(), String> {
+    fn floating_at(&self, state: &[f64]) -> Result<FloatingState, String> {
         // An island with neither pressure reference, nor mass transfer, nor stored gas has a
         // free pressure level. Stationary: keep the current iterate. Implicit step: the
         // zero-volume limit of its mass balance keeps the pressure of the start of the step.
         if !self.system.has_active() {
-            return Ok(());
+            return Ok(FloatingState::default());
         }
         let points = &self.system.points;
         let tolerance = self.options.continuity_tolerance;
-        let links = self.system.active_connectivity(&self.state, tolerance)?;
+        let links = self.system.active_connectivity(state, tolerance)?;
         let mut partition = Partition::new(points.len());
         for link in &links {
             if !link.flow_normalized.is_finite() || !link.discharge_flow_normalized.is_finite() {
@@ -398,7 +404,7 @@ impl Newton<'_, '_> {
                     .anchors
                     .get(&column)
                     .copied()
-                    .unwrap_or(self.state[column])
+                    .unwrap_or(state[column])
             } else {
                 // Implicit step: vanishing-volume limit of the zone mass balance. The zone
                 // keeps its start-of-step pressure, raised to the opening pressure of an
@@ -406,7 +412,7 @@ impl Newton<'_, '_> {
                 // devices let no gas leave or enter otherwise). Recomputed at each iterate
                 // from the current boundary pressures, so the limit is path independent.
                 let inside: Vec<_> = point_island.iter().map(|&island| island == root).collect();
-                let mut trial = self.state.clone();
+                let mut trial = state.to_vec();
                 for (index, at) in points.iter().enumerate() {
                     if let (true, Some(column)) = (inside[index], at.column) {
                         trial[column] = self.step_start[column];
@@ -416,8 +422,7 @@ impl Newton<'_, '_> {
             };
             anchors.insert(column, pressure);
         }
-        self.floating.anchors = anchors;
-        Ok(())
+        Ok(FloatingState { anchors })
     }
 
     fn assemble_current(
@@ -465,12 +470,12 @@ impl Newton<'_, '_> {
             .saturating_add(limit)
             .min(self.options.max_iterations);
         loop {
-            let starting_anchors = self.floating.clone();
-            self.refresh_floating().map_err(|reason| Failure {
+            let next_anchors = self.floating_at(&self.state).map_err(|reason| Failure {
                 reason,
                 report: unavailable_report_at(self.iteration),
             })?;
-            if self.floating != starting_anchors {
+            if self.floating != next_anchors {
+                self.floating = next_anchors;
                 stagnant_steps = 0;
             }
             let mut method = if self.system.has_active() {
@@ -559,10 +564,16 @@ impl Newton<'_, '_> {
             {
                 // The iteration limit above allows one more update, including
                 // the optional refinement. No new direction is computed.
-                if crate::transient::near_roundoff(self.options)
+                // On an active system target explicit requests for near-roundoff
+                // continuity. Keep the existing passive and balance policies.
+                let tolerance = if self.system.has_active() {
+                    self.options.continuity_tolerance
+                } else {
+                    self.options.relative_tolerance
+                };
+                if near_roundoff(tolerance)
                     && matches!(self.time, TimeTerm::Implicit { .. })
                     && pseudo.is_none()
-                    && !self.system.has_active()
                     && let Some(improved) = self.refine_endpoint(&direction, full_step)
                 {
                     return Ok(improved);
@@ -610,7 +621,7 @@ impl Newton<'_, '_> {
     }
 
     /// Try the already available direction once before returning a converged
-    /// passive implicit state. Reassemble the full Jacobian for the endpoint.
+    /// implicit state. Reassemble the full Jacobian for the endpoint.
     fn refine_endpoint(&mut self, direction: &[f64], mut step: f64) -> Option<ConvergenceReport> {
         let n = self.system.pressure_count;
         let floor = self.system.pressure_floor();
@@ -655,6 +666,17 @@ impl Newton<'_, '_> {
             || !improves_merit(&self.eval.residual, &self.trial_eval.residual)
         {
             return None;
+        }
+        if self.system.has_active() {
+            // The trial was assembled with the current anchors. It must still
+            // select them, and preserve even coincident device boundaries.
+            if self.floating_at(&self.trial_state).ok()? != self.floating {
+                return None;
+            }
+            let modes = self.read_modes?;
+            if modes(&self.state)? != modes(&self.trial_state)? {
+                return None;
+            }
         }
         self.iteration += 1;
         std::mem::swap(&mut self.state, &mut self.trial_state);
@@ -961,6 +983,7 @@ mod tests {
         // Start deliberately away from the steady solution, with low pressure and reversed flow.
         let mut solver = Newton {
             time: TimeTerm::Steady,
+            read_modes: None,
             numeric: None,
             reuse_numeric: false,
             used_cached_direction: false,
@@ -1032,6 +1055,7 @@ mod tests {
         };
         let mut solver = Newton {
             time: TimeTerm::Steady,
+            read_modes: None,
             numeric: None,
             reuse_numeric: false,
             used_cached_direction: false,

@@ -1,5 +1,7 @@
 # E06 · Transitoires rapides et refus hors domaine (R21)
 
+[Décharge d’air sur vingt branches](branches50/README.md) · [Sensibilité aux échanges thermiques](branches50/thermique.md). Ni les 24 délais ni leur évolution avec l’ouverture ne suffisent à valider une rupture en réseau.
+
 [Onde de détente en tube isolé](tube49/README.md) · [Comparaison après réflexion avec les 16 capteurs de l’essai 11](tube49/mesures/README.md) · [Paroi en acier et azote réel](tube49/paroi/README.md)
 
 [Comparer les temps de décharge d’une cuve](cuve/etude/README.md) · [Retours d’onde sur cinq réseaux d’air](retours47/README.md)

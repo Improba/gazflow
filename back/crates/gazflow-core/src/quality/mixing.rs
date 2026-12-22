@@ -9,6 +9,7 @@ use crate::{
     steady::SteadyResult,
 };
 
+#[derive(Clone, Copy)]
 pub(super) struct Transfer {
     pub from: usize,
     pub to: usize,
@@ -85,7 +86,7 @@ pub(super) fn solve(
 
     let node_ids: Vec<_> = network.nodes.iter().map(|node| node.id.as_str()).collect();
     let previous_recipes: Vec<_> = node_ids.iter().map(|&id| previous[id]).collect();
-    let mixed = mix(
+    let mixed = steady_mix(
         &node_ids,
         &flows,
         &incoming,
@@ -105,13 +106,6 @@ pub(super) fn solve(
         .iter()
         .zip(mixed.values)
         .map(|(node, concentrations)| {
-            let total: f64 = concentrations.into_iter().sum();
-            if !total.is_finite()
-                || total <= 0.0
-                || concentrations.iter().any(|c| *c < -1e-12 * total)
-            {
-                return Err(format!("{}: invalid solved molar concentration", node.id));
-            }
             let nonnegative = concentrations.map(|value| value.max(0.0));
             let composition = Composition::from_molar_concentrations(nonnegative)
                 .map_err(|why| format!("{}: {why}", node.id))?;
@@ -164,6 +158,142 @@ pub(super) fn solve(
 pub(super) struct MixedConcentrations {
     pub values: Vec<[f64; COMPONENT_COUNT]>,
     pub reached: Vec<bool>,
+}
+
+/// Keep the fast solve and its diagnostics. Only a failed stationary solve
+/// can retry with equivalent equations for directly traceable circulations.
+fn steady_mix(
+    node_ids: &[&str],
+    flows: &[Transfer],
+    incoming: &[f64],
+    outgoing: &[f64],
+    source: &[[f64; COMPONENT_COUNT]],
+    previous: &[Composition],
+    negligible_kg_s: f64,
+) -> Result<MixedConcentrations, String> {
+    let attempt = |terms: &[Transfer]| {
+        let mixed = mix(
+            node_ids,
+            terms,
+            incoming,
+            outgoing,
+            source,
+            previous,
+            negligible_kg_s,
+        )?;
+        for (node, row) in node_ids.iter().zip(&mixed.values) {
+            let total: f64 = row.iter().sum();
+            if !total.is_finite() || total <= 0.0 || row.iter().any(|c| *c < -1e-12 * total) {
+                return Err(format!("{node}: invalid solved molar concentration"));
+            }
+        }
+        Ok(mixed)
+    };
+    attempt(flows).or_else(|original| {
+        let Some(terms) = single_inlet_equations(flows, incoming, source) else {
+            return Err(original);
+        };
+        attempt(&terms).map_err(|why| format!("{original}; single-inlet retry: {why}"))
+    })
+}
+
+/// On a strongly connected block without local feed and with just one
+/// upstream node, the unique solution is that node's concentration. A
+/// maximum or minimum propagates to all predecessors, including the inlet.
+/// This avoids losing its weight when recycle + inlet rounds to recycle.
+/// Only the linear system changes. Conservation uses the original rates.
+fn single_inlet_equations(
+    flows: &[Transfer],
+    incoming: &[f64],
+    source: &[[f64; COMPONENT_COUNT]],
+) -> Option<Vec<Transfer>> {
+    let n = incoming.len();
+    let mut next = vec![vec![]; n];
+    let mut prev = vec![vec![]; n];
+    let mut received = vec![0.; n];
+    for f in flows {
+        received[f.to] += f.received;
+        next[f.from].push(f.to);
+        prev[f.to].push(f.from);
+    }
+    // Iterative Kosaraju, restricted to nodes reachable from actual feeds.
+    let fed = |i: usize| source[i].iter().any(|&q| q > 0.);
+    let mut reached = vec![false; n];
+    let mut order = Vec::new();
+    let mut stack = Vec::new();
+    for root in (0..n).filter(|&i| fed(i)) {
+        stack.push((root, false));
+        while let Some((i, done)) = stack.pop() {
+            if done {
+                order.push(i);
+            } else if !reached[i] {
+                reached[i] = true;
+                stack.push((i, true));
+                stack.extend(next[i].iter().map(|&j| (j, false)));
+            }
+        }
+    }
+    let mut block = vec![None; n];
+    let mut inlet = vec![None; n];
+    for root in order.into_iter().rev() {
+        if block[root].is_some() {
+            continue;
+        }
+        let mut members = vec![root];
+        block[root] = Some(root);
+        let mut cursor = 0;
+        while cursor < members.len() {
+            let i = members[cursor];
+            cursor += 1;
+            for &j in &prev[i] {
+                if reached[j] && block[j].is_none() {
+                    block[j] = Some(root);
+                    members.push(j);
+                }
+            }
+        }
+        // An equality row requires a pure convex combination of the
+        // incoming transfers. Never mask a missing or invalid contribution.
+        if members.len() == 1
+            || members
+                .iter()
+                .any(|&i| fed(i) || !incoming[i].is_finite() || incoming[i] != received[i])
+        {
+            continue;
+        }
+        let mut external = members
+            .iter()
+            .flat_map(|&i| &prev[i])
+            .copied()
+            .filter(|&j| block[j] != Some(root));
+        if let Some(parent) = external.next()
+            && reached[parent]
+            && external.all(|other| other == parent)
+        {
+            for i in members {
+                inlet[i] = Some(parent);
+            }
+        }
+    }
+    if inlet.iter().all(Option::is_none) {
+        return None;
+    }
+    // Use the row's own denominator for the single coefficient of one.
+    let mut terms: Vec<_> = flows
+        .iter()
+        .copied()
+        .filter(|f| inlet[f.to].is_none())
+        .collect();
+    for (to, from) in inlet.into_iter().enumerate() {
+        if let Some(from) = from {
+            terms.push(Transfer {
+                from,
+                to,
+                received: incoming[to],
+            });
+        }
+    }
+    Some(terms)
 }
 
 /// Solve node molar-concentration balances. Positive known feeds anchor the
@@ -355,6 +485,87 @@ mod tests {
 
     fn composition() -> Composition {
         Composition::pure(crate::gas::composition::Component::Methane)
+    }
+
+    #[test]
+    fn traceable_recycle_keeps_its_single_upstream_mixture() {
+        let tiny = f64::EPSILON / 8.;
+        assert_eq!(1. + tiny, 1.);
+        let edges = [
+            Transfer {
+                from: 0,
+                to: 1,
+                received: tiny,
+            },
+            Transfer {
+                from: 1,
+                to: 2,
+                received: 1.,
+            },
+            Transfer {
+                from: 2,
+                to: 1,
+                received: 1.,
+            },
+            Transfer {
+                from: 2,
+                to: 3,
+                received: tiny,
+            },
+        ];
+        let mut feed = [[0.; COMPONENT_COUNT]; 4];
+        feed[0][0] = 3. * tiny;
+        feed[0][1] = 4. * tiny;
+        let rates = [tiny, 1., 1., tiny];
+        let ids = ["entry", "a", "b", "exit"];
+        // The unmodified matrix has a rank-one 2x2 block.
+        let previous = [composition(); 4];
+        assert!(mix(&ids, &edges, &rates, &rates, &feed, &previous, 0.).is_err());
+        let mixed = steady_mix(&ids, &edges, &rates, &rates, &feed, &previous, 0.).unwrap();
+        assert_eq!(mixed.reached, [true; 4]);
+        for row in mixed.values {
+            assert_eq!(row[0], 3.);
+            assert_eq!(row[1], 4.);
+        }
+    }
+
+    #[test]
+    fn ambiguous_and_unfed_circulations_are_never_rewritten() {
+        let mut feed = [[0.; COMPONENT_COUNT]; 4];
+        feed[0][0] = 1.;
+        feed[3][1] = 1.;
+        let mut edges = vec![
+            Transfer {
+                from: 1,
+                to: 2,
+                received: 1.,
+            },
+            Transfer {
+                from: 2,
+                to: 1,
+                received: 1.,
+            },
+        ];
+        let ids = ["a", "b", "c", "d"];
+        let rates = [1.; 4];
+        let previous = [composition(); 4];
+        assert!(single_inlet_equations(&edges, &rates, &feed).is_none());
+        assert!(steady_mix(&ids, &edges, &rates, &rates, &feed, &previous, 0.).is_err());
+        edges.push(Transfer {
+            from: 0,
+            to: 1,
+            received: 1e-25,
+        });
+        feed[2][1] = 1e-25;
+        assert!(single_inlet_equations(&edges, &rates, &feed).is_none());
+        feed[2][1] = 0.;
+        edges.push(Transfer {
+            from: 3,
+            to: 2,
+            received: 1e-25,
+        });
+        assert!(single_inlet_equations(&edges, &rates, &feed).is_none());
+        assert!(steady_mix(&ids, &edges, &rates, &rates, &feed, &previous, 0.).is_err());
     }
 
     #[test]

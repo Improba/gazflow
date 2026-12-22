@@ -733,7 +733,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             gas.as_ref(),
             publish,
         )?;
-        let precise = super::near_roundoff(stamp.solver_options());
+        let precise = super::near_roundoff(stamp.solver_options().relative_tolerance);
         let ports = previous.pipes.values().filter_map(|points| {
             Some((points.first()?.mass_flow_kg_s, points.last()?.mass_flow_kg_s))
         });
@@ -1179,6 +1179,20 @@ impl TransientStepper<'_, '_> {
             stamp.solver_options(),
             &mut self.cache,
             context,
+            &|state| {
+                // Use the publication path, including modes on contracted links.
+                let hydraulic = system
+                    .results_detailed(
+                        state,
+                        conditions,
+                        &self.config.hydraulic,
+                        stamp.model_options(),
+                        stamp.solver_options().relative_tolerance,
+                        false,
+                    )
+                    .ok()?;
+                Some(ModeSnapshot::from_hydraulics(&hydraulic))
+            },
         )
         .map_err(|failure| SolveError::NotConverged {
             reason: failure.reason,
@@ -1260,7 +1274,7 @@ impl TransientStepper<'_, '_> {
         // A small net flow can be lost when all inlets precede all withdrawals.
         let nodes = hydraulics.net_injection_kg_s.values().copied();
         let fuel = hydraulics.compressor_stations.values().map(|s| s.fuel_kg_s);
-        let boundary_flow = if super::near_roundoff(stamp.solver_options()) {
+        let boundary_flow = if super::near_roundoff(stamp.solver_options().relative_tolerance) {
             compensated(nodes.chain(fuel.map(|q| -q)))
         } else {
             nodes.sum::<f64>() - fuel.sum::<f64>()

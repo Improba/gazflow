@@ -5,6 +5,18 @@ implantation. La [matrice](README.md) indique ce qui a été vérifié et dans
 quelles limites. Pour retrouver un résultat, partir du rapport et du
 protocole de sa ligne. Les plans conservent aussi des campagnes historiques.
 
+La CI teste les [commutations du solveur](planning/newton50/README.md),
+l’exemple Rust du [4197](transient/c05/nomination50/README.md) et les
+quatre étapes de [reprise du journal](../../testing/reprise50/README.md)
+dans un même conteneur. Pour démontrer le retrait du support primaire,
+utiliser le lanceur à quatre conteneurs. Les contrôles Python du
+[11](transient/b14/precision50/README.md), de la [planification](planning/replan50/README.md),
+des [mélanges](hydrates-e08/melanges50/README.md) et des
+[branches](transient/e06/branches50/README.md) vérifient les lectures et
+les résultats archivés. Ils ne relancent pas toutes les simulations.
+Après une modification du moteur, rejouer les cas concernés et contrôler
+les empreintes, les refus et les modes avant de réviser les chiffres.
+
 Le [contrôle continu](../../../scripts/ci.sh) compare les baisses de pression
 du tube idéal aux [résultats enregistrés](transient/e06/tube49/mesures/README.md),
 puis vérifie les quatre séries du navigateur et le [graphique des seize capteurs](transient/e06/tube49/figure.py).

@@ -1,0 +1,28 @@
+{
+  "manifest": "8f775c6815c628fd0cede884dff7e179f3f46e89bc3da6656fd1c18738b64f6a",
+  "distinct_from_reference": 451,
+  "reference": "nomination_hot_2476.scn",
+  "choices": [
+    {
+      "rank": 1,
+      "name": "nomination_hot_1590.scn",
+      "sha256": "e5a308ed13e916e600a47ef9e4a67a63a0b3df715e40f4db09ff024538698aee",
+      "different": 746,
+      "relative_l1": 0.10020930800029376
+    },
+    {
+      "rank": 226,
+      "name": "nomination_hot_0685.scn",
+      "sha256": "d896616c08d15b5eaf29ed96ad10a03e496e64695bd052ac257bc55350a0018d",
+      "different": 776,
+      "relative_l1": 0.5564850314576771
+    },
+    {
+      "rank": 451,
+      "name": "nomination_hot_2596.scn",
+      "sha256": "266beddb76c99c495e0b69fe7330dabbbda7f3f5e0d462812ae475b8bc080c43",
+      "different": 790,
+      "relative_l1": 0.8689997711598124
+    }
+  ]
+}

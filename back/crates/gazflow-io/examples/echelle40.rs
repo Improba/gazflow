@@ -89,22 +89,65 @@ fn set_commands(conditions: &mut SimulationConditions, commands: Commands) {
     }
 }
 
+// Use a single archive entry, never an arbitrary path. Keep the historical
+// reference pressure even when another source injects more on the new day.
+fn selected_scenario(name: &str) -> Option<PathBuf> {
+    let code = name.strip_prefix("nomination_hot_")?.strip_suffix(".scn")?;
+    (code.len() == 4 && code.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| Path::new(SCENARIO).with_file_name(name))
+}
+
+fn keep_reference(anchors: &mut BTreeMap<String, f64>, flows: &mut BTreeMap<String, MassFlow>) {
+    assert_eq!(anchors.len(), 1);
+    if anchors.contains_key("source_11") {
+        return;
+    }
+    let (old, value) = anchors.pop_first().unwrap();
+    let nominated = flows.remove("source_11").expect("missing source_11");
+    let previous = flows.insert(old, MassFlow::from_kg_per_second(value).unwrap());
+    assert!(previous.is_none());
+    anchors.insert("source_11".into(), nominated.kg_per_second());
+}
+
 fn main() {
-    let args: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let arguments: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let mut args = &arguments[..];
+    let scenario = if let [option, name, rest @ ..] = args
+        && option.as_os_str() == "--nomination"
+    {
+        args = rest;
+        name.to_str()
+            .and_then(selected_scenario)
+            .expect("nomination_hot_NNNN.scn required")
+    } else {
+        PathBuf::from(SCENARIO)
+    };
     assert!(
         (3..=7).contains(&args.len()),
-        "echelle40 COMMANDES AMORCE|- SORTIE [BORNES|-] [jour [PILOTAGE [ajuster]]]"
+        "echelle40 [--nomination nomination_hot_NNNN.scn] COMMANDES AMORCE|- SORTIE [BORNES|-] [jour|jour-strict [PILOTAGE [ajuster]]]"
     );
-    assert!(args.get(4).is_none_or(|p| p.as_os_str() == "jour"));
+    let strict = args.get(4).is_some_and(|p| p.as_os_str() == "jour-strict");
+    assert!(
+        args.get(4)
+            .is_none_or(|p| p.as_os_str() == "jour" || strict)
+    );
     assert!(args.get(6).is_none_or(|p| p.as_os_str() == "ajuster"));
     let data = workspace::data_dir();
     let mut study = all_open_global_gas_case(
         &data.join("GasLib-4197.net"),
         &data.join("GasLib-4197.cs"),
-        &data.join(SCENARIO),
+        &data.join(&scenario),
     )
     .unwrap();
-    set_commands(&mut study.conditions, load_json(&args[0]));
+    let commands: Commands = load_json(&args[0]);
+    if args.len() != arguments.len() {
+        assert!(commands.references_pa.contains_key("source_11"));
+        keep_reference(
+            &mut study.anchor_nominated_kg_s,
+            &mut study.conditions.mass_injection_kg_s,
+        );
+    }
+    set_commands(&mut study.conditions, commands);
     let original_network = fingerprint(&study.network);
     let adjustments: Vec<BoundEdit> = args
         .get(3)
@@ -179,6 +222,12 @@ fn main() {
         "elapsed_s": started.elapsed().as_secs_f64(),
         "nominated_reference_kg_s": study.anchor_nominated_kg_s,
     });
+    if args.len() != arguments.len() {
+        document["nomination"] = json!({
+            "path": scenario,
+            "sha256": Fingerprint::from_bytes(&fs::read(data.join(&scenario)).unwrap()),
+        });
+    }
     match result {
         Err(err) => document["refusal"] = json!(err),
         Ok(solution) => {
@@ -206,7 +255,7 @@ fn main() {
                 "warnings": value.warnings, "report": solution.report(),
                 "quality_iterations": quality.iterations,
             });
-            if args.get(4).is_some_and(|arg| arg.as_os_str() == "jour") {
+            if args.get(4).is_some() {
                 fs::write(&args[2], serde_json::to_vec(&document).unwrap()).unwrap();
                 document["day"] = run_day(
                     &study.network,
@@ -215,7 +264,10 @@ fn main() {
                     &solution,
                     args.get(5).map(|p| load_json(p)),
                     &adjustments,
-                    args.len() == 7,
+                    DayOptions {
+                        tune: args.len() == 7,
+                        strict,
+                    },
                 );
             }
         }
@@ -313,6 +365,11 @@ fn apply_bound_edits(network: &mut Network, adjustments: &[BoundEdit]) {
 #[path = "echelle40/pilotage42.rs"]
 mod pilotage42;
 
+struct DayOptions {
+    tune: bool,
+    strict: bool,
+}
+
 fn run_day(
     network: &Network,
     conditions: &SimulationConditions,
@@ -320,7 +377,7 @@ fn run_day(
     stationary: &gazflow_core::result::Solution<gazflow_core::steady::SteadyResult>,
     actions: Option<[pilotage42::Action; 24]>,
     adjustments: &[BoundEdit],
-    tune: bool,
+    DayOptions { tune, strict }: DayOptions,
 ) -> Value {
     use gazflow_core::{
         options::{Integrator, StepControl},
@@ -350,17 +407,22 @@ fn run_day(
     };
     config.output_times_s = Some(times);
     config.retain_outputs_only = true;
-    let stamp = ModelStamp::new(
-        *stationary.stamp().model_options(),
-        SolverOptions {
-            integrator: Integrator::TrBdf2,
-            step_control: StepControl {
-                adaptive: false,
-                max_seconds: 300.0,
-                ..Default::default()
-            },
+    let mut solver = SolverOptions {
+        integrator: Integrator::TrBdf2,
+        step_control: StepControl {
+            adaptive: false,
+            max_seconds: 300.0,
             ..Default::default()
         },
+        ..Default::default()
+    };
+    if strict {
+        solver.relative_tolerance = 2e-13;
+        solver.continuity_tolerance = 1e-14;
+    }
+    let stamp = ModelStamp::new(
+        *stationary.stamp().model_options(),
+        solver,
         fingerprint(network),
         fingerprint(&schedule),
         EosEvaluation::Direct,
@@ -431,6 +493,9 @@ fn run_day(
         },
     );
     let mut result = json!({"elapsed_s": started.elapsed().as_secs_f64(), "steps": steps, "initial_mass_kg": initial_mass});
+    if strict {
+        result["solver"] = json!(solver);
+    }
     if actions.is_some() {
         result["peak_rss_kib"] = json!(pilotage42::peak_rss_kib());
         result["actions"] = json!(actions);
@@ -451,4 +516,39 @@ fn run_day(
         Err(error) => result["refusal"] = json!(error),
     }
     result
+}
+
+#[cfg(test)]
+mod nominations {
+    use super::*;
+
+    #[test]
+    fn restrict_archive_names() {
+        assert_eq!(
+            selected_scenario("nomination_hot_2476.scn").unwrap(),
+            Path::new(SCENARIO)
+        );
+        for name in [
+            "../nomination_hot_2476.scn",
+            "nomination_hot_123.scn",
+            "nomination_hot_0000.scn/other",
+            "nomination_hot_١٢.scn",
+        ] {
+            assert!(selected_scenario(name).is_none());
+        }
+    }
+
+    #[test]
+    fn restoring_the_reference_keeps_all_nominations() {
+        let mut anchors = BTreeMap::from([("source_10".to_owned(), 83.)]);
+        let mut flows = BTreeMap::from([(
+            "source_11".to_owned(),
+            MassFlow::from_kg_per_second(40.).unwrap(),
+        )]);
+        keep_reference(&mut anchors, &mut flows);
+        keep_reference(&mut anchors, &mut flows);
+        assert_eq!(flows.len(), 1);
+        assert_eq!(flows["source_10"].kg_per_second(), 83.);
+        assert_eq!(anchors, BTreeMap::from([("source_11".to_owned(), 40.)]));
+    }
 }

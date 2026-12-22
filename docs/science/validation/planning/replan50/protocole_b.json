@@ -1,0 +1,7 @@
+{
+  "schema": "gazflow-replan50b/v1",
+  "base_sha256": "540fc3fbdc674756d4ce3cf72471f963bb572617c60f9cd3bdf4451284a17211",
+  "hours_j2": [0, 3, 6, 9, 12, 24],
+  "extra_sink122_j2_kg_s": [0.25, 0.25, -3.75, 5.25, 0, 0],
+  "scope": "Shift 5 kg/s from 06:00 to 09:00 at sink_122, preserving total J2 demand. Use the same truth and estimated archives, forecasts, frozen ranking, grid and criteria as replan50. Recompute both realizations after freezing that ranking."
+}

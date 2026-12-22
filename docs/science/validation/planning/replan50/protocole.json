@@ -1,0 +1,10 @@
+{
+  "schema": "gazflow-replan50/v1",
+  "controls_sha256": "24505f3141ceb3f66473ed76a5b17885b189575f5403c84c822300b14a03b507",
+  "forecast_sha256": "ec31c3c848d1f6739fab2045abdb401a3c3361ba83ed1a5dad7ab66d2eaf608b",
+  "forecast_step_s": 300,
+  "reference_step_s": 150,
+  "start_s": 64800,
+  "premium_eur_kg": [0, 0.02, 0.018616],
+  "scope": "From E's 18h archive, refine only the time grid of truth and both realizations. Keep 49C demands, 49F delayed sensors and forecast, all price bands and all acceptance limits. Freeze choice before realizations. Compare hold, yesterday, forecast and realized rankings. Include the historical forecast switching premium rounded to 1 micro-euro per kg."
+}

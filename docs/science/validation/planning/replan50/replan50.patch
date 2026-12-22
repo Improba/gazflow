@@ -1,0 +1,12 @@
+--- replan49c.rs
++++ replan50.rs
+@@ -146 +146,2 @@
+-    let step = 300.;
++    ensure!(matches!(name.as_str(), "truth" | "actual_hold" | "actual_quarter"));
++    let step = 150.;
+@@ -345 +346 @@
+-        include_bytes!("../../../../docs/science/validation/planning/replan49/protocole_c.json");
++        include_bytes!("../../../../docs/science/validation/planning/replan50/protocole.json");
+@@ -348 +349 @@
+-    ensure!(protocol_sha == "24505f3141ceb3f66473ed76a5b17885b189575f5403c84c822300b14a03b507");
++    ensure!(protocol_sha == "540fc3fbdc674756d4ce3cf72471f963bb572617c60f9cd3bdf4451284a17211");

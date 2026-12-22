@@ -45,7 +45,8 @@ docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/te46
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45/moteur
-  for suite in planning/replan49 transient/regulation49 transient/e06/tube49/paroi planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 transient/c05/stabilite46 transient/regulation46 transient/regulation47 transient/e06/retours47 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
+  for suite in planning/replan50 transient/c05/nomination50 transient/c05/melange50 transient/e06/branches50 transient/b14/precision50 hydrates-e08/melanges50 \
+    planning/replan49 transient/regulation49 transient/e06/tube49/paroi planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 transient/c05/stabilite46 transient/regulation46 transient/regulation47 transient/e06/retours47 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
   do
     python3 -B -m unittest discover -s "/repo/docs/science/validation/$suite"
   done
@@ -62,6 +63,7 @@ echo ""
 echo "--- [4/8] Rust : cargo test ---"
 docker compose run --rm back cargo test --workspace --locked
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure --example rupture40 --example ondes45
+docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-io --example echelle40
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-study --example surveillance42
 docker compose run --rm --no-deps -T back sh -ec '
   sh ../docs/testing/surveillance45/rejouer.sh /tmp/surveillance
@@ -75,6 +77,14 @@ docker compose run --rm --no-deps -T back sh -ec '
   python3 -B ../docs/science/validation/transient/e06/tube49/mesures/rapport.py target/debug/gazflow-back > /tmp/azote.html
   target/debug/examples/surveillance42 backup > /tmp/releve.json
   python3 -B ../scripts/reprise49/verifier.py target/debug/gazflow-back /tmp/releve.json /tmp/reprise49 > /tmp/reprise49.json
+  v=../scripts/reprise50/verifier.py
+  b=target/debug/gazflow-back
+  r=$(mktemp -d)
+  mkdir "$r/source" "$r/depot" "$r/suite" "$r/control" "$r/audit" "$r/target"
+  python3 -B "$v" primaire "$b" /tmp/releve.json "$r/source" "$r/depot" "$r/suite" "$r/control" "$r/audit"
+  python3 -B "$v" secours "$b" /tmp/releve.json "$r/depot" "$r/suite" "$r/control" "$r/target"
+  python3 -B "$v" redemarrer "$b" "$r/target"
+  python3 -B "$v" comparer /tmp/releve.json "$r/audit" "$r/target" > /tmp/reprise50.json
   python3 -B ../docs/science/validation/transient/e06/cuve/etude/verifier.py target/debug/gazflow-back --check > /tmp/cuve.json
 '
 
