@@ -9,9 +9,26 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 from zipfile import ZipFile
+from gaslib39 import extract, historical
 
 
 class TestDownloads(unittest.TestCase):
+    def test_changed_archive_is_refused_before_writing(self):
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            archive = folder / "test.zip"
+            archive.write_bytes(b"unexpected response")
+            with self.assertRaisesRegex(ValueError, "Empreinte"):
+                extract(archive, folder / "target")
+            self.assertFalse((folder / "target").exists())
+
+    def test_historical_serialization_preserves_flow_value(self):
+        name, raw = historical("GasLibE-39-v1-20260831_01.scn",
+                               b'<scenario id="GasLibE_39_scenario_01"><flow value="12.345" '
+                               b'unit="1000m_cube_per_hour"/></scenario>')
+        self.assertEqual(name, "GasLib-39-v1-20231119_01.scn")
+        self.assertEqual(raw, b'<scenario id="GasLib_39_scenario_01"><flow value="12.345"/></scenario>\n')
+
     def test_retry_and_keep_previous_corpus(self):
         requests = Counter()
         archive = BytesIO()
@@ -39,6 +56,9 @@ class TestDownloads(unittest.TestCase):
             script = directory / "fetch_test_corpus.sh"
             source = Path(__file__).with_name(script.name).read_text()
             script.write_text(re.sub(r"https://[^/]+/", f"http://127.0.0.1:{server.server_port}/", source))
+            # Isoler la reprise HTTP du contrôle des deux véritables archives.
+            (directory / "gaslib39.py").write_text(
+                "from zipfile import ZipFile\nimport sys\nZipFile(sys.argv[1]).extractall(sys.argv[2])\n")
             (directory / "extract_scigrid_snippet.py").write_text(
                 "from pathlib import Path\nimport sys\n(Path(sys.argv[2]) / 'snippet').touch()\n")
             corpus = directory.parent / "docs/testing/corpus/external"

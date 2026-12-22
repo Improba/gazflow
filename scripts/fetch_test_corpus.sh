@@ -17,10 +17,10 @@ download() {
 }
 
 echo "==> GasLib-39 (control valves, scénarios)"
-G39_URL="https://gaslib.zib.de/download/testData/GasLib-39-v1-20231119.zip"
+G39_URL="https://zenodo.org/records/22141135/files/GasLibE-39-v1.zip"
 G39_ZIP="$TMP_DIR/GasLib-39.zip"
 download "$G39_ZIP" "$G39_URL"
-unzip -q "$G39_ZIP" -d "$TMP_DIR/gaslib-39"
+python3 -B "$SCRIPT_DIR/gaslib39.py" "$G39_ZIP" "$TMP_DIR/gaslib-39"
 
 echo "==> TRR154 transitoire GasLib-11 (.bcd + .state)"
 TRR_BCD="https://www.trr154.fau.de/shared-files/6818/?GasLib-11-sinus-InputData-1.bcd-1.bcd"

@@ -26,9 +26,11 @@ dans les sources consultées. [Gas.xsd](https://gaslib.zib.de/schema/Gas.xsd) ·
 
 Le dépôt officiel renvoie désormais vers le jeu **GasLibE-39**. Le producteur
 indique que les données du réseau et des scénarios ont été reprises sous
-ce nouveau nom. Le rejeu ci-dessous utilise l’archive historique 20231119
-et vérifie son empreinte exacte. Il ne valide pas les octets de l’archive
-renommée. Pour citer le jeu, suivre la demande du ZIB et référencer
+ce nouveau nom. Les tests utilisent les octets de la version 20231119.
+Le [téléchargement](../../../../testing/corpus/README.md#gaslib-39-diagnostic-des-bornes-à-zéro)
+vérifie l’archive GasLibE-39 de 2026 puis reconstitue exactement les treize
+fichiers historiques, sans changement des limites ni des valeurs de débit.
+Les empreintes de l’archive ZIP et des fichiers extraits sont distinctes. Pour citer le jeu, suivre la demande du ZIB et référencer
 la thèse de Felix Hennings. [Journal GasLib](https://gaslib.zib.de/) · [Dépôt GasLibE-39](https://doi.org/10.5281/zenodo.22141135) · [Thèse de Felix Hennings](https://doi.org/10.14279/depositonce-18303)
 
 ## Effet sur les dix nominations

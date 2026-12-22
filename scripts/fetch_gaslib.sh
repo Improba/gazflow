@@ -11,7 +11,7 @@ GASLIB_BASE="https://gaslib.zib.de"
 declare -A DATASET_URLS=(
     ["GasLib-11"]="$GASLIB_BASE/download/testData/GasLib-11-v1-20211130.zip"
     ["GasLib-24"]="$GASLIB_BASE/download/testData/GasLib-24-v1-20211130.zip"
-    ["GasLib-39"]="$GASLIB_BASE/download/testData/GasLib-39-v1-20231119.zip"
+    ["GasLib-39"]="https://zenodo.org/records/22141135/files/GasLibE-39-v1.zip"
     ["GasLib-40"]="$GASLIB_BASE/download/testData/GasLib-40-v1-20211130.zip"
     ["GasLib-135"]="$GASLIB_BASE/download/testData/GasLib-135-v1-20211130.zip"
     ["GasLib-582"]="$GASLIB_BASE/download/data/GasLib-582-v2-20211129.zip"
@@ -41,7 +41,9 @@ ZIP_FILE="$(basename "$URL")"
 DEST="$DAT_DIR/$ZIP_FILE"
 
 echo "Téléchargement de $REQUESTED depuis $URL …"
-if ! curl -fSL -o "$DEST" "$URL"; then
+if [[ "$REQUESTED" == GasLib-39 ]]; then
+    curl -fSL --retry 3 --connect-timeout 20 --max-time 180 --retry-max-time 240 -o "$DEST" "$URL"
+elif ! curl -fSL -o "$DEST" "$URL"; then
     # Fallback vers les anciennes archives non versionnées.
     LEGACY_URL="$GASLIB_BASE/download/testData/old-versions/$REQUESTED.zip"
     echo "URL principale indisponible, tentative fallback: $LEGACY_URL"
@@ -49,7 +51,11 @@ if ! curl -fSL -o "$DEST" "$URL"; then
 fi
 
 echo "Extraction dans $DAT_DIR …"
-if [[ "$mode" == --topology-only ]]; then
+if [[ "$REQUESTED" == GasLib-39 ]]; then
+    options=()
+    if [[ "$mode" == --topology-only ]]; then options+=(--topology-only); fi
+    python3 -B "$SCRIPT_DIR/gaslib39.py" "$DEST" "$DAT_DIR" "${options[@]}"
+elif [[ "$mode" == --topology-only ]]; then
     topology=('*.net' '*.cs')
     if [[ "$REQUESTED" == GasLib-582 || "$REQUESTED" == GasLib-4197 ]]; then
         topology+=('*.cdf')

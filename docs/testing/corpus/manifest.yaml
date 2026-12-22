@@ -68,7 +68,7 @@ external:
     phase: [P8, P10]
     script: fetch_test_corpus.sh
     dir: external/gaslib-39/
-    source: https://gaslib.zib.de/download/testData/GasLib-39-v1-20231119.zip
+    source: https://zenodo.org/records/22141135/files/GasLibE-39-v1.zip
 
   - id: transient-gaslib-11
     phase: [P11]
