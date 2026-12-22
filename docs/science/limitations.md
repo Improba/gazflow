@@ -76,10 +76,16 @@ le choix de paroi qui améliore les temps de passage en pression laisse un
 instantanée. Conserver les domaines et les refus actuels.
 
 Le [calcul de cuve](model/blowdown-e06.md) est une étude autonome.
-Les deux limites thermiques supposent une température uniforme dans la
+Les trois hypothèses thermiques supposent une température uniforme dans la
 cuve. La section effective est une entrée. Les [essais sur air](validation/transient/e06/cuve/README.md)
 ne valident ni la rupture d’une conduite ni les changements de phase.
 Le débit de tuyère peut être sonique sans étendre le domaine du réseau.
+
+L’[échange fini](validation/transient/e06/cuve/echange53/README.md) impose une
+conductance constante et une paroi maintenue à la température initiale du
+gaz. Son inertie et la stratification du gaz sont ignorées. Aucune valeur
+de conductance n’est déduite des essais. Un passage de pression peut
+survenir plus tard que dans les deux cas de référence.
 
 Le volet [Décharge de cuve](validation/transient/e06/cuve/etude/README.md)
 suppose une ouverture instantanée, une contre-pression constante et un gaz
@@ -124,7 +130,7 @@ publiques déjà notées ni sur l’estimation des réseaux maillés.
 - Le volet **Autonomie d’un réservoir** porte sur le premier contact avec une limite dans l’horizon saisi. Le contact avec une capacité peut précéder un déficit. L’intervalle affiché reflète la résolution de restitution. Le dossier local permet de relancer le même calcul autonome avec ses paramètres. [Critères et limites du banc](validation/transient/b07-reservoir.md)
 
 - Les conduites représentent un écoulement de gaz monophasique en une dimension, dans le régime subsonique visé par les essais. L’Euler isotherme représente l’inertie et la propagation de pression. La qualification porte sur les conduites intactes et les lois d’ouvrages disponibles. Les ruptures, les chocs compressibles et les changements de phase sortent de ce domaine. [Lois et maillage](model/02-pipe.md)
-- La thermique est formulée à faible Mach, avec échanges à coefficient global ou [mémoire radiale de paroi et de sol](model/05b-transient-thermal-coupling.md#paroi-sol-et-conditionnement-facultatifs) sur les conduites configurées. Elle couvre le transport de l’enthalpie, le travail de pression transitoire et la détente isenthalpique aux organes concernés. La couronne homogène à deux capacités garde un champ lointain imposé. Les hydrates et la conduction axiale sont hors du modèle. La qualité suppose le mélange parfait aux nœuds et néglige la diffusion axiale. La [réduction facultative de lots](validation/transient/c02-quality-memory/README.md) conserve les quantités intégrées mais peut lisser les fronts à l’intérieur des classes. Une limite de capacité peut interrompre le calcul. Le transitoire utilise des frontières en pression ou en débit massique. [Thermique](model/05-thermal.md) · [Qualité et énergie](model/06-quality-energy.md)
+- La thermique est formulée à faible Mach, avec échanges à coefficient global ou [mémoire radiale de paroi et de sol](model/05b-transient-thermal-coupling.md#paroi-sol-et-conditionnement-facultatifs) sur les conduites configurées. Elle couvre le transport de l’enthalpie, le travail de pression transitoire et la détente isenthalpique aux organes concernés. Les [contacts gaz-paroi simultanés](validation/transient/paroi53/README.md) gardent une température commune par lot et un cₚ gelé par échange. Le calcul demande un pas plus court si 1 024 subdivisions ne suffisent pas. La couronne homogène à deux capacités garde un champ lointain imposé. Les hydrates et la conduction axiale sont hors du modèle. La qualité suppose le mélange parfait aux nœuds et néglige la diffusion axiale. La [réduction facultative de lots](validation/transient/c02-quality-memory/README.md) conserve les quantités intégrées mais peut lisser les fronts à l’intérieur des classes. Une limite de capacité peut interrompre le calcul. Le transitoire utilise des frontières en pression ou en débit massique. [Thermique](model/05-thermal.md) · [Qualité et énergie](model/06-quality-energy.md)
 - Le [suivi des livraisons](validation/transient/c04-delivery/README.md) attribue au stock initial une origine distincte. Le mélange est instantané aux nœuds. Les durées de dépassement sont limitées par les sous-intervalles de transport et la résolution des lots. Les volumes, PCS et indices de Wobbe dépendent des bases déclarées. Aucune certification de comptage n’a été réalisée.
 - Pour les propriétés du gaz, les cas GERG de référence couvrent un domaine de températures, de pressions et de compositions documenté. Les tables utilisent les recettes sources déclarées, avec les règles de prolongement des axes physiques et de refus de composition hors simplexe. Les valeurs calorifiques volumiques dépendent des références ISO 6976 explicites et du domaine d’application de la méthode. [Propriétés et interpolation](model/01-gas.md) · [ISO 6976](model/calorific-iso6976.md)
 - Les [stations libres et génériques](model/04-station-control.md#niveaux-de-modélisation) donnent des puissances de préétude. Elles ne modélisent ni le combustible ni le coût des entraînements. La vérification NoVa exige une commande détaillée pour comprimer.
@@ -144,6 +150,9 @@ Les temps d’ouverture et les historiques complets aux tés manquent. La
 sensibilité à la paroi ne permet pas de choisir un coefficient d’échange.
 Le [second coefficient de contraction](validation/transient/e06/branches51/README.md)
 inverse le sens de l’erreur à faible ouverture sans expliquer le front incident.
+Avec la [convection dépendant du débit](validation/transient/e06/branches53/README.md)
+et une paroi fixe à 288 K, les 24 passages arrivent trop tard. Huit
+écarts de grille dépassent aussi le critère de 0,05 s.
 
 Le [test CH₄ et CO₂](validation/hydrates-e08/melanges50/README.md) porte
 sur l’équilibre de dissociation, avec comparaison à des pressions de gaz

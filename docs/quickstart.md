@@ -482,6 +482,17 @@ placer `cuve.json` dans le dossier courant et lancer la commande suivante.
 docker compose run --rm --no-deps -T back cargo run --quiet --locked -p gazflow-server --bin gazflow-back -- vessel - < cuve.json > resultat-cuve.json
 ```
 
+Pour tester une paroi à température fixe, cocher **Ajouter l’échange thermique fini**,
+saisir **20 W/K**, puis relancer le calcul. À 21 s, lire environ 254 K
+et 1,85 bar absolu sur la troisième courbe. Le gaz remonte ensuite en
+température. Avec ces hypothèses, le passage à 1,5 bar prend 24,37 s.
+La conductance UA s’applique à toute la cuve. Un coefficient en W/(m²·K)
+doit être multiplié par la surface d’échange en m².
+
+Le fichier d’entrée ajoute le champ facultatif `"wall_conductance_w_k": 20`.
+Sa valeur doit être strictement positive. Omettre le champ pour conserver
+les deux courbes de référence seules. [Fichier prêt à rejouer](science/validation/transient/e06/cuve/etude/air-paroi.json).
+
 [Exemple air et vérification](science/validation/transient/e06/cuve/etude/README.md) ·
 Cette étude autonome ne simule pas la rupture d’un ouvrage.
 

@@ -1,5 +1,11 @@
 # Plan noyau v2 — lots de travail
 
+**Thermique du 22 décembre.** C03 corrige le [biais des contacts successifs](../science/validation/transient/paroi53/README.md).
+E06 ajoute l’[échange fini en cuve](../science/validation/transient/e06/cuve/echange53/README.md).
+Sur [vingt branches](../science/validation/transient/e06/branches53/README.md),
+les 24 passages tardifs écartent la loi testée dans cette configuration.
+La rupture en réseau reste hors du domaine validé.
+
 [Contrôles du 22 décembre](essais-reprise.md#preuves-encore-attendues) · Tolérances sur réseau actif, changement de nomination sur le 4197, plan de J+1 à deux pas de temps, basculement du journal, décharge à vingt branches et hydrates de mélange.
 
 [Décisions du 22 décembre](essais-reprise.md#décisions-du-22-décembre) · B07, service après réduction. D03, prévision pendant un retard de mesure. D05, écarts persistants de comptage. E06, exercice de rupture et étude thermique de cuve. Les six lots partiels et les quatre recettes de remplacement restent ouverts.

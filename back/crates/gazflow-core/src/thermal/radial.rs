@@ -285,6 +285,35 @@ fn exchanged_j(delta_k: f64, conductance_w_k: f64, reciprocal_capacity: f64, sec
     delta_k * (fraction / reciprocal_capacity)
 }
 
+/// Intersection on the mass coordinate, as a fraction of the wall cell.
+pub(crate) struct GasContact {
+    pub parcel: usize,
+    pub wall: usize,
+    pub fraction: f64,
+}
+
+// For X ~ Poisson(x), return Pr(X > k) in increasing order of k. Sum
+// backwards to avoid subtracting the CDF from one for weak exchanges.
+// x <= 16 by subdivision, so the first neglected term beyond 96 terms
+// is smaller than 1e-40. Stop earlier when the tail is negligible.
+fn poisson_tails(x: f64) -> Vec<f64> {
+    let mut tails = Vec::new();
+    let mut probability = (-x).exp();
+    for k in 1..=96 {
+        probability *= x / f64::from(k);
+        tails.push(probability);
+        if f64::from(k) > x && probability < 1e-18 {
+            break;
+        }
+    }
+    let mut sum = 0.0;
+    for term in tails.iter_mut().rev() {
+        sum += *term;
+        *term = sum;
+    }
+    tails
+}
+
 impl RadialCell {
     pub(crate) fn stock_j(self, temperature: &RadialTemperature) -> [f64; 2] {
         [
@@ -325,7 +354,97 @@ impl RadialCell {
         Ok(())
     }
 
-    pub(crate) fn gas_step(
+    /// Simultaneous wall contacts at frozen gas capacities. The returned heat
+    /// is credited to each parcel's enthalpy by the transport operator.
+    pub(crate) fn gas_contacts(
+        self,
+        walls: &mut [RadialTemperature],
+        gas: &[(Temperature, f64)],
+        contacts: &[GasContact],
+        seconds: f64,
+    ) -> Result<Vec<f64>, String> {
+        // Preserve the analytic two-capacity solution on aligned meshes.
+        if gas.len() == walls.len()
+            && gas.len() == contacts.len()
+            && contacts
+                .iter()
+                .enumerate()
+                .all(|(i, c)| c.parcel == i && c.wall == i)
+        {
+            return contacts
+                .iter()
+                .map(|c| {
+                    let (t, capacity) = gas[c.parcel];
+                    self.gas_step(&mut walls[c.wall], t, capacity, c.fraction, seconds)
+                })
+                .collect();
+        }
+
+        // Index the sparse bipartite graph by gas parcels, then wall cells.
+        let mut initial = Vec::with_capacity(gas.len() + walls.len());
+        let mut inverse = Vec::with_capacity(initial.capacity());
+        for &(temperature, capacity) in gas {
+            if !(capacity.is_finite() && capacity > 0.0 && capacity.recip().is_finite()) {
+                return Err("gas heat capacity outside numeric range".into());
+            }
+            initial.push(temperature.kelvin());
+            inverse.push(capacity.recip());
+        }
+        for state in walls.iter() {
+            initial.push(state.wall_k.kelvin());
+            inverse.push(self.wall_capacity_j_k.recip());
+        }
+        let mut increment = vec![0.0; initial.len()];
+        for c in contacts {
+            let conductance = self.gas_wall_w_k * c.fraction;
+            increment[c.parcel] += conductance;
+            increment[gas.len() + c.wall] += conductance;
+        }
+        let rate = increment
+            .iter()
+            .zip(&inverse)
+            .map(|(g, inv)| g * inv)
+            .fold(0.0_f64, f64::max);
+        let x = seconds * rate;
+        let slices = (x / 16.0).ceil().max(1.0);
+        if !(rate.is_finite() && rate > 0.0 && x.is_finite() && slices <= 1024.0) {
+            return Err("gas-wall exchange outside numerical range, reduce the time step".into());
+        }
+        let tails = poisson_tails(x / slices);
+        let mut heat = vec![0.0; initial.len()];
+        let mut temperature = initial.clone();
+        for _ in 0..slices as usize {
+            // Uniformization of dT/dt = A T. P = I + A/rate has nonnegative
+            // rows of sum one. The Poisson average of P^k T is exp(A dt) T.
+            // Sum its successive increments in joules, counting each contact
+            // once with opposite signs. Never recover heat by subtracting
+            // nearly equal absolute temperatures.
+            for &weight in &tails {
+                increment.fill(0.0);
+                for c in contacts {
+                    let wall = gas.len() + c.wall;
+                    let delta = temperature[wall] - temperature[c.parcel];
+                    let transfer = (self.gas_wall_w_k * c.fraction / rate) * delta;
+                    increment[c.parcel] += transfer;
+                    increment[wall] -= transfer;
+                }
+                for i in 0..temperature.len() {
+                    temperature[i] += increment[i] * inverse[i];
+                    heat[i] += weight * increment[i];
+                }
+            }
+            for i in 0..temperature.len() {
+                temperature[i] = initial[i] + heat[i] * inverse[i];
+            }
+        }
+        for (wall, &kelvin) in walls.iter_mut().zip(&temperature[gas.len()..]) {
+            wall.wall_k = Temperature::from_kelvin(kelvin).map_err(|why| why.to_string())?;
+        }
+        heat.truncate(gas.len());
+        Ok(heat)
+    }
+
+    fn gas_step(
         self,
         state: &mut RadialTemperature,
         gas: Temperature,
@@ -402,6 +521,62 @@ mod tests {
             .gas_step(&mut radial, temperature(310.0), 1200.0, 1.0, 1200.0)
             .unwrap();
         assert!((310.0 + heat / 1200.0 - 297.357_588_823_428_85).abs() < 1e-10);
+    }
+
+    #[test]
+    fn shared_contacts_follow_the_four_modes_of_a_five_capacity_chain() {
+        // Gas, wall, gas, wall, gas. Four equal 1 W/K contacts and five
+        // capacities of 100 J/K give the path Laplacian with insulated ends.
+        let cell = RadialCell {
+            wall_capacity_j_k: 100.0,
+            soil_capacity_j_k: 1.0,
+            gas_wall_w_k: 2.0,
+            wall_soil_w_k: 1.0,
+            soil_far_w_k: 1.0,
+        };
+        let contacts = [(0, 0), (1, 0), (1, 1), (2, 1)].map(|(parcel, wall)| GasContact {
+            parcel,
+            wall,
+            fraction: 0.5,
+        });
+        let solution = |node: usize, time: f64| {
+            let mut value = 300.0;
+            for (k, amplitude) in [6.0, -3.0, 2.0, 1.0].into_iter().enumerate() {
+                let angle = (k + 1) as f64 * PI / 5.0;
+                let decay = 2.0 * (1.0 - angle.cos()) / 100.0;
+                value += amplitude * ((node as f64 + 0.5) * angle).cos() * (-decay * time).exp();
+            }
+            value
+        };
+        let initial = |node| Temperature::from_kelvin(solution(node, 0.0)).unwrap();
+        let gas = [0, 2, 4].map(|i| (initial(i), 100.0));
+        let walls = [1, 3].map(|i| RadialTemperature {
+            wall_k: initial(i),
+            soil_k: initial(i),
+        });
+        for seconds in [1e-6, 25.0, 150.0, 1000.0] {
+            let mut state = walls.clone();
+            let heat = cell
+                .gas_contacts(&mut state, &gas, &contacts, seconds)
+                .unwrap();
+            let mut residual = heat.iter().sum::<f64>();
+            for (i, q) in heat.iter().enumerate() {
+                let expected = solution(2 * i, seconds);
+                assert!((gas[i].0.kelvin() + q / 100.0 - expected).abs() < 1e-11);
+            }
+            for (i, wall) in state.iter().enumerate() {
+                let expected = solution(2 * i + 1, seconds);
+                assert!((wall.wall_k.kelvin() - expected).abs() < 1e-11);
+                residual += 100.0 * (wall.wall_k.kelvin() - walls[i].wall_k.kelvin());
+            }
+            assert!(residual.abs() < 1e-9);
+        }
+        let mut state = walls.clone();
+        let error = cell
+            .gas_contacts(&mut state, &gas, &contacts, 1e6)
+            .unwrap_err();
+        assert!(error.contains("reduce the time step"));
+        assert_eq!(state, walls);
     }
 
     #[test]

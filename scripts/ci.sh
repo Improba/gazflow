@@ -86,6 +86,7 @@ docker compose run --rm --no-deps -T back sh -ec '
   python3 -B "$v" redemarrer "$b" "$r/target"
   python3 -B "$v" comparer /tmp/releve.json "$r/audit" "$r/target" > /tmp/reprise50.json
   python3 -B ../docs/science/validation/transient/e06/cuve/etude/verifier.py target/debug/gazflow-back --check > /tmp/cuve.json
+  python3 -B ../docs/science/validation/transient/e06/cuve/echange53/verifier.py target/debug/gazflow-back --check > /tmp/cuve-echange.json
 '
 
 echo ""

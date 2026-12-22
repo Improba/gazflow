@@ -13,7 +13,8 @@ use crate::{
         mixing::Balance,
         parcel::ParcelSource,
         radial::{
-            DynamicThermalInput, RadialBalance, RadialCell, RadialPipeInput, RadialTemperature,
+            DynamicThermalInput, GasContact, RadialBalance, RadialCell, RadialPipeInput,
+            RadialTemperature,
         },
     },
     units::{Pressure, Temperature},
@@ -257,11 +258,12 @@ impl<'a> PipeGeometry<'a> {
         }
         let mut cell = 0;
         let mut left = 0.0;
-        let mut overlaps = Vec::new();
-        for batch in column.parcels_mut() {
+        let mut contacts = Vec::new();
+        let mut gas = Vec::new();
+        let mut locations = Vec::new();
+        for (parcel, batch) in column.parcels_mut().enumerate() {
             let right = left + batch.mass_kg;
             let mut field = AveragedCell::default();
-            overlaps.clear();
             while left < right {
                 let cell_left = edges[cell];
                 let cell_right = edges[cell + 1];
@@ -274,7 +276,11 @@ impl<'a> PipeGeometry<'a> {
                 let within = ((left - cell_left) + 0.5 * (end - left)) / width;
                 field.add(self, cell, within, width, weight);
                 if self.radial.is_some() {
-                    overlaps.push((cell, (end - left) / width));
+                    contacts.push(GasContact {
+                        parcel,
+                        wall: cell,
+                        fraction: (end - left) / width,
+                    });
                 }
                 left = end;
                 if cell_right <= left && cell + 1 < self.forcing.cells.len() {
@@ -302,40 +308,34 @@ impl<'a> PipeGeometry<'a> {
                 old.temperature_k,
                 seconds,
             )?;
-            let mut enthalpy_with_elevation_j_kg = old.enthalpy_with_elevation_j_kg
-                + (change.pressure_work_j_kg + change.heat_from_ground_j_kg);
-            let mut temperature_k = change.temperature;
-            if let Some((cell, temperatures)) = self.radial.zip(temperatures.as_deref_mut()) {
-                let radial = balance.radial.as_mut().expect("active radial ledger");
-                for &(index, overlap) in &overlaps {
-                    let (_, cp) = caloric_state(eos, &batch.composition, pressure, temperature_k)?;
-                    let heat = cell.gas_step(
-                        &mut temperatures[index],
-                        temperature_k,
-                        cp * batch.mass_kg,
-                        overlap,
-                        seconds,
-                    )?;
-                    enthalpy_with_elevation_j_kg += heat / batch.mass_kg;
-                    temperature_k = temperature_at_enthalpy(
-                        eos,
-                        &batch.composition,
-                        pressure,
-                        enthalpy_with_elevation_j_kg - gravity,
-                        temperature_k,
-                    )?;
-                    radial.wall_to_gas_j += heat;
-                }
-            }
             batch.thermal = Some(BatchThermal {
-                enthalpy_with_elevation_j_kg,
-                temperature_k,
+                enthalpy_with_elevation_j_kg: old.enthalpy_with_elevation_j_kg
+                    + (change.pressure_work_j_kg + change.heat_from_ground_j_kg),
+                temperature_k: change.temperature,
             });
+            if self.radial.is_some() {
+                let (_, cp) = caloric_state(eos, &batch.composition, pressure, change.temperature)?;
+                gas.push((change.temperature, cp * batch.mass_kg));
+                locations.push((pressure, gravity));
+            }
             balance.ground_to_gas_j += batch.mass_kg * change.heat_from_ground_j_kg;
             balance.pressure_work_j += batch.mass_kg * change.pressure_work_j_kg;
         }
         if let Some((cell, temperatures)) = self.radial.zip(temperatures) {
             let radial = balance.radial.as_mut().expect("active radial ledger");
+            let heat = cell.gas_contacts(temperatures, &gas, &contacts, seconds)?;
+            for ((batch, (pressure, gravity)), q) in column.parcels_mut().zip(locations).zip(heat) {
+                let thermal = batch.thermal.as_mut().expect("validated thermal parcel");
+                thermal.enthalpy_with_elevation_j_kg += q / batch.mass_kg;
+                thermal.temperature_k = temperature_at_enthalpy(
+                    eos,
+                    &batch.composition,
+                    pressure,
+                    thermal.enthalpy_with_elevation_j_kg - gravity,
+                    thermal.temperature_k,
+                )?;
+                radial.wall_to_gas_j += q;
+            }
             for temperature in temperatures {
                 cell.solid_step(temperature, self.forcing.ground, 0.5 * seconds, radial)?;
             }

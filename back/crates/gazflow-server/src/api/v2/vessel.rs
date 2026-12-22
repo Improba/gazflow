@@ -1,4 +1,4 @@
-//! Two thermal hypotheses for one isolated vessel, outside the network catalogue.
+//! Thermal hypotheses for one isolated vessel, outside the network catalogue.
 use super::{Problem, Result, State, blocking};
 use axum::{
     Json,

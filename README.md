@@ -312,7 +312,18 @@ d’air. La pression de 1,5 bar absolu est atteinte en **19,83 s** sans
 apport de chaleur et en **24,17 s** à température constante. À 21 s,
 le curseur montre la différence. [Rejouer le fichier avec la CLI](docs/quickstart.md#comparer-deux-décharges-de-cuve) · [Équations et mesures](docs/science/validation/transient/e06/cuve/etude/README.md).
 
-![Temps de passage de la pression cible et valeurs des deux modèles à 21 secondes](docs/assets/decharge-comparaison.png)
+Cocher **Ajouter l’échange thermique fini** et saisir **20 W/K**.
+La paroi reste à 298,15 K. Le gaz se refroidit puis se réchauffe.
+La cible est atteinte en **24,37 s**, un peu après le cas isotherme.
+Les deux premières courbes ne donnent donc pas une fourchette garantie.
+[Comparer aux 96 lectures sur deux autres cuves](docs/science/validation/transient/e06/cuve/echange53/README.md).
+
+![Décharge de 50 L avec trois hypothèses thermiques et lecture à 21 secondes](docs/assets/cuve-echange.png)
+
+Dans le réseau, un autre effet compte. Un lot de gaz peut toucher plusieurs
+mailles de paroi. GazFlow [calcule ensemble ces échanges](docs/science/validation/transient/paroi53/README.md).
+Entre deux parois symétriques à 290 et 310 K, le lot reste à 300 K
+quel que soit le sens de description de la conduite.
 
 ### Quand l’onde revient-elle à la coupure ?
 
@@ -353,6 +364,9 @@ ouverture, la baisse de 17 % atteint la dernière branche à 8,29 s dans le
 calcul, contre environ 9,32 s sur le relevé. Avec [une autre hypothèse
 sur la section de sortie](docs/science/validation/transient/e06/branches51/README.md),
 le délai passe à 9,87 s et seuls 12 des 24 délais sont dans la marge.
+En reprenant la section initiale avec un [échange qui dépend du débit](docs/science/validation/transient/e06/branches53/README.md),
+le délai atteint 11,08 s. Les 24 passages sont trop tardifs. Cette loi
+reste limitée au banc de recherche.
 
 ![Fiche d’exercice avec tracé orienté, position de l’ouverture et diamètre local](docs/assets/exercice-rupture.png)
 

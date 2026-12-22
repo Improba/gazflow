@@ -17,7 +17,7 @@ const HELP: &str = "GazFlow | Études de réseau gazier
   gazflow-back                       Démarrer le service HTTP
   gazflow-back run fichier.json      Calculer une étude locale
   gazflow-back run -                 Lire la même étude sur l’entrée standard
-  gazflow-back vessel fichier.json    Comparer deux décharges de cuve isolée
+  gazflow-back vessel fichier.json    Comparer les modèles de décharge de cuve
                                      ou vessel - sur stdin, 16 Kio maximum
   gazflow-back tube fichier.json      Étudier un tube isolé rempli d’azote
                                      ou tube - sur stdin, 16 Kio maximum

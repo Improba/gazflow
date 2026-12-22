@@ -1,5 +1,7 @@
 # Cuves d’air, que change le temps de décharge ?
 
+[Échange thermique fini](echange53/README.md) · Trois scénarios de paroi comparés aux deux limites ci-dessous, sur les mêmes 96 observations.
+
 [Étude dans GazFlow](etude/README.md) · Comparer le premier passage d’une pression en mode graphique ou depuis la CLI, puis le vérifier par quadrature indépendante.
 
 [Modèle physique](../../../../model/blowdown-e06.md) · [Domaine des accidents](../README.md) · [Protocole](protocole.md) · [Résultats](comparaison.json)

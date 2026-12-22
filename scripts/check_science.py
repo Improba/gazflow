@@ -995,6 +995,7 @@ def main():
     for suite in (NITROGEN / "groves", INVENTORY, INVENTORY / "pilotage",
                   VALIDATION / "racleur-e02", VALIDATION / "planning/decision38",
                   VALIDATION / "planning/bilan52", VALIDATION / "transient/e06/branches51",
+                  VALIDATION / "transient/e06/branches53", VESSEL / "echange53",
                   VALIDATION / "transient/r03-web/raffinement",
                   VALIDATION / "series/h2-simnet-transfert/stock-horodate"):
         subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", str(suite)], check=True)

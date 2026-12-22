@@ -38,7 +38,7 @@ les essais déjà réalisés et les preuves encore nécessaires pour chaque usag
 
 - **Détente d’azote.** La [solution idéale en tube isolé](validation/transient/e06/tube49/README.md) de la CLI et de l’API conserve la masse de chaque côté. Sa confrontation à [16 capteurs](validation/transient/e06/tube49/mesures/README.md) révèle une surestimation des baisses après le retour théorique. Le [calcul Euler en azote réel](validation/transient/e06/tube49/paroi/README.md) sépare frottement et transfert thermique. Avec l’acier, le biais vaut +0,421 bar et l’erreur absolue moyenne 0,464 bar sur les 189 points concernés. Le navigateur expose quatre séries précalculées, sans étendre le domaine du moteur de réseau.
 - **Reprise après perte du journal.** La [copie en service](../testing/reprise49/README.md) contient 24 actions. La [restauration après transfert complémentaire](../testing/reprise50/README.md) en retrouve 62 avec la même tête de journal et les mêmes reçus. Ces opérations supposent les entrées disponibles séparément.
-- **Pression de cuve.** Comparer le [temps de passage de la cible](validation/transient/e06/cuve/etude/README.md) en adiabatique et en isotherme. La CLI et le navigateur interrogent les mêmes équations. Une quadrature distincte vérifie 36 franchissements.
+- **Pression de cuve.** Comparer le [temps de passage de la cible](validation/transient/e06/cuve/etude/README.md) sans apport de chaleur, à température constante ou avec une conductance donnée. La CLI et le navigateur interrogent les mêmes équations. Une quadrature distincte vérifie 36 franchissements.
 - **Stock et régulation.** Le [calcul continu après réduction de débit](validation/transient/regulation47/README.md) encadre la seconde ouverture de la vanne et le minimum de stock sur deux cas de 16 s. Avec [des retards distincts de mesure et de commande](validation/transient/regulation49/README.md), 22 scénarios sur 28 tiennent 24 s. Le franchissement tardif du minimum dans le cas A illustre le risque d’un horizon trop court.
 - **Réflexion.** Sur [cinq réseaux d’air](validation/transient/e06/retours47/README.md), l’amplitude peut s’améliorer tandis que les délais restent en désaccord. L’[exercice corrigé](validation/transient/e06/retours47/exercice.md) montre quand le signal peut parvenir à un capteur. Le refus des accidents en conduite est maintenu.
 - **Bilan indisponible.** Les [débits et stocks locaux](../testing/surveillance47/methode.md) peuvent signaler un déficit persistant à vérifier. Les biais partagés limitent son interprétation.
@@ -276,6 +276,23 @@ se détend rapidement et se refroidit. Dans la grande, le col plus étroit
 laisse davantage de temps à la chaleur pour entrer. GazFlow calcule les
 deux [limites thermiques](model/blowdown-e06.md) et suit l’énergie
 emportée par le gaz. Ce banc autonome ne simule pas de rupture de conduite.
+
+Pour une [paroi à conductance finie](validation/transient/e06/cuve/echange53/README.md),
+trois scénarios sont confrontés aux mêmes 96 lectures de pression.
+Celui à 100 W/(m²·K) minimise l’erreur moyenne absolue des cinq courbes.
+Celui à 10 W/(m²·K) rencontre le plus de rectangles d’incertitude publiés.
+Ces observations ne suffisent pas à identifier le coefficient réel.
+Sur le [réseau à vingt branches](validation/transient/e06/branches53/README.md),
+une autre loi, fonction du débit local, retarde trop les 24 passages.
+
+### Comment la paroi échange-t-elle avec plusieurs lots ?
+
+Le [modèle radial des conduites](model/05b-transient-thermal-coupling.md)
+fait évoluer ensemble les températures des lots et des mailles de paroi en
+contact. Sur l’[essai de symétrie](validation/transient/paroi53/README.md),
+le traitement successif des contacts introduisait un écart de 0,479 K en
+600 s malgré un bilan global conservé. Le calcul simultané maintient le lot
+à 300 K dans les deux orientations de la conduite.
 
 ### Le scénario rend-il le service attendu ?
 

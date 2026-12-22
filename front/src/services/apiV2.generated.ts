@@ -267,10 +267,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Comparer deux hypothèses thermiques de décharge de cuve
+         * Comparer les hypothèses thermiques de décharge de cuve
          * @description Cuve isolée du réseau, gaz parfait, section effective constante.
          *     Pressions absolues en Pa. Contre-pression < cible < pression initiale.
          *     Durée au plus égale à 64 V/(A a₀) avec a₀ la célérité initiale.
+         *     Comparaison adiabatique et isotherme, avec échange thermique fini si une conductance est fournie.
          *     Aucun archivage ni simulation de rupture en conduite.
          */
         post: operations["simulateVessel"];
@@ -2607,6 +2608,8 @@ export interface components {
             back_pressure_pa_abs: components["schemas"]["Positive"];
             target_pa_abs: components["schemas"]["Positive"];
             duration_s: components["schemas"]["Positive"];
+            /** @description Conductance thermique totale UA en W/K. La paroi reste à la température initiale du gaz T₀ et le flux de chaleur entrant vaut UA × (T₀ − T). */
+            wall_conductance_w_k?: components["schemas"]["Positive"];
         };
         VesselSample: {
             time_s: number;
@@ -2633,6 +2636,8 @@ export interface components {
             initial_mass_kg: components["schemas"]["Positive"];
             adiabatic: components["schemas"]["VesselSeries"];
             isothermal: components["schemas"]["VesselSeries"];
+            /** @description Présente uniquement si wall_conductance_w_k est fourni. L’équilibre est asymptotique et equalization_s vaut toujours null, même si le débit est nul à la précision du calcul. */
+            finite_exchange?: components["schemas"]["VesselSeries"];
         };
         TubeStudy: {
             length_m: components["schemas"]["Positive"];
@@ -3726,7 +3731,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Chroniques adiabatique et isotherme avec temps de franchissement. */
+            /** @description Chroniques adiabatique et isotherme avec temps de franchissement, et chronique à échange fini si demandée. */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -35,6 +35,9 @@ async fn vessel_rejects_network_and_accident_requests_and_invalid_limits_without
         ("phase", json!("two_phase")),
         ("events", json!([{"action":"rupture"}])),
         ("gamma", json!(1.01)),
+        ("wall_conductance_w_k", json!(null)),
+        ("wall_conductance_w_k", json!(0)),
+        ("wall_conductance_w_k", json!(-10)),
         ("area_m2", json!(0)),
         ("target_pa_abs", json!(101325)),
         ("target_pa_abs", json!(1000000)),
@@ -50,6 +53,30 @@ async fn vessel_rejects_network_and_accident_requests_and_invalid_limits_without
     let mut study = air();
     study["padding"] = json!("x".repeat(16 * 1024));
     json_request(&router, PATH, "POST", study, StatusCode::PAYLOAD_TOO_LARGE).await;
+}
+
+#[tokio::test]
+async fn finite_exchange_keeps_the_reference_curves_and_tracks_wall_heat() {
+    let dir = tempfile::tempdir().unwrap();
+    let router = app(dir.path().into(), &[]);
+    let mut study = air();
+    let base = json_request(&router, PATH, "POST", study.clone(), StatusCode::OK).await;
+    assert!(base.get("finite_exchange").is_none());
+    study["wall_conductance_w_k"] = json!(20);
+    let reply = json_request(&router, PATH, "POST", study, StatusCode::OK).await;
+    for key in ["adiabatic", "isothermal"] {
+        assert_eq!(base[key], reply[key]);
+    }
+    let series = &reply["finite_exchange"];
+    let samples = series["samples"].as_array().unwrap();
+    assert_eq!(samples.len(), 121);
+    let target = series["target_s"].as_f64().unwrap();
+    assert!((target - 24.36950).abs() < 0.0001);
+    assert!((series["sonic_end_s"].as_f64().unwrap() - 20.429896).abs() < 0.001);
+    assert_eq!(series.get("equalization_s"), Some(&Value::Null));
+    let heat = |s: &Value| s["wall_heat_j"].as_f64().unwrap();
+    assert!(samples.windows(2).all(|s| heat(&s[0]) <= heat(&s[1])));
+    assert!(heat(&samples[120]) > 0.);
 }
 
 #[test]

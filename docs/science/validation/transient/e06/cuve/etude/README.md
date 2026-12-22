@@ -35,6 +35,27 @@ propriétés constantes avant toute transposition. En isotherme, l’énergie
 affichée est celle que la paroi devrait apporter. La paroi réelle et ses
 échanges ne sont pas calculés.
 
+## Pourquoi le troisième temps dépasse-t-il le temps isotherme ?
+
+Cocher **Ajouter l’échange thermique fini** et entrer **20 W/K**, ou
+lancer la même commande avec [air-paroi.json](air-paroi.json). Ce choix
+illustre un effet physique. Il ne vient pas d’une mesure de conductance.
+
+À 21 s, le gaz est à 254,02 K et 1,850 bar absolu. La paroi lui a fourni
+18,10 kJ. Le gaz se réchauffe déjà. Par la relation pV = mRT, la hausse
+de température compense une partie de la baisse de masse. La pression
+passe sous celle du cas isotherme en début de vidange, puis la dépasse.
+Le régime sonique cesse à 20,430 s. La cible est atteinte à **24,36949 s**.
+L’intégration indépendante des bilans situe ce passage entre 24,36949
+et 24,36951 s. Ces décimales servent au contrôle numérique.
+
+À 45 s, il est sorti 0,52496 kg. Le gaz est à 297,85 K et la chaleur
+reçue vaut 25,79 kJ. La pression dépasse encore la contre-pression
+de 0,445 Pa. Dans la réponse, `finite_exchange.equalization_s` reste
+`null` même si l’arrondi fait apparaître un débit nul. Cette troisième
+série existe uniquement si `wall_conductance_w_k` est fourni, strictement
+positif et exprimé en W/K. [Comparaison aux mesures sur deux autres volumes](../echange53/README.md).
+
 ## Mesures de laboratoire
 
 Sur les [deux expériences d’air](../README.md), les cinq passages calculés
@@ -83,6 +104,7 @@ docker compose run --rm --no-deps -T back sh -ec '
   cargo build --locked -p gazflow-server --bin gazflow-back
   d=../docs/science/validation/transient/e06/cuve/etude
   target/debug/gazflow-back vessel "$d/air.json"
+  target/debug/gazflow-back vessel "$d/air-paroi.json"
   python3 -B "$d/verifier.py" target/debug/gazflow-back --check
 '
 ```

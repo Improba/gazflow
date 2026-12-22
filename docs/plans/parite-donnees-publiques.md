@@ -1,5 +1,11 @@
 # Jusqu’où peut-on aller avec des données publiques ?
 
+**Thermique du 22 décembre.** C03 corrige le [biais des contacts successifs](../science/validation/transient/paroi53/README.md).
+E06 ajoute l’[échange fini en cuve](../science/validation/transient/e06/cuve/echange53/README.md).
+Sur [vingt branches](../science/validation/transient/e06/branches53/README.md),
+les 24 passages tardifs écartent la loi testée dans cette configuration.
+La rupture en réseau reste hors du domaine validé.
+
 **Décision au 22 décembre 2026.** Les [23 usages](plan-implementation-simone.md#registre-des-23-usages)
 ont été examinés. On compte **22 parcours reproductibles sur 23 usages**.
 Six des 54 lots restent partiels. Aucune des quatre familles ne

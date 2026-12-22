@@ -1,6 +1,8 @@
 //! Comparative discharge of a single ideal-gas vessel. No pipe or accident model.
 use crate::{Result, StudyError};
-use gazflow_core::blowdown::{Blowdown, BlowdownError, IsothermalBlowdown, Segment, State};
+use gazflow_core::blowdown::{
+    Blowdown, BlowdownError, IsothermalBlowdown, Segment, State, WallBlowdown,
+};
 use serde::{Deserialize, Serialize};
 
 const INTERVALS: usize = 120;
@@ -18,15 +20,26 @@ pub struct Study {
     back_pressure_pa_abs: f64,
     target_pa_abs: f64,
     duration_s: f64,
+    #[serde(default, deserialize_with = "conductance")]
+    wall_conductance_w_k: Option<f64>,
 }
 
-/// Both series start with the same inventory and follow the same schedule.
+// Omission keeps the original response. Explicit null is not a conductance.
+fn conductance<'de, D: serde::Deserializer<'de>>(
+    data: D,
+) -> std::result::Result<Option<f64>, D::Error> {
+    f64::deserialize(data).map(Some)
+}
+
+/// All series start with the same inventory and follow the same schedule.
 #[derive(Serialize)]
 pub struct Comparison {
     method: &'static str,
     initial_mass_kg: f64,
     adiabatic: Series,
     isothermal: Series,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    finite_exchange: Option<Series>,
 }
 
 #[derive(Default, Serialize)]
@@ -56,7 +69,7 @@ fn invalid(error: BlowdownError) -> StudyError {
 }
 
 impl Study {
-    /// Compare the two hypotheses, or reject the whole request on either failure.
+    /// Compare the requested hypotheses, or reject the whole request on any failure.
     pub fn compare(self) -> Result<Comparison> {
         let a = Blowdown::new(
             self.volume_m3,
@@ -125,11 +138,28 @@ impl Study {
                 equal: r.equalization_s,
             })
         })?;
+        let finite_exchange = if let Some(ua) = self.wall_conductance_w_k {
+            let tank = WallBlowdown::new(a, self.area_m2, self.back_pressure_pa_abs, ua)
+                .map_err(invalid)?;
+            Some(self.series(a, tank, |tank, dt| {
+                let r = tank.advance(dt, step)?;
+                Ok(End {
+                    state: r.state,
+                    flow: tank.outlet()?.mass_flow_kg_s,
+                    heat: r.wall_heat_j,
+                    sonic: r.sonic_end_s,
+                    equal: None,
+                })
+            })?)
+        } else {
+            None
+        };
         Ok(Comparison {
             method: "isolated_vessel_comparison/v1",
             initial_mass_kg,
             adiabatic,
             isothermal,
+            finite_exchange,
         })
     }
 

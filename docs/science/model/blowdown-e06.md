@@ -1,15 +1,15 @@
-# R21 · Décharge d’une cuve de gaz parfait, limites adiabatique et isotherme
+# R21 · Décharge d’une cuve de gaz parfait, bilan de masse et échanges thermiques
 
 [Comparaison à 96 observations sur deux cuves](../validation/transient/e06/cuve/README.md) · [Programme de calcul](../../../back/crates/gazflow-core/examples/vessel_discharge.rs)
 
 Le [module Rust autonome](../../../back/crates/gazflow-core/src/blowdown.rs)
 calcule la masse, la température et la pression d’une cuve rigide qui se
 vide par une tuyère convergente. Il date la fin du régime sonique et le
-premier équilibre de pression. Deux hypothèses thermiques distinctes sont
-disponibles, une cuve isolée et une cuve maintenue à sa température
-initiale. **Ce banc n’est pas qualifié pour les
+premier équilibre de pression quand il survient à temps fini. On peut
+isoler la cuve, maintenir le gaz à température constante ou fixer la
+conductance vers une paroi maintenue à la température initiale du gaz. **Ce banc n’est pas qualifié pour les
 accidents.** L’[étude de cuve](../validation/transient/e06/cuve/etude/README.md)
-expose les deux hypothèses à section constante dans l’interface, la CLI et
+expose les trois hypothèses à section constante dans l’interface, la CLI et
 l’API. Le module reste indépendant du solveur de réseau. Le [refus E06](../validation/transient/e06/README.md) reste
 en vigueur.
 
@@ -173,6 +173,72 @@ rapport absolu de deux termes successifs vaut au plus 1/3. Le calcul
 retient au plus k = 48 et s’arrête plus tôt si le numérateur du terme
 est inférieur en valeur absolue à l’epsilon machine fois la somme.
 
+## Conductance finie et paroi à température imposée
+
+Le [calcul de paroi](../../../back/crates/gazflow-core/src/blowdown/finite.rs) retient une section effective A et une contre-pression pᵦ constantes.
+On note H = UA la conductance globale en W/K, indépendante de la section
+de sortie. La paroi garde la température T₀ du gaz au départ. Le gaz
+parfait homogène perd le débit positif ṁ donné par la tuyère commune.
+L’énergie interne U vaut m cᵥ T = pV/(γ−1). Le flux sortant transporte
+l’enthalpie totale de stagnation, d’où les bilans en unités SI.
+
+```text
+dm/dt = −ṁ                  dQ/dt = H (T₀ − T)
+dU/dt = dQ/dt − ṁ cₚ T      m cᵥ dT/dt = dQ/dt − ṁ R T
+```
+
+La température remonte dès que la puissance de paroi dépasse ṁ R T.
+La paroi peut alors retarder le passage d’un seuil au-delà du temps
+isotherme, comme sur [l’exemple à 20 W/K](../validation/transient/e06/cuve/etude/README.md).
+Les deux limites ne constituent donc pas un encadrement général.
+
+Avec t★ = V/(A a₀), x = m/m₀, y = U/U₀ = p/p₀, D = x − y,
+q = ṁ t★/m₀ et λ = H T₀ t★/U₀, la dérivée par rapport à t/t★ donne
+
+```text
+x′ = −q                 y′ = (λ D − γ y q)/x
+D′ = (γ−1)q − (γq + λ) D/x            T/T₀ = y/x
+```
+
+Le calcul conserve D pour résoudre les faibles écarts de température.
+Pour une étape implicite d’Euler de durée réduite h, L est la perte de
+masse réduite, X et D₀ désignent les valeurs au début de cette étape.
+
+```text
+x = X − L              D/x = [D₀ + (γ−1)L] / [x + γ L + h λ]
+y = x − D              L = h q(x,y)
+```
+
+Le membre de droite de la dernière équation décroît avec L. L’intervalle
+de recherche va de zéro à min(X − pᵦ/p₀, h X). Les itérations de point
+fixe sont bornées et relayées par dichotomie. La chaleur et l’enthalpie
+sortante sont intégrées séparément aux mêmes états que la masse.
+
+Le pas est limité à t★/256. Pour hλ < X, la réflexion du demi-pas
+implicite réalise la méthode du point milieu. Pour hλ ≥ X, le calcul
+extrapole deux demi-pas d’Euler implicite et un pas entier afin
+d’amortir la relaxation rapide. Si les contrôles de signe, de pression
+décroissante ou de contre-pression échouent, le pas entier d’Euler
+implicite sert de repli. L’ordre deux observé avant ce repli ne
+s’étend pas automatiquement aux abords de l’équilibre.
+
+À pression égale à pᵦ, le débit est nul. Tant que le gaz est plus froid
+que la paroi, la chaleur reçue ferait alors remonter la pression. Avec H
+strictement positif, le modèle approche donc asymptotiquement l’état
+p = pᵦ et T = T₀. Il ne date pas cet équilibre. Le passage sonique et la
+cible sont recherchés séparément par dichotomie.
+
+Les [tests en unités SI](../../../back/crates/gazflow-core/tests/vessel_exchange.rs)
+intègrent m, U et Q par Runge-Kutta d’ordre quatre avec une expression
+du débit en rapport de pression. À 22 s, après la transition sonique,
+les écarts de pression au calcul de 40 000 pas valent 0,09457, 0,02364
+et 0,00591 Pa pour des pas maximaux t★/256, t★/512 et t★/1 024.
+Le premier écart de chaleur vaut 0,00597 J. Le balayage de 105 cas
+contrôle les signes et les bilans. La [comparaison avec les lectures
+de Dutton et Coverdill](../validation/transient/e06/cuve/echange53/README.md)
+reste exploratoire. La surface d’échange et la conductance réelles ne
+sont pas identifiées.
+
 ## Vérification interne
 
 ```sh
@@ -217,7 +283,7 @@ l’arrêt du flux à l’équilibre, la fermeture et le refus du reflux sont
 aussi testés en isotherme.
 
 Ces seuils vérifient les équations choisies. Ils n’ont aucune portée
-expérimentale. Les deux modèles ignorent la dynamique thermique de la
+expérimentale. Les trois modèles ignorent la dynamique thermique de la
 paroi, les ondes internes, l’ouverture
 réelle d’un disque, les pertes de charge, les chocs, le jet extérieur, les
 gaz réels et les changements de phase. Ils ne vérifient pas que les conditions

@@ -67,6 +67,31 @@ async function main() {
     assert.equal(await report.getByText('Cible non atteinte', {exact:true}).count(),2);
     assert.equal(calls,2);
     await page.setViewportSize({width:1440,height:1000});
+    await button(page, 'Recharger l’exemple air').click();
+    await panel.getByTestId('vessel-finite-exchange').click();
+    await page.locator('input[data-testid="vessel-wall-conductance"], [data-testid="vessel-wall-conductance"] input').fill('20');
+    await run.click();
+    await report.waitFor();
+    assert.equal(calls,3);
+    assert.match(await report.innerText(), /Échange thermique fini/);
+    assert.match(await report.innerText(), /Équilibre asymptotique/);
+    const wall = await save('Entrée CLI', 'cuve.json');
+    const wallReport = await save('Rapport de cuve', 'rapport-cuve.json');
+    assert.deepEqual(wall, {...ref, wall_conductance_w_k:20});
+    assert.deepEqual(wallReport.request, wall);
+    assert.equal(wallReport.result.finite_exchange.samples.length,121);
+    assert.deepEqual(wallReport.result.adiabatic, data.result.adiabatic);
+    assert.deepEqual(wallReport.result.isothermal, data.result.isothermal);
+    await report.getByRole('slider').fill('56');
+    await report.getByText('Lire à 21 s').waitFor();
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({width,height:width < 700 ? 1450 : 1100});
+      await page.mouse.move(2, 2);
+      await report.evaluate(e => e.scrollIntoView({block:'center'}));
+      await page.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth);
+      await report.screenshot({path:join(out, 'cuve-paroi-'+width+'.png'), animations:'disabled'});
+    }
+    await page.setViewportSize({width:1440,height:1000});
     const writes = [];
     page.on('request', r => { if (r.method() === 'POST') writes.push(r.url()); });
     await page.getByText('Préparer un exercice de rupture', {exact:true}).click();

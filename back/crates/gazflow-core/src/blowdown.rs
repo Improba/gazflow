@@ -1,6 +1,9 @@
-//! E06 research models of adiabatic and isothermal ideal-gas vessels with a converging nozzle.
+//! E06 research models of ideal-gas vessels with a converging nozzle.
 //! Independent of the pipe solver. No accident or safety qualification.
 use thiserror::Error;
+
+mod finite;
+pub use finite::{WallBlowdown, WallReport};
 
 /// A linear ramp of effective throat area against a fixed absolute pressure.
 /// Use successive segments for changes of back pressure or discontinuous openings.
@@ -133,6 +136,18 @@ impl Blowdown {
         (1.0 + self.half_delta()).powf(-self.gamma / (self.gamma - 1.0))
     }
 
+    // Pressures can be expressed in any common unit.
+    fn throat(&self, p: f64, back_pressure_pa_abs: f64) -> (Regime, f64) {
+        let d = self.half_delta();
+        if back_pressure_pa_abs <= p * self.critical_ratio() {
+            (Regime::Choked, 1.0)
+        } else {
+            let log_ratio = ((p - back_pressure_pa_abs) / back_pressure_pa_abs).ln_1p();
+            let mach_sq = (2.0 * d / self.gamma * log_ratio).exp_m1() / d;
+            (Regime::Subsonic, mach_sq.sqrt().min(1.0))
+        }
+    }
+
     /// Instantaneous discharge at an effective area and a given downstream pressure.
     pub fn outlet(&self, area_m2: f64, back_pressure_pa_abs: f64) -> Result<Outlet, BlowdownError> {
         positive(back_pressure_pa_abs, "back_pressure_pa_abs")?;
@@ -156,13 +171,7 @@ impl Blowdown {
             return Err(BlowdownError::ReverseFlow);
         }
         let d = self.half_delta();
-        let (regime, mach) = if back_pressure_pa_abs <= p * self.critical_ratio() {
-            (Regime::Choked, 1.0)
-        } else {
-            let log_ratio = ((p - back_pressure_pa_abs) / back_pressure_pa_abs).ln_1p();
-            let mach_sq = (2.0 * d / self.gamma * log_ratio).exp_m1() / d;
-            (Regime::Subsonic, mach_sq.sqrt().min(1.0))
-        };
+        let (regime, mach) = self.throat(p, back_pressure_pa_abs);
         let rt = self.r * self.state.temperature_k;
         let factor = (1.0 + d * mach * mach).powf(-(1.0 + d) / (2.0 * d));
         let flow = representable(area_m2 * p * (self.gamma / rt).sqrt() * mach * factor)?;

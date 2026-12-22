@@ -14,6 +14,12 @@ porte sur deux situations synthétiques. Les [bilans secondaires](../../testing/
 et les [essais de prévision](../../testing/prevoir47.md) conservent les
 critères antérieurs des alarmes et de la prévision.
 
+**Échanges thermiques.** Le [cas symétrique en conduite](transient/paroi53/README.md)
+conserve 300 K et 0 J nets pour le gaz. L’[échange fini en cuve](transient/e06/cuve/echange53/README.md)
+est comparé à 96 lectures, avec trois conductances par cuve. La
+[convection locale sur vingt branches](transient/e06/branches53/README.md)
+donne 24 dates hors marge et ne qualifie pas R21.
+
 ## Choisir une vérification
 
 | Objet du contrôle | Essais et résultats |

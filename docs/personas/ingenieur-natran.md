@@ -127,7 +127,13 @@ toute déduction d’un temps d’intervention sur site.
 
 Camille ouvre [Décharge de cuve](../quickstart.md#comparer-deux-décharges-de-cuve).
 Elle confirme les pressions absolues et la section effective, compare les temps
-de passage, puis transmet le JSON d’entrée et le rapport. Si l’étude dépend de
+de passage, puis transmet le JSON d’entrée et le rapport. Si elle connaît
+la conductance totale de la paroi, elle la saisit en W/K et vérifie que
+la température de paroi peut être supposée constante et égale à celle du
+gaz au départ. Sinon elle traite la troisième courbe comme un test de
+sensibilité et consigne la valeur choisie. Sur l’exemple à 20 W/K, le
+passage à la cible est plus tardif que dans les deux cas de référence.
+Si l’étude dépend de
 la propagation d’une onde dans plusieurs branches ou d’une rupture de conduite,
 elle écarte ce résultat.
 

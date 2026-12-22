@@ -516,3 +516,134 @@ fn sealed_pipe_hydraulic_pressure_and_enthalpy_converge_to_cv_reference() {
     );
     assert!(fine[2] < 1e-4, "{fine:?}");
 }
+
+// One metre per cell. Prescribed pressure isolates transport from hydraulic lag.
+fn stationary_contacts(
+    parcels: &[(f64, f64)],
+    walls: &[f64],
+    duration_s: f64,
+) -> (Vec<f64>, Vec<f64>, f64) {
+    let eos = IdealGas::new(CP).unwrap();
+    let mix = Composition::pure(Component::Methane);
+    let settings = input();
+    let length = walls.len() as f64;
+    let column = BatchColumn::from_batches(
+        parcels
+            .iter()
+            .map(|&(mass, gas)| Batch::thermal(mass, mix, &eos, p(P), t(gas), 0.0).unwrap()),
+    )
+    .unwrap();
+    let cell_mass = column.mass_kg() / length;
+    let mut state = TransportState::new_thermal(
+        &network(length),
+        [("p".into(), column)].into(),
+        [("a".into(), mix), ("b".into(), mix)].into(),
+        [("a".into(), t(300.0)), ("b".into(), t(300.0))].into(),
+    )
+    .unwrap();
+    let radial = walls
+        .iter()
+        .map(|&wall| RadialTemperature {
+            wall_k: t(wall),
+            soil_k: t(300.0),
+        })
+        .collect();
+    state
+        .initialize_radial(&settings, [("p".into(), radial)].into())
+        .unwrap();
+    let flows = TransportFlows {
+        element_ports_kg_s: [("p".into(), [0.0; 2])].into(),
+        ..Default::default()
+    };
+    let pipe = PipeThermalForcing {
+        length_m: length,
+        diameter_m: 0.6,
+        transfer_w_m2_k: 0.0,
+        ground: t(300.0),
+        cells: walls
+            .iter()
+            .map(|_| PipeThermalCell {
+                mass_kg: cell_mass,
+                pressure_pa_abs: p(P),
+                pressure_rate_pa_s: 0.0,
+            })
+            .collect(),
+    };
+    let phase = ThermalPhase {
+        eos: &eos,
+        node_pressure_pa_abs: [("a".into(), p(P)), ("b".into(), p(P))].into(),
+        injection_temperature_k: BTreeMap::new(),
+        station_discharge_temperature_k: BTreeMap::new(),
+        pipes: [("p".into(), pipe)].into(),
+        merge_temperature_tolerance_k: 0.0,
+    };
+    let (_, energy) = state
+        .advance_thermal_dynamic(&flows, &BTreeMap::new(), duration_s, &phase, &settings)
+        .unwrap();
+    assert!(energy.enthalpy_residual_j().abs() < 1e-6);
+    let ledger = energy.radial.unwrap();
+    assert!(ledger.wall_residual_j().abs() < 1e-6);
+    assert!(ledger.soil_residual_j().abs() < 1e-5);
+    let gas = state.columns()["p"]
+        .parcels()
+        .map(|batch| batch.temperature().unwrap().kelvin())
+        .collect();
+    let wall = state.radial_cells()["p"]
+        .iter()
+        .map(|cell| cell.wall_k.kelvin())
+        .collect();
+    (gas, wall, ledger.wall_to_gas_j)
+}
+
+#[test]
+fn shared_wall_preserves_the_antisymmetric_gas_mode() {
+    let conductance = ReferenceCircuit::new(5.0 * CP, 1.0).conductance[0];
+    for dt in [150.0, 600.0, 30_000.0] {
+        let amplitude = 10.0 * (-conductance * dt / (5.0 * CP)).exp();
+        for sign in [1.0, -1.0] {
+            let parcels = [(2.5, 300.0 + sign * 10.0), (2.5, 300.0 - sign * 10.0)];
+            let (gas, wall, heat) = stationary_contacts(&parcels, &[300.0], dt);
+            eprintln!("shared wall dt={dt} s gas={gas:?} K wall={wall:?} K Q={heat} J");
+            assert!((gas[0] - (300.0 + sign * amplitude)).abs() < 1e-10);
+            assert!((gas[1] - (300.0 - sign * amplitude)).abs() < 1e-10);
+            assert!((wall[0] - 300.0).abs() < 1e-10);
+            assert!(heat.abs() < 1e-7);
+        }
+    }
+}
+
+#[test]
+fn shared_parcel_has_zero_net_heat_between_opposing_walls() {
+    for walls in [[310.0, 290.0], [290.0, 310.0]] {
+        let (gas, wall, heat) = stationary_contacts(&[(10.0, 300.0)], &walls, 600.0);
+        eprintln!("shared parcel gas={gas:?} K wall={wall:?} K Q={heat} J");
+        assert!((gas[0] - 300.0).abs() < 1e-10);
+        assert!((wall[0] + wall[1] - 600.0).abs() < 1e-10);
+        assert!((wall[0] - 300.0).abs() < 10.0);
+        assert!(heat.abs() < 1e-7);
+    }
+}
+
+#[test]
+fn shared_contacts_preserve_uniform_parcel_subdivision_and_mirror_symmetry() {
+    let (single, wall, heat) = stationary_contacts(&[(5.0, 312.0)], &[295.0], 600.0);
+    let (split, split_wall, split_heat) =
+        stationary_contacts(&[(1.0, 312.0), (4.0, 312.0)], &[295.0], 600.0);
+    assert!(heat < 0.0 && (split_heat - heat).abs() < 1e-7);
+    assert!((wall[0] - split_wall[0]).abs() < 1e-10);
+    assert!(split.iter().all(|gas| (gas - single[0]).abs() < 1e-10));
+
+    let parcels = [(1.0, 285.0), (7.0, 316.0), (2.0, 299.0)];
+    let (gas, wall, heat) = stationary_contacts(&parcels, &[310.0, 293.0], 600.0);
+    let reverse = [parcels[2], parcels[1], parcels[0]];
+    let (mirrored, walls, q) = stationary_contacts(&reverse, &[293.0, 310.0], 600.0);
+    assert!((q - heat).abs() < 1e-7);
+    for (a, b) in gas
+        .iter()
+        .rev()
+        .zip(mirrored)
+        .chain(wall.iter().rev().zip(walls))
+    {
+        assert!((a - b).abs() < 1e-10);
+    }
+}
