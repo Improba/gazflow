@@ -31,9 +31,10 @@ Plus grand écart de pression aux 24 heures rondes, sur tous les nœuds :
 | 2476 | 102 Pa | 149 Pa | **échoue** |
 
 Ces écarts sont environ cinquante fois plus petits que la marge de 10 484 Pa.
-Ils ne suivent pas pour autant une décroissance régulière. La cause n'a pas
-été isolée. Les instants de reprise après un changement de mode diffèrent
-entre grilles, c'est une piste à vérifier.
+Ils ne suivent pas pour autant une décroissance régulière. L'étude
+[composition56](../composition56/README.md) en donne deux causes : un retard
+d'un pas sur la composition du gaz, et des tronçons isolés qui gardent la
+pression de l'instant de fermeture.
 
 Le stock final se déplace de 27 kg au plus sur 33 400 tonnes. La dernière
 consigne avait été ajustée à 300 s et n'a pas été corrigée ici. Le critère

@@ -1,0 +1,29 @@
+Critère écrit le 22 décembre 2026, avant les calculs avec composition prédite.
+
+Constat préalable, tiré des journées de pas55 : aux heures rondes, un pas
+raccourci déplace les pressions de quelques dizaines de pascals, puis l'écart
+disparaît. Hypothèse : la composition du gaz vue par l'hydraulique a un pas de
+retard. Autre constat : un tronçon isolé par la fermeture d'un régulateur garde
+la pression de l'instant de fermeture, connu à un pas près.
+
+Calculs : nominations 1590 et 2476 de GasLib-4197, mêmes départs, commandes,
+bornes et tolérances que pas55, 1 024 parcelles par conduite. Pas maximaux de
+300, 150, 75 et 37,5 s, avec le couplage par défaut et avec la prédiction.
+
+Mesures, sur les 24 heures rondes et tous les nœuds :
+- plus grand écart de pression entre deux grilles successives, comme pas55 ;
+- écart quadratique moyen entre deux grilles successives ;
+- les deux mêmes mesures sans les nœuds figés, c'est-à-dire ceux dont la
+  pression reste la même au millième de pascal près entre deux heures rondes
+  consécutives sur au moins une des deux grilles.
+
+La prédiction est retenue comme réglage optionnel si, pour les deux journées :
+1. aucune pression ni aucun débit ne sort des limites sur les quatre grilles ;
+2. les bilans gardent les tolérances du moteur, inchangées ;
+3. l'écart quadratique moyen hors nœuds figés est plus petit qu'avec le
+   couplage par défaut, pour chaque paire de grilles ;
+4. cet écart diminue à chaque raffinement.
+
+Le critère de pas55, baisse du plus grand écart sur tous les nœuds, est
+recalculé tel quel et publié même s'il échoue. La convergence en temps n'est
+déclarée que si ce critère passe aussi.

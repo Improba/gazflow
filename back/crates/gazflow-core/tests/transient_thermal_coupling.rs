@@ -97,6 +97,39 @@ fn exchange(u: f64) -> ThermalInput {
     }
 }
 
+#[test]
+fn predicted_composition_refuses_the_thermal_coupling() {
+    use gazflow_core::options::CompositionCoupling;
+    let (network, conditions) = fixture(1.0);
+    let mix = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(HEAT_CAPACITY, 500.0).unwrap();
+    let mut config = config(&eos, &mix);
+    let euler = Integrator::ImplicitEuler;
+    let model = |thermal| stamp(&network, &conditions, thermal, euler, StepControl::default());
+    let stationary =
+        steady::solve(&network, &conditions, &config.hydraulic, None, model(false)).unwrap();
+    let mut heat = exchange(10.0);
+    heat.injection_temperature_k.insert("a".into(), temperature(GAS_TEMPERATURE));
+    config.hydraulic.thermal = Some(&heat);
+    let initial = initial_state(&network, &config, &stationary).unwrap();
+    let lagged = model(true);
+    let predicted = ModelStamp::new(
+        *lagged.model_options(),
+        SolverOptions {
+            composition_coupling: CompositionCoupling::Predicted,
+            ..*lagged.solver_options()
+        },
+        Fingerprint::from_bytes(b"network"),
+        Fingerprint::from_bytes(b"conditions"),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    let step = |stamp| step_euler(&network, &conditions, &config, &initial, 60.0, stamp);
+    assert!(step(lagged).is_ok());
+    let refusal = step(predicted).unwrap_err().to_string();
+    assert!(refusal.contains("requires an isothermal study"), "{refusal}");
+}
+
 fn assert_energy(thermal: &TransientThermalResult) {
     let bound =
         1e-10 * thermal.balance.energy_scale_j() + thermal.balance.continuity_defect_bound_j;

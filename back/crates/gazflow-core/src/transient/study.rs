@@ -15,7 +15,7 @@ use crate::{
     },
     gas::composition::Composition,
     network::{Element, Network, NodeKind, SimulationConditions},
-    options::Integrator,
+    options::{CompositionCoupling, Integrator},
     result::{ConvergenceReport, ModelStamp, Solution, SolveError},
     steady::{
         self, SteadyConfig, SteadyResult,
@@ -25,7 +25,7 @@ use crate::{
 };
 
 use super::{
-    integrator::{IMPLICIT_WEIGHT, StageScheme, tr_bdf2_mass_weights},
+    integrator::{IMPLICIT_WEIGHT, StageScheme, TR_BDF2_GAMMA, tr_bdf2_mass_weights},
     mesh::PipeMesh,
     mode_change::counted_change_between,
     pipe::PipeForcing,
@@ -312,9 +312,10 @@ pub(super) fn initial_equilibrium(
 ) -> Result<(InitialEquilibrium, Option<InitialStations>), SolveError> {
     let report_error = |reason| ill_posed(stamp, reason, vec![]);
     validate_config(config, stamp, false)?;
-    let conditions = resolve_normal_volumes(config, conditions, state, recipes).map_err(report_error)?;
+    let nodes = state.quality.as_ref().map(|quality| quality.transport.nodes());
+    let conditions = resolve_normal_volumes(config, conditions, nodes, recipes).map_err(report_error)?;
     let conditions = conditions.as_ref();
-    let quality = quality::field(network, &config.hydraulic, state).map_err(report_error)?;
+    let quality = quality::field(network, &config.hydraulic, state, None).map_err(report_error)?;
     let topology = structure::build_transient(network, conditions, false)
         .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
     let system = System::prepare_transient(
@@ -597,6 +598,26 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         self.cache = TransientLinearCache::default();
     }
 
+    /// Predicts the parcels at the given instants of the step when the stamp asks for it.
+    fn predicted_gas<const N: usize>(
+        &self,
+        previous: &TransientState,
+        boundary: &TransportBoundary,
+        instants_s: [f64; N],
+        stamp: &ModelStamp,
+    ) -> Result<Option<[quality::Prediction; N]>, String> {
+        match stamp.solver_options().composition_coupling {
+            CompositionCoupling::Lagged => Ok(None),
+            CompositionCoupling::Predicted => quality::predict(
+                self.network,
+                &self.config.hydraulic,
+                previous,
+                &boundary.recipes,
+                instants_s,
+            ),
+        }
+    }
+
     /// Takes one implicit Euler step without changing the recorded old densities.
     pub fn euler(
         &mut self,
@@ -626,8 +647,18 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             &stamp,
         )?;
         let error = |why| ill_posed(&stamp, why, vec![]);
-        let gas = quality::field(self.network, &self.config.hydraulic, previous).map_err(error)?;
-        let conditions = resolve_normal_volumes(self.config, conditions, previous, &boundary.recipes)
+        let predicted = self
+            .predicted_gas(previous, boundary, [seconds], &stamp)
+            .map_err(error)?;
+        let gas = quality::field(
+            self.network,
+            &self.config.hydraulic,
+            previous,
+            predicted.as_ref().map(|[end]| end),
+        )
+        .map_err(error)?;
+        let nodes = gas.as_ref().map(|gas| gas.nodes);
+        let conditions = resolve_normal_volumes(self.config, conditions, nodes, &boundary.recipes)
             .map_err(error)?;
         let conditions = conditions.as_ref();
         let mut stage = self.solve_stage(
@@ -710,13 +741,34 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             ));
         }
         let error = |why| ill_posed(&stamp, why, vec![]);
-        let gas = quality::field(self.network, &self.config.hydraulic, previous).map_err(error)?;
-        let intermediate_conditions =
-            resolve_normal_volumes(self.config, intermediate_conditions, previous, &boundary.recipes)
+        let predicted = self
+            .predicted_gas(previous, boundary, [TR_BDF2_GAMMA * seconds, seconds], &stamp)
+            .map_err(error)?;
+        let field = |prediction| {
+            quality::field(self.network, &self.config.hydraulic, previous, prediction)
+                .map_err(error)
+        };
+        let gas = field(predicted.as_ref().map(|[middle, _]| middle))?;
+        let final_gas = match &predicted {
+            Some([_, end]) => field(Some(end))?,
+            None => None,
+        };
+        let final_gas = final_gas.as_ref().or(gas.as_ref());
+        let intermediate_conditions = resolve_normal_volumes(
+            self.config,
+            intermediate_conditions,
+            gas.as_ref().map(|gas| gas.nodes),
+            &boundary.recipes,
+        )
                 .map_err(error)?;
         let intermediate_conditions = intermediate_conditions.as_ref();
         let final_conditions =
-            resolve_normal_volumes(self.config, final_conditions, previous, &boundary.recipes)
+            resolve_normal_volumes(
+                self.config,
+                final_conditions,
+                final_gas.map(|gas| gas.nodes),
+                &boundary.recipes,
+            )
                 .map_err(error)?;
         let final_conditions = final_conditions.as_ref();
         let stage_seconds = IMPLICIT_WEIGHT * seconds;
@@ -735,7 +787,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             stage_seconds,
             StageScheme::Bdf { initial: previous },
             &stamp,
-            gas.as_ref(),
+            final_gas,
             publish,
         )?;
         let precise = precise_exchange(stamp.solver_options());
@@ -862,13 +914,13 @@ pub fn step_tr_bdf2(
 }
 
 /// Converts the normal-volume boundaries of a step to mass flows. A withdrawal uses the normal
-/// density of the gas at its node as accepted at the start of the step (the coupling is lagged by
-/// one step, like the transport of the gas field); an injection uses the density of its own gas.
+/// density of the gas at its node given by the composition coupling (the accepted gas at the start
+/// of the step by default, like the gas field); an injection uses the density of its own gas.
 /// The mass flow, not the volume, is what the step conserves and publishes.
 pub(super) fn resolve_normal_volumes<'c>(
     config: &TransientConfig<'_>,
     conditions: &'c SimulationConditions,
-    state: &TransientState,
+    nodes: Option<&BTreeMap<String, Composition>>,
     recipes: &BTreeMap<String, Composition>,
 ) -> Result<std::borrow::Cow<'c, SimulationConditions>, String> {
     if conditions.normal_volume_flow.is_empty() {
@@ -883,10 +935,8 @@ pub(super) fn resolve_normal_volumes<'c>(
                 format!("{id}: positive normal-volume injection requires a composition")
             })?
         } else {
-            state
-                .quality
-                .as_ref()
-                .and_then(|quality| quality.transport.nodes().get(&id).copied())
+            nodes
+                .and_then(|nodes| nodes.get(&id).copied())
                 .unwrap_or(*hydraulic.composition)
         };
         let rho = quality::normal_density(&id, hydraulic, global, flow.reference(), &composition)?;

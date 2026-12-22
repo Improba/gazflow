@@ -67,8 +67,8 @@ distinguent le gain à débits imposés et le temps du scénario entier.
 
 ## Composition et stocks hydrauliques
 
-Les deux étages d'un pas TR-BDF2 emploient la même composition de maille
-tirée du dernier état accepté. L'Euler implicite utilise le même décalage
+Par défaut, les deux étages d'un pas TR-BDF2 emploient la même composition de
+maille tirée du dernier état accepté. L'Euler implicite utilise le même décalage
 d'un pas. Les densités et coefficients de la loi de conduite viennent de
 cette composition, de la température isotherme et de l'équation d'état
 sélectionnée. Une table est utilisable si les compositions de maille
@@ -106,6 +106,30 @@ utilise la recette à gauche jusqu'à sa fin. Le premier pas qui suit
 repart en Euler avec la recette à droite. Une impulsion finie se
 décrit donc avec une carte contenant l'injection au début, puis une
 carte vide à la fin.
+
+## Prédire la composition
+
+Avec le couplage par défaut, l'hydraulique d'un pas `Δt` emploie une
+composition en retard d'un pas. L'erreur sur la pression est proportionnelle
+à `Δt`. Quand la durée du pas change, par exemple avant une date imposée,
+cette erreur change aussi et déplace brièvement les pressions.
+
+L'option `composition_coupling = "predicted"` avance une copie des lots avec
+les débits connus au début du pas, jusqu'à `t + γΔt` puis `t + Δt`. Chaque
+étage lit la composition prédite à sa propre date. La masse d'une maille à
+cette date vient de ses deux débits d'extrémité, `m + τ (ṁ_entrée − ṁ_sortie)`.
+Les débits varient peu pendant un pas, l'erreur de la prédiction est donc
+d'ordre deux lorsque la composition varie régulièrement. Un front net qui
+franchit une maille réduit cet ordre.
+
+La copie est ensuite abandonnée. **Le transport accepté part toujours des lots
+du dernier état, avec les débits résolus et les mêmes contrôles de masse.**
+Le contrôle adaptatif garde l'ordre un, par prudence. La prédiction refuse la
+thermique, dont la température a le même retard, et une maille dont la masse
+prédite ne serait pas positive.
+
+[Essai de raffinement](../../../back/crates/gazflow-core/tests/transient_composition_prediction.rs) ·
+[Journées à 4 197 nœuds](../validation/transient/c05/composition56/README.md)
 
 ## Limitation du nombre de lots
 

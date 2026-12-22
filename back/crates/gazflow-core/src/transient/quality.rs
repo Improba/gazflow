@@ -179,10 +179,71 @@ pub(super) fn cell_stocks(state: &TransientState, element: &Element) -> Result<V
         .collect()
 }
 
+/// Gas inventory predicted inside a step, before its hydraulic solution is known.
+pub(super) struct Prediction {
+    transport: TransportState,
+    cell_mass_kg: BTreeMap<String, Vec<f64>>,
+}
+
+/// Moves the accepted parcels with the flows at the start of the step, up to each instant.
+///
+/// The hydraulic stages then see their own composition with a second-order error in the step,
+/// instead of the composition of the last accepted state. The predicted inventory is discarded:
+/// the accepted transport still starts from the last accepted parcels with the solved flows.
+pub(super) fn predict<const N: usize>(
+    network: &Network,
+    config: &SteadyConfig<'_>,
+    state: &TransientState,
+    recipes: &BTreeMap<String, Composition>,
+    instants_s: [f64; N],
+) -> Result<Option<[Prediction; N]>, String> {
+    let Some(quality) = &state.quality else {
+        return Ok(None);
+    };
+    if config.thermal.is_some() {
+        return Err("predicted composition coupling requires an isothermal study".into());
+    }
+    let constituents = constituents(config);
+    let mut transport = quality.transport.clone();
+    let mut elapsed = 0.0;
+    let mut predictions = Vec::with_capacity(N);
+    for instant in instants_s {
+        transport.advance_in(&constituents, &quality.flows, recipes, instant - elapsed)?;
+        elapsed = instant;
+        let cell_mass_kg = network
+            .elements
+            .iter()
+            .filter(|element| matches!(element, Element::Pipe { .. }))
+            .map(|pipe| {
+                let id = &pipe.link().id;
+                let masses = cell_stocks(state, pipe)?
+                    .into_iter()
+                    .zip(state.pipes[id].windows(2))
+                    .map(|(mass, ports)| {
+                        let next =
+                            mass + instant * (ports[0].mass_flow_kg_s - ports[1].mass_flow_kg_s);
+                        (next.is_finite() && next > 0.0)
+                            .then_some(next)
+                            .ok_or_else(|| format!("{id}: predicted cell stock is not positive"))
+                    })
+                    .collect::<Result<_, String>>()?;
+                Ok((id.clone(), masses))
+            })
+            .collect::<Result<_, String>>()?;
+        predictions.push(Prediction {
+            transport: transport.clone(),
+            cell_mass_kg,
+        });
+    }
+    Ok(predictions.try_into().ok())
+}
+
+/// Composition of every element, read in the accepted inventory or in a prediction from it.
 pub(super) fn field<'a>(
     network: &Network,
     config: &SteadyConfig<'_>,
     state: &'a TransientState,
+    prediction: Option<&'a Prediction>,
 ) -> Result<Option<GasField<'a>>, String> {
     let Some(quality) = &state.quality else {
         if tracks_parcels(config) || !state.pipe_cell_density_kg_m3.is_empty() {
@@ -214,7 +275,8 @@ pub(super) fn field<'a>(
     {
         return Err("restart pipe cell densities do not match the quality columns".into());
     }
-    let nodes = quality.transport.nodes();
+    let source = prediction.map_or(&quality.transport, |p| &p.transport);
+    let nodes = source.nodes();
     let elements = network
         .elements
         .iter()
@@ -259,6 +321,15 @@ pub(super) fn field<'a>(
                 if !(linepack.is_finite() && mass.is_finite() && mass > 0.0) {
                     return Err(format!("{id}: invalid restart inventory"));
                 }
+                let (masses, batches, linepack, mass) = match prediction {
+                    Some(p) => {
+                        let masses = p.cell_mass_kg[id].clone();
+                        let batches = &p.transport.columns()[id];
+                        let linepack = masses.iter().sum::<f64>();
+                        (masses, batches, linepack, batches.mass_kg())
+                    }
+                    None => (masses, batches, linepack, mass),
+                };
                 // Identify cell boundaries on the column's mass coordinate without
                 // changing either the trusted hydraulic densities or the parcel inventory.
                 let mut cumulative = 0.0;
@@ -636,7 +707,7 @@ fn thermal_result(
     let temperatures = transport
         .node_temperatures()
         .expect("accepted thermal temperatures");
-    let gas = field(network, config, state)?.expect("active thermal gas field");
+    let gas = field(network, config, state, None)?.expect("active thermal gas field");
     let cell_temperature_k = gas
         .elements
         .into_iter()

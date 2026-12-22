@@ -1,0 +1,14 @@
+--- echelle40.rs
++++ echelle40.rs
+@@ -423,6 +423,11 @@
+     config.retain_outputs_only = true;
+     let mut solver = SolverOptions {
+         integrator: Integrator::TrBdf2,
++        composition_coupling: if std::env::var_os("PREDIRE").is_some() {
++            gazflow_core::options::CompositionCoupling::Predicted
++        } else {
++            Default::default()
++        },
+         step_control: StepControl {
+             adaptive: false,
+             max_seconds: std::env::var("PAS_MAX").map_or(300.0, |s| s.parse().unwrap()),

@@ -54,6 +54,7 @@ s’appliquent aussi aux valeurs explicites.
 | `step_control.absolute_flow_kg_s` | 10⁻⁶ kg/s | Échelle absolue d’erreur locale sur le débit. |
 | `step_control.absolute_temperature_k` | 10⁻³ K | Échelle absolue d’erreur locale sur les températures du gaz, de la paroi et du sol suivies par la thermique. |
 | `step_control.error_estimator` | `step_doubling` | Doublement du pas. L’option `embedded` exige les conditions du [contrôle adaptatif TR-BDF2](07-numerics.md#calendrier-et-contrôle-du-pas) pour être utilisée. |
+| `composition_coupling` | `lagged` | L’hydraulique voit la composition du dernier état accepté. L’option `predicted` la [prédit à chaque étage](06a-transient-quality-coupling.md#prédire-la-composition), en isotherme seulement. |
 
 Les tolérances et les durées sont finies et strictement positives.
 Le maximum de durée doit atteindre au moins le minimum. Le rapport maximal
@@ -63,7 +64,8 @@ L’[estampille `ModelStamp`](../../../back/crates/gazflow-core/src/result.rs)
 conserve les options du modèle et du solveur, la version de `gazflow-core`,
 le mode d’évaluation de l’EOS et deux empreintes SHA-256 distinctes du réseau
 et des conditions aux limites. À la sérialisation, l’absence du champ
-`step_control.error_estimator` signifie `step_doubling`.
+`step_control.error_estimator` signifie `step_doubling` et celle de
+`composition_coupling` signifie `lagged`.
 
 Voici la représentation JSON de `SolverOptions::default()`.
 
