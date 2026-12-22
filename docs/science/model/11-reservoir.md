@@ -1,5 +1,11 @@
 # Stockage idéal à volume fixe
 
+Pour tester un délai de réduction du soutirage, voir le [banc avec
+conduite et régulation](../validation/transient/regulation49/README.md).
+La mesure retardée commande la vanne. Le soutirage suit son propre
+calendrier. Atteindre la masse minimale entre deux instants de lecture
+suffit à interrompre la livraison sur ce banc.
+
 Le modèle de [réservoir indépendant](../../../back/crates/gazflow-core/src/reservoir.rs) relie une pression absolue à une masse positive. Dans une enceinte rigide contenant un gaz parfait à température uniforme constante, `p = m R T / V`. L’exploitabilité est limitée à l’intervalle de masses fourni par l’utilisateur. Le modèle suppose que l’échange de chaleur nécessaire au maintien de T est possible à tout instant.
 
 Les demandes d’entrée et de sortie, en kg/s et positives ou nulles, restent constantes pendant une phase. Les capacités des deux ports sont interpolées linéairement en fonction du stock. Les débits admis sont les minima des demandes et des capacités. Sur chaque segment de l’enveloppe, on insère les intersections avec la demande pour que les deux débits admis soient affines en masse.

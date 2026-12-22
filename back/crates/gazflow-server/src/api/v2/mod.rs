@@ -29,6 +29,7 @@ mod reservoir;
 mod steady;
 mod study_archive;
 mod transient;
+mod tube;
 mod vessel;
 
 use crate::store::{ScenarioRepo, V2RunRecord};
@@ -105,6 +106,10 @@ pub(super) fn router(
         .route(
             "/studies/vessel",
             post(vessel::run).layer(DefaultBodyLimit::max(16 * 1024)),
+        )
+        .route(
+            "/studies/tube",
+            post(tube::run).layer(DefaultBodyLimit::max(16 * 1024)),
         )
         .route(
             "/studies/characteristic-pipe",

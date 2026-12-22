@@ -86,7 +86,21 @@ suppose une ouverture instantanée, une contre-pression constante et un gaz
 parfait de propriétés fixes. Un écart de temps entre les deux hypothèses
 ne borne pas l’erreur d’une installation réelle. Les [réflexions sur air](validation/transient/e06/retours47/README.md)
 laissent des désaccords de période et de phase. Pour la [cuve reliée à une conduite](validation/transient/regulation47/README.md),
-le service démontré après réduction s’arrête à 16 s, avec ordre sans retard.
+le premier contrôle sans retard s’arrête à 16 s. Le [contrôle à 24 s](validation/transient/regulation49/README.md)
+montre que certains cas encore servis à 16 s atteignent ensuite le minimum
+de stock. Les retards de mesure et de commande ont des effets distincts.
+
+Le [banc d’azote en tube droit](validation/transient/e06/tube49/README.md)
+autorise une coupure instantanée de pleine section sur un tube idéal seul.
+Le front réfléchi est calculé jusqu’à son premier retour à la coupure.
+Aucune branche, ouverture progressive, friction ou chaleur de paroi n’est
+prise en compte par cette commande. La [comparaison aux 16 pressions](validation/transient/e06/tube49/mesures/README.md)
+laisse un écart maximal de 15,43 bar. Ce domaine distinct ne modifie aucun
+des refus du moteur de réseau. L’[essai de paroi en acier](validation/transient/e06/tube49/paroi/README.md)
+réduit l’erreur moyenne sur les points après réflexion. Son biais de
++0,42 bar sur ces 189 points et la surreprésentation du capteur au fond
+empêchent de généraliser ce résultat. Le navigateur lit quatre séries
+du banc quand les entrées correspondent exactement à cet essai.
 
 Le [tracé d’exercice](validation/transient/e06/README.md#préparer-le-tracé-dun-exercice)
 repère une section géométrique sur la révision du formulaire. Aucune
@@ -125,6 +139,21 @@ de l’ambiante, les diamètres égaux et les fonds fermés ne reproduisent pas
 la décharge à deux lèvres du cas de rupture. Le refus reste nécessaire.
 
 ## Lecture des relevés de surveillance
+
+Sur [GasLib-582](validation/planning/replan49/README.md), les perturbations
+sont simulées. La référence et les prévisions utilisent les mêmes lois
+de gaz, le même réseau et le même pas. L’amélioration du stock à minuit
+avec deux pressions et un débit inclut aussi un changement d’arrondi.
+Elle ne démontre ni l’observabilité du réseau ni l’optimalité du choix
+entre deux programmes. Les [bilans rétablis](validation/planning/replan49/rapport_f.json)
+avec la correction finale de Newton concernent une copie du solveur
+et un rejeu rétrospectif. La précision des mesures d’entrée et celle
+de la prévision de demande restent limitantes.
+
+La [sauvegarde GFS2](../testing/reprise49/README.md) rétablit l’état de
+la copie désignée par un repère de confiance. La disponibilité des
+événements plus récents dépend de la conservation des entrées. Le banc
+local ne démontre ni réplication multisite ni livraison à un tiers.
 
 La [relève simulée](../testing/surveillance42/README.md) dépend de mesures
 synthétiques bornées et du journal local des deux rôles. La vue vérifie

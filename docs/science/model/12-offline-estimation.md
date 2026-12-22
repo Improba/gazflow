@@ -1,5 +1,7 @@
 # Estimation hors ligne en conduite quasi stationnaire
 
+[Reprise transitoire sur GasLib-582](../validation/planning/replan49/README.md) · Ce banc distinct reconstitue deux consignes et un débit. L’heure de réception limite les données utilisables. La précision des pressions cachées et celle du stock sont évaluées séparément.
+
 [Bilan secondaire sur les débits locaux](../../testing/surveillance47/methode.md) · Deux intervalles consécutifs, contrôle global tenant compte des stocks et diagnostic séparé du verdict.
 
 [Option de protection en cas de conflit entre sondes](d02-fenetre-conflit.md) · [Recette sur trois journées](../../testing/observation-prevision-r12.md)

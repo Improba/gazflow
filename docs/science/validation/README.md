@@ -19,6 +19,8 @@ critères antérieurs des alarmes et de la prévision.
 | Objet du contrôle | Essais et résultats |
 |---|---|
 | Décisions de remplacement | [Résultats et contre-exemples](../../plans/essais-reprise.md) · [Bilan des six chantiers](../../plans/six-chantiers.md) |
+| Repli et reprise | [Retards sur 24 s](transient/regulation49/README.md) · [Perte du journal local](../../testing/reprise49/README.md) · [Décider à minuit avec des mesures tardives](planning/replan49/README.md) |
+| Onde en tube isolé | [Solution et bilans](transient/e06/tube49/README.md) · [816 mesures](transient/e06/tube49/mesures/README.md) · [Frottement et paroi](transient/e06/tube49/paroi/README.md) |
 | Import, régulation et autonomie | [Pressions minimales et traçabilité](nominations/gaslib39/README.md) · [Conduite et réservoir](transient/manoeuvres40/README.md) · [Commande de vanne](transient/regulation42/README.md) · [Autonomie avant le premier retour](transient/regulation46/README.md) |
 | Reprise et coût de compression | [Reprise à minuit](planning/replan42/README.md) · [Compression active](planning/actif40/README.md) |
 | Temps de calcul et reproductibilité | [GasLib-4197 modifié](transient/c05/echelle40/README.md) · [Vérifier les fronts de mélange](transient/c05/colonnes45/README.md) · [Coût par étape du solveur](transient/c05/profil46/README.md) · [Reproductibilité à deux et quatre threads](transient/c05/stabilite46/README.md) |
@@ -32,6 +34,10 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 
 | Recette | Nature de la preuve | Résultat et domaine | Ce qui reste à établir |
 |---|---|---|---|
+| R05 · [Retards de mesure et de réduction](transient/regulation49/README.md) | 33 trajectoires et contrôle analytique | Service à 24 s dans 22 scénarios sur 28. Dans A, la marge à 16 s ne suffit pas avec le seul repli retardé de 400 ms. | Actionneur réel et retards entre les valeurs de la grille |
+| R15 · [Perte du journal](../../testing/reprise49/README.md) | Copie pendant une relève, restauration et rejeu | Un acquittement en attente parmi 12 reçus. Le rejeu complet retrouve 30 reçus uniques si la suite des entrées reste accessible. | Second site, rétention et coût de rattrapage à échelle réelle |
+| R21 · [Tube idéal](transient/e06/tube49/README.md) | Contrôle du stock de chaque côté et [mesures de pression](transient/e06/tube49/mesures/README.md) | 36 bilans. Sur 189 points après retour théorique, erreur absolue moyenne de 10,13 bar. | Friction et thermique absentes de la commande |
+| R21 · [Azote réel et acier](transient/e06/tube49/paroi/README.md) | 11 simulations, 16 capteurs, 51 dates par capteur | À 2 048 cellules et 32 couches, erreur absolue moyenne de 0,332 bar sur 816 points et 0,464 bar sur les 189 après retour théorique. | Répétitions indépendantes, ouverture progressive et réseau ramifié |
 | R01 · [GasLib-39](nominations/gaslib39/README.md) | Lecture des bornes et dix nominations | Plancher nodal de 25 bar abs dominant pour six ouvrages | Convention du producteur |
 | R02, R06 · [Migration](../../testing/passation40/rejeu.md) | Rejeu authentifié avant et après ajout des marges | 864 états publiés conservés, deux refus contrôlés | Passation avec un autre ingénieur |
 | R03 · [Fermeture](transient/r03-web/raffinement/README.md) | Solution linéarisée et CLI | L’essai à 64 mailles reste refusé, les trois nouveaux maillages passent les seuils numériques | Pression insuffisante et retour du front |
@@ -56,6 +62,8 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | B13 · [Réutilisation des états directs](transient/b13/pointes/campagne/cli.md#vérifier-le-mode-direct-avec-cache-exact) | Quatre cas directs et un contrôle avec table sur 135 nœuds | Comparer chaque sortie JSON à celle du même mode, hors identifiant d’exécution. |
 | R08 · [Réemploi de la factorisation](transient/c05/lu42/README.md) | Deux instantanés de transport, dix paires | Même état de sortie, gain médian de 16,5 % et 22,8 % sur le transport seul. |
 | R08 · [4 197 nœuds et réalimentation](transient/c05/pilotage42/README.md) | Rejeu continu d’une journée avec limites modifiées | Stock final à +2,10 kg. Les 38 plafonds et une limite de débit d’origine restent en défaut. |
+| R11 et R13 · [Mesures tardives](planning/replan49/README.md) | Deux consignes incertaines, soutirage perturbé, archive de 18 h | Deux pressions et un débit donnent 10,48 et 65,29 kg d’erreur de stock à minuit. Les deux références restent simulées. | Paramètres et grille indépendants, mesures en exploitation |
+| C12 · [Correction finale de Newton](planning/replan49/README.md) | Copie de calcul, comparaison des modes et contrôle des bilans | Sur E, 1 512 pas sans changement de mode par rapport à C. Défaut absolu indépendant à 48 h inférieur à 3,30 × 10⁻⁸ kg sur les deux prévisions et leurs réalisations. | Autres réseaux et tolérances, basculements d’organes, surcoût à charge identique |
 | R11 et R13 · [Reprise de J2](planning/replan42/README.md) | Trois pressions et une commande reconstituée, deux options pour J2 | [Cache GERG](planning/cache42/README.md), contrôle à l’octet des 72 pas reconstruits et des deux séries de 576 pas. |
 | R12 · [ODRÉ](../../testing/prevoir42.md) | Deux périodes, deux modèles, 40 992 émissions | Sur la seconde période, trois cas sur 28 passent tous les critères. Aucun ne passe avec perte de mesures. |
 | R14 et R15 · [Transmission et stock](../../testing/surveillance42/README.md) | Sept scénarios et trois lancements par scénario | Trois pertes sur quatre localisées avec inventaires de secours. Biais commun, perte manquée et transmission tardive restent possibles. |

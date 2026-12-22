@@ -231,6 +231,7 @@ async fn authenticated_routes_reject_before_mutation_and_keep_refusals() {
         "/api/v2/nova/compare",
         "/api/v2/studies/reservoir",
         "/api/v2/studies/characteristic-pipe",
+        "/api/v2/studies/tube",
         "/api/v2/studies/vessel",
         "/api/v2/studies/n-1",
         "/api/v2/studies/replay",
@@ -1449,6 +1450,44 @@ async fn vessel_study_requires_editor_and_is_audited() {
             body["isothermal"]["samples"].is_array(),
             status == StatusCode::OK
         );
+    }
+    let report = json(
+        &app,
+        "GET",
+        "/api/v2/admin/audit",
+        Some(ADMIN),
+        Value::Null,
+        StatusCode::OK,
+    )
+    .await;
+    let events = report["events"].as_array().unwrap();
+    for (actor, code) in [("test-editor", 200), ("test-reader", 403)] {
+        assert!(
+            events
+                .iter()
+                .any(|e| e["route"] == path && e["actor"] == actor && e["http_status"] == code)
+        );
+    }
+}
+
+#[tokio::test]
+async fn tube_study_requires_editor_and_audits_success_and_refusal() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = protected_app(dir.path());
+    let path = "/api/v2/studies/tube";
+    let study: Value = serde_json::from_str(include_str!(
+        "../../../../docs/science/validation/transient/e06/tube49/azote.json"
+    ))
+    .unwrap();
+    for (token, status) in [
+        (None, StatusCode::UNAUTHORIZED),
+        (Some(READER), StatusCode::FORBIDDEN),
+        (Some(VALIDATOR), StatusCode::FORBIDDEN),
+        (Some(EDITOR), StatusCode::OK),
+        (Some(ADMIN), StatusCode::OK),
+    ] {
+        let body = json(&app, "POST", path, token, study.clone(), status).await;
+        assert_eq!(body["samples"].is_array(), status == StatusCode::OK);
     }
     let report = json(
         &app,

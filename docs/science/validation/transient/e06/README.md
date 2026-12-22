@@ -1,5 +1,7 @@
 # E06 · Transitoires rapides et refus hors domaine (R21)
 
+[Onde de détente en tube isolé](tube49/README.md) · [Comparaison après réflexion avec les 16 capteurs de l’essai 11](tube49/mesures/README.md) · [Paroi en acier et azote réel](tube49/paroi/README.md)
+
 [Comparer les temps de décharge d’une cuve](cuve/etude/README.md) · [Retours d’onde sur cinq réseaux d’air](retours47/README.md)
 
 [Calcul acoustique indépendant des pertes visqueuses et thermiques](ondes46/README.md) · Faibles perturbations dans deux réseaux ramifiés en air.
@@ -95,8 +97,18 @@ mélangerait donc des temps distincts. L’audit porte sur les données et leur
 métrologie. Il ne valide aucune trajectoire calculée. Le classeur brut
 reste hors dépôt.
 
+La [comparaison en tube](tube49/mesures/README.md) utilise les seuls
+capteurs de pression, sur 51 dates par capteur. Pour étendre cet essai
+au réseau, distinguer deux configurations. Une onde de compression
+qui entre dans un té depuis un réservoir vérifie la transmission du
+choc. Une décharge par une ouverture sur un réseau déjà pressurisé
+vérifie la détente, les retours des branches et la masse rejetée.
+Le [relevé des bancs ramifiés](sources46.md) précise les données qui
+manquent pour cette seconde configuration.
+
 | Référence publique | Observation utile | Limite de transposition |
 | --- | --- | --- |
+| [Hydrogène sous pression dans un té, 2023](https://www.sciencedirect.com/science/article/pii/S0957582023001210) | La rupture du disque met en communication un réservoir d’hydrogène et un té initialement rempli d’air. Des courbes de pression sont comparées sur le tronc et la branche. | Le choc se propage dans l’air en aval. Pour étudier la détente côté conduite, il faudrait mesurer la chute de pression dans des branches contenant le gaz comprimé avant la rupture. |
 | [Castier et al., données v1, 2020](https://data.mendeley.com/datasets/7vny6sh8j2/1) et [Jawad et al., 2020](https://doi.org/10.1016/j.psep.2019.11.032) | Pressions et températures dans deux réservoirs reliés, avec de l’air ou de l’hélium. L’étude traite les échanges avec les parois. | Le [réservoir autonome de GazFlow](../../../model/11-reservoir.md) impose une température et un volume fixes. Le transfert entre deux réservoirs avec variations thermiques sort de cette représentation. |
 | [Munkejord et al., données SINTEF, 2020](https://zenodo.org/records/3928227) et [analyse des auteurs](https://www.sintef.no/en/publications/publication/0198cc679abc-c685034e-8c7e-4a5e-92c6-96ba7303a304/) | Mesures de pression et de température en tube. Les essais 3 et 4 concernent du CO₂ initialement à 4,04 MPa et 10,2 °C puis 12,54 MPa et 21,1 °C respectivement. L’essai témoin 11 emploie de l’azote à 5,13 MPa et 10,0 °C. | Les auteurs relèvent des écarts de plateau de pression entre mesures et calcul à l’équilibre en présence de deux phases. Même pour le témoin, il faudrait vérifier la compatibilité des frontières, de la thermique et du régime sur tout l’intervalle retenu. |
 | [Log et al., 2025](https://www.sintef.no/en/publications/publication/0198cc97c0e7-08a4c390-91e0-4aae-88f6-6bfe9e7eb670/) | Forts gradients de température dans l’espace et le temps, indices de CO₂ solide. | Les modèles examinés par les auteurs ne restituent pas tous ces gradients. GazFlow ne représente pas de phase solide. |

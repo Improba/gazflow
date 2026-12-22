@@ -1,0 +1,71 @@
+--- replan49b.rs
++++ replan49d.rs
+@@ -153,7 +153,7 @@
+     let mut readings = None;
+     let step = 300.;
+
+-    ensure!(matches!(name.as_str(), "estimate" | "truth"));
++    ensure!(matches!(name.as_str(), "estimate" | "hold" | "quarter"));
+     let (offset, plan) = if name == "day1" {
+         (
+             0,
+@@ -197,28 +197,19 @@
+                 ],
+             )
+         } else {
+-            let actual = name.starts_with("actual_");
+-            let plan = name.strip_prefix("actual_").unwrap_or(&name);
+-            ensure!(matches!(plan, "hold" | "quarter"));
+-            ensure!(
+-                archive.at_s == CUT
+-                    && archive.readings_sha256.is_some() != actual
+-                    && (4775000. ..=4825000.).contains(&p)
+-            );
+-            readings = archive.readings_sha256;
+-            let peak = if plan == "hold" { BASE } else { 4825000. };
+-            let (q, d, p2) = if actual {
+-                (0.25, 1.25, 6102000.)
+-            } else {
+-                (0., 0., OTHER)
+-            };
++            ensure!(archive.at_s == CUT);
++            let bytes = fs::read(args.next().context("missing readings")?)?;
++            let (endpoint, p2, q) = estimate(&bytes)?;
++            readings = Some(digest(&bytes));
++            ensure!(archive.readings_sha256 == readings && p == endpoint);
++            let peak = if name == "hold" { BASE } else { 4825000. };
+             (
+                 CUT,
+                 vec![
+                     (0, p, p2, q),
+                     (3, BASE, OTHER, q),
+-                    (6, peak, OTHER, d),
+-                    (9, peak, OTHER, q),
++                    (6, peak, OTHER, 0.),
++                    (9, peak, OTHER, 0.),
+                     (12, BASE, OTHER, 0.),
+                     (24, BASE, OTHER, 0.),
+                 ],
+@@ -338,7 +329,8 @@
+     ensure!(initial.pipes.len() == 278 && initial.pipes.values().all(|pts| pts.len() == 2));
+     let schedule = schedule(&operating, &plan)?;
+     let options = SolverOptions {
+-        relative_tolerance: 1e-12,
++        relative_tolerance: 2e-13,
++        continuity_tolerance: 1e-14,
+         integrator: Integrator::ImplicitEuler,
+         step_control: StepControl {
+             adaptive: false,
+@@ -350,10 +342,10 @@
+     let stamp = stamp(&active, &schedule, options)?;
+     let mut out = BufWriter::new(io::stdout().lock());
+     let campaign =
+-        include_bytes!("../../../../docs/science/validation/planning/replan49/protocole_b.json");
++        include_bytes!("../../../../docs/science/validation/planning/replan49/protocole_d.json");
+     let hash = Fingerprint::from_bytes(campaign);
+     let protocol_sha = hash.as_str();
+-    ensure!(protocol_sha == "a379dd252933945ce5fa5e3cb13cdb5ac5fec5cebc40f200c5f86c34ac4f5cbb");
++    ensure!(protocol_sha == "04609849c7ca292a489f3ad39c3c8fdbccb1265b2de8568aef84edcc6ff1a7a6");
+     writeln!(
+         out,
+         "{}",

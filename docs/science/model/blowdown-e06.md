@@ -56,6 +56,27 @@ la cuve. Pour γ = 1,4, il vaut environ 0,528. Le
 relie la pression sonique au débouché à celle du tube initialement au repos
 par un invariant d’onde. Les deux géométries conduisent à des lois distinctes.
 
+### Pourquoi le tube et la cuve donnent-ils deux pressions critiques ?
+
+Dans la cuve, la pression est supposée uniforme en amont de la tuyère.
+Dans le [banc de tube isolé](../validation/transient/e06/tube49/README.md),
+la propagation de l’onde détermine l’état au débouché. L’azote est
+assimilé à un gaz parfait de rapport des capacités thermiques γ = 7/5.
+À chaque ouverture, la condition sonique et l’invariant de l’éventail
+donnent une célérité égale aux 5/6 de la célérité initiale a₀.
+La pression à la lèvre vaut donc (5/6)⁷ de la pression initiale,
+soit environ 0,279. Le débit par sortie est constant dans cette fenêtre.
+
+Pour une coupure à la distance b du fond gauche dans un tube de
+longueur L, la [commande tube](../../../back/crates/gazflow-study/src/tube.rs)
+s’arrête à (216/125) min(b, L − b) / a₀. C’est le premier retour
+d’une réflexion à la coupure. Le rapport donne les pressions absolues
+en Pa et la masse totale rejetée par les deux sorties en kg.
+La [comparaison aux mesures](../validation/transient/e06/tube49/mesures/README.md)
+porte sur la seule moitié correspondant au montage expérimental.
+Le [calcul avec acier](../validation/transient/e06/tube49/paroi/README.md)
+utilise une équation d’état réelle et un bilan thermique distinct.
+
 ## Calcul d’un tronçon adiabatique
 
 `Blowdown::new(V, R, γ, p, T)` utilise les unités SI, des pressions absolues

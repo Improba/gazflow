@@ -1,0 +1,354 @@
+{
+  "review": {
+    "schema": "gazflow-replan49b/v1",
+    "protocol_sha256": "a379dd252933945ce5fa5e3cb13cdb5ac5fec5cebc40f200c5f86c34ac4f5cbb",
+    "steady_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+    "readings_sha256": "ebb02a2161a894df64c047b7a02d75ec216d486dcb66e677cc1256b595eb2ffe",
+    "fit": {
+      "endpoint_pa": 4790214.0,
+      "second_pa": 6101994.000000001,
+      "extra_kg_s": 0.251,
+      "max_residual_pa": 32.0
+    },
+    "executions": {
+      "day1": {
+        "steps": 216,
+        "samples_sha256": "5e772b9d192c131cf1336041473e8a2f2074d5fe5f15ec78585e60b205ddfba6",
+        "first_3h_sha256": "32cd32f16ae17e2b23de3ec76bf30c6866a2d07526b834706513e7ad760321f4",
+        "archive_sha256": null,
+        "initial_state_sha256": "e42212c1668a64592e4f90fa888fa23a2689cd8262743958dfb655faaf01ea88",
+        "schedule_sha256": "cdd7e90612d5ef1d6f5a37262cbd0bb0e4f2ebe73d45e9f8f89534c306640e1c",
+        "init_s": 0.085485883,
+        "integration_s": 45.170679093,
+        "min_margin_pa": 31325.0,
+        "node": "source_28",
+        "at_s": 300.0,
+        "max_node_error_kg_s": 5.684341886080802e-14,
+        "max_cell_error_kg_s": 8.061475173114143e-12
+      },
+      "estimate": {
+        "steps": 72,
+        "samples_sha256": "e862bb76ed78a0c3ea1032c5aed849e198744210b50ed024b07f60abe19532cc",
+        "first_3h_sha256": "6b230db1a8ce4e6f9b30ce927eaf478dc651cf73fb3dc4e19577a01b021d2d60",
+        "archive_sha256": "a7164d52020761ca758f72a8d3edec9012ceee105a25925fb7a433d6f73ab124",
+        "initial_state_sha256": "96a8258069124273f84651f36d729577cb78170757283005a2c4a35fbcfb8918",
+        "schedule_sha256": "009b2d23aafc3fa3508bf3e12278b228815e6ba7caa7fff85a86195a7475d59b",
+        "init_s": 0.101299489,
+        "integration_s": 19.692956072,
+        "min_margin_pa": 31325.0,
+        "node": "source_28",
+        "at_s": 65100.0,
+        "max_node_error_kg_s": 5.684341886080802e-14,
+        "max_cell_error_kg_s": 6.831910037696787e-12
+      },
+      "truth": {
+        "steps": 72,
+        "samples_sha256": "434fd9f14ddd8754c1313733a9e6ac24d1d5f3bf6f6efc1bebbc40a171cc9909",
+        "first_3h_sha256": "7ff53fd68c02a9d0327f5518bdd2f8f324c4841911aecbeb91342faf0a453529",
+        "archive_sha256": "a7164d52020761ca758f72a8d3edec9012ceee105a25925fb7a433d6f73ab124",
+        "initial_state_sha256": "96a8258069124273f84651f36d729577cb78170757283005a2c4a35fbcfb8918",
+        "schedule_sha256": "ee7e07a7cb2f38f934bca7c7bffd7b4bee5f5bb2ccacc5d648d4d2522fd2ebd9",
+        "init_s": 0.0719175,
+        "integration_s": 14.426645048,
+        "min_margin_pa": 31325.0,
+        "node": "source_28",
+        "at_s": 65100.0,
+        "max_node_error_kg_s": 5.684341886080802e-14,
+        "max_cell_error_kg_s": 6.153784079532265e-12
+      }
+    },
+    "hidden_pressures": 566,
+    "inlet_flows": 586,
+    "outlet_flows": 278,
+    "checkpoint_error": {
+      "max_hidden_pressure_pa": 2.430994598194957,
+      "max_inlet_flow_kg_s": 0.0009802086513843733,
+      "max_outlet_flow_kg_s": 0.0009731505284662489,
+      "linepack_kg": 1.189527302980423
+    },
+    "midnight_errors": {
+      "estimate": {
+        "max_hidden_pressure_pa": 36.02380776125938,
+        "max_inlet_flow_kg_s": 0.0011833134559182668,
+        "max_outlet_flow_kg_s": 0.0011833134559182668,
+        "linepack_kg": 10.475159585475922
+      },
+      "estimate_21": {
+        "max_hidden_pressure_pa": 9756.429912566207,
+        "max_inlet_flow_kg_s": 0.3943799215210362,
+        "max_outlet_flow_kg_s": 0.3943799215210291,
+        "linepack_kg": 1368.449767626822
+      },
+      "truth_21": {
+        "max_hidden_pressure_pa": 9756.429912566207,
+        "max_inlet_flow_kg_s": 0.3943799215210362,
+        "max_outlet_flow_kg_s": 0.3943799215210291,
+        "linepack_kg": 1367.2602403238416
+      },
+      "day1": {
+        "max_hidden_pressure_pa": 9756.42991256807,
+        "max_inlet_flow_kg_s": 0.6268372519785714,
+        "max_outlet_flow_kg_s": 0.6268372519785714,
+        "linepack_kg": 1070.0138956606388
+      },
+      "nominal_21": {
+        "max_hidden_pressure_pa": 9756.429912566207,
+        "max_inlet_flow_kg_s": 0.6268372519783156,
+        "max_outlet_flow_kg_s": 0.6268372519783156,
+        "linepack_kg": 1070.0138956680894
+      }
+    },
+    "linepack_kg": {
+      "day1": 34407707.096002884,
+      "estimate_21": 34407408.66013092,
+      "estimate": 34408766.63473896,
+      "truth_21": 34407409.84965822,
+      "truth": 34408777.109898545
+    },
+    "passes_replan42_state_limits": {
+      "max_hidden_pressure_pa": false,
+      "max_inlet_flow_kg_s": false,
+      "max_outlet_flow_kg_s": false,
+      "linepack_kg": false
+    },
+    "better_than_predicted_21h_beyond_tolerance": {
+      "max_hidden_pressure_pa": true,
+      "max_inlet_flow_kg_s": true,
+      "max_outlet_flow_kg_s": true,
+      "linepack_kg": true
+    },
+    "nominal_samples_sha256": "eac1c8e6dbc7a20070afc99453acbfad21f6ccb588065cdee54ec08bbcc750eb",
+    "truth": {
+      "opening_kg": 34407707.09600288,
+      "closing_kg": 34408777.10989854,
+      "change_kg": 1070.0138956606388,
+      "supply_kg": 32994972.032324497,
+      "delivery_kg": 32957796.827999994,
+      "fuel_kg": 36105.19042886874,
+      "balance_kg": -2.6877387426793575e-08,
+      "solver_balance_kg": 3.202427553755829e-08,
+      "summed_errors_kg": 3.20242755375583e-08,
+      "differential_change_kg": 1070.0138956619612,
+      "independent_defect_kg": 3.06728965783735e-08,
+      "shaft_mwh": 131.23894536607332,
+      "drive_mwh_pci": 489.9677494490514,
+      "opening_mwh_pcs": 518792.3817483766,
+      "closing_mwh_pcs": 518808.515199405,
+      "supply_mwh_pcs": 497491.4509301677,
+      "delivery_mwh_pcs": 496930.93079031416,
+      "fuel_mwh_pcs": 544.3866888255243,
+      "balance_mwh_pcs": -4.0525175942165445e-10,
+      "max_delivery_error_per_sink_kg": 2.3283064365386963e-10,
+      "extra_delivery_kg": 4087.5,
+      "cell_defect_kg": 3.233614991097416e-08,
+      "node_defect_kg": -1.6632533326006606e-09,
+      "solver_minus_independent_kg": 1.3513789591847927e-09,
+      "failures": []
+    },
+    "estimate": {
+      "opening_kg": 34407707.09600288,
+      "closing_kg": 34408766.63473896,
+      "change_kg": 1059.5387360826135,
+      "supply_kg": 32994977.93522954,
+      "delivery_kg": 32957813.177999996,
+      "fuel_kg": 36105.21849351871,
+      "balance_kg": -5.7101715356111526e-08,
+      "solver_balance_kg": 5.558011881351579e-08,
+      "summed_errors_kg": 5.55801188135158e-08,
+      "differential_change_kg": 1059.538736080585,
+      "independent_defect_kg": 5.454839735548192e-08,
+      "shaft_mwh": 131.23907734231926,
+      "drive_mwh_pci": 489.9681303021426,
+      "opening_mwh_pcs": 518792.3817483766,
+      "closing_mwh_pcs": 518808.35725708783,
+      "supply_mwh_pcs": 497491.53993296466,
+      "delivery_mwh_pcs": 496931.1773122756,
+      "fuel_mwh_pcs": 544.387111978586,
+      "balance_mwh_pcs": -8.609680043154153e-10,
+      "max_delivery_error_per_sink_kg": 2.3283064365386963e-10,
+      "extra_delivery_kg": 4103.85,
+      "cell_defect_kg": 5.618377171612455e-08,
+      "node_defect_kg": -1.635374360642634e-09,
+      "solver_minus_independent_kg": 1.0317214580338729e-09,
+      "failures": []
+    },
+    "better_than_nominal_archive": true,
+    "better_than_own_checkpoint": true
+  },
+  "review2": {
+    "schema": "gazflow-replan49b/v1",
+    "protocol_sha256": "a379dd252933945ce5fa5e3cb13cdb5ac5fec5cebc40f200c5f86c34ac4f5cbb",
+    "steady_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+    "readings_sha256": "ff68609907a0ce1e74726f501f849c6a5c3b8e727d55792ca7ac53e18f4a751a",
+    "fit": {
+      "endpoint_pa": 4806464.0,
+      "second_pa": 6098544.000000001,
+      "extra_kg_s": -0.19899999999999574,
+      "max_residual_pa": 32.0
+    },
+    "executions": {
+      "day1": {
+        "steps": 216,
+        "samples_sha256": "5e772b9d192c131cf1336041473e8a2f2074d5fe5f15ec78585e60b205ddfba6",
+        "first_3h_sha256": "32cd32f16ae17e2b23de3ec76bf30c6866a2d07526b834706513e7ad760321f4",
+        "archive_sha256": null,
+        "initial_state_sha256": "e42212c1668a64592e4f90fa888fa23a2689cd8262743958dfb655faaf01ea88",
+        "schedule_sha256": "cdd7e90612d5ef1d6f5a37262cbd0bb0e4f2ebe73d45e9f8f89534c306640e1c",
+        "init_s": 0.085485883,
+        "integration_s": 45.170679093,
+        "min_margin_pa": 31325.0,
+        "node": "source_28",
+        "at_s": 300.0,
+        "max_node_error_kg_s": 5.684341886080802e-14,
+        "max_cell_error_kg_s": 8.061475173114143e-12
+      },
+      "estimate": {
+        "steps": 72,
+        "samples_sha256": "26c1d6dcffbb17107fde307fb8f1fbbb6f463b565adebcc89f1dd1b19a4a8d8c",
+        "first_3h_sha256": "991bf7b29ed6c29f8bada8292074600376ba52aab74abc28fd65348e83ed81ff",
+        "archive_sha256": "a7164d52020761ca758f72a8d3edec9012ceee105a25925fb7a433d6f73ab124",
+        "initial_state_sha256": "96a8258069124273f84651f36d729577cb78170757283005a2c4a35fbcfb8918",
+        "schedule_sha256": "0f11075b230a4003677a8c617de04dee950e67359b8c248dcbd790fdcd669ec9",
+        "init_s": 0.121292527,
+        "integration_s": 15.475829572,
+        "min_margin_pa": 31325.0,
+        "node": "source_28",
+        "at_s": 65100.0,
+        "max_node_error_kg_s": 5.684341886080802e-14,
+        "max_cell_error_kg_s": 6.957037810423339e-12
+      },
+      "truth": {
+        "steps": 72,
+        "samples_sha256": "f91b347ee18f71dab1e6fb4c57706d2ea549b74608134e7e045123677bbec07e",
+        "first_3h_sha256": "b5543c828235b1ad3a61455fe9e9753840e60564fdd4bd85c6481fd43dda3585",
+        "archive_sha256": "a7164d52020761ca758f72a8d3edec9012ceee105a25925fb7a433d6f73ab124",
+        "initial_state_sha256": "96a8258069124273f84651f36d729577cb78170757283005a2c4a35fbcfb8918",
+        "schedule_sha256": "34643bfdbfa33891f257da5ebb9a1d76931502aa87849b547a301627b3fc31ac",
+        "init_s": 0.096621217,
+        "integration_s": 19.602319618,
+        "min_margin_pa": 31325.0,
+        "node": "source_28",
+        "at_s": 65100.0,
+        "max_node_error_kg_s": 5.684341886080802e-14,
+        "max_cell_error_kg_s": 5.969973213698632e-12
+      }
+    },
+    "hidden_pressures": 566,
+    "inlet_flows": 586,
+    "outlet_flows": 278,
+    "checkpoint_error": {
+      "max_hidden_pressure_pa": 118.92466267663985,
+      "max_inlet_flow_kg_s": 0.04803448308274483,
+      "max_outlet_flow_kg_s": 0.047690107185189845,
+      "linepack_kg": 58.19689580798149
+    },
+    "midnight_errors": {
+      "estimate": {
+        "max_hidden_pressure_pa": 110.38693145290017,
+        "max_inlet_flow_kg_s": 0.04903437525291565,
+        "max_outlet_flow_kg_s": 0.04719758280347719,
+        "linepack_kg": 65.2876555994153
+      },
+      "estimate_21": {
+        "max_hidden_pressure_pa": 6504.266722589731,
+        "max_inlet_flow_kg_s": 0.3284378064508644,
+        "max_outlet_flow_kg_s": 0.3274066222427052,
+        "linepack_kg": 978.6168842315674
+      },
+      "truth_21": {
+        "max_hidden_pressure_pa": 6504.266722589731,
+        "max_inlet_flow_kg_s": 0.3753169168369652,
+        "max_outlet_flow_kg_s": 0.3745849634645708,
+        "linepack_kg": 920.4199884235859
+      },
+      "day1": {
+        "max_hidden_pressure_pa": 6504.266722587869,
+        "max_inlet_flow_kg_s": 0.5205709798590021,
+        "max_outlet_flow_kg_s": 0.520570979859059,
+        "linepack_kg": 742.2017507329583
+      },
+      "nominal_21": {
+        "max_hidden_pressure_pa": 6504.266722589731,
+        "max_inlet_flow_kg_s": 0.5205709798592579,
+        "max_outlet_flow_kg_s": 0.5205709798593148,
+        "linepack_kg": 742.2017507255077
+      }
+    },
+    "linepack_kg": {
+      "day1": 34407707.096002884,
+      "estimate_21": 34407943.51113638,
+      "estimate": 34406899.60659655,
+      "truth_21": 34407885.314240575,
+      "truth": 34406964.89425215
+    },
+    "passes_replan42_state_limits": {
+      "max_hidden_pressure_pa": false,
+      "max_inlet_flow_kg_s": false,
+      "max_outlet_flow_kg_s": false,
+      "linepack_kg": false
+    },
+    "better_than_predicted_21h_beyond_tolerance": {
+      "max_hidden_pressure_pa": true,
+      "max_inlet_flow_kg_s": true,
+      "max_outlet_flow_kg_s": true,
+      "linepack_kg": true
+    },
+    "nominal_samples_sha256": "eac1c8e6dbc7a20070afc99453acbfad21f6ccb588065cdee54ec08bbcc750eb",
+    "truth": {
+      "opening_kg": 34407707.09600288,
+      "closing_kg": 34406964.894252144,
+      "change_kg": -742.2017507329583,
+      "supply_kg": 32986052.17057573,
+      "delivery_kg": 32950701.827999994,
+      "fuel_kg": 36092.54432651561,
+      "balance_kg": -4.630419425666332e-08,
+      "solver_balance_kg": 5.216683249326284e-08,
+      "summed_errors_kg": 5.2166832493262847e-08,
+      "differential_change_kg": -742.2017507308304,
+      "independent_defect_kg": 5.0968691413530526e-08,
+      "shaft_mwh": 131.17947606515182,
+      "drive_mwh_pci": 489.79613472453116,
+      "opening_mwh_pcs": 518792.3817483766,
+      "closing_mwh_pcs": 518781.19098193216,
+      "supply_mwh_pcs": 497356.95907610154,
+      "delivery_mwh_pcs": 496823.95382907015,
+      "fuel_mwh_pcs": 544.1960134765012,
+      "balance_mwh_pcs": -6.98165185966272e-10,
+      "max_delivery_error_per_sink_kg": 2.3283064365386963e-10,
+      "extra_delivery_kg": -3007.5,
+      "cell_defect_kg": 5.24662620371215e-08,
+      "node_defect_kg": -1.4975706235909793e-09,
+      "solver_minus_independent_kg": 1.1981410797323136e-09,
+      "failures": []
+    },
+    "estimate": {
+      "opening_kg": 34407707.09600288,
+      "closing_kg": 34406899.60659655,
+      "change_kg": -807.489406324923,
+      "supply_kg": 32985740.760887846,
+      "delivery_kg": 32950455.677999996,
+      "fuel_kg": 36092.57229424336,
+      "balance_kg": -6.773188943043351e-08,
+      "solver_balance_kg": 6.783296666096508e-08,
+      "summed_errors_kg": 6.783296666096508e-08,
+      "differential_change_kg": -807.4894063257047,
+      "independent_defect_kg": 6.686517166147733e-08,
+      "shaft_mwh": 131.17960758561344,
+      "drive_mwh_pci": 489.79651426233363,
+      "opening_mwh_pcs": 518792.3817483766,
+      "closing_mwh_pcs": 518780.20658799243,
+      "supply_mwh_pcs": 497352.2637044155,
+      "delivery_mwh_pcs": 496820.2424296325,
+      "fuel_mwh_pcs": 544.1964351681894,
+      "balance_mwh_pcs": -1.0212475983909532e-09,
+      "max_delivery_error_per_sink_kg": 2.3283064365386963e-10,
+      "extra_delivery_kg": -3253.64999999993,
+      "cell_defect_kg": 6.852554173334027e-08,
+      "node_defect_kg": -1.6603700718629475e-09,
+      "solver_minus_independent_kg": 9.677949994877535e-10,
+      "failures": []
+    },
+    "better_than_nominal_archive": true,
+    "better_than_own_checkpoint": true
+  }
+}

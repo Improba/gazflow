@@ -82,6 +82,10 @@ Sur les [35 rejeux](testing/surveillance47/README.md), les douze pertes
 sans alarme produisent un écart reçu après 127 s. Cet écart ne compte
 pas comme une détection dans le délai de 120 s.
 
+Si le support local est perdu, [restaurer le journal](testing/reprise49/README.md)
+et vérifier les événements disponibles après la copie. Le rejeu complet
+demande une autre source pour les entrées plus récentes.
+
 ## Préparer un exercice de rupture
 
 Pour [décrire une ouverture](quickstart.md#préparer-un-exercice-de-rupture),
@@ -90,6 +94,8 @@ local, une ouverture de 10 % du diamètre représente 1 % de la section.
 Relire la fiche exportée sur la même révision du réseau. Elle contient
 la géométrie de l’exercice et ne déclenche aucun calcul hydraulique.
 
+Pour étudier la première onde de détente, utiliser le [banc d’azote](quickstart.md#suivre-une-onde-de-détente-en-tube-isolé).
+La comparaison aux mesures concerne uniquement le tube expérimental.
 Pour s’entraîner à interpréter une pression réfléchie, utiliser séparément
 l’[exercice sur un banc d’air](science/validation/transient/e06/retours47/exercice.md).
 Ses signaux sont synthétiques et indépendants de la fiche du réseau.

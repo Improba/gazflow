@@ -1,0 +1,113 @@
+--- replan49.rs
++++ replan49b.rs
+@@ -47,39 +47,47 @@
+ const SAVE: u32 = 64800;
+ const BASE: f64 = 4800000.;
+
+-fn estimate(bytes: &[u8]) -> Result<f64> {
++const OTHER: f64 = 6100000.;
++fn estimate(bytes: &[u8]) -> Result<(f64, f64, f64)> {
+     let rows: Vec<Reading> = serde_json::from_slice(bytes)?;
+     ensure!(rows.len() == 2, "missing or extra observation");
+-    let mut slope = 0.;
+-    let mut norm = 0.;
++    let (mut dp, mut dq, mut extra, mut norm) = (0., 0., 0., 0.);
+     for (row, t) in rows.iter().zip([79200, 82800]) {
+         ensure!(
+-            row.node == "innode_416" && row.at_s == t && (t..=CUT).contains(&row.received_s),
++            row.at_s == t && (t..=CUT).contains(&row.received_s),
+             "sensor or time"
+         );
+-        let x = f64::from(t - 75600) / f64::from(CUT - 75600);
+-        slope += x * (row.pa_abs - BASE);
++        let x = f64::from(t - 75600) / 10800.;
++        dp += x * (row.innode_416_pa - BASE);
++        dq += x * (row.innode_382_pa - OTHER);
++        extra += row.sink_122_extra_kg_s / 2.;
+         norm += x * x;
+     }
+-    let endpoint = BASE + 1000. * (slope / norm / 1000.).round();
+-    ensure!((4775000. ..=4825000.).contains(&endpoint), "outside study");
++    let p = BASE + dp / norm;
++    let q = OTHER + dq / norm;
++    ensure!(
++        (p - BASE).abs() <= 25000. && (q - OTHER).abs() <= 25000. && extra.abs() <= 1.,
++        "outside study"
++    );
+     for row in rows {
+-        let x = f64::from(row.at_s - 75600) / f64::from(CUT - 75600);
++        let x = f64::from(row.at_s - 75600) / 10800.;
+         ensure!(
+-            (BASE + x * (endpoint - BASE) - row.pa_abs).abs() <= 200.,
++            (BASE + x * (p - BASE) - row.innode_416_pa).abs() <= 100.
++                && (OTHER + x * (q - OTHER) - row.innode_382_pa).abs() <= 100.,
+             "bad fit"
+         );
+     }
+-    Ok(endpoint)
++    Ok((p, q, extra))
+ }
+
+ #[derive(serde::Deserialize)]
+ #[serde(deny_unknown_fields)]
+ struct Reading {
+-    node: String,
+     at_s: u32,
+     received_s: u32,
+-    pa_abs: f64,
++    innode_416_pa: f64,
++    innode_382_pa: f64,
++    sink_122_extra_kg_s: f64,
+ }
+
+ #[derive(serde::Deserialize, Serialize)]
+@@ -144,7 +152,8 @@
+     let mut source_sha = None;
+     let mut readings = None;
+     let step = 300.;
+-    const OTHER: f64 = 6100000.;
++
++    ensure!(matches!(name.as_str(), "estimate" | "truth"));
+     let (offset, plan) = if name == "day1" {
+         (
+             0,
+@@ -170,21 +179,21 @@
+                 SAVE,
+                 vec![
+                     (0, BASE, OTHER, 0.),
+-                    (3, BASE, OTHER, 0.25),
+-                    (6, 4790250., 6102000., 0.25),
++                    (3, BASE, OTHER, -0.15),
++                    (6, 4806500., 6098550., -0.25),
+                 ],
+             )
+         } else if name == "estimate" {
+             ensure!(archive.at_s == SAVE && p == BASE && archive.readings_sha256.is_none());
+             let bytes = fs::read(args.next().context("missing readings")?)?;
+-            let estimate = estimate(&bytes)?;
++            let (estimate, second, extra) = estimate(&bytes)?;
+             readings = Some(digest(&bytes));
+             (
+                 SAVE,
+                 vec![
+                     (0, BASE, OTHER, 0.),
+-                    (3, BASE, OTHER, 0.),
+-                    (6, estimate, OTHER, 0.),
++                    (3, BASE, OTHER, extra),
++                    (6, estimate, second, extra),
+                 ],
+             )
+         } else {
+@@ -341,10 +350,10 @@
+     let stamp = stamp(&active, &schedule, options)?;
+     let mut out = BufWriter::new(io::stdout().lock());
+     let campaign =
+-        include_bytes!("../../../../docs/science/validation/planning/replan49/protocole.json");
++        include_bytes!("../../../../docs/science/validation/planning/replan49/protocole_b.json");
+     let hash = Fingerprint::from_bytes(campaign);
+     let protocol_sha = hash.as_str();
+-    ensure!(protocol_sha == "5b9899184a3f43effb225bb490ecf061b08b3412d05611691b4d9787e9482acc");
++    ensure!(protocol_sha == "a379dd252933945ce5fa5e3cb13cdb5ac5fec5cebc40f200c5f86c34ac4f5cbb");
+     writeln!(
+         out,
+         "{}",

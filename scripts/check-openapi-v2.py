@@ -293,6 +293,8 @@ def main():
             "review-pending": "ReviewedRun",
             "review-approved": "ReviewedRun",
             "reservoir": "ReservoirRun",
+            "tube-request": "TubeStudy",
+            "tube": "TubeReport",
             "vessel-request": "VesselStudy",
             "vessel": "VesselRun",
             "characteristic-pipe-request": "CharacteristicPipeStudy",

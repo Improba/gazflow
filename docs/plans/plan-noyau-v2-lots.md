@@ -1,5 +1,7 @@
 # Plan noyau v2 — lots de travail
 
+[Compléments du 22 décembre](essais-reprise.md#preuves-encore-attendues) · B07, service retardé sur 24 s. C12, reprise à minuit avec soutirage incertain. D09, restauration du journal local. E06, tube d’azote autonome et comparaison thermique. C12 reste partiel et les ruptures en réseau restent hors domaine.
+
 [Décisions du 22 décembre](essais-reprise.md#décisions-du-22-décembre) · B07, service après réduction. D03, prévision pendant un retard de mesure. D05, écarts persistants de comptage. E06, exercice de rupture et étude thermique de cuve. Les six lots partiels et les quatre recettes de remplacement restent ouverts.
 
 [Contact de cuve B07](../science/validation/transient/regulation46/README.md) · [Contrôle de la commande complète C05](../science/validation/transient/c05/stabilite46/README.md) · [Traçabilité des minima de pression](../architecture/import-tables.md#transmettre-les-minima-de-pression-revus). Le premier contact est encadré sur deux cas synthétiques avant retour d’onde. Aucun lot supplémentaire n’est qualifié.

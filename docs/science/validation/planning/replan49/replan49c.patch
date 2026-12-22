@@ -1,0 +1,25 @@
+--- replan49.rs
++++ replan49c.rs
+@@ -329,7 +329,8 @@
+     ensure!(initial.pipes.len() == 278 && initial.pipes.values().all(|pts| pts.len() == 2));
+     let schedule = schedule(&operating, &plan)?;
+     let options = SolverOptions {
+-        relative_tolerance: 1e-12,
++        relative_tolerance: 2e-13,
++        continuity_tolerance: 1e-14,
+         integrator: Integrator::ImplicitEuler,
+         step_control: StepControl {
+             adaptive: false,
+@@ -341,10 +342,10 @@
+     let stamp = stamp(&active, &schedule, options)?;
+     let mut out = BufWriter::new(io::stdout().lock());
+     let campaign =
+-        include_bytes!("../../../../docs/science/validation/planning/replan49/protocole.json");
++        include_bytes!("../../../../docs/science/validation/planning/replan49/protocole_c.json");
+     let hash = Fingerprint::from_bytes(campaign);
+     let protocol_sha = hash.as_str();
+-    ensure!(protocol_sha == "5b9899184a3f43effb225bb490ecf061b08b3412d05611691b4d9787e9482acc");
++    ensure!(protocol_sha == "24505f3141ceb3f66473ed76a5b17885b189575f5403c84c822300b14a03b507");
+     writeln!(
+         out,
+         "{}",

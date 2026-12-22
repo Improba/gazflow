@@ -452,6 +452,41 @@ paths:
           description: Réservation CPU ou journal d’accès indisponible.
           content:
             application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+  /studies/tube:
+    post:
+      x-gazflow-roles: [editor, admin]
+      operationId: simulateTube
+      summary: Étudier la détente d’azote dans un tube isolé
+      description: |
+        Calcul analytique expérimental pour deux tronçons d’un même tube,
+        avec extrémités fermées et deux lèvres en régime sonique. Les résultats
+        couvrent la fenêtre jusqu’au premier retour d’onde à une lèvre.
+        Étude indépendante, sans archivage, pour un exercice de banc.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TubeStudy'}
+      responses:
+        '200':
+          description: Dates de passage, pressions aux capteurs et masse cumulée évacuée.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TubeReport'}
+        '400':
+          description: Entrée illisible ou paramètres hors du domaine de l’étude.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '401': {$ref: '#/components/responses/AccessUnauthorized'}
+        '403': {$ref: '#/components/responses/AccessForbidden'}
+        '413':
+          description: Corps supérieur à 16 Kio.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
+        '503':
+          description: Réservation CPU ou journal d’accès indisponible.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/InputError'}}
   /studies/characteristic-pipe:
     post:
       x-gazflow-roles: [editor, admin]
@@ -4426,6 +4461,75 @@ components:
         initial_mass_kg: {$ref: '#/components/schemas/Positive'}
         adiabatic: {$ref: '#/components/schemas/VesselSeries'}
         isothermal: {$ref: '#/components/schemas/VesselSeries'}
+    TubeStudy:
+      type: object
+      additionalProperties: false
+      required: [length_m, opening_m, diameter_m, pressure_pa_abs, temperature_k, back_pressure_pa_abs, sensors_m]
+      properties:
+        length_m: {$ref: '#/components/schemas/Positive'}
+        opening_m:
+          $ref: '#/components/schemas/Positive'
+          description: Position de l’ouverture depuis l’extrémité gauche, strictement inférieure à length_m.
+        diameter_m: {$ref: '#/components/schemas/Positive'}
+        pressure_pa_abs: {$ref: '#/components/schemas/Positive', description: Pression absolue initiale uniforme.}
+        temperature_k: {$ref: '#/components/schemas/Positive', description: Température initiale uniforme.}
+        back_pressure_pa_abs:
+          $ref: '#/components/schemas/Positive'
+          description: Contre-pression absolue, strictement inférieure à pressure_pa_abs multipliée par (5/6)⁷.
+        sensors_m:
+          type: array
+          minItems: 1
+          maxItems: 8
+          uniqueItems: true
+          description: Positions depuis l’extrémité gauche de 0 à length_m inclus, hors ouverture. L’ordre saisi est conservé.
+          items: {type: number, minimum: 0}
+    TubeSensor:
+      type: object
+      additionalProperties: false
+      required: [position_m, arrival_s, reflection_s]
+      properties:
+        position_m: {type: number, minimum: 0}
+        arrival_s: {$ref: '#/components/schemas/Positive', description: Arrivée théorique du front de détente au capteur.}
+        reflection_s:
+          $ref: '#/components/schemas/Positive'
+          description: Date théorique du passage du front réfléchi au capteur. Elle peut dépasser horizon_s.
+    TubeSample:
+      type: object
+      additionalProperties: false
+      required: [time_s, discharged_mass_kg, pressures_pa_abs]
+      properties:
+        time_s: {type: number, minimum: 0}
+        discharged_mass_kg: {type: number, minimum: 0, description: Masse cumulée évacuée par les deux lèvres.}
+        pressures_pa_abs:
+          type: array
+          minItems: 1
+          maxItems: 8
+          description: Pressions absolues en Pa dans l’ordre des capteurs.
+          items: {$ref: '#/components/schemas/Positive'}
+    TubeReport:
+      type: object
+      additionalProperties: false
+      required: [method, sound_speed_m_s, horizon_s, lip_pressure_pa_abs, mass_flow_per_lip_kg_s, initial_mass_kg, sensors, samples]
+      properties:
+        method: {const: isolated_tube_first_return/v1}
+        sound_speed_m_s: {$ref: '#/components/schemas/Positive', description: Célérité initiale de l’onde.}
+        horizon_s:
+          $ref: '#/components/schemas/Positive'
+          description: Premier retour d’onde à une lèvre. Les chroniques de pression s’arrêtent à cet instant.
+        lip_pressure_pa_abs: {$ref: '#/components/schemas/Positive', description: Pression absolue à chacune des deux lèvres.}
+        mass_flow_per_lip_kg_s: {$ref: '#/components/schemas/Positive', description: Débit massique évacué par une seule lèvre.}
+        initial_mass_kg: {$ref: '#/components/schemas/Positive'}
+        sensors:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: {$ref: '#/components/schemas/TubeSensor'}
+        samples:
+          type: array
+          minItems: 121
+          maxItems: 121
+          description: Instants équidistants de 0 à horizon_s, bornes incluses.
+          items: {$ref: '#/components/schemas/TubeSample'}
     CharacteristicPipeConfig:
       type: object
       additionalProperties: false

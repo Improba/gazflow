@@ -280,6 +280,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/studies/tube": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Étudier la détente d’azote dans un tube isolé
+         * @description Calcul analytique expérimental pour deux tronçons d’un même tube,
+         *     avec extrémités fermées et deux lèvres en régime sonique. Les résultats
+         *     couvrent la fenêtre jusqu’au premier retour d’onde à une lèvre.
+         *     Étude indépendante, sans archivage, pour un exercice de banc.
+         */
+        post: operations["simulateTube"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/studies/characteristic-pipe": {
         parameters: {
             query?: never;
@@ -2611,6 +2634,50 @@ export interface components {
             adiabatic: components["schemas"]["VesselSeries"];
             isothermal: components["schemas"]["VesselSeries"];
         };
+        TubeStudy: {
+            length_m: components["schemas"]["Positive"];
+            /** @description Position de l’ouverture depuis l’extrémité gauche, strictement inférieure à length_m. */
+            opening_m: components["schemas"]["Positive"];
+            diameter_m: components["schemas"]["Positive"];
+            /** @description Pression absolue initiale uniforme. */
+            pressure_pa_abs: components["schemas"]["Positive"];
+            /** @description Température initiale uniforme. */
+            temperature_k: components["schemas"]["Positive"];
+            /** @description Contre-pression absolue, strictement inférieure à pressure_pa_abs multipliée par (5/6)⁷. */
+            back_pressure_pa_abs: components["schemas"]["Positive"];
+            /** @description Positions depuis l’extrémité gauche de 0 à length_m inclus, hors ouverture. L’ordre saisi est conservé. */
+            sensors_m: number[];
+        };
+        TubeSensor: {
+            position_m: number;
+            /** @description Arrivée théorique du front de détente au capteur. */
+            arrival_s: components["schemas"]["Positive"];
+            /** @description Date théorique du passage du front réfléchi au capteur. Elle peut dépasser horizon_s. */
+            reflection_s: components["schemas"]["Positive"];
+        };
+        TubeSample: {
+            time_s: number;
+            /** @description Masse cumulée évacuée par les deux lèvres. */
+            discharged_mass_kg: number;
+            /** @description Pressions absolues en Pa dans l’ordre des capteurs. */
+            pressures_pa_abs: components["schemas"]["Positive"][];
+        };
+        TubeReport: {
+            /** @constant */
+            method: "isolated_tube_first_return/v1";
+            /** @description Célérité initiale de l’onde. */
+            sound_speed_m_s: components["schemas"]["Positive"];
+            /** @description Premier retour d’onde à une lèvre. Les chroniques de pression s’arrêtent à cet instant. */
+            horizon_s: components["schemas"]["Positive"];
+            /** @description Pression absolue à chacune des deux lèvres. */
+            lip_pressure_pa_abs: components["schemas"]["Positive"];
+            /** @description Débit massique évacué par une seule lèvre. */
+            mass_flow_per_lip_kg_s: components["schemas"]["Positive"];
+            initial_mass_kg: components["schemas"]["Positive"];
+            sensors: components["schemas"]["TubeSensor"][];
+            /** @description Instants équidistants de 0 à horizon_s, bornes incluses. */
+            samples: components["schemas"]["TubeSample"][];
+        };
         CharacteristicPipeConfig: {
             length_m: components["schemas"]["Positive"];
             diameter_m: components["schemas"]["Positive"];
@@ -3669,6 +3736,59 @@ export interface operations {
                 };
             };
             /** @description Entrée, calendrier ou état invalide, ou budget de calcul dépassé. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            401: components["responses"]["AccessUnauthorized"];
+            403: components["responses"]["AccessForbidden"];
+            /** @description Corps supérieur à 16 Kio. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+            /** @description Réservation CPU ou journal d’accès indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    simulateTube: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TubeStudy"];
+            };
+        };
+        responses: {
+            /** @description Dates de passage, pressions aux capteurs et masse cumulée évacuée. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TubeReport"];
+                };
+            };
+            /** @description Entrée illisible ou paramètres hors du domaine de l’étude. */
             400: {
                 headers: {
                     [name: string]: unknown;

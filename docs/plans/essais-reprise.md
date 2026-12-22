@@ -11,6 +11,16 @@ n’a passé sa recette de remplacement de SIMONE.
 
 [Derniers contrôles de fiabilité](#mesures-pour-la-prochaine-décision) · [Essais précédents](#mesures-complémentaires)
 
+## Preuves encore attendues
+
+| Usage | Essai complémentaire du 22 décembre | Ce qui reste à établir |
+|---|---|---|
+| R05 | [Deux retards, 24 s](../science/validation/transient/regulation49/README.md). Avec le seul repli retardé de 400 ms, le cas A satisfait la demande à 16 s puis atteint son minimum avant 16,174 s. | Délais réels de mesure et d’action, courbe de la vanne et débit sur le réseau. |
+| R11 et R13 | [Reprise à minuit](../science/validation/planning/replan49/README.md). À une seule pression, l’erreur de stock augmente malgré de meilleures pressions. Deux pressions et un soutirage améliorent les deux grandeurs sur deux scénarios. | Autres paramètres physiques et grille de référence indépendante. |
+| C12 | Le [raffinement de Newton](../science/validation/planning/replan49/README.md) rétablit les bilans sur une copie de calcul. À tarifs simulés, le choix pressenti est le moins cher des deux plans. | Tester d’autres réseaux et des changements de mode avant toute modification des réglages du moteur. |
+| R15 | [Perte du support](../testing/reprise49/README.md). Sur 62 actions, 24 sont restaurées et 38 doivent être disponibles séparément. | Stockage indépendant et basculement entre sites. |
+| R21 | [Tube d’azote](../science/validation/transient/e06/tube49/README.md). L’[échange de chaleur](../science/validation/transient/e06/tube49/paroi/README.md) réduit les erreurs sur 187 des 189 points après retour, comparé au frottement seul. | Transfert à des conditions de décharge indépendantes et mesures aux branches d’un réseau en forte détente. |
+
 ## Décisions du 22 décembre
 
 | Question | Ce que l’on peut conclure |

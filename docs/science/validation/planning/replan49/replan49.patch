@@ -1,0 +1,194 @@
+--- replan42.rs
++++ replan49.rs
+@@ -18,7 +18,7 @@
+         BoundaryKnot, BoundarySchedule, TransientConfig, TransientState, Transition, initial_state,
+         simulate_observed_with_diagnostics,
+     },
+-    units::{Pressure, Temperature},
++    units::{MassFlow, Pressure, Temperature},
+ };
+ use gazflow_io::{v2::gaslib, workspace};
+ use serde::Serialize;
+@@ -44,29 +44,29 @@
+ }
+
+ const CUT: u32 = 86400;
+-const SAVE: u32 = 75600;
++const SAVE: u32 = 64800;
+ const BASE: f64 = 4800000.;
+
+ fn estimate(bytes: &[u8]) -> Result<f64> {
+     let rows: Vec<Reading> = serde_json::from_slice(bytes)?;
+-    ensure!(rows.len() == 3, "missing or extra observation");
++    ensure!(rows.len() == 2, "missing or extra observation");
+     let mut slope = 0.;
+     let mut norm = 0.;
+-    for (row, t) in rows.iter().zip([79200, 82800, CUT]) {
++    for (row, t) in rows.iter().zip([79200, 82800]) {
+         ensure!(
+             row.node == "innode_416" && row.at_s == t && (t..=CUT).contains(&row.received_s),
+             "sensor or time"
+         );
+-        let x = f64::from(t - SAVE) / f64::from(CUT - SAVE);
++        let x = f64::from(t - 75600) / f64::from(CUT - 75600);
+         slope += x * (row.pa_abs - BASE);
+         norm += x * x;
+     }
+     let endpoint = BASE + 1000. * (slope / norm / 1000.).round();
+     ensure!((4775000. ..=4825000.).contains(&endpoint), "outside study");
+     for row in rows {
+-        let x = f64::from(row.at_s - SAVE) / f64::from(CUT - SAVE);
++        let x = f64::from(row.at_s - 75600) / f64::from(CUT - 75600);
+         ensure!(
+-            (BASE + x * (endpoint - BASE) - row.pa_abs).abs() <= 100.,
++            (BASE + x * (endpoint - BASE) - row.pa_abs).abs() <= 200.,
+             "bad fit"
+         );
+     }
+@@ -96,9 +96,12 @@
+     Fingerprint::from_bytes(bytes).as_str().to_owned()
+ }
+
+-fn schedule(base: &SimulationConditions, plan: &[(u32, f64)]) -> Result<BoundarySchedule> {
++fn schedule(
++    base: &SimulationConditions,
++    plan: &[(u32, f64, f64, f64)],
++) -> Result<BoundarySchedule> {
+     let mut knots = Vec::new();
+-    for &(hour, target) in plan {
++    for &(hour, target, second, extra) in plan {
+         let mut conditions = base.clone();
+         let Some(RegulationControl::InService(valve)) =
+             conditions.regulation.get_mut("controlValve_21")
+@@ -106,6 +109,17 @@
+             anyhow::bail!("missing regulator");
+         };
+         valve.pressure_setpoint_pa_abs = Some(Pressure::from_pascals(target)?);
++        let Some(RegulationControl::InService(other)) =
++            conditions.regulation.get_mut("controlValve_18")
++        else {
++            anyhow::bail!("missing second regulator");
++        };
++        other.pressure_setpoint_pa_abs = Some(Pressure::from_pascals(second)?);
++        let q = conditions
++            .mass_injection_kg_s
++            .get_mut("sink_122")
++            .context("missing customer")?;
++        *q = MassFlow::from_kg_per_second(q.kg_per_second() - extra)?;
+         knots.push(BoundaryKnot {
+             time_s: f64::from(hour) * 3600.0,
+             conditions,
+@@ -129,18 +143,18 @@
+     let mut previous = None;
+     let mut source_sha = None;
+     let mut readings = None;
+-    let step = 150.;
++    let step = 300.;
++    const OTHER: f64 = 6100000.;
+     let (offset, plan) = if name == "day1" {
+         (
+             0,
+             vec![
+-                (0, BASE),
+-                (3, BASE),
+-                (6, 4825000.),
+-                (9, 4825000.),
+-                (12, BASE),
+-                (21, BASE),
+-                (24, 4790000.),
++                (0, BASE, OTHER, 0.),
++                (3, BASE, OTHER, 0.),
++                (6, 4825000., OTHER, 0.),
++                (9, 4825000., OTHER, 0.),
++                (12, BASE, OTHER, 0.),
++                (18, BASE, OTHER, 0.),
+             ],
+         )
+     } else {
+@@ -150,37 +164,61 @@
+         ensure!(archive.steady_sha256 == steady_sha256, "stationary source");
+         previous = Some(archive.state);
+         let p = archive.setpoint_pa;
+-        if name == "estimate" {
++        if name == "truth" {
++            ensure!(archive.at_s == SAVE && p == BASE && archive.readings_sha256.is_none());
++            (
++                SAVE,
++                vec![
++                    (0, BASE, OTHER, 0.),
++                    (3, BASE, OTHER, 0.25),
++                    (6, 4790250., 6102000., 0.25),
++                ],
++            )
++        } else if name == "estimate" {
+             ensure!(archive.at_s == SAVE && p == BASE && archive.readings_sha256.is_none());
+             let bytes = fs::read(args.next().context("missing readings")?)?;
+             let estimate = estimate(&bytes)?;
+             readings = Some(digest(&bytes));
+-            (SAVE, vec![(0, BASE), (3, estimate)])
++            (
++                SAVE,
++                vec![
++                    (0, BASE, OTHER, 0.),
++                    (3, BASE, OTHER, 0.),
++                    (6, estimate, OTHER, 0.),
++                ],
++            )
+         } else {
+-            ensure!(matches!(name.as_str(), "hold" | "quarter"));
++            let actual = name.starts_with("actual_");
++            let plan = name.strip_prefix("actual_").unwrap_or(&name);
++            ensure!(matches!(plan, "hold" | "quarter"));
+             ensure!(
+                 archive.at_s == CUT
+-                    && archive.readings_sha256.is_some()
++                    && archive.readings_sha256.is_some() != actual
+                     && (4775000. ..=4825000.).contains(&p)
+             );
+             readings = archive.readings_sha256;
+-            let peak = if name == "hold" { BASE } else { 4825000. };
++            let peak = if plan == "hold" { BASE } else { 4825000. };
++            let (q, d, p2) = if actual {
++                (0.25, 1.25, 6102000.)
++            } else {
++                (0., 0., OTHER)
++            };
+             (
+                 CUT,
+                 vec![
+-                    (0, p),
+-                    (3, BASE),
+-                    (6, peak),
+-                    (9, peak),
+-                    (12, BASE),
+-                    (24, BASE),
++                    (0, p, p2, q),
++                    (3, BASE, OTHER, q),
++                    (6, peak, OTHER, d),
++                    (9, peak, OTHER, q),
++                    (12, BASE, OTHER, 0.),
++                    (24, BASE, OTHER, 0.),
+                 ],
+             )
+         }
+     };
+     let save_path = match name.as_str() {
+         "day1" => Some((checkpoint, SAVE, BASE)),
+-        "estimate" => Some((args.next().context("missing output")?, CUT, plan[1].1)),
++        "estimate" | "truth" => Some((args.next().context("missing output")?, CUT, plan[2].1)),
+         _ => None,
+     };
+     ensure!(args.next().is_none());
+@@ -303,10 +341,10 @@
+     let stamp = stamp(&active, &schedule, options)?;
+     let mut out = BufWriter::new(io::stdout().lock());
+     let campaign =
+-        include_bytes!("../../../../docs/science/validation/planning/replan42/protocole.json");
++        include_bytes!("../../../../docs/science/validation/planning/replan49/protocole.json");
+     let hash = Fingerprint::from_bytes(campaign);
+     let protocol_sha = hash.as_str();
+-    ensure!(protocol_sha == "0d87db9023094779d79e4c446d080dc37d8885665c6a3920407582c0b076457a");
++    ensure!(protocol_sha == "5b9899184a3f43effb225bb490ecf061b08b3412d05611691b4d9787e9482acc");
+     writeln!(
+         out,
+         "{}",

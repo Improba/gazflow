@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GazFlow · Essai d’azote 11</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 4%;max-width:1010px;background:#f0f5f8;color:#142d44;font:16px/1.45 system-ui,sans-serif}
+header,section,.tools,footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:clamp(24px,4vw,36px);line-height:1.18;margin:18px 0 8px}p{margin:8px 0}
+main,details{margin-top:20px;padding:clamp(12px,2.1vw,22px);background:white;border:1px solid #d6e4eb;border-radius:16px}
+select,a{font:inherit;color:#145785}select{border:1px solid #b5c7d4;border-radius:6px;padding:6px}
+svg{display:block;width:100%;margin:14px 0;cursor:crosshair}input{width:100%;margin:12px 0;accent-color:#036555}
+output{font-variant-numeric:tabular-nums}section>div{flex:1 1 173px;padding:12px;border-radius:9px;background:#f0f5f8}
+strong{font-size:22px;display:block}small,footer{font-size:14px;color:#425870}footer{margin-top:18px}
+.ideal{color:#87410c}.steel{color:#00725c}summary{cursor:pointer;font-weight:650}summary:focus-visible,select:focus-visible{outline:3px solid #00887f}
+@media(max-width:550px){svg{font-size:24px}body{font-size:15px}section{gap:6px}section>div{padding:8px}}
+</style>
+<header><b>GazFlow · Étude transitoire</b><span>SINTEF · Essai 11 · Azote</span></header>
+<h1>Comment la paroi change-t-elle la détente ?</h1>
+<p>Après le retour théorique de l’onde, l’erreur absolue moyenne passe de <b>10,13 bar</b> pour le tube idéal à <b>0,46 bar</b> avec azote réel, frottement et échange thermique. Ces valeurs portent sur 189 observations d’un seul essai.</p>
+<main>
+<div class="tools"><label>Capteur <select id="tap"></select></label><span id="position"></span></div>
+<p><b>Baisse de pression en bar</b> · Le fond grisé commence au retour théorique de l’onde.</p>
+<svg viewBox="0 0 850 345" id="chart" role="img" aria-label="Baisse de pression par rapport à la référence initiale, en fonction du temps"></svg>
+<div class="tools"><label for="time">Temps depuis l’ouverture</label><b><output id="reading" for="time"></output></b></div>
+<input type="range" min="0" max="50" value="50" id="time" step="1">
+<section aria-live="polite">
+<div>● Mesure SINTEF<strong id="m"></strong><small>Référence locale</small></div>
+<div class="ideal">┅ Modèle idéal<strong id="i"></strong><small id="ei"></small></div>
+<div class="steel">━ Avec acier<strong id="s"></strong><small id="es"></small></div>
+</section>
+<p id="note"></p>
+<div class="tools"><small>Un écart positif indique une surestimation de la baisse.</small><a id="download" download="gazflow-essai11.csv">Exporter les 816 points en CSV</a></div>
+</main>
+<details open>
+<summary>Interpréter les écarts</summary>
+<p>Le tube de 61,654 m est initialement à 51,3 bar absolus et 10 °C. La commande <code>tube</code> simule deux moitiés identiques. Seule la moitié droite est comparée aux mesures du tube expérimental. Le modèle avec acier est un calcul séparé à 2 048 cellules et 32 couches de métal.</p>
+<p>Chaque capteur fournit 51 relevés. Selon sa position, entre 1 et 51 suivent le retour calculé dans le modèle idéal. Ce repère ne date pas la réflexion réelle. Ces calculs ne qualifient aucune rupture sur réseau.</p>
+</details>
+<footer><span>Munkejord et al., SINTEF (2020) · <a href="https://doi.org/10.5281/zenodo.3928227">Données originales</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>Baisses depuis la référence locale de −45 à −5 ms, médianes à ±100 µs.</span></footer>
+<script>
+const data=__SERIES__;
+const el=id=>document.getElementById(id);
+const fmt=(x,n=2)=>x.toFixed(n).replace('.',',');
+const select=el('tap'), slider=el('time'), chart=el('chart');
+const lines=['capteur;distance_m;temps_ms;mesure_bar;ideal_bar;acier_bar;apres_retour_ideal'];
+for(const [name,d] of Object.entries(data)){
+  select.add(new Option(name,name));
+  for(const row of d.points) lines.push([name,fmt(d.distance,3),...row.map(x=>fmt(x,9)),Number(row[0]>=d.echo)].join(';'));
+}
+el('download').href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+select.value='PT215';
+function draw(){
+  const {distance,echo,points}=data[select.value], index=Number(slider.value), row=points[index];
+  const x=j=>54+740*j/50, y=p=>285-p*6, first=points[0][0], last=points[50][0];
+  const start=Math.max(54,54+740*(echo-first)/(last-first));
+  el('position').textContent=fmt(distance,3)+' m de l’ouverture · Retour idéal à '+fmt(echo)+' ms';
+  let plot='<rect x="'+start+'" y="15" width="'+(794-start)+'" height="270" fill="#eaf0f4"/>';
+  for(let p=0;p<=40;p+=10) plot+='<path stroke="#b7c8d3" d="M54 '+y(p)+'H794"/><text x="44" y="'+(y(p)+5)+'" text-anchor="end">'+p+'</text>';
+  for(const j of [0,10,20,30,40,50]) plot+='<text x="'+x(j)+'" y="322" text-anchor="middle">'+fmt(points[j][0],1)+'</text>';
+  plot+='<text x="836" y="322" text-anchor="middle">ms</text>';
+  for(const [k,color] of [[2,'#ac5409'],[3,'#00725c']]){
+    plot+='<polyline stroke="'+color+'" stroke-width="4" '+(k===2?'stroke-dasharray="10 5"':'')+' fill="none" points="'+points.map((a,j)=>x(j)+','+y(a[k])).join(' ')+'"/>';
+  }
+  plot+=points.map((a,j)=>'<circle cx="'+x(j)+'" cy="'+y(a[1])+'" r="3.5" fill="#132c43"/>').join('');
+  chart.innerHTML=plot+'<path stroke="#496679" stroke-width="2" d="M'+x(index)+' 12V285"/>';
+  el('reading').textContent=fmt(row[0],3)+' ms';
+  slider.setAttribute('aria-valuetext',el('reading').textContent);
+  for(const [id,k] of [['m',1],['i',2],['s',3]]){
+    el(id).textContent=fmt(row[k])+' bar';
+    const delta=row[k]-row[1];
+    if(k>1) el('e'+id).textContent='Écart '+(delta>0?'+':'')+fmt(delta,3)+' bar';
+  }
+  const after=points.filter(a=>a[0]>=echo);
+  const mean=k=>fmt(after.reduce((sum,a)=>sum+Math.abs(a[k]-a[1]),0)/after.length,3);
+  el('note').textContent=select.value+' · '+after.length+(after.length===1?' point':' points')+' après retour théorique. Erreur absolue moyenne de '+mean(2)+' bar en idéal et '+mean(3)+' bar avec acier.';
+}
+chart.onclick=event=>{
+  const box=chart.getBoundingClientRect();
+  slider.value=Math.round(((event.clientX-box.left)*850/box.width-54)*50/740);
+  draw();
+};
+select.onchange=slider.oninput=draw;
+draw();
+</script>
+</html>

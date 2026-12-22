@@ -28,6 +28,10 @@
       <q-expansion-item label="Décharge de cuve" caption="Comparer le temps de dépressurisation selon les échanges de chaleur" icon="thermostat" dark>
         <VesselStudy />
       </q-expansion-item>
+      <q-separator dark />
+      <q-expansion-item label="Onde de détente en tube isolé" caption="Banc azote · suivre la pression jusqu’au premier retour à la coupure" icon="sensors" dark>
+        <TubeStudy />
+      </q-expansion-item>
     </q-card>
 
     <q-card flat bordered class="bg-dark text-grey-2">
@@ -293,6 +297,7 @@ import StudyModelEditor from 'src/components/transient/StudyModelEditor.vue';
 import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
 import ReservoirStudy from 'src/components/transient/ReservoirStudy.vue';
 import RuptureExercise from 'src/components/transient/RuptureExercise.vue';
+import TubeStudy from 'src/components/transient/TubeStudy.vue';
 import VesselStudy from 'src/components/transient/VesselStudy.vue';
 import CharacteristicPipeStudy from 'src/components/transient/CharacteristicPipeStudy.vue';
 import {

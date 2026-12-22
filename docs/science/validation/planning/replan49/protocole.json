@@ -1,0 +1,22 @@
+{
+  "schema": "gazflow-replan49/v1",
+  "base_sha256": "0d87db9023094779d79e4c446d080dc37d8885665c6a3920407582c0b076457a",
+  "dt_s": 300,
+  "save_s": 64800,
+  "checkpoint_s": 75600,
+  "cut_s": 86400,
+  "measurement_s": [79200, 82800, 86400],
+  "arrival_s": [81000, 86100, 86700],
+  "sensor_noise_pa": [20, -40, 35],
+  "nominal_21_pa": 4800000,
+  "truth_21_pa": 4790250,
+  "nominal_18_pa": 6100000,
+  "truth_18_pa": 6102000,
+  "hours_from_save": [0, 3, 6],
+  "extra_sink122_j1_kg_s": [0, 0.25, 0.25],
+  "hours_j2": [0, 3, 6, 9, 12, 24],
+  "extra_sink122_j2_kg_s": [0.25, 0.25, 1.25, 0.25, 0, 0],
+  "robust_half_width_eur_kg": 0.002,
+  "premium_eur_kg": [0, 0.02],
+  "rule": "Minimax regret over non-negative premiums inside the specified band. Compare with nominal choice and yesterday's quarter. No operational approval."
+}

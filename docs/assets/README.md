@@ -9,6 +9,14 @@ Le [générateur](../../scripts/forecast-d03/prevoir45/bilan.py) contrôle les n
 
 ## Captures de GazFlow
 
+La [capture du tube](tube-azote.png) montre les quatre voies accessibles
+dans le [parcours Chromium](../../scripts/test-tube-browser.cjs) à 310,60 ms.
+Les pressions proviennent de la solution idéale. La ligne Acier reprend
+les [baisses précalculées](../science/validation/transient/e06/tube49/paroi/README.md)
+avec frottement et échange thermique. Les baisses mesurées proviennent de
+[l’essai 11 de Munkejord et al.](../science/validation/transient/e06/tube49/mesures/README.md)
+sous CC BY 4.0.
+
 La [comparaison de cuve](decharge-comparaison.png) montre les deux
 hypothèses thermiques de [l’exemple air](../science/validation/transient/e06/cuve/etude/air.json)
 à 21 s. La [ligne de surveillance](ecart-comptage.png) provient de la

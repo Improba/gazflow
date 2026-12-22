@@ -1,0 +1,7 @@
+{
+  "schema": "gazflow-replan49d/v1",
+  "estimator_sha256": "a379dd252933945ce5fa5e3cb13cdb5ac5fec5cebc40f200c5f86c34ac4f5cbb",
+  "truth_sha256": "24505f3141ceb3f66473ed76a5b17885b189575f5403c84c822300b14a03b507",
+  "forecast": "Carry both estimated pressures to nominal at 03:00. Hold estimated excess until 03:00, interpolate to zero at 06:00, then keep published demand. Use unchanged price bands and both plans.",
+  "scope": "Retrospective comparison using the already observed reference pair from C under unchanged criteria."
+}

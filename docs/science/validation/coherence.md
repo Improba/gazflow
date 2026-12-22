@@ -5,6 +5,19 @@ implantation. La [matrice](README.md) indique ce qui a été vérifié et dans
 quelles limites. Pour retrouver un résultat, partir du rapport et du
 protocole de sa ligne. Les plans conservent aussi des campagnes historiques.
 
+Le [contrôle continu](../../../scripts/ci.sh) compare les baisses de pression
+du tube idéal aux [résultats enregistrés](transient/e06/tube49/mesures/README.md),
+puis vérifie les quatre séries du navigateur et le [graphique des seize capteurs](transient/e06/tube49/figure.py).
+Le [test de la paroi](transient/e06/tube49/paroi/test_paroi.py) réutilise les
+résultats archivés. Pour changer le modèle physique, relancer les onze
+calculs selon le [protocole Euler](transient/e06/tube49/paroi/README.md#reproduire).
+Les tests rapides du [repli à 24 s](transient/regulation49/README.md)
+et de la [replanification](planning/replan49/README.md) ne remplacent pas
+les campagnes complètes décrites par ces dossiers. Le [contrôle des rapports](planning/replan49/test_rapports.py)
+vérifie la continuité des stocks entre jours, les bilans cumulés et
+les écarts de coût. Il exige que les réalisations de référence restent
+identiques quand on modifie uniquement la prévision rétrospective.
+
 Le [contrôle des durées](benchmarks/d14-full-networks/verifier_bilan.py) recalcule les médianes de GasLib-135 et du triangle, le 95e centile du triangle et les dépassements relevés aux deux passages GitHub. Il vérifie les chiffres affichés dans le README et le dossier scientifique, sans relancer les simulations ni les tâches distantes.
 
 Le [plan sur données publiques](../../plans/parite-donnees-publiques.md) porte

@@ -29,6 +29,8 @@ echo "--- Cohérence de la documentation scientifique ---"
 docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   python3 -B /repo/docs/science/validation/planning/cache42/figure.py --check
   python3 -B /repo/docs/science/validation/transient/b13/pointes/campagne/cache_cli.py
+  python3 -B /repo/docs/science/validation/transient/e06/tube49/mesures/interface.py /repo/front/src/fixtures/nitrogen11.json
+  python3 -B /repo/docs/science/validation/transient/e06/tube49/figure.py --check
   python3 -B /repo/scripts/test_check_science.py
   python3 -B /repo/scripts/check_science.py
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03
@@ -43,7 +45,7 @@ docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/te46
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45/moteur
-  for suite in planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 transient/c05/stabilite46 transient/regulation46 transient/regulation47 transient/e06/retours47 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
+  for suite in planning/replan49 transient/regulation49 transient/e06/tube49/paroi planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 transient/c05/stabilite46 transient/regulation46 transient/regulation47 transient/e06/retours47 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
   do
     python3 -B -m unittest discover -s "/repo/docs/science/validation/$suite"
   done
@@ -69,6 +71,10 @@ docker compose run --rm --no-deps -T back sh -ec '
 
   python3 -B ../scripts/surveillance47/evaluer.py /tmp/surveillance/essais /tmp/surveillance47 target/debug/gazflow-back > /tmp/ecarts.json
   diff -u ../docs/testing/surveillance47/resultats.json /tmp/ecarts.json
+  python3 -B ../docs/science/validation/transient/e06/tube49/mesures/comparer.py target/debug/gazflow-back --check > /tmp/tube.json
+  python3 -B ../docs/science/validation/transient/e06/tube49/mesures/rapport.py target/debug/gazflow-back > /tmp/azote.html
+  target/debug/examples/surveillance42 backup > /tmp/releve.json
+  python3 -B ../scripts/reprise49/verifier.py target/debug/gazflow-back /tmp/releve.json /tmp/reprise49 > /tmp/reprise49.json
   python3 -B ../docs/science/validation/transient/e06/cuve/etude/verifier.py target/debug/gazflow-back --check > /tmp/cuve.json
 '
 

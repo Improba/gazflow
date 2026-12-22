@@ -1,0 +1,7 @@
+{
+  "schema": "gazflow-replan49c/v1",
+  "base_sha256": "5b9899184a3f43effb225bb490ecf061b08b3412d05611691b4d9787e9482acc",
+  "relative_tolerance": 2e-13,
+  "continuity_tolerance": 1e-14,
+  "scope": "Full new run after cumulative mass failure. Same time grid, commands, demand, estimator, price bands, order, stock and mass criteria."
+}

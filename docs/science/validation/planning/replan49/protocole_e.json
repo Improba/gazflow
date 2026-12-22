@@ -1,0 +1,8 @@
+{
+  "schema": "gazflow-replan49e/v1",
+  "base_sha256": "24505f3141ceb3f66473ed76a5b17885b189575f5403c84c822300b14a03b507",
+  "patch_sha256": "c1db07fc824778afc99d0e1a54a19ee8cefc8795090e6a5d750875ca2ecbc24f",
+  "newton_before_sha256": "7039dbd65d92fecdbb4fa371aca660f24fd40c4b7aaa6a19eae19670f7947f66",
+  "newton_after_sha256": "f15ccb6b5d30bc1e7555dd4c3c07ba965caa80e4d39578f9d9d449410b70bd9c",
+  "scope": "Isolated copy only. Keep C tolerances and all acceptance limits. Permit one guarded refinement using Newton's existing direction. Stop after forecast hold unless it passes mass, stock, service and device checks. Compare every regulator and active station mode against C."
+}

@@ -1,0 +1,44 @@
+{
+  "samples_sha256": "8b3a8ab40dd1da6918ae35e0dd793aaff2e70e56f4833b14583bed2528a69ea7",
+  "day2": {
+    "steps": 288,
+    "positive_steps": 240,
+    "cells_kg": 1.6130437172895856e-07,
+    "nodes_kg": -1.2292527237907923e-09,
+    "independent_kg": 1.6007511900516777e-07,
+    "solver_sum_kg": 1.6160037781076536e-07,
+    "solver_minus_independent_kg": 1.5252588055975889e-09,
+    "top_pipes_kg": {
+      "pipe_1": 8.928112685929663e-08,
+      "pipe_276": 3.645566951795165e-08,
+      "pipe_275": -3.026912054338027e-08,
+      "pipe_277": 2.6899366722360744e-08,
+      "pipe_274": 1.68029658582822e-08
+    }
+  },
+  "second_half": {
+    "steps": 144,
+    "positive_steps": 143,
+    "cells_kg": 1.232311609566262e-07,
+    "nodes_kg": -1.0785032280904511e-09,
+    "independent_kg": 1.2215265772853573e-07,
+    "solver_sum_kg": 1.2291026836942482e-07,
+    "solver_minus_independent_kg": 7.576106408890834e-10,
+    "top_pipes_kg": {
+      "pipe_1": 7.166905556337541e-08,
+      "pipe_276": 2.808633325912524e-08,
+      "pipe_277": 1.6208900888159405e-08,
+      "pipe_275": -1.573994268255774e-08,
+      "pipe_274": 9.980283266486367e-09
+    }
+  },
+  "cumulative_addition_gap_kg": -5.361164345109311e-23,
+  "final_unchanged_density_steps": 36,
+  "last_step_dominant_pipe": "pipe_1",
+  "inlet_kg_s": -2.2995552736993664e-12,
+  "outlet_kg_s": 0.0,
+  "continuity_kg_s": 2.2995552736993664e-12,
+  "continuity_scale_kg_s": 24633.46849592423,
+  "normalized_residual": 9.335085207671193e-17,
+  "roundoff_allowance_kg_s": 4.3757830240885606e-11
+}

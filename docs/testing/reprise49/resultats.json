@@ -1,0 +1,40 @@
+{
+  "acquittements_en_attente_a_la_reprise": 1,
+  "actions_avant_perte_du_support": 62,
+  "actions_du_dernier_repere": 24,
+  "actions_du_repere_initial": 22,
+  "contenu_du_dernier_repere_octets": 178023,
+  "indisponibilite_synthetique": {
+    "pause_synthetique_ajoutee_ms": 7200000,
+    "recus_au_total": 30,
+    "recus_du_suffixe_sans_proposition": 18,
+    "temps_un_passage_ms": {
+      "rejeu_du_suffixe": 162.1,
+      "restauration_et_validation_via_cli": 65.5
+    }
+  },
+  "perte_avant_rejeu": {
+    "acquittements": 19,
+    "actions": 38,
+    "recus": 18
+  },
+  "premier_transfert_sqlite": {
+    "pages_restantes": 13,
+    "pages_totales": 21
+  },
+  "premiere_reception_du_cycle_11_utc_ms": 87067000,
+  "recus_apres_rejeu": 30,
+  "recus_presents_a_la_reprise": 12,
+  "temps_medians_ms_5_passages": {
+    "lecture_du_prefixe": 22.5,
+    "rejeu_du_suffixe": 289.9,
+    "restauration_et_validation": 29.4
+  },
+  "temps_un_passage_ms": {
+    "lecture_du_prefixe": 21.3,
+    "rejeu_du_suffixe": 330.3,
+    "restauration_et_validation": 30.7,
+    "sauvegarde_avec_deux_actions_concurrentes": 75.1,
+    "sauvegarde_transaction_ouverte": 39.4
+  }
+}

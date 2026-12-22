@@ -1,0 +1,9 @@
+{
+  "length_m": 123.308,
+  "opening_m": 61.654,
+  "diameter_m": 0.0408,
+  "pressure_pa_abs": 5130000,
+  "temperature_k": 283.15,
+  "back_pressure_pa_abs": 100000,
+  "sensors_m": [0, 30.827, 77.0675, 123.308]
+}

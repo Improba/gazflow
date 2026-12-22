@@ -193,6 +193,15 @@ Vérifier la première réception, les acquittements en attente et les minutes
 indéterminées. Le navigateur lit ce relevé localement. Un plan périmé n’a
 plus de consigne. Aucune action sur le réseau n’est possible depuis cette vue.
 
+#### Reprendre après perte du disque
+
+Suivre la [procédure de copie du journal](testing/reprise49/README.md)
+avant de simuler la perte. Restaurer dans un répertoire neuf depuis la
+dernière copie validée et son repère externe. Sur le banc, la copie
+contient 24 actions et un acquittement est en attente. Consulter d’abord
+ce point de reprise, puis rejouer les 38 actions suivantes si elles sont
+disponibles. Vérifier la présence de 30 reçus uniques à la fin du rejeu.
+
 #### Distinguer une perte d’une incohérence de mesure
 
 Ouvrir les [relevés avec et sans index](testing/surveillance45/README.md)
@@ -415,7 +424,48 @@ et la contre-pression en bar absolus.
 Choisir **Exporter la fiche**, puis **Relire une fiche** avec la même révision.
 Ces opérations restent locales. La fiche du formateur est indépendante des
 commandes de la journée. [Contrôles de géométrie et limites](science/validation/transient/e06/README.md#préparer-le-tracé-dun-exercice).
-Le calcul hydraulique de rupture reste refusé.
+Le calcul hydraulique de rupture sur ce réseau reste refusé.
+
+## Suivre une onde de détente en tube isolé
+
+1. Dans **Étude transitoire**, ouvrir **Onde de détente en tube isolé**.
+   Le tube de 123,308 m contient de l’azote idéal à 51,3 bar absolus.
+   La coupure est située à 61,654 m du fond gauche. Les positions des
+   capteurs sont elles aussi mesurées depuis ce fond.
+2. Choisir **Calculer la détente**. Les capteurs situés aux deux fonds
+   voient arriver le front à 179,74 ms. Le premier retour à la coupure
+   borne la série à 310,60 ms. Déplacer le curseur pour lire les quatre
+   pressions et la masse totale sortie des deux côtés.
+3. Choisir **Charger les capteurs SINTEF** puis relancer le calcul.
+   Les quatre positions sont maintenant sur la moitié droite. À partir
+   de 181,18 ms, les cartes comparent la baisse depuis l’état initial
+   à la baisse mesurée lors de l’essai 11. Au dernier point, vérifier
+   l’écart à PT215. La baisse idéale atteint 35,56 bar, la mesure 20,13 bar
+   et le [calcul avec paroi en acier](science/validation/transient/e06/tube49/paroi/README.md)
+   20,82 bar. Cette troisième valeur est précalculée sur le tube de l’essai.
+   Le fichier de rapport inclut les séries de référence. La commande
+   `tube` recalcule uniquement la solution idéale.
+   Modifier la saisie efface le rapport. Les observations
+   ne sont proposées que pour les paramètres et l’ordre exacts de l’essai.
+4. Choisir **Entrée du tube** pour obtenir les paramètres SI et
+   **Rapport du tube** pour conserver aussi les séries et, le cas échéant,
+   les observations. La CLI renvoie les grandeurs calculées.
+5. Pour comparer les **16 capteurs** et exporter les séries au format CSV,
+   générer le [rapport autonome](science/validation/transient/e06/tube49/mesures/README.md#ouvrir-le-rapport-hors-ligne).
+   Le rapport ouvre le capteur PT215 au dernier instant.
+
+Depuis la racine du dépôt, avec `tube.json` dans le dossier courant,
+
+```bash
+docker compose run --rm --no-deps -T back cargo run --quiet --locked -p gazflow-server --bin gazflow-back -- tube - < tube.json > resultat-tube.json
+```
+
+**Autre essai.** Recharger l’exemple azote. Placer la coupure à 10 m,
+garder les fonds comme seuls capteurs en saisissant `0 ; 123,308` et
+relancer. Le front n’atteint pas le fond droit avant l’arrêt. La mention
+**Hors fenêtre** ne préjuge pas de la pression plus tard.
+
+[Exemple JSON](science/validation/transient/e06/tube49/azote.json) · [Hypothèses](science/validation/transient/e06/tube49/README.md) · [Écarts à l’essai](science/validation/transient/e06/tube49/mesures/README.md)
 
 ## Comparer deux décharges de cuve
 

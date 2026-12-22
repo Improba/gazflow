@@ -1,0 +1,15 @@
+--- replan49d.rs
++++ replan49f.rs
+@@ -342,10 +342,10 @@
+     let stamp = stamp(&active, &schedule, options)?;
+     let mut out = BufWriter::new(io::stdout().lock());
+     let campaign =
+-        include_bytes!("../../../../docs/science/validation/planning/replan49/protocole_d.json");
++        include_bytes!("../../../../docs/science/validation/planning/replan49/protocole_f.json");
+     let hash = Fingerprint::from_bytes(campaign);
+     let protocol_sha = hash.as_str();
+-    ensure!(protocol_sha == "04609849c7ca292a489f3ad39c3c8fdbccb1265b2de8568aef84edcc6ff1a7a6");
++    ensure!(protocol_sha == "ec31c3c848d1f6739fab2045abdb401a3c3361ba83ed1a5dad7ab66d2eaf608b");
+     writeln!(
+         out,
+         "{}",

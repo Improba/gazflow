@@ -19,6 +19,7 @@ pub mod state_estimation;
 mod steady;
 pub mod surveillance;
 mod transient;
+pub mod tube;
 pub mod vessel;
 
 pub use config::{Study, StudyInput};

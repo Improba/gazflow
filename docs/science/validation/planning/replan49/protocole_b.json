@@ -1,0 +1,16 @@
+{
+  "schema": "gazflow-replan49b/v1",
+  "base_sha256": "5b9899184a3f43effb225bb490ecf061b08b3412d05611691b4d9787e9482acc",
+  "scope": "Exploratory after the failure of single-pressure stock estimation on review. Freeze before both replays. No change to J2.",
+  "review": {"truth_21_pa": 4790250, "truth_18_pa": 6102000, "extra_kg_s": [0, 0.25, 0.25]},
+  "review2": {"truth_21_pa": 4806500, "truth_18_pa": 6098550, "extra_kg_s": [0, -0.15, -0.25]},
+  "times_s": [79200, 82800, 86400],
+  "arrival_s": [81000, 86100, 86700],
+  "sensors": ["innode_416", "innode_382", "sink_122"],
+  "noise_pa_21": [20, -40, 35],
+  "noise_pa_18": [30, -20, 15],
+  "noise_kg_s": [0.005, -0.003, 0.001],
+  "fit": "Two pressures, continuous least squares from 21h, residual limit 100 Pa. Average extra withdrawal at 22h and 23h held from 21h onward, linear from 18h.",
+  "score": "At midnight lower absolute inventory error than persistence of the nominal 21h state, and lower maximum error on 566 hidden pressures. Report inlet and outlet errors and replan42 limits separately.",
+  "dt_s": 300
+}

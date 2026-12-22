@@ -1,0 +1,657 @@
+{
+  "schema": "gazflow-replan49e/v1",
+  "protocol_sha256": "a90320afae7af6dd534d4383f0429b98d1d587cbfd9ce31b52e633621769dd7c",
+  "steady_sha256": "832c7887e87b11efb9b65a69aa68a31e97e35be1d7147e94debe11a56c20e786",
+  "readings_sha256": "2f2885c8519923d18d8750248cc4ad33c2184d72392211d7191405df242b208d",
+  "fit": {
+    "raw_pa": 4790214.0,
+    "endpoint_pa": 4790000,
+    "max_residual_pa": 126.66666666697711,
+    "passes_replan42_residual": false
+  },
+  "executions": {
+    "day1": {
+      "steps": 216,
+      "samples_sha256": "9e00095336b0a17957fb7a60abb0b0d5e3c7121e22f50522d5df258d36ae0baf",
+      "first_3h_sha256": "d9e08efb46a6037a5df9793321e8620076c7c97862401c67c7767a22aed8e824",
+      "archive_sha256": null,
+      "initial_state_sha256": "e42212c1668a64592e4f90fa888fa23a2689cd8262743958dfb655faaf01ea88",
+      "schedule_sha256": "cdd7e90612d5ef1d6f5a37262cbd0bb0e4f2ebe73d45e9f8f89534c306640e1c",
+      "init_s": 0.108916352,
+      "integration_s": 81.165286049,
+      "min_margin_pa": 31325.0,
+      "node": "source_28",
+      "at_s": 300.0,
+      "max_node_error_kg_s": 5.684341886080802e-14,
+      "max_cell_error_kg_s": 5.190407870484751e-12,
+      "reference_s": 55.728975457,
+      "changes": 0,
+      "first_change": null,
+      "max_setpoint_residual_kg_s": 1.4210854715202004e-14
+    },
+    "estimate": {
+      "steps": 72,
+      "samples_sha256": "7b09f6703770b36651d61956fd32fb6dc8bb6195a910930c8e1960a28040f918",
+      "first_3h_sha256": "fad533db8cb04d1752d5399003d4e45d136877548a2da5af3decde02c2ba6888",
+      "archive_sha256": "00ca9eceed92c2903f4707d54bc0883a903d403e07543ce8f79d7eaa42a50712",
+      "initial_state_sha256": "c479486bdde9d700ab87680506cefe917edbd4028553fc9213c8ce642db32ad8",
+      "schedule_sha256": "22768c9e2396e18bccb690baf43d7178d64af7b6ceac9de036a3bb4ae8624567",
+      "init_s": 0.103897859,
+      "integration_s": 14.636587907,
+      "min_margin_pa": 31325.0,
+      "node": "source_28",
+      "at_s": 65100.0,
+      "max_node_error_kg_s": 5.684341886080802e-14,
+      "max_cell_error_kg_s": 4.5625395822535e-12,
+      "reference_s": 25.898654569,
+      "changes": 0,
+      "first_change": null,
+      "max_setpoint_residual_kg_s": 1.4210854715202004e-14
+    },
+    "truth": {
+      "steps": 72,
+      "samples_sha256": "4f6adfae1d50a5fadba3236971ccac5bdb7cec003230c2b9e86f79ec982b476a",
+      "first_3h_sha256": "99628151145dcfb494d3a8714e621b7726ddae4ae9b2fba4dfea00e0ca0e509a",
+      "archive_sha256": "00ca9eceed92c2903f4707d54bc0883a903d403e07543ce8f79d7eaa42a50712",
+      "initial_state_sha256": "c479486bdde9d700ab87680506cefe917edbd4028553fc9213c8ce642db32ad8",
+      "schedule_sha256": "ee7e07a7cb2f38f934bca7c7bffd7b4bee5f5bb2ccacc5d648d4d2522fd2ebd9",
+      "init_s": 0.062737195,
+      "integration_s": 16.663493716,
+      "min_margin_pa": 31325.0,
+      "node": "source_28",
+      "at_s": 65100.0,
+      "max_node_error_kg_s": 5.684341886080802e-14,
+      "max_cell_error_kg_s": 5.158109182834547e-12,
+      "reference_s": 20.373582335,
+      "changes": 0,
+      "first_change": null,
+      "max_setpoint_residual_kg_s": 1.4210854715202004e-14
+    },
+    "hold": {
+      "steps": 288,
+      "samples_sha256": "cba774c6c354810c0e157d7aff794d820740cf223e6279f571210b29ce49fdff",
+      "first_3h_sha256": "dd8ee45d3d1cc703621b4fa8e4f9b0ca68ff0146e12173487a26eb9195328dc2",
+      "archive_sha256": "5b1c6762f6a2da399306eea6688e1cce7d3fbb8ff6a87149b28223d1e27fda55",
+      "initial_state_sha256": "3f6fdf48a33797030d4d2d00f41fd71522d15eaba75e13786f2743fad9847a4f",
+      "schedule_sha256": "5ce19fb2558b0290bc08e5f1aeb61b16ab8045f72cc9aa21b9d5aaf7f81f959e",
+      "init_s": 0.062563533,
+      "integration_s": 82.127370904,
+      "min_margin_pa": 31325.0,
+      "node": "source_28",
+      "at_s": 86700.0,
+      "max_node_error_kg_s": 5.684341886080802e-14,
+      "max_cell_error_kg_s": 4.600707140331388e-12,
+      "reference_s": 69.451817195,
+      "changes": 0,
+      "first_change": null,
+      "max_setpoint_residual_kg_s": 1.4210854715202004e-14
+    },
+    "quarter": {
+      "steps": 288,
+      "samples_sha256": "2031fc06df22873004a6cccff91224bb710932408bc508c16fbe72586da42358",
+      "first_3h_sha256": "dd8ee45d3d1cc703621b4fa8e4f9b0ca68ff0146e12173487a26eb9195328dc2",
+      "archive_sha256": "5b1c6762f6a2da399306eea6688e1cce7d3fbb8ff6a87149b28223d1e27fda55",
+      "initial_state_sha256": "3f6fdf48a33797030d4d2d00f41fd71522d15eaba75e13786f2743fad9847a4f",
+      "schedule_sha256": "f51ed2a371a890e7de5584b0cfa4338a41e213feaa805be821b64ced87bb8478",
+      "init_s": 0.084605403,
+      "integration_s": 82.693420162,
+      "min_margin_pa": 31325.0,
+      "node": "source_28",
+      "at_s": 86700.0,
+      "max_node_error_kg_s": 5.684341886080802e-14,
+      "max_cell_error_kg_s": 5.18909768331007e-12,
+      "reference_s": 70.501193849,
+      "changes": 0,
+      "first_change": null,
+      "max_setpoint_residual_kg_s": 1.4210854715202004e-14
+    },
+    "actual_hold": {
+      "steps": 288,
+      "samples_sha256": "7bd1bed29248192f2d91b77ed6977d7f56b495bf38dac088be6278c5e0c83cb3",
+      "first_3h_sha256": "1e5aa2eea8ae4b16c8a75a7a5e60f71349649565ad73e56bdb37d58a08bf329c",
+      "archive_sha256": "ae4a97e18c89746fce7d198bcc61600de253c8823f0fdfb6b0ae9122b9c52876",
+      "initial_state_sha256": "c4ba93ba67d02ea3ed517eb878fe41be2b5cc08259bece91b6daaf0d541eadcb",
+      "schedule_sha256": "15640ddac9c4967281927ecd819b87c663a49276bf6b6df63584281d999f9553",
+      "init_s": 0.072178127,
+      "integration_s": 73.1678706,
+      "min_margin_pa": 31325.0,
+      "node": "source_28",
+      "at_s": 86700.0,
+      "max_node_error_kg_s": 5.684341886080802e-14,
+      "max_cell_error_kg_s": 4.220836354040802e-12,
+      "reference_s": 89.168013708,
+      "changes": 0,
+      "first_change": null,
+      "max_setpoint_residual_kg_s": 1.4210854715202004e-14
+    },
+    "actual_quarter": {
+      "steps": 288,
+      "samples_sha256": "0c0099218d25fe84d75998818b8156e89880556e305b504a12912bf74a82a87d",
+      "first_3h_sha256": "1e5aa2eea8ae4b16c8a75a7a5e60f71349649565ad73e56bdb37d58a08bf329c",
+      "archive_sha256": "ae4a97e18c89746fce7d198bcc61600de253c8823f0fdfb6b0ae9122b9c52876",
+      "initial_state_sha256": "c4ba93ba67d02ea3ed517eb878fe41be2b5cc08259bece91b6daaf0d541eadcb",
+      "schedule_sha256": "bd6dd598f24381d9fcc950066153ab3a7b2738b419f47ac70179d97311d64a4d",
+      "init_s": 0.09839232,
+      "integration_s": 70.399433943,
+      "min_margin_pa": 31325.0,
+      "node": "source_28",
+      "at_s": 86700.0,
+      "max_node_error_kg_s": 5.684341886080802e-14,
+      "max_cell_error_kg_s": 4.6713921793284374e-12,
+      "reference_s": 78.54804807,
+      "changes": 0,
+      "first_change": null,
+      "max_setpoint_residual_kg_s": 1.4210854715202004e-14
+    }
+  },
+  "hidden_pressures": 567,
+  "inlet_flows": 586,
+  "outlet_flows": 278,
+  "checkpoint_error": {
+    "max_hidden_pressure_pa": 607.4563011098653,
+    "max_inlet_flow_kg_s": 0.24505857956101806,
+    "max_outlet_flow_kg_s": 0.24329626671340066,
+    "linepack_kg": 297.2463446557522
+  },
+  "midnight_errors": {
+    "estimate": {
+      "max_hidden_pressure_pa": 2171.0237913141027,
+      "max_inlet_flow_kg_s": 0.6268372519778325,
+      "max_outlet_flow_kg_s": 0.626837251977804,
+      "linepack_kg": 1840.3589748963714
+    },
+    "estimate_21": {
+      "max_hidden_pressure_pa": 9756.429912567139,
+      "max_inlet_flow_kg_s": 0.6268372519778325,
+      "max_outlet_flow_kg_s": 0.626837251977804,
+      "linepack_kg": 1070.0138956680894
+    },
+    "truth_21": {
+      "max_hidden_pressure_pa": 9756.429912567139,
+      "max_inlet_flow_kg_s": 0.3943799215195014,
+      "max_outlet_flow_kg_s": 0.3943799215194801,
+      "linepack_kg": 1367.2602403238416
+    },
+    "day1": {
+      "max_hidden_pressure_pa": 9756.429912567139,
+      "max_inlet_flow_kg_s": 0.6268372519772072,
+      "max_outlet_flow_kg_s": 0.6268372519771503,
+      "linepack_kg": 1070.0138956680894
+    }
+  },
+  "linepack_kg": {
+    "day1": 34407707.09600288,
+    "estimate_21": 34407707.09600288,
+    "estimate": 34406936.75092365,
+    "truth_21": 34407409.84965822,
+    "truth": 34408777.109898545
+  },
+  "passes_replan42_state_limits": {
+    "max_hidden_pressure_pa": false,
+    "max_inlet_flow_kg_s": false,
+    "max_outlet_flow_kg_s": false,
+    "linepack_kg": false
+  },
+  "better_than_predicted_21h_beyond_tolerance": {
+    "max_hidden_pressure_pa": true,
+    "max_inlet_flow_kg_s": false,
+    "max_outlet_flow_kg_s": false,
+    "linepack_kg": false
+  },
+  "choice_sha256": "ada21eaa62d39d14571839d93ed88ba4feb883bc36d56cdd423aef2e81e735b0",
+  "forecast_choice": {
+    "protocol_sha256": "a90320afae7af6dd534d4383f0429b98d1d587cbfd9ce31b52e633621769dd7c",
+    "forecast": {
+      "hold": {
+        "archive_sha256": "5b1c6762f6a2da399306eea6688e1cce7d3fbb8ff6a87149b28223d1e27fda55",
+        "samples_sha256": "cba774c6c354810c0e157d7aff794d820740cf223e6279f571210b29ce49fdff",
+        "fuel_kg": 36180.45517284597,
+        "premium_supply_kg": 8247533.523056592
+      },
+      "quarter": {
+        "archive_sha256": "5b1c6762f6a2da399306eea6688e1cce7d3fbb8ff6a87149b28223d1e27fda55",
+        "samples_sha256": "2031fc06df22873004a6cccff91224bb710932408bc508c16fbe72586da42358",
+        "fuel_kg": 36104.97167090388,
+        "premium_supply_kg": 8249560.943621916
+      }
+    },
+    "rankings": [
+      {
+        "premium_eur_kg": 0,
+        "hold_minus_quarter_eur": 37.74175097104671,
+        "price_band_eur_kg": [
+          0,
+          0.002
+        ],
+        "numerical_floor_eur": 0.0001004,
+        "nominal": "quarter",
+        "worst_regret_eur": {
+          "hold": 37.74175097104671,
+          "quarter": 0.0
+        },
+        "minimax": "quarter",
+        "dominant": "quarter"
+      },
+      {
+        "premium_eur_kg": 0.02,
+        "hold_minus_quarter_eur": -2.806660335431374,
+        "price_band_eur_kg": [
+          0.018000000000000002,
+          0.022
+        ],
+        "numerical_floor_eur": 0.0001044,
+        "nominal": "hold",
+        "worst_regret_eur": {
+          "hold": 1.2481807952164345,
+          "quarter": 6.861501466079176
+        },
+        "minimax": "hold",
+        "dominant": null
+      }
+    ]
+  },
+  "failures": [],
+  "forecast": {
+    "day1": {
+      "opening_kg": 34407707.09600288,
+      "closing_kg": 34406936.75092365,
+      "change_kg": -770.345079228282,
+      "supply_kg": 32989044.3682475,
+      "delivery_kg": 32953709.327999994,
+      "fuel_kg": 36105.385326733005,
+      "balance_kg": 2.6702764444053173e-09,
+      "solver_balance_kg": -2.1065758853789978e-09,
+      "summed_errors_kg": -2.106575885379e-09,
+      "differential_change_kg": -770.3450792316327,
+      "independent_defect_kg": -3.6454886535118635e-09,
+      "shaft_mwh": 131.23986188875426,
+      "drive_mwh_pci": 489.9703943227084,
+      "opening_mwh_pcs": 518792.3817483766,
+      "closing_mwh_pcs": 518780.76664257183,
+      "supply_mwh_pcs": 497402.07482160785,
+      "delivery_mwh_pcs": 496869.30029995687,
+      "fuel_mwh_pcs": 544.3896274557247,
+      "balance_mwh_pcs": 4.0261882974484884e-11,
+      "max_delivery_error_per_sink_kg": 2.3283064365386963e-10,
+      "extra_delivery_kg": 0.0,
+      "cell_defect_kg": -2.9884076476360312e-09,
+      "node_defect_kg": -6.570810058758322e-10,
+      "solver_minus_independent_kg": 1.5389127681328657e-09,
+      "failures": []
+    },
+    "day2": {
+      "hold": {
+        "opening_kg": 34406936.75092365,
+        "closing_kg": 34407707.09600288,
+        "change_kg": 770.345079228282,
+        "supply_kg": 32990660.12825209,
+        "delivery_kg": 32953709.327999994,
+        "fuel_kg": 36180.45517284597,
+        "balance_kg": 2.0612787920981646e-08,
+        "solver_balance_kg": -1.848220500313135e-08,
+        "summed_errors_kg": -1.8482205003131354e-08,
+        "differential_change_kg": 770.3450792302436,
+        "independent_defect_kg": -2.0007480065313486e-08,
+        "shaft_mwh": 131.59288380364998,
+        "drive_mwh_pci": 490.989134374057,
+        "opening_mwh_pcs": 518780.76664257183,
+        "closing_mwh_pcs": 518792.3817483766,
+        "supply_mwh_pcs": 497426.4369210286,
+        "delivery_mwh_pcs": 496869.30029995687,
+        "fuel_mwh_pcs": 545.5215152666087,
+        "balance_mwh_pcs": 3.107954072662553e-10,
+        "max_delivery_error_per_sink_kg": 2.3283064365386963e-10,
+        "extra_delivery_kg": 0.0,
+        "cell_defect_kg": -1.7997998779682776e-08,
+        "node_defect_kg": -2.009481285630711e-09,
+        "solver_minus_independent_kg": 1.525275062182135e-09,
+        "failures": [],
+        "premium_supply_kg": 8247533.523056592,
+        "last_step_kg": {
+          "solver": -1.8448576000196226e-10,
+          "external": 1.9068080447937064e-10,
+          "pipe_flux": 1.5924377942778713e-10
+        }
+      },
+      "quarter": {
+        "opening_kg": 34406936.75092365,
+        "closing_kg": 34407707.09600288,
+        "change_kg": 770.345079228282,
+        "supply_kg": 32990584.64475015,
+        "delivery_kg": 32953709.327999994,
+        "fuel_kg": 36104.97167090388,
+        "balance_kg": 2.546585164964199e-08,
+        "solver_balance_kg": -1.8286150498453145e-08,
+        "summed_errors_kg": -1.828615049845314e-08,
+        "differential_change_kg": 770.3450792302436,
+        "independent_defect_kg": -1.9811453536970545e-08,
+        "shaft_mwh": 131.23791663935697,
+        "drive_mwh_pci": 489.96478078035517,
+        "opening_mwh_pcs": 518780.76664257183,
+        "closing_mwh_pcs": 518792.3817483766,
+        "supply_mwh_pcs": 497425.2987961997,
+        "delivery_mwh_pcs": 496869.30029995687,
+        "fuel_mwh_pcs": 544.3833904375991,
+        "balance_mwh_pcs": 3.8396891120080954e-10,
+        "max_delivery_error_per_sink_kg": 2.3283064365386963e-10,
+        "extra_delivery_kg": 0.0,
+        "cell_defect_kg": -1.7827927402639063e-08,
+        "node_defect_kg": -1.9835261343314816e-09,
+        "solver_minus_independent_kg": 1.5253030385174e-09,
+        "failures": [],
+        "premium_supply_kg": 8249560.943621917,
+        "last_step_kg": {
+          "solver": -1.8448576000196226e-10,
+          "external": 1.9068080447937064e-10,
+          "pipe_flux": 1.5924377942778713e-10
+        }
+      }
+    },
+    "full": {
+      "hold": {
+        "opening_kg": 34407707.09600288,
+        "closing_kg": 34407707.09600288,
+        "change_kg": 0.0,
+        "supply_kg": 65979704.49649959,
+        "delivery_kg": 65907418.65599999,
+        "fuel_kg": 72285.84049957898,
+        "balance_kg": 2.3283064365386963e-08,
+        "solver_balance_kg": -2.0588780888510347e-08,
+        "summed_errors_kg": -2.0588780888510353e-08,
+        "differential_change_kg": -1.3891279478501418e-09,
+        "independent_defect_kg": -2.365296871882535e-08,
+        "shaft_mwh": 262.8327456924042,
+        "drive_mwh_pci": 980.9595286967652,
+        "opening_mwh_pcs": 518792.3817483766,
+        "closing_mwh_pcs": 518792.3817483766,
+        "supply_mwh_pcs": 994828.5117426366,
+        "delivery_mwh_pcs": 993738.6005999137,
+        "fuel_mwh_pcs": 1089.9111427223334,
+        "balance_mwh_pcs": 3.510572902407401e-10,
+        "max_delivery_error_per_sink_kg": 4.656612873077393e-10,
+        "extra_delivery_kg": 0.0,
+        "cell_defect_kg": -2.0986406427318805e-08,
+        "node_defect_kg": -2.6665622915065432e-09,
+        "solver_minus_independent_kg": 3.064187830315002e-09,
+        "failures": []
+      },
+      "quarter": {
+        "opening_kg": 34407707.09600288,
+        "closing_kg": 34407707.09600288,
+        "change_kg": 0.0,
+        "supply_kg": 65979629.01299766,
+        "delivery_kg": 65907418.65599999,
+        "fuel_kg": 72210.35699763689,
+        "balance_kg": 3.185414243489504e-08,
+        "solver_balance_kg": -2.039272638383214e-08,
+        "summed_errors_kg": -2.039272638383214e-08,
+        "differential_change_kg": -1.3891279478501418e-09,
+        "independent_defect_kg": -2.3456942190482408e-08,
+        "shaft_mwh": 262.47777852811123,
+        "drive_mwh_pci": 979.9351751030634,
+        "opening_mwh_pcs": 518792.3817483766,
+        "closing_mwh_pcs": 518792.3817483766,
+        "supply_mwh_pcs": 994827.3736178076,
+        "delivery_mwh_pcs": 993738.6005999137,
+        "fuel_mwh_pcs": 1088.773017893324,
+        "balance_mwh_pcs": 4.802902552106127e-10,
+        "max_delivery_error_per_sink_kg": 4.656612873077393e-10,
+        "extra_delivery_kg": 0.0,
+        "cell_defect_kg": -2.0816335050275095e-08,
+        "node_defect_kg": -2.640607140207314e-09,
+        "solver_minus_independent_kg": 3.064215806650267e-09,
+        "failures": []
+      }
+    },
+    "service_j2": {
+      "exit_count": 129,
+      "active_exits": 24,
+      "max_flow_delta_kg_s": 0.0,
+      "max_hourly_delta_kg": 0.0,
+      "max_hourly_delta_mwh_pcs": 0.0
+    },
+    "max_final_pipe_delta_kg": 0.0,
+    "cost_diagnostics": [
+      {
+        "premium_eur_kg": 0,
+        "hold_minus_quarter_eur": 37.74175096862018,
+        "observed_balance_effect_bound_eur": 2.3039319785311818e-08
+      },
+      {
+        "premium_eur_kg": 0.02,
+        "hold_minus_quarter_eur": -2.8066603392362595,
+        "observed_balance_effect_bound_eur": 2.3039319785311818e-08
+      }
+    ]
+  },
+  "actual": {
+    "day1": {
+      "opening_kg": 34407707.09600288,
+      "closing_kg": 34408777.109898545,
+      "change_kg": 1070.0138956680894,
+      "supply_kg": 32994972.032324538,
+      "delivery_kg": 32957796.827999994,
+      "fuel_kg": 36105.19042887049,
+      "balance_kg": 4.896719474345446e-09,
+      "solver_balance_kg": -1.639937357425118e-10,
+      "summed_errors_kg": -1.639937357425123e-10,
+      "differential_change_kg": 1070.013895668003,
+      "independent_defect_kg": -1.5152025417920796e-09,
+      "shaft_mwh": 131.2389453660731,
+      "drive_mwh_pci": 489.96774944905064,
+      "opening_mwh_pcs": 518792.3817483766,
+      "closing_mwh_pcs": 518808.51519940514,
+      "supply_mwh_pcs": 497491.4509301683,
+      "delivery_mwh_pcs": 496930.93079031416,
+      "fuel_mwh_pcs": 544.3866888255508,
+      "balance_mwh_pcs": 7.383173635375567e-11,
+      "max_delivery_error_per_sink_kg": 2.3283064365386963e-10,
+      "extra_delivery_kg": 4087.5,
+      "cell_defect_kg": -2.948097174400726e-10,
+      "node_defect_kg": -1.220392824352007e-09,
+      "solver_minus_independent_kg": 1.3512088060495678e-09,
+      "failures": []
+    },
+    "day2": {
+      "hold": {
+        "opening_kg": 34408777.109898545,
+        "closing_kg": 34407707.096002884,
+        "change_kg": -1070.0138956606388,
+        "supply_kg": 33009032.08473648,
+        "delivery_kg": 32973921.827999994,
+        "fuel_kg": 36180.27063215715,
+        "balance_kg": -9.364157449454069e-09,
+        "solver_balance_kg": 1.3910443140315397e-08,
+        "summed_errors_kg": 1.3910443140315394e-08,
+        "differential_change_kg": -1070.0138956607723,
+        "independent_defect_kg": 1.292639747004682e-08,
+        "shaft_mwh": 131.59201598640092,
+        "drive_mwh_pci": 490.9866300530741,
+        "opening_mwh_pcs": 518808.51519940514,
+        "closing_mwh_pcs": 518792.38174837665,
+        "supply_mwh_pcs": 497703.4455294582,
+        "delivery_mwh_pcs": 497174.0602476869,
+        "fuel_mwh_pcs": 545.5187327997847,
+        "balance_mwh_pcs": -1.4119085391869768e-10,
+        "max_delivery_error_per_sink_kg": 2.3283064365386963e-10,
+        "extra_delivery_kg": 20212.5,
+        "cell_defect_kg": 1.4672333099576129e-08,
+        "node_defect_kg": -1.7459356295293086e-09,
+        "solver_minus_independent_kg": 9.840456702685782e-10,
+        "failures": [],
+        "premium_supply_kg": 8261581.6230305545,
+        "last_step_kg": {
+          "solver": 7.10798087055764e-10,
+          "external": -7.046030425783556e-10,
+          "pipe_flux": -7.102131985852496e-10
+        }
+      },
+      "quarter": {
+        "opening_kg": 34408777.109898545,
+        "closing_kg": 34407707.096002884,
+        "change_kg": -1070.0138956606388,
+        "supply_kg": 33008956.601234518,
+        "delivery_kg": 32973921.827999994,
+        "fuel_kg": 36104.78713021496,
+        "balance_kg": -3.0486262403428555e-08,
+        "solver_balance_kg": 3.539819151983338e-08,
+        "summed_errors_kg": 3.539819151983337e-08,
+        "differential_change_kg": -1070.0138956607723,
+        "independent_defect_kg": 3.441407577339146e-08,
+        "shaft_mwh": 131.2370488221074,
+        "drive_mwh_pci": 489.96227645937086,
+        "opening_mwh_pcs": 518808.51519940514,
+        "closing_mwh_pcs": 518792.38174837665,
+        "supply_mwh_pcs": 497702.30740462884,
+        "delivery_mwh_pcs": 497174.0602476869,
+        "fuel_mwh_pcs": 544.3806079707737,
+        "balance_mwh_pcs": -4.5966563940896916e-10,
+        "max_delivery_error_per_sink_kg": 2.3283064365386963e-10,
+        "extra_delivery_kg": 20212.5,
+        "cell_defect_kg": 3.6231233971326595e-08,
+        "node_defect_kg": -1.8171581979351382e-09,
+        "solver_minus_independent_kg": 9.841157464419194e-10,
+        "failures": [],
+        "premium_supply_kg": 8263609.048469404,
+        "last_step_kg": {
+          "solver": 7.10798087055764e-10,
+          "external": -7.046030425783556e-10,
+          "pipe_flux": -7.102131985852496e-10
+        }
+      }
+    },
+    "full": {
+      "hold": {
+        "opening_kg": 34407707.09600288,
+        "closing_kg": 34407707.096002884,
+        "change_kg": 7.450580596923828e-09,
+        "supply_kg": 66004004.11706102,
+        "delivery_kg": 65931718.65599999,
+        "fuel_kg": 72285.46106102764,
+        "balance_kg": -4.4674379751086235e-09,
+        "solver_balance_kg": 1.3746449404572885e-08,
+        "summed_errors_kg": 1.3746449404572882e-08,
+        "differential_change_kg": 7.230505800035512e-09,
+        "independent_defect_kg": 1.141119492825474e-08,
+        "shaft_mwh": 262.83096135247405,
+        "drive_mwh_pci": 980.9543795021249,
+        "opening_mwh_pcs": 518792.3817483766,
+        "closing_mwh_pcs": 518792.38174837665,
+        "supply_mwh_pcs": 995194.8964596265,
+        "delivery_mwh_pcs": 994104.9910380011,
+        "fuel_mwh_pcs": 1089.9054216253355,
+        "balance_mwh_pcs": -6.735911756494201e-11,
+        "max_delivery_error_per_sink_kg": 4.656612873077393e-10,
+        "extra_delivery_kg": 24300.0,
+        "cell_defect_kg": 1.4377523382136055e-08,
+        "node_defect_kg": -2.9663284538813154e-09,
+        "solver_minus_independent_kg": 2.335254476318144e-09,
+        "failures": []
+      },
+      "quarter": {
+        "opening_kg": 34407707.09600288,
+        "closing_kg": 34407707.096002884,
+        "change_kg": 7.450580596923828e-09,
+        "supply_kg": 66003928.633559056,
+        "delivery_kg": 65931718.65599999,
+        "fuel_kg": 72209.97755908544,
+        "balance_kg": -2.5582266971468925e-08,
+        "solver_balance_kg": 3.5234197784090865e-08,
+        "summed_errors_kg": 3.5234197784090865e-08,
+        "differential_change_kg": 7.230505800035512e-09,
+        "independent_defect_kg": 3.289887323159938e-08,
+        "shaft_mwh": 262.4759941881805,
+        "drive_mwh_pci": 979.9300259084215,
+        "opening_mwh_pcs": 518792.3817483766,
+        "closing_mwh_pcs": 518792.38174837665,
+        "supply_mwh_pcs": 995193.7583347972,
+        "delivery_mwh_pcs": 994104.9910380011,
+        "fuel_mwh_pcs": 1088.7672967963242,
+        "balance_mwh_pcs": -3.857241976520133e-10,
+        "max_delivery_error_per_sink_kg": 4.656612873077393e-10,
+        "extra_delivery_kg": 24300.0,
+        "cell_defect_kg": 3.593642425388652e-08,
+        "node_defect_kg": -3.037551022287145e-09,
+        "solver_minus_independent_kg": 2.3353245524914853e-09,
+        "failures": []
+      }
+    },
+    "service_j2": {
+      "exit_count": 129,
+      "active_exits": 24,
+      "max_flow_delta_kg_s": 0.0,
+      "max_hourly_delta_kg": 0.0,
+      "max_hourly_delta_mwh_pcs": 0.0
+    },
+    "max_final_pipe_delta_kg": 0.0,
+    "cost_diagnostics": [
+      {
+        "premium_eur_kg": 0,
+        "hold_minus_quarter_eur": 37.7417509816587,
+        "observed_balance_effect_bound_eur": 1.9925209926441312e-08
+      },
+      {
+        "premium_eur_kg": 0.02,
+        "hold_minus_quarter_eur": -2.8067577946931124,
+        "observed_balance_effect_bound_eur": 1.9925209926441312e-08
+      }
+    ]
+  },
+  "validated": true,
+  "scoring": [
+    {
+      "premium_eur_kg": 0,
+      "hold_minus_quarter_eur": 37.741750971097645,
+      "price_band_eur_kg": [
+        0,
+        0.002
+      ],
+      "numerical_floor_eur": 0.0001004,
+      "nominal": "quarter",
+      "worst_regret_eur": {
+        "hold": 37.741750971097645,
+        "quarter": 0.0
+      },
+      "minimax": "quarter",
+      "dominant": "quarter",
+      "net_cost_eur": {
+        "hold": 16505051.049316071,
+        "quarter": 16505013.30756509
+      },
+      "actual_purchase_difference_eur": 37.7417509816587,
+      "regrets_eur": {
+        "nominal": 0.0,
+        "minimax": 0.0,
+        "yesterday": 0.0,
+        "hold": 37.7417509816587
+      }
+    },
+    {
+      "premium_eur_kg": 0.02,
+      "hold_minus_quarter_eur": -2.8067578058874645,
+      "price_band_eur_kg": [
+        0.018000000000000002,
+        0.022
+      ],
+      "numerical_floor_eur": 0.0001044,
+      "nominal": "hold",
+      "worst_regret_eur": {
+        "hold": 1.2480930718110415,
+        "quarter": 6.86160868358597
+      },
+      "minimax": "hold",
+      "dominant": null,
+      "net_cost_eur": {
+        "hold": 16670282.681776682,
+        "quarter": 16670285.488534477
+      },
+      "actual_purchase_difference_eur": -2.8067577946931124,
+      "regrets_eur": {
+        "nominal": 0.0,
+        "minimax": 0.0,
+        "yesterday": 2.8067577946931124,
+        "hold": 0.0
+      }
+    }
+  ]
+}

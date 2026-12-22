@@ -110,6 +110,19 @@ tronçon et l’unité du diamètre du trou avec le formateur. La fiche locale
 ne crée aucun ordre réseau. Les courbes de décharge de cuve et les alertes
 de comptage ne prédisent pas les conséquences de cet exercice.
 
+### Distinguer le passage d’un front et une mesure de pression
+
+Dans le [banc d’azote](../quickstart.md#suivre-une-onde-de-détente-en-tube-isolé),
+Camille vérifie le côté de la coupure et les distances aux capteurs.
+Elle compare la baisse mesurée et la baisse calculée à une date commune.
+Dans le [rapport autonome](../science/validation/transient/e06/tube49/mesures/README.md#ouvrir-le-rapport-hors-ligne),
+elle passe de PT215 à PT206 pour vérifier si l’apport du modèle avec
+acier se retrouve à tous les capteurs. Elle relève le nombre de points
+après réflexion avant d’interpréter un écart moyen.
+Elle identifie les capteurs que l’onde ne peut pas atteindre dans la fenêtre.
+Elle sépare ce calcul sur un tube idéal de la fiche du réseau et exclut
+toute déduction d’un temps d’intervention sur site.
+
 ### Distinguer une cuve d’une conduite
 
 Camille ouvre [Décharge de cuve](../quickstart.md#comparer-deux-décharges-de-cuve).
@@ -184,6 +197,11 @@ Pour isoler l’effet du profil de soutirage, Camille retient la journée comme 
 Le résultat fournit des éléments pour l’étude comparative. La qualification des conditions contractuelles et des données d’exploitation reste du ressort du gestionnaire. [Règles de qualification des verdicts](../science/model/08-nova.md) · [Démarrage](../quickstart.md)
 
 ### Reprendre une surveillance interrompue
+
+Si le support est perdu, Camille demande au responsable de la relève
+de [restaurer la copie vérifiée](../testing/reprise49/README.md). Elle
+identifie le dernier reçu restauré et les acquittements en attente avant
+d’examiner les entrées encore disponibles pour le rejeu.
 
 Camille ouvre les [relevés partiel et final](../testing/surveillance42/README.md)
 dans **Transitoire**. Avant de conclure à une nouvelle perte, elle rapproche

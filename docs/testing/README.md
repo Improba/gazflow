@@ -1,5 +1,7 @@
 # Vérifier GazFlow
 
+[Restaurer un journal GFS2](reprise49/README.md) · [Contrôler la détente d’azote depuis la CLI](../science/validation/transient/e06/tube49/mesures/README.md) · [Mesurer l’effet des retards sur le stock](../science/validation/transient/regulation49/README.md)
+
 [Écart persistant en l’absence d’index](surveillance47/README.md) · [Recalage horaire](prevoir47.md) · [Repli sur retard observé](prevoir47b.md) · [Cuve en CLI et dans l’interface](../science/validation/transient/e06/cuve/etude/README.md)
 
 [Repérer une interruption de bilan par tronçon](surveillance46/README.md) · [Secours pendant une coupure de mesures](prevoir46.md)

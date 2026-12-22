@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="732" viewBox="0 0 1000 732" role="img">
+<title>Erreur absolue moyenne de baisse de pression après le retour idéal au capteur</title>
+<desc>Essai 11. Le modèle avec paroi en acier améliore la moyenne du modèle idéal sur 15 capteurs sur 16.</desc>
+<rect width="1000" height="732" rx="14" fill="#f7fafc"/>
+<g font-family="Arial, sans-serif" font-size="16" fill="#182c40">
+<text x="26" y="36" font-weight="bold" font-size="23">Après le retour de l’onde, où les erreurs restent-elles élevées ?</text>
+<text x="26" y="64" >Erreur absolue moyenne sur la baisse de pression (bar) · SINTEF, essai 11 · 189 observations</text>
+<text x="26" y="107" >Capteur</text>
+<text x="106" y="107" >Points</text>
+<text x="181" y="107" text-anchor="middle">0</text>
+<path d="M181 119v497" stroke="#c7d4df"/>
+<text x="247" y="107" text-anchor="middle">2</text>
+<path d="M247 119v497" stroke="#c7d4df"/>
+<text x="313" y="107" text-anchor="middle">4</text>
+<path d="M313 119v497" stroke="#c7d4df"/>
+<text x="379" y="107" text-anchor="middle">6</text>
+<path d="M379 119v497" stroke="#c7d4df"/>
+<text x="445" y="107" text-anchor="middle">8</text>
+<path d="M445 119v497" stroke="#c7d4df"/>
+<text x="511" y="107" text-anchor="middle">10</text>
+<path d="M511 119v497" stroke="#c7d4df"/>
+<text x="577" y="107" text-anchor="middle">12</text>
+<path d="M577 119v497" stroke="#c7d4df"/>
+<text x="643" y="107" text-anchor="middle">14</text>
+<path d="M643 119v497" stroke="#c7d4df"/>
+<text x="722" y="107" text-anchor="end" fill="#304894" font-weight="bold">Idéal</text>
+<text x="844" y="107" text-anchor="end" fill="#b65110" font-weight="bold">Frottement</text>
+<text x="966" y="107" text-anchor="end" fill="#00715f" font-weight="bold">+ Acier</text>
+<text x="26" y="140" >PT201</text>
+<text x="147" y="140" text-anchor="end">1</text>
+<path d="M181 135h462" stroke="#d3dfe9"/>
+<circle cx="331.78" cy="129" r="4.3" fill="#304894"/>
+<circle cx="189.43" cy="135" r="4.3" fill="#b65110"/>
+<circle cx="196.99" cy="141" r="4.3" fill="#00715f"/>
+<text x="722" y="140" text-anchor="end" font-weight="bold" fill="#304894">4,57</text>
+<text x="844" y="140" text-anchor="end" font-weight="bold" fill="#b65110">0,26</text>
+<text x="966" y="140" text-anchor="end" font-weight="bold" fill="#00715f">0,48</text>
+<text x="26" y="171" >PT202</text>
+<text x="147" y="171" text-anchor="end">1</text>
+<path d="M181 166h462" stroke="#d3dfe9"/>
+<circle cx="315.56" cy="160" r="4.3" fill="#304894"/>
+<circle cx="186.67" cy="166" r="4.3" fill="#b65110"/>
+<circle cx="201.59" cy="172" r="4.3" fill="#00715f"/>
+<text x="722" y="171" text-anchor="end" font-weight="bold" fill="#304894">4,08</text>
+<text x="844" y="171" text-anchor="end" font-weight="bold" fill="#b65110">0,17</text>
+<text x="966" y="171" text-anchor="end" font-weight="bold" fill="#00715f">0,62</text>
+<text x="26" y="202" >PT203</text>
+<text x="147" y="202" text-anchor="end">1</text>
+<path d="M181 197h462" stroke="#d3dfe9"/>
+<circle cx="277.29" cy="191" r="4.3" fill="#304894"/>
+<circle cx="210.71" cy="197" r="4.3" fill="#b65110"/>
+<circle cx="183.08" cy="203" r="4.3" fill="#00715f"/>
+<text x="722" y="202" text-anchor="end" font-weight="bold" fill="#304894">2,92</text>
+<text x="844" y="202" text-anchor="end" font-weight="bold" fill="#b65110">0,90</text>
+<text x="966" y="202" text-anchor="end" font-weight="bold" fill="#00715f">0,06</text>
+<text x="26" y="233" >PT204</text>
+<text x="147" y="233" text-anchor="end">1</text>
+<path d="M181 228h462" stroke="#d3dfe9"/>
+<circle cx="264.76" cy="222" r="4.3" fill="#304894"/>
+<circle cx="200.59" cy="228" r="4.3" fill="#b65110"/>
+<circle cx="191.20" cy="234" r="4.3" fill="#00715f"/>
+<text x="722" y="233" text-anchor="end" font-weight="bold" fill="#304894">2,54</text>
+<text x="844" y="233" text-anchor="end" font-weight="bold" fill="#b65110">0,59</text>
+<text x="966" y="233" text-anchor="end" font-weight="bold" fill="#00715f">0,31</text>
+<text x="26" y="264" >PT205</text>
+<text x="147" y="264" text-anchor="end">1</text>
+<path d="M181 259h462" stroke="#d3dfe9"/>
+<circle cx="236.63" cy="253" r="4.3" fill="#304894"/>
+<circle cx="201.72" cy="259" r="4.3" fill="#b65110"/>
+<circle cx="192.62" cy="265" r="4.3" fill="#00715f"/>
+<text x="722" y="264" text-anchor="end" font-weight="bold" fill="#304894">1,69</text>
+<text x="844" y="264" text-anchor="end" font-weight="bold" fill="#b65110">0,63</text>
+<text x="966" y="264" text-anchor="end" font-weight="bold" fill="#00715f">0,35</text>
+<rect x="17" y="274" width="968" height="29" fill="#ffefc2"/>
+<text x="26" y="295" >PT206</text>
+<text x="147" y="295" text-anchor="end">2</text>
+<path d="M181 290h462" stroke="#d3dfe9"/>
+<circle cx="184.05" cy="284" r="4.3" fill="#304894"/>
+<circle cx="212.92" cy="290" r="4.3" fill="#b65110"/>
+<circle cx="186.16" cy="296" r="4.3" fill="#00715f"/>
+<text x="722" y="295" text-anchor="end" font-weight="bold" fill="#304894">0,09</text>
+<text x="844" y="295" text-anchor="end" font-weight="bold" fill="#b65110">0,97</text>
+<text x="966" y="295" text-anchor="end" font-weight="bold" fill="#00715f">0,16</text>
+<text x="26" y="326" >PT207</text>
+<text x="147" y="326" text-anchor="end">3</text>
+<path d="M181 321h462" stroke="#d3dfe9"/>
+<circle cx="251.58" cy="315" r="4.3" fill="#304894"/>
+<circle cx="212.10" cy="321" r="4.3" fill="#b65110"/>
+<circle cx="193.53" cy="327" r="4.3" fill="#00715f"/>
+<text x="722" y="326" text-anchor="end" font-weight="bold" fill="#304894">2,14</text>
+<text x="844" y="326" text-anchor="end" font-weight="bold" fill="#b65110">0,94</text>
+<text x="966" y="326" text-anchor="end" font-weight="bold" fill="#00715f">0,38</text>
+<text x="26" y="357" >PT208</text>
+<text x="147" y="357" text-anchor="end">4</text>
+<path d="M181 352h462" stroke="#d3dfe9"/>
+<circle cx="322.08" cy="346" r="4.3" fill="#304894"/>
+<circle cx="231.11" cy="352" r="4.3" fill="#b65110"/>
+<circle cx="182.63" cy="358" r="4.3" fill="#00715f"/>
+<text x="722" y="357" text-anchor="end" font-weight="bold" fill="#304894">4,28</text>
+<text x="844" y="357" text-anchor="end" font-weight="bold" fill="#b65110">1,52</text>
+<text x="966" y="357" text-anchor="end" font-weight="bold" fill="#00715f">0,05</text>
+<text x="26" y="388" >PT209</text>
+<text x="147" y="388" text-anchor="end">5</text>
+<path d="M181 383h462" stroke="#d3dfe9"/>
+<circle cx="370.03" cy="377" r="4.3" fill="#304894"/>
+<circle cx="236.46" cy="383" r="4.3" fill="#b65110"/>
+<circle cx="184.32" cy="389" r="4.3" fill="#00715f"/>
+<text x="722" y="388" text-anchor="end" font-weight="bold" fill="#304894">5,73</text>
+<text x="844" y="388" text-anchor="end" font-weight="bold" fill="#b65110">1,68</text>
+<text x="966" y="388" text-anchor="end" font-weight="bold" fill="#00715f">0,10</text>
+<text x="26" y="419" >PT210</text>
+<text x="147" y="419" text-anchor="end">6</text>
+<path d="M181 414h462" stroke="#d3dfe9"/>
+<circle cx="401.67" cy="408" r="4.3" fill="#304894"/>
+<circle cx="231.93" cy="414" r="4.3" fill="#b65110"/>
+<circle cx="185.02" cy="420" r="4.3" fill="#00715f"/>
+<text x="722" y="419" text-anchor="end" font-weight="bold" fill="#304894">6,69</text>
+<text x="844" y="419" text-anchor="end" font-weight="bold" fill="#b65110">1,54</text>
+<text x="966" y="419" text-anchor="end" font-weight="bold" fill="#00715f">0,12</text>
+<text x="26" y="450" >PT211</text>
+<text x="147" y="450" text-anchor="end">7</text>
+<path d="M181 445h462" stroke="#d3dfe9"/>
+<circle cx="444.36" cy="439" r="4.3" fill="#304894"/>
+<circle cx="243.85" cy="445" r="4.3" fill="#b65110"/>
+<circle cx="186.30" cy="451" r="4.3" fill="#00715f"/>
+<text x="722" y="450" text-anchor="end" font-weight="bold" fill="#304894">7,98</text>
+<text x="844" y="450" text-anchor="end" font-weight="bold" fill="#b65110">1,90</text>
+<text x="966" y="450" text-anchor="end" font-weight="bold" fill="#00715f">0,16</text>
+<text x="26" y="481" >PT212</text>
+<text x="147" y="481" text-anchor="end">15</text>
+<path d="M181 476h462" stroke="#d3dfe9"/>
+<circle cx="580.36" cy="470" r="4.3" fill="#304894"/>
+<circle cx="264.29" cy="476" r="4.3" fill="#b65110"/>
+<circle cx="193.04" cy="482" r="4.3" fill="#00715f"/>
+<text x="722" y="481" text-anchor="end" font-weight="bold" fill="#304894">12,10</text>
+<text x="844" y="481" text-anchor="end" font-weight="bold" fill="#b65110">2,52</text>
+<text x="966" y="481" text-anchor="end" font-weight="bold" fill="#00715f">0,36</text>
+<text x="26" y="512" >PT213</text>
+<text x="147" y="512" text-anchor="end">22</text>
+<path d="M181 507h462" stroke="#d3dfe9"/>
+<circle cx="622.78" cy="501" r="4.3" fill="#304894"/>
+<circle cx="274.68" cy="507" r="4.3" fill="#b65110"/>
+<circle cx="195.54" cy="513" r="4.3" fill="#00715f"/>
+<text x="722" y="512" text-anchor="end" font-weight="bold" fill="#304894">13,39</text>
+<text x="844" y="512" text-anchor="end" font-weight="bold" fill="#b65110">2,84</text>
+<text x="966" y="512" text-anchor="end" font-weight="bold" fill="#00715f">0,44</text>
+<text x="26" y="543" >PT214</text>
+<text x="147" y="543" text-anchor="end">30</text>
+<path d="M181 538h462" stroke="#d3dfe9"/>
+<circle cx="614.15" cy="532" r="4.3" fill="#304894"/>
+<circle cx="285.02" cy="538" r="4.3" fill="#b65110"/>
+<circle cx="202.04" cy="544" r="4.3" fill="#00715f"/>
+<text x="722" y="543" text-anchor="end" font-weight="bold" fill="#304894">13,13</text>
+<text x="844" y="543" text-anchor="end" font-weight="bold" fill="#b65110">3,15</text>
+<text x="966" y="543" text-anchor="end" font-weight="bold" fill="#00715f">0,64</text>
+<text x="26" y="574" >PT215</text>
+<text x="147" y="574" text-anchor="end">39</text>
+<path d="M181 569h462" stroke="#d3dfe9"/>
+<circle cx="556.35" cy="563" r="4.3" fill="#304894"/>
+<circle cx="284.56" cy="569" r="4.3" fill="#b65110"/>
+<circle cx="200.92" cy="575" r="4.3" fill="#00715f"/>
+<text x="722" y="574" text-anchor="end" font-weight="bold" fill="#304894">11,37</text>
+<text x="844" y="574" text-anchor="end" font-weight="bold" fill="#b65110">3,14</text>
+<text x="966" y="574" text-anchor="end" font-weight="bold" fill="#00715f">0,60</text>
+<text x="26" y="605" >PT216</text>
+<text x="147" y="605" text-anchor="end">51</text>
+<path d="M181 600h462" stroke="#d3dfe9"/>
+<circle cx="463.70" cy="594" r="4.3" fill="#304894"/>
+<circle cx="268.06" cy="600" r="4.3" fill="#b65110"/>
+<circle cx="196.57" cy="606" r="4.3" fill="#00715f"/>
+<text x="722" y="605" text-anchor="end" font-weight="bold" fill="#304894">8,57</text>
+<text x="844" y="605" text-anchor="end" font-weight="bold" fill="#b65110">2,64</text>
+<text x="966" y="605" text-anchor="end" font-weight="bold" fill="#00715f">0,47</text>
+<path d="M20 623H980" stroke="#8da7b7"/>
+<text x="26" y="650" font-weight="bold">Moyenne à poids égal par capteur</text>
+<text x="722" y="650" text-anchor="end" font-weight="bold" fill="#304894">6,33</text>
+<text x="844" y="650" text-anchor="end" font-weight="bold" fill="#b65110">1,59</text>
+<text x="966" y="650" text-anchor="end" font-weight="bold" fill="#00715f">0,33</text>
+<text x="26" y="683" >Frottement et + Acier utilisent l’azote réel. Seul + Acier inclut l’échange de chaleur.</text>
+<text x="26" y="708" >À PT206, le modèle idéal reste le plus proche sur les deux points disponibles.</text>
+</g>
+</svg>

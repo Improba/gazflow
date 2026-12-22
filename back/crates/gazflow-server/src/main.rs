@@ -5,6 +5,8 @@ use std::process::ExitCode;
 
 use anyhow::{Context, ensure};
 use gazflow_server::api;
+use gazflow_study::{tube, vessel};
+use serde::{Serialize, de::DeserializeOwned};
 use tracing_subscriber::EnvFilter;
 
 mod cpu_budget;
@@ -17,6 +19,8 @@ const HELP: &str = "GazFlow | Études de réseau gazier
   gazflow-back run -                 Lire la même étude sur l’entrée standard
   gazflow-back vessel fichier.json    Comparer deux décharges de cuve isolée
                                      ou vessel - sur stdin, 16 Kio maximum
+  gazflow-back tube fichier.json      Étudier un tube isolé rempli d’azote
+                                     ou tube - sur stdin, 16 Kio maximum
   gazflow-back replay-shift étude.json journal.sqlite [actions]
                                      Rejouer une surveillance synthétique
                                      ou reprendre après la coupure indiquée
@@ -45,12 +49,12 @@ fn main() -> anyhow::Result<ExitCode> {
                 println!("{HELP}");
                 return Ok(ExitCode::SUCCESS);
             }
-            Some(mode @ ("run" | "vessel")) => {
+            Some(mode @ ("run" | "vessel" | "tube")) => {
                 let Some(path) = args.next().filter(|_| args.next().is_none()) else {
                     eprintln!("Usage : gazflow-back {mode} fichier.json | gazflow-back {mode} -");
                     return Ok(ExitCode::from(2));
                 };
-                return run(Path::new(&path), mode == "vessel");
+                return run(Path::new(&path), mode);
             }
             Some("replay-shift") => {
                 let input = args.next().context("étude de surveillance manquante")?;
@@ -97,11 +101,11 @@ fn main() -> anyhow::Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-fn run(path: &Path, vessel: bool) -> anyhow::Result<ExitCode> {
-    let (limit, label) = if vessel {
-        (16 * 1024, "16 Kio")
-    } else {
+fn run(path: &Path, mode: &str) -> anyhow::Result<ExitCode> {
+    let (limit, label) = if mode == "run" {
         (2 * 1024 * 1024, "2 Mio")
+    } else {
+        (16 * 1024, "16 Kio")
     };
     ensure!(
         std::env::var_os("GAZFLOW_ACCESS_FILE").is_none(),
@@ -132,20 +136,10 @@ fn run(path: &Path, vessel: bool) -> anyhow::Result<ExitCode> {
         eprintln!("Le fichier de calcul dépasse {label}");
         return Ok(ExitCode::from(2));
     }
-    if vessel {
-        let result = serde_json::from_slice::<gazflow_study::vessel::Study>(&bytes)
-            .map_err(|error| error.to_string())
-            .and_then(|study| study.compare().map_err(|error| error.to_string()));
-        match result {
-            Ok(report) => {
-                writeln!(io::stdout().lock(), "{}", serde_json::to_string(&report)?)?;
-                return Ok(ExitCode::SUCCESS);
-            }
-            Err(reason) => {
-                eprintln!("{reason}");
-                return Ok(ExitCode::from(2));
-            }
-        }
+    match mode {
+        "vessel" => return run_isolated(&bytes, vessel::Study::compare),
+        "tube" => return run_isolated(&bytes, |study: tube::Study| study.solve()),
+        _ => {}
     }
     let dir = Path::new("dat");
     let (code, body) = api::run_offline(&bytes, dir.to_owned(), discover_available_datasets(dir)?);
@@ -155,6 +149,25 @@ fn run(path: &Path, vessel: bool) -> anyhow::Result<ExitCode> {
         writeln!(io::stdout().lock(), "{body}")?;
     }
     Ok(ExitCode::from(code))
+}
+
+fn run_isolated<S: DeserializeOwned, R: Serialize>(
+    bytes: &[u8],
+    solve: impl FnOnce(S) -> Result<R, gazflow_study::StudyError>,
+) -> anyhow::Result<ExitCode> {
+    let result = serde_json::from_slice::<S>(bytes)
+        .map_err(|error| error.to_string())
+        .and_then(|study| solve(study).map_err(|error| error.to_string()));
+    match result {
+        Ok(report) => {
+            writeln!(io::stdout().lock(), "{}", serde_json::to_string(&report)?)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(reason) => {
+            eprintln!("{reason}");
+            Ok(ExitCode::from(2))
+        }
+    }
 }
 
 #[tokio::main]

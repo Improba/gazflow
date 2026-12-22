@@ -433,6 +433,30 @@ contrôle l’effet des arrondis cohérents de nombreuses conduites. Les
 vérifient également le bilan TR-BDF2 d’une rampe de soutirage avec frottement
 et dénivelé aux tolérances relatives de 10⁻⁸ et 10⁻¹⁴.
 
+### Distinguer une erreur de somme et un résidu qui se répète
+
+Sur le [maintien prévisionnel de GasLib-582](../validation/planning/replan49/README.md),
+le bilan externe est contrôlé à partir des injections et du combustible.
+Un [second calcul](../validation/planning/replan49/diagnostic.py) décompose
+le défaut de la journée en deux termes. Pour chaque conduite, il prend la
+variation de masse entre les deux extrémités de l’intervalle et retranche
+l’intégrale des débits nets à ses ports. Aux nœuds, il compare cette
+intégrale aux échanges externes nets. Les densités et les débits de la
+trajectoire sont relus en arithmétique décimale à 75 chiffres.
+
+Sur la variante C, refaire la somme des défauts de J2 en décimal change
+le résultat d’environ 5 × 10⁻²³ kg. En revanche, la contribution cumulée
+de la seule conduite `pipe_1` vaut 8,93 × 10⁻⁸ kg. Les 36 derniers pas
+laissent les densités inchangées. Un très faible écart de débit entre
+les deux extrémités suffit alors à faire croître le défaut dans le temps.
+
+La [variante expérimentale E](../validation/planning/replan49/newton.patch)
+essaie sur une copie du solveur la direction finale déjà disponible avec
+les organes actifs et les tolérances de C. Elle exige les mêmes contrôles
+de convergence et de décroissance du résidu que le premier procédé
+ci-dessus. Les modes sont ensuite comparés pas à pas. Cette expérience
+ne change pas les réglages ni les critères d’arrêt du moteur distribué.
+
 ## TR-BDF2 et diagnostic de continuité
 
 Pour un pas de durée `h`, TR-BDF2 évalue les frontières aux dates

@@ -1063,6 +1063,9 @@ async fn v2_archives_survive_reopening_the_sqlite_repository() {
 #[path = "api_v2/characteristic_pipe.rs"]
 mod characteristic_pipe;
 
+#[path = "api_v2/tube.rs"]
+mod tube;
+
 #[path = "api_v2/vessel.rs"]
 mod vessel;
 

@@ -61,6 +61,14 @@ Une initialisation stationnaire traçable est requise pour suivre la composition
 
 La route `POST /api/v2/studies/reservoir` calcule le [temps de tenue et le bilan de masse](../science/validation/transient/b07-reservoir.md) d’un réservoir isotherme idéal. Elle accepte une enveloppe de capacités en fonction de l’inventaire et des phases de débit. L’état initial et les résultats des phases sont rendus directement, sans archivage.
 
+## Détente d’azote en tube isolé
+
+`POST /api/v2/studies/tube` prend le même JSON que `gazflow-back tube fichier.json` et `gazflow-back tube -` sur l’entrée standard. Ce calcul analytique de banc suppose un tube droit isolé, des extrémités fermées et deux lèvres en régime sonique. Les positions des capteurs sont mesurées depuis l’extrémité gauche et les pressions absolues sont exprimées en Pa.
+
+Le rapport contient 121 instants jusqu’au premier retour d’onde à une lèvre. À chaque instant, les pressions suivent l’ordre des capteurs saisis et la masse évacuée cumule le débit des deux lèvres. Une date théorique de réflexion à un capteur peut dépasser `horizon_s`. Les chroniques s’arrêtent à cet horizon.
+
+Le calcul est synchrone et sans archivage. Le serveur protégé exige un rôle éditeur ou administrateur et journalise l’appel. La requête est limitée à 16 Kio. Les données réseau et les scénarios d’accident sont hors du contrat.
+
 ## Nominations, indisponibilités et calibration
 
 Une nomination exprime les injections massiques signées sous forme de valeurs imposées ou de bornes. Le verdict de faisabilité renvoie l’exécution qui a rejoué les commandes, la frontière de pression, les débits obtenus et les marges. La recherche qui épuise ses essais conserve ses diagnostics. Un verdict d’impossibilité exige une preuve de bilan ou d’isolement. Les réponses de capacité identifient les essais effectivement exécutés.

@@ -61,6 +61,7 @@ async fn no_cpu_permit_keeps_reads_audits_and_expired_job_prefixes_intact() {
         "/api/v2/studies/replay",
         "/api/v2/studies/reservoir",
         "/api/v2/studies/characteristic-pipe",
+        "/api/v2/studies/tube",
         "/api/v2/studies/vessel",
         "/api/v2/calibrate",
     ];

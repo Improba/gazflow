@@ -41,6 +41,7 @@ permet de vérifier le serveur.
 | Que se passe-t-il si un ouvrage manque ? | [Indisponibilités N-1 et capacité](docs/parcours.md#vérifier-une-livraison) | Sorties desservies, limites actives et cas sans solution vérifiée |
 | À quelle heure la pression descend-elle le plus bas ? | [Journée avec compression](docs/quickstart.md#contrôler-une-journée-avec-compression) | Courbe du nœud, instant du minimum et pas de temps |
 | Quel plan retenir pour demain ? | [Plan de transport J/J+1](docs/quickstart.md#préparer-et-comparer-deux-jours-de-transport) | Demande servie, état de départ, stock final et écart de coût à service et stock comparables |
+| Quand une onde atteint-elle un capteur ? | [Tube isolé en azote](docs/quickstart.md#suivre-une-onde-de-détente-en-tube-isolé) | Arrivée directe, écho, baisse de pression et écart à l’expérience |
 | Quand la cuve atteint-elle une pression donnée ? | [Décharge de cuve](docs/quickstart.md#comparer-deux-décharges-de-cuve) | Sensibilité au refroidissement et masse évacuée |
 | Où placer un incident dans un exercice ? | [Préparation du tracé](docs/quickstart.md#préparer-un-exercice-de-rupture) | Sens, point kilométrique, diamètre et révision du réseau, sans simulation d’accident |
 | Un débit suspect signale-t-il une perte ? | [Relève après interruption](docs/quickstart.md#vérifier-une-relève-après-interruption) | Tronçon, disponibilité du bilan, heure de réception et nature du signal |
@@ -102,7 +103,8 @@ gazflow-back run calcul.json > resultat.json
 [Essayer directement les exemples Docker, compiler le moteur et lire les codes de sortie](docs/quickstart.md#calculer-en-ligne-de-commande).
 La commande `run` couvre le stationnaire, les nominations avec IPOPT et le
 transitoire par lot. Pour une [cuve isolée](docs/quickstart.md#comparer-deux-décharges-de-cuve),
-utiliser `gazflow-back vessel cuve.json`. Pour [reprendre une relève](docs/quickstart.md#vérifier-une-relève-après-interruption),
+utiliser `gazflow-back vessel cuve.json`. Pour le [tube d’azote](docs/science/validation/transient/e06/tube49/README.md),
+utiliser `gazflow-back tube tube.json`. Pour [reprendre une relève](docs/quickstart.md#vérifier-une-relève-après-interruption),
 utiliser `replay-shift` avec son journal SQLite.
 Les études protégées et les révisions en base passent par le serveur.
 
@@ -148,6 +150,37 @@ observé, même si les deux semaines sont sur des pages différentes.
 
 ![Suivi de stock sur quatorze jours, écart à J8 et retour à J9](docs/assets/stock-336h.png)
 
+### Quelle quantité de gaz reste-t-il à minuit ?
+
+Sur [GasLib-582 avec compression](docs/science/validation/planning/replan49/README.md),
+la dernière mesure parvient à 0 h 05. Pour décider à minuit, on doit donc
+s’en tenir aux données antérieures. Dans le premier scénario, corriger la
+pression d’un seul régulateur améliore les pressions cachées mais aggrave
+l’erreur de stock. Elle passe de **1 070 à 1 840 kg**.
+
+En utilisant deux pressions et le soutirage, sans arrondir les consignes,
+l’erreur descend à **10,5 kg**. Dans un second scénario où les perturbations
+sont inversées, elle passe de **742 à 65,3 kg**. Ces deux essais simulés
+ne suffisent pas à établir la précision sur un réseau réel.
+
+**Le choix du lendemain est-il fiable ?** Avec le moteur courant,
+la [reprise enrichie](docs/science/validation/planning/replan49/README.md)
+sous-estime la demande de 16,18 tonnes le lendemain. Le plan de maintien
+dépasse le seuil de bilan de masse. Le banc écarte donc le classement.
+
+En testant une [dernière correction de Newton](docs/science/model/07-numerics.md#distinguer-une-erreur-de-somme-et-un-résidu-qui-se-répète)
+sur une copie du solveur, le bilan passe. Sur les deux plans simulés,
+la hausse de consigne économise **37,74 €** à prix fixe. Le maintien
+économise **2,81 €** avec la majoration de 0,02 €/kg de 3 h à 9 h.
+Ce faible avantage peut s’inverser quand le tarif varie. La correction
+reste expérimentale.
+
+Le [dernier rejeu](docs/science/validation/planning/replan49/rapport_f.json)
+combine cette correction et l’estimation améliorée du stock. Les deux
+calculs du lendemain ont pris **75 et 72 s** en parallèle sous un plafond
+commun de deux cœurs, hors préparation. Le classement reste le même
+malgré l’écart de demande. Ce rejeu réutilise la même journée simulée.
+
 ### Une alerte a-t-elle été reçue à temps ?
 
 Dans **Transitoire**, ouvrir le relevé JSON de `gazflow-back replay-shift`
@@ -176,6 +209,10 @@ reste indéterminé sur le tronçon sans bilan. Un biais commun aux instruments
 a aussi produit deux faux écarts sur un essai complémentaire.
 
 ![Écart de comptage et index indisponible sur un tronçon sans alarme](docs/assets/ecart-comptage.png)
+
+**Si le support du journal est perdu**, la [sauvegarde en cours de relève](docs/testing/reprise49/README.md)
+retrouve les 12 reçus du dernier point de reprise. Sur le banc, il faut
+rejouer les entrées suivantes pour retrouver les 30 reçus sans doublon.
 
 [Rejouer les sept scénarios initiaux](docs/testing/surveillance42/README.md) · [Comprendre le bilan de masse](docs/science/model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon)
 
@@ -228,6 +265,12 @@ Sur les [deux essais après réduction du débit](docs/science/validation/transi
 le service tient pendant les 16 secondes simulées. La seconde ouverture de
 vanne est datée jusqu’à 42,3 ms trop tard par le moteur à 256 mailles.
 
+**Que se passe-t-il si le repli arrive en retard ?** Dans le
+[cas A](docs/science/validation/transient/regulation49/README.md), un retard
+de 400 ms sur la réduction du soutirage laisse encore du gaz à 16 s.
+La cuve atteint pourtant son minimum entre 16,148 et 16,174 s.
+La seconde ouverture de la vanne intervient trop tard pour garantir le service.
+
 ### Quelle différence fait la température pendant une décharge ?
 
 Dans **Étude transitoire → Décharge de cuve**, lancer l’exemple de 50 L
@@ -236,6 +279,30 @@ apport de chaleur et en **24,17 s** à température constante. À 21 s,
 le curseur montre la différence. [Rejouer le fichier avec la CLI](docs/quickstart.md#comparer-deux-décharges-de-cuve) · [Équations et mesures](docs/science/validation/transient/e06/cuve/etude/README.md).
 
 ![Temps de passage de la pression cible et valeurs des deux modèles à 21 secondes](docs/assets/decharge-comparaison.png)
+
+### Quand l’onde revient-elle à la coupure ?
+
+Dans **Étude transitoire → Onde de détente en tube isolé**, charger les
+capteurs SINTEF, puis **Calculer la détente**. Le modèle suppose de
+l’azote parfait au repos dans un tube droit à deux fonds fermés.
+La coupure instantanée crée deux sorties. Le calcul s’arrête au premier
+retour de l’onde à l’une des sorties, à **310,60 ms** sur cet exemple.
+
+![Quatre capteurs de l’essai d’azote, baisse de pression calculée et mesurée au dernier instant](docs/assets/tube-azote.png)
+
+À cet instant, la pression calculée au capteur PT215 a baissé de
+**35,56 bar**. La baisse mesurée vaut **20,13 bar**. Cet écart limite
+l’usage du modèle idéal à l’étude de la propagation. Le calcul n’est
+pas applicable à une rupture sur le réseau du formulaire.
+
+La ligne **Acier** donne **20,82 bar** à PT215. Elle provient d’un
+[calcul séparé en azote réel](docs/science/validation/transient/e06/tube49/paroi/README.md).
+Sur les 189 points après le retour théorique au capteur, l’erreur absolue
+moyenne vaut 10,13 bar avec le modèle idéal, 2,63 bar avec l’azote réel
+et le frottement, puis **0,46 bar** en ajoutant les échanges thermiques
+avec l’acier. Ces résultats précalculés concernent un seul essai.
+
+[Comparer les 16 capteurs hors ligne et exporter en CSV](docs/science/validation/transient/e06/tube49/mesures/README.md#ouvrir-le-rapport-hors-ligne) · [Reproduire l’étude](docs/quickstart.md#suivre-une-onde-de-détente-en-tube-isolé) · [Équations et bilan de masse](docs/science/validation/transient/e06/tube49/README.md) · [Résultats aux 16 capteurs](docs/science/validation/transient/e06/tube49/mesures/README.md)
 
 ### Que peut-on préparer pour un exercice de rupture ?
 

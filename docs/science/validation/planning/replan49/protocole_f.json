@@ -1,0 +1,6 @@
+{
+  "schema": "gazflow-replan49f/v1",
+  "forecast_sha256": "04609849c7ca292a489f3ad39c3c8fdbccb1265b2de8568aef84edcc6ff1a7a6",
+  "reference_sha256": "a90320afae7af6dd534d4383f0429b98d1d587cbfd9ce31b52e633621769dd7c",
+  "scope": "After successful E hold only. Combine D estimator and demand forecast with unchanged E refinement. Compare all modes with D. Reuse E realizations if they satisfy all acceptance limits. No further adjustment."
+}
