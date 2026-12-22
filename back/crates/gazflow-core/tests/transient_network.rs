@@ -188,11 +188,13 @@ fn dynamic_step_below_inverse_cfl_is_rejected_with_pipe_and_seconds() {
 
 #[test]
 fn tr_bdf2_closes_its_weighted_mass_ledger_during_a_demand_ramp() {
-    check_tr_bdf2_ramp(SolverOptions::default().relative_tolerance);
-    check_tr_bdf2_ramp(1e-14);
+    let defaults = SolverOptions::default();
+    check_tr_bdf2_ramp(defaults.relative_tolerance, defaults.continuity_tolerance);
+    check_tr_bdf2_ramp(1e-14, defaults.continuity_tolerance);
+    check_tr_bdf2_ramp(defaults.relative_tolerance, 1e-14);
 }
 
-fn check_tr_bdf2_ramp(relative_tolerance: f64) {
+fn check_tr_bdf2_ramp(relative_tolerance: f64, continuity_tolerance: f64) {
     let (n, c) = fixture(false);
     let mixture = Composition::pure(Component::Methane);
     let eos = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
@@ -220,6 +222,7 @@ fn check_tr_bdf2_ramp(relative_tolerance: f64) {
             &end,
             SolverOptions {
                 relative_tolerance,
+                continuity_tolerance,
                 integrator: Integrator::TrBdf2,
                 ..Default::default()
             },

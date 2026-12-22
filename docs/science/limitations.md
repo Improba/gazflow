@@ -142,6 +142,8 @@ Le [banc d’air à vingt branches](validation/transient/e06/branches50/README.m
 compare les instants de passage d’un seul seuil sur les graphiques publiés.
 Les temps d’ouverture et les historiques complets aux tés manquent. La
 sensibilité à la paroi ne permet pas de choisir un coefficient d’échange.
+Le [second coefficient de contraction](validation/transient/e06/branches51/README.md)
+inverse le sens de l’erreur à faible ouverture sans expliquer le front incident.
 
 Le [test CH₄ et CO₂](validation/hydrates-e08/melanges50/README.md) porte
 sur l’équilibre de dissociation, avec comparaison à des pressions de gaz
@@ -168,16 +170,17 @@ prévision et la référence partagent le modèle physique. La demande cumulée
 est identique pour les profils continus. Les intégrales numériques de la
 demande supplémentaire diffèrent de 2,26 kg entre les deux grilles de
 réalisation. Décaler la pointe dans la journée suffit à déclencher des
-changements de mode absents de la prévision. La grille diffère et le
-bilan interne du maintien dépasse le seuil, même lorsque celui recalculé
-sur les stocks et les flux reste juste en dessous. Deux programmes
+changements de mode absents de la prévision. La grille diffère. L’ancien
+bilan interne du maintien dépassait le seuil. Le [nouveau bilan](validation/planning/bilan52/README.md)
+passe de justesse sur les mêmes états. L’écart de grille subsiste. Deux programmes
 ne permettent de démontrer ni l’optimalité ni l’observabilité du réseau.
 
 La [sauvegarde GFS2](../testing/reprise49/README.md) s’arrête au repère
 de copie. La [reprise des événements suivants](../testing/reprise50/README.md)
 dépend du fragment transféré avant la panne, de sa marque de fin et de la
-requête complète. Le test ne mesure pas ce que perdrait un site isolé en
-cours de transfert. La réplication multisite et la livraison à un tiers
+requête complète. [Interrompre le processus](../testing/reprise50/interruption.md)
+avant la marque impose de disposer à nouveau du primaire. Le test ne
+mesure pas ce que perdrait un site isolé en cours de transfert. La réplication multisite et la livraison à un tiers
 restent à éprouver.
 
 La [relève simulée](../testing/surveillance42/README.md) dépend de mesures

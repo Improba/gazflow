@@ -406,7 +406,7 @@ les deux précautions.
 |---|---|
 | Dernière correction sans organe actif conservé | `relative_tolerance ≤ 64 ε` |
 | Dernière correction avec organe actif conservé | `continuity_tolerance ≤ 64 ε` |
-| Sommation compensée des échanges, dans les deux cas | `relative_tolerance ≤ 64 ε` |
+| Sommation compensée des échanges, dans les deux cas | `relative_tolerance ≤ 64 ε` ou `continuity_tolerance ≤ 64 ε` |
 
 1. Quand la direction complète de [Newton](../../../back/crates/gazflow-core/src/steady/newton.rs)
    vient de confirmer la convergence en forme minimum d’un étage implicite
@@ -439,6 +439,15 @@ les deux précautions.
    est toujours calculée séparément à partir des densités. Les cumuls
    additionnent à chaque pas la masse nette ainsi obtenue et le défaut
    signé, en double précision, y compris après une reprise.
+
+Le [bilan sur 278 conduites](../validation/planning/bilan52/README.md)
+isole le cas où seule la tolérance de continuité demande ce traitement.
+La révision `be49148` ne compensait les échanges que sur le critère
+relatif. Les valeurs des cumuls antérieurs restent celles de la sauvegarde.
+Les bilans des nouveaux pas et les empreintes des journaux peuvent donc
+changer, même à états hydrauliques identiques. Une reprise à l’identique
+nécessite le même exécutable. Cette réduction ne rétablit pas les termes
+déjà perdus lors de la formation de chaque débit nodal.
 
 La [réplication R08](../validation/transient/replication/README.md)
 contrôle l’effet des arrondis cohérents de nombreuses conduites. Les

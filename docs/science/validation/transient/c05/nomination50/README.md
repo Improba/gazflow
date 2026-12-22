@@ -133,6 +133,10 @@ nœuds, les plafonds des conduites et la borne basse du régulateur 1.
 Ils ne vérifient pas de nouveau toutes les autres contraintes techniques
 du stationnaire à chaque instant.
 
+Le [rejeu à échanges compensés](../../../planning/bilan52/README.md)
+reprend la dernière ligne avec le même programme. Les trois lignes du
+tableau ci-dessus restent celles de la version antérieure à cette modification.
+
 ## Reproduction du calcul
 
 Lire le [protocole](protocole.md) et télécharger séparément

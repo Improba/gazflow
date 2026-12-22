@@ -105,7 +105,10 @@ Sur les 24 h de la nomination 1590, le calcul renforcé tient le seuil du
 bilan de masse en **194 s** sur deux cœurs, mais le réseau cède encore
 **2,45 tonnes**. Une correction de la consigne à minuit restitue le stock
 à moins de 1 kg près lors d’un [nouveau calcul de 185 s](docs/science/validation/transient/c05/nomination50/README.md#précision-et-reconstitution-du-stock).
-Il s’agit de temps par simulation, hors préparation et recherche de consigne.
+Le [rejeu avec somme compensée](docs/science/validation/planning/bilan52/README.md)
+prend **196 s** et reproduit le stock et les pressions aux 324 fins de pas.
+Les 39 écarts aux limites d’origine persistent. Les durées excluent la
+préparation et la recherche de consigne.
 Le graphique montre le programme initial avant correction finale.
 
 ![Pressions aux sorties et variation du stock sur le 4197 modifié](docs/science/validation/transient/c05/nomination50/pression.svg)
@@ -201,7 +204,9 @@ sépare le calcul de prévision, par pas de 300 s, et celui des réalisations
 simulées, avec un pas visé de 150 s. Sur le premier profil, les trois
 tarifs testés à l’avance donnent le même choix qu’en prévision. En décalant
 la pointe de 6 h à 9 h sans changer la masse demandée sur la courbe
-continue, le régulateur 6 change de mode. Le calcul du maintien dépasse aussi le seuil de bilan. **Le banc
+continue, le régulateur 6 change de mode. La [somme compensée des débits](docs/science/validation/planning/bilan52/README.md)
+ramène le défaut de bilan du maintien sous les 100 µg du banc. Les 578 pas
+acceptés ne coïncident toujours pas avec les 576 dates attendues. **Le banc
 ne recommande aucun des deux plans sur ce second profil.**
 
 ### Une alerte a-t-elle été reçue à temps ?
@@ -238,7 +243,10 @@ contient les 24 premières actions. En transférant aussi les 38 suivantes
 avant la panne, le [secours](docs/testing/reprise50/README.md) retrouve
 les **30 reçus** à l’identique, dans l’ordre et sans doublon. Le banc
 utilise une requête simulée complète et plusieurs conteneurs sur un même
-hôte. La quatrième alerte reste absente après la reprise.
+hôte. La quatrième alerte reste absente après la reprise. En cas
+d’[arrêt pendant le transfert](docs/testing/reprise50/interruption.md),
+le secours refuse tout fragment sans marque de fin. Sur trois des quatre
+coupures simulées, il faut retrouver le primaire pour terminer le transfert.
 
 [Rejouer les sept scénarios initiaux](docs/testing/surveillance42/README.md) · [Comprendre le bilan de masse](docs/science/model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon)
 
@@ -342,7 +350,9 @@ Sur un [banc d’air comprimé à vingt branches](docs/science/validation/transi
 le calcul indépendant situe **13 franchissements sur 24** dans la marge
 de lecture du graphique. Les 11 autres sont trop précoces. À la plus petite
 ouverture, la baisse de 17 % atteint la dernière branche à 8,29 s dans le
-calcul, contre environ 9,32 s sur le relevé.
+calcul, contre environ 9,32 s sur le relevé. Avec [une autre hypothèse
+sur la section de sortie](docs/science/validation/transient/e06/branches51/README.md),
+le délai passe à 9,87 s et seuls 12 des 24 délais sont dans la marge.
 
 ![Fiche d’exercice avec tracé orienté, position de l’ouverture et diamètre local](docs/assets/exercice-rupture.png)
 

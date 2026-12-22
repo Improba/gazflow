@@ -733,7 +733,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             gas.as_ref(),
             publish,
         )?;
-        let precise = super::near_roundoff(stamp.solver_options().relative_tolerance);
+        let precise = precise_exchange(stamp.solver_options());
         let ports = previous.pipes.values().filter_map(|points| {
             Some((points.first()?.mass_flow_kg_s, points.last()?.mass_flow_kg_s))
         });
@@ -1274,11 +1274,7 @@ impl TransientStepper<'_, '_> {
         // A small net flow can be lost when all inlets precede all withdrawals.
         let nodes = hydraulics.net_injection_kg_s.values().copied();
         let fuel = hydraulics.compressor_stations.values().map(|s| s.fuel_kg_s);
-        let boundary_flow = if super::near_roundoff(stamp.solver_options().relative_tolerance) {
-            compensated(nodes.chain(fuel.map(|q| -q)))
-        } else {
-            nodes.sum::<f64>() - fuel.sum::<f64>()
-        };
+        let boundary_flow = boundary_exchange(nodes, fuel, stamp.solver_options());
         if !boundary_flow.is_finite() {
             return Err(failure("nonfinite net boundary flow".into()));
         }
@@ -1321,6 +1317,25 @@ impl TransientStepper<'_, '_> {
 fn modes_changed(before: &TransientState, after: &TransientState) -> bool {
     before.modes.is_some()
         && counted_change_between(before.modes.as_ref(), after.modes.as_ref())
+}
+
+// A strict local continuity request can leave the relative Newton tolerance
+// unchanged. Preserve small boundary contributions in either precision regime.
+fn precise_exchange(options: &crate::options::SolverOptions) -> bool {
+    super::near_roundoff(options.relative_tolerance)
+        || super::near_roundoff(options.continuity_tolerance)
+}
+
+fn boundary_exchange(
+    nodes: impl Iterator<Item = f64>,
+    fuel: impl Iterator<Item = f64>,
+    options: &crate::options::SolverOptions,
+) -> f64 {
+    if precise_exchange(options) {
+        compensated(nodes.chain(fuel.map(|q| -q)))
+    } else {
+        nodes.sum::<f64>() - fuel.sum::<f64>()
+    }
 }
 
 fn compensated(terms: impl IntoIterator<Item = f64>) -> f64 {
@@ -1384,6 +1399,32 @@ fn finish(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn either_tolerance_selects_precise_boundary_exchange_at_the_threshold() {
+        use crate::options::SolverOptions;
+
+        assert!(!precise_exchange(&SolverOptions::default()));
+        for (residual, continuity, expected) in [
+            (65., 65., false),
+            (64., 65., true),
+            (65., 64., true),
+            (64., 64., true),
+        ] {
+            let options = SolverOptions {
+                relative_tolerance: residual * f64::EPSILON,
+                continuity_tolerance: continuity * f64::EPSILON,
+                ..Default::default()
+            };
+            assert_eq!(precise_exchange(&options), expected);
+            // The exact dyadic balance is -3 eps. Ordinary addition loses
+            // the small injection before the two large ones cancel.
+            let nodes = [24.0, f64::EPSILON, -24.0];
+            let fuel = [4.0 * f64::EPSILON];
+            let flow = boundary_exchange(nodes.into_iter(), fuel.into_iter(), &options);
+            assert_eq!(flow, (if expected { -3.0 } else { -4.0 }) * f64::EPSILON);
+        }
+    }
 
     #[test]
     fn compensation_preserves_small_withdrawals_between_opposite_flows() {

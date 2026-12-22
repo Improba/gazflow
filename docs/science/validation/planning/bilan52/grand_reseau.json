@@ -1,0 +1,34 @@
+{
+  "avant": {
+    "observed_steps": 324,
+    "rejected": 23,
+    "steps_outside_pressure": 0,
+    "original_below_minimum_1": 324,
+    "original_high_nodes": [
+      38,
+      38
+    ],
+    "elapsed_s": 185.352429921,
+    "stock_change_kg": -1.4007091522216797e-06,
+    "final_balance_kg": -1.0080479784235763e-09,
+    "recomputed_final_balance_kg": 8.312781574204564e-10,
+    "recomputed_max_balance_kg": 8.64383764564991e-09,
+    "study_pass": true
+  },
+  "apres": {
+    "observed_steps": 324,
+    "rejected": 23,
+    "steps_outside_pressure": 0,
+    "original_below_minimum_1": 324,
+    "original_high_nodes": [
+      38,
+      38
+    ],
+    "elapsed_s": 196.040366203,
+    "stock_change_kg": -1.4007091522216797e-06,
+    "final_balance_kg": -1.7816795816472109e-09,
+    "recomputed_final_balance_kg": -9.231371222995222e-11,
+    "recomputed_max_balance_kg": 8.381903171539307e-09,
+    "study_pass": true
+  }
+}

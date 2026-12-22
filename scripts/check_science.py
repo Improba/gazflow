@@ -994,6 +994,7 @@ def main():
     )
     for suite in (NITROGEN / "groves", INVENTORY, INVENTORY / "pilotage",
                   VALIDATION / "racleur-e02", VALIDATION / "planning/decision38",
+                  VALIDATION / "planning/bilan52", VALIDATION / "transient/e06/branches51",
                   VALIDATION / "transient/r03-web/raffinement",
                   VALIDATION / "series/h2-simnet-transfert/stock-horodate"):
         subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", str(suite)], check=True)
@@ -1018,6 +1019,7 @@ def main():
         ROOT / "docs/assets/README.md",
         ROOT / "docs/plans/essais-reprise.md",
         ROOT / "docs/testing/prevoir42.md",
+        ROOT / "docs/testing/reprise50/interruption.md",
         ROOT / "docs/testing/prevoir45.md",
         ROOT / "docs/testing/prevoir46.md",
         ROOT / "docs/testing/prevoir47.md",

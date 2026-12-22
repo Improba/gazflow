@@ -2,6 +2,11 @@
 
 **Avec la pointe à 6 h, les trois choix annoncés à minuit restent les meilleurs des deux programmes. Avec la même demande journalière mais une pointe à 9 h, les deux programmes sortent de la grille requise.** Le second cas ne permet pas de valider un choix économique.
 
+Ce rapport conserve les résultats du moteur de cette campagne. Le
+[contrôle suivant](../bilan52/README.md) rejoue les quatre réalisations
+avec les mêmes états de départ et une somme compensée. Il distingue le
+franchissement du seuil de masse du refus lié à la grille.
+
 ## A, la décision résiste à la grille plus fine
 
 La [réalisation à 150 s](rapport.json) livre 20 231,25 kg supplémentaires en J2 contre 4 028,55 kg prévus à 300 s. Les deux programmes livrent les mêmes quantités par sortie et par heure. Leurs stocks à 48 h satisfont les contrôles de masse et d'énergie. Aucun changement de mode n'apparaît aux instants communs avec la référence à 300 s.

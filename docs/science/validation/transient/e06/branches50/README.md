@@ -7,7 +7,7 @@ branche, contre environ 9,32 s sur le graphique expérimental. Le
 témoin sans branche arrive lui aussi trop tôt. Retrancher le temps
 du témoin masque donc une grande partie de l’erreur.
 
-[Sensibilité thermique](thermique.md) · Le maintien de la paroi à 288 K inverse le sens de l’écart au petit orifice.
+[Sensibilité à la contraction](../branches51/README.md) · [Sensibilité thermique](thermique.md) · Le maintien de la paroi à 288 K inverse le sens de l’écart au petit orifice.
 
 [Protocole avant calcul](protocole.md) · [Mesures et méthode](methode.md) ·
 [Coordonnées des marques](lectures.csv) · [Trace des 36 calculs](trace.csv) ·

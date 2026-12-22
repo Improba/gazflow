@@ -63,6 +63,9 @@ renommage après cette validation. Une interruption avant le renommage laisse
 la cible absente et permet de relancer la commande après récupération des
 fichiers nécessaires.
 
+La [suite avec quatre arrêts en cours d’export](interruption.md) distingue
+le moment où le fragment devient visible et celui où la relève est possible.
+
 ## Résultats
 
 | Mesure | Résultat |
