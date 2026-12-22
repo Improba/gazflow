@@ -1,0 +1,510 @@
+{
+ "compte": {
+  "readings_kg_s": [
+   0.2,
+   0.2,
+   -3.9
+  ],
+  "true_kg_s": [
+   0.25,
+   0.25,
+   -3.75
+  ],
+  "state_error": {
+   "linepack_kg": 121.67044495046139,
+   "largest_pressure_pa": 316.66067636199296,
+   "node": "innode_409"
+  },
+  "forecast": {
+   "demand": "annoncee",
+   "grid_s": 100,
+   "runs": {
+    "garder": {
+     "opening_kg": 34414220.84424902,
+     "closing_kg": 34407707.09600288,
+     "change_kg": -6513.748246140778,
+     "supply_kg": 24772476.473880123,
+     "delivery_kg": 24751919.496,
+     "fuel_kg": 27070.726126265454,
+     "extra_delivery_kg": 36637.5,
+     "max_delivery_error_per_sink_kg": 1.1641532182693481e-10,
+     "balance_kg": -6.730260793119669e-10,
+     "solver_balance_kg": -5.5407323662458765e-11,
+     "summed_errors_kg": -5.540732366245817e-11,
+     "differential_change_kg": -6513.748246137786,
+     "independent_defect_kg": -5.488163693754806e-11,
+     "cell_defect_kg": 3.075877792150615e-10,
+     "node_defect_kg": -3.6246941615260956e-10,
+     "shaft_mwh": 98.39080449073313,
+     "drive_mwh_pci": 367.3649854352214,
+     "opening_mwh_pcs": 518890.59471436404,
+     "closing_mwh_pcs": 518792.3817483766,
+     "supply_mwh_pcs": 373514.3418836787,
+     "delivery_mwh_pcs": 373204.38796881237,
+     "fuel_mwh_pcs": 408.1668808537013,
+     "balance_mwh_pcs": -1.0147749796021395e-11,
+     "failures": [],
+     "closing_minus_nominal_kg": 0.0,
+     "premium_supply_kg": 4120774.292840446,
+     "rejected": 2,
+     "changes": [
+      {
+       "end_s": 29600,
+       "mode": "wide_open"
+      },
+      {
+       "end_s": 40400,
+       "mode": "regulating"
+      }
+     ],
+     "samples_sha256": "67aed961bff172bc7392092cf160f2400c43c31a25538509e9d7f354ad5a2e5d",
+     "margin_pa": 31325.0,
+     "margin_node": "source_28"
+    },
+    "retour": {
+     "opening_kg": 34414220.84424902,
+     "closing_kg": 34407707.09600288,
+     "change_kg": -6513.748246140778,
+     "supply_kg": 24772514.072444215,
+     "delivery_kg": 24751919.496,
+     "fuel_kg": 27108.324690355035,
+     "extra_delivery_kg": 36637.5,
+     "max_delivery_error_per_sink_kg": 1.1641532182693481e-10,
+     "balance_kg": 1.8153514247387648e-09,
+     "solver_balance_kg": 1.5198979841685235e-10,
+     "summed_errors_kg": 1.519897984168532e-10,
+     "differential_change_kg": -6513.748246137784,
+     "independent_defect_kg": 1.5208821357237004e-10,
+     "cell_defect_kg": 3.3425264906405333e-10,
+     "node_defect_kg": -1.821644354916833e-10,
+     "shaft_mwh": 98.5676147251948,
+     "drive_mwh_pci": 367.8752191055239,
+     "opening_mwh_pcs": 518890.59471436404,
+     "closing_mwh_pcs": 518792.3817483766,
+     "supply_mwh_pcs": 373514.90878715063,
+     "delivery_mwh_pcs": 373204.38796881237,
+     "fuel_mwh_pcs": 408.7337843256452,
+     "balance_mwh_pcs": 2.7371498098457706e-11,
+     "failures": [],
+     "closing_minus_nominal_kg": 0.0,
+     "premium_supply_kg": 4119012.885110295,
+     "rejected": 2,
+     "changes": [
+      {
+       "end_s": 29800,
+       "mode": "wide_open"
+      },
+      {
+       "end_s": 40800,
+       "mode": "regulating"
+      }
+     ],
+     "samples_sha256": "504c3e9ad48d9e55d62226b5667b1bdc0f724fc0f5dcf1dabe9682e18e817e8e",
+     "margin_pa": 31325.0,
+     "margin_node": "source_28"
+    },
+    "decaler": {
+     "opening_kg": 34414220.84424902,
+     "closing_kg": 34407707.09600288,
+     "change_kg": -6513.748246140778,
+     "supply_kg": 24772438.54425283,
+     "delivery_kg": 24751919.496,
+     "fuel_kg": 27032.796498971235,
+     "extra_delivery_kg": 36637.5,
+     "max_delivery_error_per_sink_kg": 1.1641532182693481e-10,
+     "balance_kg": 1.6880221664905548e-09,
+     "solver_balance_kg": -7.154650841098235e-10,
+     "summed_errors_kg": -7.154650841098273e-10,
+     "differential_change_kg": -6513.748246137779,
+     "independent_defect_kg": -7.152160578617815e-10,
+     "cell_defect_kg": 5.564398780223466e-10,
+     "node_defect_kg": -1.271655935884128e-09,
+     "shaft_mwh": 98.21243740525202,
+     "drive_mwh_pci": 366.8502590509526,
+     "opening_mwh_pcs": 518890.59471436404,
+     "closing_mwh_pcs": 518792.3817483766,
+     "supply_mwh_pcs": 373513.7699885033,
+     "delivery_mwh_pcs": 373204.38796881237,
+     "fuel_mwh_pcs": 407.59498567835897,
+     "balance_mwh_pcs": 2.545165354245366e-11,
+     "failures": [],
+     "closing_minus_nominal_kg": 0.0,
+     "premium_supply_kg": 4120774.292840446,
+     "rejected": 2,
+     "changes": [
+      {
+       "end_s": 29600,
+       "mode": "wide_open"
+      },
+      {
+       "end_s": 40800,
+       "mode": "regulating"
+      }
+     ],
+     "samples_sha256": "31d467965ce89ce2f3e75d0be8af337114f3fc6a6d06f174e4dd8a994ebb1e2a",
+     "margin_pa": 31325.0,
+     "margin_node": "source_28"
+    }
+   },
+   "admissible": [
+    "garder",
+    "retour",
+    "decaler"
+   ],
+   "rankings": [
+    {
+     "premium_eur_kg": 0.0,
+     "floor_eur": 0.0001004,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.964813645929098,
+      "retour": 37.76409569196403,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 18.964813645929098,
+      "retour": 37.76409569196403,
+      "decaler": 0.0
+     }
+    },
+    {
+     "premium_eur_kg": 0.02,
+     "floor_eur": 0.0001044,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.964813645929098,
+      "retour": 2.5359410885721445,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 19.951688017696142,
+      "retour": 6.058756548911333,
+      "decaler": 0.9868743717670441
+     }
+    },
+    {
+     "premium_eur_kg": 0.018616,
+     "floor_eur": 0.00010412319999999999,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.964813645929098,
+      "retour": 4.9737293887883425,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 18.964813645929098,
+      "retour": 8.496544849127531,
+      "decaler": 0.0
+     }
+    }
+   ]
+  },
+  "verdict": [
+   {
+    "premium_eur_kg": 0.0,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "midnight_plan_regret_eur": 18.968555765226483,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   },
+   {
+    "premium_eur_kg": 0.02,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "midnight_plan_regret_eur": 18.968555765226483,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   },
+   {
+    "premium_eur_kg": 0.018616,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "midnight_plan_regret_eur": 18.968555765226483,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   }
+  ]
+ },
+ "aveugle": {
+  "readings_kg_s": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "true_kg_s": [
+   0.25,
+   0.25,
+   -3.75
+  ],
+  "state_error": {
+   "linepack_kg": -4465.036815747619,
+   "largest_pressure_pa": -9052.484249768779,
+   "node": "innode_409"
+  },
+  "forecast": {
+   "demand": "annoncee",
+   "grid_s": 100,
+   "runs": {
+    "garder": {
+     "opening_kg": 34409634.13698832,
+     "closing_kg": 34407707.09600288,
+     "change_kg": -1927.040985442698,
+     "supply_kg": 24777063.181140568,
+     "delivery_kg": 24751919.496,
+     "fuel_kg": 27070.726126010835,
+     "extra_delivery_kg": 36637.5,
+     "max_delivery_error_per_sink_kg": 1.1641532182693481e-10,
+     "balance_kg": 6.257323548197746e-10,
+     "solver_balance_kg": 2.8151021256682054e-10,
+     "summed_errors_kg": 2.815102125668218e-10,
+     "differential_change_kg": -1927.040985438092,
+     "independent_defect_kg": 2.814534946810189e-10,
+     "cell_defect_kg": 7.301092928971715e-10,
+     "node_defect_kg": -4.486557982161526e-10,
+     "shaft_mwh": 98.39080448953575,
+     "drive_mwh_pci": 367.36498543176606,
+     "opening_mwh_pcs": 518821.437278865,
+     "closing_mwh_pcs": 518792.3817483766,
+     "supply_mwh_pcs": 373583.4993191738,
+     "delivery_mwh_pcs": 373204.38796881237,
+     "fuel_mwh_pcs": 408.1668808498622,
+     "balance_mwh_pcs": 9.434664675219891e-12,
+     "failures": [],
+     "closing_minus_nominal_kg": 0.0,
+     "premium_supply_kg": 4125360.99976727,
+     "rejected": 2,
+     "changes": [
+      {
+       "end_s": 29600,
+       "mode": "wide_open"
+      },
+      {
+       "end_s": 40400,
+       "mode": "regulating"
+      }
+     ],
+     "samples_sha256": "0bc1e94f6c79e365d8c940fd63cfcf9059406e32bac95bfe0af022c24961d294",
+     "margin_pa": 31325.0,
+     "margin_node": "source_28"
+    },
+    "retour": {
+     "opening_kg": 34409634.13698832,
+     "closing_kg": 34407707.09600288,
+     "change_kg": -1927.040985442698,
+     "supply_kg": 24777100.779704742,
+     "delivery_kg": 24751919.496,
+     "fuel_kg": 27108.324690183475,
+     "extra_delivery_kg": 36637.5,
+     "max_delivery_error_per_sink_kg": 1.1641532182693481e-10,
+     "balance_kg": 2.0118022803217173e-09,
+     "solver_balance_kg": 1.8820770071008886e-10,
+     "summed_errors_kg": 1.88207700710086e-10,
+     "differential_change_kg": -1927.0409854380941,
+     "independent_defect_kg": 1.8791867636147803e-10,
+     "cell_defect_kg": 7.30595363500427e-10,
+     "node_defect_kg": -5.42676687138949e-10,
+     "shaft_mwh": 98.567614724388,
+     "drive_mwh_pci": 367.8752191031956,
+     "opening_mwh_pcs": 518821.437278865,
+     "closing_mwh_pcs": 518792.3817483766,
+     "supply_mwh_pcs": 373584.0662226471,
+     "delivery_mwh_pcs": 373204.38796881237,
+     "fuel_mwh_pcs": 408.73378432305844,
+     "balance_mwh_pcs": 3.0333543984863956e-11,
+     "failures": [],
+     "closing_minus_nominal_kg": 0.0,
+     "premium_supply_kg": 4123599.5921223015,
+     "rejected": 2,
+     "changes": [
+      {
+       "end_s": 29800,
+       "mode": "wide_open"
+      },
+      {
+       "end_s": 40800,
+       "mode": "regulating"
+      }
+     ],
+     "samples_sha256": "82167f66965c1d8ec5acd91b55b2a2042a746bf2a7936179129d8b89934a4218",
+     "margin_pa": 31325.0,
+     "margin_node": "source_28"
+    },
+    "decaler": {
+     "opening_kg": 34409634.13698832,
+     "closing_kg": 34407707.09600288,
+     "change_kg": -1927.040985442698,
+     "supply_kg": 24777025.251513276,
+     "delivery_kg": 24751919.496,
+     "fuel_kg": 27032.796498716445,
+     "extra_delivery_kg": 36637.5,
+     "max_delivery_error_per_sink_kg": 1.1641532182693481e-10,
+     "balance_kg": 3.157765604555607e-09,
+     "solver_balance_kg": -1.401729964671278e-10,
+     "summed_errors_kg": -1.401729964671269e-10,
+     "differential_change_kg": -1927.0409854380923,
+     "independent_defect_kg": -1.4017486603418916e-10,
+     "cell_defect_kg": 9.164126350748613e-10,
+     "node_defect_kg": -1.0565875011090505e-09,
+     "shaft_mwh": 98.21243740405387,
+     "drive_mwh_pci": 366.850259047495,
+     "opening_mwh_pcs": 518821.437278865,
+     "closing_mwh_pcs": 518792.3817483766,
+     "supply_mwh_pcs": 373582.92742399854,
+     "delivery_mwh_pcs": 373204.38796881237,
+     "fuel_mwh_pcs": 407.59498567451726,
+     "balance_mwh_pcs": 4.761214498890039e-11,
+     "failures": [],
+     "closing_minus_nominal_kg": 0.0,
+     "premium_supply_kg": 4125360.99976727,
+     "rejected": 2,
+     "changes": [
+      {
+       "end_s": 29600,
+       "mode": "wide_open"
+      },
+      {
+       "end_s": 40800,
+       "mode": "regulating"
+      }
+     ],
+     "samples_sha256": "f010e01d276ebaf537dd8cf68cea53c61dd7c5fd4463de4bd70777534cb5c000",
+     "margin_pa": 31325.0,
+     "margin_node": "source_28"
+    }
+   },
+   "admissible": [
+    "garder",
+    "retour",
+    "decaler"
+   ],
+   "rankings": [
+    {
+     "premium_eur_kg": 0.0,
+     "floor_eur": 0.0001004,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.964813645929098,
+      "retour": 37.76409573294222,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 18.964813645929098,
+      "retour": 37.76409573294222,
+      "decaler": 0.0
+     }
+    },
+    {
+     "premium_eur_kg": 0.02,
+     "floor_eur": 0.0001044,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.964813645929098,
+      "retour": 2.5359428338706493,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 19.951686101034284,
+      "retour": 6.058758124709129,
+      "decaler": 0.9868724551051855
+     }
+    },
+    {
+     "premium_eur_kg": 0.018616,
+     "floor_eur": 0.00010412319999999999,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.964813645929098,
+      "retour": 4.973731014877558,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 18.964813645929098,
+      "retour": 8.496546303853393,
+      "decaler": 0.0
+     }
+    }
+   ]
+  },
+  "verdict": [
+   {
+    "premium_eur_kg": 0.0,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "midnight_plan_regret_eur": 18.968555765226483,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   },
+   {
+    "premium_eur_kg": 0.02,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "midnight_plan_regret_eur": 18.968555765226483,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   },
+   {
+    "premium_eur_kg": 0.018616,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "midnight_plan_regret_eur": 18.968555765226483,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   }
+  ]
+ }
+}

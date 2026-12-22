@@ -1,0 +1,27 @@
+Critère écrit le 22 décembre 2026, avant tout calcul de ce dossier.
+
+Question. matin55 choisit la suite du programme à 6 h depuis l'état exact. Le
+choix change-t-il quand cet état est estimé ?
+
+Ce qui est déjà connu : les réalisations de matin55, où « décaler » est la
+meilleure suite aux trois tarifs. Elles servent de référence sans être
+recalculées. Le choix est donc automatique, et aucun réglage n'est ajusté.
+
+État estimé de 6 h. Il part de l'estimation de minuit de replan49, fondée sur
+deux pressions relevées à 22 h et 23 h : 47,90 bar au lieu de 47,9025. Le
+régulateur 18 est supposé à 61 bar, il est à 61,02. De minuit à 6 h, le
+moteur suit la pression commandée au régulateur 21 et un relevé du client
+sink_122. Surplus vrai à 0, 3 et 6 h : 0,25, 0,25 et -3,75 kg/s.
+  compte    relevés entachés d'erreur : 0,20, 0,20 et -3,90 kg/s
+  aveugle   aucun relevé, surplus supposé nul : 0, 0 et 0 kg/s
+
+Prévisions : trois suites de matin55, demande annoncée, grille à 100 s,
+depuis chaque état estimé. Mêmes contrôles, mêmes seuils, mêmes tarifs.
+
+ 1. Chaque prévision passe tous les contrôles de matin55.
+ 2. L'erreur de l'état estimé à 6 h est publiée : stock et plus grand écart
+    de pression, avec et sans relevé.
+ 3. Le choix est confirmé si son regret, lu dans les réalisations de
+    matin55, reste sous le plancher de calcul.
+ 4. Un choix faux, absent ou refusé est publié tel quel. « aveugle » n'a pas
+    à réussir : il mesure ce qu'apporte le relevé.

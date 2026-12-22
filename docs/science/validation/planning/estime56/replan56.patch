@@ -1,0 +1,50 @@
+--- a/replan55.rs
++++ b/replan56.rs
+@@ -152,6 +152,9 @@
+         _ => anyhow::bail!("unknown grid"),
+     };
+     changes.retain(|&t| t > 0.);
++    if plan.last().is_some_and(|last| last.0 == 6) {
++        changes.clear(); // The estimate stops at 6 h, before any known regime change.
++    }
+     if dense {
+         // One clock for every choice, whatever the instant of its regime changes.
+         changes = (0..32400 / window).map(|i| f64::from(i * window) + 1.).collect();
+@@ -173,7 +176,7 @@
+     let mut source_sha = None;
+     let mut readings = None;
+     let choice = CHOICES.contains(&name.as_str());
+-    ensure!(choice || matches!(name.as_str(), "actual_quarter" | "original"));
++    ensure!(choice || matches!(name.as_str(), "actual_quarter" | "original" | "suivi"));
+     let step = 150.;
+     const OTHER: f64 = 6100000.;
+     let (offset, plan) = if name == "day1" {
+@@ -218,6 +221,19 @@
+             }
+             plan.push((18, BASE, OTHER, 0.));
+             (MORNING, plan)
++        } else if name == "suivi" {
++            ensure!(archive.at_s == CUT && archive.readings_sha256.is_some() && p == 4790000.);
++            let bytes = fs::read(args.next().context("missing readings")?)?;
++            let [q0, q3, q6]: [f64; 3] = serde_json::from_slice(&bytes)?;
++            readings = Some(digest(&bytes));
++            (
++                CUT,
++                vec![
++                    (0, p, OTHER, q0),
++                    (3, BASE, OTHER, q3),
++                    (6, 4825000., OTHER, q6),
++                ],
++            )
+         } else if name == "truth" {
+             ensure!(archive.at_s == SAVE && p == BASE && archive.readings_sha256.is_none());
+             (
+@@ -272,7 +288,7 @@
+     };
+     let save_path = match name.as_str() {
+         "day1" => Some((checkpoint, SAVE, BASE)),
+-        "actual_quarter" => Some((args.next().context("missing output")?, MORNING, 4825000.)),
++        "actual_quarter" | "suivi" => Some((args.next().context("missing output")?, MORNING, 4825000.)),
+         "estimate" | "truth" => Some((args.next().context("missing output")?, CUT, plan[2].1)),
+         _ => None,
+     };

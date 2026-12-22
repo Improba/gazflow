@@ -9,8 +9,10 @@ respectent les limites stationnaires sur deux nominations. Avec
 [trois ouvrages sans débit fermés](validation/transient/c05/isolement55/README.md),
 les deux journées de 24 h les respectent aussi aux fins de pas, y compris
 avec des [pas quatre fois plus courts](validation/transient/c05/pas55/README.md).
+Prédire la [composition du gaz](validation/transient/c05/composition56/README.md)
+réduit l'erreur due au pas de temps.
 Un programme peut être [revu à 6 h](validation/planning/matin55/README.md)
-après un report de demande. La
+après un report de demande, même [depuis un état estimé](validation/planning/estime56/README.md). La
 [comparaison avec bascules de régime](validation/planning/regimes54/README.md)
 passe tous ses contrôles depuis le [report du défaut de masse](validation/planning/report55/README.md).
 Les études de

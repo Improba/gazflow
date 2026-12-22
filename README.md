@@ -93,7 +93,9 @@ ramène les écarts de **39 à 0 en stationnaire** pour les nominations
 les deux journées de 24 h respectent pressions et débits aux fins de pas
 et restituent leur stock. Les limites tiennent aussi avec des
 [pas quatre fois plus courts](docs/science/validation/transient/c05/pas55/README.md),
-sans que la convergence en temps soit établie. La demande reste synthétique, sans comparaison
+et l'écart dû au pas baisse à chaque raffinement avec la
+[composition du gaz prédite](docs/science/validation/transient/c05/composition56/README.md),
+sauf dans les tronçons isolés par une vanne. La demande reste synthétique, sans comparaison
 à des mesures ou à SIMONE.
 
 La [planification avec changements de régime](docs/science/validation/planning/regimes54/README.md)
@@ -102,7 +104,8 @@ de 100 µg. En [reportant le défaut de chaque pas sur le suivant](docs/science/
 il passe de 103,74 à 0,85 µg avec le même seuil. Les deux programmes sont
 désormais classés, avec le même résultat sur les grilles à 100 et 90 s.
 Une [décision reprise à 6 h](docs/science/validation/planning/matin55/README.md)
-après un report de demande est confirmée par le calcul de la journée.
+après un report de demande est confirmée par le calcul de la journée,
+et ne change pas [quand l'état de 6 h est estimé](docs/science/validation/planning/estime56/README.md).
 Les prix et la demande restent fictifs.
 
 **Peut-on garder le réglage de la veille ?** Sur le [réseau modifié à 4 197 nœuds](docs/science/validation/transient/c05/nomination50/README.md),

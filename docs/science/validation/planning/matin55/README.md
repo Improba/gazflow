@@ -82,7 +82,7 @@ python3 -B $d/controler.py realiser /m /archive/day1/day1.jsonl /steady dat
 ## Limites
 
 - Trois suites sont comparées. Rien ne prouve qu'une quatrième ne ferait pas mieux.
-- L'état de 6 h est supposé connu exactement. Aucune mesure n'est estimée ici.
+- L'état de 6 h est supposé connu exactement. Le choix est repris depuis un [état estimé](../estime56/README.md).
 - Prévision et réalisation partagent le même modèle physique. La demande
   réalisée ne s'écarte de l'annonce que de 0,25 kg/s à la pointe.
 - Une nomination, une station active. Aucune comparaison à SIMONE ou à des
