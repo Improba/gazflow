@@ -1,0 +1,27 @@
+Critère écrit le 22 décembre 2026 avant tout calcul de ce dossier.
+
+Situation. À 6 h de J2, le programme de la veille est en cours (pression à
+48,25 bar). Le client sink_122 annonce le report de sa pointe de 6 h à 9 h.
+Le passé est figé. Il faut choisir la suite, de 6 h à minuit.
+
+Programmes pour le régulateur 21
+  garder   48,25 bar jusqu'à 9 h, retour à 48 bar à midi (prévu à minuit)
+  retour   descente immédiate, 48 bar dès 9 h
+  decaler  48,25 bar jusqu'à midi, retour à 48 bar à 15 h
+
+Demande. Surplus annoncé : -3,75 kg/s à 6 h, 5,25 à 9 h, 0 à midi.
+Surplus réalisé : même profil avec 5,50 à 9 h. L'écart est inconnu du choix.
+Tarifs inchangés : majoration de 0, 0,02 et 0,018616 €/kg entre 3 et 9 h.
+
+Prévisions sur la grille à 100 s, réalisations sur la grille à 90 s.
+Le choix est écrit et son empreinte relevée avant les réalisations.
+
+ 1. Reprise exacte. Rejouer la suite d'origine depuis l'état de 6 h redonne
+    chaque pas du calcul continu, à l'octet près.
+ 2. À chaque pas : bornes, commandes, service aux 129 sorties, régimes.
+ 3. Bilan de 6 h à minuit, trois contrôles à 1e-7 kg.
+ 4. Mêmes dates pour les trois programmes sur une même grille.
+ 5. Stock final égal à 1e-8 près et au moins égal au stock nominal. Un
+    programme qui échoue sort du classement, sans correction de son coût.
+ 6. Un choix est confirmé si son regret réalisé reste sous le plancher de
+    calcul. Sinon le regret est publié comme tel.

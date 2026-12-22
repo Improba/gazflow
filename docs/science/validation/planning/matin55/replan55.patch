@@ -1,0 +1,112 @@
+--- replan54.rs
++++ replan55.rs
+@@ -47,6 +47,8 @@
+ 
+ const CUT: u32 = 86400;
+ const SAVE: u32 = 64800;
++const MORNING: u32 = CUT + 21600;
++const CHOICES: [&str; 3] = ["garder", "retour", "decaler"];
+ const BASE: f64 = 4800000.;
+ 
+ fn estimate(bytes: &[u8]) -> Result<f64> {
+@@ -101,6 +103,8 @@
+ fn schedule(
+     base: &SimulationConditions,
+     plan: &[(u32, f64, f64, f64)],
++    offset: u32,
++    dense: bool,
+ ) -> Result<BoundarySchedule> {
+     let mut knots = Vec::new();
+     for &(hour, target, second, extra) in plan {
+@@ -138,7 +142,7 @@
+     let mut changes = Vec::new();
+     for plan in ["actual_hold", "actual_quarter"] {
+         for event in native[plan]["mode_changes"].as_array().context("missing changes")? {
+-            changes.push(event["time_s"].as_f64().context("missing time")? - f64::from(CUT));
++            changes.push(event["time_s"].as_f64().context("missing time")? - f64::from(offset));
+         }
+     }
+     let (window, parts) = match env::var("GRID")?.as_str() {
+@@ -147,7 +151,13 @@
+         "90" => (450, 5),
+         _ => anyhow::bail!("unknown grid"),
+     };
+-    regimes::RegimeGrid::new(CUT, window, parts, &changes)
++    changes.retain(|&t| t > 0.);
++    if dense {
++        // One clock for every choice, whatever the instant of its regime changes.
++        changes = (0..32400 / window).map(|i| f64::from(i * window) + 1.).collect();
++    }
++    let horizon = plan.last().context("empty plan")?.0 * 3600;
++    regimes::RegimeGrid::new(horizon, window, parts, &changes)
+         .and_then(|grid| grid.schedule(&knots))
+         .map_err(anyhow::Error::msg)
+ }
+@@ -162,7 +172,8 @@
+     let mut previous = None;
+     let mut source_sha = None;
+     let mut readings = None;
+-    ensure!(matches!(name.as_str(), "actual_hold" | "actual_quarter"));
++    let choice = CHOICES.contains(&name.as_str());
++    ensure!(choice || matches!(name.as_str(), "actual_quarter" | "original"));
+     let step = 150.;
+     const OTHER: f64 = 6100000.;
+     let (offset, plan) = if name == "day1" {
+@@ -184,7 +195,30 @@
+         ensure!(archive.steady_sha256 == steady_sha256, "stationary source");
+         previous = Some(archive.state);
+         let p = archive.setpoint_pa;
+-        if name == "truth" {
++        if choice || name == "original" {
++            ensure!(archive.at_s == MORNING && p == 4825000.);
++            let peak = match (name.as_str(), env::var("DEMANDE")?.as_str()) {
++                ("original", "annoncee") | (_, "annoncee") => 5.25,
++                (_, "realisee") if choice => 5.5,
++                _ => anyhow::bail!("unknown demand"),
++            };
++            let high = 4825000.;
++            let (nine, noon) = match name.as_str() {
++                "retour" => (BASE, BASE),
++                "decaler" => (high, high),
++                _ => (high, BASE),
++            };
++            let mut plan = vec![
++                (0, high, OTHER, -3.75),
++                (3, nine, OTHER, peak),
++                (6, noon, OTHER, 0.),
++            ];
++            if name == "decaler" {
++                plan.push((9, BASE, OTHER, 0.));
++            }
++            plan.push((18, BASE, OTHER, 0.));
++            (MORNING, plan)
++        } else if name == "truth" {
+             ensure!(archive.at_s == SAVE && p == BASE && archive.readings_sha256.is_none());
+             (
+                 SAVE,
+@@ -238,6 +272,7 @@
+     };
+     let save_path = match name.as_str() {
+         "day1" => Some((checkpoint, SAVE, BASE)),
++        "actual_quarter" => Some((args.next().context("missing output")?, MORNING, 4825000.)),
+         "estimate" | "truth" => Some((args.next().context("missing output")?, CUT, plan[2].1)),
+         _ => None,
+     };
+@@ -347,7 +382,7 @@
+         Some(state) => state,
+     };
+     ensure!(initial.pipes.len() == 278 && initial.pipes.values().all(|pts| pts.len() == 2));
+-    let schedule = schedule(&operating, &plan)?;
++    let schedule = schedule(&operating, &plan, offset, choice)?;
+     let options = SolverOptions {
+         relative_tolerance: 2e-13,
+         continuity_tolerance: 1e-14,
+@@ -369,7 +404,7 @@
+     writeln!(
+         out,
+         "{}",
+-        json!({"event":"initial","protocol_sha256":protocol_sha,"trial":name,
++        json!({"event":"initial","protocol_sha256":protocol_sha,"trial":name,"demand":env::var("DEMANDE").ok(),
+         "offset_s":offset,"archive_sha256":source_sha,"readings_sha256":readings,
+         "initial_state_sha256":digest(&serde_json::to_vec(&initial)?),
+         "gross_j_kg":heat.gross_j_kg,"net_j_kg":heat.net_j_kg,

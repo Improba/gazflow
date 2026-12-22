@@ -1,0 +1,30 @@
+--- echelle40.rs
++++ echelle40.rs
+@@ -410,7 +410,7 @@
+         .unwrap()
+         .transport
+         .enable_parcel_reduction(ParcelReduction {
+-            max_parcels_per_pipe: 256,
++            max_parcels_per_pipe: std::env::var("PARCELLES").map_or(256, |s| s.parse().unwrap()),
+             mole_fraction_bin_width: 0.01,
+             protected_mole_fractions: Default::default(),
+         })
+@@ -425,7 +425,7 @@
+         integrator: Integrator::TrBdf2,
+         step_control: StepControl {
+             adaptive: false,
+-            max_seconds: 300.0,
++            max_seconds: std::env::var("PAS_MAX").map_or(300.0, |s| s.parse().unwrap()),
+             ..Default::default()
+         },
+         ..Default::default()
+@@ -503,6 +503,9 @@
+                     pilotage42::original_limits(&mut step, network, state);
+                 }
+             }
++            if sample.time_s % 3600.0 == 0.0 {
++                step["p"] = json!(state.pressure_pa_abs);
++            }
+             if sample.detailed {
+                 eprintln!("JOUR {step}");
+             }

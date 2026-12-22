@@ -91,13 +91,19 @@ pour contrôler les chiffres utilisés par le moteur.
 ramène les écarts de **39 à 0 en stationnaire** pour les nominations
 1590 et 2476. Après [fermeture de trois ouvrages sans débit](docs/science/validation/transient/c05/isolement55/README.md),
 les deux journées de 24 h respectent pressions et débits aux fins de pas
-et restituent leur stock. La demande reste synthétique, sans comparaison
+et restituent leur stock. Les limites tiennent aussi avec des
+[pas quatre fois plus courts](docs/science/validation/transient/c05/pas55/README.md),
+sans que la convergence en temps soit établie. La demande reste synthétique, sans comparaison
 à des mesures ou à SIMONE.
 
 La [planification avec changements de régime](docs/science/validation/planning/regimes54/README.md)
-compare les programmes à des dates communes. Au pas local de 100 s,
-les 581 dates concordent, mais un bilan dépasse le seuil de 100 µg.
-Une grille à 90 s ne lève pas ce refus.
+compare les programmes à des dates communes. Un bilan dépassait le seuil
+de 100 µg. En [reportant le défaut de chaque pas sur le suivant](docs/science/validation/planning/report55/README.md),
+il passe de 103,74 à 0,85 µg avec le même seuil. Les deux programmes sont
+désormais classés, avec le même résultat sur les grilles à 100 et 90 s.
+Une [décision reprise à 6 h](docs/science/validation/planning/matin55/README.md)
+après un report de demande est confirmée par le calcul de la journée.
+Les prix et la demande restent fictifs.
 
 **Peut-on garder le réglage de la veille ?** Sur le [réseau modifié à 4 197 nœuds](docs/science/validation/transient/c05/nomination50/README.md),
 les trois nouvelles nominations convergent en faisant varier les débits
@@ -435,7 +441,7 @@ en aval peut devenir insuffisante.
 | Famille d’usages | Parcours avec témoin reproductible | Exemple de limite |
 |---|---:|---|
 | F1 · Étudier le transport sur 24 h | 6 sur 6 | [Pression aval insuffisante après fermeture](docs/science/validation/transient/r03-web/reproduction.md) |
-| F2 · Planifier et dimensionner | 5 sur 5 | [Bilan de 103,74 µg au-dessus du seuil](docs/science/validation/planning/regimes54/README.md) |
+| F2 · Planifier et dimensionner | 5 sur 5 | [Classement sensible au tarif, prix fictifs](docs/science/validation/planning/report55/README.md) |
 | F3 · Observer et prévoir | 4 sur 4 | [12 pertes sur 70 sans alarme](docs/testing/surveillance47/README.md) |
 | F4 · Étudier des phénomènes particuliers | 7 sur 8 | [Rupture sur réseau ramifié hors domaine](docs/science/validation/transient/e06/README.md) |
 

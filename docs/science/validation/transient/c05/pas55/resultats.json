@@ -1,0 +1,184 @@
+{
+ "parcel_cap": 1024,
+ "nominations": {
+  "1590": {
+   "grids_s": {
+    "300": {
+     "observed_steps": 320,
+     "rejected": 20,
+     "elapsed_s": 272.885686819,
+     "steps_outside_pressure": 0,
+     "flow_excursions": {},
+     "all_steps_pass": true,
+     "recomputed_max_balance_kg": 6.430127541534603e-09,
+     "stock_change_kg": -5.956739187240601e-06,
+     "peak_rss_kib": 366192,
+     "at_limit": [
+      "max sink_344",
+      "max innode_1256",
+      "max innode_1257",
+      "max innode_3204"
+     ],
+     "next_margin_pa": 10483.66622636959
+    },
+    "150": {
+     "observed_steps": 604,
+     "rejected": 18,
+     "elapsed_s": 404.834782738,
+     "steps_outside_pressure": 0,
+     "flow_excursions": {},
+     "all_steps_pass": true,
+     "recomputed_max_balance_kg": 6.868503987789154e-09,
+     "stock_change_kg": -19.994898229837418,
+     "peak_rss_kib": 375620,
+     "at_limit": [
+      "max sink_344",
+      "max innode_1256",
+      "max innode_1257",
+      "max innode_3204"
+     ],
+     "next_margin_pa": 10483.666225717723
+    },
+    "75": {
+     "observed_steps": 1182,
+     "rejected": 20,
+     "elapsed_s": 569.84910906,
+     "steps_outside_pressure": 0,
+     "flow_excursions": {},
+     "all_steps_pass": true,
+     "recomputed_max_balance_kg": 1.0645635484252125e-08,
+     "stock_change_kg": -26.85706889256835,
+     "peak_rss_kib": 389108,
+     "at_limit": [
+      "max sink_344",
+      "max innode_1256",
+      "max innode_1257",
+      "max innode_3204"
+     ],
+     "next_margin_pa": 10483.66624006696
+    }
+   },
+   "spread": {
+    "300-150": {
+     "pressure_pa": 209.6457474557683,
+     "node": "innode_3133",
+     "at_s": 72000.0
+    },
+    "150-75": {
+     "pressure_pa": 134.53361398354173,
+     "node": "innode_1178",
+     "at_s": 72000.0
+    }
+   },
+   "verdict": {
+    "fine_grids_within_limits": true,
+    "spread_decreases": true,
+    "unchanged_at_300_s": true
+   }
+  },
+  "2476": {
+   "grids_s": {
+    "300": {
+     "observed_steps": 317,
+     "rejected": 17,
+     "elapsed_s": 278.810007761,
+     "steps_outside_pressure": 0,
+     "flow_excursions": {},
+     "all_steps_pass": true,
+     "recomputed_max_balance_kg": 9.93054527498316e-09,
+     "stock_change_kg": -5.107372999191284e-06,
+     "peak_rss_kib": 364912,
+     "at_limit": [
+      "max sink_344",
+      "max innode_1256",
+      "max innode_1257",
+      "max innode_3204"
+     ],
+     "next_margin_pa": 10483.664741315326
+    },
+    "150": {
+     "observed_steps": 619,
+     "rejected": 25,
+     "elapsed_s": 433.608252575,
+     "steps_outside_pressure": 0,
+     "flow_excursions": {},
+     "all_steps_pass": true,
+     "recomputed_max_balance_kg": 8.27094481792301e-09,
+     "stock_change_kg": 1.543958242982626,
+     "peak_rss_kib": 373720,
+     "at_limit": [
+      "max sink_344",
+      "max innode_1256",
+      "max innode_1257",
+      "max innode_3204"
+     ],
+     "next_margin_pa": 10483.664739716623
+    },
+    "75": {
+     "observed_steps": 1202,
+     "rejected": 38,
+     "elapsed_s": 605.447932437,
+     "steps_outside_pressure": 0,
+     "flow_excursions": {},
+     "all_steps_pass": true,
+     "recomputed_max_balance_kg": 1.1874362826347351e-08,
+     "stock_change_kg": 1.1990921758115292,
+     "peak_rss_kib": 393364,
+     "at_limit": [
+      "max sink_344",
+      "max innode_1256",
+      "max innode_1257",
+      "max innode_3204"
+     ],
+     "next_margin_pa": 10483.664747277391
+    }
+   },
+   "spread": {
+    "300-150": {
+     "pressure_pa": 102.27809878718108,
+     "node": "innode_103",
+     "at_s": 86400.0
+    },
+    "150-75": {
+     "pressure_pa": 148.70660670101643,
+     "node": "innode_3133",
+     "at_s": 72000.0
+    }
+   },
+   "verdict": {
+    "fine_grids_within_limits": true,
+    "spread_decreases": false,
+    "unchanged_at_300_s": true
+   }
+  }
+ },
+ "first_series": {
+  "parcel_cap": 256,
+  "stops": {
+   "1590": {
+    "150": {
+     "last_s": 73155.86450624967,
+     "reason": "time interval [73155.864506250, 73166.609264927] s: pipe_2222: limit of 256 parcels reached without an admissible inlet merge",
+     "steps_outside_limits": 0
+    },
+    "75": {
+     "last_s": 13687.5,
+     "reason": "time interval [13687.500000000, 13698.251435865] s: pipe_478: limit of 256 parcels reached without an admissible inlet merge",
+     "steps_outside_limits": 0
+    }
+   },
+   "2476": {
+    "150": {
+     "last_s": 72769.5046493798,
+     "reason": "time interval [72769.504649380, 72780.251587713] s: pipe_2222: limit of 256 parcels reached without an admissible inlet merge",
+     "steps_outside_limits": 0
+    },
+    "75": {
+     "last_s": 13854.289781220974,
+     "reason": "time interval [13854.289781221, 13865.043139559] s: pipe_2214: limit of 256 parcels reached without an admissible inlet merge",
+     "steps_outside_limits": 0
+    }
+   }
+  }
+ }
+}

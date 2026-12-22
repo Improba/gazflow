@@ -1,0 +1,26 @@
+Critère écrit le 22 décembre 2026 avant les calculs à 150 et 75 s.
+
+Question. Les journées 1590 et 2476 de isolement55 respectent les bornes aux
+fins de pas de 300 s au plus. Que se passe-t-il entre ces instants ?
+
+Essai. Mêmes départs, mêmes programmes et mêmes bornes, avec un pas maximal
+de 150 s puis de 75 s. Rien n'est réglé de nouveau.
+
+ 1. Aucune pression et aucun débit hors limites à toutes les fins de pas des
+    deux grilles fines. Un seul dépassement suffit à refuser la journée.
+ 2. Aux 24 heures rondes, publier l'écart maximal de pression entre grilles.
+    L'écart entre 150 et 75 s doit être inférieur à l'écart entre 300 et 150 s.
+ 3. Publier la variation de stock sans la corriger. La dernière consigne a été
+    ajustée à 300 s : le seuil de 1 kg n'est pas exigé sur les autres grilles.
+ 4. À 300 s, le moteur modifié (report55) doit redonner exactement les pas de
+    isolement55, durées et mémoire exclues.
+
+Un pas quatre fois plus court réduit l'intervalle non observé. Il ne prouve
+pas l'absence de dépassement à tout instant.
+
+Ajout du 22 décembre 2026, après la première série. À 150 et 75 s, les quatre
+journées sont refusées avant minuit : une conduite atteint 256 parcelles de
+gaz et aucune fusion admissible n'existe. Aucun dépassement avant l'arrêt.
+Seconde série, trois grilles, avec un plafond de 1 024 parcelles par conduite.
+La largeur de fusion (0,01) et les critères 1 à 3 sont inchangés. Un plafond
+plus haut fusionne moins : il coûte de la mémoire et n'assouplit aucun contrôle.

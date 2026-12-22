@@ -36,7 +36,9 @@ aux durées sur deux cœurs du dossier précédent.
 
 ## Ce que ces journées ne prouvent pas
 
-- Les bornes sont contrôlées aux fins de pas, pas entre deux pas.
+- Les bornes sont contrôlées aux fins de pas, pas entre deux pas. Elles
+  tiennent aussi avec des [pas de 150 et 75 s](../pas55/README.md), sans
+  que la convergence en temps soit établie.
 - La demande est synthétique. Aucune mesure de terrain et aucun calcul
   SIMONE ne servent de comparaison.
 - La disponibilité de la source 11, qui restitue le stock, n’est pas établie.
