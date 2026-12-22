@@ -1,0 +1,20 @@
+{
+  "window_s": 300,
+  "subdivisions": 3,
+  "common_steps": 581,
+  "opening_cumulative_error_kg": -2.0695326591808853e-8,
+  "mass_limit_kg": 1e-7,
+  "hold": {
+    "samples_sha256": "2d878807b9985cf2dd2aa8216b358f19373985df8c283f2893403c11c54717ed",
+    "closing_cumulative_error_kg": 6.852492043997955e-8,
+    "rejected": 2,
+    "runtime_s": 174.162829688
+  },
+  "quarter": {
+    "samples_sha256": "0e9f81e1e9e2ec2e4d8210b2586cb6fa77a714f0e2e73a4be04354d203af5a75",
+    "closing_cumulative_error_kg": 8.304798948997593e-8,
+    "rejected": 2,
+    "runtime_s": 174.782346843
+  },
+  "scoring": null
+}

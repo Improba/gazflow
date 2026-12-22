@@ -58,13 +58,13 @@ def update(gas, r, e):
             abs(gas.rhomass() - r) < 1e-7, "état de table incohérent")
 
 
-def coefficients(gas, r, e):
+def coefficients(gas, r, e, *, check_state=update):
     """16 coefficients par rectangle, en coordonnées réduites à [0,1]²."""
     dr, de = r[1]-r[0], e[1]-e[0]
     p, x, y, xy = np.empty((4, len(r), len(e)))
     for i, density in enumerate(r):
         for j, energy in enumerate(e):
-            update(gas, density, energy)
+            check_state(gas, density, energy)
             p[i, j] = gas.p()
             x[i, j] = dr * gas.first_partial_deriv(cp.iP, cp.iDmass, cp.iUmass)
             y[i, j] = de * gas.first_partial_deriv(cp.iP, cp.iUmass, cp.iDmass)

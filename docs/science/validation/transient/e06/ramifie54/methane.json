@@ -1,0 +1,17 @@
+{
+  "gas": "Methane",
+  "wall": "steel",
+  "layers": 16,
+  "cells_per_l": 512,
+  "duration_s": 0.3105978993447478,
+  "left": {"length_m": 61.654, "branches": [], "sensors_m": [0.08, 30.827]},
+  "right": {
+    "length_m": 46.2405,
+    "branches": [
+      {"position_m": 7.70675, "length_m": 3.853375},
+      {"position_m": 23.12025, "length_m": 3.853375},
+      {"position_m": 38.53375, "length_m": 7.70675}
+    ],
+    "sensors_m": [0.08, 30.827]
+  }
+}

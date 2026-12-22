@@ -2,6 +2,7 @@
 
 #[cfg(feature = "c12-prefix")]
 pub mod prefix;
+pub mod regimes;
 mod replay;
 mod search;
 mod service;

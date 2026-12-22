@@ -1,0 +1,802 @@
+{
+  "equilibrium": {
+    "mixture": {
+      "cages": {
+        "error_k": {
+          "bias": 0.715705,
+          "mae": 0.715705,
+          "max_abs": 1.064263,
+          "n": 12
+        },
+        "error_kpa": {
+          "bias": -258.853159,
+          "mae": 258.853159,
+          "max_abs": 375.983265,
+          "n": 12
+        },
+        "error_pct": {
+          "bias": -7.132728,
+          "mae": 7.132728,
+          "max_abs": 10.204724,
+          "n": 12
+        }
+      },
+      "cages_holder": {
+        "error_k": {
+          "bias": 1.158615,
+          "mae": 1.158615,
+          "max_abs": 1.577423,
+          "n": 12
+        },
+        "error_kpa": {
+          "bias": -435.321393,
+          "mae": 435.321393,
+          "max_abs": 597.079368,
+          "n": 12
+        },
+        "error_pct": {
+          "bias": -12.332541,
+          "mae": 12.332541,
+          "max_abs": 16.434453,
+          "n": 12
+        }
+      },
+      "excluded": {
+        "high_T": 3
+      },
+      "harmonic": {
+        "error_k": {
+          "bias": 0.775851,
+          "mae": 0.775851,
+          "max_abs": 1.311593,
+          "n": 12
+        },
+        "error_kpa": {
+          "bias": -294.036781,
+          "mae": 294.036781,
+          "max_abs": 509.441946,
+          "n": 12
+        },
+        "error_pct": {
+          "bias": -8.573486,
+          "mae": 8.573486,
+          "max_abs": 13.957314,
+          "n": 12
+        }
+      },
+      "total": 15
+    },
+    "rows": [
+      {
+        "dataset": "6.1",
+        "excluded": "high_T",
+        "kind": "mixture",
+        "row": 1
+      },
+      {
+        "dataset": "6.1",
+        "excluded": "high_T",
+        "kind": "mixture",
+        "row": 2
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -450.342263,
+            -300.69836
+          ],
+          "error_k": 0.919791,
+          "error_kpa": -375.983265,
+          "error_pct": -9.376141
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -561.903558,
+            -414.808621
+          ],
+          "error_k": 1.152611,
+          "error_kpa": -488.758812,
+          "error_pct": -12.188499
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -372.471017,
+            -222.533171
+          ],
+          "error_k": 0.662676,
+          "error_kpa": -297.856669,
+          "error_pct": -7.427847
+        },
+        "kind": "mixture",
+        "row": 3
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -370.113786,
+            -230.375148
+          ],
+          "error_k": 0.829639,
+          "error_kpa": -300.667419,
+          "error_pct": -8.351873
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -504.267061,
+            -366.232443
+          ],
+          "error_k": 1.129575,
+          "error_kpa": -435.625436,
+          "error_pct": -12.100707
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -347.328583,
+            -207.396935
+          ],
+          "error_k": 0.685373,
+          "error_kpa": -277.691864,
+          "error_pct": -7.713663
+        },
+        "kind": "mixture",
+        "row": 4
+      },
+      {
+        "dataset": "6.1",
+        "excluded": "high_T",
+        "kind": "mixture",
+        "row": 5
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -381.764958,
+            -191.776677
+          ],
+          "error_k": 0.503295,
+          "error_kpa": -287.407283,
+          "error_pct": -5.516455
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -497.109391,
+            -317.927551
+          ],
+          "error_k": 0.758305,
+          "error_kpa": -408.024953,
+          "error_pct": -7.831573
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -177.981388,
+            7.123847
+          ],
+          "error_k": 0.145559,
+          "error_kpa": -85.868228,
+          "error_pct": -1.648143
+        },
+        "kind": "mixture",
+        "row": 6
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -262.842689,
+            -122.865648
+          ],
+          "error_k": 0.555145,
+          "error_kpa": -193.285794,
+          "error_pct": -5.586295
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -423.580989,
+            -285.8761
+          ],
+          "error_k": 0.947908,
+          "error_kpa": -355.112968,
+          "error_pct": -10.263381
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -287.770048,
+            -149.812477
+          ],
+          "error_k": 0.561201,
+          "error_kpa": -219.115052,
+          "error_pct": -6.332805
+        },
+        "kind": "mixture",
+        "row": 7
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -292.363973,
+            -151.041918
+          ],
+          "error_k": 0.626984,
+          "error_kpa": -222.14082,
+          "error_pct": -6.292941
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -452.470261,
+            -313.535058
+          ],
+          "error_k": 1.008336,
+          "error_kpa": -383.392073,
+          "error_pct": -10.860965
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -315.325735,
+            -176.242454
+          ],
+          "error_k": 0.620944,
+          "error_kpa": -246.110728,
+          "error_pct": -6.971975
+        },
+        "kind": "mixture",
+        "row": 8
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -228.253942,
+            -102.328842
+          ],
+          "error_k": 0.566934,
+          "error_kpa": -165.665748,
+          "error_pct": -5.596816
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -425.581237,
+            -301.730782
+          ],
+          "error_k": 1.13105,
+          "error_kpa": -363.994041,
+          "error_pct": -12.297096
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -322.243301,
+            -198.497752
+          ],
+          "error_k": 0.782832,
+          "error_kpa": -260.657456,
+          "error_pct": -8.805995
+        },
+        "kind": "mixture",
+        "row": 9
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -287.216737,
+            -169.687392
+          ],
+          "error_k": 0.866293,
+          "error_kpa": -228.792153,
+          "error_pct": -8.350079
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -507.627361,
+            -392.363038
+          ],
+          "error_k": 1.53465,
+          "error_kpa": -450.304005,
+          "error_pct": -16.434453
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -421.212623,
+            -306.150041
+          ],
+          "error_k": 1.202873,
+          "error_kpa": -363.945019,
+          "error_pct": -13.282665
+        },
+        "kind": "mixture",
+        "row": 10
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -207.469928,
+            -90.21293
+          ],
+          "error_k": 0.584413,
+          "error_kpa": -149.184794,
+          "error_pct": -5.672426
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -442.635989,
+            -328.171265
+          ],
+          "error_k": 1.355251,
+          "error_kpa": -385.713444,
+          "error_pct": -14.66591
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -364.371308,
+            -250.660262
+          ],
+          "error_k": 1.052047,
+          "error_kpa": -307.776042,
+          "error_pct": -11.702511
+        },
+        "kind": "mixture",
+        "row": 11
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -365.13899,
+            -190.846474
+          ],
+          "error_k": 0.586367,
+          "error_kpa": -278.578893,
+          "error_pct": -6.042926
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -510.742698,
+            -342.300671
+          ],
+          "error_k": 0.881138,
+          "error_kpa": -427.031076,
+          "error_pct": -9.263147
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -329.366053,
+            -162.892775
+          ],
+          "error_k": 0.484459,
+          "error_kpa": -246.522215,
+          "error_pct": -5.347553
+        },
+        "kind": "mixture",
+        "row": 12
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -270.076553,
+            -134.983782
+          ],
+          "error_k": 0.629308,
+          "error_kpa": -202.949081,
+          "error_pct": -6.206394
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -466.507301,
+            -334.200561
+          ],
+          "error_k": 1.14005,
+          "error_kpa": -400.727821,
+          "error_pct": -12.254673
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -359.312993,
+            -228.122966
+          ],
+          "error_k": 0.809362,
+          "error_kpa": -294.024389,
+          "error_pct": -8.991572
+        },
+        "kind": "mixture",
+        "row": 13
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -405.017349,
+            -252.192539
+          ],
+          "error_k": 0.85603,
+          "error_kpa": -329.110228,
+          "error_pct": -8.395669
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -601.874157,
+            -453.42095
+          ],
+          "error_k": 1.28708,
+          "error_kpa": -528.092722,
+          "error_pct": -13.471753
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -491.558403,
+            -346.62378
+          ],
+          "error_k": 0.991297,
+          "error_kpa": -419.43177,
+          "error_pct": -10.69979
+        },
+        "kind": "mixture",
+        "row": 14
+      },
+      {
+        "cages": {
+          "corners_kpa": [
+            -443.826326,
+            -300.179075
+          ],
+          "error_k": 1.064263,
+          "error_kpa": -372.472435,
+          "error_pct": -10.204724
+        },
+        "cages_holder": {
+          "corners_kpa": [
+            -666.330749,
+            -527.000479
+          ],
+          "error_k": 1.577423,
+          "error_kpa": -597.079368,
+          "error_pct": -16.358339
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "corners_kpa": [
+            -576.991133,
+            -441.256891
+          ],
+          "error_k": 1.311593,
+          "error_kpa": -509.441946,
+          "error_pct": -13.957314
+        },
+        "kind": "mixture",
+        "row": 15
+      }
+    ]
+  },
+  "feed_substitution": {
+    "mixture": {
+      "cages": {
+        "error_k": {
+          "bias": 1.567915,
+          "mae": 1.567915,
+          "max_abs": 2.500344,
+          "n": 12
+        },
+        "error_kpa": {
+          "bias": -548.042233,
+          "mae": 548.042233,
+          "max_abs": 850.71687,
+          "n": 12
+        },
+        "error_pct": {
+          "bias": -15.300873,
+          "mae": 15.300873,
+          "max_abs": 23.307312,
+          "n": 12
+        }
+      },
+      "cages_holder": {
+        "error_k": {
+          "bias": 1.836656,
+          "mae": 1.836656,
+          "max_abs": 2.708115,
+          "n": 12
+        },
+        "error_kpa": {
+          "bias": -671.888252,
+          "mae": 671.888252,
+          "max_abs": 981.423895,
+          "n": 12
+        },
+        "error_pct": {
+          "bias": -18.986361,
+          "mae": 18.986361,
+          "max_abs": 26.888326,
+          "n": 12
+        }
+      },
+      "excluded": {
+        "high_T": 3
+      },
+      "harmonic": {
+        "error_k": {
+          "bias": 1.315669,
+          "mae": 1.315669,
+          "max_abs": 2.192838,
+          "n": 12
+        },
+        "error_kpa": {
+          "bias": -499.087503,
+          "mae": 499.087503,
+          "max_abs": 838.377043,
+          "n": 12
+        },
+        "error_pct": {
+          "bias": -14.370895,
+          "mae": 14.370895,
+          "max_abs": 22.969234,
+          "n": 12
+        }
+      },
+      "total": 15
+    },
+    "rows": [
+      {
+        "dataset": "6.1",
+        "excluded": "high_T",
+        "kind": "mixture",
+        "row": 1
+      },
+      {
+        "dataset": "6.1",
+        "excluded": "high_T",
+        "kind": "mixture",
+        "row": 2
+      },
+      {
+        "cages": {
+          "error_k": 1.263709,
+          "error_kpa": -514.123815,
+          "error_pct": -12.821043
+        },
+        "cages_holder": {
+          "error_k": 1.442959,
+          "error_kpa": -604.413531,
+          "error_pct": -15.072657
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 0.892947,
+          "error_kpa": -399.764241,
+          "error_pct": -9.969183
+        },
+        "kind": "mixture",
+        "row": 3
+      },
+      {
+        "cages": {
+          "error_k": 1.272636,
+          "error_kpa": -457.638252,
+          "error_pct": -12.712174
+        },
+        "cages_holder": {
+          "error_k": 1.486645,
+          "error_kpa": -565.279115,
+          "error_pct": -15.702198
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 0.975948,
+          "error_kpa": -393.258609,
+          "error_pct": -10.92385
+        },
+        "kind": "mixture",
+        "row": 4
+      },
+      {
+        "dataset": "6.1",
+        "excluded": "high_T",
+        "kind": "mixture",
+        "row": 5
+      },
+      {
+        "cages": {
+          "error_k": 0.834943,
+          "error_kpa": -477.15137,
+          "error_pct": -9.158376
+        },
+        "cages_holder": {
+          "error_k": 1.091473,
+          "error_kpa": -575.926368,
+          "error_pct": -11.054249
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 0.382381,
+          "error_kpa": -224.933383,
+          "error_pct": -4.317339
+        },
+        "kind": "mixture",
+        "row": 6
+      },
+      {
+        "cages": {
+          "error_k": 1.303894,
+          "error_kpa": -447.565289,
+          "error_pct": -12.935413
+        },
+        "cages_holder": {
+          "error_k": 1.538589,
+          "error_kpa": -563.309878,
+          "error_pct": -16.280632
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 1.040428,
+          "error_kpa": -402.564388,
+          "error_pct": -11.634809
+        },
+        "kind": "mixture",
+        "row": 7
+      },
+      {
+        "cages": {
+          "error_k": 1.390367,
+          "error_kpa": -485.65931,
+          "error_pct": -13.758054
+        },
+        "cages_holder": {
+          "error_k": 1.614114,
+          "error_kpa": -599.336963,
+          "error_pct": -16.978384
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 1.109737,
+          "error_kpa": -435.857374,
+          "error_pct": -12.347234
+        },
+        "kind": "mixture",
+        "row": 8
+      },
+      {
+        "cages": {
+          "error_k": 1.433051,
+          "error_kpa": -410.583366,
+          "error_pct": -13.87106
+        },
+        "cages_holder": {
+          "error_k": 1.785526,
+          "error_kpa": -560.917543,
+          "error_pct": -18.949917
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 1.329033,
+          "error_kpa": -437.401732,
+          "error_pct": -14.777086
+        },
+        "kind": "mixture",
+        "row": 9
+      },
+      {
+        "cages": {
+          "error_k": 1.794728,
+          "error_kpa": -463.341367,
+          "error_pct": -16.910269
+        },
+        "cages_holder": {
+          "error_k": 2.224762,
+          "error_kpa": -636.669739,
+          "error_pct": -23.236122
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 1.785299,
+          "error_kpa": -533.045484,
+          "error_pct": -19.454215
+        },
+        "kind": "mixture",
+        "row": 10
+      },
+      {
+        "cages": {
+          "error_k": 1.700502,
+          "error_kpa": -422.113904,
+          "error_pct": -16.049958
+        },
+        "cages_holder": {
+          "error_k": 2.176347,
+          "error_kpa": -601.341674,
+          "error_pct": -22.864702
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 1.745152,
+          "error_kpa": -502.506187,
+          "error_pct": -19.106699
+        },
+        "kind": "mixture",
+        "row": 11
+      },
+      {
+        "cages": {
+          "error_k": 1.534473,
+          "error_kpa": -722.279882,
+          "error_pct": -15.667676
+        },
+        "cages_holder": {
+          "error_k": 1.720773,
+          "error_kpa": -801.508143,
+          "error_pct": -17.386294
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 1.100987,
+          "error_kpa": -555.534072,
+          "error_pct": -12.050631
+        },
+        "kind": "mixture",
+        "row": 12
+      },
+      {
+        "cages": {
+          "error_k": 1.629729,
+          "error_kpa": -514.631885,
+          "error_pct": -15.737978
+        },
+        "cages_holder": {
+          "error_k": 1.91016,
+          "error_kpa": -652.207819,
+          "error_pct": -19.945193
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 1.433889,
+          "error_kpa": -514.59879,
+          "error_pct": -15.736966
+        },
+        "kind": "mixture",
+        "row": 13
+      },
+      {
+        "cages": {
+          "error_k": 2.156604,
+          "error_kpa": -810.701489,
+          "error_pct": -20.68116
+        },
+        "cages_holder": {
+          "error_k": 2.340412,
+          "error_kpa": -920.324356,
+          "error_pct": -23.477662
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 1.799388,
+          "error_kpa": -751.208735,
+          "error_pct": -19.163488
+        },
+        "kind": "mixture",
+        "row": 14
+      },
+      {
+        "cages": {
+          "error_k": 2.500344,
+          "error_kpa": -850.71687,
+          "error_pct": -23.307312
+        },
+        "cages_holder": {
+          "error_k": 2.708115,
+          "error_kpa": -981.423895,
+          "error_pct": -26.888326
+        },
+        "dataset": "6.1",
+        "harmonic": {
+          "error_k": 2.192838,
+          "error_kpa": -838.377043,
+          "error_pct": -22.969234
+        },
+        "kind": "mixture",
+        "row": 15
+      }
+    ]
+  }
+}

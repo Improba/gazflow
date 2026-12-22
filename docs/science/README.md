@@ -2,6 +2,20 @@
 
 [Accueil](../../README.md) · [Première étude](../quickstart.md) · [Matrice de validation](validation/README.md) · [Limites du modèle](limitations.md)
 
+## Résultats du 22 décembre 2026
+
+Les [réglages sur 4 197 nœuds](validation/transient/c05/secteurs54/README.md)
+respectent les limites stationnaires sur deux nominations. Les essais
+journaliers et la [comparaison avec bascules de régime](validation/planning/regimes54/README.md)
+conservent leurs critères de refus. Les études de
+[rupture ramifiée](validation/transient/e06/ramifie54/README.md),
+[reconstruction de mesures](validation/estimation54/README.md),
+[mélanges hydratables](validation/hydrates-e08/melanges54/README.md) et
+[reprise après perte du primaire](../testing/reprise54/README.md)
+détaillent les vérifications et les limites expérimentales.
+
+## Principes
+
 **À quelle question le calcul répond-il ?** Une étude stationnaire recherche
 un état compatible avec les entrées, les sorties et les commandes. Une étude
 transitoire part d’un état initial et suit l’évolution du réseau. Même si

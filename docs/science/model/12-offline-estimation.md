@@ -1,5 +1,11 @@
 # Estimation hors ligne en conduite quasi stationnaire
 
+**Mesures absentes et perte du site de collecte.** Pour une perte
+de débitmètres sur un maillage passif, voir la [reconstruction de
+plusieurs injections](../validation/estimation54/README.md). Pour une
+perte du support, voir la [reprise après confirmation distante](../../testing/reprise54/README.md).
+Le secours relit les actions enregistrées et n’invente aucune mesure.
+
 [Reprise transitoire sur GasLib-582](../validation/planning/replan49/README.md) · Ce banc distinct reconstitue deux consignes et un débit. L’heure de réception limite les données utilisables. La précision des pressions cachées et celle du stock sont évaluées séparément.
 
 [Bilan secondaire sur les débits locaux](../../testing/surveillance47/methode.md) · Deux intervalles consécutifs, contrôle global tenant compte des stocks et diagnostic séparé du verdict.

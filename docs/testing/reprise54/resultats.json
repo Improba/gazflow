@@ -1,0 +1,70 @@
+{
+  "acquittements_finaux": 30,
+  "actions_confirmees_avant_perte": 24,
+  "actions_confirmees_perdues": 0,
+  "actions_finales": 62,
+  "actions_sans_confirmation_reprises": 2,
+  "premiere_reception_conservee_utc_ms": 87067000,
+  "premiers_recus_identiques": 12,
+  "primaire": {
+    "pannes": {
+      "copie_partielle": {
+        "actions_durables": 24,
+        "octets": 1024
+      },
+      "marque_durable_reponse_perdue": {
+        "actions_apres_reessai": 24,
+        "octets_marque_identiques": true,
+        "temps_reessai_ms": 77.45
+      },
+      "objet_durable_avant_marque": {
+        "acquittements_dans_objet": 12,
+        "acquittements_durables": 11,
+        "actions_dans_objet": 26,
+        "actions_durables": 24
+      }
+    },
+    "taille_copie_24_octets": 178023,
+    "temps_initialisation_ms": 91.07,
+    "temps_lots_durables_ms": [
+      185.58,
+      193.67,
+      194.29
+    ]
+  },
+  "recus_identiques_apres_redemarrage": 30,
+  "recus_uniques_ordonnes": 30,
+  "secours": {
+    "copies_distantes": 8,
+    "objets_publies_pour_deux_appels_concurrents": 1,
+    "refus": {
+      "cible_existante": "Op\u00e9ration refus\u00e9e : la cible existe d\u00e9j\u00e0",
+      "copie_absente": "Op\u00e9ration refus\u00e9e : [Errno 2] No such file or directory: '/travail/distant-invalide/bfe3ba1b2b5bb96b2c53a17f4f22cd13fe4d3c2a3cd46fd5884ce669e6cf0270'",
+      "coupure_anterieure": "Op\u00e9ration refus\u00e9e : nombre d'actions ant\u00e9rieur ou hors limites",
+      "promotion_copie_alteree": "Op\u00e9ration refus\u00e9e : journal sauvegard\u00e9 alt\u00e9r\u00e9 ou ancien",
+      "repere_absent": "Op\u00e9ration refus\u00e9e : [Errno 2] No such file or directory: '/travail/distant-invalide/etat.json'",
+      "restauration_copie_alteree": "Op\u00e9ration refus\u00e9e : journal sauvegard\u00e9 alt\u00e9r\u00e9 ou ancien",
+      "retour_primaire": "Op\u00e9ration refus\u00e9e : site producteur retir\u00e9 ou inactif",
+      "secours_avant_promotion": "Op\u00e9ration refus\u00e9e : site producteur retir\u00e9 ou inactif",
+      "volume_lecture_seule": "Op\u00e9ration refus\u00e9e : [Errno 30] Read-only file system: '/distant/.continuite.lock'"
+    },
+    "taille_copies_distantes_octets": 1407800,
+    "temps_avance_26_62_ms": 454.59,
+    "temps_confirmation_ms": 161.96,
+    "temps_median_releve_ms": 83.37,
+    "temps_nouvelle_reception_et_reessai_concurrents_ms": [
+      176.13,
+      224.84
+    ],
+    "temps_premiere_releve_ms": 71.44,
+    "temps_promotion_ms": 71.15,
+    "temps_releves_ms": [
+      78.16,
+      83.37,
+      82.78,
+      98.07,
+      85.44
+    ]
+  },
+  "temps_redemarrage_ms": 50.33
+}

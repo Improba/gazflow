@@ -1,6 +1,10 @@
 //! Quasi-steady pressure and flow reconstruction on a connected horizontal pipe network.
 //! Signed external injections are observed or known zero except at one balancing node.
 
+mod recovery;
+
+pub use recovery::RecoveryEstimate;
+
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use gazflow_core::network::{Element, Network};
@@ -69,7 +73,13 @@ struct Step {
 
 /// A chord and the return path through the tree. Sorted by pipe index so the
 /// summation order does not depend on the input order of the pipes.
-struct Cycle(Vec<(usize, f64)>);
+struct Cycle {
+    edges: Vec<(usize, f64)>,
+    // Equal endpoints for a closed loop. Otherwise a path between two
+    // fixed-pressure nodes after contracting the roots of the forest.
+    start: usize,
+    end: usize,
+}
 
 impl Cycle {
     fn new(index: usize, chord: &Pipe, parents: &[Option<Step>], depth: &[usize]) -> Self {
@@ -77,7 +87,7 @@ impl Cycle {
         let (mut from, mut to) = (chord.from, chord.to);
         // Follow each endpoint to the common ancestor. The return path
         // ascends from the head and descends towards the tail of the chord.
-        while from != to {
+        while from != to && (depth[from] != 0 || depth[to] != 0) {
             if depth[from] >= depth[to] {
                 let step = parents[from].expect("non-root tail");
                 edges.push((step.pipe, step.sign));
@@ -89,17 +99,32 @@ impl Cycle {
             }
         }
         edges.sort_unstable_by_key(|&(i, _)| i);
-        Self(edges)
+        Self {
+            edges,
+            start: from,
+            end: to,
+        }
     }
 
     /// Minimize the strictly convex pipe potential along this circulation.
     /// The two endpoints bracket the root even when a pipe reverses.
-    fn adjust(&self, pipes: &[Pipe], flow: &mut [f64]) -> Option<()> {
+    fn adjust(&self, pipes: &[Pipe], flow: &mut [f64], drops: &[f64]) -> Option<()> {
         let mut hi = self
-            .0
+            .edges
             .iter()
             .map(|&(i, _)| flow[i].abs())
             .fold(0.0, f64::max);
+        let target = drops[self.end] - drops[self.start];
+        if target != 0.0 {
+            // At ±hi all signed terms have the same sign. The largest K
+            // alone then covers the imposed loss between the two roots.
+            let k = self
+                .edges
+                .iter()
+                .map(|&(i, _)| pipes[i].k)
+                .fold(0.0, f64::max);
+            hi += (target.abs() / k).sqrt();
+        }
         let mut lo = -hi;
         for _ in 0..64 {
             let x = lo.midpoint(hi);
@@ -107,31 +132,31 @@ impl Cycle {
                 break;
             }
             let loss: f64 = self
-                .0
+                .edges
                 .iter()
                 .map(|&(i, c)| c * pipes[i].loss(flow[i] + x * c))
                 .sum();
             if !loss.is_finite() {
                 return None;
             }
-            if loss == 0.0 {
+            if loss == target {
                 lo = x;
                 hi = x;
                 break;
             }
-            if loss > 0.0 { hi = x } else { lo = x }
+            if loss > target { hi = x } else { lo = x }
         }
         let correction = lo.midpoint(hi);
-        for &(i, c) in &self.0 {
+        for &(i, c) in &self.edges {
             flow[i] += correction * c;
         }
         Some(())
     }
 
-    fn closed(&self, pipes: &[Pipe], flow: &[f64]) -> bool {
-        let mut signed = 0.0;
-        let mut scale = 0.0;
-        for &(i, c) in &self.0 {
+    fn closed(&self, pipes: &[Pipe], flow: &[f64], drops: &[f64]) -> bool {
+        let mut signed = drops[self.start] - drops[self.end];
+        let mut scale = signed.abs();
+        for &(i, c) in &self.edges {
             let loss = pipes[i].loss(flow[i]);
             signed += c * loss;
             scale += loss.abs();
@@ -146,11 +171,17 @@ pub struct MeshEstimator {
     options: EstimationOptions,
     index: BTreeMap<String, usize>,
     pipes: Vec<Pipe>,
+    forest: Forest,
+}
+
+#[derive(Default)]
+struct Forest {
     tree: Vec<Step>,
     cycles: Vec<Cycle>,
 }
 
-// Relative squared pressure loss from slack to each node and oriented pipe flow.
+// C - p² at each node and oriented pipe flow. C = slack pressure squared
+// for an ordinary frame, zero for mixed boundaries.
 struct Solution {
     drop: Vec<f64>,
     flow: Vec<f64>,
@@ -162,6 +193,12 @@ struct Frame {
     solution: Solution,
     scale: Solution,
     suspect: bool,
+}
+
+fn accumulate(scale: &mut [f64], base: &[f64], a: &[f64], b: &[f64]) {
+    for (j, total) in scale.iter_mut().enumerate() {
+        *total += (a[j] - base[j]).abs().max((b[j] - base[j]).abs());
+    }
 }
 
 impl MeshEstimator {
@@ -244,16 +281,16 @@ impl MeshEstimator {
             options,
             index,
             pipes,
-            tree: Vec::new(),
-            cycles: Vec::new(),
+            forest: Forest::default(),
         };
-        estimator.build_tree()?;
+        let root = estimator.index[&estimator.model.slack_node];
+        estimator.forest = estimator.build_forest(&[root])?;
         Ok(estimator)
     }
 
-    fn build_tree(&mut self) -> Result<()> {
+    fn build_forest(&self, roots: &[usize]) -> Result<Forest> {
         let n = self.index.len();
-        let root = self.index[&self.model.slack_node];
+        let mut forest = Forest::default();
         let mut adjacency = vec![vec![]; n];
         for (i, p) in self.pipes.iter().enumerate() {
             adjacency[p.from].push((i, p.to, 1.0));
@@ -263,8 +300,10 @@ impl MeshEstimator {
         let mut used = vec![false; self.pipes.len()];
         let mut parents = vec![None; n];
         let mut depth = vec![0; n];
-        let mut queue = VecDeque::from([root]);
-        visited[root] = true;
+        let mut queue = VecDeque::from(roots.to_vec());
+        for &root in roots {
+            visited[root] = true;
+        }
         while let Some(parent) = queue.pop_front() {
             for &(pipe, child, sign) in &adjacency[parent] {
                 if !visited[child] {
@@ -279,7 +318,7 @@ impl MeshEstimator {
                     };
                     parents[child] = Some(step);
                     depth[child] = depth[parent] + 1;
-                    self.tree.push(step);
+                    forest.tree.push(step);
                 }
             }
         }
@@ -295,16 +334,17 @@ impl MeshEstimator {
         }
         for (i, in_tree) in used.into_iter().enumerate() {
             if !in_tree {
-                self.cycles
+                forest
+                    .cycles
                     .push(Cycle::new(i, &self.pipes[i], &parents, &depth));
             }
         }
-        Ok(())
+        Ok(forest)
     }
 
-    fn tree_flows(&self, mut injections: Vec<f64>) -> Vec<f64> {
+    fn tree_flows(&self, forest: &Forest, mut injections: Vec<f64>) -> Vec<f64> {
         let mut flow = vec![0.0; self.pipes.len()];
-        for step in self.tree.iter().rev() {
+        for step in forest.tree.iter().rev() {
             let net = injections[step.child];
             flow[step.pipe] = -step.sign * net;
             injections[step.parent] += net;
@@ -313,16 +353,29 @@ impl MeshEstimator {
     }
 
     fn solve(&self, injections: &[f64]) -> Option<Solution> {
-        let mut flow = self.tree_flows(injections.to_vec());
-        if !self.cycles.is_empty() {
+        self.solve_forest(&self.forest, injections, vec![0.0; injections.len()])
+    }
+
+    fn solve_forest(
+        &self,
+        forest: &Forest,
+        injections: &[f64],
+        mut drop: Vec<f64>,
+    ) -> Option<Solution> {
+        let mut flow = self.tree_flows(forest, injections.to_vec());
+        if !forest.cycles.is_empty() {
             // A later chord can disturb a loop already visited in this sweep.
             // Check every loop on the same final state, also for ±sigma solves.
             let mut closed = false;
             for _ in 0..256 {
-                for cycle in &self.cycles {
-                    cycle.adjust(&self.pipes, &mut flow)?;
+                for cycle in &forest.cycles {
+                    cycle.adjust(&self.pipes, &mut flow, &drop)?;
                 }
-                if self.cycles.iter().all(|c| c.closed(&self.pipes, &flow)) {
+                if forest
+                    .cycles
+                    .iter()
+                    .all(|c| c.closed(&self.pipes, &flow, &drop))
+                {
                     closed = true;
                     break;
                 }
@@ -331,8 +384,7 @@ impl MeshEstimator {
                 return None;
             }
         }
-        let mut drop = vec![0.0; injections.len()];
-        for s in &self.tree {
+        for s in &forest.tree {
             drop[s.child] = drop[s.parent] + s.sign * self.pipes[s.pipe].loss(flow[s.pipe]);
         }
         drop.iter()
@@ -384,11 +436,6 @@ impl MeshEstimator {
             };
             let plus = perturb(sigma)?;
             let minus = perturb(-sigma)?;
-            let accumulate = |scale: &mut [f64], base: &[f64], a: &[f64], b: &[f64]| {
-                for (j, total) in scale.iter_mut().enumerate() {
-                    *total += (a[j] - base[j]).abs().max((b[j] - base[j]).abs());
-                }
-            };
             accumulate(&mut scale.flow, &solution.flow, &plus.flow, &minus.flow);
             accumulate(&mut scale.drop, &solution.drop, &plus.drop, &minus.drop);
         }
@@ -435,23 +482,49 @@ impl MeshEstimator {
         if root <= 0.0 || sigma < 0.0 {
             return None;
         }
+        let pressures: Vec<_> = frame
+            .solution
+            .drop
+            .iter()
+            .map(|d| (root.powi(2) - d).sqrt())
+            .collect();
+        let sigma_p: Vec<_> = pressures
+            .iter()
+            .zip(&frame.scale.drop)
+            .map(|(p, d)| (root * sigma + 0.5 * d) / p)
+            .collect();
+        self.publish(
+            &pressures,
+            &sigma_p,
+            &frame.solution.flow,
+            &frame.scale.flow,
+            &frame.injections,
+            frame.slack_sigma,
+        )
+    }
+
+    fn publish(
+        &self,
+        pressures: &[f64],
+        sigma_p: &[f64],
+        flows: &[f64],
+        sigma_q: &[f64],
+        injections: &[f64],
+        slack_sigma: f64,
+    ) -> Option<MeshState> {
         let mut pressures_pa_abs = BTreeMap::new();
-        let mut pressures = vec![0.0; self.index.len()];
         for (node, &i) in &self.index {
-            let p = (root.powi(2) - frame.solution.drop[i]).sqrt();
-            if p <= 0.0 {
+            if pressures[i] <= 0.0 {
                 return None;
             }
-            pressures[i] = p;
-            let uncertainty = (root * sigma + 0.5 * frame.scale.drop[i]) / p;
-            pressures_pa_abs.insert(node.clone(), value(p, uncertainty)?);
+            pressures_pa_abs.insert(node.clone(), value(pressures[i], sigma_p[i])?);
         }
         let mut flows_kg_s = BTreeMap::new();
-        let mut residuals = frame.injections.clone();
+        let mut residuals = injections.to_vec();
         let mut max_pipe_residual_pa2 = 0.0_f64;
         for (i, p) in self.pipes.iter().enumerate() {
-            let q = frame.solution.flow[i];
-            flows_kg_s.insert(p.id.clone(), value(q, frame.scale.flow[i])?);
+            let q = flows[i];
+            flows_kg_s.insert(p.id.clone(), value(q, sigma_q[i])?);
             residuals[p.from] -= q;
             residuals[p.to] += q;
             let loss = pressures[p.from].powi(2) - pressures[p.to].powi(2) - p.loss(q);
@@ -464,10 +537,8 @@ impl MeshEstimator {
             return None;
         }
         let max_nodal_residual_kg_s = residuals.into_iter().map(f64::abs).fold(0.0, f64::max);
-        let slack_injection_kg_s = value(
-            frame.injections[self.index[&self.model.slack_node]],
-            frame.slack_sigma,
-        )?;
+        let slack_injection_kg_s =
+            value(injections[self.index[&self.model.slack_node]], slack_sigma)?;
         Some(MeshState {
             pressures_pa_abs,
             flows_kg_s,

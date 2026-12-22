@@ -1,5 +1,19 @@
 # E08 · Eau libre et hydrates de méthane
 
+## Équilibre d’un mélange de méthane et de dioxyde de carbone
+
+Le [calcul expérimental à deux types de cages](../validation/hydrates-e08/melanges54/README.md)
+emploie la composition de la phase gazeuse à l’équilibre, des fugacités
+de Peng-Robinson et une correction de solubilité. Le rapport donne les
+équations, les paramètres, les refus et les erreurs par publication.
+Sur les 29 mélanges d’Ohgaki à 280,3 K, pour les mêmes pressions pures
+mesurées, le biais de mélange diminue de +343 à +68 kPa. Le calcul
+direct se dégrade sur deux autres séries. Il reste séparé du diagnostic
+de risque. La composition de l’alimentation ne remplace pas celle de la
+vapeur en équilibre, et l’équilibre ne fournit pas un temps de formation.
+
+## Domaine du diagnostic
+
 La [confrontation à 48 équilibres CH₄ et CO₂](../validation/hydrates-e08/melanges50/README.md) conserve le refus des mélanges. Sur l’isotherme à 280,3 K, employer les pressions pures mesurées conduit la règle étudiée à surestimer les 29 pressions des mélanges.
 
 [Calcul hors ligne](../../../scripts/hydrates-e08/equilibrium.py) · [Sources, contre-exemples et reproduction](../validation/hydrates-e08/README.md)

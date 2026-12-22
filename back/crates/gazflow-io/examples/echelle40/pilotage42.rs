@@ -59,6 +59,35 @@ pub(super) fn controlled_schedule(
     (BoundarySchedule::new(knots).unwrap(), times)
 }
 
+/// Check both ends of each pipe and every internal face, including sign changes.
+/// A bypass may carry a reverse flow even when its published lower bound is zero.
+pub(super) fn original_limits(step: &mut Value, network: &Network, state: &TransientState) {
+    let mut violations = Vec::new();
+    for element in &network.elements {
+        let link = element.link();
+        let bounds = link.mass_flow_bounds_kg_s;
+        let mut check = |flow: f64| {
+            if bounds.min.is_some_and(|b| flow < b.kg_per_second() - 1e-8)
+                || bounds.max.is_some_and(|b| flow > b.kg_per_second() + 1e-8)
+            {
+                violations.push((&link.id, flow));
+            }
+        };
+        if let Some(points) = state.pipes.get(&link.id) {
+            for point in points {
+                check(point.mass_flow_kg_s);
+            }
+        } else {
+            check(state.element_inlet_flow_kg_s[&link.id]);
+        }
+    }
+    step["flow_violations_kg_s"] = json!(violations);
+    for id in ["controlValve_80", "controlValve_86", "controlValve_91"] {
+        step[id] = json!(state.element_inlet_flow_kg_s[id]);
+    }
+    step["p_source_7_pa"] = json!(state.pressure_pa_abs["source_7"]);
+}
+
 pub(super) fn annotate(
     step: &mut Value,
     network: &Network,

@@ -1,5 +1,17 @@
 # E06 · Transitoires rapides et refus hors domaine (R21)
 
+## Rupture sur un réseau ramifié
+
+Le [banc de méthane à 51,3 bar](ramifie54/README.md) simule une ouverture
+simultanée de deux lèvres, des tés et un échange thermique avec l’acier.
+À masse initiale identique, la géométrie à trois bras rejette 44,9 g de
+plus que le tube droit dans les 310,6 premières millisecondes.
+Le [modèle](ramifie54/methode.md) fonctionne hors du solveur de transport.
+Les mesures de vérification portent sur un tube droit à l’azote.
+Il manque une mesure indépendante sur le réseau ramifié pour R21.
+
+## Autres essais
+
 [Convection dépendant du débit](branches53/README.md) · Sur vingt branches, les 24 passages sont tardifs. La [cuve à conductance finie](cuve/echange53/README.md) reste une étude distincte.
 
 [Décharge d’air sur vingt branches](branches50/README.md) · [Sensibilité aux échanges thermiques](branches50/thermique.md). Ni les 24 délais ni leur évolution avec l’ouverture ne suffisent à valider une rupture en réseau.

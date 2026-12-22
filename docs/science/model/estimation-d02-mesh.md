@@ -1,5 +1,25 @@
 # D02 · Estimation hors ligne sur un réseau passif maillé
 
+## Quand deux compteurs cessent de transmettre
+
+La [reconstruction par pressions imposées](../validation/estimation54/README.md)
+est une option du solveur instantané sur réseau maillé passif. Elle
+remplace chaque injection inconnue par une pression mesurée au même
+nœud et requiert aussi une pression actuelle à la référence. Le solveur
+construit une forêt dont chaque arbre a une racine à pression imposée.
+Les débits de liaison satisfont les différences de pression au carré
+et la conservation de masse aux autres nœuds. Aux racines, la somme
+algébrique des débits donne les injections à reconstituer.
+
+La méthode `MeshEstimator::estimate_with_pressure_recovery` distingue les
+injections reconstruites des mesures et conserve l’indication de perte.
+Les autres manomètres servent de contrôles. Un conflit rejette la
+reconstruction. Sans pression redondante, aucun contrôle indépendant
+n’est possible. Les perturbations des entrées chiffrent une sensibilité
+locale, sans garantie de couverture en exploitation.
+
+## Estimation de référence
+
 Le module `gazflow_study::state_estimation::mesh` étend la [reconstruction en conduite unique](12-offline-estimation.md). Il utilise un `Network` de GazFlow, une configuration `MeshModel` figée, des `EstimationOptions` et les observations déjà reçues dans le [rejeu D01](../../testing/replay-d01.md). La [recette à une boucle](../../testing/estimation-d02-mesh.md) et le [témoin à boucles couplées](../../testing/estimation-d02-multiloop.md) masquent deux pressions et tous les débits de conduite. Le [code Rust](../../../back/crates/gazflow-study/src/state_estimation/mesh.rs) renvoie un état ou un diagnostic de refus à chaque instant.
 
 ## Domaine et observabilité

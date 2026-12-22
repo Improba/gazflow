@@ -1,5 +1,10 @@
 # R21 · Décharge d’une cuve de gaz parfait, bilan de masse et échanges thermiques
 
+Pour une rupture avec propagation et réflexion, consulter le [modèle
+deux lèvres et tés](../validation/transient/e06/ramifie54/methode.md).
+Le débit à la lèvre provient alors de l’état local de la conduite.
+La cuve homogène ci-dessous ne reproduit pas ces ondes.
+
 [Comparaison à 96 observations sur deux cuves](../validation/transient/e06/cuve/README.md) · [Programme de calcul](../../../back/crates/gazflow-core/examples/vessel_discharge.rs)
 
 Le [module Rust autonome](../../../back/crates/gazflow-core/src/blowdown.rs)

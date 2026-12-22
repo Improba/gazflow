@@ -37,6 +37,9 @@ const SCENARIO: &str = "Nominations-4197-v1-20220119/nomination_hot_2476.scn";
 struct Commands {
     closed_elements: BTreeSet<String>,
     targets_pa: BTreeMap<String, f64>,
+    /// Hold pressure on the supply side of an otherwise floating feeder.
+    #[serde(default)]
+    inlet_targets_pa: BTreeMap<String, f64>,
     references_pa: BTreeMap<String, f64>,
     #[serde(default)]
     closed_regulators: BTreeSet<String>,
@@ -74,6 +77,17 @@ fn set_commands(conditions: &mut SimulationConditions, commands: Commands) {
             .into_iter()
             .map(|(id, p)| (id, Pressure::from_pascals(p).unwrap())),
     );
+    for (id, p) in commands.inlet_targets_pa {
+        assert!(
+            !commands.targets_pa.contains_key(&id) && !commands.closed_regulators.contains(&id),
+            "conflicting inlet command for {id}"
+        );
+        *conditions.regulation.get_mut(&id).unwrap() =
+            RegulationControl::InService(ServiceControl {
+                inlet_pressure_setpoint_pa_abs: Some(Pressure::from_pascals(p).unwrap()),
+                ..Default::default()
+            });
+    }
     for (id, p) in commands.targets_pa {
         *conditions.regulation.get_mut(&id).unwrap() =
             RegulationControl::InService(ServiceControl {
@@ -485,6 +499,9 @@ fn run_day(
             });
             if actions.is_some() {
                 pilotage42::annotate(&mut step, network, adjustments, state, high_nodes);
+                if adjustments.is_empty() {
+                    pilotage42::original_limits(&mut step, network, state);
+                }
             }
             if sample.detailed {
                 eprintln!("JOUR {step}");

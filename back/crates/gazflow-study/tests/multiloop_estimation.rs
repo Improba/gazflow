@@ -1,5 +1,8 @@
 //! D02 R12 manufactured solution on three coupled cycles.
 //! Protocol: docs/testing/estimation-d02-multiloop.md.
+#[path = "multiloop_estimation/recovery.rs"]
+mod recovery;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use gazflow_core::network::Network;
@@ -43,10 +46,14 @@ struct Truth {
 }
 
 fn truth(i: usize, closed: Option<&str>) -> Truth {
+    scaled_truth(i, closed, 1.0)
+}
+
+fn scaled_truth(i: usize, closed: Option<&str>, factor: f64) -> Truth {
     let s = PROFILE[i];
     let offsets = [0.0, 9.0 + 2.0 * s, 24.0 - 3.0 * s, 32.0 + s, 40.0 + 2.0 * s];
     let inlet = 6_000_000.0 + 600.0 * i as f64;
-    let pressures = offsets.map(|offset| (inlet.powi(2) - 1e8 * offset).sqrt());
+    let pressures = offsets.map(|offset| (inlet.powi(2) - factor * 1e8 * offset).sqrt());
     let mut flows = [0.0; 7];
     let mut injections = [0.0; 5];
     for (index, (id, from, to, k)) in PIPES.into_iter().enumerate() {
@@ -174,7 +181,13 @@ fn assert_close(actual: f64, expected: f64, tolerance: f64, label: &str) {
     );
 }
 
-fn check_hydraulics(state: &MeshState, expected: &Truth, reversed: bool, closed: Option<&str>) {
+fn check_hydraulics(
+    state: &MeshState,
+    expected: &Truth,
+    reversed: bool,
+    closed: Option<&str>,
+    factor: f64,
+) {
     assert_eq!(state.pressures_pa_abs.len(), NODES.len());
     assert_eq!(
         state.flows_kg_s.len(),
@@ -193,7 +206,12 @@ fn check_hydraulics(state: &MeshState, expected: &Truth, reversed: bool, closed:
         outflow[to] -= q;
         let p_from = state.pressures_pa_abs[NODES[from]].value;
         let p_to = state.pressures_pa_abs[NODES[to]].value;
-        assert_close(p_from.powi(2) - p_to.powi(2), k * q * q.abs(), 0.1, id);
+        assert_close(
+            p_from.powi(2) - p_to.powi(2),
+            factor * k * q * q.abs(),
+            0.1,
+            id,
+        );
     }
     for (node, (q, injection)) in NODES
         .into_iter()
@@ -245,7 +263,7 @@ fn exact_coupled_cycles_reconstruct_hidden_state_with_signed_flows() {
             for (node, p) in NODES.into_iter().zip(expected.pressures) {
                 assert_close(state.pressures_pa_abs[node].value, p, 1e-5, node);
             }
-            check_hydraulics(&state, &expected, reversed, closed);
+            check_hydraulics(&state, &expected, reversed, closed, 1.0);
         }
     }
     let (network, model) = fixture(false, Some("de"));
@@ -312,7 +330,7 @@ fn disturbed_multiloop_replay_retains_gaps_bias_diagnostics_and_hidden_accuracy(
                 score.refused.push(i);
                 continue;
             };
-            check_hydraulics(&state, &expected, false, None);
+            check_hydraulics(&state, &expected, false, None, 1.0);
             let hidden = ["D", "E"].map(|node| state.pressures_pa_abs[node]);
             for (estimate, target) in hidden.into_iter().zip(targets) {
                 score.record(estimate, target);

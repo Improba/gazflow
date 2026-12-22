@@ -152,7 +152,7 @@ def calculer_metadonnees(database, prefixe):
     return requete, nombre, tete, digest.hexdigest(), precedent
 
 
-def verifier_moteur(binaire, copie, nombre, requete, tete):
+def lancer_moteur(binaire, copie, nombre):
     execution = subprocess.run(
         [binaire.resolve(strict=True), "replay-shift", copie / REQUEST, copie / JOURNAL, str(nombre)],
         capture_output=True,
@@ -160,7 +160,11 @@ def verifier_moteur(binaire, copie, nombre, requete, tete):
         timeout=60,
     )
     exige(execution.returncode == 0, f"relecture GFS2 refusée : {execution.stderr.strip()}")
-    resultat = json.loads(execution.stdout)
+    return json.loads(execution.stdout)
+
+
+def verifier_moteur(binaire, copie, nombre, requete, tete):
+    resultat = lancer_moteur(binaire, copie, nombre)
     exige(
         resultat["input_sha256"] == requete and resultat["head_sha256"] == tete
         and resultat["restored_actions"] == resultat["committed_actions"] == nombre,
@@ -188,11 +192,7 @@ def examiner(copie, binaire, ancien=None):
     }
 
 
-def lire_repere(path):
-    with lecture(path) as stream:
-        data = stream.read(4097)
-    exige(len(data) <= 4096, "repère externe trop volumineux")
-    repere = json.loads(data)
+def verifier_repere(repere):
     exige(
         isinstance(repere, dict) and set(repere) == {"schema", "actions", *DIGEST_FIELDS}
         and repere["schema"] == SCHEMA
@@ -201,6 +201,13 @@ def lire_repere(path):
         "format de repère externe invalide",
     )
     return repere
+
+
+def lire_repere(path):
+    with lecture(path) as stream:
+        data = stream.read(4097)
+    exige(len(data) <= 4096, "repère externe trop volumineux")
+    return verifier_repere(json.loads(data))
 
 
 def publier_repere(path, repere):

@@ -1,0 +1,8 @@
+--- regimes.rs
++++ sans_garde.rs
+@@ -45,5 +45,2 @@
+             windows.insert(start);
+-            if start + window_s < horizon_s {
+-                windows.insert(start + window_s);
+-            }
+             // Each distinct window adds at least this many new endpoints.

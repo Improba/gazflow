@@ -1,0 +1,29 @@
+--- replan50b.rs
++++ replan54.rs
+@@ -1,2 +1,4 @@
+ //! Separate executions for the observed day, inverse replay and two plans.
++#[path = "../../gazflow-study/src/planning/regimes.rs"]
++pub mod regimes;
+ use std::{
+@@ -132,3 +134,20 @@
+     }
+-    Ok(BoundarySchedule::new(knots)?)
++    let native: Value = serde_json::from_slice(include_bytes!(
++        "../../../../docs/science/validation/planning/replan50/grille.json"
++    ))?;
++    let mut changes = Vec::new();
++    for plan in ["actual_hold", "actual_quarter"] {
++        for event in native[plan]["mode_changes"].as_array().context("missing changes")? {
++            changes.push(event["time_s"].as_f64().context("missing time")? - f64::from(CUT));
++        }
++    }
++    let (window, parts) = match env::var("GRID")?.as_str() {
++        "150" => (300, 2),
++        "100" => (300, 3),
++        "90" => (450, 5),
++        _ => anyhow::bail!("unknown grid"),
++    };
++    regimes::RegimeGrid::new(CUT, window, parts, &changes)
++        .and_then(|grid| grid.schedule(&knots))
++        .map_err(anyhow::Error::msg)
+ }

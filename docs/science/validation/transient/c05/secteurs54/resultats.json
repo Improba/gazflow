@@ -1,0 +1,1121 @@
+{
+  "1590": {
+    "initial": {
+      "absent": [
+        "valve_22"
+      ],
+      "boundaries": "c3488ee9a582bc2b017ee1103be492c0764e17ae3f3775bf59013f371d6d16e8",
+      "cdf_affected_groups": 85,
+      "cdf_departures": 106,
+      "limits_checked": 23270,
+      "regulator_modes_outside_limits": [
+        "controlValve_1"
+      ],
+      "regulators": {
+        "controlValve_1": {
+          "flow_kg_s": -0.02370068984678844,
+          "inlet_pa": 4100421.021231751,
+          "mode": "outside_technical_limits",
+          "outlet_pa": 4100421.021231751
+        },
+        "controlValve_13": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 5085381.6736134235,
+          "mode": "bypass_still",
+          "outlet_pa": 5085381.6736134235
+        },
+        "controlValve_2": {
+          "flow_kg_s": 0.02370068984678844,
+          "inlet_pa": 4100421.021198164,
+          "mode": "bypass_forward",
+          "outlet_pa": 4100421.021198164
+        },
+        "controlValve_61": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 4067209.898091816,
+          "mode": "automatic_closed",
+          "outlet_pa": 4075903.18232451
+        },
+        "controlValve_80": {
+          "flow_kg_s": 3.315654645850195,
+          "inlet_pa": 5448260.109923138,
+          "mode": {
+            "pressure": "wide_open"
+          },
+          "outlet_pa": 5298260.109923138
+        },
+        "controlValve_81": {
+          "flow_kg_s": 3.619581364016946,
+          "inlet_pa": 5123762.108597497,
+          "mode": {
+            "pressure": "wide_open"
+          },
+          "outlet_pa": 4973762.108597497
+        },
+        "controlValve_82": {
+          "flow_kg_s": 0.8779351865588817,
+          "inlet_pa": 5298260.109923138,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 1401325.0
+        },
+        "controlValve_86": {
+          "flow_kg_s": 6.666803057034986e-32,
+          "inlet_pa": 5336527.077544314,
+          "mode": "automatic_closed",
+          "outlet_pa": 5293253.538472388
+        },
+        "controlValve_91": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 5280657.003426933,
+          "mode": "automatic_closed",
+          "outlet_pa": 4953633.3557370985
+        }
+      },
+      "service": {
+        "floating": {
+          "innode_1256": 10101325.0,
+          "innode_1492": 1271794.534924668,
+          "innode_3133": 5522738.004827703,
+          "innode_3204": 10101325.0,
+          "innode_978": 9646302.472189298
+        },
+        "maximum_exit_error_normal_m3_h": 3.197442310920451e-12,
+        "net_kg_s": -2.8019947846062276e-12,
+        "pipe_momentum": {
+          "cells": 4292,
+          "location": "pipe_1195",
+          "maximum_error_pa": 1.1936246347241028e-07
+        },
+        "pressure_range_pa": [
+          141766.69452308005,
+          10101325.0
+        ],
+        "references": {
+          "innode_2274": [
+            3550662.5,
+            3550662.5,
+            0.0
+          ],
+          "innode_2823": [
+            6900000.0,
+            6900000.0,
+            0.0
+          ],
+          "source_11": [
+            5586325.0,
+            5586325.0,
+            -6.643574579356937e-11
+          ]
+        },
+        "required_regulators": {
+          "controlValve_100": {
+            "mass_kg_s": 0.3126904024873759,
+            "pressure_pa": [
+              2700000.0,
+              1156325.0
+            ]
+          },
+          "controlValve_110": {
+            "mass_kg_s": 0.3126904024873759,
+            "pressure_pa": [
+              4842441.338848101,
+              2700000.0
+            ]
+          },
+          "controlValve_28": {
+            "mass_kg_s": 0.468251259669815,
+            "pressure_pa": [
+              3714937.90333501,
+              1201325.0
+            ]
+          }
+        },
+        "service_gap_kg_s": 6.643574579356937e-11,
+        "station_limits": [],
+        "throughput_kg_s": 417.4770619431998,
+        "worst_nodal_kg_s": 1.261923898709938e-11
+      },
+      "technical_pass": false,
+      "violations": [
+        {
+          "before": 0.0,
+          "direction": -1,
+          "object": "controlValve_1",
+          "observed": -0.02370068984678844,
+          "path": "/mass_flow_bounds_kg_s/min"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_232",
+          "observed": 4951538.157480923,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3629325.0,
+          "direction": 1,
+          "object": "sink_42",
+          "observed": 5279012.352405626,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_62",
+          "observed": 5003131.095934464,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_633",
+          "observed": 5013142.217330449,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_634",
+          "observed": 5005442.792714097,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_635",
+          "observed": 5002025.501424407,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_636",
+          "observed": 5011427.51206578,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_637",
+          "observed": 5012283.998084484,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2551325.0,
+          "direction": 1,
+          "object": "sink_638",
+          "observed": 5004999.113868767,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2601325.0,
+          "direction": 1,
+          "object": "sink_639",
+          "observed": 4999885.421612001,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_640",
+          "observed": 5013567.256714065,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_641",
+          "observed": 5015708.8700930225,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_642",
+          "observed": 5006556.07000496,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_643",
+          "observed": 4996808.370796823,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_644",
+          "observed": 4940316.45974971,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_645",
+          "observed": 4947424.129836247,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_646",
+          "observed": 4979303.791578344,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_647",
+          "observed": 4986685.501109796,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_648",
+          "observed": 4990323.091759803,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_650",
+          "observed": 4970781.2406362435,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_651",
+          "observed": 5000403.145076677,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_652",
+          "observed": 4999363.727686865,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_653",
+          "observed": 4991396.328888846,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_654",
+          "observed": 4991339.627234243,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_655",
+          "observed": 4960129.919242487,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_656",
+          "observed": 4951222.737491233,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 1301325.0,
+          "direction": 1,
+          "object": "sink_670",
+          "observed": 4962421.982756266,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 1301325.0,
+          "direction": 1,
+          "object": "sink_671",
+          "observed": 4958855.434156078,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3629325.0,
+          "direction": 1,
+          "object": "sink_672",
+          "observed": 5298032.3596554445,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_673",
+          "observed": 5280393.261852211,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_674",
+          "observed": 5279012.352405626,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3701325.0,
+          "direction": 1,
+          "object": "sink_675",
+          "observed": 5274077.560926212,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3629325.0,
+          "direction": 1,
+          "object": "sink_677",
+          "observed": 5297689.8071779655,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_678",
+          "observed": 5284422.984484511,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_679",
+          "observed": 5283523.720974662,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_680",
+          "observed": 5282163.854193854,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_7",
+          "observed": 5281010.5861452175,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_8",
+          "observed": 5277624.031092345,
+          "path": "/pressure_bounds_pa_abs/max"
+        }
+      ]
+    },
+    "sectors": {
+      "absent": [
+        "valve_22"
+      ],
+      "boundaries": "687f230a646fba6d207da6cad1b217a656233e65b70a6d2b9f192884d11c2ae6",
+      "cdf_affected_groups": 81,
+      "cdf_departures": 102,
+      "limits_checked": 23284,
+      "regulator_modes_outside_limits": [],
+      "regulators": {
+        "controlValve_1": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 1407919.4624197893,
+          "mode": "forced_closed",
+          "outlet_pa": 4100421.791304058
+        },
+        "controlValve_13": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 5084989.044994026,
+          "mode": "bypass_still",
+          "outlet_pa": 5084989.044994026
+        },
+        "controlValve_2": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 1407919.4624197893,
+          "mode": "bypass_still",
+          "outlet_pa": 1407919.4624197893
+        },
+        "controlValve_61": {
+          "flow_kg_s": 0.023700528595761123,
+          "inlet_pa": 4066974.0569985057,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 1400000.0
+        },
+        "controlValve_80": {
+          "flow_kg_s": 3.315654645850195,
+          "inlet_pa": 5450000.0,
+          "mode": {
+            "pressure": "inlet_setpoint"
+          },
+          "outlet_pa": 3004362.6449760012
+        },
+        "controlValve_81": {
+          "flow_kg_s": 1.9442331936487969,
+          "inlet_pa": 5127376.444662072,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 2000000.0
+        },
+        "controlValve_82": {
+          "flow_kg_s": 0.8779351865588817,
+          "inlet_pa": 3004362.6449760012,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 1401325.0
+        },
+        "controlValve_86": {
+          "flow_kg_s": 0.12016934164292468,
+          "inlet_pa": 5336865.751470885,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 3000000.0
+        },
+        "controlValve_91": {
+          "flow_kg_s": 1.675348170368148,
+          "inlet_pa": 5277652.715754886,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 1100000.0
+        }
+      },
+      "service": {
+        "floating": {
+          "innode_1256": 10101325.0,
+          "innode_1492": 1271794.534924668,
+          "innode_3133": 5522808.490448479,
+          "innode_3204": 10101325.0,
+          "innode_978": 9646302.472189298
+        },
+        "maximum_exit_error_normal_m3_h": 6.394884621840902e-12,
+        "net_kg_s": -2.8623510185058886e-12,
+        "pipe_momentum": {
+          "cells": 4292,
+          "location": "pipe_1195",
+          "maximum_error_pa": 1.1936246347241028e-07
+        },
+        "pressure_range_pa": [
+          141766.69452308005,
+          10101325.0
+        ],
+        "references": {
+          "innode_2274": [
+            3550662.5,
+            3550662.5,
+            0.0
+          ],
+          "innode_2823": [
+            6900000.0,
+            6900000.0,
+            0.0
+          ],
+          "source_11": [
+            5586325.0,
+            5586325.0,
+            -6.649258921243018e-11
+          ]
+        },
+        "required_regulators": {
+          "controlValve_100": {
+            "mass_kg_s": 0.3126904024873759,
+            "pressure_pa": [
+              2700000.0,
+              1156325.0
+            ]
+          },
+          "controlValve_110": {
+            "mass_kg_s": 0.3126904024873759,
+            "pressure_pa": [
+              4842037.03131771,
+              2700000.0
+            ]
+          },
+          "controlValve_28": {
+            "mass_kg_s": 0.4682481984651953,
+            "pressure_pa": [
+              3714931.0595955146,
+              1201325.0
+            ]
+          }
+        },
+        "service_gap_kg_s": 6.649258921243018e-11,
+        "station_limits": [],
+        "throughput_kg_s": 417.47706194319977,
+        "worst_nodal_kg_s": 1.261923898709938e-11
+      },
+      "technical_pass": true,
+      "violations": []
+    }
+  },
+  "2476": {
+    "initial": {
+      "absent": [
+        "valve_22"
+      ],
+      "boundaries": "3c958f36d4e90e2fc9fb6dda0132cb7dec93ab5bd793721563ff6d8065954bde",
+      "cdf_affected_groups": 85,
+      "cdf_departures": 106,
+      "limits_checked": 23270,
+      "regulator_modes_outside_limits": [
+        "controlValve_1"
+      ],
+      "regulators": {
+        "controlValve_1": {
+          "flow_kg_s": -0.023697484510077277,
+          "inlet_pa": 4100275.8961919844,
+          "mode": "outside_technical_limits",
+          "outlet_pa": 4100275.8961919844
+        },
+        "controlValve_13": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 5094957.859666447,
+          "mode": "bypass_still",
+          "outlet_pa": 5094957.859666447
+        },
+        "controlValve_2": {
+          "flow_kg_s": 0.023697484510077277,
+          "inlet_pa": 4100275.896158402,
+          "mode": "bypass_forward",
+          "outlet_pa": 4100275.896158402
+        },
+        "controlValve_61": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 4060583.715018535,
+          "mode": "automatic_closed",
+          "outlet_pa": 4075757.3283373867
+        },
+        "controlValve_80": {
+          "flow_kg_s": 3.298115043517151,
+          "inlet_pa": 5452188.898962855,
+          "mode": {
+            "pressure": "wide_open"
+          },
+          "outlet_pa": 5302188.898962855
+        },
+        "controlValve_81": {
+          "flow_kg_s": 3.252782667285958,
+          "inlet_pa": 5123966.544958418,
+          "mode": {
+            "pressure": "wide_open"
+          },
+          "outlet_pa": 4973966.544958418
+        },
+        "controlValve_82": {
+          "flow_kg_s": 0.4136390161194431,
+          "inlet_pa": 5302188.898962855,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 1401325.0
+        },
+        "controlValve_86": {
+          "flow_kg_s": 6.666803057034986e-32,
+          "inlet_pa": 5345728.709569412,
+          "mode": "automatic_closed",
+          "outlet_pa": 5296461.2135100365
+        },
+        "controlValve_91": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 5287370.187347183,
+          "mode": "automatic_closed",
+          "outlet_pa": 4939200.861086548
+        }
+      },
+      "service": {
+        "floating": {
+          "innode_1256": 10101325.0,
+          "innode_1492": 1317252.1981678216,
+          "innode_3204": 10101325.0,
+          "innode_978": 9646302.472189298
+        },
+        "maximum_exit_error_normal_m3_h": 6.394884621840902e-12,
+        "net_kg_s": -3.1815496375601246e-12,
+        "pipe_momentum": {
+          "cells": 4292,
+          "location": "pipe_1059",
+          "maximum_error_pa": 8.684342099029275e-08
+        },
+        "pressure_range_pa": [
+          141766.695069232,
+          10101325.0
+        ],
+        "references": {
+          "innode_2274": [
+            3550662.5,
+            3550662.5,
+            0.0
+          ],
+          "innode_2823": [
+            6900000.0,
+            6900000.0,
+            0.0
+          ],
+          "source_11": [
+            5601325.0,
+            5601325.0,
+            1.1652900866465643e-12
+          ]
+        },
+        "required_regulators": {
+          "controlValve_100": {
+            "mass_kg_s": 0.23318699344747018,
+            "pressure_pa": [
+              2700000.0,
+              1156325.0
+            ]
+          },
+          "controlValve_110": {
+            "mass_kg_s": 0.23318699344747018,
+            "pressure_pa": [
+              4849088.989879703,
+              2700000.0
+            ]
+          },
+          "controlValve_28": {
+            "mass_kg_s": 0.1975878281633655,
+            "pressure_pa": [
+              3747596.93705427,
+              1201325.0
+            ]
+          }
+        },
+        "service_gap_kg_s": 1.1652900866465643e-12,
+        "station_limits": [],
+        "throughput_kg_s": 415.4576492674353,
+        "worst_nodal_kg_s": 1.2775558388966601e-11
+      },
+      "technical_pass": false,
+      "violations": [
+        {
+          "before": 0.0,
+          "direction": -1,
+          "object": "controlValve_1",
+          "observed": -0.023697484510077277,
+          "path": "/mass_flow_bounds_kg_s/min"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_232",
+          "observed": 4937191.060844493,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3629325.0,
+          "direction": 1,
+          "object": "sink_42",
+          "observed": 5281709.4679323435,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_62",
+          "observed": 5003965.439199947,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_633",
+          "observed": 5013849.452219221,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_634",
+          "observed": 5006155.126295284,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_635",
+          "observed": 5002740.108950901,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_636",
+          "observed": 5012135.786839555,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_637",
+          "observed": 5012991.726294543,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2551325.0,
+          "direction": 1,
+          "object": "sink_638",
+          "observed": 5005719.9206167115,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2601325.0,
+          "direction": 1,
+          "object": "sink_639",
+          "observed": 5000601.64891424,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_640",
+          "observed": 5014274.185822024,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_641",
+          "observed": 5016414.299348692,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_642",
+          "observed": 5007301.950980324,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_643",
+          "observed": 4997715.547016642,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_644",
+          "observed": 4941363.826593742,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_645",
+          "observed": 4948479.501205595,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_646",
+          "observed": 4980402.036448528,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_647",
+          "observed": 4987836.955763025,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_648",
+          "observed": 4991495.501658363,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_650",
+          "observed": 4971976.284477215,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_651",
+          "observed": 5001800.973756628,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_652",
+          "observed": 5000742.189839653,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_653",
+          "observed": 4992632.626532918,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_654",
+          "observed": 4992555.849497589,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_655",
+          "observed": 4945721.330953538,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 2351325.0,
+          "direction": 1,
+          "object": "sink_656",
+          "observed": 4936858.658289521,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 1301325.0,
+          "direction": 1,
+          "object": "sink_670",
+          "observed": 4947850.201109635,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 1301325.0,
+          "direction": 1,
+          "object": "sink_671",
+          "observed": 4944412.823979392,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3629325.0,
+          "direction": 1,
+          "object": "sink_672",
+          "observed": 5302389.0295898225,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_673",
+          "observed": 5283168.893291007,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_674",
+          "observed": 5281709.4679323435,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3701325.0,
+          "direction": 1,
+          "object": "sink_675",
+          "observed": 5276963.885294025,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3629325.0,
+          "direction": 1,
+          "object": "sink_677",
+          "observed": 5299644.535144012,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_678",
+          "observed": 5287136.458044766,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_679",
+          "observed": 5286231.160126495,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_680",
+          "observed": 5284872.169540256,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_7",
+          "observed": 5283322.191054513,
+          "path": "/pressure_bounds_pa_abs/max"
+        },
+        {
+          "before": 3631324.9999999995,
+          "direction": 1,
+          "object": "sink_8",
+          "observed": 5280329.869292651,
+          "path": "/pressure_bounds_pa_abs/max"
+        }
+      ]
+    },
+    "sectors": {
+      "absent": [
+        "valve_22"
+      ],
+      "boundaries": "98a8550a59c61bf42a7442542ff46b7205253b2d7ea1e388e23941255f05464c",
+      "cdf_affected_groups": 81,
+      "cdf_departures": 102,
+      "limits_checked": 23284,
+      "regulator_modes_outside_limits": [],
+      "regulators": {
+        "controlValve_1": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 1407918.5898941462,
+          "mode": "forced_closed",
+          "outlet_pa": 4100276.903243844
+        },
+        "controlValve_13": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 5094521.484043874,
+          "mode": "bypass_still",
+          "outlet_pa": 5094521.484043874
+        },
+        "controlValve_2": {
+          "flow_kg_s": 0.0,
+          "inlet_pa": 1407918.5898941462,
+          "mode": "bypass_still",
+          "outlet_pa": 1407918.5898941462
+        },
+        "controlValve_61": {
+          "flow_kg_s": 0.02369731335447509,
+          "inlet_pa": 4060298.505078645,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 1400000.0
+        },
+        "controlValve_80": {
+          "flow_kg_s": 3.298115043517151,
+          "inlet_pa": 5450000.0,
+          "mode": {
+            "pressure": "inlet_setpoint"
+          },
+          "outlet_pa": 3005694.8224463123
+        },
+        "controlValve_81": {
+          "flow_kg_s": 1.2179680811620992,
+          "inlet_pa": 5128314.601598889,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 2000000.0
+        },
+        "controlValve_82": {
+          "flow_kg_s": 0.4136390161194431,
+          "inlet_pa": 3005694.8224463123,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 1401325.0
+        },
+        "controlValve_86": {
+          "flow_kg_s": 0.14684278988165714,
+          "inlet_pa": 5346078.340386001,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 3000000.0
+        },
+        "controlValve_91": {
+          "flow_kg_s": 2.0348145861238582,
+          "inlet_pa": 5284380.757289836,
+          "mode": {
+            "pressure": "regulating"
+          },
+          "outlet_pa": 1100000.0
+        }
+      },
+      "service": {
+        "floating": {
+          "innode_1256": 10101325.0,
+          "innode_1492": 1317252.1981678216,
+          "innode_3133": 5533628.32441063,
+          "innode_3204": 10101325.0,
+          "innode_978": 9646302.472189298
+        },
+        "maximum_exit_error_normal_m3_h": 6.394884621840902e-12,
+        "net_kg_s": -3.1808395368061564e-12,
+        "pipe_momentum": {
+          "cells": 4292,
+          "location": "pipe_943",
+          "maximum_error_pa": 7.549163027591216e-08
+        },
+        "pressure_range_pa": [
+          141766.695069232,
+          10101325.0
+        ],
+        "references": {
+          "innode_2274": [
+            3550662.5,
+            3550662.5,
+            0.0
+          ],
+          "innode_2823": [
+            6900000.0,
+            6900000.0,
+            0.0
+          ],
+          "source_11": [
+            5601325.0,
+            5601325.0,
+            1.1652900866465643e-12
+          ]
+        },
+        "required_regulators": {
+          "controlValve_100": {
+            "mass_kg_s": 0.23318699344747018,
+            "pressure_pa": [
+              2700000.0,
+              1156325.0
+            ]
+          },
+          "controlValve_110": {
+            "mass_kg_s": 0.23318699344747018,
+            "pressure_pa": [
+              4848639.358342819,
+              2700000.0
+            ]
+          },
+          "controlValve_28": {
+            "mass_kg_s": 0.1975864328915635,
+            "pressure_pa": [
+              3747590.431785624,
+              1201325.0
+            ]
+          }
+        },
+        "service_gap_kg_s": 1.1652900866465643e-12,
+        "station_limits": [],
+        "throughput_kg_s": 415.4576492674353,
+        "worst_nodal_kg_s": 1.2775558388966601e-11
+      },
+      "technical_pass": true,
+      "violations": []
+    }
+  }
+}

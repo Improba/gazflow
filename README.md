@@ -86,6 +86,17 @@ pour contrôler les chiffres utilisés par le moteur.
 
 [Reproduire les deux calculs et lire les marges](docs/quickstart.md#4-valider-une-nomination) · [Hypothèses scientifiques](docs/science/validation/nominations/README.md#démonstrations-gaslib-11-dans-linterface)
 
+**Peut-on respecter les limites publiées de GasLib-4197 ?** Le
+[nouveau réglage par secteurs](docs/science/validation/transient/c05/secteurs54/README.md)
+ramène les écarts de **39 à 0 en stationnaire** pour les nominations
+1590 et 2476. Sur 24 h, les pressions restent dans les bornes aux fins
+de pas, mais trois ouvrages présentent des débits inverses et le stock
+augmente. Les deux journées restent refusées.
+
+La [planification avec changements de régime](docs/science/validation/planning/regimes54/README.md)
+compare les programmes à des dates communes. Au pas local de 100 s,
+les 581 dates concordent, mais un bilan dépasse le seuil de 100 µg.
+
 **Peut-on garder le réglage de la veille ?** Sur le [réseau modifié à 4 197 nœuds](docs/science/validation/transient/c05/nomination50/README.md),
 les trois nouvelles nominations convergent en faisant varier les débits
 par étapes. Au départ, elles enfreignent encore **6, 2 et 19 limites**
@@ -107,7 +118,7 @@ bilan de masse en **194 s** sur deux cœurs, mais le réseau cède encore
 à moins de 1 kg près lors d’un [nouveau calcul de 185 s](docs/science/validation/transient/c05/nomination50/README.md#précision-et-reconstitution-du-stock).
 Le [rejeu avec somme compensée](docs/science/validation/planning/bilan52/README.md)
 prend **196 s** et reproduit le stock et les pressions aux 324 fins de pas.
-Les 39 écarts aux limites d’origine persistent. Les durées excluent la
+Ce banc historique conserve 39 limites modifiées. Les durées excluent la
 préparation et la recherche de consigne.
 Le graphique montre le programme initial avant correction finale.
 
@@ -250,6 +261,22 @@ coupures simulées, il faut retrouver le primaire pour terminer le transfert.
 
 [Rejouer les sept scénarios initiaux](docs/testing/surveillance42/README.md) · [Comprendre le bilan de masse](docs/science/model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon)
 
+**Si le primaire disparaît définitivement**, la [reprise progressive](docs/testing/reprise54/README.md)
+retrouve les 24 actions confirmées sur un volume distinct. Les deux
+suivantes, copiées sans confirmation, sont rejouées. À la fin du scénario,
+les 30 reçus sont présents une seule fois. L’essai utilise un seul hôte
+et une série connue à l’avance. Il reste à le refaire entre deux sites
+indépendants alimentés en direct.
+
+### Peut-on remplacer deux débits manquants par des pressions ?
+
+Sur un [maillage simulé](docs/science/validation/estimation54/README.md),
+le nouvel estimateur retrouve deux injections simultanément à **8 des 12
+instants** auparavant refusés. L’erreur moyenne sur les 16 valeurs retrouvées
+est de 0,020 kg/s. Les quatre refus restants signalent une pression tardive,
+suspecte, moyennée ou contradictoire. Cette option de la bibliothèque Rust
+exige un manomètre utilisable à la référence et sur chaque nœud concerné.
+
 ### Que faire si les mesures arrivent en retard ?
 
 **La commande de référence reste inchangée.** Deux essais sur des
@@ -372,6 +399,24 @@ reste limitée au banc de recherche.
 
 [Exercice corrigé sur les échos de pression](docs/science/validation/transient/e06/retours47/exercice.md) · [Écarts aux mesures et domaine de validité](docs/science/validation/transient/e06/README.md)
 
+### Que changent les dérivations lors d’une rupture ?
+
+Le [banc de recherche à 51,3 bar](docs/science/validation/transient/e06/ramifie54/README.md)
+compare deux côtés d’une rupture de méthane à stock initial égal. À
+310,6 millisecondes, le côté à trois piquages a rejeté **44,9 g de plus**
+que le tube droit, même si son débit est alors inférieur. Le résultat
+reste à confronter à un essai ramifié haute pression. Le moteur de réseau
+maintient son refus des accidents.
+
+![Débit et masse rejetée à chaque lèvre pour un tube droit et un côté à trois piquages](docs/science/validation/transient/e06/ramifie54/courbes.svg)
+
+### Peut-on prévoir les hydrates dans un mélange ?
+
+Le [modèle expérimental méthane et CO₂](docs/science/validation/hydrates-e08/melanges54/README.md)
+réduit certaines erreurs de pression de dissociation, mais les augmente
+sur deux séries. L’outil garde donc la réponse **indéterminée** pour
+le risque d’hydrates de ces mélanges.
+
 ## Comparaison avec SIMONE
 
 Au 22 décembre 2026, le
@@ -388,7 +433,7 @@ en aval peut devenir insuffisante.
 | Famille d’usages | Parcours avec témoin reproductible | Exemple de limite |
 |---|---:|---|
 | F1 · Étudier le transport sur 24 h | 6 sur 6 | [Pression aval insuffisante après fermeture](docs/science/validation/transient/r03-web/reproduction.md) |
-| F2 · Planifier et dimensionner | 5 sur 5 | [39 limites modifiées sur 4 197 nœuds](docs/science/validation/transient/c05/stabilite46/README.md) |
+| F2 · Planifier et dimensionner | 5 sur 5 | [Débits inverses sur trois ouvrages en 24 h](docs/science/validation/transient/c05/secteurs54/README.md) |
 | F3 · Observer et prévoir | 4 sur 4 | [12 pertes sur 70 sans alarme](docs/testing/surveillance47/README.md) |
 | F4 · Étudier des phénomènes particuliers | 7 sur 8 | [Rupture sur réseau ramifié hors domaine](docs/science/validation/transient/e06/README.md) |
 
