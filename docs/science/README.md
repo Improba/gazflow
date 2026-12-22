@@ -27,7 +27,7 @@ les essais déjà réalisés et les preuves encore nécessaires pour chaque usag
 
 - **Pression de cuve.** Comparer le [temps de passage de la cible](validation/transient/e06/cuve/etude/README.md) en adiabatique et en isotherme. La CLI et le navigateur interrogent les mêmes équations. Une quadrature distincte vérifie 36 franchissements.
 - **Stock et régulation.** Le [calcul continu après réduction de débit](validation/transient/regulation47/README.md) encadre la seconde ouverture de la vanne et le minimum de stock sur deux cas de 16 s.
-- **Réflexion.** Sur [cinq réseaux d’air](validation/transient/e06/retours47/README.md), l’amplitude peut s’améliorer tandis que les délais restent en désaccord. Le refus des accidents en conduite est maintenu.
+- **Réflexion.** Sur [cinq réseaux d’air](validation/transient/e06/retours47/README.md), l’amplitude peut s’améliorer tandis que les délais restent en désaccord. L’[exercice corrigé](validation/transient/e06/retours47/exercice.md) montre quand le signal peut parvenir à un capteur. Le refus des accidents en conduite est maintenu.
 - **Bilan indisponible.** Les [débits et stocks locaux](../testing/surveillance47/methode.md) peuvent signaler un déficit persistant à vérifier. Les biais partagés limitent son interprétation.
 - **Prévision en retard.** Distinguer une [mesure ancienne](../testing/prevoir47.md) et [l’absence de livraison à l’échéance](../testing/prevoir47b.md). Les cibles des périodes de coupure sont utilisées pour la notation après émission.
 
@@ -346,6 +346,13 @@ les mêmes heures pour les deux méthodes. La disponibilité des observations
 reste une hypothèse. La variante reste expérimentale.
 
 ## Mesurer les performances
+
+Le [bilan du 22 décembre](validation/benchmarks/performances-22-decembre.md)
+sépare les 54 mesures de la révision `1c341f2` des journées simulées lors
+des campagnes antérieures. Le temps d’une résolution stationnaire,
+l’intégration transitoire et la commande complète ne couvrent pas les
+mêmes opérations. Pour chaque comparaison, relever aussi les conditions
+de départ, le stock final et les limites modifiées.
 
 **Reproductibilité sur grand réseau.** Pour une [journée pilotée](validation/transient/c05/stabilite46/README.md)
 de 4 197 nœuds avec 39 limites modifiées, les quatre commandes sur

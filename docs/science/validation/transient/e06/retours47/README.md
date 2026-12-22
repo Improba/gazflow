@@ -17,6 +17,8 @@ Ce banc acoustique autonome ne modifie aucune loi de GazFlow. Les essais
 d’air à faible surpression ne reproduisent ni une décharge sonique ni
 deux lèvres de rupture. Le [refus R21](../README.md) reste en vigueur.
 
+[Exercice corrigé](exercice.md) · Décider à partir des capteurs disponibles avant et après le premier écho.
+
 ## Détente par membrane, deux fonds fermés
 
 [Yoshioka et Morikawa, 1976, § 4.5, figures 8 et 9, p. 219](https://www.jstage.jst.go.jp/article/sicetr1965/12/2/12_2_215/_pdf#page=5)

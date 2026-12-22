@@ -64,6 +64,36 @@ Le plan J/J+1 accepte l’état estimé sur la conduite du banc D04 après rejeu
 
 Les [campagnes transitoires](testing/campaigns-b11.md) peuvent être lancées en ligne de commande via le serveur local. La file SQLite garde les entrées, les blocs et les bilans. La reprise après perte du processus vérifie le préfixe par recalcul.
 
+## Examiner un écart de comptage
+
+Dans **Étude transitoire**, utiliser **Lire les résultats** pour ouvrir
+le [journal de relève](quickstart.md#vérifier-une-relève-après-interruption).
+Repérer le tronçon, l’heure physique du début de l’incident et celle de
+réception du message. Si le bilan est indisponible, examiner les index
+et la cohérence des débits avant de conclure.
+
+| Indication | Lecture |
+|---|---|
+| Interruption du bilan | Un terme manque. Le bilan ne permet pas de trancher. |
+| Écart persistant des débits | Vérifier les mesures, en particulier les erreurs partagées entre instruments. |
+| Alarme | Examiner la localisation et le délai depuis le début physique de la perte simulée. |
+
+Sur les [35 rejeux](testing/surveillance47/README.md), les douze pertes
+sans alarme produisent un écart reçu après 127 s. Cet écart ne compte
+pas comme une détection dans le délai de 120 s.
+
+## Préparer un exercice de rupture
+
+Pour [décrire une ouverture](quickstart.md#préparer-un-exercice-de-rupture),
+choisir le sens du tracé et le point kilométrique. Sur un même diamètre
+local, une ouverture de 10 % du diamètre représente 1 % de la section.
+Relire la fiche exportée sur la même révision du réseau. Elle contient
+la géométrie de l’exercice et ne déclenche aucun calcul hydraulique.
+
+Pour s’entraîner à interpréter une pression réfléchie, utiliser séparément
+l’[exercice sur un banc d’air](science/validation/transient/e06/retours47/exercice.md).
+Ses signaux sont synthétiques et indépendants de la fiche du réseau.
+
 ## Examiner une fermeture ou un risque d’hydrates
 
 Pour comparer la dépressurisation d’une cuve avec et sans apport de chaleur,
