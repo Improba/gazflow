@@ -5,9 +5,11 @@
 ## Résultats du 22 décembre 2026
 
 Les [réglages sur 4 197 nœuds](validation/transient/c05/secteurs54/README.md)
-respectent les limites stationnaires sur deux nominations. Les essais
-journaliers et la [comparaison avec bascules de régime](validation/planning/regimes54/README.md)
-conservent leurs critères de refus. Les études de
+respectent les limites stationnaires sur deux nominations. Avec
+[trois ouvrages sans débit fermés](validation/transient/c05/isolement55/README.md),
+les deux journées de 24 h les respectent aussi aux fins de pas. La
+[comparaison avec bascules de régime](validation/planning/regimes54/README.md)
+reste refusée. Les études de
 [rupture ramifiée](validation/transient/e06/ramifie54/README.md),
 [reconstruction de mesures](validation/estimation54/README.md),
 [mélanges hydratables](validation/hydrates-e08/melanges54/README.md) et

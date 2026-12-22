@@ -25,16 +25,19 @@ class TestDynamic(unittest.TestCase):
         sources = frozen.sources()
         sources.pop(frozen.PROTOCOL_FILE)
         sources["coupled.json"] = frozen.CASES["coupled"][1]
-        # The archived result names the original validator and D01. Check both
-        # exact versions without assigning the new sources to the old run.
+        # The archived result names the original validator, D01 and estimator.
+        # Check their exact versions without assigning the new sources to the old run.
         archived = record["manifest"]["sources"].copy()
         self.assertEqual(archived.pop("frozen.py"),
                          "0b701dda01f307b41772871feb69d1ae60913c8c84bfc159fc96022531b2f325")
         self.assertEqual(archived.pop("measurement_replay.rs"),
                          frozen.spec()["estimator"]["d01_sha256"])
         self.assertEqual(sources.pop("frozen.py"),
-                         "0c92ad1cab3f93a0ac41dd9a12536546e77c84a5b2c912c3a6eb71e487374755")
+                         "66a4e5ec005d41c1bc6fb6805a73ba5bb507d7eca540381928c73613d66d08e0")
         self.assertEqual(sources.pop("measurement_replay.rs"), frozen.D01_WITH_MASS)
+        self.assertEqual(archived.pop("mesh.rs"),
+                         frozen.spec()["estimator"]["mesh_sha256"])
+        self.assertEqual(sources.pop("mesh.rs"), frozen.MESH_WITH_RECOVERY)
         self.assertEqual(archived, sources)
 
     def test_only_the_mass_unit_was_added(self):

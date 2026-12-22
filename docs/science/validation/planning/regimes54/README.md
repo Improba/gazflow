@@ -2,8 +2,8 @@
 
 **Les 581 dates de J2 coïncident à 100 s dans les fenêtres de bascule.
 Le classement reste suspendu.** Le défaut de masse cumulé de la hausse
-dépasse le seuil de 100 µg. Le tableau reprend les journaux bruts.
-Le contrôle indépendant complet reste à confirmer.
+dépasse le seuil de 100 µg. Le tableau reprend les journaux bruts, et le
+[contrôle indépendant](controle.json) complet confirme ce seul motif de refus.
 
 | Programme | Pas acceptés | Reprises | Défaut cumulé J2 | Intégration |
 |---|---:|---:|---:|---:|
@@ -14,6 +14,33 @@ Le [relevé](mesures.json) conserve les empreintes des pas et les cumuls
 aux deux extrémités de J2. Les durées individuelles ont été mesurées
 lors d'un rejeu simultané des deux programmes dans un conteneur limité
 à deux CPU. Elles excluent la recherche des fenêtres et la préparation.
+
+## Ce que conclut le contrôle complet
+
+Le lecteur indépendant relit J1, les deux réalisations et les 48 h. Les
+dates, les régimes, le service aux 129 sorties, le stock final et les
+bilans sur 48 h passent. Aucun écart de livraison n'apparaît entre les
+deux programmes. Le défaut de J2 est recalculé à partir des conduites.
+
+| Défaut J2, en µg | Maintien | Hausse | Seuil |
+|---|---:|---:|---:|
+| Grille à 100 s | 89,22 | **103,74** | 100 |
+| Grille à 90 s | **106,73** | **113,67** | 100 |
+
+La grille à 90 s ne lève donc pas le refus. L'écart vient des conduites
+(104,83 µg sur la hausse à 100 s, contre −1,08 µg aux nœuds). Les défauts
+sont positifs pour 377 pas sur 581 et ne se compensent pas. Le cumul représente 3 × 10⁻¹⁵ du stock, soit
+une trentaine d'arrondis unitaires en double précision. **Le seuil n'est pas
+modifié et aucun programme n'est classé.** Une piste serait de
+reporter le défaut d'un pas sur le suivant dans l'équation de continuité,
+puis de rejouer toute la campagne avec ce nouveau schéma.
+
+Un premier passage s'arrêtait sur les trois premières heures de J2.
+Le témoin de [replan50](../replan50/README.md) précède la
+[somme compensée des échanges](../bilan52/README.md), qui modifie les trois
+colonnes de bilan de chaque pas. Le lecteur compare désormais tous les
+autres champs, identiques entre les deux moteurs sur ces 72 pas. Les
+colonnes de bilan sont recalculées séparément.
 
 ## Ce qui change au retour à la consigne
 

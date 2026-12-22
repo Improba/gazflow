@@ -15,6 +15,10 @@ from controle50 import (CUT, DT, FINE, NEWTON_SHA, PLANS, SAVE, SHA, SHA_B, Shif
                         ref, require, score, source, step)
 
 SWITCH = "controlValve_6"
+# Les trois premières heures de replan50, hors colonnes de bilan. La somme
+# compensée des échanges (bilan52) modifie ces colonnes sans changer les états.
+BALANCE = ("net_kg", "step_error_kg", "cumulative_error_kg")
+HYDRAULIC_3H = "946b6a5b558b17879accb65d16940c069a4e1d74a2ae6a80e61d4b79db1b562f"
 GRIDS = {150: 300, 100: 300, 90: 450}
 
 
@@ -26,6 +30,13 @@ def reference(file, digest):
 
 HISTORY = reference("rapport.json", "7db351981e558599ecc9fa80f8b96f1bd6e5f69aa9922d4a7f3c19497bdd8c24")
 NATIVE = reference("grille.json", "fd209038267447d60f4fd69b55b33dab369127a7e8bc88de8217cdc37b859df8")
+
+
+def hydraulic(row):
+    """Sérialiser l'état et les échanges instantanés, sans les défauts recalculés ailleurs."""
+    require(all(k in row for k in BALANCE), "colonnes de bilan")
+    state = {k: v for k, v in row.items() if k not in BALANCE}
+    return json.dumps(state, sort_keys=True, separators=(",", ":")).encode() + b"\n"
 
 
 def calendar(dt, guard=True):
@@ -177,9 +188,9 @@ def audit(folder, archive, steady, data, dt, guard=True):
             for t in times:
                 raw_row = next(stream)
                 digest.update(raw_row)
-                if t - offset <= 10800:
-                    prefix.update(raw_row)
                 row = json.loads(raw_row)
+                if actual and t - offset <= 10800:
+                    prefix.update(hydraulic(row))
                 module.DT = t - start
                 previous, metrics = step(day, name, row, previous, t, endpoint,
                                          targets, service, model.command)
@@ -205,8 +216,8 @@ def audit(folder, archive, steady, data, dt, guard=True):
                         and not end["initial_equilibrium"]["is_equilibrium"], "régimes")
             else:
                 require(witness["samples_sha256"] == digest.hexdigest(), "J1 différent")
-            require(h["initial_state_sha256"] == witness["initial_state_sha256"]
-                    and prefix.hexdigest() == witness["first_3h_sha256"], "état initial ou préfixe")
+            require(h["initial_state_sha256"] == witness["initial_state_sha256"], "état initial")
+            require(not actual or prefix.hexdigest() == HYDRAULIC_3H, "préfixe hydraulique")
             critical = c12.critical_nomination(rows)
             executions[name] = dict(steps=len(rows), rejected=end["rejected"], changes=changes,
                 samples_sha256=digest.hexdigest(), schedule_sha256=h["stamp"]["boundaries_sha256"],

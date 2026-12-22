@@ -1,10 +1,11 @@
 """Contrôles rapides sans trajectoires ni données GasLib."""
 from copy import deepcopy
+import json
 from math import nan
 import unittest
 
-from verifier import (CUT, GRIDS, HISTORY, calendar, compare_service,
-                      original_knots, ref, score)
+from verifier import (BALANCE, CUT, GRIDS, HERE, HISTORY, calendar, compare_service,
+                      hydraulic, original_knots, ref, score)
 
 
 class CalendarTests(unittest.TestCase):
@@ -63,6 +64,26 @@ class CalendarTests(unittest.TestCase):
         a["supply_kg"] += 1.
         with self.assertRaises(ValueError):
             score(a, b, HISTORY["forecast_choice"]["rankings"][0])
+
+    def test_only_balance_columns_leave_the_prefix(self):
+        row = dict(time_s=86550., p={"a": 5e6}, q={"b": 1.}, **dict.fromkeys(BALANCE, 1e-9))
+        self.assertEqual(hydraulic(row), hydraulic(row | dict.fromkeys(BALANCE, 2e-9)))
+        self.assertNotEqual(hydraulic(row), hydraulic(row | {"q": {"b": 1. + 1e-15}}))
+        for key in BALANCE:
+            with self.assertRaisesRegex(ValueError, "colonnes"):
+                hydraulic({k: v for k, v in row.items() if k != key})
+
+    def test_published_refusal_matches_the_unchanged_limit(self):
+        report = json.loads((HERE / "controle.json").read_text())
+        fields = ("solver_balance_kg", "summed_errors_kg", "independent_defect_kg")
+        self.assertEqual(report["mass_limit_kg"], 1e-7)
+        for grid in report["grids_s"].values():
+            expected = [f"{plan}/J2/{field}" for plan in ("hold", "quarter") for field in fields
+                        if abs(grid["day2"][plan][field]) > report["mass_limit_kg"]]
+            self.assertTrue(expected)
+            self.assertEqual(grid["failures"], expected)
+            self.assertFalse(grid["validated"])
+            self.assertIsNone(grid["scoring"])
 
 
 if __name__ == "__main__":

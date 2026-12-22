@@ -29,7 +29,8 @@ la recherche de consigne. Les deux calculs partageaient deux cœurs.
 
 Les inversions de débit imposent de revoir la commande. Un bilan de
 masse fermé ne garantit ni le retour au stock initial ni le respect
-des sens de circulation. Les temps dépassent cinq minutes pour 2476.
+des sens de circulation. La [fermeture des trois ouvrages](../isolement55/README.md),
+sans débit au départ, supprime ces inversions sur la journée. Les temps dépassent cinq minutes pour 2476.
 Ces essais ne prouvent rien entre les fins de pas.
 
 ## Reproduire les deux comparaisons

@@ -1,0 +1,180 @@
+{
+  "mass_limit_kg": 1e-07,
+  "grids_s": {
+    "100": {
+      "validated": false,
+      "failures": [
+        "quarter/J2/solver_balance_kg",
+        "quarter/J2/summed_errors_kg",
+        "quarter/J2/independent_defect_kg"
+      ],
+      "scoring": null,
+      "service": {
+        "exits": 129,
+        "pairs": 74949,
+        "max_rate_kg_s": 0.0,
+        "max_hour_kg": 0.0,
+        "max_day_kg": 0.0
+      },
+      "executions": {
+        "actual_hold": {
+          "steps": 581,
+          "rejected": 2,
+          "changes": [
+            {
+              "start_s": 29500,
+              "end_s": 29600,
+              "mode": "wide_open"
+            },
+            {
+              "start_s": 40700,
+              "end_s": 40800,
+              "mode": "regulating"
+            }
+          ],
+          "samples_sha256": "2d878807b9985cf2dd2aa8216b358f19373985df8c283f2893403c11c54717ed"
+        },
+        "actual_quarter": {
+          "steps": 581,
+          "rejected": 2,
+          "changes": [
+            {
+              "start_s": 29500,
+              "end_s": 29600,
+              "mode": "wide_open"
+            },
+            {
+              "start_s": 40300,
+              "end_s": 40400,
+              "mode": "regulating"
+            }
+          ],
+          "samples_sha256": "0e9f81e1e9e2ec2e4d8210b2586cb6fa77a714f0e2e73a4be04354d203af5a75"
+        }
+      },
+      "day2": {
+        "hold": {
+          "solver_balance_kg": 8.92202470317884e-08,
+          "summed_errors_kg": 8.922024703178842e-08,
+          "independent_defect_kg": 8.921978798975359e-08,
+          "cell_defect_kg": 9.01720300369208e-08,
+          "node_defect_kg": -9.522420471672175e-10
+        },
+        "quarter": {
+          "solver_balance_kg": 1.0374331608178478e-07,
+          "summed_errors_kg": 1.0374331608178478e-07,
+          "independent_defect_kg": 1.0374312607746659e-07,
+          "cell_defect_kg": 1.0482804218677508e-07,
+          "node_defect_kg": -1.084916109308486e-09
+        }
+      },
+      "full": {
+        "hold": {
+          "solver_balance_kg": 6.852492043997955e-08,
+          "summed_errors_kg": 6.852492043997955e-08,
+          "independent_defect_kg": 6.71694898019541e-08,
+          "cell_defect_kg": 6.880012052417692e-08,
+          "node_defect_kg": -1.6306307222228232e-09,
+          "failures": []
+        },
+        "quarter": {
+          "solver_balance_kg": 8.304798948997593e-08,
+          "summed_errors_kg": 8.304798948997591e-08,
+          "independent_defect_kg": 8.16928278896671e-08,
+          "cell_defect_kg": 8.34561326740312e-08,
+          "node_defect_kg": -1.7633047843640917e-09,
+          "failures": []
+        }
+      }
+    },
+    "90": {
+      "validated": false,
+      "failures": [
+        "hold/J2/solver_balance_kg",
+        "hold/J2/summed_errors_kg",
+        "hold/J2/independent_defect_kg",
+        "quarter/J2/solver_balance_kg",
+        "quarter/J2/summed_errors_kg",
+        "quarter/J2/independent_defect_kg"
+      ],
+      "scoring": null,
+      "service": {
+        "exits": 129,
+        "pairs": 75594,
+        "max_rate_kg_s": 0.0,
+        "max_hour_kg": 0.0,
+        "max_day_kg": 0.0
+      },
+      "executions": {
+        "actual_hold": {
+          "steps": 586,
+          "rejected": 2,
+          "changes": [
+            {
+              "start_s": 29520,
+              "end_s": 29610,
+              "mode": "wide_open"
+            },
+            {
+              "start_s": 40680,
+              "end_s": 40770,
+              "mode": "regulating"
+            }
+          ],
+          "samples_sha256": "42de12a096725fc874613bee096e38fbe5c3b95ea8a1ad44f21d9968425f150a"
+        },
+        "actual_quarter": {
+          "steps": 586,
+          "rejected": 2,
+          "changes": [
+            {
+              "start_s": 29520,
+              "end_s": 29610,
+              "mode": "wide_open"
+            },
+            {
+              "start_s": 40320,
+              "end_s": 40410,
+              "mode": "regulating"
+            }
+          ],
+          "samples_sha256": "f957b1f8e1d360227d77bc7d7111124490042753b73b4b056ed50fc85535e1f8"
+        }
+      },
+      "day2": {
+        "hold": {
+          "solver_balance_kg": 1.0673122214344142e-07,
+          "summed_errors_kg": 1.0673122214344142e-07,
+          "independent_defect_kg": 1.0673146127746082e-07,
+          "cell_defect_kg": 1.0820617090408576e-07,
+          "node_defect_kg": -1.4747096266249368e-09
+        },
+        "quarter": {
+          "solver_balance_kg": 1.1366620361164932e-07,
+          "summed_errors_kg": 1.1366620361164935e-07,
+          "independent_defect_kg": 1.1366607569573647e-07,
+          "cell_defect_kg": 1.1496082540813308e-07,
+          "node_defect_kg": -1.2947497123966138e-09
+        }
+      },
+      "full": {
+        "hold": {
+          "solver_balance_kg": 8.603589555163257e-08,
+          "summed_errors_kg": 8.603589555163257e-08,
+          "independent_defect_kg": 8.468116308966133e-08,
+          "cell_defect_kg": 8.683426139134188e-08,
+          "node_defect_kg": -2.1530983016805425e-09,
+          "failures": []
+        },
+        "quarter": {
+          "solver_balance_kg": 9.297087701984047e-08,
+          "summed_errors_kg": 9.297087701984049e-08,
+          "independent_defect_kg": 9.161577750793698e-08,
+          "cell_defect_kg": 9.35889158953892e-08,
+          "node_defect_kg": -1.9731383874522197e-09,
+          "failures": []
+        }
+      }
+    }
+  }
+}

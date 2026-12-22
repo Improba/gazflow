@@ -45,7 +45,8 @@ docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/te46
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45/moteur
-  for suite in planning/replan50 transient/c05/nomination50 transient/c05/melange50 transient/e06/branches50 transient/b14/precision50 hydrates-e08/melanges50 \
+  for suite in planning/regimes54 transient/c05/isolement55 transient/e06/ramifie54 hydrates-e08/melanges54 \
+    planning/replan50 transient/c05/nomination50 transient/c05/melange50 transient/e06/branches50 transient/b14/precision50 hydrates-e08/melanges50 \
     planning/replan49 transient/regulation49 transient/e06/tube49/paroi planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 transient/c05/stabilite46 transient/regulation46 transient/regulation47 transient/e06/retours47 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
   do
     python3 -B -m unittest discover -s "/repo/docs/science/validation/$suite"

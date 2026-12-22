@@ -63,12 +63,17 @@ def verify_replay(data, original):
     require(sha256(prior).hexdigest() == original, "Changed D01 beyond the mass unit")
 
 
+# The estimator with mixed-boundary recovery reproduces every frame of both
+# frozen draws. See README.md before accepting another version of this file.
+MESH_WITH_RECOVERY = "666e1c28aae6a5997d5663052ad9aea75b0969d5c7655ab3de5bcabb9b76f6dc"
+
+
 def sources():
     protocol = spec()
     estimator = protocol["estimator"]
     fixed = {
         REFERENCE: protocol["reference"]["sha256"],
-        STUDY / "src/state_estimation/mesh.rs": estimator["mesh_sha256"],
+        STUDY / "src/state_estimation/mesh.rs": MESH_WITH_RECOVERY,
         STUDY / "src/state_estimation.rs": estimator["d02_sha256"],
         STUDY / "src/measurement_replay.rs": estimator["d01_sha256"],
     }

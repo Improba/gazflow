@@ -176,6 +176,27 @@ sur fenêtre, y compris les refus, restent identiques après décodage JSON.
 Seul `elapsed_ns` change. C’est une vérification de non-régression sur
 le même tirage.
 
+## Relecture après la reconstruction des injections manquantes
+
+La [reconstruction des injections manquantes](../../estimation54/README.md)
+généralise l’arbre de `mesh.rs` à plusieurs pressions fixées. Le calcul
+ordinaire garde une seule racine et des boucles fermées. L’empreinte du
+protocole continue de désigner l’estimateur d’origine, et le
+[contrôle des sources](frozen.py) nomme séparément la version courante.
+
+Le rejeu du 22 décembre régénère les deux tirages à partir de leur `nonce`.
+Les empreintes des observations concordent avec celles déjà publiées. Les
+révisions `9686cb1` et `f7700d6` du moteur, compilées séparément, donnent
+les mêmes 289 dossiers instantanés et 289 dossiers sur fenêtre pour chaque
+tirage, refus compris, après décodage JSON. Seul `elapsed_ns` change.
+Ce contrôle de non-régression n’apporte aucune validation supplémentaire
+et ne porte pas sur la nouvelle reconstruction.
+
+| Tirage | SHA-256 commun des dossiers `[snapshot, window]`, clés triées et sans espaces |
+|---|---|
+| Une boucle | `661d63a3952198ad2a830a984248f5ff0a995896b17885c8059bb4125cd52c15` |
+| Deux boucles couplées | `67f0512bec53398c7c307a62e64105fe1030b1b957bac14fb6ba7ca052dafc2e` |
+
 ## Reproduire sans donner les cibles à l’estimateur
 
 Employer des conteneurs temporaires bornés, un fil de calcul, sans
