@@ -896,6 +896,7 @@ impl InitialInput {
             element_inlet_flow_kg_s: BTreeMap::new(),
             stationary_station_values: Default::default(),
             pipe_cell_density_kg_m3: BTreeMap::new(),
+            pipe_mass_defect_kg: BTreeMap::new(),
             quality: None,
             modes: None,
             logic_stopped_stations: Default::default(),

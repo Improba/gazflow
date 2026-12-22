@@ -1,0 +1,294 @@
+{
+ "accepted": true,
+ "threshold_kg": 1e-07,
+ "grids_s": {
+  "100": {
+   "accepted": true,
+   "choice_sha256": "59acb31316f6a0e424bf3a11fe4280b287615f0700ba8faa3ce7745f6fc95e2c",
+   "hydraulic_3h_sha256": "ec7cfaed402394782e00f235297b1731f1f22a413e7eb4e33c8a4db7024e8639",
+   "deviation": {
+    "actual_hold": {
+     "pressure_pa": 1.30385160446167e-08,
+     "flow_kg_s": 1.1027623258996755e-11,
+     "steps": 581,
+     "within": true
+    },
+    "actual_quarter": {
+     "pressure_pa": 1.30385160446167e-08,
+     "flow_kg_s": 1.0658141036401503e-11,
+     "steps": 581,
+     "within": true
+    }
+   },
+   "executions": {
+    "day1": {
+     "steps": 216,
+     "rejected": 0,
+     "changes": [],
+     "samples_sha256": "9e00095336b0a17957fb7a60abb0b0d5e3c7121e22f50522d5df258d36ae0baf"
+    },
+    "truth": {
+     "steps": 144,
+     "rejected": 0,
+     "changes": [],
+     "samples_sha256": "3af4b6d383da01d84dc73bf136adc2fe0ddb68a2e82ab9c3dd26873bf5b49aef"
+    },
+    "actual_hold": {
+     "steps": 581,
+     "rejected": 2,
+     "changes": [
+      {
+       "start_s": 29500,
+       "end_s": 29600,
+       "mode": "wide_open"
+      },
+      {
+       "start_s": 40700,
+       "end_s": 40800,
+       "mode": "regulating"
+      }
+     ],
+     "samples_sha256": "857cd8a5f1dc6b28193d1c30b2e54f0ed2c3e1614215c939d59fcdd5b74b7acb"
+    },
+    "actual_quarter": {
+     "steps": 581,
+     "rejected": 2,
+     "changes": [
+      {
+       "start_s": 29500,
+       "end_s": 29600,
+       "mode": "wide_open"
+      },
+      {
+       "start_s": 40300,
+       "end_s": 40400,
+       "mode": "regulating"
+      }
+     ],
+     "samples_sha256": "02e685f5411783247347371e11f4e5492f65273cd8af7722d2b2dc92f7df32ee"
+    }
+   },
+   "day1": {
+    "solver_balance_kg": -2.0695326591808853e-08,
+    "summed_errors_kg": -2.0695326591808853e-08,
+    "independent_defect_kg": -2.2050298187799484e-08,
+    "cell_defect_kg": -2.137190951274388e-08,
+    "node_defect_kg": -6.783886750556057e-10,
+    "failures": []
+   },
+   "day2": {
+    "hold": {
+     "solver_balance_kg": -1.20865992884848e-09,
+     "summed_errors_kg": -1.2086599288484893e-09,
+     "independent_defect_kg": -1.2088803468519944e-09,
+     "cell_defect_kg": -1.489803092904155e-11,
+     "node_defect_kg": -1.1939823159229527e-09,
+     "failures": []
+    },
+    "quarter": {
+     "solver_balance_kg": -8.48344026425346e-10,
+     "summed_errors_kg": -8.483440264253297e-10,
+     "independent_defect_kg": -8.481873539030138e-10,
+     "cell_defect_kg": 7.051419924418929e-11,
+     "node_defect_kg": -9.18701553147203e-10,
+     "failures": []
+    }
+   },
+   "full": {
+    "hold": {
+     "solver_balance_kg": -2.1903986520657333e-08,
+     "summed_errors_kg": -2.1903986520657343e-08,
+     "independent_defect_kg": -2.3259178534651478e-08,
+     "cell_defect_kg": -2.138680754367292e-08,
+     "node_defect_kg": -1.8723709909785583e-09,
+     "failures": []
+    },
+    "quarter": {
+     "solver_balance_kg": -2.15436706182342e-08,
+     "summed_errors_kg": -2.1543670618234186e-08,
+     "independent_defect_kg": -2.2898485541702498e-08,
+     "cell_defect_kg": -2.1301395313499692e-08,
+     "node_defect_kg": -1.5970902282028088e-09,
+     "failures": []
+    }
+   },
+   "service": {
+    "exits": 129,
+    "pairs": 74949,
+    "max_rate_kg_s": 0.0,
+    "max_hour_kg": 0.0,
+    "max_day_kg": 0.0
+   },
+   "scoring": [
+    {
+     "premium_eur_kg": 0,
+     "hold_minus_quarter_eur": 37.63239896811865,
+     "numerical_floor_eur": 0.0001004,
+     "nominal": "quarter",
+     "minimax": "quarter",
+     "dominant": "quarter"
+    },
+    {
+     "premium_eur_kg": 0.02,
+     "hold_minus_quarter_eur": -2.985812272090989,
+     "numerical_floor_eur": 0.0001044,
+     "nominal": "hold",
+     "minimax": "hold",
+     "dominant": null
+    },
+    {
+     "premium_eur_kg": 0.018616,
+     "hold_minus_quarter_eur": -0.17503205426848467,
+     "numerical_floor_eur": 0.00010412319999999999,
+     "nominal": "hold",
+     "minimax": "hold",
+     "dominant": null
+    }
+   ]
+  },
+  "90": {
+   "accepted": true,
+   "choice_sha256": "59acb31316f6a0e424bf3a11fe4280b287615f0700ba8faa3ce7745f6fc95e2c",
+   "hydraulic_3h_sha256": "ec7cfaed402394782e00f235297b1731f1f22a413e7eb4e33c8a4db7024e8639",
+   "deviation": {
+    "actual_hold": {
+     "pressure_pa": 1.30385160446167e-08,
+     "flow_kg_s": 1.0373923942097463e-11,
+     "steps": 586,
+     "within": true
+    },
+    "actual_quarter": {
+     "pressure_pa": 1.30385160446167e-08,
+     "flow_kg_s": 8.58335624798201e-12,
+     "steps": 586,
+     "within": true
+    }
+   },
+   "executions": {
+    "day1": {
+     "steps": 216,
+     "rejected": 0,
+     "changes": [],
+     "samples_sha256": "9e00095336b0a17957fb7a60abb0b0d5e3c7121e22f50522d5df258d36ae0baf"
+    },
+    "truth": {
+     "steps": 144,
+     "rejected": 0,
+     "changes": [],
+     "samples_sha256": "3af4b6d383da01d84dc73bf136adc2fe0ddb68a2e82ab9c3dd26873bf5b49aef"
+    },
+    "actual_hold": {
+     "steps": 586,
+     "rejected": 2,
+     "changes": [
+      {
+       "start_s": 29520,
+       "end_s": 29610,
+       "mode": "wide_open"
+      },
+      {
+       "start_s": 40680,
+       "end_s": 40770,
+       "mode": "regulating"
+      }
+     ],
+     "samples_sha256": "155d4fe635d3578006a761f5de8b6a97fc7c31c8b16648d8b7335f29d14f5e14"
+    },
+    "actual_quarter": {
+     "steps": 586,
+     "rejected": 2,
+     "changes": [
+      {
+       "start_s": 29520,
+       "end_s": 29610,
+       "mode": "wide_open"
+      },
+      {
+       "start_s": 40320,
+       "end_s": 40410,
+       "mode": "regulating"
+      }
+     ],
+     "samples_sha256": "a2f36e18a77011d82a9e94e1b03f720f0714ce45a0aa7acc6d40603c3c20218b"
+    }
+   },
+   "day1": {
+    "solver_balance_kg": -2.0695326591808853e-08,
+    "summed_errors_kg": -2.0695326591808853e-08,
+    "independent_defect_kg": -2.2050298187799484e-08,
+    "cell_defect_kg": -2.137190951274388e-08,
+    "node_defect_kg": -6.783886750556057e-10,
+    "failures": []
+   },
+   "day2": {
+    "hold": {
+     "solver_balance_kg": -1.1159625675967971e-09,
+     "summed_errors_kg": -1.1159625675968098e-09,
+     "independent_defect_kg": -1.1164509249989984e-09,
+     "cell_defect_kg": -2.362895742687414e-10,
+     "node_defect_kg": -8.80161350730257e-10,
+     "failures": []
+    },
+    "quarter": {
+     "solver_balance_kg": -1.498486380972643e-09,
+     "summed_errors_kg": -1.4984863809726553e-09,
+     "independent_defect_kg": -1.4983134858872654e-09,
+     "cell_defect_kg": -3.541416215458277e-10,
+     "node_defect_kg": -1.1441718643414378e-09,
+     "failures": []
+    }
+   },
+   "full": {
+    "hold": {
+     "solver_balance_kg": -2.181128915940565e-08,
+     "summed_errors_kg": -2.1811289159405664e-08,
+     "independent_defect_kg": -2.3166749112798485e-08,
+     "cell_defect_kg": -2.1608199087012622e-08,
+     "node_defect_kg": -1.5585500257858627e-09,
+     "failures": []
+    },
+    "quarter": {
+     "solver_balance_kg": -2.2193812972781496e-08,
+     "summed_errors_kg": -2.219381297278151e-08,
+     "independent_defect_kg": -2.354861167368675e-08,
+     "cell_defect_kg": -2.1726051134289707e-08,
+     "node_defect_kg": -1.8225605393970435e-09,
+     "failures": []
+    }
+   },
+   "service": {
+    "exits": 129,
+    "pairs": 75594,
+    "max_rate_kg_s": 0.0,
+    "max_hour_kg": 0.0,
+    "max_day_kg": 0.0
+   },
+   "scoring": [
+    {
+     "premium_eur_kg": 0,
+     "hold_minus_quarter_eur": 37.63521357792706,
+     "numerical_floor_eur": 0.0001004,
+     "nominal": "quarter",
+     "minimax": "quarter",
+     "dominant": "quarter"
+    },
+    {
+     "premium_eur_kg": 0.02,
+     "hold_minus_quarter_eur": -2.982768925956478,
+     "numerical_floor_eur": 0.0001044,
+     "nominal": "hold",
+     "minimax": "hold",
+     "dominant": null
+    },
+    {
+     "premium_eur_kg": 0.018616,
+     "hold_minus_quarter_eur": -0.1720045366877372,
+     "numerical_floor_eur": 0.00010412319999999999,
+     "nominal": "hold",
+     "minimax": "hold",
+     "dominant": null
+    }
+   ]
+  }
+ }
+}

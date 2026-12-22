@@ -238,6 +238,8 @@ pub(crate) struct PipeForcing {
     pressure_correction: [f64; 2],
     density_correction: [f64; 2],
     flow_correction: [f64; 2],
+    /// Mass already in excess of the integrated flows, in the same history combination.
+    mass_defect_kg: f64,
     density_scale: f64,
     seconds: Option<f64>,
     old_flux: f64,
@@ -252,6 +254,7 @@ impl PipeForcing {
             pressure_correction: [0.0; 2],
             density_correction: [0.0; 2],
             flow_correction: [0.0; 2],
+            mass_defect_kg: 0.0,
             density_scale: history.density_kg_m3.into_iter().sum(),
             seconds: Some(seconds),
             old_flux: 0.0,
@@ -270,6 +273,33 @@ impl PipeForcing {
         self.old_flux = self.history.mass_flow_kg_s[1] - self.history.mass_flow_kg_s[0];
         self.old_momentum_rate = previous_momentum_rate;
         self
+    }
+
+    /// Makes this stage absorb the defect committed by the accepted steps.
+    pub fn carrying(mut self, mass_defect_kg: f64) -> Self {
+        self.mass_defect_kg = mass_defect_kg;
+        self
+    }
+
+    /// Defect left by published densities and flows, including the carried part.
+    /// It is a restart quantity, so it uses the stored values and not the solver's scaled ones.
+    pub fn remaining_defect_kg(&self, cell: &PipeCell, current: PipeHistory) -> f64 {
+        let Some(seconds) = self.seconds else {
+            return 0.0;
+        };
+        let half_volume = 0.5 * cross_section(cell.diameter_m) * cell.length_m;
+        let mut total = super::CompensatedSum::default();
+        for i in 0..2 {
+            total.add(
+                half_volume * (current.density_kg_m3[i] - self.history.density_kg_m3[i]),
+            );
+            total.add(-half_volume * self.density_correction[i]);
+        }
+        let [inlet, outlet] = current.mass_flow_kg_s;
+        total.add(seconds * (outlet - inlet));
+        total.add(seconds * self.old_flux);
+        total.add(self.mass_defect_kg);
+        total.value()
     }
 
     pub fn with_earlier(mut self, earlier: PipeHistory, pressures: [f64; 2], weight: f64) -> Self {
@@ -420,7 +450,12 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
         .seconds
         .map_or(0.0, |seconds| 0.5 * area * cell.length_m / seconds);
     let stock_rate = R::from_f64(half_volume_per_second) * density_change;
-    let continuity = stock_rate + (m_out - m_in) + R::from_f64(forcing.old_flux);
+    let mut continuity = stock_rate + (m_out - m_in) + R::from_f64(forcing.old_flux);
+    if forcing.mass_defect_kg != 0.0
+        && let Some(seconds) = forcing.seconds
+    {
+        continuity = continuity + R::from_f64(forcing.mass_defect_kg / seconds);
+    }
     let boundary_scale = m_in.value().abs() + m_out.value().abs() + forcing.old_flux.abs();
     let dynamic_scale_kg_s = stock_rate.value().abs() + boundary_scale;
     let continuity_scale_kg_s = half_volume_per_second

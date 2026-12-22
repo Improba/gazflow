@@ -596,6 +596,19 @@ impl Newton<'_, '_> {
                 full_step = step_norm(&self.state, &direction, 1.0);
                 alpha = self.accepted_step(&direction, pseudo, method);
             }
+            // Both residual requests hold and only the step request is open. The line search then
+            // compares rounding noise: take the full step if those requests still hold after it.
+            // Nothing is accepted here, the next direction must meet the unchanged step request.
+            if alpha.is_none()
+                && method == NcpMethod::Min
+                && pseudo.is_none()
+                && matches!(self.time, TimeTerm::Implicit { .. })
+                && near_roundoff(self.options.continuity_tolerance)
+                && self.residual_converged(&report)
+                && self.full_step_keeps_residuals(&direction)
+            {
+                alpha = Some(1.0);
+            }
             let alpha = alpha.ok_or_else(|| Failure {
                 reason: "line search could not reduce scaled residual within the pressure domain"
                     .into(),
@@ -793,6 +806,36 @@ impl Newton<'_, '_> {
             alpha *= 0.5;
         }
         None
+    }
+
+    fn full_step_keeps_residuals(&mut self, direction: &[f64]) -> bool {
+        let count = self.system.pressure_count;
+        let floor = self.system.pressure_floor();
+        if positive_step(&self.state[..count], &direction[..count], floor) < 1.0 {
+            return false;
+        }
+        for ((target, &current), &delta) in
+            self.trial_state.iter_mut().zip(&self.state).zip(direction)
+        {
+            *target = current + delta;
+        }
+        let assembly = ActiveAssembly {
+            method: NcpMethod::Min,
+            floating: &self.floating,
+        };
+        self.trial_state.iter().all(|value| value.is_finite())
+            && self
+                .system
+                .assemble_with_modes(
+                    &self.trial_state,
+                    self.time,
+                    None,
+                    false,
+                    assembly,
+                    &mut self.trial_eval,
+                )
+                .is_ok()
+            && self.residual_converged(&self.system.report(&self.trial_eval, self.iteration, 0.0))
     }
 
     pub fn steady_residual(&mut self) -> Option<(f64, ConvergenceReport)> {

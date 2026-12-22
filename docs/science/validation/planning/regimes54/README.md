@@ -1,7 +1,8 @@
 # GasLib-582, comparer deux programmes quand le régulateur s'ouvre
 
 **Les 581 dates de J2 coïncident à 100 s dans les fenêtres de bascule.
-Le classement reste suspendu.** Le défaut de masse cumulé de la hausse
+Le classement reste suspendu avec ce moteur.** La correction annoncée plus
+bas a été faite et rejouée dans [report55](../report55/README.md). Le défaut de masse cumulé de la hausse
 dépasse le seuil de 100 µg. Le tableau reprend les journaux bruts, et le
 [contrôle indépendant](controle.json) complet confirme ce seul motif de refus.
 

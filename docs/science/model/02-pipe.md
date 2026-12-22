@@ -104,6 +104,26 @@ les densités acceptées à l’étape précédente. Si les mailles adjacentes
 transportent des gaz différents, le même point de pression peut porter
 deux densités historiques, une pour chaque côté de l’interface. [Forme boîte et conditions de ports, Fokken et al., §3.2](https://www.cambridge.org/core/journals/european-journal-of-applied-mathematics/article/efficient-simulation-of-coupled-gas-and-power-networks-under-uncertain-demands/ED11027369F0BD1F57CC41D2BA680CF0)
 
+### Report du défaut de masse
+
+Une continuité résolue près de l’arrondi laisse un défaut minuscule à chaque
+pas. Des défauts de même signe s’ajoutent sur des centaines de pas. Quand la
+tolérance de continuité vaut au plus 64 epsilon machine et que la composition
+n’est pas suivie, chaque maille conserve le défaut `Dⁿ`, en kg, laissé par les
+densités et les débits publiés. Pour Euler implicite,
+
+```text
+F_masse = (Mⁿ⁺¹ − Mⁿ + Dⁿ)/Δt + ṁ₂ⁿ⁺¹ − ṁ₁ⁿ⁺¹ = 0
+Dⁿ⁺¹ = Mⁿ⁺¹ − Mⁿ + Dⁿ + Δt (ṁ₂ⁿ⁺¹ − ṁ₁ⁿ⁺¹)
+```
+
+`D` cumule le défaut depuis le départ et le pas suivant l’absorbe. Avec
+TR-BDF2, il suit la même combinaison d’états passés que la masse. Il fait
+partie de l’état de reprise (`pipe_mass_defect_kg`). Avec les autres
+tolérances ou avec le suivi de la composition, `D` est absent et l’équation
+reste celle du paragraphe précédent. [Essai sur 582 nœuds](../validation/planning/report55/README.md)
+· [Test](../../../back/crates/gazflow-core/tests/transient_mass_carry.rs)
+
 La [comparaison TransHyDE](../validation/transhyde/README.md) distingue
 la sensibilité de `ρ(p_m)`, le [stock à deux ports](../../../back/crates/gazflow-core/examples/transhyde_stock.rs)
 et la [pression d’extrémité](../../../back/crates/gazflow-core/examples/transhyde_pressure.rs).

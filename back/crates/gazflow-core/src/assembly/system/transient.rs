@@ -332,11 +332,13 @@ pub struct InverseCflRefusal {
 pub(crate) struct CellHistory {
     pub state: PipeHistory,
     pressure_pa_abs: [f64; 2],
+    mass_defect_kg: f64,
 }
 
 impl CellHistory {
     fn forcing(self, seconds: f64) -> PipeForcing {
         PipeForcing::euler(self.state, Some(self.pressure_pa_abs), seconds)
+            .carrying(self.mass_defect_kg)
     }
 }
 
@@ -363,6 +365,11 @@ impl System<'_> {
                             start.state,
                             start.pressure_pa_abs,
                             INITIAL_BDF_WEIGHT,
+                        )
+                        // The defect is part of the stored mass and follows the same combination.
+                        .carrying(
+                            h.mass_defect_kg
+                                + INITIAL_BDF_WEIGHT * (start.mass_defect_kg - h.mass_defect_kg),
                         )
                     })
                     .collect())
@@ -678,6 +685,12 @@ impl System<'_> {
                 .get(id)
                 .filter(|points| points.len() == range.len() + 1)
                 .ok_or_else(|| format!("{id}: previous pipe points do not match the mesh"))?;
+            let defects = previous.pipe_mass_defect_kg.get(id);
+            if defects.is_some_and(|values| {
+                values.len() != range.len() || values.iter().any(|value| !value.is_finite())
+            }) {
+                return Err(format!("{id}: invalid previous mass defects"));
+            }
             for ((index, pair), position) in range.clone().zip(points.windows(2)).zip(0..) {
                 let [first, second] = [pair[0], pair[1]];
                 let [left, right] = [first.pressure_pa_abs, second.pressure_pa_abs];
@@ -707,6 +720,7 @@ impl System<'_> {
                         mass_flow_kg_s: flows,
                     },
                     pressure_pa_abs: [left, right],
+                    mass_defect_kg: defects.map_or(0.0, |values| values[position]),
                 });
             }
         }
@@ -822,11 +836,13 @@ impl System<'_> {
         &self,
         state: &[f64],
         old: &[CellHistory],
+        forcing: Option<&[PipeForcing]>,
         hydraulics: &SteadyResult,
     ) -> Result<(TransientState, f64, f64), String> {
         let layout = self.transient.as_ref().expect("transient system");
         let mut pipes: BTreeMap<String, Vec<PipePointState>> = BTreeMap::new();
         let mut pipe_cell_density_kg_m3 = BTreeMap::new();
+        let mut pipe_mass_defect_kg = BTreeMap::new();
         // Match TransientState::linepack_kg when comparing large inventories.
         let mut total = crate::transient::CompensatedSum::default();
         let mut change = 0.0;
@@ -837,6 +853,7 @@ impl System<'_> {
             let id = &self.network.elements[*element].link().id;
             let mut points = Vec::with_capacity(range.len() + 1);
             let mut cell_densities = Vec::new();
+            let mut defects = Vec::new();
             for index in range.clone() {
                 let cell = &self.cells[index];
                 let Law::Pipe(pipe) = &cell.law else {
@@ -875,6 +892,13 @@ impl System<'_> {
                 if self.node_composition.is_some() {
                     cell_densities.push(current.density_kg_m3);
                 }
+                if let Some(forcing) = forcing {
+                    let left = forcing[layout.old_index].remaining_defect_kg(pipe, current);
+                    if !left.is_finite() {
+                        return Err(format!("{id}: nonfinite cell mass defect"));
+                    }
+                    defects.push(left);
+                }
                 let past = old[layout.old_index].state;
                 total.add(linepack(pipe, current)?);
                 // Sum each density difference before applying the half-volume.
@@ -885,6 +909,9 @@ impl System<'_> {
                         + (current.density_kg_m3[1] - past.density_kg_m3[1]));
             }
             pipes.insert(id.clone(), points);
+            if !defects.is_empty() {
+                pipe_mass_defect_kg.insert(id.clone(), defects);
+            }
             if !cell_densities.is_empty() {
                 pipe_cell_density_kg_m3.insert(id.clone(), cell_densities);
             }
@@ -904,6 +931,7 @@ impl System<'_> {
                 cumulative_balance_error_kg: 0.0,
                 pipes,
                 pipe_cell_density_kg_m3,
+                pipe_mass_defect_kg,
                 quality: None,
             },
             total,

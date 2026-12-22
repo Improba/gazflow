@@ -131,6 +131,14 @@ Newton utilise le budget d'itérations de la requête. Une recherche linéaire
 en échec ou trois pas consécutifs qui réduisent le carré de la norme du résidu
 de moins de 0,1 % déclenchent la continuation si le budget le permet.
 
+Sur un pas implicite avec une continuité demandée à 64 epsilon ou moins,
+le résidu et le bilan peuvent déjà respecter leurs tolérances alors que le
+dernier pas de Newton reste trop grand. La recherche linéaire ne compare
+plus alors que des arrondis. Newton prend le pas complet si le résidu et le
+bilan restent sous leurs tolérances après lui, puis recalcule une direction.
+**Les trois critères d'arrêt ne changent pas** : ce pas n'est jamais accepté
+comme solution, et trois pas sans progrès arrêtent toujours le calcul.
+
 La continuation ajoute aux bilans des nœuds libres un stockage fictif
 `(p* − p*ancien) / Δτ`, avec pression normalisée `p*` et pas numérique
 `Δτ`. Le pas initial vaut 1. Un succès qui réduit le résidu stationnaire

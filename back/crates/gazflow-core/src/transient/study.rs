@@ -130,6 +130,10 @@ pub struct TransientState {
     /// Cell-side density pairs. At a shared pressure point, adjacent mixtures can have distinct densities.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub pipe_cell_density_kg_m3: BTreeMap<String, Vec<[f64; 2]>>,
+    /// Mass of each cell in excess of its integrated flows, absorbed by the next step.
+    /// Present only when the continuity request is near roundoff and the gas is uniform.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pipe_mass_defect_kg: BTreeMap<String, Vec<f64>>,
     /// Conservative parcel history for quality or thermal transport.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quality: Option<TransientQualityState>,
@@ -539,6 +543,7 @@ pub fn initial_state(
         cumulative_boundary_mass_kg: 0.0,
         cumulative_balance_error_kg: 0.0,
         pipe_cell_density_kg_m3,
+        pipe_mass_defect_kg: BTreeMap::new(),
         quality: None,
     };
     if track_parcels {
@@ -1248,7 +1253,12 @@ impl TransientStepper<'_, '_> {
         #[cfg(feature = "d14-timings")]
         let _cost_state = crate::timings::scope("state");
         let (state, linepack, change) = system
-            .transient_result(&unknowns, &historical, &hydraulics)
+            .transient_result(
+                &unknowns,
+                &historical,
+                carries_defect(stamp.solver_options(), quality.is_some()).then_some(forcing.as_slice()),
+                &hydraulics,
+            )
             .map_err(failure)?;
         #[cfg(feature = "d14-timings")]
         drop(_cost_state);
@@ -1324,6 +1334,12 @@ fn modes_changed(before: &TransientState, after: &TransientState) -> bool {
 fn precise_exchange(options: &crate::options::SolverOptions) -> bool {
     super::near_roundoff(options.relative_tolerance)
         || super::near_roundoff(options.continuity_tolerance)
+}
+
+/// Rounding defects of one sign add up over hundreds of steps. Parcel transport checks its
+/// volumes against each step's own flows, so it keeps the original equation.
+fn carries_defect(options: &crate::options::SolverOptions, tracks_gas: bool) -> bool {
+    !tracks_gas && super::near_roundoff(options.continuity_tolerance)
 }
 
 fn boundary_exchange(
