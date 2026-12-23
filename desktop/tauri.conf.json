@@ -20,7 +20,7 @@
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
     "resources": { "resources/": "./" },
     "linux": {
-      "deb": { "section": "science" },
+      "deb": { "section": "science", "depends": ["python3-pyproj"] },
       "appimage": { "bundleMediaFramework": false }
     },
     "windows": {

@@ -15,6 +15,7 @@ for image in "${images[@]}"; do
   docker run --rm --init --shm-size=1g \
     -v "$root/desktop/dist:/dist:ro" \
     -v "$root/deployment/desktop:/essai:ro" \
+    -v "$root/docs/testing/corpus/synthetic/shapefile:/corpus:ro" \
     -v "$out:/out" \
     -e OWNER="$(id -u):$(id -g)" "$image" bash -ec '
       trap "chown -R $OWNER /out" EXIT
@@ -33,7 +34,7 @@ for image in "${images[@]}"; do
       su ingenieur -c "cd && xvfb-run -a -s \"-screen 0 1440x900x24\" dbus-run-session -- sh -c \"
         openbox & sleep 1
         python3 /essai/try_app.py --app /usr/bin/gazflow --driver /usr/bin/WebKitWebDriver \
-          --log ~/.local/share/fr.improba.gazflow/logs/moteur.log --out /tmp/essai\"" || status=$?
+          --log ~/.local/share/fr.improba.gazflow/logs/moteur.log --corpus /corpus --out /tmp/essai\"" || status=$?
       cp -r /tmp/essai/. /out/
       exit $status
     '

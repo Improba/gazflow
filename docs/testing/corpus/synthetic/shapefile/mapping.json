@@ -1,0 +1,20 @@
+{
+  "format": "shapefile",
+  "nodes": {
+    "fields": {
+      "id": {"field": "code"},
+      "kind": {"field": "role", "values": {"entrée": "entry", "sortie": "exit"}},
+      "elevation": {"field": "alt", "unit": "m"}
+    }
+  },
+  "edges": {
+    "fields": {
+      "id": {"field": "code"},
+      "from": {"field": "amont"},
+      "to": {"field": "aval"},
+      "kind": {"default": "pipe"},
+      "diameter": {"field": "diam_mm", "unit": "mm"},
+      "roughness": {"default": 0.05, "unit": "mm"}
+    }
+  }
+}

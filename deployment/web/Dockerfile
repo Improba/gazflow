@@ -21,7 +21,7 @@ ENV GAZFLOW_BUILD_REVISION=$GAZFLOW_BUILD_REVISION
 RUN cargo build --release --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back
 
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends coinor-libipopt1v5 curl liblzma5 \
+RUN apt-get update && apt-get install -y --no-install-recommends coinor-libipopt1v5 curl liblzma5 python3-pyproj \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --create-home gazflow \
     && install -d -o gazflow /data

@@ -8,6 +8,7 @@ on:
       - "front/**"
       - "desktop/**"
       - "deployment/desktop/**"
+      - "docs/testing/corpus/synthetic/shapefile/**"
       - ".github/workflows/desktop.yml"
   pull_request:
     paths:
@@ -70,9 +71,10 @@ jobs:
             $env:PATH = "$PWD\desktop\resources\moteur;$env:PATH"
             $env:OMP_NUM_THREADS = "1"
             cd back
-            cargo test --release --locked -p gazflow-core --features nlp-ipopt --test nova_nlp --test nova_search --test nova_verify
+            cargo test --release --locked --no-fail-fast -p gazflow-core --features nlp-ipopt --test nova_nlp --test nova_search --test nova_verify
           }
       - name: Installer et essayer l'application
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: ./deployment/desktop/ci-step.ps1 -Name application { ./deployment/desktop/test-windows.ps1 }
       - uses: actions/upload-artifact@v4

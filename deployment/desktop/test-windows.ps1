@@ -14,7 +14,7 @@ $data = Join-Path $env:LOCALAPPDATA "fr.improba.gazflow"
 $python = (Get-Command python).Source
 $path = $env:PATH
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
-& $python deployment/desktop/try_app.py --app $app --driver $driver --log "$data\logs\moteur.log" --out desktop/essai
+& $python deployment/desktop/try_app.py --app $app --driver $driver --log "$data\logs\moteur.log" --corpus docs/testing/corpus/synthetic/shapefile --out desktop/essai
 $code = $LASTEXITCODE
 $env:PATH = $path
 if ($code -ne 0) { throw "essai de l'application en échec" }

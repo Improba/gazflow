@@ -1,7 +1,7 @@
 //! Strict cartographic import. Units and defaults are part of the serialized mapping.
 use std::collections::BTreeMap;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use gazflow_core::network::{Network, SimulationConditions};
@@ -9,6 +9,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::v2::ImportError;
+
+const MISSING_READER: &str = "l’import cartographique demande Python et pyproj, \
+    installer le paquet python3-pyproj";
 
 type Result<T> = std::result::Result<T, ImportError>;
 
@@ -98,27 +101,36 @@ fn err(object: &str, field: &str, message: impl Into<String>) -> ImportError {
     ImportError::new(object, field, message)
 }
 
+/// Interpreter shipped next to the engine by the Windows installer, else the system one.
+fn python() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|engine| Some(engine.parent()?.join("python").join("python.exe")))
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| "/usr/bin/python3".into())
+}
+
 fn read_layers(nodes: &Path, edges: &Path, mapping: &Mapping) -> Result<Layers> {
-    let mut child = Command::new("/usr/bin/python3")
-        .args(["-I", "-c", include_str!("layers.py")])
+    let mut child = Command::new(python())
+        .args(["-I", "-X", "utf8", "-c", include_str!("layers.py")])
         .arg(nodes)
         .arg(edges)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| err("cartography", "reader", e.to_string()))?;
+        .map_err(|e| err("cartography", "reader", format!("{MISSING_READER} ({e})")))?;
     let request = serde_json::to_vec(mapping).map_err(|e| err("mapping", "json", e.to_string()))?;
     let write = child.stdin.take().expect("piped stdin").write_all(&request);
     let response = child
         .wait_with_output()
         .map_err(|e| err("cartography", "reader", e.to_string()))?;
     if !response.status.success() {
-        return Err(err(
-            "cartography",
-            "reader",
-            String::from_utf8_lossy(&response.stderr).trim(),
-        ));
+        let reason = String::from_utf8_lossy(&response.stderr);
+        if reason.contains("ModuleNotFoundError") {
+            return Err(err("cartography", "reader", MISSING_READER));
+        }
+        return Err(err("cartography", "reader", reason.trim()));
     }
     write.map_err(|e| err("mapping", "reader", e.to_string()))?;
     serde_json::from_slice(&response.stdout)

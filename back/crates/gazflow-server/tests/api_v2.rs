@@ -824,6 +824,33 @@ async fn nova_replays_an_eos_table_candidate_with_direct_gerg_and_scales_only_ou
     save_http_example("contingency-adjustable", &adjustable);
 }
 
+/// Both layers were written by GDAL in Lambert 93, with Latin-1 attributes.
+#[tokio::test]
+async fn zipped_shapefiles_are_reprojected_and_keep_their_identifiers() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = app(temp.path().into(), &[]);
+    let corpus = gazflow_io::workspace::docs_dir().join("testing/corpus/synthetic/shapefile");
+    let file = |name: &str| std::fs::read(corpus.join(name)).unwrap();
+    let imported = upload(
+        &app,
+        &[
+            ("format", b"cartography"),
+            ("mapping", &file("mapping.json")),
+            ("nodes", &file("noeuds.zip")),
+            ("edges", &file("conduites.zip")),
+        ],
+        StatusCode::CREATED,
+    )
+    .await;
+    let network = &imported["document"]["network"];
+    assert_eq!(network["nodes"][0]["id"], "001");
+    assert_eq!(network["nodes"][1]["id"], "Orée");
+    let pipe = &network["edges"][0];
+    assert_eq!((&pipe["id"], &pipe["to"]), (&json!("12"), &json!("Orée")));
+    // Independent value: pyproj reprojection and geodesic of the three source points.
+    assert!((pipe["length_m"].as_f64().unwrap() - 11_663.041910632714).abs() < 1e-5, "{pipe}");
+}
+
 #[cfg(feature = "nlp-ipopt")]
 const NOMINATION_FOR_OUTAGES: fn() -> Value = || {
     json!({

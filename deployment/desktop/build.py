@@ -97,6 +97,45 @@ def fetch_windows_ipopt(work):
     return prefix, notices
 
 
+def fetch_windows_python(work):
+    """Installe à côté du moteur l'interpréteur de l'import cartographique."""
+    pinned = json.loads((Path(__file__).parent / "python-windows.json").read_text("utf-8"))
+    home = ENGINE / "python"
+    notices = []
+
+    def fetch(entry, key="url"):
+        path = work / (entry["name"].split()[0] + "-" + entry[key].rsplit("/", 1)[1])
+        download(entry[key], path, entry["sha256"])
+        return path
+
+    def texts(entry):
+        folder = LICENSES / "moteur" / entry["name"].split()[0]
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+
+    python = pinned["python"]
+    with zipfile.ZipFile(fetch(python)) as archive:
+        archive.extractall(home)
+    shutil.copy2(home / "LICENSE.txt", texts(python))
+    notices.append((python["name"], python["license"], python["home"], "moteur/python"))
+    paths = next(home.glob("python*._pth"))
+    paths.write_text(paths.read_text("utf-8") + "\nsite-packages\n", "utf-8")
+    for wheel in pinned["wheels"]:
+        with zipfile.ZipFile(fetch(wheel)) as archive:
+            for name in archive.namelist():
+                if ".dist-info/licenses/" in name and not name.endswith("/"):
+                    (texts(wheel) / Path(name).name).write_bytes(archive.read(name))
+                elif not name.endswith((".c", ".pyx", ".pxd", ".pxi")):
+                    archive.extract(name, home / "site-packages")
+        notices.append((wheel["name"], wheel["license"], wheel["home"], "moteur/python/site-packages"))
+    for library in pinned["embedded"]:
+        if "text" in library:
+            shutil.copy2(fetch(library, "text"), texts(library) / "LICENSE.txt")
+        notices.append((library["name"], library["license"], library["home"],
+                        "moteur/python/site-packages/pyproj.libs/" + library["file"]))
+    return notices
+
+
 def bundle_linux_libraries(program):
     """Copie à côté du moteur tout ce qu'il charge, sauf la bibliothèque C."""
     libraries = {}
@@ -216,6 +255,7 @@ def assemble(work):
     env = {**ENGINE_TOOLCHAIN, "GAZFLOW_BUILD_REVISION": os.environ.get("GAZFLOW_BUILD_REVISION", "")}
     if WINDOWS:
         prefix, native = fetch_windows_ipopt(work)
+        native += fetch_windows_python(work)
         env["GAZFLOW_IPOPT_DIR"] = str(prefix)
 
     front = ROOT / "front"

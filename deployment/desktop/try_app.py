@@ -126,6 +126,29 @@ def nomination(window, example, limiting, margin):
     print(f"{example} : point limitant {limiting}, {margin} bar, identique à la version web")
 
 
+def shapefiles(window, corpus):
+    """Importe deux shapefiles en Lambert 93, donc avec la base de projections installée."""
+    files = {name: base64.b64encode((corpus / name).read_bytes()).decode() for name in ("noeuds.zip", "conduites.zip")}
+    mapping = json.dumps((corpus / "mapping.json").read_text("utf-8"))
+    received = window.ask("""(async () => {
+      const file = text => new Blob([Uint8Array.from(atob(text), c => c.charCodeAt(0))]);
+      const form = new FormData();
+      form.append('format', 'cartography');
+      form.append('mapping', %s);
+      form.append('nodes', file('%s'), 'noeuds.zip');
+      form.append('edges', file('%s'), 'conduites.zip');
+      return await (await fetch('/api/v2/networks/import', { method: 'POST', body: form })).json();
+    })()""" % (mapping, files["noeuds.zip"], files["conduites.zip"]))
+    try:
+        network = received["document"]["network"]
+    except (KeyError, TypeError):
+        raise AssertionError(f"import cartographique refusé : {received}") from None
+    length = network["edges"][0]["length_m"]
+    assert [node["id"] for node in network["nodes"]] == ["001", "Orée"], network["nodes"]
+    assert abs(length - 11663.0419) < 0.001, length
+    print(f"Shapefiles importés et reprojetés, conduite de {length:.3f} m")
+
+
 def save_csv(window, target):
     target.unlink(missing_ok=True)
     window.click("Tous les points en CSV")
@@ -151,6 +174,7 @@ def main():
     parser.add_argument("--app", required=True)
     parser.add_argument("--driver", required=True)
     parser.add_argument("--log", required=True, type=Path, help="journal du moteur")
+    parser.add_argument("--corpus", required=True, type=Path, help="shapefiles d'essai")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -179,6 +203,7 @@ def main():
             nomination(window, "Charger le jour", "exit03", "20,9301")
             nomination(window, "Charger la pointe", "exit01", "0,27679")
             window.shot(args.out / "nomination.png")
+            shapefiles(window, args.corpus)
             save_csv(window, (args.out / "points.csv").resolve())
             window.js("localStorage.setItem('essai', 'conserve')")
 

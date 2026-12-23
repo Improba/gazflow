@@ -99,6 +99,11 @@ Les versions diffèrent : un même calcul peut donner des chiffres différents
 aux dernières décimales. Tout point trouvé par IPOPT est rejoué par le moteur
 hydraulique avant d'être déclaré vérifié.
 
+L'import de shapefiles, GeoJSON et CSV utilise Python et pyproj. Le `.deb` les
+demande au système. L'installateur Windows contient ses
+[versions épinglées](desktop/python-windows.json). L'AppImage utilise le Python
+du système et demande `python3-pyproj` pour ce seul import.
+
 IPOPT (EPL) et MUMPS (CeCILL-C) autorisent la redistribution dans un produit
 commercial, à condition de joindre leur licence et d'indiquer où trouver leur
 code source. Les solveurs HSL et Intel MKL, soumis à d'autres conditions, sont
