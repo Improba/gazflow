@@ -12,7 +12,7 @@ spec.loader.exec_module(pas55)
 check, read = pas55.check, pas55.read
 
 CODES, STEPS_S = ("1590", "2476"), (300, 150, 75, 37.5)
-COUPLINGS = {"lagged": None, "predicted": "predicted"}
+COUPLINGS = ("lagged", "predicted")
 FROZEN_PA = 1e-3
 
 
@@ -102,7 +102,7 @@ def compare(initial, folders):
                 day = doc["day"]
                 options = day.get("solver") or day["refusal"]["model_stamp"]["solver_options"]
                 check(options["step_control"]["max_seconds"] == h
-                      and options.get("composition_coupling") == COUPLINGS[name]
+                      and options["composition_coupling"] == name
                       and pas55.largest_step(day) <= h + 1e-7, "réglages")
                 if "report" in day:
                     report = pas55.prior.day_report(doc, start, actions)

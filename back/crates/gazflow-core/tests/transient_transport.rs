@@ -515,3 +515,30 @@ fn draining_both_ports_updates_the_first_outlet_to_change() {
         );
     }
 }
+
+/// Gas slowing down in a dead end reaches flows below the smallest normal floating-point number,
+/// where rounding alone exceeds any relative tolerance. A real flow keeps the strict balance.
+#[test]
+fn a_vanishing_flow_does_not_fail_the_nodal_balance() {
+    let net = network(
+        &["a", "b", "j", "c"],
+        vec![
+            pipe("p", "a", "j"),
+            pipe("q", "b", "j"),
+            json!({"id":"link","kind":"short_pipe","from":"j","to":"c"}),
+        ],
+    );
+    let columns = [("p", methane()), ("q", hydrogen())]
+        .map(|(id, gas)| (id.to_owned(), BatchColumn::uniform(4.0, gas).unwrap()));
+    let nodes = net.nodes.iter().map(|node| (node.id.clone(), methane())).collect();
+    let initial = TransportState::new(&net, columns.into(), nodes).unwrap();
+    let recipes = [("a".to_owned(), methane()), ("b".to_owned(), hydrogen())].into();
+    for index in 1..100_u64 {
+        let [p, q] = [7, 11].map(|step| f64::from_bits(index * step));
+        let flows = snapshot(
+            &[("p", [p; 2]), ("q", [q; 2]), ("link", [p + q; 2])],
+            &[("a", p), ("b", q), ("c", -(p + q))],
+        );
+        initial.clone().advance(&flows, &recipes, 1.0).unwrap();
+    }
+}

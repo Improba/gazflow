@@ -9,7 +9,9 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
+    options::{
+        CompositionCoupling, EosModel, Integrator, ModelOptions, SolverOptions, StepControl,
+    },
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{self, SteadyConfig},
     thermal::ThermalInput,
@@ -76,6 +78,17 @@ fn stamp(
     .unwrap()
 }
 
+fn with_coupling(model: &ModelStamp, coupling: CompositionCoupling) -> ModelStamp {
+    ModelStamp::new(
+        *model.model_options(),
+        SolverOptions { composition_coupling: coupling, ..*model.solver_options() },
+        Fingerprint::from_bytes(b"network"),
+        Fingerprint::from_bytes(b"conditions"),
+        EosEvaluation::Direct,
+    )
+    .unwrap()
+}
+
 fn config<'a>(eos: &'a IdealGas, composition: &'a Composition) -> TransientConfig<'a> {
     let mut hydraulic = SteadyConfig::new(eos, composition, temperature(GAS_TEMPERATURE));
     hydraulic.friction = Some(PipeFriction::Constant(0.02));
@@ -97,39 +110,6 @@ fn exchange(u: f64) -> ThermalInput {
     }
 }
 
-#[test]
-fn predicted_composition_refuses_the_thermal_coupling() {
-    use gazflow_core::options::CompositionCoupling;
-    let (network, conditions) = fixture(1.0);
-    let mix = Composition::pure(Component::Methane);
-    let eos = IdealGas::with_specific_gas_constant(HEAT_CAPACITY, 500.0).unwrap();
-    let mut config = config(&eos, &mix);
-    let euler = Integrator::ImplicitEuler;
-    let model = |thermal| stamp(&network, &conditions, thermal, euler, StepControl::default());
-    let stationary =
-        steady::solve(&network, &conditions, &config.hydraulic, None, model(false)).unwrap();
-    let mut heat = exchange(10.0);
-    heat.injection_temperature_k.insert("a".into(), temperature(GAS_TEMPERATURE));
-    config.hydraulic.thermal = Some(&heat);
-    let initial = initial_state(&network, &config, &stationary).unwrap();
-    let lagged = model(true);
-    let predicted = ModelStamp::new(
-        *lagged.model_options(),
-        SolverOptions {
-            composition_coupling: CompositionCoupling::Predicted,
-            ..*lagged.solver_options()
-        },
-        Fingerprint::from_bytes(b"network"),
-        Fingerprint::from_bytes(b"conditions"),
-        EosEvaluation::Direct,
-    )
-    .unwrap();
-    let step = |stamp| step_euler(&network, &conditions, &config, &initial, 60.0, stamp);
-    assert!(step(lagged).is_ok());
-    let refusal = step(predicted).unwrap_err().to_string();
-    assert!(refusal.contains("requires an isothermal study"), "{refusal}");
-}
-
 fn assert_energy(thermal: &TransientThermalResult) {
     let bound =
         1e-10 * thermal.balance.energy_scale_j() + thermal.balance.continuity_defect_bound_j;
@@ -147,6 +127,8 @@ fn assert_energy(thermal: &TransientThermalResult) {
     );
 }
 
+/// With the lagged coupling the pressure ignores the cooling of the current step. The first step
+/// therefore cools at constant pressure, with `cp`, although the pipe is closed.
 #[test]
 fn stagnant_pipe_relaxes_exponentially_and_restarts_with_thermal_density() {
     let (network, conditions) = fixture(0.0);
@@ -173,7 +155,10 @@ fn stagnant_pipe_relaxes_exponentially_and_restarts_with_thermal_density() {
     let initial = initial_state(&network, &config, &stationary).unwrap();
     let mut sealed = conditions;
     sealed.pressure_pa_abs.clear();
-    let model = stamp(&network, &sealed, true, Integrator::ImplicitEuler, options);
+    let model = with_coupling(
+        &stamp(&network, &sealed, true, Integrator::ImplicitEuler, options),
+        CompositionCoupling::Lagged,
+    );
     let step =
         |previous| step_euler(&network, &sealed, &config, previous, 60.0, model.clone()).unwrap();
     let first = step(&initial);
@@ -196,6 +181,58 @@ fn stagnant_pipe_relaxes_exponentially_and_restarts_with_thermal_density() {
     assert!((final_hydraulic.state.pressure_pa_abs["a"] - expected_pressure).abs() < 1e-4);
     assert!((final_hydraulic.linepack_kg - thermal_mass).abs() < 1e-9);
     assert_energy(final_hydraulic.thermal.as_ref().unwrap());
+}
+
+/// A closed pipe cools at constant volume: `T - Tg` decays with `U S / (m cv)`.
+#[test]
+fn closed_pipe_converges_to_the_exact_cooling_at_constant_volume() {
+    let (network, conditions) = fixture(0.0);
+    let mix = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(HEAT_CAPACITY, 500.0).unwrap();
+    let mut config = config(&eos, &mix);
+    let steady = StepControl::default();
+    let model = stamp(&network, &conditions, false, Integrator::ImplicitEuler, steady);
+    let stationary = steady::solve(&network, &conditions, &config.hydraulic, None, model).unwrap();
+    let heat = exchange(10.0);
+    config.hydraulic.thermal = Some(&heat);
+    let initial = initial_state(&network, &config, &stationary).unwrap();
+    let mut sealed = conditions;
+    sealed.pressure_pa_abs.clear();
+    let mass =
+        PI * DIAMETER_M.powi(2) / 4.0 * LENGTH_M * INITIAL_PRESSURE / (500.0 * GAS_TEMPERATURE);
+    let rate = PI * DIAMETER_M * LENGTH_M * 10.0 / (mass * (HEAT_CAPACITY - 500.0));
+    let duration_s = 960.0;
+    let exact = 280.0 + (GAS_TEMPERATURE - 280.0) * (-rate * duration_s).exp();
+    let errors = |coupling| {
+        [120.0, 60.0, 30.0, 15.0].map(|seconds| {
+            let control = StepControl { adaptive: false, max_seconds: seconds, ..steady };
+            let model = with_coupling(
+                &stamp(&network, &sealed, true, Integrator::TrBdf2, control),
+                coupling,
+            );
+            let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+                time_s: 0.0,
+                transition: Transition::Hold,
+                conditions: sealed.clone(),
+            }])
+            .unwrap();
+            let series =
+                simulate(&network, &schedule, &config, &initial, duration_s, model).unwrap();
+            let last = &series.samples.last().unwrap().values;
+            let thermal = last.thermal.as_ref().unwrap();
+            assert_energy(thermal);
+            // The perfect gas law links the final pressure to the final temperature.
+            let kelvin = last.state.pressure_pa_abs["a"] * GAS_TEMPERATURE / INITIAL_PRESSURE;
+            (kelvin - exact).abs()
+        })
+    };
+    let lagged = errors(CompositionCoupling::Lagged);
+    let predicted = errors(CompositionCoupling::Predicted);
+    let orders = |e: [f64; 4]| [0, 1, 2].map(|i| (e[i] / e[i + 1]).log2());
+    println!("exact {exact} K, errors: lagged {lagged:?} K, predicted {predicted:?} K");
+    println!("orders: lagged {:?}, predicted {:?}", orders(lagged), orders(predicted));
+    assert!(orders(lagged).iter().all(|order| (0.8..1.2).contains(order)));
+    assert!(orders(predicted).iter().all(|order| *order > 1.7));
 }
 
 #[test]

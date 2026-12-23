@@ -30,7 +30,7 @@ use super::{
     mode_change::counted_change_between,
     pipe::PipeForcing,
     quality::{
-        self, GasField, PhaseSnapshot, TransientQualityResult, TransientQualityState,
+        self, GasField, PhaseSnapshot, SpanFlows, TransientQualityResult, TransientQualityState,
         TransportBoundary, TransportQuadrature, TransportResult, TransportStage,
     },
     thermal::{self, TransientThermalResult},
@@ -562,6 +562,26 @@ pub fn initial_state(
     Ok(state)
 }
 
+/// Largest relative density change left between the predicted gas and the solved flows.
+const COUPLING_TOLERANCE: f64 = 1e-5;
+/// Largest relative density change followed without moving all the parcels again.
+const SMALL_CORRECTION: f64 = 0.02;
+const MAX_COUPLING_CORRECTIONS: usize = 30;
+
+/// Flows that carry the parcels from an accepted state to the instant of a stage.
+struct Span<'s> {
+    origin: &'s TransientState,
+    seconds: f64,
+    /// First estimate of the mean flows over the span.
+    guess: SpanFlows,
+    /// Flows already solved, with their quadrature weights.
+    known: Vec<(f64, SpanFlows)>,
+    /// Quadrature weight of the flows of the stage being solved.
+    end_weight: f64,
+    /// Converged prediction at an intermediate instant of the span.
+    earlier: Option<quality::Prediction>,
+}
+
 /// Advances a succession of steps on one network while reusing compatible sparse factors.
 pub struct TransientStepper<'a, 'study> {
     network: &'a Network,
@@ -598,23 +618,112 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         self.cache = TransientLinearCache::default();
     }
 
-    /// Predicts the parcels at the given instants of the step when the stamp asks for it.
-    fn predicted_gas<const N: usize>(
-        &self,
+    /// Solves one implicit stage with the gas composition and temperature of its own instant.
+    ///
+    /// The composition depends on the flows of the span, which depend on the composition. The
+    /// first prediction uses `span.guess`. The solved flows then correct it, until the correction
+    /// no longer changes any cell density by more than `COUPLING_TOLERANCE`.
+    #[allow(clippy::too_many_arguments)]
+    fn solve_coupled_stage(
+        &mut self,
+        conditions: &SimulationConditions,
         previous: &TransientState,
-        boundary: &TransportBoundary,
-        instants_s: [f64; N],
+        stage_seconds: f64,
+        scheme: StageScheme<'_>,
         stamp: &ModelStamp,
-    ) -> Result<Option<[quality::Prediction; N]>, String> {
-        match stamp.solver_options().composition_coupling {
-            CompositionCoupling::Lagged => Ok(None),
-            CompositionCoupling::Predicted => quality::predict(
-                self.network,
-                &self.config.hydraulic,
-                previous,
-                &boundary.recipes,
-                instants_s,
-            ),
+        boundary: &TransportBoundary,
+        span: Option<Span<'_>>,
+        publish: bool,
+    ) -> Result<(AcceptedStage, Option<quality::Prediction>), SolveError> {
+        let error = |why| ill_posed(stamp, why, vec![]);
+        let config = &self.config.hydraulic;
+        let origin = span.as_ref().map_or(previous, |span| span.origin);
+        let Some(span) = span.filter(|_| {
+            stamp.solver_options().composition_coupling == CompositionCoupling::Predicted
+        }) else {
+            let gas = quality::field(self.network, config, origin, None).map_err(error)?;
+            let nodes = gas.as_ref().map(|gas| gas.nodes);
+            let conditions =
+                resolve_normal_volumes(self.config, conditions, nodes, &boundary.recipes)
+                    .map_err(error)?;
+            let stage = self.solve_stage(
+                &conditions, previous, stage_seconds, scheme, stamp, gas.as_ref(), None, publish,
+            )?;
+            return Ok((stage, None));
+        };
+        let merge_k = stamp.solver_options().step_control.absolute_temperature_k;
+        let predict = |flows: &SpanFlows, earlier| {
+            quality::predict(
+                self.network, config, origin, boundary, merge_k, flows, span.seconds, earlier,
+            )
+        };
+        // The flows of the previous step can be impossible in this one, after a sudden change
+        // of a condition. Start then from the accepted gas, and correct it.
+        let mut prediction = predict(&span.guess, span.earlier)
+            .or_else(|_| predict(&span.guess, None))
+            .or_else(|_| predict(&SpanFlows::combine(&[(0.0, &span.guess)]), None))
+            .map_err(error)?;
+        let mut last: Option<(SpanFlows, Vec<f64>)> = None;
+        let mut work = (0_u32, 0);
+        let mut corrections = 0;
+        let mut start = None;
+        loop {
+            let gas = quality::field(self.network, config, origin, Some(&prediction))
+                .map_err(error)?;
+            let nodes = gas.as_ref().map(|gas| gas.nodes);
+            let resolved = resolve_normal_volumes(self.config, conditions, nodes, &boundary.recipes)
+                .map_err(error)?;
+            let mut stage = self.solve_stage(
+                &resolved, previous, stage_seconds, scheme, stamp, gas.as_ref(), start.as_ref(),
+                publish,
+            )?;
+            work.0 = work.0.saturating_add(stage.report.iterations);
+            work.1 += stage.numeric_factorizations;
+            let end = SpanFlows::new(
+                &stage.state,
+                &stage.transport.as_ref().expect("parcel stage flow history").flows,
+            );
+            let terms: Vec<_> = span
+                .known
+                .iter()
+                .map(|(weight, flows)| (*weight, flows))
+                .chain([(span.end_weight, &end)])
+                .collect();
+            let realized = SpanFlows::combine(&terms);
+            let change = prediction.sensitivity(self.network, boundary, &realized);
+            let largest = change.iter().fold(0.0_f64, |top, effect| top.max(effect.abs()));
+            if largest <= COUPLING_TOLERANCE {
+                (stage.report.iterations, stage.numeric_factorizations) = work;
+                return Ok((stage, Some(prediction)));
+            }
+            corrections += 1;
+            let failure = |reason| SolveError::NotConverged {
+                reason,
+                report: stage.report.clone(),
+                model_stamp: Box::new(stamp.clone()),
+            };
+            if corrections > MAX_COUPLING_CORRECTIONS {
+                return Err(failure("gas composition and flows do not converge together".into()));
+            }
+            // Secant step between the last two corrections. Its weight stays in [0, 1]: the
+            // flows remain a mean of solved flows, hence balanced and without a new direction.
+            let next = match &last {
+                None => realized.clone(),
+                Some((earlier, before)) => {
+                    let (mut dot, mut norm) = (0.0, 0.0);
+                    for (now, old) in change.iter().zip(before) {
+                        dot += now * (now - old);
+                        norm += (now - old).powi(2);
+                    }
+                    let share = if norm > 0.0 { (dot / norm).clamp(0.0, 1.0) } else { 0.0 };
+                    SpanFlows::combine(&[(1.0 - share, &realized), (share, earlier)])
+                }
+            };
+            if largest > SMALL_CORRECTION || prediction.correct(&next).is_err() {
+                prediction = predict(&next, None).map_err(failure)?;
+            }
+            start = Some(stage.state);
+            last = Some((realized, change));
         }
     }
 
@@ -646,28 +755,22 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             seconds,
             &stamp,
         )?;
-        let error = |why| ill_posed(&stamp, why, vec![]);
-        let predicted = self
-            .predicted_gas(previous, boundary, [seconds], &stamp)
-            .map_err(error)?;
-        let gas = quality::field(
-            self.network,
-            &self.config.hydraulic,
-            previous,
-            predicted.as_ref().map(|[end]| end),
-        )
-        .map_err(error)?;
-        let nodes = gas.as_ref().map(|gas| gas.nodes);
-        let conditions = resolve_normal_volumes(self.config, conditions, nodes, &boundary.recipes)
-            .map_err(error)?;
-        let conditions = conditions.as_ref();
-        let mut stage = self.solve_stage(
+        let span = previous.quality.as_ref().map(|quality| Span {
+            origin: previous,
+            seconds,
+            guess: SpanFlows::new(previous, &quality.flows),
+            known: vec![],
+            end_weight: 1.0,
+            earlier: None,
+        });
+        let (mut stage, _) = self.solve_coupled_stage(
             conditions,
             previous,
             seconds,
             StageScheme::Euler,
             &stamp,
-            gas.as_ref(),
+            boundary,
+            span,
             publish,
         )?;
         let net_boundary_mass = seconds * stage.boundary_flow;
@@ -740,54 +843,54 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
                 vec![],
             ));
         }
-        let error = |why| ill_posed(&stamp, why, vec![]);
-        let predicted = self
-            .predicted_gas(previous, boundary, [TR_BDF2_GAMMA * seconds, seconds], &stamp)
-            .map_err(error)?;
-        let field = |prediction| {
-            quality::field(self.network, &self.config.hydraulic, previous, prediction)
-                .map_err(error)
-        };
-        let gas = field(predicted.as_ref().map(|[middle, _]| middle))?;
-        let final_gas = match &predicted {
-            Some([_, end]) => field(Some(end))?,
-            None => None,
-        };
-        let final_gas = final_gas.as_ref().or(gas.as_ref());
-        let intermediate_conditions = resolve_normal_volumes(
-            self.config,
-            intermediate_conditions,
-            gas.as_ref().map(|gas| gas.nodes),
-            &boundary.recipes,
-        )
-                .map_err(error)?;
-        let intermediate_conditions = intermediate_conditions.as_ref();
-        let final_conditions =
-            resolve_normal_volumes(
-                self.config,
-                final_conditions,
-                final_gas.map(|gas| gas.nodes),
-                &boundary.recipes,
-            )
-                .map_err(error)?;
-        let final_conditions = final_conditions.as_ref();
         let stage_seconds = IMPLICIT_WEIGHT * seconds;
-        let intermediate = self.solve_stage(
+        let start = previous
+            .quality
+            .as_ref()
+            .map(|quality| SpanFlows::new(previous, &quality.flows));
+        let span = start.as_ref().map(|start| Span {
+            origin: previous,
+            seconds: TR_BDF2_GAMMA * seconds,
+            guess: start.clone(),
+            known: vec![(0.5, start.clone())],
+            end_weight: 0.5,
+            earlier: None,
+        });
+        let (intermediate, earlier) = self.solve_coupled_stage(
             intermediate_conditions,
             previous,
             stage_seconds,
             StageScheme::Trapezoidal,
             &stamp,
-            gas.as_ref(),
+            boundary,
+            span,
             false,
         )?;
-        let mut last = self.solve_stage(
+        let weights = tr_bdf2_mass_weights();
+        let span = start.zip(intermediate.transport.as_ref()).map(|(start, snapshot)| {
+            let middle = SpanFlows::new(&intermediate.state, &snapshot.flows);
+            // Final flows are first extrapolated from the start and the intermediate instant.
+            let slope = weights[2] / TR_BDF2_GAMMA;
+            Span {
+                origin: previous,
+                seconds,
+                guess: SpanFlows::combine(&[
+                    (weights[0] + weights[2] - slope, &start),
+                    (weights[1] + slope, &middle),
+                ]),
+                known: vec![(weights[0], start), (weights[1], middle)],
+                end_weight: weights[2],
+                earlier,
+            }
+        });
+        let (mut last, _) = self.solve_coupled_stage(
             final_conditions,
             &intermediate.state,
             stage_seconds,
             StageScheme::Bdf { initial: previous },
             &stamp,
-            final_gas,
+            boundary,
+            span,
             publish,
         )?;
         let precise = precise_exchange(stamp.solver_options());
@@ -799,7 +902,6 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         } else {
             ports.map(|(inlet, outlet)| inlet - outlet).sum()
         };
-        let weights = tr_bdf2_mass_weights();
         if self.config.measure_exit_masses {
             last.exit_mass_kg = Some(exit_masses(
                 self.network,
@@ -1176,6 +1278,7 @@ impl TransientStepper<'_, '_> {
         scheme: StageScheme<'_>,
         stamp: &ModelStamp,
         quality: Option<&GasField<'_>>,
+        start: Option<&TransientState>,
         publish: bool,
     ) -> Result<AcceptedStage, SolveError> {
         let report_error = |reason| ill_posed(stamp, reason, vec![]);
@@ -1202,7 +1305,11 @@ impl TransientStepper<'_, '_> {
         drop(_cost_preparation);
         #[cfg(feature = "d14-timings")]
         let _cost_history = crate::timings::scope("history");
-        let (seed, historical) = system.transient_seed(previous).map_err(report_error)?;
+        let (mut seed, historical) = system.transient_seed(previous).map_err(report_error)?;
+        if let Some(start) = start {
+            // Same stage with a slightly different gas: its last solution is the closest start.
+            seed = system.transient_seed(start).map_err(report_error)?.0;
+        }
         if let Err(refusal) = system.check_inverse_cfl(&seed, seconds) {
             self.cfl_refusal = refusal.required_ratio;
             return Err(report_error(refusal.reason));

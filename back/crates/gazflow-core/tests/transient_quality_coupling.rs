@@ -8,7 +8,9 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
+    options::{
+        CompositionCoupling, EosModel, Integrator, ModelOptions, SolverOptions, StepControl,
+    },
     quality::QualityInput,
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{self, AssemblyMode, SteadyConfig},
@@ -62,6 +64,19 @@ fn stamp(
         },
         Fingerprint::from_bytes(&serde_json::to_vec(network).unwrap()),
         Fingerprint::from_bytes(&serde_json::to_vec(conditions).unwrap()),
+        EosEvaluation::Direct,
+    )
+    .unwrap()
+}
+
+fn with_solver(model: &ModelStamp, change: impl FnOnce(&mut SolverOptions)) -> ModelStamp {
+    let mut solver = *model.solver_options();
+    change(&mut solver);
+    ModelStamp::new(
+        *model.model_options(),
+        solver,
+        Fingerprint::from_bytes(b"network"),
+        Fingerprint::from_bytes(b"conditions"),
         EosEvaluation::Direct,
     )
     .unwrap()
@@ -160,8 +175,7 @@ fn homogeneous_quality_preserves_euler_and_tr_bdf2_hydraulics() {
     }
 }
 
-#[test]
-fn injector_change_reaches_the_eos_one_step_later_and_survives_restart() {
+fn check_injector_change(coupling: CompositionCoupling) {
     let (network, conditions) = fixture();
     let methane = Composition::pure(Component::Methane);
     let hydrogen = Composition::pure(Component::Hydrogen);
@@ -178,6 +192,8 @@ fn injector_change_reaches_the_eos_one_step_later_and_survives_restart() {
         Integrator::ImplicitEuler,
         control,
     );
+    let transient_stamp =
+        with_solver(&transient_stamp, |solver| solver.composition_coupling = coupling);
     let steady = steady::solve(
         &network,
         &conditions,
@@ -202,7 +218,23 @@ fn injector_change_reaches_the_eos_one_step_later_and_survives_restart() {
     };
     let first = euler(&initial, transient_stamp.clone());
     let first_densities = &first.state.pipe_cell_density_kg_m3["p"];
-    assert_eq!(first_densities[0][1], first_densities[1][0]);
+    match coupling {
+        // The injected hydrogen reaches the equation of state one step late.
+        CompositionCoupling::Lagged => {
+            assert_eq!(first_densities[0][1], first_densities[1][0]);
+        }
+        // It replaces, within the step that injects it, the volume of gas that leaves the pipe:
+        // 2 kg/s of methane, at a pressure that friction barely changes.
+        CompositionCoupling::Predicted => {
+            let methane_density = first_densities[1][0];
+            let volume = 2.0 * 60.0 / methane_density;
+            let cell = std::f64::consts::PI * 0.8_f64.powi(2) / 4.0 * 250.0;
+            let lighter = 1.0 - hydrogen.molar_mass_kg_mol() / methane.molar_mass_kg_mol();
+            let expected = methane_density * (1.0 - volume / cell * lighter);
+            let relative = first_densities[0][1] / expected - 1.0;
+            assert!(relative.abs() < 1e-3, "{relative}");
+        }
+    }
     assert!(first.quality.as_ref().unwrap().node_properties["a"].hydrogen_mole_fraction > 0.99);
     assert_eq!(
         first.state.quality.as_ref().unwrap().transport.columns()["p"]
@@ -231,6 +263,16 @@ fn injector_change_reaches_the_eos_one_step_later_and_survives_restart() {
     assert_conservative(&first);
     assert_conservative(&second);
     assert_conservative(&resumed);
+}
+
+#[test]
+fn a_lagged_injector_change_reaches_the_eos_one_step_later_and_survives_restart() {
+    check_injector_change(CompositionCoupling::Lagged);
+}
+
+#[test]
+fn a_predicted_injector_change_reaches_the_eos_in_its_own_step_and_survives_restart() {
+    check_injector_change(CompositionCoupling::Predicted);
 }
 
 #[test]
@@ -324,7 +366,11 @@ fn adaptive_tr_bdf2_commits_both_half_steps_with_their_own_quality_history() {
         conditions: conditions.clone(),
     }])
     .unwrap();
-    let study_stamp = stamp(&network, &conditions, true, Integrator::TrBdf2, control);
+    // Both paths solve the same equations from different factors: compare them below 1e-8 kg.
+    let study_stamp = with_solver(
+        &stamp(&network, &conditions, true, Integrator::TrBdf2, control),
+        |solver| solver.relative_tolerance = 1e-11,
+    );
     let series = simulate(
         &network,
         &schedule,
@@ -490,4 +536,46 @@ fn scheduled_recipe_pulse_has_two_sharp_fronts_and_analytical_breakthrough() {
     }
     assert!(saw_leading_and_trailing_fronts);
     assert!((cumulative_delivered - 40.0).abs() < 1e-8);
+}
+
+/// At a fixed pressure, the volume leaving the pipe sets the volume entering it. The injected
+/// mass flow follows at once the density of the new gas, without oscillating between steps.
+#[test]
+fn a_sudden_hydrogen_injection_settles_in_one_step() {
+    let (network, conditions) = fixture();
+    let methane = Composition::pure(Component::Methane);
+    let eos = IdealGas::new(5000.0).unwrap();
+    let base = config(&eos, &methane);
+    let control = StepControl::default();
+    let model = stamp(&network, &conditions, false, Integrator::ImplicitEuler, control);
+    let steady = steady::solve(&network, &conditions, &base.hydraulic, None, model).unwrap();
+    for hydrogen in [0.3, 1.0] {
+        let mut fractions = *Composition::pure(Component::Hydrogen).fractions();
+        fractions[Component::Hydrogen as usize] = hydrogen;
+        fractions[Component::Methane as usize] = 1.0 - hydrogen;
+        let gas = Composition::new(fractions).unwrap();
+        let mut input = quality_input();
+        input.injection_composition.insert("a".into(), gas);
+        let mut config = TransientConfig::new(base.hydraulic.clone());
+        config.hydraulic.quality = Some(&input);
+        let initial = initial_state(&network, &config, &steady).unwrap();
+        let expected = 2.0 * gas.molar_mass_kg_mol() / methane.molar_mass_kg_mol();
+        let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+            time_s: 0.0,
+            transition: Transition::Hold,
+            conditions: conditions.clone(),
+        }])
+        .unwrap();
+        for integrator in [Integrator::ImplicitEuler, Integrator::TrBdf2] {
+            let control = StepControl { adaptive: false, max_seconds: 60.0, ..control };
+            let model = stamp(&network, &conditions, true, integrator, control);
+            let series =
+                simulate(&network, &schedule, &config, &initial, 1200.0, model).unwrap();
+            for sample in &series.samples {
+                let flow = sample.values.state.pipes["p"][0].mass_flow_kg_s;
+                assert!((flow / expected - 1.0).abs() < 0.02, "{flow} against {expected} kg/s");
+                assert_conservative(&sample.values);
+            }
+        }
+    }
 }

@@ -530,6 +530,15 @@ impl TransportState {
         &self.columns
     }
 
+    /// Corrects the gas received at both ends of a pipe in a predicted inventory, in kg.
+    pub(crate) fn shift_pipe(&mut self, id: &str, received_kg: [f64; 2]) -> Result<(), String> {
+        let column = self.columns.get_mut(id).ok_or("unknown pipe")?;
+        for (end, mass_kg) in [End::Left, End::Right].into_iter().zip(received_kg) {
+            column.shift(end, mass_kg).map_err(|why| format!("{id}: {why}"))?;
+        }
+        Ok(())
+    }
+
     /// Instantaneous node mixture at the last accepted time. Idle nodes retain
     /// their previous reference. An outlet event exactly at the end exposes
     /// the next parcel here, while the balance integrates the preceding parcel.
@@ -1038,9 +1047,12 @@ impl<'a> FluxPlan<'a> {
             for (value, concentration) in incoming.into_iter().zip(actual[i]) {
                 let mixed = self.incoming[i] * concentration;
                 let scale = value.abs().max(mixed.abs());
+                // Below the smallest normal number, rounding has no relative bound: gas slowing
+                // down in a dead end gets there. That floor is under 1e-307 mol/s.
                 if !(value.is_finite()
                     && mixed.is_finite()
-                    && (value - mixed).abs() <= COMPONENT_BALANCE_TOLERANCE * scale)
+                    && (value - mixed).abs()
+                        <= COMPONENT_BALANCE_TOLERANCE * scale + f64::MIN_POSITIVE)
                 {
                     return Err(format!(
                         "{}: nodal constituent balance failed",

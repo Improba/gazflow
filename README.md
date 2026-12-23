@@ -93,9 +93,10 @@ ramène les écarts de **39 à 0 en stationnaire** pour les nominations
 les deux journées de 24 h respectent pressions et débits aux fins de pas
 et restituent leur stock. Les limites tiennent aussi avec des
 [pas quatre fois plus courts](docs/science/validation/transient/c05/pas55/README.md),
-et l'écart dû au pas baisse à chaque raffinement avec la
-[composition du gaz prédite](docs/science/validation/transient/c05/composition56/README.md),
-sauf dans les tronçons isolés par une vanne. La demande reste synthétique, sans comparaison
+et l'écart dû au pas baisse à chaque raffinement
+[hors des tronçons isolés par une vanne](docs/science/validation/transient/c05/composition56/README.md).
+Débits et composition du gaz sont résolus ensemble, avec un contrôle par des
+[solutions exactes](docs/science/validation/transient/couplage56/README.md). La demande reste synthétique, sans comparaison
 à des mesures ou à SIMONE.
 
 La [planification avec changements de régime](docs/science/validation/planning/regimes54/README.md)

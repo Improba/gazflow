@@ -147,14 +147,16 @@ fn the_prediction_cuts_the_step_error_and_keeps_the_balances() {
 }
 
 #[test]
-fn the_default_coupling_is_absent_from_the_stamp() {
-    let text = serde_json::to_string(&SolverOptions::default()).unwrap();
-    assert!(!text.contains("composition_coupling"));
-    let predicted = SolverOptions {
-        composition_coupling: CompositionCoupling::Predicted,
-        ..Default::default()
-    };
-    let text = serde_json::to_string(&predicted).unwrap();
-    assert!(text.contains(r#""composition_coupling":"predicted""#));
-    assert_eq!(serde_json::from_str::<SolverOptions>(&text).unwrap(), predicted);
+fn the_prediction_is_the_default_and_the_stamp_always_names_the_coupling() {
+    let default = SolverOptions::default();
+    assert_eq!(default.composition_coupling, CompositionCoupling::Predicted);
+    for (coupling, name) in [
+        (CompositionCoupling::Predicted, "predicted"),
+        (CompositionCoupling::Lagged, "lagged"),
+    ] {
+        let options = SolverOptions { composition_coupling: coupling, ..default };
+        let text = serde_json::to_string(&options).unwrap();
+        assert!(text.contains(&format!(r#""composition_coupling":"{name}""#)));
+        assert_eq!(serde_json::from_str::<SolverOptions>(&text).unwrap(), options);
+    }
 }

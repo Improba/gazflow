@@ -2,15 +2,16 @@
 
 [Accueil](../../README.md) · [Première étude](../quickstart.md) · [Matrice de validation](validation/README.md) · [Limites du modèle](limitations.md)
 
-## Résultats du 22 décembre 2026
+## Résultats du 23 décembre 2026
 
 Les [réglages sur 4 197 nœuds](validation/transient/c05/secteurs54/README.md)
 respectent les limites stationnaires sur deux nominations. Avec
 [trois ouvrages sans débit fermés](validation/transient/c05/isolement55/README.md),
 les deux journées de 24 h les respectent aussi aux fins de pas, y compris
 avec des [pas quatre fois plus courts](validation/transient/c05/pas55/README.md).
-Prédire la [composition du gaz](validation/transient/c05/composition56/README.md)
-réduit l'erreur due au pas de temps.
+Débits et composition du gaz sont désormais
+[résolus ensemble](validation/transient/couplage56/README.md) par défaut, ce qui
+[réduit l'erreur due au pas de temps](validation/transient/c05/composition56/README.md).
 Un programme peut être [revu à 6 h](validation/planning/matin55/README.md)
 après un report de demande, même [depuis un état estimé](validation/planning/estime56/README.md). La
 [comparaison avec bascules de régime](validation/planning/regimes54/README.md)
