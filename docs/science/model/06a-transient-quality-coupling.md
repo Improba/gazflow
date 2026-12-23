@@ -67,11 +67,10 @@ distinguent le gain à débits imposés et le temps du scénario entier.
 
 ## Composition et stocks hydrauliques
 
-Par défaut, les deux étages d'un pas TR-BDF2 emploient la même composition de
-maille tirée du dernier état accepté. L'Euler implicite utilise le même décalage
-d'un pas. Les densités et coefficients de la loi de conduite viennent de
-cette composition, de la température isotherme et de l'équation d'état
-sélectionnée. Une table est utilisable si les compositions de maille
+Chaque étage implicite lit par défaut la composition de maille
+[prédite à sa propre date](#prédire-la-composition). Les densités et
+coefficients de la loi de conduite viennent de cette composition, de la
+température et de l'équation d'état sélectionnée. Une table est utilisable si les compositions de maille
 appartiennent au simplexe de sources déclaré. Un élément algébrique utilise
 la composition du nœud amont selon le débit précédent.
 
@@ -109,25 +108,42 @@ carte vide à la fin.
 
 ## Prédire la composition
 
-Avec le couplage par défaut, l'hydraulique d'un pas `Δt` emploie une
-composition en retard d'un pas. L'erreur sur la pression est proportionnelle
-à `Δt`. Quand la durée du pas change, par exemple avant une date imposée,
-cette erreur change aussi et déplace brièvement les pressions.
+Les débits d'un pas dépendent de la composition du gaz, qui dépend des débits.
+Avec `composition_coupling = "lagged"`, l'hydraulique lit la composition et la
+température de la fin du pas précédent. L'erreur sur la pression est alors
+proportionnelle à la durée du pas. Après un changement brusque de recette à
+pression imposée, le débit peut aussi osciller d'un pas à l'autre.
 
-L'option `composition_coupling = "predicted"` avance une copie des lots avec
-les débits connus au début du pas, jusqu'à `t + γΔt` puis `t + Δt`. Chaque
-étage lit la composition prédite à sa propre date. La masse d'une maille à
-cette date vient de ses deux débits d'extrémité, `m + τ (ṁ_entrée − ṁ_sortie)`.
-Les débits varient peu pendant un pas, l'erreur de la prédiction est donc
-d'ordre deux lorsque la composition varie régulièrement. Un front net qui
-franchit une maille réduit cet ordre.
+Le réglage par défaut, `predicted`, résout les deux ensemble à chaque étage :
+
+1. **Prédire.** Une copie des lots avance avec les débits du pas précédent,
+   jusqu'à `t + γΔt` puis `t + Δt`. La masse d'une maille à cette date vient de
+   ses deux débits d'extrémité, `m + τ (ṁ_entrée − ṁ_sortie)`.
+2. **Résoudre** l'étage avec cette composition.
+3. **Corriger.** Les débits résolus remplacent les débits supposés, et l'étage
+   est résolu de nouveau. La boucle s'arrête quand la correction ne change plus
+   aucune densité de maille de plus de 10⁻⁵ en relatif.
+
+La boucle accélère sa convergence avec les deux dernières corrections (méthode
+de la sécante), en restant entre des débits déjà résolus. Après trente
+corrections sans accord, l'étage est refusé et le pas peut être réduit. Une
+correction qui change les densités de moins de 2 % ajuste seulement la masse
+des lots aux extrémités des conduites. Au-delà, tous les lots sont avancés de
+nouveau. Sur une [journée à 4 197 nœuds](../validation/transient/c05/composition56/README.md)
+à 300 s, ce raccourci change les pressions de 0,9 Pa en moyenne quadratique,
+et de 68 Pa au plus, dans un tronçon isolé.
+
+**En thermique**, la copie porte aussi l'enthalpie des lots, la paroi et le sol.
+Le travail de pression utilise les vitesses de variation des pressions du
+dernier pas accepté, conservées dans l'état de reprise.
 
 La copie est ensuite abandonnée. **Le transport accepté part toujours des lots
 du dernier état, avec les débits résolus et les mêmes contrôles de masse.**
-Le contrôle adaptatif garde l'ordre un, par prudence. La prédiction refuse la
-thermique, dont la température a le même retard, et une maille dont la masse
-prédite ne serait pas positive.
+Le schéma TR-BDF2 retrouve l'ordre deux lorsque la solution est régulière. Un
+front net qui franchit une maille réduit cet ordre. Le contrôle adaptatif du
+pas suppose toujours l'ordre un, par prudence.
 
+[Solutions exactes](../validation/transient/couplage56/README.md) ·
 [Essai de raffinement](../../../back/crates/gazflow-core/tests/transient_composition_prediction.rs) ·
 [Journées à 4 197 nœuds](../validation/transient/c05/composition56/README.md)
 
@@ -168,8 +184,8 @@ injections, les soutirages et le combustible sur l'intervalle accepté.
 Le contrôleur compare l'hydraulique d'un pas entier et de deux demi-pas.
 Chaque demi-pas transporte ses propres lots et le deuxième suit la
 composition produite par le premier. Le résultat accepté cumule les
-deux bilans et conserve les lots du deuxième demi-pas. Le décalage de
-composition ramène l'ordre nominal du couplage à un, y compris avec
-TR-BDF2 hydraulique. Si les recettes et l'état initial sont uniformes,
+deux bilans et conserve les lots du deuxième demi-pas. Quand la
+composition varie, il suppose un couplage d'ordre un, y compris avec
+TR-BDF2 hydraulique. C'est exact pour `lagged` et prudent pour `predicted`. Si les recettes et l'état initial sont uniformes,
 le contrôleur conserve l'ordre de la méthode hydraulique. Les essais rejetés n'affectent ni la file ni le bilan
 de l'état accepté. [Essais du couplage transitoire](../../../back/crates/gazflow-core/tests/transient_quality_coupling.rs)

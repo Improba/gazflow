@@ -94,8 +94,9 @@ echo ""
 echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"
 docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt
 docker compose run --rm --no-deps -T back sh -ec '
-  cargo build --locked -p gazflow-io --features nlp-ipopt --example nominated_study
-  python3 /app/scripts/validate-nominations.py
+  # Optimisé, assertions de débogage gardées : la recherche à 582 nœuds dure six minutes sinon.
+  cargo build --locked --profile validation -p gazflow-io --features nlp-ipopt --example nominated_study
+  python3 /app/scripts/validate-nominations.py --binary target/validation/examples/nominated_study
 '
 
 
@@ -112,6 +113,18 @@ docker compose run --rm --no-deps -T back sh -ec '
   cargo build --locked -p gazflow-study --example replay_d01 --example replay_d07
   python3 -B /app/scripts/d07/recette_d07.py --server-bin target/debug/gazflow-back \
     --replay-bin target/debug/examples/replay_d07 --replay-d01-bin target/debug/examples/replay_d01
+'
+
+echo "--- [4c/8] Réponses réelles du serveur et contrat OpenAPI v2 ---"
+contract_examples=$(mktemp -d)
+trap 'rm -rf "$contract_examples"' EXIT
+docker compose run --rm --no-deps -T \
+  -v "$contract_examples:/contract-examples" \
+  -e GAZFLOW_V2_HTTP_EXAMPLES=/contract-examples back \
+  cargo test --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt --test api_v2 --test study_access
+docker run --rm -v "$PWD:/repo:ro" -v "$contract_examples:/contract-examples:ro" python:3.12-slim sh -ec '
+  pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2
+  python /repo/scripts/check-openapi-v2.py --http-examples /contract-examples
 '
 
 echo "--- [5/8] Frontend : npm install ---"

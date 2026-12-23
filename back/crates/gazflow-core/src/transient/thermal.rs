@@ -15,7 +15,10 @@ use crate::{
     units::{Pressure, Temperature},
 };
 
-use super::{PipePointState, TransientState, quality::cell_stocks};
+use super::{
+    PipePointState, TransientState,
+    quality::{TransportBoundary, cell_stocks},
+};
 
 /// Temperatures and energy ledger over an accepted physical interval.
 #[derive(Clone, Debug, Serialize)]
@@ -161,6 +164,69 @@ pub(super) fn phase<'a>(
         pipes,
         merge_temperature_tolerance_k,
     })
+}
+
+/// Thermal forcing at `instant` seconds after an accepted state, before the step is solved.
+///
+/// Pressures follow the mean rates of the last accepted step. A restart file that does not match
+/// the mesh, or an extrapolated pressure that is not positive, is refused.
+pub(super) fn predicted_phase<'a>(
+    network: &Network,
+    config: &'a SteadyConfig<'_>,
+    state: &TransientState,
+    boundary: &TransportBoundary,
+    cell_mass_kg: &BTreeMap<String, Vec<f64>>,
+    instant: f64,
+    merge_temperature_tolerance_k: f64,
+) -> Result<ThermalPhase<'a>, String> {
+    let quality = state.quality.as_ref().expect("active thermal history");
+    let still;
+    let rates = match &quality.pressure_rates {
+        Some(rates) => {
+            let same_mesh = rates.cells_pa_s.len() == cell_mass_kg.len()
+                && cell_mass_kg
+                    .iter()
+                    .all(|(id, cells)| rates.cells_pa_s.get(id).map(Vec::len) == Some(cells.len()))
+                && rates.nodes_pa_s.keys().eq(state.pressure_pa_abs.keys());
+            if !same_mesh {
+                return Err("restart pressure rates do not match the hydraulic history".into());
+            }
+            &rates.cells_pa_s
+        }
+        None => {
+            still = cell_mass_kg
+                .iter()
+                .map(|(id, cells)| (id.clone(), vec![0.0; cells.len()]))
+                .collect();
+            &still
+        }
+    };
+    let mut phase = phase(
+        network,
+        config,
+        state,
+        &quality.station_discharge_temperature_k,
+        &boundary.temperatures,
+        rates,
+        merge_temperature_tolerance_k,
+    )?;
+    let advance = |id: &str, pressure: &mut Pressure, rate: f64| {
+        *pressure = Pressure::from_pascals(pressure.pascals() + instant * rate)
+            .map_err(|why| format!("{id}: predicted pressure: {why}"))?;
+        Ok::<_, String>(())
+    };
+    if let Some(rates) = &quality.pressure_rates {
+        for (id, pressure) in &mut phase.node_pressure_pa_abs {
+            advance(id, pressure, rates.nodes_pa_s[id])?;
+        }
+    }
+    for (id, pipe) in &mut phase.pipes {
+        for (cell, &mass_kg) in pipe.cells.iter_mut().zip(&cell_mass_kg[id]) {
+            advance(id, &mut cell.pressure_pa_abs, cell.pressure_rate_pa_s)?;
+            cell.mass_kg = mass_kg;
+        }
+    }
+    Ok(phase)
 }
 
 pub(super) fn initial_radial(

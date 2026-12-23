@@ -269,6 +269,25 @@ impl BatchColumn {
         }
     }
 
+    /// Adds gas like the last parcel at an end, or takes parcels back when the mass is negative.
+    /// For small corrections of a predicted inventory only: a balance never uses it.
+    pub(super) fn shift(&mut self, end: End, mass_kg: f64) -> Result<(), String> {
+        let mut excess = -mass_kg;
+        while let Some(mass) = self.at(end).map(|parcel| parcel.mass_kg)
+            && excess >= mass
+        {
+            self.withdraw(end, mass)?;
+            excess -= mass;
+        }
+        match self.at_mut(end) {
+            Some(parcel) if excess.is_finite() => {
+                parcel.mass_kg -= excess;
+                Ok(())
+            }
+            _ => Err("a correction would empty the pipe".into()),
+        }
+    }
+
     fn withdraw(&mut self, end: End, mass_kg: f64) -> Result<(), String> {
         if mass_kg == 0. {
             return Ok(());
@@ -449,5 +468,41 @@ impl TryFrom<VecDeque<Batch>> for BatchColumn {
             return Err("pipe inventory requires finite positive parcel masses".into());
         }
         Ok(Self(parcels))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gas::composition::Component;
+
+    fn column() -> BatchColumn {
+        let [methane, hydrogen] = [Component::Methane, Component::Hydrogen].map(Composition::pure);
+        BatchColumn::from_batches([
+            Batch::isothermal(2.0, methane),
+            Batch::isothermal(3.0, hydrogen),
+        ])
+        .unwrap()
+    }
+
+    fn masses(column: &BatchColumn) -> Vec<f64> {
+        column.parcels().map(|parcel| parcel.mass_kg).collect()
+    }
+
+    #[test]
+    fn a_small_correction_changes_the_parcel_at_its_end() {
+        let mut gas = column();
+        gas.shift(End::Left, 0.5).unwrap();
+        gas.shift(End::Right, -1.0).unwrap();
+        assert_eq!(masses(&gas), [2.5, 2.0]);
+    }
+
+    #[test]
+    fn a_correction_takes_whole_parcels_back_but_never_empties_the_pipe() {
+        let mut gas = column();
+        gas.shift(End::Left, -2.5).unwrap();
+        assert_eq!(masses(&gas), [2.5]);
+        assert!(gas.shift(End::Right, -2.5).is_err());
+        assert!(column().shift(End::Left, f64::NAN).is_err());
     }
 }

@@ -28,6 +28,10 @@ use super::{
     thermal::{self, TransientThermalResult},
 };
 
+mod prediction;
+
+pub(super) use self::prediction::{Prediction, SpanFlows, predict};
+
 /// Restartable parcel history at an accepted hydraulic instant.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TransientQualityState {
@@ -37,8 +41,20 @@ pub struct TransientQualityState {
     /// Realized station discharge temperatures at the saved hydraulic instant.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub station_discharge_temperature_k: BTreeMap<String, Temperature>,
+    /// Mean pressure rates over the last accepted thermal step, to predict the next one.
+    /// Absent before the first step: the pressures are then predicted constant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pressure_rates: Option<PressureRates>,
     /// Signed stock uncertainty from the accepted discrete integration.
     pub pipe_linepack_error_kg: BTreeMap<String, f64>,
+}
+
+/// Pressure rates at fixed position, in Pa/s, per hydraulic cell and per node.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PressureRates {
+    pub cells_pa_s: BTreeMap<String, Vec<f64>>,
+    pub nodes_pa_s: BTreeMap<String, f64>,
 }
 
 /// Integrated constituent balance and quality at the end of the accepted interval.
@@ -179,65 +195,6 @@ pub(super) fn cell_stocks(state: &TransientState, element: &Element) -> Result<V
         .collect()
 }
 
-/// Gas inventory predicted inside a step, before its hydraulic solution is known.
-pub(super) struct Prediction {
-    transport: TransportState,
-    cell_mass_kg: BTreeMap<String, Vec<f64>>,
-}
-
-/// Moves the accepted parcels with the flows at the start of the step, up to each instant.
-///
-/// The hydraulic stages then see their own composition with a second-order error in the step,
-/// instead of the composition of the last accepted state. The predicted inventory is discarded:
-/// the accepted transport still starts from the last accepted parcels with the solved flows.
-pub(super) fn predict<const N: usize>(
-    network: &Network,
-    config: &SteadyConfig<'_>,
-    state: &TransientState,
-    recipes: &BTreeMap<String, Composition>,
-    instants_s: [f64; N],
-) -> Result<Option<[Prediction; N]>, String> {
-    let Some(quality) = &state.quality else {
-        return Ok(None);
-    };
-    if config.thermal.is_some() {
-        return Err("predicted composition coupling requires an isothermal study".into());
-    }
-    let constituents = constituents(config);
-    let mut transport = quality.transport.clone();
-    let mut elapsed = 0.0;
-    let mut predictions = Vec::with_capacity(N);
-    for instant in instants_s {
-        transport.advance_in(&constituents, &quality.flows, recipes, instant - elapsed)?;
-        elapsed = instant;
-        let cell_mass_kg = network
-            .elements
-            .iter()
-            .filter(|element| matches!(element, Element::Pipe { .. }))
-            .map(|pipe| {
-                let id = &pipe.link().id;
-                let masses = cell_stocks(state, pipe)?
-                    .into_iter()
-                    .zip(state.pipes[id].windows(2))
-                    .map(|(mass, ports)| {
-                        let next =
-                            mass + instant * (ports[0].mass_flow_kg_s - ports[1].mass_flow_kg_s);
-                        (next.is_finite() && next > 0.0)
-                            .then_some(next)
-                            .ok_or_else(|| format!("{id}: predicted cell stock is not positive"))
-                    })
-                    .collect::<Result<_, String>>()?;
-                Ok((id.clone(), masses))
-            })
-            .collect::<Result<_, String>>()?;
-        predictions.push(Prediction {
-            transport: transport.clone(),
-            cell_mass_kg,
-        });
-    }
-    Ok(predictions.try_into().ok())
-}
-
 /// Composition of every element, read in the accepted inventory or in a prediction from it.
 pub(super) fn field<'a>(
     network: &Network,
@@ -255,7 +212,8 @@ pub(super) fn field<'a>(
         return Err("transient parcel history requires quality or thermal transport".into());
     }
     let constituents = constituents(config);
-    let temperatures = quality.transport.node_temperatures();
+    let source = prediction.map_or(&quality.transport, |p| &p.transport);
+    let temperatures = source.node_temperatures();
     if temperatures.is_some() != config.thermal.is_some() {
         return Err("restart thermal history must agree with the declared thermal inputs".into());
     }
@@ -275,7 +233,6 @@ pub(super) fn field<'a>(
     {
         return Err("restart pipe cell densities do not match the quality columns".into());
     }
-    let source = prediction.map_or(&quality.transport, |p| &p.transport);
     let nodes = source.nodes();
     let elements = network
         .elements
@@ -341,8 +298,11 @@ pub(super) fn field<'a>(
                     cumulative += stock;
                     let right = (cumulative / linepack) * mass;
                     let (mixture, temperature) = if temperatures.is_some() {
-                        let pressure = Pressure::from_pascals(thermal::mean_pressure(ports))
-                            .map_err(|why| format!("{id}: {why}"))?;
+                        let pressure = match prediction {
+                            Some(p) => p.cell_pressure[id][index],
+                            None => Pressure::from_pascals(thermal::mean_pressure(ports))
+                                .map_err(|why| format!("{id}: {why}"))?,
+                        };
                         let elevation = thermal::cell_elevation(
                             elevations[link.from.as_str()],
                             elevations[link.to.as_str()],
@@ -536,6 +496,7 @@ pub(super) fn initialize(
     Ok(TransientQualityState {
         transport,
         station_discharge_temperature_k,
+        pressure_rates: None,
         pipe_linepack_error_kg,
         flows: flow_snapshot(
             network,
@@ -583,9 +544,21 @@ pub(super) fn advance(
         station_discharge_temperature_k: &snapshot.station_discharge_temperature_k,
     }]);
     let first = stages.next().expect("final quadrature term");
+    let mut pressure_rates = None;
     let (balance, thermal_balance) = if let Some(input) = config.thermal {
         let pressure_work =
             thermal::pressure_work(network, forcing.initial, state, forcing.physical_seconds)?;
+        pressure_rates = Some(PressureRates {
+            cells_pa_s: pressure_work.rates_pa_s.clone(),
+            nodes_pa_s: state
+                .pressure_pa_abs
+                .iter()
+                .map(|(id, p)| {
+                    let before = forcing.initial.pressure_pa_abs[id];
+                    (id.clone(), (p - before) / forcing.physical_seconds)
+                })
+                .collect(),
+        });
         let mut next = |step: TransportStage<'_>| {
             let phase = thermal::phase(
                 network,
@@ -682,6 +655,7 @@ pub(super) fn advance(
         transport,
         flows: snapshot.flows,
         station_discharge_temperature_k: snapshot.station_discharge_temperature_k,
+        pressure_rates,
         pipe_linepack_error_kg,
     });
     let thermal = thermal_balance

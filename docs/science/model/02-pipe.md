@@ -60,7 +60,7 @@ Les tests comparent la solution au résidu implicite de Colebrook et aux deux le
 
 L’évaluation dérivable de la viscosité utilise la densité de l’EOS. En évaluation directe, Newton utilise la dérivée de densité renvoyée par l’EOS. L’évaluation d’ordre deux d’une EOS externe approxime la courbure à partir de cette dérivée, par différences centrées sur `p_m ± p_m·ε_machine^(1/3)`. Elle demande deux états supplémentaires dans le domaine. Une table configurée fournit la pente et la courbure de son interpolant avec la composition correspondante. [Modèles gaz et transport](01-gas.md)
 
-Les [diagnostics de maille](../../../back/crates/gazflow-core/src/assembly/system.rs)
+Les [diagnostics de maille](../../../back/crates/gazflow-core/src/assembly/system/results.rs)
 utilisent le débit stationnaire ou, en transitoire, la moyenne signée
 `(ṁ₁ + ṁ₂)/2`. La densité, la viscosité, le Reynolds, le facteur de Darcy
 effectif, la vitesse signée et le Mach absolu sont évalués à `p_m`.

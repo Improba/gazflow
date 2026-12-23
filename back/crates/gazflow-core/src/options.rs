@@ -63,18 +63,13 @@ impl ErrorEstimator {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CompositionCoupling {
-    /// Composition of the last accepted state, one step late.
-    #[default]
+    /// Composition and temperature of the last accepted state, one step late. Kept to replay
+    /// results produced before the prediction.
     Lagged,
-    /// Composition predicted at each stage by moving the parcels with the flows at the start of
-    /// the step. The accepted transport is unchanged. Isothermal studies only.
+    /// Composition and temperature predicted at each stage by moving the parcels with the flows
+    /// at the start of the step. The accepted transport is unchanged.
+    #[default]
     Predicted,
-}
-
-impl CompositionCoupling {
-    pub fn is_default(&self) -> bool {
-        *self == Self::default()
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -119,8 +114,7 @@ pub struct SolverOptions {
     pub max_iterations: u32,
     pub integrator: Integrator,
     pub step_control: StepControl,
-    /// Omitted from the stamp when default.
-    #[serde(skip_serializing_if = "CompositionCoupling::is_default")]
+    /// Always written in the stamp: a stamp without it predates the prediction.
     pub composition_coupling: CompositionCoupling,
 }
 

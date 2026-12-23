@@ -17,17 +17,15 @@ représentative de la maille. À partir d'une solution isotherme, tous
 les lots partent de la température de référence du calcul. Les nœuds
 partent de leurs températures stationnaires ou de cette même référence.
 
-Au début du pas, chaque maille reçoit une composition et une enthalpie
+À chaque étage, dans les lots [prédits à sa date](06a-transient-quality-coupling.md#prédire-la-composition), chaque maille reçoit une composition et une enthalpie
 moyennes pondérées par les fractions de masse des lots qu'elle recouvre.
 Le solveur inverse l'enthalpie moyenne à la pression et à l'altitude
 du milieu de la maille pour retrouver sa température représentative.
-Il utilise ces valeurs dans les fermetures hydrauliques du pas, y compris
-pour les deux étages TR-BDF2. L'historique de continuité conserve les
+Il utilise ces valeurs dans les fermetures hydrauliques de l'étage. L'historique de continuité conserve les
 densités côté maille du pas précédent. Pour deux mailles de températures
 différentes, la masse volumique peut donc différer des deux côtés d'un
 même point de pression. Le résultat `cell_temperature_k` affiche les
-températures calculées des lots aux pressions finales, disponibles
-comme fermetures du pas suivant.
+températures calculées des lots aux pressions finales.
 
 La reprise sauvegarde les lots thermiques, les densités côté maille,
 les derniers débits aux ports et les températures de refoulement. Le

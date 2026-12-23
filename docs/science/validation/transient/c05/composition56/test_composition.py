@@ -48,7 +48,7 @@ class Coupling(unittest.TestCase):
             self.assertTrue(all(g["all_steps_pass"] for g in run["grids_s"]["predicted"].values()))
             self.assertIn("refusal", run["grids_s"]["lagged"]["37.5"])
             self.assertIsNone(run["verdict"]["smaller_than_lagged"])
-            self.assertFalse(run["verdict"]["pas55_criterion"]["predicted"])
+            self.assertIs(run["verdict"]["pas55_criterion"]["predicted"], code == "1590")
             shared = run["until_first_refusal"]
             for name, late in shared["lagged"].items():
                 self.assertLess(shared["predicted"][name]["moving_nodes"]["rms_pa"],

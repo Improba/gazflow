@@ -822,6 +822,11 @@ export interface components {
             /** @enum {unknown} */
             integrator: "implicit_euler" | "tr_bdf2";
             step_control: components["schemas"]["StepControl"];
+            /**
+             * @description Couplage de la composition du gaz avec les débits du calcul transitoire. `predicted`, le défaut, prédit la composition à l'instant de chaque étage puis la corrige avec les débits obtenus. `lagged` garde la composition du début du pas. Tout résultat publie la valeur employée ; un résultat qui ne la porte pas est antérieur à la prédiction.
+             * @enum {unknown}
+             */
+            composition_coupling?: "predicted" | "lagged";
         };
         ModelStamp: {
             version: components["schemas"]["Id"];

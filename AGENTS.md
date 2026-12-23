@@ -14,7 +14,7 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 - Engine implementation and acceptance gates: `docs/plans/plan-noyau-v2.md` and `docs/plans/plan-noyau-v2-lots.md`
 - Core units, options and provenance: `docs/science/model/00-conventions.md`
 - Validation matrix: `docs/science/validation/README.md`
-- Local unversioned plans/drafts: `docs/temp/` (`docs/temp/.gitignore` ignores new files; already-tracked plans such as `plan-interface-natran-nova.md` stay in git)
+- Local unversioned plans/drafts: `docs/temp/` (ignored by git, never commit its content)
 - Physical model / equations: `docs/science/README.md` and `docs/science/model/`
 
 ## Contribution rules
@@ -25,7 +25,7 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 4. **If physical logic is modified**: update the scientific documentation (`docs/science/model/`, `docs/science/validation/README.md` if thresholds change, `docs/science/limitations.md` if scope or limits change) and related tests.
 5. **If plan tasks are impacted**: update the status in `docs/plans/plan-noyau-v2-lots.md`.
 6. **Never version GasLib data** in `back/dat/`.
-7. **Temporary plan files**: use `docs/temp/` (new files ignored by git unless already tracked).
+7. **Temporary plan files**: use `docs/temp/` (ignored by git; create it if absent).
 8. **If the study UI or demo path changes**: update `README.md` (Interface), `docs/quickstart.md`, `docs/personas/ingenieur-natran.md` §8, and `docs/science/limitations.md` §2.2.
 
 ### Docker checks for the Cargo workspace

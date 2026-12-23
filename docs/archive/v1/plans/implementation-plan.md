@@ -4,7 +4,7 @@
 
 > Pour le moteur de calcul, ce plan est remplacé par le [plan noyau v2](../../../plans/plan-noyau-v2.md) et ses [lots de travail](../../../plans/plan-noyau-v2-lots.md).
 
-> Convention note: local drafts live in `docs/temp/` (new files unversioned). `docs/plans/` is for shared plans.
+> Convention note: local drafts live in `docs/temp/` (unversioned). `docs/plans/` is for shared plans.
 
 ## Objective
 

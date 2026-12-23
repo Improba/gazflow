@@ -7,7 +7,7 @@
 +        composition_coupling: if std::env::var_os("PREDIRE").is_some() {
 +            gazflow_core::options::CompositionCoupling::Predicted
 +        } else {
-+            Default::default()
++            gazflow_core::options::CompositionCoupling::Lagged
 +        },
          step_control: StepControl {
              adaptive: false,
