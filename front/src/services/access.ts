@@ -54,7 +54,8 @@ export function authorize(path: string) {
   return 'Bearer ' + credential;
 }
 
-/** A 401 requests login. All other unexpected responses keep the workspace closed. */
+/** The desktop window is recognized by its own same-origin cookie. The web service sets none.
+ * A 401 requests login. All other unexpected responses keep the workspace closed. */
 export async function identify(token?: string): Promise<boolean> {
   resetIdentity();
   const attempt = sessionGeneration;
@@ -64,7 +65,7 @@ export async function identify(token?: string): Promise<boolean> {
   }
   const response = await fetch('/api/v2/identity', {
     headers: token ? { Authorization: 'Bearer ' + token } : {},
-    redirect: 'error', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15000),
+    redirect: 'error', cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(15000),
   });
   if (attempt !== sessionGeneration) return false;
   if (response.status === 401) return false;

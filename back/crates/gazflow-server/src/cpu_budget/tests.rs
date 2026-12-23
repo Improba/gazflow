@@ -1,26 +1,51 @@
 use super::*;
 
-#[test]
-fn affinity_quota_and_parent_limits_apply_before_the_reserve() {
-    for (count, quota, expected) in [
-        (1, None, 0),
-        (2, None, 1),
-        (4, None, 2),
-        (22, None, 4),
-        (22, Some(7.5), 3),
-        (22, Some(4.0), 2),
-        (22, Some(1.75), 0),
-    ] {
-        let plan = plan(count, quota, None, 32, 32).unwrap();
-        assert_eq!(plan.workers, expected);
-        assert!(plan.slots * plan.rayon <= expected);
-    }
-    let one = plan(22, None, None, 1, 32).unwrap();
-    assert_eq!((one.slots, one.rayon), (1, 4));
-    let two = plan(22, None, None, 2, 32).unwrap();
-    assert_eq!((two.slots, two.rayon), (2, 2));
+fn maximum(n: usize) -> Option<NonZeroUsize> {
+    NonZeroUsize::new(n)
 }
 
+#[test]
+fn two_processors_stay_free_and_small_machines_keep_one_worker() {
+    for (available, expected) in [(0, 1), (1, 1), (2, 1), (3, 1), (4, 2), (8, 6), (22, 20)] {
+        assert_eq!(local_plan(available, None, 2, None).workers, expected);
+    }
+}
+
+#[test]
+fn a_requested_maximum_is_bounded_by_the_machine() {
+    for (available, requested, expected) in [(22, 22, 22), (22, 6, 6), (4, 64, 4), (1, 3, 1)] {
+        let plan = local_plan(available, maximum(requested), 2, None);
+        assert_eq!(plan.workers, expected);
+    }
+}
+
+#[test]
+fn the_shared_pool_and_the_other_studies_never_exceed_the_workers() {
+    for available in 1..=64 {
+        for slots in 1..=8 {
+            for rayon in [None, Some(1), Some(4), Some(128)] {
+                let p = local_plan(available, None, slots, rayon);
+                assert!(p.slots >= 1 && p.rayon >= 1);
+                assert!(p.rayon + p.slots - 1 <= p.workers);
+            }
+        }
+    }
+    let default = local_plan(22, None, 2, None);
+    assert_eq!((default.slots, default.rayon), (2, 19));
+    assert_eq!(local_plan(22, None, 2, Some(4)).rayon, 4);
+}
+
+#[test]
+fn an_unset_maximum_differs_from_an_invalid_one() {
+    assert_eq!(thread_limit(None).unwrap(), None);
+    assert_eq!(thread_limit(Some("  ")).unwrap(), None);
+    assert_eq!(thread_limit(Some(" 6 ")).unwrap(), maximum(6));
+    for invalid in ["0", "-1", "2.5", "tous"] {
+        assert!(thread_limit(Some(invalid)).is_err());
+    }
+}
+
+#[cfg(target_os = "linux")]
 #[test]
 fn a_verified_quota_does_not_need_a_matching_affinity_mask() {
     for (count, quota, host, expected) in [
@@ -31,23 +56,30 @@ fn a_verified_quota_does_not_need_a_matching_affinity_mask() {
         (4, 4.0, 22.0, (4, 2, 2)),
         (1, 4.0, 22.0, (1, 1, 1)),
     ] {
-        let p = plan(count, Some(quota), Some(host), 2, 32).unwrap();
+        let p = managed_plan(count, Some(quota), host, None, 2, 32).unwrap();
         assert_eq!((p.workers, p.slots, p.rayon), expected);
     }
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn a_maximum_still_applies_inside_a_quota() {
+    let p = managed_plan(22, Some(4.0), 22.0, maximum(1), 2, 4).unwrap();
+    assert_eq!((p.workers, p.slots, p.rayon), (1, 1, 1));
+}
+
+#[cfg(target_os = "linux")]
 #[test]
 fn a_host_declaration_cannot_replace_or_raise_the_quota() {
-    assert!(plan(0, Some(4.0), Some(22.0), 2, 4).is_err());
-    assert!(plan(1, Some(0.76), Some(1.5), 2, 4).is_err());
-    assert!(plan(4, None, Some(22.0), 2, 4).is_err());
-    assert!(plan(22, Some(4.01), Some(22.0), 2, 4).is_err());
-    assert!(plan(22, Some(3.5), Some(7.5), 2, 4).is_err());
-    assert!(plan(4, Some(4.0), Some(4.0), 2, 4).is_err());
+    assert!(managed_plan(0, Some(4.0), 22.0, None, 2, 4).is_err());
+    assert!(managed_plan(1, Some(0.76), 1.5, None, 2, 4).is_err());
+    assert!(managed_plan(4, None, 22.0, None, 2, 4).is_err());
+    assert!(managed_plan(22, Some(4.01), 22.0, None, 2, 4).is_err());
+    assert!(managed_plan(22, Some(3.5), 7.5, None, 2, 4).is_err());
+    assert!(managed_plan(4, Some(4.0), 4.0, None, 2, 4).is_err());
     for invalid in [0.0, -1.0, f64::NAN, f64::INFINITY] {
-        assert!(plan(22, Some(4.0), Some(invalid), 2, 4).is_err());
-        assert!(plan(22, Some(invalid), Some(22.0), 2, 4).is_err());
-        assert!(plan(22, Some(invalid), None, 2, 4).is_err());
+        assert!(managed_plan(22, Some(4.0), invalid, None, 2, 4).is_err());
+        assert!(managed_plan(22, Some(invalid), 22.0, None, 2, 4).is_err());
     }
 }
 
@@ -62,8 +94,12 @@ fn inherited_quota_survives_an_unlimited_child_and_rejects_bad_readings() {
     std::fs::write(child.join("cpu.max"), "max 100000").unwrap();
     let inherited = quota(root, &child).unwrap();
     assert_eq!(inherited, Some(1.5));
-    assert_eq!(plan(22, inherited, Some(22.0), 2, 4).unwrap().workers, 1);
-    assert_eq!(plan(22, inherited, None, 2, 4).unwrap().workers, 0);
+    assert_eq!(
+        managed_plan(22, inherited, 22.0, None, 2, 4)
+            .unwrap()
+            .workers,
+        1
+    );
     std::fs::write(child.join("cpu.max"), "75000 100000").unwrap();
     assert_eq!(quota(root, &child).unwrap(), Some(0.75));
     for malformed in ["75000 0", "max", "0 100000", "NaN 1000", "700 1000 2"] {

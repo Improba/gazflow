@@ -10,7 +10,12 @@ use std::{
 
 type Index = c_int;
 type Number = c_double;
+// Ipopt 3.14 turned its C `Bool` from an int into a one-byte `bool`. The build
+// script reads the installed header, since a mismatch corrupts callback results.
+#[cfg(not(ipopt_byte_bool))]
 type Flag = c_int;
+#[cfg(ipopt_byte_bool)]
+type Flag = u8;
 type Problem = *mut c_void;
 type User = *mut c_void;
 type Objective = extern "C" fn(Index, *mut Number, Flag, *mut Number, User) -> Flag;
@@ -318,6 +323,8 @@ pub(crate) fn solve(
     let raw = problem.0.as_ptr();
     let options = unsafe {
         [
+            // Never let a build pick another solver found on the machine.
+            AddIpoptStrOption(raw, ptr(c"linear_solver"), ptr(c"mumps")),
             AddIpoptStrOption(raw, ptr(c"hessian_approximation"), ptr(c"exact")),
             AddIpoptStrOption(raw, ptr(c"nlp_scaling_method"), ptr(c"none")),
             AddIpoptStrOption(raw, ptr(c"honor_original_bounds"), ptr(c"yes")),

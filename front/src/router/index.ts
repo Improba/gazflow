@@ -1,4 +1,5 @@
 import { createRouter, createMemoryHistory, createWebHistory } from 'vue-router';
+import { isDesktop } from 'src/services/desktop';
 
 const studyPage = () => import('src/pages/StudiesV2Page.vue');
 const mapPage = () => import('src/pages/StudyMapV2Page.vue');
@@ -22,6 +23,9 @@ const routes = [
       { path: 'transient', name: 'transient', component: () => import('src/pages/TransientV2Page.vue') },
       { path: 'transport-plan', name: 'transport-plan', component: () => import('src/pages/TransportPlanPage.vue') },
       { path: 'transient-v2', name: 'transient-v2', redirect: { name: 'transient' } },
+      ...(isDesktop ? [{
+        path: 'settings', name: 'settings', component: () => import('src/pages/DesktopSettingsPage.vue'),
+      }] : []),
       { path: 'exports', name: 'exports', component: () => import('src/pages/StudyArchivesV2Page.vue') },
     ],
   },

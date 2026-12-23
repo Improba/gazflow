@@ -124,7 +124,7 @@
           <q-btn type="submit" icon="play_arrow" color="primary" :label="reference ? 'Calculer la variante' : 'Calculer la journée'"
             :disable="!canRun || busy" :loading="busy" />
         </q-card-actions>
-        <q-expansion-item v-if="localCatalog" dark dense icon="terminal" label="Calcul en ligne de commande">
+        <q-expansion-item v-if="localCatalog && !isDesktop" dark dense icon="terminal" label="Calcul en ligne de commande">
           <div class="q-pa-md text-body2">
             <q-btn type="button" dense no-caps flat color="cyan-3" icon="download" label="Télécharger calcul.json"
               :disable="!canRun || busy" @click="downloadInput" />
@@ -306,6 +306,7 @@ import {
   type TransientResponse, type TransientStep,
 } from 'src/services/apiV2';
 import { downloadBlob, downloadCalculation } from 'src/utils/downloadBlob';
+import { isDesktop } from 'src/services/desktop';
 import { formatApiError } from 'src/utils/importError';
 import { maxOutputCount } from 'src/utils/transientOutputs';
 import { demandModes } from 'src/utils/transientDemand';

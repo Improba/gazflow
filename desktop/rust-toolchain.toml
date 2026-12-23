@@ -1,0 +1,6 @@
+# Tauri demande une version plus récente que le moteur, qui reste en 1.88
+# comme la version web.
+[toolchain]
+channel = "1.95.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

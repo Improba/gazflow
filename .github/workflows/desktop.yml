@@ -1,0 +1,88 @@
+name: Application de bureau
+
+on:
+  push:
+    branches: [main, "feat/desktop-*"]
+    paths:
+      - "back/**"
+      - "front/**"
+      - "desktop/**"
+      - "deployment/desktop/**"
+      - ".github/workflows/desktop.yml"
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "deployment/desktop/**"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GAZFLOW_BUILD_REVISION: ${{ github.sha }}
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/fetch_gaslib.sh GasLib-11
+      - name: Construire le .deb et l'AppImage
+        run: ./deployment/desktop/build-linux.sh
+      - name: Installer et essayer sur des systèmes vierges
+        run: ./deployment/desktop/test-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gazflow-linux
+          path: desktop/dist/
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer les compilateurs
+        shell: bash
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          rustup toolchain install 1.95.0 --profile minimal
+      - run: ./scripts/fetch_gaslib.sh GasLib-11
+        shell: bash
+      - name: Construire l'installateur
+        shell: pwsh
+        run: ./deployment/desktop/ci-step.ps1 -Name construction { python deployment/desktop/build.py }
+      - name: Vérifier la recherche IPOPT avec les tests du moteur
+        shell: pwsh
+        run: |
+          ./deployment/desktop/ci-step.ps1 -Name ipopt {
+            $env:RUSTUP_TOOLCHAIN = "1.88.0"
+            $env:GAZFLOW_IPOPT_DIR = "$PWD\desktop\work\ipopt"
+            $env:PATH = "$PWD\desktop\resources\moteur;$env:PATH"
+            $env:OMP_NUM_THREADS = "1"
+            cd back
+            cargo test --release --locked -p gazflow-core --features nlp-ipopt --test nova_nlp --test nova_search --test nova_verify
+          }
+      - name: Installer et essayer l'application
+        shell: pwsh
+        run: ./deployment/desktop/ci-step.ps1 -Name application { ./deployment/desktop/test-windows.ps1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gazflow-windows
+          path: |
+            desktop/dist/
+            desktop/essai/
+          if-no-files-found: warn

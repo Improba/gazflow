@@ -1,0 +1,18 @@
+{
+  "source": "https://conda.anaconda.org/conda-forge/win-64/",
+  "packages": [
+    {"file": "ipopt-3.14.20-he5a0f77_0.conda", "sha256": "b467d28a0ec960c3fb27b7803c9d6f5c7b50cd85f9ef02a424d2e1c8561061aa",
+     "name": "Ipopt 3.14.20", "license": "EPL-2.0", "home": "https://github.com/coin-or/Ipopt", "dlls": ["ipopt-3.dll"]},
+    {"file": "mumps-seq-5.8.2-flang_h3fd9f6e_3.conda", "sha256": "1d800093f8a0415f3c9677d24ede8ba6ba0c9c037cfbf4d783592d4c1ae09883",
+     "name": "MUMPS 5.8.2", "license": "CeCILL-C", "home": "https://mumps-solver.org", "dlls": ["dmumps.dll"]},
+    {"file": "libblas-3.11.0-12_h0adab6e_openblas.conda", "sha256": "e019adbf481a7b84de39b535a9dd4beafcb2afad772a5f34d7bf6b360d90e9ee",
+     "name": "BLAS 3.11", "license": "BSD-3-Clause", "home": "https://www.netlib.org/blas", "dlls": ["libblas.dll"]},
+    {"file": "liblapack-3.11.0-12_hd232482_openblas.conda", "sha256": "2cd61d177472f91a50087c07a44609086fc3aa5f18b7b4c49f3bb487117fa2b9",
+     "name": "LAPACK 3.11", "license": "BSD-3-Clause", "home": "https://www.netlib.org/lapack", "dlls": ["liblapack.dll"]},
+    {"file": "libopenblas-0.3.34-pthreads_h952cde7_2.conda", "sha256": "138056f68cf8f92cb1830fe1ed950d70856cc840f5f4b2569f9e849cb109bf7e",
+     "name": "OpenBLAS 0.3.34", "license": "BSD-3-Clause", "home": "https://github.com/OpenMathLib/OpenBLAS", "dlls": ["openblas.dll"]},
+    {"file": "vc14_runtime-14.52.37029-h0e191be_46.conda", "sha256": "8291fefd950b3cab8770327ce3db243bb9c6cbe9a4fb9e635dd260bb2bb514d7",
+     "name": "Microsoft Visual C++ Runtime 14.52", "license": "Microsoft Visual C++ Runtime, redistribuable", "home": "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files",
+     "dlls": ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"]}
+  ]
+}

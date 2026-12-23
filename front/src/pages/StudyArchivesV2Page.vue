@@ -16,7 +16,7 @@
             class="q-mt-sm" />
           <p v-if="listing" role="status" class="text-grey-4 q-mb-none">Chargement des études récentes…</p>
           <p v-else-if="listError" role="status" class="text-amber-3 q-mb-none">{{ listError }}</p>
-          <p v-else-if="!recent.length" class="text-grey-4 q-mb-none">Aucune étude archivée sur ce serveur.</p>
+          <p v-else-if="!recent.length" class="text-grey-4 q-mb-none">Aucune étude archivée {{ savedPlace }}.</p>
           <p v-else-if="!matchingStudies.length" role="status" class="text-grey-4 q-mb-none">
             Aucune étude récente ne correspond à la recherche.
           </p>
@@ -157,6 +157,7 @@ import { canApproveRuns, identity } from 'src/services/access';
 import { apiV2, type RunReview, type RunSummary, type SavedExportView } from 'src/services/apiV2';
 import { formatApiError } from 'src/utils/importError';
 import { downloadBlob } from 'src/utils/downloadBlob';
+import { savedPlace } from 'src/services/desktop';
 
 const route = useRoute();
 const session = identity.value;

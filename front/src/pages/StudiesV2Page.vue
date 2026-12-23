@@ -116,7 +116,7 @@
       <router-link v-else class="follow-up" :to="{ name: 'import' }">
         <q-icon name="upload_file" />Importer un réseau
       </router-link>
-      <details v-if="network && canLaunchStudy && identity?.protected === false" class="engine">
+      <details v-if="network && canLaunchStudy && identity?.protected === false && !isDesktop" class="engine">
         <summary><q-icon name="terminal" aria-hidden="true" />Calcul en ligne de commande</summary>
         <template v-if="localCatalog">
           <p>Téléchargez les paramètres du formulaire. Avec le moteur installé, lancez le calcul depuis <code>back/</code> sur le même catalogue GasLib.</p>
@@ -251,6 +251,7 @@ import NetworkOverview from 'src/components/NetworkOverview.vue';
 import NominationReview from 'src/components/NominationReview.vue';
 import { bar, describeStations, attemptSummary } from 'src/utils/nominationReview';
 import { downloadBlob, downloadCalculation } from 'src/utils/downloadBlob';
+import { isDesktop } from 'src/services/desktop';
 import { steadyRequest, applyStationChoices, type StationChoice } from 'src/utils/steadyForm';
 import { exitPressure } from 'src/utils/exitPressure';
 import { useRoute } from 'vue-router';

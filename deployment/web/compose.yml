@@ -1,0 +1,22 @@
+# Déploiement sur un serveur. Copier .env.example en .env, puis :
+#   docker compose up -d --build
+name: gazflow
+
+services:
+  gazflow:
+    build:
+      context: ../..
+      dockerfile: deployment/web/Dockerfile
+      args:
+        GAZFLOW_BUILD_REVISION: ${GAZFLOW_BUILD_REVISION:-}
+    restart: unless-stopped
+    ports:
+      - "${GAZFLOW_LISTEN:-127.0.0.1:3001}:3001"
+    environment:
+      GAZFLOW_MAX_THREADS: ${GAZFLOW_MAX_THREADS:-}
+      GAZFLOW_MAX_CONCURRENT_SIMULATIONS: ${GAZFLOW_MAX_CONCURRENT_SIMULATIONS:-2}
+    volumes:
+      - data:/data
+
+volumes:
+  data:

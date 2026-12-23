@@ -15,6 +15,8 @@ mod shift;
 const HELP: &str = "GazFlow | Études de réseau gazier
 
   gazflow-back                       Démarrer le service HTTP
+                                     GAZFLOW_MAX_THREADS borne les fils de calcul,
+                                     par défaut tous les processeurs sauf deux
   gazflow-back run fichier.json      Calculer une étude locale
   gazflow-back run -                 Lire la même étude sur l’entrée standard
   gazflow-back vessel fichier.json    Comparer les modèles de décharge de cuve
@@ -27,7 +29,7 @@ const HELP: &str = "GazFlow | Études de réseau gazier
   gazflow-back backup source copie   Sauvegarder la base
   gazflow-back restore copie cible   Restaurer une sauvegarde
 
-Calcul hors ligne (depuis back/, avec le catalogue dat/)
+Calcul hors ligne (catalogue dat/ du dossier courant ou GAZFLOW_DATA_DIR)
   Entrée JSON gazflow-calculation/v1, 2 Mio maximum. Utiliser l’export
   de l’interface avec la même révision du réseau et la même nomination.
   steady calcule le régime stationnaire. nova exige nlp-ipopt.
@@ -69,7 +71,7 @@ fn main() -> anyhow::Result<ExitCode> {
                     "mode protégé, utiliser le service authentifié"
                 );
                 ensure!(
-                    cpu_budget::simulation_slots() > 0,
+                    cpu_budget::allocate().slots > 0,
                     "calcul suspendu, vérifier le budget CPU"
                 );
                 shift::run(Path::new(&input), Path::new(&journal), until)?;
@@ -97,7 +99,13 @@ fn main() -> anyhow::Result<ExitCode> {
         .with_env_filter(EnvFilter::from_default_env())
         .init();
     // Reserve before Tokio creates its I/O and blocking workers.
-    serve(cpu_budget::simulation_slots())?;
+    let budget = cpu_budget::allocate();
+    tokio::runtime::Builder::new_multi_thread()
+        // These threads only wait for I/O. Studies run in the reserved slots.
+        .worker_threads(budget.workers.clamp(1, 4))
+        .enable_all()
+        .build()?
+        .block_on(serve(budget.slots))?;
     Ok(ExitCode::SUCCESS)
 }
 
@@ -113,7 +121,7 @@ fn run(path: &Path, mode: &str) -> anyhow::Result<ExitCode> {
     );
     // The CPU guard can re-exec the process. Do not consume stdin before it.
     ensure!(
-        cpu_budget::simulation_slots() > 0,
+        cpu_budget::allocate().slots > 0,
         "calcul suspendu, vérifier le budget CPU"
     );
     let input: Box<dyn Read> = if path == Path::new("-") {
@@ -141,8 +149,9 @@ fn run(path: &Path, mode: &str) -> anyhow::Result<ExitCode> {
         "tube" => return run_isolated(&bytes, |study: tube::Study| study.solve()),
         _ => {}
     }
-    let dir = Path::new("dat");
-    let (code, body) = api::run_offline(&bytes, dir.to_owned(), discover_available_datasets(dir)?);
+    let dir = data_dir();
+    let datasets = discover_available_datasets(&dir)?;
+    let (code, body) = api::run_offline(&bytes, dir, datasets);
     if matches!(code, 1 | 2) {
         eprintln!("{body}");
     } else {
@@ -170,7 +179,11 @@ fn run_isolated<S: DeserializeOwned, R: Serialize>(
     }
 }
 
-#[tokio::main]
+/// Catalogue of networks, and default location of the study database.
+fn data_dir() -> PathBuf {
+    std::env::var_os("GAZFLOW_DATA_DIR").map_or_else(|| "dat".into(), PathBuf::from)
+}
+
 async fn serve(slots: usize) -> anyhow::Result<()> {
     let access = std::env::var_os("GAZFLOW_ACCESS_FILE")
         .map(|path| {
@@ -181,9 +194,9 @@ async fn serve(slots: usize) -> anyhow::Result<()> {
 
     tracing::info!("GazFlow backend starting…");
 
-    let data_dir = Path::new("dat");
-    fs::create_dir_all(data_dir).context("préparer le répertoire des réseaux et des études")?;
-    let available_datasets = discover_available_datasets(data_dir)?;
+    let data_dir = data_dir();
+    fs::create_dir_all(&data_dir).context("préparer le répertoire des réseaux et des études")?;
+    let available_datasets = discover_available_datasets(&data_dir)?;
     tracing::info!(?available_datasets, "Catalogue des réseaux installés");
 
     let db_path = std::env::var_os("GAZFLOW_DB_PATH")
@@ -193,13 +206,25 @@ async fn serve(slots: usize) -> anyhow::Result<()> {
     tracing::info!("Persistance scénarios : {:?}", db_path);
 
     let protected = access.is_some();
-    let app = api::create_service_router(
-        available_datasets,
-        data_dir.to_path_buf(),
-        slots,
-        scenario_repo,
-        access,
-    )?;
+    let window = std::env::var("GAZFLOW_WINDOW_SECRET").ok();
+    ensure!(
+        window.as_ref().is_none_or(|secret| secret.len() >= 32),
+        "secret de fenêtre trop court"
+    );
+    ensure!(
+        !(protected && window.is_some()),
+        "mode protégé incompatible avec l'application de bureau"
+    );
+    let mut app =
+        api::create_service_router(available_datasets, data_dir, slots, scenario_repo, access)?;
+    if let Some(dir) = std::env::var_os("GAZFLOW_STATIC_DIR") {
+        let dir = PathBuf::from(dir);
+        ensure!(
+            dir.join("index.html").is_file(),
+            "interface absente de GAZFLOW_STATIC_DIR"
+        );
+        app = api::with_interface(app, &dir);
+    }
     tracing::info!(protected, "Mode d'accès aux études");
 
     let port = std::env::var("GAZFLOW_PORT")
@@ -209,7 +234,12 @@ async fn serve(slots: usize) -> anyhow::Result<()> {
     if !api::prepare_job_identity() {
         tracing::warn!("Empreinte binaire indisponible, file durable inaccessible");
     }
-    let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
+    let listener = if let Some(secret) = window {
+        app = api::for_window(app, secret);
+        listen_for_window(port).await?
+    } else {
+        tokio::net::TcpListener::bind(("0.0.0.0", port)).await?
+    };
     tracing::info!(
         "API disponible sur http://localhost:{}",
         listener.local_addr()?.port()
@@ -217,6 +247,24 @@ async fn serve(slots: usize) -> anyhow::Result<()> {
     axum::serve(listener, app).await?;
 
     Ok(())
+}
+
+/// Listens on the loopback interface only and lives as long as its window.
+async fn listen_for_window(port: u16) -> anyhow::Result<tokio::net::TcpListener> {
+    let local = std::net::Ipv4Addr::LOCALHOST;
+    // The usual port keeps the browser storage. Any free port is acceptable.
+    let listener = match tokio::net::TcpListener::bind((local, port)).await {
+        Ok(listener) => listener,
+        Err(_) => tokio::net::TcpListener::bind((local, 0)).await?,
+    };
+    println!("GAZFLOW_READY {}", listener.local_addr()?.port());
+    // The desktop shell holds the other end of stdin. Its end, even abrupt,
+    // stops this process. SQLite and the job queue recover from an interruption.
+    std::thread::spawn(|| {
+        let _ = io::copy(&mut io::stdin().lock(), &mut io::sink());
+        std::process::exit(0);
+    });
+    Ok(listener)
 }
 
 fn discover_available_datasets(data_dir: &Path) -> anyhow::Result<Vec<String>> {

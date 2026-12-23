@@ -26,6 +26,7 @@ subtle = "2.6"
 tempfile = "3"
 time = "0.3"
 tokio = { version = "1", features = ["full"] }
+tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["cors", "fs"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
@@ -40,5 +41,4 @@ nlp-ipopt = ["gazflow-core/nlp-ipopt", "gazflow-study/nlp-ipopt"]
 [dev-dependencies]
 futures-util = "0.3"
 serde_yaml = "0.9"
-tower = "0.5"
 tokio-tungstenite = "0.24"

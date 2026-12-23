@@ -59,6 +59,7 @@ import { useQuasar } from 'quasar';
 import { useRoute } from 'vue-router';
 import { provideStudyNetwork } from 'src/composables/studyNetwork';
 import { identity, roles, signOut } from 'src/services/access';
+import { isDesktop } from 'src/services/desktop';
 
 const groups = [
   { title: 'Faisabilité', items: [
@@ -79,8 +80,9 @@ const groups = [
   ] },
   { title: 'Dossiers', items: [
     { name: 'exports', icon: 'folder_open', label: 'Archives d’étude' },
+    ...(isDesktop ? [{ name: 'settings', icon: 'settings', label: 'Réglages' }] : []),
   ] },
-] as const;
+];
 const route = useRoute();
 const workNetwork = provideStudyNetwork();
 const current = computed(() => route.name === 'workspace' ? 'map' : route.name);

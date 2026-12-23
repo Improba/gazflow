@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "GazFlow",
+  "version": "1.0.0-rc",
+  "identifier": "fr.improba.gazflow",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "windows": [],
+    "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" }
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "Improba",
+    "homepage": "https://github.com/Improba/gazflow",
+    "copyright": "Improba",
+    "category": "Productivity",
+    "shortDescription": "Études de réseau de transport de gaz",
+    "longDescription": "Calculs stationnaires et transitoires, vérification de nominations et capacité, sur le poste de l’ingénieur.",
+    "licenseFile": "../LICENSE",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "resources": { "resources/": "./" },
+    "linux": {
+      "deb": { "section": "science" },
+      "appimage": { "bundleMediaFramework": false }
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": { "installMode": "currentUser", "languages": ["French", "English"], "displayLanguageSelector": false }
+    }
+  }
+}

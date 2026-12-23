@@ -15,9 +15,11 @@ use tower_http::cors::{AllowHeaders, CorsLayer};
 use crate::store::ScenarioRepo;
 
 mod access;
+mod site;
 mod v2;
 
 pub use access::AccessConfig;
+pub use site::{for_window, with_interface};
 pub use v2::{prepare_job_identity, run_offline};
 
 /// Builds an anonymous router for local studies.

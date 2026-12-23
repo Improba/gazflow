@@ -35,3 +35,11 @@ __pycache__/
 
 # Local output from scripts/bench-ci.sh when using this directory
 /bench-results/
+
+# Application de bureau
+desktop/target/
+desktop/gen/
+desktop/resources/
+desktop/work/
+desktop/dist/
+desktop/essai/

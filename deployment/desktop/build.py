@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Construit l'installateur de l'application de bureau, IPOPT compris.
+
+Linux : lancer deployment/desktop/build-linux.sh, qui fournit le conteneur.
+Windows : Python 3.14, Node 20, Rust 1.88 et les outils MSVC sont requis.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+RESOURCES = ROOT / "desktop" / "resources"
+ENGINE = RESOURCES / "moteur"
+LICENSES = RESOURCES / "licences"
+WINDOWS = os.name == "nt"
+# Même compilateur que la version web. Celui de la fenêtre est fixé dans desktop/.
+ENGINE_TOOLCHAIN = {"RUSTUP_TOOLCHAIN": "1.88.0"}
+TAURI_CLI = "@tauri-apps/cli@2.13.1"
+# Bibliothèques fournies par toute distribution, à ne jamais embarquer.
+SYSTEM = re.compile(r"^(linux-vdso|ld-linux|libc|libm|libdl|libpthread|librt)[.-]")
+
+
+def run(*command, cwd=ROOT, env=None, capture=False):
+    print("+", *command, flush=True)
+    # Sous Windows, npm et npx sont des fichiers .cmd à désigner par leur chemin.
+    program = shutil.which(str(command[0])) or str(command[0])
+    done = subprocess.run([program, *map(str, command[1:])], cwd=cwd, check=True,
+                          env={**os.environ, **(env or {})}, text=True, encoding="utf-8",
+                          stdout=subprocess.PIPE if capture else None)
+    return done.stdout
+
+
+def target_dir(manifest):
+    data = run("cargo", "metadata", "--no-deps", "--format-version", "1", "--manifest-path", manifest, capture=True)
+    return Path(json.loads(data)["target_directory"])
+
+
+def fetch_windows_ipopt(work):
+    """Télécharge les paquets épinglés et en extrait bibliothèques et licences."""
+    pinned = json.loads((Path(__file__).parent / "ipopt-windows.json").read_text("utf-8"))
+    prefix = work / "ipopt"
+    notices = []
+    for package in pinned["packages"]:
+        archive = work / package["file"]
+        if not archive.exists():
+            urllib.request.urlretrieve(pinned["source"] + package["file"], archive)
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != package["sha256"]:
+            archive.unlink()
+            sys.exit(f"empreinte inattendue pour {package['file']}")
+        extracted = work / archive.stem
+        shutil.rmtree(extracted, ignore_errors=True)
+        extracted.mkdir()
+        with zipfile.ZipFile(archive) as outer:
+            for name in outer.namelist():
+                if name.endswith(".tar.zst"):
+                    with outer.open(name) as stream, tarfile.open(fileobj=stream, mode="r|zst") as inner:
+                        inner.extractall(extracted, filter="data")
+        for dll in package["dlls"]:
+            shutil.copy2(extracted / "Library" / "bin" / dll, ENGINE / dll)
+        folder = package["name"].split()[0]
+        shutil.copytree(extracted / "info" / "licenses", LICENSES / "moteur" / folder, dirs_exist_ok=True)
+        for part in ("lib", "include"):
+            source = extracted / "Library" / part
+            if source.is_dir():
+                shutil.copytree(source, prefix / part, dirs_exist_ok=True)
+        notices.append((package["name"], package["license"], package["home"],
+                        "moteur/" + ", ".join(package["dlls"])))
+    return prefix, notices
+
+
+def bundle_linux_libraries(program):
+    """Copie à côté du moteur tout ce qu'il charge, sauf la bibliothèque C."""
+    libraries = {}
+    for line in run("ldd", program, capture=True).splitlines():
+        found = re.match(r"\s*(\S+) => (/\S+)", line)
+        if found and not SYSTEM.match(found[1]):
+            libraries[found[1]] = Path(found[2]).resolve()
+        elif "not found" in line:
+            sys.exit(f"bibliothèque manquante : {line.strip()}")
+    if not any(name.startswith("libipopt") for name in libraries):
+        sys.exit("le moteur n'est pas lié à IPOPT")
+    packages = {}
+    for name, path in libraries.items():
+        shutil.copy2(path, ENGINE / name)
+        run("patchelf", "--set-rpath", "$ORIGIN", ENGINE / name)
+        owner = None
+        for candidate in (path, Path(str(path).removeprefix("/usr"))):
+            found = subprocess.run(["dpkg", "-S", str(candidate)], text=True, capture_output=True)
+            if found.returncode == 0:
+                owner = found.stdout.split(":")[0]
+                break
+        if owner is None:
+            sys.exit(f"paquet d'origine inconnu : {path}")
+        packages.setdefault(owner, []).append(name)
+    run("patchelf", "--set-rpath", "$ORIGIN", program)
+    notices = []
+    for package, names in sorted(packages.items()):
+        folder = LICENSES / "moteur" / package
+        folder.mkdir(parents=True)
+        shutil.copy2(f"/usr/share/doc/{package}/copyright", folder / "copyright")
+        version, source = run("dpkg-query", "-W", "-f", "${Version} ${source:Package}", package, capture=True).split()
+        notices.append((f"{package} {version}", f"voir moteur/{package}/copyright",
+                        f"https://launchpad.net/ubuntu/+source/{source}", "moteur/" + ", ".join(sorted(names))))
+    # Les notices Debian renvoient à ces textes communs.
+    common = LICENSES / "moteur" / "textes-communs"
+    common.mkdir()
+    for name in ("Apache-2.0", "GPL-2", "GPL-3", "LGPL-2.1", "LGPL-3"):
+        shutil.copy2(f"/usr/share/common-licenses/{name}", common / name)
+    return notices
+
+
+def license_texts(folder):
+    pattern = re.compile(r"^(licen[sc]e|copying|notice|copyright|unlicense)", re.I)
+    return [path for path in sorted(folder.iterdir()) if path.is_file() and pattern.match(path.name)]
+
+
+def write_components(path, components):
+    """Regroupe les notices, chaque texte n'apparaissant qu'une fois."""
+    texts = {}
+    with path.open("w", encoding="utf-8", newline="\n") as out:
+        for (name, version), (license_id, home, folder) in sorted(components.items()):
+            numbers = []
+            for source in license_texts(folder):
+                text = source.read_text("utf-8", errors="replace").strip()
+                numbers.append(str(texts.setdefault(text, len(texts) + 1)))
+            out.write(f"{name} {version}\n  Licence : {license_id}\n  Source : {home}\n")
+            if numbers:
+                out.write(f"  Textes : {', '.join(numbers)}\n")
+        for text, number in texts.items():
+            out.write(f"\n{'=' * 78}\nTexte {number}\n{'=' * 78}\n{text}\n")
+
+
+def rust_components():
+    components = {}
+    triple = re.search(r"host: (\S+)", run("rustc", "-vV", capture=True))[1]
+    for manifest, options in ((ROOT / "back" / "Cargo.toml", ["--features", "gazflow-server/nlp-ipopt"]),
+                              (ROOT / "desktop" / "Cargo.toml", [])):
+        data = json.loads(run("cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", triple,
+                              "--manifest-path", manifest, *options, capture=True))
+        for package in data["packages"]:
+            if package["source"] is None:
+                continue
+            components[package["name"], package["version"]] = (
+                package["license"] or package["license_file"] or "voir le texte",
+                package["repository"] or f"https://crates.io/crates/{package['name']}",
+                Path(package["manifest_path"]).parent)
+    return components
+
+
+def javascript_components():
+    front = ROOT / "front"
+    components = {}
+    for key, entry in json.loads((front / "package-lock.json").read_text("utf-8"))["packages"].items():
+        folder = front / key
+        if not key or entry.get("dev") or not folder.is_dir():
+            continue
+        name = key.split("node_modules/")[-1]
+        components[name, entry["version"]] = (entry.get("license", "voir le texte"),
+                                              f"https://www.npmjs.com/package/{name}", folder)
+    return components
+
+
+def write_summary(native):
+    lines = ["Composants tiers de GazFlow pour le bureau", "",
+             "GazFlow est distribué sous les conditions de LICENSE. Les composants ci-dessous",
+             "restent sous leurs propres licences, dont les textes accompagnent ce fichier.", "",
+             "Bibliothèques du moteur de calcul",
+             "Elles sont redistribuées sans modification de leur code. Le code source est disponible à",
+             "l'adresse indiquée. Chacune est un fichier séparé, remplaçable par une version compatible.", ""]
+    for name, license_id, home, files in native:
+        lines += [name, f"  Licence : {license_id}", f"  Source : {home}", f"  Fichiers : {files}", ""]
+    lines += ["Autres composants", "  rust.txt        bibliothèques Rust du moteur et de la fenêtre",
+              "  javascript.txt  bibliothèques de l'interface", "",
+              "Réseau d'exemple GasLib-11",
+              "  Licence : CC BY 3.0, https://creativecommons.org/licenses/by/3.0/",
+              "  © 2013 FAU Erlangen-Nuremberg, HU Berlin, LU Hannover, TU Darmstadt,",
+              "  University Duisburg-Essen, WIAS Berlin, Zuse Institute Berlin.",
+              "  Schmidt et al., GasLib, A Library of Gas Network Instances, Data 2(4), 40, 2017.",
+              "  https://gaslib.zib.de/", ""]
+    (LICENSES / "LISEZMOI.txt").write_text("\n".join(lines), "utf-8")
+
+
+def assemble(work):
+    shutil.rmtree(RESOURCES, ignore_errors=True)
+    for folder in (ENGINE, LICENSES, RESOURCES / "exemples"):
+        folder.mkdir(parents=True)
+    env = {**ENGINE_TOOLCHAIN, "GAZFLOW_BUILD_REVISION": os.environ.get("GAZFLOW_BUILD_REVISION", "")}
+    if WINDOWS:
+        prefix, native = fetch_windows_ipopt(work)
+        env["GAZFLOW_IPOPT_DIR"] = str(prefix)
+
+    front = ROOT / "front"
+    run("npm", "ci", "--no-audit", "--no-fund", cwd=front)
+    run("npx", "quasar", "build", cwd=front)
+    shutil.copytree(front / "dist" / "spa-build", RESOURCES / "interface")
+
+    back = ROOT / "back"
+    run("cargo", "build", "--release", "--locked", "-p", "gazflow-server", "--features", "nlp-ipopt",
+        "--bin", "gazflow-back", cwd=back, env=env)
+    name = "gazflow-back.exe" if WINDOWS else "gazflow-back"
+    program = ENGINE / name
+    shutil.copy2(target_dir(back / "Cargo.toml") / "release" / name, program)
+    if not WINDOWS:
+        native = bundle_linux_libraries(program)
+
+    networks = [ROOT / "back" / "dat" / f"GasLib-11.{kind}" for kind in ("net", "cs", "scn")]
+    if not all(path.is_file() for path in networks):
+        sys.exit("réseau d'exemple absent, lancer scripts/fetch_gaslib.sh GasLib-11")
+    for path in networks:
+        shutil.copy2(path, RESOURCES / "exemples" / path.name)
+
+    write_components(LICENSES / "rust.txt", rust_components())
+    write_components(LICENSES / "javascript.txt", javascript_components())
+    write_summary(native)
+    shutil.copy2(ROOT / "LICENSE", LICENSES / "LICENSE")
+
+
+def check_engine():
+    """Refuse un paquet dont le moteur ne vérifie pas une nomination avec IPOPT."""
+    env = {key: value for key, value in os.environ.items() if key != "LD_LIBRARY_PATH"}
+    env["GAZFLOW_DATA_DIR"] = str(RESOURCES / "exemples")
+    if WINDOWS:
+        env["PATH"] = str(Path(os.environ["SystemRoot"]) / "System32")
+    done = subprocess.run([ENGINE / ("gazflow-back.exe" if WINDOWS else "gazflow-back"), "run",
+                           ROOT / "docs" / "testing" / "calcul-pointe.json"],
+                          env=env, capture_output=True, text=True, encoding="utf-8")
+    if done.returncode != 0:
+        sys.exit(f"contrôle IPOPT en échec, code {done.returncode}\n{done.stderr}")
+    print("Contrôle IPOPT réussi, nomination de pointe vérifiée par rejeu.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--assemble-only", action="store_true", help="préparer desktop/resources sans installateur")
+    args = parser.parse_args()
+    work = Path(os.environ.get("GAZFLOW_DESKTOP_WORK", ROOT / "desktop" / "work"))
+    work.mkdir(parents=True, exist_ok=True)
+    assemble(work)
+    check_engine()
+    if args.assemble_only:
+        return
+    run("cargo", "test", "--release", "--locked", cwd=ROOT / "desktop")
+    bundles = "nsis" if WINDOWS else "deb,appimage"
+    run("npx", "-y", TAURI_CLI, "build", "--bundles", bundles, "--", "--locked", cwd=ROOT / "desktop")
+    out = ROOT / "desktop" / "dist"
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir()
+    built = target_dir(ROOT / "desktop" / "Cargo.toml") / "release" / "bundle"
+    for pattern in ("nsis/*.exe", "deb/*.deb", "appimage/*.AppImage"):
+        for path in built.glob(pattern):
+            shutil.copy2(path, out / path.name)
+            print(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
+
+
+if __name__ == "__main__":
+    main()

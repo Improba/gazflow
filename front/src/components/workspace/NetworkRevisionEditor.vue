@@ -4,13 +4,13 @@
       <div>
         <h2 class="text-h6 q-my-none">Brouillon du réseau</h2>
         <p class="text-caption text-blue-grey-3 q-mb-none">
-          {{ document.network_id }} · Révision serveur <code :title="document.network_sha256">{{ shortHash(document.network_sha256) }}</code>
+          {{ document.network_id }} · Révision {{ savedRevision }} <code :title="document.network_sha256">{{ shortHash(document.network_sha256) }}</code>
           <span v-if="dirty"> · Modifications à enregistrer</span>
         </p>
       </div>
       <div class="row q-gutter-sm">
         <q-btn flat no-caps icon="undo" label="Annuler la dernière action" :disable="busy || !undoStack.length" @click="undo" />
-        <q-btn flat no-caps icon="refresh" label="Relire le serveur" :disable="busy" @click="emit('reload')" />
+        <q-btn flat no-caps icon="refresh" :label="isDesktop ? 'Relire la révision enregistrée' : 'Relire le serveur'" :disable="busy" @click="emit('reload')" />
         <q-btn unelevated no-caps color="primary" icon="save" label="Enregistrer la révision" :loading="busy"
           :disable="!canEditStudies || !dirty || blockingIssues" @click="save" />
       </div>
@@ -104,7 +104,8 @@
         <h3 class="text-subtitle1 q-my-none">Révisions</h3>
         <p class="text-caption text-blue-grey-3 q-mb-sm">
           {{ identity?.protected ? 'Historique serveur et copies temporaires de cette session.'
-            : 'Historique serveur et copies locales récentes de ce navigateur.' }}
+            : isDesktop ? 'Révisions enregistrées et copies de travail récentes de ce poste.'
+              : 'Historique serveur et copies locales récentes de ce navigateur.' }}
           Une révision rouverte devient un brouillon à enregistrer.
         </p>
         <p v-if="storageWarning" class="text-caption text-amber-3 q-mb-sm" role="status">{{ storageWarning }}</p>
@@ -115,9 +116,9 @@
           <q-btn v-if="comparisonDocument" outline no-caps color="cyan-3" icon="restore"
             label="Rouvrir cette révision" :disable="busy" @click="restore" />
           <q-btn v-if="serverHistory?.next_before_revision_id != null" flat no-caps color="cyan-3"
-            label="Révisions serveur plus anciennes" :disable="busy" :loading="historyLoading" @click="older" />
+            :label="isDesktop ? 'Révisions plus anciennes' : 'Révisions serveur plus anciennes'" :disable="busy" :loading="historyLoading" @click="older" />
         </div>
-        <p v-if="revisionLoading" class="text-caption q-mb-none q-mt-sm" role="status">Lecture de la révision serveur…</p>
+        <p v-if="revisionLoading" class="text-caption q-mb-none q-mt-sm" role="status">Lecture de la révision {{ savedRevision }}…</p>
         <p v-else-if="revisionError" class="text-caption text-amber-3 q-mb-none q-mt-sm" role="status">{{ revisionError }}</p>
         <p v-else-if="!changes.length" class="text-caption q-mb-none q-mt-sm">Aucun écart avec la révision sélectionnée.</p>
         <q-markup-table v-else flat dense dark bordered class="q-mt-sm">
@@ -153,6 +154,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef, watch } from 'vue';
 import { canEditStudies, identity, studyStorage } from 'src/services/access';
+import { isDesktop } from 'src/services/desktop';
 import { apiV2, type NetworkDocument, type NetworkRevisionHistory, type NetworkRevisionView } from 'src/services/apiV2';
 import PressureDeclaration from './PressureDeclaration.vue';
 import NetworkDraftGraph from './NetworkDraftGraph.vue';
@@ -166,6 +168,7 @@ import { loadRevisions, recordRevision, type SavedRevision } from 'src/utils/net
 const props = defineProps<{ document: NetworkDocument; busy: boolean }>();
 const emit = defineEmits<{ save: [network: Network]; reload: []; dirty: [value: boolean] }>();
 
+const savedRevision = isDesktop ? 'enregistrée' : 'serveur';
 const draft = shallowRef(cloneNetwork(props.document.network));
 const undoStack = shallowRef<Network[]>([]);
 const views = [{ value: 'schematic', label: 'Schéma' }, { value: 'geographic', label: 'Coordonnées' }];
@@ -243,7 +246,7 @@ watch(() => props.document, (document, previous, onCleanup) => {
   separating.value = undefined;
   error.value = '';
   notice.value = previous?.network_id === document.network_id && previous.network_sha256 !== document.network_sha256
-    ? 'Révision serveur actualisée.' : '';
+    ? `Révision ${savedRevision} actualisée.` : '';
   try {
     const storage = studyStorage();
     if (previous?.network_id !== document.network_id) revisions.value = loadRevisions(storage);
@@ -275,7 +278,7 @@ watch(() => [props.document.network_id, comparisonKey.value] as const, async ([i
     const view = await apiV2.readNetworkRevision(id, Number(key.slice(7)), request.signal);
     if (!request.signal.aborted) serverView.value = view;
   } catch {
-    if (!request.signal.aborted) revisionError.value = 'La révision serveur sélectionnée est indisponible.';
+    if (!request.signal.aborted) revisionError.value = `La révision ${savedRevision} sélectionnée est indisponible.`;
   } finally {
     if (!request.signal.aborted) revisionLoading.value = false;
   }
@@ -290,7 +293,8 @@ async function fetchHistory(signal: AbortSignal, before?: number) {
     serverHistory.value = before && serverHistory.value
       ? { ...history, revisions: [...serverHistory.value.revisions, ...history.revisions] } : history;
   } catch {
-    if (!signal.aborted) historyError.value = 'Historique serveur indisponible. Les copies locales restent accessibles.';
+    if (!signal.aborted) historyError.value = isDesktop ? 'Révisions enregistrées indisponibles. Les copies de travail restent accessibles.'
+      : 'Historique serveur indisponible. Les copies locales restent accessibles.';
   } finally {
     if (!signal.aborted) historyLoading.value = false;
   }

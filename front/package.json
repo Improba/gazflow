@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@quasar/extras": "^1.16.0",
+    "@tauri-apps/api": "^2.13.0",
     "axios": "^1.7.0",
     "cesium": "^1.138.0",
     "pinia": "^2.2.0",

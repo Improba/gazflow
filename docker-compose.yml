@@ -19,6 +19,8 @@ services:
       - GAZFLOW_BUILD_REVISION=${GAZFLOW_BUILD_REVISION:-}
       - CARGO_HOME=/usr/local/cargo
       - OMP_NUM_THREADS=1
+      # Vide : tous les threads visibles sauf 2. Se règle dans .env.
+      - GAZFLOW_MAX_THREADS=${GAZFLOW_MAX_THREADS:-}
     working_dir: /app/back
     tty: true
 
