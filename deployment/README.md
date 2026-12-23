@@ -24,6 +24,16 @@ porte sur les calculs. Quelques threads d'attente réseau s'y ajoutent sans
 charge notable. IPOPT et l'algèbre linéaire restent à un thread, pour des
 résultats reproductibles. Voir le [budget CPU](../docs/testing/cpu-budget.md).
 
+Un maximum plus élevé accélère peu une étude isolée. Le moteur exécute les
+appels à IPOPT l'un après l'autre, et seules certaines parties, comme les
+indisponibilités N-1, se répartissent. Mesure du 23 décembre 2026, réseau maillé
+synthétique de 144 nœuds, machine de 22 threads partagée avec d'autres calculs :
+
+| Étude N-1 | 1 thread | 4 threads | 20 threads |
+|---|---|---|---|
+| 200 cas, commandes figées | 7,5 s | 5,6 s | 5,0 s |
+| 24 cas, commandes réajustées par IPOPT | 20,8 s | 20,9 s | 16,0 s |
+
 ## Serveur web
 
 ```bash

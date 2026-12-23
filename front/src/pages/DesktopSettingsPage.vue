@@ -18,8 +18,8 @@
               label="Nombre maximal de threads" :min="1" :max="settings.available" step="1"
               :rules="[valid]" :hint="`De 1 à ${settings.available}`" />
             <p class="text-caption text-grey-4 q-mt-md q-mb-none">
-              Le réglage automatique laisse deux threads libres pour vos autres logiciels. Un maximum plus élevé
-              accélère surtout les indisponibilités N-1 et les études simultanées.
+              Le réglage automatique laisse deux threads libres pour vos autres logiciels. La plupart des
+              calculs utilisent un seul thread : un maximum plus élevé accélère peu une étude isolée.
             </p>
           </q-card-section>
           <q-card-actions align="right">
