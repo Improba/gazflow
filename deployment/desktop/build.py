@@ -2,7 +2,8 @@
 """Construit l'installateur de l'application de bureau, IPOPT compris.
 
 Linux : lancer deployment/desktop/build-linux.sh, qui fournit le conteneur.
-Windows : Python 3.14, Node 20, Rust 1.88 et les outils MSVC sont requis.
+Windows : Python 3, Node 20, rustup, les outils MSVC et l'IPOPT produit par
+ipopt-windows.Dockerfile dans desktop/work/ipopt sont requis.
 """
 import argparse
 import hashlib
@@ -12,7 +13,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -68,33 +68,26 @@ def fetch_example(work):
             (RESOURCES / "exemples" / f"GasLib-11.{kind}").write_bytes(data)
 
 
-def fetch_windows_ipopt(work):
-    """Télécharge les paquets épinglés et en extrait bibliothèques et licences."""
-    pinned = json.loads((Path(__file__).parent / "ipopt-windows.json").read_text("utf-8"))
+def bundle_windows_ipopt(work):
+    """Reprend l'IPOPT compilé par ipopt-windows.Dockerfile, de même version que la version web."""
     prefix = work / "ipopt"
-    notices = []
-    for package in pinned["packages"]:
-        archive = work / package["file"]
-        download(pinned["source"] + package["file"], archive, package["sha256"])
-        extracted = work / archive.stem
-        shutil.rmtree(extracted, ignore_errors=True)
-        extracted.mkdir()
-        with zipfile.ZipFile(archive) as outer:
-            for name in outer.namelist():
-                if name.endswith(".tar.zst"):
-                    with outer.open(name) as stream, tarfile.open(fileobj=stream, mode="r|zst") as inner:
-                        inner.extractall(extracted, filter="data")
-        for dll in package["dlls"]:
-            shutil.copy2(extracted / "Library" / "bin" / dll, ENGINE / dll)
-        folder = package["name"].split()[0]
-        shutil.copytree(extracted / "info" / "licenses", LICENSES / "moteur" / folder, dirs_exist_ok=True)
-        for part in ("lib", "include"):
-            source = extracted / "Library" / part
-            if source.is_dir():
-                shutil.copytree(source, prefix / part, dirs_exist_ok=True)
-        notices.append((package["name"], package["license"], package["home"],
-                        "moteur/" + ", ".join(package["dlls"])))
-    return prefix, notices
+    if not (prefix / "bin" / "ipopt.dll").is_file():
+        sys.exit("IPOPT manquant. Avec Docker : docker build -f deployment/desktop/ipopt-windows.Dockerfile "
+                 f"-o {prefix} deployment/desktop")
+    shutil.copy2(prefix / "bin" / "ipopt.dll", ENGINE)
+    shutil.copytree(prefix / "licences", LICENSES / "moteur" / "ipopt")
+    recipe = "recette dans deployment/desktop/ipopt-windows.Dockerfile"
+    archive = "https://launchpad.net/ubuntu/+source/"
+    return prefix, [
+        (name, f"{license_id}, voir moteur/ipopt/{text}.txt", archive + source, f"moteur/ipopt.dll, {recipe}")
+        for name, license_id, text, source in (
+            ("Ipopt 3.11.9", "EPL", "ipopt", "coinor-ipopt"),
+            ("MUMPS 5.4.1", "CeCILL-C", "mumps", "mumps"),
+            ("BLAS et LAPACK 3.10.0", "BSD-3-Clause", "lapack", "lapack"),
+            ("Bibliothèques d'exécution GCC 10, dont libquadmath",
+             "GPL-3 avec exception d'exécution, LGPL-2.1 pour libquadmath", "gcc", "gcc-mingw-w64"),
+            ("mingw-w64", "ZPL et domaine public", "mingw-w64", "mingw-w64"),
+        )]
 
 
 def fetch_windows_python(work):
@@ -254,9 +247,11 @@ def assemble(work):
         folder.mkdir(parents=True)
     env = {**ENGINE_TOOLCHAIN, "GAZFLOW_BUILD_REVISION": os.environ.get("GAZFLOW_BUILD_REVISION", "")}
     if WINDOWS:
-        prefix, native = fetch_windows_ipopt(work)
+        prefix, native = bundle_windows_ipopt(work)
         native += fetch_windows_python(work)
         env["GAZFLOW_IPOPT_DIR"] = str(prefix)
+        # Aucune bibliothèque Microsoft à installer sur le poste.
+        env["RUSTFLAGS"] = "-C target-feature=+crt-static"
 
     front = ROOT / "front"
     run("npm", "ci", "--no-audit", "--no-fund", cwd=front)

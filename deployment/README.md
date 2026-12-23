@@ -83,8 +83,15 @@ Le résultat est dans `desktop/dist/`. Il demande Ubuntu 22.04, Debian 12 ou une
 version plus récente. Le second script installe le `.deb` sur trois systèmes
 vierges et pilote l'application.
 
-Windows se construit sous Windows, avec Python 3.14, Node 20, rustup et les
-outils MSVC : `python deployment/desktop/build.py`. Le
+Windows demande deux étapes. IPOPT se compile sous Linux avec Docker, à partir
+des sources de la version web :
+
+```bash
+docker build -f deployment/desktop/ipopt-windows.Dockerfile -o desktop/work/ipopt deployment/desktop
+```
+
+L'installateur se construit ensuite sous Windows, avec Python, Node 20, rustup
+et les outils MSVC : `python deployment/desktop/build.py`. Le
 [workflow](../.github/workflows/desktop.yml) le fait sur une machine de GitHub,
 installe l'application et la pilote.
 
@@ -92,12 +99,16 @@ installe l'application et la pilote.
 
 | | IPOPT | Solveur linéaire | Algèbre |
 |---|---|---|---|
-| Linux | 3.11.9, celui de la version web | MUMPS 5.4 | BLAS et LAPACK de référence |
-| Windows | 3.14.20, [paquets conda-forge épinglés](desktop/ipopt-windows.json) | MUMPS 5.8.2 | OpenBLAS 0.3.34 |
+| Web | 3.11.9 | MUMPS 5.5.1, Scotch | BLAS et LAPACK de référence |
+| Linux | 3.11.9 | MUMPS 5.4.1, Scotch | BLAS et LAPACK de référence |
+| Windows | 3.11.9, [compilé pour Windows](desktop/ipopt-windows.Dockerfile) | MUMPS 5.4.1, PORD | BLAS et LAPACK de référence |
 
-Les versions diffèrent : un même calcul peut donner des chiffres différents
-aux dernières décimales. Tout point trouvé par IPOPT est rejoué par le moteur
-hydraulique avant d'être déclaré vérifié.
+La version d'IPOPT est la même partout. Avec la 3.14.20, la recherche ne trouve
+pas un point que la 3.11.9 trouve
+(`passing_check_valve_has_a_relaxed_nlp_path_and_an_exact_replay`). Rejouer
+`nova_nlp`, `nova_search` et `nova_verify` avant tout changement de version. Les
+dernières décimales peuvent varier d'un système à l'autre. Tout point trouvé
+par IPOPT est rejoué par le moteur hydraulique avant d'être déclaré vérifié.
 
 L'import de shapefiles, GeoJSON et CSV utilise Python et pyproj. Le `.deb` les
 demande au système. L'installateur Windows contient ses
