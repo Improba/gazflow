@@ -25,7 +25,7 @@ Le diamètre vaut 0,8 m et `Rₛ T=150 000 J/kg`. La marge d'arrondi de huit foi
 Une sentinelle injecte séparément une erreur de débit de `1e−9 kg/s` à
 l'amont d'une maille courte. La seule norme de stock passerait sous
 `1e−12`. Le critère dynamique refuse l'état et nomme l'équation de
-continuité. [Sentinelle de rejet](../../../../back/crates/gazflow-core/src/assembly/system.rs)
+continuité. [Sentinelle de rejet](../../../../back/crates/gazflow-core/src/assembly/system/tests.rs)
 
 Le test imprime un objet JSON avec les pressions aux deux dates et les densités mémorisées. Un recalcul avec 70 chiffres décimaux et les valeurs binaires exactes de cet objet donne `1,74186677098450e−13 kg/s` avec `Δp/(Rₛ T)` et `1,70099587285614e−13 kg/s` avec `p^{n+1}/(Rₛ T) − ρⁿ`. La comparaison conserve le signe, l'unité et l'échelle dynamique. Le défaut absolu du bilan global est contrôlé à `1e−8 kg` à chaque pas du témoin.
 

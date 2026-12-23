@@ -372,7 +372,7 @@ le pas tente la continuation pseudo-transitoire. L’état accepté vérifie
 les équations implicites sans stockage fictif. [Contrat de régulation](../../../back/crates/gazflow-core/tests/regulation_contract.rs) · [Newton](../../../back/crates/gazflow-core/src/steady/newton.rs)
 
 Le [calcul de `TransientState::linepack_kg`](../../../back/crates/gazflow-core/src/transient/study.rs) évalue le stock à l’instant zéro avec les densités du profil de départ. Sur chaque conduite de section A et de longueur L divisée en N mailles uniformes, la contribution d’une maille vaut A (L/N) (ρ gauche + ρ droite) / 2. La densité d’un même point peut différer selon le côté de la maille lors du transport de mélanges ou de chaleur. La somme couvre toutes les conduites, y compris les conduites isolées.
-Un profil manquant rend le total indisponible. Le [test du stock initial](../../../back/crates/gazflow-core/src/transient/balance.rs)
+Un profil manquant rend le total indisponible. Le [test du stock initial](../../../back/crates/gazflow-core/src/transient/balance/tests.rs)
 contrôle les interfaces à densités distinctes. Le calcul du bilan ne réévalue pas le gaz et ne modifie ni les équations ni les critères d’acceptation.
 
 Le stock publié au départ et [à chaque pas](../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
@@ -629,7 +629,7 @@ système explicite et vérifie le rejet de deux ancrages.
 bilan sur quarante pas, le changement de direction et le refus d'une branche
 parallèle indéterminée. `sufficient_rank_test_rejects_a_positive_pressure_off_diagonal`
 vérifie que le critère refuse un coefficient hors diagonale positif.
-[Comparaison des formulations](../../../back/crates/gazflow-core/src/assembly/system.rs) · [Sentinelle réseau](../../../back/crates/gazflow-core/tests/transient_network.rs) · [Critère de rang](../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
+[Comparaison des formulations](../../../back/crates/gazflow-core/src/assembly/system/tests.rs) · [Sentinelle réseau](../../../back/crates/gazflow-core/tests/transient_network.rs) · [Critère de rang](../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
 
 ## Calendrier et contrôle du pas
 
@@ -659,7 +659,7 @@ côtés de la borne. L'état sauvegardé
 indique les dernières équations des organes et les limites actives des stations
 (champ facultatif), ce qui permet cette comparaison dès la première reprise.
 
-Avec `step_doubling`, le [contrôleur](../../../back/crates/gazflow-core/src/transient/step_control.rs)
+Avec `step_doubling`, le [contrôleur](../../../back/crates/gazflow-core/src/transient/step_control/error.rs)
 compare un pas entier à deux demi-pas. Il utilise la moyenne des densités
 des **deux ports** de chaque maille et, avec inertie, la moyenne de leurs
 débits signés. La thermique ajoute les températures de gaz et, le cas échéant,
