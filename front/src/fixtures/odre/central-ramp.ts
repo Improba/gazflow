@@ -1,4 +1,5 @@
-// ODRÉ, NaTran (libellé GRTgaz), profil du 14 mars 2025, Licence Ouverte 2.0.
+// ODRÉ, profil des centrales du 14 mars 2025, Licence Ouverte 2.0.
+// Producteur cité dans docs/testing/corpus/synthetic/odre/manifest.json.
 // Reprise des facteurs publiés dans docs/testing/corpus/synthetic/odre/profils.csv.
 export const odreNetworkHash = 'ad7ffbbf4642d7cb1a57a41a7e076323b99abca934cef047791082d368f8ff33';
 

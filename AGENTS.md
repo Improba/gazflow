@@ -26,7 +26,7 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 5. **If plan tasks are impacted**: update the status in `docs/plans/plan-noyau-v2-lots.md`.
 6. **Never version GasLib data** in `back/dat/`.
 7. **Temporary plan files**: use `docs/temp/` (ignored by git; create it if absent).
-8. **If the study UI or demo path changes**: update `README.md` (Interface), `docs/quickstart.md`, `docs/personas/ingenieur-natran.md` §8, and `docs/science/limitations.md` §2.2.
+8. **If the study UI or demo path changes**: update `README.md` (Interface), `docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8, and `docs/science/limitations.md` §2.2.
 
 ### Docker checks for the Cargo workspace
 

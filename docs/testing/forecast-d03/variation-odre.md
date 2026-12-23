@@ -22,16 +22,16 @@ minuit de 2025. Les deux calendriers peuvent donc avoir des seuils distincts.
 <!-- chiffres:demande -->
 | Réception | Série | Pointes | MAE réf. | MAE variante | En pointe réf. | En pointe variante |
 |---|---|---:|---:|---:|---:|---:|
-| Rapide | Distribution NaTran | 202 | 1655,57 | 1413,32 | 1852,59 | 1954,98 |
+| Rapide | Distribution hors Teréga | 202 | 1655,57 | 1413,32 | 1852,59 | 1954,98 |
 | Rapide | Distribution Teréga | 255 | 170,84 | 147,95 | 231,44 | 255,37 |
 | Rapide | Île-de-France | 212 | 440,06 | 350,22 | 698,99 | 599,59 |
 | Rapide | Occitanie | 268 | 113,71 | 100,98 | 154,64 | 179,91 |
-| Rapide | Centrales NaTran | 303 | 916,55 | 1095,67 | 1121,29 | 1750,93 |
-| Tardive | Distribution NaTran | 211 | 2610,21 | 5688,30 | 5279,57 | 15435,73 |
+| Rapide | Centrales | 303 | 916,55 | 1095,67 | 1121,29 | 1750,93 |
+| Tardive | Distribution hors Teréga | 211 | 2610,21 | 5688,30 | 5279,57 | 15435,73 |
 | Tardive | Distribution Teréga | 266 | 252,55 | 479,39 | 578,66 | 1647,12 |
 | Tardive | Île-de-France | 228 | 723,04 | 1386,79 | 1705,70 | 4590,09 |
 | Tardive | Occitanie | 280 | 165,97 | 333,26 | 408,44 | 1106,24 |
-| Tardive | Centrales NaTran | 303 | 2353,93 | 1950,97 | 3846,16 | 7045,83 |
+| Tardive | Centrales | 303 | 2353,93 | 1950,97 | 3846,16 | 7045,83 |
 <!-- fin:demande -->
 
 Le scénario rapide place la réception deux heures après le début du

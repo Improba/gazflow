@@ -4,7 +4,7 @@ Le [registre R12](../plans/plan-implementation-simone.md#registre-des-23-usages)
 
 ## Protocole gelé
 
-Le [plan de campagne](../../scripts/forecast-d03/prevoir45/plan.json) fixe la chronologie, les pertes et les empreintes des trois exports avant le premier calcul sur la réserve. La campagne utilise les lignes définitives de [distribution nationale](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/), [distribution régionale](https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/) et [centrales NaTran](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/). Pour le fichier régional, elle reprend la projection archivée sur les seules régions et les seuls opérateurs des sept séries du protocole précédent. Les exclusions du lecteur D03 restent en vigueur.
+Le [plan de campagne](../../scripts/forecast-d03/prevoir45/plan.json) fixe la chronologie, les pertes et les empreintes des trois exports avant le premier calcul sur la réserve. La campagne utilise les lignes définitives de [distribution nationale](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/), [distribution régionale](https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/) et [centrales](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/). Pour le fichier régional, elle reprend la projection archivée sur les seules régions et les seuls opérateurs des sept séries du protocole précédent. Les exclusions du lecteur D03 restent en vigueur.
 
 - L’amorce débute en septembre 2021. La meilleure référence fixe se choisit sur novembre et décembre 2021, parmi persistance, même heure civile la veille et même heure civile la semaine précédente. Seules comptent les cibles reçues au premier minuit de janvier à Paris. Les références couvrant au moins 95 % de ces cibles se comparent sur leurs cibles communes. Le seuil de pointe propre à chaque série est le 95e centile des mesures de 2021 reçues à cette même coupure.
 - La réserve couvre les 1 416 heures de janvier et février 2022. Les deux jours atypiques prévus sont les 1er et 2 janvier, lors du week-end du Nouvel An. Cette réserve est distincte des périodes évaluées lors des deux campagnes précédentes. Les mêmes agrégats sont utilisés et les séries nationales et régionales se recouvrent.
@@ -29,15 +29,15 @@ Les essais de mutation et de retrait modifient ou suppriment toutes les mesures 
 
 | Série | Horaire, repli 42 → nouveau | Différée, repli 42 → nouveau |
 | --- | ---: | ---: |
-| Distribution NaTran | 5 424,7 → 4 126,0 | 7 011,2 → 5 452,4 |
+| Distribution hors Teréga | 5 424,7 → 4 126,0 | 7 011,2 → 5 452,4 |
 | Distribution Teréga | 725,5 → 750,4 | 1 066,6 → 924,3 |
 | Île-de-France | 1 585,1 → 1 112,6 | 1 434,1 → 1 388,2 |
 | Occitanie | 453,0 → 532,1 | 497,7 → 600,4 |
 | Bretagne | 324,1 → 164,5 | 220,9 → 170,8 |
 | Grand Est | 909,8 → 577,4 | 701,7 → 853,1 |
-| Centrales NaTran | 1 991,8 → 897,2 | 1 387,2 → 1 341,3 |
+| Centrales | 1 991,8 → 897,2 | 1 387,2 → 1 341,3 |
 
-Pendant les pertes, la MAE du secours excède celle de la référence sur neuf cas. Par exemple, la distribution NaTran en réception différée passe de 4 130,6 à 5 452,4 MWh face au profil de la semaine précédente. La MAE horaire pendant les pertes de l’Île-de-France baisse de 2 495,8 à 1 112,6 MWh face à la persistance. Dans les scénarios avec suppressions, le créneau de la veille ou de la semaine précédente peut correspondre à une mesure perdue. L’indisponibilité de la référence plafonne le support à 1 332 paires sur 1 416 dans huit cas, soit 94,1 %, sous le minimum de 95 %. Les jours atypiques entraînent huit refus et les pointes deux. Ces motifs se recoupent.
+Pendant les pertes, la MAE du secours excède celle de la référence sur neuf cas. Par exemple, la distribution hors Teréga en réception différée passe de 4 130,6 à 5 452,4 MWh face au profil de la semaine précédente. La MAE horaire pendant les pertes de l’Île-de-France baisse de 2 495,8 à 1 112,6 MWh face à la persistance. Dans les scénarios avec suppressions, le créneau de la veille ou de la semaine précédente peut correspondre à une mesure perdue. L’indisponibilité de la référence plafonne le support à 1 332 paires sur 1 416 dans huit cas, soit 94,1 %, sous le minimum de 95 %. Les jours atypiques entraînent huit refus et les pointes deux. Ces motifs se recoupent.
 
 Les 28 témoins de causalité conservent leurs 745 émissions comparées chacun. Selon le cas, de 8 065 à 8 184 mesures tardives ont été mutées ou retirées. La relecture du journal vérifie 39 648 émissions et recalcule 238 922 paires en comptant les méthodes et les cohortes qui se recouvrent. Sous le quota de deux CPU, le 95e centile du calcul du point et de l’intervalle du secours est compris entre 0,174 et 0,303 ms selon le cas. Le maximum relevé est de 11,84 ms.
 

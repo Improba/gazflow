@@ -19,7 +19,7 @@ arithmétique flottante. Les fractions fournies restent inchangées. La masse mo
 
 NIST1 et GU1 illustrent leurs familles. Les compositions effectivement livrées dépendent du
 point du réseau et de la période. Le préréglage NIST1 divise explicitement les parts publiées
-par leur total de 100,001 pour traiter l'arrondi du tableau. [Familles H et B selon NaTran](https://www.natrangroupe.com/nos-actions/continuite-dapprovisionnement/Projet-de-conversion-du-gaz-B-au-gaz-H)
+par leur total de 100,001 pour traiter l'arrondi du tableau.
 
 `Gerg2008` est le choix de référence sur toute la gamme de composition. Le port Rust `aga8`
 calcule le point homogène à pression et température données. Une erreur de densité sort avec
@@ -514,4 +514,4 @@ conditions du volume de comptage sont indépendantes. Les bases molaires et mass
 accessibles indépendamment du domaine des corrections de volume. Le calcul du débit
 d'énergie conserve la référence de volume employée par le PCS ou le PCI. Les trois recettes
 d'essai de l'annexe D utilisent les références du classeur ISO correspondant à chaque
-couple de températures. [Calcul ISO 6976 et références NaTran](calorific-iso6976.md)
+couple de températures. [Calcul ISO 6976 et conditions de référence](calorific-iso6976.md)

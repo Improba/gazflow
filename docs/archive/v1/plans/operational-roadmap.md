@@ -39,7 +39,7 @@ Plan complétion : `docs/plans/completion-plan.md`.
 
 ### Ce qui manque pour un usage métier
 
-Un exploitant gaz (type Natran) a besoin de simuler **son propre réseau** (pas GasLib), avec **ses organes de régulation** (détendeurs, régulateurs), sur des **scénarios temporels** (transitoire, profils de demande), et de réaliser des **analyses de sécurité** (N-1) et de **dimensionnement** (édition topologique). Le tout calé sur ses **mesures SCADA**.
+Un exploitant de réseau de transport de gaz a besoin de simuler **son propre réseau** (pas GasLib), avec **ses organes de régulation** (détendeurs, régulateurs), sur des **scénarios temporels** (transitoire, profils de demande), et de réaliser des **analyses de sécurité** (N-1) et de **dimensionnement** (édition topologique). Le tout calé sur ses **mesures SCADA**.
 
 ---
 

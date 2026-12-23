@@ -4,7 +4,7 @@ Le calcul vise la consommation agrégée du créneau d’une heure qui commence 
 
 ## Protocole gelé
 
-Le [plan de campagne](../../scripts/forecast-d03/prevoir46/plan.json) fixe les dates, les paramètres du secours et les empreintes des trois exports avant le premier calcul sur la réserve. La campagne utilise la projection ODRÉ de 2021 et 2022 déjà archivée. Le lecteur garde ses règles sur les lignes définitives, l’intégrité des totaux et l’ambiguïté au changement d’heure. Les sept agrégats couvrent NaTran et Teréga au niveau national, quatre séries régionales et les centrales NaTran. Les agrégats nationaux et régionaux se recouvrent. [Distribution nationale](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/) · [Distribution régionale](https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/) · [Centrales NaTran](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/)
+Le [plan de campagne](../../scripts/forecast-d03/prevoir46/plan.json) fixe les dates, les paramètres du secours et les empreintes des trois exports avant le premier calcul sur la réserve. La campagne utilise la projection ODRÉ de 2021 et 2022 déjà archivée. Le lecteur garde ses règles sur les lignes définitives, l’intégrité des totaux et l’ambiguïté au changement d’heure. Les sept agrégats couvrent les deux opérateurs de transport au niveau national, quatre séries régionales et les centrales. Les agrégats nationaux et régionaux se recouvrent. [Distribution nationale](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/) · [Distribution régionale](https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/) · [Centrales](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/)
 
 - L’amorce débute en septembre 2021. Janvier et février 2022, période déjà évaluée par prévoir45, servent à la sélection de la référence fixe avant la coupure du 1er mars à minuit à Paris. Les références qui couvrent au moins 95 % des cibles reçues à la coupure se comparent sur leurs cibles communes. Le seuil de pointe propre à chaque série est le 95e centile des valeurs de 2021 reçues à cette coupure.
 - La réserve couvre les 1 463 créneaux UTC des mois civils de mars et avril 2022 à Paris. Le passage à l’heure d’été retranche un créneau. Le dimanche et le lundi de Pâques, les 17 et 18 avril, forment la cohorte des jours atypiques. Cette réserve est disjointe des campagnes publiées, dont janvier et février 2022, décembre 2022, 2025 et 2026.
@@ -35,8 +35,8 @@ Les MAE ci-dessous concernent la référence sélectionnée et les trois secours
 
 | Série | Réception | Référence sélectionnée | Paires | MAE référence | Repli 42 | Secours 45 | Secours 46 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Distribution NaTran | Horaire | Veille | 36 | 806,3 | 806,3 | 1 629,2 | 2 305,1 |
-| Distribution NaTran | Différée | Persistance | 84 | 6 662,1 | 5 423,8 | 5 247,4 | 5 355,7 |
+| Distribution hors Teréga | Horaire | Veille | 36 | 806,3 | 806,3 | 1 629,2 | 2 305,1 |
+| Distribution hors Teréga | Différée | Persistance | 84 | 6 662,1 | 5 423,8 | 5 247,4 | 5 355,7 |
 | Distribution Teréga | Horaire | Veille | 36 | 383,4 | 505,5 | 422,2 | 411,9 |
 | Distribution Teréga | Différée | Semaine | 84 | 667,6 | 749,9 | 652,4 | 679,4 |
 | Île-de-France | Horaire | Veille | 36 | 258,0 | 352,4 | 530,8 | 623,8 |
@@ -47,8 +47,8 @@ Les MAE ci-dessous concernent la référence sélectionnée et les trois secours
 | Bretagne | Différée | Semaine | 84 | 141,6 | 378,5 | 300,4 | 274,3 |
 | Grand Est | Horaire | Veille | 36 | 214,2 | 214,2 | 445,5 | 498,9 |
 | Grand Est | Différée | Semaine | 84 | 651,9 | 738,4 | 664,5 | 606,2 |
-| Centrales NaTran | Horaire | Persistance | 84 | 2 753,6 | 2 836,6 | 2 065,4 | 1 798,9 |
-| Centrales NaTran | Différée | Persistance | 84 | 2 301,8 | 1 880,5 | 2 029,4 | 1 923,1 |
+| Centrales | Horaire | Persistance | 84 | 2 753,6 | 2 836,6 | 2 065,4 | 1 798,9 |
+| Centrales | Différée | Persistance | 84 | 2 301,8 | 1 880,5 | 2 029,4 | 1 923,1 |
 
 Les 21 activations par série en horaire et 23 en différé, dans les scénarios sans suppressions simulées, suivent les mesures exclues lors du passage à l’heure d’été. En présence de suppressions, le secours s’active pendant 76 des 84 heures de perte par série en horaire. En différé, il s’active pendant 24 heures pour les six distributions, et six pour les centrales. Le basculement dépend de la cadence attendue et du nombre d’erreurs communes disponibles.
 

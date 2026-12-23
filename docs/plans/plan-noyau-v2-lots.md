@@ -869,7 +869,7 @@ axiale, mélange parfait aux nœuds).
 
 **Documentation.** `08-nova.md` : formulation, variables de commande, sens exact de chaque
 verdict, ce que le vérificateur garantit, ce qu'une recherche locale ne peut pas conclure ;
-guide d'interprétation du rapport ; `docs/personas/ingenieur-natran.md` mis à jour.
+guide d'interprétation du rapport ; `docs/personas/ingenieur-reseau.md` mis à jour.
 
 ---
 
@@ -924,7 +924,7 @@ l'OpenAPI) ; tests front ; parcours de démonstration rejoué de bout en bout da
 
 **Documentation.** `docs/architecture/api-v2.md`, `export-contract.md` v2, guide de migration
 v1 → v2 (champs renommés, unités, changements de sens), `README.md` (interface, cas d'usage),
-`docs/quickstart.md`, `docs/personas/ingenieur-natran.md` §8.
+`docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8.
 
 ---
 

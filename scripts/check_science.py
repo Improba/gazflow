@@ -717,9 +717,9 @@ def reserve_table():
 
 def demand_table():
     report = read(ROOT / "docs/testing/forecast-d03/variation-odre.json")
-    series = {"distribution-natran": "Distribution NaTran", "distribution-terega": "Distribution Teréga",
+    series = {"distribution-natran": "Distribution hors Teréga", "distribution-terega": "Distribution Teréga",
               "distribution-idf": "Île-de-France", "distribution-occitanie": "Occitanie",
-              "centrales-natran": "Centrales NaTran"}
+              "centrales-natran": "Centrales"}
     lines = ["| Réception | Série | Pointes | MAE réf. | MAE variante | En pointe réf. | En pointe variante |",
              "|---|---|---:|---:|---:|---:|---:|"]
     for mode, delay in (("main", "Rapide"), ("sensitivity", "Tardive")):

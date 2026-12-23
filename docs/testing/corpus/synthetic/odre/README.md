@@ -8,9 +8,9 @@ Extraction des deux exports ODRÉ le 16 décembre 2026, statut « Définitif » 
 
 | Profil | Date source | Colonnes dans l’ordre de l’export | Sélection sur 2025 | Source |
 |---|---|---|---|---|
-| `hiver` | 14 janvier | 06 h à 05 h | Maximum du total journalier publié | [Distribution, NaTran et Teréga, filtre NaTran](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/) |
-| `ete` | 16 août | 06 h à 05 h | Minimum du total journalier publié | [Distribution, NaTran et Teréga, filtre NaTran](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/) |
-| `rampe` | 14 mars | 00 h à 23 h | Plus grand écart absolu entre deux colonnes consécutives du même jour | [Centrales à cycle combiné, NaTran, libellé GRTgaz dans l’export](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/) |
+| `hiver` | 14 janvier | 06 h à 05 h | Maximum du total journalier publié | [Distribution, hors Teréga](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/) |
+| `ete` | 16 août | 06 h à 05 h | Minimum du total journalier publié | [Distribution, hors Teréga](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/) |
+| `rampe` | 14 mars | 00 h à 23 h | Plus grand écart absolu entre deux colonnes consécutives du même jour | [Centrales à cycle combiné](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/) |
 
 La recette exclut les données incomplètes et, par prudence, les 29 et 30 mars ainsi que les 25 et 26 octobre. Les trois profils éligibles sélectionnés ont chacun 24 valeurs complètes. On rebase chaque série séparément à `t = 0` sur sa première colonne. On calcule le facteur sans dimension `Eᵢ / moyenne(E)` sur les 24 énergies en MWh PCS à 0 °C. Le débit soutiré de la conduite vaut `12 × facteur` en kg/s et devient une injection négative pour l’API. Il s’agit d’une mise à l’échelle de la forme de demande. La consommation agrégée n’est jamais convertie physiquement en masse.
 

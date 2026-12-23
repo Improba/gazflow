@@ -289,7 +289,7 @@ Max **3 sous-agents parallèles** ; intégration parent après chaque vague.
 | I2 | Export history | `GET /api/exports`, `GET /api/exports/{id}` |
 | I3 | Validation externe | Jeu GasLib pressions + débits `.sol` ; rapport `validation.md` |
 | I4 | Timeseries export history | `store_export_record` sur timeseries / contingency / transient |
-| I5 | README exploitant | Guide Natran : import → scénario → N-1 → calage |
+| I5 | README exploitant | Guide exploitant : import → scénario → N-1 → calage |
 | I6 | Durcissement WS | Rate limit, max payload, reconnexion front documentée |
 
 ---

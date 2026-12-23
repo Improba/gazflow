@@ -1,6 +1,6 @@
 # D03 · Prévision horaire de la demande à partir des séries ODRÉ
 
-L’essai prévoit l’énergie consommée pendant le créneau qui commence à l’heure d’émission UTC et se termine une heure plus tard. Il porte sur deux séries de distribution par opérateur, deux agrégats régionaux et la consommation des centrales à cycle combiné raccordées à NaTran. Les exports publics ont une résolution agrégée, avec des cibles par série publiée et par zone. Les trois jeux sont ceux de la [distribution nationale](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/), de la [distribution régionalisée](https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/) et des [centrales NaTran](https://www.data.gouv.fr/datasets/consommation-quotidienne-de-gaz-des-centrales-a-cycle-combine-gaz).
+L’essai prévoit l’énergie consommée pendant le créneau qui commence à l’heure d’émission UTC et se termine une heure plus tard. Il porte sur deux séries de distribution par opérateur, deux agrégats régionaux et la consommation des centrales à cycle combiné. Les opérateurs filtrés figurent dans les [sources](sources.json). Les exports publics ont une résolution agrégée, avec des cibles par série publiée et par zone. Les trois jeux sont ceux de la [distribution nationale](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/), de la [distribution régionalisée](https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/) et des [centrales](https://www.data.gouv.fr/datasets/consommation-quotidienne-de-gaz-des-centrales-a-cycle-combine-gaz).
 
 ## Réaction à une variation de demande
 
@@ -48,21 +48,21 @@ Les trois exports contiennent 20 794 lignes brutes, dont 1 096 lignes provisoire
 
 | Série | MAE persistance | MAE même heure | MAE semaine précédente | MAE calendrier | Méthode sélectionnée en 2024 | Biais 2025 de la méthode retenue | Couverture 2025 de son intervalle |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
-| Distribution NaTran | 2 853,6 | 2 421,9 | 5 169,7 | 1 905,3 | Calendrier | +36,4 | 88,6 % |
+| Distribution hors Teréga | 2 853,6 | 2 421,9 | 5 169,7 | 1 905,3 | Calendrier | +36,4 | 88,6 % |
 | Distribution Teréga | 296,4 | 230,4 | 487,9 | 204,4 | Calendrier | +5,3 | 87,8 % |
 | Île-de-France | 639,2 | 628,3 | 1 416,5 | 505,3 | Calendrier | +4,3 | 87,8 % |
 | Occitanie | 197,4 | 147,3 | 300,6 | 133,2 | Calendrier | +2,7 | 87,8 % |
-| Centrales NaTran | 725,4 | 1 308,0 | 2 263,1 | 1 140,5 | Persistance | −0,5 | 89,9 % |
+| Centrales | 725,4 | 1 308,0 | 2 263,1 | 1 140,5 | Persistance | −0,5 | 89,9 % |
 
-Par rapport à la meilleure référence simple sélectionnée en 2024, le gain de MAE 2025 est de 21,3 % pour la distribution NaTran, 11,3 % pour Teréga, 19,6 % pour l’Île-de-France et 9,6 % pour l’Occitanie. Pour les centrales, l’essai confirme le choix de la persistance.
+Par rapport à la meilleure référence simple sélectionnée en 2024, le gain de MAE 2025 est de 21,3 % pour la distribution hors Teréga, 11,3 % pour Teréga, 19,6 % pour l’Île-de-France et 9,6 % pour l’Occitanie. Pour les centrales, l’essai confirme le choix de la persistance.
 
 | Série | Pointes 2025 comparables | MAE aux pointes | Biais aux pointes | Couverture aux pointes | MAE sur les trois fériés | Couverture sur les trois fériés |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Distribution NaTran | 491 | 2 622,7 | −1 206,0 | 89,8 % | 1 756,0 | 95,8 % |
+| Distribution hors Teréga | 491 | 2 622,7 | −1 206,0 | 89,8 % | 1 756,0 | 95,8 % |
 | Distribution Teréga | 403 | 391,4 | −223,0 | 85,4 % | 199,6 | 95,8 % |
 | Île-de-France | 607 | 694,1 | −276,8 | 89,5 % | 388,1 | 100,0 % |
 | Occitanie | 383 | 278,2 | −184,9 | 82,8 % | 110,6 | 100,0 % |
-| Centrales NaTran | 393 | 1 115,6 | −780,9 | 88,3 % | 514,8 | 88,9 % |
+| Centrales | 393 | 1 115,6 | −780,9 | 88,3 % | 514,8 | 88,9 % |
 
 Les chiffres de ce deuxième tableau concernent la méthode sélectionnée pour chaque série. Chaque cohorte de jours fériés compte 72 créneaux appariés. Pour Noël seul, le calendrier donne une MAE de 523,6 MWh en Île-de-France contre 751,1 pour la persistance, alors que sur les centrales la persistance donne 934,4 MWh contre 2 219,1 pour le calendrier.
 

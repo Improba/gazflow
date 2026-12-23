@@ -27,26 +27,26 @@ Le [plan de campagne](../../scripts/forecast-d03/prevoir47b/plan.json) fixe les 
 
 | Série | Réception | MAE Prévoir 45 | Prévoir 46 | Prévoir 47 | Prévoir 47b |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Distribution NaTran | Horaire | 1 877,4 | 1 151,5 | 4 873,3 | 4 873,3 |
+| Distribution hors Teréga | Horaire | 1 877,4 | 1 151,5 | 4 873,3 | 4 873,3 |
 | Distribution Teréga | Horaire | 380,7 | 295,7 | 491,2 | 491,2 |
 | Île-de-France | Horaire | 408,9 | 274,4 | 1 379,1 | 1 379,1 |
 | Occitanie | Horaire | 254,0 | 198,7 | 312,8 | 312,8 |
 | Bretagne | Horaire | 122,2 | 92,6 | 147,5 | 147,5 |
 | Grand Est | Horaire | 438,7 | 374,2 | 478,1 | 478,1 |
-| Centrales NaTran | Horaire | 1 502,6 | 1 833,1 | 2 119,8 | 2 119,8 |
-| Distribution NaTran | Différée | 2 405,5 | 1 930,6 | 4 850,2 | 2 902,5 |
+| Centrales | Horaire | 1 502,6 | 1 833,1 | 2 119,8 | 2 119,8 |
+| Distribution hors Teréga | Différée | 2 405,5 | 1 930,6 | 4 850,2 | 2 902,5 |
 | Distribution Teréga | Différée | 400,1 | 416,2 | 551,7 | 463,0 |
 | Île-de-France | Différée | 561,9 | 478,2 | 1 402,7 | 828,3 |
 | Occitanie | Différée | 268,6 | 282,6 | 353,1 | 304,6 |
 | Bretagne | Différée | 145,5 | 113,7 | 156,3 | 115,2 |
 | Grand Est | Différée | 516,2 | 406,3 | 466,1 | 487,9 |
-| Centrales NaTran | Différée | 2 008,2 | 1 985,2 | 1 773,4 | 1 959,6 |
+| Centrales | Différée | 2 008,2 | 1 985,2 | 1 773,4 | 1 959,6 |
 
 En réception horaire, le recalage s’active durant 76 des 84 heures de perte par série. En différé, il ne s’active durant aucune des 12 heures de la première perte. Pendant la seconde, il s’active durant 23 heures pour chaque distribution et cinq pour les centrales. En l’absence de suppressions, le passage à l’heure d’hiver entraîne 23 activations par série en horaire et 25 en différé.
 
 Hors des 84 heures de perte, la MAE baisse face à Prévoir 46 dans 23 cas sur 28, avec des gains d’au plus 2,8 % et une hausse d’au plus 2,0 %. Face à Prévoir 45, elle baisse dans 24 cas, reste égale dans un et augmente dans trois. Face à Prévoir 47, elle baisse dans cinq cas, reste égale dans quatorze et augmente dans neuf. Pendant les 48 heures de reprise, la MAE baisse dans 12 des 14 cas face à Prévoir 46. La couverture des intervalles de Prévoir 47b s’étend de 78,5 à 90,2 % sur toute la réserve et de 89,3 à 100 % pendant les pertes. Le bénéfice de Prévoir 47 pendant les pertes de janvier à mars n’est pas reproduit sur les pertes d’octobre à décembre, avec ou sans déclenchement sur retard.
 
-La réserve compte 61 852 émissions, avec 2 184 cibles disponibles par cas sur 2 209 créneaux. L’audit vérifie 102 844 émissions, sélection comprise, dont 1 568 recalages. Les 28 témoins préenregistrés retrouvent les mêmes 337 émissions par cas, avec 379 à 450 mesures retirées ou mutées. Leurs 280 activations se trouvent dans les sept témoins horaires avec suppressions. Le préfixe s’arrête avant l’échéance manquée en réception différée. Deux témoins complémentaires en différé avec suppressions, arrêtés au 17 décembre, reproduisent chacun 337 émissions avec 379 mesures ultérieures mutées ou retirées. Ils incluent 43 activations pour la distribution NaTran et 25 pour les centrales NaTran. Un test dédié confirme le refus d’une révision ultérieure sur un créneau identique.
+La réserve compte 61 852 émissions, avec 2 184 cibles disponibles par cas sur 2 209 créneaux. L’audit vérifie 102 844 émissions, sélection comprise, dont 1 568 recalages. Les 28 témoins préenregistrés retrouvent les mêmes 337 émissions par cas, avec 379 à 450 mesures retirées ou mutées. Leurs 280 activations se trouvent dans les sept témoins horaires avec suppressions. Le préfixe s’arrête avant l’échéance manquée en réception différée. Deux témoins complémentaires en différé avec suppressions, arrêtés au 17 décembre, reproduisent chacun 337 émissions avec 379 mesures ultérieures mutées ou retirées. Ils incluent 43 activations pour la distribution hors Teréga et 25 pour les centrales. Un test dédié confirme le refus d’une révision ultérieure sur un créneau identique.
 
 | Pièce | SHA-256 |
 | --- | --- |

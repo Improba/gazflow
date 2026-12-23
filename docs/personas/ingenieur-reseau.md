@@ -1,7 +1,7 @@
-# Persona : ingénieure d'études réseau (GRT gaz / Natran)
+# Persona : ingénieure d'études réseau (transport de gaz)
 
 **Nom** : Camille Reynaud
-**Rôle** : Ingénieure d'études réseau, opérateur GRT gaz (transport)
+**Rôle** : Ingénieure d'études réseau, gestionnaire de réseau de transport de gaz
 **Date** : décembre 2026 pour le parcours d’étude et les deux démonstrations, juillet 2026 pour le test Camille (§9).
 **Usage** : ancrer les décisions UX/UI de GazFlow sur un cas d'usage métier réel (validation de nominations — NoVa).
 
@@ -11,7 +11,7 @@
 
 - **Âge** : 38 ans, 12 ans d'ancienneté dont 8 en étude réseau.
 - **Formation** : ingénieure génie énergétique / fluides, spécialisation gaz.
-- **Employeur** : un gestionnaire de réseau de transport (GRT) à l'échelle d'un pays — style Natran / GRTgaz / TEGEA. En charge d'une région réseau.
+- **Employeur** : un gestionnaire de réseau de transport (GRT) à l'échelle d'un pays. En charge d'une région réseau.
 - **Localisation** : siège d'études, bureau individuel, double écran, pas sur le terrain.
 
 ## 2. Mission quotidienne
@@ -66,7 +66,7 @@ Camille **valide les nominations** des expéditeurs (shippers) contre la capacit
 
 ### Contrôler une demande de transport
 
-La [fiche publique de NaTran](https://www.natrangroupe.com/sites/default/files/no/nominations-programmations-natran.pdf) définit une quantité en kWh à 25 °C par point et par sens, sur la journée gazière de 6 h à 6 h le lendemain. Dans GazFlow, Camille examine un **état hydraulique**. Avant de passer d’une quantité journalière à un débit, elle vérifie le profil temporel, le pouvoir calorifique, les conditions de référence et le sens des échanges. L’application ne programme pas les quantités commerciales.
+Une nomination commerciale française définit une quantité en kWh à 25 °C par point et par sens, sur la journée gazière de 6 h à 6 h le lendemain. Dans GazFlow, Camille examine un **état hydraulique**. Avant de passer d’une quantité journalière à un débit, elle vérifie le profil temporel, le pouvoir calorifique, les conditions de référence et le sens des échanges. L’application ne programme pas les quantités commerciales.
 
 Quand un collègue transmet les [tables de GasLib-39](../architecture/import-tables.md#transmettre-les-minima-de-pression-revus),
 Camille charge les CSV avec leur annexe JSON. Elle relit les six minima,

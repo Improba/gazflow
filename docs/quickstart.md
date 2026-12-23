@@ -50,7 +50,7 @@ Dans le rôle Lecture, choisissez **Reprendre une étude** ou utilisez le dossie
 
 ## 4. Valider une nomination
 
-La [fiche publique de NaTran](https://www.natrangroupe.com/sites/default/files/no/nominations-programmations-natran.pdf) décrit des quantités journalières en kWh à 25 °C par point et par sens. Ici, on étudie un état du réseau en kg/s. Pour passer de l’énergie au débit, il faut préciser le profil dans le temps, le pouvoir calorifique et les conditions de référence.
+Une nomination commerciale française porte sur des quantités journalières en kWh à 25 °C par point et par sens. Ici, on étudie un état du réseau en kg/s. Pour passer de l’énergie au débit, il faut préciser le profil dans le temps, le pouvoir calorifique et les conditions de référence.
 
 1. Ouvrir **Étude de réseau** et choisir **GasLib-11**.
 2. Dans **Composition du gaz**, sélectionner **G20, méthane pur**. Garder le coefficient des soutirages à **1** et l’option **Respecter les débits nominés**. Choisir **Nomination du jour** ou **Nomination de pointe**, puis **Vérifier la nomination**. Les boutons **Charger le jour** et **Charger la pointe** préparent ces valeurs sans lancer le calcul.

@@ -5,13 +5,13 @@ import sys
 
 HERE = Path(__file__).parent
 NAMES = {
-    "distribution-natran": "Distribution NaTran",
+    "distribution-natran": "Distribution hors Teréga",
     "distribution-terega": "Distribution Teréga",
     "distribution-idf": "Île-de-France",
     "distribution-occitanie": "Occitanie",
     "distribution-bretagne": "Bretagne",
     "distribution-grand-est": "Grand Est",
-    "centrales-natran": "Centrales NaTran",
+    "centrales-natran": "Centrales",
 }
 MODES = ("horaire", "differee", "horaire_pertes", "differee_pertes")
 

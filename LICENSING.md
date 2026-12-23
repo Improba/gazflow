@@ -26,7 +26,7 @@ Vous pouvez installer, modifier, exécuter et partager le logiciel (avec les mê
 | Profil | Exemples |
 |--------|----------|
 | **Entreprise** | SAS, SARL, SA, EURL, etc. |
-| **Organisme public / collectivité** | GRDF, GRTgaz, régie, métropole, DREAL… |
+| **Organisme public / collectivité** | GRDF, transporteur de gaz, régie, métropole, DREAL… |
 | **Association avec activité pro** | Usage dans le cadre d'une prestation ou d'une activité économique |
 | **Prestataire / ESN** | Déploiement chez un client, intégration produit |
 | **Salarié ou prestataire** | Toute utilisation **pour le compte** d'une organisation ci-dessus |
@@ -59,7 +59,7 @@ Projet de contrat : [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)
 | Ingénieur chez lui le soir, étude perso GasLib | Publique | Gratuit |
 | Master / thèse à l'université | Publique | Gratuit |
 | Startup qui simule son réseau en prod | **Commerciale** | Payant |
-| GRDF, GRTgaz, bureau d'études, ESN | **Commerciale** | Payant |
+| GRDF, transporteur de gaz, bureau d'études, ESN | **Commerciale** | Payant |
 | Collectivité / opérateur public | **Commerciale** | Payant |
 | PoC interne 3 semaines chez un client | Évaluation (30 j) | Gratuit |
 | PoC interne 2 mois chez un client | **Commerciale** | Payant |

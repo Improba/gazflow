@@ -93,7 +93,7 @@ export interface EquipmentState {
   mode: 'active' | 'bypass';
 }
 
-// --- NoVa : diagnostics pression issus du scénario (Phase VII-bis → interface Natran) ---
+// --- NoVa : diagnostics pression issus du scénario (Phase VII-bis) ---
 
 export interface ScenarioPressureSlip {
   node_id: string;
