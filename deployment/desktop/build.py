@@ -25,6 +25,10 @@ WINDOWS = os.name == "nt"
 # Même compilateur que la version web. Celui de la fenêtre est fixé dans desktop/.
 ENGINE_TOOLCHAIN = {"RUSTUP_TOOLCHAIN": "1.88.0"}
 TAURI_CLI = "@tauri-apps/cli@2.13.1"
+EXAMPLE = {
+    "source": "https://gaslib.zib.de/download/testData/", "file": "GasLib-11-v1-20211130.zip",
+    "sha256": "d264a3de986152a3c8e31e969ee9f492659828dfde8438ed2feffa9b31de43fb",
+}
 # Bibliothèques fournies par toute distribution, à ne jamais embarquer.
 SYSTEM = re.compile(r"^(linux-vdso|ld-linux|libc|libm|libdl|libpthread|librt)[.-]")
 
@@ -44,6 +48,26 @@ def target_dir(manifest):
     return Path(json.loads(data)["target_directory"])
 
 
+def download(url, path, sha256):
+    if not path.exists():
+        request = urllib.request.Request(url, headers={"User-Agent": "gazflow-build"})
+        with urllib.request.urlopen(request, timeout=120) as response:
+            path.write_bytes(response.read())
+    if hashlib.sha256(path.read_bytes()).hexdigest() != sha256:
+        path.unlink()
+        sys.exit(f"empreinte inattendue pour {path.name}")
+
+
+def fetch_example(work):
+    """Ajoute le réseau d'exemple, qui n'est pas versionné dans le dépôt."""
+    archive = work / EXAMPLE["file"]
+    download(EXAMPLE["source"] + EXAMPLE["file"], archive, EXAMPLE["sha256"])
+    with zipfile.ZipFile(archive) as content:
+        for kind in ("net", "cs", "scn"):
+            data = content.read(f"GasLib-11-v1-20211130.{kind}")
+            (RESOURCES / "exemples" / f"GasLib-11.{kind}").write_bytes(data)
+
+
 def fetch_windows_ipopt(work):
     """Télécharge les paquets épinglés et en extrait bibliothèques et licences."""
     pinned = json.loads((Path(__file__).parent / "ipopt-windows.json").read_text("utf-8"))
@@ -51,11 +75,7 @@ def fetch_windows_ipopt(work):
     notices = []
     for package in pinned["packages"]:
         archive = work / package["file"]
-        if not archive.exists():
-            urllib.request.urlretrieve(pinned["source"] + package["file"], archive)
-        if hashlib.sha256(archive.read_bytes()).hexdigest() != package["sha256"]:
-            archive.unlink()
-            sys.exit(f"empreinte inattendue pour {package['file']}")
+        download(pinned["source"] + package["file"], archive, package["sha256"])
         extracted = work / archive.stem
         shutil.rmtree(extracted, ignore_errors=True)
         extracted.mkdir()
@@ -212,12 +232,7 @@ def assemble(work):
     if not WINDOWS:
         native = bundle_linux_libraries(program)
 
-    networks = [ROOT / "back" / "dat" / f"GasLib-11.{kind}" for kind in ("net", "cs", "scn")]
-    if not all(path.is_file() for path in networks):
-        sys.exit("réseau d'exemple absent, lancer scripts/fetch_gaslib.sh GasLib-11")
-    for path in networks:
-        shutil.copy2(path, RESOURCES / "exemples" / path.name)
-
+    fetch_example(work)
     write_components(LICENSES / "rust.txt", rust_components())
     write_components(LICENSES / "javascript.txt", javascript_components())
     write_summary(native)

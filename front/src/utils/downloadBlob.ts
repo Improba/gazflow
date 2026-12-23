@@ -4,7 +4,7 @@ import { desktop, isDesktop } from 'src/services/desktop';
 export function downloadBlob(blob: Blob, filename: string): void {
   if (isDesktop) {
     desktop.saveFile(blob, filename).then(
-      saved => { if (saved) Notify.create({ message: `${filename} enregistré`, color: 'positive', icon: 'check' }); },
+      saved => { if (saved) Notify.create({ message: 'Fichier enregistré', color: 'positive', icon: 'check' }); },
       failure => { Notify.create({ message: `Enregistrement impossible. ${failure}`, color: 'negative', icon: 'error' }); },
     );
     return;

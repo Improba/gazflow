@@ -32,7 +32,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: ./scripts/fetch_gaslib.sh GasLib-11
       - name: Construire le .deb et l'AppImage
         run: ./deployment/desktop/build-linux.sh
       - name: Installer et essayer sur des systèmes vierges
@@ -59,8 +58,6 @@ jobs:
         run: |
           rustup toolchain install 1.88.0 --profile minimal
           rustup toolchain install 1.95.0 --profile minimal
-      - run: ./scripts/fetch_gaslib.sh GasLib-11
-        shell: bash
       - name: Construire l'installateur
         shell: pwsh
         run: ./deployment/desktop/ci-step.ps1 -Name construction { python deployment/desktop/build.py }

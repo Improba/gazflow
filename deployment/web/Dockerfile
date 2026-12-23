@@ -13,7 +13,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/back
 COPY back/ ./
+# Documents et nominations d'exemple inclus dans l'exécutable.
 COPY docs/ /app/docs/
+COPY front/src/fixtures/ /app/front/src/fixtures/
 ARG GAZFLOW_BUILD_REVISION=""
 ENV GAZFLOW_BUILD_REVISION=$GAZFLOW_BUILD_REVISION
 RUN cargo build --release --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back

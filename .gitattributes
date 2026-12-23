@@ -1,0 +1,3 @@
+# Aucune conversion de fin de ligne : des empreintes portent sur ces fichiers,
+# aussi quand le dépôt est récupéré sous Windows.
+* -text
