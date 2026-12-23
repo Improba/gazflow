@@ -1296,6 +1296,9 @@ components:
         max_iterations: {type: integer, minimum: 1}
         integrator: {enum: [implicit_euler, tr_bdf2]}
         step_control: {$ref: '#/components/schemas/StepControl'}
+        composition_coupling:
+          description: Couplage de la composition du gaz avec les débits du calcul transitoire. `predicted`, le défaut, prédit la composition à l'instant de chaque étage puis la corrige avec les débits obtenus. `lagged` garde la composition du début du pas. Tout résultat publie la valeur employée ; un résultat qui ne la porte pas est antérieur à la prédiction.
+          enum: [predicted, lagged]
     ModelStamp:
       type: object
       required: [version, model_options, solver_options, network_sha256, boundaries_sha256, eos_evaluation]
