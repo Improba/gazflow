@@ -172,6 +172,7 @@ simultanés doivent également passer par ce lanceur.
 ```bash
 set -eu
 D=docs/science/validation/benchmarks/d14-full-networks
+mkdir -p docs/temp
 out=$(mktemp -d docs/temp/b13.XXXXXXXX)
 python3 -B "$D/measure_d14.py" host --shared > "$out/host.json"
 python3 -B scripts/cpu/budget.py --workers 2 --scenarios 1 --threads 2 -- \

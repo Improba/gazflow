@@ -1,5 +1,6 @@
 # === Monorepo: fichiers non versionnés ===
 back/dat/
+/docs/temp/
 
 # === Rust ===
 /back/**/target/

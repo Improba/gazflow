@@ -249,7 +249,6 @@ La mention du tronçon oriente la vérification des instruments.
 
 ## Référence
 
-- Plan d'implémentation associé : `docs/temp/plan-interface-natran-nova.md`
 - Audit UX et dialogue persona/designer : transcription de session (juillet 2026)
 - Diagnostic NoVa 582 consolidé : [diagnostic historique (Phase VII-bis)](../archive/v1/diagnostics/gaslib-582-compressor-diagnosis.md)
 
