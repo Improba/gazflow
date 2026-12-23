@@ -59,7 +59,7 @@ type CalibratedBundle = {
 };
 export type ActiveDayBundle = (LegacyBundle | CalibratedBundle) & { fileDigest?: string };
 
-type ActiveDay = {
+export type ActiveDay = {
   hash: string;
   fileDigest?: string;
   campaign: typeof campaigns[BundleVersion];

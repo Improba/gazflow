@@ -28,7 +28,8 @@ async function json(response, action) {
   return response.json();
 }
 const button = (page, name) => page.getByRole('button', { name, exact: true });
-const field = (page, label) => page.getByLabel(label, { exact: true });
+const field = (page, label) => page.locator('form').filter({ hasText: 'Options avancées' })
+  .getByLabel(label, { exact: true });
 async function choose(page, fieldLabel, option) {
   await page.locator('.q-select').filter({ has: page.getByText(fieldLabel, { exact: true }) }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
@@ -52,7 +53,7 @@ async function main() {
 
     await page.goto(new URL('/transient', front).href);
     if (token) {
-      await field(page, 'Jeton personnel').fill(token);
+      await page.getByLabel('Jeton personnel', { exact: true }).fill(token);
       await button(page, 'Ouvrir les études').click();
     }
     await page.getByRole('heading', { name: 'Étude transitoire', exact: true }).waitFor();

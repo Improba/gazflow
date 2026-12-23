@@ -12,27 +12,7 @@
     <p v-else-if="identity?.protected" class="text-caption text-grey-4">En mode protégé, les résultats apparaissent à la fin du calcul.</p>
     <q-banner v-if="error" class="bg-red-10 text-red-1" role="alert">{{ error }}</q-banner>
 
-    <q-card flat bordered class="bg-dark text-grey-2">
-      <q-expansion-item label="Autonomie d’un réservoir" caption="Étude autonome de stock" icon="inventory_2" dark>
-        <ReservoirStudy />
-      </q-expansion-item>
-    </q-card>
-
-    <q-card flat bordered class="bg-dark text-grey-2">
-      <q-expansion-item label="Fermeture sur une conduite isolée" caption="Vérifier la pression aval et le stock après une fermeture" icon="linear_scale" dark>
-        <CharacteristicPipeStudy />
-      </q-expansion-item>
-    </q-card>
-
-    <q-card flat bordered class="bg-dark text-grey-2">
-      <q-expansion-item label="Décharge de cuve" caption="Comparer le temps de dépressurisation selon les échanges de chaleur" icon="thermostat" dark>
-        <VesselStudy />
-      </q-expansion-item>
-      <q-separator dark />
-      <q-expansion-item label="Onde de détente en tube isolé" caption="Banc azote · suivre la pression jusqu’au premier retour à la coupure" icon="sensors" dark>
-        <TubeStudy />
-      </q-expansion-item>
-    </q-card>
+    <StandaloneStudies />
 
     <q-card flat bordered class="bg-dark text-grey-2">
       <q-form @submit="run">
@@ -74,32 +54,7 @@
           :day="draft.day" :duration="duration" :disabled="busy" />
 
         <q-separator dark />
-        <q-card-section class="row q-col-gutter-md">
-          <div class="col-12"><h3 class="text-subtitle1 q-my-none">Demande au cours de la journée</h3></div>
-          <q-select v-model="draft.demandNode" :options="demandNodes" label="Nœud de soutirage" clearable dark outlined
-            class="col-12 col-sm-6" :disable="busy || !demandNodes.length"
-            @update:model-value="seedDemand" />
-          <q-select v-if="draft.demandNode" v-model="draft.mode" :options="demandModes" label="Transitions"
-            emit-value map-options dark outlined class="col-12 col-sm-6" :disable="busy" />
-          <template v-if="draft.demandNode">
-            <div class="col-12 demand-grid">
-              <div v-for="(point, index) in draft.points" :key="index" class="demand-row">
-                <q-input v-model.number="point.time" type="number" label="Temps écoulé" suffix="s"
-                  :aria-label="`Temps écoulé de la consigne ${index + 1}`"
-                  min="0" :max="duration" step="any" dark outlined dense :disable="busy || index === 0" />
-                <q-input v-model.number="point.flow" type="number" label="Demande" suffix="kg/s"
-                  :aria-label="`Demande de la consigne ${index + 1}`" min="0" step="any" dark outlined dense :disable="busy" />
-                <q-btn flat round icon="remove_circle_outline" type="button" :disable="busy || index === 0"
-                  :aria-label="`Retirer la consigne ${index + 1}`" @click="draft.points.splice(index, 1)" />
-              </div>
-              <q-btn flat color="cyan-3" icon="add" label="Ajouter une consigne" type="button"
-                :disable="busy" @click="addDemand" />
-            </div>
-            <p v-if="draft.mode === 'centered'" class="col-12 text-caption text-grey-4 q-mb-none">
-              Le changement est réparti sur 5 min avant et 5 min après l’instant saisi.
-            </p>
-          </template>
-        </q-card-section>
+        <DemandEditor v-model="draft" :node-ids="nodeIds" :duration="duration" :disabled="busy" />
 
         <q-expansion-item label="Options avancées" icon="tune" dark>
           <q-card-section class="q-gutter-md">
@@ -140,33 +95,8 @@
       </template>
     </q-card>
 
-    <q-card v-if="reference" flat bordered class="bg-dark text-grey-2">
-      <q-card-section class="reference-heading">
-        <div>
-          <h2 class="text-subtitle1 q-my-none">Référence retenue</h2>
-          <div v-if="reference.day" class="text-body2">
-            {{ reference.day.campaign }} · {{ reference.day.label }}
-            <span v-if="reference.day.candidate"> · Réglage {{ reference.day.candidate }}</span>
-          </div>
-          <div class="text-caption text-grey-4">{{ reference.run.networkId || 'Réseau archivé' }} · {{ reference.run.runId }}</div>
-        </div>
-        <div class="row q-gutter-xs">
-          <q-btn v-if="reference.draft" outline color="cyan-3" icon="content_copy" label="Dupliquer la journée" no-caps
-            :disable="busy" @click="duplicateReference" />
-          <q-btn flat icon="close" label="Retirer la référence" no-caps :disable="busy" @click="reference = undefined" />
-        </div>
-      </q-card-section>
-      <q-card-section v-if="reference.draft" class="q-pt-none">
-        <div class="text-body2">Configuration du formulaire</div>
-        <ul v-if="differences.length" class="q-my-none q-pl-lg text-caption text-grey-4">
-          <li v-for="(difference, index) in differences" :key="index">{{ difference }}</li>
-        </ul>
-        <div v-else class="text-caption text-grey-4">Entrées identiques à la référence.</div>
-      </q-card-section>
-      <q-card-section v-else class="q-pt-none text-caption text-grey-4">
-        Les entrées de cette référence archivée ne sont pas disponibles dans le formulaire.
-      </q-card-section>
-    </q-card>
+    <ReferenceCard v-if="reference" :reference="reference" :differences="differences" :busy="busy"
+      @duplicate="duplicateReference" @remove="reference = undefined" />
 
     <q-card flat bordered class="bg-dark text-grey-2">
       <q-card-section class="row q-col-gutter-sm items-center">
@@ -204,37 +134,7 @@
       <ShiftResults :report="shift" />
     </section>
     <section v-if="active" ref="results" class="results" aria-label="Résultats de l’étude">
-      <q-banner v-if="resultDay && !busy" class="demo-banner"
-        :data-run="active.runId" :data-status="active.status" :data-count="active.acceptedCount">
-        <strong>{{ resultDay.campaign }} · {{ resultDay.label }}</strong>
-        <div v-if="resultDay.candidate" class="text-caption">Réglage {{ resultDay.candidate }}</div>
-        <div v-if="resultDay.refinedSolver" class="text-caption" data-testid="b14-refined-solver">
-          Précision renforcée · tolérance relative 1e-10. Les critères du banc restent les mêmes.
-        </div>
-        <div v-if="recoveredDay" data-testid="b14-replay-identified" class="text-caption">
-          Variante retrouvée dans le fichier de consignes vérifié.
-          <div>{{ resultDay.description }}</div>
-          <div v-for="speed in resultDay.stationSpeeds" :key="speed.id">
-            {{ speed.id }} · Consigne horaire de {{ speed.machine }} de
-            {{ daySpeedRpm(Math.min(...speed.hourlyPerS)) }} à {{ daySpeedRpm(Math.max(...speed.hourlyPerS)) }} tr/min.
-          </div>
-          Fichier SHA-256 <code>{{ resultDay.fileDigest }}</code>
-        </div>
-        <div v-if="active.steps.length">
-          {{ active.steps.at(-1)?.time_s === 86400 ? 'Stock final' : 'Dernier stock connu' }}
-          de {{ number(active.steps[active.steps.length - 1].linepack_kg) }} kg.
-        </div>
-        <div v-else class="text-body2">
-          Aucun état publié pour {{ active.runId }}. Stock et comparaison indisponibles.
-        </div>
-        <ul v-if="activeIssues.length" role="alert" class="text-amber-3 q-my-xs q-pl-md">
-          <li v-for="issue in activeIssues" :key="issue">{{ issue }}</li>
-        </ul>
-        <div v-if="active.steps.length" class="text-caption">
-          <template v-if="resultDay.campaign === 'B14'">Le premier banc, avant correction du diagnostic initial, a refusé les neuf études. </template>
-          Comparer le diagnostic de départ, le stock et les limites internes des conduites avec le rapport du banc correspondant.
-        </div>
-      </q-banner>
+      <ActiveDayBanner v-if="resultDay && !busy" :day="resultDay" :run="active" :recovered="!!recoveredDay" />
       <TransientComparison v-if="reference && reference.run.runId !== active.runId && !busy && active.steps.length"
         :reference="reference.run" :variant="active" :differences="appliedDifferences" />
       <q-card v-else-if="!busy" flat bordered class="bg-dark text-grey-2">
@@ -276,6 +176,7 @@
 </template>
 
 <script setup lang="ts">
+import { useReplayDay, type OpenedRun } from 'src/composables/useReplayDay';
 import { useStudyNetwork } from 'src/composables/studyNetwork';
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { canEditStudies, identity } from 'src/services/access';
@@ -289,31 +190,30 @@ import TransientSummary from 'src/components/TransientSummary.vue';
 import TransientAnalysis from 'src/components/transient/TransientAnalysis.vue';
 import ActiveDayPicker from 'src/components/transient/ActiveDayPicker.vue';
 import {
-  activeDayIssues, daySpeedRpm, readActiveDays, requireActiveRevision, supportsActiveDayPrecision, type ActiveDayBundle, type ActiveDayDraft,
+  requireActiveRevision, supportsActiveDayPrecision, type ActiveDayBundle, type ActiveDayDraft,
 } from 'src/utils/activeDay';
-import { replayCandidates, uniqueReplayDay } from 'src/utils/activeDayReplay';
+import ActiveDayBanner from 'src/components/transient/ActiveDayBanner.vue';
+import DemandEditor from 'src/components/transient/DemandEditor.vue';
+import ReferenceCard from 'src/components/transient/ReferenceCard.vue';
+import StandaloneStudies from 'src/components/transient/StandaloneStudies.vue';
 import GasDayEditor from 'src/components/transient/GasDayEditor.vue';
 import StudyModelEditor from 'src/components/transient/StudyModelEditor.vue';
 import TransientTimeline from 'src/components/transient/TransientTimeline.vue';
-import ReservoirStudy from 'src/components/transient/ReservoirStudy.vue';
 import RuptureExercise from 'src/components/transient/RuptureExercise.vue';
-import TubeStudy from 'src/components/transient/TubeStudy.vue';
-import VesselStudy from 'src/components/transient/VesselStudy.vue';
-import CharacteristicPipeStudy from 'src/components/transient/CharacteristicPipeStudy.vue';
 import {
   apiV2, connectTransient, type NetworkCatalog, type NetworkDocument, type StreamTerminal, type StreamTicket,
-  type StudyAvailability, type StudyMatchReport,
+  type StudyAvailability,
   type TransientResponse, type TransientStep,
 } from 'src/services/apiV2';
 import { downloadBlob, downloadCalculation } from 'src/utils/downloadBlob';
 import { isDesktop } from 'src/services/desktop';
 import { formatApiError } from 'src/utils/importError';
 import { maxOutputCount } from 'src/utils/transientOutputs';
-import { demandModes } from 'src/utils/transientDemand';
+import { compareDays, compareInputs, type TransientReference } from 'src/utils/transientReference';
 import { emptySchedule } from 'src/utils/transientSchedule';
-import { buildTransientRequest, copyDraft, inputDifferences, plannedDuration } from 'src/utils/transientDraft';
+import { buildTransientRequest, copyDraft, plannedDuration } from 'src/utils/transientDraft';
 import {
-  batchRun, departureCheck, elapsed, number, verifiedLimits, type ComparisonRun,
+  batchRun, departureCheck, elapsed, verifiedLimits, type ComparisonRun,
 } from 'src/utils/transientComparison';
 
 const { choose, remember } = useStudyNetwork();
@@ -341,11 +241,8 @@ const singlePipeLength = computed(() => {
 const submitted = shallowRef<ActiveDayDraft>();
 const submittedNetwork = shallowRef<NetworkDocument>();
 const submittedOrigin = shallowRef<TransientResponse['calendar_origin']>();
-type ActiveDay = NonNullable<ActiveDayDraft['activeDay']>;
-const reference = shallowRef<{ run: ComparisonRun; draft?: ActiveDayDraft; day?: ActiveDay }>();
-const opened = shallowRef<{
-  response: TransientResponse; run: ComparisonRun; server: boolean; archived?: boolean; document?: NetworkDocument;
-}>();
+const reference = shallowRef<TransientReference>();
+const opened = shallowRef<OpenedRun>();
 const shift = shallowRef<ShiftResult>();
 const shiftPanel = ref<HTMLElement>();
 watch(shift, report => {
@@ -353,14 +250,6 @@ watch(shift, report => {
 }, { flush: 'post' });
 const archiveFile = ref<File | null>(null);
 const pickerBundle = shallowRef<ActiveDayBundle>();
-const archiveProfileFile = shallowRef<File | null>(null);
-const archiveBundle = shallowRef<ActiveDayBundle>();
-const recovered = shallowRef<{ runId: string; day: ActiveDay }>();
-const profileReading = ref(false);
-const profileError = ref('');
-const matchingDay = ref(false);
-const matchError = ref('');
-const matchAttempt = ref(0);
 const steps = ref<TransientStep[]>([]);
 const error = ref('');
 const processing = ref(false);
@@ -378,7 +267,6 @@ const lifetime = new AbortController();
 
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
 const nodeIds = computed(() => network.value?.network.nodes.map(node => node.id) ?? []);
-const demandNodes = computed(() => nodeIds.value.filter(node => node !== draft.value.pressureNode));
 const duration = computed(() => plannedDuration(draft.value));
 const outputHint = computed(() => {
   const { outputCount } = draft.value;
@@ -421,59 +309,14 @@ const active = computed<ComparisonRun | undefined>(() => {
   };
   return submittedNetwork.value ? verifiedLimits(result, submittedNetwork.value) : result;
 });
-const profileBundle = computed(() => archiveProfileFile.value ? archiveBundle.value : pickerBundle.value);
-const recoveredDay = computed(() => recovered.value?.runId === opened.value?.run.runId ? recovered.value?.day : undefined);
+const {
+  archiveProfileFile, profileReading, profileError, matchingDay, matchError, matchAttempt, recoveredDay,
+  readArchiveProfile, forgetReplay,
+} = useReplayDay(opened, pickerBundle, busy, lifetime.signal);
 const resultDay = computed(() => submitted.value?.activeDay ?? recoveredDay.value);
-const activeIssues = computed(() => resultDay.value && active.value && !busy.value
-  ? activeDayIssues(resultDay.value, active.value) : []);
 const emptyDay = computed(() => !!resultDay.value && !busy.value && !active.value?.steps.length);
 const serverRun = computed(() => opened.value?.server ?? !!terminal.value);
 const archiveIsZip = computed(() => /\.zip$/i.test(archiveFile.value?.name ?? '') || archiveFile.value?.type === 'application/zip');
-
-watch([opened, profileBundle, canEditStudies, busy, matchAttempt], async ([run, bundle, canEdit, running], _, onCleanup) => {
-  recovered.value = undefined;
-  matchingDay.value = false;
-  matchError.value = '';
-  if (!run?.archived || !run.server || !bundle || !canEdit || running || lifetime.signal.aborted) return;
-  if (!run.document || run.document.network_sha256 !== run.run.networkHash) {
-    matchError.value = 'La révision archivée est indisponible pour vérifier la variante.';
-    return;
-  }
-  const check = new AbortController();
-  onCleanup(() => check.abort());
-  matchingDay.value = true;
-  try {
-    const batches = replayCandidates(bundle, run.document);
-    const reports: StudyMatchReport[] = [];
-    for (const candidates of batches) {
-      reports.push(await apiV2.matchStudy(run.run.runId, {
-        expected_network_sha256: run.run.networkHash, candidates: candidates.map(candidate => candidate.request),
-      }, check.signal));
-      if (check.signal.aborted) return;
-    }
-    recovered.value = { runId: run.run.runId, day: uniqueReplayDay(batches, reports, run.run.networkHash) };
-  } catch (failure) {
-    if (!check.signal.aborted) matchError.value = formatApiError(failure);
-  } finally {
-    if (!check.signal.aborted) matchingDay.value = false;
-  }
-});
-
-async function readArchiveProfile(file: File | null) {
-  archiveProfileFile.value = file;
-  archiveBundle.value = undefined;
-  profileError.value = '';
-  profileReading.value = !!file;
-  if (!file) return;
-  try {
-    const bundle = await readActiveDays(file);
-    if (archiveProfileFile.value === file && !lifetime.signal.aborted) archiveBundle.value = bundle;
-  } catch (failure) {
-    if (archiveProfileFile.value === file && !lifetime.signal.aborted) profileError.value = formatApiError(failure);
-  } finally {
-    if (archiveProfileFile.value === file) profileReading.value = false;
-  }
-}
 
 watch([() => active.value?.runId, serverRun], async ([runId, isServerRun], _, onCleanup) => {
   studyAvailability.value = 'checking';
@@ -497,25 +340,6 @@ watch([() => active.value?.runId, serverRun], async ([runId, isServerRun], _, on
 watch(() => busy.value ? undefined : active.value?.runId, id => {
   if (id) results.value?.scrollIntoView({ block: 'start' });
 }, { flush: 'post' });
-
-function compareInputs(original: ActiveDayDraft, next: ActiveDayDraft, revisions: { original: string; next?: string }) {
-  if (original.activeDay && next.activeDay && original.networkId === next.networkId && revisions.original === revisions.next) {
-    return compareDays(original.activeDay, next.activeDay);
-  }
-  return inputDifferences(original, next, revisions);
-}
-
-function compareDays(before: ActiveDay, after: ActiveDay) {
-  const variantChanged = before.campaign !== after.campaign || before.variant !== after.variant;
-  const precisionChanged = before.refinedSolver !== after.refinedSolver;
-  if (before.fileDigest === after.fileDigest && !variantChanged && !precisionChanged) return [];
-  return [
-    ...(variantChanged ? [`${before.campaign} · ${before.label} → ${after.campaign} · ${after.label}`] : []),
-    ...(before.fileDigest !== after.fileDigest ? ['Le fichier de consignes a changé.'] : []),
-    ...(precisionChanged ? [`Tolérance relative du solveur · ${before.request.solver_options?.relative_tolerance} → ${after.request.solver_options?.relative_tolerance}`] : []),
-    after.description,
-  ];
-}
 
 const differences = computed(() => reference.value?.draft
   ? compareInputs(reference.value.draft, draft.value, {
@@ -583,18 +407,6 @@ function loadOdre() {
   };
 }
 
-function seedDemand(node: string | null) {
-  if (node && !draft.value.points.length) draft.value.points = [{ time: 0, flow: '' }];
-}
-
-function addDemand() {
-  const previous = draft.value.points.at(-1);
-  if (!previous) return;
-  const time = typeof previous.time === 'number' && previous.time + 3600 < duration.value
-    ? previous.time + 3600 : '';
-  draft.value.points.push({ time, flow: previous.flow });
-}
-
 function keepReference() {
   const run = active.value;
   if (!run) return;
@@ -614,7 +426,7 @@ async function duplicateReference() {
 
 function clearResult() {
   shift.value = undefined;
-  recovered.value = undefined;
+  forgetReplay();
   opened.value = undefined;
   submitted.value = undefined;
   submittedNetwork.value = undefined;
@@ -836,24 +648,8 @@ onUnmounted(() => {
 <style scoped>
 .transient-page { max-width: 90rem; margin-inline: auto; overflow-y: auto; }
 .transient-page > * + * { margin-top: 1rem; }
-.page-heading, .reference-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .75rem; }
+.page-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .75rem; }
 .demo-banner { background: #243137; border-inline-start: 2px solid #546e7a; }
-.demand-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
-  gap: .6rem 1.5rem;
-}
-.demand-row {
-  display: grid;
-  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr) auto;
-  align-items: center;
-  gap: .5rem;
-}
-.demand-grid > button { justify-self: start; }
-.reference-heading { overflow-wrap: anywhere; }
 .results { scroll-margin-block-start: 1rem; }
 .results > * + * { margin-top: 1rem; }
-@media (max-width: 480px) {
-  .demand-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .25rem; }
-}
 </style>
