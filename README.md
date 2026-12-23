@@ -5,7 +5,7 @@ GazFlow `1.0.0-rc` calcule les pressions, les débits et la masse de gaz contenu
 dans les conduites. On peut étudier un point de fonctionnement, suivre une
 journée ou comparer deux stratégies de compression.
 
-[Démarrer](#installation-et-vérification) · [Première étude](docs/quickstart.md) · [Choisir une étude](docs/parcours.md) · [Dossier scientifique](docs/science/README.md) · [Résultats et limites](docs/science/validation/README.md)
+[Démarrer](#installation-et-vérification) · [Fonctionnalités](docs/fonctionnalites.md) · [Première étude](docs/quickstart.md) · [Choisir une étude](docs/parcours.md) · [Dossier scientifique](docs/science/README.md) · [Résultats et limites](docs/science/validation/README.md)
 
 [Comparaison avec SIMONE](#comparaison-avec-simone) · [Temps de calcul](#temps-de-calcul-sur-une-journée) · [Ligne de commande](#calculer-sans-navigateur)
 
@@ -515,6 +515,7 @@ pour le scénario testé avec les 29 stations en dérivation.
 
 ## Documentation
 
+- [Fonctionnalités et modes d’usage](docs/fonctionnalites.md) et [sources des données et des modèles](docs/sources.md)
 - [Dossier scientifique](docs/science/README.md) et [matrice de validation](docs/science/validation/README.md)
 - [Guide des études](docs/parcours.md) et [origine des illustrations](docs/assets/README.md)
 - [Architecture et API REST](docs/architecture/api-v2.md) et [contrat OpenAPI](docs/contracts/openapi-v2.yaml)
@@ -524,7 +525,7 @@ pour le scénario testé avec les 29 stations en dérivation.
 <details>
 <summary>Développement et vérification complète</summary>
 
-Le workspace Rust contient `gazflow-core` pour les calculs, `gazflow-io` pour les formats, `gazflow-study` pour préparer et exécuter les études transitoires à commandes fixées et `gazflow-server` pour l’API Axum. L’interface utilise Vue, Quasar et Cesium. Les commandes Cargo et npm se lancent dans les conteneurs. Les mesures de performance, y compris les cas hors budget, font partie de la validation. [Procédures de test](docs/testing/README.md) · [Numérique et performances](docs/science/model/07-numerics.md)
+Le workspace Rust contient `gazflow-core` pour les calculs, `gazflow-io` pour les formats, `gazflow-study` pour préparer et exécuter les études et `gazflow-server` pour l’API Axum. L’interface utilise Vue, Quasar et Cesium. Les commandes Cargo et npm se lancent dans les conteneurs. Les mesures de performance, y compris les cas hors budget, font partie de la validation. [Procédures de test](docs/testing/README.md) · [Numérique et performances](docs/science/model/07-numerics.md)
 
 L’image serveur installe IPOPT et active `nlp-ipopt` pour NoVa, la capacité et N-1.
 
