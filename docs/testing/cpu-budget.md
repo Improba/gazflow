@@ -58,6 +58,12 @@ les mesures chronométrées.
 
 ## Démarrage du serveur
 
+Sans lanceur, le serveur retient **tous les threads visibles sauf deux**, avec un
+minimum d’un travailleur. `GAZFLOW_MAX_THREADS` fixe un autre maximum, ramené à
+la capacité visible. Cette capacité combine l’affinité et les quotas cgroup v1
+ou v2 sous Linux, et le nombre de processeurs logiques sous Windows. Voir le
+[déploiement](../../deployment/README.md#nombre-de-threads).
+
 `gazflow-back` calcule le plafond avant de créer les travailleurs Tokio
 et Rayon et conserve l’affinité héritée. OpenMP, OpenBLAS et MKL reçoivent
 chacun une limite de un fil. Si nécessaire, le serveur relance son propre
@@ -75,23 +81,25 @@ travailleurs et un fil Rayon.
 Le serveur vérifie que le quota effectif reste dans B lorsque la capacité
 hôte est déclarée. L’opérateur d’un lancement manuel est responsable de
 la déclaration et du partage entre conteneurs. Sans déclaration, le
-serveur applique la règle de moitié à sa capacité visible pour borner les
-travailleurs. Ce mode local ne garantit aucun plafond global de temps CPU.
+serveur applique la règle locale ci-dessus. Ce mode dimensionne les
+travailleurs et ne garantit aucun plafond global de temps CPU.
 
 Le serveur conserve par défaut deux places de simulation, réduites au
 budget effectif. `GAZFLOW_MAX_CONCURRENT_SIMULATIONS` règle la demande.
 Le même sémaphore couvre HTTP, les flux et le consommateur de la file
 persistante. Une seule tâche de cette file s’exécute à la fois par
 instance. Le groupe Rayon est commun au processus. Sa taille ne dépasse
-ni la demande positive `RAYON_NUM_THREADS`, ni le quotient entier du
-nombre de travailleurs par le nombre de places. Le quota Docker
+pas la demande positive `RAYON_NUM_THREADS`. Sous le lanceur, elle ne dépasse
+pas non plus le quotient entier du nombre de travailleurs par le nombre de
+places. En mode local, elle vaut au plus le nombre de travailleurs moins les
+autres places, car une étude attend pendant que le groupe calcule pour elle. Le quota Docker
 borne le cumul des activités sur sa période, y compris les fils auxiliaires.
 Le nombre de fils système en attente peut dépasser le nombre de CPU.
 
 Si le budget est impossible à vérifier, le serveur garde les routes de
-consultation et suspend les calculs. Ce cas couvre notamment une capacité visible
-inférieure à deux sans déclaration hôte, une déclaration incompatible et les systèmes sans prise
-en charge Linux cgroup v2. Les nouvelles études et soumissions reçoivent
+consultation et suspend les calculs. Ce cas couvre un `GAZFLOW_MAX_THREADS` invalide, une
+déclaration hôte incompatible et une déclaration hôte sur un système sans
+cgroup v2. Les nouvelles études et soumissions reçoivent
 HTTP 503 avec le champ `cpu_budget`. En mode protégé, le contrôle d’accès
 et le journal d’audit s’appliquent en amont. Sans IPOPT, les routes
 dépendantes conservent leur réponse 501. La file ne réclame aucun travail

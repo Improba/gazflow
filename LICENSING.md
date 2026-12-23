@@ -70,6 +70,8 @@ Projet de contrat : [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)
 
 Cesium, Quasar, Axum, etc. restent sous leurs licences propres (Apache-2.0, MIT…). Voir `Cargo.lock` et `package-lock.json`.
 
+L'application de bureau redistribue IPOPT (EPL), MUMPS (CeCILL-C) et leurs bibliothèques. Leurs textes et l'adresse de leur code source sont installés avec elle. Voir [IPOPT et licences](deployment/README.md#ipopt-et-licences).
+
 ## 5. Historique
 
 - v1.0 (10 juillet 2026) : remplace MIT et le projet AGPL. Improba est l'unique ayant droit.

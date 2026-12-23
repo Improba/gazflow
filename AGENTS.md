@@ -5,6 +5,7 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 ## Sources of truth
 
 - Setup, scripts, and current UI (study-first / demo jour–pointe): `README.md`
+- Web deployment, desktop application, thread limit: `deployment/README.md`
 - Test execution: `docs/testing/README.md`
 - Operational test corpus (P6–P13): `docs/testing/corpus/README.md`
 - Science index: `docs/science/README.md`
@@ -85,4 +86,6 @@ Use `sudo` for all `docker` / `docker compose` commands (the `ubuntu` user is in
 - The `back/dat/` directory is `.gitignored` — always re-run `fetch_gaslib.sh` on a fresh clone.
 - After changing `docker/Dockerfile.back` (Ipopt, CMD features), rebuild the image: `docker compose build back`. Volume mounts do not pick up apt packages.
 - Compose sets `OMP_NUM_THREADS=1` on `back` (IPOPT reproducibility). Keep it for `cargo test --features nlp-ipopt`.
+- The desktop shell (`desktop/`) has its own Cargo workspace and toolchain. Build it with `deployment/desktop/build-linux.sh`. Tauri code must not enter `back/`, whose `Cargo.lock` identifies the solver in archives.
+- `front/src/services/desktop.ts` is the only access to Tauri. Shared pages branch on `isDesktop`.
 - `./docs` is mounted at `/app/docs` for the Cargo workspace and `/docs` for the frontend (`include_str` / `gas-presets.spec.ts`). Do not drop that volume.

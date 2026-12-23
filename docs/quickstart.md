@@ -1,6 +1,7 @@
 # Démarrage
 
 Ce parcours lance GazFlow en local et conduit une première étude.
+Sans Docker, installer plutôt l’[application de bureau](../deployment/README.md#application-de-bureau) et passer à l’étape 4.
 Pour aller plus loin, [choisir une autre étude](parcours.md) ou
 [examiner les hypothèses du calcul](science/README.md).
 

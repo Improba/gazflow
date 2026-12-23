@@ -32,6 +32,13 @@ détaille les entrées, l’accès protégé et l’arrêt. L’API écoute sur
 `http://localhost:3001/api/v2`. La [sonde de santé](http://localhost:3001/api/health)
 permet de vérifier le serveur.
 
+### Sans Docker, sur un poste
+
+L’[application de bureau](deployment/README.md#application-de-bureau) installe
+le même moteur, IPOPT compris, et la même interface sous Linux et Windows. Le
+même document décrit le [déploiement sur un serveur](deployment/README.md#serveur-web)
+et le réglage du [nombre de threads](deployment/README.md#nombre-de-threads).
+
 ## Études et interface
 
 ### Quelle étude choisir ?
