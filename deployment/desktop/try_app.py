@@ -30,7 +30,10 @@ def http(url, payload=None, method=None, timeout=200):
 class Window:
     def __init__(self, app):
         if WINDOWS:
-            options = {"browserName": "webview2", "ms:edgeOptions": {"binary": app, "args": [], "webviewOptions": {}}}
+            # Sans ce dossier, celui de l'application, le pilote crée un profil jetable à chaque ouverture.
+            profile = str(Path(os.environ["LOCALAPPDATA"]) / "fr.improba.gazflow")
+            options = {"browserName": "webview2", "ms:edgeOptions": {
+                "binary": app, "args": [], "webviewOptions": {"userDataFolder": profile}}}
         else:
             options = {"webkitgtk:browserOptions": {"binary": app, "args": []}}
         self.base = f"http://127.0.0.1:{PORT}/session"

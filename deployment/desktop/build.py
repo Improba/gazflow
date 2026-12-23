@@ -86,6 +86,7 @@ def bundle_windows_ipopt(work):
             ("BLAS et LAPACK 3.10.0", "BSD-3-Clause", "lapack", "lapack"),
             ("Bibliothèques d'exécution GCC 10, dont libquadmath",
              "GPL-3 avec exception d'exécution, LGPL-2.1 pour libquadmath", "gcc", "gcc-mingw-w64"),
+            ("Fonctions exp, log et pow de musl 1.2.2", "MIT", "musl", "musl"),
             ("mingw-w64", "ZPL et domaine public", "mingw-w64", "mingw-w64"),
         )]
 

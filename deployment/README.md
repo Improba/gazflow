@@ -105,7 +105,10 @@ installe l'application et la pilote.
 
 La version d'IPOPT est la même partout. Avec la 3.14.20, la recherche ne trouve
 pas un point que la 3.11.9 trouve
-(`passing_check_valve_has_a_relaxed_nlp_path_and_an_exact_replay`). Rejouer
+(`passing_check_valve_has_a_relaxed_nlp_path_and_an_exact_replay`). La bibliothèque
+Windows reprend aussi des fonctions `exp`, `log` et `pow` équivalentes à celles
+de Linux : celles du compilateur, différentes au dernier chiffre, déplaçaient un
+point à débit nul. Rejouer
 `nova_nlp`, `nova_search` et `nova_verify` avant tout changement de version. Les
 dernières décimales peuvent varier d'un système à l'autre. Tout point trouvé
 par IPOPT est rejoué par le moteur hydraulique avant d'être déclaré vérifié.

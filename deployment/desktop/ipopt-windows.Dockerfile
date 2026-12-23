@@ -7,7 +7,7 @@ RUN sed -i 's/^# deb-src/deb-src/' /etc/apt/sources.list && apt-get update && ap
 WORKDIR /sources
 # Un changement de version de l'archive arrête la construction.
 # Les correctifs Debian de MUMPS ne servent qu'aux bibliothèques partagées de Linux.
-RUN apt-get source coinor-ipopt=3.11.9-2.2build5 lapack=3.10.0-2ubuntu1 \
+RUN apt-get source coinor-ipopt=3.11.9-2.2build5 lapack=3.10.0-2ubuntu1 musl=1.2.2-4 \
     && apt-get source --download-only mumps=5.4.1-2 && dpkg-source --skip-patches -x mumps_5.4.1-2.dsc
 ENV H=x86_64-w64-mingw32 P=/prefixe
 RUN mkdir -p $P/lib $P/include/coin
@@ -42,12 +42,20 @@ RUN cd coinor-ipopt-3.11.9 && ./configure --host=$H --build=x86_64-linux-gnu --p
       || (tail -60 config.log Ipopt/config.log; false)
 RUN cd coinor-ipopt-3.11.9/Ipopt && make -j"$(nproc)" && make install
 
+# exp, log et pow de musl suivent le même algorithme que la glibc. Celles de mingw diffèrent
+# au dernier chiffre, assez pour déplacer un point de recherche à débit nul.
+RUN mkdir math && cd musl-1.2.2/src && touch internal/endian.h internal/features.h && for f in exp exp_data log log_data pow pow_data \
+      __math_divzero __math_invalid __math_oflow __math_uflow __math_xflow; do \
+      $H-gcc-posix -O2 -std=c99 -ffp-contract=off -fno-builtin -w \
+        -Dhidden= -Dweak= -D__BYTE_ORDER=1234 -D__LITTLE_ENDIAN=1234 -D__BIG_ENDIAN=4321 \
+        -I../arch/generic -Iinternal -c math/$f.c -o /sources/math/$f.o || exit 1; done
+
 RUN mkdir -p /resultat/lib /resultat/include/coin /resultat/bin /resultat/licences \
     && cp $P/include/coin/IpStdCInterface.h $P/include/coin/IpReturnCodes*.h /resultat/include/coin/ \
     && printf 'LIBRARY ipopt.dll\nEXPORTS\n' > ipopt.def \
     && sed -n 's/.*IPOPT_EXPORT([^)]*) *\([A-Za-z]*\) *(.*/  \1/p' $P/include/coin/IpStdCInterface.h >> ipopt.def \
     && cat ipopt.def && [ "$(grep -c '^  ' ipopt.def)" -ge 8 ] \
-    && $H-g++-posix -shared -o /resultat/bin/ipopt.dll ipopt.def -L$P/lib -lipopt \
+    && $H-g++-posix -shared -o /resultat/bin/ipopt.dll ipopt.def math/*.o -L$P/lib -lipopt \
       -ldmumps -lmumps_common -lpord -lmpiseq -llapack -lblas \
       -static -static-libgcc -static-libstdc++ -lgfortran -lquadmath \
     && $H-strip /resultat/bin/ipopt.dll \
@@ -57,6 +65,7 @@ RUN cp coinor-ipopt-3.11.9/debian/copyright /resultat/licences/ipopt.txt \
     && cp mumps-5.4.1/debian/copyright /resultat/licences/mumps.txt \
     && cp lapack-3.10.0/debian/copyright /resultat/licences/lapack.txt \
     && cp /usr/share/doc/gcc-mingw-w64-base/copyright /resultat/licences/gcc.txt \
+    && cp musl-1.2.2/COPYRIGHT /resultat/licences/musl.txt \
     && cp /usr/share/doc/mingw-w64-common/copyright /resultat/licences/mingw-w64.txt \
     && cp /usr/share/common-licenses/GPL-3 /usr/share/common-licenses/LGPL-2.1 /resultat/licences/
 
