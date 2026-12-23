@@ -94,8 +94,9 @@ echo ""
 echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"
 docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt
 docker compose run --rm --no-deps -T back sh -ec '
-  cargo build --locked -p gazflow-io --features nlp-ipopt --example nominated_study
-  python3 /app/scripts/validate-nominations.py
+  # Optimisé, assertions de débogage gardées : la recherche à 582 nœuds dure six minutes sinon.
+  cargo build --locked --profile validation -p gazflow-io --features nlp-ipopt --example nominated_study
+  python3 /app/scripts/validate-nominations.py --binary target/validation/examples/nominated_study
 '
 
 
