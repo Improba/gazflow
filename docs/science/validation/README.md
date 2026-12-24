@@ -42,7 +42,7 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 |---|---|---|---|
 | B14 · [Précision sur le 11](transient/b14/precision50/README.md) | Trois commandes à deux tolérances, deux passages | Nominal et pointe avec double soutien acceptés. Pression seule insuffisante de 26 544 Pa. | Autres conditions initiales et régimes |
 | R08 · [Mélange stationnaire](transient/c05/melange50/README.md) | Seize pressions à nomination fixe, six refus historiques | Le repli à entrée unique permet de calculer les 16 régimes. Quinze respectent les limites d’étude au départ. | Composition réelle dans les zones presque stagnantes |
-| R08 · [Journées du 4197 sans débit inverse](transient/c05/isolement55/README.md) | Deux nominations chaudes, bornes publiées, 24 h | Aucun dépassement aux 320 et 317 fins de pas, stock restitué à moins de 1 kg, calcul en moins de cinq minutes. | Demande synthétique, commandes CDF non conformes dans 79 groupes |
+| R08 · [Journées du 4197 sans débit inverse](transient/c05/isolement55/README.md) | Deux nominations chaudes, bornes publiées, 24 h | Aucun dépassement aux 320 et 317 fins de pas. Avec le couplage d'origine (retard d'un pas), stock restitué à moins de 1 kg et calcul en moins de cinq minutes. Avec le [couplage par défaut](transient/c05/composition56/README.md), le stock s'écarte de 5,3 kg (1590) et 2,5 kg (2476) à 300 s et la journée 2476 passe de 188 à 483 s. | Demande synthétique, commandes CDF non conformes dans 79 groupes |
 | R08 · [Pas de 150 et 75 s sur le 4197](transient/c05/pas55/README.md) | Mêmes journées, critère écrit avant calcul | Aucun dépassement sur les trois grilles. Écart de pression entre grilles de 210 Pa au plus. | Convergence en temps non établie sur 2476, extrema entre deux pas |
 | R04 et R08 · [Composition et débits résolus ensemble](transient/couplage56/README.md) | Trois solutions exactes sur une conduite, quatre pas de temps | Ordre deux en thermique, 3 Pa d’écart au plus en isotherme sur 42,9 bar. Aucune oscillation après un passage à 100 % d’hydrogène. | Une conduite, gaz parfait, aucune mesure |
 | R08 · [Composition prédite sur le 4197](transient/c05/composition56/README.md) | Quatre grilles, deux couplages, critère écrit avant calcul | Écart quadratique entre grilles de 1,64 à 0,13 Pa et de 0,90 à 0,13 Pa, hors nœuds figés. | Tronçons isolés par une vanne, comparaison incomplète à 37,5 s, thermique |
@@ -221,10 +221,10 @@ Ces sentinelles ont été exécutées sur la branche L0 avant le retrait du mote
 
 | Cas | Entrée | Résultat attendu | Test |
 |---|---|---|---|
-| N-1 non convergé | Itéré de Newton retourné avec un résidu supérieur à la tolérance | Cas compté parmi les non résolus | `contingency_does_not_count_an_unconverged_iterate_as_held` |
-| Capacité à charge partielle | Continuation plafonnée en dessous de la charge demandée | Fraction de débit indisponible | `study_sink_does_not_report_a_fraction_at_unconverged_nomination` |
-| Reconstruction d'un point IPOPT | Même pression aux deux extrémités d'une conduite horizontale, demande de 3 Nm³/s, résidu annoncé de 0,000001 Nm³/s | Le bilan recalculé aux pressions publiées vaut environ 3 Nm³/s. Le résultat est non résolu. | `ipopt_rejects_an_inconsistent_residual_at_the_published_pressures` |
-| Comparaison TRR154 | Pressions identiques à la référence | Le test accepte un écart nul | `test_trr154_steady_smoke_accepts_exact_pressure_match` |
+| N-1 non convergé | Itéré de Newton retourné avec un résidu supérieur à la tolérance | Cas compté parmi les non résolus | `contingency_does_not_count_an_unconverged_iterate_as_held` (test retiré avec le moteur 0.2.x) |
+| Capacité à charge partielle | Continuation plafonnée en dessous de la charge demandée | Fraction de débit indisponible | `study_sink_does_not_report_a_fraction_at_unconverged_nomination` (test retiré avec le moteur 0.2.x) |
+| Reconstruction d'un point IPOPT | Même pression aux deux extrémités d'une conduite horizontale, demande de 3 Nm³/s, résidu annoncé de 0,000001 Nm³/s | Le bilan recalculé aux pressions publiées vaut environ 3 Nm³/s. Le résultat est non résolu. | `ipopt_rejects_an_inconsistent_residual_at_the_published_pressures` (test retiré avec le moteur 0.2.x) |
+| Comparaison TRR154 | Pressions identiques à la référence | Le test accepte un écart nul | `test_trr154_steady_smoke_accepts_exact_pressure_match` (test retiré avec le moteur 0.2.x) |
 
 Le [protocole historique](../../archive/v1/validation.md) décrit les seuils de non-régression de la version 0.2.x.
 
@@ -264,8 +264,8 @@ Les 21 [essais de réseau](../../../back/crates/gazflow-core/tests/steady_l5a.rs
 | Contrôle | Référence | Résultat et sentinelle |
 |---|---|---|
 | Réseaux et équipements des six instances GasLib | 16 empreintes du corpus, topologies et catalogues publiés | Lecture de 11, 24, 40, 135, 582 et 4197 nœuds, conservation des gaz, ζ et cartes. `published_topologies_and_catalogs_load_without_normalizing_mixed_densities` |
-| Nominations et pressions | Bornes GasLib, densités normales déclarées et référence de pression explicite | Une borne reste une borne. Une densité ambiguë demande une valeur explicite. `two_distinct_source_densities_require_explicit_exit_density` |
-| Consigne de régulateur local | Alternative `pressureSet` ou différentiels dans `Gas.xsd` | 20 barg donnent 2 101 325 Pa absolus avec l’atmosphère de référence. `local_regulator_setpoint_survives_network_import` |
+| Nominations et pressions | Bornes GasLib, densités normales déclarées et référence de pression explicite | Une borne reste une borne. Une densité absente demande une valeur explicite. `gaslib4197_needs_declared_outlet_densities` |
+| Consigne de régulateur local | Alternative `pressureSet` ou différentiels dans `Gas.xsd` | 20 barg donnent 2 101 325 Pa absolus avec l’atmosphère de référence. `local_regulator_setpoint_and_terminal_losses_survive_network_import` |
 | Cartographie | CSV, GeoJSON, Shapefile et corpus d’erreurs topologiques | Identifiants, unités, projection, longueurs géodésiques et erreurs nommées. `projected_shapefile_uses_prj_and_rejects_conflict`, `named_diagnostics_for_mixed_geojson_topology_corpus` |
 
 [Modèle de données](../../architecture/data-model.md) · [Guide cartographique](../../architecture/cartographic-import.md) · [Empreintes des fichiers](../../testing/references/gaslib-import.sha256)

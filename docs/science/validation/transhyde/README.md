@@ -100,7 +100,7 @@ peuvent concerner des conduites différentes.
 
 Les rapports proviennent du noyau `fe2a512`. Vérifier une nouvelle version
 depuis la racine du dépôt avec l’image backend préparée, le [quota partagé](../../../testing/cpu-budget.md)
-et les deux fichiers XLSX de l’éditeur dans `docs/temp/transhyde`, sous leurs
+et les deux fichiers XLSX de l’éditeur dans `docs/temp/transhyde` (dossier ignoré par git, absent d’un clone neuf : ces fichiers sont à fournir par l’utilisateur), sous leurs
 noms d’origine. Le [script](rejouer.sh) crée un sous-dossier neuf, compile
 les exemples de la copie courante et les exécute deux fois. Il compare
 les sorties entre répétitions, effectue les contrôles indépendants et

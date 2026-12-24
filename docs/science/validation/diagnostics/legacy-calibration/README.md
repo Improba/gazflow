@@ -9,7 +9,7 @@ Le témoin [a-m30-timestamps.patch](a-m30-timestamps.patch) ajoute un test au mo
 
 Le test échoue car les deux prédictions restent égales alors que les observations diffèrent d’environ 0,400 bar. Ce témoin concerne le choix de l’état par l’horodatage. L’expérience jumelle et le contrôle de rang du noyau v2 sont décrits dans la [fiche L10](../../../model/09-calibration.md).
 
-Pour reproduire dans une copie de travail isolée fondée sur `db35556`, appliquez le témoin puis lancez le test dans Docker. L’échec de l’assertion sur les prédictions est attendu.
+Pour reproduire dans une copie de travail isolée fondée sur `db35556`, appliquez le témoin puis lancez le test dans Docker. L’échec de l’assertion sur les prédictions est attendu. La caisse `gazflow-legacy` n’existe plus dans la révision courante : la commande ne vaut que sur `db35556`.
 
 ```bash
 git apply --unidiff-zero /chemin/vers/a-m30-timestamps.patch

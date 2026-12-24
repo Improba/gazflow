@@ -205,13 +205,15 @@ Implementation recommendations:
 
 ---
 
-## Conformance test plan
+## Plan de tests de conformité
 
-- `test_export_result_json_schema`: presence of required fields and units.
-- `test_export_result_csv_headers`: exact columns and stable order.
-- `test_export_order_is_deterministic`: stable lexical sort.
-- `test_export_unknown_id_returns_404`: error contract respected.
-- E2E front: click export JSON/CSV on converged simulation + UI remains interactive.
+Les quatre fonctions `test_export_*` prévues à l'origine pour le contrat v1 n'existent pas dans le dépôt ; le contrat d'export vérifié aujourd'hui est celui de la v2, par les tests d'intégration de `back/crates/gazflow-server/tests/` :
+
+- `import_revision_solve_and_archive_retain_the_typed_inputs` (`api_v2.rs`) : relecture d'une archive par `POST /api/v2/exports/read`, export CSV par `Accept: text/csv` (colonnes `network_sha256` et `reference_temperature_k`, ligne de mesure attendue), archive ZIP (`result.json` et `result.csv`), HTTP 406 pour `image/png` et, sur un calcul mal posé, pour `text/csv` ;
+- `input_and_archive_errors_are_structured` (`api_v2.rs`) : lecture d'un export v1 (« modèle 0.x, non comparable ») et refus structuré d'un export v2 incomplet ;
+- `historical_export_retains_its_report_units_and_numeric_encoding` et `hourly_exports_preserve_the_full_day_at_common_breakpoints` (`api_v2/extended.rs`) : unités et encodage numérique d'un export historique, journée complète exportée aux instants communs ;
+- le renvoi d'un HTTP 404 pour un identifiant d'exécution inconnu n'a pas de test dédié dans ces fichiers ;
+- parcours de bout en bout du front (clic sur l'export JSON ou CSV d'une simulation convergée, interface restée utilisable) : aucun test ne le vérifie sous cette forme ; `scripts/test-calculation-browser.cjs` n'attend que la réponse de `/api/v2/exports/read` à la réouverture d'un export.
 
 ---
 

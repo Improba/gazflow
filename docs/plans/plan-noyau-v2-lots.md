@@ -275,6 +275,8 @@ Parallélisables : L2 ∥ L3 ∥ LV après L1 ; L9 ∥ L6 après L5 ; L11 (parti
 **But.** Sans toucher à la physique de l'ancien noyau, faire cesser les affirmations fausses et
 les verdicts trompeurs pendant la durée du chantier.
 
+*Chemins de l'ancien moteur 0.2.x, état au 24 décembre 2026.* Les fichiers cités dans cette section (`continuation.rs`, `compressor_loop.rs`, `trr154.rs`, `nova_capacity.rs`) n'existent plus dans l'arbre, l'ancien moteur étant retiré. `newton.rs` et `contingency.rs` existent aujourd'hui sous `back/crates/gazflow-core/src/` (`steady/`, `nova/`), mais les numéros de ligne cités ne valent plus.
+
 **Tâches.**
 
 1. `SolverResult` : ajouter `converged: bool` et `demand_scale_achieved`, renseignés partout où
@@ -313,7 +315,7 @@ physique.
    `gazflow-legacy` (solveur, compresseur, calibration) et `gazflow-server` (API, stockage), sans
    changer de comportement ; `gazflow-io` reçoit `gaslib/` et `import/`. Les 468 + 5 tests
    doivent rester au vert après déplacement. Adapter Dockerfiles, `docker-compose.yml`, scripts.
-2. `gazflow-core/units.rs` : types nouveaux (`Pressure`, `MassFlow`, `Temperature`, `Length`,
+2. `back/crates/gazflow-core/src/units.rs` : types nouveaux (`Pressure`, `MassFlow`, `Temperature`, `Length`,
    `NormalVolumeFlow { value, reference }`, `ReferenceConditions`). Constructeurs explicites par
    unité (`Pressure::from_bar_abs`, `from_bar_gauge(p, p_atm)`), pas de conversion implicite.
 3. `options.rs` : `ModelOptions` (EOS, loi de frottement, terme convectif, thermique, qualité,
@@ -849,7 +851,7 @@ axiale, mélange parfait aux nœuds).
    au choix de l'utilisateur, le mode étant écrit dans le résultat. Îlotage détecté et rapporté
    comme tel. Toutes les bornes contrôlées (hautes et basses). Parallélisme sans état partagé ;
    résultats identiques quel que soit le nombre de fils.
-7. Supprimer `scripts/nova/nova_pyomo.py` ou le réécrire sur le format `validation-case/v1` avec
+7. (Fait au 24 décembre 2026 : `scripts/nova/nova_pyomo.py` n'existe plus dans le dépôt.) Supprimer `scripts/nova/nova_pyomo.py` ou le réécrire sur le format `validation-case/v1` avec
    la loi de conduite v2, comme second modèle indépendant (à décider selon l'apport de
    GasModels.jl).
 
@@ -933,7 +935,7 @@ v1 → v2 (champs renommés, unités, changements de sens), `README.md` (interfa
 **Tâches.**
 
 1. Supprimer `gazflow-legacy`, `compressor_diag`, `generate_gaslib11_reference`, la référence
-   interne GasLib-11, les 87 variables d'environnement, `presets.rs` par nombre de nœuds, les
+   interne GasLib-11, les 87 variables d'environnement, `presets.rs` par nombre de nœuds (absent de l'arbre au 24 décembre 2026), les
    scripts de bench associés.
 2. Performance : toutes les cibles du plan §5.3 mesurées sur réseaux **complets** et écrites
    dans `07-numerics.md` avec la machine de mesure ; profil (`perf`, `flamegraph`) des cas hors

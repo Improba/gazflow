@@ -1,6 +1,6 @@
 # Corpus de validation — phases opérationnelles (P6–P13)
 
-Jeux de données stables pour valider le plan `docs/plans/operational-roadmap.md` sans dépendre de données opérateur ni de téléchargements ad hoc.
+Jeux de données stables pour valider le plan `docs/archive/v1/plans/operational-roadmap.md` (archivé) sans dépendre de données opérateur ni de téléchargements ad hoc.
 
 ## Structure
 

@@ -254,7 +254,7 @@ les témoins suivants s’ajoutent aux douze précédents.
   et le [diagnostic des hydrates](../science/validation/hydrates-e08/README.md).
   Les limites des mesures et les refus documentés restent applicables.
 
-Sur 23 usages, 19 ont un parcours reproductible sur témoins. R03, R08
+Au 20 décembre 2026 (avant la manœuvre), sur 23 usages, 19 ont un parcours reproductible sur témoins. R03, R08
 et R12 restent au stade de démonstration sur banc. Le [contre-essai sur les
 ondes décalées](../science/validation/transient/ondes/README.md) écarte une
 piste alternative en l’état. Le calcul physique des accidents R21 reste
