@@ -342,6 +342,24 @@ multiplie `τ` pour les essais de sensibilité (1 par défaut).
   le choix isotherme déplace la phase de l'oscillation de plusieurs
   dizaines de kPa.
 
+**Coût.** Sur la journée D14 de GasLib-135 (3 533 mailles, table GERG
+isotherme, TR-BDF2 adaptatif, 288 pas, deux fils), le calcul passe de 8,8 s
+en stockage isotherme à 135 s avec la relaxation (deux passages chacun).
+Les évaluations directes de GERG passent de 1 728 à 158 millions : avec
+une table liée, chaque évaluation de Newton demande deux états de l'EOS par
+port (`ρ(p, T_réf + θ)` et `ρ(p, T_réf)`), soit 94 s d'assemblage contre
+4,7 s ; la réponse de l'étage (18,5 s) et l'état accepté (17,7 s) en
+demandent deux de plus par port et par étage. Les assemblages de Newton
+passent de 6 673 à 10 020 et les résolutions linéaires de 3 456 à 6 607,
+avec les mêmes 1 728 étages et deux factorisations numériques : la pente de
+stockage dépend désormais de `Δt/τ`, ce qui éloigne probablement la
+tangente réemployée (hypothèse non vérifiée).
+Le défaut cumulé de bilan de la journée passe de 1,2·10⁻⁵ à −1,8·10⁻⁴ kg.
+Ce coût vient de la forme exacte retenue pour la cohérence avec la table ;
+une table en température (`TemperatureGrid::Thermal`) ou un développement
+de la correction en `θ` figé par étage le ramènerait près de l'isotherme.
+[Banc D14](../validation/benchmarks/d14-full-networks/README.md)
+
 **Limites.**
 
 - Capacité thermique de la paroi d'acier non représentée : la paroi est
