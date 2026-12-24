@@ -17,8 +17,6 @@ import {
 import { equipmentMarkerColor } from 'src/utils/equipmentLabels';
 import { pressureRange, pressureToCss } from 'src/utils/pressureColor';
 
-const CALIBRATION_RESIDUAL_LOW = Color.fromCssColorString('#66bb6a');
-const CALIBRATION_RESIDUAL_HIGH = Color.fromCssColorString('#ef5350');
 const NOVA_DEFICIT_COLOR = Color.fromCssColorString('#ff1744');
 const NOVA_DEFICIT_PIXEL_SIZE = 16;
 
@@ -40,7 +38,7 @@ export interface NetworkMapEntities {
   pipePolylinesById: ReadonlyMap<string, Polyline>;
 }
 
-/** Coloration des nœuds et des conduites selon les résultats, le calage et les déficits. */
+/** Coloration des nœuds et des conduites selon les résultats et les déficits NoVa. */
 export function useNetworkMapColors({
   nodeEntitiesById,
   pipeEntitiesById,
@@ -62,53 +60,9 @@ export function useNetworkMapColors({
     }
   }
 
-  function applyCalibrationResidualHighlights(pressures: Record<string, number>) {
-    const residuals = networkStore.calibrationPressureResiduals;
-    const residualEntries = Object.entries(residuals).filter(([, value]) => Number.isFinite(value));
-    if (residualEntries.length === 0) {
-      if (Object.keys(pressures).length === 0) {
-        for (const entity of nodeEntitiesById.values()) {
-          if (!entity.point) continue;
-          entity.point.color = new ConstantProperty(Color.CYAN);
-        }
-      }
-      return;
-    }
-
-    const geolocatedNodes = new Set(
-      networkStore.nodes
-        .filter((node) => node.lon != null && node.lat != null)
-        .map((node) => node.id),
-    );
-    const maxResidual = Math.max(
-      ...residualEntries.map(([, value]) => value),
-      1e-9,
-    );
-
-    for (const [nodeId, entity] of nodeEntitiesById.entries()) {
-      if (!entity.point) continue;
-      const residual = residuals[nodeId];
-      if (residual == null || !geolocatedNodes.has(nodeId)) {
-        if (Object.keys(pressures).length === 0) {
-          entity.point.color = new ConstantProperty(Color.CYAN);
-        }
-        continue;
-      }
-
-      const ratio = Math.max(0, Math.min(1, residual / maxResidual));
-      entity.point.color = new ConstantProperty(Color.lerp(
-        CALIBRATION_RESIDUAL_LOW,
-        CALIBRATION_RESIDUAL_HIGH,
-        ratio,
-        new Color(),
-      ));
-    }
-  }
-
   function updateNodePressureColors(pressures: Record<string, number>) {
     const useContract =
       simulateStore.novaActive &&
-      !simulateStore.nominationChangedSinceLastRun &&
       hasContractMarginScale(simulateStore.pressureMargins, simulateStore.pressureSlips);
     if (useContract) {
       for (const [nodeId, entity] of nodeEntitiesById.entries()) {
@@ -134,7 +88,6 @@ export function useNetworkMapColors({
   }
 
   function applyNovaDeficitHighlights() {
-    if (simulateStore.nominationChangedSinceLastRun) return;
     const slips = simulateStore.pressureSlips;
     if (slips.length === 0) return;
     for (const slip of slips) {
@@ -171,7 +124,7 @@ export function useNetworkMapColors({
   }
 
   /**
-   * Aucun débit à afficher (pas de run, ou nomination modifiée depuis le dernier verdict) :
+   * Aucun débit à afficher (pas de résultat pour la révision affichée) :
    * les conduites reviennent à leur couleur de type, sinon une coloration périmée continue
    * de se lire comme un résultat.
    */
@@ -196,7 +149,6 @@ export function useNetworkMapColors({
   return {
     pipeResultColorById,
     resetNodesToDefaultColor,
-    applyCalibrationResidualHighlights,
     updateNodePressureColors,
     applyNovaDeficitHighlights,
     updatePipeFlowColors,

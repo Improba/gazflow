@@ -1,4 +1,4 @@
-import type { ScenarioPressureMargin, ScenarioPressureSlip } from 'src/services/api';
+import type { ScenarioPressureMargin, ScenarioPressureSlip } from 'src/services/apiTypes';
 
 /** Nœud sans borne contractuelle : ne pas le colorer comme une heatmap brute. */
 export const UNCONSTRAINED_NODE_CSS = '#546e7a';

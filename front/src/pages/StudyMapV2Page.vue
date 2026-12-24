@@ -46,7 +46,7 @@
       <q-tab-panels v-if="document || study" v-model="section" class="bg-dark">
         <q-tab-panel v-if="canMap" name="map">
           <div class="map-frame">
-            <CesiumViewer v-if="scene.nodes.length" :fetch-when-empty="false" />
+            <CesiumViewer v-if="scene.nodes.length" />
           </div>
         </q-tab-panel>
         <q-tab-panel v-if="document" name="schema">

@@ -1,4 +1,4 @@
-import type { NovaVerdict, SinkDiagnostic } from 'src/services/api';
+import type { NovaVerdict, SinkDiagnostic } from 'src/services/apiTypes';
 
 /** IDs des sinks déficitaires : diagnostics du dernier run, puis verdict NoVa. */
 export function deficitSinkIds(

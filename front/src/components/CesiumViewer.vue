@@ -1,7 +1,6 @@
 <template>
   <div
     class="viewer-root"
-    :class="{ 'viewer-root--edit-mode': editorStore.editMode }"
     :data-camera-height="Math.round(cameraHeightM)"
   >
     <div ref="canvasArea" class="canvas-area">
@@ -14,40 +13,6 @@
             {{ positioningWarningDetail }}
           </div>
         </q-tooltip>
-      </div>
-      <q-btn
-        v-if="showPerfToggle"
-        dense
-        round
-        icon="speed"
-        color="dark"
-        class="perf-toggle"
-        aria-label="Afficher le panneau de performance"
-        @click="debugOverlayEnabled = !debugOverlayEnabled"
-      />
-      <div v-if="debugOverlayEnabled" class="perf-overlay">
-        <div><b>Performance</b></div>
-        <div>Images/s : {{ fps.toFixed(1) }}</div>
-        <div>Mise à jour couleurs : {{ renderUpdateMs.toFixed(2) }} ms</div>
-        <div>Entités : {{ entityCount }}</div>
-      </div>
-      <div v-if="timeseriesStore.hasResult" class="timeseries-slider">
-        <div class="text-caption text-grey-3 q-mb-xs">
-          Heure {{ timeseriesStore.selectedHour }}h
-          <span v-if="selectedStep && !selectedStep.converged" class="text-red-4">
-            — échec convergence
-          </span>
-        </div>
-        <q-slider
-          :model-value="timeseriesStore.selectedStepIndex"
-          :min="0"
-          :max="Math.max(0, timeseriesStore.steps.length - 1)"
-          :step="1"
-          label
-          color="primary"
-          dark
-          @update:model-value="index => index != null && timeseriesStore.setSelectedStepIndex(index)"
-        />
       </div>
     </div>
   </div>
@@ -72,14 +37,11 @@ import {
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
   defined,
-  Cartographic,
-  Math as CesiumMath,
   Rectangle,
 } from 'cesium';
 import { cameraRectangleForNodes, nodeLonLat, schematicKmPerUnit, type GeoRectangle } from 'src/utils/mapCamera';
 import { useNetworkStore } from 'src/stores/network';
 import { useSimulateStore } from 'src/stores/simulate';
-import { useTimeseriesStore } from 'src/stores/timeseries';
 import { useEditorStore } from 'src/stores/editor';
 import {
   createPrimitivePipeMaterial,
@@ -105,7 +67,6 @@ import type { PipeDto } from 'src/stores/network';
 
 const cesiumContainer = ref<HTMLElement>();
 let viewer: Viewer | null = null;
-let postRenderCb: (() => void) | null = null;
 let cameraChangedCb: (() => void) | null = null;
 let pipeCollection: PolylineCollection | null = null;
 const nodeEntities: Entity[] = [];
@@ -116,7 +77,6 @@ const equipmentEntitiesById = new Map<string, Entity>();
 const {
   pipeResultColorById,
   resetNodesToDefaultColor,
-  applyCalibrationResidualHighlights,
   updateNodePressureColors,
   applyNovaDeficitHighlights,
   updatePipeFlowColors,
@@ -125,37 +85,26 @@ const {
 
 const networkStore = useNetworkStore();
 const simulateStore = useSimulateStore();
-const timeseriesStore = useTimeseriesStore();
 const editorStore = useEditorStore();
-const selectedStep = computed(() => timeseriesStore.selectedStep);
-const debugOverlayEnabled = ref(false);
-const showPerfToggle = computed(
-  () => editorStore.editMode || debugOverlayEnabled.value,
-);
-const fps = ref(0);
 const cameraHeightM = ref(0);
-const renderUpdateMs = ref(0);
-const entityCount = ref(0);
 const positioningWarningVisible = ref(false);
 const positioningWarningTitle = ref('Positionnement cartographique approximatif');
 const positioningWarningDetail = ref('');
 const canvasArea = ref<HTMLElement>();
 let resizeObserver: ResizeObserver | null = null;
 let frameRetryTimers: number[] = [];
-let editClickHandler: ScreenSpaceEventHandler | null = null;
-let onKeyDown: ((event: KeyboardEvent) => void) | null = null;
+let clickHandler: ScreenSpaceEventHandler | null = null;
 const PRIMITIVE_PIPE_THRESHOLD = 200;
 const SELECTED_NODE_COLOR = Color.fromCssColorString('#FFD54F');
 const SELECTED_PIPE_GLOW = Color.fromCssColorString('#FFD54F');
 const CONTINGENCY_NODE_COLOR = Color.fromCssColorString('#FF5252');
+// La carte affiche le réseau déjà placé dans le magasin par la page ; elle ne le charge pas.
 const props = withDefaults(
   defineProps<{
     contingencyViolationNodeIds?: string[];
-    fetchWhenEmpty?: boolean;
   }>(),
   {
     contingencyViolationNodeIds: () => [],
-    fetchWhenEmpty: true,
   },
 );
 const contingencyViolationSet = computed(
@@ -199,7 +148,7 @@ function updateEquipmentStateLabels() {
   }
 }
 
-onMounted(async () => {
+onMounted(() => {
   if (!cesiumContainer.value) return;
 
   viewer = new Viewer(cesiumContainer.value, {
@@ -244,23 +193,8 @@ onMounted(async () => {
     console.warn('Failed to load OSM imagery', e);
   }
 
-  if (props.fetchWhenEmpty && networkStore.nodes.length === 0 && networkStore.pipes.length === 0) {
-    await networkStore.fetchNetwork();
-  }
   renderNetwork();
 
-  let frames = 0;
-  let lastSampleAt = performance.now();
-  postRenderCb = () => {
-    frames += 1;
-    const now = performance.now();
-    if (now - lastSampleAt >= 500) {
-      fps.value = (frames * 1000) / (now - lastSampleAt);
-      frames = 0;
-      lastSampleAt = now;
-    }
-  };
-  viewer.scene.postRender.addEventListener(postRenderCb);
   cameraChangedCb = () => updateNodeLod();
   viewer.camera.changed.addEventListener(cameraChangedCb);
 
@@ -273,42 +207,22 @@ onMounted(async () => {
     resizeObserver.observe(canvasArea.value);
   }
 
-  setupEditInteractions();
+  setupClickInteractions();
 });
 
-function setupEditInteractions() {
-  if (!viewer || editClickHandler) return;
+function setupClickInteractions() {
+  if (!viewer || clickHandler) return;
 
-  editClickHandler = new ScreenSpaceEventHandler(viewer.scene.canvas);
-  editClickHandler.setInputAction((movement: { position: Cartesian2 }) => {
-    // Camille (ingénieur, hors édition) peut cliquer un nœud déficitaire pour l'inspecter.
-    // La sélection de nœud est donc autorisée en mode visualisation ; l'édition (pipes,
-    // placement) reste gated par editMode plus bas.
-    if (!editorStore.editMode) {
-      void handleViewModeNodePick(movement.position);
-      return;
-    }
-    void handleMapClick(movement.position);
+  clickHandler = new ScreenSpaceEventHandler(viewer.scene.canvas);
+  // Un clic sur un nœud le sélectionne (par exemple pour inspecter un nœud déficitaire).
+  clickHandler.setInputAction((movement: { position: Cartesian2 }) => {
+    handleNodePick(movement.position);
   }, ScreenSpaceEventType.LEFT_CLICK);
-
-  onKeyDown = (event: KeyboardEvent) => {
-    if (!editorStore.editMode) return;
-    if (event.key !== 'Delete' && event.key !== 'Backspace') return;
-    const target = event.target as HTMLElement | null;
-    if (target?.closest('input, textarea, [contenteditable="true"]')) return;
-    event.preventDefault();
-    void editorStore.deleteSelected();
-  };
-  window.addEventListener('keydown', onKeyDown);
 }
 
-function teardownEditInteractions() {
-  editClickHandler?.destroy();
-  editClickHandler = null;
-  if (onKeyDown) {
-    window.removeEventListener('keydown', onKeyDown);
-    onKeyDown = null;
-  }
+function teardownClickInteractions() {
+  clickHandler?.destroy();
+  clickHandler = null;
 }
 
 function pickEntityId(screenPosition: Cartesian2): string {
@@ -321,8 +235,8 @@ function pickEntityId(screenPosition: Cartesian2): string {
   return '';
 }
 
-// Mode visualisation (Camille) : sélection de nœud uniquement, pas d'édition.
-function handleViewModeNodePick(screenPosition: Cartesian2) {
+// Sélection de nœud uniquement : la carte ne modifie pas le réseau.
+function handleNodePick(screenPosition: Cartesian2) {
   const entityId = pickEntityId(screenPosition);
   if (entityId.startsWith('node:')) {
     editorStore.selectNode(entityId.slice(5));
@@ -332,48 +246,6 @@ function handleViewModeNodePick(screenPosition: Cartesian2) {
   if (simulateStore.novaActive && entityId) {
     return;
   }
-  editorStore.clearSelection();
-  updateSelectionHighlight();
-}
-
-async function handleMapClick(screenPosition: Cartesian2) {
-  if (!viewer) return;
-
-  const entityId = pickEntityId(screenPosition);
-  if (entityId.startsWith('node:')) {
-    editorStore.selectNode(entityId.slice(5));
-    updateSelectionHighlight();
-    return;
-  }
-  if (entityId.startsWith('pipe:')) {
-    editorStore.selectPipe(entityId.slice(5));
-    updateSelectionHighlight();
-    return;
-  }
-  if (entityId.startsWith('equip:')) {
-    editorStore.selectPipe(entityId.slice(6));
-    updateSelectionHighlight();
-    return;
-  }
-
-  if (editorStore.placingNode) {
-    const cartesian =
-      viewer.scene.pickPosition(screenPosition) ??
-      viewer.camera.pickEllipsoid(screenPosition, viewer.scene.globe.ellipsoid);
-    if (!cartesian) return;
-
-    const cartographic = Cartographic.fromCartesian(cartesian);
-    const lon = CesiumMath.toDegrees(cartographic.longitude);
-    const lat = CesiumMath.toDegrees(cartographic.latitude);
-    try {
-      await editorStore.createNodeAt(lon, lat);
-      updateSelectionHighlight();
-    } catch (error) {
-      console.warn('Failed to create node', error);
-    }
-    return;
-  }
-
   editorStore.clearSelection();
   updateSelectionHighlight();
 }
@@ -413,13 +285,10 @@ function updateSelectionHighlight() {
 }
 
 onBeforeUnmount(() => {
-  teardownEditInteractions();
+  teardownClickInteractions();
   resizeObserver?.disconnect();
   resizeObserver = null;
   clearFrameRetries();
-  if (viewer && postRenderCb) {
-    viewer.scene.postRender.removeEventListener(postRenderCb);
-  }
   if (viewer && cameraChangedCb) {
     viewer.camera.changed.removeEventListener(cameraChangedCb);
   }
@@ -430,52 +299,23 @@ onBeforeUnmount(() => {
   pipePolylinesById.clear();
   equipmentEntitiesById.clear();
   pipeResultColorById.clear();
-  postRenderCb = null;
   cameraChangedCb = null;
   viewer?.destroy();
   viewer = null;
 });
 
+// Le résultat porte aussi les vues NoVa (marges, glissements, diagnostics).
 watch(
-  () => [simulateStore.liveFlows, simulateStore.livePressures],
+  () => simulateStore.result,
   () => {
-    if (!timeseriesStore.hasResult) {
-      updateColors();
-    }
+    updateColors();
   },
-  { deep: true },
-);
-
-watch(
-  () => timeseriesStore.selectedStep,
-  () => {
-    if (timeseriesStore.hasResult) {
-      updateColors();
-    }
-  },
-  { deep: true },
 );
 
 watch(
   () => simulateStore.equipmentStates,
   () => {
     updateEquipmentStateLabels();
-  },
-  { deep: true },
-);
-
-watch(
-  () => [simulateStore.pressureMargins, simulateStore.pressureSlips, simulateStore.novaActive, simulateStore.nominationChangedSinceLastRun],
-  () => {
-    updateColors();
-  },
-  { deep: true },
-);
-
-watch(
-  () => simulateStore.previewStep,
-  () => {
-    updateColors();
   },
   { deep: true },
 );
@@ -489,22 +329,11 @@ watch(
 );
 
 watch(
-  () => networkStore.calibrationPressureResiduals,
-  () => {
-    updateColors();
-  },
-  { deep: true },
-);
-
-watch(
-  () => [editorStore.editMode, editorStore.selectedId, editorStore.selectedKind],
+  () => [editorStore.selectedId, editorStore.selectedKind],
   () => {
     updateSelectionHighlight();
-    if (viewer) {
-      viewer.canvas.style.cursor = editorStore.editMode && editorStore.placingNode ? 'crosshair' : '';
-    }
-    // Mode visualisation (Camille) : vole vers le nœud sélectionné pour qu'il reste
-    // visible sur les grands réseaux (ex. GasLib-582). En édition on ne perturbe pas la caméra.
+    // Vole vers le nœud sélectionné pour qu'il reste visible sur les grands réseaux
+    // (ex. GasLib-582).
     flyToSelectedNode();
   },
 );
@@ -643,7 +472,6 @@ function renderNetwork() {
     }
 
   frameCamera();
-  entityCount.value = viewer.entities.values.length;
   updateNodeLod();
   updateEquipmentStateLabels();
   updateColors();
@@ -703,7 +531,7 @@ function frameNetwork(duration = 0, withRetries = false): void {
 }
 
 function flyToSelectedNode(): void {
-  if (!viewer || editorStore.editMode) return;
+  if (!viewer) return;
   if (editorStore.selectedKind !== 'node' || !editorStore.selectedId) return;
   const rect = currentCameraRect();
   if (!rect) return;
@@ -716,25 +544,8 @@ function frameCamera(): void {
 
 function updateColors() {
   if (!viewer) return;
-  const startedAt = performance.now();
-  const staleNomination = simulateStore.nominationChangedSinceLastRun;
-
-  const step = timeseriesStore.selectedStep;
-  const preview = simulateStore.previewStep;
-  const pressures = staleNomination
-    ? {}
-    : (preview?.pressures ??
-      step?.pressures ??
-      (Object.keys(simulateStore.livePressures).length > 0
-        ? simulateStore.livePressures
-        : (simulateStore.result?.pressures ?? {})));
-  const flows = staleNomination
-    ? {}
-    : (preview?.flows ??
-      step?.flows ??
-      (Object.keys(simulateStore.liveFlows).length > 0
-        ? simulateStore.liveFlows
-        : (simulateStore.result?.flows ?? {})));
+  const pressures = simulateStore.result?.pressures ?? {};
+  const flows = simulateStore.result?.flows ?? {};
 
   if (Object.keys(pressures).length > 0) {
     updateNodePressureColors(pressures);
@@ -742,9 +553,7 @@ function updateColors() {
     resetNodesToDefaultColor();
   }
 
-  if (!staleNomination) {
-    applyNovaDeficitHighlights();
-  }
+  applyNovaDeficitHighlights();
 
   if (Object.keys(flows).length > 0) {
     updatePipeFlowColors(flows);
@@ -752,8 +561,6 @@ function updateColors() {
     resetPipesToKindColor();
   }
 
-  applyCalibrationResidualHighlights(pressures);
-  renderUpdateMs.value = performance.now() - startedAt;
   updateNodeLod();
 }
 
@@ -766,9 +573,7 @@ function updateNodeLod() {
   const selectedKind = editorStore.selectedKind;
   const selectedNodeId = editorStore.selectedId;
   const novaDeficitIds = new Set(
-    simulateStore.nominationChangedSinceLastRun
-      ? []
-      : deficitSinkIds(simulateStore.sinkDiagnostics, simulateStore.novaVerdict),
+    deficitSinkIds(simulateStore.sinkDiagnostics, simulateStore.novaVerdict),
   );
 
   nodeEntities.forEach((entity, index) => {
@@ -859,58 +664,7 @@ function updateNodeLod() {
   line-height: 1.4;
 }
 
-.perf-toggle {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 10;
-}
-
-.viewer-root--edit-mode .perf-toggle {
-  right: calc(var(--map-property-width) + var(--map-sidebar-inset) + 8px);
-}
-
-.perf-overlay {
-  position: absolute;
-  top: 52px;
-  right: 12px;
-  min-width: 170px;
-  max-width: calc(100% - var(--map-sidebar-width) - 3 * var(--map-sidebar-inset));
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: rgba(18, 18, 18, 0.88);
-  color: #d9f3ff;
-  font-size: 12px;
-  line-height: 1.5;
-  z-index: 10;
-  border: 1px solid rgba(120, 180, 220, 0.45);
-  pointer-events: auto;
-}
-
-.viewer-root--edit-mode .perf-overlay {
-  right: calc(var(--map-property-width) + var(--map-sidebar-inset) + 8px);
-}
-
-.timeseries-slider {
-  position: absolute;
-  left: calc(var(--map-sidebar-width) + (2 * var(--map-sidebar-inset)));
-  right: calc(var(--map-legend-width) + (2 * var(--map-sidebar-inset)));
-  bottom: var(--map-sidebar-inset);
-  z-index: 10;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: rgba(18, 18, 18, 0.88);
-  border: 1px solid rgba(120, 180, 220, 0.35);
-  pointer-events: auto;
-  box-sizing: border-box;
-}
-
 @media (max-width: 960px) {
-  .timeseries-slider {
-    left: var(--map-sidebar-inset);
-    right: var(--map-sidebar-inset);
-  }
-
   .positioning-warning {
     left: var(--map-sidebar-inset);
   }
