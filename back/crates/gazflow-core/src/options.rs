@@ -39,6 +39,31 @@ pub struct ModelOptions {
     pub thermal: bool,
     pub quality: bool,
     pub reference_conditions: ReferenceConditions,
+    /// Loi de stockage des mailles de conduite en transitoire. Absente à la sérialisation
+    /// quand elle vaut `isothermal`, si bien que l'estampille d'un calcul par défaut ne change pas.
+    #[serde(skip_serializing_if = "PipeStorage::is_isothermal")]
+    pub pipe_storage: PipeStorage,
+}
+
+/// Masse volumique utilisée par le terme de stockage d'une maille de conduite transitoire.
+///
+/// Elle fixe la célérité des ondes de pression du modèle, `c² = dp/dρ` le long de la loi
+/// choisie. Voir `docs/science/model/02-pipe.md` (stockage isentropique).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PipeStorage {
+    /// `ρ(p, T_réf)` : célérité isotherme `c_T`. Variations lentes avec échange au sol.
+    #[default]
+    Isothermal,
+    /// `ρ(p, s_réf)` sur l'isentrope issue de l'état de départ de chaque point de conduite :
+    /// célérité adiabatique `c_s` du gaz réel. Transitoires rapides, sans couplage thermique.
+    Isentropic,
+}
+
+impl PipeStorage {
+    pub fn is_isothermal(&self) -> bool {
+        *self == Self::Isothermal
+    }
 }
 
 /// Local error estimator of the adaptive TR-BDF2 step control.

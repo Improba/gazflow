@@ -90,6 +90,20 @@ pub enum MomentumModel {
     QuasiSteady,
 }
 
+/// Masse volumique du terme de stockage à un port : isotherme sans origine, sinon sur
+/// l'isentrope issue de la pression d'origine du point (`pipe_storage: isentropic`).
+#[inline]
+pub(crate) fn storage_density<R: Real, E: Eos + ?Sized>(
+    gas: &IsothermalGas<'_, E>,
+    pressure: R,
+    reference_pa: Option<f64>,
+) -> Result<R, ElementError> {
+    match reference_pa {
+        None => gas.density_only(pressure),
+        Some(reference) => gas.isentropic_density(pressure, reference),
+    }
+}
+
 /// Reverse-Courant bound from the slowest characteristic at the two flux points.
 pub fn inverse_cfl_bound_seconds(
     cell: &PipeCell,
@@ -97,15 +111,29 @@ pub fn inverse_cfl_bound_seconds(
     gas: &IsothermalGas<'_, impl Eos + ?Sized>,
     model: MomentumModel,
 ) -> Result<f64, ElementError> {
-    inverse_cfl_bound_by(cell, current, model, |p| cfl_properties(gas, p))
+    inverse_cfl_bound_with_storage(cell, current, gas, model, None)
+}
+
+/// Même borne avec la loi de stockage des deux ports, dont dépend la célérité.
+pub(crate) fn inverse_cfl_bound_with_storage(
+    cell: &PipeCell,
+    current: PipePorts<f64>,
+    gas: &IsothermalGas<'_, impl Eos + ?Sized>,
+    model: MomentumModel,
+    reference: Option<[f64; 2]>,
+) -> Result<f64, ElementError> {
+    inverse_cfl_bound_by(cell, current, model, |port, p| {
+        cfl_properties(gas, p, reference.map(|r| r[port]))
+    })
 }
 
 #[inline]
 fn cfl_properties(
     gas: &IsothermalGas<'_, impl Eos + ?Sized>,
     pressure: f64,
+    reference: Option<f64>,
 ) -> Result<(f64, f64), ElementError> {
-    let density = gas.density_only(Dual::<1>::variable(pressure, 0))?;
+    let density = storage_density(gas, Dual::<1>::variable(pressure, 0), reference)?;
     Ok((density.value(), density.gradient()[0].recip().sqrt()))
 }
 
@@ -136,7 +164,7 @@ impl<'a, 'gas, E: Eos + ?Sized> CflSweep<'a, 'gas, E> {
         current: PipePorts<f64>,
         model: MomentumModel,
     ) -> Result<f64, ElementError> {
-        inverse_cfl_bound_by(cell, current, model, |p| {
+        inverse_cfl_bound_by(cell, current, model, |_, p| {
             if let Some((bits, rho, sound)) = self.last
                 && bits == p.to_bits()
             {
@@ -146,7 +174,7 @@ impl<'a, 'gas, E: Eos + ?Sized> CflSweep<'a, 'gas, E> {
             {
                 self.evaluations += 1;
             }
-            let (rho, sound) = cfl_properties(self.gas, p)?;
+            let (rho, sound) = cfl_properties(self.gas, p, None)?;
             self.last = Some((p.to_bits(), rho, sound));
             Ok((rho, sound))
         })
@@ -158,7 +186,7 @@ fn inverse_cfl_bound_by(
     cell: &PipeCell,
     current: PipePorts<f64>,
     model: MomentumModel,
-    mut properties: impl FnMut(f64) -> Result<(f64, f64), ElementError>,
+    mut properties: impl FnMut(usize, f64) -> Result<(f64, f64), ElementError>,
 ) -> Result<f64, ElementError> {
     let MomentumModel::Inertial { convective } = model else {
         return Ok(0.0);
@@ -168,12 +196,13 @@ fn inverse_cfl_bound_by(
         return Err(ElementError::InvalidParameter("inverse CFL pipe geometry"));
     }
     let mut characteristic = f64::INFINITY;
-    for (pressure, flow) in current
+    for (port, (pressure, flow)) in current
         .pressure_pa_abs
         .into_iter()
         .zip(current.mass_flow_kg_s)
+        .enumerate()
     {
-        let (density, sound_speed) = properties(pressure)?;
+        let (density, sound_speed) = properties(port, pressure)?;
         let velocity = flow.abs() / (area * density);
         if !(sound_speed.is_finite() && sound_speed > velocity) {
             return Err(ElementError::InvalidParameter(
@@ -244,6 +273,8 @@ pub(crate) struct PipeForcing {
     seconds: Option<f64>,
     old_flux: f64,
     old_momentum_rate: f64,
+    /// Origines isentropiques des deux ports, absentes en stockage isotherme.
+    storage_reference: Option<[f64; 2]>,
 }
 
 impl PipeForcing {
@@ -259,7 +290,14 @@ impl PipeForcing {
             seconds: Some(seconds),
             old_flux: 0.0,
             old_momentum_rate: 0.0,
+            storage_reference: None,
         }
+    }
+
+    /// Place le stockage des deux ports sur leurs isentropes (`pipe_storage: isentropic`).
+    pub fn with_storage_reference(mut self, reference: Option<[f64; 2]>) -> Self {
+        self.storage_reference = reference;
+        self
     }
 
     pub fn equilibrium(history: PipeHistory) -> Self {
@@ -437,15 +475,21 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
             old.area,
         )
     } else {
-        let density = [gas.density_only(p_in)?, gas.density_only(p_out)?];
+        let reference = forcing.storage_reference;
+        let density = [
+            storage_density(gas, p_in, reference.map(|r| r[0]))?,
+            storage_density(gas, p_out, reference.map(|r| r[1]))?,
+        ];
         let (spatial, inertia, area) = spatial_momentum(cell, current, density, gas, model)?;
         (density, spatial, inertia, area)
     };
-    let density_change = forcing.density_change(
-        current.pressure_pa_abs,
-        density,
-        gas.ideal_isothermal_coefficient(),
-    );
+    // The ideal isothermal shortcut ρ = p/χ does not hold on an isentrope.
+    let ideal_chi = forcing
+        .storage_reference
+        .is_none()
+        .then(|| gas.ideal_isothermal_coefficient())
+        .flatten();
+    let density_change = forcing.density_change(current.pressure_pa_abs, density, ideal_chi);
     let half_volume_per_second = forcing
         .seconds
         .map_or(0.0, |seconds| 0.5 * area * cell.length_m / seconds);

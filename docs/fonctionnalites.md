@@ -79,6 +79,7 @@ consommation d’entraînement.
 | [Qualité du gaz](science/model/06-quality-energy.md) | Suivi des 21 constituants, origine du gaz livré, pouvoir calorifique et indice de Wobbe |
 | [Composition et hydraulique](science/model/06a-transient-quality-coupling.md) | Résolues ensemble à chaque étape par défaut |
 | [Thermique](science/model/05-thermal.md) | Échange avec le sol, travail de pression, refroidissement en détente, inertie facultative de la paroi et du sol |
+| [Transitoires rapides](science/model/02-pipe.md#stockage-isentropique-des-transitoires-rapides) | Option `pipe_storage: isentropic` : célérité adiabatique du gaz réel pour les fermetures brusques, sur quelques minutes et sans thermique couplée (API seulement) |
 | Analyse | Courbes liées, profil le long d’un chemin, carte temporelle, liste des contraintes, table CSV |
 | Comparaison | Écart entre deux journées aux instants communs, lecture du stock par tranches de 24 h |
 

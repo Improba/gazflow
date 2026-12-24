@@ -455,11 +455,12 @@ impl PreparedTransient {
             {
                 pressures.extend(pressure_pa_abs.values().map(|pressure| pressure.pascals()));
             }
-            let length = transient::mesh::default_max_cell_length_m(
+            let length = transient::mesh::default_max_cell_length_m_for_storage(
                 &network,
                 &study.config(config.as_ref()),
                 &study.solver,
                 &pressures,
+                study.model.pipe_storage,
             )
             .map_err(|why| Problem::input("max_cell_length_m", why.to_string()))?;
             study.max_cell_length_m = Some(length);
@@ -897,6 +898,7 @@ impl InitialInput {
             stationary_station_values: Default::default(),
             pipe_cell_density_kg_m3: BTreeMap::new(),
             pipe_mass_defect_kg: BTreeMap::new(),
+            pipe_isentropic_reference_pa_abs: BTreeMap::new(),
             quality: None,
             modes: None,
             logic_stopped_stations: Default::default(),

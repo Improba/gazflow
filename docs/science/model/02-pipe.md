@@ -168,6 +168,73 @@ même lorsque la convection est désactivée. Une maille à quantité de mouveme
 algébrique suit le bilan de stockage, sans caractéristique d'onde propre.
 [Kolb, Lang et Bales](https://link.springer.com/article/10.1007/s11075-009-9287-y) · [Qualification acoustique](../validation/transient/l6-synthetic.md)
 
+### Stockage isentropique des transitoires rapides
+
+Le stockage isotherme `ρ(p, T_réf)` est le bon modèle d'une journée
+d'exploitation : la pression varie lentement et le gaz échange sa chaleur
+avec la paroi et le sol. Lors d'une fermeture ou d'une ouverture brusque,
+le gaz est comprimé ou détendu plus vite qu'il n'échange : la compression
+est adiabatique et la célérité vraie est `c_s = (∂p/∂ρ)_s^(1/2)`. Pour le
+méthane GERG à 288,15 K, `c_s/c_T` vaut 1,20 à 40 bar (430 contre 357 m/s),
+1,26 à 70 bar (427 contre 339 m/s) et 1,32 à 100 bar (433 contre 328 m/s). La surpression de Joukowsky `ρ c Δv` et les temps d'aller-retour
+`2L/c` en dépendent dans la même proportion.
+
+L'option `model_options.pipe_storage: isentropic` change la seule masse
+volumique du terme de stockage (et du flux convectif quand il est actif).
+Chaque point de conduite reçoit, au premier pas, une origine `p_réf` égale
+à sa pression de départ. Sa masse volumique de stockage est celle de
+l'isentrope du gaz réel qui passe par `(p_réf, T_réf)` :
+
+```text
+dT/dp |_s = −T (∂ρ/∂T)_p / (ρ² c_p)            T(p_réf) = T_réf
+ρ_s(p) = ρ_T(p_réf) + [ρ(p, T_s(p)) − ρ(p_réf, T_réf)]
+dρ_s/dp = (∂ρ/∂p)_T + (∂ρ/∂T)_p dT/dp |_s = 1/c_s²
+```
+
+La température est intégrée en `ln p` par Runge-Kutta d'ordre 4, par pas
+de 0,02 au plus, avec les dérivées de l'EOS ; en gaz parfait l'écart à la
+loi exacte `T ∝ p^(R/c_p)` est de 5·10⁻¹³ entre 70 et 40 bar, et en GERG
+l'entropie reste constante à 10⁻⁶ J/(kg·K) près de 20 à 120 bar.
+`ρ_T(p_réf)` est lue comme en isotherme, si bien qu'à sa pression d'origine
+un point garde au bit près la masse volumique de l'état de départ : un
+régime permanent reste permanent. `ρ_s` est une fonction d'état du point ;
+le schéma garde la même forme conservative, l'historique conserve les
+masses volumiques mémorisées et le jacobien est obtenu par nombres duaux,
+avec la pente `1/c_s²`. Les origines sont enregistrées dans l'état de
+reprise (`pipe_isentropic_reference_pa_abs`) et ne changent plus. La
+fermeture de quantité de mouvement (frottement, gravité, inertie) garde la
+température de référence. [Stockage isentropique](../../../back/crates/gazflow-core/src/elements/pipe/isentropic.rs)
+· [Essais de fermeture brusque](../../../back/crates/gazflow-core/tests/transient_isentropic_storage.rs)
+
+Sur une conduite sans frottement de 2 km, DN500, méthane GERG à 70 bar et
+288,15 K, débit de 20 kg/s fermé d'un coup à l'aval, 40 mailles, Courant 2 :
+
+| Stockage | c (m/s) | Saut à la paroi (Pa) | `ρ c Δv` (Pa) | Retour `2L/c` mesuré (s) | `2L/c` (s) |
+|---|---|---|---|---|---|
+| Isotherme | 339,31 (c_T) | 34 553 | 34 562 | 11,92 | 11,79 |
+| Isentropique | 427,09 (c_s) | 43 528 | 43 503 | 9,46 | 9,37 |
+
+Les écarts au saut théorique sont de −0,03 % et +0,06 % ; le retour est
+mesuré à mieux d'une demi-maille par traversée. Avec une tolérance de
+continuité à l'arrondi, le défaut cumulé de bilan reste sous 1,2·10⁻¹⁶ du stock.
+
+**Quand choisir l'option.** Pour une manœuvre rapide (fermeture, ouverture,
+démarrage ou arrêt brusque), sur un horizon de l'ordre de quelques
+allers-retours d'onde, et au plus de quelques minutes. L'origine fixe de
+chaque point ne relaxe jamais vers le sol : une variation de pression
+durable de Δp laisse un écart de température de `(∂T/∂p)_s Δp`, soit
+1,8 K par bar à 40 bar et 1,1 K par bar à 70 bar pour le méthane, que le gaz réel effacerait en quelques minutes en
+écoulement (film de quelques centaines de W/(m²·K)) et en quelques dizaines
+de minutes au repos. Au-delà, le stockage isotherme redevient le meilleur
+des deux. **Ce que l'option ne couvre pas** : le couplage avec la thermique
+transitoire, refusé parce que le transport des lots ajoute déjà le travail
+de pression avec un pas de retard (il faudrait la réponse
+`(∂T/∂p)_s (p − pⁿ)` dans le pas hydraulique, puis la relaxation par le
+pas thermique) ; l'advection de l'entropie, puisque l'origine est attachée
+au point et non au gaz ; l'échange de chaleur pendant le transitoire ; les
+ruptures et écoulements critiques, hors du domaine du réseau. L'option est
+sans effet en régime permanent.
+
 ## Volumes finis caractéristiques sur une conduite isolée
 
 Le [module expérimental `characteristic_pipe`](../../../back/crates/gazflow-core/src/transient/characteristic_pipe.rs) étudie

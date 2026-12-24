@@ -81,7 +81,7 @@ pub(in crate::transient) fn initial_equilibrium(
         .restore_equilibrium_stations(&mut seed, state, conditions)
         .map_err(report_error)?;
     let forcing: Vec<_> = old
-        .into_iter()
+        .iter()
         .map(|h| PipeForcing::equilibrium(h.state))
         .collect();
     let mut evaluation = system.evaluation();
@@ -102,6 +102,18 @@ pub(in crate::transient) fn initial_equilibrium(
     let (pressure, density) = system
         .transient_history_mismatch(&seed, state)
         .map_err(report_error)?;
+    // The isentropic storage anchors each point at this state: its sound speed sets the floor.
+    let floor_history = if stamp.model_options().pipe_storage
+        == crate::options::PipeStorage::Isentropic
+        && state.pipe_isentropic_reference_pa_abs.is_empty()
+    {
+        system
+            .transient_seed(&state.with_isentropic_reference())
+            .map_err(report_error)?
+            .1
+    } else {
+        old
+    };
     let options = stamp.solver_options();
     let equilibrium = InitialEquilibrium {
         is_equilibrium: compatible_stations
@@ -112,7 +124,9 @@ pub(in crate::transient) fn initial_equilibrium(
         report,
         max_relative_pressure_mismatch: pressure,
         max_relative_density_mismatch: density,
-        inverse_cfl: system.inverse_cfl_floor(&seed).map_err(report_error)?,
+        inverse_cfl: system
+            .inverse_cfl_floor(&seed, &floor_history)
+            .map_err(report_error)?,
     };
     // Re-read the checked seed only when an outlet observation may use a
     // bypass. Failure to establish provenance never affects the physical run.
@@ -292,6 +306,7 @@ pub fn initial_state(
         cumulative_balance_error_kg: 0.0,
         pipe_cell_density_kg_m3,
         pipe_mass_defect_kg: BTreeMap::new(),
+        pipe_isentropic_reference_pa_abs: BTreeMap::new(),
         quality: None,
     };
     if track_parcels {

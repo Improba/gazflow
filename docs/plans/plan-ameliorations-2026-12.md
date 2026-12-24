@@ -377,7 +377,7 @@ Ces écarts restent ouverts et ne sont pas traités ici, pour les raisons indiqu
 La [relecture du 24 décembre 2026](../science/relecture-2026-12-24.md), section 3, liste les
 constats non traités avec leur ordre de grandeur et la suite proposée. Par valeur décroissante :
 assemblage parallèle dans les études (ING-05), plancher relatif de l'erreur locale de débit (T3),
-couronne de sol en anneaux (T2), option de stockage polytropique (T1), by-pass en N-1 (S-2),
+couronne de sol en anneaux (T2), by-pass en N-1 (S-2),
 avertissements hors domaine des équations d'état (G4, G7), découpage automatique des conduites en
 permanent (P-4).
 

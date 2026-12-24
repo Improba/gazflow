@@ -598,5 +598,7 @@ pub(crate) fn cross_section(diameter: f64) -> f64 {
     PI * diameter.powi(2) / 4.0
 }
 
+mod isentropic;
+
 #[cfg(test)]
 mod prepared_tests;

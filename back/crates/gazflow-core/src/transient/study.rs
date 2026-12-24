@@ -141,6 +141,10 @@ pub struct TransientState {
     /// Present only when the continuity request is near roundoff and the gas is uniform.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub pipe_mass_defect_kg: BTreeMap<String, Vec<f64>>,
+    /// Pression absolue de départ de chaque point de conduite, origine de son isentrope de
+    /// stockage. Présente seulement avec `pipe_storage: isentropic` ; fixée au premier pas.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pipe_isentropic_reference_pa_abs: BTreeMap<String, Vec<f64>>,
     /// Conservative parcel history for quality or thermal transport.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quality: Option<TransientQualityState>,
@@ -192,6 +196,32 @@ impl TransientState {
         }
         let total = total.value();
         total.is_finite().then_some(total)
+    }
+
+    /// Origines isentropiques des deux ports d'une maille, absentes en stockage isotherme.
+    pub(crate) fn storage_reference(&self, id: &str, cell: usize) -> Option<[f64; 2]> {
+        let points = self.pipe_isentropic_reference_pa_abs.get(id)?;
+        Some([*points.get(cell)?, *points.get(cell + 1)?])
+    }
+
+    /// Fixe l'origine isentropique de chaque point à sa pression actuelle, si elle manque.
+    /// Les masses volumiques mémorisées restent celles de l'état : à cette pression,
+    /// la loi isentropique rend exactement la masse volumique isotherme.
+    pub(crate) fn with_isentropic_reference(&self) -> Self {
+        let mut state = self.clone();
+        if state.pipe_isentropic_reference_pa_abs.is_empty() {
+            state.pipe_isentropic_reference_pa_abs = self
+                .pipes
+                .iter()
+                .map(|(id, points)| {
+                    (
+                        id.clone(),
+                        points.iter().map(|point| point.pressure_pa_abs).collect(),
+                    )
+                })
+                .collect();
+        }
+        state
     }
 
     pub(crate) fn cell_densities(
@@ -661,6 +691,17 @@ fn validate_config(
         options.quality = config.hydraulic.quality.is_some();
         options.thermal = config.hydraulic.thermal.is_some();
     }
+    if options.pipe_storage == crate::options::PipeStorage::Isentropic
+        && (options.thermal || config.hydraulic.thermal.is_some())
+    {
+        // The parcel transport already adds the pressure work, one step late:
+        // an isentropic storage would count the same compression twice.
+        return Err(ill_posed(
+            stamp,
+            "isentropic pipe storage excludes the coupled thermal model",
+            vec![],
+        ));
+    }
     if !options.quality && !options.thermal {
         return config
             .hydraulic
@@ -853,6 +894,22 @@ impl TransientStepper<'_, '_> {
         publish: bool,
     ) -> Result<AcceptedStage, SolveError> {
         let report_error = |reason| ill_posed(stamp, reason, vec![]);
+        // The isentropic storage keeps the origin of each pipe point from the first step on.
+        let isentropic =
+            stamp.model_options().pipe_storage == crate::options::PipeStorage::Isentropic;
+        if !isentropic && !previous.pipe_isentropic_reference_pa_abs.is_empty() {
+            return Err(report_error(
+                "state carries isentropic storage references but pipe_storage is isothermal"
+                    .to_string(),
+            ));
+        }
+        let anchored;
+        let previous = if isentropic && previous.pipe_isentropic_reference_pa_abs.is_empty() {
+            anchored = previous.with_isentropic_reference();
+            &anchored
+        } else {
+            previous
+        };
         // A pipe with algebraic momentum can provide an undamped flow split.
         // Keep the explicit station checks for configurations outside inertial low Mach.
         let contract_bypasses =
@@ -881,7 +938,7 @@ impl TransientStepper<'_, '_> {
             // Same stage with a slightly different gas: its last solution is the closest start.
             seed = system.transient_seed(start).map_err(report_error)?.0;
         }
-        if let Err(refusal) = system.check_inverse_cfl(&seed, seconds) {
+        if let Err(refusal) = system.check_inverse_cfl(&seed, &historical, seconds) {
             self.cfl_refusal = refusal.required_ratio;
             return Err(report_error(refusal.reason));
         }
@@ -941,7 +998,7 @@ impl TransientStepper<'_, '_> {
         };
         #[cfg(feature = "d14-timings")]
         let _cost_results = crate::timings::scope("results");
-        let inverse_cfl = match system.check_inverse_cfl(&unknowns, seconds) {
+        let inverse_cfl = match system.check_inverse_cfl(&unknowns, &historical, seconds) {
             Ok(floor) => floor,
             Err(refusal) => {
                 self.cfl_refusal = refusal.required_ratio;
@@ -980,7 +1037,7 @@ impl TransientStepper<'_, '_> {
         drop(_cost_results);
         #[cfg(feature = "d14-timings")]
         let _cost_state = crate::timings::scope("state");
-        let (state, linepack, change) = system
+        let (mut state, linepack, change) = system
             .transient_result(
                 &unknowns,
                 &historical,
@@ -988,6 +1045,9 @@ impl TransientStepper<'_, '_> {
                 &hydraulics,
             )
             .map_err(failure)?;
+        state
+            .pipe_isentropic_reference_pa_abs
+            .clone_from(&previous.pipe_isentropic_reference_pa_abs);
         #[cfg(feature = "d14-timings")]
         drop(_cost_state);
         if self.estimate_euler_error

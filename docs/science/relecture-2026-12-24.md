@@ -37,6 +37,12 @@ publiées utilisent un gaz parfait et restent identiques. Les démonstrations Ga
 isothermes à un étage, et les journées GasLib-4197 ont leurs stations à l'arrêt ou en dérivation :
 leurs chiffres ne changent pas.
 
+### 2.1 bis Option ajoutée sans changer le calcul par défaut
+
+| Sujet | Avant | Après | Effet |
+|---|---|---|---|
+| T1, célérité des transitoires rapides | Stockage isotherme seulement : célérité c_T, y compris avec la thermique couplée (décalée d'un pas) | Option `model_options.pipe_storage: isentropic` : chaque point de conduite stocke sur l'isentrope GERG de son état de départ, célérité c_s ; plancher de CFL inverse et maillage par défaut suivent c_s ; refusée avec `thermal` | Défaut identique au bit près (option omise de l'estampille ; suites de tests et validation rapide inchangées). Fermeture brusque de 20 kg/s sur 2 km de DN500, méthane à 70 bar : saut à la paroi 34 553 Pa en isotherme (ρc_TΔv = 34 562 Pa) et 43 528 Pa en isentropique (ρc_sΔv = 43 503 Pa), soit +26 % ; retour de l'onde 11,92 s contre 2L/c_T = 11,79 s et 9,46 s contre 2L/c_s = 9,37 s ; défaut de bilan ≤ 1,2·10⁻¹⁶ du stock. Domaine : quelques minutes, sans échange thermique. [Stockage isentropique](model/02-pipe.md#stockage-isentropique-des-transitoires-rapides) |
+
 ### 2.2 Corrections sans effet sur les valeurs publiées
 
 - **Surveillance** : une minute dont le bilan de masse est nettement négatif (résidu + demi-largeur
@@ -83,7 +89,6 @@ Aucun n'invalide un résultat publié. Ils bornent le domaine d'emploi ou désig
 
 | Réf. | Constat | Ordre de grandeur | Suite proposée |
 |---|---|---|---|
-| T1 | La célérité du transitoire est isotherme, y compris quand la thermique est couplée (elle est décalée d'un pas). | Rapport c_s/c_T du méthane : 1,21 à 40 bar, 1,27 à 70 bar, 1,32 à 100 bar. En transitoire rapide (fermeture brusque, rupture), la surpression est sous-estimée et les temps d'aller-retour surestimés de 15 à 30 %. Sans effet sur les journées d'exploitation. | Option de stockage polytropique avec un essai de Joukowsky. |
 | T2 | Le sol est une seule capacité en couronne. | Flux au sol après un échelon, par rapport à une diffusion radiale fine : 0,19 à 1 h, 0,71 à 1 jour, 1,22 à 7 jours, 1,31 à 30 jours. | Couronne en anneaux log-espacés. |
 | T3 | Le plancher absolu de débit de l'erreur locale (10⁻⁶ kg/s) force de petits pas quand un débit s'inverse. | Pas de l'ordre de 6 s au lieu de 190 s sur une inversion de 10 kg/s (estimation). | Plancher relatif à un débit de référence. |
 | T4 | Le stock par maille est un trapèze sur ρ. | −0,2 % pour 70 → 60 bar dans une maille, −0,9 % pour 70 → 50 bar. | Moyenne exacte sur le profil en p². |

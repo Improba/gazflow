@@ -17,7 +17,8 @@ use crate::{
         integrator::{INITIAL_BDF_WEIGHT, StageScheme},
         pipe::{
             CflSweep, MomentumModel, PipeForcing, PipeHistory, PipePorts, PipeSpatial,
-            box_with_forcing, inverse_cfl_bound_seconds, previous_momentum_rate,
+            box_with_forcing, inverse_cfl_bound_seconds, inverse_cfl_bound_with_storage,
+            previous_momentum_rate, storage_density,
         },
     },
 };
@@ -333,12 +334,15 @@ pub(crate) struct CellHistory {
     pub state: PipeHistory,
     pressure_pa_abs: [f64; 2],
     mass_defect_kg: f64,
+    /// Origines isentropiques des deux ports (`pipe_storage: isentropic`).
+    storage_reference: Option<[f64; 2]>,
 }
 
 impl CellHistory {
     fn forcing(self, seconds: f64) -> PipeForcing {
         PipeForcing::euler(self.state, Some(self.pressure_pa_abs), seconds)
             .carrying(self.mass_defect_kg)
+            .with_storage_reference(self.storage_reference)
     }
 }
 
@@ -431,10 +435,11 @@ impl System<'_> {
     pub fn check_inverse_cfl(
         &self,
         state: &[f64],
+        history: &[CellHistory],
         seconds: f64,
     ) -> Result<Option<crate::transient::InverseCourantFloor>, InverseCflRefusal> {
         let floor = self
-            .inverse_cfl_floor(state)
+            .inverse_cfl_floor(state, history)
             .map_err(|reason| InverseCflRefusal {
                 reason,
                 required_ratio: None,
@@ -453,11 +458,14 @@ impl System<'_> {
         Ok(floor)
     }
 
+    /// `history` porte les origines isentropiques éventuelles des ports, dont dépend la célérité.
     pub fn inverse_cfl_floor(
         &self,
         state: &[f64],
+        history: &[CellHistory],
     ) -> Result<Option<crate::transient::InverseCourantFloor>, String> {
         let layout = self.transient.as_ref().expect("transient system");
+        let isentropic = history.iter().any(|h| h.storage_reference.is_some());
         let inputs = |index: usize| {
             let box_cell = layout.cells[index].as_ref()?;
             let cell = &self.cells[index];
@@ -479,7 +487,8 @@ impl System<'_> {
         // A shared endpoint has the same absolute pressure on both sides.
         // Keep the last gas evaluation local to this scan and each Rayon job.
         // Indexed collection preserves the first error and first equal maximum.
-        let bounds = if self.cell_gases.is_empty() && self.gas.has_pressure_spline() {
+        let bounds = if !isentropic && self.cell_gases.is_empty() && self.gas.has_pressure_spline()
+        {
             let init = || CflSweep::new(&self.gas);
             let bound = |sweep: &mut CflSweep<'_, '_, _>, index| {
                 let (pipe, ports, model) = inputs(index)?;
@@ -498,7 +507,14 @@ impl System<'_> {
                 let (pipe, ports, model) = inputs(index)?;
                 let cell = &self.cells[index];
                 let gas = self.gas_at(cell.element, cell.local_index);
-                Some(inverse_cfl_bound_seconds(pipe, ports, gas, model))
+                if !isentropic {
+                    return Some(inverse_cfl_bound_seconds(pipe, ports, gas, model));
+                }
+                let box_cell = layout.cells[index].as_ref()?;
+                let reference = history[box_cell.old_index].storage_reference;
+                Some(inverse_cfl_bound_with_storage(
+                    pipe, ports, gas, model, reference,
+                ))
             })
         };
         let mut worst = None;
@@ -550,17 +566,21 @@ impl System<'_> {
             let id = &self.network.elements[*edge].link().id;
             for (index, pair) in range.clone().zip(previous.pipes[id].windows(2)) {
                 let cell = &self.cells[index];
-                for ((port, point), stored_density) in [cell.from, cell.to]
+                let reference = previous.storage_reference(id, cell.local_index);
+                for (((port, point), stored_density), side) in [cell.from, cell.to]
                     .into_iter()
                     .zip(pair)
                     .zip(previous.cell_densities(id, cell.local_index, pair))
+                    .zip(0..)
                 {
                     let expected = self.pressure(port, seed) * self.pressure_ref;
                     pressure = pressure.max(relative(expected, point.pressure_pa_abs));
-                    let expected = self
-                        .gas_at(*edge, cell.local_index)
-                        .density_only(point.pressure_pa_abs)
-                        .map_err(|error| format!("{id}: {error}"))?;
+                    let expected = storage_density(
+                        self.gas_at(*edge, cell.local_index),
+                        point.pressure_pa_abs,
+                        reference.map(|r: [f64; 2]| r[side]),
+                    )
+                    .map_err(|error| format!("{id}: {error}"))?;
                     density = density.max(relative(expected, stored_density));
                 }
             }
@@ -686,6 +706,18 @@ impl System<'_> {
                 .filter(|points| points.len() == range.len() + 1)
                 .ok_or_else(|| format!("{id}: previous pipe points do not match the mesh"))?;
             let defects = previous.pipe_mass_defect_kg.get(id);
+            if previous
+                .pipe_isentropic_reference_pa_abs
+                .get(id)
+                .is_some_and(|values| {
+                    values.len() != range.len() + 1
+                        || values
+                            .iter()
+                            .any(|value| !(value.is_finite() && *value > 0.0))
+                })
+            {
+                return Err(format!("{id}: invalid isentropic storage reference"));
+            }
             if defects.is_some_and(|values| {
                 values.len() != range.len() || values.iter().any(|value| !value.is_finite())
             }) {
@@ -721,8 +753,14 @@ impl System<'_> {
                     },
                     pressure_pa_abs: [left, right],
                     mass_defect_kg: defects.map_or(0.0, |values| values[position]),
+                    storage_reference: previous.storage_reference(id, position),
                 });
             }
+        }
+        if !previous.pipe_isentropic_reference_pa_abs.is_empty()
+            && previous.pipe_isentropic_reference_pa_abs.len() != previous.pipes.len()
+        {
+            return Err("isentropic storage references do not cover every pipe".into());
         }
         if previous.pipes.len()
             != self
@@ -773,7 +811,14 @@ impl System<'_> {
             };
             let pressure =
                 [cell.from, cell.to].map(|point| self.pressure(point, end) * self.pressure_ref);
-            let [left, right] = pressure.map(|p| gas.density_only(Dual::<1>::variable(p, 0)));
+            let reference = previous.storage_reference(id, index);
+            let [left, right] = [0, 1].map(|side| {
+                storage_density(
+                    gas,
+                    Dual::<1>::variable(pressure[side], 0),
+                    reference.map(|r| r[side]),
+                )
+            });
             let left = left.map_err(|error| error.to_string())?;
             let right = right.map_err(|error| error.to_string())?;
             let density = average([left.value(), right.value()]);
@@ -861,11 +906,12 @@ impl System<'_> {
                 };
                 let layout = layout.cells[index].as_ref().expect("prepared box");
                 let gas = self.gas_at(*element, cell.local_index);
-                let at = |point, column: usize| -> Result<_, String> {
+                let reference = old[layout.old_index].storage_reference;
+                let at = |point, column: usize, side: usize| -> Result<_, String> {
                     let pressure_pa_abs = self.pressure(point, state) * self.pressure_ref;
-                    let density_kg_m3 = gas
-                        .density_only(pressure_pa_abs)
-                        .map_err(|error| format!("{id}: {error}"))?;
+                    let density_kg_m3 =
+                        storage_density(gas, pressure_pa_abs, reference.map(|r| r[side]))
+                            .map_err(|error| format!("{id}: {error}"))?;
                     Ok(PipePointState {
                         pressure_pa_abs,
                         density_kg_m3,
@@ -876,11 +922,11 @@ impl System<'_> {
                     points
                         .last()
                         .copied()
-                        .map_or_else(|| at(cell.from, layout.rows[0]), Ok)?
+                        .map_or_else(|| at(cell.from, layout.rows[0], 0), Ok)?
                 } else {
-                    at(cell.from, layout.rows[0])?
+                    at(cell.from, layout.rows[0], 0)?
                 };
-                let second = at(cell.to, layout.outlet)?;
+                let second = at(cell.to, layout.outlet, 1)?;
                 if points.is_empty() {
                     points.push(first);
                 }
@@ -932,6 +978,7 @@ impl System<'_> {
                 pipes,
                 pipe_cell_density_kg_m3,
                 pipe_mass_defect_kg,
+                pipe_isentropic_reference_pa_abs: Default::default(),
                 quality: None,
             },
             total,
@@ -1035,17 +1082,19 @@ mod tests {
             .unwrap();
             for mode in [AssemblyMode::Sequential, AssemblyMode::Parallel] {
                 system.assembly = mode;
-                let floor = system.inverse_cfl_floor(&state).unwrap().unwrap();
+                let floor = system.inverse_cfl_floor(&state, &[]).unwrap().unwrap();
                 assert_eq!(floor.pipe_cell, format!("p[{}]", expected + 1));
                 assert_eq!(floor.seconds.to_bits(), reference.to_bits());
-                let refusal = system.check_inverse_cfl(&state, reference).unwrap_err();
+                let refusal = system
+                    .check_inverse_cfl(&state, &[], reference)
+                    .unwrap_err();
                 assert_eq!(refusal.required_ratio, Some(1.));
                 assert!(
                     system
-                        .check_inverse_cfl(&state, reference.next_up())
+                        .check_inverse_cfl(&state, &[], reference.next_up())
                         .is_ok()
                 );
-                let error = system.inverse_cfl_floor(&invalid).unwrap_err();
+                let error = system.inverse_cfl_floor(&invalid, &[]).unwrap_err();
                 assert!(error.starts_with("p[1]:"), "{error}");
             }
         }

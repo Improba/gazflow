@@ -4,7 +4,7 @@ use gazflow_core::{
         composition::{Component, Composition, Preset},
         eos::{Eos, EosSpecification, Gerg2008, IdealGas, PseudoCritical},
     },
-    options::{ModelOptions, SolverOptions},
+    options::{ModelOptions, PipeStorage, SolverOptions},
     quality::QualityInput,
     steady::SteadyConfig,
     thermal::ThermalInput,
@@ -156,6 +156,12 @@ impl Study {
                             "option indisponible pour le stationnaire isotherme homogène",
                         ));
                     }
+                }
+                if model.pipe_storage == PipeStorage::Isentropic && model.thermal {
+                    return Err(Problem::input(
+                        "model_options.pipe_storage",
+                        "le stockage isentropique exclut la thermique couplée, qui ajoute déjà le travail de pression",
+                    ));
                 }
                 for (field, enabled, present) in [
                     ("thermal", model.thermal, closure.thermal.is_some()),

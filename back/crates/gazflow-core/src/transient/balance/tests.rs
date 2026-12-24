@@ -27,6 +27,7 @@ fn state(pressure: f64, inlet: f64, outlet: f64) -> TransientState {
         element_inlet_flow_kg_s: [("pipe".into(), inlet), ("station".into(), 5.0)].into(),
         pipe_cell_density_kg_m3: Default::default(),
         pipe_mass_defect_kg: Default::default(),
+        pipe_isentropic_reference_pa_abs: Default::default(),
         stationary_station_values: Default::default(),
         quality: None,
         modes: None,

@@ -796,6 +796,11 @@ export interface components {
             thermal: boolean;
             quality: boolean;
             reference_conditions: components["schemas"]["ReferenceConditions"];
+            /**
+             * @description Loi de stockage des conduites en transitoire. `isothermal` (défaut, omis des estampilles) donne la célérité isotherme c_T, adaptée aux variations lentes. `isentropic` place chaque point de conduite sur l’isentrope de son état de départ : célérité adiabatique c_s du gaz réel, pour les transitoires rapides (fermeture brusque), sur des durées courtes devant l’échange thermique. Incompatible avec `thermal`. Sans effet en régime permanent.
+             * @enum {unknown}
+             */
+            pipe_storage?: "isothermal" | "isentropic";
         };
         StepControl: {
             adaptive: boolean;

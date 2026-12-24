@@ -165,3 +165,54 @@ async fn numeric_step_limit_and_subsonic_domain_are_distinct_diagnostics() {
         assert_eq!(run["accepted_steps"], json!([]));
     }
 }
+
+#[tokio::test]
+async fn isentropic_pipe_storage_is_stamped_and_moves_the_inverse_cfl_floor() {
+    let (_dir, app) = fixture();
+    let default = send(&app, "simulate/transient", study(0.0), StatusCode::OK).await;
+    assert!(
+        default["model_stamp"]["model_options"]
+            .get("pipe_storage")
+            .is_none(),
+        "{default}"
+    );
+    let mut isentropic = study(0.0);
+    isentropic["model_options"]["pipe_storage"] = json!("isentropic");
+    let run = send(
+        &app,
+        "simulate/transient",
+        isentropic.clone(),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(run["status"], "converged", "{run}");
+    assert_eq!(run["model_stamp"]["model_options"]["pipe_storage"], "isentropic");
+
+    // One ideal-gas cell at rest: the floor is Δx/(2c) with c = √(γ R T), γ = cp/(cp − R) = 1,4,
+    // instead of √(R T) for the isothermal storage.
+    let floor = |c: f64| format!("{:.9}", 1000.0 / (2.0 * c));
+    for (mut request, sound) in [
+        (study(0.0), (500.0_f64 * 300.0).sqrt()),
+        (isentropic, (1.4_f64 * 500.0 * 300.0).sqrt()),
+    ] {
+        request["duration_s"] = json!(0.2);
+        let refused = send(&app, "simulate/transient", request, StatusCode::OK).await;
+        assert_eq!(refused["status"], "ill_posed", "{refused}");
+        let message = refused["reason"].as_str().unwrap();
+        assert!(
+            message.contains(&floor(sound)),
+            "{message} vs {}",
+            floor(sound)
+        );
+    }
+
+    let mut thermal = study(0.0);
+    thermal["model_options"]["pipe_storage"] = json!("isentropic");
+    thermal["model_options"]["thermal"] = json!(true);
+    let error = send(&app, "simulate/transient", thermal, StatusCode::BAD_REQUEST).await;
+    assert!(
+        error["reason"].as_str().unwrap().contains("isentropique")
+            || error["field"].as_str().unwrap_or("").contains("pipe_storage"),
+        "{error}"
+    );
+}

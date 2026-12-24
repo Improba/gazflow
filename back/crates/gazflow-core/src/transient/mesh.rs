@@ -3,7 +3,7 @@
 use crate::{
     elements::pipe::{ElementError, IsothermalGas},
     network::{Element, Network},
-    options::{Integrator, SolverOptions},
+    options::{Integrator, PipeStorage, SolverOptions},
     real::Dual,
     steady::SteadyConfig,
 };
@@ -33,14 +33,40 @@ pub fn default_max_cell_length_m(
     solver: &SolverOptions,
     pressures_pa_abs: &[f64],
 ) -> Result<f64, ElementError> {
+    default_max_cell_length_m_for_storage(
+        network,
+        config,
+        solver,
+        pressures_pa_abs,
+        PipeStorage::Isothermal,
+    )
+}
+
+/// Same rule with the sound speed of the selected pipe storage: `c_T` for
+/// [`PipeStorage::Isothermal`], the adiabatic `c_s` of the EOS at each declared pressure
+/// and the reference temperature for [`PipeStorage::Isentropic`].
+pub fn default_max_cell_length_m_for_storage(
+    network: &Network,
+    config: &SteadyConfig<'_>,
+    solver: &SolverOptions,
+    pressures_pa_abs: &[f64],
+    storage: PipeStorage,
+) -> Result<f64, ElementError> {
     let gas = IsothermalGas::new(config.eos, config.composition, config.temperature);
     let mut sound_speed = f64::INFINITY;
     for &pressure in pressures_pa_abs {
         if !(pressure.is_finite() && pressure > 0.0) {
             continue;
         }
-        let density = gas.density_only(Dual::<1>::variable(pressure, 0))?;
-        sound_speed = sound_speed.min(density.gradient()[0].recip().sqrt());
+        let speed = match storage {
+            PipeStorage::Isothermal => gas
+                .density_only(Dual::<1>::variable(pressure, 0))?
+                .gradient()[0]
+                .recip()
+                .sqrt(),
+            PipeStorage::Isentropic => gas.isentropic_sound_speed(pressure)?,
+        };
+        sound_speed = sound_speed.min(speed);
     }
     if !(sound_speed.is_finite() && sound_speed > 0.0) {
         return Err(ElementError::InvalidParameter("default mesh sound speed"));
