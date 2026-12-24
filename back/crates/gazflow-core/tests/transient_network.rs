@@ -796,6 +796,8 @@ fn the_controller_accounts_for_the_half_step_inverse_courant_floor() {
     let model = ModelStamp::new(
         ModelOptions {
             eos: EosModel::IdealGas,
+            // Analytic isothermal floor Δx/(2√(R T)): the storage law is pinned.
+            pipe_storage: gazflow_core::options::PipeStorage::Isothermal,
             ..Default::default()
         },
         SolverOptions::default(),

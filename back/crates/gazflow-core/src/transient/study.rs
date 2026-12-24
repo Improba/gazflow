@@ -751,6 +751,16 @@ fn validate_step(
     validate_config(config, stamp, false)
 }
 
+/// Stored law of the pipe cells. The coupled thermal model keeps the isothermal storage.
+pub(super) fn pipe_storage(
+    config: &TransientConfig<'_>,
+    stamp: &ModelStamp,
+) -> crate::options::PipeStorage {
+    let mut options = *stamp.model_options();
+    options.thermal |= config.hydraulic.thermal.is_some();
+    options.effective_pipe_storage()
+}
+
 fn validate_config(
     config: &TransientConfig<'_>,
     stamp: &ModelStamp,
@@ -761,18 +771,14 @@ fn validate_config(
         options.quality = config.hydraulic.quality.is_some();
         options.thermal = config.hydraulic.thermal.is_some();
     }
-    if !options.pipe_storage.is_isothermal()
+    if options.pipe_storage == crate::options::PipeStorage::Isentropic
         && (options.thermal || config.hydraulic.thermal.is_some())
     {
         // The parcel transport already adds the pressure work, one step late:
-        // an adiabatic storage would count the same compression twice.
+        // an isentropic storage would count the same compression twice.
         return Err(ill_posed(
             stamp,
-            if options.pipe_storage == crate::options::PipeStorage::Isentropic {
-                "isentropic pipe storage excludes the coupled thermal model"
-            } else {
-                "thermal relaxation pipe storage excludes the coupled thermal model"
-            },
+            "isentropic pipe storage excludes the coupled thermal model",
             vec![],
         ));
     }
@@ -974,7 +980,7 @@ impl TransientStepper<'_, '_> {
         // The isentropic storage keeps the origin of each pipe point from the first step on;
         // the thermal relaxation starts from zero offsets at a steady departure.
         let anchored = previous
-            .anchored_storage(stamp.model_options().pipe_storage)
+            .anchored_storage(pipe_storage(self.config, stamp))
             .map_err(report_error)?;
         let previous = anchored.as_ref().unwrap_or(previous);
         // A pipe with algebraic momentum can provide an undamped flow split.

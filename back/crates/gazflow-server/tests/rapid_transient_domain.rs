@@ -236,13 +236,14 @@ async fn thermal_relaxation_storage_is_stamped_and_bounded_by_the_adiabatic_spee
     let message = refused["reason"].as_str().unwrap();
     assert!(message.contains(&floor), "{message} vs {floor}");
 
+    // The coupled thermal model is not refused for this law: it keeps the isothermal
+    // storage, and a refusal, if any, names another field.
     let mut thermal = study(0.0);
     thermal["model_options"]["pipe_storage"] = json!("thermal_relaxation");
     thermal["model_options"]["thermal"] = json!(true);
     let error = send(&app, "simulate/transient", thermal, StatusCode::BAD_REQUEST).await;
     assert!(
-        error["reason"].as_str().unwrap().contains("relaxation")
-            || error["field"].as_str().unwrap_or("").contains("pipe_storage"),
+        !error["field"].as_str().unwrap_or("").contains("pipe_storage"),
         "{error}"
     );
 }

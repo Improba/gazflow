@@ -7,7 +7,7 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Element, Network, SimulationConditions},
-    options::{EosModel, ModelOptions, SolverOptions},
+    options::{EosModel, ModelOptions, PipeStorage, SolverOptions},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
     transient::{TransientConfig, TransientStepper, initial_state},
@@ -46,6 +46,8 @@ pub fn evaluate(case: &Case) -> Result<Value, String> {
         ModelStamp::new(
             ModelOptions {
                 eos: EosModel::IdealGas,
+                // The morgen reference is isothermal: the storage law is pinned.
+                pipe_storage: PipeStorage::Isothermal,
                 ..Default::default()
             },
             SolverOptions::default(),

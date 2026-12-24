@@ -11,7 +11,7 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions},
+    options::{EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions},
     reservoir::{CapacityPoint, Constraint, Phase, Reservoir},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::SteadyConfig,
@@ -139,6 +139,8 @@ impl Bench<'_, '_> {
                 ModelOptions {
                     eos: EosModel::IdealGas,
                     convective_term: false,
+                    // Analytic isothermal reference: the storage law is pinned.
+                    pipe_storage: PipeStorage::Isothermal,
                     ..Default::default()
                 },
                 SolverOptions {

@@ -39,10 +39,25 @@ pub struct ModelOptions {
     pub thermal: bool,
     pub quality: bool,
     pub reference_conditions: ReferenceConditions,
-    /// Loi de stockage des mailles de conduite en transitoire. Absente à la sérialisation
-    /// quand elle vaut `isothermal`, si bien que l'estampille d'un calcul par défaut ne change pas.
+    /// Loi de stockage des mailles de conduite en transitoire, `thermal_relaxation` par défaut.
+    /// Absente à la sérialisation quand elle vaut `isothermal`, si bien qu'une estampille
+    /// isotherme garde la forme qu'elle avait avant l'existence du champ. Avec `thermal`, la
+    /// relaxation est ramenée au stockage isotherme ([`ModelOptions::effective_pipe_storage`]).
     #[serde(skip_serializing_if = "PipeStorage::is_isothermal")]
     pub pipe_storage: PipeStorage,
+}
+
+impl ModelOptions {
+    /// Loi de stockage appliquée : la thermique couplée garde pour l'instant le stockage
+    /// isotherme, car le transport des lots ajoute déjà le travail de pression avec un pas
+    /// de retard. Le stockage isentropique explicite y reste refusé.
+    pub fn effective_pipe_storage(&self) -> PipeStorage {
+        if self.thermal && self.pipe_storage == PipeStorage::ThermalRelaxation {
+            PipeStorage::Isothermal
+        } else {
+            self.pipe_storage
+        }
+    }
 }
 
 /// Masse volumique utilisée par le terme de stockage d'une maille de conduite transitoire.
@@ -53,7 +68,6 @@ pub struct ModelOptions {
 #[serde(rename_all = "snake_case")]
 pub enum PipeStorage {
     /// `ρ(p, T_réf)` : célérité isotherme `c_T`. Variations lentes avec échange au sol.
-    #[default]
     Isothermal,
     /// `ρ(p, s_réf)` sur l'isentrope issue de l'état de départ de chaque point de conduite :
     /// célérité adiabatique `c_s` du gaz réel. Transitoires rapides, sans couplage thermique.
@@ -61,7 +75,8 @@ pub enum PipeStorage {
     /// `ρ(p, T_réf + θ)`, où l'écart de température `θ` de chaque côté de maille suit
     /// `dθ/dt = (∂T/∂p)_s dp/dt − θ/τ`, avec un temps d'échange `τ` gaz-paroi calculé.
     /// Adiabatique (`c_s`) pour une variation rapide devant `τ`, isotherme (`c_T`) pour une
-    /// variation lente. Sans couplage thermique pour l'instant.
+    /// variation lente. Loi par défaut, hors thermique couplée pour l'instant.
+    #[default]
     ThermalRelaxation,
 }
 

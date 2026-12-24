@@ -14,7 +14,7 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
+    options::{EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions, StepControl},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
     transient::{
@@ -75,6 +75,8 @@ fn closure(control: StepControl, cells: usize, closure_s: f64, step_s: f64, hori
         ModelStamp::new(
             ModelOptions {
                 eos: EosModel::IdealGas,
+                // Analytic isothermal reference: the storage law is pinned.
+                pipe_storage: PipeStorage::Isothermal,
                 ..Default::default()
             },
             solver,

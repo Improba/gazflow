@@ -17,7 +17,7 @@ use gazflow_core::{
     },
     network::{Network, SimulationConditions},
     options::{
-        CompositionCoupling, EosModel, Integrator, ModelOptions, SolverOptions, StepControl,
+        CompositionCoupling, EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions, StepControl,
     },
     quality::QualityInput,
     result::{EosEvaluation, Fingerprint, ModelStamp},
@@ -78,7 +78,7 @@ fn blend() -> Composition {
 
 fn stamp(thermal: bool, quality: bool, solver: SolverOptions) -> ModelStamp {
     ModelStamp::new(
-        ModelOptions { eos: EosModel::IdealGas, thermal, quality, ..Default::default() },
+        ModelOptions { eos: EosModel::IdealGas, thermal, quality, pipe_storage: PipeStorage::Isothermal, ..Default::default() },
         solver,
         Fingerprint::from_bytes(b"closed pipe"),
         Fingerprint::from_bytes(b"filling"),

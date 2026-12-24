@@ -101,7 +101,7 @@ pub(in crate::transient) fn initial_equilibrium(
         .map_err(report_error)?;
     // The first step anchors the selected storage law at this state: its sound speed sets the floor.
     let floor_history = match state
-        .anchored_storage(stamp.model_options().pipe_storage)
+        .anchored_storage(pipe_storage(config, stamp))
         .map_err(report_error)?
     {
         Some(anchored) => system.transient_seed(&anchored).map_err(report_error)?.1,

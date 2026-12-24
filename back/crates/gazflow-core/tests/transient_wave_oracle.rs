@@ -9,7 +9,7 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions},
+    options::{EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
     transient::{TransientConfig, TransientStepper, initial_state},
@@ -98,6 +98,8 @@ fn simulate_grid(case: &Case, grid: &Grid, reference: &[Reading]) -> Vec<Reading
         ModelOptions {
             eos: EosModel::IdealGas,
             convective_term: false,
+            // Analytic isothermal reference: the storage law is pinned.
+            pipe_storage: PipeStorage::Isothermal,
             ..Default::default()
         },
         SolverOptions {

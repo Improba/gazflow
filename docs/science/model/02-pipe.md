@@ -179,8 +179,10 @@ vaut 1,20 à 40 bar (430 contre 357 m/s), 1,26 à 70 bar (427 contre 339 m/s)
 et 1,32 à 100 bar (433 contre 328 m/s). La surpression de Joukowsky `ρ c Δv`
 et les temps d'aller-retour `2L/c` en dépendent dans la même proportion.
 
-La loi `model_options.pipe_storage: thermal_relaxation` donne les deux
-limites avec une seule physique, sans réglage. Chaque côté de maille porte
+La loi par défaut, `model_options.pipe_storage: thermal_relaxation`, donne
+les deux limites avec une seule physique, sans réglage ; `isothermal` reste
+disponible comme fermeture de référence, et la thermique couplée garde pour
+l'instant le stockage isotherme. Chaque côté de maille porte
 un écart de température `θ = T_gaz − T_réf`, état de reprise
 (`pipe_cell_temperature_offset_k`, une paire par maille, nulle au départ
 permanent). L'énergie du gaz à faible Mach, sans dissipation ni advection
@@ -356,9 +358,9 @@ multiplie `τ` pour les essais de sensibilité (1 par défaut).
   derrière un front rapide n'est plus dans ce cas.
 - `τ`, `κ` et `κ′` figés sur chaque étage : ordre deux en `Δp` le long de
   l'isentrope, ordre un en `Δt` pour la dépendance de `τ` à `θ`.
-- La thermique couplée (`model_options.thermal`) est refusée avec cette loi
-  pour l'instant : le transport des lots ajoute déjà le travail de pression,
-  avec un pas de retard.
+- Avec la thermique couplée (`model_options.thermal`), le stockage reste
+  isotherme pour l'instant : le transport des lots ajoute déjà le travail de
+  pression, avec un pas de retard. L'estampille indique alors `isothermal`.
 - Ruptures et écoulements critiques hors du domaine.
 
 **Isentrope d'origine fixe.** La loi `pipe_storage: isentropic` est la

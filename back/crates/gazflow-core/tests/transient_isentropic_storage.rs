@@ -283,7 +283,11 @@ fn isentropic_storage_refuses_thermal_coupling_and_isothermal_restarts() {
         Temperature::from_kelvin(TEMPERATURE).unwrap(),
     );
     let config = TransientConfig::new(hydraulic);
-    let isothermal = stamp(None, Integrator::ImplicitEuler, 1e-12);
+    let isothermal = stamp(
+        Some(PipeStorage::Isothermal),
+        Integrator::ImplicitEuler,
+        1e-12,
+    );
     let steady = solve(
         &network,
         &flowing,

@@ -3,7 +3,7 @@ use gazflow_core::{
     elements::pipe::PipeFriction,
     gas::{composition::{Component, Composition}, eos::IdealGas},
     network::{Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
+    options::{EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions, StepControl},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{self, SteadyConfig},
     transient::{
@@ -64,7 +64,7 @@ fn run(cells: usize, dt: f64, threshold: f64) -> TransientSeries {
     hydraulic.friction = Some(PipeFriction::Frictionless);
     let config = TransientConfig::new(hydraulic);
     let stamp = ModelStamp::new(
-        ModelOptions { eos: EosModel::IdealGas, convective_term: false, ..Default::default() },
+        ModelOptions { eos: EosModel::IdealGas, convective_term: false, pipe_storage: PipeStorage::Isothermal, ..Default::default() },
         SolverOptions {
             integrator: Integrator::TrBdf2,
             step_control: StepControl {

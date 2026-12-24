@@ -6,7 +6,7 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions},
+    options::{EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
     transient::{TransientConfig, TransientState, initial_state, step_tr_bdf2},
@@ -57,6 +57,8 @@ fn stamp(n: &Network, c: &SimulationConditions) -> ModelStamp {
     ModelStamp::new(
         ModelOptions {
             eos: EosModel::IdealGas,
+            // The stock is checked against the analytic isothermal density p/(R T).
+            pipe_storage: PipeStorage::Isothermal,
             ..Default::default()
         },
         SolverOptions {

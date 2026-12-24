@@ -9,7 +9,7 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions},
+    options::{EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
     transient::{
@@ -142,6 +142,8 @@ fn check_standing_wave_order(integrator: Integrator, required: f64) {
     let stamp = ModelStamp::new(
         ModelOptions {
             eos: EosModel::IdealGas,
+            // Analytic isothermal reference: the storage law is pinned.
+            pipe_storage: PipeStorage::Isothermal,
             ..Default::default()
         },
         SolverOptions {
@@ -230,6 +232,8 @@ fn acoustic_stamp(method: Integrator) -> ModelStamp {
     ModelStamp::new(
         ModelOptions {
             eos: EosModel::IdealGas,
+            // Analytic isothermal reference: the storage law is pinned.
+            pipe_storage: PipeStorage::Isothermal,
             ..Default::default()
         },
         SolverOptions {
