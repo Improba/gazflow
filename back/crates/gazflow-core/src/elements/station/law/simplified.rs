@@ -134,7 +134,7 @@ impl StationLaw {
             work.mode = StationMode::Stopped;
             work.closed = true;
         } else {
-            work.temperature = Some(inlet.discharge_temperature(p2, efficiency)?);
+            work.temperature = Some(gas.discharge_temperature(inlet, p2, efficiency)?);
             work.simplified_point = Some(SimplifiedPoint {
                 kind,
                 pressure_ratio: ratio,

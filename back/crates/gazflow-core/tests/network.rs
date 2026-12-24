@@ -72,6 +72,22 @@ fn invalid_lengths_ids_and_endpoints_name_the_exact_object_and_field() {
 }
 
 #[test]
+fn pipe_rise_beyond_its_length_is_rejected_at_validation() {
+    let mut steep = network();
+    let Element::Pipe { length_m, .. } = &mut steep.elements[0] else {
+        unreachable!()
+    };
+    *length_m = distance(10.0);
+    steep.nodes[1].elevation_m = 20.0;
+    let error = steep.validate().unwrap_err();
+    assert_eq!((error.object.as_str(), error.field), ("pipe", "elevation_m"));
+    assert!(error.message.contains("exceeds length_m"), "{}", error.message);
+    // A vertical pipe, |Δz| = L, remains admissible.
+    steep.nodes[1].elevation_m = -10.0;
+    assert!(steep.validate().is_ok());
+}
+
+#[test]
 fn each_active_component_requires_an_explicit_pressure() {
     let network = network();
     let pressure = Pressure::from_bar_abs(40.0).unwrap();

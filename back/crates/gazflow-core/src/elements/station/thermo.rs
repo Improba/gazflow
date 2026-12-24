@@ -1,4 +1,5 @@
 //! Suction-state isentropic closure, GazFlow model §4.5 and Pfetsch et al., §2.3.
+use crate::elements::pipe::{ElementError, IsothermalGas};
 use crate::gas::composition::Composition;
 use crate::gas::eos::{Eos, EosError};
 use crate::units::{Pressure, Temperature};
@@ -14,12 +15,26 @@ pub enum MachineError {
 }
 
 /// Suction quantities are evaluated together so the head, inlet volume flow and temperature use one EOS.
-#[derive(Clone, Copy, Debug)]
-pub struct Suction {
+#[derive(Clone, Copy)]
+pub struct Suction<'a> {
+    eos: &'a (dyn Eos + 'a),
+    composition: Composition,
     pressure: Pressure,
     temperature: Temperature,
     density: f64,
     exponent: f64,
+}
+
+impl std::fmt::Debug for Suction<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Suction")
+            .field("composition", &self.composition)
+            .field("pressure", &self.pressure)
+            .field("temperature", &self.temperature)
+            .field("density", &self.density)
+            .field("exponent", &self.exponent)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -30,9 +45,9 @@ pub struct CompressionPoint {
     pub outlet_temperature_k: Temperature,
 }
 
-impl Suction {
+impl<'a> Suction<'a> {
     pub fn evaluate(
-        eos: &impl Eos,
+        eos: &'a impl Eos,
         pressure: Pressure,
         temperature: Temperature,
         composition: &Composition,
@@ -48,6 +63,8 @@ impl Suction {
             ));
         }
         Ok(Self {
+            eos,
+            composition: *composition,
             pressure,
             temperature,
             density: gas.density_kg_m3,
@@ -110,9 +127,17 @@ impl Suction {
         if !head.is_finite() || !power.is_finite() || !inlet_flow.is_finite() {
             return Err(MachineError::Invalid("unrepresentable compression point"));
         }
-        let outlet_temperature_k =
-            Temperature::from_kelvin(self.temperature.kelvin() * (1.0 + change / efficiency))
-                .map_err(|_| MachineError::Invalid("outlet temperature"))?;
+        // First law of the adiabatic machine, h(p₂,T₂) = h₁ + H/η, as in the station law.
+        let gas = IsothermalGas::new(self.eos, &self.composition, self.temperature);
+        let discharge = gas
+            .suction(self.pressure.pascals(), self.temperature.kelvin())
+            .and_then(|inlet| gas.discharge_temperature(inlet, outlet.pascals(), efficiency))
+            .map_err(|error| match error {
+                ElementError::EquationOfState(error) => MachineError::EquationOfState(error),
+                _ => MachineError::Invalid("outlet temperature"),
+            })?;
+        let outlet_temperature_k = Temperature::from_kelvin(discharge)
+            .map_err(|_| MachineError::Invalid("outlet temperature"))?;
         Ok(CompressionPoint {
             adiabatic_head_j_kg: head,
             shaft_power_w: power,

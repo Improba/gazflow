@@ -72,7 +72,7 @@ fn gaslib_11_chart_closes_thermodynamics_with_speed_as_an_unknown() {
         .unwrap();
     assert!((p2.pascals() - 3_226_574.514_298_237).abs() < 1e-5);
     assert!((compression.shaft_power_w - 3_131_081.833_886_368).abs() < 1e-5);
-    assert!((compression.outlet_temperature_k.kelvin() - 322.662_023_298_217_44).abs() < 1e-8);
+    assert!((compression.outlet_temperature_k.kelvin() - 322.069_326_018_4).abs() < 1e-6);
 
     let n = Dual::<1>::variable(speed, 0);
     let residual = map

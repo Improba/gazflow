@@ -257,7 +257,7 @@ impl StationLaw {
                 residuals[1 + speed_index] = unit.identical_on_shaft.map_or(row, |other| {
                     (mass - points[other].mass) / R::from_f64(s.flow)
                 });
-                let outlet_t = inlet.discharge_temperature(outlet_p, efficiency)?;
+                let outlet_t = gas.discharge_temperature(inlet, outlet_p, efficiency)?;
                 let power = mass.max(zero) * head.max(zero) / efficiency;
                 if mass.value() > 0. {
                     streams.push((mass, outlet_p, outlet_t));

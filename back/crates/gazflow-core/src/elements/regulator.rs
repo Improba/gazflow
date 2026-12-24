@@ -126,10 +126,12 @@ pub struct ServiceLimits {
     pub min_inlet_pressure_pa_abs: Option<f64>,
     /// Optional maximum absolute downstream pressure, in Pa.
     pub max_outlet_pressure_pa_abs: Option<f64>,
-    /// Optional minimum pressure reduction of the valve, in Pa, between the internal
-    /// pressures `(p1 - Δp_in) - (p2 + Δp_out)`.
+    /// Optional minimum pressure reduction of the valve, in Pa, measured as
+    /// `p_open − p2 = (p1 − Δp_in − k·ṁ²) − (p2 + Δp_out)`. The native quadratic loss
+    /// `k·ṁ²` of the open regulator is counted with the terminal losses, outside the
+    /// controlled reduction (see `docs/science/model/03-elements.md`).
     pub min_pressure_drop_pa: Option<f64>,
-    /// Optional maximum pressure reduction of the valve, in Pa, between the internal pressures.
+    /// Optional maximum pressure reduction of the valve, in Pa, on the same definition.
     pub max_pressure_drop_pa: Option<f64>,
 }
 
@@ -385,8 +387,9 @@ impl RegulatorService {
                 finite(scales.flow(R::from_f64(bound))).map(|value| (value, source))
             })
             .transpose()?;
-        // The pressure-reduction bounds belong to the valve itself, between the internal
-        // pressures (p1 - inlet loss) and (p2 + outlet loss). The inlet and outlet pressure
+        // The pressure-reduction bounds belong to the controlled valve, between the internal
+        // pressures (p1 - inlet loss) and (p2 + outlet loss), after the native quadratic
+        // loss k·ṁ², which counts as a loss of the open path. The inlet and outlet pressure
         // limits stay on the end pressures p1 and p2, as declared at the flanges.
         let drop = open_target - p2;
         let limits = self.limits;

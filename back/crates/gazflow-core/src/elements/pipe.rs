@@ -231,62 +231,68 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             .ideal_isothermal_coefficient(self.temperature, self.composition)
     }
 
-    /// Mass density and the caloric heat-capacity ratio at one valve port.
+    /// Mass density and the isentropic exponent κ = ρc²/p at one valve port.
+    ///
+    /// κ governs the isentropic expansion and the choking of a real gas (ISO 5167-1,
+    /// ISO 9300). It equals cp/cv only for a perfect gas, where cp/cv is kept to the bit.
     pub(crate) fn cv_port<R: Real>(
         &self,
         pressure: R,
         derivatives: bool,
     ) -> Result<PortState<R>, ElementError> {
         let (density_kg_m3, values) = self.density(pressure)?;
-        let ratio = values.cp_j_kg_k / values.cv_j_kg_k;
-        let cp_over_cv = if derivatives {
-            let [ratio, first, second] = if let Some((table, fractions)) = self.table {
-                table.caloric_ratio_pressure(
-                    absolute_pressure(pressure.value())?,
-                    self.temperature,
-                    fractions,
-                )?
-            } else if self
+        let ideal = self.table.is_none()
+            && self
                 .eos
                 .specification()
                 .and_then(|spec| spec.ideal_parameters(self.composition))
-                .is_some()
-            {
-                [ratio, 0.0, 0.0]
-            } else {
-                // The direct EOS exposes density and Z gradients but no caloric gradient.
-                // Differentiate the same EOS at fixed temperature and composition.
-                let p = pressure.value();
-                let h = p * f64::EPSILON.sqrt().sqrt();
-                let evaluate = |pa| {
-                    let state = self.eos.evaluate(
-                        absolute_pressure(pa)?,
-                        self.temperature,
-                        self.composition,
-                    )?;
-                    Ok::<f64, ElementError>(state.values.cp_j_kg_k / state.values.cv_j_kg_k)
-                };
-                let lower = evaluate(p - h)?;
-                let upper = evaluate(p + h)?;
-                [
-                    ratio,
-                    (upper - lower) / (2. * h),
-                    (upper - 2. * ratio + lower) / h.powi(2),
-                ]
+                .is_some();
+        // For a perfect gas κ = cp/cv exactly; keep the historical ratio bit for bit.
+        let kappa = if ideal {
+            values.cp_j_kg_k / values.cv_j_kg_k
+        } else {
+            values.isentrope_exponent
+        };
+        let isentropic_exponent = if !derivatives {
+            R::from_f64(kappa)
+        } else if let Some((table, fractions)) = self.table {
+            // Same interpolant and pressure derivatives as the station suction state.
+            let temperature = R::from_f64(self.temperature.kelvin());
+            let [_, kappa, _] = table.station_properties(pressure, temperature, fractions)?;
+            kappa
+        } else if ideal {
+            R::from_f64(kappa)
+        } else {
+            // The direct EOS exposes density and Z gradients but no gradient of κ.
+            // Differentiate the same EOS at fixed temperature and composition.
+            let p = pressure.value();
+            let h = p * f64::EPSILON.sqrt().sqrt();
+            let evaluate = |pa| {
+                let state = self.eos.evaluate(
+                    absolute_pressure(pa)?,
+                    self.temperature,
+                    self.composition,
+                )?;
+                Ok::<f64, ElementError>(state.values.isentrope_exponent)
             };
-            if ![ratio, first, second].into_iter().all(f64::is_finite) {
+            let lower = evaluate(p - h)?;
+            let upper = evaluate(p + h)?;
+            let [value, first, second] = [
+                kappa,
+                (upper - lower) / (2. * h),
+                (upper - 2. * kappa + lower) / h.powi(2),
+            ];
+            if ![value, first, second].into_iter().all(f64::is_finite) {
                 return Err(ElementError::InvalidParameter(
-                    "nonfinite Cv caloric derivatives",
+                    "nonfinite Cv isentropic exponent derivatives",
                 ));
             }
-            pressure.map_unary(ratio, first, second)
-        } else {
-            R::from_f64(ratio)
+            pressure.map_unary(value, first, second)
         };
         Ok(PortState {
             pressure_pa_abs: pressure,
             density_kg_m3,
-            cp_over_cv,
+            isentropic_exponent,
         })
     }
 

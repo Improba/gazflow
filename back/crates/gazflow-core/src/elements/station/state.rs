@@ -4,12 +4,15 @@ use crate::gas::eos::{Eos, EosState};
 use crate::real::{Dual, Real};
 use crate::units::{Pressure, Temperature};
 
+/// Suction state of one compression stage, from the EOS or interpolant selected by the study.
 #[derive(Clone, Copy, Debug)]
 pub struct StationSuction<R> {
     pub pressure_pa_abs: R,
     pub temperature_k: R,
     pub density_kg_m3: R,
     pub isentropic_exponent: R,
+    /// Specific enthalpy at the suction state, in J/kg, on the zero of the same EOS.
+    pub enthalpy_j_kg: R,
 }
 
 impl<R: Real> StationSuction<R> {
@@ -37,15 +40,24 @@ impl<R: Real> StationSuction<R> {
         Ok(self.pressure_pa_abs / self.density_kg_m3 * log_ratio * factor)
     }
 
-    pub fn discharge_temperature(self, outlet: R, efficiency: R) -> Result<R, ElementError> {
-        if !(efficiency.value() > 0. && efficiency.value() <= 1.) {
-            return Err(ElementError::InvalidParameter(
-                "station adiabatic efficiency",
-            ));
-        }
+    /// Ideal-gas form T₁·[1 + (rᵉ − 1)/η] of the discharge temperature, e = (κ − 1)/κ.
+    /// Exact only for a calorically perfect gas; elsewhere it is the starting point of
+    /// the enthalpy balance solved by [`IsothermalGas::discharge_temperature`].
+    pub fn ideal_discharge_temperature(self, outlet: R, efficiency: R) -> Result<R, ElementError> {
+        check_efficiency(efficiency)?;
         let e = R::from_f64(1.) - R::from_f64(1.) / self.isentropic_exponent;
         Ok(self.temperature_k
             * (R::from_f64(1.) + (e * self.log_ratio(outlet)?).exp_m1() / efficiency))
+    }
+}
+
+fn check_efficiency<R: Real>(efficiency: R) -> Result<(), ElementError> {
+    if efficiency.value() > 0. && efficiency.value() <= 1. {
+        Ok(())
+    } else {
+        Err(ElementError::InvalidParameter(
+            "station adiabatic efficiency",
+        ))
     }
 }
 
@@ -55,13 +67,59 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         pressure: R,
         temperature: R,
     ) -> Result<StationSuction<R>, ElementError> {
-        let [density, kappa, _] = self.station_fields(pressure, temperature)?;
+        let [density, kappa, enthalpy] = self.station_fields(pressure, temperature)?;
         Ok(StationSuction {
             pressure_pa_abs: pressure,
             temperature_k: temperature,
             density_kg_m3: density,
             isentropic_exponent: kappa,
+            enthalpy_j_kg: enthalpy,
         })
+    }
+
+    /// Discharge temperature of an adiabatic machine from the first law,
+    /// h(p₂, T₂) = h₁ + H/η, with the isentropic head H of [`StationSuction::head`].
+    ///
+    /// The enthalpy comes from the same EOS or interpolant as the suction state, so the
+    /// energy given to the gas equals the shaft power `ṁ·H/η`. For a calorically perfect
+    /// gas this is the closed form [`StationSuction::ideal_discharge_temperature`], used
+    /// directly. A table on a single isotherm carries no temperature dependence of the
+    /// enthalpy and keeps that closed form. Derivatives follow from the implicit function
+    /// theorem, through the corrections of the enthalpy inversion.
+    pub fn discharge_temperature<R: Real>(
+        &self,
+        inlet: StationSuction<R>,
+        outlet: R,
+        efficiency: R,
+    ) -> Result<R, ElementError> {
+        let closure = inlet.ideal_discharge_temperature(outlet, efficiency)?;
+        let isothermal_table = self.table.is_some_and(|(table, _)| {
+            matches!(
+                table.specification().temperature,
+                crate::gas::table::TemperatureGrid::Isothermal(_)
+            )
+        });
+        let calorically_perfect = self.table.is_none()
+            && self
+                .eos
+                .specification()
+                .and_then(|spec| spec.ideal_parameters(self.composition))
+                .is_some();
+        if isothermal_table || calorically_perfect {
+            return Ok(closure);
+        }
+        let target = inlet.enthalpy_j_kg + inlet.head(outlet)? / efficiency;
+        // The closed form is within a few kelvin of the root; fall back to the suction
+        // temperature when it leaves the domain of the EOS or interpolant.
+        let start = if self
+            .station_fields(outlet.value(), closure.value())
+            .is_ok()
+        {
+            closure.value()
+        } else {
+            inlet.temperature_k.value()
+        };
+        self.temperature_at_enthalpy(outlet, target, start, |_, _| false)
     }
 
     fn station_fields<R: Real>(&self, pressure: R, temperature: R) -> Result<[R; 3], ElementError> {
@@ -181,31 +239,47 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         }
         let target = energy / total_mass;
         let average = mass_temperature / total_mass;
+        // A table on one isotherm has no enthalpy slope: streams already at that state mix to it.
+        let reference = |diff: f64, roundoff: f64| {
+            self.table.is_some_and(|(table, _)| {
+                matches!(
+                    table.specification().temperature,
+                    crate::gas::table::TemperatureGrid::Isothermal(_)
+                )
+            }) && streams.iter().all(|&(_, p, t)| {
+                p.value() == outlet_pressure.value() && t.value() == self.temperature().kelvin()
+            }) && diff.abs() <= roundoff
+        };
+        self.temperature_at_enthalpy(outlet_pressure, target, average.value(), reference)
+    }
+
+    /// Temperature at which h(p, T) equals `target`, by a safeguarded Newton iteration in
+    /// f64 from `start`. `flat(diff, roundoff)` may accept the study temperature where the
+    /// enthalpy has no temperature slope.
+    fn temperature_at_enthalpy<R: Real>(
+        &self,
+        pressure: R,
+        target: R,
+        start: f64,
+        flat: impl Fn(f64, f64) -> bool,
+    ) -> Result<R, ElementError> {
         let derivative = |t: f64| -> Result<(f64, f64), ElementError> {
-            let p = Dual::<1>::from_f64(outlet_pressure.value());
+            let p = Dual::<1>::from_f64(pressure.value());
             let h = self.station_fields(p, Dual::variable(t, 0))?[2];
             Ok((h.value(), h.gradient()[0]))
         };
-        let mut current = average.value();
+        let mut current = start;
         for _ in 0..50 {
             let (h, slope) = derivative(current)?;
             let diff = h - target.value();
             // The enthalpy zero is arbitrary. Scale the roundoff check by the actual observations.
             let roundoff = 32. * f64::EPSILON * h.abs().max(target.value().abs()).max(1.);
             if slope <= 0. || !slope.is_finite() {
-                if self.table.is_some_and(|(table, _)| {
-                    matches!(
-                        table.specification().temperature,
-                        crate::gas::table::TemperatureGrid::Isothermal(_)
-                    )
-                }) && streams.iter().all(|&(_, p, t)| {
-                    p.value() == outlet_pressure.value() && t.value() == self.temperature().kelvin()
-                }) && diff.abs() <= roundoff
-                {
+                if flat(diff, roundoff) {
                     return Ok(R::from_f64(self.temperature().kelvin()));
                 }
                 return Err(ElementError::InvalidParameter(
-                    "mixing requires increasing enthalpy with temperature",
+                    "station enthalpy requires increasing enthalpy with temperature",
                 ));
             }
             if diff.abs() <= roundoff || (diff / slope).abs() <= 8. * f64::EPSILON * current {
@@ -213,7 +287,7 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
                 // and second implicit derivatives, including inlet mass and pressure dependence.
                 let mut temperature = R::from_f64(current);
                 for _ in 0..R::DERIVATIVE_ORDER {
-                    let enthalpy = self.station_fields(outlet_pressure, temperature)?[2];
+                    let enthalpy = self.station_fields(pressure, temperature)?[2];
                     temperature = temperature - (enthalpy - target) / R::from_f64(slope);
                 }
                 return Ok(temperature);
@@ -224,7 +298,7 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
                 let t = current + change;
                 if t > 0.
                     && self
-                        .station_fields(outlet_pressure.value(), t)
+                        .station_fields(pressure.value(), t)
                         .is_ok_and(|fields| (fields[2] - target.value()).abs() < diff.abs())
                 {
                     next = Some(t);
@@ -233,11 +307,11 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
                 change *= 0.5;
             }
             current = next.ok_or(ElementError::InvalidParameter(
-                "station enthalpy mixing step failed",
+                "station enthalpy inversion step failed",
             ))?;
         }
         Err(ElementError::InvalidParameter(
-            "station enthalpy mixing did not converge",
+            "station enthalpy inversion did not converge",
         ))
     }
 }

@@ -172,8 +172,20 @@ la table utilisée.
   passent déjà. Un démarrage à chaud déjà convergé coûte donc une résolution
   de contrôle, sans itération comptée, sauf si la correction transitoire
   décrite ci-dessous est acceptée.
+  **Écart connu (décembre 2026).** Après une mise à jour, le code compare
+  au critère le pas effectivement pris, éventuellement raccourci par la
+  recherche linéaire, et non le pas complet de la direction suivante. Exiger
+  le pas complet fait échouer deux essais à tolérance serrée
+  (`transient_filling_exact`, `1e-11` ; `transient_mass_carry`, `2e-13`) :
+  les résidus y sont à `1e-14`, mais la correction complète reste à
+  `1,2e-11` (au-dessus de `1e-11`) au niveau de l'arrondi, et la recherche
+  linéaire la réduit à `1e-15`. Le critère amorti y certifie donc une
+  précision que la correction de Newton n'atteint pas. La règle à retenir
+  (pas complet strict, ou plancher d'arrondi explicite) reste à décider.
 
-`IllPosed` identifie les données ou objets incompatibles, les composantes
+`IllPosed` identifie les données ou objets incompatibles (par exemple une
+conduite dont le dénivelé entre ses nœuds dépasse la longueur, champ
+`elevation_m`), les composantes
 initialement sans pression et les défauts de rang structurel.
 `NotConverged` joint la raison, le nombre d'itérations et le nom de la pire
 équation évaluée. Lorsqu'un résidu est disponible, le rapport donne sa valeur

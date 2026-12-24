@@ -99,6 +99,23 @@ impl Network {
                 link.mass_flow_bounds_kg_s,
             )?;
             validate_element(element, &node_index)?;
+            if let Element::Pipe { length_m, .. } = element {
+                // The integrated pipe law needs |sin θ| = |Δz|/L ≤ 1.
+                let elevation = |id: &str| self.nodes[node_index[id]].elevation_m;
+                let rise = elevation(&link.to) - elevation(&link.from);
+                if rise.abs() > length_m.metres() {
+                    return Err(NetworkError::new(
+                        &link.id,
+                        "elevation_m",
+                        format!(
+                            "elevation change {rise} m between {} and {} exceeds length_m {} m",
+                            link.from,
+                            link.to,
+                            length_m.metres()
+                        ),
+                    ));
+                }
+            }
         }
         for (id, gas) in &self.gas_sources {
             let node = node_index.get(id.as_str()).map(|&index| &self.nodes[index]);

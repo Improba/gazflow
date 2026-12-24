@@ -11,7 +11,7 @@ fn port<R: Real>(pa: R) -> PortState<R> {
     PortState {
         pressure_pa_abs: pa,
         density_kg_m3: R::from_f64(10.0),
-        cp_over_cv: R::from_f64(1.4),
+        isentropic_exponent: R::from_f64(1.4),
     }
 }
 
@@ -120,4 +120,79 @@ fn effective_cv_scales_mass_flow_in_both_sizing_regimes() {
             assert!((capacity(cv) / rated - cv / 100.0).abs() < 1e-14);
         }
     }
+}
+
+/// Steady solve of one Cv valve between two imposed pressures, methane, GERG-2008.
+fn gerg_cv_flow(upstream_pa: f64, downstream_pa: f64, temperature_k: f64) -> f64 {
+    use gazflow_core::{
+        gas::{
+            composition::{Component, Composition},
+            eos::Gerg2008,
+        },
+        network::{Network, SimulationConditions},
+        options::{EosModel, ModelOptions, SolverOptions},
+        result::{EosEvaluation, Fingerprint, ModelStamp},
+        steady::{SteadyConfig, solve},
+        units::Temperature,
+    };
+    use serde_json::json;
+    let network: Network = serde_json::from_value(json!({
+        "nodes": [{"id":"source","kind":"entry","elevation_m":0.0},
+                  {"id":"exit","kind":"exit","elevation_m":0.0}],
+        "edges": [{"kind":"cv_valve","id":"valve","from":"source","to":"exit","cv":100.0,
+            "sizing":{"diameter_mm":100.0,"forward":{"x_t":0.5,"x_tp":0.5,"piping_factor":1.0}}}]
+    }))
+    .unwrap();
+    let conditions: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs": {"source": upstream_pa, "exit": downstream_pa},
+        "regulation": {"valve": {"command":"effective_cv", "cv":100.0}}
+    }))
+    .unwrap();
+    let stamp = ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::Gerg2008,
+            ..ModelOptions::default()
+        },
+        SolverOptions::default(),
+        Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+        Fingerprint::from_bytes(&serde_json::to_vec(&conditions).unwrap()),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    let gas = Composition::pure(Component::Methane);
+    let config = SteadyConfig::new(
+        &Gerg2008,
+        &gas,
+        Temperature::from_kelvin(temperature_k).unwrap(),
+    );
+    let result = solve(&network, &conditions, &config, None, stamp).unwrap();
+    result.values().mass_flow_kg_s["valve"]
+}
+
+#[test]
+fn real_gas_choked_flow_uses_the_isentropic_exponent_at_85_bar() {
+    use gazflow_core::gas::{
+        composition::{Component, Composition},
+        eos::{Eos, Gerg2008},
+    };
+    use gazflow_core::units::{Pressure, Temperature};
+    // Methane at 85 bar and 278 K: cp/cv = 1.73 lies outside the IEC domain and the valve
+    // used to fail. The isentropic exponent κ = ρc²/p = 1.47 governs the expansion.
+    let (p1, t) = (85e5, 278.0);
+    let up = Gerg2008
+        .evaluate(
+            Pressure::from_pascals(p1).unwrap(),
+            Temperature::from_kelvin(t).unwrap(),
+            &Composition::pure(Component::Methane),
+        )
+        .unwrap()
+        .values;
+    let kappa = up.isentrope_exponent;
+    assert!(up.cp_j_kg_k / up.cv_j_kg_k > 1.65 && kappa < 1.65, "{up:?}");
+    let flow = gerg_cv_flow(p1, 30e5, t);
+    // IEC 60534-2-1:2011 §7 at choking: Y = 2/3, x = Fγ·x_TP with Fγ = κ/1.4.
+    let x_choked = kappa / 1.4 * 0.5;
+    let expected =
+        27.3 * 100.0 / 3600.0 * (2.0 / 3.0) * (p1 / 1e5 * up.density_kg_m3 * x_choked).sqrt();
+    assert!((flow / expected - 1.0).abs() < 1e-9, "{flow} {expected}");
 }

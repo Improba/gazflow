@@ -349,7 +349,7 @@ fn regulator_terminal_loss_differentiates_density_at_both_ports() {
 }
 
 #[test]
-fn cv_port_uses_and_differentiates_the_caloric_ratio_of_each_eos_representation() {
+fn cv_port_uses_and_differentiates_the_isentropic_exponent_of_each_eos_representation() {
     let eos = Gerg2008;
     let composition = Composition::pure(Component::Methane);
     let temperature = Temperature::from_kelvin(288.15).unwrap();
@@ -389,16 +389,18 @@ fn cv_port_uses_and_differentiates_the_caloric_ratio_of_each_eos_representation(
         ),
     ] {
         let property = gas.cv_port(Dual::<1>::variable(p, 0), true).unwrap();
+        // Real-gas κ = ρc²/p, not cp/cv, which is about 0.1 larger for methane at 51 bar.
+        assert!((property.isentropic_exponent.value() - expected.isentrope_exponent).abs() < 1e-12);
         assert!(
-            (property.cp_over_cv.value() - expected.cp_j_kg_k / expected.cv_j_kg_k).abs()
-                < 1e-14
+            (property.isentropic_exponent.value() - expected.cp_j_kg_k / expected.cv_j_kg_k)
+                .abs()
+                > 1e-2
         );
-        assert!((property.cp_over_cv.value() - expected.isentrope_exponent).abs() > 1e-3);
         let low = gas.cv_port(p - h, false).unwrap();
         let high = gas.cv_port(p + h, false).unwrap();
-        let finite = (high.cp_over_cv - low.cp_over_cv) / (2. * h);
+        let finite = (high.isentropic_exponent - low.isentropic_exponent) / (2. * h);
         assert!(finite.abs() > 1e-10);
-        assert!((property.cp_over_cv.gradient()[0] / finite - 1.).abs() < 5e-6);
+        assert!((property.isentropic_exponent.gradient()[0] / finite - 1.).abs() < 5e-6);
     }
 }
 

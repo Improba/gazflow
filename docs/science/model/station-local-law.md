@@ -16,7 +16,9 @@ En marche, la pression d’aspiration interne est la pression amont
 diminuée de la perte d’entrée. La pression de refoulement interne est la
 pression aval augmentée de la perte de sortie. Chaque extrémité prend
 soit la perte fixe GasLib, soit ζ·ṁ·|ṁ|/(2ρA²) avec la masse volumique
-au port réseau. Les résistances terminales appartiennent au chemin de
+au port réseau, prise à la température d’aspiration, y compris au
+refoulement (perte dynamique sous-estimée d’environ 10 %, voir
+[limitations](../limitations.md)). Les résistances terminales appartiennent au chemin de
 compression. Le by-pass d’une station native est un clapet sans perte
 propre avec 0 ≤ ṁ ⟂ p_aval − p_amont ≥ 0. À débit et différentiel
 nuls, le rapport signale le point de contact des deux régions du

@@ -44,7 +44,9 @@ deux marges de vitesse. [Données GasLib-11](https://gaslib.zib.de/testData.html
 
 Pour du méthane pur aspiré à 25 bar absolus et 300 K, la fermeture à
 l’aspiration donne 3 226 574,514 Pa de pression de refoulement,
-3 131 081,834 W à l’arbre et 322,6620233 K en sortie. Le test vérifie
+3 131 081,834 W à l’arbre et 322,0693 K en sortie par le bilan
+d’enthalpie (322,6620 K avec l’ancienne forme fermée, voir
+[04-stations](04-stations.md)). Le test vérifie
 aussi la dérivée du résidu vis-à-vis de n, les quatre diagnostics de
 limite et l’interpolation entre deux vitesses mesurées. Hors enveloppe,
 l’évaluation conserve les marges signées, puis la vérification du point

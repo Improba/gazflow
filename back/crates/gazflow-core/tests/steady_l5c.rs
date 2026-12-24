@@ -727,6 +727,71 @@ fn compressor_and_outlet_cooler_deliver_measured_enthalpy_to_downstream_node() {
 }
 
 #[test]
+fn real_gas_station_gives_the_gas_its_shaft_power() {
+    // Station audit, point 1: 50 → 70 bar at 15 °C, η = 0.8, natural gas, GERG-2008.
+    // The energy handed to the thermal transport must equal the shaft power.
+    use gazflow_core::gas::eos::Gerg2008;
+    let equipment = station(piston_equipment(), false);
+    let network: Network = serde_json::from_value(json!({
+        "nodes": [{"id":"a","kind":"entry","elevation_m":0.}, {"id":"b","kind":"exit","elevation_m":0.}],
+        "edges": [equipment]
+    }))
+    .unwrap();
+    let t1 = 288.15;
+    let temp = Temperature::from_kelvin(t1).unwrap();
+    let gas = {
+        use Component::*;
+        Composition::from_components([
+            (Methane, 0.89),
+            (Nitrogen, 0.02),
+            (CarbonDioxide, 0.015),
+            (Ethane, 0.065),
+            (Propane, 0.01),
+        ])
+        .unwrap()
+    };
+    let input = serde_json::from_value(json!({"injection_temperature_k":{"a":t1},
+        "max_iterations":60,"damping":0.8,"temperature_tolerance_k":1e-8,"pressure_tolerance_pa":1e-3}))
+    .unwrap();
+    let mut config = SteadyConfig::new(&Gerg2008, &gas, temp);
+    config.thermal = Some(&input);
+    let bc: SimulationConditions = serde_json::from_value(json!({
+        "pressure_pa_abs":{"a":5e6}, "mass_injection_kg_s":{"b":-8.},
+        "stations":{"station":service(7e6)}
+    }))
+    .unwrap();
+    let stamp = ModelStamp::new(
+        ModelOptions {
+            thermal: true,
+            eos: EosModel::Gerg2008,
+            ..Default::default()
+        },
+        SolverOptions::default(),
+        Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+        Fingerprint::from_bytes(&serde_json::to_vec(&(&bc, &input)).unwrap()),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    let result = solve(&network, &bc, &config, None, stamp).unwrap();
+    let v = result.values();
+    let thermal = v.thermal.as_ref().unwrap();
+    let machine = &v.compressor_stations["station"].machines[0];
+    // The former closed form T₁[1 + (rᵉ − 1)/η] gave 319.95 K and 13.8 % more energy.
+    assert!(
+        (machine.discharge_temperature_k - 317.17).abs() < 0.1,
+        "{}",
+        machine.discharge_temperature_k
+    );
+    let shaft = machine.shaft_power_w;
+    assert!(
+        (thermal.energy.station_to_gas_w / shaft - 1.).abs() < 5e-3,
+        "{} {shaft}",
+        thermal.energy.station_to_gas_w
+    );
+    assert!(thermal.energy.residual_w.abs() < 1e-3 * shaft);
+}
+
+#[test]
 fn station_fuel_uses_the_local_suction_or_external_recipe_without_an_override() {
     // ISO 6976:2016 Annex D, PCS of pure gases and latent heat of water at 0 °C.
     // CH4 makes two water molecules per molecule of fuel; H2 makes one.

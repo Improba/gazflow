@@ -214,7 +214,7 @@ fn cv_evaluation<R: Real>(
             Ok(PortState {
                 pressure_pa_abs: p,
                 density_kg_m3: R::from_f64(0.0),
-                cp_over_cv: R::from_f64(0.0),
+                isentropic_exponent: R::from_f64(0.0),
             })
         } else {
             gas.cv_port(p, derivatives)

@@ -49,7 +49,8 @@ pub struct CvValve {
 pub struct PortState<R> {
     pub pressure_pa_abs: R,
     pub density_kg_m3: R,
-    pub cp_over_cv: R,
+    /// Isentropic exponent κ = ρc²/p at the port, equal to cp/cv for a perfect gas.
+    pub isentropic_exponent: R,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -164,9 +165,12 @@ impl CvValve {
                     -1.0,
                 )
             };
-        let gamma = up.cp_over_cv.value();
+        // IEC 60534-2-1 writes γ for a perfect gas; the real-gas expansion uses κ.
+        let gamma = up.isentropic_exponent.value();
         if !(1.08 < gamma && gamma < 1.65) {
-            return Err(CvError::Parameter("upstream cp/cv outside IEC domain"));
+            return Err(CvError::Parameter(
+                "upstream isentropic exponent outside IEC domain",
+            ));
         }
         if !up.density_kg_m3.value().is_finite() || up.density_kg_m3.value() <= 0.0 {
             return Err(CvError::Parameter("upstream density"));
@@ -174,7 +178,7 @@ impl CvValve {
         // IEC 60534-2-1:2011 §7, equations 5, 9 to 12. N6=27.3 when p is in bar,
         // rho in kg/m³, W in kg/h and the valve coefficient is US Cv.
         let x = (up.pressure_pa_abs - down.pressure_pa_abs) / up.pressure_pa_abs;
-        let critical = up.cp_over_cv * R::from_f64(factors.x_tp / 1.4);
+        let critical = up.isentropic_exponent * R::from_f64(factors.x_tp / 1.4);
         let mode = if x.value() == 0.0 {
             CvMode::EqualPressure
         } else if x.value() < critical.value() {

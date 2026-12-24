@@ -16,9 +16,11 @@ fn pressure(pa: f64) -> Pressure {
     Pressure::from_pascals(pa).unwrap()
 }
 
-fn suction() -> Suction {
+fn suction() -> Suction<'static> {
+    static EOS: std::sync::LazyLock<IdealGas> =
+        std::sync::LazyLock::new(|| IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap());
     Suction::evaluate(
-        &IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap(),
+        &*EOS,
         pressure(3e6),
         Temperature::from_kelvin(300.0).unwrap(),
         &Composition::pure(Component::Methane),

@@ -21,7 +21,8 @@ fn gaslib_11_head_predicts_the_independent_nist_working_point() {
     assert!((point.inlet_volume_flow_m3_s - 4.0).abs() < 1e-10);
     assert!((point.adiabatic_head_j_kg - 39_220.170_56).abs() < 1e-8);
     assert!((point.shaft_power_w - 3_131_081.833_886_368).abs() < 1e-5);
-    assert!((point.outlet_temperature_k.kelvin() - 322.662_023_298_217_44).abs() < 1e-8);
+    // First law with the GERG enthalpy, against the exact s-then-h value 322.068_857_773_648_9 K below.
+    assert!((point.outlet_temperature_k.kelvin() - 322.069_326_018_4).abs() < 1e-6);
     let ideal_drive = state.compression(p2, 67.094_526_188_435_06, 1.0).unwrap();
     assert_eq!(ideal_drive.adiabatic_head_j_kg, point.adiabatic_head_j_kg);
     assert!(ideal_drive.shaft_power_w < point.shaft_power_w);
