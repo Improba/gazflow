@@ -17,8 +17,22 @@ use crate::{
     units::ReferenceConditions,
 };
 
+mod chi_square;
 mod measurements;
 use measurements::{PreparedMeasurements, Sensor, prepare};
+
+/// Condition index of the column-equilibrated weighted Jacobian above which two or
+/// more parameters are reported as nearly collinear. Belsley, Kuh and Welsch,
+/// *Regression Diagnostics* (1980), ch. 3: indices of 30 and above reveal strong
+/// near-dependencies. Equilibration makes the index independent of parameter units
+/// and of a common scale of the declared uncertainties, unlike the raw condition
+/// number: in the single-pipe roughness and efficiency case of the study audit
+/// (E-02), the raw number is 695 while the 95 % roughness factor is ×117.
+const COLLINEARITY_CONDITION_INDEX: f64 = 30.0;
+
+/// Upper-tail probability under which the global chi-square test rejects the
+/// model or the declared standard deviations.
+const CHI_SQUARE_REJECTION: f64 = 0.01;
 
 /// Quantity estimated jointly for an explicitly listed group of pipes.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -146,6 +160,7 @@ pub struct Statistics {
     pub count: usize,
     /// Root mean square of the residual divided by its declared standard deviation.
     pub weighted_rmse: Option<f64>,
+    /// Mean of predicted minus observed values: positive when the model overestimates.
     pub bias_si: Option<f64>,
     pub rmse_si: Option<f64>,
 }
@@ -187,6 +202,16 @@ pub struct CalibrationResult {
     /// Covariance on the physical parameter scales in the same order as estimates.
     pub covariance: Option<Vec<Vec<f64>>>,
     pub condition_number: Option<f64>,
+    /// Condition number after scaling each Jacobian column to unit norm. Above 30,
+    /// some parameters are nearly collinear and a warning is issued.
+    pub scaled_condition_number: Option<f64>,
+    /// Sum of squared standardized residuals at the last evaluated iterate.
+    pub chi_square: Option<f64>,
+    /// Accepted rows minus parameter groups.
+    pub degrees_of_freedom: Option<usize>,
+    /// P(χ²_ν > chi_square). Below 0.01 the model or the declared uncertainties
+    /// are rejected and the published intervals are likely too narrow.
+    pub chi_square_p_value: Option<f64>,
     pub identifiability: Identifiability,
     pub rank: usize,
     pub pressure_statistics: Statistics,
@@ -409,6 +434,41 @@ fn validate_parameters(
     Ok(())
 }
 
+/// Pipes carrying both a roughness and an efficiency group. On one pipe the effective
+/// friction factor is λ(ε, Re)/η²: the two Jacobian columns differ only through the
+/// weak Reynolds dependence of Colebrook-White.
+fn confounded_pipes(parameters: &[Parameter]) -> Vec<String> {
+    let mut quantities: BTreeMap<&str, BTreeSet<ParameterQuantity>> = BTreeMap::new();
+    for p in parameters {
+        for id in &p.pipe_ids {
+            quantities.entry(id).or_default().insert(p.quantity);
+        }
+    }
+    quantities
+        .into_iter()
+        .filter(|(_, set)| set.len() > 1)
+        .map(|(id, _)| id.to_owned())
+        .collect()
+}
+
+/// Condition number of the weighted Jacobian after scaling each column to unit norm.
+fn scaled_condition_number(jacobian: &Mat<f64>) -> Option<f64> {
+    let norms: Vec<f64> = jacobian
+        .col_iter()
+        .map(|column| column.iter().map(|v| v * v).sum::<f64>().sqrt())
+        .collect();
+    if norms.iter().any(|n| !(n.is_finite() && *n > 0.0)) {
+        return None;
+    }
+    let scaled = Mat::from_fn(jacobian.nrows(), jacobian.ncols(), |i, j| {
+        jacobian[(i, j)] / norms[j]
+    });
+    let singular = singular_values(&scaled.thin_svd().ok()?);
+    let largest = singular.iter().copied().fold(0.0, f64::max);
+    let smallest = singular.iter().copied().fold(f64::INFINITY, f64::min);
+    (smallest > 0.0).then(|| largest / smallest)
+}
+
 fn validate_exact_closure(
     network: &Network,
     points: &[OperatingPoint],
@@ -575,6 +635,10 @@ fn no_fit(
         last_iterate: Some(estimates(parameters, x, options.logarithmic_step_tolerance)),
         covariance: None,
         condition_number: None,
+        scaled_condition_number: None,
+        chi_square: None,
+        degrees_of_freedom: None,
+        chi_square_p_value: None,
         identifiability: Identifiability::Undetermined,
         rank: 0,
         pressure_statistics: Statistics::default(),
@@ -706,6 +770,13 @@ pub fn calibrate(
     if !converged {
         warnings.push("calibration did not converge to the declared logarithmic tolerance".into());
     }
+    // After the convergence diagnosis, which callers report first as the failure reason.
+    warnings.extend(confounded_pipes(parameters).into_iter().map(|id| {
+        format!(
+            "{id} carries both a roughness and an efficiency group: only the effective \
+             friction factor λ/η² is well determined, the two values are not separately identifiable"
+        )
+    }));
     let svd = current
         .jacobian
         .thin_svd()
@@ -723,6 +794,28 @@ pub fn calibrate(
     };
     let condition_number =
         identifiable.then(|| largest / sigma.iter().copied().fold(f64::INFINITY, f64::min));
+    let scaled_condition_number = identifiable
+        .then(|| scaled_condition_number(&current.jacobian))
+        .flatten();
+    if scaled_condition_number.is_some_and(|index| index > COLLINEARITY_CONDITION_INDEX) {
+        warnings.push(format!(
+            "scaled condition number {:.0} above {COLLINEARITY_CONDITION_INDEX}: nearly collinear \
+             parameters, the linearized intervals are wide and fragile",
+            scaled_condition_number.unwrap_or_default()
+        ));
+    }
+    let chi_square = 2.0 * current.cost;
+    let degrees_of_freedom = current.standardized.len().saturating_sub(parameters.len());
+    let chi_square_p_value = (degrees_of_freedom > 0)
+        .then(|| chi_square::survival(chi_square, degrees_of_freedom as f64));
+    if converged && chi_square_p_value.is_some_and(|p| p < CHI_SQUARE_REJECTION) {
+        warnings.push(format!(
+            "chi-square {chi_square:.3} for {degrees_of_freedom} degrees of freedom rejected \
+             (p < {CHI_SQUARE_REJECTION}): model or declared standard deviations inconsistent, \
+             intervals likely too narrow by about ×{:.2}",
+            (chi_square / degrees_of_freedom as f64).sqrt()
+        ));
+    }
     let mut estimates = estimates(parameters, &x, options.logarithmic_step_tolerance);
     let at_bound = estimates.iter().any(|p| p.active_bound.is_some());
     if !identifiable {
@@ -756,8 +849,18 @@ pub fn calibrate(
                 .flatten()
                 .all(|v| v.is_finite() && *v > 0.0)
         {
-            for (p, interval) in estimates.iter_mut().zip(intervals) {
-                p.confidence_interval = Some(interval);
+            for ((p, bounds), [lower, upper]) in estimates.iter_mut().zip(parameters).zip(intervals)
+            {
+                // The linearized interval may leave the declared physical domain.
+                let clipped = [lower.max(bounds.lower), upper.min(bounds.upper)];
+                if clipped != [lower, upper] {
+                    warnings.push(format!(
+                        "confidence interval of {} truncated to its declared bounds \
+                         [{}, {}]: the linearized uncertainty exceeds them",
+                        p.object_id, bounds.lower, bounds.upper
+                    ));
+                }
+                p.confidence_interval = Some(clipped);
             }
             published_covariance = Some(covariance);
         } else {
@@ -781,6 +884,10 @@ pub fn calibrate(
         last_iterate,
         covariance: published_covariance,
         condition_number,
+        scaled_condition_number,
+        chi_square: Some(chi_square),
+        degrees_of_freedom: Some(degrees_of_freedom),
+        chi_square_p_value,
         identifiability,
         rank,
         pressure_statistics: statistics(&residuals, true),

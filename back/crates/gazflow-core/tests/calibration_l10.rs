@@ -231,6 +231,197 @@ fn twin_recovers_roughness_with_known_noise_and_records_every_rejected_row() {
             "{estimate:?}"
         );
     }
+    // Global goodness of fit: six accepted rows, two parameter groups.
+    let chi_square = result.chi_square.unwrap();
+    let standardized: f64 = result
+        .residuals
+        .iter()
+        .map(|r| r.standardized.powi(2))
+        .sum();
+    assert!((chi_square - standardized).abs() < 1e-12 * standardized.max(1.0));
+    assert_eq!(result.degrees_of_freedom, Some(4));
+    let p_value = result.chi_square_p_value.unwrap();
+    eprintln!("twin chi-square {chi_square} p {p_value}");
+    assert!(p_value > 0.5, "{p_value}");
+    assert!(result.scaled_condition_number.unwrap() < 30.0);
+    assert!(result.warnings.is_empty(), "{:?}", result.warnings);
+
+    // Declared standard deviations ten times too small: the test rejects the fit
+    // and warns that the intervals are too narrow, without changing the estimates.
+    let understated: Vec<_> = measurements
+        .iter()
+        .map(|row| Measurement {
+            standard_deviation: row.standard_deviation.map(|s| s * 0.1),
+            ..row.clone()
+        })
+        .collect();
+    let overconfident = calibrate(
+        &initial,
+        &parameters,
+        &points,
+        &understated,
+        &config,
+        &CalibrationOptions {
+            model_options: model_options(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(overconfident.status, CalibrationStatus::Completed);
+    let p_value = overconfident.chi_square_p_value.unwrap();
+    eprintln!(
+        "understated chi-square {:?} p {p_value}",
+        overconfident.chi_square
+    );
+    assert!(p_value < 0.01, "{p_value}");
+    assert!(
+        overconfident
+            .warnings
+            .iter()
+            .any(|w| w.starts_with("chi-square")),
+        "{:?}",
+        overconfident.warnings
+    );
+}
+
+/// Audit E-02: one pipe of 0.6 m, ε = 1.5e-4 m, two regimes at Re = 5e6 and 1e7,
+/// pressure uncertainty equivalent to 1 % on ln λ. Roughness and efficiency on the
+/// same pipe are nearly collinear: raw condition number about 695, 95 % factors
+/// ×117 on ε and ×1.61 on η.
+#[test]
+fn roughness_and_efficiency_on_one_pipe_are_flagged_and_intervals_stay_in_bounds() {
+    const DIAMETER: f64 = 0.6;
+    const ROUGHNESS: f64 = 1.5e-4;
+    const EFFICIENCY: f64 = 0.95;
+    const VISCOSITY: f64 = 1.1e-5;
+    let network: Network = serde_json::from_value(json!({
+        "nodes": [
+            {"id":"entry","kind":"entry","elevation_m":0.0},
+            {"id":"exit","kind":"exit","elevation_m":0.0}
+        ],
+        "edges": [
+            {"kind":"pipe","id":"left","from":"entry","to":"exit","length_m":100000.0,
+             "diameter_m":DIAMETER,"roughness_m":ROUGHNESS}
+        ]
+    }))
+    .unwrap();
+    let reynolds_flow = |re: f64| re * std::f64::consts::PI * DIAMETER * VISCOSITY / 4.0;
+    let points = [
+        point("2026-12-04T10:00:00Z", 5_000_000.0, reynolds_flow(5e6)),
+        point("2026-12-04T11:00:00Z", 5_000_000.0, reynolds_flow(1e7)),
+    ];
+    let eos = IdealGas::with_specific_gas_constant(2200.0, 500.0).unwrap();
+    let composition = Composition::pure(Component::Methane);
+    let mut config = SteadyConfig::new(
+        &eos,
+        &composition,
+        Temperature::from_kelvin(293.15).unwrap(),
+    );
+    config.constant_viscosity_pa_s = Some(VISCOSITY);
+    let parameters = [
+        Parameter {
+            id: "roughness".into(),
+            pipe_ids: vec!["left".into()],
+            quantity: ParameterQuantity::RoughnessM,
+            lower: 1e-5,
+            upper: 1e-3,
+            initial: ROUGHNESS,
+        },
+        Parameter {
+            id: "efficiency".into(),
+            pipe_ids: vec!["left".into()],
+            quantity: ParameterQuantity::PipeEfficiency,
+            lower: 0.5,
+            upper: 1.0,
+            initial: EFFICIENCY,
+        },
+    ];
+    let mut truth_adjustment = BTreeMap::new();
+    truth_adjustment.insert(
+        "left".to_owned(),
+        steady::PipeAdjustment {
+            roughness_m: Some(ROUGHNESS),
+            efficiency: Some(EFFICIENCY),
+        },
+    );
+    let mut truth_config = config.clone();
+    truth_config.pipe_adjustments = Some(&truth_adjustment);
+    let measurements: Vec<_> = points
+        .iter()
+        .map(|p| {
+            let outlet = steady::solve(
+                &network,
+                &p.conditions,
+                &truth_config,
+                None,
+                stamp(&network, &p.conditions),
+            )
+            .unwrap()
+            .values()
+            .pressure_pa_abs["exit"];
+            let inlet: f64 = p.conditions.pressure_pa_abs["entry"].pascals();
+            // δp_out = −(p_in² − p_out²) δ ln λ / (2 p_out), with σ(ln λ) = 1 %.
+            let sigma = 0.01 * (inlet.powi(2) - outlet.powi(2)) / (2.0 * outlet);
+            Measurement {
+                value: outlet,
+                unit: Some(MeasurementUnit::Pascal),
+                standard_deviation: Some(sigma),
+                pressure_basis: Some(PressureBasis::Absolute),
+                atmospheric_pressure_pa_abs: None,
+                ..pressure(0.0, &p.time)
+            }
+        })
+        .collect();
+    let result = calibrate(
+        &network,
+        &parameters,
+        &points,
+        &measurements,
+        &config,
+        &CalibrationOptions {
+            model_options: model_options(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    eprintln!(
+        "confounded: {:?}; condition {:?}; scaled {:?}; warnings {:?}",
+        result.estimates, result.condition_number, result.scaled_condition_number, result.warnings
+    );
+    assert_eq!(result.status, CalibrationStatus::Completed);
+    assert_eq!(result.identifiability, Identifiability::Identified);
+    // The fitted values are not altered by the diagnostics.
+    assert!((result.estimates[0].value / ROUGHNESS - 1.0).abs() < 1e-6);
+    assert!((result.estimates[1].value / EFFICIENCY - 1.0).abs() < 1e-6);
+    let raw = result.condition_number.unwrap();
+    assert!((raw / 695.0 - 1.0).abs() < 0.05, "{raw}");
+    assert!(result.scaled_condition_number.unwrap() > 30.0);
+    assert_eq!(result.degrees_of_freedom, Some(0));
+    assert!(result.chi_square_p_value.is_none());
+    for expected in [
+        "left carries both",
+        "scaled condition number",
+        "confidence interval of roughness truncated",
+        "confidence interval of efficiency truncated",
+    ] {
+        assert!(
+            result.warnings.iter().any(|w| w.starts_with(expected)),
+            "{expected}: {:?}",
+            result.warnings
+        );
+    }
+    // Unclipped widths from the covariance reproduce the audit factors.
+    let covariance = result.covariance.as_ref().unwrap();
+    let factor = |i: usize| {
+        (1.959_963_984_540_054 * covariance[i][i].sqrt() / result.estimates[i].value).exp()
+    };
+    assert!((factor(0) / 117.0 - 1.0).abs() < 0.1, "{}", factor(0));
+    assert!((factor(1) / 1.61 - 1.0).abs() < 0.05, "{}", factor(1));
+    for (estimate, p) in result.estimates.iter().zip(&parameters) {
+        let [lo, hi] = estimate.confidence_interval.unwrap();
+        assert!(p.lower <= lo && lo <= estimate.value && estimate.value <= hi && hi <= p.upper);
+    }
+    assert_eq!(result.estimates[1].confidence_interval.unwrap()[1], 1.0);
 }
 
 #[test]

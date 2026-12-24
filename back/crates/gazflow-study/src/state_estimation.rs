@@ -13,6 +13,10 @@ const HUBER: f64 = 1.5;
 const DISAGREEMENT_SIGMAS: f64 = 4.0;
 const SUSPECT_MULTIPLIER: f64 = 3.0;
 const NOMINAL_95: f64 = 1.96;
+/// Minimum coincidences for a gauge offset. The standard error of the median,
+/// 1.253 × 1.4826 × MAD / √n, is asymptotic: in Gaussian simulations, the ±1.96σ
+/// interval covers only 65 % of the true offset at n = 3 and 89 % at n = 10.
+const MIN_CALIBRATION_SAMPLES: usize = 10;
 
 /// Errors in the definition or numerical domain of the reconstruction.
 #[derive(Debug, thiserror::Error)]
@@ -208,7 +212,7 @@ impl Estimator {
                 || mapped.clone().count() != calibration.gauges.len()
                 || mapped.into_iter().any(|gauge| {
                     calibration.gauges.get(&gauge.sensor).is_none_or(|entry| {
-                        entry.samples < 3
+                        entry.samples < MIN_CALIBRATION_SAMPLES
                             || !entry.offset_pa.is_finite()
                             || !entry.offset_stddev_pa.is_finite()
                             || entry.offset_stddev_pa < 0.0
@@ -256,7 +260,7 @@ impl Estimator {
                     }
                 }
             }
-            if offsets.len() < 3 {
+            if offsets.len() < MIN_CALIBRATION_SAMPLES {
                 return Err(invalid(format!(
                     "calibration inobservable pour {}",
                     gauge.sensor
@@ -603,10 +607,51 @@ fn linear_window(anchors: &[Anchor], now: i64, lookback_ms: u64) -> (f64, f64) {
             influence.abs() * anchor.sigma
         })
         .sum();
+    // The line spends two degrees of freedom. With inverse-variance weights,
+    // E[Σ w r²] = (n − 2) σ₀², so the mean weighted square is scaled by n/(n − 2).
+    // Two anchors fit exactly and leave no residual to correct.
+    let n = points.len() as f64;
+    let degrees_of_freedom_correction = if points.len() > 2 { n / (n - 2.0) } else { 1.0 };
     let residual_variance: f64 = points
         .iter()
         .map(|(x, weight, anchor)| weight * (anchor.pressure - (inlet + slope * x)).powi(2))
         .sum::<f64>()
-        / weight_sum;
+        / weight_sum
+        * degrees_of_freedom_correction;
     (inlet, uncertainty + residual_variance.sqrt())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn anchor(utc_ms: i64, pressure: f64) -> Anchor {
+        Anchor {
+            utc_ms,
+            pressure,
+            sigma: 10.0,
+            conflict: false,
+            suspect: false,
+        }
+    }
+
+    /// Audit E-09: three anchors at x = −1, −½, 0 with residuals (−⅔, 4⁄3, −⅔) Pa.
+    /// Σ r² = 8⁄3 over n − 2 = 1 degree of freedom gives a residual scale of √(8⁄3),
+    /// not √(8⁄9) as the uncorrected weighted mean square.
+    #[test]
+    fn window_residual_scale_counts_the_two_fitted_coefficients() {
+        let anchors = [
+            anchor(0, 100.0),
+            anchor(60_000, 112.0),
+            anchor(120_000, 120.0),
+        ];
+        let (inlet, sigma) = linear_window(&anchors, 120_000, 120_000);
+        assert!((inlet - 362.0 / 3.0).abs() < 1e-9);
+        // Influences (−1⁄6, 1⁄3, 5⁄6) times 10 Pa, then the residual term.
+        let expected = 40.0 / 3.0 + (8.0_f64 / 3.0).sqrt();
+        assert!((sigma - expected).abs() < 1e-9, "{sigma} {expected}");
+        // Two anchors fit exactly: influences (0, 1), no residual term.
+        let (_, two) = linear_window(&anchors[1..], 120_000, 120_000);
+        assert!((two - 10.0).abs() < 1e-9, "{two}");
+    }
 }

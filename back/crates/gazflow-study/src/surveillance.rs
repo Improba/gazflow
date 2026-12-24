@@ -96,6 +96,8 @@ fn select(cycle: &CycleReport) -> Plan {
 
 /// A missing section prevents clearance. A singleton concerns the section only,
 /// never a distinction between an actual loss and a common-mode measurement bias.
+/// A balance whose upper bound stays below minus the guard (an unexplained gain
+/// of mass) is a metering inconsistency and also leads to an abstention.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Verdict {
@@ -105,6 +107,9 @@ pub enum Verdict {
     Alarm,
 }
 
+// A balance that stays below `-guard` even at its upper bound is a gain of mass
+// that its own bounds cannot explain: a metering or stock inconsistency, as in
+// `meters.rs`. Such a minute is never cleared, because the gain can hide a loss.
 fn verdict(a: &Assessment) -> Verdict {
     if let Some(alarm) = a.alarms.iter().find(|a| a.kind == AlarmKind::SimulatedLoss) {
         return if alarm
@@ -117,9 +122,11 @@ fn verdict(a: &Assessment) -> Verdict {
             Verdict::Ambiguous
         };
     }
+    let guard = thresholds().balance_guard_kg_s;
     if !a.unobservable_sections.is_empty()
         || a.balances.values().any(|balance| {
-            balance.residual_kg_s + balance.half_width_kg_s > thresholds().balance_guard_kg_s
+            let upper = balance.residual_kg_s + balance.half_width_kg_s;
+            upper > guard || upper < -guard
         })
     {
         return Verdict::Abstain;
@@ -715,5 +722,48 @@ impl Surveillance {
             end,
             journal,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn assessment(residual_kg_s: f64) -> Assessment {
+        Assessment {
+            utc_ms: 0,
+            pressure_observable: true,
+            pressure_disagreement_pa: None,
+            missing_inputs: vec![],
+            unobservable_sections: vec![],
+            balances: [
+                (
+                    "up".into(),
+                    Balance {
+                        residual_kg_s: 0.0,
+                        half_width_kg_s: 1.0 / 15.0,
+                    },
+                ),
+                (
+                    "down".into(),
+                    Balance {
+                        residual_kg_s,
+                        half_width_kg_s: 1.0 / 15.0,
+                    },
+                ),
+            ]
+            .into(),
+            alarms: vec![],
+        }
+    }
+
+    #[test]
+    fn an_unexplained_gain_of_mass_is_never_cleared() {
+        // Audit E-01: a real 0.4 kg/s loss hidden by an inlet meter reading 0.9 kg/s low.
+        assert_eq!(verdict(&assessment(-0.50)), Verdict::Abstain);
+        // Within the guard on both sides, the minute stays clear.
+        assert_eq!(verdict(&assessment(-0.30)), Verdict::Clear);
+        assert_eq!(verdict(&assessment(0.20)), Verdict::Clear);
+        assert_eq!(verdict(&assessment(0.25)), Verdict::Abstain);
     }
 }

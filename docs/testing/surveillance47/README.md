@@ -24,6 +24,11 @@ Le signal secondaire apparaît sur 11 minutes-tronçons en amont et 11
 en aval. Les 22 écarts portent sur le tronçon annoté d’une perte.
 Sur les 455 minutes hors perte et hors amorçage, on compte zéro écart
 pour 910 minutes-tronçons et 24 minutes de fausse alarme historique.
+Zéro n’est pas un taux nul. Par la règle de trois, la borne supérieure
+à 95 % du taux d’écart sans perte vaut 3/910, soit 0,33 % par
+minute-tronçon, et 3/455, soit 0,66 % par minute. Ces bornes supposent
+des minutes indépendantes. La persistance sur deux clôtures les rend
+dépendantes, et la borne réelle est donc plus haute.
 Dans les six essais ciblés, le signal secondaire est absent sur les
 78 minutes de rejeu hors perte, soit 156 minutes-tronçons. Les
 [indisponibilités de bilan](../surveillance46/README.md), qui ont leur
