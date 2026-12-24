@@ -88,4 +88,4 @@ Use `sudo` for all `docker` / `docker compose` commands (the `ubuntu` user is in
 - Compose sets `OMP_NUM_THREADS=1` on `back` (IPOPT reproducibility). Keep it for `cargo test --features nlp-ipopt`.
 - The desktop shell (`desktop/`) has its own Cargo workspace and toolchain. Build it with `deployment/desktop/build-linux.sh`. Tauri code must not enter `back/`, whose `Cargo.lock` identifies the solver in archives.
 - `front/src/services/desktop.ts` is the only access to Tauri. Shared pages branch on `isDesktop`.
-- `./docs` is mounted at `/app/docs` for the Cargo workspace and `/docs` for the frontend (`include_str` / `gas-presets.spec.ts`). Do not drop that volume.
+- `./docs` is mounted at `/app/docs` for the Cargo workspace and `/docs` for the frontend (`include_str` / `npm run generate:api-v2`, which reads `docs/contracts/openapi-v2.yaml`). Do not drop that volume.
